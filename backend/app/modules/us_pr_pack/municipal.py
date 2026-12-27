@@ -1,24 +1,32 @@
 # DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-"""Municipal charge calculation: arbitrios, patentes and the IVU stay separate and are never guessed.
+"""Municipal charges of Puerto Rico, read from the ``local_charges`` rules: kept apart and never guessed.
 
-Statuses: ``verified`` (reviewed rule), ``unverified`` (rule present, no amount), ``override`` (reviewed
-override), ``exempt`` (a declared exemption the rule lists), ``missing`` (no rule in force).
+The pack names the three charges; rates, brackets, dates and sources come from the rules entered and
+reviewed in ``local_charges``. Statuses: ``verified`` (reviewed rule), ``unverified`` (rule not reviewed,
+only an ``indicative_amount``), ``override`` (reviewed override), ``exempt`` (a declared exemption the rule
+lists), ``missing`` (no rule in force), ``conflict`` (two rules on one day) and ``incomplete``, ``currency``
+or ``base_missing``. Only the first, ``override`` and ``exempt`` carry an ``amount``.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from app.modules.us_pr_pack.config import MUNICIPAL_CHARGE_KINDS
+from app.modules.local_charges.charge_math import ChargeRule, Place, calculate_place, round_money
+from app.modules.us_pr_pack.config import MUNICIPAL_CHARGE_KINDS, PACK_CONFIG
 
 _DATA = Path(__file__).with_name("municipal_rules.json")
-_CENT = Decimal("0.01")
+COUNTRY = "PR"
+_CURRENCY: str = PACK_CONFIG["default_currency"]
+_STATUS = {"reviewed": "verified", "provisional": "unverified"}
+_SETTLED = frozenset({"verified", "override", "exempt"})
 
 
 @lru_cache(maxsize=1)
@@ -31,20 +39,8 @@ def municipalities() -> list[dict[str, str]]:
 
 
 def shipped_rules() -> list[dict[str, Any]]:
+    """Always empty: the pack ships no rate. Kept so a test can hold it to that."""
     return list(_data()["rules"])
-
-
-def _money(value: Decimal) -> str:
-    return str(value.quantize(_CENT, rounding=ROUND_HALF_UP))
-
-
-def _day(value: Any) -> date | None:
-    return date.fromisoformat(value) if value else None
-
-
-def _in_force(rule: dict[str, Any], on: date) -> bool:
-    start, end = _day(rule.get("effective_from")), _day(rule.get("effective_to"))
-    return (start is None or start <= on) and (end is None or on <= end)
 
 
 def _result(municipality: str, charge: str, status: str, **extra: Any) -> dict[str, Any]:
@@ -60,51 +56,46 @@ def _result(municipality: str, charge: str, status: str, **extra: Any) -> dict[s
     return {**base, **extra}
 
 
-def calculate(
-    municipality: str,
-    charge: str,
-    base_amount: Decimal,
-    on: date,
-    *,
-    rules: list[dict[str, Any]] | None = None,
-    exemptions: list[str] | None = None,
-    override: dict[str, Any] | None = None,
+def _override(
+    municipality: str, kind: dict[str, Any], base_amount: Decimal, override: dict[str, Any]
 ) -> dict[str, Any]:
-    """One charge for one municipality on one date.
+    if not (override.get("rate_pct") and override.get("reviewed_by") and override.get("source_ordinance")):
+        raise ValueError("an override needs rate_pct, reviewed_by and source_ordinance")
+    rate = Decimal(str(override["rate_pct"]))
+    return _result(
+        municipality,
+        kind["code"],
+        "override",
+        rate_pct=str(rate),
+        base=kind["default_base"],
+        amount=str(round_money(base_amount * rate / 100, _CURRENCY)),
+        source_ordinance=override["source_ordinance"],
+        reviewed_by=override["reviewed_by"],
+    )
 
-    Raises:
-        ValueError: unknown charge kind, or an override without ``rate_pct``, ``reviewed_by`` and
-            ``source_ordinance``.
-    """
-    kinds = {k["code"]: k for k in MUNICIPAL_CHARGE_KINDS}
-    if charge not in kinds:
-        raise ValueError(f"unknown municipal charge {charge!r}")
-    if override is not None:
-        if not (override.get("rate_pct") and override.get("reviewed_by") and override.get("source_ordinance")):
-            raise ValueError("an override needs rate_pct, reviewed_by and source_ordinance")
-        rate = Decimal(str(override["rate_pct"]))
-        return _result(
-            municipality,
-            charge,
-            "override",
-            rate_pct=str(rate),
-            base=kinds[charge]["default_base"],
-            amount=_money(base_amount * rate / 100),
-            source_ordinance=override["source_ordinance"],
-            reviewed_by=override["reviewed_by"],
-        )
-    pool = shipped_rules() if rules is None else rules
-    live = [r for r in pool if r["municipality"] == municipality and r["charge"] == charge and _in_force(r, on)]
-    if not live:
-        return _result(municipality, charge, "missing")
-    rule = max(live, key=lambda r: r.get("effective_from") or "")
-    common = {"rate_pct": str(rule["rate_pct"]), "base": rule["base"], "source_ordinance": rule["source_ordinance"]}
-    if set(exemptions or ()) & {e["code"] for e in rule.get("exemptions") or ()}:
-        return _result(municipality, charge, "exempt", **{**common, "amount": _money(Decimal(0))})
-    amount = _money(base_amount * Decimal(str(rule["rate_pct"])) / 100)
-    if not rule.get("verified"):
-        return _result(municipality, charge, "unverified", **common, indicative_amount=amount)
-    return _result(municipality, charge, "verified", **{**common, "amount": amount})
+
+def _from_line(municipality: str, line: dict[str, Any]) -> dict[str, Any]:
+    status = _STATUS.get(line["status"], line["status"])
+    steps = line["steps"]
+    extra: dict[str, Any] = {}
+    if line["rule_id"]:
+        extra = {
+            # One rate only when one rate was applied; a bracketed result is explained by its steps.
+            "rate_pct": steps[0]["rate_pct"] if len(steps) == 1 else None,
+            "base": line["base"],
+            "source_ordinance": ", ".join(p for p in (line["source_title"], line["source_article"]) if p) or None,
+            "method": line["method"],
+            "steps": steps,
+            "rule_id": line["rule_id"],
+            "rule_version": line["version"],
+        }
+    if status in _SETTLED:
+        extra["amount"] = line["amount"]
+    elif status == "unverified":
+        extra["indicative_amount"] = line["amount"]
+    elif status == "conflict":
+        extra["rules"] = line["rules"]
+    return _result(municipality, line["charge_code"], status, **extra)
 
 
 def calculate_all(
@@ -112,31 +103,40 @@ def calculate_all(
     bases: dict[str, Decimal],
     on: date,
     *,
-    rules: list[dict[str, Any]] | None = None,
+    rules: Sequence[ChargeRule],
     exemptions: list[str] | None = None,
     overrides: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Every charge kind for a municipality; the total sums only verified, override and exempt amounts."""
-    charges = []
-    for kind in MUNICIPAL_CHARGE_KINDS:
-        code = kind["code"]
-        base = bases.get(kind["default_base"], Decimal(0))
-        charges.append(
-            calculate(
-                municipality,
-                code,
-                base,
-                on,
-                rules=rules,
-                exemptions=exemptions,
-                override=(overrides or {}).get(code),
-            )
-        )
+    """Every charge kind for a municipality; the total sums only verified, override and exempt amounts.
+
+    Raises:
+        ValueError: an override for an unknown charge, or without ``rate_pct``, ``reviewed_by`` and
+            ``source_ordinance``.
+    """
+    overrides = overrides or {}
+    kinds = {k["code"]: k for k in MUNICIPAL_CHARGE_KINDS}
+    if unknown := sorted(overrides.keys() - kinds.keys()):
+        raise ValueError(f"unknown municipal charge {unknown[0]!r}")
+    result = calculate_place(
+        rules,
+        Place(COUNTRY, "", municipality),
+        on,
+        bases,
+        _CURRENCY,
+        exemptions=exemptions or [],
+        expected=[(k["code"], k["name"]) for k in MUNICIPAL_CHARGE_KINDS],
+    )
+    charges = [
+        _override(municipality, kinds[code], bases.get(kinds[code]["default_base"], Decimal(0)), overrides[code])
+        if (code := line["charge_code"]) in overrides
+        else _from_line(municipality, line)
+        for line in result["charges"]
+    ]
     total = sum((Decimal(c["amount"]) for c in charges if c["amount"] is not None), Decimal(0))
     return {
         "municipality": municipality,
         "date": on.isoformat(),
         "charges": charges,
-        "total_verified": _money(total),
-        "needs_review": [c["charge"] for c in charges if c["status"] in {"missing", "unverified"}],
+        "total_verified": str(round_money(total, _CURRENCY)),
+        "needs_review": [c["charge"] for c in charges if c["status"] not in _SETTLED],
     }

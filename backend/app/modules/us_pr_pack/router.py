@@ -5,7 +5,7 @@
 Endpoints:
     GET  /config/                    - the pack configuration
     GET  /municipalities/            - municipalities with a rule directory entry
-    POST /municipal-charges/         - arbitrio, patente and IVU for a municipality, flagged when unverified
+    POST /municipal-charges/         - arbitrio, patente and IVU from the local_charges rules, flagged when unverified
     POST /rates/validate/            - validate and normalise dated local rate rows
 """
 
@@ -18,7 +18,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.dependencies import get_current_user_id
+from app.dependencies import RequirePermission, SessionDep, get_current_user_id
+from app.modules.local_charges.service import LocalChargeService
 from app.modules.us_pr_pack import municipal, rates
 from app.modules.us_pr_pack.config import PACK_CONFIG
 
@@ -55,8 +56,9 @@ async def list_municipalities() -> dict:
     return {"municipalities": municipal.municipalities()}
 
 
-@router.post("/municipal-charges/")
-async def municipal_charges(body: ChargeRequest) -> dict:
+@router.post("/municipal-charges/", dependencies=[Depends(RequirePermission("local_charges.read"))])
+async def municipal_charges(body: ChargeRequest, session: SessionDep) -> dict:
+    rules = await LocalChargeService(session).charge_rules(municipal.COUNTRY)
     try:
         return municipal.calculate_all(
             body.municipality,
@@ -66,6 +68,7 @@ async def municipal_charges(body: ChargeRequest) -> dict:
                 "taxable_sales": body.taxable_sales,
             },
             body.on,
+            rules=rules,
             exemptions=body.exemptions,
             overrides={k: v.model_dump(mode="json") for k, v in body.overrides.items()},
         )

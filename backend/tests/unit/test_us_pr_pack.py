@@ -10,6 +10,7 @@ from decimal import Decimal
 import pytest
 
 from app.core.regional_packs import packs_for_country
+from app.modules.local_charges.charge_math import Bracket, ChargeRule, Place
 from app.modules.survey_core import crs as crs_lib
 from app.modules.us_pr_pack import municipal, rates
 from app.modules.us_pr_pack.config import PACK_CONFIG
@@ -18,19 +19,31 @@ D = Decimal
 crs_lib.load_survey_reference()
 ON = date(2026, 6, 1)
 
-_RULE = {
-    "municipality": "san-juan",
-    "charge": "arbitrio_construccion",
-    "rate_pct": "3.0",
-    "base": "construction_cost",
-    "effective_from": "2025-01-01",
-    "effective_to": None,
-    "exemptions": [{"code": "public_housing", "description": "Public housing works"}],
-    "source_ordinance": "Ordenanza de prueba 1, serie 2024-25",
-    "verified": True,
-    "verified_by": "reviewer",
-    "verified_on": "2026-01-10",
-}
+
+def _rule(**over: object) -> ChargeRule:
+    """An invented rate; no real one belongs in the repository."""
+    fields: dict = {
+        "id": "r1",
+        "chain_id": "c1",
+        "version": 1,
+        "place": Place("PR", "", "San Juan"),
+        "charge_code": "arbitrio_construccion",
+        "charge_name": "Arbitrio",
+        "base": "construction_cost",
+        "currency": "USD",
+        "method": "flat",
+        "rate_pct": D("3.0"),
+        "valid_from": date(2025, 1, 1),
+        "exemptions": ("public_housing",),
+        "source_title": "Ordenanza de prueba 1, serie 2024-25",
+        "reviewed": True,
+    }
+    return ChargeRule(**{**fields, **over})
+
+
+def _arbitrio(rules: list[ChargeRule], on: date = ON, base: str = "1000", **kw: object) -> dict:
+    out = municipal.calculate_all("san-juan", {"construction_cost": D(base)}, on, rules=rules, **kw)
+    return next(c for c in out["charges"] if c["charge"] == "arbitrio_construccion")
 
 
 def test_pack_identity_and_survey_default() -> None:
@@ -66,76 +79,73 @@ def test_epsg_32161_is_known_to_the_reference() -> None:
     assert any(s.epsg == 32161 for s, c in crs_lib.national_crs_for(["PR"]))
 
 
+def test_the_pack_offers_its_charge_names_to_the_neutral_module() -> None:
+    assert PACK_CONFIG["local_charge_kinds"] is PACK_CONFIG["municipal_charge_kinds"]
+
+
 def test_missing_rule_is_flagged_not_guessed() -> None:
-    r = municipal.calculate("ponce", "patente_municipal", D("100000"), ON, rules=[_RULE])
-    assert r["status"] == "missing"
-    assert r["amount"] is None and r["rate_pct"] is None
+    out = municipal.calculate_all("ponce", {"gross_receipts": D("100000")}, ON, rules=[_rule()])
+    assert [(c["status"], c["amount"], c["rate_pct"]) for c in out["charges"]] == [("missing", None, None)] * 3
+    assert out["needs_review"] == ["arbitrio_construccion", "patente_municipal", "ivu_municipal"]
 
 
 def test_verified_rule_computes_and_charges_stay_separate() -> None:
-    rules = [_RULE, {**_RULE, "charge": "patente_municipal", "rate_pct": "0.5", "base": "gross_receipts"}]
+    patente = _rule(id="r2", chain_id="c2", charge_code="patente_municipal", rate_pct=D("0.5"), base="gross_receipts")
     out = municipal.calculate_all(
-        "san-juan", {"construction_cost": D("1000000"), "gross_receipts": D("400000")}, ON, rules=rules
+        "san-juan", {"construction_cost": D("1000000"), "gross_receipts": D("400000")}, ON, rules=[_rule(), patente]
     )
     by = {c["charge"]: c for c in out["charges"]}
     assert by["arbitrio_construccion"]["amount"] == "30000.00"
+    assert by["arbitrio_construccion"]["rate_pct"] == "3"
+    assert by["arbitrio_construccion"]["source_ordinance"] == "Ordenanza de prueba 1, serie 2024-25"
     assert by["patente_municipal"]["amount"] == "2000.00"
     assert by["ivu_municipal"]["status"] == "missing"
     assert out["total_verified"] == "32000.00"
 
 
 def test_unverified_rule_gives_no_amount() -> None:
-    r = municipal.calculate("san-juan", "arbitrio_construccion", D("1000"), ON, rules=[{**_RULE, "verified": False}])
+    r = _arbitrio([_rule(reviewed=False)])
     assert r["status"] == "unverified" and r["amount"] is None
     assert r["indicative_amount"] == "30.00"
 
 
 def test_effective_dates_select_the_rule() -> None:
-    old = {**_RULE, "rate_pct": "2.0", "effective_from": "2020-01-01", "effective_to": "2024-12-31"}
-    assert (
-        municipal.calculate("san-juan", "arbitrio_construccion", D("1000"), date(2024, 6, 1), rules=[old, _RULE])[
-            "amount"
-        ]
-        == "20.00"
-    )
-    assert (
-        municipal.calculate("san-juan", "arbitrio_construccion", D("1000"), date(2026, 6, 1), rules=[old, _RULE])[
-            "amount"
-        ]
-        == "30.00"
-    )
-    assert (
-        municipal.calculate("san-juan", "arbitrio_construccion", D("1000"), date(2019, 6, 1), rules=[old, _RULE])[
-            "status"
-        ]
-        == "missing"
-    )
+    old = _rule(id="r0", chain_id="c0", rate_pct=D("2"), valid_from=date(2020, 1, 1), valid_until=date(2024, 12, 31))
+    assert _arbitrio([old, _rule()], date(2024, 6, 1))["amount"] == "20.00"
+    assert _arbitrio([old, _rule()], date(2026, 6, 1))["amount"] == "30.00"
+    assert _arbitrio([old, _rule()], date(2019, 6, 1))["status"] == "missing"
+
+
+def test_two_rules_on_one_day_stop_instead_of_the_later_one_winning() -> None:
+    r = _arbitrio([_rule(), _rule(id="r2", chain_id="c2", rate_pct=D("5"), valid_from=date(2026, 1, 1))])
+    assert (r["status"], r["amount"], len(r["rules"])) == ("conflict", None, 2)
+
+
+def test_a_bracketed_rule_explains_itself_by_steps() -> None:
+    ladder = _rule(method="marginal", rate_pct=None, brackets=(Bracket(D("600"), D("5")), Bracket(None, D("7"))))
+    r = _arbitrio([ladder])
+    assert (r["amount"], r["rate_pct"], len(r["steps"])) == ("58.00", None, 2)
 
 
 def test_declared_exemption_zeroes_the_charge() -> None:
-    r = municipal.calculate(
-        "san-juan", "arbitrio_construccion", D("1000"), ON, rules=[_RULE], exemptions=["public_housing"]
-    )
+    r = _arbitrio([_rule()], exemptions=["public_housing"])
     assert r["status"] == "exempt" and r["amount"] == "0.00"
-    r = municipal.calculate("san-juan", "arbitrio_construccion", D("1000"), ON, rules=[_RULE], exemptions=["made_up"])
+    r = _arbitrio([_rule()], exemptions=["made_up"])
     assert r["status"] == "verified" and r["amount"] == "30.00"
 
 
 def test_reviewed_override_wins_and_needs_a_reviewer_and_source() -> None:
     ov = {"rate_pct": "1.5", "reviewed_by": "ana", "source_ordinance": "Ord. 7"}
-    r = municipal.calculate("san-juan", "arbitrio_construccion", D("1000"), ON, rules=[_RULE], override=ov)
+    r = _arbitrio([_rule()], overrides={"arbitrio_construccion": ov})
     assert r["status"] == "override" and r["amount"] == "15.00" and r["source_ordinance"] == "Ord. 7"
-    with pytest.raises(ValueError):
-        municipal.calculate(
-            "san-juan", "arbitrio_construccion", D("1000"), ON, rules=[_RULE], override={"rate_pct": "1"}
-        )
+    with pytest.raises(ValueError, match="an override needs"):
+        _arbitrio([_rule()], overrides={"arbitrio_construccion": {"rate_pct": "1"}})
+    with pytest.raises(ValueError, match="unknown municipal charge"):
+        _arbitrio([_rule()], overrides={"made_up": ov})
 
 
-def test_shipped_rules_never_claim_unsourced_verification() -> None:
-    for rule in municipal.shipped_rules():
-        assert rule["source_ordinance"]
-        if rule["verified"]:
-            assert rule["verified_by"] and rule["verified_on"]
+def test_the_pack_ships_no_rate() -> None:
+    assert municipal.shipped_rules() == []
 
 
 def test_rate_rows_are_validated_and_keep_source_and_geography() -> None:

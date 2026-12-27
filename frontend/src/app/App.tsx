@@ -919,6 +919,9 @@ const SiteLogisticsPage = lazy(() =>
 const CommissioningPage = lazy(() =>
   import('@/features/commissioning').then((m) => ({ default: m.CommissioningPage }))
 );
+const LocalChargesPage = lazy(() =>
+  import('@/features/local-charges').then((m) => ({ default: m.LocalChargesPage }))
+);
 const ProductSpecsPage = lazy(() =>
   import('@/features/product-specs').then((m) => ({ default: m.ProductSpecsPage }))
 );
@@ -1967,6 +1970,7 @@ export default function App() {
         <Route path="/tax-withholding" element={<P title="Withholding Tax"><TaxWithholdingPage /></P>} />
         <Route path="/china-tax" element={<P title="China VAT"><ChinaTaxPage /></P>} />
         <Route path="/tax-rates" element={<P title="Tax Rates"><TaxRatesPage /></P>} />
+        <Route path="/local-charges" element={<P title="Local charges"><LocalChargesPage /></P>} />
         <Route path="/admin/legal-entities" element={<P title="Legal Entities"><LegalEntitiesPage /></P>} />
         <Route path="/einvoice-clearance" element={<P title="E-invoice Clearance"><EInvoiceClearancePage /></P>} />
         <Route path="/cost-match" element={<P title="Cost Match"><CostMatchPage /></P>} />
