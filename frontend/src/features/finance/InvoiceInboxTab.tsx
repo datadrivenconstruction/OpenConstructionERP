@@ -600,9 +600,10 @@ function CaptureDetail({
   const [confirmApprove, setConfirmApprove] = useState(false);
 
   // Seed the local form once the capture loads or changes identity.
-  const seededFor = useRef<string | null>(null);
-  if (capture && seededFor.current !== capture.id) {
-    seededFor.current = capture.id;
+  // State, not a ref: a render React throws away keeps a ref but drops the form with it.
+  const [seededFor, setSeededFor] = useState<string | null>(null);
+  if (capture && seededFor !== capture.id) {
+    setSeededFor(capture.id);
     setDraft({
       supplier_name: capture.supplier_name,
       supplier_tax_id: capture.supplier_tax_id,
@@ -1313,8 +1314,10 @@ function CaptureDetail({
               {(auditQuery.data?.items ?? []).map((a, i) => (
                 <div key={i} className="flex items-center justify-between rounded-md bg-surface-secondary/50 px-3 py-1.5 text-xs">
                   <span className="text-content-primary">
-                    {t(`finance.inbox.event_${a.action}`, { defaultValue: a.action })}
-                    {a.to_status ? ` -> ${a.to_status}` : ''}
+                    {t([`finance.inbox.event_${a.action}`, `finance.inbox.status_${a.action}`], { defaultValue: a.action })}
+                    {a.to_status && a.to_status !== a.action
+                      ? ` -> ${t(`finance.inbox.status_${a.to_status}`, { defaultValue: a.to_status })}`
+                      : ''}
                     {a.reason ? ` (${a.reason})` : ''}
                   </span>
                   <span className="text-content-secondary">

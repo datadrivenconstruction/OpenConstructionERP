@@ -2358,7 +2358,7 @@ function PackageDetail({
               )}
             </RelatedRecordStrip>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:max-w-[60%] sm:justify-end">
             {bidNoBidEnabled && pkg.status !== 'awarded' && pkg.status !== 'closed' && (
               <Button
                 variant="secondary"

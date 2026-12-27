@@ -122,9 +122,21 @@ _DATE_RE = re.compile(
     r"(\d{4}-\d{2}-\d{2})"
     r"|(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})"
 )
-_INVOICE_NO_RE = re.compile(
-    r"(?:invoice|rechnung|facture|factura|fattura|inv|re)[\s.#:no-]{0,6}"
-    r"([A-Z0-9][A-Z0-9\-/]{2,29})",
+_INVOICE_WORD = r"\b(?:invoice|rechnungs?|facture|factura|fattura|inv|re)"
+# A number that is labelled as one wins over a number that merely follows the word.
+_INVOICE_NO_RES = (
+    re.compile(
+        _INVOICE_WORD + r"[ \t.-]*(?:de[ \t]+)?(?:number|nummer|num[ée]ro|numero|no|nr|n[°º]|№|#)[ \t.:#]*"
+        r"([A-Z0-9][A-Z0-9\-/]{2,29})",
+        re.IGNORECASE,
+    ),
+    re.compile(_INVOICE_WORD + r"[\s.#:no-]{0,6}([A-Z0-9][A-Z0-9\-/]{2,29})", re.IGNORECASE),
+)
+# A document title or a labelled field, never the name of the supplier.
+_NOT_A_SUPPLIER_RE = re.compile(
+    r"^(?:(?:tax|vat|commercial|pro[- ]?forma)[ ]+)?"
+    r"(?:invoice|rechnung|facture|factura|fattura|credit note|gutschrift|avoir|bill)\b[^A-Za-z]*$"
+    r"|^[^:]{2,30}:",
     re.IGNORECASE,
 )
 _TAX_ID_RE = re.compile(
@@ -190,13 +202,16 @@ def extract_fields_from_text(text: str) -> tuple[dict, dict[str, float]]:
     # Supplier name: first non-numeric, reasonably short line near the top.
     for line in lines[:8]:
         letters = sum(c.isalpha() for c in line)
+        if _NOT_A_SUPPLIER_RE.search(line):
+            continue
         if letters >= 3 and letters >= len(line) * 0.5 and len(line) <= 60:
             fields["supplier_name"] = line
             conf["supplier_name"] = 0.4
             break
 
-    if m := _INVOICE_NO_RE.search(text):
-        fields["invoice_number"] = m.group(1).strip()
+    numbers = (m.group(1) for pattern in _INVOICE_NO_RES for m in pattern.finditer(text))
+    if number := next((n for n in numbers if any(c.isdigit() for c in n)), None):
+        fields["invoice_number"] = number
         conf["invoice_number"] = 0.6
 
     if m := _TAX_ID_RE.search(text):
