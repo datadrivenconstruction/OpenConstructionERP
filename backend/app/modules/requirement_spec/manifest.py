@@ -18,6 +18,7 @@ manifest = ModuleManifest(
     author="OpenConstructionERP Core Team",
     category="core",
     depends=["oe_users", "oe_projects", "oe_requirements", "oe_engineering_brief"],
+    optional_depends=["oe_boq"],
     auto_install=True,
     enabled=True,
     data_paths=DATA_PATHS,

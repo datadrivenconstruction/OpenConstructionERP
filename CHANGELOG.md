@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Added
+
+- Takeoff has a scope list: everything the estimate must cover, who does it, and what is measured, reviewed or still open. State and quantity come from the measurements. The list warns when the units differ and when the BOQ prices something that others supply or that is excluded. Exclusions can be copied to the basis of estimate. (#943)
+- Requirements of an article can be linked to BOQ items, without showing prices or quantities. A link suggested by AI counts only after a person confirms it. (#603)
+- Each release of an article prints as a specification sheet (PDF) with its requirements, their verification and the linked BOQ items. A superseded release says so on every page. (#603)
+
+### Changed
+
+- The releases of an article show "Released on" instead of "Effective from", because the date is the day of the release. (#603)
+
 ## [21.2.0] - 2026-12-28
 
 Customer offers, outgoing invoices, received invoices, tenders and cost accounts get the details that daily commercial work needs.
