@@ -55,14 +55,36 @@ class PositionBudget:
     basis: str
 
 
+def is_section_row(position: object) -> bool:
+    """True for a header row: a section unit (blank or ``section``) with no quantity and no rate.
+
+    A header may carry the subtotal of its children in ``total``, as an approved
+    change order writes it, so the unit alone or a zero total must not decide.
+    """
+    unit = str(getattr(position, "unit", "") or "").strip().lower()
+    if unit not in _SECTION_UNITS:
+        return False
+    return not _dec(getattr(position, "quantity", None)) and not _dec(getattr(position, "unit_rate", None))
+
+
+def is_priced_leaf(position: object) -> bool:
+    """True for a row whose own total enters the bill total, whatever its sign.
+
+    Leaves out section headers and provisional items priced without a total, so
+    a sum over these rows is the direct cost of the bill and nothing twice.
+    """
+    from app.modules.boq.gaeb_common import is_excluded_from_total
+
+    return not is_section_row(position) and not is_excluded_from_total(position)
+
+
 def is_priced_line(position: object) -> bool:
     """True for a measured, priced line; False for a section header or an empty row."""
-    unit = str(getattr(position, "unit", "") or "").strip().lower()
+    if is_section_row(position):
+        return False
     qty = _dec(getattr(position, "quantity", None)) or Decimal("0")
     rate = _dec(getattr(position, "unit_rate", None)) or Decimal("0")
     target = _dec(getattr(position, "target_rate", None))
-    if unit in _SECTION_UNITS and qty == 0 and rate == 0:
-        return False
     return qty != 0 or rate != 0 or target is not None
 
 

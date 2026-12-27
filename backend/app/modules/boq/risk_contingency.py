@@ -39,6 +39,7 @@ from typing import Any, Literal
 from fastapi import HTTPException, status
 
 from app.modules.boq import cost_risk_engine as cre
+from app.modules.boq.budget_basis import is_priced_leaf
 from app.modules.risk import mc_core
 from app.modules.risk.contingency import clamp_probability, risk_weight
 
@@ -80,11 +81,11 @@ def risk_seed(boq_id: uuid.UUID) -> int:
 
 
 def risk_inputs(positions: list[Any]) -> list[cre.PositionInput]:
-    """Priced lines (those with a unit) as engine inputs, exactly as the cost-risk endpoint feeds them."""
+    """Priced leaves of the bill as engine inputs, exactly as the cost-risk endpoint feeds them."""
     return [
         cre.PositionInput(ordinal=p.ordinal, description=p.description or "", base=float(p.total))
         for p in positions
-        if getattr(p, "unit", None) and str(p.unit).strip() != ""
+        if is_priced_leaf(p)
     ]
 
 

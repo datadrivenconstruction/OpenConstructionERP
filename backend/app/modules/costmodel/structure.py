@@ -27,6 +27,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
+from app.modules.boq.budget_basis import is_section_row
+
 ZERO = Decimal("0")
 CENT = Decimal("0.01")
 HUNDRED = Decimal("100")
@@ -302,7 +304,7 @@ def line_contributions(
         return owner is None or owner == pos.boq_id
 
     for pos in positions:
-        if not pos.unit:
+        if is_section_row(pos):
             continue
         rows = sorted(by_position.get(pos.id, []), key=lambda r: r.cost_line_id)
         if rows:

@@ -26,6 +26,7 @@ from app.core.cost_types import OTHER as OTHER_COST_TYPE
 from app.core.currency_registry import money_quantum
 from app.core.events import event_bus
 from app.core.json_merge import merge_metadata
+from app.modules.boq.budget_basis import is_priced_leaf, is_section_row
 from app.modules.costmodel.contract_exposure import compute_contract_exposure
 from app.modules.costmodel.cost_type_rules import SPLIT_BASIS_NO_RESOURCES, SPLIT_BASIS_UNPRICED
 from app.modules.costmodel.models import (
@@ -2010,8 +2011,7 @@ class CostModelService:
         current = 0.0
         for boq in boqs:
             for pos in boq.positions:
-                # Skip section headers (empty unit)
-                if not pos.unit:
+                if not is_priced_leaf(pos):
                     continue
                 qty = _str_to_float(pos.quantity)
                 rate = _str_to_float(pos.unit_rate)
@@ -2650,8 +2650,8 @@ class CostSpineService:
 
         own_line_of: dict[uuid.UUID, uuid.UUID] = {}
         for pos in pos_views:
-            # Skip section headers (empty unit) - mirrors generate_budget_from_boq.
-            if not pos.unit:
+            # A section header carries no cost of its own, only its children's subtotal.
+            if is_section_row(pos):
                 continue
 
             # ── Account: an inherited vector first, else the code of the chosen standard ──
