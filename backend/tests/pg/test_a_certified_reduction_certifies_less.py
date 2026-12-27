@@ -70,7 +70,7 @@ async def session():
         yield s
 
 
-async def _contract(session, *, currency="USD", country="US", counterparty="client", bill=BILL):
+async def _contract(session, *, currency="USD", country="US", counterparty="client", bill=BILL, kind="unit_price"):
     project = Project(id=uuid.uuid4(), name="Works", owner_id=OWNER_ID, currency=currency, country_code=country)
     session.add(project)
     await session.flush()
@@ -80,7 +80,7 @@ async def _contract(session, *, currency="USD", country="US", counterparty="clie
         code=f"C-{uuid.uuid4().hex[:8]}",
         title="Main works",
         project_id=project.id,
-        contract_type="unit_price",
+        contract_type=kind,
         counterparty_type=counterparty,
         currency=currency,
         total_value=total,
@@ -110,7 +110,9 @@ async def _contract(session, *, currency="USD", country="US", counterparty="clie
     return contract, lines
 
 
-async def _claim(session, contract, lines, number: int, quantities: dict[str, str], *, to: str = "approved"):
+async def _claim(
+    session, contract, lines, number: int, quantities: dict[str, str], *, to: str = "approved", percent: bool = False
+):
     claim = ProgressClaim(
         id=uuid.uuid4(),
         contract_id=contract.id,
@@ -126,9 +128,9 @@ async def _claim(session, contract, lines, number: int, quantities: dict[str, st
     session.add(claim)
     await session.flush()
     svc = ContractsService(session)
+    entered = {str(lines[code].id): D(q) for code, q in quantities.items() if D(q)}
     await svc.auto_generate_claim_lines(
-        claim.id,
-        AutoGenerateClaimRequest(measurements={str(lines[code].id): D(q) for code, q in quantities.items() if D(q)}),
+        claim.id, AutoGenerateClaimRequest(**{"completion" if percent else "measurements": entered})
     )
     for target in ("submitted", "approved"):
         if to != "draft":
@@ -364,6 +366,125 @@ async def test_payment_release_measures_the_certified_quantities(session) -> Non
     assert record.measured[str(lines["B"].id)].quantity == D("3")
     assert record.measured[str(lines["C"].id)].value == D("0")
     assert record.measured_value == D("14100")
+
+
+# ── A stipulated sum billed against its schedule of values ───────────────
+
+# code, quantity, rate: three lump sums and two unit lines, 100 000 in all.
+SCHEDULE = (
+    ("M", "1", "20000"),
+    ("F", "1", "30000"),
+    ("R", "1", "10000"),
+    ("W", "200", "100"),
+    ("P", "400", "50"),
+)
+# Percent to date in the first application: 10 000 + 24 000 + 5 000 + 10 000 + 5 000 = 54 000.
+FIRST = {"M": "50", "F": "80", "R": "50", "W": "50", "P": "25"}
+
+
+async def _application(session, kind: str):
+    contract, lines = await _contract(session, bill=SCHEDULE, kind=kind)
+    claim = await _claim(session, contract, lines, 1, FIRST, percent=True)
+    assert _money(claim) == (D("54000"), D("5400"), D("48600"))
+    # F: 0.6 of the lump sum instead of 0.8. W: nothing of the 100 units.
+    await _record(session, claim, lines, F="0.6", W="0")
+    return contract, lines, claim
+
+
+def _column(app: dict, name: str) -> dict[str, Decimal]:
+    return {row["description"].split()[-1]: D(str(row[name])) for row in app["lines"]}
+
+
+@pytest.mark.parametrize("kind", ["lump_sum", "gmp", "design_build"])
+async def test_a_stipulated_sum_is_reduced_line_by_line_and_still_adds_up(session, kind: str) -> None:
+    contract, lines, first = await _application(session, kind)
+    await _certify(session, first)
+    # 54 000 less 6 000 on F and 10 000 on W.
+    assert _money(first) == (D("38000"), D("3800"), D("34200"))
+    stored = await _lines(session, first, lines)
+    f = stored["F"]
+    assert (f.period_completed_qty, f.period_completed_value, f.period_completed_pct) == (D("0.6"), D("18000"), D("60"))
+    assert (f.submitted_qty, f.submitted_value, f.submitted_pct) == (D("0.8"), D("24000"), D("80"))
+
+    svc = ContractsService(session)
+    app = await svc.build_form_application("aia-application", first.id, locale="en")
+    assert _column(app, "this_period_value") == {
+        "M": D("10000"),
+        "F": D("18000"),
+        "R": D("5000"),
+        "W": D("0"),
+        "P": D("5000"),
+    }
+    scheduled, left = _column(app, "scheduled_value"), _column(app, "balance_to_finish")
+    done, kept = _column(app, "total_completed_stored"), _column(app, "retainage")
+    assert {code: done[code] + left[code] for code in done} == scheduled
+    assert (left["F"], left["W"]) == (D("12000"), D("20000"))
+    assert sum(kept.values()) == D("3800")
+    summary = {key: value for key, value in app["summary"].items() if isinstance(value, Decimal)}
+    assert D("38000") in summary.values()
+    assert D("34200") in summary.values()
+
+    invoice = await FinanceService(session).create_receivable_from_claim(first.id)
+    assert (D(invoice.amount_total), D(invoice.retention_amount)) == (D("38000"), D("3800"))
+    assert sum(D(item.amount) for item in invoice.line_items) == D("38000")
+
+    second = await _claim(session, contract, lines, 2, dict.fromkeys(FIRST, "100"), percent=True)
+    assert _money(second) == (D("62000"), D("6200"), D("55800"))
+    assert second.prior_claims_total == D("34200")
+    rest = await _lines(session, second, lines)
+    assert (rest["F"].period_completed_qty, rest["F"].period_completed_value) == (D("0.4"), D("12000"))
+    assert (rest["W"].period_completed_qty, rest["W"].period_completed_value) == (D("200"), D("20000"))
+    await _certify(session, second, reason=None)
+    app = await svc.build_form_application("aia-application", second.id, locale="en")
+    assert set(_column(app, "balance_to_finish").values()) == {D("0")}
+    assert _column(app, "total_completed_stored") == scheduled
+    assert first.net_due + second.net_due == D("100000") - D("10000")
+
+
+async def test_a_percent_to_date_on_an_open_application_drops_what_was_cut(session) -> None:
+    contract, lines, first = await _application(session, "lump_sum")
+    second = await _claim(session, contract, lines, 2, {**FIRST, "F": "90"}, percent=True)
+    before = await _lines(session, second, lines)
+    assert (before["F"].period_completed_value, before["F"].period_completed_pct) == (D("3000"), D("90"))
+    with pytest.raises(HTTPException):
+        await _certify(session, first, reason=None)
+    assert (before["F"].prior_completed_value, before["F"].period_completed_pct) == (D("24000"), D("90"))
+    await _certify(session, first)
+    after = await _lines(session, second, lines)
+    # It applied for 3 000, on top of 18 000 certified: 21 000 of 30 000.
+    assert (after["F"].period_completed_value, after["F"].cumulative_completed_value) == (D("3000"), D("21000"))
+    assert after["F"].period_completed_pct == D("70")
+    assert (after["M"].period_completed_pct, second.net_due) == (D("50"), D("2700"))
+
+
+async def test_a_line_billed_by_value_alone_can_be_reduced_or_kept(session) -> None:
+    contract, lines = await _contract(session, bill=SCHEDULE, kind="lump_sum")
+    claim = await _claim(session, contract, lines, 1, FIRST, percent=True, to="draft")
+    by_code = await _lines(session, claim, lines)
+    by_code["F"].period_completed_qty = D("0")
+    await session.flush()
+    for target in ("submitted", "approved"):
+        claim = await ContractsService(session).transition_claim(claim.id, target, actor_id=USER)
+    await _record(session, claim, lines, F="0")
+    with pytest.raises(HTTPException) as caught:
+        await _certify(session, claim, reason=None)
+    detail = caught.value.detail
+    assert detail["choices"] == ["amount"]
+    assert detail["reduction"]["lines"][0]["submitted_qty"] == ""
+    await _record(session, claim, lines, F="0.6")
+    await _certify(session, claim)
+    assert _money(claim) == (D("48000"), D("4800"), D("43200"))
+
+
+@pytest.mark.parametrize("basis", ["cost", "milestone"])
+async def test_an_agreed_gross_is_not_reduced_by_a_quantity(session, basis: str) -> None:
+    _contract_row, _lines_, claim = await _application(session, "lump_sum")
+    claim.gross_basis = basis
+    await session.flush()
+    with pytest.raises(HTTPException) as caught:
+        await _certify(session, claim)
+    assert [f["code"] for f in caught.value.detail["findings"]] == ["quantity_differs"]
+    assert _money(claim) == (D("54000"), D("5400"), D("48600"))
 
 
 # ── The certificate with statutory taxes ─────────────────────────────────

@@ -152,10 +152,13 @@ async def test_an_explicit_zero_is_not_a_gap_to_fill(session) -> None:
     assert line.certified_recorded is False
     saved = await _record(session, line, certified_qty="0")
     assert (saved.certified_recorded, saved.assessed_recorded) == (True, False)
-    for basis in ("lines", "submitted_quantities", "amount"):
+    for basis, code in (
+        ("lines", "reduction_reason_required"),
+        ("submitted_quantities", "reduction_reason_required"),
+        ("amount", "quantity_differs"),
+    ):
         detail = await _refused(session, claim, basis)
-        assert [f["code"] for f in detail["findings"]] == ["quantity_differs"]
-        assert detail["choices"] == []
+        assert [f["code"] for f in detail["findings"]] == [code]
 
 
 async def test_a_recorded_quantity_certifies_without_a_question(session) -> None:

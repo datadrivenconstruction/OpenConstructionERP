@@ -4511,7 +4511,7 @@ class ContractsService:
         and never over a recorded one. That choice, and certifying by amount
         where lines were left without a quantity, is audited.
 
-        On a measured contract a quantity certified below the submitted one
+        Where the lines make the gross, a quantity certified below the submitted one
         reduces the claim, which needs a reason; see :meth:`_reduce_claim`.
 
         Raises:
@@ -4520,14 +4520,11 @@ class ContractsService:
                 ``later_claim_certified`` when a reduction would restate a
                 certificate built on this claim.
         """
-        from app.modules.contracts.sov_adjustments import is_measured_contract  # noqa: PLC0415
-
         lines = await self.claim_line_repo.list_for_claim(claim.id)
         sov = {line.id: line for line in await self.line_repo.list_for_contract(claim.contract_id)} if lines else {}
-        reducible = bool(lines) and is_measured_contract(await self.contract_repo.get_by_id(claim.contract_id))
-        review = review_certification(claim, lines, sov, basis=basis, reducible=reducible)
+        review = review_certification(claim, lines, sov, basis=basis)
         if not review.passed:
-            raise self._certified_valuation_open(claim, lines, sov, review, reducible=reducible)
+            raise self._certified_valuation_open(claim, lines, sov, review)
         later = await self._claims_built_on(claim) if review.reduced else []
         if review.reduced and not reduction_reason:
             raise await self._reduction_needs_a_reason(claim, lines, sov, review, later, actor_id)
@@ -4643,7 +4640,8 @@ class ContractsService:
                     "line_id": str(line.id),
                     "label": _claim_line_label(line, row),
                     "unit": (row.unit or "") if row is not None else "",
-                    "submitted_qty": str(line.period_completed_qty),
+                    # Empty on a line billed by value alone.
+                    "submitted_qty": str(line.period_completed_qty) if line.period_completed_qty else "",
                     "certified_qty": str(qty),
                     "submitted": str(was),
                     "certified": str(value),
@@ -4665,9 +4663,17 @@ class ContractsService:
             running = {}
             for line in await self.claim_line_repo.list_for_claim(open_claim.id):
                 before = prior.get(line.contract_line_id, DEC_ZERO)
+                to_date = before + Decimal(str(line.period_completed_value or 0))
+                percent = line.period_completed_pct
+                if line.prior_completed_value is not None and line.prior_completed_value != before:
+                    # A percent to date would otherwise still count the work that was cut.
+                    percent = _certified_percent(
+                        line, sov.get(line.contract_line_id), Decimal(str(line.period_completed_qty)), to_date
+                    )
                 running[line.id] = {
                     "prior_completed_value": before,
-                    "cumulative_completed_value": before + Decimal(str(line.period_completed_value or 0)),
+                    "cumulative_completed_value": to_date,
+                    "period_completed_pct": percent,
                 }
             if running:
                 await self.claim_line_repo.update_fields_many(running)
@@ -4725,6 +4731,9 @@ class ContractsService:
             self._prior_retention_without_lines_cache.clear()
             for touched in (claim, *lines, *later):
                 await self.session.refresh(touched)
+            for open_claim in later:
+                for line in await self.claim_line_repo.list_for_claim(open_claim.id):
+                    await self.session.refresh(line)
         return HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
@@ -4737,7 +4746,8 @@ class ContractsService:
                         "line_ids": [str(line.id) for line, _value in review.reduced],
                     }
                 ],
-                "choices": [],
+                # A line billed by value alone may stay at its amount instead.
+                "choices": [choice for choice in open_choices(claim, lines, sov) if choice == BASIS_AMOUNT],
                 "reduction": {"basis": review.basis, **figures},
             },
         )
@@ -4748,8 +4758,6 @@ class ContractsService:
         lines: list[ProgressClaimLine],
         sov: dict[uuid.UUID, ContractLine],
         review: Any,
-        *,
-        reducible: bool = False,
     ) -> HTTPException:
         """The 422 saying which lines do not carry the billed amount, and what would settle it."""
         keys = {
@@ -4771,7 +4779,7 @@ class ContractsService:
                 "error": "certified_valuation_open",
                 "message": " ".join(finding["message"] for finding in findings),
                 "findings": findings,
-                "choices": open_choices(claim, lines, sov, reducible=reducible),
+                "choices": open_choices(claim, lines, sov),
             },
         )
 
