@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Företaget ligger {distance} km från arbetsplatsen, utanför sökradien {radius} km",
       "suggestion": "Behåll företaget om det verkar i området, eller öka radien."
+    },
+    "bill_changed_since_import": {
+      "fail": "Mängdförteckningen skiljer sig från den importerade filen {file}, avvikelser: {count}: {lines}; tilldelningsfilen (X86) avvisas",
+      "suggestion": "Ångra ändringarna av postnummer, enheter, mängder eller texter, eller kom överens om en ny förteckning med utfärdaren och importera den igen"
+    },
+    "decline_has_reason": {
+      "fail": "{company} avböjde utan att ange skäl",
+      "fail_unnamed": "Ett företag avböjde utan att ange skäl",
+      "suggestion": "Fråga företaget varför det avböjde, så att nästa paket går till företag som lämnar anbud"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Licensnumret saknas (BPC §7030.5).",
     "address_window": "Adressen får inte plats i kuvertfönstret.",
     "deposit_over_cap": "Förskottet överstiger det lagstadgade taket på {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Tidsfristen för förslutna anbud saknar klockslag eller tidszon",
+      "suggestion": "Ange tidsfristen som datum och tid med tidszon"
+    },
+    "bid_has_receipt": {
+      "fail": "Ett anbud i ett förslutet paket saknar inlämningskvitto",
+      "suggestion": "Ta bort anbudet och be företaget lämna in via sin anbudsgivarlänk"
+    },
+    "bid_on_time": {
+      "fail": "Det förslutna anbudet kom in vid tidsfristens utgång eller senare",
+      "suggestion": "Uteslut anbudet från utvärderingen"
+    },
+    "bid_intact": {
+      "fail": "Det sparade anbudsinnehållet skiljer sig från vad anbudsgivaren lämnade in",
+      "suggestion": "Utred ändringen i granskningsloggen innan anbudet utvärderas"
+    },
+    "dual_opening_distinct": {
+      "fail": "Öppningen med två personer slutfördes inte av två olika användare",
+      "suggestion": "Granska öppningen i granskningsloggen"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Tillägg {revision} inte bekräftat, företag som saknas: {count}",
+      "suggestion": "Inhämta bekräftelsen eller behandla anbudet som icke godkänt"
+    },
+    "bid_on_current_revision": {
+      "fail": "Anbudet är prissatt på mängdförteckningens revision {priced}, gällande är {current}",
+      "suggestion": "Be anbudsgivaren prissätta de ändrade posterna på nytt enligt gällande revision"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Fråga {number} besvarad, dagar till stängning: {left}, krav: {required}",
+      "fail_unanswered": "Fråga {number} obesvarad, dagar till stängning: {left}, krav: {required}",
+      "suggestion": "Besvara och publicera nu, eller förläng tidsfristen med ett tillägg"
+    },
+    "addendum_not_too_late": {
+      "fail": "Tillägg {revision} utfärdat, dagar till stängning: {days}, rekommenderat: {required}",
+      "suggestion": "Förläng tidsfristen i samma eller ett senare tillägg"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Anbudsgarantin {reference} löper ut {expiry}, anbudet gäller till {until}",
+      "fail_no_expiry": "Anbudsgarantin {reference} har inget slutdatum, anbudet gäller till {until}",
+      "suggestion": "Be anbudsgivaren förlänga anbudsgarantin"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} är inte kopplad till någon kontakt",
+      "fail_unnamed": "En anbudsgivare är inte kopplad till någon kontakt",
+      "suggestion": "Koppla anbudsgivaren till en kontakt, eller bekräfta den föreslagna"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Paketet har inga poster att prissätta",
+      "suggestion": "Koppla paketet till en mängdförteckning, eller välj de avsnitt det omfattar"
+    },
+    "override_near_computed": {
+      "fail": "Den angivna budgeten avviker med mer än 25 % från summan av posterna",
+      "suggestion": "Kontrollera den angivna budgeten, eller rensa den för att använda den beräknade summan"
+    },
+    "scope_leaves_cost": {
+      "fail": "Post {line} har ingen komponent kvar i paketet",
+      "suggestion": "Ta med minst en komponent av posten, eller ta bort posten ur paketet"
+    },
+    "scope_can_split": {
+      "fail": "Post {line} har inga kostnadskomponenter och budgeteras i sin helhet",
+      "suggestion": "Lägg till postens resurser i mängdförteckningen, eller ange paketbudgeten för hand"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Företaget är spärrat och kan inte bjudas in eller tilldelas kontrakt"
+    },
+    "evidence_expired": {
+      "fail": "Ett obligatoriskt intyg har gått ut: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Ett obligatoriskt intyg saknas, betalningen hålls inne: {document}"
+    },
+    "gate": {
+      "suggestion": "Öppna företaget i registret över underentreprenörer och häv spärren eller arkivera intyget"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Kontraktssumman {actual} skiljer sig från slutanbudet minus rabatt {expected}",
+      "suggestion": "Rätta kontraktsvärdet eller tilldelningsvillkoren så att båda anger samma belopp"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Kontraktsposterna summerar till {lines}, inte till det avtalade fasta priset {total}",
+      "suggestion": "Fördela det fasta priset på posterna igen"
+    },
+    "no_final_revision": {
+      "fail": "Ingen anbudsrevision är markerad som slutlig; den senaste används",
+      "suggestion": "Registrera det överenskomna anbudet som en förhandlingsrunda och markera den som slutlig"
+    },
+    "final_offer_required": {
+      "fail": "Anbudet har förhandlingsrundor men ingen är markerad som slutanbud",
+      "suggestion": "Markera den runda som företaget godtog som slutlig"
+    },
+    "final_offer_not_approved": {
+      "fail": "Slutanbudet är inte godkänt ännu",
+      "suggestion": "Godkänn slutanbudet; godkännandet följer attestmatrisen för åtaganden"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Avsnitt {ordinal} {description} ingår inte i något upphandlingspaket",
+      "suggestion": "Dela upp mängdförteckningen i paket, eller lägg avsnittet till ett befintligt"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Poster i mer än ett upphandlingspaket: {count}",
+      "suggestion": "Ta bort posten ur ett paket, eller begränsa ett av dem till en kostnadskomponent"
+    },
+    "award_within_budget": {
+      "fail": "Tilldelningen av {name} ligger {pct} % över budgeten för dess poster",
+      "suggestion": "Stäm av de antagna priserna mot mängdförteckningen, eller godkänn överskridandet"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: poster utan pris: {count}",
+      "suggestion": "Begär de saknade priserna av anbudsgivaren innan anbuden rangordnas"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: avvikande höga priser: {high}, låga: {low}",
+      "suggestion": "Kontrollera med anbudsgivaren om post, enhet eller mängd har lästs fel"
+    }
   }
 }

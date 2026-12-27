@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "업체가 현장에서 {distance} km 떨어져 있어 검색 반경 {radius} km 밖입니다",
       "suggestion": "이 지역에서 일하는 업체라면 유지하거나 반경을 넓히세요."
+    },
+    "bill_changed_since_import": {
+      "fail": "내역서가 가져온 파일 {file}과 다릅니다. 차이 건수: {count}: {lines}. 발주 파일(X86)은 거부됩니다",
+      "suggestion": "항목 번호, 단위, 수량, 내용의 변경을 되돌리거나 발행자와 새 내역서에 합의한 후 다시 가져오십시오"
+    },
+    "decline_has_reason": {
+      "fail": "{company}이(가) 사유 없이 불참했습니다",
+      "fail_unnamed": "사유 없이 불참한 업체가 있습니다",
+      "suggestion": "다음 패키지가 입찰할 업체에 가도록 불참 사유를 업체에 문의하십시오"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "면허 번호가 없습니다(BPC §7030.5).",
     "address_window": "주소가 봉투 창에 맞지 않습니다.",
     "deposit_over_cap": "선급금이 법정 상한 {cap}을(를) 초과합니다."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "밀봉 입찰 마감에 시각 또는 시간대가 없습니다",
+      "suggestion": "마감은 시간대를 포함한 날짜와 시각으로 설정하십시오"
+    },
+    "bid_has_receipt": {
+      "fail": "밀봉 패키지의 입찰에 제출 접수증이 없습니다",
+      "suggestion": "입찰을 삭제하고 업체에 입찰자 링크로 제출하도록 요청하십시오"
+    },
+    "bid_on_time": {
+      "fail": "밀봉 입찰이 마감 시각 또는 그 이후에 접수되었습니다",
+      "suggestion": "해당 입찰을 평가에서 제외하십시오"
+    },
+    "bid_intact": {
+      "fail": "저장된 입찰 내용이 입찰자가 제출한 내용과 다릅니다",
+      "suggestion": "이 입찰을 평가하기 전에 감사 로그에서 변경 사항을 조사하십시오"
+    },
+    "dual_opening_distinct": {
+      "fail": "2인 개찰이 서로 다른 두 사용자에 의해 완료되지 않았습니다",
+      "suggestion": "감사 로그에서 개찰을 검토하십시오"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "추가 공고 {revision}의 수령 확인이 없습니다. 미확인 업체 수: {count}",
+      "suggestion": "수령 확인을 받거나 해당 입찰을 부적합으로 처리하십시오"
+    },
+    "bid_on_current_revision": {
+      "fail": "입찰이 내역서 개정 {priced} 기준으로 산정되었으며 현재 개정은 {current}입니다",
+      "suggestion": "변경된 항목을 현재 개정 기준으로 다시 산정하도록 입찰자에게 요청하십시오"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "질의 {number} 답변 완료, 마감까지 일수: {left}, 필요 일수: {required}",
+      "fail_unanswered": "질의 {number} 미답변, 마감까지 일수: {left}, 필요 일수: {required}",
+      "suggestion": "지금 답변하여 게시하거나 추가 공고로 마감을 연장하십시오"
+    },
+    "addendum_not_too_late": {
+      "fail": "추가 공고 {revision} 발행, 마감까지 일수: {days}, 권장 일수: {required}",
+      "suggestion": "같은 추가 공고 또는 후속 공고에서 마감을 연장하십시오"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "입찰보증 {reference}은 {expiry}에 만료되며 입찰 유효기간은 {until}까지입니다",
+      "fail_no_expiry": "입찰보증 {reference}에 만료일이 없으며 입찰 유효기간은 {until}까지입니다",
+      "suggestion": "입찰자에게 입찰보증 연장을 요청하십시오"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name}이(가) 연락처에 연결되어 있지 않습니다",
+      "fail_unnamed": "연락처에 연결되지 않은 입찰자가 있습니다",
+      "suggestion": "입찰자를 연락처에 연결하거나 제안된 연락처를 확인하십시오"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "패키지에 단가를 산정할 항목이 없습니다",
+      "suggestion": "패키지를 내역서에 연결하거나 포함할 공종을 선택하십시오"
+    },
+    "override_near_computed": {
+      "fail": "입력한 예산이 항목 합계와 25% 넘게 차이 납니다",
+      "suggestion": "입력한 예산을 확인하거나 삭제하여 계산 합계를 사용하십시오"
+    },
+    "scope_leaves_cost": {
+      "fail": "항목 {line}은 패키지에 남은 구성요소가 없습니다",
+      "suggestion": "항목의 구성요소를 하나 이상 포함하거나 항목을 패키지에서 빼십시오"
+    },
+    "scope_can_split": {
+      "fail": "항목 {line}은 원가 구성요소가 없어 전액이 예산에 반영됩니다",
+      "suggestion": "내역서에서 항목의 자원을 추가하거나 패키지 예산을 직접 입력하십시오"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "이 업체는 차단되어 초청하거나 낙찰할 수 없습니다"
+    },
+    "evidence_expired": {
+      "fail": "필수 증명서가 만료되었습니다: {document}"
+    },
+    "evidence_missing": {
+      "fail": "필수 증명서가 없어 대금 지급이 보류됩니다: {document}"
+    },
+    "gate": {
+      "suggestion": "하도급업체 목록에서 업체를 열어 차단을 해제하거나 증명서를 등록하십시오"
+    },
+    "contract_sum_mismatch": {
+      "fail": "계약 금액 {actual}이 최종 견적에서 할인을 뺀 {expected}과 다릅니다",
+      "suggestion": "두 값이 같은 금액이 되도록 계약 금액 또는 낙찰 조건을 수정하십시오"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "계약 항목 합계는 {lines}이며 합의한 총액 {total}이 아닙니다",
+      "suggestion": "총액을 항목에 다시 배분하십시오"
+    },
+    "no_final_revision": {
+      "fail": "최종으로 표시된 입찰 개정이 없어 최신 개정을 사용합니다",
+      "suggestion": "합의한 견적을 협상 회차로 기록하고 최종으로 표시하십시오"
+    },
+    "final_offer_required": {
+      "fail": "협상 회차가 있으나 최종 견적으로 표시된 회차가 없습니다",
+      "suggestion": "업체가 동의한 회차를 최종으로 표시하십시오"
+    },
+    "final_offer_not_approved": {
+      "fail": "최종 견적이 아직 승인되지 않았습니다",
+      "suggestion": "최종 견적을 승인하십시오. 승인은 지출 약정 전결 기준을 따릅니다"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "공종 {ordinal} {description}은 어떤 입찰 패키지에도 없습니다",
+      "suggestion": "내역서를 패키지로 나누거나 공종을 기존 패키지에 추가하십시오"
+    },
+    "no_line_in_two_packages": {
+      "fail": "둘 이상의 입찰 패키지에 포함된 항목: {count}",
+      "suggestion": "한 패키지에서 항목을 제거하거나 한쪽을 원가 구성요소로 제한하십시오"
+    },
+    "award_within_budget": {
+      "fail": "{name}의 낙찰 금액이 해당 항목 예산보다 {pct}% 높습니다",
+      "suggestion": "낙찰 단가를 내역서와 대조하거나 초과를 승인하십시오"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: 단가 미기재 항목: {count}",
+      "suggestion": "입찰 순위를 정하기 전에 누락된 가격을 입찰자에게 요청하십시오"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: 이상치 높은 단가: {high}, 낮은 단가: {low}",
+      "suggestion": "해당 항목, 단위, 수량을 잘못 읽었는지 입찰자와 확인하십시오"
+    }
   }
 }

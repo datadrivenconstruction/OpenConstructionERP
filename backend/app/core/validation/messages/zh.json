@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "该公司距工地 {distance} 公里，超出 {radius} 公里搜索半径",
       "suggestion": "如该公司服务此地区可保留，或扩大半径。"
+    },
+    "bill_changed_since_import": {
+      "fail": "工程量清单与导入文件 {file} 不一致，差异处数: {count}: {lines}；授标文件 (X86) 将被拒绝",
+      "suggestion": "请撤销对项目编号、单位、工程量或项目描述的改动，或与发件方商定新清单后重新导入"
+    },
+    "decline_has_reason": {
+      "fail": "{company} 未说明原因即谢绝投标",
+      "fail_unnamed": "有公司未说明原因即谢绝投标",
+      "suggestion": "请询问该公司谢绝的原因，以便下一个标包发给愿意投标的公司"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "缺少执照编号(BPC §7030.5)。",
     "address_window": "地址超出信封窗口。",
     "deposit_over_cap": "预付款超过法定上限 {cap}。"
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "密封招标的截止时间缺少具体时刻或时区",
+      "suggestion": "请将截止时间设为带时区的日期和时刻"
+    },
+    "bid_has_receipt": {
+      "fail": "密封标包中的一份投标没有递交回执",
+      "suggestion": "请删除该投标，并要求该公司通过其投标人链接递交"
+    },
+    "bid_on_time": {
+      "fail": "密封投标在截止时刻或之后才收到",
+      "suggestion": "请将该投标排除在评审之外"
+    },
+    "bid_intact": {
+      "fail": "已保存的投标内容与投标人递交的内容不一致",
+      "suggestion": "评审该投标前，请在审计日志中核查改动"
+    },
+    "dual_opening_distinct": {
+      "fail": "双人开标未由两名不同的用户完成",
+      "suggestion": "请在审计日志中复核开标记录"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "补遗 {revision} 尚未确认签收，未确认的公司数: {count}",
+      "suggestion": "请取得签收确认，或将该投标视为不合格"
+    },
+    "bid_on_current_revision": {
+      "fail": "投标按工程量清单版本 {priced} 报价，当前版本为 {current}",
+      "suggestion": "请投标人按当前版本对变更的清单项重新报价"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "问题 {number} 已答复，距截止天数: {left}，要求天数: {required}",
+      "fail_unanswered": "问题 {number} 未答复，距截止天数: {left}，要求天数: {required}",
+      "suggestion": "请立即答复并发布，或以补遗延长截止时间"
+    },
+    "addendum_not_too_late": {
+      "fail": "补遗 {revision} 已发布，距截止天数: {days}，建议天数: {required}",
+      "suggestion": "请在同一补遗或后续补遗中延长截止时间"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "投标保函 {reference} 于 {expiry} 到期，而投标有效期至 {until}",
+      "fail_no_expiry": "投标保函 {reference} 未设置到期日，投标有效期至 {until}",
+      "suggestion": "请要求投标人延长投标保函期限"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} 未关联联系人",
+      "fail_unnamed": "有投标人未关联联系人",
+      "suggestion": "请将投标人关联到联系人，或确认系统建议的联系人"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "该标包没有可报价的清单项",
+      "suggestion": "请将标包关联到工程量清单，或选择其覆盖的分部"
+    },
+    "override_near_computed": {
+      "fail": "录入的预算与清单项合计相差超过 25%",
+      "suggestion": "请核对录入的预算，或清除它以使用计算合计"
+    },
+    "scope_leaves_cost": {
+      "fail": "清单项 {line} 在标包中已无任何组成部分",
+      "suggestion": "请至少保留该清单项的一项组成部分，或将其移出标包"
+    },
+    "scope_can_split": {
+      "fail": "清单项 {line} 没有成本组成，按全额计入预算",
+      "suggestion": "请在工程量清单中补充该项的资源，或手工录入标包预算"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "该公司已被封禁，不得邀请或授标"
+    },
+    "evidence_expired": {
+      "fail": "一项必备证书已过期: {document}"
+    },
+    "evidence_missing": {
+      "fail": "缺少一项必备证书，付款将被暂扣: {document}"
+    },
+    "gate": {
+      "suggestion": "请在分包商名录中打开该公司，解除封禁或归档证书"
+    },
+    "contract_sum_mismatch": {
+      "fail": "合同金额 {actual} 与最终报价减折扣后的 {expected} 不一致",
+      "suggestion": "请修正合同金额或授标条件，使两者数额一致"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "合同清单项合计为 {lines}，而非约定的总价 {total}",
+      "suggestion": "请将总价重新分摊到各清单项"
+    },
+    "no_final_revision": {
+      "fail": "没有任何投标版本被标记为最终版，将采用最新版本",
+      "suggestion": "请将商定的报价记录为一轮谈判并标记为最终版"
+    },
+    "final_offer_required": {
+      "fail": "该投标有谈判轮次，但没有任何一轮被标记为最终报价",
+      "suggestion": "请将该公司同意的轮次标记为最终版"
+    },
+    "final_offer_not_approved": {
+      "fail": "最终报价尚未批准",
+      "suggestion": "请批准最终报价；审批按承诺支出审批权限表执行"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "分部 {ordinal} {description} 未列入任何招标标包",
+      "suggestion": "请将工程量清单拆分为标包，或把该分部并入现有标包"
+    },
+    "no_line_in_two_packages": {
+      "fail": "同时出现在多个招标标包中的清单项: {count}",
+      "suggestion": "请从其中一个标包移除该项，或将某个标包限定为一项成本组成"
+    },
+    "award_within_budget": {
+      "fail": "{name} 的授标金额超出其清单项预算 {pct}%",
+      "suggestion": "请对照工程量清单核对中标价格，或批准超支"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: 未报价清单项: {count}",
+      "suggestion": "排名前请向投标人索取缺失的价格"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: 异常偏高报价: {high}，异常偏低报价: {low}",
+      "suggestion": "请与投标人核对这些项是否看错了项目、单位或工程量"
+    }
   }
 }

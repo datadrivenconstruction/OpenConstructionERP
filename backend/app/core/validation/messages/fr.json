@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "L'entreprise est à {distance} km du chantier, hors du rayon de recherche de {radius} km",
       "suggestion": "Gardez l'entreprise si elle intervient dans cette zone, ou élargissez le rayon."
+    },
+    "bill_changed_since_import": {
+      "fail": "Le devis quantitatif diffère du fichier importé {file}, écarts : {count} : {lines} ; le fichier d'attribution (X86) est refusé",
+      "suggestion": "Annulez les modifications des numéros de poste, unités, quantités ou textes, ou convenez d'un nouveau devis avec l'émetteur et réimportez-le"
+    },
+    "decline_has_reason": {
+      "fail": "{company} a décliné sans donner de motif",
+      "fail_unnamed": "Une entreprise a décliné sans donner de motif",
+      "suggestion": "Demandez à l'entreprise pourquoi elle a décliné, afin d'adresser le prochain lot à des entreprises qui répondront"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Le numéro de licence est manquant (BPC §7030.5).",
     "address_window": "L'adresse ne tient pas dans la fenêtre de l'enveloppe.",
     "deposit_over_cap": "L'acompte dépasse le plafond légal de {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "La date limite sous pli cacheté n'a pas d'heure ou pas de fuseau horaire",
+      "suggestion": "Indiquez la date limite avec la date, l'heure et le fuseau horaire"
+    },
+    "bid_has_receipt": {
+      "fail": "Une offre d'un lot sous pli cacheté n'a pas d'accusé de dépôt",
+      "suggestion": "Supprimez l'offre et demandez à l'entreprise de la déposer via son lien soumissionnaire"
+    },
+    "bid_on_time": {
+      "fail": "L'offre sous pli cacheté a été reçue à la date limite ou après",
+      "suggestion": "Écartez l'offre de l'analyse"
+    },
+    "bid_intact": {
+      "fail": "Le contenu enregistré de l'offre diffère de ce que le soumissionnaire a déposé",
+      "suggestion": "Examinez la modification dans le journal d'audit avant d'analyser cette offre"
+    },
+    "dual_opening_distinct": {
+      "fail": "L'ouverture à deux personnes n'a pas été effectuée par deux utilisateurs différents",
+      "suggestion": "Vérifiez l'ouverture dans le journal d'audit"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Additif {revision} sans accusé de réception, entreprises en attente : {count}",
+      "suggestion": "Obtenez l'accusé de réception ou déclarez l'offre non conforme"
+    },
+    "bid_on_current_revision": {
+      "fail": "Offre chiffrée sur la révision {priced} du devis quantitatif, la révision en vigueur est {current}",
+      "suggestion": "Demandez au soumissionnaire de rechiffrer les postes modifiés sur la révision en vigueur"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Question {number} avec réponse, jours avant la clôture : {left}, requis : {required}",
+      "fail_unanswered": "Question {number} sans réponse, jours avant la clôture : {left}, requis : {required}",
+      "suggestion": "Répondez et publiez maintenant, ou prolongez le délai par un additif"
+    },
+    "addendum_not_too_late": {
+      "fail": "Additif {revision} émis, jours avant la clôture : {days}, recommandé : {required}",
+      "suggestion": "Prolongez le délai dans le même additif ou dans un nouvel additif"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "La garantie de soumission {reference} expire le {expiry}, l'offre reste valable jusqu'au {until}",
+      "fail_no_expiry": "La garantie de soumission {reference} n'a pas de date d'expiration, l'offre reste valable jusqu'au {until}",
+      "suggestion": "Demandez au soumissionnaire une prorogation de la garantie de soumission"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} n'est lié à aucun contact",
+      "fail_unnamed": "Un soumissionnaire n'est lié à aucun contact",
+      "suggestion": "Liez le soumissionnaire à un contact, ou confirmez celui qui est proposé"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Le lot n'a aucun poste à chiffrer",
+      "suggestion": "Liez le lot à un devis quantitatif, ou choisissez les chapitres qu'il couvre"
+    },
+    "override_near_computed": {
+      "fail": "Le budget saisi s'écarte de plus de 25 % de la somme des postes",
+      "suggestion": "Vérifiez le budget saisi, ou effacez-le pour utiliser la somme calculée"
+    },
+    "scope_leaves_cost": {
+      "fail": "Le poste {line} n'a plus aucun composant dans le lot",
+      "suggestion": "Incluez au moins un composant du poste, ou retirez le poste du lot"
+    },
+    "scope_can_split": {
+      "fail": "Le poste {line} n'a pas de composants de coût et est budgété en totalité",
+      "suggestion": "Ajoutez les ressources du poste dans le devis quantitatif, ou saisissez le budget du lot à la main"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Cette entreprise est bloquée et ne peut être ni consultée ni attributaire"
+    },
+    "evidence_expired": {
+      "fail": "Une attestation obligatoire a expiré : {document}"
+    },
+    "evidence_missing": {
+      "fail": "Une attestation obligatoire manque au dossier, le paiement sera retenu : {document}"
+    },
+    "gate": {
+      "suggestion": "Ouvrez l'entreprise dans l'annuaire des sous-traitants et levez le blocage ou versez l'attestation"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Le montant du contrat {actual} diffère de l'offre finale moins la remise {expected}",
+      "suggestion": "Corrigez la valeur du contrat ou les conditions d'attribution pour que les deux indiquent le même montant"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Les postes du contrat totalisent {lines} et non le montant forfaitaire convenu {total}",
+      "suggestion": "Répartissez de nouveau le forfait sur les postes"
+    },
+    "no_final_revision": {
+      "fail": "Aucune révision d'offre n'est marquée comme finale ; la plus récente est utilisée",
+      "suggestion": "Enregistrez l'offre convenue comme tour de négociation et marquez-le comme final"
+    },
+    "final_offer_required": {
+      "fail": "L'offre a des tours de négociation mais aucun n'est marqué comme offre finale",
+      "suggestion": "Marquez comme final le tour accepté par l'entreprise"
+    },
+    "final_offer_not_approved": {
+      "fail": "L'offre finale n'est pas encore approuvée",
+      "suggestion": "Approuvez l'offre finale ; l'approbation suit la matrice de validation des engagements"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Le chapitre {ordinal} {description} ne figure dans aucun lot de consultation",
+      "suggestion": "Découpez le devis quantitatif en lots, ou ajoutez le chapitre à un lot existant"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Postes présents dans plusieurs lots de consultation : {count}",
+      "suggestion": "Retirez le poste d'un lot, ou limitez l'un d'eux à un composant de coût"
+    },
+    "award_within_budget": {
+      "fail": "L'attribution de {name} dépasse de {pct} % le budget de ses postes",
+      "suggestion": "Vérifiez les prix attribués par rapport au devis quantitatif, ou approuvez le dépassement"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company} : postes non chiffrés : {count}",
+      "suggestion": "Demandez au soumissionnaire les prix manquants avant de classer les offres"
+    },
+    "no_outlier_prices": {
+      "fail": "{company} : prix atypiques hauts : {high}, bas : {low}",
+      "suggestion": "Vérifiez avec le soumissionnaire une erreur de lecture du poste, de l'unité ou de la quantité"
+    }
   }
 }

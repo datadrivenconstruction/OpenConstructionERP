@@ -33,6 +33,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import get_locale
 from app.modules.tendering.models import TenderBidFile, TenderPackage, TenderPackageDocument
 from app.modules.tendering.schemas import (
     BidFileResponse,
@@ -228,7 +229,9 @@ class AwardExchangeService:
         from app.modules.tendering.validators import EXCHANGE_RULE_SET
 
         payload = await self.validation_payload(package)
-        context = ValidationContext(data=payload, project_id=str(package.project_id))
+        context = ValidationContext(
+            data=payload, project_id=str(package.project_id), metadata={"locale": locale or get_locale()}
+        )
         results: list[dict[str, Any]] = []
         for rule in rule_registry.get_rules_for_sets([EXCHANGE_RULE_SET]):
             for result in await rule.validate(context):

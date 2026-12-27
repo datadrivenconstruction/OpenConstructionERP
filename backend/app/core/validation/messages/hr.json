@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Tvrtka je {distance} km od gradilišta, izvan radijusa pretraživanja od {radius} km",
       "suggestion": "Zadržite tvrtku ako radi na ovom području ili povećajte radijus."
+    },
+    "bill_changed_since_import": {
+      "fail": "Troškovnik se razlikuje od uvezene datoteke {file}, razlike: {count}: {lines}; datoteka dodjele (X86) se odbija",
+      "suggestion": "Poništite izmjene brojeva stavki, jedinica, količina ili opisa ili dogovorite novi troškovnik s izdavateljem i ponovno ga uvezite"
+    },
+    "decline_has_reason": {
+      "fail": "{company} je odustala bez navedenog razloga",
+      "fail_unnamed": "Tvrtka je odustala bez navedenog razloga",
+      "suggestion": "Pitajte tvrtku zašto je odustala kako bi sljedeći paket otišao tvrtkama koje će ponuditi"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Nedostaje broj licence (BPC §7030.5).",
     "address_window": "Adresa ne stane u prozorčić omotnice.",
     "deposit_over_cap": "Predujam premašuje zakonsku granicu od {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Rok za zatvorene ponude nema vrijeme ili vremensku zonu",
+      "suggestion": "Postavite rok kao datum i vrijeme s vremenskom zonom"
+    },
+    "bid_has_receipt": {
+      "fail": "Ponuda u zatvorenom paketu nema potvrdu o predaji",
+      "suggestion": "Uklonite ponudu i zamolite tvrtku da je preda putem svoje poveznice za ponuditelja"
+    },
+    "bid_on_time": {
+      "fail": "Zatvorena ponuda zaprimljena je u trenutku isteka roka ili poslije",
+      "suggestion": "Isključite ponudu iz ocjenjivanja"
+    },
+    "bid_intact": {
+      "fail": "Spremljeni sadržaj ponude razlikuje se od onoga što je ponuditelj predao",
+      "suggestion": "Provjerite izmjenu u revizijskom zapisu prije ocjene ove ponude"
+    },
+    "dual_opening_distinct": {
+      "fail": "Otvaranje u dvije osobe nisu dovršila dva različita korisnika",
+      "suggestion": "Pregledajte otvaranje u revizijskom zapisu"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Dopuna {revision} nije potvrđena, tvrtke bez potvrde: {count}",
+      "suggestion": "Pribavite potvrdu ili smatrajte ponudu neusklađenom"
+    },
+    "bid_on_current_revision": {
+      "fail": "Ponuda je izrađena prema reviziji troškovnika {priced}, važeća je {current}",
+      "suggestion": "Zamolite ponuditelja da ponovno odredi cijene izmijenjenih stavki prema važećoj reviziji"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Na pitanje {number} je odgovoreno, dana do zatvaranja: {left}, potrebno: {required}",
+      "fail_unanswered": "Pitanje {number} nema odgovor, dana do zatvaranja: {left}, potrebno: {required}",
+      "suggestion": "Odgovorite i objavite sada ili produljite rok dopunom"
+    },
+    "addendum_not_too_late": {
+      "fail": "Dopuna {revision} izdana, dana do zatvaranja: {days}, preporučeno: {required}",
+      "suggestion": "Produljite rok u istoj ili sljedećoj dopuni"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Jamstvo za ozbiljnost ponude {reference} istječe {expiry}, ponuda vrijedi do {until}",
+      "fail_no_expiry": "Jamstvo za ozbiljnost ponude {reference} nema datum isteka, ponuda vrijedi do {until}",
+      "suggestion": "Zamolite ponuditelja da produlji jamstvo za ozbiljnost ponude"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} nije povezan ni s jednim kontaktom",
+      "fail_unnamed": "Ponuditelj nije povezan ni s jednim kontaktom",
+      "suggestion": "Povežite ponuditelja s kontaktom ili potvrdite predloženi"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Paket nema stavki za određivanje cijene",
+      "suggestion": "Povežite paket s troškovnikom ili odaberite poglavlja koja obuhvaća"
+    },
+    "override_near_computed": {
+      "fail": "Uneseni proračun razlikuje se od zbroja stavki za više od 25 %",
+      "suggestion": "Provjerite uneseni proračun ili ga izbrišite kako bi se koristio izračunati zbroj"
+    },
+    "scope_leaves_cost": {
+      "fail": "Stavka {line} nema više nijednu komponentu u paketu",
+      "suggestion": "Uključite barem jednu komponentu stavke ili izvadite stavku iz paketa"
+    },
+    "scope_can_split": {
+      "fail": "Stavka {line} nema troškovne komponente i ulazi u proračun u cijelosti",
+      "suggestion": "Dodajte resurse stavke u troškovniku ili ručno unesite proračun paketa"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Ova tvrtka je blokirana i ne može biti pozvana ni odabrana"
+    },
+    "evidence_expired": {
+      "fail": "Obvezna potvrda je istekla: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Obvezna potvrda nedostaje, plaćanje će biti zadržano: {document}"
+    },
+    "gate": {
+      "suggestion": "Otvorite tvrtku u imeniku podizvođača i uklonite blokadu ili priložite potvrdu"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Ugovorni iznos {actual} razlikuje se od konačne ponude umanjene za popust {expected}",
+      "suggestion": "Ispravite vrijednost ugovora ili uvjete dodjele tako da navode isti iznos"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Stavke ugovora zbrajaju se na {lines}, a ne na ugovoreni paušal {total}",
+      "suggestion": "Ponovno rasporedite paušal po stavkama"
+    },
+    "no_final_revision": {
+      "fail": "Nijedna revizija ponude nije označena kao konačna; koristi se najnovija",
+      "suggestion": "Zabilježite dogovorenu ponudu kao krug pregovora i označite je konačnom"
+    },
+    "final_offer_required": {
+      "fail": "Ponuda ima krugove pregovora, ali nijedan nije označen kao konačna ponuda",
+      "suggestion": "Označite konačnim krug na koji je tvrtka pristala"
+    },
+    "final_offer_not_approved": {
+      "fail": "Konačna ponuda još nije odobrena",
+      "suggestion": "Odobrite konačnu ponudu; odobrenje slijedi matricu odobravanja obveza"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Poglavlje {ordinal} {description} nije ni u jednom paketu nadmetanja",
+      "suggestion": "Podijelite troškovnik na pakete ili dodajte poglavlje postojećem"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Stavke u više od jednog paketa nadmetanja: {count}",
+      "suggestion": "Uklonite stavku iz jednog paketa ili jedan od njih ograničite na troškovnu komponentu"
+    },
+    "award_within_budget": {
+      "fail": "Dodjela za {name} je {pct} % iznad proračuna njezinih stavki",
+      "suggestion": "Provjerite dodijeljene cijene prema troškovniku ili odobrite prekoračenje"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: stavke bez cijene: {count}",
+      "suggestion": "Zatražite od ponuditelja cijene koje nedostaju prije rangiranja ponuda"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: odstupajuće visoke cijene: {high}, niske: {low}",
+      "suggestion": "Provjerite s ponuditeljem je li pogrešno pročitana stavka, jedinica ili količina"
+    }
   }
 }

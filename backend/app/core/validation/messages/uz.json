@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Firma obyektdan {distance} km uzoqda, {radius} km qidiruv radiusidan tashqarida",
       "suggestion": "Firma bu hududda ishlasa qoldiring yoki radiusni kattalashtiring."
+    },
+    "bill_changed_since_import": {
+      "fail": "Hajmlar vedomosti import qilingan {file} faylidan farq qiladi, farqlar soni: {count}: {lines}; buyurtma fayli (X86) rad etiladi",
+      "suggestion": "Pozitsiya raqamlari, birliklar, hajmlar yoki matnlardagi o'zgarishlarni bekor qiling yoki chiqaruvchi bilan yangi vedomost kelishib, qayta import qiling"
+    },
+    "decline_has_reason": {
+      "fail": "{company} sababini ko'rsatmay rad etdi",
+      "fail_unnamed": "Bir firma sababini ko'rsatmay rad etdi",
+      "suggestion": "Keyingi paket taklif beradigan firmalarga borishi uchun firmadan rad etish sababini so'rang"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Litsenziya raqami koʻrsatilmagan (BPC §7030.5).",
     "address_window": "Manzil konvert darchasiga sigʻmaydi.",
     "deposit_over_cap": "Avans qonunda belgilangan {cap} chegarasidan oshadi."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Yopiq takliflar muddatida soat yoki vaqt mintaqasi ko'rsatilmagan",
+      "suggestion": "Muddatni vaqt mintaqasi bilan sana va soat ko'rinishida belgilang"
+    },
+    "bid_has_receipt": {
+      "fail": "Yopiq paketdagi taklifning topshirish kvitansiyasi yo'q",
+      "suggestion": "Taklifni o'chiring va firmadan uni o'z ishtirokchi havolasi orqali topshirishni so'rang"
+    },
+    "bid_on_time": {
+      "fail": "Yopiq taklif muddat tugaganda yoki undan keyin kelib tushgan",
+      "suggestion": "Taklifni baholashdan chiqaring"
+    },
+    "bid_intact": {
+      "fail": "Saqlangan taklif mazmuni ishtirokchi topshirganidan farq qiladi",
+      "suggestion": "Bu taklifni baholashdan oldin o'zgarishni audit jurnalidan tekshiring"
+    },
+    "dual_opening_distinct": {
+      "fail": "Ikki kishilik ochish ikki xil foydalanuvchi tomonidan yakunlanmagan",
+      "suggestion": "Ochishni audit jurnalidan ko'rib chiqing"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "{revision} qo'shimcha tasdiqlanmagan, tasdiqlamagan firmalar: {count}",
+      "suggestion": "Tasdiqni oling yoki taklifni talabga javob bermaydi deb hisoblang"
+    },
+    "bid_on_current_revision": {
+      "fail": "Taklif hajmlar vedomostining {priced} tahriri bo'yicha narxlangan, joriysi {current}",
+      "suggestion": "Ishtirokchidan o'zgargan pozitsiyalarni joriy tahrir bo'yicha qayta narxlashni so'rang"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "{number} savolga javob berilgan, yopilishgacha kun: {left}, talab: {required}",
+      "fail_unanswered": "{number} savolga javob berilmagan, yopilishgacha kun: {left}, talab: {required}",
+      "suggestion": "Hozir javob berib e'lon qiling yoki muddatni qo'shimcha bilan uzaytiring"
+    },
+    "addendum_not_too_late": {
+      "fail": "{revision} qo'shimcha chiqarildi, yopilishgacha kun: {days}, tavsiya: {required}",
+      "suggestion": "Muddatni shu yoki keyingi qo'shimchada uzaytiring"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "{reference} taklif kafolatining muddati {expiry} da tugaydi, taklif {until} gacha amal qiladi",
+      "fail_no_expiry": "{reference} taklif kafolatining tugash sanasi yo'q, taklif {until} gacha amal qiladi",
+      "suggestion": "Ishtirokchidan taklif kafolatini uzaytirishni so'rang"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} hech qanday kontaktga bog'lanmagan",
+      "fail_unnamed": "Bir ishtirokchi hech qanday kontaktga bog'lanmagan",
+      "suggestion": "Ishtirokchini kontaktga bog'lang yoki taklif qilinganini tasdiqlang"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Paketda narxlanadigan pozitsiya yo'q",
+      "suggestion": "Paketni hajmlar vedomostiga bog'lang yoki u qamraydigan bo'limlarni tanlang"
+    },
+    "override_near_computed": {
+      "fail": "Kiritilgan budjet pozitsiyalar yig'indisidan 25% dan ortiq farq qiladi",
+      "suggestion": "Kiritilgan budjetni tekshiring yoki hisoblangan yig'indini ishlatish uchun uni o'chiring"
+    },
+    "scope_leaves_cost": {
+      "fail": "{line} pozitsiyasining paketda birorta ham tarkibiy qismi qolmagan",
+      "suggestion": "Pozitsiyaning kamida bitta tarkibiy qismini kiriting yoki pozitsiyani paketdan chiqaring"
+    },
+    "scope_can_split": {
+      "fail": "{line} pozitsiyasida xarajat tarkibiy qismlari yo'q va u budjetga to'liq kiritilgan",
+      "suggestion": "Pozitsiya resurslarini hajmlar vedomostiga qo'shing yoki paket budjetini qo'lda kiriting"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Bu firma bloklangan, uni taklif qilib yoki g'olib deb bo'lmaydi"
+    },
+    "evidence_expired": {
+      "fail": "Majburiy sertifikat muddati o'tgan: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Majburiy sertifikat hujjatlarda yo'q, to'lov ushlab qolinadi: {document}"
+    },
+    "gate": {
+      "suggestion": "Firmani yordamchi pudratchilar ma'lumotnomasidan ochib, blokni oling yoki sertifikatni biriktiring"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Shartnoma summasi {actual} yakuniy taklifdan chegirma ayirilgan {expected} dan farq qiladi",
+      "suggestion": "Ikkalasida bir xil summa bo'lishi uchun shartnoma qiymatini yoki berish shartlarini tuzating"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Shartnoma pozitsiyalari yig'indisi {lines}, kelishilgan qat'iy summa {total} emas",
+      "suggestion": "Qat'iy summani pozitsiyalarga qayta taqsimlang"
+    },
+    "no_final_revision": {
+      "fail": "Taklifning birorta tahriri yakuniy deb belgilanmagan; eng so'nggisi ishlatiladi",
+      "suggestion": "Kelishilgan taklifni muzokara bosqichi sifatida qayd etib, yakuniy deb belgilang"
+    },
+    "final_offer_required": {
+      "fail": "Taklifda muzokara bosqichlari bor, lekin birortasi yakuniy taklif deb belgilanmagan",
+      "suggestion": "Firma rozi bo'lgan bosqichni yakuniy deb belgilang"
+    },
+    "final_offer_not_approved": {
+      "fail": "Yakuniy taklif hali tasdiqlanmagan",
+      "suggestion": "Yakuniy taklifni tasdiqlang; tasdiqlash majburiyatlarni kelishish matritsasi bo'yicha o'tadi"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "{ordinal} {description} bo'limi hech qaysi tender paketiga kiritilmagan",
+      "suggestion": "Vedomostni paketlarga bo'ling yoki bo'limni mavjud paketga qo'shing"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Bir nechta tender paketiga kirgan pozitsiyalar: {count}",
+      "suggestion": "Pozitsiyani bitta paketdan olib tashlang yoki ulardan birini xarajat tarkibiy qismi bilan cheklang"
+    },
+    "award_within_budget": {
+      "fail": "{name} bo'yicha buyurtma uning pozitsiyalari budjetidan {pct}% yuqori",
+      "suggestion": "Berilgan narxlarni vedomost bilan solishtiring yoki ortiqcha xarajatni tasdiqlang"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: narxsiz pozitsiyalar: {count}",
+      "suggestion": "Takliflarni saralashdan oldin ishtirokchidan yetishmayotgan narxlarni so'rang"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: haddan tashqari yuqori narxlar: {high}, past: {low}",
+      "suggestion": "Pozitsiya, birlik yoki hajm noto'g'ri o'qilmaganini ishtirokchi bilan tekshiring"
+    }
   }
 }

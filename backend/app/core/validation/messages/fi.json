@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Yritys on {distance} km työmaalta, hakusäteen {radius} km ulkopuolella",
       "suggestion": "Pidä yritys, jos se toimii alueella, tai kasvata sädettä."
+    },
+    "bill_changed_since_import": {
+      "fail": "Määräluettelo poikkeaa tuodusta tiedostosta {file}, poikkeamia: {count}: {lines}; tilaustiedosto (X86) hylätään",
+      "suggestion": "Peru muutokset nimikenumeroihin, yksiköihin, määriin tai teksteihin tai sovi laatijan kanssa uudesta luettelosta ja tuo se uudelleen"
+    },
+    "decline_has_reason": {
+      "fail": "{company} kieltäytyi ilman perustelua",
+      "fail_unnamed": "Yritys kieltäytyi ilman perustelua",
+      "suggestion": "Kysy yritykseltä kieltäytymisen syy, jotta seuraava paketti lähtee tarjoaville yrityksille"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Lisenssinumero puuttuu (BPC §7030.5).",
     "address_window": "Osoite ei mahdu kirjekuoren ikkunaan.",
     "deposit_over_cap": "Ennakkomaksu ylittää lakisääteisen enimmäismäärän {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Suljettujen tarjousten määräajasta puuttuu kellonaika tai aikavyöhyke",
+      "suggestion": "Aseta määräaika päivämääränä ja kellonaikana aikavyöhykkeineen"
+    },
+    "bid_has_receipt": {
+      "fail": "Suljetun paketin tarjouksella ei ole jättökuittia",
+      "suggestion": "Poista tarjous ja pyydä yritystä jättämään se tarjoajalinkkinsä kautta"
+    },
+    "bid_on_time": {
+      "fail": "Suljettu tarjous saapui määräajan päättyessä tai sen jälkeen",
+      "suggestion": "Sulje tarjous pois vertailusta"
+    },
+    "bid_intact": {
+      "fail": "Tarjouksen tallennettu sisältö poikkeaa tarjoajan jättämästä",
+      "suggestion": "Selvitä muutos tarkastuslokista ennen tämän tarjouksen arviointia"
+    },
+    "dual_opening_distinct": {
+      "fail": "Kahden henkilön avausta ei tehnyt kaksi eri käyttäjää",
+      "suggestion": "Tarkista avaus tarkastuslokista"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Lisäkirjettä {revision} ei ole kuitattu, kuittaus puuttuu yrityksiltä: {count}",
+      "suggestion": "Hanki kuittaus tai käsittele tarjous tarjouspyynnön vastaisena"
+    },
+    "bid_on_current_revision": {
+      "fail": "Tarjous on hinnoiteltu määräluettelon versioon {priced}, voimassa on {current}",
+      "suggestion": "Pyydä tarjoajaa hinnoittelemaan muutetut nimikkeet voimassa olevaan versioon"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Kysymykseen {number} on vastattu, päiviä määräaikaan: {left}, vaaditaan: {required}",
+      "fail_unanswered": "Kysymykseen {number} ei ole vastattu, päiviä määräaikaan: {left}, vaaditaan: {required}",
+      "suggestion": "Vastaa ja julkaise nyt tai pidennä määräaikaa lisäkirjeellä"
+    },
+    "addendum_not_too_late": {
+      "fail": "Lisäkirje {revision} annettu, päiviä määräaikaan: {days}, suositus: {required}",
+      "suggestion": "Pidennä määräaikaa samassa tai uudessa lisäkirjeessä"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Tarjousvakuus {reference} päättyy {expiry}, tarjous on voimassa {until} asti",
+      "fail_no_expiry": "Tarjousvakuudella {reference} ei ole päättymispäivää, tarjous on voimassa {until} asti",
+      "suggestion": "Pyydä tarjoajaa pidentämään tarjousvakuutta"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} ei ole liitetty yhteystietoon",
+      "fail_unnamed": "Tarjoajaa ei ole liitetty yhteystietoon",
+      "suggestion": "Liitä tarjoaja yhteystietoon tai vahvista ehdotettu"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Paketissa ei ole hinnoiteltavia nimikkeitä",
+      "suggestion": "Liitä paketti määräluetteloon tai valitse sen kattamat pääluvut"
+    },
+    "override_near_computed": {
+      "fail": "Syötetty budjetti poikkeaa nimikkeiden summasta yli 25 %",
+      "suggestion": "Tarkista syötetty budjetti tai tyhjennä se, jolloin käytetään laskettua summaa"
+    },
+    "scope_leaves_cost": {
+      "fail": "Nimikkeestä {line} ei ole paketissa yhtään osaa jäljellä",
+      "suggestion": "Sisällytä vähintään yksi nimikkeen osa tai poista nimike paketista"
+    },
+    "scope_can_split": {
+      "fail": "Nimikkeellä {line} ei ole kustannusosia, joten se budjetoidaan kokonaan",
+      "suggestion": "Lisää nimikkeen resurssit määräluetteloon tai syötä paketin budjetti käsin"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Yritys on estetty, eikä sitä voi kutsua tai valita"
+    },
+    "evidence_expired": {
+      "fail": "Vaadittu todistus on vanhentunut: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Vaadittu todistus puuttuu, maksu pidätetään: {document}"
+    },
+    "gate": {
+      "suggestion": "Avaa yritys aliurakoitsijarekisterissä ja poista esto tai liitä todistus"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Sopimussumma {actual} poikkeaa lopullisesta tarjouksesta alennuksen jälkeen {expected}",
+      "suggestion": "Korjaa sopimuksen arvo tai hankintaehdot niin, että molemmissa on sama summa"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Sopimuksen nimikkeiden summa on {lines} eikä sovittu kokonaishinta {total}",
+      "suggestion": "Jaa kokonaishinta uudelleen nimikkeille"
+    },
+    "no_final_revision": {
+      "fail": "Mitään tarjousversiota ei ole merkitty lopulliseksi; käytetään uusinta",
+      "suggestion": "Kirjaa sovittu tarjous neuvottelukierrokseksi ja merkitse se lopulliseksi"
+    },
+    "final_offer_required": {
+      "fail": "Tarjouksella on neuvottelukierroksia, mutta yhtään ei ole merkitty lopulliseksi tarjoukseksi",
+      "suggestion": "Merkitse lopulliseksi kierros, johon yritys suostui"
+    },
+    "final_offer_not_approved": {
+      "fail": "Lopullista tarjousta ei ole vielä hyväksytty",
+      "suggestion": "Hyväksy lopullinen tarjous; hyväksyntä noudattaa sitoumusten hyväksymismatriisia"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Pääluku {ordinal} {description} ei kuulu mihinkään tarjouspakettiin",
+      "suggestion": "Jaa määräluettelo paketteihin tai lisää pääluku olemassa olevaan"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Useammassa kuin yhdessä tarjouspaketissa olevia nimikkeitä: {count}",
+      "suggestion": "Poista nimike yhdestä paketista tai rajaa toinen kustannusosaan"
+    },
+    "award_within_budget": {
+      "fail": "Hankinta {name} ylittää nimikkeidensä budjetin {pct} %",
+      "suggestion": "Tarkista hyväksytyt hinnat määräluetteloa vasten tai hyväksy ylitys"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: hinnoittelemattomia nimikkeitä: {count}",
+      "suggestion": "Pyydä tarjoajalta puuttuvat hinnat ennen tarjousten asettamista järjestykseen"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: poikkeavan korkeita hintoja: {high}, matalia: {low}",
+      "suggestion": "Varmista tarjoajalta, onko nimike, yksikkö tai määrä luettu väärin"
+    }
   }
 }

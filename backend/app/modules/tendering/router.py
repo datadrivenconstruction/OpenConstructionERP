@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from app.core.content_disposition import attachment_disposition
+from app.core.i18n import get_locale
 from app.core.regional_format import format_date, format_timestamp, parse_sheet_date
 from app.dependencies import (
     CurrentUserId,
@@ -439,7 +440,7 @@ async def validate_procurement_plan(
 
     await _verify_tender_project_owner(session, project_id, user_id, payload)
     plan = await service.procurement_plan(project_id, boq_id)
-    context = ValidationContext(data=plan, project_id=str(project_id))
+    context = ValidationContext(data=plan, project_id=str(project_id), metadata={"locale": get_locale()})
     results = [
         {
             "rule_id": r.rule_id,
@@ -552,7 +553,11 @@ async def get_package_preview(
 
     package = await _verify_package_owner(service, session, package_id, user_id, payload)
     preview = await service.package_preview(package_id)
-    context = ValidationContext(data=package_contents_payload(preview), project_id=str(package.project_id))  # type: ignore[attr-defined]
+    context = ValidationContext(
+        data=package_contents_payload(preview),
+        project_id=str(package.project_id),  # type: ignore[attr-defined]
+        metadata={"locale": get_locale()},
+    )
     for rule in rule_registry.get_rules_for_sets([CONTENTS_RULE_SET]):
         for result in await rule.validate(context):
             if result.passed:
@@ -826,7 +831,7 @@ async def get_price_mirror(
         from app.core.validation.engine import ValidationContext, rule_registry  # noqa: PLC0415
         from app.modules.tendering.validators import MIRROR_RULE_SET  # noqa: PLC0415
 
-        context = ValidationContext(data=mirror, project_id="")
+        context = ValidationContext(data=mirror, project_id="", metadata={"locale": get_locale()})
         mirror["validation"] = [
             {
                 "rule_id": r.rule_id,
@@ -1317,7 +1322,7 @@ async def validate_package_parties(
 
     package = await _verify_package_owner(service, session, package_id, user_id, payload)
     data = await tender_parties.validation_payload(session, package_id)
-    context = ValidationContext(data=data, project_id=str(package.project_id))  # type: ignore[attr-defined]
+    context = ValidationContext(data=data, project_id=str(package.project_id), metadata={"locale": get_locale()})  # type: ignore[attr-defined]
     results = []
     for rule in rule_registry.get_rules_for_sets([PARTIES_RULE_SET]):
         for result in await rule.validate(context):
@@ -2204,7 +2209,7 @@ async def validate_sealed_package(
 
     package = await _verify_package_owner(service, session, package_id, user_id, payload)
     data = await SealedTenderService(session).validation_payload(package)  # type: ignore[arg-type]
-    context = ValidationContext(data=data, project_id=str(package.project_id))  # type: ignore[attr-defined]
+    context = ValidationContext(data=data, project_id=str(package.project_id), metadata={"locale": get_locale()})  # type: ignore[attr-defined]
     results = []
     for rule in rule_registry.get_rules_for_sets([SEALED_RULE_SET]):
         for result in await rule.validate(context):
@@ -2326,7 +2331,7 @@ async def validate_package_award(
 
     package = await _verify_package_owner(service, session, package_id, user_id, payload)
     data = await award_flow.award_validation_payload(session, package)  # type: ignore[arg-type]
-    context = ValidationContext(data=data, project_id=str(package.project_id))  # type: ignore[attr-defined]
+    context = ValidationContext(data=data, project_id=str(package.project_id), metadata={"locale": get_locale()})  # type: ignore[attr-defined]
     results = [
         {
             "rule_id": r.rule_id,

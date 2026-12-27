@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Firma se află la {distance} km de șantier, în afara razei de căutare de {radius} km",
       "suggestion": "Păstrați firma dacă lucrează în această zonă sau măriți raza."
+    },
+    "bill_changed_since_import": {
+      "fail": "Lista de cantități diferă de fișierul importat {file}, diferențe: {count}: {lines}; fișierul de atribuire (X86) este respins",
+      "suggestion": "Anulați modificările numerelor de articol, unităților, cantităților sau textelor, ori conveniți o nouă listă cu emitentul și importați-o din nou"
+    },
+    "decline_has_reason": {
+      "fail": "{company} a refuzat fără a indica motivul",
+      "fail_unnamed": "O firmă a refuzat fără a indica motivul",
+      "suggestion": "Întrebați firma de ce a refuzat, pentru ca următorul pachet să ajungă la firme care vor oferta"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Lipsește numărul licenței (BPC §7030.5).",
     "address_window": "Adresa nu încape în fereastra plicului.",
     "deposit_over_cap": "Avansul depășește plafonul legal de {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Termenul pentru oferte închise nu are oră sau fus orar",
+      "suggestion": "Stabiliți termenul ca dată și oră cu fus orar"
+    },
+    "bid_has_receipt": {
+      "fail": "O ofertă dintr-un pachet închis nu are confirmare de depunere",
+      "suggestion": "Eliminați oferta și cereți firmei să o depună prin linkul ei de ofertant"
+    },
+    "bid_on_time": {
+      "fail": "Oferta închisă a fost primită la expirarea termenului sau după",
+      "suggestion": "Excludeți oferta din evaluare"
+    },
+    "bid_intact": {
+      "fail": "Conținutul salvat al ofertei diferă de ce a depus ofertantul",
+      "suggestion": "Verificați modificarea în jurnalul de audit înainte de a evalua această ofertă"
+    },
+    "dual_opening_distinct": {
+      "fail": "Deschiderea în două persoane nu a fost realizată de doi utilizatori diferiți",
+      "suggestion": "Verificați deschiderea în jurnalul de audit"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Erata {revision} neconfirmată, firme fără confirmare: {count}",
+      "suggestion": "Obțineți confirmarea sau considerați oferta neconformă"
+    },
+    "bid_on_current_revision": {
+      "fail": "Oferta este prețuită pe revizia {priced} a listei de cantități, cea curentă este {current}",
+      "suggestion": "Cereți ofertantului să reprețuiască articolele modificate pe revizia curentă"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Întrebarea {number} are răspuns, zile până la închidere: {left}, necesare: {required}",
+      "fail_unanswered": "Întrebarea {number} fără răspuns, zile până la închidere: {left}, necesare: {required}",
+      "suggestion": "Răspundeți și publicați acum sau prelungiți termenul printr-o erată"
+    },
+    "addendum_not_too_late": {
+      "fail": "Erata {revision} emisă, zile până la închidere: {days}, recomandate: {required}",
+      "suggestion": "Prelungiți termenul în aceeași erată sau într-una ulterioară"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Garanția de participare {reference} expiră la {expiry}, oferta este valabilă până la {until}",
+      "fail_no_expiry": "Garanția de participare {reference} nu are dată de expirare, oferta este valabilă până la {until}",
+      "suggestion": "Cereți ofertantului prelungirea garanției de participare"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "{name} nu este asociat cu niciun contact",
+      "fail_unnamed": "Un ofertant nu este asociat cu niciun contact",
+      "suggestion": "Asociați ofertantul cu un contact sau confirmați-l pe cel propus"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Pachetul nu are articole de prețuit",
+      "suggestion": "Asociați pachetul cu un deviz sau alegeți capitolele pe care le acoperă"
+    },
+    "override_near_computed": {
+      "fail": "Bugetul introdus diferă cu peste 25 % de suma articolelor",
+      "suggestion": "Verificați bugetul introdus sau ștergeți-l pentru a folosi suma calculată"
+    },
+    "scope_leaves_cost": {
+      "fail": "Articolul {line} nu mai are nicio componentă în pachet",
+      "suggestion": "Includeți cel puțin o componentă a articolului sau scoateți articolul din pachet"
+    },
+    "scope_can_split": {
+      "fail": "Articolul {line} nu are componente de cost și este bugetat integral",
+      "suggestion": "Adăugați resursele articolului în lista de cantități sau introduceți manual bugetul pachetului"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Această firmă este blocată și nu poate fi invitată sau declarată câștigătoare"
+    },
+    "evidence_expired": {
+      "fail": "Un certificat obligatoriu a expirat: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Un certificat obligatoriu lipsește de la dosar, plata va fi reținută: {document}"
+    },
+    "gate": {
+      "suggestion": "Deschideți firma în registrul subcontractorilor și ridicați blocarea sau atașați certificatul"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Valoarea contractului {actual} diferă de oferta finală minus reducerea {expected}",
+      "suggestion": "Corectați valoarea contractului sau condițiile de atribuire astfel încât să indice aceeași sumă"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Articolele contractului însumează {lines}, nu prețul global convenit {total}",
+      "suggestion": "Repartizați din nou prețul global pe articole"
+    },
+    "no_final_revision": {
+      "fail": "Nicio revizie a ofertei nu este marcată ca finală; se folosește cea mai recentă",
+      "suggestion": "Înregistrați oferta convenită ca rundă de negociere și marcați-o ca finală"
+    },
+    "final_offer_required": {
+      "fail": "Oferta are runde de negociere, dar niciuna nu este marcată ca ofertă finală",
+      "suggestion": "Marcați ca finală runda pe care a acceptat-o firma"
+    },
+    "final_offer_not_approved": {
+      "fail": "Oferta finală nu este încă aprobată",
+      "suggestion": "Aprobați oferta finală; aprobarea urmează matricea de avizare a angajamentelor"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Capitolul {ordinal} {description} nu este în niciun pachet de licitație",
+      "suggestion": "Împărțiți lista de cantități în pachete sau adăugați capitolul la unul existent"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Articole prezente în mai multe pachete de licitație: {count}",
+      "suggestion": "Scoateți articolul dintr-un pachet sau limitați unul dintre ele la o componentă de cost"
+    },
+    "award_within_budget": {
+      "fail": "Atribuirea {name} depășește cu {pct} % bugetul articolelor sale",
+      "suggestion": "Verificați prețurile atribuite față de lista de cantități sau aprobați depășirea"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: articole fără preț: {count}",
+      "suggestion": "Cereți ofertantului prețurile lipsă înainte de a clasifica ofertele"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: prețuri aberante mari: {high}, mici: {low}",
+      "suggestion": "Verificați cu ofertantul dacă a citit greșit articolul, unitatea sau cantitatea"
+    }
   }
 }

@@ -2916,6 +2916,15 @@
     "recipient_outside_radius": {
       "fail": "Ang kumpanya ay {distance} km mula sa site, labas sa radius ng paghahanap na {radius} km",
       "suggestion": "Panatilihin ang kumpanya kung naglilingkod ito sa lugar na ito, o palakihin ang radius."
+    },
+    "bill_changed_since_import": {
+      "fail": "Iba ang BOQ sa in-import na file na {file}, mga pagkakaiba: {count}: {lines}; tinatanggihan ang award file (X86)",
+      "suggestion": "Ibalik ang mga pagbabago sa numero ng item, yunit, dami o teksto, o magkasundo sa bagong BOQ kasama ang nag-isyu at i-import itong muli"
+    },
+    "decline_has_reason": {
+      "fail": "Tumanggi ang {company} nang walang dahilan",
+      "fail_unnamed": "May kompanyang tumanggi nang walang dahilan",
+      "suggestion": "Itanong sa kompanya kung bakit tumanggi, para mapunta ang susunod na package sa mga kompanyang magbi-bid"
     }
   },
   "de": {
@@ -3429,5 +3438,134 @@
     "licence_missing": "Nawawala ang numero ng lisensya (BPC §7030.5).",
     "address_window": "Hindi kasya ang address sa bintana ng sobre.",
     "deposit_over_cap": "Lumalampas ang paunang bayad sa legal na hangganang {cap}."
+  },
+  "tendering_sealed": {
+    "deadline_is_instant": {
+      "fail": "Ang takdang oras ng selyadong tender ay walang oras o time zone",
+      "suggestion": "Itakda ang takdang oras bilang petsa at oras na may time zone"
+    },
+    "bid_has_receipt": {
+      "fail": "Ang isang bid sa selyadong package ay walang resibo ng pagsusumite",
+      "suggestion": "Alisin ang bid at hilingin sa kompanya na magsumite gamit ang sarili nitong bidder link"
+    },
+    "bid_on_time": {
+      "fail": "Natanggap ang selyadong bid sa mismong takdang oras o pagkatapos nito",
+      "suggestion": "Huwag isama ang bid sa pagsusuri"
+    },
+    "bid_intact": {
+      "fail": "Ang nakaimbak na laman ng bid ay iba sa isinumite ng bidder",
+      "suggestion": "Siyasatin ang pagbabago sa audit log bago suriin ang bid na ito"
+    },
+    "dual_opening_distinct": {
+      "fail": "Hindi natapos ng dalawang magkaibang user ang pagbubukas na pandalawang tao",
+      "suggestion": "Suriin ang pagbubukas sa audit log"
+    }
+  },
+  "tendering_addenda": {
+    "acknowledged_at_closing": {
+      "fail": "Hindi nakumpirma ang addendum {revision}, mga kompanyang kulang: {count}",
+      "suggestion": "Kunin ang kumpirmasyon o ituring na hindi sumusunod ang bid"
+    },
+    "bid_on_current_revision": {
+      "fail": "Ang bid ay pinresyuhan sa rebisyon {priced} ng BOQ, ang kasalukuyan ay {current}",
+      "suggestion": "Hilingin sa bidder na muling presyuhan ang mga nabagong item sa kasalukuyang rebisyon"
+    },
+    "question_answered_in_time": {
+      "fail_answered": "Nasagot ang tanong {number}, araw bago magsara: {left}, kailangan: {required}",
+      "fail_unanswered": "Hindi pa nasasagot ang tanong {number}, araw bago magsara: {left}, kailangan: {required}",
+      "suggestion": "Sumagot at maglathala ngayon, o palawigin ang takdang oras gamit ang addendum"
+    },
+    "addendum_not_too_late": {
+      "fail": "Inilabas ang addendum {revision}, araw bago magsara: {days}, inirerekomenda: {required}",
+      "suggestion": "Palawigin ang takdang oras sa parehong addendum o sa susunod"
+    },
+    "bid_bond_covers_validity": {
+      "fail": "Mag-e-expire ang bid bond {reference} sa {expiry}, may bisa ang bid hanggang {until}",
+      "fail_no_expiry": "Walang petsa ng expiry ang bid bond {reference}, may bisa ang bid hanggang {until}",
+      "suggestion": "Hilingin sa bidder na palawigin ang bid bond"
+    }
+  },
+  "tendering_parties": {
+    "bidder_has_party": {
+      "fail": "Hindi nakaugnay si {name} sa anumang contact",
+      "fail_unnamed": "May isang bidder na hindi nakaugnay sa anumang contact",
+      "suggestion": "Iugnay ang bidder sa isang contact, o kumpirmahin ang iminumungkahi"
+    }
+  },
+  "tendering_contents": {
+    "has_lines": {
+      "fail": "Walang item na pepresyuhan ang package",
+      "suggestion": "Iugnay ang package sa isang BOQ, o piliin ang mga seksyong saklaw nito"
+    },
+    "override_near_computed": {
+      "fail": "Ang inilagay na badyet ay iba nang higit sa 25% sa kabuuan ng mga item",
+      "suggestion": "Suriin ang inilagay na badyet, o burahin ito para magamit ang kinuwentang kabuuan"
+    },
+    "scope_leaves_cost": {
+      "fail": "Wala nang bahagi sa package ang item {line}",
+      "suggestion": "Isama ang kahit isang bahagi ng item, o alisin ang item sa package"
+    },
+    "scope_can_split": {
+      "fail": "Walang bahagi ng gastos ang item {line} at buo itong binadyetan",
+      "suggestion": "Idagdag ang mga resource ng item sa BOQ, o manu-manong ilagay ang badyet ng package"
+    }
+  },
+  "award": {
+    "bidder_blocked": {
+      "fail": "Naka-block ang kompanyang ito at hindi maaaring imbitahan o gawaran"
+    },
+    "evidence_expired": {
+      "fail": "Nag-expire na ang isang kailangang sertipiko: {document}"
+    },
+    "evidence_missing": {
+      "fail": "Wala sa file ang isang kailangang sertipiko, pipigilan ang bayad: {document}"
+    },
+    "gate": {
+      "suggestion": "Buksan ang kompanya sa direktoryo ng subcontractor at alisin ang block o ilagay ang sertipiko"
+    },
+    "contract_sum_mismatch": {
+      "fail": "Ang halaga ng kontrata na {actual} ay iba sa huling alok na binawasan ng diskwento na {expected}",
+      "suggestion": "Itama ang halaga ng kontrata o ang mga tuntunin ng paggawad para iisang halaga ang nakasaad"
+    },
+    "lump_sum_lines_reconcile": {
+      "fail": "Ang mga item ng kontrata ay may kabuuang {lines}, hindi ang napagkasunduang lump sum na {total}",
+      "suggestion": "Ipamahagi muli ang lump sum sa mga item"
+    },
+    "no_final_revision": {
+      "fail": "Walang rebisyon ng bid na minarkahang pinal; ang pinakabago ang ginagamit",
+      "suggestion": "Itala ang napagkasunduang alok bilang round ng negosasyon at markahang pinal"
+    },
+    "final_offer_required": {
+      "fail": "May mga round ng negosasyon ang bid ngunit walang minarkahang huling alok",
+      "suggestion": "Markahang pinal ang round na sinang-ayunan ng kompanya"
+    },
+    "final_offer_not_approved": {
+      "fail": "Hindi pa naaaprubahan ang huling alok",
+      "suggestion": "Aprubahan ang huling alok; sumusunod ang pag-apruba sa matrix ng awtorisasyon ng mga commitment"
+    }
+  },
+  "tendering_plan": {
+    "every_trade_packaged": {
+      "fail": "Ang seksyong {ordinal} {description} ay wala sa anumang tender package",
+      "suggestion": "Hatiin ang BOQ sa mga package, o idagdag ang seksyon sa isang umiiral na"
+    },
+    "no_line_in_two_packages": {
+      "fail": "Mga item na nasa higit sa isang tender package: {count}",
+      "suggestion": "Alisin ang item sa isang package, o limitahan ang isa sa mga ito sa isang bahagi ng gastos"
+    },
+    "award_within_budget": {
+      "fail": "Ang paggawad ng {name} ay {pct}% na mas mataas sa badyet ng mga item nito",
+      "suggestion": "Suriin ang iginawad na presyo laban sa BOQ, o aprubahan ang lampas"
+    }
+  },
+  "tendering_price_mirror": {
+    "bid_fully_priced": {
+      "fail": "{company}: mga item na walang presyo: {count}",
+      "suggestion": "Hingin sa bidder ang mga kulang na presyo bago iranggo ang mga bid"
+    },
+    "no_outlier_prices": {
+      "fail": "{company}: hindi karaniwang mataas na presyo: {high}, mababa: {low}",
+      "suggestion": "Alamin sa bidder kung nagkamali ng basa sa item, yunit o dami"
+    }
   }
 }
