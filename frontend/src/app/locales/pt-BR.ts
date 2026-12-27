@@ -42867,6 +42867,8 @@ const resource = {
     "project.settings.weather_units.title": "Unidades do clima",
     "project.settings.weather_units.project": "Igual ao projeto",
     "project.settings.weather_units.subtitle": "Temperatura, vento e chuva na previsão, no diário de obra e nos relatórios de campo.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
   "reports.section_risk_desc": "Top 5 riscos, exposição total, estado de mitigação",
   "reports.section_schedule_desc": "Total de atividades, caminho crítico, marcos",
   "reports.section_evm_desc": "Métricas de valor agregado SPI, CPI, EAC",

@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Ettevõtte kontot ei leitud",
+    "company_account_code_exists": "Ettevõtte kontokood „{code}“ on juba olemas.",
+    "company_account_inactive": "See ettevõtte konto pole enam kasutusel",
+    "not_in_project_chart": "Puudub selle projekti kontoplaanis: {codes}",
+    "default_payment_schedule_unknown": "Vaikimisi maksegraafik ei ole ükski mallidest",
+    "rfq_email_not_out": "E-postiga saab saata ainult väljastatud hinnapäringut",
+    "cost_line_not_in_project": "Kulurida ei kuulu sellesse projekti",
+    "package_resources_or_positions": "Valige ühte paketti kas ressursid või read",
     "resource_not_found": "Ressurssi ei leitud",
     "project_not_found": "Projekti ei leitud",
     "vendor_not_found": "Tarnijat ei leitud",

@@ -44819,6 +44819,8 @@ const resource = {
     "project.settings.weather_units.title": "Időjárási mértékegységek",
     "project.settings.weather_units.project": "Mint a projektben",
     "project.settings.weather_units.subtitle": "Hőmérséklet, szél és eső az előrejelzésben, az építési naplóban és a helyszíni jelentésekben.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
     "reports.section_budget_desc": "Tervezett, lekötött, tényleges és eltéréselemzés",
     "reports.section_summary_desc": "Projekt áttekintés, kulcsmutatók, végösszeg",
     "resources.filter_type": "Szűrés típus szerint",

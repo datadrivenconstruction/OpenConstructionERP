@@ -37443,6 +37443,8 @@ const resource = {
     "project.settings.weather_units.title": "Unități meteo",
     "project.settings.weather_units.project": "Ca în proiect",
     "project.settings.weather_units.subtitle": "Temperatura, vântul și ploaia din prognoză, jurnalul de șantier și rapoartele de teren.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
     "projects.dash_field_report": "Raport de teren",
     "projects.dash_finance_link": "Finanțe",
     "projects.dash_forecast": "Prognoză",

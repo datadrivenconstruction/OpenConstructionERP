@@ -32,6 +32,7 @@ from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
 from app.core.money import money_quantum
 from app.core.validation.engine import ValidationReport, validation_engine
+from app.core.validation.messages import translate
 from app.modules.procurement.cost_spine import resolve_cost_line_ids
 from app.modules.procurement.models import (
     GoodsReceipt,
@@ -2240,7 +2241,10 @@ class ProcurementService:
                 }
             )
         if commitment is None:  # the order was just loaded, so only a concurrent delete gets here
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Purchase order not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=translate("errors.purchase_order_not_found", locale=get_locale()),
+            )
         return {
             **base,
             "ordered_net": str(commitment.original),

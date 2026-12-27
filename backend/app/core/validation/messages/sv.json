@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Företagskontot hittades inte",
+    "company_account_code_exists": "Företagets kontokod ”{code}” finns redan.",
+    "company_account_inactive": "Det här företagskontot används inte längre",
+    "not_in_project_chart": "Finns inte i projektets kontoplan: {codes}",
+    "default_payment_schedule_unknown": "Standardbetalningsplanen är inte en av mallarna",
+    "rfq_email_not_out": "Endast en utskickad offertförfrågan kan skickas med e-post",
+    "cost_line_not_in_project": "Kostnadsraden tillhör inte det här projektet",
+    "package_resources_or_positions": "Välj antingen resurser eller poster för ett paket",
     "resource_not_found": "Resursen hittades inte",
     "project_not_found": "Projektet hittades inte",
     "vendor_not_found": "Leverantören hittades inte",

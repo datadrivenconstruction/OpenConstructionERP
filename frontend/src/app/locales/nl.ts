@@ -44928,6 +44928,8 @@ const resource = {
     "project.settings.weather_units.title": "Weereenheden",
     "project.settings.weather_units.project": "Zoals het project",
     "project.settings.weather_units.subtitle": "Temperatuur, wind en regen in de weersverwachting, het bouwdagboek en de veldrapporten.",
+    "project.settings.weather_units.metric": "°C, km/u, mm",
+    "project.settings.weather_units.imperial": "°F, mph, inch",
   "reports.section_cost_breakdown_desc": "Kostenverdeling naar materiaal, arbeid, materieel",
   "reports.section_budget_desc": "Analyse van gepland, vastgelegd, werkelijk en afwijking",
   "reports.section_summary_desc": "Projectoverzicht, belangrijkste kengetallen, eindtotaal",

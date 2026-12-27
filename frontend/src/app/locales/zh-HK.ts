@@ -44550,6 +44550,8 @@ const resource = {
     "project.settings.weather_units.title": "天氣單位",
     "project.settings.weather_units.project": "與項目相同",
     "project.settings.weather_units.subtitle": "天氣預報、施工日誌和現場報告中的溫度、風和降雨。",
+    "project.settings.weather_units.metric": "°C、km/h、mm",
+    "project.settings.weather_units.imperial": "°F、mph、吋",
     "project.folder_link": "項目資料夾",
     "property_dev.doc_templates.editor_cta_title": "在瀏覽器中建立或編輯範本",
     "property_dev.doc_templates.locale_editor_title": "文檔範本翻譯",

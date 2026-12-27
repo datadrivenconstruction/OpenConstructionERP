@@ -43983,6 +43983,8 @@ const resource = {
     "project.settings.weather_units.title": "موسم کی اکائیاں",
     "project.settings.weather_units.project": "پروجیکٹ جیسی",
     "project.settings.weather_units.subtitle": "پیش گوئی، سائٹ ڈائری اور فیلڈ رپورٹس میں درجہ حرارت، ہوا اور بارش۔",
+    "project.settings.weather_units.metric": "°C، کلومیٹر فی گھنٹہ، ملی میٹر",
+    "project.settings.weather_units.imperial": "°F، میل فی گھنٹہ، انچ",
     "reports.section_evm": "EVM کارکردگی",
     "reports.section_cost_breakdown_desc": "مواد، لیبر، equipment کے مطابق لاگت تقسیم",
     "reports.section_budget_desc": "منصوبہ بند، committed، اصل، اور فرق تجزیہ",

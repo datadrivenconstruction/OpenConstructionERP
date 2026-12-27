@@ -44998,6 +44998,8 @@ const resource = {
     "project.settings.weather_units.title": "Vejrenheder",
     "project.settings.weather_units.project": "Som projektet",
     "project.settings.weather_units.subtitle": "Temperatur, vind og regn i vejrudsigt, byggedagbog og feltrapporter.",
+    "project.settings.weather_units.metric": "°C, km/t, mm",
+    "project.settings.weather_units.imperial": "°F, mph, tommer",
   "reports.section_budget_desc": "Analyse af planlagt, forpligtet, faktisk og afvigelse",
   "reports.section_summary_desc": "Projektoverblik, nøgletal, samlet total",
     "resources.filter_type": "Filtrer efter type",

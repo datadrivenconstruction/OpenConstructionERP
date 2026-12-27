@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Bedrijfsrekening niet gevonden",
+    "company_account_code_exists": "De code '{code}' van de bedrijfsrekening bestaat al.",
+    "company_account_inactive": "Deze bedrijfsrekening wordt niet meer gebruikt",
+    "not_in_project_chart": "Niet in het rekeningschema van dit project: {codes}",
+    "default_payment_schedule_unknown": "Het standaard betalingsschema is geen van de sjablonen",
+    "rfq_email_not_out": "Alleen een uitgezette offerteaanvraag kan worden gemaild",
+    "cost_line_not_in_project": "De kostenregel hoort niet bij dit project",
+    "package_resources_or_positions": "Kies voor één pakket óf middelen óf posten",
     "resource_not_found": "Middel niet gevonden",
     "project_not_found": "Project niet gevonden",
     "vendor_not_found": "Leverancier niet gevonden",

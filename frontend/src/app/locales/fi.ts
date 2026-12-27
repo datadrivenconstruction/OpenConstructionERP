@@ -37200,6 +37200,8 @@ const resource = {
     "project.settings.weather_units.title": "Sään yksiköt",
     "project.settings.weather_units.project": "Sama kuin projektissa",
     "project.settings.weather_units.subtitle": "Lämpötila, tuuli ja sade ennusteessa, työmaapäiväkirjassa ja kenttäraporteissa.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, tuuma",
     "projects.dash_field_report": "Kenttäraportti",
     "projects.dash_finance_link": "Rahoitus",
     "projects.dash_forecast": "Ennuste",

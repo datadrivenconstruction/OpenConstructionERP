@@ -37589,6 +37589,8 @@ const resource = {
     "project.settings.weather_units.title": "Unités météo",
     "project.settings.weather_units.project": "Comme le projet",
     "project.settings.weather_units.subtitle": "Température, vent et pluie dans les prévisions, le journal de chantier et les rapports de chantier.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, po",
     "project.folder_link": "Dossier du projet",
     "projects.browse_projects": "Parcourir les projets",
     "projects.card.fly_to_on_map": "Faire voler la caméra vers {{name}} sur le globe",

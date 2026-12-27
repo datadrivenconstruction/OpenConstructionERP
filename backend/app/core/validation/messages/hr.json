@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Konto tvrtke nije pronađen",
+    "company_account_code_exists": "Šifra konta tvrtke „{code}” već postoji.",
+    "company_account_inactive": "Ovaj konto tvrtke više se ne koristi",
+    "not_in_project_chart": "Nije u kontnom planu ovog projekta: {codes}",
+    "default_payment_schedule_unknown": "Zadani plan plaćanja nije nijedan od predložaka",
+    "rfq_email_not_out": "E-poštom se može poslati samo izdani zahtjev za ponudu",
+    "cost_line_not_in_project": "Troškovna stavka ne pripada ovom projektu",
+    "package_resources_or_positions": "Za jedan paket odaberite resurse ili stavke",
     "resource_not_found": "Resurs nije pronađen",
     "project_not_found": "Projekt nije pronađen",
     "vendor_not_found": "Dobavljač nije pronađen",

@@ -34,6 +34,8 @@ from typing import Any
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -372,7 +374,9 @@ async def send_rfq_email(
     await _verify_rfq_access(session, rfq_id, user_id, payload)
     rfq = await service.get_rfq(rfq_id)
     if rfq.status not in ("published", "issued", "bids_received"):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only an RFQ that is out can be e-mailed")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=translate("errors.rfq_email_not_out", locale=get_locale())
+        )
     return await _with_emails(session, rfq, user_id)
 
 

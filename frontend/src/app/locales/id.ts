@@ -44675,6 +44675,8 @@ const resource = {
     "project.settings.weather_units.title": "Satuan cuaca",
     "project.settings.weather_units.project": "Sama dengan proyek",
     "project.settings.weather_units.subtitle": "Suhu, angin, dan hujan dalam prakiraan, buku harian proyek, dan laporan lapangan.",
+    "project.settings.weather_units.metric": "°C, km/jam, mm",
+    "project.settings.weather_units.imperial": "°F, mph, inci",
   "reports.section_evm": "Kinerja EVM",
   "reports.section_cost_breakdown_desc": "Distribusi biaya berdasarkan material, tenaga kerja, peralatan",
   "reports.section_budget_desc": "Analisis yang direncanakan, terikat, aktual, dan varians",

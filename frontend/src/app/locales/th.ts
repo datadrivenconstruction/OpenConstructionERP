@@ -37119,6 +37119,8 @@ const resource = {
     "project.settings.weather_units.title": "หน่วยสภาพอากาศ",
     "project.settings.weather_units.project": "เหมือนโครงการ",
     "project.settings.weather_units.subtitle": "อุณหภูมิ ลม และฝนในพยากรณ์ บันทึกประจำวันหน้างาน และรายงานภาคสนาม",
+    "project.settings.weather_units.metric": "°C, กม./ชม., มม.",
+    "project.settings.weather_units.imperial": "°F, ไมล์/ชม., นิ้ว",
     "projects.dash_field_report": "รายงานภาคสนาม",
     "projects.dash_finance_link": "การเงิน",
     "projects.dash_forecast": "การพยากรณ์",

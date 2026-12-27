@@ -44892,6 +44892,8 @@ const resource = {
     "project.settings.weather_units.title": "Ilmaühikud",
     "project.settings.weather_units.project": "Nagu projektis",
     "project.settings.weather_units.subtitle": "Temperatuur, tuul ja vihm prognoosis, ehituspäevikus ja väliaruannetes.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
     "reports.section_evm": "Teenitud väärtuse toimivus",
     "reports.section_cost_breakdown_desc": "Kulude jaotus materjali, tööjõu ja seadmete lõikes",
     "reports.section_budget_desc": "Planeeritud, seotud, tegelik ja hälbeanalüüs",

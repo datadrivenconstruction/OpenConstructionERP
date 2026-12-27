@@ -45180,6 +45180,8 @@ const resource = {
     "project.settings.weather_units.title": "Единицы погоды",
     "project.settings.weather_units.project": "Как в проекте",
     "project.settings.weather_units.subtitle": "Температура, ветер и дождь в прогнозе, журнале работ и полевых отчётах.",
+    "project.settings.weather_units.metric": "°C, км/ч, мм",
+    "project.settings.weather_units.imperial": "°F, миль/ч, дюйм",
     "project.folder_link": "Папка проекта",
     "property_dev.doc_templates.editor_cta_title": "Создавайте или редактируйте шаблоны в вашем браузере",
     "property_dev.doc_templates.locale_editor_title": "Переводы шаблонов документов",

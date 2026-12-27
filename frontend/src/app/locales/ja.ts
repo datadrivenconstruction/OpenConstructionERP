@@ -44633,6 +44633,8 @@ const resource = {
     "project.settings.weather_units.title": "気象の単位",
     "project.settings.weather_units.project": "プロジェクトと同じ",
     "project.settings.weather_units.subtitle": "予報、工事日誌、現場報告の気温、風、雨。",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F、mph、インチ",
   "reports.section_cost_breakdown_desc": "材料費、労務費、機械費によるコスト内訳",
   "reports.section_budget_desc": "計画、確定、実績、差異の分析",
   "reports.section_summary_desc": "プロジェクト概要、主要指標、総合計",

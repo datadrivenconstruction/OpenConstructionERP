@@ -45006,6 +45006,8 @@ const resource = {
     "project.settings.weather_units.title": "Wettereinheiten",
     "project.settings.weather_units.project": "Wie im Projekt",
     "project.settings.weather_units.subtitle": "Temperatur, Wind und Regen in Vorhersage, Bautagebuch und Baustellenberichten.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, Zoll",
     "project.folder_link": "Projektordner",
     "property_dev.doc_templates.editor_cta_title": "Vorlagen im Browser erstellen oder bearbeiten",
     "property_dev.doc_templates.company_layouts_link": "Layouts und Klauseln der übrigen Firmendokumente",

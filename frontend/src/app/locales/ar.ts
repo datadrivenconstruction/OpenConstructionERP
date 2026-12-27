@@ -45986,6 +45986,8 @@ const resource = {
     "project.settings.weather_units.title": "وحدات الطقس",
     "project.settings.weather_units.project": "مثل المشروع",
     "project.settings.weather_units.subtitle": "درجة الحرارة والرياح والمطر في التوقعات ويوميات الموقع والتقارير الميدانية.",
+    "project.settings.weather_units.metric": "°C، كم/س، مم",
+    "project.settings.weather_units.imperial": "°F، ميل/س، بوصة",
   "reports.section_evm": "أداء القيمة المكتسبة",
   "reports.section_cost_breakdown_desc": "توزيع التكلفة حسب المواد والعمالة والمعدات",
   "reports.section_budget_desc": "تحليل المخطط والملتزم والفعلي والانحراف",

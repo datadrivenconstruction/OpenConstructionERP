@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Firemní účet nebyl nalezen",
+    "company_account_code_exists": "Kód firemního účtu „{code}“ již existuje.",
+    "company_account_inactive": "Tento firemní účet se již nepoužívá",
+    "not_in_project_chart": "Není v účtovém rozvrhu tohoto projektu: {codes}",
+    "default_payment_schedule_unknown": "Výchozí platební kalendář není žádná ze šablon",
+    "rfq_email_not_out": "E-mailem lze poslat jen vydanou poptávku",
+    "cost_line_not_in_project": "Nákladová položka nepatří do tohoto projektu",
+    "package_resources_or_positions": "Pro jeden balíček vyberte buď zdroje, nebo položky",
     "resource_not_found": "Zdroj nebyl nalezen",
     "project_not_found": "Projekt nebyl nalezen",
     "vendor_not_found": "Dodavatel nebyl nalezen",

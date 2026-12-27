@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "حساب شرکت یافت نشد",
+    "company_account_code_exists": "کد حساب شرکت «{code}» از قبل وجود دارد.",
+    "company_account_inactive": "این حساب شرکت دیگر استفاده نمی‌شود",
+    "not_in_project_chart": "در جدول حساب‌های این پروژه نیست: {codes}",
+    "default_payment_schedule_unknown": "برنامه پرداخت پیش‌فرض جزو الگوها نیست",
+    "rfq_email_not_out": "فقط استعلام قیمتِ صادرشده را می‌توان ایمیل کرد",
+    "cost_line_not_in_project": "ردیف هزینه به این پروژه تعلق ندارد",
+    "package_resources_or_positions": "برای یک بسته یا منابع را انتخاب کنید یا ردیف‌ها را",
     "resource_not_found": "منبع یافت نشد",
     "project_not_found": "پروژه یافت نشد",
     "vendor_not_found": "تأمین‌کننده یافت نشد",

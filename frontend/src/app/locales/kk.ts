@@ -43833,6 +43833,8 @@ const resource = {
     "project.settings.weather_units.title": "Ауа райы бірліктері",
     "project.settings.weather_units.project": "Жобадағыдай",
     "project.settings.weather_units.subtitle": "Болжамдағы, құрылыс күнделігіндегі және далалық есептердегі температура, жел және жаңбыр.",
+    "project.settings.weather_units.metric": "°C, км/сағ, мм",
+    "project.settings.weather_units.imperial": "°F, миль/сағ, дюйм",
     "reports.section_evm": "EVM өнімділігі",
     "reports.section_cost_breakdown_desc": "Материал, еңбек, техника бойынша шығын үлестірімі",
     "reports.section_budget_desc": "Жоспарланған, міндеттелген, нақты және ауытқу талдауы",

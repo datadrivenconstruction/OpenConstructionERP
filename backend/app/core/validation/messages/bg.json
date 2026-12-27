@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Фирмената сметка не е намерена",
+    "company_account_code_exists": "Кодът на фирмена сметка „{code}“ вече съществува.",
+    "company_account_inactive": "Тази фирмена сметка вече не се използва",
+    "not_in_project_chart": "Не е в сметкоплана на този проект: {codes}",
+    "default_payment_schedule_unknown": "Погасителният план по подразбиране не е сред шаблоните",
+    "rfq_email_not_out": "По имейл може да се изпрати само вече отправено запитване за оферта",
+    "cost_line_not_in_project": "Разходният ред не принадлежи към този проект",
+    "package_resources_or_positions": "За един пакет изберете или ресурси, или позиции",
     "resource_not_found": "Ресурсът не е намерен",
     "project_not_found": "Проектът не е намерен",
     "vendor_not_found": "Доставчикът не е намерен",

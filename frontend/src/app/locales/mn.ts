@@ -36598,6 +36598,8 @@ const resource = {
     "project.settings.weather_units.title": "Цаг агаарын нэгж",
     "project.settings.weather_units.project": "Төсөлтэй адил",
     "project.settings.weather_units.subtitle": "Урьдчилсан мэдээ, барилгын өдрийн тэмдэглэл, талбайн тайлан дахь температур, салхи, бороо.",
+    "project.settings.weather_units.metric": "°C, км/ц, мм",
+    "project.settings.weather_units.imperial": "°F, миль/ц, инч",
     "projects.dash_field_report": "Талбайн тайлан",
     "projects.dash_finance_link": "Санхүүгийн",
     "projects.dash_forecast": "Урьдчилсан мэдээ",

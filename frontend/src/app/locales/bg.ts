@@ -45002,6 +45002,8 @@ const resource = {
     "project.settings.weather_units.title": "Единици за времето",
     "project.settings.weather_units.project": "Като в проекта",
     "project.settings.weather_units.subtitle": "Температура, вятър и дъжд в прогнозата, строителния дневник и полевите доклади.",
+    "project.settings.weather_units.metric": "°C, км/ч, мм",
+    "project.settings.weather_units.imperial": "°F, mph, инч",
   "reports.section_budget_desc": "Анализ на планираното, договореното, действителното и отклонението",
   "reports.section_summary_desc": "Общ преглед на проекта, ключови показатели, обща сума",
     "review_authority.new_cycle": "Нов цикъл на преглед",

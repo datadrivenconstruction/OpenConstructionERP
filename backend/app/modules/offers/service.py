@@ -19,6 +19,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import tax_components as taxes_mod
+from app.core.i18n import get_locale
+from app.core.validation.messages import translate
 from app.modules.offers import pack as pack_mod
 from app.modules.offers import pricing, validators
 from app.modules.offers.client_view import client_basis_texts, client_line
@@ -291,7 +293,9 @@ class OfferService:
             patch.pop("schedule_templates")
         names = {t.get("name") for t in row.schedule_templates or []}
         if patch.get("default_schedule") and patch["default_schedule"] not in names:
-            raise HTTPException(status_code=422, detail="The default payment schedule is not one of the templates")
+            raise HTTPException(
+                status_code=422, detail=translate("errors.default_payment_schedule_unknown", locale=get_locale())
+            )
         if "default_schedule" not in patch and row.default_schedule and row.default_schedule not in names:
             patch["default_schedule"] = ""
         for key, value in patch.items():

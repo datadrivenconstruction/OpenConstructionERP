@@ -44840,6 +44840,8 @@ const resource = {
     "project.settings.weather_units.title": "Đơn vị thời tiết",
     "project.settings.weather_units.project": "Giống dự án",
     "project.settings.weather_units.subtitle": "Nhiệt độ, gió và mưa trong dự báo, nhật ký công trường và báo cáo hiện trường.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, inch",
   "reports.section_evm": "Hiệu suất EVM",
   "reports.section_cost_breakdown_desc": "Phân bổ chi phí theo vật liệu, nhân công, thiết bị",
   "reports.section_budget_desc": "Phân tích kế hoạch, cam kết, thực tế và chênh lệch",

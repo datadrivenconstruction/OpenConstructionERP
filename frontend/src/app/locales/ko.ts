@@ -44684,6 +44684,8 @@ const resource = {
     "project.settings.weather_units.title": "날씨 단위",
     "project.settings.weather_units.project": "프로젝트와 동일",
     "project.settings.weather_units.subtitle": "예보, 현장 일지, 현장 보고서의 기온, 바람, 비.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, 인치",
   "reports.section_cost_breakdown_desc": "자재, 인건비, 장비별 원가 분포",
   "reports.section_budget_desc": "계획, 확정, 실적 및 차이 분석",
   "reports.section_summary_desc": "프로젝트 개요, 주요 지표, 총합계",

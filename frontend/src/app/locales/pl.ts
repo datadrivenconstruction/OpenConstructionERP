@@ -45940,6 +45940,8 @@ const resource = {
     "project.settings.weather_units.title": "Jednostki pogody",
     "project.settings.weather_units.project": "Jak w projekcie",
     "project.settings.weather_units.subtitle": "Temperatura, wiatr i deszcz w prognozie, dzienniku budowy i raportach terenowych.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, cal",
   "reports.section_schedule_desc": "Łączna liczba czynności, ścieżka krytyczna, kamienie milowe",
   "reports.section_evm_desc": "Wskaźniki wartości wypracowanej SPI, CPI, EAC",
   "reports.section_evm": "Wydajność EVM",

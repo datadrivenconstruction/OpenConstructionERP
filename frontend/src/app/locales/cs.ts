@@ -45400,6 +45400,8 @@ const resource = {
     "project.settings.weather_units.title": "Jednotky počasí",
     "project.settings.weather_units.project": "Jako v projektu",
     "project.settings.weather_units.subtitle": "Teplota, vítr a déšť v předpovědi, stavebním deníku a hlášeních ze stavby.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, palce",
   "reports.section_evm": "Výkonnost EVM",
   "reports.section_cost_breakdown_desc": "Rozdělení nákladů podle materiálu, práce a vybavení",
   "reports.section_budget_desc": "Analýza plánovaného, smluvně vázaného, skutečného stavu a odchylek",

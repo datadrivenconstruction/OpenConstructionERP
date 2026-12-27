@@ -45241,6 +45241,8 @@ const resource = {
     "project.settings.weather_units.title": "Unidades meteorológicas",
     "project.settings.weather_units.project": "Igual que el proyecto",
     "project.settings.weather_units.subtitle": "Temperatura, viento y lluvia en la previsión, el diario de obra y los informes de campo.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
     "project.folder_link": "Carpeta del proyecto",
     "propdev.phase.sequence": "#",
     "propdev.cancel_buyer_title": "¿Cancelar comprador?",

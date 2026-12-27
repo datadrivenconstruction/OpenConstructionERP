@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Nie znaleziono konta firmowego",
+    "company_account_code_exists": "Kod konta firmowego „{code}” już istnieje.",
+    "company_account_inactive": "To konto firmowe nie jest już używane",
+    "not_in_project_chart": "Brak w planie kont tego projektu: {codes}",
+    "default_payment_schedule_unknown": "Domyślny harmonogram płatności nie jest żadnym z szablonów",
+    "rfq_email_not_out": "E-mailem można wysłać tylko wystawione zapytanie ofertowe",
+    "cost_line_not_in_project": "Pozycja kosztowa nie należy do tego projektu",
+    "package_resources_or_positions": "Dla jednego pakietu wybierz albo zasoby, albo pozycje",
     "resource_not_found": "Nie znaleziono zasobu",
     "project_not_found": "Nie znaleziono projektu",
     "vendor_not_found": "Nie znaleziono dostawcy",

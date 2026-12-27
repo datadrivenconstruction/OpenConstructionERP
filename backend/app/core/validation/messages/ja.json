@@ -1091,6 +1091,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "会社の勘定科目が見つかりません",
+    "company_account_code_exists": "会社の勘定科目コード「{code}」はすでに存在します。",
+    "company_account_inactive": "この会社の勘定科目は使用されていません",
+    "not_in_project_chart": "このプロジェクトの勘定科目表にありません: {codes}",
+    "default_payment_schedule_unknown": "既定の支払予定がテンプレートの中にありません",
+    "rfq_email_not_out": "メールで送れるのは発行済みの見積依頼だけです",
+    "cost_line_not_in_project": "この原価科目はこのプロジェクトのものではありません",
+    "package_resources_or_positions": "1つのパッケージには資源か項目のどちらかを選択してください",
     "resource_not_found": "資源が見つかりません",
     "project_not_found": "プロジェクトが見つかりません",
     "vendor_not_found": "業者が見つかりません",

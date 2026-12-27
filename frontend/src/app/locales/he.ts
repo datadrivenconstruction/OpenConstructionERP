@@ -44185,6 +44185,8 @@ const resource = {
     "project.settings.weather_units.title": "יחידות מזג אוויר",
     "project.settings.weather_units.project": "כמו בפרויקט",
     "project.settings.weather_units.subtitle": "טמפרטורה, רוח וגשם בתחזית, ביומן העבודה ובדוחות השטח.",
+    "project.settings.weather_units.metric": "°C, קמ\"ש, מ\"מ",
+    "project.settings.weather_units.imperial": "°F, מייל לשעה, אינץ'",
     "reports.section_evm": "ביצועי EVM",
     "reports.section_cost_breakdown_desc": "פילוח עלות לפי חומרים, עבודה, ציוד",
     "reports.section_budget_desc": "תוכנן, מחויב, בפועל וניתוח פער",

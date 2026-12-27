@@ -43862,6 +43862,8 @@ const resource = {
     "project.settings.weather_units.title": "Mga yunit ng panahon",
     "project.settings.weather_units.project": "Katulad ng proyekto",
     "project.settings.weather_units.subtitle": "Temperatura, hangin at ulan sa forecast, site diary at mga field report.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, in",
     "reports.section_evm": "Performance ng EVM",
     "reports.section_cost_breakdown_desc": "Distribusyon ng gastos ayon sa materyal, paggawa, kagamitan",
     "reports.section_budget_desc": "Nakaplano, naka-commit, aktwal, at pagsusuri ng pagkakaiba",

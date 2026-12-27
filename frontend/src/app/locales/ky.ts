@@ -34715,6 +34715,8 @@ const resource = {
     "project.settings.weather_units.title": "Аба ырайынын бирдиктери",
     "project.settings.weather_units.project": "Долбоордогудай",
     "project.settings.weather_units.subtitle": "Божомолдогу, курулуш күндөлүгүндөгү жана талаа отчетторундагы температура, шамал жана жаан.",
+    "project.settings.weather_units.metric": "°C, км/саат, мм",
+    "project.settings.weather_units.imperial": "°F, миль/саат, дюйм",
     "propdev.dashboards.bp.title": "Брокердин иши",
     "propdev.dashboards.bp.subtitle": "Брокерге тиешелүү лидерлер, резервациялар, сатуулар, GMV жана комиссия.",
     "propdev.dashboards.bp.col_broker": "Брокер",

@@ -1109,6 +1109,14 @@
     }
   },
   "errors": {
+    "company_account_not_found": "Счёт компании не найден",
+    "company_account_code_exists": "Код счёта компании «{code}» уже существует.",
+    "company_account_inactive": "Этот счёт компании больше не используется",
+    "not_in_project_chart": "Нет в плане счетов этого проекта: {codes}",
+    "default_payment_schedule_unknown": "График платежей по умолчанию не входит в число шаблонов",
+    "rfq_email_not_out": "По e-mail можно отправить только разосланный запрос предложений",
+    "cost_line_not_in_project": "Статья затрат не относится к этому проекту",
+    "package_resources_or_positions": "Для одного пакета выберите либо ресурсы, либо позиции",
     "resource_not_found": "Ресурс не найден",
     "project_not_found": "Проект не найден",
     "vendor_not_found": "Поставщик не найден",

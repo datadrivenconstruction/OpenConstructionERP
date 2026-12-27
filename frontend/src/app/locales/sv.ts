@@ -45022,6 +45022,8 @@ const resource = {
     "project.settings.weather_units.title": "Väderenheter",
     "project.settings.weather_units.project": "Samma som projektet",
     "project.settings.weather_units.subtitle": "Temperatur, vind och regn i prognosen, byggdagboken och fältrapporterna.",
+    "project.settings.weather_units.metric": "°C, km/h, mm",
+    "project.settings.weather_units.imperial": "°F, mph, tum",
   "reports.section_budget_desc": "Analys av planerat, förbundet, faktiskt och avvikelse",
   "reports.section_summary_desc": "Projektöversikt, nyckeltal, totalsumma",
     "resources.filter_type": "Filtrera efter typ",
