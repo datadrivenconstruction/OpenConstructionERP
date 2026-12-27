@@ -122,6 +122,8 @@ export interface Account {
   status: AccountStatus;
   owner_user_id: string | null;
   tags: string[];
+  account_type: string | null;
+  market_segment: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -267,6 +269,8 @@ export interface AccountCreatePayload {
   status?: AccountStatus;
   owner_user_id?: string | null;
   tags?: string[];
+  account_type?: string | null;
+  market_segment?: string | null;
 }
 
 export interface LeadCreatePayload {
@@ -402,6 +406,29 @@ export function updateAccount(
 
 export function deleteAccount(id: string): Promise<void> {
   return apiDelete(`/v1/crm/accounts/${id}`);
+}
+
+export interface AccountBulkDeleteResult {
+  deleted: string[];
+  refused: { id: string; name: string; holders: RemovalHolder[] }[];
+}
+
+/** Delete the accounts nothing uses; the others come back with what uses them. */
+export function bulkDeleteAccounts(ids: string[]): Promise<AccountBulkDeleteResult> {
+  return apiPost<AccountBulkDeleteResult>('/v1/crm/accounts/bulk-delete/', { ids });
+}
+
+export interface SampleAccounts {
+  accounts: number;
+  kept: number;
+}
+
+export function countSampleAccounts(): Promise<SampleAccounts> {
+  return apiGet<SampleAccounts>('/v1/crm/accounts/samples/');
+}
+
+export function deleteSampleAccounts(): Promise<SampleAccounts> {
+  return apiDelete<SampleAccounts>('/v1/crm/accounts/samples/');
 }
 
 /* ── Leads ────────────────────────────────────────────────────────────── */

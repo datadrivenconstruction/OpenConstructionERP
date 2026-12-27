@@ -79,10 +79,10 @@ import { SideDrawer } from '@/shared/ui/SideDrawer';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { fetchUsers } from '@/features/users/api';
 import { crmGuide } from './crmGuide';
-import { AccountsView } from './AccountsView';
+import { AccountTypeSelect, AccountsView, MarketSegmentSelect } from './AccountsView';
 import { OwnerActivityCard, RevenueByMonthCard } from './CrmReports';
 import { PipelineLeadsStrip } from './PipelineLeadsStrip';
-import { sourceLabel } from './crmLabels';
+import { accountTypeLabel, marketSegmentLabel, sourceLabel } from './crmLabels';
 import { CurrencyPicker } from '@/shared/ui/CurrencyPicker';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import {
@@ -1487,6 +1487,7 @@ function DealDrawer({
 
   if (!opp) return null;
 
+  const dealAccount = accountsById[opp.account_id];
   const todayStr = new Date().toISOString().slice(0, 10);
   const isOverdue = (a: Activity) =>
     !a.completed_at && !!a.due_at && a.due_at.slice(0, 10) < todayStr;
@@ -1534,6 +1535,16 @@ function DealDrawer({
             <KPI
               label={t('crm.probability', { defaultValue: 'Probability' })}
               value={`${opp.probability_percent}%`}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3" data-testid="deal-account-classification">
+            <KPI
+              label={t('crm.acct_type', { defaultValue: 'Account type' })}
+              value={dealAccount?.account_type ? accountTypeLabel(t, dealAccount.account_type) : '—'}
+            />
+            <KPI
+              label={t('crm.acct_segment', { defaultValue: 'Market segment' })}
+              value={dealAccount?.market_segment ? marketSegmentLabel(t, dealAccount.market_segment) : '—'}
             />
           </div>
 
@@ -3046,6 +3057,8 @@ function CreateModal({
   const [dealForm, setDealForm] = useState({
     account_id: accounts[0]?.id || '',
     new_account_name: '',
+    new_account_type: '',
+    new_account_segment: '',
     title: '',
     estimated_value: '0',
     currency: prefCurrency,
@@ -3076,6 +3089,8 @@ function CreateModal({
         if (!accountId && dealForm.new_account_name.trim()) {
           const acc = await createAccount({
             name: dealForm.new_account_name.trim(),
+            account_type: dealForm.new_account_type || null,
+            market_segment: dealForm.new_account_segment || null,
           });
           accountId = acc.id;
           qc.invalidateQueries({ queryKey: ['crm', 'accounts'] });
@@ -3224,6 +3239,22 @@ function CreateModal({
                 className={`oe-input ${inputCls}`}
               />
             </WideModalField>
+            {!dealForm.account_id && dealForm.new_account_name.trim() && (
+              <>
+                <WideModalField label={t('crm.acct_type', { defaultValue: 'Account type' })}>
+                  <AccountTypeSelect
+                    value={dealForm.new_account_type}
+                    onChange={(v) => setDealForm({ ...dealForm, new_account_type: v })}
+                  />
+                </WideModalField>
+                <WideModalField label={t('crm.acct_segment', { defaultValue: 'Market segment' })}>
+                  <MarketSegmentSelect
+                    value={dealForm.new_account_segment}
+                    onChange={(v) => setDealForm({ ...dealForm, new_account_segment: v })}
+                  />
+                </WideModalField>
+              </>
+            )}
           </WideModalSection>
 
           <WideModalSection
