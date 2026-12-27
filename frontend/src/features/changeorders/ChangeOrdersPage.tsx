@@ -2161,6 +2161,7 @@ function DetailView({
       {order.status !== 'rejected' && (
         <ImpactSimulator
           orderId={orderId}
+          status={order.status}
           defaultCost={order.cost_impact}
           defaultDays={order.schedule_impact_days}
           canPublish={order.status === 'draft' || order.status === 'submitted'}

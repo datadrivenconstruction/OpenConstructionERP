@@ -51,6 +51,7 @@ from app.main import create_app
 from app.modules.boq.models import BOQ, Position
 from app.modules.changeorders.models import ChangeOrder, ChangeOrderApproval, ChangeOrderItem
 from app.modules.changeorders.service import ChangeOrderService
+from app.modules.finance.models import ProjectBudget
 from app.modules.projects.models import Project
 from tests._pg import transactional_session
 
@@ -419,6 +420,89 @@ async def test_preview_names_the_bill_the_approval_writes_into(session: AsyncSes
     landed = (await session.execute(select(BOQ).where(BOQ.id == landed_boq_id))).scalar_one()
     assert landed.name == promised_name
     assert landed.id == live.id
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("amount", "item_delta"), [("12500.00", "6250.00"), ("-3000.00", "-1500.00")])
+async def test_an_approved_change_order_is_not_added_to_the_forecast_again(
+    session: AsyncSession, amount: str, item_delta: str
+) -> None:
+    """Pending forecast = budget after approval = preview after approval, for an addition and a deduction."""
+    project = await _make_project(session)
+    project.planned_end_date = "2027-03-01"
+    live = await _make_boq(session, project, "Live working bill")
+    session.add(
+        ProjectBudget(
+            project_id=project.id,
+            category="construction",
+            original_budget="1000000",
+            revised_budget="1000000",
+            currency_code="EUR",
+        )
+    )
+    order = await _make_submitted_order(session, project)
+    order.cost_impact = Decimal(amount)
+    for item in (await session.execute(select(ChangeOrderItem))).scalars():
+        # A deduction takes quantity out at the agreed rate; a negative rate is refused by validation.
+        delta = Decimal(item_delta)
+        item.cost_delta = delta
+        item.original_rate = item.new_rate = abs(delta)
+        item.original_quantity, item.new_quantity = (
+            (Decimal("0"), Decimal("1")) if delta > 0 else (Decimal("1"), Decimal("0"))
+        )
+    await session.flush()
+    order_id, live_id, project_id = order.id, live.id, project.id
+
+    service = ChangeOrderService(session)
+    pending = await service.simulate_impact(order_id)
+    forecast = Decimal(pending["cost"]["budget_after"])
+    assert forecast == Decimal("1000000") + Decimal(amount)
+    assert (pending["already_applied"], pending["boq"]["positions_added"]) == (False, 2)
+    assert pending["schedule"]["projected_end_date"] == "2027-03-05"
+
+    await service.approve_order(order_id, APPROVER)
+    # A second open bill must not make the applied order look unplaced.
+    session.add(BOQ(project_id=project_id, name="Later bill", created_at=_EPOCH + timedelta(days=5)))
+    await session.flush()
+    session.expire_all()
+
+    async def _assert_applied() -> None:
+        seen = await service.simulate_impact(order_id)
+        assert seen["already_applied"] is True
+        assert Decimal(seen["cost"]["budget_before"]) == Decimal(seen["cost"]["budget_after"]) == forecast
+        assert Decimal(seen["cost"]["delta"]) == 0
+        assert seen["evm"]["bac_before"] == seen["evm"]["bac_after"]
+        assert seen["evm"]["eac_before"] == seen["evm"]["eac_after"]
+        assert Decimal(seen["co_cost_base"]) == Decimal(seen["approved_cost_base"]) == Decimal(amount)
+        assert (seen["schedule"]["days_added"], seen["schedule"]["finish_moves"], seen["approved_days"]) == (
+            0,
+            False,
+            4,
+        )
+        assert seen["schedule"]["projected_end_date"] == seen["schedule"]["current_end_date"]
+        boq = seen["boq"]
+        assert (boq["sections_added"], boq["positions_added"], boq["positions_applied"]) == (0, 0, 2)
+        assert (boq["target_boq_name"], boq["target_boq_ambiguous"]) == ("Live working bill", False)
+
+    await _assert_applied()
+    assert await _section_boq_id(session, order_id) == live_id
+
+    # A what-if on an applied order is the difference from what was approved.
+    what_if = await service.simulate_impact(order_id, cost_override=str(Decimal(amount) + 500), schedule_override=6)
+    assert Decimal(what_if["cost"]["delta"]) == 500
+    assert Decimal(what_if["cost"]["budget_after"]) == forecast + 500
+    assert what_if["schedule"]["days_added"] == 2
+    assert Decimal(what_if["approved_cost_base"]) == Decimal(amount)
+
+    await service.execute_order(order_id, APPROVER)
+    session.expire_all()
+    await _assert_applied()
+
+    # An order approved before the writeback stamp existed is found by its section.
+    stored = (await session.execute(select(ChangeOrder).where(ChangeOrder.id == order_id))).scalar_one()
+    stored.metadata_ = {k: v for k, v in stored.metadata_.items() if k != "writeback"}
+    await session.flush()
+    await _assert_applied()
 
 
 @pytest.mark.asyncio

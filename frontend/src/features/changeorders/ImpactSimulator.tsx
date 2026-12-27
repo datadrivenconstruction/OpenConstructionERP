@@ -117,12 +117,15 @@ export interface SavedScenario {
 
 export function ImpactSimulator({
   orderId,
+  status,
   defaultCost,
   defaultDays,
   canPublish,
   savedScenarios = [],
 }: {
   orderId: string;
+  /** Part of the query key: approving turns the forecast into the applied state. */
+  status?: string;
   defaultCost: string;
   defaultDays: number;
   canPublish: boolean;
@@ -151,7 +154,7 @@ export function ImpactSimulator({
   }, [applied]);
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery<SimulateImpactResponse>({
-    queryKey: ['co-impact', orderId, queryBody],
+    queryKey: ['co-impact', orderId, status, queryBody],
     queryFn: () => simulateImpact(orderId, queryBody),
     enabled: open,
   });
@@ -188,13 +191,15 @@ export function ImpactSimulator({
   };
 
   const ccy = data?.base_currency || '';
+  const isApplied = data?.already_applied === true;
+  const isWhatIf = applied.cost !== undefined || applied.days !== undefined;
 
   // The two shapes of "this scope does not land in a bill": several unlocked
   // bills, which the approval refuses to choose between, and no unlocked bill
   // at all. They are different sentences and the same warning, because to the
   // reader they mean the same thing - the preview is not promising a write.
   const boqNotPlaceable = Boolean(
-    data && data.boq.item_count > 0 && (data.boq.target_boq_ambiguous || !data.boq.target_boq_name),
+    data && !isApplied && data.boq.item_count > 0 && (data.boq.target_boq_ambiguous || !data.boq.target_boq_name),
   );
 
   return (
@@ -210,8 +215,10 @@ export function ImpactSimulator({
           <span className="text-base font-semibold text-content-primary">
             {t('changeorders.impact_title', { defaultValue: 'What-If Impact' })}
           </span>
-          <Badge variant="blue" size="sm">
-            {t('changeorders.impact_readonly', { defaultValue: 'Forecast' })}
+          <Badge variant={isApplied && !isWhatIf ? 'success' : 'blue'} size="sm">
+            {isApplied && !isWhatIf
+              ? t('changeorders.impact_applied_badge', { defaultValue: 'Applied' })
+              : t('changeorders.impact_readonly', { defaultValue: 'Forecast' })}
           </Badge>
         </span>
         {open ? (
@@ -224,10 +231,21 @@ export function ImpactSimulator({
       {open && (
         <div className="border-t border-border-light px-4 py-4">
           <p className="mb-4 text-xs text-content-tertiary">
-            {t('changeorders.impact_intro', {
-              defaultValue:
-                'See the budget, finish date and earned-value effect of approving this change order. Nothing is saved.',
-            })}
+            {isApplied && isWhatIf
+              ? t('changeorders.impact_applied_whatif', {
+                  defaultValue:
+                    'What-if: the figures show the difference from the approved amount of {{amount}}. Nothing is saved.',
+                  amount: fmtMoney(data?.approved_cost_base ?? '0', ccy),
+                })
+              : isApplied
+              ? t('changeorders.impact_applied_intro', {
+                  defaultValue:
+                    'This change order is approved and already included in the current budget. Nothing more is added.',
+                })
+              : t('changeorders.impact_intro', {
+                  defaultValue:
+                    'See the budget, finish date and earned-value effect of approving this change order. Nothing is saved.',
+                })}
           </p>
 
           {isLoading ? (
@@ -260,7 +278,10 @@ export function ImpactSimulator({
                 />
                 <div className="mt-1 flex items-center gap-2 text-xs text-content-tertiary">
                   <span>
-                    {t('changeorders.impact_delta', { defaultValue: 'This change order' })}:{' '}
+                    {isApplied && !isWhatIf
+                      ? t('changeorders.impact_applied_amount', { defaultValue: 'Approved amount' })
+                      : t('changeorders.impact_delta', { defaultValue: 'This change order' })}
+                    :{' '}
                     <span className="font-medium text-content-secondary">
                       {fmtMoney(data.co_cost_base, ccy)}
                     </span>
@@ -304,6 +325,8 @@ export function ImpactSimulator({
                           defaultValue: 'Adds {{n}} days (no project end date set).',
                           n: data.schedule.days_added,
                         })
+                      : data.schedule.days_added < 0
+                      ? `${data.schedule.days_added}${t('changeorders.impact_days_suffix', { defaultValue: 'd' })}`
                       : t('changeorders.impact_no_sched', { defaultValue: 'No schedule change.' })}
                   </p>
                 )}
@@ -312,6 +335,14 @@ export function ImpactSimulator({
                     {t('changeorders.impact_slip', {
                       defaultValue: 'Finish moves out by {{n}} days.',
                       n: data.schedule.days_added,
+                    })}
+                  </p>
+                )}
+                {isApplied && (data.approved_days ?? 0) > 0 && (
+                  <p className="text-xs text-content-tertiary">
+                    {t('changeorders.impact_applied_days', {
+                      defaultValue: 'Approved extra days: {{n}}.',
+                      n: data.approved_days,
                     })}
                   </p>
                 )}
@@ -369,7 +400,17 @@ export function ImpactSimulator({
                 >
                   {boqNotPlaceable && <Info size={14} className="mt-0.5 shrink-0" />}
                   <span>
-                  {data.boq.item_count === 0
+                  {isApplied
+                    ? data.boq.target_boq_name
+                      ? t('changeorders.impact_applied_boq', {
+                          defaultValue: 'Already in {{boq}}. Positions: {{n}}.',
+                          boq: data.boq.target_boq_name,
+                          n: data.boq.positions_applied ?? 0,
+                        })
+                      : t('changeorders.impact_applied_boq_none', {
+                          defaultValue: 'This change order has no positions in a bill of quantities.',
+                        })
+                    : data.boq.item_count === 0
                     ? t('changeorders.impact_boq_empty', {
                         defaultValue: 'No line items yet, so nothing would be written to the BOQ.',
                       })
@@ -505,7 +546,9 @@ export function ImpactSimulator({
 
                 <div className="mt-3 flex items-center justify-between">
                   <span className="text-2xs text-content-tertiary">
-                    {t('changeorders.impact_as_of', { defaultValue: 'Forecast as of' })}{' '}
+                    {!(isApplied && !isWhatIf) && (
+                      <>{t('changeorders.impact_as_of', { defaultValue: 'Forecast as of' })} </>
+                    )}
                     {fmtDateTime(data.as_of)}
                   </span>
                   <Button disabledReason={canPublishReason}
