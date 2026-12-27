@@ -2567,7 +2567,7 @@ function PackageDetail({
           (``/packages/{id}/leveling-matrix/`` + ``/level-bids/``) are now
           backed by real endpoints on tendering/router.py, so the tabs are
           always shown. */}
-      <div className="flex items-center gap-1 border-b border-border-light">
+      <div className="flex items-stretch gap-1 overflow-x-auto border-b border-border-light">
         {([
           { id: 'contents' as const, label: t('tendering.tab_contents', { defaultValue: 'Package contents' }) },
           { id: 'bids' as const, label: t('tendering.tab_bids', 'Bids & Comparison') },
@@ -2586,7 +2586,7 @@ function PackageDetail({
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === tab.id
                 ? 'border-oe-blue text-oe-blue'
                 : 'border-transparent text-content-secondary hover:text-content-primary'
