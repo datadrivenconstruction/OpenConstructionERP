@@ -196,6 +196,10 @@ REPLACEABLE_CO_STATUSES: frozenset[str] = frozenset({"rejected", "cancelled", "w
 #: standalone-overlap check.
 INACTIVE_VO_STATUSES: tuple[str, ...] = ("rejected", "cancelled", "voided")
 
+#: Approval posts a change order to the budget and the bill, so in these states
+#: the current figures already contain it.
+APPLIED_CO_STATUSES: frozenset[str] = frozenset({"approved", "executed"})
+
 
 # ── What-If impact simulator (TOP-30 #11) ────────────────────────────────────
 
@@ -237,6 +241,7 @@ def _compute_impact_projection(
     item_count: int,
     target_boq_name: str | None,
     target_boq_ambiguous: bool = False,
+    already_applied: bool = False,
 ) -> dict:
     """Deterministically project the cost / schedule / EVM / BOQ effect of a CO.
 
@@ -245,6 +250,10 @@ def _compute_impact_projection(
     CO's native cost before passing ``co_cost_base``. The EVM formulas mirror
     ``finance.create_evm_snapshot`` exactly so a simulated forecast lines up
     with the snapshot the project would actually record once the CO lands.
+
+    ``already_applied`` says the baseline contains the CO. The caller then
+    passes only what would come on top of it (zero, or the difference a what-if
+    makes to the approved figures), and no new BOQ section is announced.
     """
     zero = Decimal("0")
     spi = (ev / pv) if pv != 0 else zero
@@ -296,8 +305,8 @@ def _compute_impact_projection(
         },
         "boq": {
             "item_count": item_count,
-            "sections_added": 1 if item_count > 0 else 0,
-            "positions_added": item_count,
+            "sections_added": 1 if item_count > 0 and not already_applied else 0,
+            "positions_added": 0 if already_applied else item_count,
             "target_boq_name": target_boq_name,
             # True when the project holds more than one unlocked bill, so the
             # answer to "which bill" is a question rather than a name. Saying
@@ -1074,6 +1083,42 @@ class ChangeOrderService:
             return getattr(boq, "name", None), False
         return None, refusal == "ambiguous_boq"
 
+    async def _applied_boq_section(self, order: ChangeOrder) -> tuple[str | None, int]:
+        """The bill an applied CO was written into and how many positions it holds there.
+
+        Read from the ``writeback`` stamp; an order approved before the stamp
+        existed is found by the ``change_order_id`` on its section. Revisions
+        copy that section, so the oldest one is the one the approval wrote.
+        ``(None, 0)`` when the scope is in no bill.
+        """
+        from sqlalchemy import func, select
+
+        try:
+            from app.modules.boq.models import BOQ, Position
+        except ImportError:
+            return None, 0
+
+        md = order.metadata_ if isinstance(order.metadata_, dict) else {}
+        stamp = md.get("writeback")
+        section_id = stamp.get("boq_section_id") if isinstance(stamp, dict) else None
+        stmt = (
+            select(Position.id, BOQ.name).join(BOQ, BOQ.id == Position.boq_id).where(BOQ.project_id == order.project_id)
+        )
+        if section_id:
+            stmt = stmt.where(Position.id == uuid.UUID(str(section_id)))
+        else:
+            stmt = stmt.where(
+                Position.parent_id.is_(None),
+                Position.metadata_["change_order_id"].as_string() == str(order.id),
+            )
+        row = (await self.session.execute(stmt.order_by(Position.created_at, Position.id).limit(1))).first()
+        if row is None:
+            return None, 0
+        count = await self.session.execute(
+            select(func.count()).select_from(Position).where(Position.parent_id == row.id)
+        )
+        return row.name, int(count.scalar_one())
+
     async def simulate_impact(
         self,
         order_id: uuid.UUID,
@@ -1089,6 +1134,10 @@ class ChangeOrderService:
         before being layered on top. The result lets a reviewer see the budget,
         finish-date, EVM and BOQ consequences of approving the CO *before*
         deciding.
+
+        Once the CO is approved the baseline already contains it. The result
+        then reports its recorded impact with nothing left to add, and an
+        override is projected as its difference from the approved figures.
 
         A project currency with no configured FX rate is counted in its own
         units rather than dropped, so the figure degrades visibly instead of
@@ -1138,14 +1187,22 @@ class ChangeOrderService:
         pv = bac
         ev = committed if committed > 0 else ac
 
+        already_applied = order.status in APPLIED_CO_STATUSES
+        approved_native = _dec(order.cost_impact)
+        approved_days = int(order.schedule_impact_days or 0)
+        approved_cost_base = approved_native
+
         if co_currency and base_ccy and co_currency != base_ccy:
-            converted, missing = _convert_to_base(
-                {co_currency: co_cost_native},
-                base_currency=base_ccy,
-                fx_rates_map=fx_map,
-            )
-            co_cost_base = Decimal(str(converted))
-            fx_converted = co_currency not in missing
+
+            def _co_base(amount: Decimal) -> tuple[Decimal, list[str]]:
+                converted, missing = _convert_to_base(
+                    {co_currency: amount}, base_currency=base_ccy, fx_rates_map=fx_map
+                )
+                return Decimal(str(converted)), missing
+
+            co_cost_base, co_missing = _co_base(co_cost_native)
+            approved_cost_base, _ = _co_base(approved_native)
+            fx_converted = co_currency not in co_missing
             if not fx_converted:
                 notes.append(
                     f"No FX rate is configured for {co_currency}, so its cost is shown unconverted "
@@ -1168,7 +1225,16 @@ class ChangeOrderService:
         # empty one, which is what this endpoint has always done, and the note
         # below says so in words rather than leaving a blank BOQ block unexplained.
         item_count = await self._count_items(order.id) or 0
-        target_boq_name, target_boq_ambiguous = await self._writeback_boq_preview(order.project_id)
+        positions_applied = 0
+        if already_applied:
+            target_boq_ambiguous = False
+            target_boq_name, positions_applied = await self._applied_boq_section(order)
+        else:
+            target_boq_name, target_boq_ambiguous = await self._writeback_boq_preview(order.project_id)
+
+        # What would still come on top of the current figures.
+        cost_to_add = co_cost_base - approved_cost_base if already_applied else co_cost_base
+        days_to_add = schedule_days - approved_days if already_applied else schedule_days
 
         if not _parse_iso_date(planned_end):
             notes.append("The project has no planned end date, so only the number of days added is shown.")
@@ -1182,13 +1248,15 @@ class ChangeOrderService:
             ev=ev,
             ac=ac,
             pv=pv,
-            co_cost_base=co_cost_base,
-            schedule_days=schedule_days,
+            co_cost_base=cost_to_add,
+            schedule_days=days_to_add,
             planned_end=planned_end,
             item_count=item_count,
             target_boq_name=target_boq_name,
             target_boq_ambiguous=target_boq_ambiguous,
+            already_applied=already_applied,
         )
+        projection["boq"]["positions_applied"] = positions_applied
 
         await _safe_publish(
             "changeorder.impact_simulated",
@@ -1196,8 +1264,8 @@ class ChangeOrderService:
                 "change_order_id": str(order.id),
                 "project_id": str(order.project_id),
                 "code": order.code,
-                "cost_delta_base": str(_round2(co_cost_base)),
-                "schedule_days": schedule_days,
+                "cost_delta_base": str(_round2(cost_to_add)),
+                "schedule_days": days_to_add,
             },
             source_module="changeorders",
         )
@@ -1211,6 +1279,9 @@ class ChangeOrderService:
             "co_currency": co_currency or base_ccy,
             "co_cost_base": str(_round2(co_cost_base)),
             "fx_converted": fx_converted,
+            "already_applied": already_applied,
+            "approved_cost_base": str(_round2(approved_cost_base)) if already_applied else None,
+            "approved_days": approved_days if already_applied else None,
             "baseline_fx_missing": baseline_fx_missing,
             "notes": notes,
             **projection,

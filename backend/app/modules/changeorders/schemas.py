@@ -533,6 +533,8 @@ class ImpactBOQ(BaseModel):
     item_count: int = 0
     sections_added: int = 0
     positions_added: int = 0
+    #: Positions an approved CO already holds in ``target_boq_name``.
+    positions_applied: int = 0
     target_boq_name: str | None = None
     #: More than one unlocked bill exists, so the preview cannot name one.
     #: Distinct from ``target_boq_name is None``, which means there is no
@@ -548,6 +550,10 @@ class SimulateImpactResponse(BaseModel):
     is about the project budget it is being compared against: any currency listed
     there is counted in its own units inside every figure below, so the comparison
     is between one converted number and one blended one.
+
+    ``already_applied`` is true once the CO is approved: the current budget then
+    contains it, ``approved_cost_base`` / ``approved_days`` are its recorded
+    impact, and every before/after pair shows only what would come on top.
     """
 
     order_id: UUID
@@ -558,6 +564,9 @@ class SimulateImpactResponse(BaseModel):
     co_currency: str = ""
     co_cost_base: str = "0"
     fx_converted: bool = True
+    already_applied: bool = False
+    approved_cost_base: str | None = None
+    approved_days: int | None = None
     baseline_fx_missing: list[str] = Field(default_factory=list)
     cost: ImpactCost
     schedule: ImpactSchedule

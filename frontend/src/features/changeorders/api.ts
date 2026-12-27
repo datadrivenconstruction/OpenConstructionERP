@@ -121,6 +121,8 @@ export interface ImpactBOQ {
   item_count: number;
   sections_added: number;
   positions_added: number;
+  /** Positions an approved change order already holds in `target_boq_name`. */
+  positions_applied?: number;
   target_boq_name: string | null;
   /** The project holds more than one unlocked bill, so the preview cannot name
    *  one and the approval will refuse to pick one. Distinct from
@@ -181,6 +183,11 @@ export interface SimulateImpactResponse {
   co_currency: string;
   co_cost_base: string;
   fx_converted: boolean;
+  /** Approved: the current budget contains the change order, so before/after
+   *  pairs show only what would come on top of it. */
+  already_applied?: boolean;
+  approved_cost_base?: string | null;
+  approved_days?: number | null;
   cost: ImpactCost;
   schedule: ImpactSchedule;
   evm: ImpactEVM;
