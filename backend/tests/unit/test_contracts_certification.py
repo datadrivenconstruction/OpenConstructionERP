@@ -65,6 +65,27 @@ def test_one_line(line: Any, finding: str | None, choices: list[str]) -> None:
     assert open_choices(claim, [line], SOV) == choices
 
 
+@pytest.mark.parametrize(
+    ("line", "value"),
+    [
+        (_line(certified="4"), "400"),
+        (_line(certified="0"), "0"),
+        (_line(qty="-5", value="-500", certified="-2"), "-200"),
+        # Billed below the contract rate: a smaller quantity never costs more than was asked for.
+        (_line(value="300", certified="4"), None),
+        (_line(certified="6"), None),
+        (_line(certified="-1"), None),
+    ],
+)
+def test_a_lower_quantity_reduces_a_measured_claim(line: Any, value: str | None) -> None:
+    claim = _claim(str(line.period_completed_value))
+    review = review_certification(claim, [line], SOV, reducible=True)
+    assert [amount for _line_, amount in review.reduced] == ([] if value is None else [D(value)])
+    assert review.passed is (value is not None)
+    # Certifying the amount would contradict the quantity, on any contract.
+    assert not review_certification(claim, [line], SOV, basis=BASIS_AMOUNT, reducible=True).passed
+
+
 def test_accepting_takes_only_the_lines_nobody_valued() -> None:
     valued, open_line = _line(certified="5"), _line(qty="3", value="300")
     review = review_certification(_claim("800"), [valued, open_line], SOV, basis=BASIS_SUBMITTED)

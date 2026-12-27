@@ -489,6 +489,11 @@ def render_aia_application_pdf(app: dict[str, Any], locale: str | None = None) -
     # Blank until certified: a zero would read as a certificate for nothing.
     certified = cert.get("certified_amount")
     cert_rows.append([t("amount_certified"), "" if certified in (None, "") else _fm(certified, currency), ""])
+    if cert.get("submitted_amount") not in (None, ""):
+        cert_rows.append([t("amount_submitted"), _fm(cert["submitted_amount"], currency), ""])
+        # Shortened so a long reason cannot push the signed face onto a second page.
+        reason = str(cert.get("reduction_reason") or "")
+        cert_rows.append([t("reduction_reason"), f"{reason[:200]}..." if len(reason) > 200 else reason, ""])
     cert_tbl = Table(
         pdf_table_paragraph_rows(cert_rows, value, style_for=_label_columns(0)),
         colWidths=[36 * mm, half - 60 * mm, 24 * mm],

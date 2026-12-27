@@ -68,6 +68,7 @@ import { useMarketScope } from '@/features/market/api';
 import { showAiaForProject } from '@/features/market/logic';
 import { GaebInvoicePanel } from './GaebInvoicePanel';
 import { useCertifyClaim } from './useCertifyClaim';
+import { SubmittedFigure } from './SubmittedFigure';
 import { HakedisPanel, claimMayHaveHakedis, recordHakedisRefusal } from './hakedis';
 import { SubRollupPanel } from './SubRollupPanel';
 import { LenderDrawPreviewPanel } from './LenderDrawPreviewPanel';
@@ -432,10 +433,10 @@ export function ProgressClaimDetailPage() {
         <KPI
           label={t('contracts.gross', { defaultValue: 'Gross' })}
           value={
-            <MoneyDisplay
-              amount={toNum(claim.gross_amount)}
-              currency={claim.currency || undefined}
-            />
+            <>
+              <MoneyDisplay amount={toNum(claim.gross_amount)} currency={claim.currency || undefined} />
+              <SubmittedFigure amount={claim.submitted_gross_amount} currency={claim.currency} />
+            </>
           }
         />
         <KPI
@@ -459,10 +460,10 @@ export function ProgressClaimDetailPage() {
         <KPI
           label={t('contracts.net_due', { defaultValue: 'Net due' })}
           value={
-            <MoneyDisplay
-              amount={toNum(claim.net_due)}
-              currency={claim.currency || undefined}
-            />
+            <>
+              <MoneyDisplay amount={toNum(claim.net_due)} currency={claim.currency || undefined} />
+              <SubmittedFigure amount={claim.submitted_net_due} currency={claim.currency} />
+            </>
           }
         />
       </div>

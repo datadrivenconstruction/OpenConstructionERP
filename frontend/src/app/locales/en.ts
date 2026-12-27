@@ -57034,6 +57034,9 @@ const resource = {
     "contracts.certify_basis.title": "What are you certifying?",
     "contracts.certify_basis.accept": "Certify the submitted quantities",
     "contracts.certify_basis.amount": "Certify by amount only",
+    "contracts.certify_basis.reduce": "Certify the reduced amount",
+    "contracts.certify_basis.reason": "Reason for the reduction",
+    "contracts.certify_basis.difference": "Difference",
     // --- /Draft lender preparation ---
     // --- Project handbook ---
     "projectHandbook.open_module": "Open",

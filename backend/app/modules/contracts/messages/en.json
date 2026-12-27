@@ -46,7 +46,9 @@
       "not_recorded": "No certified quantity is recorded for: {lines}. Accept the submitted quantities, record your own, or certify by amount.",
       "quantity_differs": "The certified quantity is not the submitted one on: {lines}. The billed amount cannot be certified on it.",
       "amount_differs": "The certified quantity at the contract rate does not give the billed amount on: {lines}. Certify by amount if the amount is right.",
-      "gross_differs": "The billed amount is not the sum of the claim's lines. Certify by amount if the amount is right."
+      "gross_differs": "The billed amount is not the sum of the claim's lines. Certify by amount if the amount is right.",
+      "reduction_reason_required": "The certified quantity is below the submitted one on: {lines}. The claim is then certified for less. State the reason for the reduction.",
+      "later_claim_certified": "Claim {claims}, which counts this one, is already certified, so this one can no longer be reduced. Certify it as submitted and correct the difference in the next claim."
     },
     "totals_match_lines": {
       "fail": "Claim {claim} asks for {gross}, but the lines behind it add up to {lines_total}: the claim was not worked out again after its lines changed",

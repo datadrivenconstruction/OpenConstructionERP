@@ -2066,6 +2066,8 @@
         "architect_certified": "Πιστοποίηση αρχιτέκτονα",
         "owner_certified": "Πιστοποίηση κυρίου του έργου",
         "amount_certified": "Πιστοποιημένο ποσό",
+        "amount_submitted": "Υποβληθέν ποσό",
+        "reduction_reason": "Λόγος μείωσης",
         "continuation_sheet": "Φύλλο συνέχειας",
         "col_item": "Είδος",
         "col_description": "Περιγραφή εργασίας",

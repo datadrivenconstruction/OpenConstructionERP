@@ -2066,6 +2066,8 @@
         "architect_certified": "Certifié par l'architecte",
         "owner_certified": "Certifié par le maître d'ouvrage",
         "amount_certified": "Montant certifié",
+        "amount_submitted": "Montant présenté",
+        "reduction_reason": "Motif de la réduction",
         "continuation_sheet": "Feuille de continuation",
         "col_item": "Poste",
         "col_description": "Description des travaux",

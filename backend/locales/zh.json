@@ -2066,6 +2066,8 @@
         "architect_certified": "建筑师证明",
         "owner_certified": "业主证明",
         "amount_certified": "证明金额",
+        "amount_submitted": "申报金额",
+        "reduction_reason": "核减原因",
         "continuation_sheet": "续表",
         "col_item": "项目",
         "col_description": "工程内容",

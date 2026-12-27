@@ -2066,6 +2066,8 @@
         "architect_certified": "Certificato dall'architetto",
         "owner_certified": "Certificato dal committente",
         "amount_certified": "Importo certificato",
+        "amount_submitted": "Importo presentato",
+        "reduction_reason": "Motivo della riduzione",
         "continuation_sheet": "Foglio di continuazione",
         "col_item": "Voce",
         "col_description": "Descrizione dei lavori",

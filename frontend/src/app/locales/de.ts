@@ -65506,6 +65506,9 @@ const resource = {
     "contracts.certify_basis.title": "Was bescheinigen Sie?",
     "contracts.certify_basis.accept": "Eingereichte Mengen bescheinigen",
     "contracts.certify_basis.amount": "Nur nach Betrag bescheinigen",
+    "contracts.certify_basis.reduce": "Gekürzten Betrag bescheinigen",
+    "contracts.certify_basis.reason": "Grund der Kürzung",
+    "contracts.certify_basis.difference": "Differenz",
     // --- /Draft lender preparation ---
     // --- Project handbook ---
     "projectHandbook.open_module": "Öffnen",

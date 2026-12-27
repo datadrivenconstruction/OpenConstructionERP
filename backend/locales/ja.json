@@ -2066,6 +2066,8 @@
         "architect_certified": "建築家による証明",
         "owner_certified": "発注者による証明",
         "amount_certified": "証明額",
+        "amount_submitted": "申請額",
+        "reduction_reason": "減額の理由",
         "continuation_sheet": "継続シート",
         "col_item": "項目",
         "col_description": "工事内容",

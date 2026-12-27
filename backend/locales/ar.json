@@ -1926,6 +1926,8 @@
         "architect_certified": "صدّق المهندس المعماري",
         "owner_certified": "صدّق المالك",
         "amount_certified": "المبلغ المصدَّق",
+        "amount_submitted": "المبلغ المقدَّم",
+        "reduction_reason": "سبب التخفيض",
         "continuation_sheet": "ورقة المتابعة",
         "col_item": "البند",
         "col_description": "وصف العمل",

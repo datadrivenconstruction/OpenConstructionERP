@@ -2,16 +2,16 @@
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 """What a certificate rests on: the valuation behind a progress claim's amount.
 
-A claim is certified for the amount it was submitted with, and that amount
-raises an invoice. This module says whether the certified quantities on its
-lines support it. Pure: the service loads the rows and writes the outcome.
+The certified amount raises an invoice. This module says whether the certified
+quantities on a claim's lines support what was submitted, and what the claim
+comes to where they were recorded lower. Pure: the service loads the rows and writes the outcome.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from app.core.currency_registry import money_quantum
@@ -47,6 +47,8 @@ class CertificationReview:
     #: Finding code -> the claim lines it names (empty for a claim-level finding).
     findings: dict[str, list[Any]] = field(default_factory=dict)
     accepted: list[Any] = field(default_factory=list)
+    #: Lines certified below what was submitted, each with its value at the contract rate.
+    reduced: list[tuple[Any, Decimal]] = field(default_factory=list)
 
     @property
     def passed(self) -> bool:
@@ -72,6 +74,22 @@ def _prices_to(quantity: Decimal, value: Decimal, rates: list[Decimal], quantum:
     return any(abs(quantity * rate - value) <= quantum + abs(rate) * _QTY_HALF_STEP for rate in rates)
 
 
+def _reduced_value(line: Any, sov: Any, *, certified: Decimal, quantum: Decimal) -> Decimal | None:
+    """The value of a line certified below its submission, or None when it is not a reduction."""
+    submitted, value = _dec(line.period_completed_qty), _dec(line.period_completed_value)
+    if certified * submitted < 0 or abs(certified) >= abs(submitted):
+        return None
+    if not certified:
+        return ZERO
+    rates = _rates(sov)
+    if not rates:
+        return None
+    rate = next((r for r in rates if _prices_to(submitted, value, [r], quantum)), rates[0])
+    reduced = (certified * rate).quantize(quantum, rounding=ROUND_HALF_UP)
+    # A bill below the contract rate must not come out higher for a smaller quantity.
+    return reduced if reduced * value >= 0 and abs(reduced) <= abs(value) else None
+
+
 def _line_finding(line: Any, sov: Any, *, certified: Decimal, recorded: bool, quantum: Decimal) -> str | None:
     submitted = _dec(line.period_completed_qty)
     value = _dec(line.period_completed_value)
@@ -95,10 +113,13 @@ def review_certification(
     sov_by_id: Mapping[Any, Any],
     *,
     basis: str = BASIS_LINES,
+    reducible: bool = False,
 ) -> CertificationReview:
     """Whether ``claim`` can be certified on ``basis``, and why not.
 
-    A claim whose gross was agreed or taken from cost, and one with no lines,
+    ``reducible`` says the contract bills measured quantity times rate, so a
+    recorded quantity below the submitted one certifies less instead of
+    standing in the way. A claim whose gross was agreed or taken from cost, and one with no lines,
     is an amount already: only a quantity recorded against it can object.
     """
     rows = list(lines)
@@ -108,15 +129,20 @@ def review_certification(
     quantum = money_quantum(claim.currency or "")
     findings: dict[str, list[Any]] = {}
     accepted: list[Any] = []
+    reduced: list[tuple[Any, Decimal]] = []
     for line in rows:
         recorded = line.certified_recorded
         certified = _dec(line.certified_qty)
         if basis == BASIS_SUBMITTED and not recorded and _dec(line.period_completed_qty):
             accepted.append(line)
             recorded, certified = True, _dec(line.period_completed_qty)
-        code = _line_finding(
-            line, sov_by_id.get(line.contract_line_id), certified=certified, recorded=recorded, quantum=quantum
-        )
+        sov = sov_by_id.get(line.contract_line_id)
+        code = _line_finding(line, sov, certified=certified, recorded=recorded, quantum=quantum)
+        if code == QUANTITY_DIFFERS and reducible and basis != BASIS_AMOUNT:
+            value = _reduced_value(line, sov, certified=certified, quantum=quantum)
+            if value is not None:
+                reduced.append((line, value))
+                continue
         if code is not None:
             findings.setdefault(code, []).append(line)
     if rows and not fixed:
@@ -125,14 +151,16 @@ def review_certification(
             findings[GROSS_DIFFERS] = []
     if basis == BASIS_AMOUNT:
         findings = {code: named for code, named in findings.items() if code not in _SETTLED_BY_AMOUNT}
-    return CertificationReview(basis=basis, findings=findings, accepted=accepted)
+    return CertificationReview(basis=basis, findings=findings, accepted=accepted, reduced=reduced)
 
 
-def open_choices(claim: Any, lines: Iterable[Any], sov_by_id: Mapping[Any, Any]) -> list[str]:
+def open_choices(
+    claim: Any, lines: Iterable[Any], sov_by_id: Mapping[Any, Any], *, reducible: bool = False
+) -> list[str]:
     """The explicit choices that would let the claim be certified as it stands."""
     rows = list(lines)
     return [
         basis
         for basis in (BASIS_SUBMITTED, BASIS_AMOUNT)
-        if review_certification(claim, rows, sov_by_id, basis=basis).passed
+        if review_certification(claim, rows, sov_by_id, basis=basis, reducible=reducible).passed
     ]

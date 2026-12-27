@@ -2083,6 +2083,8 @@
         "architect_certified": "वास्तुकार द्वारा प्रमाणित",
         "owner_certified": "स्वामी द्वारा प्रमाणित",
         "amount_certified": "प्रमाणित राशि",
+        "amount_submitted": "जमा की गई राशि",
+        "reduction_reason": "कटौती का कारण",
         "continuation_sheet": "निरंतरता पत्रक",
         "col_item": "मद",
         "col_description": "कार्य का विवरण",

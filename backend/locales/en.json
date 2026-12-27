@@ -1926,6 +1926,8 @@
         "architect_certified": "Architect certified",
         "owner_certified": "Owner certified",
         "amount_certified": "Amount certified",
+        "amount_submitted": "Amount submitted",
+        "reduction_reason": "Reason for the reduction",
         "continuation_sheet": "Continuation sheet",
         "col_item": "Item",
         "col_description": "Description of work",

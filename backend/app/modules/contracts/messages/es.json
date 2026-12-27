@@ -46,7 +46,9 @@
       "not_recorded": "No hay cantidad certificada registrada en: {lines}. Acepte las cantidades presentadas, registre las suyas o certifique por importe.",
       "quantity_differs": "La cantidad certificada no es la presentada en: {lines}. El importe facturado no puede certificarse con ella.",
       "amount_differs": "La cantidad certificada al precio del contrato no da el importe facturado en: {lines}. Certifique por importe si el importe es correcto.",
-      "gross_differs": "El importe facturado no es la suma de las partidas. Certifique por importe si el importe es correcto."
+      "gross_differs": "El importe facturado no es la suma de las partidas. Certifique por importe si el importe es correcto.",
+      "reduction_reason_required": "La cantidad certificada es inferior a la presentada en: {lines}. La solicitud se certificará por un importe menor. Indique el motivo de la reducción.",
+      "later_claim_certified": "La solicitud {claims}, que incluye esta, ya está certificada, por lo que esta no puede reducirse. Certifíquela como se presentó y corrija la diferencia en la siguiente."
     },
     "totals_match_lines": {
       "fail": "La certificación {claim} pide {gross}, pero las partidas que la componen suman {lines_total}: no se recalculó tras cambiar sus partidas",

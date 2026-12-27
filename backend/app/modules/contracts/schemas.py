@@ -863,6 +863,10 @@ class ProgressClaimResponse(BaseModel):
     # on a claim the retention engine has not worked out.
     completed_stored_to_date: Decimal | None = None
     retention_held_to_date: Decimal | None = None
+    # What was applied for, when certification reduced the claim; null otherwise.
+    submitted_gross_amount: Decimal | None = None
+    submitted_retention_amount: Decimal | None = None
+    submitted_net_due: Decimal | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime
@@ -922,10 +926,13 @@ class ProgressClaimCertify(BaseModel):
 
     ``lines`` needs a certified quantity recorded on every measured line;
     ``submitted_quantities`` records the submitted quantity on each line nobody
-    valued; ``amount`` certifies the amount without quantities.
+    valued; ``amount`` certifies the amount without quantities. On a measured
+    contract a certified quantity below the submitted one certifies less, and
+    that needs ``reduction_reason``.
     """
 
     valuation_basis: Literal["lines", "submitted_quantities", "amount"] = "lines"
+    reduction_reason: str | None = Field(default=None, max_length=2000)
 
 
 class ProgressClaimLineResponse(BaseModel):
@@ -952,6 +959,10 @@ class ProgressClaimLineResponse(BaseModel):
     # False while the quantity is only the column default: nobody valued the line.
     assessed_recorded: bool = False
     certified_recorded: bool = False
+    # The submitted figures of a line certified lower; null when it was not reduced.
+    submitted_qty: Decimal | None = None
+    submitted_value: Decimal | None = None
+    submitted_pct: Decimal | None = None
     created_at: datetime
     updated_at: datetime
     # ``valuation.*`` findings for this line (assessed above submitted, and so on).
@@ -1296,6 +1307,9 @@ class AIACertification(BaseModel):
     owner_certified_at: str | None = None
     owner_certified_by: str | None = None
     certified_amount: FiniteDecimal | None = None
+    # Set only when the claim was certified for less than was applied for.
+    submitted_amount: FiniteDecimal | None = None
+    reduction_reason: str | None = None
 
 
 class PaymentApplicationResponse(BaseModel):

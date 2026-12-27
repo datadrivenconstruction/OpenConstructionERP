@@ -1986,6 +1986,8 @@
         "architect_certified": "স্থপতির সনদ",
         "owner_certified": "মালিকের সনদ",
         "amount_certified": "সনদপ্রাপ্ত অঙ্ক",
+        "amount_submitted": "জমা দেওয়া অঙ্ক",
+        "reduction_reason": "কমানোর কারণ",
         "continuation_sheet": "ধারাবাহিক পাতা",
         "col_item": "আইটেম",
         "col_description": "কাজের বিবরণ",

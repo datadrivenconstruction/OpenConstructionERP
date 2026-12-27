@@ -1872,6 +1872,9 @@ async def certificate_tax_writer(
         payee_exemption_code=previous.payee_exemption_code if previous is not None else "",
     )
     try:
+        restating = bool(request.restate_reason) and stored is not None and stored[0].status == "confirmed"
+        if restating:
+            acknowledged = await _reopen_for_restatement(session, *stored, request=request)
         calc, lines = await upsert_statutory(
             session,
             project_id=request.project_id,
@@ -1883,11 +1886,41 @@ async def certificate_tax_writer(
             source_reference=request.source_reference,
             row_source=row_source or _certificate_row_source,
         )
+        if restating:
+            # A rate nobody has checked by hand is still refused here.
+            checked = set(unconfirmed_codes([stored_line_values(line) for line in lines])) <= acknowledged
+            lines, _findings = await confirm_statutory(
+                session, calc=calc, user_id=request.user_id, acknowledge_unconfirmed_rates=checked
+            )
     except StatutoryRefusal as refusal:
         raise registry.CertificateTaxRefusalError(
             refusal.code, refusal.message, http_status=refusal.http_status, details=refusal.details
         ) from refusal
     return _certificate_taxes(registry, calc, lines)
+
+
+async def _reopen_for_restatement(
+    session: AsyncSession, calc: StatutoryTaxCalc, lines: Sequence[StatutoryTaxLine], *, request: Any
+) -> set[str]:
+    """Take a confirmed set back to draft; returns the unconfirmed rate codes a person had acknowledged.
+
+    Raises:
+        StatutoryRefusal: A figure was entered by hand. It answered for the old
+            amount, and nobody has said what it is on the new one.
+    """
+    if overrides_from_stored(lines):
+        raise StatutoryRefusal(
+            "statutory_overridden",
+            "A tax figure of this certificate was entered by hand for the submitted amount. "
+            "Reopen the taxes and remove that amount before certifying a reduced quantity.",
+        )
+    acknowledged = (
+        set(unconfirmed_codes([stored_line_values(line) for line in lines]))
+        if calc.unconfirmed_rates_acknowledged_by
+        else set()
+    )
+    await reopen_statutory(session, calc=calc, user_id=request.user_id, reason=request.restate_reason)
+    return acknowledged
 
 
 def _certificate_row_source(country: str) -> Sequence[RateRow]:

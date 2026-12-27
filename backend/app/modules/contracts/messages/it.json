@@ -46,7 +46,9 @@
       "not_recorded": "Nessuna quantità certificata registrata per: {lines}. Accetti le quantità presentate, registri le proprie o certifichi a importo.",
       "quantity_differs": "La quantità certificata non è quella presentata per: {lines}. L'importo fatturato non può essere certificato su questa base.",
       "amount_differs": "La quantità certificata al prezzo di contratto non dà l'importo fatturato per: {lines}. Certifichi a importo se l'importo è corretto.",
-      "gross_differs": "L'importo fatturato non è la somma delle voci. Certifichi a importo se l'importo è corretto."
+      "gross_differs": "L'importo fatturato non è la somma delle voci. Certifichi a importo se l'importo è corretto.",
+      "reduction_reason_required": "La quantità certificata è inferiore a quella presentata per: {lines}. La richiesta sarà certificata per un importo minore. Indicare il motivo della riduzione.",
+      "later_claim_certified": "La richiesta {claims}, che tiene conto di questa, è già certificata, quindi questa non può più essere ridotta. Certificarla come presentata e correggere la differenza nella richiesta successiva."
     },
     "totals_match_lines": {
       "fail": "La richiesta di pagamento {claim} richiede {gross}, ma le voci che la compongono sommano a {lines_total}: la richiesta non è stata ricalcolata dopo la modifica delle voci",

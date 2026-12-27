@@ -522,6 +522,8 @@ async def load_billing(session: AsyncSession, project_id: uuid.UUID) -> Billing:
                     ProgressClaimLine.period_completed_qty,
                     ProgressClaimLine.assessed_qty,
                     ProgressClaimLine.certified_qty,
+                    ProgressClaimLine.assessed_recorded_at,
+                    ProgressClaimLine.certified_recorded_at,
                     ProgressClaimLine.cumulative_completed_value,
                 )
                 .join(ProgressClaim, ProgressClaim.id == ProgressClaimLine.progress_claim_id)
@@ -533,9 +535,11 @@ async def load_billing(session: AsyncSession, project_id: uuid.UUID) -> Billing:
         ).all()
         qty: dict[str, Decimal] = {}
         latest_value: dict[str, Decimal] = {}
-        for cl_id, submitted, assessed, certified, cumulative in claim_rows:
+        for cl_id, submitted, assessed, certified, assessed_at, certified_at, cumulative in claim_rows:
             key = str(cl_id)
-            stage = next((_dec(q) for q in (certified, assessed, submitted) if _dec(q) != ZERO), ZERO)
+            # A recorded zero is a decision and stops the search; an unrecorded one is a default.
+            stages = ((certified, certified_at), (assessed, assessed_at))
+            stage = next((_dec(q) for q, at in stages if at is not None or _dec(q) != ZERO), _dec(submitted))
             qty[key] = qty.get(key, ZERO) + stage
             value = _dec(cumulative)
             if value > latest_value.get(key, ZERO):

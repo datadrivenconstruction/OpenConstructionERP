@@ -46,7 +46,9 @@
       "not_recorded": "Quyidagi qatorlar uchun tasdiqlangan hajm yozilmagan: {lines}. Taqdim etilgan hajmlarni qabul qiling, o'zingiznikini yozing yoki summa bo'yicha tasdiqlang.",
       "quantity_differs": "Tasdiqlangan hajm taqdim etilganidan farq qiladi: {lines}. Shu asosda hisoblangan summani tasdiqlab bo'lmaydi.",
       "amount_differs": "Tasdiqlangan hajm shartnoma narxida hisoblangan summani bermaydi: {lines}. Summa to'g'ri bo'lsa, summa bo'yicha tasdiqlang.",
-      "gross_differs": "Hisoblangan summa qatorlar yig'indisiga teng emas. Summa to'g'ri bo'lsa, summa bo'yicha tasdiqlang."
+      "gross_differs": "Hisoblangan summa qatorlar yig'indisiga teng emas. Summa to'g'ri bo'lsa, summa bo'yicha tasdiqlang.",
+      "reduction_reason_required": "Tasdiqlangan hajm taqdim etilganidan kam: {lines}. Talabnoma kamroq summaga tasdiqlanadi. Kamaytirish sababini yozing.",
+      "later_claim_certified": "Shu talabnomani hisobga olgan {claims} allaqachon tasdiqlangan, shuning uchun buni endi kamaytirib bo'lmaydi. Uni taqdim etilganidek tasdiqlang va farqni keyingi talabnomada tuzating."
     },
     "totals_match_lines": {
       "fail": "{claim} hisob-kitobi {gross} so'raydi, lekin uning ortidagi qatorlar jami {lines_total} ni tashkil etadi: qatorlar o'zgargandan keyin hisob-kitob qayta hisoblanmagan",

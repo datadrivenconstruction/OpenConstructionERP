@@ -62,6 +62,7 @@ async def build_claim_grid(session: AsyncSession, claim: ProgressClaim) -> dict[
     grid_lines: list[GridLine] = []
     for ln in lines:
         cl = sov.get(ln.contract_line_id)
+        reduced = ln.submitted_qty is not None
         rate = Decimal(str(cl.unit_rate)) if cl is not None and cl.unit_rate is not None else None
         label = " ".join(p for p in ((cl.code or "") if cl else "", (cl.description or "") if cl else "") if p)
         grid_lines.append(
@@ -69,15 +70,15 @@ async def build_claim_grid(session: AsyncSession, claim: ProgressClaim) -> dict[
                 id=str(ln.id),
                 label=label or str(ln.contract_line_id),
                 unit=getattr(cl, "unit", None) if cl is not None else None,
-                submitted_qty=Decimal(str(ln.period_completed_qty)),
+                submitted_qty=Decimal(str(ln.submitted_qty if reduced else ln.period_completed_qty)),
                 assessed_qty=Decimal(str(ln.assessed_qty)),
                 certified_qty=Decimal(str(ln.certified_qty)),
                 assessed_recorded=ln.assessed_recorded,
                 certified_recorded=ln.certified_recorded,
                 rate=rate,
                 rate_source="contract_line.unit_rate" if rate is not None else None,
-                submitted_amount=Decimal(str(ln.period_completed_value)),
-                submitted_amount_field="period_completed_value",
+                submitted_amount=Decimal(str(ln.submitted_value if reduced else ln.period_completed_value)),
+                submitted_amount_field="submitted_value" if reduced else "period_completed_value",
                 prior_certified_qty=prior_cert.get(ln.contract_line_id, Decimal("0")),
                 prior_cumulative=prior_cum.get(ln.contract_line_id),
                 cumulative=Decimal(str(ln.cumulative_completed_value)),

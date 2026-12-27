@@ -2066,6 +2066,8 @@
         "architect_certified": "Attestert av arkitekten",
         "owner_certified": "Attestert av byggherren",
         "amount_certified": "Attestert beløp",
+        "amount_submitted": "Innsendt beløp",
+        "reduction_reason": "Årsak til reduksjonen",
         "continuation_sheet": "Fortsettelsesark",
         "col_item": "Post",
         "col_description": "Beskrivelse av arbeidet",

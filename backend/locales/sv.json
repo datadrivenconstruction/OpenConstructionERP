@@ -2066,6 +2066,8 @@
         "architect_certified": "Intygat av arkitekten",
         "owner_certified": "Intygat av beställaren",
         "amount_certified": "Intygat belopp",
+        "amount_submitted": "Inlämnat belopp",
+        "reduction_reason": "Orsak till sänkningen",
         "continuation_sheet": "Fortsättningsblad",
         "col_item": "Post",
         "col_description": "Beskrivning av arbetet",

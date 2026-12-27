@@ -642,7 +642,13 @@ CLAIM_NOT_ISSUED_STATUSES = frozenset({"draft", "rejected"})
 FLAT_RETENTION_CONTRACT_TYPES = frozenset({"cost_plus", "tm"})
 
 #: Claim metadata that only certifying the claim writes.
-CERTIFICATION_META_KEYS = ("certified_at", "certified_by", "certified_amount", "certified_basis")
+CERTIFICATION_META_KEYS = (
+    "certified_at",
+    "certified_by",
+    "certified_amount",
+    "certified_basis",
+    "certified_reduction_reason",
+)
 
 #: Claim statuses whose retention counts as held by the owner, and whose
 #: billed releases count as paid back: the statuses outstanding_retention reads.
@@ -1307,6 +1313,41 @@ def _release_period_meta(event: str, days: int | None, started_on: date | None) 
         meta["period_started_on"] = started_on.isoformat()
         meta["earliest_release_on"] = (started_on + timedelta(days=days)).isoformat()
     return meta
+
+
+#: The claim figures a reduction restates; each keeps its submitted value in ``submitted_<name>``.
+_REDUCED_CLAIM_FIGURES = ("gross_amount", "retention_amount", "net_due")
+
+
+def _claim_line_label(line: Any, sov_line: Any) -> str:
+    if sov_line is None:
+        return str(line.contract_line_id)
+    return (sov_line.code or sov_line.description or "").strip()[:80]
+
+
+def _named_lines(lines: list[Any], sov: dict[uuid.UUID, Any]) -> str:
+    """The first three lines by name and how many more there are."""
+    shown = ", ".join(_claim_line_label(line, sov.get(line.contract_line_id)) for line in lines[:3])
+    return f"{shown} (+{len(lines) - 3})" if len(lines) > 3 else shown
+
+
+def _certified_percent(line: Any, sov_line: Any, quantity: Decimal, to_date: Decimal) -> Decimal:
+    """The percent of a reduced line, read the way its submission stated it.
+
+    A generated line states the period's share of the contract quantity, a line
+    typed in by hand may state the percent to date.
+    """
+    stated = Decimal(str(line.period_completed_pct or 0))
+    contract_qty = Decimal(str(getattr(sov_line, "quantity", 0) or 0))
+    total = Decimal(str(getattr(sov_line, "total_value", 0) or 0))
+    if not stated:
+        return DEC_ZERO
+    step = Decimal("0.0001")
+    if contract_qty:
+        share = Decimal(str(line.period_completed_qty)) / contract_qty * DEC_HUNDRED
+        if not total or abs(share - stated) <= step:
+            return (quantity / contract_qty * DEC_HUNDRED).quantize(step)
+    return (to_date / total * DEC_HUNDRED).quantize(step) if total else DEC_ZERO
 
 
 class ContractsService:
@@ -3610,7 +3651,7 @@ class ContractsService:
 
         Both read values that are frozen when a claim is certified. Every
         writer of ``gross_amount`` and ``retention_amount`` requires the
-        claim to be a draft, a release can only be billed onto a draft claim
+        claim to be a draft or is the certification itself, reducing it, a release can only be billed onto a draft claim
         and cannot be voided off a locked one, and ``certified`` leads only
         to ``paid``. So reconstruction is no more exposed to a later edit
         than the snapshot is; it is simply the more complete of the two.
@@ -3735,8 +3776,8 @@ class ContractsService:
         it goes on to draw a certificate in the same request. The certificate
         path itself only reads. Certification does write, but it writes the
         claim being certified, which by construction is not among the claims
-        this is measuring. So no request both populates this and then changes
-        what it answers.
+        this is measuring. A reduction at certification also works out the
+        claims after it, and clears this memo before each one.
 
         Args:
             contract_id: the contract to measure.
@@ -4461,22 +4502,35 @@ class ContractsService:
                 source_module="contracts",
             )
 
-    async def _certified_valuation(self, claim: ProgressClaim, basis: str, actor_id: str | None) -> str:
+    async def _certified_valuation(
+        self, claim: ProgressClaim, basis: str, actor_id: str | None, reduction_reason: str = ""
+    ) -> str:
         """Hold the certificate to a deliberate valuation; returns the basis it rests on.
 
         Taking the submitted quantities writes them on every line nobody valued
         and never over a recorded one. That choice, and certifying by amount
         where lines were left without a quantity, is audited.
 
+        On a measured contract a quantity certified below the submitted one
+        reduces the claim, which needs a reason; see :meth:`_reduce_claim`.
+
         Raises:
             HTTPException: 422 ``certified_valuation_open``, with the findings
-                and the choices that would settle them.
+                and the choices that would settle them; 409
+                ``later_claim_certified`` when a reduction would restate a
+                certificate built on this claim.
         """
+        from app.modules.contracts.sov_adjustments import is_measured_contract  # noqa: PLC0415
+
         lines = await self.claim_line_repo.list_for_claim(claim.id)
         sov = {line.id: line for line in await self.line_repo.list_for_contract(claim.contract_id)} if lines else {}
-        review = review_certification(claim, lines, sov, basis=basis)
+        reducible = bool(lines) and is_measured_contract(await self.contract_repo.get_by_id(claim.contract_id))
+        review = review_certification(claim, lines, sov, basis=basis, reducible=reducible)
         if not review.passed:
-            raise self._certified_valuation_open(claim, lines, sov, review)
+            raise self._certified_valuation_open(claim, lines, sov, review, reducible=reducible)
+        later = await self._claims_built_on(claim) if review.reduced else []
+        if review.reduced and not reduction_reason:
+            raise await self._reduction_needs_a_reason(claim, lines, sov, review, later, actor_id)
         if review.accepted:
             now = datetime.now(UTC)
             await self.claim_line_repo.update_fields_many(
@@ -4501,11 +4555,201 @@ class ContractsService:
                     "quantities": {str(line.id): str(line.period_completed_qty) for line in review.accepted},
                 },
             )
+        if review.reduced:
+            from app.core.audit_log import log_activity
+
+            figures = await self._reduce_claim(claim, sov, review.reduced, later, actor_id, reduction_reason)
+            await log_activity(
+                self.session,
+                actor_id=actor_id,
+                entity_type="progress_claim",
+                entity_id=str(claim.id),
+                action="claim_reduced_at_certification",
+                reason=reduction_reason,
+                module="contracts",
+                metadata={"basis": review.basis, "recalculated_claims": [str(c.id) for c in later], **figures},
+            )
         return review.basis
+
+    async def _claims_built_on(self, claim: ProgressClaim) -> list[ProgressClaim]:
+        """The later claims that count ``claim`` as a previous certificate, in billing order.
+
+        Raises:
+            HTTPException: 409 ``later_claim_certified`` when one of them is
+                certified or paid already, because it was certified on this
+                claim's submitted figures.
+        """
+        ordered = await self.claim_repo.ordered_for_contract(claim.contract_id)
+        position = next(i for i, c in enumerate(ordered) if c.id == claim.id)
+        later = []
+        for candidate in ordered[position + 1 :]:
+            if candidate.status == "rejected":
+                continue
+            prior = await self.claim_repo.prior_claims(claim.contract_id, before_claim_id=candidate.id)
+            if any(c.id == claim.id for c in prior):
+                later.append(candidate)
+        settled = [c.claim_number for c in later if c.status in ("certified", "paid")]
+        if settled:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "later_claim_certified",
+                    "message": contracts_message(
+                        "pay_application.certification.later_claim_certified",
+                        locale=get_locale(),
+                        claims=", ".join(settled),
+                    ),
+                    "later_claims": settled,
+                },
+            )
+        return later
+
+    async def _reduce_claim(
+        self,
+        claim: ProgressClaim,
+        sov: dict[uuid.UUID, ContractLine],
+        reduced: list[tuple[ProgressClaimLine, Decimal]],
+        later: list[ProgressClaim],
+        actor_id: str | None,
+        reason: str,
+    ) -> dict[str, Any]:
+        """Bring a claim down to its certified quantities; returns submitted against certified.
+
+        The period columns take the certified figures and the submitted ones
+        move to ``submitted_*``, so every reader of the claim (retention, the
+        documents, the invoice, the next claim) follows the certificate. The
+        open claims after it get their "previous" worked out again: what they
+        bill for their own period does not change.
+        """
+        submitted = {name: Decimal(str(getattr(claim, name) or 0)) for name in _REDUCED_CLAIM_FIGURES}
+        rows = []
+        writes: dict[uuid.UUID, dict[str, Any]] = {}
+        for line, value in reduced:
+            row = sov.get(line.contract_line_id)
+            qty, was = Decimal(str(line.certified_qty)), Decimal(str(line.period_completed_value))
+            writes[line.id] = {
+                "submitted_qty": line.period_completed_qty,
+                "submitted_value": line.period_completed_value,
+                "submitted_pct": line.period_completed_pct,
+                "period_completed_qty": qty,
+                "period_completed_value": value,
+                **await self.claim_line_running_totals(claim, line.contract_line_id, value),
+            }
+            writes[line.id]["period_completed_pct"] = _certified_percent(
+                line, row, qty, writes[line.id]["cumulative_completed_value"]
+            )
+            rows.append(
+                {
+                    "line_id": str(line.id),
+                    "label": _claim_line_label(line, row),
+                    "unit": (row.unit or "") if row is not None else "",
+                    "submitted_qty": str(line.period_completed_qty),
+                    "certified_qty": str(qty),
+                    "submitted": str(was),
+                    "certified": str(value),
+                    "difference": str(value - was),
+                }
+            )
+        await self.claim_line_repo.update_fields_many(writes)
+        await self.claim_repo.update_fields(
+            claim.id, **{f"submitted_{name}": amount for name, amount in submitted.items()}
+        )
+        await self.roll_claim_retention(claim.id)
+        for open_claim in later:
+            # Kept per request on the ground that earlier claims do not change in one.
+            self._prior_without_lines_cache.clear()
+            self._prior_retention_without_lines_cache.clear()
+            prior = await self.claim_line_repo.prior_period_value_by_line(
+                claim.contract_id, before_claim_id=open_claim.id
+            )
+            running = {}
+            for line in await self.claim_line_repo.list_for_claim(open_claim.id):
+                before = prior.get(line.contract_line_id, DEC_ZERO)
+                running[line.id] = {
+                    "prior_completed_value": before,
+                    "cumulative_completed_value": before + Decimal(str(line.period_completed_value or 0)),
+                }
+            if running:
+                await self.claim_line_repo.update_fields_many(running)
+            await self.roll_claim_retention(open_claim.id)
+        await self._restate_certificate_taxes(claim, actor_id, reason)
+        return {
+            "currency": claim.currency or "",
+            "lines": rows,
+            "totals": {
+                name: {
+                    "submitted": str(before),
+                    "certified": str(getattr(claim, name)),
+                    "difference": str(Decimal(str(getattr(claim, name))) - before),
+                }
+                for name, before in submitted.items()
+            },
+        }
+
+    async def _restate_certificate_taxes(self, claim: ProgressClaim, actor_id: str | None, reason: str) -> None:
+        """Work the stored taxes of a claim's payment certificate out on its certified amounts."""
+        from app.modules.contracts import certificate_taxes  # noqa: PLC0415
+
+        contract = await self.get_contract(claim.contract_id)
+        if not hakedis_document.hakedis_available(await self.project_country(contract.project_id), contract.terms):
+            return
+        source = await self.hakedis_source(claim, contract)
+        stored = await certificate_taxes.collect_certificate_tax_state(self.session, source.kind, claim.id)
+        if stored is None:
+            return
+        await hakedis_document.save_taxes(
+            self.session, source, choices={}, buyer_facts={}, user_id=str(actor_id or ""), restate_reason=reason
+        )
+
+    async def _reduction_needs_a_reason(
+        self,
+        claim: ProgressClaim,
+        lines: list[ProgressClaimLine],
+        sov: dict[uuid.UUID, ContractLine],
+        review: Any,
+        later: list[ProgressClaim],
+        actor_id: str | None,
+    ) -> HTTPException:
+        """The 422 that shows what certifying would come to, worked out for real and taken back."""
+        message = contracts_message(
+            "pay_application.certification.reduction_reason_required",
+            locale=get_locale(),
+            lines=_named_lines([line for line, _value in review.reduced], sov),
+        )
+        trial = await self.session.begin_nested()
+        try:
+            figures = await self._reduce_claim(claim, sov, review.reduced, later, actor_id, message)
+        finally:
+            await trial.rollback()
+            self._prior_without_lines_cache.clear()
+            self._prior_retention_without_lines_cache.clear()
+            for touched in (claim, *lines, *later):
+                await self.session.refresh(touched)
+        return HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "error": "certified_valuation_open",
+                "message": message,
+                "findings": [
+                    {
+                        "code": "reduction_reason_required",
+                        "message": message,
+                        "line_ids": [str(line.id) for line, _value in review.reduced],
+                    }
+                ],
+                "choices": [],
+                "reduction": {"basis": review.basis, **figures},
+            },
+        )
 
     @staticmethod
     def _certified_valuation_open(
-        claim: ProgressClaim, lines: list[ProgressClaimLine], sov: dict[uuid.UUID, ContractLine], review: Any
+        claim: ProgressClaim,
+        lines: list[ProgressClaimLine],
+        sov: dict[uuid.UUID, ContractLine],
+        review: Any,
+        *,
+        reducible: bool = False,
     ) -> HTTPException:
         """The 422 saying which lines do not carry the billed amount, and what would settle it."""
         keys = {
@@ -4515,16 +4759,9 @@ class ContractsService:
             GROSS_DIFFERS: "pay_application.certification.gross_differs",
         }
 
-        def _label(line: ProgressClaimLine) -> str:
-            row = sov.get(line.contract_line_id)
-            return (row.code or row.description or "").strip()[:80] if row is not None else str(line.contract_line_id)
-
         findings = []
         for code, named in review.findings.items():
-            shown = ", ".join(_label(line) for line in named[:3])
-            if len(named) > 3:
-                shown = f"{shown} (+{len(named) - 3})"
-            message = contracts_message(keys[code], locale=get_locale(), lines=shown)
+            message = contracts_message(keys[code], locale=get_locale(), lines=_named_lines(named, sov))
             if code == QUANTITY_DIFFERS:
                 message = f"{message} {claim_way_back(claim.status)}"
             findings.append({"code": code, "message": message, "line_ids": [str(line.id) for line in named]})
@@ -4534,7 +4771,7 @@ class ContractsService:
                 "error": "certified_valuation_open",
                 "message": " ".join(finding["message"] for finding in findings),
                 "findings": findings,
-                "choices": open_choices(claim, lines, sov),
+                "choices": open_choices(claim, lines, sov, reducible=reducible),
             },
         )
 
@@ -4545,6 +4782,7 @@ class ContractsService:
         actor_id: str | None = None,
         *,
         valuation_basis: str = BASIS_LINES,
+        reduction_reason: str | None = None,
     ) -> ProgressClaim:
         claim = await self.claim_repo.get_by_id(claim_id)
         if claim is None:
@@ -4624,11 +4862,14 @@ class ContractsService:
             cert_meta = dict(claim.metadata_ or {})
             cert_meta["certified_at"] = now
             cert_meta["certified_by"] = actor_id
+            reason = (reduction_reason or "").strip()
+            cert_meta["certified_basis"] = await self._certified_valuation(claim, valuation_basis, actor_id, reason)
+            if claim.submitted_net_due is not None:
+                cert_meta["certified_reduction_reason"] = reason
             # The amount certified is the net due as it stands now, the figure
             # the invoice is raised from. Recorded so the certificate states
             # what was certified rather than what a later reading works out.
             cert_meta["certified_amount"] = str(claim.net_due)
-            cert_meta["certified_basis"] = await self._certified_valuation(claim, valuation_basis, actor_id)
             fields["metadata_"] = cert_meta
             # Where the contract has a payment certificate (hakediş), the
             # certificate is what is being certified: it has to be complete,
@@ -7822,6 +8063,8 @@ class ContractsService:
             "owner_certified_at": named.get("owner_certified_at"),
             "owner_certified_by": named.get("owner_certified_by"),
             "certified_amount": amount,
+            "submitted_amount": claim.submitted_net_due if issued else None,
+            "reduction_reason": meta.get("certified_reduction_reason") if issued else None,
         }
 
     async def _payment_document(self, contract: Contract) -> dict[str, str]:

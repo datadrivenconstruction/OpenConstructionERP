@@ -2066,6 +2066,8 @@
         "architect_certified": "Pinatunayan ng arkitekto",
         "owner_certified": "Pinatunayan ng may-ari",
         "amount_certified": "Pinatunayang halaga",
+        "amount_submitted": "Isinumiteng halaga",
+        "reduction_reason": "Dahilan ng pagbabawas",
         "continuation_sheet": "Karugtong na sheet",
         "col_item": "Aytem",
         "col_description": "Paglalarawan ng gawa",

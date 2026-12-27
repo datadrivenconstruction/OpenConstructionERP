@@ -2066,6 +2066,8 @@
         "architect_certified": "Gecertificeerd door architect",
         "owner_certified": "Gecertificeerd door opdrachtgever",
         "amount_certified": "Gecertificeerd bedrag",
+        "amount_submitted": "Ingediend bedrag",
+        "reduction_reason": "Reden van de verlaging",
         "continuation_sheet": "Vervolgblad",
         "col_item": "Post",
         "col_description": "Omschrijving van het werk",

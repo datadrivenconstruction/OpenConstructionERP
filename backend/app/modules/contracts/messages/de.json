@@ -46,7 +46,9 @@
       "not_recorded": "Für folgende Positionen ist keine bescheinigte Menge erfasst: {lines}. Eingereichte Mengen übernehmen, eigene erfassen oder nach Betrag bescheinigen.",
       "quantity_differs": "Die bescheinigte Menge weicht von der eingereichten ab bei: {lines}. Der abgerechnete Betrag kann darauf nicht bescheinigt werden.",
       "amount_differs": "Die bescheinigte Menge ergibt mit dem Vertragspreis nicht den abgerechneten Betrag bei: {lines}. Nach Betrag bescheinigen, wenn der Betrag stimmt.",
-      "gross_differs": "Der abgerechnete Betrag ist nicht die Summe der Positionen. Nach Betrag bescheinigen, wenn der Betrag stimmt."
+      "gross_differs": "Der abgerechnete Betrag ist nicht die Summe der Positionen. Nach Betrag bescheinigen, wenn der Betrag stimmt.",
+      "reduction_reason_required": "Die bescheinigte Menge liegt unter der eingereichten bei: {lines}. Die Abrechnung wird dann über einen geringeren Betrag bescheinigt. Geben Sie den Grund der Kürzung an.",
+      "later_claim_certified": "Die Abrechnung {claims}, die auf dieser aufbaut, ist bereits bescheinigt; diese kann daher nicht mehr gekürzt werden. Bescheinigen Sie sie wie eingereicht und korrigieren Sie die Differenz in der nächsten Abrechnung."
     },
     "totals_match_lines": {
       "fail": "Zahlungsantrag {claim} fordert {gross}, die zugehörigen Positionen ergeben aber {lines_total}: der Antrag wurde nach der Änderung seiner Positionen nicht neu berechnet",

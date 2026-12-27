@@ -2066,6 +2066,8 @@
         "architect_certified": "Kiến trúc sư chứng nhận",
         "owner_certified": "Chủ đầu tư chứng nhận",
         "amount_certified": "Số tiền được chứng nhận",
+        "amount_submitted": "Số tiền đã trình",
+        "reduction_reason": "Lý do giảm",
         "continuation_sheet": "Trang tiếp theo",
         "col_item": "Mục",
         "col_description": "Mô tả công việc",

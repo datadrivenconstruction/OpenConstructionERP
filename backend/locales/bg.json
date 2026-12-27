@@ -2066,6 +2066,8 @@
         "architect_certified": "Удостоверено от архитекта",
         "owner_certified": "Удостоверено от възложителя",
         "amount_certified": "Удостоверена сума",
+        "amount_submitted": "Подадена сума",
+        "reduction_reason": "Причина за намалението",
         "continuation_sheet": "Продължение",
         "col_item": "Поз.",
         "col_description": "Описание на работата",

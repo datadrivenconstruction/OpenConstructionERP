@@ -46,7 +46,9 @@
       "not_recorded": "Walang naitalang sertipikadong dami para sa: {lines}. Tanggapin ang mga isinumiteng dami, itala ang sa iyo, o mag-certify ayon sa halaga.",
       "quantity_differs": "Ang sertipikadong dami ay hindi ang isinumite sa: {lines}. Hindi masesertipikahan ang siningil na halaga batay rito.",
       "amount_differs": "Ang sertipikadong dami sa presyo ng kontrata ay hindi tugma sa siningil na halaga sa: {lines}. Mag-certify ayon sa halaga kung tama ang halaga.",
-      "gross_differs": "Ang siningil na halaga ay hindi kabuuan ng mga linya ng claim. Mag-certify ayon sa halaga kung tama ang halaga."
+      "gross_differs": "Ang siningil na halaga ay hindi kabuuan ng mga linya ng claim. Mag-certify ayon sa halaga kung tama ang halaga.",
+      "reduction_reason_required": "Mas mababa ang sertipikadong dami kaysa sa isinumite sa: {lines}. Masesertipikahan ang claim sa mas mababang halaga. Ilagay ang dahilan ng pagbabawas.",
+      "later_claim_certified": "Sertipikado na ang claim {claims} na nagbibilang sa claim na ito, kaya hindi na ito mababawasan. I-certify ito ayon sa isinumite at itama ang diperensiya sa susunod na claim."
     },
     "totals_match_lines": {
       "fail": "Humihingi ng {gross} ang claim {claim}, pero ang mga linyang nasa likod nito ay nagdaragdag ng {lines_total}: hindi muling kinuwenta ang claim matapos magbago ang mga linya nito",

@@ -46,7 +46,9 @@
       "not_recorded": "Nincs igazolt mennyiség rögzítve ezeknél: {lines}. Fogadja el a benyújtott mennyiségeket, rögzítse a sajátját, vagy igazoljon összeg szerint.",
       "quantity_differs": "Az igazolt mennyiség eltér a benyújtottól ezeknél: {lines}. A számlázott összeg ez alapján nem igazolható.",
       "amount_differs": "Az igazolt mennyiség a szerződéses áron nem adja ki a számlázott összeget ezeknél: {lines}. Ha az összeg helyes, igazoljon összeg szerint.",
-      "gross_differs": "A számlázott összeg nem a tételek összege. Ha az összeg helyes, igazoljon összeg szerint."
+      "gross_differs": "A számlázott összeg nem a tételek összege. Ha az összeg helyes, igazoljon összeg szerint.",
+      "reduction_reason_required": "Az igazolt mennyiség kisebb a benyújtottnál ezeknél: {lines}. Az igénylés így kisebb összegre lesz igazolva. Adja meg a csökkentés okát.",
+      "later_claim_certified": "A(z) {claims} igénylés, amely ezt beszámítja, már igazolt, ezért ez már nem csökkenthető. Igazolja benyújtott formában, és a különbözetet a következő igénylésben javítsa."
     },
     "totals_match_lines": {
       "fail": "A(z) {claim} számla {gross} összeget követel, de a mögötte álló tételek együtt {lines_total} összeget adnak: a számla a tételeinek módosítása után nem lett újraszámolva",
