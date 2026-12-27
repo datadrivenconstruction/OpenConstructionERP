@@ -141,6 +141,9 @@ async def test_taxes_chosen_later_replace_the_line_vat_and_can_be_dropped(sessio
     changed = await service.update_invoice(invoice.id, InvoiceUpdate(tax_components=GST_QST))
     assert Decimal(str(changed.amount_total)) == Decimal("9686.96")
     assert [line.vat_rate for line in changed.line_items] == [None]
+    with pytest.raises(HTTPException) as refused:
+        await service.update_invoice(invoice.id, InvoiceUpdate(tax_components=[]))
+    assert refused.value.status_code == 422
     back = await service.update_invoice(invoice.id, InvoiceUpdate(tax_components=[], tax_amount="1261.69"))
     assert back.tax_components == []
     assert Decimal(str(back.amount_total)) == Decimal("9686.97")

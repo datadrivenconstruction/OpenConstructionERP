@@ -353,3 +353,14 @@ def test_a_deduction_typed_as_a_negative_price_moves_the_sign_to_the_quantity():
     )
     assert "BR-27" not in violation_ids(check(ei))
     assert ei.line_total == Decimal("1400.00")
+
+
+def test_an_unknown_vat_category_is_refused_on_every_invoice_line():
+    from pydantic import ValidationError
+
+    from app.modules.finance.schemas import InvoiceLineItemCreate, SignedInvoiceLineItemCreate
+
+    for schema in (InvoiceLineItemCreate, SignedInvoiceLineItemCreate):
+        assert schema(description="Work", vat_category=" ae ").vat_category == "AE"
+        with pytest.raises(ValidationError, match="vat_category"):
+            schema(description="Work", vat_category="XX")

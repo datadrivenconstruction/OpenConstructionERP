@@ -17,6 +17,7 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit_log import ActivityLog, log_activity
 from app.modules.crm.models import Account, AccountContact, CrmActivity, Lead, Opportunity
 from app.modules.crm.seed import _ACTIVITY_SUBJECTS, _COUNTRIES, _INDUSTRIES, _OPP_SCOPES, _SIZE_ROLE
 
@@ -25,6 +26,7 @@ logger = logging.getLogger(__name__)
 _NAME = re.compile(rf"^({'|'.join(_INDUSTRIES)}) ({'|'.join(_SIZE_ROLE.values())}) ({'|'.join(_COUNTRIES)})-(\d{{3}})$")
 _LEAD_NAME = re.compile(r"^Lead Contact (\d{3})$")
 _CHUNK = 500
+_SAMPLES = "crm_sample_accounts"
 
 
 def is_sample_account(account: Account) -> bool:
@@ -76,6 +78,12 @@ def is_sample_activity(activity: CrmActivity, scopes: set[str]) -> bool:
         return False
     scope = body[len(prefix) : -1]
     return scope in scopes and activity.subject == template.format(scope=scope)
+
+
+async def samples_were_removed(session: AsyncSession) -> bool:
+    """Whether an administrator removed the samples, so a later start must not bring them back."""
+    entry = select(ActivityLog.id).where(ActivityLog.entity_type == _SAMPLES, ActivityLog.action == "deleted").limit(1)
+    return (await session.execute(entry)).scalar_one_or_none() is not None
 
 
 async def _delete(session: AsyncSession, model: Any, ids: list[uuid.UUID]) -> None:
@@ -139,6 +147,15 @@ async def remove_sample_crm(session: AsyncSession, *, apply: bool = True) -> dic
         await _delete(session, Lead, list(leads))
         await _delete(session, Opportunity, list(deals))
         await _delete(session, Account, gone)
+        await log_activity(
+            session,
+            actor_id=None,
+            entity_type=_SAMPLES,
+            entity_id=None,
+            action="deleted",
+            module="crm",
+            metadata=result,
+        )
         await session.flush()
         session.expire_all()
         logger.info("Sample CRM data removed: %s", result)

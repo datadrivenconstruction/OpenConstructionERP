@@ -121,9 +121,15 @@ export function OfferPage() {
   const markupQ = useMarkupPreview(offerId, offer ? `${offer.totals.net}|${offer.markup_presentation}|${offer.updated_at}` : undefined);
 
   const save = useCallback(
-    (change: OfferPatch) => {
-      if (!offerId) return;
-      patch.mutate(change, { onError: (e) => addToast({ type: 'error', title: t('offers.page_title', { defaultValue: 'Customer offer' }), message: getErrorMessage(e) }) });
+    async (change: OfferPatch): Promise<boolean> => {
+      if (!offerId) return false;
+      try {
+        await patch.mutateAsync(change);
+        return true;
+      } catch (e) {
+        addToast({ type: 'error', title: t('offers.page_title', { defaultValue: 'Customer offer' }), message: getErrorMessage(e) });
+        return false;
+      }
     },
     [offerId, patch, addToast, t],
   );
@@ -420,7 +426,7 @@ function SectionCard({ id, title, findings, children }: { id: string; title: str
   );
 }
 
-function DetailsFields({ offer, readOnly, languages, onSave }: { offer: Offer; readOnly: boolean; languages: string[]; onSave: (p: OfferPatch) => void }) {
+function DetailsFields({ offer, readOnly, languages, onSave }: { offer: Offer; readOnly: boolean; languages: string[]; onSave: (p: OfferPatch) => void | Promise<boolean> }) {
   const { t } = useTranslation();
   const [number, setNumber] = useState(offer.number);
   const [taken, setTaken] = useState(false);

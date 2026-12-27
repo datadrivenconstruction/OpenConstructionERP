@@ -72,8 +72,11 @@ def test_one_line(line: Any, finding: str | None, choices: list[str]) -> None:
         (_line(certified="4"), "400"),
         (_line(certified="0"), "0"),
         (_line(qty="-5", value="-500", certified="-2"), "-200"),
-        # Billed below the contract rate: a smaller quantity never costs more than was asked for.
-        (_line(value="300", certified="4"), None),
+        # Billed below the contract rate: 300 for 5 is 60 a unit, and so is the certificate.
+        (_line(value="300", certified="4"), "240"),
+        (_line(value="300", certified="1"), "60"),
+        # Billed above it: never more than the contract pays.
+        (_line(value="600", certified="4"), "400"),
         (_line(certified="6"), None),
         (_line(certified="-1"), None),
     ],

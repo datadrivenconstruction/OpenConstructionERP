@@ -65,7 +65,7 @@ export function DraftChanges({ offer }: { offer: Offer }) {
   );
 }
 
-export function OfferTaxes({ offer, readOnly, onSave }: { offer: Offer; readOnly: boolean; onSave: (p: OfferPatch) => void }) {
+export function OfferTaxes({ offer, readOnly, onSave }: { offer: Offer; readOnly: boolean; onSave: (p: OfferPatch) => void | Promise<boolean> }) {
   const { t } = useTranslation();
   if (offer.tax_mode !== 'standard') return null;
   // A second tax is offered only where the market charges several; elsewhere it is one rate.

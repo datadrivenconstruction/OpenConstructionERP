@@ -158,15 +158,6 @@ class InvoiceLineItemCreate(BaseModel):
     def _check_cost_type(cls, v: str | None) -> str | None:
         return parse_cost_type(v)
 
-
-class SignedInvoiceLineItemCreate(InvoiceLineItemCreate):
-    """A line of a received invoice, where a discount or a refund on a card bill is a negative line."""
-
-    @field_validator("quantity", "unit_rate", "amount")
-    @classmethod
-    def _check_non_negative_decimal(cls, v: str) -> str:
-        return _validate_decimal(v)
-
     @field_validator("vat_category")
     @classmethod
     def _check_vat_category(cls, v: str | None) -> str | None:
@@ -177,6 +168,15 @@ class SignedInvoiceLineItemCreate(InvoiceLineItemCreate):
         if code not in VAT_CATEGORY_CODES:
             raise ValueError(f"vat_category must be one of {', '.join(sorted(VAT_CATEGORY_CODES))}, got {v!r}")
         return code
+
+
+class SignedInvoiceLineItemCreate(InvoiceLineItemCreate):
+    """A line of a received invoice, where a discount or a refund on a card bill is a negative line."""
+
+    @field_validator("quantity", "unit_rate", "amount")
+    @classmethod
+    def _check_non_negative_decimal(cls, v: str) -> str:
+        return _validate_decimal(v)
 
 
 # What an invoice bills for. Neutral across markets; a pack may label them.

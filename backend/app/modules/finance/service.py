@@ -1494,6 +1494,11 @@ class FinanceService:
         stored = getattr(invoice, "tax_components", None) or []
         wanted = fields.get("tax_components", stored)
         if not is_multi(wanted):
+            if is_multi(stored) and fields.get("tax_amount") is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="State tax_amount when you remove the taxes of an invoice: the stored figure is their sum.",
+                )
             return False
         moved = {"tax_components", "amount_subtotal", "tax_amount", "currency_code", "invoice_direction"} & set(fields)
         if moved:
