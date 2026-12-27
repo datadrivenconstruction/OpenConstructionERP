@@ -11,6 +11,7 @@ import {
   Search,
   X,
   Loader2,
+  Mail,
   Send,
   Clock,
   CheckCircle2,
@@ -40,12 +41,14 @@ import {
   confirmBidScope,
   createRFQ,
   issueRFQ,
+  sendRFQEmail,
   deleteRFQ,
   updateRFQ,
   fetchComparison,
   awardBid,
   type RFQ,
   type RFQStatus,
+  type RFQEmailResult,
   RFQ_OPEN_STATUSES,
   RFQ_AWARDED_STATUSES,
   RFQ_FILTER_STATUSES,
@@ -345,13 +348,29 @@ export function RFQBiddingPage() {
 
   const issueMutation = useMutation({
     mutationFn: (id: string) => issueRFQ(id),
-    onSuccess: () => {
+    onSuccess: (rfq) => {
       queryClient.invalidateQueries({ queryKey: ['rfq-bidding'] });
-      addToast({ type: 'success', title: t('rfq_bidding.issued_success', { defaultValue: 'RFQ issued to vendors' }) });
+      const mail = rfq?.email_result;
+      addToast({
+        type: mail && !everyoneMailed(mail) ? 'warning' : 'success',
+        title: t('rfq_bidding.issued_success', { defaultValue: 'RFQ issued to vendors' }),
+        message: mail ? emailSummary(mail, t) : undefined,
+      });
     },
     onError: () => {
       addToast({ type: 'error', title: t('rfq_bidding.issued_error', { defaultValue: 'Failed to issue RFQ' }) });
     },
+  });
+
+  const emailMutation = useMutation({
+    mutationFn: (id: string) => sendRFQEmail(id),
+    onSuccess: (rfq) => {
+      queryClient.invalidateQueries({ queryKey: ['rfq-bidding'] });
+      const mail = rfq.email_result;
+      if (!mail) return;
+      addToast({ type: everyoneMailed(mail) ? 'success' : 'warning', title: emailSummary(mail, t) });
+    },
+    onError: (err: unknown) => addToast({ type: 'error', title: getErrorMessage(err) }),
   });
 
   const updateMutation = useMutation({
@@ -570,6 +589,8 @@ export function RFQBiddingPage() {
             statusFilter={statusFilter}
             onStatusFilterChange={setStatusFilter}
             onIssue={handleIssue}
+            onSendEmail={canEdit ? (id) => emailMutation.mutate(id) : undefined}
+            sendingEmail={emailMutation.isPending}
             onDelete={(id) => deleteMutation.mutate(id)}
             onEdit={canEdit ? setEditingRfq : undefined}
             onSelectForComparison={(id) => {
@@ -659,6 +680,8 @@ function RFQListPanel({
   statusFilter,
   onStatusFilterChange,
   onIssue,
+  onSendEmail,
+  sendingEmail,
   onDelete,
   onEdit,
   onSelectForComparison,
@@ -673,6 +696,9 @@ function RFQListPanel({
   statusFilter: RFQStatus | '';
   onStatusFilterChange: (v: RFQStatus | '') => void;
   onIssue: (rfq: RFQ) => void;
+  /** Absent when the signed-in role may not send an RFQ. */
+  onSendEmail?: (id: string) => void;
+  sendingEmail: boolean;
   onDelete: (id: string) => void;
   /** Absent when the signed-in role may not edit an RFQ. */
   onEdit?: (rfq: RFQ) => void;
@@ -806,6 +832,19 @@ function RFQListPanel({
                   >
                     <Send className="h-3 w-3" aria-hidden />
                     {t('rfq_bidding.issue', { defaultValue: 'Issue' })}
+                  </button>
+                )}
+                {onSendEmail && RFQ_OPEN_STATUSES.has(rfq.status) && (rfq.issued_to_contacts?.length ?? 0) > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onSendEmail(rfq.id)}
+                    disabled={sendingEmail}
+                    className="rounded-lg border border-border-light px-2 py-1.5 text-xs text-content-tertiary
+                      hover:bg-surface-secondary hover:text-content-primary transition-colors disabled:opacity-40"
+                    title={t('offers.send_email', { defaultValue: 'Send by e-mail' })}
+                    aria-label={t('offers.send_email', { defaultValue: 'Send by e-mail' })}
+                  >
+                    <Mail className="h-3.5 w-3.5" aria-hidden />
                   </button>
                 )}
                 {RFQ_OPEN_STATUSES.has(rfq.status) && (
@@ -1439,6 +1478,30 @@ function AwardOrderLink({
   );
 }
 
+/** Every chosen vendor has the RFQ in the mail, now or from before. */
+function everyoneMailed(mail: RFQEmailResult): boolean {
+  return mail.configured && mail.failed.length === 0 && mail.without_email.length === 0;
+}
+
+/** What happened to the e-mails, in words; never claims a mail that did not go out. */
+export function emailSummary(
+  mail: RFQEmailResult,
+  t: (k: string, o?: Record<string, unknown>) => string,
+): string {
+  if (!mail.configured) {
+    return t('rfq_bidding.email_not_configured', {
+      defaultValue: 'No e-mail was sent: no mail server is set up. Pass the RFQ on to the vendors yourself.',
+    });
+  }
+  return t('rfq_bidding.email_result', {
+    defaultValue: 'E-mails sent: {{sent}}. Sent earlier: {{earlier}}. Failed: {{failed}}. Without an address: {{missing}}.',
+    sent: mail.sent.length,
+    earlier: mail.already_sent.length,
+    failed: mail.failed.length,
+    missing: mail.without_email.length,
+  });
+}
+
 /* ── Create RFQ dialog ────────────────────────────────────────────────── */
 
 function CreateRFQDialog({
@@ -1461,6 +1524,10 @@ function CreateRFQDialog({
 }) {
   const [title, setTitle] = useState(editing?.title ?? '');
   const [description, setDescription] = useState(editing?.description ?? '');
+  const [scopeOfWork, setScopeOfWork] = useState(editing?.scope_of_work ?? '');
+  const [currency, setCurrency] = useState(editing?.currency_code ?? '');
+  const [method, setMethod] = useState(editing?.evaluation_method ?? 'lowest_price');
+  const [weight, setWeight] = useState(editing?.technical_weight ?? '0');
   const [dueDate, setDueDate] = useState((editing?.submission_deadline ?? '').slice(0, 10));
   const [scopeSource, setScopeSource] = useState<'empty' | 'boq'>('empty');
   const [boqId, setBoqId] = useState('');
@@ -1479,6 +1546,16 @@ function CreateRFQDialog({
           description: description.trim() || null,
           submission_deadline: dueDate || null,
           issued_to_contacts: invitees,
+          // What the vendors price is frozen once the RFQ is out; the server
+          // refuses these fields then, so they travel only from a draft.
+          ...(editing.status === 'draft'
+            ? {
+                scope_of_work: scopeOfWork.trim() || null,
+                ...(currency ? { currency_code: currency } : {}),
+                evaluation_method: method,
+                technical_weight: method === 'best_value' ? weight.trim() || '0' : '0',
+              }
+            : {}),
         });
         return;
       }
@@ -1491,7 +1568,7 @@ function CreateRFQDialog({
         ...(fromBoq ? { boq_id: boqId, boq_resource_keys: [...selectedResources] } : {}),
       });
     },
-    [projectId, editing, title, description, dueDate, invitees, onSubmit, onUpdate, canSubmit, fromBoq, boqId, selectedResources],
+    [projectId, editing, title, description, scopeOfWork, currency, method, weight, dueDate, invitees, onSubmit, onUpdate, canSubmit, fromBoq, boqId, selectedResources],
   );
 
   return (
@@ -1561,6 +1638,65 @@ function CreateRFQDialog({
               className="oe-input"
             />
           </div>
+
+          {editing?.status === 'draft' && (
+            <>
+              <div>
+                <label className="oe-label" htmlFor="rfq-scope-of-work">
+                  {t('costs.scope_of_work', { defaultValue: 'Scope of work' })}
+                </label>
+                <textarea
+                  id="rfq-scope-of-work"
+                  value={scopeOfWork}
+                  onChange={(e) => setScopeOfWork(e.target.value)}
+                  rows={3}
+                  className="oe-textarea resize-none"
+                />
+              </div>
+              <div className="flex flex-wrap gap-3">
+               <div>
+                <label className="oe-label" htmlFor="rfq-currency">
+                  {t('common.currency', { defaultValue: 'Currency' })}
+                </label>
+                <input
+                  id="rfq-currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value.toUpperCase().slice(0, 3))}
+                  className="oe-input w-24"
+                />
+               </div>
+               <div>
+                <label className="oe-label" htmlFor="rfq-method">
+                  {t('rfq_bidding.evaluation_method', { defaultValue: 'Ranking' })}
+                </label>
+                <select id="rfq-method" value={method} onChange={(e) => setMethod(e.target.value)} className="oe-select">
+                  <option value="lowest_price">
+                    {t('procurement_concept.ui.evaluation.lowest_price', { defaultValue: 'Lowest price' })}
+                  </option>
+                  <option value="best_value">
+                    {t('procurement_concept.ui.evaluation.best_value', {
+                      defaultValue: 'Best value: price and quality weighed',
+                    })}
+                  </option>
+                </select>
+               </div>
+               {method === 'best_value' && (
+               <div>
+                <label className="oe-label" htmlFor="rfq-weight">
+                  {t('rfq_bidding.technical_weight', { defaultValue: 'Technical weight, %' })}
+                </label>
+                <input
+                  id="rfq-weight"
+                  inputMode="decimal"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  className="oe-input w-24"
+                />
+               </div>
+               )}
+              </div>
+            </>
+          )}
 
           {editing && <RfqLinesEditor rfq={editing} t={t} />}
 
