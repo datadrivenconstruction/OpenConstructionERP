@@ -50,4 +50,4 @@ def test_a_credit_line_and_an_unpriced_position() -> None:
 
 def test_payload_runs_the_total() -> None:
     plan = plan_months([PlanLine("A", D(500), [(P1, D(100)), (P2, D(150))])], {P1: [JAN], P2: [OVER]}, CENT)
-    assert [m["cumulative"] for m in as_payload(plan, "EUR")["months"]] == ["350.00", "500.00"]
+    assert [m["cumulative"] for m in as_payload(plan, "EUR")["months"]] == ["350.0000", "500.0000"]

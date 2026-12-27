@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency_registry import money_quantum
-from app.modules.contracts.sov_breakdown import HUNDRED, ZERO, allocate_exact
+from app.modules.contracts.sov_breakdown import HUNDRED, Q4, ZERO, allocate_exact
 
 #: Schedules that are copies or studies of the one the work follows.
 _NOT_THE_PLAN = frozenset({"baseline", "what_if"})
@@ -173,15 +173,19 @@ async def contract_spend_plan(session: AsyncSession, contract: Any) -> SpendPlan
 
 def as_payload(plan: SpendPlan, currency: str) -> dict[str, Any]:
     """The plan as the screen reads it, money as strings."""
+
+    def text(value: Decimal) -> str:
+        return str(value.quantize(Q4))
+
     running = ZERO
     months = []
     for key, value in plan.months.items():
         running += value
-        months.append({"month": key, "planned": str(value), "cumulative": str(running)})
+        months.append({"month": key, "planned": text(value), "cumulative": text(running)})
     return {
         "currency": currency,
         "months": months,
-        "undated": str(plan.undated),
+        "undated": text(plan.undated),
         "undated_lines": plan.undated_lines,
-        "total": str(plan.total),
+        "total": text(plan.total),
     }

@@ -146,7 +146,7 @@ async def preview_breakdown(
 ) -> dict[str, Any]:
     """What the mapping would look like and what stands against it. Nothing is stored."""
     contract = await _contract(session, contract_id, user_id)
-    state = await breakdown.load_state(session, contract, body.boq_ids)
+    state = await breakdown.state_for(session, contract, body)
     return await breakdown.view(breakdown.build_plan(state, body), with_positions=False)
 
 

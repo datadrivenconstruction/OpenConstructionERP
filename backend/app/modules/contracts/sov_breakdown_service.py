@@ -71,6 +71,11 @@ def _dec(value: Any) -> Decimal:
     return number if number.is_finite() else ZERO
 
 
+def _text(value: Decimal) -> str:
+    """Money as the reader gets it: always four decimals, never an exponent."""
+    return str(value.quantize(Q4))
+
+
 # ── Reading the stored mapping ─────────────────────────────────────────────
 
 
@@ -333,6 +338,17 @@ async def load_state(session: AsyncSession, contract: Contract, boq_ids: Iterabl
     )
 
 
+async def state_for(session: AsyncSession, contract: Contract, payload: Any) -> State:
+    """The state a mapping is checked against: the bills it names, and those of the positions it names."""
+    from app.modules.boq.models import Position  # noqa: PLC0415
+
+    named = {row.boq_position_id for row in payload.rows}
+    bills = set(payload.boq_ids)
+    if named:
+        bills |= set((await session.execute(select(Position.boq_id).where(Position.id.in_(named)))).scalars().all())
+    return await load_state(session, contract, bills)
+
+
 def _section_of(state: State, position: Any, *, top: bool) -> Any | None:
     """The section a position sits in: its own, or the outermost one."""
     found = None
@@ -528,21 +544,25 @@ def _fingerprint(plan: Plan) -> str:
     """What the preview showed: the contract, its mapping before, and the mapping after."""
     state = plan.state
 
+    def figure(value: Any) -> str:
+        """One spelling per number: 1200 in memory is 1200.0000 once the row is read again."""
+        return "" if value is None else format(_dec(value).normalize(), "f")
+
     def shares(sources: dict[str, list[Source]]) -> list[Any]:
         return sorted(
-            [key, str(s.position_id), s.basis, str(s.percent), str(s.amount), str(s.source_total)]
+            [key, str(s.position_id), s.basis, figure(s.percent), figure(s.amount), figure(s.source_total)]
             for key, items in sources.items()
             for s in items
         )
 
     seen = {
-        "contract": [str(state.contract.total_value), state.contract.status],
-        "lines": [[str(ln.id), str(ln.total_value)] for ln in state.lines],
+        "contract": [figure(state.contract.total_value), state.contract.status],
+        "lines": [[str(ln.id), figure(ln.total_value)] for ln in state.lines],
         "billed": sorted([str(k), *v] for k, v in state.billed.items()),
         "manual": [sorted(state.manual()), sorted(plan.manual)],
         "before": shares(state.current()),
         "after": shares(plan.sources),
-        "new": [[n.key, n.code, n.description, n.scope_section, str(n.value)] for n in plan.new_lines],
+        "new": [[n.key, n.code, n.description, n.scope_section, figure(n.value)] for n in plan.new_lines],
     }
     return hashlib.sha256(json.dumps(seen, sort_keys=True).encode()).hexdigest()
 
@@ -566,7 +586,7 @@ async def view(plan: Plan, *, with_positions: bool = True) -> dict[str, Any]:
             "basis": s.basis,
             "value": None if s.value is None else str(s.value.normalize() + 0),
             "percent": str(s.percent),
-            "amount": str(s.amount),
+            "amount": _text(s.amount),
         }
 
     def line_row(key: str, code: str, text: str, section: str, value: Decimal | None) -> dict[str, Any]:
@@ -576,8 +596,8 @@ async def view(plan: Plan, *, with_positions: bool = True) -> dict[str, Any]:
             "code": code,
             "description": text,
             "scope_section": section,
-            "total_value": None if value is None else str(value),
-            "mapped_amount": str(sum((s.amount for s in sources), ZERO)),
+            "total_value": None if value is None else _text(value),
+            "mapped_amount": _text(sum((s.amount for s in sources), ZERO)),
             "manual": key in plan.manual,
             "changed": key in plan.changed,
             "is_new": False,
@@ -611,11 +631,11 @@ async def view(plan: Plan, *, with_positions: bool = True) -> dict[str, Any]:
         "bill_currency": state.currency,
         "can_edit": contract.status in _linkable_statuses(),
         "can_add_lines": contract.status == "draft",
-        "contract_sum": str(contract_sum),
-        "scheduled_total": str(scheduled),
-        "difference": str(contract_sum - scheduled),
-        "bill_total": str(sum((state.values[pid] for pid in in_play), ZERO)),
-        "bill_unmapped": str(sum((state.values[pid] for pid in in_play - mapped), ZERO)),
+        "contract_sum": _text(contract_sum),
+        "scheduled_total": _text(scheduled),
+        "difference": _text(contract_sum - scheduled),
+        "bill_total": _text(sum((state.values[pid] for pid in in_play), ZERO)),
+        "bill_unmapped": _text(sum((state.values[pid] for pid in in_play - mapped), ZERO)),
         "line_count": len(lines),
         "pending_lines": len(_pending_lines(plan)),
         "position_count": len(in_play),
@@ -845,7 +865,7 @@ async def apply(
         )
     if payload.new_lines:
         await service._assert_contract_lines_editable(contract_id)
-    state = await load_state(session, contract, payload.boq_ids)
+    state = await state_for(session, contract, payload)
     plan = build_plan(state, payload)
     if plan.fingerprint != fingerprint:
         raise HTTPException(
@@ -898,7 +918,8 @@ async def apply(
 
     def as_log(sources: list[Source]) -> list[dict[str, str]]:
         return [
-            {"boq_position_id": str(s.position_id), "percent": str(s.percent), "amount": str(s.amount)} for s in sources
+            {"boq_position_id": str(s.position_id), "percent": str(s.percent), "amount": _text(s.amount)}
+            for s in sources
         ]
 
     await audit_log(
@@ -921,7 +942,7 @@ async def apply(
             "not_measured": sorted(str(targets[key].id) for key in plan.manual),
         },
     )
-    fresh = await load_state(session, contract, payload.boq_ids)
+    fresh = await state_for(session, contract, payload)
     return await view(current_plan(fresh))
 
 

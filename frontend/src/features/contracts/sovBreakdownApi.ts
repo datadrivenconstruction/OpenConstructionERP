@@ -5,7 +5,6 @@
 // `applyBreakdown` writes.
 
 import {
-  API_BASE,
   ApiError,
   apiGet,
   apiPost,
@@ -161,11 +160,11 @@ export async function readBreakdownFile(
   const body = new FormData();
   body.append('file', file);
   if (boqId) body.append('boq_id', boqId);
-  const response = await fetchWithAuth(`${API_BASE}/v1/contracts/contracts/${contractId}/sov/breakdown/read`, { method: 'POST', body });
+  const response = await fetchWithAuth(`/api/v1/contracts/contracts/${contractId}/sov/breakdown/read`, { method: 'POST', body });
   const answer = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, response.statusText, answer);
   return answer as BreakdownDraft;
 }
 
 export const exportBreakdown = (contractId: string) =>
-  downloadWithAuth(`${API_BASE}/v1/contracts/contracts/${contractId}/sov/breakdown/export`, 'payment-breakdown.csv');
+  downloadWithAuth(`/api/v1/contracts/contracts/${contractId}/sov/breakdown/export`, 'payment-breakdown.csv');

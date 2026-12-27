@@ -121,7 +121,7 @@ def _payload(job, *shares, **extra) -> BreakdownPayload:
 
 
 async def _preview(session, job, payload) -> dict:
-    state = await breakdown.load_state(session, job.contract, payload.boq_ids)
+    state = await breakdown.state_for(session, job.contract, payload)
     return await breakdown.view(breakdown.build_plan(state, payload), with_positions=False)
 
 
