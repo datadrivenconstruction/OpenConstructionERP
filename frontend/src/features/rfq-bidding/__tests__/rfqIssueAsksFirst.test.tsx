@@ -138,4 +138,12 @@ describe('Issuing an RFQ', () => {
     );
     expect(text).toBe('E-mails sent: 2. Sent earlier: 0. Failed: 1. Without an address: 1.');
   });
+
+  it('says why nobody was mailed when the server refused', () => {
+    const text = emailSummary(
+      { configured: true, sent: [], failed: ['c'], without_email: [], already_sent: [], refusal: 'Not from here.' },
+      (() => 'counts') as Parameters<typeof emailSummary>[1],
+    );
+    expect(text).toBe('Not from here.');
+  });
 });

@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Poslužitelj e-pošte nije postavljen, e-pošta nije poslana.",
     "offer_mail_just_sent": "Ova je ponuda upravo poslana na ovu adresu. Pričekajte minutu prije ponovnog slanja.",
     "offer_mail_limit": "Poslano je previše e-poruka s ponudama. Pokušajte kasnije.",
+    "demo_mail": "Demo računi ne mogu slati e-poštu.",
     "offer_mail_demo": "Demo računi ne mogu slati e-poštu. Umjesto toga preuzmite PDF.",
     "offer_mail_address": "Unesite jednu valjanu adresu e-pošte.",
     "offer_mail_reason_recipient": "Adresa ne prima poštu. Provjerite ima li tipfelera.",

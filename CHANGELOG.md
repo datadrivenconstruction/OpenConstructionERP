@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Only a contact the user may open, or the client of the project, can be put on an offer.
+- Demo logins can no longer e-mail other people: tender invitations, reminders and rejections, RFQs, addenda and answers, reports, handover dossiers, property documents and client portal invitations. The work itself still runs, only the mail is left out.
 
 ## [21.2.0] - 2026-12-28
 

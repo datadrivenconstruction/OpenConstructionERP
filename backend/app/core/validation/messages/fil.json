@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Walang nakatakdang mail server, kaya hindi naipadala ang e-mail.",
     "offer_mail_just_sent": "Kakapadala lang ng alok na ito sa address na ito. Maghintay ng isang minuto bago ito ipadala ulit.",
     "offer_mail_limit": "Masyadong maraming e-mail ng alok ang naipadala. Subukan ulit mamaya.",
+    "demo_mail": "Hindi makapagpadala ng e-mail ang mga demo account.",
     "offer_mail_demo": "Hindi makapagpadala ng e-mail ang mga demo account. I-download na lang ang PDF.",
     "offer_mail_address": "Maglagay ng isang wastong e-mail address.",
     "offer_mail_reason_recipient": "Hindi tumatanggap ng mail ang address. Tingnan kung may maling baybay.",

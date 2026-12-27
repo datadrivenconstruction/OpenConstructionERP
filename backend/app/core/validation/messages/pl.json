@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Serwer pocztowy nie jest skonfigurowany, e-mail nie został wysłany.",
     "offer_mail_just_sent": "Ta oferta została właśnie wysłana na ten adres. Odczekaj minutę przed ponownym wysłaniem.",
     "offer_mail_limit": "Wysłano zbyt wiele e-maili z ofertami. Spróbuj później.",
+    "demo_mail": "Konta demonstracyjne nie mogą wysyłać e-maili.",
     "offer_mail_demo": "Konta demonstracyjne nie mogą wysyłać e-maili. Pobierz zamiast tego plik PDF.",
     "offer_mail_address": "Podaj jeden prawidłowy adres e-mail.",
     "offer_mail_reason_recipient": "Ten adres nie przyjmuje poczty. Sprawdź, czy nie ma literówki.",

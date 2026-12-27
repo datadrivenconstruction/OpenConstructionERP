@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Er is geen mailserver ingesteld; de e-mail is niet verzonden.",
     "offer_mail_just_sent": "Deze offerte is zojuist naar dit adres verzonden. Wacht een minuut voordat u opnieuw verzendt.",
     "offer_mail_limit": "Er zijn te veel offerte-e-mails verzonden. Probeer het later opnieuw.",
+    "demo_mail": "Demo-accounts kunnen geen e-mail versturen.",
     "offer_mail_demo": "Demo-accounts kunnen geen e-mail versturen. Download in plaats daarvan de pdf.",
     "offer_mail_address": "Vul één geldig e-mailadres in.",
     "offer_mail_reason_recipient": "Dit adres neemt geen mail aan. Controleer op typefouten.",

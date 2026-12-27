@@ -927,6 +927,8 @@ class ReportingService:
         self,
         report: GeneratedReport,
         recipients: list[str],
+        *,
+        sender_id: Any = None,
     ) -> int:
         """Email a rendered report to the given recipients. Returns recipients reached.
 
@@ -940,9 +942,15 @@ class ReportingService:
         body, or a transport failure is logged, never raised, so a
         scheduled or ad-hoc run is never lost just because notification
         delivery failed. Returns the number of addresses an email was
-        dispatched to (0 when there were no usable recipients).
+        dispatched to (0 when there were no usable recipients, or when
+        ``sender_id``, who ran or created the template, is a demo login).
         """
         if not recipients:
+            return 0
+        from app.core.demo_mail import sender_is_demo
+
+        if await sender_is_demo(self.session, sender_id):
+            logger.info("reporting: report %s not mailed: demo login", report.id)
             return 0
 
         email_addresses = [r for r in recipients if "@" in r]

@@ -278,6 +278,7 @@ class AddendaService:
                 addendum_html(locale=locale, company_name=company, package_name=package.name, entry=entry),
             ),
             tag="addendum",
+            user_id=user_id,
         )
         await self._notify_owner(
             project,
@@ -299,9 +300,15 @@ class AddendaService:
         )
         return notified
 
-    async def _mail_recipients(self, package: TenderPackage, render: Any, *, tag: str) -> list[dict]:
+    async def _mail_recipients(
+        self, package: TenderPackage, render: Any, *, tag: str, user_id: str | None
+    ) -> list[dict]:
+        from app.core.demo_mail import sender_is_demo
         from app.core.email import EmailMessage, get_email_service
 
+        if await sender_is_demo(self.session, user_id):
+            logger.info("tender %s mail not sent: demo login", tag)
+            return []
         service = get_email_service()
         out: list[dict] = []
         for r in (package.metadata_ or {}).get("recipients") or []:
@@ -445,6 +452,7 @@ class AddendaService:
                 ),
             ),
             tag="clarification",
+            user_id=user_id,
         )
         await self.audit(user_id, package, "clarification_published", {"clarification_id": str(row.id)})
         await _publish(

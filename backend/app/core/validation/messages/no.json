@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Ingen e-postserver er satt opp, så e-posten ble ikke sendt.",
     "offer_mail_just_sent": "Tilbudet er nettopp sendt til denne adressen. Vent et minutt før du sender det på nytt.",
     "offer_mail_limit": "Det er sendt for mange tilbuds-e-poster. Prøv igjen senere.",
+    "demo_mail": "Demokontoer kan ikke sende e-post.",
     "offer_mail_demo": "Demokontoer kan ikke sende e-post. Last ned PDF-filen i stedet.",
     "offer_mail_address": "Skriv inn én gyldig e-postadresse.",
     "offer_mail_reason_recipient": "Adressen tar ikke imot e-post. Se etter skrivefeil.",

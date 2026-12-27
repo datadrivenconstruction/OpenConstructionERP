@@ -1193,6 +1193,7 @@
     "offer_mail_off": "E-posti server ei ole seadistatud, e-kirja ei saadetud.",
     "offer_mail_just_sent": "See pakkumine saadeti äsja sellele aadressile. Oodake enne uuesti saatmist üks minut.",
     "offer_mail_limit": "Pakkumiste e-kirju on saadetud liiga palju. Proovige hiljem uuesti.",
+    "demo_mail": "Demokontod ei saa e-kirju saata.",
     "offer_mail_demo": "Demokontod ei saa e-kirju saata. Laadige selle asemel alla PDF.",
     "offer_mail_address": "Sisestage üks kehtiv e-posti aadress.",
     "offer_mail_reason_recipient": "Aadress ei võta kirju vastu. Kontrollige kirjavigu.",

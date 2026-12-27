@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Nu este configurat niciun server de e-mail; mesajul nu a fost trimis.",
     "offer_mail_just_sent": "Această ofertă tocmai a fost trimisă la această adresă. Așteptați un minut înainte de a o trimite din nou.",
     "offer_mail_limit": "S-au trimis prea multe e-mailuri cu oferte. Încercați mai târziu.",
+    "demo_mail": "Conturile demo nu pot trimite e-mailuri.",
     "offer_mail_demo": "Conturile demo nu pot trimite e-mailuri. Descărcați în schimb PDF-ul.",
     "offer_mail_address": "Introduceți o singură adresă de e-mail validă.",
     "offer_mail_reason_recipient": "Adresa nu acceptă mesaje. Verificați greșelile de scriere.",

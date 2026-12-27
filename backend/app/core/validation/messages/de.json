@@ -1211,6 +1211,7 @@
     "offer_mail_off": "Es ist kein Mailserver eingerichtet, die E-Mail wurde nicht gesendet.",
     "offer_mail_just_sent": "Dieses Angebot wurde gerade an diese Adresse gesendet. Warten Sie eine Minute, bevor Sie es erneut senden.",
     "offer_mail_limit": "Es wurden zu viele Angebots-E-Mails gesendet. Versuchen Sie es später erneut.",
+    "demo_mail": "Demokonten können keine E-Mails senden.",
     "offer_mail_demo": "Demokonten können keine E-Mails senden. Laden Sie stattdessen das PDF herunter.",
     "offer_mail_address": "Geben Sie eine gültige E-Mail-Adresse ein.",
     "offer_mail_reason_recipient": "Die Adresse nimmt keine E-Mails an. Prüfen Sie sie auf Tippfehler.",

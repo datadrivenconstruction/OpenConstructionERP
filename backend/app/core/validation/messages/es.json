@@ -1211,6 +1211,7 @@
     "offer_mail_off": "No hay ningún servidor de correo configurado; el correo no se envió.",
     "offer_mail_just_sent": "Esta oferta se acaba de enviar a esta dirección. Espere un minuto antes de enviarla de nuevo.",
     "offer_mail_limit": "Se enviaron demasiados correos de ofertas. Inténtelo más tarde.",
+    "demo_mail": "Las cuentas de demostración no pueden enviar correos.",
     "offer_mail_demo": "Las cuentas de demostración no pueden enviar correos. Descargue el PDF.",
     "offer_mail_address": "Introduzca una dirección de correo válida.",
     "offer_mail_reason_recipient": "La dirección no acepta correo. Compruebe si hay errores de escritura.",

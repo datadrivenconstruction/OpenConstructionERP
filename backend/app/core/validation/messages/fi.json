@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Sähköpostipalvelinta ei ole määritetty, joten sähköpostia ei lähetetty.",
     "offer_mail_just_sent": "Tämä tarjous lähetettiin juuri tähän osoitteeseen. Odota minuutti ennen uutta lähetystä.",
     "offer_mail_limit": "Tarjoussähköposteja on lähetetty liikaa. Yritä myöhemmin uudelleen.",
+    "demo_mail": "Demotilit eivät voi lähettää sähköpostia.",
     "offer_mail_demo": "Demotilit eivät voi lähettää sähköpostia. Lataa sen sijaan PDF.",
     "offer_mail_address": "Anna yksi kelvollinen sähköpostiosoite.",
     "offer_mail_reason_recipient": "Osoite ei ota vastaan postia. Tarkista kirjoitusvirheet.",

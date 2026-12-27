@@ -1193,6 +1193,7 @@
     "offer_mail_off": "尚未设置邮件服务器,电子邮件未发送。",
     "offer_mail_just_sent": "此报价刚刚已发送到该地址。请等待一分钟后再发送。",
     "offer_mail_limit": "发送的报价邮件过多。请稍后再试。",
+    "demo_mail": "演示账户不能发送电子邮件。",
     "offer_mail_demo": "演示账户不能发送电子邮件。请改为下载 PDF。",
     "offer_mail_address": "请输入一个有效的电子邮件地址。",
     "offer_mail_reason_recipient": "该地址不接收邮件。请检查是否有输入错误。",

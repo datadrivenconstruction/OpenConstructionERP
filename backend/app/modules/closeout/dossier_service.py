@@ -707,8 +707,11 @@ class DossierService:
         if delivery.channel == "email":
             import html
 
+            from app.core.demo_mail import demo_mail_message, sender_is_demo
             from app.modules.integrations.email_service import send_email
 
+            if await sender_is_demo(self.session, delivery.delivered_by):
+                return False, None, delivery.recipient, demo_mail_message()
             body = (
                 f"<p>{html.escape(message).replace(chr(10), '<br>')}</p>"
                 f'<p><a href="{html.escape(share_url, quote=True)}">{html.escape(share_url)}</a></p>'

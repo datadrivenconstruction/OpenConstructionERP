@@ -562,6 +562,8 @@ class RFQEmailResult(BaseModel):
     #: Chosen contacts that carry no e-mail address, or no longer exist.
     without_email: list[str] = Field(default_factory=list)
     already_sent: list[str] = Field(default_factory=list)
+    #: Why nobody was mailed although mail works, e.g. a demo login.
+    refusal: str = ""
 
 
 class RFQIssueResponse(RFQResponse):

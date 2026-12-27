@@ -1229,6 +1229,7 @@
     "offer_mail_off": "No mail server is set up, so the e-mail was not sent.",
     "offer_mail_just_sent": "This offer was just sent to this address. Wait a minute before sending it again.",
     "offer_mail_limit": "Too many offer e-mails were sent. Try again later.",
+    "demo_mail": "Demo accounts cannot send e-mail.",
     "offer_mail_demo": "Demo accounts cannot send e-mail. Download the PDF instead.",
     "offer_mail_address": "Enter one valid e-mail address.",
     "offer_mail_reason_recipient": "The address does not accept mail. Check it for typing errors.",

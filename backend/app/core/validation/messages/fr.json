@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Aucun serveur de messagerie n'est configuré, l'e-mail n'a pas été envoyé.",
     "offer_mail_just_sent": "Cette offre vient d'être envoyée à cette adresse. Attendez une minute avant de la renvoyer.",
     "offer_mail_limit": "Trop d'e-mails d'offres ont été envoyés. Réessayez plus tard.",
+    "demo_mail": "Les comptes de démonstration ne peuvent pas envoyer d'e-mails.",
     "offer_mail_demo": "Les comptes de démonstration ne peuvent pas envoyer d'e-mails. Téléchargez plutôt le PDF.",
     "offer_mail_address": "Saisissez une seule adresse e-mail valide.",
     "offer_mail_reason_recipient": "Cette adresse n'accepte pas de courrier. Vérifiez les fautes de frappe.",

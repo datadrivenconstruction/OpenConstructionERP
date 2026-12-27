@@ -1193,6 +1193,7 @@
     "offer_mail_off": "메일 서버가 설정되지 않아 이메일을 보내지 못했습니다.",
     "offer_mail_just_sent": "이 견적서를 방금 이 주소로 보냈습니다. 1분 후에 다시 보내세요.",
     "offer_mail_limit": "견적서 이메일을 너무 많이 보냈습니다. 나중에 다시 시도하세요.",
+    "demo_mail": "데모 계정으로는 이메일을 보낼 수 없습니다.",
     "offer_mail_demo": "데모 계정으로는 이메일을 보낼 수 없습니다. 대신 PDF를 내려받으세요.",
     "offer_mail_address": "올바른 이메일 주소를 하나 입력하세요.",
     "offer_mail_reason_recipient": "이 주소는 메일을 받지 않습니다. 오타가 없는지 확인하세요.",

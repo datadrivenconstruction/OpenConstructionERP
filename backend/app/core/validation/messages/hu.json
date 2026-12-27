@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Nincs beállítva levelezőszerver, az e-mail nem lett elküldve.",
     "offer_mail_just_sent": "Ezt az ajánlatot épp most küldték el erre a címre. Várjon egy percet az újraküldés előtt.",
     "offer_mail_limit": "Túl sok ajánlati e-mailt küldtek. Próbálja meg később.",
+    "demo_mail": "A demófiókok nem küldhetnek e-mailt.",
     "offer_mail_demo": "A demófiókok nem küldhetnek e-mailt. Töltse le inkább a PDF-et.",
     "offer_mail_address": "Adjon meg egy érvényes e-mail-címet.",
     "offer_mail_reason_recipient": "A cím nem fogad leveleket. Ellenőrizze, nincs-e elgépelés.",

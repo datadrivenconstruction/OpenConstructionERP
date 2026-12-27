@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Não há servidor de correio configurado; o e-mail não foi enviado.",
     "offer_mail_just_sent": "Esta proposta acabou de ser enviada para este endereço. Aguarde um minuto antes de a enviar de novo.",
     "offer_mail_limit": "Foram enviados demasiados e-mails de propostas. Tente mais tarde.",
+    "demo_mail": "As contas de demonstração não podem enviar e-mails.",
     "offer_mail_demo": "As contas de demonstração não podem enviar e-mails. Descarregue o PDF.",
     "offer_mail_address": "Introduza um único endereço de e-mail válido.",
     "offer_mail_reason_recipient": "O endereço não aceita correio. Verifique se há erros de digitação.",

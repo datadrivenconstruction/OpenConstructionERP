@@ -28,6 +28,7 @@ from fastapi import (
 )
 
 from app.core.content_disposition import attachment_disposition
+from app.core.demo_mail import refuse_demo_mail
 from app.core.email import EmailAttachment, get_email_service
 from app.core.file_signature import (
     ALLOWED_PHOTO_TYPES,
@@ -4572,7 +4573,7 @@ _DOC_TYPE_TITLES: dict[str, str] = {
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-@router.post("/documents/email")
+@router.post("/documents/email", dependencies=[Depends(refuse_demo_mail)])
 async def email_propdev_document(
     body: dict[str, Any],
     payload: CurrentUserPayload,

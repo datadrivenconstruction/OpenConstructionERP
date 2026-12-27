@@ -122,6 +122,8 @@ export interface RFQEmailResult {
   failed: string[];
   without_email: string[];
   already_sent: string[];
+  /** Why nobody was mailed although mail works, in the user's language. */
+  refusal?: string;
 }
 
 export type IssuedRFQ = RFQ & { email_result?: RFQEmailResult };

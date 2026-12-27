@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Ingen e-postserver är konfigurerad, så meddelandet skickades inte.",
     "offer_mail_just_sent": "Offerten har just skickats till den här adressen. Vänta en minut innan du skickar den igen.",
     "offer_mail_limit": "För många offertmejl har skickats. Försök igen senare.",
+    "demo_mail": "Demokonton kan inte skicka e-post.",
     "offer_mail_demo": "Demokonton kan inte skicka e-post. Ladda ner PDF-filen i stället.",
     "offer_mail_address": "Ange en giltig e-postadress.",
     "offer_mail_reason_recipient": "Adressen tar inte emot e-post. Kontrollera om det finns skrivfel.",

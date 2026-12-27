@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Chưa thiết lập máy chủ thư nên email chưa được gửi.",
     "offer_mail_just_sent": "Báo giá này vừa được gửi đến địa chỉ này. Hãy đợi một phút trước khi gửi lại.",
     "offer_mail_limit": "Đã gửi quá nhiều email báo giá. Hãy thử lại sau.",
+    "demo_mail": "Tài khoản dùng thử không thể gửi e-mail.",
     "offer_mail_demo": "Tài khoản dùng thử không thể gửi e-mail. Hãy tải tệp PDF xuống.",
     "offer_mail_address": "Nhập một địa chỉ e-mail hợp lệ.",
     "offer_mail_reason_recipient": "Địa chỉ này không nhận thư. Hãy kiểm tra lỗi gõ.",

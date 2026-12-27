@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Pochta serveri sozlanmagan, xat yuborilmadi.",
     "offer_mail_just_sent": "Bu taklif shu manzilga hozirgina yuborildi. Qayta yuborishdan oldin bir daqiqa kuting.",
     "offer_mail_limit": "Juda ko'p taklif xatlari yuborildi. Keyinroq urinib ko'ring.",
+    "demo_mail": "Demo hisoblar e-pochta yubora olmaydi.",
     "offer_mail_demo": "Demo hisoblar e-pochta yubora olmaydi. Buning o‘rniga PDF faylni yuklab oling.",
     "offer_mail_address": "Bitta to‘g‘ri e-pochta manzilini kiriting.",
     "offer_mail_reason_recipient": "Bu manzil xat qabul qilmaydi. Yozuv xatosi yo‘qligini tekshiring.",

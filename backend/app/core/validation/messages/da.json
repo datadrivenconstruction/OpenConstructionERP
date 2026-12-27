@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Der er ikke konfigureret en mailserver, så e-mailen blev ikke sendt.",
     "offer_mail_just_sent": "Tilbuddet er lige sendt til denne adresse. Vent et minut, før du sender det igen.",
     "offer_mail_limit": "Der er sendt for mange tilbudsmails. Prøv igen senere.",
+    "demo_mail": "Demokonti kan ikke sende e-mail.",
     "offer_mail_demo": "Demokonti kan ikke sende e-mail. Download PDF-filen i stedet.",
     "offer_mail_address": "Angiv én gyldig e-mailadresse.",
     "offer_mail_reason_recipient": "Adressen modtager ikke mail. Kontrollér for tastefejl.",

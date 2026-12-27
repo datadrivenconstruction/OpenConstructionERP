@@ -1193,6 +1193,7 @@
     "offer_mail_off": "Poštovní server není nastaven, e-mail nebyl odeslán.",
     "offer_mail_just_sent": "Tato nabídka byla právě odeslána na tuto adresu. Před dalším odesláním minutu počkejte.",
     "offer_mail_limit": "Bylo odesláno příliš mnoho e-mailů s nabídkami. Zkuste to později.",
+    "demo_mail": "Demo účty nemohou odesílat e-maily.",
     "offer_mail_demo": "Demo účty nemohou odesílat e-maily. Stáhněte si místo toho PDF.",
     "offer_mail_address": "Zadejte jednu platnou e-mailovou adresu.",
     "offer_mail_reason_recipient": "Adresa nepřijímá poštu. Zkontrolujte překlepy.",

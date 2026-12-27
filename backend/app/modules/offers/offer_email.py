@@ -150,9 +150,9 @@ class OfferMailService:
 
     async def _is_demo(self, user_id: str) -> bool:
         """A demo login is open to anybody without a password, so it must not reach other people's mailboxes."""
-        from app.core.demo_accounts import is_demo_account
+        from app.core.demo_mail import sender_is_demo
 
-        return is_demo_account(await self._sender_address(user_id))
+        return await sender_is_demo(self.session, user_id)
 
     async def _reply_to(self, user_id: str) -> str | None:
         """The sender's own mailbox, so the customer's answer reaches a person."""

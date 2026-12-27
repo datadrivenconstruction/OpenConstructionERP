@@ -82,7 +82,9 @@ async def reports_tick() -> None:
                 await svc.mark_template_ran(template)
                 if template.recipients:
                     try:
-                        await svc.dispatch_report_email(report, list(template.recipients))
+                        await svc.dispatch_report_email(
+                            report, list(template.recipients), sender_id=template.created_by
+                        )
                     except Exception:
                         logger.exception("Scheduled report %s email dispatch failed", template.id)
             except Exception:
