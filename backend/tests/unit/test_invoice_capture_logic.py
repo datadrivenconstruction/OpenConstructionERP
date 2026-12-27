@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import pytest
+
 from app.modules.finance import invoice_capture_logic as logic
 
 # ── Extraction ────────────────────────────────────────────────────────────────
@@ -305,3 +307,22 @@ def test_archive_hash_changes_when_account_changes() -> None:
 
 def test_archive_hash_changes_when_document_hash_changes() -> None:
     assert _seal() != _seal(content_hash="tampered")
+
+
+@pytest.mark.parametrize(
+    ("text", "supplier", "number"),
+    [
+        (
+            "INVOICE\nTest Supply Ltd\nInvoice No: TS-2026-114\nInvoice date: 2026-12-20",
+            "Test Supply Ltd",
+            "TS-2026-114",
+        ),
+        ("TAX INVOICE\nPort Steel Pty\nInvoice #10023", "Port Steel Pty", "10023"),
+        ("Rechnung Nr. 2026/114\nMuster Bau GmbH\nRechnungsdatum 01.12.2026", "Muster Bau GmbH", "2026/114"),
+        ("Muster Bau GmbH\nRechnung\nRechnungsnummer: 88460", "Muster Bau GmbH", "88460"),
+        ("Acme Ltd\nInvoice INV-1001", "Acme Ltd", "INV-1001"),
+    ],
+)
+def test_a_title_line_is_neither_supplier_nor_number(text: str, supplier: str, number: str) -> None:
+    fields, _ = logic.extract_fields_from_text(text)
+    assert (fields.get("supplier_name"), fields.get("invoice_number")) == (supplier, number)
