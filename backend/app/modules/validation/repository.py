@@ -8,7 +8,7 @@ No business logic - pure data access.
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.validation.models import ValidationReport
@@ -41,6 +41,11 @@ class ValidationReportRepository:
             stmt = stmt.where(ValidationReport.target_type == target_type)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
+
+    async def count_for_project(self, project_id: uuid.UUID) -> int:
+        """How many validation reports a project has, whatever page of them is listed."""
+        stmt = select(func.count()).select_from(ValidationReport).where(ValidationReport.project_id == project_id)
+        return int((await self.session.execute(stmt)).scalar_one())
 
     async def get(self, report_id: uuid.UUID) -> ValidationReport | None:
         """Get a single validation report by ID."""

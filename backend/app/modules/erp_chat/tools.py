@@ -894,7 +894,7 @@ async def handle_get_validation_results(session: AsyncSession, args: dict[str, A
         except ToolAuthError as _te:
             return _auth_error(str(_te))
         repo = ValidationReportRepository(session)
-        reports, total = await repo.list_for_project(pid, limit=10)
+        reports = await repo.list_for_project(pid, limit=10)
         if not reports:
             return {
                 "renderer": "validation_dashboard",
@@ -902,6 +902,7 @@ async def handle_get_validation_results(session: AsyncSession, args: dict[str, A
                 "summary": "No validation reports found for this project",
             }
 
+        total = await repo.count_for_project(pid)
         report_list = []
         for r in reports:
             report_list.append(
@@ -923,7 +924,8 @@ async def handle_get_validation_results(session: AsyncSession, args: dict[str, A
         return {
             "renderer": "validation_dashboard",
             "data": {"reports": report_list, "total": total},
-            "summary": f"{total} validation report(s) found",
+            "summary": f"{total} validation report(s) found"
+            + (f", the latest {len(report_list)} listed" if total > len(report_list) else ""),
         }
     except Exception as exc:
         logger.exception("handle_get_validation_results failed")
@@ -1144,7 +1146,7 @@ async def handle_run_validation(session: AsyncSession, args: dict[str, Any], use
             return _auth_error(str(_te))
         repo = ValidationReportRepository(session)
         # Return the most recent validation reports
-        reports, total = await repo.list_for_project(pid, limit=5)
+        reports = await repo.list_for_project(pid, limit=5)
 
         if not reports:
             return {
@@ -1153,6 +1155,7 @@ async def handle_run_validation(session: AsyncSession, args: dict[str, Any], use
                 "summary": "No validation reports available. Run validation from the Validation module first.",
             }
 
+        total = await repo.count_for_project(pid)
         report_list = []
         for r in reports:
             report_list.append(
