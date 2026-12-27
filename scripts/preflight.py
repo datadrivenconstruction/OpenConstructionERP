@@ -30,11 +30,15 @@ SKIP = re.compile(
 def collect() -> list[tuple[str, str]]:
     steps: list[tuple[str, str]] = []
     lines = WORKFLOW.read_text(encoding="utf-8").splitlines()
-    name, i = "", 0
+    name, folder, i = "", "", 0
     while i < len(lines):
         line = lines[i]
         if m := re.match(r"\s+- name: (.+)", line):
-            name = m.group(1).strip()
+            name, folder = m.group(1).strip(), ""
+        elif m := re.match(r"\s+working-directory: (\S+)", line):
+            folder = m.group(1)
+            if steps and steps[-1][0] == name:  # the key may follow `run`
+                steps[-1] = (name, f"cd {folder}\n{steps[-1][1]}")
         elif m := re.match(r"(\s+)run: (.*)$", line):
             indent, body = len(m.group(1)), m.group(2).strip()
             if body in ("|", ">"):
@@ -46,7 +50,7 @@ def collect() -> list[tuple[str, str]]:
                     block.append(lines[i].strip())
                 body = "\n".join(b for b in block if b and not b.startswith("#"))
             if "scripts/" in body and not SKIP.search(body):
-                steps.append((name, body))
+                steps.append((name, f"cd {folder}\n{body}" if folder else body))
         i += 1
     return steps
 
