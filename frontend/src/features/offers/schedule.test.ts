@@ -68,6 +68,6 @@ describe('company payment schedules', () => {
 
   it('remembers which figure was typed', () => {
     const rows = rowsFromCompany(template, '100.00', 'CAD', 'en');
-    expect(syncRows(rows, '100.00', 2, { index: 0, field: 'value' })[0]?.basis).toBe('value');
+    expect(syncRows(rows, '100.00', 'CAD', { index: 0, field: 'value' })[0]?.basis).toBe('value');
   });
 });
