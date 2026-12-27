@@ -631,6 +631,62 @@ class VarianceResponse(BaseModel):
 # ── Cost Spine (v6.4) ─────────────────────────────────────────────────────────
 
 
+class CompanyAccountCreate(BaseModel):
+    """A cost account for all projects of the company."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    code: str = Field(..., min_length=1, max_length=80)
+    title: str = Field(default="", max_length=255)
+
+
+class CompanyAccountUpdate(BaseModel):
+    """Rename a company account or stop offering it. The code stays: projects carry it."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str | None = Field(default=None, max_length=255)
+    is_active: bool | None = None
+
+
+class CompanyAccountResponse(BaseModel):
+    """A company account."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    code: str
+    title: str
+    is_active: bool
+
+
+class CompanyAccountProjectFigures(BaseModel):
+    """What one project carries on a company account, in the project's currency."""
+
+    project_id: UUID
+    project_name: str
+    currency: str = ""
+    mixed_currency: bool = False
+    cost_lines: int = 0
+    estimate: Decimal = Decimal("0")
+    budget: Decimal = Decimal("0")
+    committed: Decimal = Decimal("0")
+    actual: Decimal = Decimal("0")
+
+    @field_serializer("estimate", "budget", "committed", "actual", when_used="json")
+    def _ser_money(self, v: Decimal) -> str | None:
+        return _serialise_money(v)
+
+
+class CompanyAccountComparison(BaseModel):
+    """A company account side by side in the projects the caller may see."""
+
+    account: CompanyAccountResponse
+    projects: list[CompanyAccountProjectFigures] = Field(default_factory=list)
+    #: More projects use the account than are listed here.
+    truncated: bool = False
+
+
 class ControlAccountCreate(BaseModel):
     """Create a control account in the Cost Breakdown Structure."""
 
@@ -676,6 +732,7 @@ class ControlAccountResponse(BaseModel):
     id: UUID
     project_id: UUID
     parent_id: UUID | None
+    company_account_id: UUID | None = None
     code: str
     name: str
     title: str = ""

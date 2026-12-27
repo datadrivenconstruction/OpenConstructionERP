@@ -8,11 +8,14 @@ const spine = vi.hoisted(() => ({ getSpineAccounts: vi.fn(), getSpineLines: vi.f
 const structure = vi.hoisted(() => ({ putAllocation: vi.fn(), clearAllocation: vi.fn() }));
 
 vi.mock('@/features/costmodel/api', () => ({ costModelApi: spine }));
+const company = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), useInProject: vi.fn(), createInProject: vi.fn() }));
+vi.mock('@/features/costmodel/companyAccountsApi', () => ({ companyAccountsApi: company }));
 vi.mock('@/features/costmodel/structureApi', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/features/costmodel/structureApi')>();
   return { ...real, costStructureApi: structure };
 });
 
+import { useAuthStore } from '@/stores/useAuthStore';
 import { ApiError } from '@/shared/lib/api';
 import type { PositionAllocation } from '@/features/costmodel/structureApi';
 import { CostAllocationDrawer, quantityLabel, trimShare } from './CostAllocationDrawer';
@@ -68,6 +71,11 @@ function renderDrawer(a: PositionAllocation | undefined = allocation()) {
 }
 
 beforeEach(() => {
+  useAuthStore.setState({ userRole: 'manager' });
+  company.list.mockReset().mockResolvedValue([]);
+  company.create.mockReset();
+  company.useInProject.mockReset();
+  company.createInProject.mockReset();
   spine.getSpineAccounts.mockReset().mockResolvedValue([
     { id: 'acc-340', project_id: 'p1', parent_id: null, code: '340', name: '340', title: 'Internal walls', classification_standard: 'din276', status: 'open', sort_order: 0, is_leaf_postable: true },
     { id: 'acc-300', project_id: 'p1', parent_id: null, code: '300', name: '300', title: 'Building', classification_standard: 'din276', status: 'open', sort_order: 0, is_leaf_postable: false },
@@ -218,5 +226,31 @@ describe('<CostAllocationDrawer>', () => {
       }),
     );
     expect(screen.getByText(/The stored split no longer adds up: The shares add up to 300 instead of 400\./)).toBeInTheDocument();
+  });
+
+  it('creates an account where it is missed and puts the position on it', async () => {
+    company.createInProject.mockResolvedValue({ id: 'acc-new', code: 'K-9', name: 'Shafts', title: 'Shafts' });
+    renderDrawer(allocation({ mode: 'none', rows: [] }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New account' }));
+    const form = screen.getByTestId('new-cost-account');
+    fireEvent.change(within(form).getByLabelText('Code'), { target: { value: 'K-9' } });
+    fireEvent.change(within(form).getByLabelText('Title'), { target: { value: 'Shafts' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Create' }));
+    expect(await screen.findByLabelText('Share for K-9')).toHaveValue('100');
+    expect(company.createInProject).toHaveBeenCalledWith('p1', { code: 'K-9', title: 'Shafts' });
+    expect(company.create).not.toHaveBeenCalled();
+  });
+
+  it('offers the company accounts this project lacks and takes one over', async () => {
+    company.list.mockResolvedValue([
+      { id: 'co-340', code: '340', title: 'Already here', is_active: true },
+      { id: 'co-700', code: '700', title: 'Site overheads', is_active: true },
+    ]);
+    company.useInProject.mockResolvedValue({ id: 'acc-700', code: '700', name: 'Site overheads', title: 'Site overheads' });
+    renderDrawer(allocation({ mode: 'none', rows: [] }));
+    fireEvent.click(await screen.findByText('Site overheads'));
+    expect(screen.queryByText('Already here')).toBeNull();
+    expect(await screen.findByLabelText('Share for 700')).toHaveValue('100');
+    expect(company.useInProject).toHaveBeenCalledWith('p1', 'co-700');
   });
 });

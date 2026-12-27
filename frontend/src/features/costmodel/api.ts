@@ -212,6 +212,8 @@ export interface ControlAccount {
   id: string;
   project_id: string;
   parent_id: string | null;
+  /** Set when the account was taken from the company's list. */
+  company_account_id?: string | null;
   code: string;
   name: string;
   /** Readable title; `name` stays the legacy label and often repeats the code. */
