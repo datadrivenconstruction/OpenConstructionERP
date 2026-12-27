@@ -909,8 +909,8 @@ export function FinanceSummaryCards({
                     )}
                   >
                     {warningLevel === 'critical'
-                      ? t('finance.budget_critical', { defaultValue: 'Over 95% - critical' })
-                      : t('finance.budget_caution', { defaultValue: 'Over 80% - watch' })}
+                      ? t('finance.budget_committed_critical', { defaultValue: 'Over 95% committed - critical' })
+                      : t('finance.budget_committed_caution', { defaultValue: 'Over 80% committed - watch' })}
                   </span>
                 )}
               </span>
