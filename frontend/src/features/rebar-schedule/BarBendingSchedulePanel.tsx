@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Download, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, EmptyState } from '@/shared/ui';
@@ -249,7 +250,14 @@ export function BarBendingSchedulePanel({ projectId }: { projectId: string }) {
                 <tbody>
                   {items.map((b) => (
                     <tr key={b.id}>
-                      <td>{b.member}</td>
+                      <td>
+                        <Link
+                          className="font-medium text-oe-blue-text hover:underline"
+                          to={`/projects/${projectId}/rebar-schedule/member?${b.member_id ? `id=${b.member_id}` : `name=${encodeURIComponent(b.member)}`}`}
+                        >
+                          {b.member}
+                        </Link>
+                      </td>
                       <td dir="ltr">{b.bar_mark}</td>
                       <td dir="ltr">{b.shape_code}</td>
                       <td className="text-end tabular-nums" dir="ltr">{b.diameter_mm}</td>

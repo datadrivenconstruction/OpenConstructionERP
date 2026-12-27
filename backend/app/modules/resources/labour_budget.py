@@ -27,7 +27,7 @@ from app.dependencies import (
     get_current_user_payload,
     verify_project_access,
 )
-from app.modules.resources.capacity_export import estimate_at_completion
+from app.modules.resources.effort import estimate_at_completion, remaining_for_forecast, sum_or_none
 from app.modules.resources.models import Assignment
 from app.modules.resources.schemas import AssignmentResponse, AssignmentUpdate
 
@@ -46,7 +46,8 @@ class Line:
     rate: Decimal
     planned_h: Decimal
     actual_h: Decimal
-    etc_h: Decimal
+    # None: nobody estimated the hours left.
+    etc_h: Decimal | None
 
 
 def parse_budget(raw: Any) -> Decimal | None:
@@ -70,6 +71,13 @@ def budget_status(eac: Decimal, budget: Decimal | None) -> str:
     return "ok"
 
 
+def forecast_status(eac: Decimal | None, known: Decimal, budget: Decimal | None) -> str:
+    """Budget status; without a complete forecast only an overrun already certain is reported."""
+    if eac is not None or budget is None or known > budget:
+        return budget_status(known if eac is None else eac, budget)
+    return "not_estimated"
+
+
 def _money(value: Decimal, currency: str) -> Decimal:
     return value.quantize(money_quantum(currency or None), rounding=ROUND_HALF_UP)
 
@@ -85,8 +93,9 @@ def summarise(
     for (pid, cur), items in sorted(groups.items(), key=lambda kv: (str(kv[0][0]), kv[0][1])):
         planned = sum((i.planned_h * i.rate for i in items), ZERO)
         actual = sum((i.actual_h * i.rate for i in items), ZERO)
-        etc = sum((i.etc_h * i.rate for i in items), ZERO)
+        etc = sum_or_none([None if i.etc_h is None else i.etc_h * i.rate for i in items])
         eac = estimate_at_completion(actual, etc)
+        known = actual + sum((i.etc_h * i.rate for i in items if i.etc_h is not None), ZERO)
         own = cur == currencies.get(pid, "") or not currencies.get(pid, "")
         budget = budgets.get(pid) if own else None
         rows.append(
@@ -95,14 +104,15 @@ def summarise(
                 "currency": cur,
                 "planned_h": sum((i.planned_h for i in items), ZERO),
                 "actual_h": sum((i.actual_h for i in items), ZERO),
-                "etc_h": sum((i.etc_h for i in items), ZERO),
+                "etc_h": sum_or_none([i.etc_h for i in items]),
+                "not_estimated": sum(1 for i in items if i.etc_h is None),
                 "planned_cost": _money(planned, cur),
                 "actual_cost": _money(actual, cur),
-                "etc_cost": _money(etc, cur),
-                "eac_cost": _money(eac, cur),
+                "etc_cost": None if etc is None else _money(etc, cur),
+                "eac_cost": None if eac is None else _money(eac, cur),
                 "budget": None if budget is None else _money(budget, cur),
-                "variance": None if budget is None else _money(budget - eac, cur),
-                "status": budget_status(eac, budget),
+                "variance": None if budget is None or eac is None else _money(budget - eac, cur),
+                "status": forecast_status(eac, known, budget),
             }
         )
     return rows
@@ -114,11 +124,14 @@ class LabourBudgetRow(BaseModel):
     currency: str
     planned_h: Decimal
     actual_h: Decimal
-    etc_h: Decimal
+    # None, like etc_cost and eac_cost, while any booking has no estimate of the hours left.
+    etc_h: Decimal | None
+    # Bookings whose remaining hours are blank.
+    not_estimated: int = 0
     planned_cost: Decimal
     actual_cost: Decimal
-    etc_cost: Decimal
-    eac_cost: Decimal
+    etc_cost: Decimal | None
+    eac_cost: Decimal | None
     budget: Decimal | None = None
     variance: Decimal | None = None
     status: str
@@ -144,10 +157,11 @@ async def labour_budget(
     if pids:
         projects = {p.id: p for p in (await session.execute(select(Project).where(Project.id.in_(pids)))).scalars()}
     lines: list[Line] = []
+    actuals = await service.actual_hours_by_assignment(rows)
     for a in rows:
         planned = a.planned_effort_h or ZERO
-        actual = (await service.get_assignment_actual_hours(a))["actual_h"]
-        etc = a.remaining_effort_h if a.remaining_effort_h is not None else max(planned - actual, ZERO)
+        actual = actuals[a.id]["actual_h"]
+        etc = remaining_for_forecast(a.status, a.remaining_effort_h)
         lines.append(Line(a.project_id, a.currency or "", a.cost_rate or ZERO, planned, actual, etc))
     budgets = {
         pid: parse_budget((getattr(p, "metadata_", None) or {}).get("labour_budget")) for pid, p in projects.items()
@@ -169,7 +183,8 @@ async def portfolio_labour_budget(
     """Labour cost per project: planned, actual, estimate to complete, EAC and the budget gap.
 
     The budget is the project's ``labour_budget`` metadata value; projects without
-    one are reported as ``no_budget``. Only projects the caller can reach are listed.
+    one are reported as ``no_budget``. A project with a booking whose remaining hours
+    are blank has no EAC and counts it under ``not_estimated``. Only projects the caller can reach are listed.
     """
     from app.modules.resources.service import ResourcesService
 

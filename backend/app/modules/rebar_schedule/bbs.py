@@ -19,6 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.core.csv_safety import neutralise_formula
 from app.modules.measurement.formula import MeasurementError, safe_eval
 
 DATA_FILE = Path(__file__).parent / "data" / "shape_codes.json"
@@ -150,7 +151,7 @@ def render_csv(rows: list[Any]) -> str:
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(CSV_COLUMNS)
     for row in rows:
-        writer.writerow(["" if getattr(row, c) is None else getattr(row, c) for c in CSV_COLUMNS])
+        writer.writerow(["" if getattr(row, c) is None else neutralise_formula(getattr(row, c)) for c in CSV_COLUMNS])
     writer.writerow([])
     writer.writerow(["diameter_mm", "bar_count", "total_length_m", "weight_kg"])
     for t in totals_by_diameter(rows):

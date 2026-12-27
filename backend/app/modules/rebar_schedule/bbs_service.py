@@ -78,6 +78,9 @@ class BarBendingService:
         for key, value in data.model_dump(exclude_unset=True).items():
             if value is None and key not in (*_DIMS, "steel_grade", "lap_length_mm", "boq_position_id", "notes"):
                 continue
+            if key == "member" and value != row.member:
+                # A bar moved to another member name waits for a new confirmation.
+                row.member_id = None
             setattr(row, key, value)
         self._compute(row)
         await self._flush(row)

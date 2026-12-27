@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { apiGet } from '@/shared/lib/api';
+import { API_BASE, apiGet, downloadWithAuth } from '@/shared/lib/api';
 
 export interface PortfolioBucket {
   index: number;
@@ -119,6 +119,13 @@ export const portfolioApi = {
   getCapacity: (params: { start: string; end: string; bucket: 'week' | 'month' }) =>
     apiGet<PortfolioCapacityResponse>(
       `/v1/resources/portfolio/capacity?start=${encodeURIComponent(params.start)}&end=${encodeURIComponent(params.end)}&bucket=${params.bucket}`,
+    ),
+
+  /** The same period as an Excel workbook, every resource included. */
+  downloadCapacityExcel: (params: { start: string; end: string; bucket: 'week' | 'month'; locale: string }) =>
+    downloadWithAuth(
+      `${API_BASE}/v1/resources/portfolio/capacity/export?start=${encodeURIComponent(params.start)}&end=${encodeURIComponent(params.end)}&bucket=${params.bucket}&format=xlsx&locale=${encodeURIComponent(params.locale)}`,
+      'capacity.xlsx',
     ),
 
   /**

@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Added
+
+- Every beam or column in the bar bending schedule has its own page with its bars, cutting list, tie zones, drawing revision and inspections, and it can be printed for a check on site. The ties the zones need are counted and compared with the schedule, and a replaced drawing revision is reported.
+- Assignments show planned, actual and remaining hours with the forecast and the difference to the plan. Planned and remaining hours can be entered on the form.
+- Capacity Planning can be exported to Excel for the period on screen, with every resource.
+
+### Changed
+
+- The labour budget gives no forecast while the remaining hours of a booking are blank, and says how many bookings are not estimated. Before, the rest of the plan was assumed.
+
+### Fixed
+
+- Text in the CSV of the bar bending schedule can no longer run as a formula in a spreadsheet.
+
 ## [21.2.0] - 2026-12-28
 
 Customer offers, outgoing invoices, received invoices, tenders and cost accounts get the details that daily commercial work needs.
