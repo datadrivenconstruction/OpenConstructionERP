@@ -16,6 +16,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.dependencies import accessible_project_ids
 from app.modules.guarantees import logic as guarantee_logic
 from app.modules.guarantees.models import Guarantee, GuaranteeFacility
 from app.modules.solicitations import logic
@@ -26,8 +27,10 @@ from app.modules.solicitations.models import (
     SolicitationDocument,
     SolicitationEstimate,
     SolicitationEstimateLine,
+    SolicitationEvent,
     SolicitationOffer,
     SolicitationOfferLine,
+    SolicitationRequirement,
     SuretyProgram,
 )
 from app.modules.solicitations.schemas import (
@@ -49,10 +52,15 @@ from app.modules.solicitations.schemas import (
     OurResultSet,
     ProgramCreate,
     ProgramUpdate,
+    RequirementCreate,
+    RequirementOut,
+    RequirementUpdate,
     SolicitationCreate,
     SolicitationUpdate,
 )
 from app.modules.solicitations.validators import evaluate
+from app.modules.win_loss.models import BidOutcome
+from app.modules.win_loss.service import WinLossService, locked_fields
 
 #: English text of every refusal. The client words it from ``code`` (``api_errors.solicitations.*``) and
 #: falls back to this sentence.
@@ -62,6 +70,8 @@ _MESSAGES: dict[str, str] = {
     "guarantee_not_given_by_us": "Only guarantees given by the company can be linked to an award.",
     "amount_status_conflict": "An offer with an amount cannot be marked as unpublished or unknown.",
     "no_bid_needs_reason": "A no-bid decision needs a reason.",
+    "decision_change_needs_reason": "Give the reason for changing the bid decision.",
+    "not_applicable_needs_reason": "Give the reason why this item does not apply.",
     "estimating_not_approved": "Approve estimating for this solicitation first.",
     "revision_closed": "This revision is closed. Create a new revision to make changes.",
     "superseded_not_approvable": "A newer revision has replaced this one. Approve the latest revision.",
@@ -79,11 +89,44 @@ _MESSAGES: dict[str, str] = {
     "date_in_future": "The date cannot be in the future.",
     "currency_invalid": "Enter a three-letter currency code.",
     "validity_before_due": "The bid validity ends before the bid due date.",
-    "extension_not_later": "An extension cannot end before the current expiry date.",
-    "bond_released": "The surety has confirmed the release of this bond, so it cannot be extended.",
+    "extension_not_later": "An extension must end after the current expiry date.",
+    "bond_released": "The surety has confirmed the release of this bond, so it can no longer be changed.",
+    "own_price_missing": "Record our own offer with its amount first.",
+    "not_submitted": "We did not submit this bid, so it has no outcome.",
+    "outcome_linked_elsewhere": "This bid outcome already belongs to another solicitation.",
+    "outcome_already_linked": "Remove the current link first: that bid outcome has been edited by hand.",
+    "outcome_other_project": "This bid outcome belongs to another project.",
+    "outcome_currency_mismatch": "The bid outcome is in {outcome} and our offer is in {offer}.",
+    "expiry_only_by_extend": "Change the expiry date with an extension, so that its history is kept.",
     "facility_currency_mismatch": "The credit line is in {facility} and the surety program is in {program}.",
     "unpriced_lines": "{lines} estimate line(s) have no price. Confirm that they are carried at zero.",
 }
+
+
+#: What the surety has given back with the release: these stay as they were.
+_BOND_TERMS = frozenset(
+    {
+        "program_id",
+        "bid_amount",
+        "face_amount",
+        "premium",
+        "premium_covers_payment_performance",
+        "reserved_amount",
+        "bid_validity_until",
+        "expiry_date",
+    }
+)
+
+
+#: Ledger fields that go back to unknown when the solicitation stops knowing them.
+_BLANKABLE = frozenset({"winning_price", "competitor_count", "project_id"})
+
+
+def _uuid_or_none(value: str | None) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(str(value)) if value else None
+    except ValueError:
+        return None
 
 
 def _today() -> date:
@@ -159,6 +202,8 @@ class SolicitationsService:
         for model, name in ((PursuitBond, "bond_id"), (SolicitationOffer, "offer_id")):
             if (record := await row(model, name)) is not None:
                 found.add(record.solicitation_id)
+        if (item := await row(SolicitationRequirement, "requirement_id")) is not None:
+            found.add(item.solicitation_id)
         estimate = await row(SolicitationEstimate, "estimate_id")
         line = await row(SolicitationEstimateLine, "line_id")
         if line is not None:
@@ -206,8 +251,10 @@ class SolicitationsService:
             raise _not_found("Solicitation")
         return row
 
-    async def update_solicitation(self, solicitation_id: uuid.UUID, data: SolicitationUpdate) -> Solicitation:
-        row = await self.get_solicitation(solicitation_id)
+    async def update_solicitation(
+        self, solicitation_id: uuid.UUID, data: SolicitationUpdate, user_id: str | None = None
+    ) -> Solicitation:
+        row = await self._locked(solicitation_id)
         changes = data.model_dump(exclude_unset=True)
         if changes.keys() & {"bid_due_date", "bid_validity_until"}:
             _check_bid_dates(
@@ -217,9 +264,13 @@ class SolicitationsService:
             changes["currency"] = _currency(changes["currency"])
         if "country" in changes:
             changes["country"] = changes["country"].upper()
+        if changes.get("status", row.status) != row.status:
+            await self._log(row.id, "status", user_id, from_value=row.status, to_value=changes["status"])
+        cancelled = changes.get("status") == "cancelled" != row.status
         for key, value in changes.items():
             setattr(row, key, value)
         await self.session.flush()
+        await self._sync_outcome(row, user_id, create=cancelled)
         return row
 
     # -- surety programs ----------------------------------------------------
@@ -270,6 +321,14 @@ class SolicitationsService:
             raise _not_found("Bid bond")
         return row
 
+    async def _locked_bond(self, bond_id: uuid.UUID) -> PursuitBond:
+        """The bond, row-locked: an extension and a release never overwrite each other."""
+        stmt = select(PursuitBond).where(PursuitBond.id == bond_id).with_for_update()
+        row = (await self.session.execute(stmt.execution_options(populate_existing=True))).scalar_one_or_none()
+        if row is None:
+            raise _not_found("Bid bond")
+        return row
+
     async def _check_program(self, program_id: uuid.UUID | None, currency: str) -> None:
         if program_id is None:
             return
@@ -314,11 +373,16 @@ class SolicitationsService:
         return await self._bond(bond_id)
 
     async def update_bond(self, bond_id: uuid.UUID, data: BondUpdate) -> PursuitBond:
-        row = await self._bond(bond_id)
-        changes = data.model_dump(exclude_unset=True, exclude={"confirm_over_limit"})
+        row = await self._locked_bond(bond_id)
+        sent = data.model_dump(exclude_unset=True, exclude={"confirm_over_limit"})
+        changes = {k: v for k, v in sent.items() if v != getattr(row, k)}
+        if row.release_status == "released_confirmed" and changes.keys() & _BOND_TERMS:
+            raise _problem(status.HTTP_409_CONFLICT, "bond_released")
+        if "expiry_date" in changes:
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "expiry_only_by_extend")
         if "program_id" in changes:
             await self._check_program(changes["program_id"], row.currency)
-        if "bid_amount" in changes and "face_amount" not in changes:
+        if "bid_amount" in changes and "face_amount" not in sent:
             # No column says the face was derived: it was if it still equals what the old bid gives.
             pct = (await self.get_solicitation(row.solicitation_id)).bond_required_pct
             face = logic.required_face(changes["bid_amount"], pct, row.currency)
@@ -333,23 +397,28 @@ class SolicitationsService:
             warnings = await self._limit_warnings(program_id, after, before, data.confirm_over_limit)
         for key, value in changes.items():
             setattr(row, key, value)
-        row.version += 1
+        if changes:
+            row.version += 1
         await self.session.flush()
         row.limit_warnings = warnings
         return row
 
-    async def extend_bond(self, bond_id: uuid.UUID, data: ExtendBond) -> PursuitBond:
-        row = await self._bond(bond_id)
+    async def extend_bond(self, bond_id: uuid.UUID, data: ExtendBond, user_id: str | None = None) -> PursuitBond:
+        row = await self._locked_bond(bond_id)
         if row.release_status == "released_confirmed":
             raise _problem(status.HTTP_409_CONFLICT, "bond_released")
-        if row.expiry_date and data.expiry_date < row.expiry_date:
+        if row.expiry_date and data.expiry_date <= row.expiry_date:
             raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "extension_not_later")
         entry = {
             "from_expiry": row.expiry_date.isoformat() if row.expiry_date else None,
             "to_expiry": data.expiry_date.isoformat(),
             "note": data.note,
             "recorded_on": _today().isoformat(),
+            "recorded_by": await self._user_name(user_id),
         }
+        if data.bid_validity_until and data.bid_validity_until != row.bid_validity_until:
+            entry["from_validity"] = row.bid_validity_until.isoformat() if row.bid_validity_until else None
+            entry["to_validity"] = data.bid_validity_until.isoformat()
         row.extensions = [*row.extensions, entry]
         row.expiry_date = data.expiry_date
         if data.bid_validity_until:
@@ -367,7 +436,7 @@ class SolicitationsService:
 
     async def confirm_release(self, bond_id: uuid.UUID, on: date | None) -> PursuitBond:
         """Only the surety's confirmation returns capacity; it is recorded here by a person."""
-        row = await self._bond(bond_id)
+        row = await self._locked_bond(bond_id)
         if row.release_status == "released_confirmed":
             return row
         if on and _is_future(on):
@@ -396,6 +465,7 @@ class SolicitationsService:
             solicitation.project_id = projects.pop()
         solicitation.status = "awarded"
         await self.session.flush()
+        await self._sync_outcome(solicitation)
         return row
 
     async def _existing_project(self, solicitation: Solicitation) -> uuid.UUID | None:
@@ -597,12 +667,192 @@ class SolicitationsService:
 
     # -- owner results: offers, documents, awards ----------------------------
 
-    async def set_our_result(self, solicitation_id: uuid.UUID, data: OurResultSet) -> Solicitation:
-        row = await self.get_solicitation(solicitation_id)
+    async def set_our_result(
+        self, solicitation_id: uuid.UUID, data: OurResultSet, user_id: str | None = None
+    ) -> Solicitation:
+        row = await self._locked(solicitation_id)
+        if (data.our_result, data.our_result_reason) != (row.our_result, row.our_result_reason):
+            await self._keep_earlier(row, "our_result")
+            await self._log(
+                row.id,
+                "our_result",
+                user_id,
+                from_value=row.our_result,
+                to_value=data.our_result,
+                reason=data.our_result_reason,
+            )
+        decided = data.our_result != row.our_result and data.our_result != "pending"
         row.our_result = data.our_result
         row.our_result_reason = data.our_result_reason
         await self.session.flush()
+        await self._sync_outcome(row, user_id, create=decided)
         return row
+
+    # -- our result in the bid outcome ledger --------------------------------
+
+    async def _outcome_entry(self, solicitation_id: uuid.UUID) -> BidOutcome | None:
+        stmt = select(BidOutcome).where(BidOutcome.solicitation_id == solicitation_id).with_for_update()
+        return (await self.session.execute(stmt)).scalar_one_or_none()
+
+    async def _ledger_facts(self, row: Solicitation, currency: str) -> dict[str, Any]:
+        """What the solicitation knows about our bid; a field it does not know is not in the answer."""
+        facts = logic.ledger_facts(
+            [
+                {
+                    "id": o.id,
+                    "parent_offer_id": o.parent_offer_id,
+                    "proponent_name": o.proponent_name,
+                    "is_ours": o.is_ours,
+                    "status": o.status,
+                    "amount": o.amount,
+                    "currency": o.currency,
+                }
+                for o in await self.list_offers(row.id)
+            ],
+            [
+                {"lot_code": a.lot_code, "amount": a.amount, "currency": a.currency}
+                for a in await self.list_awards(row.id)
+            ],
+            currency,
+        )
+        facts["title"] = row.title
+        if row.owner_name:
+            facts["client_name"] = row.owner_name
+        project_id = await self._existing_project(row)
+        if project_id:
+            facts["project_id"] = project_id
+        return facts
+
+    async def _own_tender(self, row: Solicitation, user_id: str | None) -> uuid.UUID | None:
+        """The tender of the solicitation, when this user may work in its project."""
+        from app.modules.tendering.models import TenderPackage  # noqa: PLC0415
+
+        tender = await self.session.get(TenderPackage, row.tender_id) if row.tender_id and user_id else None
+        if tender is None:
+            return None
+        allowed = await accessible_project_ids(self.session, user_id)
+        return tender.id if allowed is None or tender.project_id in allowed else None
+
+    async def _sync_outcome(
+        self, row: Solicitation, user_id: str | None = None, *, create: bool = False
+    ) -> BidOutcome | None:
+        """Bring the linked ledger entry up to date; ``create`` also opens one when our price is known.
+
+        Only fields the solicitation knows are written. A field it knew before and no longer knows is blanked,
+        a value entered by hand stays.
+        """
+        entry = await self._outcome_entry(row.id)
+        if entry is None and not create:
+            return None
+        outcome = logic.ledger_outcome(row.status, row.our_result)
+        if entry is None:
+            if outcome is None:
+                return None
+            tender_id = await self._own_tender(row, user_id)
+            if tender_id:
+                # The same tender is the same bid: its record is continued, unless another solicitation has it.
+                stmt = select(BidOutcome).where(BidOutcome.tender_id == tender_id).with_for_update()
+                entry = (await self.session.execute(stmt)).scalar_one_or_none()
+                if entry is not None:
+                    tender_id = None
+                    own = (await self._ledger_facts(row, entry.currency)).get("currency", entry.currency)
+                    if entry.solicitation_id is not None or entry.currency not in ("", own):
+                        entry = None
+        facts = await self._ledger_facts(row, entry.currency if entry and entry.currency else row.currency)
+        if entry is None:
+            if "our_price" not in facts:
+                return None
+            entry = BidOutcome(
+                **facts,
+                tender_id=tender_id,
+                solicitation_id=row.id,
+                outcome=outcome,
+                version=1,
+                created_by=_uuid_or_none(user_id),
+                metadata_={"from_solicitation": sorted([*facts, "outcome"]), "auto_version": 1},
+            )
+            self.session.add(entry)
+            await self.session.flush()
+            return entry
+        meta = dict(entry.metadata_ or {})
+        facts["outcome"] = outcome or "withdrawn"
+        gone = set(locked_fields(entry)) & _BLANKABLE - facts.keys()
+        wanted = {**facts, **dict.fromkeys(gone)}
+        changes = {k: v for k, v in wanted.items() if getattr(entry, k) != v}
+        known = sorted(facts)
+        if not changes and entry.solicitation_id == row.id and meta.get("from_solicitation") == known:
+            return entry
+        untouched = meta.get("auto_version") == entry.version
+        for key, value in changes.items():
+            setattr(entry, key, value)
+        entry.solicitation_id = row.id
+        entry.version += 1
+        meta["from_solicitation"] = known
+        if untouched:
+            meta["auto_version"] = entry.version
+        entry.metadata_ = meta
+        await self.session.flush()
+        return entry
+
+    async def outcome_view(self, solicitation_id: uuid.UUID, user_id: str) -> dict[str, Any]:
+        """The linked ledger entry, or the reason there is none (``not_recorded``: it can be recorded now)."""
+        row = await self.get_solicitation(solicitation_id)
+        stmt = select(BidOutcome).where(BidOutcome.solicitation_id == row.id)
+        entry = (await self.session.execute(stmt)).scalar_one_or_none()
+        if entry is not None:
+            allowed = await accessible_project_ids(self.session, user_id)
+            if entry.project_id and allowed is not None and entry.project_id not in allowed:
+                return {"entry": None, "reason": "hidden"}
+            return {"entry": await WinLossService(self.session).to_response(entry), "reason": ""}
+        if logic.ledger_outcome(row.status, row.our_result) is None:
+            return {"entry": None, "reason": "not_submitted"}
+        known = "our_price" in await self._ledger_facts(row, row.currency)
+        return {"entry": None, "reason": "not_recorded" if known else "own_price_missing"}
+
+    async def link_outcome(self, solicitation_id: uuid.UUID, outcome_id: uuid.UUID | None, user_id: str) -> BidOutcome:
+        """Record our result in the ledger, on the entry the user names or on a new one."""
+        row = await self._locked(solicitation_id)
+        if logic.ledger_outcome(row.status, row.our_result) is None:
+            raise _problem(status.HTTP_409_CONFLICT, "not_submitted")
+        if outcome_id is None:
+            entry = await self._sync_outcome(row, user_id, create=True)
+            if entry is None:
+                raise _problem(status.HTTP_409_CONFLICT, "own_price_missing")
+            return entry
+        entry = await WinLossService(self.session).get_for_user(outcome_id, user_id)
+        await self.session.refresh(entry, with_for_update=True)
+        if entry.solicitation_id not in (None, row.id):
+            raise _problem(status.HTTP_409_CONFLICT, "outcome_linked_elsewhere")
+        facts = await self._ledger_facts(row, entry.currency or row.currency)
+        if entry.project_id and facts.get("project_id") not in (None, entry.project_id):
+            raise _problem(status.HTTP_409_CONFLICT, "outcome_other_project")
+        if entry.currency and facts.get("currency", entry.currency) != entry.currency:
+            raise _problem(
+                status.HTTP_409_CONFLICT, "outcome_currency_mismatch", outcome=entry.currency, offer=facts["currency"]
+            )
+        current = await self._outcome_entry(row.id)
+        if current is not None and current.id != entry.id:
+            # Recorded automatically and never touched: the same bid twice, so the user's own entry replaces it.
+            if (current.metadata_ or {}).get("auto_version") != current.version:
+                raise _problem(status.HTTP_409_CONFLICT, "outcome_already_linked")
+            await self.session.delete(current)
+            await self.session.flush()
+        entry.solicitation_id = row.id
+        await self.session.flush()
+        return await self._sync_outcome(row, user_id) or entry
+
+    async def unlink_outcome(self, solicitation_id: uuid.UUID, user_id: str) -> None:
+        row = await self._locked(solicitation_id)
+        entry = await self._outcome_entry(row.id)
+        if entry is None:
+            return
+        await WinLossService(self.session).get_for_user(entry.id, user_id)
+        entry.solicitation_id = None
+        entry.metadata_ = {
+            k: v for k, v in (entry.metadata_ or {}).items() if k not in ("from_solicitation", "auto_version")
+        }
+        entry.version += 1
+        await self.session.flush()
 
     async def _offer(self, offer_id: uuid.UUID, solicitation_id: uuid.UUID | None = None) -> SolicitationOffer:
         row = await self.session.get(SolicitationOffer, offer_id)
@@ -628,6 +878,7 @@ class SolicitationsService:
         row = SolicitationOffer(solicitation_id=solicitation_id, **payload)
         self.session.add(row)
         await self.session.flush()
+        await self._sync_outcome(solicitation)
         return row
 
     async def list_offers(self, solicitation_id: uuid.UUID) -> list[SolicitationOffer]:
@@ -652,6 +903,7 @@ class SolicitationsService:
         for key, value in changes.items():
             setattr(row, key, value)
         await self.session.flush()
+        await self._sync_outcome(await self.get_solicitation(row.solicitation_id))
         return row
 
     async def add_document(self, solicitation_id: uuid.UUID, data: DocumentCreate) -> SolicitationDocument:
@@ -707,6 +959,7 @@ class SolicitationsService:
             setattr(row, key, value)
         self.session.add(row)
         await self.session.flush()
+        await self._sync_outcome(solicitation)
         return row
 
     async def _settle_winner(self, row: SolicitationAward, changes: dict[str, Any], solicitation: Solicitation) -> None:
@@ -742,6 +995,7 @@ class SolicitationsService:
             raise _not_found("Award")
         await self.session.delete(row)
         await self.session.flush()
+        await self._sync_outcome(await self.get_solicitation(solicitation_id))
 
     async def list_awards(self, solicitation_id: uuid.UUID) -> list[SolicitationAward]:
         stmt = select(SolicitationAward).where(SolicitationAward.solicitation_id == solicitation_id)
@@ -793,7 +1047,14 @@ class SolicitationsService:
                 "currency": row.currency,
                 "bid_due_date": row.bid_due_date,
                 "bid_validity_until": row.bid_validity_until,
+                "status": row.status,
+                "our_result": row.our_result,
+                "bond_notice_days": row.bond_notice_days,
+                "today": _today(),
             },
+            "checklist": await self._checklist_facts(row, datetime.now(UTC))
+            if logic.checklist_is_live(row.status, row.our_result)
+            else [],
             "offers": [
                 {
                     "id": o.id,
@@ -801,12 +1062,15 @@ class SolicitationsService:
                     "proponent_name": o.proponent_name,
                     "published_rank": o.published_rank,
                     "status": o.status,
+                    "is_ours": o.is_ours,
+                    "amount": o.amount,
                 }
                 for o in offers
             ],
             "awards": [
                 {
                     "lot_code": a.lot_code,
+                    "offer_id": a.offer_id,
                     "awardee_name": a.awardee_name,
                     "offer_status": by_id[a.offer_id].status if a.offer_id in by_id else None,
                 }
@@ -817,6 +1081,7 @@ class SolicitationsService:
                     "reference": b.reference,
                     "expiry_date": b.expiry_date,
                     "bid_validity_until": b.bid_validity_until,
+                    "release_status": b.release_status,
                 }
                 for b in await self.list_bonds(solicitation_id)
             ],
@@ -858,12 +1123,233 @@ class SolicitationsService:
         ]
         return logic.rate_benchmarks(lines, description, unit, currency.upper())
 
+    # -- submission checklist ------------------------------------------------
+
+    async def _requirement(self, requirement_id: uuid.UUID) -> SolicitationRequirement:
+        row = await self.session.get(
+            SolicitationRequirement, requirement_id, with_for_update=True, populate_existing=True
+        )
+        if row is None:
+            raise _not_found("Checklist item")
+        return row
+
+    async def _requirements(self, solicitation_id: uuid.UUID) -> list[SolicitationRequirement]:
+        stmt = (
+            select(SolicitationRequirement)
+            .where(SolicitationRequirement.solicitation_id == solicitation_id)
+            .order_by(SolicitationRequirement.created_at, SolicitationRequirement.id)
+        )
+        return list((await self.session.execute(stmt)).scalars())
+
+    @staticmethod
+    def _item_facts(row: SolicitationRequirement) -> dict[str, Any]:
+        names = ("title", "mandatory", "status", "due_at", "due_timezone", "prepared_by", "checked_by")
+        return {name: getattr(row, name) for name in names}
+
+    async def _checklist_facts(self, solicitation: Solicitation, now: datetime) -> list[dict[str, Any]]:
+        facts = [self._item_facts(r) for r in await self._requirements(solicitation.id)]
+        for item in facts:
+            item["overdue"] = logic.item_is_overdue(item, solicitation.bid_due_date, now)
+        return facts
+
+    async def checklist(self, solicitation_id: uuid.UUID, now: datetime | None = None) -> dict[str, Any]:
+        """Every checklist item with its flags, and the progress over the mandatory ones."""
+        solicitation = await self.get_solicitation(solicitation_id)
+        now = now or datetime.now(UTC)
+        rows = await self._requirements(solicitation_id)
+        live = logic.checklist_is_live(solicitation.status, solicitation.our_result)
+        summary = logic.checklist_summary([self._item_facts(r) for r in rows], solicitation.bid_due_date, now)
+        if not live:
+            summary["mandatory_overdue"] = 0
+        items = [await self.requirement_out(r, now) for r in rows]
+        return {"items": items, "summary": summary}
+
+    async def requirement_out(self, row: SolicitationRequirement, now: datetime | None = None) -> RequirementOut:
+        solicitation = await self.get_solicitation(row.solicitation_id)
+        facts = self._item_facts(row)
+        out = RequirementOut.model_validate(row)
+        out.prepared_by_name = await self._user_name(row.prepared_by)
+        out.checked_by_name = await self._user_name(row.checked_by)
+        out.self_checked = logic.item_self_checked(facts)
+        out.overdue = logic.checklist_is_live(solicitation.status, solicitation.our_result) and logic.item_is_overdue(
+            facts, solicitation.bid_due_date, now or datetime.now(UTC)
+        )
+        return out
+
+    async def add_requirement(
+        self, solicitation_id: uuid.UUID, data: RequirementCreate, user_id: str
+    ) -> SolicitationRequirement:
+        await self.get_solicitation(solicitation_id)
+        row = SolicitationRequirement(solicitation_id=solicitation_id, **data.model_dump(), created_by=user_id)
+        self.session.add(row)
+        await self._log(solicitation_id, "requirement_added", user_id, subject=row.title)
+        await self.session.flush()
+        return row
+
+    async def update_requirement(
+        self, requirement_id: uuid.UUID, data: RequirementUpdate, user_id: str
+    ) -> SolicitationRequirement:
+        row = await self._requirement(requirement_id)
+        changes = {k: v for k, v in data.model_dump(exclude_unset=True).items() if v != getattr(row, k)}
+        if "file_ref" in changes and row.status == "checked":
+            # The check was made on another file.
+            changes.setdefault("status", "ready")
+        moved = changes.get("status", row.status) != row.status
+        if moved:
+            changes["reason"] = (data.reason or "").strip()
+        if changes.get("status", row.status) == "not_applicable" and not changes.get("reason", row.reason).strip():
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "not_applicable_needs_reason")
+        if moved:
+            await self._log(
+                row.solicitation_id,
+                "requirement_status",
+                user_id,
+                subject=row.title,
+                from_value=row.status,
+                to_value=changes["status"],
+                reason=changes["reason"],
+            )
+            self._stamp(row, changes["status"], user_id)
+        # What decides whether the item counts and by when; wording and names are left out of the history.
+        for name in ("mandatory", "due_at"):
+            if name in changes:
+                await self._log(
+                    row.solicitation_id,
+                    f"requirement_{name}",
+                    user_id,
+                    subject=row.title,
+                    from_value=self._plain(getattr(row, name)),
+                    to_value=self._plain(changes[name]),
+                )
+        for key, value in changes.items():
+            setattr(row, key, value)
+        await self.session.flush()
+        return row
+
+    @staticmethod
+    def _plain(value: Any) -> str:
+        if isinstance(value, bool):
+            return "yes" if value else "no"
+        return value.astimezone(UTC).isoformat() if value is not None else ""
+
+    @staticmethod
+    def _stamp(row: SolicitationRequirement, new: str, user_id: str) -> None:
+        """Who prepared and who checked the item; checking an open item directly counts as both."""
+        if new == "ready" and (row.status != "checked" or row.prepared_by is None):
+            row.prepared_by = user_id
+        if new == "checked":
+            row.prepared_by = row.prepared_by or user_id
+            row.checked_by = user_id
+        else:
+            row.checked_by = None
+        if new in ("open", "not_applicable"):
+            row.prepared_by = None
+
+    async def delete_requirement(self, requirement_id: uuid.UUID, user_id: str) -> None:
+        row = await self._requirement(requirement_id)
+        await self._log(row.solicitation_id, "requirement_removed", user_id, subject=row.title, from_value=row.status)
+        await self.session.delete(row)
+        await self.session.flush()
+
+    # -- history -------------------------------------------------------------
+
+    async def _user_name(self, user_id: str | None) -> str:
+        from app.modules.users.models import User  # noqa: PLC0415
+
+        try:
+            user = await self.session.get(User, uuid.UUID(str(user_id))) if user_id else None
+        except ValueError:
+            return ""
+        return (user.full_name or user.email) if user else ""
+
+    async def _log(self, solicitation_id: uuid.UUID, kind: str, user_id: str | None, **values: Any) -> None:
+        self.session.add(
+            SolicitationEvent(
+                solicitation_id=solicitation_id,
+                kind=kind,
+                user_id=user_id,
+                user_name=await self._user_name(user_id),
+                **values,
+            )
+        )
+        await self.session.flush()
+
+    async def _events(self, solicitation_id: uuid.UUID) -> list[SolicitationEvent]:
+        stmt = (
+            select(SolicitationEvent)
+            .where(SolicitationEvent.solicitation_id == solicitation_id)
+            .order_by(SolicitationEvent.created_at, SolicitationEvent.id)
+        )
+        return list((await self.session.execute(stmt)).scalars())
+
+    async def _earlier(self, row: Solicitation, events: list[SolicitationEvent]) -> list[SolicitationEvent]:
+        """Unsaved events for decisions the columns hold and the history does not, because they are older."""
+        known = {(e.kind, e.subject if e.kind == "estimate_approved" else "") for e in events}
+        old: list[SolicitationEvent] = []
+
+        async def add(kind: str, user_id: str | None, on: date | None, **values: Any) -> None:
+            if (kind, values.get("subject", "")) not in known:
+                old.append(
+                    SolicitationEvent(
+                        solicitation_id=row.id,
+                        kind=kind,
+                        user_id=user_id,
+                        user_name=await self._user_name(user_id),
+                        decided_on=on,
+                        before_history=True,
+                        **values,
+                    )
+                )
+
+        if row.estimating_approved_at is not None:
+            await add("estimating_approved", row.estimating_approved_by, row.estimating_approved_at)
+        if row.bid_decision != "pending":
+            await add(
+                "bid_decision",
+                row.bid_decided_by,
+                row.bid_decided_at,
+                to_value=row.bid_decision,
+                reason=row.bid_decision_reason,
+            )
+        for estimate in await self.list_estimates(row.id):
+            if estimate.approved_at is not None:
+                await add(
+                    "estimate_approved", estimate.approved_by, estimate.approved_at, subject=str(estimate.revision_no)
+                )
+        if row.our_result != "pending":
+            await add("our_result", None, None, to_value=row.our_result, reason=row.our_result_reason)
+        return old
+
+    async def _keep_earlier(self, row: Solicitation, kind: str) -> None:
+        """Save the decision the columns still hold before they are overwritten for the first time."""
+        self.session.add_all([e for e in await self._earlier(row, await self._events(row.id)) if e.kind == kind])
+        await self.session.flush()
+
+    async def history(self, solicitation_id: uuid.UUID) -> list[dict[str, Any]]:
+        """Every decision and checklist change, oldest first; decisions older than the history come first."""
+        row = await self.get_solicitation(solicitation_id)
+        events = await self._events(solicitation_id)
+        earlier = [e for e in events if e.before_history] + await self._earlier(row, events)
+        earlier.sort(key=lambda e: e.decided_on or date.min)
+        return [
+            {
+                **{
+                    k: getattr(e, k) or "" for k in ("kind", "subject", "from_value", "to_value", "reason", "user_name")
+                },
+                "recorded_at": None if e.before_history else e.created_at,
+                "decided_on": e.decided_on,
+                "before_history": bool(e.before_history),
+            }
+            for e in [*earlier, *(e for e in events if not e.before_history)]
+        ]
+
     # -- pre-bid estimate: approval to estimate, revisions, no-bid, award carry-over ---------------------------------
 
     async def approve_estimating(self, solicitation_id: uuid.UUID, user_id: str) -> Solicitation:
         """Approval to spend estimating time; it is not a decision to bid."""
-        row = await self.get_solicitation(solicitation_id)
+        row = await self._locked(solicitation_id)
         if row.estimating_approved_at is None:
+            await self._log(row.id, "estimating_approved", user_id)
             row.estimating_approved_at = _today()
             row.estimating_approved_by = user_id
         if row.status == "screening":
@@ -872,11 +1358,24 @@ class SolicitationsService:
         return row
 
     async def set_bid_decision(self, solicitation_id: uuid.UUID, data: BidDecisionSet, user_id: str) -> Solicitation:
-        row = await self.get_solicitation(solicitation_id)
+        row = await self._locked(solicitation_id)
         if row.status in logic.RESULT_STATUSES:
             raise _problem(status.HTTP_409_CONFLICT, "result_recorded")
         if data.decision == "no_bid" and not data.reason.strip():
             raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "no_bid_needs_reason")
+        if row.bid_decision not in ("pending", data.decision) and not data.reason.strip():
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "decision_change_needs_reason")
+        if (data.decision, data.reason) == (row.bid_decision, row.bid_decision_reason):
+            return row
+        await self._keep_earlier(row, "bid_decision")
+        await self._log(
+            row.id,
+            "bid_decision",
+            user_id,
+            from_value=row.bid_decision,
+            to_value=data.decision,
+            reason=data.reason,
+        )
         row.bid_decision = data.decision
         row.bid_decision_reason = data.reason
         row.bid_decided_at = _today() if data.decision != "pending" else None
@@ -979,6 +1478,7 @@ class SolicitationsService:
         row.status = "approved"
         row.approved_at = _today()
         row.approved_by = user_id
+        await self._log(row.solicitation_id, "estimate_approved", user_id, subject=str(row.revision_no))
         await self.session.flush()
         return row
 
@@ -1126,4 +1626,5 @@ class SolicitationsService:
         solicitation.project_id = project_id
         solicitation.status = "awarded"
         await self.session.flush()
+        await self._sync_outcome(solicitation)
         return estimate

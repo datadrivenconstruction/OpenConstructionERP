@@ -24,6 +24,7 @@ from app.modules.solicitations.schemas import (
     BondCreate,
     BondOut,
     BondUpdate,
+    ChecklistPage,
     ConfirmRelease,
     DocumentCreate,
     DocumentOut,
@@ -33,6 +34,7 @@ from app.modules.solicitations.schemas import (
     EstimateLineUpdate,
     EstimateOut,
     EstimateUpdate,
+    EventOut,
     ExtendBond,
     LinkAward,
     OfferCreate,
@@ -41,11 +43,15 @@ from app.modules.solicitations.schemas import (
     OfferOut,
     OfferUpdate,
     OurResultSet,
+    OutcomeLinkSet,
     Page,
     ProgramCreate,
     ProgramOut,
     ProgramUpdate,
     PromoteRequest,
+    RequirementCreate,
+    RequirementOut,
+    RequirementUpdate,
     SolicitationCreate,
     SolicitationOut,
     SolicitationUpdate,
@@ -66,6 +72,7 @@ _CREATE = Depends(RequirePermission("solicitations.create"))
 _UPDATE = Depends(RequirePermission("solicitations.update"))
 _AWARD = Depends(RequirePermission("solicitations.award"))
 _APPROVE = Depends(RequirePermission("solicitations.estimate.approve"))
+_LEDGER = Depends(RequirePermission("win_loss.update"))
 _RELEASE = Depends(RequirePermission("solicitations.bond.release"))
 
 
@@ -135,8 +142,8 @@ async def update_bond(bond_id: uuid.UUID, data: BondUpdate, svc: SolicitationsSe
 
 
 @router.post("/bonds/{bond_id}/extend/", response_model=BondOut, dependencies=[_UPDATE])
-async def extend_bond(bond_id: uuid.UUID, data: ExtendBond, svc: SolicitationsService = Svc):
-    return await svc.bond_out(await svc.extend_bond(bond_id, data))
+async def extend_bond(bond_id: uuid.UUID, data: ExtendBond, user_id: CurrentUserId, svc: SolicitationsService = Svc):
+    return await svc.bond_out(await svc.extend_bond(bond_id, data, user_id))
 
 
 @router.post("/bonds/{bond_id}/request-release/", response_model=BondOut, dependencies=[_UPDATE])
@@ -286,13 +293,87 @@ async def get_solicitation(solicitation_id: uuid.UUID, svc: SolicitationsService
 
 
 @router.patch("/{solicitation_id}/", response_model=SolicitationOut, dependencies=[_UPDATE])
-async def update_solicitation(solicitation_id: uuid.UUID, data: SolicitationUpdate, svc: SolicitationsService = Svc):
-    return await svc.update_solicitation(solicitation_id, data)
+async def update_solicitation(
+    solicitation_id: uuid.UUID, data: SolicitationUpdate, user_id: CurrentUserId, svc: SolicitationsService = Svc
+):
+    return await svc.update_solicitation(solicitation_id, data, user_id)
 
 
 @router.put("/{solicitation_id}/our-result/", response_model=SolicitationOut, dependencies=[_UPDATE])
-async def set_our_result(solicitation_id: uuid.UUID, data: OurResultSet, svc: SolicitationsService = Svc):
-    return await svc.set_our_result(solicitation_id, data)
+async def set_our_result(
+    solicitation_id: uuid.UUID, data: OurResultSet, user_id: CurrentUserId, svc: SolicitationsService = Svc
+):
+    return await svc.set_our_result(solicitation_id, data, user_id)
+
+
+@router.get("/{solicitation_id}/outcome/", dependencies=[_READ])
+async def get_outcome(
+    solicitation_id: uuid.UUID, user_id: CurrentUserId, svc: SolicitationsService = Svc
+) -> dict[str, Any]:
+    """The entry of the bid outcome ledger that carries our result, or why there is none."""
+    return await svc.outcome_view(solicitation_id, user_id)
+
+
+@router.put("/{solicitation_id}/outcome/", dependencies=[_UPDATE, _LEDGER])
+async def link_outcome(
+    solicitation_id: uuid.UUID, data: OutcomeLinkSet, user_id: CurrentUserId, svc: SolicitationsService = Svc
+) -> dict[str, Any]:
+    await svc.link_outcome(solicitation_id, data.outcome_id, user_id)
+    return await svc.outcome_view(solicitation_id, user_id)
+
+
+@router.delete("/{solicitation_id}/outcome/", status_code=204, dependencies=[_UPDATE, _LEDGER])
+async def unlink_outcome(solicitation_id: uuid.UUID, user_id: CurrentUserId, svc: SolicitationsService = Svc) -> None:
+    """Remove the link only; the ledger entry stays as it is."""
+    await svc.unlink_outcome(solicitation_id, user_id)
+
+
+@router.get("/{solicitation_id}/requirements/", response_model=ChecklistPage, dependencies=[_READ])
+async def list_requirements(
+    solicitation_id: uuid.UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=2000),
+    svc: SolicitationsService = Svc,
+):
+    """The submission checklist; ``summary`` covers every item, whatever the page."""
+    view = await svc.checklist(solicitation_id)
+    return {**paginate(view["items"], offset, limit), "summary": view["summary"]}
+
+
+@router.post("/{solicitation_id}/requirements/", response_model=RequirementOut, status_code=201, dependencies=[_CREATE])
+async def add_requirement(
+    solicitation_id: uuid.UUID, data: RequirementCreate, user_id: CurrentUserId, svc: SolicitationsService = Svc
+):
+    return await svc.requirement_out(await svc.add_requirement(solicitation_id, data, user_id))
+
+
+@router.patch("/requirements/{requirement_id}/", response_model=RequirementOut, dependencies=[_UPDATE])
+async def update_requirement(
+    requirement_id: uuid.UUID, data: RequirementUpdate, user_id: CurrentUserId, svc: SolicitationsService = Svc
+):
+    return await svc.requirement_out(await svc.update_requirement(requirement_id, data, user_id))
+
+
+@router.delete(
+    "/requirements/{requirement_id}/",
+    status_code=204,
+    dependencies=[Depends(RequirePermission("solicitations.delete"))],
+)
+async def delete_requirement(
+    requirement_id: uuid.UUID, user_id: CurrentUserId, svc: SolicitationsService = Svc
+) -> None:
+    await svc.delete_requirement(requirement_id, user_id)
+
+
+@router.get("/{solicitation_id}/history/", response_model=Page[EventOut], dependencies=[_READ])
+async def history(
+    solicitation_id: uuid.UUID,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=500, ge=1, le=2000),
+    svc: SolicitationsService = Svc,
+):
+    """Decisions, approvals and checklist changes, oldest first. Read only: no route changes an entry."""
+    return paginate(await svc.history(solicitation_id), offset, limit)
 
 
 @router.get("/{solicitation_id}/offers/", response_model=Page[OfferOut], dependencies=[_READ])

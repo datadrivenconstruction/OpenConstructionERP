@@ -219,7 +219,8 @@ class BidNoBidService:
         card.decided_at = datetime.now(UTC)
         if body.decision != "bid":
             entry = await self._entry(card.tender_id)
-            if entry is not None and entry.outcome != "pending":
+            # A linked solicitation states the result itself.
+            if entry is not None and entry.outcome != "pending" and entry.solicitation_id is None:
                 entry.outcome = "pending"
                 entry.version += 1
         card.version += 1
@@ -237,6 +238,8 @@ class BidNoBidService:
             raise _conflict("not_bid", "An outcome can be recorded only for a tender that was bid.")
         outcome, note = body.outcome or "pending", body.note.strip()
         entry = await self._entry(card.tender_id)
+        if entry is not None and entry.solicitation_id is not None and entry.outcome != outcome:
+            raise _conflict("outcome_from_solicitation", "The outcome comes from the solicitation. Change it there.")
         if entry is None:
             tender = await self.tender(card.tender_id)
             entry = BidOutcome(

@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { formatCurrency } from '@/shared/lib/money';
+import { fmtPercent } from '@/shared/lib/formatters';
 import {
   LOST_REASONS,
   OUTCOMES,
@@ -97,6 +98,11 @@ export function WinLossPage() {
     groupBy === 'by_size'
       ? t(`winloss.band_${key}`, { defaultValue: key })
       : key || t('winloss.unspecified', { defaultValue: 'Not specified' });
+
+  /** Filled by the linked solicitation and changed there. */
+  const locked = (k: keyof BidOutcomeInput) =>
+    !!editingId && !!entries.data?.find((e) => e.id === editingId)?.locked_fields?.includes(k);
+  const anyLocked = !!form && (Object.keys(form) as (keyof BidOutcomeInput)[]).some(locked);
 
   const set = <K extends keyof BidOutcomeInput>(k: K, v: BidOutcomeInput[K]) =>
     setForm((f) => (f ? { ...f, [k]: v } : f));
@@ -202,12 +208,13 @@ export function WinLossPage() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {field(
               t('winloss.f_title', { defaultValue: 'Bid' }),
-              <input className={inputCls} value={form.title} onChange={(e) => set('title', e.target.value)} />,
+              <input className={inputCls} disabled={locked('title')} value={form.title} onChange={(e) => set('title', e.target.value)} />,
             )}
             {field(
               t('winloss.f_client', { defaultValue: 'Client' }),
               <input
                 className={inputCls}
+                disabled={locked('client_name')}
                 value={form.client_name}
                 onChange={(e) => set('client_name', e.target.value)}
               />,
@@ -220,6 +227,7 @@ export function WinLossPage() {
               t('winloss.f_outcome', { defaultValue: 'Outcome' }),
               <select
                 className="oe-select"
+                disabled={locked('outcome')}
                 value={form.outcome}
                 onChange={(e) => set('outcome', e.target.value as BidOutcomeStatus)}
               >
@@ -244,6 +252,7 @@ export function WinLossPage() {
               <input
                 className={inputCls}
                 maxLength={3}
+                disabled={locked('currency')}
                 value={form.currency}
                 onChange={(e) => set('currency', e.target.value.toUpperCase())}
               />,
@@ -254,6 +263,7 @@ export function WinLossPage() {
                 type="number"
                 min="0"
                 className={inputCls}
+                disabled={locked('our_price')}
                 value={form.our_price}
                 onChange={(e) => set('our_price', e.target.value)}
               />,
@@ -264,6 +274,7 @@ export function WinLossPage() {
                 type="number"
                 min="0"
                 className={inputCls}
+                disabled={locked('winning_price')}
                 value={form.winning_price ?? ''}
                 onChange={(e) => set('winning_price', numOrNull(e.target.value))}
               />,
@@ -284,6 +295,7 @@ export function WinLossPage() {
                 type="number"
                 min="0"
                 className={inputCls}
+                disabled={locked('competitor_count')}
                 value={form.competitor_count ?? ''}
                 onChange={(e) =>
                   set('competitor_count', e.target.value === '' ? null : Number(e.target.value))
@@ -307,6 +319,13 @@ export function WinLossPage() {
                 </select>,
               )}
           </div>
+          {anyLocked && (
+            <p className="text-sm text-content-secondary" data-testid="winloss-locked">
+              {t('solicitations.outcome_locked_hint', {
+                defaultValue: 'Greyed-out fields come from the linked solicitation. Change them there.',
+              })}
+            </p>
+          )}
           {save.isError && (
             <p role="alert" className="text-sm text-semantic-error">
               {t('winloss.save_failed', { defaultValue: 'Could not save the bid. Check the prices.' })}
@@ -434,14 +453,22 @@ export function WinLossPage() {
                     {e.left_on_table != null
                       ? `+${money(e.left_on_table, e.currency)}`
                       : e.gap_to_winner != null
-                        ? `-${money(e.gap_to_winner, e.currency)}`
+                        ? `-${money(e.gap_to_winner, e.currency)} (${fmtPercent(e.gap_to_winner_pct, 2)})`
                         : ''}
                   </td>
                   <td className="text-right">
                     <button
                       type="button"
                       aria-label={t('common.delete', { defaultValue: 'Delete' })}
-                      className="text-content-tertiary hover:text-semantic-error"
+                      className="text-content-tertiary hover:text-semantic-error disabled:opacity-40"
+                      disabled={!!e.solicitation_id}
+                      title={
+                        e.solicitation_id
+                          ? t('api_errors.win_loss.linked_to_solicitation', {
+                              defaultValue: 'This bid belongs to a solicitation. Remove the link there first.',
+                            })
+                          : undefined
+                      }
                       onClick={() => remove.mutate(e.id)}
                     >
                       <Trash2 size={14} />

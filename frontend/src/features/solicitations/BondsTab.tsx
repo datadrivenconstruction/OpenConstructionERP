@@ -6,15 +6,52 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/ui/Button';
+import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { formatCurrency } from '@/shared/lib/money';
 import { ApiError } from '@/shared/lib/api';
 import { fmtList } from '@/shared/lib/formatters';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { fetchFacilities, guaranteeKeys } from '@/features/guarantees/api';
-import { solicitationsApi, type LimitWarning, type Solicitation } from './api';
-import { FLAGS, RELEASE, decimalOrNull, label, notAnAmount, orNull } from './labels';
+import { Field } from './Field';
+import { solicitationsApi, type Bond, type BondChanges, type LimitWarning, type Solicitation } from './api';
+import { FLAGS, RELEASE, decimalOrNull, label, notAnAmount, orNull, toInput } from './labels';
 
-const NO_BOND = { reference: '', program_id: '', bid_amount: '', face_amount: '', premium: '', reserved_amount: '', expiry_date: '' };
+const NO_BOND = {
+  reference: '',
+  program_id: '',
+  bid_amount: '',
+  face_amount: '',
+  premium: '',
+  reserved_amount: '',
+  expiry_date: '',
+  bid_validity_until: '',
+  next_followup_date: '',
+};
+type BondForm = typeof NO_BOND;
+const AMOUNTS = ['bid_amount', 'face_amount', 'premium', 'reserved_amount'] as const;
+
+const formOf = (b: Bond): BondForm => ({
+  reference: b.reference,
+  program_id: b.program_id ?? '',
+  bid_amount: toInput(b.bid_amount),
+  face_amount: toInput(b.face_amount),
+  premium: toInput(b.premium),
+  reserved_amount: toInput(b.reserved_amount),
+  expiry_date: b.expiry_date ?? '',
+  bid_validity_until: b.bid_validity_until ?? '',
+  next_followup_date: b.next_followup_date ?? '',
+});
+
+/** What the person changed on the bond; the expiry date is not here, it moves only through an extension. */
+function changesOf(before: Bond, now: BondForm): BondChanges {
+  const was = formOf(before);
+  const body: BondChanges = {};
+  for (const k of AMOUNTS) if (now[k] !== was[k]) body[k] = decimalOrNull(now[k]);
+  for (const k of ['program_id', 'bid_validity_until', 'next_followup_date'] as const) {
+    if (now[k] !== was[k]) body[k] = orNull(now[k]);
+  }
+  return body;
+}
 const NO_PROGRAM = { surety_name: '', aggregate_limit: '', single_job_limit: '', capacity_confirmed_on: '', facility_id: '' };
 
 /** The limits named by a refused save, or null when the failure is anything else. */
@@ -22,22 +59,6 @@ function overLimit(err: unknown): LimitWarning[] | null {
   if (!(err instanceof ApiError) || err.status !== 409) return null;
   const detail = (err.body as { detail?: { reason?: string; warnings?: LimitWarning[] } } | null)?.detail;
   return detail?.reason === 'bond_over_capacity' ? (detail.warnings ?? []) : null;
-}
-
-function Field({ text, value, type = 'text', onChange }: { text: string; value: string; type?: string; onChange: (v: string) => void }) {
-  return (
-    <label className="text-sm">
-      {text}
-      <input
-        className="oe-input block w-40"
-        type={type === 'amount' ? 'text' : type}
-        inputMode={type === 'amount' ? 'decimal' : undefined}
-        aria-invalid={(type === 'amount' && notAnAmount(value)) || undefined}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
-  );
 }
 
 export function BondsTab({ row }: { row: Solicitation }) {
@@ -69,15 +90,26 @@ export function BondsTab({ row }: { row: Solicitation }) {
   };
   const [bond, setBond] = useState(NO_BOND);
   const [program, setProgram] = useState(NO_PROGRAM);
+  const [editing, setEditing] = useState<Bond | null>(null);
+  const [extending, setExtending] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<LimitWarning[] | null>(null);
   // Any edit withdraws the pending confirmation: it was given for other numbers.
-  const editBond = (patch: Partial<typeof NO_BOND>) => {
+  const editBond = (patch: Partial<BondForm>) => {
     setBond({ ...bond, ...patch });
     setWarnings(null);
   };
-  const addBond = useMutation({
+  const openBond = (b: Bond | null) => {
+    setEditing(b);
+    setBond(b ? formOf(b) : NO_BOND);
+    setWarnings(null);
+  };
+  const saveBond = useMutation({
     mutationFn: async (confirmed: boolean) => {
       try {
+        if (editing) {
+          await solicitationsApi.updateBond(editing.id, { ...changesOf(editing, bond), confirm_over_limit: confirmed });
+          return null;
+        }
         await solicitationsApi.addBond({
           solicitation_id: row.id,
           currency: row.currency,
@@ -100,7 +132,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
     onSuccess: (over) => {
       setWarnings(over);
       if (over) return;
-      setBond(NO_BOND);
+      openBond(null);
       void done();
     },
   });
@@ -119,13 +151,14 @@ export function BondsTab({ row }: { row: Solicitation }) {
       void done();
     },
   });
-  const badBond = [bond.bid_amount, bond.face_amount, bond.premium, bond.reserved_amount].some(notAnAmount);
+  const badBond = AMOUNTS.some((k) => notAnAmount(bond[k]));
   const badProgram = [program.aggregate_limit, program.single_job_limit].some(notAnAmount);
   const request = useMutation({ mutationFn: solicitationsApi.requestRelease, onSuccess: done });
   const confirm = useMutation({ mutationFn: solicitationsApi.confirmRelease, onSuccess: done });
   const release = useRoleGate('manager'); // solicitations.bond.release
   return (
     <div className="space-y-3" data-testid="bonds-tab">
+      <BondTerms key={`${row.bond_required_pct ?? ''}|${row.bond_notice_days ?? ''}`} row={row} onChange={done} />
       <ul className="space-y-1 text-sm" data-testid="bond-list">
         {(bonds.data?.items ?? []).map((b) => (
           <li key={b.id} className="flex flex-wrap items-center gap-2">
@@ -136,8 +169,21 @@ export function BondsTab({ row }: { row: Solicitation }) {
                 : formatCurrency(b.face_amount, b.currency)}{' '}
               ({label(t, RELEASE, b.release_status)})
             </span>
+            <Dated text={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })} value={b.expiry_date} />
+            <Dated text={t('solicitations.bid_valid_until', { defaultValue: 'Bid valid until' })} value={b.bid_validity_until} />
+            <Dated text={t('solicitations.next_followup', { defaultValue: 'Next follow-up' })} value={b.next_followup_date} />
             {b.review_flags.length > 0 && <strong>{fmtList(b.review_flags.map((f) => label(t, FLAGS, f)))}</strong>}
             {singleLimitNote(b.id) && <strong>{singleLimitNote(b.id)}</strong>}
+            {b.release_status !== 'released_confirmed' && (
+              <>
+                <Button variant="ghost" size="sm" disabledReason={edit.reason} disabled={saveBond.isPending} onClick={() => openBond(b)}>
+                  {t('common.edit', { defaultValue: 'Edit' })}
+                </Button>
+                <Button variant="ghost" size="sm" disabledReason={edit.reason} onClick={() => setExtending(extending === b.id ? null : b.id)}>
+                  {t('guarantees.action_extended', { defaultValue: 'Extend' })}
+                </Button>
+              </>
+            )}
             {b.release_status === 'held' && (
               <Button variant="secondary" disabledReason={edit.reason} loading={request.isPending} onClick={() => request.mutate(b.id)}>
                 {t('commitment.release.submit', { defaultValue: 'Request release' })}
@@ -148,18 +194,55 @@ export function BondsTab({ row }: { row: Solicitation }) {
                 {t('solicitations.confirm_release', { defaultValue: 'Surety confirmed release' })}
               </Button>
             )}
+            {extending === b.id && (
+              <ExtendForm
+                bond={b}
+                onClose={() => setExtending(null)}
+                onDone={() => {
+                  setExtending(null);
+                  // The form would still hold the dates from before the extension.
+                  if (editing?.id === b.id) openBond(null);
+                  void done();
+                }}
+              />
+            )}
+            {(b.extensions?.length ?? 0) > 0 && (
+              <ul className="w-full pl-4 text-content-secondary" data-testid={`extensions-${b.reference}`}>
+                {b.extensions!.map((x, i) => (
+                  <li key={i}>
+                    {t('solicitations.extension', { defaultValue: 'Extension' })}:{' '}
+                    {x.from_expiry ? <DateDisplay value={x.from_expiry} /> : '-'} &rarr; <DateDisplay value={x.to_expiry} />
+                    {x.to_validity && (
+                      <>
+                        , {t('solicitations.bid_valid_until', { defaultValue: 'Bid valid until' })}{' '}
+                        {x.from_validity ? <DateDisplay value={x.from_validity} /> : '-'} &rarr; <DateDisplay value={x.to_validity} />
+                      </>
+                    )}{' '}
+                    ({[x.note, x.recorded_by].filter(Boolean).map((s) => `${s}, `)}
+                    <DateDisplay value={x.recorded_on} />)
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>
+      {editing && (
+        <h3 className="oe-card-title">
+          {t('common.edit', { defaultValue: 'Edit' })}: {editing.reference}
+        </h3>
+      )}
       <form
         className="flex flex-wrap items-end gap-2"
         data-testid="bond-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (bond.reference.trim() && !badBond && !addBond.isPending) addBond.mutate(false);
+          if (bond.reference.trim() && !badBond && !saveBond.isPending) saveBond.mutate(false);
         }}
       >
-        <Field text={t('finance.reference', { defaultValue: 'Reference' })} value={bond.reference} onChange={(v) => editBond({ reference: v })} />
+        {!editing && (
+          <Field text={t('finance.reference', { defaultValue: 'Reference' })} value={bond.reference} onChange={(v) => editBond({ reference: v })} />
+        )}
         <label className="text-sm">
           {t('solicitations.surety', { defaultValue: 'Surety' })}
           <select className="oe-input block" value={bond.program_id} onChange={(e) => editBond({ program_id: e.target.value })}>
@@ -177,10 +260,24 @@ export function BondsTab({ row }: { row: Solicitation }) {
         <Field type="amount" text={t('solicitations.face_amount', { defaultValue: 'Bond face amount' })} value={bond.face_amount} onChange={(v) => editBond({ face_amount: v })} />
         <Field type="amount" text={t('solicitations.premium', { defaultValue: 'Premium' })} value={bond.premium} onChange={(v) => editBond({ premium: v })} />
         <Field type="amount" text={t('solicitations.reserved', { defaultValue: 'Reserved' })} value={bond.reserved_amount} onChange={(v) => editBond({ reserved_amount: v })} />
-        <Field type="date" text={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })} value={bond.expiry_date} onChange={(v) => editBond({ expiry_date: v })} />
-        <Button type="submit" disabledReason={edit.reason} loading={addBond.isPending} disabled={!bond.reference.trim() || badBond || row.currency.length !== 3}>
-          {t('solicitations.register_bond', { defaultValue: 'Register bid bond' })}
+        {editing ? (
+          <>
+            <Field type="date" text={t('solicitations.bid_valid_until', { defaultValue: 'Bid valid until' })} value={bond.bid_validity_until} onChange={(v) => editBond({ bid_validity_until: v })} />
+            <Field type="date" text={t('solicitations.next_followup', { defaultValue: 'Next follow-up' })} value={bond.next_followup_date} onChange={(v) => editBond({ next_followup_date: v })} />
+          </>
+        ) : (
+          <Field type="date" text={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })} value={bond.expiry_date} onChange={(v) => editBond({ expiry_date: v })} />
+        )}
+        <Button type="submit" disabledReason={edit.reason} loading={saveBond.isPending} disabled={!bond.reference.trim() || badBond || row.currency.length !== 3}>
+          {editing
+            ? t('solicitations.save', { defaultValue: 'Save' })
+            : t('solicitations.register_bond', { defaultValue: 'Register bid bond' })}
         </Button>
+        {editing && (
+          <Button variant="secondary" onClick={() => openBond(null)}>
+            {t('common.cancel', { defaultValue: 'Cancel' })}
+          </Button>
+        )}
       </form>
       {warnings && (
         <div role="alert" className="space-y-2 rounded-lg border border-amber-500 p-3 text-sm">
@@ -208,7 +305,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
             })}
           </ul>
           <div className="flex gap-2">
-            <Button onClick={() => addBond.mutate(true)} disabled={addBond.isPending}>
+            <Button onClick={() => saveBond.mutate(true)} disabled={saveBond.isPending}>
               {t('solicitations.confirm_over_limit', { defaultValue: 'Save anyway' })}
             </Button>
             <Button variant="secondary" onClick={() => setWarnings(null)}>
@@ -297,5 +394,96 @@ export function BondsTab({ row }: { row: Solicitation }) {
         </Button>
       </form>
     </div>
+  );
+}
+
+function Dated({ text, value }: { text: string; value?: string | null }) {
+  if (!value) return null;
+  return (
+    <span className="text-content-secondary">
+      {text}: <DateDisplay value={value} />
+    </span>
+  );
+}
+
+/** A later expiry date, kept in the bond's history. */
+function ExtendForm({ bond, onClose, onDone }: { bond: Bond; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [form, setForm] = useState({ expiry: '', validity: bond.bid_validity_until ?? '', note: '' });
+  const extend = useMutation({
+    mutationFn: () =>
+      solicitationsApi.extendBond(bond.id, {
+        expiry_date: form.expiry,
+        ...(form.validity && form.validity !== bond.bid_validity_until ? { bid_validity_until: form.validity } : {}),
+        note: form.note.trim(),
+      }),
+    onSuccess: onDone,
+  });
+  // ISO dates compare as text.
+  const later = !!form.expiry && (!bond.expiry_date || form.expiry > bond.expiry_date);
+  return (
+    <form
+      className="flex w-full flex-wrap items-end gap-2"
+      data-testid="extend-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (later && !extend.isPending) extend.mutate();
+      }}
+    >
+      <Field type="date" text={t('guarantees.new_expiry', { defaultValue: 'New expiry date' })} value={form.expiry} onChange={(expiry) => setForm({ ...form, expiry })} />
+      <Field type="date" text={t('solicitations.bid_valid_until', { defaultValue: 'Bid valid until' })} value={form.validity} onChange={(validity) => setForm({ ...form, validity })} />
+      <Field text={t('field_time.note', { defaultValue: 'Note' })} value={form.note} onChange={(note) => setForm({ ...form, note })} />
+      <Button type="submit" disabled={!later} loading={extend.isPending}>
+        {t('guarantees.action_extended', { defaultValue: 'Extend' })}
+      </Button>
+      <Button variant="secondary" onClick={onClose}>
+        {t('common.cancel', { defaultValue: 'Cancel' })}
+      </Button>
+      {form.expiry && !later && (
+        <span role="alert" className="text-sm text-semantic-error">
+          {t('api_errors.solicitations.extension_not_later', { defaultValue: 'An extension must end after the current expiry date.' })}
+        </span>
+      )}
+    </form>
+  );
+}
+
+/** What the invitation asks of the bond: its share of the bid, and how early to be reminded of the expiry. */
+function BondTerms({ row, onChange }: { row: Solicitation; onChange: () => void }) {
+  const { t } = useTranslation();
+  const edit = useRoleGate('editor'); // solicitations.update
+  const was = { pct: toInput(row.bond_required_pct), days: String(row.bond_notice_days ?? '') };
+  const [form, setForm] = useState(was);
+  const save = useMutation({
+    mutationFn: () =>
+      solicitationsApi.update(row.id, {
+        bond_required_pct: decimalOrNull(form.pct),
+        bond_notice_days: form.days.trim() ? Number(form.days) : null,
+      }),
+    onSuccess: onChange,
+  });
+  const badDays = form.days.trim() !== '' && !/^\d{1,3}$/.test(form.days.trim());
+  const bad = notAnAmount(form.pct) || badDays || Number(form.days) > 365 || (form.days.trim() !== '' && Number(form.days) < 1);
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      data-testid="bond-terms"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!bad && !edit.reason && !save.isPending) save.mutate();
+      }}
+    >
+      <Field type="amount" text={t('solicitations.bond_required_pct', { defaultValue: 'Bond, % of the bid' })} value={form.pct} onChange={(pct) => setForm({ ...form, pct })} />
+      <Field type="amount" text={t('solicitations.bond_notice_days', { defaultValue: 'Remind before expiry, days' })} value={form.days} onChange={(days) => setForm({ ...form, days })} />
+      <Button
+        type="submit"
+        variant="secondary"
+        disabledReason={edit.reason}
+        disabled={bad || (form.pct === was.pct && form.days === was.days)}
+        loading={save.isPending}
+      >
+        {t('solicitations.save', { defaultValue: 'Save' })}
+      </Button>
+    </form>
   );
 }

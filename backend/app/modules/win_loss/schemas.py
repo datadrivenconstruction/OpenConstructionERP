@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.core.decimal_types import Decimal18_2, FiniteDecimal
+from app.core.decimal_types import Decimal20_4, FiniteDecimal
 
 Outcome = Literal["pending", "won", "lost", "withdrawn", "no_decision"]
 LostReason = Literal["price", "scope", "schedule", "relationship", "capacity", "other"]
@@ -32,9 +32,9 @@ class BidOutcomeCreate(BaseModel):
     submitted_on: date | None = None
     outcome: Outcome = "pending"
     currency: str = Field(default="", max_length=10)
-    our_price: Decimal18_2 = Field(ge=0)
-    winning_price: Decimal18_2 | None = Field(default=None, gt=0)
-    second_price: Decimal18_2 | None = Field(default=None, gt=0)
+    our_price: Decimal20_4 = Field(ge=0)
+    winning_price: Decimal20_4 | None = Field(default=None, gt=0)
+    second_price: Decimal20_4 | None = Field(default=None, gt=0)
     competitor_count: int | None = Field(default=None, ge=0, le=500)
     lost_reason: LostReason | None = None
     notes: str = ""
@@ -53,9 +53,9 @@ class BidOutcomeUpdate(BaseModel):
     submitted_on: date | None = None
     outcome: Outcome | None = None
     currency: str | None = Field(default=None, max_length=10)
-    our_price: Decimal18_2 | None = Field(default=None, ge=0)
-    winning_price: Decimal18_2 | None = Field(default=None, gt=0)
-    second_price: Decimal18_2 | None = Field(default=None, gt=0)
+    our_price: Decimal20_4 | None = Field(default=None, ge=0)
+    winning_price: Decimal20_4 | None = Field(default=None, gt=0)
+    second_price: Decimal20_4 | None = Field(default=None, gt=0)
     competitor_count: int | None = Field(default=None, ge=0, le=500)
     lost_reason: LostReason | None = None
     notes: str | None = None
@@ -84,6 +84,9 @@ class BidOutcomeResponse(BaseModel):
     trade: str
     project_id: uuid.UUID | None
     tender_id: uuid.UUID | None
+    solicitation_id: uuid.UUID | None = None
+    #: Fields the linked solicitation fills; they are changed there, not here.
+    locked_fields: list[str] = Field(default_factory=list)
     submitted_on: date | None
     outcome: str
     currency: str

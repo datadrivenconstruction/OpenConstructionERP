@@ -7,6 +7,7 @@ import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { projectsApi } from '@/features/projects/api';
 import { ApiError } from '@/shared/lib/api';
+import { winLossApi, type BidOutcome } from '@/features/win-loss/api';
 import * as guaranteesApi from '@/features/guarantees/api';
 
 vi.mock('react-i18next', () => ({
@@ -41,6 +42,8 @@ const page = <T,>(items: T[]) => ({ items, total: items.length, offset: 0, limit
 
 beforeEach(() => {
   useAuthStore.setState({ userRole: 'manager' });
+  vi.spyOn(solicitationsApi, 'outcome').mockResolvedValue({ entry: null, reason: 'own_price_missing' });
+  vi.spyOn(winLossApi, 'list').mockResolvedValue([]);
   vi.spyOn(solicitationsApi, 'offers').mockResolvedValue(
     page([
       { id: 'o1', proponent_name: 'Acme', currency: 'KWD', amount: '1200.500', published_rank: 1, status: 'submitted' },
@@ -128,6 +131,20 @@ async function openTab(currency: string, tab: string) {
 
 const set = (label: string, value: string, scope: HTMLElement) =>
   fireEvent.change(within(scope).getByLabelText(label), { target: { value } });
+
+const HELD = {
+  id: 'b1',
+  reference: 'BB-1',
+  currency: 'EUR',
+  bid_amount: '2400000.0000',
+  face_amount: '120000.0000',
+  bid_validity_until: '2027-04-30',
+  expiry_date: '2027-03-31',
+  extensions: [{ from_expiry: '2027-02-28', to_expiry: '2027-03-31', note: 'owner asked', recorded_on: '2026-12-01' }],
+  outcome: 'pending',
+  release_status: 'held',
+  review_flags: ['expiry_before_validity'],
+};
 
 describe('SolicitationsPage wiring', () => {
   it('pre-selects the currency the user works in', async () => {
@@ -431,5 +448,83 @@ describe('surety limits on a bid bond', () => {
     expect(add.mock.calls[0]![0].confirm_over_limit).toBe(false);
     expect(add.mock.calls[1]![0].confirm_over_limit).toBe(true);
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('sends only what was changed on a bond and asks again before going over a limit', async () => {
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(page([HELD]));
+    const refusal = new ApiError(409, 'Conflict', {
+      detail: {
+        reason: 'bond_over_capacity',
+        warnings: [{ code: 'over_aggregate_limit', limit: '500000', amount: '512500', over_by: '12500', currency: 'EUR' }],
+      },
+    });
+    const update = vi.spyOn(solicitationsApi, 'updateBond').mockRejectedValueOnce(refusal).mockResolvedValue({} as never);
+    await openTab('EUR', 'Bid bonds');
+    fireEvent.click(within(await screen.findByTestId('bond-list')).getByRole('button', { name: 'Edit' }));
+    const form = screen.getByTestId('bond-form');
+    expect(within(form).queryByLabelText('Expiry date')).toBeNull();
+    expect((within(form).getByLabelText('Amount') as HTMLInputElement).value).toBe('2400000');
+    set('Amount', '2650000', form);
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Save anyway' }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+    // The face amount is left out, so the server derives it from the new bid.
+    expect(update.mock.calls[1]).toEqual(['b1', { bid_amount: '2650000', confirm_over_limit: true }]);
+  });
+
+  it('extends a bond only to a later date and shows the earlier extensions', async () => {
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(page([HELD]));
+    const extend = vi.spyOn(solicitationsApi, 'extendBond').mockResolvedValue({} as never);
+    await openTab('EUR', 'Bid bonds');
+    expect((await screen.findByTestId('extensions-BB-1')).textContent).toContain('owner asked');
+    fireEvent.click(within(screen.getByTestId('bond-list')).getByRole('button', { name: 'Extend' }));
+    const form = screen.getByTestId('extend-form');
+    set('New expiry date', '2027-03-31', form);
+    expect((within(form).getByRole('button', { name: 'Extend' }) as HTMLButtonElement).disabled).toBe(true);
+    set('New expiry date', '2027-06-30', form);
+    fireEvent.click(within(form).getByRole('button', { name: 'Extend' }));
+    await waitFor(() => expect(extend).toHaveBeenCalledWith('b1', { expiry_date: '2027-06-30', note: '' }));
+  });
+
+  it('offers no edit or extension on a released bond', async () => {
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(page([{ ...HELD, release_status: 'released_confirmed' }]));
+    await openTab('EUR', 'Bid bonds');
+    const list = await screen.findByTestId('bond-list');
+    await waitFor(() => expect(list.textContent).toContain('BB-1'));
+    expect(within(list).queryByRole('button')).toBeNull();
+  });
+
+  it('awards an offer with its amount as a proposal', async () => {
+    const award = vi.spyOn(solicitationsApi, 'setAward').mockResolvedValue({} as never);
+    await openTab('KWD', 'Offers');
+    const tab = await screen.findByTestId('offers-tab');
+    await waitFor(() => expect(within(tab).getByRole('option', { name: 'Acme' })).toBeTruthy());
+    set('Offers', 'o1', tab);
+    expect((within(tab).getByLabelText('Award amount') as HTMLInputElement).value).toBe('1200.5');
+    await waitFor(() => expect(within(tab).getByTestId('offers-awards').textContent).toContain('L1'));
+    fireEvent.click(within(tab).getAllByRole('button', { name: 'Save' })[1]!);
+    await waitFor(() =>
+      expect(award).toHaveBeenCalledWith('s1', { lot_code: '', awardee_name: 'Acme', offer_id: 'o1', amount: '1200.5' }),
+    );
+  });
+
+  it('says why a decided bid is not in the bid outcomes and links an entry kept by hand', async () => {
+    const lost = { ...approved('EUR'), our_result: 'lost' };
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([lost]));
+    const hand = {
+      id: 'w1', title: 'Main, by hand', client_name: '', currency: 'EUR', our_price: '100', winning_price: null, outcome: 'lost',
+    } as BidOutcome;
+    vi.spyOn(winLossApi, 'list').mockResolvedValue([hand, { ...hand, id: 'w2', title: 'Taken', solicitation_id: 's9' }]);
+    const link = vi.spyOn(solicitationsApi, 'linkOutcome').mockResolvedValue({} as never);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Water main' }));
+    const box = await screen.findByTestId('outcome-row');
+    expect(box.textContent).toContain('Record our own offer with its amount first.');
+    await waitFor(() => expect(box.textContent).toContain('Main, by hand'));
+    expect(box.textContent).not.toContain('Taken');
+    set('Link an existing entry', 'w1', box);
+    fireEvent.click(within(box).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(link).toHaveBeenCalledWith('s1', 'w1'));
   });
 });

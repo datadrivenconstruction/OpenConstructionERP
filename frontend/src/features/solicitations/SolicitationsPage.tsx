@@ -20,10 +20,14 @@ import { useConfirm } from '@/shared/hooks/useConfirm';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { BondsTab } from './BondsTab';
 import { EstimateTab } from './EstimateTab';
-import { DECISION, OFFER_STATUS, RESULT, RULE, STATUS, decimalOrNull, label, notAnAmount } from './labels';
-import { solicitationsApi, type Solicitation } from './api';
+import { OutcomeRow } from './OutcomeRow';
+import { SubmissionTab } from './SubmissionTab';
+import { DECISION, OFFER_STATUS, RESULT, RULE, STATUS, decimalOrNull, label, notAnAmount, toInput } from './labels';
+import { solicitationsApi, type AwardInput, type Solicitation } from './api';
 
-type Tab = 'offers' | 'estimate' | 'bonds';
+type Tab = 'offers' | 'estimate' | 'submission' | 'bonds';
+
+const NO_AWARD = { lot_code: '', awardee_name: '', offer_id: '', amount: '' };
 
 /** The owner's result is known: the bid decision is history (the API answers 409). */
 const CLOSED = ['awarded', 'lost', 'cancelled'];
@@ -37,7 +41,10 @@ export function SolicitationsPage() {
   const [draft, setDraft] = useState({ title: '', owner_name: '', currency: preferred });
 
   const list = useQuery({ queryKey: ['solicitations', 'list'], queryFn: solicitationsApi.list });
-  const refresh = () => qc.invalidateQueries({ queryKey: ['solicitations'] });
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['win-loss'] }); // our result is shown there too
+    return qc.invalidateQueries({ queryKey: ['solicitations'] });
+  };
   const create = useMutation({
     mutationFn: () => solicitationsApi.create(draft),
     onSuccess: (row) => {
@@ -99,18 +106,21 @@ export function SolicitationsPage() {
       {current && (
         <section data-testid="solicitation-detail" className="space-y-3">
           <Decisions key={`d-${current.id}`} row={current} onChange={refresh} />
+          <OutcomeRow key={`o-${current.id}`} row={current} />
           <Findings row={current} />
           <div className="flex gap-2" role="tablist">
-            {(['offers', 'estimate', 'bonds'] as Tab[]).map((k) => (
+            {(['offers', 'estimate', 'submission', 'bonds'] as Tab[]).map((k) => (
               <Button key={k} variant={tab === k ? 'primary' : 'secondary'} onClick={() => setTab(k)}>
                 {k === 'offers' && t('solicitations.offers', { defaultValue: 'Offers' })}
                 {k === 'estimate' && t('solicitations.estimate', { defaultValue: 'Estimate' })}
+                {k === 'submission' && t('solicitations.submission', { defaultValue: 'Submission' })}
                 {k === 'bonds' && t('solicitations.bonds', { defaultValue: 'Bid bonds' })}
               </Button>
             ))}
           </div>
           {tab === 'offers' && <OffersTab key={current.id} row={current} />}
           {tab === 'estimate' && <EstimateTab key={current.id} row={current} />}
+          {tab === 'submission' && <SubmissionTab key={current.id} row={current} />}
           {tab === 'bonds' && <BondsTab key={current.id} row={current} />}
         </section>
       )}
@@ -148,6 +158,8 @@ function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void 
     mutationFn: (d: 'bid' | 'no_bid') => solicitationsApi.bidDecision(row.id, d, reason),
     onSuccess: onChange,
   });
+  // Changing a decision that was already made needs a reason: the history shows it.
+  const needsReason = row.bid_decision === 'no_bid' && !reason.trim();
   const closed = CLOSED.includes(row.status)
     ? t('api_errors.solicitations.result_recorded', {
         defaultValue: 'The result of this solicitation is already recorded, so the bid decision can no longer be changed.',
@@ -162,7 +174,13 @@ function Decisions({ row, onChange }: { row: Solicitation; onChange: () => void 
         {t('solicitations.reason', { defaultValue: 'Reason' })}
         <input className="oe-input block" value={reason} onChange={(e) => setReason(e.target.value)} />
       </label>
-      <Button variant="secondary" disabledReason={edit.reason ?? closed} loading={decide.isPending} onClick={() => decide.mutate('bid')}>
+      <Button
+        variant="secondary"
+        disabledReason={edit.reason ?? closed}
+        disabled={needsReason}
+        loading={decide.isPending}
+        onClick={() => decide.mutate('bid')}
+      >
         {t('solicitations.bid', { defaultValue: 'Bid' })}
       </Button>
       <Button
@@ -201,8 +219,11 @@ function OffersTab({ row }: { row: Solicitation }) {
   const offers = useQuery({ queryKey: ['solicitations', 'offers', row.id], queryFn: () => solicitationsApi.offers(row.id) });
   const results = useQuery({ queryKey: ['solicitations', 'results', row.id], queryFn: () => solicitationsApi.results(row.id) });
   const [f, setF] = useState({ proponent_name: '', amount: '', rank: '', is_ours: false });
-  const [lot, setLot] = useState({ lot_code: '', awardee_name: '' });
-  const done = () => qc.invalidateQueries({ queryKey: ['solicitations'] });
+  const [lot, setLot] = useState(NO_AWARD);
+  const done = () => {
+    void qc.invalidateQueries({ queryKey: ['win-loss'] }); // prices and bidders feed the bid outcomes
+    return qc.invalidateQueries({ queryKey: ['solicitations'] });
+  };
   const add = useMutation({
     mutationFn: () =>
       solicitationsApi.addOffer(row.id, {
@@ -218,9 +239,9 @@ function OffersTab({ row }: { row: Solicitation }) {
     },
   });
   const award = useMutation({
-    mutationFn: (body: { lot_code: string; awardee_name: string; currency?: string }) => solicitationsApi.setAward(row.id, body),
+    mutationFn: (body: AwardInput) => solicitationsApi.setAward(row.id, body),
     onSuccess: () => {
-      setLot({ lot_code: '', awardee_name: '' });
+      setLot(NO_AWARD);
       void done();
     },
   });
@@ -237,18 +258,30 @@ function OffersTab({ row }: { row: Solicitation }) {
     if (taken) {
       const ok = await confirm({
         title: awardsTitle,
-        message: t('solicitations.award_replace', {
-          lot: code || '-',
-          name: taken.awardee_name,
-          defaultValue:
-            'Lot {{lot}} is already awarded to {{name}}. Save the new name? The amount, date and notes recorded for this lot stay as they are.',
-        }),
+        message:
+          lot.amount.trim() || lot.offer_id
+            ? t('solicitations.award_replace_amount', {
+                lot: code || '-',
+                name: taken.awardee_name,
+                defaultValue: 'Lot {{lot}} is already awarded to {{name}}. Save the new winner and amount instead?',
+              })
+            : t('solicitations.award_replace', {
+                lot: code || '-',
+                name: taken.awardee_name,
+                defaultValue:
+                  'Lot {{lot}} is already awarded to {{name}}. Save the new name? The amount, date and notes recorded for this lot stay as they are.',
+              }),
         confirmLabel: t('solicitations.save', { defaultValue: 'Save' }),
         variant: 'warning',
       });
       if (!ok) return;
     }
-    award.mutate(taken ? { ...lot } : { ...lot, currency: row.currency });
+    const body: AwardInput = { lot_code: lot.lot_code, awardee_name: lot.awardee_name };
+    if (lot.offer_id) body.offer_id = lot.offer_id;
+    // Another winner's amount must not stay behind when an offer is chosen.
+    if (lot.offer_id || lot.amount.trim()) body.amount = decimalOrNull(lot.amount);
+    // A linked offer brings its own currency.
+    award.mutate(taken || lot.offer_id ? body : { ...body, currency: row.currency });
   }
 
   async function askRemoveAward(id: string, text: string) {
@@ -312,13 +345,48 @@ function OffersTab({ row }: { row: Solicitation }) {
           <input className="oe-input block w-24" value={lot.lot_code} onChange={(e) => setLot({ ...lot, lot_code: e.target.value })} />
         </label>
         <label className="text-sm">
+          {t('solicitations.offers', { defaultValue: 'Offers' })}
+          <select
+            className="oe-select block"
+            value={lot.offer_id}
+            onChange={(e) => {
+              const o = (offers.data?.items ?? []).find((x) => x.id === e.target.value);
+              // The offered amount is only a proposal: the owner may award another one.
+              setLot({ ...lot, offer_id: o?.id ?? '', awardee_name: o?.proponent_name ?? '', amount: toInput(o?.amount) });
+            }}
+          >
+            <option value="">-</option>
+            {(offers.data?.items ?? [])
+              .filter((o) => o.status === 'submitted')
+              .map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.proponent_name}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label className="text-sm">
           {t('solicitations.awards', { defaultValue: 'Awards by lot' })}
-          <input className="oe-input block" value={lot.awardee_name} onChange={(e) => setLot({ ...lot, awardee_name: e.target.value })} />
+          <input
+            className="oe-input block"
+            value={lot.awardee_name}
+            onChange={(e) => setLot({ ...lot, awardee_name: e.target.value, offer_id: '' })}
+          />
+        </label>
+        <label className="text-sm">
+          {t('solicitations.award_amount', { defaultValue: 'Award amount' })}
+          <input
+            className="oe-input block"
+            inputMode="decimal"
+            aria-invalid={notAnAmount(lot.amount) || undefined}
+            value={lot.amount}
+            onChange={(e) => setLot({ ...lot, amount: e.target.value })}
+          />
         </label>
         <Button
           variant="secondary"
           disabledReason={awarding.reason}
-          disabled={!lot.awardee_name.trim() || !results.data}
+          disabled={!lot.awardee_name.trim() || notAnAmount(lot.amount) || !results.data}
           loading={award.isPending}
           onClick={() => void saveAward()}
         >
@@ -328,7 +396,8 @@ function OffersTab({ row }: { row: Solicitation }) {
       <ul className="text-sm" data-testid="offers-awards">
         {awards.map((a) => (
           <li key={a.id}>
-            {a.lot_code || '-'}: {a.awardee_name}{' '}
+            {a.lot_code || '-'}: {a.awardee_name}
+            {a.amount != null && `, ${formatCurrency(a.amount, a.currency)}`}{' '}
             <Button
               variant="ghost"
               size="sm"
