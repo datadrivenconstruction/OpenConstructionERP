@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "رمز حساب الشركة «{code}» موجود بالفعل.",
     "company_account_inactive": "لم يعد حساب الشركة هذا مستخدمًا",
     "not_in_project_chart": "غير موجود في دليل حسابات هذا المشروع: {codes}",
+    "offer_superseded": "حلّت مراجعة أحدث محل هذا العرض. استخدم أحدث مراجعة بدلاً منه.",
+    "offer_not_a_draft_revision": "لا يمكن تجاهل سوى مسودة مراجعة لعرض سابق.",
     "default_payment_schedule_unknown": "جدول الدفعات الافتراضي ليس أحد القوالب",
     "rfq_email_not_out": "لا يمكن إرسال سوى طلب عرض أسعار صادر بالبريد الإلكتروني",
     "cost_line_not_in_project": "بند التكلفة لا يتبع هذا المشروع",

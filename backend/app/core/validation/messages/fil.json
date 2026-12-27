@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "Umiiral na ang code ng account ng kumpanya na '{code}'.",
     "company_account_inactive": "Hindi na ginagamit ang account ng kumpanyang ito",
     "not_in_project_chart": "Wala sa chart of accounts ng proyektong ito: {codes}",
+    "offer_superseded": "Napalitan na ng mas bagong rebisyon ang alok na ito. Gamitin ang pinakabagong rebisyon.",
+    "offer_not_a_draft_revision": "Draft na rebisyon lamang ng naunang alok ang maaaring itapon.",
     "default_payment_schedule_unknown": "Ang default na iskedyul ng bayad ay wala sa mga template",
     "rfq_email_not_out": "RFQ lang na nailabas na ang maaaring i-email",
     "cost_line_not_in_project": "Hindi kabilang sa proyektong ito ang cost line",

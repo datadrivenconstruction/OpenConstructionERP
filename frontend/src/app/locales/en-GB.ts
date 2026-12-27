@@ -3679,6 +3679,8 @@ const resource = {
     "data_paths.duty.menu_studio.project_manager": "Keeps the company menu short and in the order the work runs.",
     "data_paths.entity.menu_version": "Menu version",
     "data_paths.entity.site_notice": "Site notice",
+    "data_paths.health_ok": "No important data is missing",
+    "data_paths.ov_health_ok": "No important data is missing",
     "design.web_editor.title": "Full editor",
     "design.web_editor.engine_only": "This server runs the light design engine. The full editor is downloaded once from the release feed when someone asks for it.",
     "design.web_editor.installed": "Full editor {{version}} is installed ({{size}}).",

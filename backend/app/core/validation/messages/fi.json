@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "Yritystilin koodi ”{code}” on jo olemassa.",
     "company_account_inactive": "Tämä yritystili ei ole enää käytössä",
     "not_in_project_chart": "Ei tämän hankkeen tilikartassa: {codes}",
+    "offer_superseded": "Uudempi revisio on korvannut tämän tarjouksen. Käytä uusinta revisiota.",
+    "offer_not_a_draft_revision": "Vain aiemman tarjouksen revision luonnoksen voi hylätä.",
     "default_payment_schedule_unknown": "Oletusmaksuaikataulu ei ole mikään malleista",
     "rfq_email_not_out": "Vain lähetetyn tarjouspyynnön voi lähettää sähköpostilla",
     "cost_line_not_in_project": "Kustannusrivi ei kuulu tähän hankkeeseen",

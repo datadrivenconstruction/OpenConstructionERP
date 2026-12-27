@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from collections.abc import Iterable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
@@ -72,6 +73,10 @@ _SECTION_OF_RULE = {
     "offer.consumer_gross": "layout",
     "uk.offer.cancellation_notice": "layout",
 }
+
+
+#: Draft metadata: ids of the revisions that creating this draft replaced.
+SUPERSEDED_KEY = "superseded_revisions"
 
 
 def _conflict(code: str, message: str) -> HTTPException:
@@ -168,6 +173,14 @@ class OfferService:
         from app.modules.contacts.models import Contact
 
         return await self.session.get(Contact, contact_id)
+
+    async def _client_contact(self, project: Any) -> Any | None:
+        """The directory entry of the project's client. ``client_id`` may hold a typed name: then there is none."""
+        try:
+            contact_id = uuid.UUID(str(project.client_id or ""))
+        except ValueError:
+            return None
+        return await self._contact(contact_id)
 
     async def _gather_boq(self, boq_id: uuid.UUID, *, embed: bool = False) -> dict[str, Any]:
         """Items in print order, active non-tax markups, currencies seen and the fingerprint.
@@ -444,13 +457,14 @@ class OfferService:
         from app.modules.boq.pdf_export import _PDF_LABELS
 
         offers = await self.repo.list_for_boq(boq_id)
+        client = await self._client_contact(project)
         return {
             "project_id": project.id,
             "boq_id": boq_id,
             "pack": pack_mod.summary(pack, locale),
             "locale": locale,
             "currency": project.currency or pack.get("currency") or "",
-            "client_contact_id": uuid.UUID(project.client_id) if project.client_id else None,
+            "client_contact_id": client.id if client is not None else None,
             "default_validity_days": cfg.validity_days or int(pack.get("validity_days") or 30),
             "default_payment_days": cfg.payment_days,
             "next_number": await self.next_number(),
@@ -477,8 +491,31 @@ class OfferService:
             "phone": contact.primary_phone or "",
             "party_kind": contact.party_kind or "",
         }
-        kind = "private" if contact.party_kind == "person" and pack_mod.has_consumer_rule(pack) else "business"
-        return snapshot, kind
+        return snapshot, self._kind_of(contact.party_kind, pack)
+
+    @staticmethod
+    def _kind_of(party_kind: str | None, pack: dict[str, Any]) -> str:
+        return "private" if party_kind == "person" and pack_mod.has_consumer_rule(pack) else "business"
+
+    async def _follow_contact(self, offer: Offer) -> None:
+        """Bring a draft's customer up to its directory entry. An issued offer keeps what it was sent with."""
+        if offer.status != "draft":
+            return
+        contact = await self._contact(offer.contact_id)
+        if contact is None:
+            return
+        project = await self._project(offer.project_id)
+        pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
+        snapshot, kind = await self._customer_snapshot(contact, pack)
+        before = offer.customer or {}
+        if snapshot == before:
+            return
+        # A customer kind somebody chose by hand stays; the derived one follows the contact.
+        if offer.customer_kind == self._kind_of(before.get("party_kind"), pack):
+            offer.customer_kind = kind
+        offer.customer = snapshot
+        offer.texts = self._resolve_texts(offer, project, pack)
+        await self.session.flush()
 
     async def _user_person(self, user_id: str | None) -> dict[str, str]:
         if not user_id:
@@ -511,15 +548,18 @@ class OfferService:
         pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
         await self.ensure_pack_texts(pack)
         cfg = await self.settings()
-        contact_id = data.contact_id or (uuid.UUID(project.client_id) if project.client_id else None)
-        customer, kind = await self._customer_snapshot(await self._contact(contact_id), pack)
+        if data.contact_id:
+            contact_id, contact = data.contact_id, await self._contact(data.contact_id)
+        else:
+            contact = await self._client_contact(project)
+            contact_id = contact.id if contact is not None else None
+        customer, kind = await self._customer_snapshot(contact, pack)
         locale = data.locale or pack_mod.document_locale(pack, project.locale)
         today = date.today()
         days = cfg.validity_days or int(pack.get("validity_days") or 30)
         project_taxes = await self._project_taxes(project, pack, today, locale)
         payment_days = cfg.payment_days
         if payment_days is None and customer:
-            contact = await self._contact(contact_id)
             payment_days = (
                 int(contact.payment_terms_days) if contact and (contact.payment_terms_days or "").isdigit() else None
             )
@@ -659,6 +699,7 @@ class OfferService:
         if offer.status == "sent" and offer.valid_until and offer.valid_until < date.today():
             offer.status = "expired"
             await self.session.flush()
+        await self._follow_contact(offer)
         return offer
 
     def _assert_editable(self, offer: Offer) -> None:
@@ -978,11 +1019,22 @@ class OfferService:
             )
         offer.status = "sent"
         offer.sent_at = datetime.now(UTC)
-        for rev in await self.repo.revisions(offer.group_id):
-            if rev.id != offer.id and rev.status in ("sent", "expired"):
-                rev.status = "superseded"
+        self._supersede(rev for rev in await self.repo.revisions(offer.group_id) if rev.id != offer.id)
         await self.session.flush()
         return offer
+
+    @staticmethod
+    def _supersede(revisions: Iterable[Offer]) -> list[str]:
+        """Take undecided revisions out of play and return their ids; a decided one keeps its decision."""
+        replaced = [rev for rev in revisions if rev.status in ("sent", "expired")]
+        for rev in replaced:
+            rev.status = "superseded"
+        return [str(rev.id) for rev in replaced]
+
+    @staticmethod
+    def refuse_superseded(offer: Offer) -> None:
+        if offer.status == "superseded":
+            raise _conflict("offer_superseded", translate("errors.offer_superseded", locale=get_locale()))
 
     async def revise(self, offer_id: uuid.UUID, user_id: str | None) -> Offer:
         src = await self.get(offer_id)
@@ -1008,11 +1060,37 @@ class OfferService:
             metadata_={k: v for k, v in (src.metadata_ or {}).items() if k == "project_taxes"},
         )  # fmt: skip
         await self.repo.add(new)
+        new.metadata_ = {**new.metadata_, SUPERSEDED_KEY: self._supersede(revisions)}
+        await self._follow_contact(new)
         await self._reprice(new)
         return new
 
+    async def discard(self, offer_id: uuid.UUID) -> Offer:
+        """Delete a draft revision and put back the offer its creation replaced; returns the revision now current.
+
+        Only a revision this draft recorded as replaced comes back, so one replaced earlier or decided stays as is.
+        """
+        draft = await self.get(offer_id)
+        # Sending and discarding at the same moment must not both win.
+        await self.session.refresh(draft, with_for_update=True)
+        earlier = [r for r in await self.repo.revisions(draft.group_id) if r.id != draft.id]
+        if draft.status != "draft" or not earlier:
+            raise _conflict(
+                "offer_not_a_draft_revision", translate("errors.offer_not_a_draft_revision", locale=get_locale())
+            )
+        earlier.sort(key=lambda r: pricing.revision_index(r.revision), reverse=True)
+        recorded = set((draft.metadata_ or {}).get(SUPERSEDED_KEY) or [])
+        back = next((r for r in earlier if str(r.id) in recorded and r.status == "superseded"), None)
+        if back is not None:
+            lapsed = back.valid_until is not None and back.valid_until < date.today()
+            back.status = "expired" if lapsed else "sent"
+        await self.session.delete(draft)
+        await self.session.flush()
+        return back or earlier[0]
+
     async def decline(self, offer_id: uuid.UUID) -> Offer:
         offer = await self.get(offer_id)
+        self.refuse_superseded(offer)
         if offer.status not in ("sent", "expired"):
             raise _conflict("offer_not_sent", "Only a sent offer can be declined.")
         offer.status, offer.decided_at = "declined", datetime.now(UTC)
@@ -1024,6 +1102,7 @@ class OfferService:
     ) -> tuple[Offer, uuid.UUID | None, int]:
         """Mark an offer accepted and, by default, award it to a client contract with its milestones."""
         offer = await self.get(offer_id)
+        self.refuse_superseded(offer)
         if offer.status not in ("sent", "expired"):
             raise _conflict("offer_not_sent", "Only a sent offer can be accepted.")
         if data.create_contract and any(
@@ -1272,6 +1351,7 @@ class OfferService:
         for key, value in (await self._project_changes(offer)).items():
             setattr(out, key, value)
         out.editable = offer.status == "draft"
+        out.discardable = out.editable and pricing.revision_index(offer.revision) > 0
         return out
 
     async def render(self, offer: Offer, *, user_id: object, include_images: bool = True) -> tuple[bytes, int]:

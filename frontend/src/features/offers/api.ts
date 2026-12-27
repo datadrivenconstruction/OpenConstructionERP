@@ -109,6 +109,8 @@ export interface Offer {
   contract_id: string | null;
   stale: boolean;
   editable: boolean;
+  /** A draft revision of an earlier offer, which can be discarded again. */
+  discardable?: boolean;
   /** Draft only: the estimate or the project's tax moved after the draft took it over. */
   boq_changed: boolean;
   tax_changed: boolean;
@@ -229,6 +231,11 @@ export function useOfferAction(id: string, action: 'send' | 'revise' | 'decline'
       apiPost<Offer | { offer: Offer; contract_id: string | null; milestones: number }>(`/v1/offers/${id}/${action}`, body ?? {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['offers'] }),
   });
+}
+
+/** Deletes a draft revision; the answer is the revision that is current again. */
+export function discardRevision(id: string) {
+  return apiDelete<Offer>(`/v1/offers/${id}`);
 }
 
 export function fetchPreview(id: string, includeImages = true) {

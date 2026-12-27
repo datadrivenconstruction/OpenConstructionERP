@@ -45,8 +45,8 @@ const CARD_H = 64;
 const GAP = 14;
 
 function cardSvg(c: FlowCard, x: number, y: number, col: ExportColors): string {
-  const stroke = c.state === 'broken' || c.state === 'not_installed' ? col.error : c.state === 'stale' ? col.warning : col.border;
-  const line2 = c.count !== null ? `${formatNumber(c.count)}${c.valueText ? `  ·  ${c.valueText}` : ''}` : c.entityLabel;
+  const stroke = c.state === 'broken' || c.state === 'not_installed' ? col.error : c.state === 'stale' || c.need === 'missing' ? col.warning : col.border;
+  const line2 = c.needText ? `${c.entityLabel}  ·  ${c.needText}` : c.count !== null ? `${formatNumber(c.count)}${c.valueText ? `  ·  ${c.valueText}` : ''}` : c.entityLabel;
   return [
     `<rect x="${x}" y="${y}" width="${COL}" height="${CARD_H}" rx="10" fill="${col.surface}" stroke="${stroke}"/>`,
     `<text x="${x + 12}" y="${y + 24}" font-size="13" font-weight="600" fill="${col.text}">${esc(c.moduleLabel)}</text>`,

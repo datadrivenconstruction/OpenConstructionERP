@@ -172,6 +172,7 @@ class LifecycleService:
     ) -> dict[str, Any]:
         """Open (or reuse) the e-signature session of a sent offer and return the link for the client."""
         offer = await self.offers.get(offer_id)
+        self.offers.refuse_superseded(offer)
         if offer.status not in ("sent", "accepted"):
             raise _conflict("offer_not_sent", "Send the offer before asking for a signature.")
         client_name = str((offer.customer or {}).get("name") or "").strip()

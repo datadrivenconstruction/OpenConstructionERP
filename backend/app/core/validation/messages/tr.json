@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "'{code}' şirket hesap kodu zaten mevcut.",
     "company_account_inactive": "Bu şirket hesabı artık kullanılmıyor",
     "not_in_project_chart": "Bu projenin hesap planında yok: {codes}",
+    "offer_superseded": "Bu teklifin yerini daha yeni bir revizyon aldı. En son revizyonu kullanın.",
+    "offer_not_a_draft_revision": "Yalnızca önceki bir teklifin taslak revizyonu silinebilir.",
     "default_payment_schedule_unknown": "Varsayılan ödeme planı şablonlardan biri değil",
     "rfq_email_not_out": "Yalnızca gönderime çıkmış bir teklif talebi e-postayla gönderilebilir",
     "cost_line_not_in_project": "Maliyet satırı bu projeye ait değil",

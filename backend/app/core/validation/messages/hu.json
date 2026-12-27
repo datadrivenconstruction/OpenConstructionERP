@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "A(z) „{code}” vállalati számlakód már létezik.",
     "company_account_inactive": "Ez a vállalati számla már nincs használatban",
     "not_in_project_chart": "Nincs benne a projekt számlatükrében: {codes}",
+    "offer_superseded": "Ezt az ajánlatot egy újabb revízió váltotta fel. Használja a legújabb revíziót.",
+    "offer_not_a_draft_revision": "Csak egy korábbi ajánlat revíziójának piszkozata vethető el.",
     "default_payment_schedule_unknown": "Az alapértelmezett fizetési ütemterv nem szerepel a sablonok között",
     "rfq_email_not_out": "E-mailben csak kiküldött ajánlatkérés küldhető",
     "cost_line_not_in_project": "A költségsor nem ehhez a projekthez tartozik",

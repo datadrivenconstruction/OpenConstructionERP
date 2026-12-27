@@ -1113,6 +1113,8 @@
     "company_account_code_exists": "El código de cuenta de empresa «{code}» ya existe.",
     "company_account_inactive": "Esta cuenta de empresa ya no se usa",
     "not_in_project_chart": "No figura en el plan de cuentas de este proyecto: {codes}",
+    "offer_superseded": "Una revisión más reciente ha sustituido esta oferta. Utilice la última revisión.",
+    "offer_not_a_draft_revision": "Solo se puede descartar un borrador de revisión de una oferta anterior.",
     "default_payment_schedule_unknown": "El calendario de pagos predeterminado no es una de las plantillas",
     "rfq_email_not_out": "Solo se puede enviar por correo una solicitud de oferta que ya esté emitida",
     "cost_line_not_in_project": "La línea de coste no pertenece a este proyecto",

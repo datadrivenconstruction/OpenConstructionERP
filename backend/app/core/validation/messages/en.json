@@ -1131,6 +1131,8 @@
     "company_account_code_exists": "Company account code '{code}' already exists.",
     "company_account_inactive": "This company account is no longer in use",
     "not_in_project_chart": "Not in the chart of accounts of this project: {codes}",
+    "offer_superseded": "A newer revision has replaced this offer. Use the latest revision instead.",
+    "offer_not_a_draft_revision": "Only a draft revision of an earlier offer can be discarded.",
     "default_payment_schedule_unknown": "The default payment schedule is not one of the templates",
     "rfq_email_not_out": "Only an RFQ that is out can be e-mailed",
     "cost_line_not_in_project": "The cost line does not belong to this project",

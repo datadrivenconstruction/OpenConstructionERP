@@ -9,7 +9,7 @@ import type { TFunction } from 'i18next';
 
 import { fmtList, formatNumber } from '@/shared/lib/formatters';
 
-import type { Importance, ModulePaths, PathOut, PathState } from './api';
+import type { Importance, Live, ModulePaths, PathNeed, PathOut, PathState } from './api';
 import { moduleMeta } from './moduleMeta';
 import { moduleDisplayNameKey } from '@/features/modules/moduleDisplayName';
 
@@ -26,6 +26,8 @@ export interface FlowCard {
   state: PathState;
   staleCount: number | null;
   staleLabel: string | null;
+  need: PathNeed | null;
+  needText: string | null;
   importance: Importance;
   importanceLabel: string;
   breaksText: string | null;
@@ -112,6 +114,16 @@ export function stateText(t: TFunction, state: PathState): string {
   return key ? String(t(key, { defaultValue: def })) : '';
 }
 
+/** What a path's need says to the reader; null where the count already says it all. */
+export function needText(t: TFunction, live: Pick<Live, 'need' | 'count' | 'missing_count'>): string | null {
+  if (live.need === 'missing') return String(t('data_paths.need_missing', { defaultValue: 'Missing: {{count}}', count: live.missing_count ?? 0 }));
+  if (live.need === 'unknown') return String(t('data_paths.need_unknown', { defaultValue: 'Could not be checked' }));
+  if (live.count) return null;
+  if (live.need === 'not_yet_due') return String(t('data_paths.need_not_yet_due', { defaultValue: 'Not yet due' }));
+  if (live.need === 'not_applicable') return String(t('data_paths.need_not_applicable', { defaultValue: 'Not applicable' }));
+  return null;
+}
+
 const IMPORTANCE_KEYS: Record<Importance, [string, string]> = {
   critical: ['data_paths.importance_critical', 'Critical'],
   high: ['data_paths.importance_high', 'High'],
@@ -140,6 +152,7 @@ function card(t: TFunction, data: ModulePaths, p: PathOut): FlowCard {
   const staleLabel = stale ? label(t, stale.label, 'Changed after it was copied') : null;
   const breaksText = p.breaks ? label(t, p.breaks, '') : null;
   const [ik, idef] = IMPORTANCE_KEYS[p.importance] ?? IMPORTANCE_KEYS.supporting;
+  const needLabel = !data.project_id ? null : p.live.state === 'ok' ? needText(t, p.live) : p.live.state === 'unknown' ? needText(t, { need: 'unknown', count: null }) : null;
   const parts: string[] = [];
   if (p.live.state === 'no_access' || p.live.state === 'not_installed' || p.live.state === 'broken') {
     parts.push(stateText(t, p.live.state));
@@ -149,6 +162,7 @@ function card(t: TFunction, data: ModulePaths, p: PathOut): FlowCard {
   } else {
     parts.push(entityLabel);
   }
+  if (needLabel) parts.push(needLabel);
   if (staleLabel && p.live.stale_count) parts.push(`${staleLabel} (${formatNumber(p.live.stale_count)})`);
   const lead =
     p.direction === 'in'
@@ -167,6 +181,8 @@ function card(t: TFunction, data: ModulePaths, p: PathOut): FlowCard {
     state: p.live.state,
     staleCount: p.live.stale_count,
     staleLabel,
+    need: p.live.need ?? null,
+    needText: needLabel,
     importance: p.importance,
     importanceLabel: String(t(ik, { defaultValue: idef })),
     breaksText: breaksText || null,

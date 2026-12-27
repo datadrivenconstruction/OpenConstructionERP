@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "회사 계정 코드 '{code}'이(가) 이미 있습니다.",
     "company_account_inactive": "이 회사 계정은 더 이상 사용되지 않습니다",
     "not_in_project_chart": "이 프로젝트의 계정과목표에 없습니다: {codes}",
+    "offer_superseded": "이 견적은 새 개정판으로 대체되었습니다. 최신 개정판을 사용하세요.",
+    "offer_not_a_draft_revision": "이전 견적의 개정 초안만 폐기할 수 있습니다.",
     "default_payment_schedule_unknown": "기본 지급 일정이 템플릿에 없습니다",
     "rfq_email_not_out": "발송된 견적요청서만 이메일로 보낼 수 있습니다",
     "cost_line_not_in_project": "해당 원가 항목은 이 프로젝트에 속하지 않습니다",

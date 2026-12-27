@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "Virksomhedens kontokode '{code}' findes allerede.",
     "company_account_inactive": "Denne virksomhedskonto er ikke længere i brug",
     "not_in_project_chart": "Findes ikke i projektets kontoplan: {codes}",
+    "offer_superseded": "En nyere revision har erstattet dette tilbud. Brug den seneste revision i stedet.",
+    "offer_not_a_draft_revision": "Kun et udkast til en revision af et tidligere tilbud kan kasseres.",
     "default_payment_schedule_unknown": "Standardbetalingsplanen er ikke en af skabelonerne",
     "rfq_email_not_out": "Kun en udsendt tilbudsforespørgsel kan sendes på e-mail",
     "cost_line_not_in_project": "Omkostningslinjen hører ikke til dette projekt",

@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "公司账户代码“{code}”已存在。",
     "company_account_inactive": "该公司账户已停用",
     "not_in_project_chart": "不在本项目的会计科目表中：{codes}",
+    "offer_superseded": "此报价已被更新的修订版取代。请使用最新修订版。",
+    "offer_not_a_draft_revision": "只能放弃早先报价的修订草稿。",
     "default_payment_schedule_unknown": "默认付款计划不在模板之中",
     "rfq_email_not_out": "只有已发出的询价单才能通过电子邮件发送",
     "cost_line_not_in_project": "该成本科目不属于本项目",
