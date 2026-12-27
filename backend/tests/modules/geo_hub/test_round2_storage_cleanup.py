@@ -145,8 +145,8 @@ async def test_sweep_deleted_raster_overlays_removes_old_rows(
             project_id=tenant_a["project_id"],
             name="stale",
             source_kind="image",
-            source_blob_url="geo_hub/overlays/x/stale-source",
-            raster_blob_url="geo_hub/overlays/x/stale-raster",
+            source_blob_url=f"geo_hub/overlays/{tenant_a['project_id']}/stale-source",
+            raster_blob_url=f"geo_hub/overlays/{tenant_a['project_id']}/stale-raster",
             raster_width_px=10,
             raster_height_px=10,
             corners_geojson=[[0, 0], [1, 0], [1, 1], [0, 1]],
@@ -156,8 +156,8 @@ async def test_sweep_deleted_raster_overlays_removes_old_rows(
             project_id=tenant_a["project_id"],
             name="fresh",
             source_kind="image",
-            source_blob_url="geo_hub/overlays/x/fresh-source",
-            raster_blob_url="geo_hub/overlays/x/fresh-raster",
+            source_blob_url=f"geo_hub/overlays/{tenant_a['project_id']}/fresh-source",
+            raster_blob_url=f"geo_hub/overlays/{tenant_a['project_id']}/fresh-raster",
             raster_width_px=10,
             raster_height_px=10,
             corners_geojson=[[0, 0], [1, 0], [1, 1], [0, 1]],
@@ -189,7 +189,10 @@ async def test_sweep_deleted_raster_overlays_removes_old_rows(
     assert summary["swept"] == 1, summary
     # Both blobs for the stale row should have been removed (source + raster).
     assert sorted(deleted_keys) == sorted(
-        ["geo_hub/overlays/x/stale-source", "geo_hub/overlays/x/stale-raster"],
+        [
+            f"geo_hub/overlays/{tenant_a['project_id']}/stale-source",
+            f"geo_hub/overlays/{tenant_a['project_id']}/stale-raster",
+        ],
     )
 
     # Stale row is gone; fresh row still soft-present.

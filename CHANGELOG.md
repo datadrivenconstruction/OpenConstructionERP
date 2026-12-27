@@ -22,6 +22,11 @@ Security release. Files, records and settings of one project can no longer be re
 - Search patterns for takeoff tags and naming rules that could block a worker are refused.
 - Updated dependencies with published advisories in the Python, npm and Rust lock files.
 
+### Fixed
+
+- Emptying the bin keeps a file that another document still uses.
+- Closeout packages on Linux include documents stored under a full path instead of listing them as missing.
+
 ### Changed
 
 - The API no longer accepts `canonical_file_path` when a BIM model is created or updated, or `payload` when an item is moved to the bin. The platform sets both itself.

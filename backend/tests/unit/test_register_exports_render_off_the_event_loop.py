@@ -259,6 +259,7 @@ async def test_the_punch_list_pdf_gets_plain_copies_not_orm_rows(monkeypatch: py
     (copy,) = copies
     assert not isinstance(copy, PunchItem)
     for field in (
+        "project_id",
         "title",
         "description",
         "status",

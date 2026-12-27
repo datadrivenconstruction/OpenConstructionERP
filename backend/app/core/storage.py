@@ -1843,6 +1843,7 @@ SHARED_BLOB_DIRS: tuple[tuple[str, ...], ...] = (
     ("dwg_uploads",),
     ("takeoff_documents",),
     (UPLOADS_SUBDIR, "demo"),
+    (UPLOADS_SUBDIR, "_shared"),
     (UPLOADS_SUBDIR, "punchlist", "photos"),
     (UPLOADS_SUBDIR, "property_dev", "portal", "kyc"),
 )

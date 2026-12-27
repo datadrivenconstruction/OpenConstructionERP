@@ -1245,6 +1245,7 @@ def _pdf_snapshot(item: PunchItem) -> SimpleNamespace:
     photos = getattr(item, "photos", None)
     history = getattr(item, "reopen_history", None)
     return SimpleNamespace(
+        project_id=item.project_id,
         title=item.title,
         description=item.description,
         status=item.status,
