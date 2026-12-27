@@ -1,5 +1,5 @@
 /**
- * Accounts tab: every account with the contacts linked to it.
+ * Accounts tab: every account with its type, market segment and linked contacts.
  *
  * People live in the Contacts module. An account only links to them, so the
  * picker below offers existing contacts and nothing is typed in twice.
@@ -7,17 +7,26 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight, Star, Unlink, Building2 } from 'lucide-react';
-import { Button, Badge, EmptyState } from '@/shared/ui';
+import { ChevronDown, ChevronRight, Star, Trash2, Unlink, Building2 } from 'lucide-react';
+import { Button, Badge, ConfirmDialog, EmptyState } from '@/shared/ui';
+import { useConfirm } from '@/shared/hooks/useConfirm';
+import { roleAtLeast, useRoleReason } from '@/shared/lib/permissionReason';
 import { getErrorMessage } from '@/shared/lib/api';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
 import { fetchContacts, type Contact } from '@/features/contacts/api';
 import {
+  bulkDeleteAccounts,
+  countSampleAccounts,
+  deleteSampleAccounts,
   linkAccountContact,
   listAccountContacts,
   unlinkAccountContact,
+  updateAccount,
   type Account,
+  type AccountBulkDeleteResult,
 } from './api';
+import { ACCOUNT_TYPES, MARKET_SEGMENTS, accountTypeLabel, holdersLabel, marketSegmentLabel } from './crmLabels';
 
 function contactName(c: Contact): string {
   return (
@@ -173,9 +182,170 @@ export function AccountContactsPanel({ accountId }: { accountId: string }) {
   );
 }
 
+/** Account type and market segment, saved as soon as one is picked. */
+function AccountClassification({ account }: { account: Account }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const addToast = useToastStore((s) => s.addToast);
+  const saveMut = useMutation({
+    mutationFn: (patch: { account_type?: string | null; market_segment?: string | null }) =>
+      updateAccount(account.id, patch),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['crm', 'accounts'] }),
+    onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
+  });
+  return (
+    <div className="flex flex-wrap gap-2 px-4 pt-3">
+      <label className="min-w-[14rem] text-xs text-content-secondary">
+        {t('crm.acct_type', { defaultValue: 'Account type' })}
+        <AccountTypeSelect
+          value={account.account_type ?? ''}
+          disabled={saveMut.isPending}
+          onChange={(v) => saveMut.mutate({ account_type: v || null })}
+        />
+      </label>
+      <label className="min-w-[14rem] text-xs text-content-secondary">
+        {t('crm.acct_segment', { defaultValue: 'Market segment' })}
+        <MarketSegmentSelect
+          value={account.market_segment ?? ''}
+          disabled={saveMut.isPending}
+          onChange={(v) => saveMut.mutate({ market_segment: v || null })}
+        />
+      </label>
+    </div>
+  );
+}
+
+interface CodeSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}
+
+export function AccountTypeSelect({ value, onChange, disabled }: CodeSelectProps) {
+  const { t } = useTranslation();
+  return (
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+      className="oe-select mt-1 w-full"
+      data-testid="account-type-select"
+    >
+      <option value="">{t('crm.acct_not_set', { defaultValue: 'Not set' })}</option>
+      {ACCOUNT_TYPES.map((code) => (
+        <option key={code} value={code}>
+          {accountTypeLabel(t, code)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function MarketSegmentSelect({ value, onChange, disabled }: CodeSelectProps) {
+  const { t } = useTranslation();
+  return (
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value)}
+      className="oe-select mt-1 w-full"
+      data-testid="market-segment-select"
+    >
+      <option value="">{t('crm.acct_not_set', { defaultValue: 'Not set' })}</option>
+      {MARKET_SEGMENTS.map((code) => (
+        <option key={code} value={code}>
+          {marketSegmentLabel(t, code)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function AccountsView({ accounts }: { accounts: Account[] }) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
+  const addToast = useToastStore((s) => s.addToast);
+  const userRole = useAuthStore((s) => s.userRole);
+  const canDelete = roleAtLeast(userRole, 'manager');
+  const deleteReason = useRoleReason(canDelete, 'manager');
+  const isAdmin = roleAtLeast(userRole, 'admin');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [kept, setKept] = useState<AccountBulkDeleteResult['refused']>([]);
+  const { confirm, ...confirmProps } = useConfirm();
+
+  const samplesQ = useQuery({
+    queryKey: ['crm', 'sample-accounts'],
+    queryFn: countSampleAccounts,
+    enabled: isAdmin,
+    retry: false,
+  });
+  const samples = samplesQ.data?.accounts ?? 0;
+
+  // A row that left the list must not stay selected.
+  const selected = accounts.filter((a) => picked.has(a.id));
+
+  const toggle = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  const removeAccounts = async (targets: Account[]) => {
+    const ok = await confirm({
+      title: t('crm.acct_delete_title', { defaultValue: 'Delete accounts?' }),
+      message: t('crm.acct_delete_message', {
+        defaultValue:
+          'To be deleted: {{names}}. Accounts used by deals, leads, sub-accounts or logged activities are kept. Linked contacts stay in the contacts register. This cannot be undone.',
+        names:
+          targets
+            .slice(0, 5)
+            .map((a) => a.name)
+            .join(', ') + (targets.length > 5 ? ` (+${targets.length - 5})` : ''),
+      }),
+      confirmLabel: t('crm.acct_delete', { defaultValue: 'Delete account' }),
+    });
+    if (!ok) return;
+    try {
+      const result = await bulkDeleteAccounts(targets.map((a) => a.id));
+      setKept(result.refused);
+      setPicked(new Set());
+      if (result.deleted.length > 0) {
+        addToast({
+          type: 'success',
+          title: t('crm.acct_deleted', { defaultValue: 'Accounts deleted: {{n}}', n: result.deleted.length }),
+        });
+      }
+    } catch (err) {
+      addToast({ type: 'error', title: getErrorMessage(err) });
+    } finally {
+      qc.invalidateQueries({ queryKey: ['crm'] });
+    }
+  };
+
+  const removeSamples = async () => {
+    const ok = await confirm({
+      title: t('crm.acct_samples_remove', { defaultValue: 'Remove sample accounts' }),
+      message: t('crm.acct_samples_message', {
+        defaultValue:
+          'Sample accounts to be removed with their sample deals, leads and activities: {{n}}. Accounts you created are not touched. This cannot be undone.',
+        n: samples,
+      }),
+    });
+    if (!ok) return;
+    try {
+      const result = await deleteSampleAccounts();
+      addToast({
+        type: 'success',
+        title: t('crm.acct_deleted', { defaultValue: 'Accounts deleted: {{n}}', n: result.accounts }),
+      });
+    } catch (err) {
+      addToast({ type: 'error', title: getErrorMessage(err) });
+    } finally {
+      qc.invalidateQueries({ queryKey: ['crm'] });
+    }
+  };
 
   if (accounts.length === 0) {
     return (
@@ -190,26 +360,103 @@ export function AccountsView({ accounts }: { accounts: Account[] }) {
   }
 
   return (
-    <ul className="divide-y divide-border-light" data-testid="accounts-view">
-      {accounts.map((a) => {
-        const open = openId === a.id;
-        return (
-          <li key={a.id}>
-            <button
-              type="button"
-              className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm hover:bg-surface-secondary"
-              aria-expanded={open}
-              onClick={() => setOpenId(open ? null : a.id)}
-            >
-              {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-              <span className="font-medium text-content-primary">{a.name}</span>
-              {a.industry && <span className="text-xs text-content-tertiary">{a.industry}</span>}
-              {a.country && <span className="ml-auto text-xs text-content-tertiary">{a.country}</span>}
-            </button>
-            {open && <AccountContactsPanel accountId={a.id} />}
-          </li>
-        );
-      })}
-    </ul>
+    <div>
+      <div className="flex flex-wrap items-center gap-3 border-b border-border-light px-4 py-2">
+        <label className="flex items-center gap-2 text-xs text-content-secondary">
+          <input
+            type="checkbox"
+            checked={selected.length === accounts.length}
+            onChange={(e) => setPicked(e.target.checked ? new Set(accounts.map((a) => a.id)) : new Set())}
+          />
+          {t('crm.acct_select_all', { defaultValue: 'Select all' })}
+        </label>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={<Trash2 size={14} />}
+          disabled={selected.length === 0}
+          disabledReason={deleteReason}
+          onClick={() => void removeAccounts(selected)}
+        >
+          {t('crm.acct_delete_selected', { defaultValue: 'Delete selected ({{n}})', n: selected.length })}
+        </Button>
+        {isAdmin && samples > 0 && (
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => void removeSamples()}>
+            {t('crm.acct_samples_remove', { defaultValue: 'Remove sample accounts' })}
+          </Button>
+        )}
+      </div>
+
+      {kept.length > 0 && (
+        <div
+          role="alert"
+          className="mx-4 my-3 rounded-lg border border-semantic-error/40 bg-semantic-error/5 px-3 py-2 text-sm"
+        >
+          <p className="font-semibold text-content-primary">
+            {t('crm.acct_kept_title', { defaultValue: 'Not deleted, because these accounts are in use' })}
+          </p>
+          <ul className="mt-1 space-y-0.5 text-xs text-content-secondary">
+            {kept.map((r) => (
+              <li key={r.id}>
+                <span className="font-medium text-content-primary">{r.name}</span> ({holdersLabel(t, r.holders)})
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-content-tertiary">
+            {t('crm.acct_kept_hint', {
+              defaultValue: 'Move or delete these records first, then delete the account.',
+            })}
+          </p>
+        </div>
+      )}
+
+      <ul className="divide-y divide-border-light" data-testid="accounts-view">
+        {accounts.map((a) => {
+          const open = openId === a.id;
+          return (
+            <li key={a.id}>
+              <div className="flex items-center gap-2 px-4 hover:bg-surface-secondary">
+                <input
+                  type="checkbox"
+                  checked={picked.has(a.id)}
+                  onChange={() => toggle(a.id)}
+                  aria-label={t('crm.acct_select', { defaultValue: 'Select {{name}}', name: a.name })}
+                />
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-3 text-left text-sm"
+                  aria-expanded={open}
+                  onClick={() => setOpenId(open ? null : a.id)}
+                >
+                  {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                  <span className="font-medium text-content-primary">{a.name}</span>
+                  {a.account_type && <Badge variant="neutral">{accountTypeLabel(t, a.account_type)}</Badge>}
+                  {a.market_segment && <Badge variant="blue">{marketSegmentLabel(t, a.market_segment)}</Badge>}
+                  {a.industry && !a.market_segment && (
+                    <span className="text-xs text-content-tertiary">{a.industry}</span>
+                  )}
+                  {a.country && <span className="ml-auto text-xs text-content-tertiary">{a.country}</span>}
+                </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<Trash2 size={14} />}
+                  disabledReason={deleteReason}
+                  aria-label={t('crm.acct_delete_named', { defaultValue: 'Delete {{name}}', name: a.name })}
+                  onClick={() => void removeAccounts([a])}
+                />
+              </div>
+              {open && (
+                <>
+                  <AccountClassification account={a} />
+                  <AccountContactsPanel accountId={a.id} />
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <ConfirmDialog {...confirmProps} />
+    </div>
   );
 }

@@ -274,6 +274,7 @@ export function ProjectsPage() {
     onSuccess: (data) => {
       setShowPurgeDemo(false);
       invalidateProjectLists(queryClient);
+      queryClient.invalidateQueries({ queryKey: ['crm'] });
       addToast({
         type: 'success',
         title: t('settings.demo_data_removed_title', { defaultValue: 'Sample data removed' }),
