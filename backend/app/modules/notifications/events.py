@@ -850,6 +850,9 @@ def register_notification_subscribers() -> None:
     from app.modules.notifications._site_sensors_subscribers import (
         register_site_sensors_notification_subscribers,
     )
+    from app.modules.notifications._tender_subscribers import (
+        register_tender_notification_subscribers,
+    )
     from app.modules.notifications._wave1_subscribers import (
         register_wave1_notification_subscribers,
     )
@@ -873,3 +876,4 @@ def register_notification_subscribers() -> None:
     register_file_approvals_notification_subscribers()
     register_site_register_notification_subscribers()
     register_site_sensors_notification_subscribers()
+    register_tender_notification_subscribers()

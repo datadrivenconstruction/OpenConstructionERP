@@ -186,6 +186,7 @@ async def bill(client: AsyncClient, staff: dict[str, str]) -> dict:
     package = await client.post(
         "/api/v1/tendering/packages/from-boq/",
         json={
+            "metadata": {"insurance_required": False},
             "project_id": project_id,
             "boq_id": boq_id,
             "section_ids": [ids["01"]],
@@ -256,6 +257,7 @@ async def _fresh_package(client: AsyncClient, staff: dict[str, str], bill: dict,
         "boq_id": bill["boq_id"],
         "section_ids": [bill["ids"]["01"]],
         "package_name": name,
+        "metadata": {"insurance_required": False},
     }
     if days is not None:
         body["deadline"] = (datetime.now(UTC) + timedelta(days=days)).strftime("%Y-%m-%d")

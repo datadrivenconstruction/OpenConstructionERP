@@ -85,6 +85,8 @@ export interface BidPortalView {
   declined_at?: string | null;
   decline_reason?: string | null;
   files?: BidPortalFile[];
+  /** The buyer asks for an insurance certificate before the bid can be submitted. */
+  insurance_required?: boolean;
   documents?: BidPortalDocument[];
 }
 
@@ -147,6 +149,7 @@ export type BidPortalErrorCode =
   | 'file_rejected'
   | 'file_too_large'
   | 'too_many_files'
+  | 'files_missing'
   | 'unknown';
 
 export class BidPortalError extends Error {
@@ -183,6 +186,7 @@ const DETAIL_CODES: Record<string, BidPortalErrorCode> = {
   invalid_valid_until: 'file_rejected',
   file_too_large: 'file_too_large',
   too_many_files: 'too_many_files',
+  bid_files_missing: 'files_missing',
 };
 
 async function toError(res: Response): Promise<BidPortalError> {
@@ -268,6 +272,20 @@ export function uploadBidFile(
     method: 'POST',
     body: fileForm(file, validUntil ? { kind, valid_until: validUntil } : { kind }),
   });
+}
+
+/** Take out a file this firm uploaded; possible until the bid is submitted. */
+export function removeBidFile(token: string, fileId: string): Promise<BidPortalView> {
+  return call(token, `files/${encodeURIComponent(fileId)}/`, { method: 'DELETE' });
+}
+
+/** The files a bid still needs before it can be submitted; the server checks the same. */
+export function missingBidFiles(view: BidPortalView, isLumpSum: boolean): Array<'offer_pdf' | 'insurance'> {
+  const has = (kind: BidFileKind) => (view.files ?? []).some((f) => f.kind === kind);
+  const missing: Array<'offer_pdf' | 'insurance'> = [];
+  if (isLumpSum && !has('offer_pdf')) missing.push('offer_pdf');
+  if (view.insurance_required && !has('insurance')) missing.push('insurance');
+  return missing;
 }
 
 export function declineBid(token: string, reason: string): Promise<BidPortalView> {

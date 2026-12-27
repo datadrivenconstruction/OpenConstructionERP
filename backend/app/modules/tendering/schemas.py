@@ -86,6 +86,8 @@ class PackageUpdate(BaseModel):
     # A budget entered by hand; null clears it and the computed sum applies.
     budget_override: FiniteDecimal | None = None
     resource_scope: "ResourceScopeIn | None" = None
+    # Bidders must upload an insurance certificate before they can submit.
+    insurance_required: bool | None = None
 
     @field_validator("budget_override")
     @classmethod
@@ -507,6 +509,9 @@ class CreatePackageFromBOQData(BaseModel):
     # among them takes its whole subtree. When only positions are given the
     # package holds just those lines.
     position_ids: list[UUID] = Field(default_factory=list, max_length=50000)
+    # Resources picked from the bill's resource summary (``GET /rfq-bidding/boq-resources/``).
+    # The package takes the lines using them and covers only these components.
+    resource_keys: list[str] = Field(default_factory=list, max_length=2000)
     # Drawing excerpts sent with the package; each one attaches its document.
     excerpts: list[PackageExcerpt] = Field(default_factory=list, max_length=200)
     package_name: str = Field(..., min_length=1, max_length=255)
@@ -1242,7 +1247,7 @@ class BidPortalFile(BaseModel):
     """A file the bidder uploaded, as shown back to the bidder and to the buyer."""
 
     id: UUID
-    # x84 | offer_pdf | attachment
+    # x84 | offer_pdf | insurance | attachment; staff also see superseded
     kind: str
     file_name: str
     file_size: int = 0
@@ -1298,6 +1303,8 @@ class BidPortalView(BaseModel):
     declined_at: datetime | None = None
     decline_reason: str | None = None
     files: list[BidPortalFile] = Field(default_factory=list)
+    # The buyer asks for an insurance certificate before the bid can be submitted.
+    insurance_required: bool = False
     documents: list[BidPortalDocument] = Field(default_factory=list)
     excerpts: list[BidPortalExcerpt] = Field(default_factory=list)
 

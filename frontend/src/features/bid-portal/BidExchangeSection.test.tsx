@@ -10,10 +10,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('./api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./api')>();
-  return { ...actual, checkBidX84: vi.fn(), submitBidX84: vi.fn(), declineBid: vi.fn(), uploadBidFile: vi.fn() };
+  return { ...actual, checkBidX84: vi.fn(), submitBidX84: vi.fn(), declineBid: vi.fn(), uploadBidFile: vi.fn(), removeBidFile: vi.fn() };
 });
 
-import { checkBidX84, declineBid, submitBidX84, uploadBidFile } from './api';
+import { checkBidX84, declineBid, missingBidFiles, removeBidFile, submitBidX84, uploadBidFile } from './api';
 import type { BidPortalView, X84Preview } from './api';
 import { BidExchangeSection } from './BidExchangeSection';
 
@@ -152,5 +152,32 @@ describe('BidExchangeSection', () => {
     const file = new File(['%PDF-1.7'], 'offer.pdf', { type: 'application/pdf' });
     fireEvent.change(input, { target: { files: [file] } });
     await waitFor(() => expect(uploadBidFile).toHaveBeenCalledWith('tok', file, 'offer_pdf', ''));
+  });
+
+  it('removes an uploaded file and hands the new view back', async () => {
+    const after = makeView({ files: [] });
+    vi.mocked(removeBidFile).mockResolvedValue(after);
+    const onView = vi.fn();
+    const view = makeView({
+      files: [{ id: 'f1', kind: 'attachment', file_name: 'method.pdf', file_size: 10, created_at: null }],
+    } as unknown as Partial<BidPortalView>);
+    render(<BidExchangeSection token="tok" view={view} onView={onView} />);
+    fireEvent.click(screen.getByRole('button', { name: /Remove/ }));
+    await waitFor(() => expect(removeBidFile).toHaveBeenCalledWith('tok', 'f1'));
+    expect(onView).toHaveBeenCalledWith(after);
+  });
+
+  it('will not submit an X84 while the required insurance certificate is missing', async () => {
+    vi.mocked(checkBidX84).mockResolvedValue(preview({ blocking: false, lines: [preview().lines[0]!] }));
+    render(<BidExchangeSection token="t" view={makeView({ insurance_required: true })} onView={vi.fn()} />);
+    pickX84();
+    expect(await screen.findByRole('button', { name: /Submit bid from this file/ })).toBeDisabled();
+    expect(screen.getByTestId('bid-files-missing').textContent).toContain('insurance certificate');
+  });
+
+  it('asks for the offer PDF only with a lump sum, and for insurance only when the package does', () => {
+    expect(missingBidFiles(makeView(), false)).toEqual([]);
+    expect(missingBidFiles(makeView(), true)).toEqual(['offer_pdf']);
+    expect(missingBidFiles(makeView({ insurance_required: true }), true)).toEqual(['offer_pdf', 'insurance']);
   });
 });

@@ -260,12 +260,14 @@ def invitation_html(
     action_url: str,
     text: LetterText | None = None,
     sender_company: str = "",
+    extra_html: str = "",
 ) -> str:
     """Render the invitation body through the shared email shell.
 
     The wording is the resolved ``tendering.invitation_email`` template (or
     its default in *locale*); the description, personal message and link
-    button are fixed blocks around it.
+    button are fixed blocks around it. ``extra_html`` is a ready, escaped block
+    placed after the description.
     """
     from app.core.email import wrap
     from app.core.letter_templates import render, split_paragraphs
@@ -304,6 +306,8 @@ def invitation_html(
             "<blockquote style='border-left:3px solid #0071e3; padding-left:12px; "
             f"margin:12px 0; color:#1d1d1f;'>{html.escape(description)}</blockquote>"
         )
+    if extra_html:
+        parts.append(extra_html)
     if custom_message:
         parts.append(
             "<blockquote style='border-left:3px solid #86868b; padding-left:12px; "
