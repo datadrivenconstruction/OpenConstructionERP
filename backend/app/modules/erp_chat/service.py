@@ -182,36 +182,102 @@ import os as _os
 DAILY_TOKEN_BUDGET = int(_os.environ.get("ERPCHAT_DAILY_TOKEN_BUDGET", "500000"))
 
 
+# A plain list result never feeds more rows than this, however short they are.
+MAX_TOOL_RESULT_ITEMS = 50
+_MAX_SUMMARY_CHARS = 1000
+# Texts are only cut when the lists alone cannot be trimmed far enough.
+_TEXT_LIMITS = (None, 2000, 500, 120)
+# Fewer rows than this and it is better to cut long texts and keep more rows.
+_MIN_USEFUL_ITEMS = 5
+
+
+def _shrink(value: Any, max_items: int, max_chars: int | None, path: str, seen: dict[str, list[int]]) -> Any:
+    """Copy *value* with every list cut to *max_items* and every text to *max_chars*.
+
+    ``seen`` collects shown and total entries per list; lists inside list
+    entries are added up under one path (``items[].resources``).
+    """
+    if isinstance(value, dict):
+        return {k: _shrink(v, max_items, max_chars, f"{path}.{k}" if path else str(k), seen) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        kept = value[:max_items]
+        counts = seen.setdefault(path, [0, 0])
+        counts[0] += len(kept)
+        counts[1] += len(value)
+        return [_shrink(v, max_items, max_chars, f"{path}[]", seen) for v in kept]
+    if isinstance(value, str) and max_chars is not None and len(value) > max_chars:
+        return value[:max_chars] + "..."
+    return value
+
+
+def _longest_list(value: Any) -> int:
+    if isinstance(value, dict):
+        return max((_longest_list(v) for v in value.values()), default=0)
+    if isinstance(value, list | tuple):
+        return max(len(value), max((_longest_list(v) for v in value), default=0))
+    return 0
+
+
+def _shrunk_result(result: dict[str, Any], max_items: int, max_chars: int | None) -> dict[str, Any]:
+    """*result* at one trim level, with a note that says what the model does not see."""
+    seen: dict[str, list[int]] = {}
+    body = {**result}
+    if isinstance(body.get("summary"), str):
+        body["summary"] = body["summary"][:_MAX_SUMMARY_CHARS]
+    out = _shrink(body, max_items, max_chars, "", seen)
+    cut = [
+        f"{path.removeprefix('data.')}: showing the first {shown} of {total} entries"
+        for path, (shown, total) in seen.items()
+        if shown < total
+    ]
+    notes = cut[:8] + ([f"{len(cut) - 8} more lists shortened"] if len(cut) > 8 else [])
+    if max_chars is not None:
+        notes.append(f"texts cut to {max_chars} characters")
+    out["_truncated"] = "; ".join(notes) or "summary shortened"
+    return out
+
+
 def _truncate_tool_result(result: Any) -> Any:
     """Trim tool output to a safe size before re-injecting into the LLM context.
 
-    Strategy: if the result has a ``data`` list longer than 50 items, cap it.
-    Then serialize and, if still too large, return a compact summary skeleton.
-    Non-dict results are returned as-is.
+    A result that fits is returned unchanged. Otherwise its lists, wherever
+    they sit inside ``data``, are cut to the longest common length that fits,
+    all other fields stay, and ``_truncated`` tells the model how many of how
+    many entries it sees. Long texts are cut only when trimming the lists is
+    not enough. Non-dict results are returned as-is.
     """
     if not isinstance(result, dict):
         return result
+    size = len(json.dumps(result, default=str))
+    rows = result.get("data")
+    limit = _longest_list(result)
+    if isinstance(rows, list) and len(rows) > MAX_TOOL_RESULT_ITEMS:
+        limit = min(limit, MAX_TOOL_RESULT_ITEMS)
+    elif size <= MAX_TOOL_RESULT_CHARS:
+        return result
 
-    # If result has a `data` list, cap it at 50 items
-    if isinstance(result.get("data"), list) and len(result["data"]) > 50:
-        original_len = len(result["data"])
-        result = {
-            **result,
-            "data": result["data"][:50],
-            "_truncated": f"showing 50 of {original_len} items",
-        }
-
-    # Final string-length check
-    serialized = json.dumps(result, default=str)
-    if len(serialized) > MAX_TOOL_RESULT_CHARS:
-        data = result.get("data")
-        return {
-            "summary": (result.get("summary") or "")[:1000],
-            "renderer": result.get("renderer", "generic_table"),
-            "data": data[:20] if isinstance(data, list) else None,
-            "_truncated": (f"original size {len(serialized)} chars, truncated to fit context window"),
-        }
-    return result
+    best: tuple[int, dict[str, Any]] | None = None
+    for max_chars in _TEXT_LIMITS:
+        low, high = 0, limit
+        while low <= high:
+            middle = (low + high + 1) // 2
+            candidate = _shrunk_result(result, middle, max_chars)
+            if len(json.dumps(candidate, default=str)) <= MAX_TOOL_RESULT_CHARS:
+                if best is None or middle > best[0]:
+                    best = (middle, candidate)
+                low = middle + 1
+            else:
+                high = middle - 1
+        if best is not None and best[0] >= min(limit, _MIN_USEFUL_ITEMS):
+            return best[1]
+    if best is not None:
+        return best[1]
+    return {
+        "summary": str(result.get("summary") or "")[:500],
+        "renderer": str(result.get("renderer") or "generic_table")[:100],
+        "data": None,
+        "_truncated": f"the result has {size} characters and could not be shortened, so its data is left out",
+    }
 
 
 def _result_for_model(result: Any) -> Any:
