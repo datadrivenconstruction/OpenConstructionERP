@@ -1926,6 +1926,8 @@
         "architect_certified": "אושר על ידי האדריכל",
         "owner_certified": "אושר על ידי המזמין",
         "amount_certified": "סכום מאושר",
+        "amount_submitted": "סכום שהוגש",
+        "reduction_reason": "סיבת ההפחתה",
         "continuation_sheet": "דף המשך",
         "col_item": "סעיף",
         "col_description": "תיאור העבודה",

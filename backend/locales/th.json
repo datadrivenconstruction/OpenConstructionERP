@@ -2066,6 +2066,8 @@
         "architect_certified": "สถาปนิกรับรอง",
         "owner_certified": "เจ้าของโครงการรับรอง",
         "amount_certified": "จำนวนเงินที่รับรอง",
+        "amount_submitted": "จำนวนเงินที่ยื่น",
+        "reduction_reason": "เหตุผลในการปรับลด",
         "continuation_sheet": "ใบต่อเนื่อง",
         "col_item": "รายการ",
         "col_description": "รายละเอียดงาน",

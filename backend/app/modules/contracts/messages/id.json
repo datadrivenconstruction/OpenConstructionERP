@@ -46,7 +46,9 @@
       "not_recorded": "Belum ada kuantitas tersertifikasi untuk: {lines}. Terima kuantitas yang diajukan, catat kuantitas Anda, atau sertifikasi berdasarkan jumlah.",
       "quantity_differs": "Kuantitas tersertifikasi tidak sama dengan yang diajukan pada: {lines}. Jumlah yang ditagih tidak dapat disertifikasi atas dasar itu.",
       "amount_differs": "Kuantitas tersertifikasi dengan harga kontrak tidak menghasilkan jumlah yang ditagih pada: {lines}. Sertifikasi berdasarkan jumlah jika jumlahnya benar.",
-      "gross_differs": "Jumlah yang ditagih bukan total baris klaim. Sertifikasi berdasarkan jumlah jika jumlahnya benar."
+      "gross_differs": "Jumlah yang ditagih bukan total baris klaim. Sertifikasi berdasarkan jumlah jika jumlahnya benar.",
+      "reduction_reason_required": "Kuantitas tersertifikasi lebih rendah dari yang diajukan pada: {lines}. Klaim akan disertifikasi dengan jumlah lebih kecil. Sebutkan alasan pengurangan.",
+      "later_claim_certified": "Klaim {claims}, yang memperhitungkan klaim ini, sudah disertifikasi, sehingga klaim ini tidak dapat dikurangi lagi. Sertifikasi sesuai pengajuan dan koreksi selisihnya di klaim berikutnya."
     },
     "totals_match_lines": {
       "fail": "Klaim {claim} meminta {gross}, tetapi baris-baris di baliknya berjumlah {lines_total}: klaim belum dihitung ulang setelah barisnya berubah",

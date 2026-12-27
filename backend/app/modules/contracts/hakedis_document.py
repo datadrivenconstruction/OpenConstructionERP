@@ -1281,6 +1281,7 @@ async def save_taxes(
     choices: Mapping[str, Choice | None],
     buyer_facts: Mapping[str, Any],
     user_id: str,
+    restate_reason: str = "",
 ) -> None:
     """Have the document's taxes computed on its own bases and stored as a draft.
 
@@ -1288,7 +1289,8 @@ async def save_taxes(
     VAT rate comes from the tax rules for the document's date. A person sends
     only the choices and the facts about the buyer, and whatever they leave
     out keeps its stored value: sending nothing recalculates on the current
-    amounts.
+    amounts. ``restate_reason`` lets a certifier's reduction carry a confirmed
+    set over to the certified amounts; without it a confirmed set is refused.
 
     Raises:
         HTTPException: 409 when the document can no longer change, states no
@@ -1335,6 +1337,7 @@ async def save_taxes(
         buyer_is_designated=buyer_facts.get("buyer_is_designated", view.buyer_is_designated),
         work_value_incl_vat=buyer_facts.get("work_value_incl_vat", view.work_value_incl_vat),
         work_value_note=buyer_facts.get("work_value_note", view.work_value_note) or "",
+        restate_reason=restate_reason,
     )
     try:
         await certificate_taxes.save_certificate_taxes(session, request)

@@ -46,7 +46,9 @@
       "not_recorded": "Ingen attesterad mängd är registrerad för: {lines}. Godta de inlämnade mängderna, registrera egna eller attestera efter belopp.",
       "quantity_differs": "Den attesterade mängden är inte den inlämnade för: {lines}. Det fakturerade beloppet kan inte attesteras på den grunden.",
       "amount_differs": "Den attesterade mängden till kontraktspriset ger inte det fakturerade beloppet för: {lines}. Attestera efter belopp om beloppet stämmer.",
-      "gross_differs": "Det fakturerade beloppet är inte summan av raderna. Attestera efter belopp om beloppet stämmer."
+      "gross_differs": "Det fakturerade beloppet är inte summan av raderna. Attestera efter belopp om beloppet stämmer.",
+      "reduction_reason_required": "Den attesterade mängden är lägre än den inlämnade för: {lines}. Ansökan attesteras då för ett lägre belopp. Ange orsaken till sänkningen.",
+      "later_claim_certified": "Ansökan {claims}, som räknar med denna, är redan attesterad, så denna kan inte längre sänkas. Attestera den som inlämnad och rätta skillnaden i nästa ansökan."
     },
     "totals_match_lines": {
       "fail": "Begäran {claim} begär {gross}, men raderna bakom den summerar till {lines_total}: begäran räknades inte om efter att dess rader ändrats",

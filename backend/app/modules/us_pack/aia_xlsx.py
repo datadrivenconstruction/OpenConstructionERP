@@ -291,6 +291,9 @@ def _write_summary(ws: Any, app: dict[str, Any], money: str, total_row: int, loc
                 (label, " ".join(str(v) for v in (cert[f"{key}_certified_by"], cert.get(f"{key}_certified_at")) if v))
             )
     recorded.append((tr(locale, "amount_certified"), _number(cert.get("certified_amount"))))
+    if cert.get("submitted_amount") not in (None, ""):
+        recorded.append((tr(locale, "amount_submitted"), _number(cert["submitted_amount"])))
+        recorded.append((tr(locale, "reduction_reason"), cert.get("reduction_reason")))
     for label, value in recorded:
         ws.cell(row=row, column=1, value=label).font = _BOLD
         typed = isinstance(value, date | Decimal)

@@ -2066,6 +2066,8 @@
         "architect_certified": "Arhitekti kinnitus",
         "owner_certified": "Tellija kinnitus",
         "amount_certified": "Kinnitatud summa",
+        "amount_submitted": "Esitatud summa",
+        "reduction_reason": "Vähendamise põhjus",
         "continuation_sheet": "Jätkuleht",
         "col_item": "Nr",
         "col_description": "Töö kirjeldus",

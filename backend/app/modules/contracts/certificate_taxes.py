@@ -115,6 +115,10 @@ class CertificateTaxRequest:
     asks for a recalculation on its new amounts. The same holds for
     ``buyer_is_designated``, ``work_value_incl_vat`` and ``work_value_note``
     when ``keep_buyer_facts`` is set.
+
+    ``restate_reason`` is given by a certifier who certifies less than was
+    submitted: a confirmed set is then reopened for that reason, worked out on
+    the certified amounts and confirmed again under ``user_id``.
     """
 
     project_id: uuid.UUID
@@ -134,6 +138,7 @@ class CertificateTaxRequest:
     work_value_incl_vat: Decimal | None = None
     work_value_note: str = ""
     keep_buyer_facts: bool = False
+    restate_reason: str = ""
 
 
 class CertificateTaxesUnavailableError(RuntimeError):

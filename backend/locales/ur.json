@@ -1926,6 +1926,8 @@
         "architect_certified": "آرکیٹیکٹ کی تصدیق",
         "owner_certified": "مالک کی تصدیق",
         "amount_certified": "تصدیق شدہ رقم",
+        "amount_submitted": "جمع کرائی گئی رقم",
+        "reduction_reason": "کمی کی وجہ",
         "continuation_sheet": "تسلسل کا ورق",
         "col_item": "آئٹم",
         "col_description": "کام کی تفصیل",

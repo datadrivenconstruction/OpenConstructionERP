@@ -46,7 +46,9 @@
       "not_recorded": "以下明细项未记录核定数量：{lines}。请接受申报数量、自行录入，或按金额核定。",
       "quantity_differs": "以下明细项的核定数量与申报数量不同：{lines}。不能据此核定申请金额。",
       "amount_differs": "以下明细项的核定数量乘以合同单价不等于申请金额：{lines}。如金额无误，请按金额核定。",
-      "gross_differs": "申请金额不等于各明细项之和。如金额无误，请按金额核定。"
+      "gross_differs": "申请金额不等于各明细项之和。如金额无误，请按金额核定。",
+      "reduction_reason_required": "以下明细项的核定数量低于申报数量：{lines}。申请将按较低金额核定。请说明核减原因。",
+      "later_claim_certified": "以本次申请为基础的申请 {claims} 已核定，因此本次申请不能再核减。请按申报核定，并在下一次申请中更正差额。"
     },
     "totals_match_lines": {
       "fail": "付款申请 {claim} 申请 {gross}，但其下各明细项合计为 {lines_total}：明细项变更后，该申请没有重新计算",

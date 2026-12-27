@@ -1926,6 +1926,8 @@
         "architect_certified": "گواهی معمار",
         "owner_certified": "گواهی کارفرما",
         "amount_certified": "مبلغ گواهی‌شده",
+        "amount_submitted": "مبلغ ارسالی",
+        "reduction_reason": "دلیل کاهش",
         "continuation_sheet": "برگ ادامه",
         "col_item": "ردیف",
         "col_description": "شرح کار",

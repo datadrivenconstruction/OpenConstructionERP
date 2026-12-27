@@ -2066,6 +2066,8 @@
         "architect_certified": "Osvědčil architekt",
         "owner_certified": "Osvědčil objednatel",
         "amount_certified": "Osvědčená částka",
+        "amount_submitted": "Předložená částka",
+        "reduction_reason": "Důvod snížení",
         "continuation_sheet": "Pokračovací list",
         "col_item": "Pol.",
         "col_description": "Popis práce",

@@ -2066,6 +2066,8 @@
         "architect_certified": "Arkkitehdin todistus",
         "owner_certified": "Tilaajan todistus",
         "amount_certified": "Todistettu summa",
+        "amount_submitted": "Ilmoitettu summa",
+        "reduction_reason": "Vähennyksen syy",
         "continuation_sheet": "Jatkolehti",
         "col_item": "Nimike",
         "col_description": "Työn kuvaus",

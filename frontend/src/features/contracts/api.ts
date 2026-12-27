@@ -185,6 +185,9 @@ export interface ProgressClaimItem {
    */
   completed_stored_to_date?: number | string | null;
   retention_held_to_date?: number | string | null;
+  /** What was applied for, when certification reduced the claim; null otherwise. */
+  submitted_gross_amount?: number | string | null;
+  submitted_net_due?: number | string | null;
   status: ClaimStatus;
   submitted_at: string | null;
   approved_at: string | null;
@@ -223,6 +226,9 @@ export interface ProgressClaimLine {
   certified_qty?: number | string;
   /** False while the quantity is only the default zero and nobody valued the line. */
   assessed_recorded?: boolean;
+  /** What was submitted on a line certified lower; null when it was not reduced. */
+  submitted_qty?: number | string | null;
+  submitted_value?: number | string | null;
   certified_recorded?: boolean;
   /** Translated ``valuation.*`` findings for this line (assessed above submitted, and so on). */
   findings?: Array<{ rule_id: string; severity: string; element_ref: string | null; message: string; suggestion: string | null }>;
@@ -776,8 +782,35 @@ export function approveClaim(id: string): Promise<ProgressClaimItem> {
 /** What a certificate rests on: the recorded quantities, the submitted ones, or the amount. */
 export type CertifyBasis = 'lines' | 'submitted_quantities' | 'amount';
 
-export function certifyClaim(id: string, basis: CertifyBasis = 'lines'): Promise<ProgressClaimItem> {
-  return apiPost<ProgressClaimItem>(`/v1/contracts/progress-claims/${id}/certify`, { valuation_basis: basis });
+/** Submitted against certified, as the server works it out before a reduced claim is certified. */
+export interface ClaimReduction {
+  basis: CertifyBasis;
+  currency: string;
+  lines: Array<{
+    line_id: string;
+    label: string;
+    unit: string;
+    submitted_qty: string;
+    certified_qty: string;
+    submitted: string;
+    certified: string;
+    difference: string;
+  }>;
+  totals: Record<
+    'gross_amount' | 'retention_amount' | 'net_due',
+    { submitted: string; certified: string; difference: string }
+  >;
+}
+
+export function certifyClaim(
+  id: string,
+  basis: CertifyBasis = 'lines',
+  reductionReason?: string,
+): Promise<ProgressClaimItem> {
+  return apiPost<ProgressClaimItem>(`/v1/contracts/progress-claims/${id}/certify`, {
+    valuation_basis: basis,
+    ...(reductionReason ? { reduction_reason: reductionReason } : {}),
+  });
 }
 
 export function rejectClaim(id: string): Promise<ProgressClaimItem> {

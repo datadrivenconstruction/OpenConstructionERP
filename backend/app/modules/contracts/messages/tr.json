@@ -46,7 +46,9 @@
       "not_recorded": "Şu kalemler için onaylanan miktar kaydedilmemiş: {lines}. Sunulan miktarları kabul edin, kendi miktarınızı girin veya tutar üzerinden onaylayın.",
       "quantity_differs": "Onaylanan miktar sunulan miktardan farklı: {lines}. Faturalanan tutar bu miktarla onaylanamaz.",
       "amount_differs": "Onaylanan miktar sözleşme fiyatıyla faturalanan tutarı vermiyor: {lines}. Tutar doğruysa tutar üzerinden onaylayın.",
-      "gross_differs": "Faturalanan tutar kalemlerin toplamı değil. Tutar doğruysa tutar üzerinden onaylayın."
+      "gross_differs": "Faturalanan tutar kalemlerin toplamı değil. Tutar doğruysa tutar üzerinden onaylayın.",
+      "reduction_reason_required": "Onaylanan miktar sunulan miktarın altında: {lines}. Hakediş daha düşük bir tutarla onaylanacak. Kesinti nedenini yazın.",
+      "later_claim_certified": "Bu hakedişi hesaba katan {claims} zaten onaylandı, bu yüzden bu hakediş artık azaltılamaz. Sunulduğu gibi onaylayın ve farkı bir sonraki hakedişte düzeltin."
     },
     "totals_match_lines": {
       "fail": "{claim} numaralı hakediş {gross} talep ediyor, ancak arkasındaki kalemlerin toplamı {lines_total}: kalemler değiştikten sonra hakediş yeniden hesaplanmamış",

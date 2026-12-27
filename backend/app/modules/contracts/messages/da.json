@@ -46,7 +46,9 @@
       "not_recorded": "Der er ikke registreret en godkendt mængde for: {lines}. Accepter de indsendte mængder, registrer dine egne, eller attester efter beløb.",
       "quantity_differs": "Den attesterede mængde er ikke den indsendte for: {lines}. Det fakturerede beløb kan ikke attesteres på det grundlag.",
       "amount_differs": "Den attesterede mængde til kontraktprisen giver ikke det fakturerede beløb for: {lines}. Attester efter beløb, hvis beløbet er rigtigt.",
-      "gross_differs": "Det fakturerede beløb er ikke summen af fakturaens linjer. Attester efter beløb, hvis beløbet er rigtigt."
+      "gross_differs": "Det fakturerede beløb er ikke summen af fakturaens linjer. Attester efter beløb, hvis beløbet er rigtigt.",
+      "reduction_reason_required": "Den attesterede mængde er lavere end den indsendte for: {lines}. Begæringen attesteres så for et lavere beløb. Angiv årsagen til nedsættelsen.",
+      "later_claim_certified": "Begæring {claims}, som medregner denne, er allerede attesteret, så denne kan ikke længere nedsættes. Attester den som indsendt, og ret forskellen i den næste begæring."
     },
     "totals_match_lines": {
       "fail": "Faktura {claim} kræver {gross}, men linjerne bag den summerer til {lines_total}: fakturaen er ikke genberegnet, efter dens linjer blev ændret",

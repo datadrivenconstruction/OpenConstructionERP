@@ -46,7 +46,9 @@
       "not_recorded": "Vahvistettua määrää ei ole kirjattu riveille: {lines}. Hyväksy ilmoitetut määrät, kirjaa omasi tai vahvista summan perusteella.",
       "quantity_differs": "Vahvistettu määrä poikkeaa ilmoitetusta riveillä: {lines}. Laskutettua summaa ei voi vahvistaa sen perusteella.",
       "amount_differs": "Vahvistettu määrä sopimushinnalla ei anna laskutettua summaa riveillä: {lines}. Vahvista summan perusteella, jos summa on oikein.",
-      "gross_differs": "Laskutettu summa ei ole rivien summa. Vahvista summan perusteella, jos summa on oikein."
+      "gross_differs": "Laskutettu summa ei ole rivien summa. Vahvista summan perusteella, jos summa on oikein.",
+      "reduction_reason_required": "Vahvistettu määrä on ilmoitettua pienempi riveillä: {lines}. Vaatimus vahvistetaan silloin pienempänä. Ilmoita vähennyksen syy.",
+      "later_claim_certified": "Vaatimus {claims}, joka laskee tämän mukaan, on jo vahvistettu, joten tätä ei voi enää pienentää. Vahvista se ilmoitettuna ja korjaa erotus seuraavassa vaatimuksessa."
     },
     "totals_match_lines": {
       "fail": "Laskutuserä {claim} vaatii {gross}, mutta sen taustalla olevat rivit ovat yhteensä {lines_total}: erää ei laskettu uudelleen rivien muuttumisen jälkeen",

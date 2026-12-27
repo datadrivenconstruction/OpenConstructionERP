@@ -2066,6 +2066,8 @@
         "architect_certified": "Disertifikasi arsitek",
         "owner_certified": "Disertifikasi pemilik",
         "amount_certified": "Jumlah yang disertifikasi",
+        "amount_submitted": "Jumlah yang diajukan",
+        "reduction_reason": "Alasan pengurangan",
         "continuation_sheet": "Lembar lanjutan",
         "col_item": "Butir",
         "col_description": "Uraian pekerjaan",

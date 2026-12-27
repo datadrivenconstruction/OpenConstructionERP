@@ -2066,6 +2066,8 @@
         "architect_certified": "Poświadczył architekt",
         "owner_certified": "Poświadczył zamawiający",
         "amount_certified": "Poświadczona kwota",
+        "amount_submitted": "Zgłoszona kwota",
+        "reduction_reason": "Powód zmniejszenia",
         "continuation_sheet": "Arkusz kontynuacji",
         "col_item": "Poz.",
         "col_description": "Opis robót",

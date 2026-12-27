@@ -46,7 +46,9 @@
       "not_recorded": "Nu este înregistrată o cantitate certificată pentru: {lines}. Acceptați cantitățile depuse, înregistrați-le pe ale dvs. sau certificați după sumă.",
       "quantity_differs": "Cantitatea certificată diferă de cea depusă pentru: {lines}. Suma facturată nu poate fi certificată pe baza ei.",
       "amount_differs": "Cantitatea certificată la prețul din contract nu dă suma facturată pentru: {lines}. Certificați după sumă dacă suma este corectă.",
-      "gross_differs": "Suma facturată nu este totalul liniilor. Certificați după sumă dacă suma este corectă."
+      "gross_differs": "Suma facturată nu este totalul liniilor. Certificați după sumă dacă suma este corectă.",
+      "reduction_reason_required": "Cantitatea certificată este sub cea depusă pentru: {lines}. Solicitarea va fi certificată pentru o sumă mai mică. Precizați motivul reducerii.",
+      "later_claim_certified": "Solicitarea {claims}, care o ia în calcul pe aceasta, este deja certificată, deci aceasta nu mai poate fi redusă. Certificați-o așa cum a fost depusă și corectați diferența în solicitarea următoare."
     },
     "totals_match_lines": {
       "fail": "Situația {claim} cere {gross}, dar liniile din spatele ei însumează {lines_total}: situația nu a fost recalculată după ce liniile ei s-au modificat",

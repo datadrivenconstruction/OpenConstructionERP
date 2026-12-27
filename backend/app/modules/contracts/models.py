@@ -482,6 +482,11 @@ class ProgressClaim(Base):
     # a line claim that always said that. Readers must treat NULL as "do what
     # we did before" rather than guessing.
     gross_basis: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # What was applied for, kept when certification reduced the claim: the figures
+    # above are then the certified ones. NULL means nothing was reduced.
+    submitted_gross_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    submitted_retention_amount: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    submitted_net_due: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata",
         JSON,
@@ -547,6 +552,11 @@ class ProgressClaimLine(Base):
     # valued the line; with a timestamp the zero is a decision.
     assessed_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     certified_recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The submitted period figures of a line certified lower; the period columns
+    # above then hold the certified ones. NULL means the line was not reduced.
+    submitted_qty: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    submitted_value: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    submitted_pct: Mapped[Decimal | None] = mapped_column(Numeric(7, 4), nullable=True)
     # ── Payment application columns (v42) ────────────────────────────────
     # Work completed on this SoV line by the claims strictly before this one
     # (column D). ``aia.build_g703_line`` has read this attribute since it was

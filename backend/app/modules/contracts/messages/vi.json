@@ -46,7 +46,9 @@
       "not_recorded": "Chưa ghi khối lượng xác nhận cho: {lines}. Hãy chấp nhận khối lượng đã trình, ghi khối lượng của bạn hoặc xác nhận theo số tiền.",
       "quantity_differs": "Khối lượng xác nhận khác khối lượng đã trình ở: {lines}. Không thể xác nhận số tiền đề nghị trên cơ sở này.",
       "amount_differs": "Khối lượng xác nhận nhân đơn giá hợp đồng không ra số tiền đề nghị ở: {lines}. Nếu số tiền đúng, hãy xác nhận theo số tiền.",
-      "gross_differs": "Số tiền đề nghị không bằng tổng các hạng mục. Nếu số tiền đúng, hãy xác nhận theo số tiền."
+      "gross_differs": "Số tiền đề nghị không bằng tổng các hạng mục. Nếu số tiền đúng, hãy xác nhận theo số tiền.",
+      "reduction_reason_required": "Khối lượng xác nhận thấp hơn khối lượng đã trình ở: {lines}. Đề nghị thanh toán sẽ được xác nhận với số tiền thấp hơn. Hãy nêu lý do giảm.",
+      "later_claim_certified": "Đề nghị {claims}, có tính đến đề nghị này, đã được xác nhận nên không thể giảm đề nghị này nữa. Hãy xác nhận như đã trình và điều chỉnh chênh lệch ở đề nghị tiếp theo."
     },
     "totals_match_lines": {
       "fail": "Đề nghị {claim} yêu cầu {gross}, nhưng các hạng mục bên dưới cộng lại là {lines_total}: đề nghị chưa được tính lại sau khi các hạng mục thay đổi",

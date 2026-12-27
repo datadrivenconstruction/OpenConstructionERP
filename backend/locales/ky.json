@@ -2083,6 +2083,8 @@
         "architect_certified": "Архитектор күбөлөндүрдү",
         "owner_certified": "Ээси күбөлөндүрдү",
         "amount_certified": "Күбөлөндүрүлгөн сумма",
+        "amount_submitted": "Берилген сумма",
+        "reduction_reason": "Азайтуунун себеби",
         "continuation_sheet": "Улантуу барагы",
         "col_item": "Поз.",
         "col_description": "Иштин сүрөттөмөсү",

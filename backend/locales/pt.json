@@ -2066,6 +2066,8 @@
         "architect_certified": "Certificado pelo arquiteto",
         "owner_certified": "Certificado pelo dono da obra",
         "amount_certified": "Valor certificado",
+        "amount_submitted": "Valor apresentado",
+        "reduction_reason": "Motivo da redução",
         "continuation_sheet": "Folha de continuação",
         "col_item": "Item",
         "col_description": "Descrição do trabalho",

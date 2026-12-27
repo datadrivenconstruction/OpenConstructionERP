@@ -1,6 +1,6 @@
 # DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-"""Revision v212d adds when a claim line's assessed and certified quantity was recorded."""
+"""Revision v212d adds when claim quantities were recorded and what a reduced claim applied for."""
 
 from __future__ import annotations
 
@@ -29,16 +29,23 @@ def _run(sync_conn, direction) -> None:
         direction()
 
 
-def _shape(sync_conn) -> dict[str, tuple[bool, bool]]:
-    columns = sa.inspect(sync_conn).get_columns(_rev._TABLE)
-    return {c["name"]: (c["type"].timezone, c["nullable"]) for c in columns if c["name"] in _rev._COLUMNS}
+def _shape(sync_conn) -> dict[tuple[str, str], tuple[str, bool]]:
+    wanted = {(table, column.name) for table, column in _rev._columns()}
+    inspector = sa.inspect(sync_conn)
+    return {
+        (table, c["name"]): (repr(c["type"]), c["nullable"])
+        for table in (_rev._LINE, _rev._CLAIM)
+        for c in inspector.get_columns(table)
+        if (table, c["name"]) in wanted
+    }
 
 
 async def test_down_and_up_restore_exactly_the_model_columns() -> None:
     assert len(_rev.revision) <= 32
     async with isolated_engine() as engine, engine.begin() as conn:
         from_models = await conn.run_sync(_shape)
-        assert from_models == dict.fromkeys(_rev._COLUMNS, (True, True))
+        assert len(from_models) == len(_rev._columns())
+        assert all(nullable for _type, nullable in from_models.values())
         await conn.run_sync(_run, _rev.downgrade)
         await conn.run_sync(_run, _rev.downgrade)
         assert await conn.run_sync(_shape) == {}

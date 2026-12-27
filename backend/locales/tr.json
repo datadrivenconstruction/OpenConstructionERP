@@ -2045,6 +2045,8 @@
         "architect_certified": "Mimar onayı",
         "owner_certified": "İşveren onayı",
         "amount_certified": "Onaylanan tutar",
+        "amount_submitted": "Sunulan tutar",
+        "reduction_reason": "Kesinti nedeni",
         "continuation_sheet": "Devam sayfası",
         "col_item": "Kalem",
         "col_description": "İşin tanımı",

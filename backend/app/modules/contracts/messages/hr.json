@@ -46,7 +46,9 @@
       "not_recorded": "Nije upisana ovjerena količina za: {lines}. Prihvatite podnesene količine, upišite svoje ili ovjerite prema iznosu.",
       "quantity_differs": "Ovjerena količina razlikuje se od podnesene za: {lines}. Obračunati iznos ne može se na temelju nje ovjeriti.",
       "amount_differs": "Ovjerena količina po ugovorenoj cijeni ne daje obračunati iznos za: {lines}. Ovjerite prema iznosu ako je iznos točan.",
-      "gross_differs": "Obračunati iznos nije zbroj stavki situacije. Ovjerite prema iznosu ako je iznos točan."
+      "gross_differs": "Obračunati iznos nije zbroj stavki situacije. Ovjerite prema iznosu ako je iznos točan.",
+      "reduction_reason_required": "Ovjerena količina manja je od podnesene za: {lines}. Zahtjev će se ovjeriti na manji iznos. Navedite razlog umanjenja.",
+      "later_claim_certified": "Zahtjev {claims}, koji uračunava ovaj, već je ovjeren, pa se ovaj više ne može umanjiti. Ovjerite ga kako je podnesen i ispravite razliku u sljedećem zahtjevu."
     },
     "totals_match_lines": {
       "fail": "Situacija {claim} traži {gross}, ali stavke iza nje zbrajaju se na {lines_total}: situacija nije ponovno izračunata nakon što su se njezine stavke promijenile",

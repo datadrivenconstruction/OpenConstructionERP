@@ -1905,6 +1905,8 @@
         "architect_certified": "Vom Architekten bescheinigt",
         "owner_certified": "Vom Auftraggeber bescheinigt",
         "amount_certified": "Bescheinigter Betrag",
+        "amount_submitted": "Eingereichter Betrag",
+        "reduction_reason": "Grund der Kürzung",
         "continuation_sheet": "Fortsetzungsblatt",
         "col_item": "Pos.",
         "col_description": "Leistungsbeschreibung",

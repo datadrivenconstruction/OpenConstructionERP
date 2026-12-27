@@ -296,6 +296,9 @@ def _claim_to_response(item: ProgressClaim) -> ProgressClaimResponse:
         application_date=item.application_date,
         completed_stored_to_date=getattr(item, "completed_stored_to_date", None),
         retention_held_to_date=getattr(item, "retention_held_to_date", None),
+        submitted_gross_amount=getattr(item, "submitted_gross_amount", None),
+        submitted_retention_amount=getattr(item, "submitted_retention_amount", None),
+        submitted_net_due=getattr(item, "submitted_net_due", None),
         metadata=getattr(item, "metadata_", {}) or {},
         created_at=item.created_at,
         updated_at=item.updated_at,
@@ -1406,12 +1409,20 @@ async def certify_claim(
     """Certify an approved claim, which raises its invoice.
 
     422 ``certified_valuation_open`` when the certified quantities do not carry
-    the billed amount; ``choices`` then names the bases that would.
+    the billed amount; ``choices`` then names the bases that would. The same
+    answer carries ``reduction``, submitted against certified, when the claim
+    would be certified for less and no reason was given.
     """
     await _verify_claim_access(session, claim_id, user_id)
     service = ContractsService(session)
-    basis = (data or ProgressClaimCertify()).valuation_basis
-    claim = await service.transition_claim(claim_id, "certified", user_id, valuation_basis=basis)
+    data = data or ProgressClaimCertify()
+    claim = await service.transition_claim(
+        claim_id,
+        "certified",
+        user_id,
+        valuation_basis=data.valuation_basis,
+        reduction_reason=data.reduction_reason,
+    )
     return _claim_to_response(claim)
 
 
@@ -1556,7 +1567,7 @@ async def _with_valuation_findings(items: list[Any], *, target_id: str) -> list[
                 {
                     "id": str(r.id),
                     "label": str(r.contract_line_id),
-                    "submitted": str(r.period_completed_qty),
+                    "submitted": str(r.period_completed_qty if r.submitted_qty is None else r.submitted_qty),
                     "assessed": str(r.assessed_qty) if r.assessed_recorded else None,
                     "certified": str(r.certified_qty) if r.certified_recorded else None,
                 }

@@ -28,6 +28,7 @@ import {
   type ProgressClaimLine,
   type ContractLine,
 } from './api';
+import { SubmittedFigure } from './SubmittedFigure';
 import { invalidateClaimAfterLineWrite } from './claimQueries';
 import { billingModeErrorMessage } from './billingModeErrors';
 import { getIntlLocale, fmtPercent, fmtCurrency } from '@/shared/lib/formatters';
@@ -525,7 +526,7 @@ function ClaimLineRow({
       <td className="px-3 py-2 text-right text-content-secondary">
         {editing && editable
           ? qtyInput(qty, setQty, t('commercial_control.qty_submitted', { defaultValue: 'Submitted qty' }))
-          : qtyText(line.period_completed_qty)}
+          : qtyText(line.submitted_qty ?? line.period_completed_qty)}
       </td>
       <td className="px-3 py-2 text-right text-content-secondary">
         {editing && canAssess
@@ -570,6 +571,7 @@ function ClaimLineRow({
             currency={currency || undefined}
           />
         )}
+        <SubmittedFigure amount={line.submitted_value} currency={currency} />
       </td>
       <td className="px-3 py-2 text-right">
         {editing && editable ? (

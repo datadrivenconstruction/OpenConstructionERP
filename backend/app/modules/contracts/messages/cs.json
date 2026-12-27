@@ -46,7 +46,9 @@
       "not_recorded": "U těchto položek není zaznamenáno potvrzené množství: {lines}. Přijměte předložená množství, zapište vlastní, nebo potvrďte částkou.",
       "quantity_differs": "Potvrzené množství se liší od předloženého u položek: {lines}. Fakturovanou částku na jeho základě nelze potvrdit.",
       "amount_differs": "Potvrzené množství při smluvní ceně nedává fakturovanou částku u položek: {lines}. Je-li částka správná, potvrďte částkou.",
-      "gross_differs": "Fakturovaná částka není součtem položek žádosti. Je-li částka správná, potvrďte částkou."
+      "gross_differs": "Fakturovaná částka není součtem položek žádosti. Je-li částka správná, potvrďte částkou.",
+      "reduction_reason_required": "Potvrzené množství je nižší než předložené u položek: {lines}. Žádost bude potvrzena na nižší částku. Uveďte důvod snížení.",
+      "later_claim_certified": "Žádost {claims}, která tuto započítává, je již potvrzena, proto tuto nelze snížit. Potvrďte ji v předložené výši a rozdíl opravte v další žádosti."
     },
     "totals_match_lines": {
       "fail": "Žádost {claim} požaduje {gross}, ale položky, ze kterých se skládá, dávají dohromady {lines_total}: žádost nebyla přepočítána po změně jejích položek",

@@ -2083,6 +2083,8 @@
         "architect_certified": "Сәулетші куәландырды",
         "owner_certified": "Тапсырыс беруші куәландырды",
         "amount_certified": "Куәландырылған сома",
+        "amount_submitted": "Ұсынылған сома",
+        "reduction_reason": "Азайту себебі",
         "continuation_sheet": "Жалғасы парағы",
         "col_item": "Поз.",
         "col_description": "Жұмыс сипаттамасы",

@@ -2083,6 +2083,8 @@
         "architect_certified": "Arxitektor tasdiqladi",
         "owner_certified": "Buyurtmachi tasdiqladi",
         "amount_certified": "Tasdiqlangan summa",
+        "amount_submitted": "Taqdim etilgan summa",
+        "reduction_reason": "Kamaytirish sababi",
         "continuation_sheet": "Davom varag'i",
         "col_item": "Pozitsiya",
         "col_description": "Ish tavsifi",

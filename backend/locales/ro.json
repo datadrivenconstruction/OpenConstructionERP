@@ -2066,6 +2066,8 @@
         "architect_certified": "Certificat de arhitect",
         "owner_certified": "Certificat de beneficiar",
         "amount_certified": "Suma certificată",
+        "amount_submitted": "Suma depusă",
+        "reduction_reason": "Motivul reducerii",
         "continuation_sheet": "Foaie de continuare",
         "col_item": "Poz.",
         "col_description": "Descrierea lucrării",

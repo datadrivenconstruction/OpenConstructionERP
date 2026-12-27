@@ -2066,6 +2066,8 @@
         "architect_certified": "Az építész igazolta",
         "owner_certified": "A megrendelő igazolta",
         "amount_certified": "Igazolt összeg",
+        "amount_submitted": "Benyújtott összeg",
+        "reduction_reason": "A csökkentés oka",
         "continuation_sheet": "Folytatólap",
         "col_item": "Tétel",
         "col_description": "A munka leírása",

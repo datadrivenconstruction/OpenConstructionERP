@@ -2066,6 +2066,8 @@
         "architect_certified": "Ovjerio arhitekt",
         "owner_certified": "Ovjerio investitor",
         "amount_certified": "Ovjereni iznos",
+        "amount_submitted": "Podneseni iznos",
+        "reduction_reason": "Razlog umanjenja",
         "continuation_sheet": "List nastavka",
         "col_item": "Stavka",
         "col_description": "Opis radova",

@@ -46,7 +46,9 @@
       "not_recorded": "Kinnitatud kogust ei ole märgitud ridadel: {lines}. Võtke esitatud kogused vastu, märkige enda omad või kinnitage summa järgi.",
       "quantity_differs": "Kinnitatud kogus erineb esitatust ridadel: {lines}. Arveldatud summat ei saa selle põhjal kinnitada.",
       "amount_differs": "Kinnitatud kogus lepingu hinnaga ei anna arveldatud summat ridadel: {lines}. Kui summa on õige, kinnitage summa järgi.",
-      "gross_differs": "Arveldatud summa ei ole ridade summa. Kui summa on õige, kinnitage summa järgi."
+      "gross_differs": "Arveldatud summa ei ole ridade summa. Kui summa on õige, kinnitage summa järgi.",
+      "reduction_reason_required": "Kinnitatud kogus on esitatust väiksem ridadel: {lines}. Nõue kinnitatakse siis väiksemas summas. Märkige vähendamise põhjus.",
+      "later_claim_certified": "Nõue {claims}, mis arvestab seda nõuet, on juba kinnitatud, seega ei saa seda enam vähendada. Kinnitage see esitatud kujul ja parandage erinevus järgmises nõudes."
     },
     "totals_match_lines": {
       "fail": "Arve {claim} nõuab {gross}, kuid selle taga olevad read annavad kokku {lines_total}: arvet ei arvutatud pärast selle ridade muutmist uuesti",

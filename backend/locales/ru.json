@@ -1905,6 +1905,8 @@
         "architect_certified": "Подтверждено архитектором",
         "owner_certified": "Подтверждено заказчиком",
         "amount_certified": "Подтверждённая сумма",
+        "amount_submitted": "Заявленная сумма",
+        "reduction_reason": "Причина снижения",
         "continuation_sheet": "Ведомость продолжения",
         "col_item": "Поз.",
         "col_description": "Описание работ",

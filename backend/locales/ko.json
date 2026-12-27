@@ -2066,6 +2066,8 @@
         "architect_certified": "건축가 증명",
         "owner_certified": "발주자 증명",
         "amount_certified": "증명 금액",
+        "amount_submitted": "제출 금액",
+        "reduction_reason": "감액 사유",
         "continuation_sheet": "연속 시트",
         "col_item": "항목",
         "col_description": "공사 내용",
