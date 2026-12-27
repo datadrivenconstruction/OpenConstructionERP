@@ -34,7 +34,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.service.models import (
@@ -119,6 +119,12 @@ def _checklist_description(asset_type: str) -> str:
 
 def _contract_number(idx: int) -> str:
     return f"SC-{idx + 1:02d}"
+
+
+async def _highest_number(session: AsyncSession, column: Any, prefix: str) -> int:
+    """The highest number used with ``prefix``; 0 when there is none."""
+    used = (await session.execute(select(column).where(column.startswith(prefix)))).scalars()
+    return max((int(tail) for value in used if (tail := value[len(prefix) :]).isdecimal()), default=0)
 
 
 def _contract_title(idx: int) -> str:
@@ -385,8 +391,9 @@ async def seed_service_demo(
     # read only where no project answers - see the contract body below.
     project_currency = await _project_currencies(session, project_ids)
     # Numbers and work-order numbers are unique tenant-wide, so a later run continues after the earlier ones.
-    base = int((await session.execute(select(func.count()).select_from(ServiceContract))).scalar_one() or 0)
-    wo_base = int((await session.execute(select(func.count()).select_from(ServiceWorkOrder))).scalar_one() or 0)
+    # The highest number counts, not the row count: a deleted contract would hand out a number still in use.
+    base = await _highest_number(session, ServiceContract.contract_number, "SC-")
+    wo_base = await _highest_number(session, ServiceWorkOrder.work_order_number, "WO-")
     plan = [(base + k, pid) for k, (_, pid) in enumerate(todo)] or [
         (base + k, None) for k in range(len(_CUSTOMER_NAMES))
     ]

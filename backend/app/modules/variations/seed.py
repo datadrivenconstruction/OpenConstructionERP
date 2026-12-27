@@ -289,9 +289,10 @@ async def seed_variations_demo(
     # pass used to abort on ``NOT-0001`` instead of doing nothing. Callers
     # carried this check externally; holding it here means a direct call is
     # safe too, which is what a re-seed of the demo box actually does.
-    seeded_projects = set(
-        (await session.execute(select(Notice.project_id).where(Notice.project_id.in_(projects)))).scalars().all()
-    )
+    # Daywork sheet numbers are unique per project too, and another demo seeder writes them without notices.
+    seeded_projects: set[uuid.UUID] = set()
+    for column in (Notice.project_id, DayworkSheet.project_id):
+        seeded_projects.update((await session.execute(select(column).where(column.in_(projects)))).scalars())
     projects = [pid for pid in projects if pid not in seeded_projects]
     already_seeded = None if projects else True
     if already_seeded is not None:
