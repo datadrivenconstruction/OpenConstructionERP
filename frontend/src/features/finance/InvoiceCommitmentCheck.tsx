@@ -62,6 +62,8 @@ export interface PostingCheck {
   summary?: PaySummary | null;
   po_lines?: PoLineStatement[];
   blocking: boolean;
+  /** An approver may go ahead by stating a reason. */
+  override_allowed?: boolean;
   report: { results: PostingResult[] };
 }
 
@@ -398,7 +400,7 @@ export function useApprovalBlock(invoice: {
   retention_amount?: string | null;
   purchase_order_id?: string | null;
   subcontract_agreement_id?: string | null;
-}): string | null {
+}): { reason: string | null; overridable: boolean } {
   const relevant =
     invoice.status === 'pending' &&
     !!(invoice.purchase_order_id || invoice.subcontract_agreement_id || invoice.contact_id);
@@ -418,7 +420,8 @@ export function useApprovalBlock(invoice: {
     },
     relevant,
   );
-  return relevant ? blockingReason(data) : null;
+  const reason = relevant ? blockingReason(data) : null;
+  return { reason, overridable: !!reason && !!data?.override_allowed };
 }
 
 /** Render-prop wrapper so a list row can ask {@link useApprovalBlock} without breaking the rules of hooks. */
@@ -427,7 +430,9 @@ export function InvoiceApprovalGate({
   children,
 }: {
   invoice: Parameters<typeof useApprovalBlock>[0];
-  children: (reason: string | null) => ReactNode;
+  /** `overridable`: approving is possible once the approver states a reason. */
+  children: (reason: string | null, overridable: boolean) => ReactNode;
 }) {
-  return <>{children(useApprovalBlock(invoice))}</>;
+  const { reason, overridable } = useApprovalBlock(invoice);
+  return <>{children(reason, overridable)}</>;
 }

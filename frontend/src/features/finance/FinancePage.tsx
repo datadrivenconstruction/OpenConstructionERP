@@ -72,6 +72,7 @@ import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { InvoicePurchaseOrderField } from './InvoicePurchaseOrderField';
 import { InvoiceCategorySelect, InvoiceDocuments, useCategoryLabel } from './InvoiceClassification';
 import { InvoiceApprovalGate, InvoiceCommitmentCheck, InvoiceSubcontractField } from './InvoiceCommitmentCheck';
+import { ApproveOverCommitmentDialog, overridableRefusal } from './ApproveOverCommitmentDialog';
 import { useContractLineOptions } from './contractLineOptions';
 import { InvoiceLinesEditor } from './InvoiceLinesEditor';
 import {
@@ -2256,6 +2257,19 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
   const invoiceModalOpen = showCreate || isEditingInvoice;
   // A supplier invoice line can name the contract line it bills.
   const contractLineChoices = useContractLineOptions(projectId, invoiceModalOpen);
+  // Expense accounts of the project's chart, shared with the inbox's cached chart query.
+  const accountChoices = useQuery({
+    queryKey: ['finance-gl-accounts', projectId],
+    queryFn: () =>
+      apiGet<{ items: { account_code: string; name: string; account_type: string }[]; total: number }>(
+        `/v1/finance/gaap/accounts?project_id=${encodeURIComponent(projectId)}&active_only=true`,
+      ),
+    enabled: invoiceModalOpen && Boolean(projectId),
+    select: (chart) =>
+      chart.items
+        .filter((a) => a.account_type === 'expense')
+        .map((a) => ({ value: a.account_code, label: `${a.account_code} - ${a.name}` })),
+  });
   // The linked order's lines, from the posting check, for each invoice line to name one.
   const [poLineChoices, setPoLineChoices] = useState<{ value: string; label: string }[]>([]);
   const handlePoLines = useCallback(
@@ -2265,6 +2279,8 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
   );
 
   // The invoice currently being issued as an EN 16931 e-invoice, if any.
+  // An invoice above its order, waiting for the approver's reason.
+  const [overCommitment, setOverCommitment] = useState<{ id: string; refusal: string } | null>(null);
   const [einvoiceFor, setEinvoiceFor] = useState<Invoice | null>(null);
 
   // Prefill the form when entering edit mode — mirrors every field the
@@ -2621,9 +2637,10 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
   });
 
   const approveMutation = useMutation({
-    mutationFn: (invoiceId: string) =>
-      apiPost(`/v1/finance/${invoiceId}/approve/`),
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      apiPost(`/v1/finance/${id}/approve/`, reason ? { override_reason: reason } : undefined),
     onSuccess: () => {
+      setOverCommitment(null);
       void invalidateFinanceFigures(queryClient);
       addToast({
         type: 'success',
@@ -2632,8 +2649,14 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
         }),
       });
     },
-    onError: (e: Error) =>
-      addToast({ type: 'error', title: t('finance.approve_failed', { defaultValue: 'Failed to approve invoice' }), message: e.message }),
+    onError: (e: Error, { id }) => {
+      const refusal = overridableRefusal(e);
+      if (refusal) {
+        setOverCommitment({ id, refusal });
+        return;
+      }
+      addToast({ type: 'error', title: t('finance.approve_failed', { defaultValue: 'Failed to approve invoice' }), message: e.message });
+    },
   });
 
   // Records the payment for what is still open, then moves the status. The
@@ -3008,7 +3031,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                                 currency_code: inv.currency_code ?? inv.currency,
                               }}
                             >
-                              {(blocked) => (
+                              {(blocked, overridable) => (
                                 <>
                                 {blocked && (
                                   <span
@@ -3021,21 +3044,27 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                                 <Button
                                   variant="secondary"
                                   size="sm"
-                                  disabled={!!blocked}
+                                  disabled={!!blocked && !overridable}
                                   title={blocked ?? undefined}
                                   data-testid={`invoice-approve-${inv.id}`}
                                   onClick={async () => {
+                                    if (blocked) {
+                                      setOverCommitment({ id: inv.id, refusal: blocked });
+                                      return;
+                                    }
                                     const ok = await confirm({
                                       title: t('finance.confirm_approve_title', { defaultValue: 'Approve invoice?' }),
                                       message: t('finance.confirm_approve_msg', { defaultValue: 'This invoice will be approved for payment.' }),
                                       confirmLabel: t('finance.approve', { defaultValue: 'Approve' }),
                                       variant: 'warning',
                                     });
-                                    if (ok) approveMutation.mutate(inv.id);
+                                    if (ok) approveMutation.mutate({ id: inv.id });
                                   }}
                                   loading={approveMutation.isPending}
                                 >
-                                  {t('finance.approve', { defaultValue: 'Approve' })}
+                                  {overridable
+                                    ? t('finance.approve_with_reason', { defaultValue: 'Approve with reason' })
+                                    : t('finance.approve', { defaultValue: 'Approve' })}
                                 </Button>
                                 </>
                               )}
@@ -3178,7 +3207,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                               confirmLabel: t('finance.approve', { defaultValue: 'Approve' }),
                               variant: 'warning',
                             });
-                            if (ok) approveMutation.mutate(inv.id);
+                            if (ok) approveMutation.mutate({ id: inv.id });
                           }}
                           loading={approveMutation.isPending}
                         >
@@ -3224,6 +3253,14 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
 
       {/* EN 16931 e-invoice: pick the country profile, read what a receiver
           would object to, then take the XML or the hybrid PDF. */}
+      {overCommitment && (
+        <ApproveOverCommitmentDialog
+          refusal={overCommitment.refusal}
+          pending={approveMutation.isPending}
+          onApprove={(reason) => approveMutation.mutate({ id: overCommitment.id, reason })}
+          onClose={() => setOverCommitment(null)}
+        />
+      )}
       {einvoiceFor && (
         <EInvoiceModal
           open
@@ -3690,6 +3727,7 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
                   invoiceForm.direction === 'payable' && invoiceForm.purchase_order_id ? poLineChoices : undefined
                 }
                 salesTaxes={namedTaxes(invoiceForm)}
+                accountOptions={invoiceForm.direction === 'payable' ? accountChoices.data : undefined}
               />
               {invoiceForm.direction === 'receivable' && !severalTaxes && suggestedTaxes.length > 1 && (
                 <button
