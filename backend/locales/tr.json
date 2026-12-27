@@ -1031,7 +1031,8 @@
           "submitted": "Gönderildi",
           "approved": "Onaylandı",
           "rejected": "Reddedildi",
-          "executed": "Uygulandı"
+          "executed": "Uygulandı",
+          "approved_outside": "Dışarıda onaylandı"
         },
         "reason": {
           "client_request": "İşveren talebi",

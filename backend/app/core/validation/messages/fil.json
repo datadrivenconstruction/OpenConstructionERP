@@ -3161,6 +3161,35 @@
       "suggestion": "Hatiin ang change order na ito: ilagay ang halaga para sa bawat order o subkontrata"
     }
   },
+  "co_external": {
+    "suggestion": "Itama ang mga detalye ng pag-apruba sa labas at itala itong muli.",
+    "date_missing": {
+      "fail": "Ilagay ang petsa kung kailan naaprubahan ang pagbabago."
+    },
+    "date_future": {
+      "fail": "Nasa hinaharap ang orihinal na petsa ng pag-apruba na {date}."
+    },
+    "effective_earlier": {
+      "fail": "Mas maaga ang petsa ng bisa na {effective} kaysa sa petsa ng pag-apruba na {approved}."
+    },
+    "party_missing": {
+      "fail": "Pangalanan ang tao o awtoridad na nag-apruba sa pagbabago."
+    },
+    "evidence_missing": {
+      "fail": "Maglakip ng kahit isang dokumentong patunay o isulat kung bakit wala."
+    },
+    "own_order": {
+      "fail": "Kung walang dokumentong ebidensya, dapat itong itala ng taong iba sa gumawa o nagsumite ng pagbabago. Kung hindi alam ang gumawa, kailangan ang dokumento.",
+      "suggestion": "Ilakip ang dokumento o hilingin sa kasamahan na itala ito."
+    },
+    "document_unknown": {
+      "fail": "May dokumentong patunay na hindi kabilang sa proyektong ito."
+    },
+    "period_closed": {
+      "fail": "Ang petsa ng pag-apruba na {date} ay nasa mga panahong sertipikado o sarado na: {periods}.",
+      "suggestion": "Mula ngayon, isasama ng mga ulat para sa mga panahong ito ang pagbabagong ito. Suriin ito sa nagsesertipika o sa accountant bago kumpirmahin."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Item {ordinal}: {left_out} sa {total} elemento ng seksyon sa itaas ang walang {variables}, kaya hindi sila isinama sa dami nito",

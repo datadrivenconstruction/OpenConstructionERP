@@ -1055,7 +1055,8 @@
           "submitted": "Złożone",
           "approved": "Zatwierdzone",
           "rejected": "Odrzucone",
-          "executed": "Zrealizowane"
+          "executed": "Zrealizowane",
+          "approved_outside": "Zatwierdzone poza systemem"
         },
         "reason": {
           "client_request": "Wniosek zamawiającego",

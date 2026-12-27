@@ -1055,7 +1055,8 @@
           "submitted": "Soumis",
           "approved": "Approuvé",
           "rejected": "Refusé",
-          "executed": "Exécuté"
+          "executed": "Exécuté",
+          "approved_outside": "Approuvé à l'extérieur"
         },
         "reason": {
           "client_request": "Demande du maître d'ouvrage",

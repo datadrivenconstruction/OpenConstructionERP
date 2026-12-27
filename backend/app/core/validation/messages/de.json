@@ -3161,6 +3161,35 @@
       "suggestion": "Teilen Sie diesen Nachtrag auf: Betrag je Bestellung oder Nachunternehmervertrag eingeben"
     }
   },
+  "co_external": {
+    "suggestion": "Korrigieren Sie die Angaben zur externen Genehmigung und erfassen Sie sie erneut.",
+    "date_missing": {
+      "fail": "Geben Sie das Datum ein, an dem der Nachtrag genehmigt wurde."
+    },
+    "date_future": {
+      "fail": "Das ursprüngliche Genehmigungsdatum {date} liegt in der Zukunft."
+    },
+    "effective_earlier": {
+      "fail": "Das Wirksamkeitsdatum {effective} liegt vor dem Genehmigungsdatum {approved}."
+    },
+    "party_missing": {
+      "fail": "Nennen Sie die Person oder Stelle, die den Nachtrag genehmigt hat."
+    },
+    "evidence_missing": {
+      "fail": "Fügen Sie mindestens ein Nachweisdokument bei oder schreiben Sie, warum es keines gibt."
+    },
+    "own_order": {
+      "fail": "Ohne Nachweisdokument muss dies eine andere Person erfassen als die, die den Nachtrag erstellt oder eingereicht hat. Ist der Ersteller unbekannt, ist ein Dokument erforderlich.",
+      "suggestion": "Hängen Sie das Dokument an oder bitten Sie eine Kollegin oder einen Kollegen um die Erfassung."
+    },
+    "document_unknown": {
+      "fail": "Ein Nachweisdokument gehört nicht zu diesem Projekt."
+    },
+    "period_closed": {
+      "fail": "Das Genehmigungsdatum {date} fällt in bereits bescheinigte oder abgeschlossene Zeiträume: {periods}.",
+      "suggestion": "Berichte für diese Zeiträume enthalten diesen Nachtrag ab jetzt. Klären Sie das vor der Bestätigung mit der prüfenden Stelle oder der Buchhaltung."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Position {ordinal}: {left_out} von {total} Elementen des übergeordneten Abschnitts fehlt {variables}, sie werden bei der Menge nicht berücksichtigt",

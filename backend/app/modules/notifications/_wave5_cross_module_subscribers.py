@@ -646,7 +646,7 @@ async def _post_to_sov(session, contract, source_key: str, kind: str, source_id:
     See ``app.modules.contracts.sov_posting``: one pooled line and one
     adjustment under the same source key, nothing on a replay.
     """
-    from datetime import UTC, datetime
+    from datetime import UTC, date, datetime
 
     from app.modules.contracts.sov_posting import post_source_to_sov
 
@@ -654,6 +654,11 @@ async def _post_to_sov(session, contract, source_key: str, kind: str, source_id:
         parsed_id = uuid.UUID(str(source_id))
     except (ValueError, TypeError):
         parsed_id = None
+    # The event carries the approval day; a change approved outside is older than its entry here.
+    try:
+        approved_on = date.fromisoformat(str(data.get("approved_on") or "")[:10])
+    except ValueError:
+        approved_on = datetime.now(UTC).date()
     code = str(data.get("code") or "")
     await post_source_to_sov(
         session,
@@ -665,7 +670,7 @@ async def _post_to_sov(session, contract, source_key: str, kind: str, source_id:
         title=code,
         amount=delta,
         currency=str(data.get("currency") or contract.currency or ""),
-        approved_on=datetime.now(UTC).date(),
+        approved_on=approved_on,
     )
 
 

@@ -1055,7 +1055,8 @@
           "submitted": "Jätetty",
           "approved": "Hyväksytty",
           "rejected": "Hylätty",
-          "executed": "Toteutettu"
+          "executed": "Toteutettu",
+          "approved_outside": "Hyväksytty muualla"
         },
         "reason": {
           "client_request": "Tilaajan pyyntö",

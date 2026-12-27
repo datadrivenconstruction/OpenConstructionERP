@@ -1138,7 +1138,8 @@
           "submitted": "Eingereicht",
           "approved": "Freigegeben",
           "rejected": "Abgelehnt",
-          "executed": "Ausgeführt"
+          "executed": "Ausgeführt",
+          "approved_outside": "Extern genehmigt"
         },
         "reason": {
           "client_request": "Wunsch des Auftraggebers",

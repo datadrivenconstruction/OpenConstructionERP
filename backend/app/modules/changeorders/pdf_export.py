@@ -43,6 +43,7 @@ from app.core.register_export import (
     person_name,
     printed_currency,
 )
+from app.modules.changeorders.external_approval import external_approval_of
 from app.modules.changeorders.pdf_translations import (
     CATALOGUE,
     DEFAULT_PDF_LOCALE,
@@ -236,6 +237,12 @@ def change_order_context(
     approver = person_name(getattr(order, "approved_by", None), people)
     status_code = getattr(order, "status", None) or "draft"
     status = CATALOGUE.label("status", status_code, locale)
+    # Approved outside: the form names the outside party and says so.
+    external = external_approval_of(order)
+    if external is not None:
+        approver = str(external.get("party") or "")
+        if status_code == "approved":
+            status = CATALOGUE.label("status", "approved_outside", locale)
     description = str(getattr(order, "description", None) or "")
     values = {
         **resolve_seller().as_fields(),

@@ -1055,7 +1055,8 @@
           "submitted": "Presentada",
           "approved": "Aprobada",
           "rejected": "Rechazada",
-          "executed": "Ejecutada"
+          "executed": "Ejecutada",
+          "approved_outside": "Aprobado fuera"
         },
         "reason": {
           "client_request": "Solicitud del cliente",

@@ -3161,6 +3161,35 @@
       "suggestion": "Rozdělte tuto změnu: zadejte částku pro každou objednávku nebo subdodávku"
     }
   },
+  "co_external": {
+    "suggestion": "Opravte údaje o externím schválení a zaznamenejte je znovu.",
+    "date_missing": {
+      "fail": "Zadejte datum, kdy byla změna schválena."
+    },
+    "date_future": {
+      "fail": "Původní datum schválení {date} je v budoucnosti."
+    },
+    "effective_earlier": {
+      "fail": "Datum účinnosti {effective} je před datem schválení {approved}."
+    },
+    "party_missing": {
+      "fail": "Uveďte osobu nebo orgán, který změnu schválil."
+    },
+    "evidence_missing": {
+      "fail": "Přiložte alespoň jeden doklad nebo napište, proč žádný není."
+    },
+    "own_order": {
+      "fail": "Bez dokladu to musí zaznamenat jiná osoba než ta, která změnový list vytvořila nebo podala. Není-li autor znám, je doklad povinný.",
+      "suggestion": "Přiložte dokument nebo požádejte o záznam kolegu."
+    },
+    "document_unknown": {
+      "fail": "Některý doklad nepatří k tomuto projektu."
+    },
+    "period_closed": {
+      "fail": "Datum schválení {date} spadá do období, která jsou už potvrzená nebo uzavřená: {periods}.",
+      "suggestion": "Výkazy za tato období budou odteď tuto změnu obsahovat. Před potvrzením to ověřte u osoby, která potvrzuje platby, nebo v účetnictví."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Položka {ordinal}: {left_out} z {total} prvků nadřazeného oddílu nemá {variables}, proto se do jejího množství nezapočítávají",

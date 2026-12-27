@@ -1087,7 +1087,8 @@
           "executed": "已执行",
           "rejected": "已驳回",
           "submitted": "已提交",
-          "approved": "已批准"
+          "approved": "已批准",
+          "approved_outside": "系统外已批准"
         }
       },
       "strings": {

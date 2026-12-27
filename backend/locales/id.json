@@ -1055,7 +1055,8 @@
           "submitted": "Diajukan",
           "approved": "Disetujui",
           "rejected": "Ditolak",
-          "executed": "Dilaksanakan"
+          "executed": "Dilaksanakan",
+          "approved_outside": "Disetujui di luar sistem"
         },
         "reason": {
           "client_request": "Permintaan pemilik",

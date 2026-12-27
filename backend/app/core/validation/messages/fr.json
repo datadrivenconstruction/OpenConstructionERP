@@ -3161,6 +3161,35 @@
       "suggestion": "Répartissez cet avenant : saisissez le montant de chaque commande ou sous-traitance"
     }
   },
+  "co_external": {
+    "suggestion": "Corrigez les données de l'approbation extérieure et enregistrez-la de nouveau.",
+    "date_missing": {
+      "fail": "Saisissez la date à laquelle la modification a été approuvée."
+    },
+    "date_future": {
+      "fail": "La date d'approbation d'origine {date} est dans le futur."
+    },
+    "effective_earlier": {
+      "fail": "La date d'effet {effective} est antérieure à la date d'approbation {approved}."
+    },
+    "party_missing": {
+      "fail": "Indiquez la personne ou l'autorité qui a approuvé la modification."
+    },
+    "evidence_missing": {
+      "fail": "Joignez au moins un document justificatif ou écrivez pourquoi il n'y en a pas."
+    },
+    "own_order": {
+      "fail": "Sans justificatif, l'enregistrement doit être fait par une autre personne que celle qui a créé ou soumis l'avenant. Si le créateur est inconnu, un document est obligatoire.",
+      "suggestion": "Joignez le document ou demandez à un collègue de l'enregistrer."
+    },
+    "document_unknown": {
+      "fail": "Un document justificatif n'appartient pas à ce projet."
+    },
+    "period_closed": {
+      "fail": "La date d'approbation {date} tombe dans des périodes déjà certifiées ou clôturées : {periods}.",
+      "suggestion": "Les rapports de ces périodes incluront désormais cette modification. Vérifiez-le avec le certificateur ou le comptable avant de confirmer."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Position {ordinal} : {left_out} des {total} éléments de la section parente n'ont pas {variables}, ils sont exclus de sa quantité",

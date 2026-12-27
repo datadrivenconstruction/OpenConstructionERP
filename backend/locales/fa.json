@@ -1062,7 +1062,8 @@
           "submitted": "ارسال‌شده",
           "approved": "تأییدشده",
           "rejected": "ردشده",
-          "executed": "اجراشده"
+          "executed": "اجراشده",
+          "approved_outside": "تأییدشده در خارج از سامانه"
         },
         "reason": {
           "client_request": "درخواست کارفرما",

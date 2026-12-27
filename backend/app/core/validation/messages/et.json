@@ -3161,6 +3161,35 @@
       "suggestion": "Jaota see muudatus: sisestage summa iga tellimuse või alltöövõtu kohta"
     }
   },
+  "co_external": {
+    "suggestion": "Parandage välise heakskiidu andmed ja märkige see uuesti.",
+    "date_missing": {
+      "fail": "Sisestage kuupäev, millal muudatus heaks kiideti."
+    },
+    "date_future": {
+      "fail": "Algne heakskiitmise kuupäev {date} on tulevikus."
+    },
+    "effective_earlier": {
+      "fail": "Jõustumise kuupäev {effective} on varasem kui heakskiitmise kuupäev {approved}."
+    },
+    "party_missing": {
+      "fail": "Nimetage isik või asutus, kes muudatuse heaks kiitis."
+    },
+    "evidence_missing": {
+      "fail": "Lisage vähemalt üks tõendav dokument või kirjutage, miks seda pole."
+    },
+    "own_order": {
+      "fail": "Ilma tõendava dokumendita peab selle kirja panema keegi teine kui muudatuse looja või esitaja. Kui looja on teadmata, on dokument kohustuslik.",
+      "suggestion": "Lisage dokument või paluge kolleegil see kirja panna."
+    },
+    "document_unknown": {
+      "fail": "Tõendav dokument ei kuulu sellesse projekti."
+    },
+    "period_closed": {
+      "fail": "Heakskiitmise kuupäev {date} langeb juba kinnitatud või suletud perioodidesse: {periods}.",
+      "suggestion": "Nende perioodide aruanded sisaldavad seda muudatust nüüdsest. Enne kinnitamist kooskõlastage see kinnitaja või raamatupidajaga."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Positsioon {ordinal}: {left_out} elemendil {total}-st ülemises jaotises puudub {variables}, seega jäetakse need kogusest välja",

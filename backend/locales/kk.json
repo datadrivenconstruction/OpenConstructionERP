@@ -1072,7 +1072,8 @@
           "submitted": "Жіберілді",
           "approved": "Бекітілді",
           "rejected": "Қабылданбады",
-          "executed": "Орындалды"
+          "executed": "Орындалды",
+          "approved_outside": "Жүйеден тыс бекітілген"
         },
         "reason": {
           "client_request": "Тапсырыс берушінің сұрауы",

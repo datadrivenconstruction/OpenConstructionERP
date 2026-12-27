@@ -3161,6 +3161,35 @@
       "suggestion": "Phân bổ lệnh thay đổi này: nhập số tiền cho từng đơn hàng hoặc thầu phụ"
     }
   },
+  "co_external": {
+    "suggestion": "Sửa thông tin phê duyệt bên ngoài rồi ghi nhận lại.",
+    "date_missing": {
+      "fail": "Nhập ngày thay đổi được duyệt."
+    },
+    "date_future": {
+      "fail": "Ngày duyệt gốc {date} nằm trong tương lai."
+    },
+    "effective_earlier": {
+      "fail": "Ngày hiệu lực {effective} trước ngày duyệt {approved}."
+    },
+    "party_missing": {
+      "fail": "Nêu tên cá nhân hoặc cơ quan đã duyệt thay đổi."
+    },
+    "evidence_missing": {
+      "fail": "Đính kèm ít nhất một tài liệu chứng minh hoặc viết lý do không có."
+    },
+    "own_order": {
+      "fail": "Nếu không có tài liệu chứng minh, người ghi nhận phải khác với người đã tạo hoặc gửi thay đổi. Nếu không rõ người tạo, bắt buộc phải có tài liệu.",
+      "suggestion": "Đính kèm tài liệu hoặc nhờ đồng nghiệp ghi nhận."
+    },
+    "document_unknown": {
+      "fail": "Có tài liệu chứng minh không thuộc dự án này."
+    },
+    "period_closed": {
+      "fail": "Ngày duyệt {date} rơi vào các kỳ đã được xác nhận hoặc đã đóng: {periods}.",
+      "suggestion": "Từ nay báo cáo của các kỳ này sẽ bao gồm thay đổi này. Hãy kiểm tra với người xác nhận hoặc kế toán trước khi xác nhận."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Hạng mục {ordinal}: {left_out} trên {total} cấu kiện của phần bên trên thiếu {variables}, nên bị loại khỏi khối lượng",

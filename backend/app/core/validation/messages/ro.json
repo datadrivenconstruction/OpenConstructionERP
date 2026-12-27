@@ -3161,6 +3161,35 @@
       "suggestion": "Repartizați această modificare: introduceți suma pentru fiecare comandă sau subantrepriză"
     }
   },
+  "co_external": {
+    "suggestion": "Corectați datele aprobării externe și înregistrați-o din nou.",
+    "date_missing": {
+      "fail": "Introduceți data la care a fost aprobată modificarea."
+    },
+    "date_future": {
+      "fail": "Data inițială a aprobării {date} este în viitor."
+    },
+    "effective_earlier": {
+      "fail": "Data intrării în vigoare {effective} este înaintea datei aprobării {approved}."
+    },
+    "party_missing": {
+      "fail": "Indicați persoana sau autoritatea care a aprobat modificarea."
+    },
+    "evidence_missing": {
+      "fail": "Atașați cel puțin un document justificativ sau scrieți de ce nu există."
+    },
+    "own_order": {
+      "fail": "Fără un document justificativ, înregistrarea trebuie făcută de altă persoană decât cea care a creat sau a trimis modificarea. Dacă autorul este necunoscut, documentul este obligatoriu.",
+      "suggestion": "Atașați documentul sau rugați un coleg să facă înregistrarea."
+    },
+    "document_unknown": {
+      "fail": "Un document justificativ nu aparține acestui proiect."
+    },
+    "period_closed": {
+      "fail": "Data aprobării {date} se află în perioade deja certificate sau închise: {periods}.",
+      "suggestion": "Rapoartele pentru aceste perioade vor include de acum această modificare. Verificați cu persoana care certifică sau cu contabilitatea înainte de a confirma."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Poziția {ordinal}: {left_out} din {total} elemente ale secțiunii de deasupra nu au {variables}, deci sunt excluse din cantitatea ei",

@@ -1072,7 +1072,8 @@
           "submitted": "प्रस्तुत",
           "approved": "अनुमोदित",
           "rejected": "अस्वीकृत",
-          "executed": "निष्पादित"
+          "executed": "निष्पादित",
+          "approved_outside": "बाहर स्वीकृत"
         },
         "reason": {
           "client_request": "ग्राहक का अनुरोध",

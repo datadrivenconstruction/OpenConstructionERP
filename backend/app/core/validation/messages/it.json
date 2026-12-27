@@ -3161,6 +3161,35 @@
       "suggestion": "Ripartisci questa variante: inserisci l'importo per ogni ordine o subappalto"
     }
   },
+  "co_external": {
+    "suggestion": "Correggi i dati dell'approvazione esterna e registrala di nuovo.",
+    "date_missing": {
+      "fail": "Inserisci la data in cui la variante è stata approvata."
+    },
+    "date_future": {
+      "fail": "La data di approvazione originale {date} è nel futuro."
+    },
+    "effective_earlier": {
+      "fail": "La data di efficacia {effective} precede la data di approvazione {approved}."
+    },
+    "party_missing": {
+      "fail": "Indica la persona o l'ente che ha approvato la variante."
+    },
+    "evidence_missing": {
+      "fail": "Allega almeno un documento a supporto o scrivi perché non c'è."
+    },
+    "own_order": {
+      "fail": "Senza un documento giustificativo, la registrazione deve essere fatta da una persona diversa da chi ha creato o inviato la variante. Se l'autore è sconosciuto, il documento è obbligatorio.",
+      "suggestion": "Allegare il documento o chiedere a un collega di registrarla."
+    },
+    "document_unknown": {
+      "fail": "Un documento a supporto non appartiene a questo progetto."
+    },
+    "period_closed": {
+      "fail": "La data di approvazione {date} cade in periodi già certificati o chiusi: {periods}.",
+      "suggestion": "D'ora in poi i report di questi periodi includeranno questa variante. Verifica con chi certifica o con la contabilità prima di confermare."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Voce {ordinal}: a {left_out} elementi su {total} della sezione superiore manca {variables}, quindi sono esclusi dalla sua quantità",

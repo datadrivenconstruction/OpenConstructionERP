@@ -57,7 +57,7 @@ async def test_acknowledgement_is_stamped_by_the_server(monkeypatch: pytest.Monk
     seen: dict[str, Any] = {}
 
     class _Svc:
-        async def create_order(self, data: ChangeOrderCreate) -> Any:
+        async def create_order(self, data: ChangeOrderCreate, user_id: str | None = None) -> Any:
             seen["metadata"] = data.metadata
             return SimpleNamespace()
 

@@ -1055,7 +1055,8 @@
           "submitted": "Předloženo",
           "approved": "Schváleno",
           "rejected": "Zamítnuto",
-          "executed": "Provedeno"
+          "executed": "Provedeno",
+          "approved_outside": "Schváleno mimo systém"
         },
         "reason": {
           "client_request": "Požadavek objednatele",

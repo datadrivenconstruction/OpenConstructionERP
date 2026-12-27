@@ -3161,6 +3161,35 @@
       "suggestion": "Alokasikan perintah perubahan ini: masukkan jumlah untuk tiap pesanan atau subkontrak"
     }
   },
+  "co_external": {
+    "suggestion": "Perbaiki data persetujuan eksternal lalu catat kembali.",
+    "date_missing": {
+      "fail": "Masukkan tanggal perubahan disetujui."
+    },
+    "date_future": {
+      "fail": "Tanggal persetujuan asli {date} berada di masa depan."
+    },
+    "effective_earlier": {
+      "fail": "Tanggal berlaku {effective} lebih awal dari tanggal persetujuan {approved}."
+    },
+    "party_missing": {
+      "fail": "Sebutkan orang atau otoritas yang menyetujui perubahan."
+    },
+    "evidence_missing": {
+      "fail": "Lampirkan setidaknya satu dokumen bukti atau tulis mengapa tidak ada."
+    },
+    "own_order": {
+      "fail": "Tanpa dokumen bukti, pencatatan harus dilakukan oleh orang selain yang membuat atau mengajukan perubahan. Jika pembuatnya tidak diketahui, dokumen wajib dilampirkan.",
+      "suggestion": "Lampirkan dokumen atau minta rekan kerja mencatatnya."
+    },
+    "document_unknown": {
+      "fail": "Ada dokumen bukti yang bukan milik proyek ini."
+    },
+    "period_closed": {
+      "fail": "Tanggal persetujuan {date} jatuh pada periode yang sudah disertifikasi atau ditutup: {periods}.",
+      "suggestion": "Mulai sekarang laporan untuk periode ini akan memuat perubahan ini. Periksa dengan pihak yang mensertifikasi atau akuntan sebelum mengonfirmasi."
+    }
+  },
   "boq_quantity_link": {
     "inherit_missing_variables": {
       "fail": "Item {ordinal}: {left_out} dari {total} elemen bagian di atasnya tidak memiliki {variables}, sehingga tidak dihitung dalam kuantitasnya",

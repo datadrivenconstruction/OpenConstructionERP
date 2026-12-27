@@ -1072,7 +1072,8 @@
           "submitted": "Берилди",
           "approved": "Бекитилди",
           "rejected": "Четке кагылды",
-          "executed": "Аткарылды"
+          "executed": "Аткарылды",
+          "approved_outside": "Тутумдан тышкары бекитилген"
         },
         "reason": {
           "client_request": "Буйрутмачынын өтүнүчү",

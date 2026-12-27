@@ -6,7 +6,8 @@ Rules run over a plain dict context built by the caller::
 
     {
         "change_order": {"id", "project_id", "code", "status", "previous_status",
-                        "cost_impact", "currency", "schedule_impact_days"},
+                        "cost_impact", "currency", "schedule_impact_days",
+                        "external_approval" (only when one is being recorded)},
         "items": [{"id", "original_quantity", "new_quantity", "original_rate",
                    "new_rate", "cost_delta", "currency"}],
     }
@@ -15,26 +16,36 @@ Rules run over a plain dict context built by the caller::
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Any
 
 from app.core.currency_registry import money_quantum, sentence_amount
 from app.core.validation.engine import RuleResult, Severity, ValidationContext, rule_registry
+from app.core.validation.messages import translate
 from app.core.validation.money_rules import (
     MAX_SANE_AMOUNT,
     MONEY_TOLERANCE,
     MoneyRule,
     blank,
     currency_of,
+    locale_of,
     rows,
     section,
     to_dec,
 )
 from app.modules.changeorders.allocations import allocations_of, commitments_touched
+from app.modules.changeorders.external_approval import EXTERNAL_APPROVAL_KEY
 from app.modules.changeorders.service import VALID_TRANSITIONS
 
 CHANGEORDERS_RULE_SET = "changeorders"
 
 #: A scope change can run for years, not for a century.
 MAX_SCHEDULE_DAYS = Decimal("3650")
+
+
+def external_of(co: dict[str, Any]) -> dict[str, Any] | None:
+    """The outside approval being recorded by this write, if it is one."""
+    found = co.get(EXTERNAL_APPROVAL_KEY)
+    return found if isinstance(found, dict) else None
 
 
 class ChangeOrderTotalMatchesItemsRule(MoneyRule):
@@ -161,6 +172,12 @@ class ChangeOrderStatusTransitionRule(MoneyRule):
     async def validate(self, context: ValidationContext) -> list[RuleResult]:
         co = section(context, "change_order")
         ref = str(co.get("id", ""))
+        if external_of(co) is not None:
+            # Recording an outside approval takes a draft straight to approved, and nothing else.
+            previous, current = co.get("previous_status"), co.get("status")
+            if previous == "draft" and current == "approved":
+                return [self.ok(ref)]
+            return [self.fail(context, "status_transition", ref=ref, from_status=previous, to_status=current)]
         found = self.status_findings(context, ref, co.get("previous_status"), co.get("status"), VALID_TRANSITIONS)
         return found or [self.ok(ref)]
 
@@ -217,6 +234,104 @@ class ChangeOrderAllocationNeededRule(MoneyRule):
         return [self.fail(context, "missing", ref=ref, code=str(co.get("code") or ref), count=touched)]
 
 
+class _ExternalApprovalRule(MoneyRule):
+    """Base for the rules on an approval given outside; they pass on every other write."""
+
+    standard = CHANGEORDERS_RULE_SET
+    severity = Severity.ERROR
+    message_section = "co_external"
+
+    def findings(self, context: ValidationContext, external: dict[str, Any], ref: str) -> list[RuleResult]:
+        raise NotImplementedError
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        co = section(context, "change_order")
+        ref = str(co.get("id", ""))
+        external = external_of(co)
+        if external is None:
+            return [self.ok(ref)]
+        return self.findings(context, external, ref) or [self.ok(ref)]
+
+
+class ExternalApprovalDatesRule(_ExternalApprovalRule):
+    """The original approval date is stated and is not in the future."""
+
+    rule_id = "changeorders.external_dates"
+    name = "Outside approval dates"
+    suggestion_key = "co_external.suggestion"
+    description = "approved_on is required and not after today; an earlier effective date is a warning"
+
+    def findings(self, context: ValidationContext, external: dict[str, Any], ref: str) -> list[RuleResult]:
+        approved, effective, today = (external.get(k) for k in ("approved_on", "effective_on", "today"))
+        if approved is None:
+            return [self.fail(context, "date_missing", ref=ref)]
+        if today is not None and approved > today:
+            return [self.fail(context, "date_future", ref=ref, date=approved)]
+        if effective is not None and effective < approved:
+            return [
+                self.fail(
+                    context,
+                    "effective_earlier",
+                    ref=ref,
+                    severity=Severity.WARNING,
+                    effective=effective,
+                    approved=approved,
+                )
+            ]
+        return []
+
+
+class ExternalApprovalPartyRule(_ExternalApprovalRule):
+    """The person or authority that approved the change outside is named."""
+
+    rule_id = "changeorders.external_party"
+    name = "Outside approval names the approving party"
+    suggestion_key = "co_external.suggestion"
+    description = "party is required on an outside approval"
+
+    def findings(self, context: ValidationContext, external: dict[str, Any], ref: str) -> list[RuleResult]:
+        return [self.fail(context, "party_missing", ref=ref)] if blank(external.get("party")) else []
+
+
+class ExternalApprovalEvidenceRule(_ExternalApprovalRule):
+    """An outside approval has a document of this project, or a reason and a second person."""
+
+    rule_id = "changeorders.external_evidence"
+    name = "Outside approval is evidenced"
+    suggestion_key = "co_external.suggestion"
+    description = (
+        "At least one project document is required; without one, a written reason recorded by "
+        "someone who neither created nor submitted the order"
+    )
+
+    def findings(self, context: ValidationContext, external: dict[str, Any], ref: str) -> list[RuleResult]:
+        if external.get("unknown_document_count"):
+            return [self.fail(context, "document_unknown", ref=ref)]
+        if not external.get("document_count") and blank(external.get("no_evidence_reason")):
+            return [self.fail(context, "evidence_missing", ref=ref)]
+        if not external.get("document_count") and external.get("own_order", True):
+            found = self.fail(context, "own_order", ref=ref)
+            found.suggestion = translate("co_external.own_order.suggestion", locale=locale_of(context))
+            return [found]
+        return []
+
+
+class ExternalApprovalPeriodRule(_ExternalApprovalRule):
+    """The original approval date is not in a period already certified or closed."""
+
+    rule_id = "changeorders.external_period_open"
+    name = "Outside approval falls in an open period"
+    severity = Severity.WARNING
+    description = "Warns when a certificate or a ledger already covers the original approval date"
+
+    def findings(self, context: ValidationContext, external: dict[str, Any], ref: str) -> list[RuleResult]:
+        periods = external.get("closed_periods") or []
+        if not periods:
+            return []
+        named = ", ".join(f"{p.get('label')} ({p.get('period_to')})" for p in periods)
+        return [self.fail(context, "period_closed", ref=ref, date=external.get("approved_on"), periods=named)]
+
+
 CHANGEORDERS_RULES = (
     ChangeOrderTotalMatchesItemsRule,
     ChangeOrderRangesRule,
@@ -225,6 +340,10 @@ CHANGEORDERS_RULES = (
     ChangeOrderStatusTransitionRule,
     ChangeOrderAllocationSumRule,
     ChangeOrderAllocationNeededRule,
+    ExternalApprovalDatesRule,
+    ExternalApprovalPartyRule,
+    ExternalApprovalEvidenceRule,
+    ExternalApprovalPeriodRule,
 )
 
 
