@@ -103,7 +103,28 @@ export interface BoqResourceOption {
   /** Decimal string: total quantity for the whole BOQ. */
   quantity: string;
   position_count: number;
+  /** RFQs and tender packages that already ask for it. */
+  used_in?: BoqResourceUse[];
 }
+
+export interface BoqResourceUse {
+  kind: 'rfq' | 'tender_package';
+  id: string;
+  title: string;
+  status: string;
+}
+
+/** RFQEmailResult: contact ids by what happened to their e-mail. */
+export interface RFQEmailResult {
+  /** False when this installation has no mail server: nothing was sent. */
+  configured: boolean;
+  sent: string[];
+  failed: string[];
+  without_email: string[];
+  already_sent: string[];
+}
+
+export type IssuedRFQ = RFQ & { email_result?: RFQEmailResult };
 
 /** RFQUpdate. */
 export interface RFQUpdatePayload {
@@ -111,6 +132,11 @@ export interface RFQUpdatePayload {
   description?: string | null;
   /** `null` clears the deadline. */
   submission_deadline?: string | null;
+  scope_of_work?: string | null;
+  /** Frozen once the RFQ is out, like the lines. */
+  currency_code?: string;
+  evaluation_method?: string;
+  technical_weight?: string;
   status?: RFQStatus;
   /** Contact ids the RFQ is sent to; editable after the RFQ is out too. */
   issued_to_contacts?: string[];
@@ -141,6 +167,8 @@ export interface ScopeLineCreatePayload {
   quantity?: string | number;
   code?: string;
   is_optional?: boolean;
+  /** Cost line of the RFQ's project the money goes on; `null` clears it. */
+  cost_line_id?: string | null;
   notes?: string;
 }
 
@@ -313,8 +341,13 @@ export async function deleteRFQ(id: string): Promise<void> {
   return apiDelete(`/v1/bid-management/tenders/rfq/${id}`);
 }
 
-export async function issueRFQ(id: string): Promise<RFQ> {
-  return apiPost<RFQ>(`/v1/bid-management/tenders/rfq/${id}/issue/`);
+export async function issueRFQ(id: string): Promise<IssuedRFQ> {
+  return apiPost<IssuedRFQ>(`/v1/bid-management/tenders/rfq/${id}/issue/`);
+}
+
+/** Mail an RFQ that is out to the contacts who have not received it yet. */
+export async function sendRFQEmail(id: string): Promise<IssuedRFQ> {
+  return apiPost<IssuedRFQ>(`/v1/bid-management/tenders/rfq/${id}/send-email/`);
 }
 
 export async function validateRFQ(id: string): Promise<ValidationReport> {

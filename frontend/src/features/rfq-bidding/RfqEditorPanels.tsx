@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { fetchContacts, type Contact, type ContactType } from '@/features/contacts/api';
+import { CostLinePicker, useCostLineLabel } from '@/features/costmodel/CostLinePicker';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
 import {
@@ -26,6 +27,12 @@ export function contactLabel(contact: Contact): string {
     contact.primary_email ||
     contact.id
   );
+}
+
+/** The person and mailbox behind a company, so two contacts of one firm can be told apart. */
+export function contactPerson(contact: Contact): string {
+  const person = [contact.first_name, contact.last_name].filter(Boolean).join(' ');
+  return [person, contact.primary_email].filter((part) => part && part !== contactLabel(contact)).join(' · ');
 }
 
 /** The kinds of contact an RFQ is sent to. */
@@ -114,7 +121,12 @@ export function RfqInviteePicker({
             className="flex cursor-pointer items-center gap-2 border-b border-border-light px-3 py-1.5 text-sm last:border-b-0 hover:bg-surface-secondary"
           >
             <input type="checkbox" checked={chosen.has(c.id)} onChange={() => toggle(c.id)} />
-            <span className="min-w-0 flex-1 truncate text-content-primary">{contactLabel(c)}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-content-primary">{contactLabel(c)}</span>
+              {contactPerson(c) && (
+                <span className="block truncate text-xs text-content-tertiary">{contactPerson(c)}</span>
+              )}
+            </span>
             <span className="text-xs text-content-tertiary">
               {t(`contacts.type_${c.contact_type}`, { defaultValue: c.contact_type })}
             </span>
@@ -128,11 +140,13 @@ export function RfqInviteePicker({
 /* ── Scope lines ──────────────────────────────────────────────────────── */
 
 function LineRow({
+  projectId,
   rfqId,
   line,
   onChanged,
   t,
 }: {
+  projectId: string;
   rfqId: string;
   line: ScopeLine;
   onChanged: () => void;
@@ -142,7 +156,12 @@ function LineRow({
   const [description, setDescription] = useState(line.description);
   const [unit, setUnit] = useState(line.unit);
   const [quantity, setQuantity] = useState(String(line.quantity));
-  const dirty = description !== line.description || unit !== line.unit || quantity !== String(line.quantity);
+  const [costLineId, setCostLineId] = useState(line.cost_line_id ?? '');
+  const dirty =
+    description !== line.description ||
+    unit !== line.unit ||
+    quantity !== String(line.quantity) ||
+    costLineId !== (line.cost_line_id ?? '');
 
   const fail = (err: unknown) =>
     addToast({
@@ -153,7 +172,12 @@ function LineRow({
 
   const save = useMutation({
     mutationFn: () =>
-      updateScopeLine(rfqId, line.id, { description: description.trim(), unit: unit.trim(), quantity }),
+      updateScopeLine(rfqId, line.id, {
+        description: description.trim(),
+        unit: unit.trim(),
+        quantity,
+        ...(costLineId !== (line.cost_line_id ?? '') ? { cost_line_id: costLineId || null } : {}),
+      }),
     onSuccess: onChanged,
     onError: fail,
   });
@@ -184,6 +208,15 @@ function LineRow({
         value={quantity}
         onChange={(e) => setQuantity(e.target.value)}
         aria-label={t('rfq_bidding.line_quantity', { defaultValue: 'Quantity' })}
+      />
+      <CostLinePicker
+        projectId={projectId}
+        value={costLineId}
+        onChange={setCostLineId}
+        allowEmpty
+        placeholder={t('boq.cost_allocation.kind_line', { defaultValue: 'Cost line' })}
+        className="w-44"
+        data-testid="rfq-line-cost-line"
       />
       <button
         type="button"
@@ -239,6 +272,7 @@ export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
   });
 
   const lines = rfq.lines ?? [];
+  const costLineLabel = useCostLineLabel(rfq.project_id);
   return (
     <fieldset data-testid="rfq-lines">
       <legend className="oe-label">{t('rfq_bidding.lines_label', { defaultValue: 'Scope lines' })}</legend>
@@ -257,12 +291,17 @@ export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
         )}
         {editable
           ? lines.map((l) => (
-              <LineRow key={`${l.id}:${l.updated_at}`} rfqId={rfq.id} line={l} onChanged={refresh} t={t} />
+              <LineRow key={`${l.id}:${l.updated_at}`} projectId={rfq.project_id} rfqId={rfq.id} line={l} onChanged={refresh} t={t} />
             ))
           : lines.map((l) => (
               <div key={l.id} className="flex gap-2 text-sm text-content-primary">
                 <span className="w-6 text-xs text-content-tertiary">{l.line_no}</span>
-                <span className="flex-1">{l.description}</span>
+                <span className="flex-1">
+                  {l.description}
+                  {costLineLabel(l.cost_line_id) && (
+                    <span className="block text-xs text-content-tertiary">{costLineLabel(l.cost_line_id)}</span>
+                  )}
+                </span>
                 <span className="text-content-secondary">
                   {l.quantity} {l.unit}
                 </span>

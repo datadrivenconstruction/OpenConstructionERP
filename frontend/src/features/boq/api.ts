@@ -412,6 +412,8 @@ export interface CreateTenderFromBoqData {
   project_id: string;
   boq_id: string;
   section_ids: string[];
+  /** Resources of the bill instead of sections; see the resource summary. */
+  resource_keys?: string[];
   package_name: string;
   package_description?: string;
   deadline?: string | null;

@@ -43,6 +43,8 @@ from app.dependencies import (
 )
 from app.modules.bid_management.legacy_adapter import LegacyRFQRoute
 from app.modules.rfq_bidding.boq_resources import boq_project_id
+from app.modules.rfq_bidding.issue_email import send_rfq_emails
+from app.modules.rfq_bidding.resource_usage import load_usage
 from app.modules.rfq_bidding.schemas import (
     BidAdjustmentCreate,
     BidAwardRequest,
@@ -57,6 +59,7 @@ from app.modules.rfq_bidding.schemas import (
     RFQAwardResponse,
     RFQBidResponse,
     RFQCreate,
+    RFQIssueResponse,
     RFQLineCreate,
     RFQLineListResponse,
     RFQLineResponse,
@@ -204,6 +207,7 @@ async def list_boq_resources(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BOQ not found")
     await _verify_project_access(session, project_id, user_id, payload)
     options = await service.list_boq_resources(boq_id)
+    usage = await load_usage(session, boq_id)
     return BoqResourceOptionListResponse(
         boq_id=boq_id,
         items=[
@@ -215,6 +219,7 @@ async def list_boq_resources(
                 unit=o.unit,
                 quantity=o.quantity,
                 position_count=len(o.position_ids),
+                used_in=usage.get(o.key, []),
             )
             for o in options
         ],
@@ -325,7 +330,7 @@ async def delete_rfq(
 
 @router.post(
     "/{rfq_id}/issue/",
-    response_model=RFQResponse,
+    response_model=RFQIssueResponse,
     dependencies=[Depends(RequirePermission("rfq.update"))],
 )
 async def issue_rfq(
@@ -334,15 +339,41 @@ async def issue_rfq(
     payload: CurrentUserPayload,
     session: SessionDep,
     service: RFQService = Depends(_get_service),
-) -> RFQResponse:
-    """Issue an RFQ to vendors. Verifies project ownership."""
+) -> RFQIssueResponse:
+    """Issue an RFQ and e-mail it to the chosen contacts; ``email_result`` says who got it."""
     await _verify_rfq_access(session, rfq_id, user_id, payload)
     rfq = await service.issue_rfq(
         rfq_id,
         actor_id=user_id,
         reason=(payload.get("reason") if isinstance(payload, dict) else None),
     )
-    return RFQResponse.model_validate(rfq)
+    return await _with_emails(session, rfq, user_id)
+
+
+async def _with_emails(session: SessionDep, rfq: Any, user_id: str) -> RFQIssueResponse:
+    result = await send_rfq_emails(session, rfq, actor_id=user_id)
+    await session.refresh(rfq)
+    return RFQIssueResponse(**RFQResponse.model_validate(rfq).model_dump(), email_result=result)
+
+
+@router.post(
+    "/{rfq_id}/send-email/",
+    response_model=RFQIssueResponse,
+    dependencies=[Depends(RequirePermission("rfq.update"))],
+)
+async def send_rfq_email(
+    rfq_id: uuid.UUID,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: RFQService = Depends(_get_service),
+) -> RFQIssueResponse:
+    """E-mail an RFQ that is out to the contacts who have not received it yet."""
+    await _verify_rfq_access(session, rfq_id, user_id, payload)
+    rfq = await service.get_rfq(rfq_id)
+    if rfq.status not in ("published", "issued", "bids_received"):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only an RFQ that is out can be e-mailed")
+    return await _with_emails(session, rfq, user_id)
 
 
 @router.get(

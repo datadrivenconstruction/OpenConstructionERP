@@ -39,6 +39,12 @@ vi.mock('@/shared/hooks/useActiveProjectId', () => ({
   useActiveProjectId: () => 'proj-1',
 }));
 
+vi.mock('@/features/costmodel/api', () => ({
+  costModelApi: {
+    getSpineLines: () => Promise.resolve([{ id: 'cl-1', code: 'K-1', description: 'Ducts', status: 'active' }]),
+  },
+}));
+
 import { useAuthStore } from '@/stores/useAuthStore';
 import { RFQBiddingPage } from '../RFQBiddingPage';
 import type { RFQ, ScopeLine } from '../api';
@@ -83,7 +89,7 @@ function rfq(status: RFQ['status']): RFQ {
 }
 
 const CONTACTS = [
-  { id: 'c-1', contact_type: 'supplier', company_name: 'Alpha Supply' },
+  { id: 'c-1', contact_type: 'supplier', company_name: 'Alpha Supply', first_name: 'Ann', last_name: 'Lee', primary_email: 'ann@alpha.test' },
   { id: 'c-2', contact_type: 'subcontractor', company_name: 'Beta Subcontract' },
   { id: 'c-3', contact_type: 'client', company_name: 'Gamma Client' },
 ];
@@ -189,5 +195,41 @@ describe('RFQ editor', () => {
     expect(screen.queryByTestId('rfq-line-row')).toBeNull();
     expect(screen.getByText('Ductwork 1')).toBeTruthy();
     await screen.findByText('Beta Subcontract');
+  });
+
+  it('names the person and mailbox behind a company', async () => {
+    serve('draft');
+    await openEditor();
+    expect(await screen.findByText('Ann Lee · ann@alpha.test')).toBeTruthy();
+  });
+
+  it('saves scope, currency and ranking of a draft', async () => {
+    serve('draft');
+    await openEditor();
+    fireEvent.change(screen.getByLabelText('Scope of work'), { target: { value: 'Supply and fit' } });
+    fireEvent.change(screen.getByLabelText('Currency'), { target: { value: 'chf' } });
+    fireEvent.change(screen.getByLabelText('Ranking'), { target: { value: 'best_value' } });
+    fireEvent.change(screen.getByLabelText('Technical weight, %'), { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mocks.updateRFQ).toHaveBeenCalledWith(
+        'a',
+        expect.objectContaining({
+          scope_of_work: 'Supply and fit',
+          currency_code: 'CHF',
+          evaluation_method: 'best_value',
+          technical_weight: '30',
+        }),
+      ),
+    );
+  });
+
+  it('does not send the frozen fields once the RFQ is out', async () => {
+    serve('published');
+    await openEditor();
+    expect(screen.queryByLabelText('Scope of work')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.updateRFQ).toHaveBeenCalled());
+    expect(mocks.updateRFQ.mock.calls[0]![1]).not.toHaveProperty('currency_code');
   });
 });

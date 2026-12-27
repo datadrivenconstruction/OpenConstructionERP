@@ -11,10 +11,15 @@ import {
   BookmarkPlus,
   Check,
   Scaling,
+  Send,
 } from 'lucide-react';
 import { RESOURCE_ICON } from '@/shared/ui/icons/conceptIcons';
 import { boqApi, type ResourceSummaryItem, type ResourceSummaryResponse } from './api';
 import { apiPost } from '@/shared/lib/api';
+import { useHasPermission } from '@/shared/lib/permissionGates';
+import { fetchBoqResources, type BoqResourceUse } from '@/features/rfq-bidding/api';
+import { ResourceUseLinks } from '@/features/rfq-bidding/BoqResourcePicker';
+import { ResourceRequestDialog, type RequestKind } from './ResourceRequestDialog';
 import { currencyFractionDigits } from '@/shared/lib/money';
 import { useToastStore } from '@/stores/useToastStore';
 import { getResourceTypeLabel } from './boqResourceTypes';
@@ -97,13 +102,21 @@ function toNum(value: number | string | null | undefined): number {
 
 /* ── Component ───────────────────────────────────────────────────────── */
 
+/** One resource, whichever list it comes from: name, type and unit. */
+function resourceMatch(name: string, type: string, unit: string): string {
+  return [name, type, unit].map((part) => (part ?? '').trim().toLowerCase()).join('|');
+}
+
 export function ResourceSummary({
   boqId,
+  projectId,
   locale = 'de-DE',
   currency,
   onScale,
 }: {
   boqId: string;
+  /** With it, the picked resources can be sent out for prices. */
+  projectId?: string;
   locale?: string;
   /** The project's base currency - see `createRSMoneyFormatter`. */
   currency?: string;
@@ -130,6 +143,33 @@ export function ResourceSummary({
   const [savingResource, setSavingResource] = useState<string | null>(null);
   const addToast = useToastStore((s) => s.addToast);
   const queryClient = useQueryClient();
+  const mayRfq = useHasPermission('rfq.create');
+  const mayTender = useHasPermission('tendering.create');
+  const [requesting, setRequesting] = useState(false);
+  const requestKinds: RequestKind[] = [
+    ...(mayRfq ? (['rfq'] as const) : []),
+    ...(mayTender ? (['tender_package'] as const) : []),
+  ];
+
+  // Which RFQ or tender package already asks for a resource. A role that may
+  // not read RFQs simply sees no marks.
+  const { data: resourceOptions } = useQuery({
+    queryKey: ['rfq-bidding', 'boq-resources', boqId],
+    queryFn: () => fetchBoqResources(boqId),
+    enabled: !collapsed && !!projectId,
+    retry: false,
+    staleTime: 30_000,
+  });
+  const usesByResource = useMemo(() => {
+    const map = new Map<string, BoqResourceUse[]>();
+    if (!Array.isArray(resourceOptions)) return map;
+    for (const option of resourceOptions) {
+      if (!option.used_in?.length) continue;
+      const key = resourceMatch(option.name, option.category, option.unit);
+      map.set(key, [...(map.get(key) ?? []), ...option.used_in]);
+    }
+    return map;
+  }, [resourceOptions]);
 
   const handleSaveToCatalog = useCallback(
     async (resource: ResourceSummaryItem) => {
@@ -429,6 +469,18 @@ export function ResourceSummary({
               </button>
             )}
 
+            {projectId && requestKinds.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setRequesting(true)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-2xs font-medium text-oe-blue-text hover:bg-oe-blue-subtle/40"
+                data-testid="rs-request"
+              >
+                <Send size={12} />
+                {t('boq.rs_request', { defaultValue: 'Request prices' })}
+              </button>
+            )}
+
             {/* Search */}
             <div className="ml-auto relative">
               <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-content-quaternary" />
@@ -570,6 +622,7 @@ export function ResourceSummary({
                               onRepickVariant={handleRepickVariant}
                               abcDividerAbove={showAbcDivider}
                               onScale={onScale}
+                              uses={usesByResource.get(resourceMatch(res.name, res.type, res.unit || 'lot'))}
                             />
                           );
                         })}
@@ -648,6 +701,15 @@ export function ResourceSummary({
           )}
         </div>
       )}
+      {requesting && projectId && (
+        <ResourceRequestDialog
+          projectId={projectId}
+          boqId={boqId}
+          currency={currency}
+          kinds={requestKinds}
+          onClose={() => setRequesting(false)}
+        />
+      )}
     </div>
   );
 }
@@ -664,6 +726,7 @@ function ResourceRow({
   onRepickVariant,
   abcDividerAbove,
   onScale,
+  uses,
 }: {
   resource: ResourceSummaryItem;
   /** Quantities. */
@@ -679,6 +742,7 @@ function ResourceRow({
    *  A→B or B→C boundary in ABC sort mode. */
   abcDividerAbove?: boolean;
   onScale?: (scope: ResourceScalingScope) => void;
+  uses?: readonly BoqResourceUse[];
 }) {
   const { t } = useTranslation();
   const badgeStyle = TYPE_BADGE_STYLES[resource.type] || TYPE_BADGE_STYLES.other;
@@ -766,7 +830,10 @@ function ResourceRow({
           : 'border-t border-border-light/30'
       }`}
     >
-      <td className="px-4 py-2 text-content-primary font-medium">{resource.name}</td>
+      <td className="px-4 py-2 text-content-primary font-medium">
+        {resource.name}
+        <ResourceUseLinks uses={uses} t={t} />
+      </td>
       <td className="px-3 py-2">
         {hasVariants ? (
           <span

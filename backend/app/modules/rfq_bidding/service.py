@@ -151,6 +151,7 @@ class RFQService:
         Returns:
             The created RFQ, with ``lines`` populated.
         """
+        await self._check_cost_lines(data.project_id, [line.cost_line_id for line in data.lines])
         rfq_number = data.rfq_number
         if not rfq_number:
             rfq_number = await self.rfqs.next_rfq_number(data.project_id)
@@ -235,6 +236,24 @@ class RFQService:
 
     # ── Scope lines ─────────────────────────────────────────────────────────
 
+    async def _check_cost_lines(self, project_id: uuid.UUID, ids: list[uuid.UUID | None]) -> None:
+        """Refuse a cost line of another project, with the same answer as one that does not exist."""
+        from sqlalchemy import select
+
+        from app.modules.costmodel.models import CostLine
+
+        wanted = {cid for cid in ids if cid is not None}
+        if not wanted:
+            return
+        rows = await self.session.execute(
+            select(CostLine.id).where(CostLine.id.in_(wanted), CostLine.project_id == project_id)
+        )
+        if set(rows.scalars().all()) != wanted:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="The cost line does not belong to this project",
+            )
+
     @staticmethod
     def _build_line(data: RFQLineCreate, *, line_no: int) -> RFQLine:
         """Build a scope line row from its payload."""
@@ -286,7 +305,8 @@ class RFQService:
 
     async def add_line(self, rfq_id: uuid.UUID, data: RFQLineCreate) -> RFQLine:
         """Add one line to an RFQ that has not gone out yet."""
-        await self._require_editable_scope(rfq_id)
+        rfq = await self._require_editable_scope(rfq_id)
+        await self._check_cost_lines(rfq.project_id, [data.cost_line_id])
         line_no = data.line_no or await self.lines_repo.next_line_no(rfq_id)
         line = self._build_line(data, line_no=line_no)
         line.rfq_id = rfq_id
@@ -307,7 +327,8 @@ class RFQService:
         data: RFQLineUpdate,
     ) -> RFQLine:
         """Update one scope line of an RFQ that has not gone out yet."""
-        await self._require_editable_scope(rfq_id)
+        rfq = await self._require_editable_scope(rfq_id)
+        await self._check_cost_lines(rfq.project_id, [data.cost_line_id])
         line = await self._get_line(rfq_id, line_id)
 
         fields = data.model_dump(exclude_unset=True)
