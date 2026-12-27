@@ -20,6 +20,7 @@ from decimal import Decimal
 from typing import Any
 
 from app.core import tax_components as taxes_mod
+from app.core.i18n import get_locale
 from app.core.validation.engine import (
     RuleCategory,
     RuleResult,
@@ -29,6 +30,7 @@ from app.core.validation.engine import (
     rule_registry,
     validation_engine,
 )
+from app.core.validation.messages import translate
 from app.modules.contracts.payment_plan import check_deposit, deposit_limit_for
 from app.modules.offers import pack as pack_mod
 from app.modules.offers import pricing
@@ -47,6 +49,11 @@ _PERCENT_IN_LABEL = re.compile(r"\d\s*%")
 #: A finding: (element_ref, message, details).
 Finding = tuple[str, str, dict[str, Any]]
 Check = Callable[[dict[str, Any], dict[str, Any], dict[str, Any]], list[Finding]]
+
+
+def _t(key: str, **params: Any) -> str:
+    """A finding message from the ``offer`` section, in the request's language."""
+    return translate(f"offer.{key}", locale=get_locale(), **params)
 
 
 def _money(value: Any) -> Decimal:
@@ -78,7 +85,7 @@ def _customer_present(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict
     customer = offer.get("customer") or {}
     if offer.get("contact_id") or customer.get("name"):
         return []
-    return [("customer", "The offer has no customer. Pick a contact.", {})]
+    return [("customer", _t("customer_missing"), {})]
 
 
 def _billing_address_present(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
@@ -88,35 +95,35 @@ def _billing_address_present(offer: dict[str, Any], _pack: dict[str, Any], _fact
     addr = customer.get("billing_address") or {}
     if addr.get("street") and addr.get("city"):
         return []
-    return [("customer", "The customer has no billing address.", {})]
+    return [("customer", _t("billing_address_missing"), {})]
 
 
 def _site_address_present(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
     site = offer.get("site_address") or {}
     if offer.get("site_same_as_billing") or site.get("street") or site.get("city"):
         return []
-    return [("site", "The project has no site address.", {})]
+    return [("site", _t("site_address_missing"), {})]
 
 
 def _number_unique(offer: dict[str, Any], _pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
     if not facts.get("number_taken"):
         return []
-    return [("number", f"Offer number {offer.get('number')} is already used.", {"number": offer.get("number")})]
+    return [("number", _t("number_taken", number=offer.get("number")), {"number": offer.get("number")})]
 
 
 def _valid_until_present(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
-    return [] if offer.get("valid_until") else [("valid_until", "The offer has no validity date.", {})]
+    return [] if offer.get("valid_until") else [("valid_until", _t("validity_missing"), {})]
 
 
 def _valid_until_after_issue(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
     issue, until = _parse(offer.get("issue_date")), _parse(offer.get("valid_until"))
     if issue and until and until <= issue:
-        return [("valid_until", "Valid until must be after the issue date.", {})]
+        return [("valid_until", _t("validity_before_issue"), {})]
     return []
 
 
 def _payment_terms_present(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
-    return [] if _body(offer, "payment_terms") else [("texts.payment_terms", "The offer has no payment terms.", {})]
+    return [] if _body(offer, "payment_terms") else [("texts.payment_terms", _t("payment_terms_missing"), {})]
 
 
 def _placeholders_resolved(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
@@ -126,7 +133,7 @@ def _placeholders_resolved(offer: dict[str, Any], _pack: dict[str, Any], _facts:
             out.append(
                 (
                     f"texts.{kind}",
-                    f'Text "{kind}" uses unknown placeholder {{{name}}}.',
+                    _t("unknown_placeholder", block=kind, placeholder=name),
                     {"block": kind, "placeholder": name},
                 )
             )
@@ -144,7 +151,7 @@ def _no_cost_columns(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[
             out.append(
                 (
                     str(ln.get("ordinal") or ""),
-                    "Cost or markup data would print. Spread or label the markups.",
+                    _t("cost_data_prints"),
                     {"keys": leaked},
                 )
             )
@@ -164,15 +171,15 @@ def _totals_consistent(offer: dict[str, Any], _pack: dict[str, Any], _facts: dic
         and pricing.money_str(tax, currency) == pricing.money_str(_money(totals.get("tax_total")), currency)
         and pricing.money_str(net + tax, currency) == pricing.money_str(_money(totals.get("gross")), currency)
     )
-    return [] if ok else [("totals", "Net, tax and gross do not add up from the printed lines.", {})]
+    return [] if ok else [("totals", _t("totals_mismatch"), {})]
 
 
 def _rounding_gap(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
     gap = _money((offer.get("totals") or {}).get("rounding_gap"))
     if offer.get("markup_presentation") != "spread" or gap == 0:
         return []
-    shown = pricing.format_money(gap, offer.get("currency"), "en")
-    return [("items", f"Spread rates move the net by {shown} from the estimate.", {"delta": str(gap)})]
+    shown = pricing.format_money(gap, offer.get("currency"), get_locale())
+    return [("items", _t("rounding_gap", amount=shown), {"delta": str(gap)})]
 
 
 def _unpriced_line(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
@@ -188,7 +195,7 @@ def _unpriced_line(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[st
             out.append(
                 (
                     ordinal,
-                    f"Item {ordinal} has no quantity. Enter a quantity, or remove it from the offer.",
+                    _t("no_quantity", ordinal=ordinal),
                     {"ordinal": ordinal, "position_id": ln.get("position_id")},
                 )
             )
@@ -197,7 +204,7 @@ def _unpriced_line(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[st
             out.append(
                 (
                     ordinal,
-                    f'Item {ordinal} has a quantity and no price. Price it, or mark it optional or "by others".',
+                    _t("no_price", ordinal=ordinal),
                     {"ordinal": ordinal, "position_id": ln.get("position_id")},
                 )
             )
@@ -211,15 +218,13 @@ def _alternative_target(offer: dict[str, Any], _pack: dict[str, Any], _facts: di
     for ln in items:
         if ln.get("role") == "alternative" and str(ln.get("alternative_of") or "") not in bases:
             o, t = str(ln.get("ordinal") or ""), str(ln.get("alternative_of") or "")
-            out.append(
-                (o, f"Alternative {o} points to item {t}, which is not in the offer.", {"ordinal": o, "target": t})
-            )
+            out.append((o, _t("alternative_target_missing", ordinal=o, target=t), {"ordinal": o, "target": t}))
     return out
 
 
 def _single_currency(_offer: dict[str, Any], _pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
     currencies = {c for c in facts.get("currencies") or [] if c}
-    return [("items", "The offer mixes currencies.", {"currencies": sorted(currencies)})] if len(currencies) > 1 else []
+    return [("items", _t("mixed_currencies"), {"currencies": sorted(currencies)})] if len(currencies) > 1 else []
 
 
 def _tax_rate_known(offer: dict[str, Any], pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
@@ -231,7 +236,7 @@ def _tax_rate_known(offer: dict[str, Any], pack: dict[str, Any], facts: dict[str
     if pack_mod.uses_registry(pack) and (pricing.dec(offer.get("tax_rate")) != 0 or offer.get("tax_components")):
         return []
     country, day = facts.get("country") or pack.get("key"), on.isoformat()
-    return [("tax", f"No tax rate for {country} on {day} in the pack.", {"country": country, "date": day})]
+    return [("tax", _t("no_tax_rate", country=country, date=day), {"country": country, "date": day})]
 
 
 def _tax_components_valid(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
@@ -240,7 +245,7 @@ def _tax_components_valid(offer: dict[str, Any], _pack: dict[str, Any], _facts: 
         return []
     labels = [str(r.get("label") or "").strip().casefold() for r in rows]
     if not all(labels) or len(set(labels)) != len(labels):
-        return [("tax", "Every tax on the offer needs its own name.", {})]
+        return [("tax", _t("tax_unnamed"), {})]
     groups = (offer.get("totals") or {}).get("tax_groups") or []
     net, currency = _money((offer.get("totals") or {}).get("net")), offer.get("currency")
     want = [
@@ -249,39 +254,39 @@ def _tax_components_valid(offer: dict[str, Any], _pack: dict[str, Any], _facts: 
     ]
     if [pricing.money_str(_money(g.get("tax")), currency) for g in groups] == want:
         return []
-    return [("tax", "The tax amounts do not match the taxes of the offer.", {"expected": want})]
+    return [("tax", _t("tax_amounts_mismatch"), {"expected": want})]
 
 
 def _draft_tax_current(offer: dict[str, Any], _pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
     if offer.get("status") != "draft" or not facts.get("tax_changed"):
         return []
     now = " + ".join(f"{t.get('label') or ''} {t.get('rate')}%".strip() for t in facts.get("project_taxes") or [])
-    return [("tax", f"The project now charges {now}. Update the offer or keep its own tax.", {"project_taxes": now})]
+    return [("tax", _t("project_tax_changed", taxes=now), {"project_taxes": now})]
 
 
 def _draft_boq_current(offer: dict[str, Any], _pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
     if offer.get("status") != "draft" or not facts.get("boq_changed"):
         return []
-    return [("items", "The BOQ changed after this draft was priced. Update the offer to take the changes over.", {})]
+    return [("items", _t("boq_changed"), {})]
 
 
 def _reverse_charge_tax_id(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
     if offer.get("tax_mode") != "reverse_charge" or (offer.get("customer") or {}).get("vat_id"):
         return []
-    return [("customer", "Reverse charge needs the customer's VAT id.", {})]
+    return [("customer", _t("reverse_charge_vat_id"), {})]
 
 
 def _consumer_gross(offer: dict[str, Any], pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
     needs = (pack.get("consumer") or {}).get("gross_total")
     if needs and _is_private(offer) and not (offer.get("options") or {}).get("show_gross", True):
-        return [("layout", "Consumer customer: show the gross total (pack rule).", {})]
+        return [("layout", _t("consumer_gross"), {})]
     return []
 
 
 def _stale_revision(offer: dict[str, Any], _pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
     if offer.get("status") in ("sent", "accepted") and facts.get("boq_changed"):
         r = offer.get("revision")
-        return [("items", f"The BOQ changed after revision {r} was sent. Issue a new revision.", {"revision": r})]
+        return [("items", _t("boq_changed_after_send", revision=r), {"revision": r})]
     return []
 
 
@@ -295,12 +300,12 @@ def _sum_matches(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str,
     if pricing.money_str(total, currency) == pricing.money_str(net, currency):
         return []
     s, n = pricing.money_str(total, currency), pricing.money_str(net, currency)
-    return [("schedule", f"Instalments total {s}, the offer net is {n}.", {"sum": s, "net": n})]
+    return [("schedule", _t("schedule_total_mismatch", sum=s, net=n), {"sum": s, "net": n})]
 
 
 def _non_negative(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
     return [
-        (str(r.get("code")), f"Instalment {r.get('code')} is negative.", {"code": r.get("code")})
+        (str(r.get("code")), _t("instalment_negative", code=r.get("code")), {"code": r.get("code")})
         for r in offer.get("schedule") or []
         if _money(r.get("net")) < 0
     ]
@@ -318,7 +323,7 @@ def _dates_ordered(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[st
             out.append(
                 (
                     str(r.get("code")),
-                    f"Instalment {r.get('code')} falls due before the one above it.",
+                    _t("instalment_out_of_order", code=r.get("code")),
                     {"code": r.get("code")},
                 )
             )
@@ -329,7 +334,7 @@ def _dates_ordered(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[st
 def _final_last(offer: dict[str, Any], _pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
     rows = offer.get("schedule") or []
     if any(r.get("kind") == "final" for r in rows[:-1]):
-        return [("schedule", "The final instalment must be the last one.", {})]
+        return [("schedule", _t("final_not_last"), {})]
     return []
 
 
@@ -339,7 +344,7 @@ def _abschlag_90(offer: dict[str, Any], pack: dict[str, Any], _facts: dict[str, 
         return []
     cap = Decimal(str(spec.get("value") or "90"))
     if pricing.before_acceptance_percent(offer.get("schedule") or []) > cap:
-        return [("schedule", f"Instalments before acceptance exceed {cap}% (BGB §650m).", {"cap": str(cap)})]
+        return [("schedule", _t("before_acceptance_cap", cap=cap), {"cap": str(cap)})]
     return []
 
 
@@ -350,7 +355,7 @@ def _insurance_named(offer: dict[str, Any], pack: dict[str, Any], _facts: dict[s
     default = {v.strip() for v in ((pack.get("texts") or {}).get("legal_notice") or {}).values()}
     if body and body not in default:
         return []
-    return [("texts.legal_notice", "The devis does not name the mandatory insurance.", {})]
+    return [("texts.legal_notice", _t("insurance_missing"), {})]
 
 
 def _reduced_vat_attestation(offer: dict[str, Any], pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
@@ -361,7 +366,7 @@ def _reduced_vat_attestation(offer: dict[str, Any], pack: dict[str, Any], _facts
         r.get("needs_attestation") and Decimal(str(r["rate"])) == rate for r in (pack.get("tax") or {}).get("rates", [])
     )
     if needs and not (offer.get("options") or {}).get("attestation_received"):
-        return [("tax", "A reduced VAT rate needs the customer's attestation.", {})]
+        return [("tax", _t("attestation_missing"), {})]
     return []
 
 
@@ -370,18 +375,18 @@ def _cancellation_notice(offer: dict[str, Any], pack: dict[str, Any], _facts: di
         return []
     if (offer.get("options") or {}).get("cancellation_notice"):
         return []
-    return [("layout", "Off-premises consumer offer without a cancellation notice.", {})]
+    return [("layout", _t("cancellation_notice_missing"), {})]
 
 
 def _licence_number(offer: dict[str, Any], pack: dict[str, Any], _facts: dict[str, Any]) -> list[Finding]:
     if not pack_mod.rule(pack, "us_ca.offer.licence_number") or str(offer.get("licence_number") or "").strip():
         return []
-    return [("details", "The licence number is missing (BPC §7030.5).", {})]
+    return [("details", _t("licence_missing"), {})]
 
 
 def _address_window_fit(_offer: dict[str, Any], _pack: dict[str, Any], facts: dict[str, Any]) -> list[Finding]:
     if facts.get("address_fit") == "overflow":
-        return [("customer", "Address does not fit the envelope window.", {})]
+        return [("customer", _t("address_window"), {})]
     return []
 
 
@@ -644,7 +649,7 @@ def _deposit_cap_findings(snapshot: dict[str, Any]) -> list[RuleResult]:
             severity=Severity.WARNING,
             category=RuleCategory.COMPLIANCE,
             passed=False,
-            message=f"The deposit exceeds the statutory cap of {cap}.",
+            message=_t("deposit_over_cap", cap=cap),
             element_ref="schedule",
             details={"cap": cap, "reference": limit.reference, "verified": limit.verified},
         )
