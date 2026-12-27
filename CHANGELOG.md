@@ -23,6 +23,8 @@ Customer offers, outgoing invoices, received invoices, tenders and cost accounts
 - Cost accounts can be created from the BOQ. A company list of accounts can be reused and compared across projects.
 - CRM accounts have a type and a market segment, can be deleted one by one or in bulk, and the sample accounts can be removed.
 - Weather units can be set per project.
+- A change order that was approved outside the platform can be recorded with its original approval and effective dates, the approving party and the signed document. It is posted once and dated on its original day. Without a document, someone other than the author has to record it.
+- A draft revision of an offer can be discarded, which makes the previous offer valid again.
 
 ### Changed
 
@@ -31,6 +33,7 @@ Customer offers, outgoing invoices, received invoices, tenders and cost accounts
 - The button that customizes the menu sits above the menu. A small arrow moves it below the menu and back, and the choice is remembered.
 - Approving a change order with a time impact no longer moves the finish date of the schedule. The planner gets a notification and a list of approved changes on the schedule page, and marks each one when it is worked in.
 - A progress claim is certified only when its certified quantities are recorded and carry the billed amount. The certifier can accept the submitted quantities or certify by amount in one step, and the choice is kept in the audit log. API clients that certify without a body get a 422 on a claim nobody valued.
+- A certified quantity below the submitted one certifies the claim for less. Retention, taxes, documents and the invoice follow the certified amount, the submitted figures stay visible, a reason is required, and the rest can be claimed next time.
 
 ### Fixed
 
@@ -41,12 +44,16 @@ Customer offers, outgoing invoices, received invoices, tenders and cost accounts
 - Contract lines return their stored cost line, and contracts return their pay-when-paid and template fields.
 - A payment bond stays a payment bond in the guarantee register and no longer counts as a performance bond. Entries stored with the wrong type are repaired where the linked contract security says so.
 - The chat lists the validation reports of a project, and shortens long lists inside a tool result instead of dropping them.
+- An offer can be started for a project whose client is only a name. A draft follows changes to its client contact, and an offer that was revised is marked as superseded and can no longer be accepted, declined or signed.
+- The data path check asks whether a record needs the next step before it reports a gap, so a time-only change, a direct contract or an uncertified claim no longer shows as missing. A check that could not be completed says so.
+- Demo data can be loaded again next to existing daywork sheets and service contracts.
 
 ### Known limits
 
 - Named taxes apply to the whole subtotal; exempt lines are not supported yet. Invoices made from a progress claim keep one tax rate, and the accounting sync sends one combined rate.
 - E-invoices that are credit notes cannot be approved from the invoice inbox yet.
 - Budget lines that an earlier synchronization created twice are not removed automatically. Check the budget of projects with a formal BOQ revision and delete the extra lines.
+- Approved extra time that nobody has worked into the schedule is listed on the schedule page, but the data path check does not flag it.
 
 ## [21.1.1] - 2026-12-27
 
