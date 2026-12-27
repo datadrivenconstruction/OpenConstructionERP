@@ -64,9 +64,11 @@ from app.dependencies import (
     CurrentUserId,
     RequirePermission,
     SessionDep,
+    accessible_project_ids,
     get_current_user_payload,
     verify_project_access,
 )
+from app.modules.costmodel.company_accounts import CompanyAccountService
 from app.modules.costmodel.cost_control_forecast import ForecastDocsService
 from app.modules.costmodel.cost_control_schemas import (
     AssignRequest,
@@ -112,6 +114,10 @@ from app.modules.costmodel.schemas import (
     CommitmentGridRow,
     CommitmentSourceRow,
     CommitmentSourcesResponse,
+    CompanyAccountComparison,
+    CompanyAccountCreate,
+    CompanyAccountResponse,
+    CompanyAccountUpdate,
     ContractExposureResponse,
     ControlAccountCreate,
     ControlAccountResponse,
@@ -836,6 +842,77 @@ async def get_variance(
     """Return budget-variance KPI for the Estimation Dashboard."""
     await verify_project_access(project_id, user_id, session)
     return await service.get_variance(project_id)
+
+
+# ── Company accounts: one list for all projects ───────────────────────────────
+
+
+@router.get(
+    "/company-accounts/",
+    response_model=list[CompanyAccountResponse],
+    dependencies=[Depends(RequirePermission("costmodel.read"))],
+)
+async def list_company_accounts(
+    session: SessionDep,
+    include_inactive: bool = Query(default=False),
+) -> list[CompanyAccountResponse]:
+    """The cost accounts the company keeps for all its projects."""
+    rows = await CompanyAccountService(session).list_accounts(include_inactive=include_inactive)
+    return [CompanyAccountResponse.model_validate(row) for row in rows]
+
+
+@router.post(
+    "/company-accounts/",
+    response_model=CompanyAccountResponse,
+    status_code=201,
+    dependencies=[Depends(RequirePermission("costmodel.manage"))],
+)
+async def create_company_account(data: CompanyAccountCreate, session: SessionDep) -> CompanyAccountResponse:
+    """Add an account to the company list."""
+    return CompanyAccountResponse.model_validate(await CompanyAccountService(session).create(data))
+
+
+@router.patch(
+    "/company-accounts/{account_id}",
+    response_model=CompanyAccountResponse,
+    dependencies=[Depends(RequirePermission("costmodel.manage"))],
+)
+async def update_company_account(
+    account_id: uuid.UUID, data: CompanyAccountUpdate, session: SessionDep
+) -> CompanyAccountResponse:
+    """Rename a company account or stop offering it."""
+    return CompanyAccountResponse.model_validate(await CompanyAccountService(session).update(account_id, data))
+
+
+@router.get(
+    "/company-accounts/{account_id}/compare/",
+    response_model=CompanyAccountComparison,
+    dependencies=[Depends(RequirePermission("costmodel.read"))],
+)
+async def compare_company_account(
+    account_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep
+) -> CompanyAccountComparison:
+    """The account side by side in every project the caller may see."""
+    service = CompanyAccountService(session)
+    figures, truncated = await service.compare(account_id, await accessible_project_ids(session, user_id))
+    return CompanyAccountComparison(
+        account=CompanyAccountResponse.model_validate(await service.get(account_id)),
+        projects=figures,
+        truncated=truncated,
+    )
+
+
+@router.post(
+    "/projects/{project_id}/spine/accounts/from-company/{account_id}/",
+    response_model=ControlAccountResponse,
+    dependencies=[Depends(RequirePermission("costmodel.write"))],
+)
+async def use_company_account(
+    project_id: uuid.UUID, account_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep
+) -> ControlAccountResponse:
+    """Take a company account over into the project."""
+    await verify_project_access(project_id, user_id, session)
+    return await CompanyAccountService(session).use_in_project(account_id, project_id)
 
 
 # ── Cost Spine: control accounts ──────────────────────────────────────────────

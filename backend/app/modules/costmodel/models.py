@@ -236,6 +236,21 @@ class CashFlow(Base):
 # ── Cost Spine (v6.4) ─────────────────────────────────────────────────────────
 
 
+class CompanyCostAccount(Base):
+    """A cost account the company keeps for all its projects: a code and a title.
+
+    Projects take it over as a :class:`ControlAccount` with the same code,
+    linked through ``company_account_id``.
+    """
+
+    __tablename__ = "oe_costmodel_company_account"
+
+    code: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
+    title: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    # An account no longer offered; projects already using it keep theirs.
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=text("true"))
+
+
 class ControlAccount(Base):
     """A control account in the project Cost Breakdown Structure (CBS).
 
@@ -264,6 +279,9 @@ class ControlAccount(Base):
         nullable=True,
         index=True,
     )
+    # The company account this one was taken from. Plain UUID (no FK): the
+    # project's account outlives the company list.
+    company_account_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     code: Mapped[str] = mapped_column(String(80), nullable=False)
     # The label shown next to the code. Kept for every reader written before
     # ``title`` existed; it carries the title when there is one, else the code.
