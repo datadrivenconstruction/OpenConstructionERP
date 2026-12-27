@@ -7,7 +7,7 @@ from __future__ import annotations
 import csv
 import io
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal as D
 from types import SimpleNamespace
 
@@ -24,8 +24,11 @@ from app.modules.contracts.schemas import ContractLineUpdate
 from app.modules.contracts.service import CLAIM_LINE_SOURCES_META_KEY, ContractsService
 from app.modules.contracts.sov_breakdown_routes import BreakdownPayload, breakdown_router, get_breakdown
 from app.modules.contracts.sov_posting import lines_by_position
+from app.modules.contracts.sov_spend_plan import contract_spend_plan
+from app.modules.costmodel.cashflow_forecast_data import collect_project
 from app.modules.progress.models import ProgressEntry
 from app.modules.projects.models import Project
+from app.modules.schedule.models import Activity, Schedule
 from app.modules.users.models import User
 from tests._pg import transactional_session
 
@@ -398,7 +401,7 @@ async def test_routes_check_project_access_and_permissions(session, job) -> None
     with pytest.raises(HTTPException) as err:
         await get_breakdown(job.contract.id, session, str(stranger.id), None, True)
     assert err.value.status_code in (403, 404)
-    assert len(breakdown_router.routes) == 6
+    assert len(breakdown_router.routes) == 7
     assert all(route.dependencies for route in breakdown_router.routes)
 
 
@@ -420,3 +423,46 @@ async def test_a_clone_keeps_the_breakdown_and_changes_find_their_line(session, 
     copied = breakdown.current_plan(await breakdown.load_state(session, clone))
     assert sorted(len(s) for s in copied.sources.values()) == [2, 2]
     assert copied.facts == {}
+
+
+async def _schedule(session, job, rows, kind: str = "master") -> None:
+    """``rows`` are ``(ordinal, start, end)``."""
+    plan = Schedule(project_id=job.project.id, name=kind, schedule_type=kind)
+    session.add(plan)
+    await session.flush()
+    for ordinal, start, end in rows:
+        session.add(
+            Activity(
+                schedule_id=plan.id,
+                name=ordinal,
+                start_date=start,
+                end_date=end,
+                boq_position_ids=[str(job.p[ordinal].id)],
+            )
+        )
+    await session.flush()
+
+
+async def test_the_spend_plan_follows_the_schedule_and_adds_up_to_the_lines(session, job) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    await _schedule(session, job, [("1.1", "2027-01-01", "2027-01-31"), ("1.2", "2027-01-22", "2027-02-10")])
+    await _schedule(session, job, [("2.1", "2020-01-01", "2020-01-31")], "baseline")
+    plan = await contract_spend_plan(session, job.contract)
+    # A (500): 01 has (100 + 75) / 250 = 350, 02 has 150. B (700): 150 / 750 = 140 dated, half each.
+    assert plan.months == {"2027-01": D("420"), "2027-02": D("220")}
+    assert (plan.undated, plan.undated_lines, plan.total) == (D("560"), ["B"], D("1200"))
+
+
+async def test_the_cash_forecast_takes_its_months_from_the_breakdown(session, job) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    job.contract.counterparty_type = "client"
+    job.contract.start_date, job.contract.end_date = "2027-01-01", "2027-02-28"
+    await _schedule(
+        session,
+        job,
+        [("1.1", "2027-01-01", "2027-01-31"), ("1.2", "2027-01-01", "2027-01-31"), ("2.1", "2027-04-01", "2027-04-30")],
+    )
+    inputs = await collect_project(session, job.project.id, date(2027, 1, 1))
+    billed = {ln.on.isoformat(): ln.open for ln in inputs.lines if ln.source == "billing" and ln.open}
+    # January earns all of A and 150 / 750 of B; April the rest of B. Paid 30 days after the month ends.
+    assert billed == {"2027-03-02": D("640.00"), "2027-05-30": D("560.00")}

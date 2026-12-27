@@ -7,11 +7,25 @@
 import type { TFunction } from 'i18next';
 
 import { getErrorMessage } from '@/shared/lib/api';
+import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { apiErrorCode } from './billingModeErrors';
 import type { BreakdownFinding, BreakdownProblem } from './sovBreakdownApi';
 
+const MONEY_PARAMS = new Set(['before', 'after', 'scheduled', 'contract_sum', 'difference']);
+
+/** Figures arrive as plain decimals; the reader sees them in their own notation. */
+function readable(params: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(params).map(([key, value]) => {
+      const figure = MONEY_PARAMS.has(key) ? Number(value) : NaN;
+      if (!Number.isFinite(figure)) return [key, value];
+      return [key, figure.toLocaleString(getNumberLocale(), { maximumFractionDigits: 4 })];
+    }),
+  );
+}
+
 export function findingText(t: TFunction, finding: BreakdownFinding): string {
-  const p = finding.params;
+  const p = readable(finding.params);
   switch (finding.key) {
     case 'shares':
       return t('contracts.breakdown_f_shares', {

@@ -405,9 +405,16 @@ export function SovBreakdownModal({
           )}
         </div>
 
-        {stateQ.isError && (
+        {(boqsQ.isError || stateQ.isError) && (
           <p className="text-semantic-error" role="alert">
-            {breakdownErrorText(t, stateQ.error)}
+            {breakdownErrorText(t, boqsQ.error ?? stateQ.error)}
+          </p>
+        )}
+        {boqsQ.isSuccess && boqs.length === 0 && (
+          <p className="text-content-secondary" role="status">
+            {t('contracts.breakdown_no_boq', {
+              defaultValue: 'This project has no BOQ yet. Create or import one to map the payment lines to it.',
+            })}
           </p>
         )}
         {(problems.length > 0 || unmatched > 0) && (

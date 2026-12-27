@@ -108,6 +108,15 @@ export interface Breakdown {
   positions?: BreakdownPosition[];
 }
 
+/** Contract value to be earned per month; not cost, and not the day the money arrives. */
+export interface SpendPlan {
+  currency: string;
+  months: { month: string; planned: string; cumulative: string }[];
+  undated: string;
+  undated_lines: string[];
+  total: string;
+}
+
 export interface BreakdownProblem {
   row: number;
   key: string;
@@ -121,25 +130,28 @@ export interface BreakdownDraft {
   problems: BreakdownProblem[];
 }
 
-const base = (contractId: string) => `/v1/contracts/contracts/${contractId}/sov/breakdown`;
-
 export const breakdownKey = (contractId: string) => ['contracts', 'sov-breakdown', contractId] as const;
 
 /** The stored mapping without the bill's positions: what the panel and the rows read. */
 export const getBreakdown = (contractId: string) =>
-  apiGet<Breakdown>(`${base(contractId)}?positions=false`);
+  apiGet<Breakdown>(`/v1/contracts/contracts/${contractId}/sov/breakdown?positions=false`);
 
 export const getBreakdownWithPositions = (contractId: string, boqId: string) =>
-  apiGet<Breakdown>(`${base(contractId)}${boqId ? `?boq_id=${encodeURIComponent(boqId)}` : ''}`);
+  apiGet<Breakdown>(`/v1/contracts/contracts/${contractId}/sov/breakdown${boqId ? `?boq_id=${encodeURIComponent(boqId)}` : ''}`);
+
+export const spendPlanKey = (contractId: string) => [...breakdownKey(contractId), 'plan'] as const;
+
+export const getSpendPlan = (contractId: string) =>
+  apiGet<SpendPlan>(`/v1/contracts/contracts/${contractId}/sov/breakdown/plan`);
 
 export const suggestBreakdown = (contractId: string, boqId: string, groupBy: GroupBy) =>
-  apiPost<BreakdownDraft>(`${base(contractId)}/suggest`, { boq_id: boqId, group_by: groupBy });
+  apiPost<BreakdownDraft>(`/v1/contracts/contracts/${contractId}/sov/breakdown/suggest`, { boq_id: boqId, group_by: groupBy });
 
 export const previewBreakdown = (contractId: string, payload: BreakdownPayload) =>
-  apiPost<Breakdown>(`${base(contractId)}/preview`, payload);
+  apiPost<Breakdown>(`/v1/contracts/contracts/${contractId}/sov/breakdown/preview`, payload);
 
 export const applyBreakdown = (contractId: string, payload: BreakdownPayload, fingerprint: string) =>
-  apiPost<Breakdown>(`${base(contractId)}/apply`, { ...payload, fingerprint });
+  apiPost<Breakdown>(`/v1/contracts/contracts/${contractId}/sov/breakdown/apply`, { ...payload, fingerprint });
 
 export async function readBreakdownFile(
   contractId: string,
@@ -149,11 +161,11 @@ export async function readBreakdownFile(
   const body = new FormData();
   body.append('file', file);
   if (boqId) body.append('boq_id', boqId);
-  const response = await fetchWithAuth(`${API_BASE}${base(contractId)}/read`, { method: 'POST', body });
+  const response = await fetchWithAuth(`${API_BASE}/v1/contracts/contracts/${contractId}/sov/breakdown/read`, { method: 'POST', body });
   const answer = await response.json().catch(() => null);
   if (!response.ok) throw new ApiError(response.status, response.statusText, answer);
   return answer as BreakdownDraft;
 }
 
 export const exportBreakdown = (contractId: string) =>
-  downloadWithAuth(`${API_BASE}${base(contractId)}/export`, 'payment-breakdown.csv');
+  downloadWithAuth(`${API_BASE}/v1/contracts/contracts/${contractId}/sov/breakdown/export`, 'payment-breakdown.csv');

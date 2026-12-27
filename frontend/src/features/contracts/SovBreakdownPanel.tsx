@@ -13,6 +13,7 @@ import { Button } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { useToastStore } from '@/stores/useToastStore';
 import { BreakdownFindings, SovBreakdownModal } from './SovBreakdownModal';
+import { SpendPlanTable } from './SpendPlanTable';
 import { breakdownKey, exportBreakdown, getBreakdown } from './sovBreakdownApi';
 import { breakdownErrorText } from './sovBreakdownText';
 
@@ -20,7 +21,17 @@ export function SovBreakdownPanel({ contractId, projectId }: { contractId: strin
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const [open, setOpen] = useState(false);
-  const { data } = useQuery({ queryKey: breakdownKey(contractId), queryFn: () => getBreakdown(contractId) });
+  const { data, error } = useQuery({
+    queryKey: breakdownKey(contractId),
+    queryFn: () => getBreakdown(contractId),
+  });
+  if (error && !data) {
+    return (
+      <p className="mt-3 text-sm text-semantic-error" role="alert">
+        {t('contracts.breakdown_title', { defaultValue: 'Payment breakdown' })}: {breakdownErrorText(t, error)}
+      </p>
+    );
+  }
   if (!data?.lines || !data.findings) return null;
   const currency = data.currency || undefined;
   const mapped = data.lines.some((line) => line.sources.length > 0);
@@ -68,6 +79,7 @@ export function SovBreakdownPanel({ contractId, projectId }: { contractId: strin
       <div className="mt-1">
         <BreakdownFindings findings={data.findings} />
       </div>
+      {mapped && <SpendPlanTable contractId={contractId} />}
       {open && (
         <SovBreakdownModal contractId={contractId} projectId={projectId} onClose={() => setOpen(false)} />
       )}

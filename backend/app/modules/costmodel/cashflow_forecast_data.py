@@ -6,8 +6,8 @@ Cash in:
 
 * client contracts: billing milestones (the payment plan) at their forecast due
   date; without milestones, the value not yet claimed spread over the months
-  left, weighted by the cost-loaded schedule when there is one; each receipt
-  less the retention the client holds, which comes back after completion;
+  left, weighted by the dates of the BOQ positions its payment breakdown maps,
+  else by the cost-loaded schedule when there is one; each receipt less the retention the client holds, which comes back after completion;
 * progress claims submitted or approved and not yet invoiced;
 * receivable invoices, open part at the effective due date.
 
@@ -226,6 +226,7 @@ async def _client_contracts(
     session: AsyncSession, inp: ProjectInputs, today: date, invoiced_claims: set[uuid.UUID]
 ) -> None:
     from app.modules.contracts.models import Contract, ContractMilestone, ProgressClaim
+    from app.modules.contracts.sov_spend_plan import contract_spend_plan
 
     contracts = (
         (
@@ -280,10 +281,18 @@ async def _client_contracts(
         else:
             remaining = total - claimed
             if remaining > ZERO:
-                months = _spread_months(start, end, today)
-                if weights is None:
-                    weights = await _schedule_weights(session, inp.project_id)
-                w = [weights.get(f"{d.year:04d}-{d.month:02d}", ZERO) for d in months]
+                own = (await contract_spend_plan(session, c)).months
+                if own:
+                    # Work planned past the contract end is billed then, not squeezed in before it.
+                    year, month = map(int, max(own).split("-"))
+                    end_of_work = max(end, date(year, month, 1))
+                    by_month = own
+                else:
+                    if weights is None:
+                        weights = await _schedule_weights(session, inp.project_id)
+                    end_of_work, by_month = end, weights
+                months = _spread_months(start, end_of_work, today)
+                w = [max(by_month.get(f"{d.year:04d}-{d.month:02d}", ZERO), ZERO) for d in months]
                 for d, gross in zip(months, spread(remaining, w), strict=True):
                     net = q2(gross * (HUNDRED - retention_pct) / HUNDRED)
                     on = d + timedelta(days=terms)

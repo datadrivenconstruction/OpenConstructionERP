@@ -4,6 +4,7 @@
 
     GET  /contracts/{id}/sov/breakdown          - the mapping, reconciled
     GET  /contracts/{id}/sov/breakdown/export   - the mapping as a CSV table, also the import template
+    GET  /contracts/{id}/sov/breakdown/plan     - planned billing by month from the schedule
     POST /contracts/{id}/sov/breakdown/suggest  - draft shares by code, section or classification
     POST /contracts/{id}/sov/breakdown/read     - draft shares from an uploaded table
     POST /contracts/{id}/sov/breakdown/preview  - what a mapping would change
@@ -26,6 +27,7 @@ from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verif
 from app.modules.contracts import sov_breakdown_service as breakdown
 from app.modules.contracts.schemas import FiniteDecimal
 from app.modules.contracts.service import ContractsService
+from app.modules.contracts.sov_spend_plan import as_payload, contract_spend_plan
 
 breakdown_router = APIRouter()
 
@@ -101,6 +103,13 @@ async def export_breakdown(contract_id: uuid.UUID, session: SessionDep, user_id:
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": attachment_disposition(name)},
     )
+
+
+@breakdown_router.get("/contracts/{contract_id}/sov/breakdown/plan", dependencies=[_READ])
+async def get_spend_plan(contract_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> dict[str, Any]:
+    """Contract value to be earned per month, from the schedule dates of the mapped positions."""
+    contract = await _contract(session, contract_id, user_id)
+    return as_payload(await contract_spend_plan(session, contract), contract.currency or "")
 
 
 @breakdown_router.post("/contracts/{contract_id}/sov/breakdown/suggest", dependencies=[_READ])
