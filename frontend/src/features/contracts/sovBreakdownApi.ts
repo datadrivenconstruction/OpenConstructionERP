@@ -1,0 +1,159 @@
+// DDC-CWICR-OE: DataDrivenConstruction - OpenConstructionERP
+// Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+//
+// Payment breakdown client. Money and percents are decimal strings; only
+// `applyBreakdown` writes.
+
+import {
+  API_BASE,
+  ApiError,
+  apiGet,
+  apiPost,
+  downloadWithAuth,
+  fetchWithAuth,
+} from '@/shared/lib/api';
+
+export type ShareBasis = 'percent' | 'amount' | 'rest';
+export type GroupBy = 'existing' | 'position' | 'section' | 'classification';
+
+export interface BreakdownShare {
+  /** A line id, or the key of a new line. */
+  line: string;
+  boq_position_id: string;
+  basis: ShareBasis;
+  value: string | null;
+}
+
+export interface BreakdownNewLine {
+  key: string;
+  code: string;
+  description: string;
+  scope_section?: string;
+  value?: string | null;
+}
+
+export interface BreakdownPayload {
+  rows: BreakdownShare[];
+  new_lines: BreakdownNewLine[];
+  manual_lines: string[];
+  new_line_values: 'mapped' | 'contract_sum';
+  boq_ids: string[];
+}
+
+export interface BreakdownSource {
+  boq_position_id: string;
+  ordinal: string;
+  description: string;
+  missing: boolean;
+  basis: ShareBasis;
+  value: string | null;
+  percent: string;
+  amount: string;
+}
+
+export interface BreakdownLine {
+  id: string;
+  code: string;
+  description: string;
+  total_value: string | null;
+  mapped_amount: string;
+  manual: boolean;
+  changed: boolean;
+  is_new: boolean;
+  billed_on: string[];
+  /** Code of the line a change order line bills with; it is not mapped itself. */
+  adjusts: string;
+  in_breakdown: boolean;
+  sources: BreakdownSource[];
+}
+
+export interface BreakdownFinding {
+  rule_id: string;
+  severity: 'error' | 'warning' | 'info';
+  message: string;
+  key: string;
+  params: Record<string, string>;
+}
+
+export interface BreakdownPosition {
+  id: string;
+  boq_id: string;
+  ordinal: string;
+  description: string;
+  section: string;
+  unit: string;
+  quantity: string;
+  total: string;
+}
+
+export interface Breakdown {
+  currency: string;
+  bill_currency: string;
+  can_edit: boolean;
+  can_add_lines: boolean;
+  contract_sum: string;
+  scheduled_total: string;
+  difference: string;
+  bill_total: string;
+  bill_unmapped: string;
+  line_count: number;
+  pending_lines: number;
+  position_count: number;
+  pending_positions: number;
+  lines: BreakdownLine[];
+  findings: BreakdownFinding[];
+  changed_lines: number;
+  can_apply: boolean;
+  fingerprint: string;
+  positions?: BreakdownPosition[];
+}
+
+export interface BreakdownProblem {
+  row: number;
+  key: string;
+  params: Record<string, string>;
+}
+
+export interface BreakdownDraft {
+  rows: BreakdownShare[];
+  new_lines: BreakdownNewLine[];
+  unmatched: number;
+  problems: BreakdownProblem[];
+}
+
+const base = (contractId: string) => `/v1/contracts/contracts/${contractId}/sov/breakdown`;
+
+export const breakdownKey = (contractId: string) => ['contracts', 'sov-breakdown', contractId] as const;
+
+/** The stored mapping without the bill's positions: what the panel and the rows read. */
+export const getBreakdown = (contractId: string) =>
+  apiGet<Breakdown>(`${base(contractId)}?positions=false`);
+
+export const getBreakdownWithPositions = (contractId: string, boqId: string) =>
+  apiGet<Breakdown>(`${base(contractId)}${boqId ? `?boq_id=${encodeURIComponent(boqId)}` : ''}`);
+
+export const suggestBreakdown = (contractId: string, boqId: string, groupBy: GroupBy) =>
+  apiPost<BreakdownDraft>(`${base(contractId)}/suggest`, { boq_id: boqId, group_by: groupBy });
+
+export const previewBreakdown = (contractId: string, payload: BreakdownPayload) =>
+  apiPost<Breakdown>(`${base(contractId)}/preview`, payload);
+
+export const applyBreakdown = (contractId: string, payload: BreakdownPayload, fingerprint: string) =>
+  apiPost<Breakdown>(`${base(contractId)}/apply`, { ...payload, fingerprint });
+
+export async function readBreakdownFile(
+  contractId: string,
+  boqId: string,
+  file: File,
+): Promise<BreakdownDraft> {
+  const body = new FormData();
+  body.append('file', file);
+  if (boqId) body.append('boq_id', boqId);
+  const response = await fetchWithAuth(`${API_BASE}${base(contractId)}/read`, { method: 'POST', body });
+  const answer = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, response.statusText, answer);
+  return answer as BreakdownDraft;
+}
+
+export const exportBreakdown = (contractId: string) =>
+  downloadWithAuth(`${API_BASE}${base(contractId)}/export`, 'payment-breakdown.csv');

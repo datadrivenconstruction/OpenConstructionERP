@@ -602,6 +602,11 @@ LINE_LINKABLE_CONTRACT_STATUSES = frozenset({"draft", "active", "suspended"})
 #: replaced on every run, read by ``pay_application.percent_regressed``.
 PERCENT_REGRESSED_META_KEY = "percent_regressed"
 
+#: Key under which a claim's ``metadata_`` keeps what "Populate from progress"
+#: read for each payment line that covers several positions or part of one:
+#: ``{contract_line_id: {percent, sources}}``. Written with the line.
+CLAIM_LINE_SOURCES_META_KEY = "line_sources"
+
 #: The money on a final account. A request that leaves one out has not said
 #: it is zero; see ContractsService.final_account_figures.
 FINAL_ACCOUNT_MONEY_FIELDS = (
@@ -2078,6 +2083,7 @@ class ContractsService:
                 )
             )
             id_map[ln.id] = copy.id
+        await self._copy_breakdown(source.id, sub.id, id_map)
         for ln in chosen:
             if ln.parent_line_id in id_map:
                 await self.line_repo.update_fields(id_map[ln.id], parent_line_id=id_map[ln.parent_line_id])
@@ -2212,6 +2218,8 @@ class ContractsService:
                 id_map[ln.id] = new_line.id
                 if new_line.cost_line_id is not None:
                     await self._copy_line_split(dest_project_id, ln, new_line)
+            if dest_project_id == source.project_id:
+                await self._copy_breakdown(source.id, clone.id, id_map)
             # Pass 2 - wire up parent_line_id translations.
             for ln in src_lines:
                 if ln.parent_line_id is None:
@@ -3279,6 +3287,14 @@ class ContractsService:
         await self._inherit_line_cost_lines(data.contract_id, [line])
         return line
 
+    async def _copy_breakdown(
+        self, source_id: uuid.UUID, target_id: uuid.UUID, line_ids: dict[uuid.UUID, uuid.UUID]
+    ) -> None:
+        """Copied payment lines keep the BOQ positions they cover."""
+        from app.modules.contracts.sov_breakdown_service import copy_allocations  # noqa: PLC0415
+
+        await copy_allocations(self.session, source_id, target_id, line_ids)
+
     async def _copy_line_split(self, project_id: uuid.UUID, source: ContractLine, target: ContractLine) -> None:
         """Give a cloned line the split of the line it was cloned from."""
         try:
@@ -3358,6 +3374,7 @@ class ContractsService:
             await self._assert_line_may_change(line)
         if "metadata" in fields:
             _incoming = fields.pop("metadata")
+            await self._assert_link_is_not_in_breakdown(line, _incoming)
             fields["metadata_"] = (
                 merge_metadata(getattr(line, "metadata_", None), _incoming)
                 if isinstance(_incoming, dict)
@@ -3376,6 +3393,28 @@ class ContractsService:
         if line.cost_line_id is None and boq_position_id_for_line(line) is not None:
             await self._inherit_line_cost_lines(line.contract_id, [line])
         return line
+
+    async def _assert_link_is_not_in_breakdown(self, line: ContractLine, metadata: Any) -> None:
+        """Raise 409 when a metadata write would move the link of a line the payment breakdown maps.
+
+        The breakdown and the single link would then name different positions
+        for one line, and which one bills it would depend on the reader.
+        """
+        if isinstance(metadata, dict) and BOQ_POSITION_META_KEY not in metadata:
+            return
+        incoming = SimpleNamespace(metadata_=metadata)
+        if boq_position_id_for_line(incoming) == boq_position_id_for_line(line):
+            return
+        from app.modules.contracts.sov_breakdown_service import allocations_by_line  # noqa: PLC0415
+
+        if line.id in await allocations_by_line(self.session, line.contract_id):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "error": "line_in_payment_breakdown",
+                    "message": "This line is mapped in the payment breakdown. Change its BOQ positions there.",
+                },
+            )
 
     async def _assert_line_may_be_linked(self, line: ContractLine, metadata: dict[str, Any]) -> None:
         """Raise unless this line may take the link and classification it is sent.
@@ -3583,7 +3622,7 @@ class ContractsService:
             # Written by certification alone and printed on the certificate.
             metadata = dict(fields["metadata_"] or {})
             stored_meta = claim.metadata_ or {}
-            for key in CERTIFICATION_META_KEYS:
+            for key in (*CERTIFICATION_META_KEYS, CLAIM_LINE_SOURCES_META_KEY):
                 metadata.pop(key, None)
                 if key in stored_meta:
                     metadata[key] = stored_meta[key]
@@ -5095,6 +5134,10 @@ class ContractsService:
             net_due=Decimal(str(result["net"])),
             gross_basis=gross_basis,
         )
+        if (claim.metadata_ or {}).get(CLAIM_LINE_SOURCES_META_KEY):
+            # The lines were just replaced, so what stood behind the old ones goes too.
+            claim.metadata_ = {k: v for k, v in claim.metadata_.items() if k != CLAIM_LINE_SOURCES_META_KEY}
+            await self.session.flush()
         await self.record_percent_regressed(claim, list(result.get("percent_regressed") or []))
         # The generator's flat figures stand for cost-plus and T&M; on a
         # schedule of values the policy works retention out on work to date.
@@ -5265,22 +5308,33 @@ class ContractsService:
         skipped_no_progress = 0
         skipped_foreign_currency = 0
 
+        from app.modules.contracts.sov_breakdown_service import BreakdownReader  # noqa: PLC0415
+
+        breakdown = await BreakdownReader.load(self.session, contract, progress_repo, as_of)
         leaf_by_id = {ln.id: ln for ln in lines if ln.id not in parent_ids}
         for ln in lines:
             if getattr(ln, "id", None) in parent_ids:
                 continue
             pos_id = boq_position_id_for_line(ln)
-            adjusts = adjusted_line_for(ln, leaf_by_id) if pos_id is None else None
+            mapped = breakdown.covers(ln.id)
+            adjusts = adjusted_line_for(ln, leaf_by_id) if pos_id is None and not mapped else None
             if adjusts is not None:
                 # A change order line beside the line it adjusts carries the
                 # same scope, measured on the same bill position, so it bills
                 # at the same percent. Its own row keeps no position link,
                 # which would make the position ambiguous for the next change.
                 pos_id = boq_position_id_for_line(adjusts)
-            if pos_id is None:
+                mapped = breakdown.covers(adjusts.id)
+            # A line the payment breakdown maps bills at the weighted percent
+            # of its positions; the single link is only read without one.
+            covering = adjusts if adjusts is not None else ln
+            covered = breakdown.positions(covering.id) if mapped else {pos_id}
+            if mapped:
+                pos_id = breakdown.whole_position(covering.id)
+            elif pos_id is None:
                 skipped_unlinked += 1
                 continue
-            if position_filter is not None and pos_id not in position_filter:
+            if position_filter is not None and not covered & position_filter:
                 continue
             # Never blend currencies: a SoV line whose own currency differs
             # from the claim currency cannot be summed into this claim's gross.
@@ -5289,15 +5343,23 @@ class ContractsService:
             if line_currency and claim_currency and str(line_currency).upper() != claim_currency.upper():
                 skipped_foreign_currency += 1
                 continue
-            entry = await progress_repo.get_latest_for_position(contract.project_id, pos_id, as_of=as_of)
-            if entry is None:
-                skipped_no_progress += 1
-                continue
+            sources: list[dict[str, Any]] = []
+            if pos_id is None:
+                reading = await breakdown.read(covering.id)
+                if reading is None:
+                    skipped_no_progress += 1
+                    continue
+                entry, sources = reading
+            else:
+                entry = await breakdown.latest(pos_id)
+                if entry is None:
+                    skipped_no_progress += 1
+                    continue
             # A measured quantity (survey, mine period) bills its own share of this line, not the
             # share of the BOQ position it was recorded against.
             from app.modules.contracts.measured_quantity import measured_pct_of_entry  # noqa: PLC0415
 
-            measured = measured_pct_of_entry(entry, ln) if adjusts is None else None
+            measured = measured_pct_of_entry(entry, ln) if adjusts is None and not sources else None
             observed_pct = measured if measured is not None else Decimal(str(entry.percent_complete or 0))
             derived = compute_progress_claim_line(ln, observed_pct, prior_value=prior_by_line.get(ln.id, DEC_ZERO))
             items.append(
@@ -5306,6 +5368,7 @@ class ContractsService:
                     "contract_line_code": ln.code or "",
                     "contract_line_description": ln.description or "",
                     "boq_position_id": pos_id,
+                    "sources": sources,
                     "unit": ln.unit,
                     "contract_quantity": Decimal(str(ln.quantity or 0)),
                     "contract_line_value": Decimal(str(ln.total_value or 0)),
@@ -5502,6 +5565,7 @@ class ContractsService:
         ]
         await self.record_percent_regressed(claim, kept_findings + regressed)
         claim = await self.roll_claim_retention(claim_id, gross_follows_lines=True)
+        await self._record_line_sources(claim, contract, {ln.id: d for ln, d in resolved})
         event_bus.publish_detached(
             CLAIM_POPULATED,
             data={
@@ -5518,6 +5582,35 @@ class ContractsService:
             source_module="contracts",
         )
         return claim
+
+    async def _record_line_sources(
+        self, claim: ProgressClaim, contract: Contract, written: dict[uuid.UUID, dict[str, Decimal]]
+    ) -> None:
+        """Keep on the claim which positions, weights and readings stand behind each mapped line.
+
+        The mapping can change after the claim is certified; what the claim was
+        built from must not. The billed percent is kept beside the readings, so
+        a percent a person corrected is visible as such.
+        """
+        from datetime import UTC, datetime, time  # noqa: PLC0415
+
+        from app.modules.contracts.sov_breakdown_service import BreakdownReader  # noqa: PLC0415
+        from app.modules.progress.repository import ProgressRepository  # noqa: PLC0415
+
+        await self.session.refresh(claim)
+        stored = dict((claim.metadata_ or {}).get(CLAIM_LINE_SOURCES_META_KEY) or {})
+        kept = {key: value for key, value in stored.items() if key not in {str(line_id) for line_id in written}}
+        as_of = datetime.combine(claim.period_to, time.max, tzinfo=UTC) if claim.period_to else None
+        reader = await BreakdownReader.load(self.session, contract, ProgressRepository(self.session), as_of)
+        for line_id, derived in written.items():
+            reading = await reader.read(line_id) if reader.covers(line_id) else None
+            if reading is not None:
+                kept[str(line_id)] = {"percent": str(derived["period_completed_pct"]), "sources": reading[1]}
+        if kept != stored:
+            await self.claim_repo.update_fields(
+                claim.id, metadata_={**(claim.metadata_ or {}), CLAIM_LINE_SOURCES_META_KEY: kept}
+            )
+            await self.session.refresh(claim)
 
     # ── Gainshare ────────────────────────────────────────────────────────
 

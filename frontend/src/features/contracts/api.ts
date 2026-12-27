@@ -917,11 +917,22 @@ export function setClaimValuationNote(claimId: string, note: string): Promise<Va
 
 /* ── Progress bridge (Gap I) ──────────────────────────────────────────── */
 
+/** One BOQ position behind a line's percent, weighted by the amount mapped to the line. */
+export interface ProgressClaimLineSource {
+  boq_position_id: string;
+  ordinal: string;
+  amount: string;
+  /** Null when the position has no progress reading yet; it counts as 0. */
+  percent: string | null;
+}
+
 export interface ProgressClaimPopulatePreviewItem {
   contract_line_id: string;
   contract_line_code: string;
   contract_line_description: string;
-  boq_position_id: string;
+  /** Null when the line covers several positions; `sources` lists them. */
+  boq_position_id: string | null;
+  sources?: ProgressClaimLineSource[];
   unit: string | null;
   contract_quantity: number | string;
   contract_line_value: number | string;

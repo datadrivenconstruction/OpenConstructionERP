@@ -85,7 +85,7 @@ decision it is.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from typing import Any
@@ -382,13 +382,19 @@ def placement(
     return Placement(kind=PLACE_LINKED_LINE)
 
 
-def resolve_items(raw_items: Sequence[Any], lines: Sequence[Any]) -> list[AllocationItem]:
+def resolve_items(
+    raw_items: Sequence[Any],
+    lines: Sequence[Any],
+    allocated: Mapping[str, Sequence[uuid.UUID]] | None = None,
+) -> list[AllocationItem]:
     """Turn change order items into :class:`AllocationItem`, references resolved against ``lines``.
 
     ``lines`` are the contract's schedule lines. Only a leaf line can be
     referenced: a roll-up parent is summed from its children and is never
     billed. Each item carries the quantity change it states, new less
-    original quantity, and its unit. Pure.
+    original quantity, and its unit. ``allocated`` names the lines the payment
+    breakdown puts each BOQ position on; an item on a position split over
+    several lines is ambiguous, like one two lines link to. Pure.
     """
     parents = {ln.parent_line_id for ln in lines if getattr(ln, "parent_line_id", None) is not None}
     leaf_ids = {ln.id for ln in lines if ln.id not in parents}
@@ -401,6 +407,9 @@ def resolve_items(raw_items: Sequence[Any], lines: Sequence[Any]) -> list[Alloca
         position = meta.get("boq_position_id") if isinstance(meta, dict) else None
         if position:
             by_position.setdefault(str(position), []).append(ln.id)
+    for position, line_ids in (allocated or {}).items():
+        known = by_position.setdefault(str(position), [])
+        known.extend(i for i in line_ids if i in leaf_ids and i not in known)
 
     resolved: list[AllocationItem] = []
     for raw in raw_items:

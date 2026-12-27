@@ -41,6 +41,7 @@ import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { useToastStore } from '@/stores/useToastStore';
 import { getErrorMessage } from '@/shared/lib/api';
 import { fmtPercent } from '@/shared/lib/formatters';
+import { getNumberLocale } from '@/stores/usePreferencesStore';
 import {
   populateClaimPreview,
   commitClaimLines,
@@ -473,6 +474,19 @@ function PreviewRow({
             <div className="max-w-[280px] truncate text-content-primary">
               {item.contract_line_description}
             </div>
+          )}
+          {(item.sources?.length ?? 0) > 1 && (
+            <ul className="text-xs text-content-tertiary" data-testid={`populate-sources-${item.contract_line_id}`}>
+              {item.sources?.map((source) => (
+                <li key={source.boq_position_id}>
+                  <span className="font-mono">{source.ordinal}</span>{' '}
+                  {toNum(source.amount).toLocaleString(getNumberLocale())}{' · '}
+                  {source.percent === null
+                    ? t('contracts.breakdown_no_reading', { defaultValue: 'no progress reading, counts as 0 %' })
+                    : fmtPercent(toNum(source.percent), 2)}
+                </li>
+              ))}
+            </ul>
           )}
           {item.adjusts_contract_line_id && (
             <div className="text-xs text-content-tertiary">

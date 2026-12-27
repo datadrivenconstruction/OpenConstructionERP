@@ -25,6 +25,7 @@ import { apiGet, getErrorMessage } from '@/shared/lib/api';
 import { projectsApi } from '@/features/projects/api';
 import { useToastStore } from '@/stores/useToastStore';
 import { updateContractLine, type ContractLine } from './api';
+import { breakdownKey, getBreakdown } from './sovBreakdownApi';
 
 /** Where the server keeps the link on a line; the progress bridge reads the same key. */
 export const BOQ_POSITION_META_KEY = 'boq_position_id';
@@ -61,6 +62,20 @@ export function lineClassification(line: ContractLine): Record<string, string> {
     if (typeof code === 'string' && code) out[std] = code;
   }
   return out;
+}
+
+/**
+ * The line's shares when the payment breakdown sets them. They are changed
+ * there; this editor then only takes the line's code.
+ */
+function useLineBreakdown(line: ContractLine) {
+  const { data } = useQuery({
+    queryKey: breakdownKey(line.contract_id),
+    queryFn: () => getBreakdown(line.contract_id),
+    enabled: !!line.contract_id,
+    retry: false,
+  });
+  return data?.lines?.find((item) => item.id === line.id && item.in_breakdown);
 }
 
 function positionLabel(p: BoqPositionForLink): string {
@@ -124,6 +139,7 @@ export function SovLineLinkEditor({
       .map((p) => ({ value: p.id, label: p.description || p.ordinal, hint: p.ordinal, keywords: p.unit }));
   }, [positions]);
 
+  const mapped = useLineBreakdown(line);
   const [positionId, setPositionId] = useState(() => linkedPositionId(line));
   const [code, setCode] = useState<string | null>(null);
   const stored = lineClassification(line);
@@ -149,6 +165,7 @@ export function SovLineLinkEditor({
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ['contracts', 'lines', contractId] });
+      qc.invalidateQueries({ queryKey: breakdownKey(contractId) });
       qc.invalidateQueries({ queryKey: ['contracts', 'compliance-gate', contractId] });
       addToast({
         type: 'success',
@@ -185,7 +202,7 @@ export function SovLineLinkEditor({
         </p>
       ) : (
         <div className="flex flex-wrap items-end gap-2">
-          {boqs.length > 1 && (
+          {!mapped && boqs.length > 1 && (
             <label className="flex min-w-[8rem] flex-col gap-1 text-xs text-content-secondary">
               {t('contracts.sov_link_boq', { defaultValue: 'BOQ' })}
               <select
@@ -205,7 +222,7 @@ export function SovLineLinkEditor({
               </select>
             </label>
           )}
-          <div className="flex min-w-[14rem] flex-[2] flex-col gap-1 text-xs text-content-secondary">
+          {!mapped && <div className="flex min-w-[14rem] flex-[2] flex-col gap-1 text-xs text-content-secondary">
             <span id={`sov-link-position-label-${line.id}`}>
               {t('contracts.sov_link_position', { defaultValue: 'BOQ position' })}
             </span>
@@ -219,7 +236,7 @@ export function SovLineLinkEditor({
               placeholder={t('contracts.sov_link_pick', { defaultValue: 'Pick the position this line measures' })}
               data-testid="sov-link-position"
             />
-          </div>
+          </div>}
           {standard && (
             <label className="flex min-w-[8rem] flex-1 flex-col gap-1 text-xs text-content-secondary">
               {t('contracts.sov_link_code', {
@@ -275,7 +292,8 @@ export function SovLineLinkSummary({
   onOpen: () => void;
 }) {
   const { t } = useTranslation();
-  const positionId = linkedPositionId(line);
+  const mapped = useLineBreakdown(line);
+  const positionId = mapped ? '' : linkedPositionId(line);
   const codes = Object.values(lineClassification(line));
   const positionQ = useQuery({
     queryKey: ['boq-position', positionId],
@@ -283,10 +301,13 @@ export function SovLineLinkSummary({
     enabled: !!positionId,
     retry: false,
   });
-  const linked = positionId
+  const ordinals = mapped?.sources.map((s) => s.ordinal || s.description) ?? [];
+  const linked = positionId || mapped
     ? t('contracts.sov_link_linked', {
         defaultValue: 'BOQ {{position}}',
-        position: positionQ.data?.ordinal || positionQ.data?.description || '…',
+        position: mapped
+          ? ordinals.slice(0, 3).join(', ') + (ordinals.length > 3 ? ` +${ordinals.length - 3}` : '')
+          : positionQ.data?.ordinal || positionQ.data?.description || '…',
       })
     : '';
   const text = [linked, ...codes].filter(Boolean).join(' · ');

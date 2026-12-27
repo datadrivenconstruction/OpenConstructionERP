@@ -1008,7 +1008,9 @@ class ProgressClaimPopulatePreviewItem(BaseModel):
     contract_line_id: UUID
     contract_line_code: str = ""
     contract_line_description: str = ""
-    boq_position_id: UUID
+    # Empty on a line that covers several positions or part of one; ``sources`` lists them.
+    boq_position_id: UUID | None = None
+    sources: list[dict[str, Any]] = Field(default_factory=list)
     unit: str | None = None
     contract_quantity: FiniteDecimal = Field(default=Decimal("0"))
     contract_line_value: FiniteDecimal = Field(default=Decimal("0"))

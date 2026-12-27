@@ -3533,3 +3533,7 @@ async def export_form_application_xlsx(
 from app.modules.contracts.export_routes import export_router  # noqa: E402
 
 router.include_router(export_router)
+
+from app.modules.contracts.sov_breakdown_routes import breakdown_router  # noqa: E402
+
+router.include_router(breakdown_router)
