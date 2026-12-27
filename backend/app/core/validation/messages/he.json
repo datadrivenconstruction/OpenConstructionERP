@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "יצירת שורות התקציב נכשלה. ייתכן שמודול הכספים אינו זמין.",
     "boq_bulk_items_required": "הרשימה 'items' נדרשת ואסור שתהיה ריקה",
     "boq_classification_unavailable": "שירות הסיווג אינו זמין",
+    "budget_sync_revision_unmatched": "ל\"{revision}\" כבר יש תקציב והוא שייך לאותו אומדן. סעיפים כאן ללא התאמה ברורה: {count}. דבר לא נוסף, כדי ששום עבודה לא תיספר פעמיים.",
     "boq_budget_no_positions": "לכתב הכמויות אין סעיפים: אין מה לתקצב.",
     "boq_fix_unit_rate_required": "נדרש פרמטר 'unit_rate' לא שלילי",
     "levy_code_taken": "היטל עם קוד זה כבר קיים בקטלוג.",

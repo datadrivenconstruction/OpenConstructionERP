@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Nem sikerült létrehozni a költségvetési sorokat. A pénzügyi modul lehet, hogy nem érhető el.",
     "boq_bulk_items_required": "Az 'items' lista kötelező, és nem lehet üres",
     "boq_classification_unavailable": "Az osztályozási szolgáltatás nem érhető el",
+    "budget_sync_revision_unmatched": "A(z) „{revision}” már rendelkezik költségvetéssel, és ugyanahhoz a kalkulációhoz tartozik. Egyértelmű megfelelő nélküli tételek itt: {count}. Semmi sem kerül hozzáadásra, hogy egy munka se számítson kétszer.",
     "boq_budget_no_positions": "A költségvetési kiírásnak nincs tétele: nincs mit költségvetésbe venni.",
     "boq_fix_unit_rate_required": "Nem negatív 'unit_rate' paraméter szükséges",
     "levy_code_taken": "Ezzel a kóddal már van díj a katalógusban.",

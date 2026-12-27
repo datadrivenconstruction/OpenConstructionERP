@@ -3440,6 +3440,25 @@ class FinanceService:
         logger.info("Budget created: project=%s cat=%s", data.project_id, data.category)
         return budget
 
+    async def _budget_rows_of_other_revisions(self, project_id: uuid.UUID, boq_id: uuid.UUID) -> list[ProjectBudget]:
+        """Budget rows another formal revision of this bill already filled.
+
+        A revision repeats the work of the bill it was raised from, so seeding
+        both would put the job in the budget twice. Empty when the bill stands
+        alone or has a share of its own, which a new lock then refreshes.
+        """
+        from app.modules.boq.revisions import RevisionService
+
+        others = {str(i) for i in await RevisionService(self.session).lineage_bill_ids(boq_id)} - {str(boq_id)}
+        if not others:
+            return []
+        stmt = select(ProjectBudget).where(ProjectBudget.project_id == project_id)
+        rows = [r for r in (await self.session.execute(stmt)).scalars() if isinstance(r.metadata_, dict)]
+        if any(f"from_boq:{boq_id}" in r.metadata_ for r in rows):
+            return []
+        markers = {f"from_boq:{i}" for i in others}
+        return [r for r in rows if markers & r.metadata_.keys() or r.metadata_.get("boq_id") in others]
+
     async def seed_budget_from_boq(self, project_id: uuid.UUID, boq_id: uuid.UUID) -> list[ProjectBudget]:
         """Write a locked bill's net total into the project budget, one row per WBS.
 
@@ -3457,6 +3476,9 @@ class FinanceService:
           bill on the same WBS adds to the first rather than overwriting it.
         * A change in the original budget moves the revised budget by the same
           amount, so revisions already booked against the row survive.
+        * A formal revision of a bill that already has a share gets none of its
+          own: it repeats the same work. Approved change orders reach the budget
+          through their own rows.
         * A bill that already has a budget from the "Create Budget" button of
           18.0 and earlier (rows stamped ``boq_id`` in their metadata) keeps
           that budget and gets no second one. Those rows may carry revisions
@@ -3499,6 +3521,15 @@ class FinanceService:
                 len(earlier),
             )
             return earlier
+
+        shared = await self._budget_rows_of_other_revisions(project_id, boq_id)
+        if shared:
+            logger.info(
+                "BOQ %s is a revision of a bill already in the budget of project %s; not seeding it again",
+                boq_id,
+                project_id,
+            )
+            return shared
 
         rows = (
             await self.session.execute(

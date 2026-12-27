@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Eelarveridade loomine ebaõnnestus. Rahanduse moodul ei pruugi olla saadaval.",
     "boq_bulk_items_required": "Loend 'items' on kohustuslik ega tohi olla tühi",
     "boq_classification_unavailable": "Klassifitseerimisteenus ei ole saadaval",
+    "budget_sync_revision_unmatched": "Dokumendil „{revision}“ on juba eelarve ja see kuulub samasse kalkulatsiooni. Selge vasteta positsioonid siin: {count}. Midagi ei lisata, et ühtki tööd ei arvestataks kaks korda.",
     "boq_budget_no_positions": "Mahuloendis pole positsioone: pole mida eelarvestada.",
     "boq_fix_unit_rate_required": "Vajalik on mittenegatiivne parameeter 'unit_rate'",
     "levy_code_taken": "Selle koodiga tasu on kataloogis juba olemas.",

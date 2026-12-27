@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Bütçe satırları oluşturulamadı. Finans modülü kullanılamıyor olabilir.",
     "boq_bulk_items_required": "'items' listesi zorunludur ve boş olmamalıdır",
     "boq_classification_unavailable": "Sınıflandırma hizmeti kullanılamıyor",
+    "budget_sync_revision_unmatched": "\"{revision}\" için zaten bütçe var ve aynı keşfe ait. Burada net eşleşmesi olmayan pozisyonlar: {count}. Hiçbir iş iki kez sayılmasın diye hiçbir şey eklenmez.",
     "boq_budget_no_positions": "Metraj cetvelinde poz yok: bütçelenecek bir şey yok.",
     "boq_fix_unit_rate_required": "Negatif olmayan bir 'unit_rate' parametresi gereklidir",
     "levy_code_taken": "Bu koda sahip bir kesinti katalogda zaten var.",

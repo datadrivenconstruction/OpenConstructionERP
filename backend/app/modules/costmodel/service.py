@@ -12,6 +12,7 @@ Stateless service layer.  Handles:
 
 import logging
 import uuid
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
 from types import SimpleNamespace
@@ -25,7 +26,9 @@ from app.core.cost_types import BUDGET_CATEGORIES, CostTypeShare, normalize_cost
 from app.core.cost_types import OTHER as OTHER_COST_TYPE
 from app.core.currency_registry import money_quantum
 from app.core.events import event_bus
+from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
+from app.core.validation.messages import translate
 from app.modules.boq.budget_basis import is_priced_leaf, is_section_row
 from app.modules.costmodel.contract_exposure import compute_contract_exposure
 from app.modules.costmodel.cost_type_rules import SPLIT_BASIS_NO_RESOURCES, SPLIT_BASIS_UNPRICED
@@ -342,6 +345,20 @@ def split_cents(amount: Decimal, parts: int) -> list[Decimal]:
     base, extra = divmod(abs(total_cents), parts)
     sign = -1 if total_cents < 0 else 1
     return [Decimal(sign * (base + (1 if i < extra else 0))) / 100 for i in range(parts)]
+
+
+@dataclass(slots=True)
+class BudgetSyncPlan:
+    """The priced leaves of a bill, sorted by what a budget sync does with each."""
+
+    wired: list[Any]
+    new: list[Any]
+    #: Copies whose original in another revision already has a budget line.
+    carried: list[Any] = field(default_factory=list)
+    carried_changed: int = 0
+    #: Lines that may be renumbered copies of budgeted work; they block the sync.
+    unmatched: list[Any] = field(default_factory=list)
+    budgeted_revision: str = ""
 
 
 class CostModelService:
@@ -1645,9 +1662,63 @@ class CostModelService:
         from app.modules.boq.repository import PositionRepository
 
         positions, _ = await PositionRepository(self.session).list_for_boq(boq_id, limit=10000)
+        plan = await self._plan_budget_sync(project_id, boq_id, positions)
+        return BudgetSyncStatus(
+            boq_id=boq_id,
+            positions=len(plan.wired) + len(plan.new) + len(plan.carried) + len(plan.unmatched),
+            wired=len(plan.wired),
+            unwired=len(plan.new),
+            carried=len(plan.carried),
+            carried_changed=plan.carried_changed,
+            unmatched=len(plan.unmatched),
+            budgeted_revision=plan.budgeted_revision,
+        )
+
+    async def _plan_budget_sync(self, project_id: uuid.UUID, boq_id: uuid.UUID, positions: list[Any]) -> BudgetSyncPlan:
+        """Sort the bill's priced leaves by what a budget sync does with each. Writes nothing.
+
+        A formal revision copies every position under a new id, so an id without
+        a budget line does not yet mean new work: a copy whose original (in any
+        revision of the same lineage) already has one is carried, not added.
+        """
         existing = await self.budget_repo.existing_position_ids(project_id)
-        wired = sum(1 for pos in positions if pos.id in existing)
-        return BudgetSyncStatus(boq_id=boq_id, positions=len(positions), wired=wired, unwired=len(positions) - wired)
+        leaves = [pos for pos in positions if is_priced_leaf(pos)]
+        plan = BudgetSyncPlan(
+            wired=[pos for pos in leaves if pos.id in existing],
+            new=[pos for pos in leaves if pos.id not in existing],
+        )
+        # Another revision can only be budgeted when some line belongs to a position outside this bill.
+        if not plan.new or existing <= {pos.id for pos in positions}:
+            return plan
+
+        from app.modules.boq.revisions import RevisionService
+
+        lineage = await RevisionService(self.session).lineage_lines(boq_id)
+        if lineage is None:
+            return plan
+        budgeted: dict[str, Any] = {}
+        for bill in lineage.bills:
+            held = [line for line in bill.lines if line.id in existing]
+            if bill.id != boq_id and held and not plan.budgeted_revision:
+                plan.budgeted_revision = bill.name
+            for line in held:
+                budgeted.setdefault(lineage.keys[line.id], line)
+        if not plan.budgeted_revision:
+            return plan
+
+        candidates, plan.new = plan.new, []
+        for pos in candidates:
+            key = lineage.keys.get(pos.id, str(pos.id))
+            original = budgeted.get(key)
+            if original is not None:
+                plan.carried.append(pos)
+                if _str_to_decimal(original.total) != _str_to_decimal(pos.total):
+                    plan.carried_changed += 1
+            elif key in lineage.doubtful:
+                plan.unmatched.append(pos)
+            else:
+                plan.new.append(pos)
+        return plan
 
     async def generate_budget_from_boq(self, project_id: uuid.UUID, boq_id: uuid.UUID) -> list[BudgetLine]:
         """Auto-generate budget lines from BOQ positions.
@@ -1657,6 +1728,11 @@ class CostModelService:
         position total cut by the resources' shares so the lines add up to it.
         A position without resources becomes one ``other`` line for its total.
         Existing budget lines for the project are NOT deleted - new lines are appended.
+
+        Section headers never become a line: their total is the subtotal of
+        lines that do. A formal revision of a bill that already has budget lines
+        adds only its new positions (:meth:`_plan_budget_sync`); when its copies
+        cannot be told from new work, nothing is written.
 
         Idempotency (R5 audit, May 2026):
             Positions already wired to a budget line for this project are
@@ -1672,6 +1748,10 @@ class CostModelService:
         Returns:
             List of newly created budget lines (empty if every position is
             already represented).
+
+        Raises:
+            HTTPException 404: the bill has no positions.
+            HTTPException 409: a revision whose copies cannot be matched reliably.
         """
         from app.modules.boq.repository import PositionRepository
 
@@ -1684,12 +1764,21 @@ class CostModelService:
                 detail="No positions found in the specified BOQ",
             )
 
-        # ── Idempotency guard ────────────────────────────────────────────
-        # Skip positions that already have a budget line for this project.
-        # This makes the endpoint safe to re-run after a BOQ edit; the
-        # DB-level unique index added in the same migration is the belt to
-        # this in-process suspenders.
-        existing = await self.budget_repo.existing_position_ids(project_id)
+        # Positions that already have a budget line for this project are never
+        # given a second one, which makes the sync safe to re-run after an edit.
+        plan = await self._plan_budget_sync(project_id, boq_id, positions)
+        if plan.unmatched:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=translate(
+                    "errors.budget_sync_revision_unmatched",
+                    locale=get_locale(),
+                    count=len(plan.unmatched),
+                    revision=plan.budgeted_revision,
+                ),
+            )
+        wired_ids = {pos.id for pos in plan.wired}
+        to_sync = wired_ids | {pos.id for pos in plan.new}
 
         # Budget lines inherit the project base currency so EVM / cash-flow
         # rollups do not have to special-case the empty-string sentinel.
@@ -1712,6 +1801,8 @@ class CostModelService:
 
         lines: list[BudgetLine] = []
         for pos in positions:
+            if pos.id not in to_sync:
+                continue
             total = _str_to_decimal(pos.total)
             pos_meta = getattr(pos, "metadata_", None)
             pos_ccy = str(pos_meta.get("currency") or "").strip().upper() if isinstance(pos_meta, dict) else ""
@@ -1722,7 +1813,7 @@ class CostModelService:
                 total, resources if isinstance(resources, list) else None, fx_factor=_fx, unpriced=skipped
             )
             unpriced = [_resource_label(row) for row in skipped]
-            if pos.id in existing:
+            if pos.id in wired_ids:
                 lines.extend(
                     await self._resplit_legacy_line(
                         project_id, boq_id, pos, total, line_currency, shares, unpriced=unpriced

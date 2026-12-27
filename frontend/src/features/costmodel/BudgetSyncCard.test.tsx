@@ -67,6 +67,28 @@ describe('<BudgetSyncCard>', () => {
     expect(mocks.generate).toHaveBeenCalledWith('p1', 'b1');
   });
 
+  it('says which positions of a revision are budgeted already', async () => {
+    mocks.status.mockResolvedValue({
+      boq_id: 'b1', positions: 6, wired: 0, unwired: 2, carried: 4, carried_changed: 1, unmatched: 0,
+      budgeted_revision: 'Main bill',
+    });
+    renderCard();
+    expect(await screen.findByText('Positions without a budget line: 2.')).toBeTruthy();
+    expect(screen.getByText(/Already budgeted in "Main bill" and not added again: 4\./)).toBeTruthy();
+    expect(screen.getByText(/With a different total here: 1\./)).toBeTruthy();
+  });
+
+  it('refuses to sync a revision that cannot be matched, and says why', async () => {
+    mocks.status.mockResolvedValue({
+      boq_id: 'b1', positions: 4, wired: 0, unwired: 1, carried: 2, carried_changed: 0, unmatched: 1,
+      budgeted_revision: 'Main bill',
+    });
+    renderCard();
+    expect((await screen.findAllByText(/Positions here without a clear match: 1\./)).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /Sync new positions/i }));
+    expect(mocks.generate).not.toHaveBeenCalled();
+  });
+
   it('says so when nothing was new', async () => {
     mocks.status.mockResolvedValue({ boq_id: 'b1', positions: 2, wired: 2, unwired: 0 });
     mocks.generate.mockResolvedValue([]);

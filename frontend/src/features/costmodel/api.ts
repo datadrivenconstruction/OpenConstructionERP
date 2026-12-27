@@ -125,6 +125,12 @@ export interface BudgetSyncStatus {
   positions: number;
   wired: number;
   unwired: number;
+  /** Copies of positions already budgeted in another revision; never added again. */
+  carried?: number;
+  carried_changed?: number;
+  /** Positions that may repeat budgeted work; the sync is refused while there are any. */
+  unmatched?: number;
+  budgeted_revision?: string;
 }
 
 export interface Snapshot {

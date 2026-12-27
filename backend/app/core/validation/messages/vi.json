@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Không tạo được các dòng ngân sách. Mô-đun tài chính có thể không khả dụng.",
     "boq_bulk_items_required": "Danh sách 'items' là bắt buộc và không được để trống",
     "boq_classification_unavailable": "Dịch vụ phân loại không khả dụng",
+    "budget_sync_revision_unmatched": "\"{revision}\" đã có ngân sách và thuộc cùng một dự toán. Hạng mục tại đây không khớp rõ ràng: {count}. Không thêm gì để không công việc nào bị tính hai lần.",
     "boq_budget_no_positions": "Bảng khối lượng không có hạng mục: không có gì để lập ngân sách.",
     "boq_fix_unit_rate_required": "Cần tham số 'unit_rate' không âm",
     "levy_code_taken": "Danh mục đã có khoản phí với mã này.",

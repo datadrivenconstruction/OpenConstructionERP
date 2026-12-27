@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Budjettirivien luonti epäonnistui. Talousmoduuli ei ehkä ole käytettävissä.",
     "boq_bulk_items_required": "Luettelo 'items' vaaditaan eikä se saa olla tyhjä",
     "boq_classification_unavailable": "Luokituspalvelu ei ole käytettävissä",
+    "budget_sync_revision_unmatched": "Kohteella ”{revision}” on jo budjetti ja se kuuluu samaan kustannusarvioon. Nimikkeet ilman selvää vastinetta: {count}. Mitään ei lisätä, jotta mitään työtä ei lasketa kahdesti.",
     "boq_budget_no_positions": "Määräluettelossa ei ole nimikkeitä: ei mitään budjetoitavaa.",
     "boq_fix_unit_rate_required": "Ei-negatiivinen parametri 'unit_rate' vaaditaan",
     "levy_code_taken": "Luettelossa on jo maksu tällä koodilla.",

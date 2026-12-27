@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "创建预算行失败。财务模块可能不可用。",
     "boq_bulk_items_required": "“items”列表为必填项，且不能为空",
     "boq_classification_unavailable": "分类服务不可用",
+    "budget_sync_revision_unmatched": "“{revision}”已有预算，且属于同一估算。此处无法明确匹配的项目：{count}。为避免重复计算，不会添加任何内容。",
     "boq_budget_no_positions": "工程量清单没有项目：没有可编制预算的内容。",
     "boq_fix_unit_rate_required": "需要非负的“unit_rate”参数",
     "levy_code_taken": "目录中已有使用此代码的分摊费。",

@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Byudjet qatorlarini yaratib bo'lmadi. Moliya moduli mavjud bo'lmasligi mumkin.",
     "boq_bulk_items_required": "'items' ro'yxati majburiy va bo'sh bo'lmasligi kerak",
     "boq_classification_unavailable": "Tasniflash xizmati mavjud emas",
+    "budget_sync_revision_unmatched": "«{revision}» allaqachon budjetga ega va shu smetaga tegishli. Bu yerda aniq mosligi yoʻq pozitsiyalar: {count}. Hech bir ish ikki marta hisoblanmasligi uchun hech narsa qoʻshilmaydi.",
     "boq_budget_no_positions": "Hajmlar qaydnomasida pozitsiyalar yo'q: byudjetlaydigan narsa yo'q.",
     "boq_fix_unit_rate_required": "Manfiy bo'lmagan 'unit_rate' parametri kerak",
     "levy_code_taken": "Bu kodli yigʻim katalogda allaqachon bor.",

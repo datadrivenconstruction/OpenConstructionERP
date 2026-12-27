@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Creazione delle righe di budget non riuscita. Il modulo Finanza potrebbe non essere disponibile.",
     "boq_bulk_items_required": "L'elenco 'items' è obbligatorio e non deve essere vuoto",
     "boq_classification_unavailable": "Servizio di classificazione non disponibile",
+    "budget_sync_revision_unmatched": "\"{revision}\" ha già un budget e appartiene alla stessa stima. Voci qui senza una corrispondenza chiara: {count}. Non viene aggiunto nulla, così nessun lavoro è contato due volte.",
     "boq_budget_no_positions": "Il computo non ha voci: niente da preventivare.",
     "boq_fix_unit_rate_required": "È richiesto un parametro 'unit_rate' non negativo",
     "levy_code_taken": "Nel catalogo esiste già un addebito con questo codice.",

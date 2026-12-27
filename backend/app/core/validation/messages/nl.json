@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Kon de budgetregels niet aanmaken. De financiënmodule is mogelijk niet beschikbaar.",
     "boq_bulk_items_required": "De lijst 'items' is vereist en mag niet leeg zijn",
     "boq_classification_unavailable": "Classificatieservice niet beschikbaar",
+    "budget_sync_revision_unmatched": "\"{revision}\" heeft al een budget en hoort bij dezelfde raming. Posten hier zonder duidelijke overeenkomst: {count}. Er wordt niets toegevoegd, zodat geen werk dubbel telt.",
     "boq_budget_no_positions": "De bestekstaat heeft geen posten: niets om te begroten.",
     "boq_fix_unit_rate_required": "Een niet-negatieve parameter 'unit_rate' is vereist",
     "levy_code_taken": "Er staat al een heffing met deze code in de catalogus.",

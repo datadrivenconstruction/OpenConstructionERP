@@ -1177,6 +1177,7 @@
     "boq_budget_failed": "Crearea liniilor de buget a eșuat. Modulul Financiar poate fi indisponibil.",
     "boq_bulk_items_required": "Lista 'items' este obligatorie și nu trebuie să fie goală",
     "boq_classification_unavailable": "Serviciul de clasificare este indisponibil",
+    "budget_sync_revision_unmatched": "„{revision}” are deja un buget și aparține aceleiași estimări. Poziții de aici fără o corespondență clară: {count}. Nu se adaugă nimic, pentru ca nicio lucrare să nu fie numărată de două ori.",
     "boq_budget_no_positions": "Lista de cantități nu are poziții: nimic de bugetat.",
     "boq_fix_unit_rate_required": "Este necesar un parametru 'unit_rate' nenegativ",
     "levy_code_taken": "Există deja în catalog o taxă cu acest cod.",

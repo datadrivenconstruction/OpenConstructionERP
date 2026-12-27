@@ -2038,6 +2038,7 @@ async def create_budget_from_boq(
     try:
         from sqlalchemy import select as sa_select
 
+        from app.modules.boq.revisions import RevisionService
         from app.modules.finance.models import ProjectBudget
         from app.modules.finance.service import FinanceService
 
@@ -2046,7 +2047,10 @@ async def create_budget_from_boq(
         # written by this button before 18.1 (``boq_id`` in the metadata).
         # The writer below leaves them as they are; this set is what the
         # response reports as skipped rather than created.
-        marker = f"from_boq:{boq_id}"
+        # A formal revision shares the budget of its lineage, so a share of any
+        # revision counts.
+        lineage_ids = {str(boq_id), *(str(i) for i in await RevisionService(session).lineage_bill_ids(boq_id))}
+        markers = {f"from_boq:{i}" for i in lineage_ids}
         existing_rows = (
             (await session.execute(sa_select(ProjectBudget).where(ProjectBudget.project_id == boq.project_id)))
             .scalars()
@@ -2056,7 +2060,7 @@ async def create_budget_from_boq(
             row.wbs_id or "ungrouped"
             for row in existing_rows
             if isinstance(row.metadata_, dict)
-            and (marker in row.metadata_ or row.metadata_.get("boq_id") == str(boq_id))
+            and (markers & row.metadata_.keys() or row.metadata_.get("boq_id") in lineage_ids)
         }
         budgets = await FinanceService(session).seed_budget_from_boq(boq.project_id, boq_id)
         # Committed before the cost model runs: when it creates lines it
@@ -2088,6 +2092,9 @@ async def create_budget_from_boq(
 
         budget_lines = await CostModelService(session).generate_budget_from_boq(boq.project_id, boq_id)
         budget_lines_created = len(budget_lines)
+    except HTTPException:
+        # A refusal with its own explanation, e.g. a revision that cannot be matched.
+        raise
     except Exception as exc:
         _log.exception("Failed to create costmodel budget lines from BOQ %s: %s", boq_id, exc)
         raise HTTPException(
