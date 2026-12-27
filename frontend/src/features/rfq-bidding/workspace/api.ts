@@ -107,6 +107,13 @@ export function saveRefusal(error: unknown): string {
   return detail && typeof detail === 'object' && typeof detail.code === 'string' ? detail.code : '';
 }
 
+/** The draft a refusal is about and why, in the words of the server; '' when it names none. */
+export function refusedDraft(error: unknown): string {
+  if (saveRefusal(error) !== 'draft_refused') return '';
+  const { title, message } = ((error as ApiError).body as { detail: { title?: string; message?: string } }).detail;
+  return `${title ?? ''}: ${message ?? ''}`;
+}
+
 /** Where a request is opened. */
 export function requestPath(request: Pick<RequestRef, 'kind' | 'id'>): string {
   return request.kind === 'rfq'

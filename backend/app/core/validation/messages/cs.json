@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Zadání vychází z {count} nabídek, méně než {minimum} potřebných pro soutěžní porovnání",
       "suggestion": "Zaznamenejte důvod zadání jedinému dodavateli nebo oslovte další uchazeče"
+    },
+    "quantity_requested_once": {
+      "pass": "Žádné množství ze soupisu prací není poptáno dvakrát.",
+      "fail": "{line}: poptáno {requested} {unit}, soupis prací obsahuje {quantity} {unit}.",
+      "suggestion": "Odeberte množství z jedné z poptávek nebo zrušte neaktuální poptávku."
+    },
+    "bill_fully_requested": {
+      "pass": "Ceny byly poptány pro všechny položky soupisu prací.",
+      "fail": "Položky, které ještě nejsou plně poptány: {open} z {total}."
     }
   },
   "errors": {

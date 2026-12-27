@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- A page for requests from the BOQ, opened from Tenders. The BOQ is a tree on the left, and sections, positions or resources are dragged or added into several requests for quotation and tender packages, which are created together. The page shows how much of the BOQ is out for prices and warns about quantities requested twice.
+- A page for requests from the BOQ, opened from Tenders. The BOQ is a tree on the left, and sections, positions or resources are dragged or added into several requests for quotation and tender packages, which are created together. The page shows how much of the BOQ is out for prices and warns about quantities requested twice, also across formal revisions of the BOQ.
 - The resource summary has a tab per kind of resource, and prices can be requested from each of them, labour, equipment and subcontract work included. The statement can be saved from the page.
 
 ### Changed
@@ -20,7 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Changes to a line of a request for quotation are stored when the line is left. Before, saving the dialog discarded them.
+- Saving a draft request for quotation also saves its changed lines and a newly typed one. Before, they were discarded. The dialog stays open when a line is refused.
+- A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested.
+- The notice of a new tender package goes out only after the package is stored.
 
 ## [21.2.0] - 2026-12-28
 

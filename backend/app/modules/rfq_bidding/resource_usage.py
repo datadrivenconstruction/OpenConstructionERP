@@ -52,7 +52,7 @@ async def load_usage(session: AsyncSession, boq_id: uuid.UUID) -> dict[str, list
     from app.modules.boq.models import Position
     from app.modules.rfq_bidding.models import RFQ, RFQLine
     from app.modules.tendering.models import TenderPackage
-    from app.modules.tendering.service import _positions_in_scope
+    from app.modules.tendering.service import requested_positions
 
     usage: dict[str, dict[tuple[str, str], dict[str, str]]] = {}
 
@@ -88,7 +88,7 @@ async def load_usage(session: AsyncSession, boq_id: uuid.UUID) -> dict[str, list
                     mark(_key_of(component), "rfq", rfq_id, title, state)
         for package in packages:
             scope = read_scope(package.metadata_)
-            for position in _positions_in_scope(positions, dict(package.metadata_ or {})):
+            for position in requested_positions(positions, dict(package.metadata_ or {})):
                 for component in line_components(position, scope):
                     if component.included:
                         mark(_key_of(component), "tender_package", package.id, package.name, package.status)

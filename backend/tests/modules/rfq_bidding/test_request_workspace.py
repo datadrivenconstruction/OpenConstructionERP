@@ -13,7 +13,10 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import func, select
 
+from app.core.events import event_bus
+from app.core.validation.engine import ValidationContext
 from app.modules.boq.models import BOQ, Position
+from app.modules.boq.revisions import RevisionService
 from app.modules.projects.models import Project
 from app.modules.rfq_bidding.models import RFQ
 from app.modules.rfq_bidding.resource_usage import load_usage
@@ -21,7 +24,12 @@ from app.modules.rfq_bidding.schemas import RFQCreate, RFQLineUpdate
 from app.modules.rfq_bidding.service import RFQService
 from app.modules.rfq_bidding.workspace_schemas import WorkspaceSave
 from app.modules.rfq_bidding.workspace_service import RequestWorkspaceService
-from app.modules.rfq_bidding.workspace_validators import register_workspace_validation_rules
+from app.modules.rfq_bidding.workspace_validators import (
+    RFQBillFullyRequested,
+    RFQQuantityRequestedOnce,
+    register_workspace_validation_rules,
+)
+from app.modules.tendering.bid_portal import bidder_lines
 from app.modules.tendering.models import TenderPackage
 from app.modules.tendering.package_contents import line_components, read_scope
 from app.modules.tendering.service import TenderingService
@@ -310,3 +318,163 @@ async def test_a_bill_of_five_thousand_lines_is_read_and_packaged(session) -> No
     assert [line.quantity for line in rfq.lines] == [Decimal("15000.0000")]
     # 60 of every 100 of 150,000.00, out of 152,000.00.
     assert out.coverage.value_requested == Decimal("90000.00")
+
+
+async def _revise(session, boq: BOQ) -> tuple[uuid.UUID, dict[str, Position]]:
+    """Raise the next revision of a bill; its id and its rows by ordinal."""
+    revision_id = (await RevisionService(session).create_revision(boq.id, user_id=None)).id
+    rows = (await session.execute(select(Position).where(Position.boq_id == revision_id))).scalars().all()
+    return revision_id, {row.ordinal: row for row in rows}
+
+
+async def test_a_package_over_a_line_that_is_gone_does_not_request_the_rest_of_the_bill(session) -> None:
+    boq, rows = await _bill(session)
+    service = RequestWorkspaceService(session)
+    await service.save(boq.id, WorkspaceSave(drafts=[_draft("a", "tender_package", _line(rows["1.3"], "50"))]), None)
+    await session.delete(rows["1.3"])
+    await session.flush()
+
+    page = await service.read(boq.id)
+    assert page.coverage.value_requested == Decimal("0.00")
+    assert await load_usage(session, boq.id) == {}
+    await service.save(boq.id, WorkspaceSave(drafts=[_draft("b", "rfq", _line(rows["1.2"], "4"))]), None)
+
+
+async def test_a_package_that_declares_no_lines_covers_the_whole_bill(session) -> None:
+    boq, _ = await _bill(session)
+    session.add(TenderPackage(project_id=boq.project_id, boq_id=boq.id, name="All", status="draft", metadata_={}))
+    await session.flush()
+    page = await RequestWorkspaceService(session).read(boq.id)
+    assert page.coverage.percent == Decimal("100.0")
+
+
+async def test_requests_of_an_earlier_revision_count_in_the_next_one(session) -> None:
+    boq, rows = await _bill(session)
+    keys = await _keys(session, boq)
+    service = RequestWorkspaceService(session)
+    before = await service.save(
+        boq.id,
+        WorkspaceSave(
+            drafts=[
+                _draft("a", "tender_package", _line(rows["1.3"], "50")),
+                _draft("b", "rfq", _line(rows["1.2"], "4")),
+            ]
+        ),
+        None,
+    )
+    await RFQService(session).create_rfq(
+        RFQCreate(project_id=boq.project_id, title="Mix", boq_id=boq.id, boq_resource_keys=[keys["Concrete"]])
+    )
+    assert before.coverage.value_requested == Decimal("1000.00")
+    revision_id, copies = await _revise(session, boq)
+
+    page = await service.read(revision_id)
+    assert page.coverage.value_requested == Decimal("1600.00")
+    nodes = {n.ordinal: n for n in page.nodes}
+    assert [page.requests[i].kind for i in nodes["1.3"].requested_by] == ["tender_package"]
+    again = [
+        _draft("p", "tender_package", _line(copies["1.3"], "50")),
+        _draft("l", "rfq", _line(copies["1.2"], "4")),
+        _draft("r", "rfq", _line(copies["1.1"], "10", keys["Concrete"])),
+    ]
+    with pytest.raises(HTTPException) as exc:
+        await service.save(revision_id, WorkspaceSave(drafts=again), None)
+    assert (exc.value.detail["code"], exc.value.detail["total"]) == ("requested_twice", 3)
+
+    # The revision asks for more: what went out covers the old quantity only.
+    copies["1.3"].quantity, copies["1.3"].total = "100", "1200"
+    await session.flush()
+    page = await service.read(revision_id)
+    line = next(n for n in page.nodes if n.ordinal == "1.3")
+    assert (line.quantity, line.requested) == (Decimal("100"), Decimal("50"))
+    await service.save(revision_id, WorkspaceSave(drafts=[_draft("x", "rfq", _line(copies["1.3"], "50"))]), None)
+    # And the first bill sees what its revision asked for.
+    assert {r.title.split()[-1] for r in (await service.read(boq.id)).requests} >= {"x"}
+
+
+async def test_a_package_counts_the_quantity_its_bidders_are_shown(session) -> None:
+    boq, rows = await _bill(session)
+    service = RequestWorkspaceService(session)
+    out = await service.save(
+        boq.id, WorkspaceSave(drafts=[_draft("a", "tender_package", _line(rows["1.3"], "50"))]), None
+    )
+    rows["1.3"].quantity, rows["1.3"].total = "75", "900"
+    await session.flush()
+    package = await session.get(TenderPackage, out.created[0].id)
+    lines, _ = bidder_lines(list(rows.values()), package.metadata_)
+    shown = [Decimal(line["quantity"]) for line in lines if line["kind"] == "item"]
+    page = await service.read(boq.id)
+    assert shown == [Decimal("75")] == [n.requested for n in page.nodes if n.ordinal == "1.3"]
+
+
+async def test_a_new_package_is_announced_after_the_commit_only(session, monkeypatch) -> None:
+    boq, rows = await _bill(session)
+    await session.commit()
+    sent: list[str] = []
+    monkeypatch.setattr(event_bus, "publish_detached", lambda name, *_a, **_k: sent.append(name))
+    package = _draft("a", "tender_package", _line(rows["1.3"], "50"))
+    await RequestWorkspaceService(session).save(boq.id, WorkspaceSave(drafts=[package]), None)
+    assert "tendering.package.created" not in sent
+    await session.commit()
+    assert sent.count("tendering.package.created") == 1
+
+
+async def test_a_refused_draft_is_named_and_nothing_is_created(session, monkeypatch) -> None:
+    boq, rows = await _bill(session)
+    create = RFQService.create_rfq
+
+    async def picky(self, data, user_id=None):
+        if data.issued_to_contacts:
+            raise HTTPException(status_code=422, detail="A chosen contact is not available to you.")
+        return await create(self, data, user_id=user_id)
+
+    monkeypatch.setattr(RFQService, "create_rfq", picky)
+    drafts = [
+        _draft("a", "rfq", _line(rows["1.2"], "4")),
+        _draft("b", "rfq", _line(rows["1.3"], "50"), contact_ids=["gone"]),
+    ]
+    with pytest.raises(HTTPException) as exc:
+        await RequestWorkspaceService(session).save(boq.id, WorkspaceSave(drafts=drafts), None)
+    assert exc.value.status_code == 422
+    assert exc.value.detail == {
+        "code": "draft_refused",
+        "draft": "b",
+        "title": "Draft b",
+        "message": "A chosen contact is not available to you.",
+    }
+    assert await _count(session, RFQ) == 0
+
+
+async def test_the_findings_speak_the_language_of_the_reader() -> None:
+    from app.core.validation.messages import available_locales, is_key_present
+
+    assert is_key_present("rfq.currency_set.fail")
+    missing = [
+        (locale, key)
+        for locale in available_locales()
+        for key in (
+            "quantity_requested_once.pass",
+            "quantity_requested_once.fail",
+            "quantity_requested_once.suggestion",
+            "bill_fully_requested.pass",
+            "bill_fully_requested.fail",
+        )
+        if not is_key_present(f"rfq.{key}", locale)
+    ]
+    assert missing == []
+    over = {
+        "position_id": "p",
+        "ordinal": "1.1",
+        "name": "Beton",
+        "unit": "m3",
+        "requested_quantity": "20",
+        "bill_quantity": "10",
+    }
+    data = {"coverage": {"lines_total": 3, "lines_open": 1, "lines_partial": 1}, "excesses": [over]}
+    for rule in (RFQQuantityRequestedOnce(), RFQBillFullyRequested()):
+        said = {}
+        for locale in available_locales():
+            (finding,) = await rule.validate(ValidationContext(data=data, metadata={"locale": locale}))
+            assert "{" not in finding.message
+            said[locale] = finding.message
+        assert said["de"] != said["en"]

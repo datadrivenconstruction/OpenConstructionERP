@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "この発注先決定は {count} 件の見積に基づいており、競争比較に必要な {minimum} 件を下回っています",
       "suggestion": "単独業者からの調達が妥当な理由を記録するか、追加の業者に見積を依頼してください"
+    },
+    "quantity_requested_once": {
+      "pass": "内訳書の数量に重複した見積依頼はありません。",
+      "fail": "{line}：依頼数量 {requested} {unit}、内訳書の数量 {quantity} {unit}。",
+      "suggestion": "いずれかの依頼からこの数量を外すか、不要になった依頼を取り消してください。"
+    },
+    "bill_fully_requested": {
+      "pass": "内訳書のすべての明細について見積を依頼済みです。",
+      "fail": "依頼がまだ完了していない明細：{total} 件中 {open} 件。"
     }
   },
   "errors": {

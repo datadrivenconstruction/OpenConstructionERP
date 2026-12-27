@@ -14,9 +14,14 @@ from app.core.validation.engine import (
     ValidationRule,
     rule_registry,
 )
+from app.core.validation.messages import DEFAULT_LOCALE, translate
 
 #: Run by ``RequestWorkspaceService.read`` over ``{"coverage": ..., "excesses": [...]}``.
 RFQ_WORKSPACE_RULE_SET = "rfq_workspace"
+
+
+def _locale(context: ValidationContext) -> str:
+    return str((context.metadata or {}).get("locale") or DEFAULT_LOCALE)
 
 
 def _data(context: ValidationContext) -> dict[str, Any]:
@@ -35,17 +40,22 @@ class RFQQuantityRequestedOnce(ValidationRule):
 
     async def validate(self, context: ValidationContext) -> list[RuleResult]:
         over = _data(context).get("excesses") or []
+        locale = _locale(context)
         if not over:
-            return [self._outcome(True, "No quantity of the bill is requested twice.")]
+            return [self._outcome(True, translate("rfq.quantity_requested_once.pass", locale=locale))]
         return [
             self._outcome(
                 False,
-                (
-                    f"{item['ordinal']} {item['name']}: {item['requested_quantity']} {item['unit']} requested, "
-                    f"the bill holds {item['bill_quantity']}."
+                translate(
+                    "rfq.quantity_requested_once.fail",
+                    locale=locale,
+                    line=f"{item['ordinal']} {item['name']}".strip(),
+                    requested=item["requested_quantity"],
+                    quantity=item["bill_quantity"],
+                    unit=item["unit"],
                 ),
                 element_ref=item["position_id"],
-                suggestion="Take the quantity out of one of the requests, or cancel the request that is obsolete.",
+                suggestion=translate("rfq.quantity_requested_once.suggestion", locale=locale),
                 details=dict(item),
             )
             for item in over
@@ -87,9 +97,11 @@ class RFQBillFullyRequested(ValidationRule):
                 category=self.category,
                 passed=open_lines == 0,
                 message=(
-                    "Every line of the bill is out for prices."
+                    translate("rfq.bill_fully_requested.pass", locale=_locale(context))
                     if open_lines == 0
-                    else f"{open_lines} of {total} lines of the bill are not fully out for prices."
+                    else translate(
+                        "rfq.bill_fully_requested.fail", locale=_locale(context), open=open_lines, total=total
+                    )
                 ),
                 details=dict(figures),
             )

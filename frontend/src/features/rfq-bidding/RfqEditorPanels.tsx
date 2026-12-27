@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Save, Trash2 } from 'lucide-react';
 import { fetchContacts, type Contact, type ContactType } from '@/features/contacts/api';
@@ -139,33 +139,71 @@ export function RfqInviteePicker({
 
 /* ── Scope lines ──────────────────────────────────────────────────────── */
 
+/** Unsaved edits by row, each with the call that saves it. */
+type PendingSaves = Map<string, () => Promise<unknown>>;
+
+/** What a row lets the user change, as the inputs hold it. */
+function lineForm(line: ScopeLine) {
+  return {
+    description: line.description,
+    unit: line.unit,
+    quantity: String(line.quantity),
+    code: line.code ?? '',
+    costLineId: line.cost_line_id ?? '',
+    optional: line.is_optional,
+  };
+}
+type LineForm = ReturnType<typeof lineForm>;
+
+/** Take over what the server holds, except where the user has typed since `known`. */
+function rebase(form: LineForm, known: LineForm, stored: LineForm): LineForm {
+  const keep = <K extends keyof LineForm>(k: K) => (form[k] === known[k] ? stored[k] : form[k]);
+  return {
+    description: keep('description'),
+    unit: keep('unit'),
+    quantity: keep('quantity'),
+    code: keep('code'),
+    costLineId: keep('costLineId'),
+    optional: keep('optional'),
+  };
+}
+
 function LineRow({
   projectId,
   rfqId,
   line,
   onChanged,
+  pending,
   t,
 }: {
   projectId: string;
   rfqId: string;
   line: ScopeLine;
   onChanged: () => void;
+  pending: PendingSaves;
   t: Translate;
 }) {
   const addToast = useToastStore((s) => s.addToast);
-  const [description, setDescription] = useState(line.description);
-  const [unit, setUnit] = useState(line.unit);
-  const [quantity, setQuantity] = useState(String(line.quantity));
-  const [costLineId, setCostLineId] = useState(line.cost_line_id ?? '');
-  const [code, setCode] = useState(line.code ?? '');
-  const [optional, setOptional] = useState(line.is_optional);
+  const [stored, setStored] = useState(() => lineForm(line));
+  const [form, setForm] = useState(stored);
+  const { description, unit, quantity, code, costLineId, optional } = form;
+  const edit = (change: Partial<LineForm>) => setForm((f) => ({ ...f, ...change }));
   const dirty =
-    code.trim() !== (line.code ?? '') ||
-    optional !== line.is_optional ||
-    description !== line.description ||
-    unit !== line.unit ||
-    quantity !== String(line.quantity) ||
-    costLineId !== (line.cost_line_id ?? '');
+    description !== stored.description ||
+    unit !== stored.unit ||
+    quantity !== stored.quantity ||
+    code.trim() !== stored.code ||
+    costLineId !== stored.costLineId ||
+    optional !== stored.optional;
+
+  // The row outlives a refetch, so a newer version of the line is merged into what is typed.
+  const [version, setVersion] = useState(line.updated_at);
+  if (version !== line.updated_at) {
+    const fresh = lineForm(line);
+    setVersion(line.updated_at);
+    setForm((f) => rebase(f, stored, fresh));
+    setStored(fresh);
+  }
 
   const fail = (err: unknown) =>
     addToast({
@@ -175,16 +213,21 @@ function LineRow({
     });
 
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (sent: LineForm) =>
       updateScopeLine(rfqId, line.id, {
-        description: description.trim(),
-        unit: unit.trim(),
-        quantity,
-        ...(costLineId !== (line.cost_line_id ?? '') ? { cost_line_id: costLineId || null } : {}),
-        ...(code.trim() !== (line.code ?? '') ? { code: code.trim() || null } : {}),
-        ...(optional !== line.is_optional ? { is_optional: optional } : {}),
+        description: sent.description.trim(),
+        unit: sent.unit.trim(),
+        quantity: sent.quantity,
+        ...(sent.costLineId !== stored.costLineId ? { cost_line_id: sent.costLineId || null } : {}),
+        ...(sent.code.trim() !== stored.code ? { code: sent.code.trim() || null } : {}),
+        ...(sent.optional !== stored.optional ? { is_optional: sent.optional } : {}),
       }),
-    onSuccess: onChanged,
+    onSuccess: (saved, sent) => {
+      const fresh = lineForm(saved);
+      setForm((f) => rebase(f, sent, fresh));
+      setStored(fresh);
+      onChanged();
+    },
     onError: fail,
   });
   const remove = useMutation({
@@ -193,26 +236,23 @@ function LineRow({
     onError: fail,
   });
 
-  const canSave = dirty && !!description.trim() && !!unit.trim() && !save.isPending;
+  useEffect(() => {
+    if (dirty && !remove.isPending) pending.set(line.id, () => save.mutateAsync(form));
+    return () => {
+      pending.delete(line.id);
+    };
+  });
 
   return (
-    <div
-      className="flex items-start gap-2 rounded-lg border border-border-light p-2"
-      data-testid="rfq-line-row"
-      // The Save of the dialog does not know the lines: a row stores itself once it is left.
-      onBlur={(e) => {
-        const to = e.relatedTarget;
-        if (to instanceof Node && e.currentTarget.contains(to)) return;
-        if (canSave && !remove.isPending) save.mutate();
-      }}
-    >
+    <div className="flex items-start gap-2 rounded-lg border border-border-light p-2" data-testid="rfq-line-row">
       <span className="w-6 pt-2 text-xs text-content-tertiary">{line.line_no}</span>
       <div className="min-w-0 flex-1 space-y-2">
         <textarea
           className="oe-textarea min-h-0 w-full"
           rows={Math.min(Math.max(Math.ceil(description.length / 70), 1), 5)}
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          required
+          onChange={(e) => edit({ description: e.target.value })}
           aria-label={t('rfq_bidding.line_description', { defaultValue: 'Description' })}
         />
         <div className="flex flex-wrap items-center gap-2">
@@ -220,7 +260,7 @@ function LineRow({
             className="oe-input w-28"
             value={code}
             maxLength={50}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={(e) => edit({ code: e.target.value })}
             placeholder={t('common.code', { defaultValue: 'Code' })}
             aria-label={t('common.code', { defaultValue: 'Code' })}
           />
@@ -228,34 +268,35 @@ function LineRow({
             className="oe-input w-28 text-end tabular-nums"
             inputMode="decimal"
             value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
+            onChange={(e) => edit({ quantity: e.target.value })}
             aria-label={t('rfq_bidding.line_quantity', { defaultValue: 'Quantity' })}
           />
           <input
             className="oe-input w-20"
             value={unit}
-            onChange={(e) => setUnit(e.target.value)}
+            required
+            onChange={(e) => edit({ unit: e.target.value })}
             aria-label={t('rfq_bidding.line_unit', { defaultValue: 'Unit' })}
           />
           <CostLinePicker
             projectId={projectId}
             value={costLineId}
-            onChange={setCostLineId}
+            onChange={(id) => edit({ costLineId: id })}
             allowEmpty
             placeholder={t('boq.cost_allocation.kind_line', { defaultValue: 'Cost line' })}
             className="w-56"
             data-testid="rfq-line-cost-line"
           />
           <label className="flex items-center gap-1.5 text-xs text-content-secondary">
-            <input type="checkbox" checked={optional} onChange={(e) => setOptional(e.target.checked)} />
+            <input type="checkbox" checked={optional} onChange={(e) => edit({ optional: e.target.checked })} />
             {t('closeout.insights.optional', { defaultValue: 'Optional' })}
           </label>
         </div>
       </div>
       <button
         type="button"
-        disabled={!canSave}
-        onClick={() => save.mutate()}
+        disabled={!dirty || !description.trim() || !unit.trim() || save.isPending}
+        onClick={() => save.mutate(form)}
         className="rounded-lg border border-border-light p-1.5 text-content-secondary hover:bg-surface-secondary disabled:opacity-40"
         title={t('rfq_bidding.line_save', { defaultValue: 'Save line' })}
         aria-label={t('rfq_bidding.line_save', { defaultValue: 'Save line' })}
@@ -279,8 +320,18 @@ function LineRow({
 /**
  * The scope lines of an RFQ: add, change and remove them while it is a draft.
  * Once the RFQ is out the server freezes the scope, so the list is read-only.
+ * `saveRef` lets the dialog save what was typed here together with its header;
+ * it answers false when a line was refused, which has then been said in a toast.
  */
-export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
+export function RfqLinesEditor({
+  rfq,
+  saveRef,
+  t,
+}: {
+  rfq: RFQ;
+  saveRef: MutableRefObject<(() => Promise<boolean>) | null>;
+  t: Translate;
+}) {
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const editable = rfq.status === 'draft';
@@ -305,6 +356,26 @@ export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
       }),
   });
 
+  const [pending] = useState<PendingSaves>(() => new Map());
+  const adding = useRef<Promise<unknown> | null>(null);
+  const typed = !!(description.trim() || unit.trim());
+  const addTyped = () => {
+    adding.current ??= add.mutateAsync().finally(() => {
+      adding.current = null;
+    });
+    return adding.current;
+  };
+  useEffect(() => {
+    saveRef.current = async () => {
+      const saves = [...pending.values()].map((save) => save());
+      if (editable && typed) saves.push(addTyped());
+      return (await Promise.allSettled(saves)).every((r) => r.status === 'fulfilled');
+    };
+    return () => {
+      saveRef.current = null;
+    };
+  });
+
   const lines = rfq.lines ?? [];
   const costLineLabel = useCostLineLabel(rfq.project_id);
   return (
@@ -325,7 +396,7 @@ export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
         )}
         {editable
           ? lines.map((l) => (
-              <LineRow key={`${l.id}:${l.updated_at}`} projectId={rfq.project_id} rfqId={rfq.id} line={l} onChanged={refresh} t={t} />
+              <LineRow key={l.id} projectId={rfq.project_id} rfqId={rfq.id} line={l} onChanged={refresh} pending={pending} t={t} />
             ))
           : lines.map((l) => (
               <div key={l.id} className="flex gap-2 text-sm text-content-primary">
@@ -353,6 +424,7 @@ export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
             <input
               className="oe-input flex-1"
               value={description}
+              required={typed}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t('rfq_bidding.line_description', { defaultValue: 'Description' })}
               aria-label={t('rfq_bidding.line_new_description', { defaultValue: 'New line description' })}
@@ -360,6 +432,7 @@ export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
             <input
               className="oe-input w-16"
               value={unit}
+              required={typed}
               onChange={(e) => setUnit(e.target.value)}
               placeholder={t('rfq_bidding.line_unit', { defaultValue: 'Unit' })}
               aria-label={t('rfq_bidding.line_new_unit', { defaultValue: 'New line unit' })}
@@ -374,7 +447,7 @@ export function RfqLinesEditor({ rfq, t }: { rfq: RFQ; t: Translate }) {
             <button
               type="button"
               disabled={!description.trim() || !unit.trim() || add.isPending}
-              onClick={() => add.mutate()}
+              onClick={() => void addTyped().catch(() => undefined)}
               className="flex items-center gap-1 rounded-lg border border-border-light px-2 py-1.5 text-xs font-medium text-content-primary hover:bg-surface-secondary disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden />

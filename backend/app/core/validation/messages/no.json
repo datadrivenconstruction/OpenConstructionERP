@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Tildelingen bygger på {count} tilbud, færre enn de {minimum} en konkurransebasert sammenligning krever",
       "suggestion": "Registrer hvorfor direkte tildeling til én leverandør er berettiget, eller inviter flere tilbydere"
+    },
+    "quantity_requested_once": {
+      "pass": "Ingen mengde i mengdefortegnelsen er forespurt to ganger.",
+      "fail": "{line}: forespurt {requested} {unit}, mengdefortegnelsen inneholder {quantity} {unit}.",
+      "suggestion": "Ta mengden ut av en av forespørslene, eller kanseller den utdaterte forespørselen."
+    },
+    "bill_fully_requested": {
+      "pass": "Det er bedt om priser på alle poster i mengdefortegnelsen.",
+      "fail": "Poster som ennå ikke er fullt forespurt: {open} av {total}."
     }
   },
   "errors": {

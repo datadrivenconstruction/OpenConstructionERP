@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Penetapan ini didasarkan pada {count} penawaran, kurang dari {minimum} yang diperlukan untuk perbandingan kompetitif",
       "suggestion": "Catat alasan pembenaran penunjukan satu sumber atau undang lebih banyak penawar"
+    },
+    "quantity_requested_once": {
+      "pass": "Tidak ada kuantitas dalam daftar kuantitas yang diminta dua kali.",
+      "fail": "{line}: diminta {requested} {unit}, daftar kuantitas memuat {quantity} {unit}.",
+      "suggestion": "Keluarkan kuantitas dari salah satu permintaan atau batalkan permintaan yang sudah usang."
+    },
+    "bill_fully_requested": {
+      "pass": "Harga telah diminta untuk semua item daftar kuantitas.",
+      "fail": "Item yang belum diminta sepenuhnya: {open} dari {total}."
     }
   },
   "errors": {

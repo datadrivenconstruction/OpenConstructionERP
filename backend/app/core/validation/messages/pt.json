@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Esta adjudicação baseia-se em {count} propostas, menos que as {minimum} necessárias para uma comparação competitiva",
       "suggestion": "Registre a justificativa para contratar uma única fonte ou convide mais proponentes"
+    },
+    "quantity_requested_once": {
+      "pass": "Nenhuma quantidade da planilha orçamentária está solicitada duas vezes.",
+      "fail": "{line}: solicitado {requested} {unit}, a planilha contém {quantity} {unit}.",
+      "suggestion": "Retire a quantidade de uma das solicitações ou cancele a solicitação obsoleta."
+    },
+    "bill_fully_requested": {
+      "pass": "Foram solicitados preços para todos os itens da planilha.",
+      "fail": "Itens ainda não solicitados por completo: {open} de {total}."
     }
   },
   "errors": {

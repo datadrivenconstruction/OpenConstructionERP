@@ -47,6 +47,7 @@ import { fetchProjectBoqs } from '../api';
 import { categoryLabel } from '../BoqResourcePicker';
 import {
   fetchWorkspace,
+  refusedDraft,
   requestPath,
   saveRefusal,
   saveWorkspace,
@@ -387,6 +388,8 @@ function WorkspaceView({ workspace, startKind }: { workspace: Workspace; startKi
         return t('rfq_workspace.refused_currency', {
           defaultValue: 'Nothing was created: set the project currency in the project settings first.',
         });
+      case 'draft_refused':
+        return refusedDraft(save.error);
       default:
         return getErrorMessage(save.error);
     }

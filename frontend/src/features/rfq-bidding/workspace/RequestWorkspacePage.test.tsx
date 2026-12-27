@@ -141,6 +141,17 @@ describe('RequestWorkspacePage', () => {
     expect(within(drafts()[0]!).getByText('1.1 Paint')).toBeInTheDocument();
   });
 
+  it('names the draft the server refused', async () => {
+    const detail = { code: 'draft_refused', draft: 'x', title: 'Paint works', message: 'A contact is not available.' };
+    api.saveWorkspace.mockRejectedValue(new ApiError(422, 'Unprocessable', { detail }));
+    open();
+    const row = await screen.findByTestId('tree-row-n:1.1');
+    fireEvent.click(within(row).getByRole('button', { name: /Add to/, hidden: true }));
+    fireEvent.click(saveButton());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Paint works: A contact is not available.');
+    expect(within(drafts()[0]!).getByText('1.1 Paint')).toBeInTheDocument();
+  });
+
   it('shows a viewer the coverage without the drafts', async () => {
     open('viewer');
     await screen.findByRole('tree');

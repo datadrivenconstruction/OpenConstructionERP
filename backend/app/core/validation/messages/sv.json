@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Tilldelningen baseras på {count} anbud, färre än de {minimum} som en konkurrensutsatt jämförelse kräver",
       "suggestion": "Dokumentera varför tilldelning till en enda leverantör är motiverad eller bjud in fler anbudsgivare"
+    },
+    "quantity_requested_once": {
+      "pass": "Ingen mängd i mängdförteckningen är förfrågad två gånger.",
+      "fail": "{line}: förfrågat {requested} {unit}, mängdförteckningen innehåller {quantity} {unit}.",
+      "suggestion": "Ta bort mängden från en av förfrågningarna eller annullera den inaktuella förfrågan."
+    },
+    "bill_fully_requested": {
+      "pass": "Priser har begärts för alla poster i mängdförteckningen.",
+      "fail": "Poster som ännu inte är helt förfrågade: {open} av {total}."
     }
   },
   "errors": {

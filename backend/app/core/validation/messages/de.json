@@ -1106,6 +1106,15 @@
     "award_has_competition": {
       "fail": "Diese Vergabe stützt sich auf {count} Angebote, weniger als die {minimum} eines Wettbewerbs",
       "suggestion": "Begründen Sie die freihändige Vergabe schriftlich oder fordern Sie weitere Angebote an"
+    },
+    "quantity_requested_once": {
+      "pass": "Keine Menge des Leistungsverzeichnisses ist doppelt angefragt.",
+      "fail": "{line}: angefragt {requested} {unit}, im Leistungsverzeichnis {quantity} {unit}.",
+      "suggestion": "Nehmen Sie die Menge aus einer der Anfragen heraus oder stornieren Sie die überholte Anfrage."
+    },
+    "bill_fully_requested": {
+      "pass": "Für alle Positionen des Leistungsverzeichnisses sind Preise angefragt.",
+      "fail": "Noch nicht vollständig angefragte Positionen: {open} von {total}."
     }
   },
   "errors": {

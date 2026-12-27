@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "See otsus põhineb {count} pakkumisel, vähem kui konkurentsipõhiseks võrdluseks vajalikud {minimum}",
       "suggestion": "Salvestage, miks ühelt pakkujalt tellimine on põhjendatud, või kutsuge rohkem pakkujaid"
+    },
+    "quantity_requested_once": {
+      "pass": "Ühtegi mahuloendi kogust ei ole küsitud kaks korda.",
+      "fail": "{line}: küsitud {requested} {unit}, mahuloendis on {quantity} {unit}.",
+      "suggestion": "Eemaldage kogus ühest päringust või tühistage aegunud päring."
+    },
+    "bill_fully_requested": {
+      "pass": "Hinnad on küsitud kõigile mahuloendi ridadele.",
+      "fail": "Read, mis ei ole veel täielikult küsitud: {open}/{total}."
     }
   },
   "errors": {

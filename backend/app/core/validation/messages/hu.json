@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Az odaítélés {count} ajánlaton alapul, ami kevesebb, mint a versenyeztetett összehasonlításhoz szükséges {minimum}",
       "suggestion": "Rögzítse, mi indokolja az egyetlen forrásból történő odaítélést, vagy hívjon meg több ajánlattevőt"
+    },
+    "quantity_requested_once": {
+      "pass": "A költségvetés egyetlen mennyisége sincs kétszer bekérve.",
+      "fail": "{line}: bekérve {requested} {unit}, a költségvetésben {quantity} {unit}.",
+      "suggestion": "Vegye ki a mennyiséget az egyik ajánlatkérésből, vagy törölje az elavult ajánlatkérést."
+    },
+    "bill_fully_requested": {
+      "pass": "A költségvetés minden tételére kértek árat.",
+      "fail": "Még nem teljesen bekért tételek: {open} / {total}."
     }
   },
   "errors": {

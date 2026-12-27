@@ -1533,14 +1533,21 @@ function CreateRFQDialog({
   const [boqId, setBoqId] = useState('');
   const [selectedResources, setSelectedResources] = useState<Set<string>>(new Set());
   const [invitees, setInvitees] = useState<string[]>(editing?.issued_to_contacts ?? []);
+  const saveLines = useRef<(() => Promise<boolean>) | null>(null);
+  const [savingLines, setSavingLines] = useState(false);
   const fromBoq = scopeSource === 'boq';
   const canSubmit = !!title.trim() && (!fromBoq || selectedResources.size > 0);
 
   const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
+    async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!canSubmit) return;
+      if (!canSubmit || savingLines) return;
       if (editing) {
+        // Saving the header closes the dialog, so the lines go first and a refused one keeps it open.
+        setSavingLines(true);
+        const linesSaved = (await saveLines.current?.()) ?? true;
+        setSavingLines(false);
+        if (!linesSaved) return;
         onUpdate?.({
           title: title.trim(),
           description: description.trim() || null,
@@ -1568,7 +1575,7 @@ function CreateRFQDialog({
         ...(fromBoq ? { boq_id: boqId, boq_resource_keys: [...selectedResources] } : {}),
       });
     },
-    [projectId, editing, title, description, scopeOfWork, currency, method, weight, dueDate, invitees, onSubmit, onUpdate, canSubmit, fromBoq, boqId, selectedResources],
+    [projectId, editing, title, description, scopeOfWork, currency, method, weight, dueDate, invitees, onSubmit, onUpdate, canSubmit, savingLines, fromBoq, boqId, selectedResources],
   );
 
   return (
@@ -1576,7 +1583,7 @@ function CreateRFQDialog({
       open
       onClose={onClose}
       size={fromBoq || editing ? 'lg' : 'sm'}
-      busy={loading}
+      busy={loading || savingLines}
       title={
         editing
           ? t('rfq_bidding.edit_dialog_title', { defaultValue: 'Edit RFQ' })
@@ -1587,7 +1594,7 @@ function CreateRFQDialog({
           <Button variant="ghost" onClick={onClose} type="button">
             {t('common.cancel', { defaultValue: 'Cancel' })}
           </Button>
-          <Button variant="primary" type="submit" form="rfq-create-form" disabled={!canSubmit || loading} loading={loading}>
+          <Button variant="primary" type="submit" form="rfq-create-form" disabled={!canSubmit || loading || savingLines} loading={loading || savingLines}>
             {editing
               ? t('common.save', { defaultValue: 'Save' })
               : t('rfq_bidding.create_submit', { defaultValue: 'Create RFQ' })}
@@ -1698,7 +1705,7 @@ function CreateRFQDialog({
             </>
           )}
 
-          {editing && <RfqLinesEditor rfq={editing} t={t} />}
+          {editing && <RfqLinesEditor rfq={editing} saveRef={saveLines} t={t} />}
 
           <RfqInviteePicker selected={invitees} onChange={setInvitees} t={t} />
 

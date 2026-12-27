@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -85,8 +85,26 @@ def _plain(value: Decimal) -> str:
     return format(value, "f")
 
 
-def record_rfq_line(ledger: Ledger, bill: Bill, request: RequestRef, meta: dict, unit: str, quantity: Decimal) -> None:
+#: The line of the bill on screen that a line of a request stands for, or None when it has none.
+Place = Callable[[str], str | None]
+
+
+def _same(position_id: str) -> str | None:
+    return position_id
+
+
+def record_rfq_line(
+    ledger: Ledger,
+    bill: Bill,
+    request: RequestRef,
+    meta: dict,
+    unit: str,
+    quantity: Decimal,
+    place: Place = _same,
+) -> None:
     """Add one stored RFQ line to the ledger.
+
+    ``bill`` is the bill the request was made from.
 
     A line made from the resource summary names a resource of the whole bill; a
     line made in the workspace also records what it takes from each bill line.
@@ -109,25 +127,39 @@ def record_rfq_line(ledger: Ledger, bill: Bill, request: RequestRef, meta: dict,
         return
     same_unit = unit.strip().lower() == source_unit.strip().lower()
     for pid, portion in scale_portions(portions, quantity if same_unit else None).items():
-        ledger.add(request, pid, key, portion)
+        target = place(pid)
+        if target is not None:
+            ledger.add(request, target, key, portion)
 
 
-def record_package(ledger: Ledger, bill: Bill, request: RequestRef, positions: Iterable[Any], metadata: Any) -> None:
-    """Add a tender package to the ledger: its lines at the quantities of the bill, minus the resources left out."""
+def record_package(
+    ledger: Ledger,
+    bill: Bill,
+    request: RequestRef,
+    positions: Iterable[Any],
+    metadata: Any,
+    place: Place = _same,
+) -> None:
+    """Add a tender package to the ledger: its lines, minus the resources left out.
+
+    The quantity is today's quantity of the bill the package was made from:
+    bidders are shown that one, not the copy in ``line_item_template``.
+    """
     from app.modules.rfq_bidding.resource_usage import _key_of
 
     scope = read_scope(metadata)
     for position in positions:
         line = bill.lines.get(str(position.id))
-        if line is None or not line.requestable:
+        target = place(str(position.id))
+        if line is None or not line.requestable or target is None:
             continue
         kept = {_key_of(c) for c in line_components(position, scope) if c.included}
         if not line.components or kept >= set(line.components):
-            ledger.add(request, line.id, None, line.quantity)
+            ledger.add(request, target, None, line.quantity)
             continue
         for key in line.components:
             if key in kept:
-                ledger.add(request, line.id, key, line.components[key].quantity)
+                ledger.add(request, target, key, line.components[key].quantity)
 
 
 class RequestWorkspaceService:
@@ -136,30 +168,66 @@ class RequestWorkspaceService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
+    async def _lineage(self, boq_id: uuid.UUID) -> list[uuid.UUID]:
+        """The bill and every formal revision before and after it."""
+        from app.modules.boq.revisions import RevisionService
+
+        family = await RevisionService(self.session).lineage_bill_ids(boq_id)
+        return [boq_id, *(other for other in family if other != boq_id)]
+
+    async def _placement(self, boq_id: uuid.UUID, bill: Bill) -> Place:
+        """Where a line of any revision stands in this bill."""
+        from app.modules.boq.revisions import RevisionService
+
+        lineage = await RevisionService(self.session).lineage_lines(boq_id)
+        if lineage is None:
+            return _same
+        keys = {str(pid): key for pid, key in lineage.keys.items()}
+        here = {keys.get(line_id, line_id): line_id for line_id in bill.lines}
+
+        def place(position_id: str) -> str | None:
+            # A source line that was deleted since is still the key its copies carry.
+            return position_id if position_id in bill.lines else here.get(keys.get(position_id, position_id))
+
+        return place
+
     async def _load(self, boq_id: uuid.UUID) -> tuple[Bill, Ledger, list[RequestRef]]:
+        """The bill, and what the requests of all its revisions ask for of it."""
         from app.modules.boq.repository import PositionRepository
         from app.modules.tendering.models import TenderPackage
-        from app.modules.tendering.service import _positions_in_scope
+        from app.modules.tendering.service import requested_positions
 
-        positions = await PositionRepository(self.session).list_all_for_boq(boq_id)
+        family = await self._lineage(boq_id)
+        repository = PositionRepository(self.session)
+        positions = await repository.list_all_for_boq(boq_id)
         bill = build_bill(positions)
+        place = await self._placement(boq_id, bill) if len(family) > 1 else _same
+        sources: dict[str, tuple[list[Any], Bill]] = {str(boq_id): (positions, bill)}
+
+        async def source(source_id: str) -> tuple[list[Any], Bill]:
+            if source_id not in sources:
+                rows = await repository.list_all_for_boq(uuid.UUID(source_id))
+                sources[source_id] = (rows, build_bill(rows))
+            return sources[source_id]
+
         ledger = Ledger()
         requests: list[RequestRef] = []
-
+        source_id = RFQLine.metadata_["boq_id"].as_string()
         rows = await self.session.execute(
             select(RFQLine.metadata_, RFQLine.unit, RFQLine.quantity, RFQ.id, RFQ.rfq_number, RFQ.title, RFQ.status)
             .join(RFQ, RFQ.id == RFQLine.rfq_id)
-            .where(RFQLine.metadata_["boq_id"].as_string() == str(boq_id), RFQ.status != "cancelled")
+            .where(source_id.in_([str(member) for member in family]), RFQ.status != "cancelled")
             .order_by(RFQ.created_at, RFQ.id, RFQLine.line_no)
         )
         for meta, unit, quantity, rfq_id, number, title, state in rows.all():
             request = RequestRef("rfq", str(rfq_id), f"{number} {title}", state)
             if not requests or requests[-1] != request:
                 requests.append(request)
-            record_rfq_line(ledger, bill, request, dict(meta or {}), unit or "", quantity)
+            _, made_from = await source(str(meta["boq_id"]))
+            record_rfq_line(ledger, made_from, request, dict(meta), unit or "", quantity, place)
 
         packages = await self.session.execute(
-            select(TenderPackage).where(TenderPackage.boq_id == boq_id).order_by(TenderPackage.created_at)
+            select(TenderPackage).where(TenderPackage.boq_id.in_(family)).order_by(TenderPackage.created_at)
         )
         for package in packages.scalars().all():
             meta = dict(package.metadata_ or {})
@@ -167,14 +235,21 @@ class RequestWorkspaceService:
                 continue
             request = RequestRef("tender_package", str(package.id), package.name, package.status)
             requests.append(request)
-            record_package(ledger, bill, request, _positions_in_scope(positions, meta), meta)
+            rows_of, made_from = await source(str(package.boq_id))
+            record_package(ledger, made_from, request, requested_positions(rows_of, meta), meta, place)
         return bill, ledger, requests
 
-    async def _boq(self, boq_id: uuid.UUID, *, lock: bool = False) -> tuple[str, uuid.UUID]:
+    async def _lock(self, boq_id: uuid.UUID) -> None:
+        """Lock every revision of the bill, always in the same order."""
         from app.modules.boq.models import BOQ
 
-        stmt = select(BOQ.name, BOQ.project_id).where(BOQ.id == boq_id)
-        row = (await self.session.execute(stmt.with_for_update() if lock else stmt)).first()
+        family = await self._lineage(boq_id)
+        await self.session.execute(select(BOQ.id).where(BOQ.id.in_(family)).order_by(BOQ.id).with_for_update())
+
+    async def _boq(self, boq_id: uuid.UUID) -> tuple[str, uuid.UUID]:
+        from app.modules.boq.models import BOQ
+
+        row = (await self.session.execute(select(BOQ.name, BOQ.project_id).where(BOQ.id == boq_id))).first()
         if row is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BOQ not found")
         return row[0], row[1]
@@ -263,11 +338,12 @@ class RequestWorkspaceService:
     async def save(self, boq_id: uuid.UUID, data: WorkspaceSave, user_id: str | None) -> WorkspaceSaveResponse:
         """Create every draft, or none of them.
 
-        The bill is locked for the save, so two buyers saving at the same moment
+        The bill and its revisions are locked for the save, so two buyers saving at the same moment
         see each other's quantities. Quantities beyond the bill are refused with
         409 and a list, unless the buyer accepted them.
         """
-        _, project_id = await self._boq(boq_id, lock=True)
+        await self._lock(boq_id)
+        _, project_id = await self._boq(boq_id)
         bill, ledger, _ = await self._load(boq_id)
         self._check_scope(bill, data.drafts)
         over = self._excess_of_drafts(bill, ledger, data.drafts)
@@ -285,23 +361,24 @@ class RequestWorkspaceService:
         cost_lines = await self._cost_lines(project_id, bill, data.drafts)
 
         created: dict[str, CreatedRequest] = {}
-        # Packages last: each one announces itself on the event bus, which a rollback cannot take back.
-        ordered = sorted(data.drafts, key=lambda d: d.kind != "rfq")
         async with self.session.begin_nested():
             boq_data = None
-            for draft in ordered:
+            for draft in data.drafts:
                 note = self._excess_note(draft, over, user_id)
-                if draft.kind == "rfq":
-                    currency = draft.currency_code or project_currency
-                    record_id = await self._create_rfq(
-                        boq_id, project_id, currency, draft, bill, cost_lines, note, user_id
-                    )
-                else:
-                    if boq_data is None:
-                        from app.modules.boq.service import BOQService
+                if draft.kind == "tender_package" and boq_data is None:
+                    from app.modules.boq.service import BOQService
 
-                        boq_data = await BOQService(self.session).get_boq_with_positions(boq_id)
-                    record_id = await self._create_package(boq_id, project_id, draft, bill, boq_data, note, user_id)
+                    boq_data = await BOQService(self.session).get_boq_with_positions(boq_id)
+                try:
+                    if draft.kind == "rfq":
+                        currency = draft.currency_code or project_currency
+                        record_id = await self._create_rfq(
+                            boq_id, project_id, currency, draft, bill, cost_lines, note, user_id
+                        )
+                    else:
+                        record_id = await self._create_package(boq_id, project_id, draft, bill, boq_data, note, user_id)
+                except HTTPException as exc:
+                    raise self._name_the_draft(draft, exc) from exc
                 created[draft.client_id] = CreatedRequest(
                     client_id=draft.client_id, kind=draft.kind, id=record_id, title=draft.title
                 )
@@ -310,6 +387,13 @@ class RequestWorkspaceService:
             created=[created[d.client_id] for d in data.drafts],
             coverage=CoverageResponse.model_validate(coverage(bill, ledger)),
         )
+
+    @staticmethod
+    def _name_the_draft(draft: DraftRequest, exc: HTTPException) -> HTTPException:
+        """The refusal of one draft, with the draft it is about: one refusal undoes them all."""
+        if not isinstance(exc.detail, str):
+            return exc
+        return _refuse("draft_refused", exc.status_code, draft=draft.client_id, title=draft.title, message=exc.detail)
 
     @staticmethod
     def _check_scope(bill: Bill, drafts: list[DraftRequest]) -> None:
