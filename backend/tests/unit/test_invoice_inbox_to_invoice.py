@@ -181,14 +181,24 @@ async def test_an_invoice_that_has_moved_on_in_finance_cannot_be_withdrawn() -> 
 
 # ── Supplier from Contacts ───────────────────────────────────────────────────
 
+USER = str(uuid.uuid4())
+
+
+@pytest.fixture
+def plain_user(monkeypatch) -> None:
+    async def no(*_a) -> bool:
+        return False
+
+    monkeypatch.setattr("app.modules.contacts.router._is_admin", no)
+
 
 @pytest.mark.asyncio
-async def test_picking_a_contact_fills_the_blank_name_and_tax_id() -> None:
+async def test_picking_a_contact_fills_the_blank_name_and_tax_id(plain_user) -> None:
     contact = SimpleNamespace(
-        id=uuid.uuid4(), company_name="Lone Star Steel LLC", legal_name=None, vat_number="75-1234567"
+        id=uuid.uuid4(), company_name="Lone Star Steel LLC", legal_name=None, vat_number="75-1234567", tenant_id=USER
     )
     row = _row(supplier_contact_id=None)
-    await _service(_Session(contact), _Finance())._set_supplier_contact(row, str(contact.id), {})
+    await _service(_Session(contact), _Finance())._set_supplier_contact(row, str(contact.id), {}, USER)
     assert (row.supplier_contact_id, row.supplier_name, row.supplier_tax_id) == (
         str(contact.id),
         "Lone Star Steel LLC",
@@ -197,13 +207,13 @@ async def test_picking_a_contact_fills_the_blank_name_and_tax_id() -> None:
 
 
 @pytest.mark.asyncio
-async def test_a_typed_tax_id_and_name_are_kept_when_a_contact_is_picked() -> None:
+async def test_a_typed_tax_id_and_name_are_kept_when_a_contact_is_picked(plain_user) -> None:
     contact = SimpleNamespace(
-        id=uuid.uuid4(), company_name="Lone Star Steel LLC", legal_name=None, vat_number="75-1234567"
+        id=uuid.uuid4(), company_name="Lone Star Steel LLC", legal_name=None, vat_number="75-1234567", tenant_id=USER
     )
     row = _row(supplier_contact_id=None, supplier_name="Lone Star", supplier_tax_id="99-0000000")
     await _service(_Session(contact), _Finance())._set_supplier_contact(
-        row, str(contact.id), {"supplier_tax_id": "99-0000000"}
+        row, str(contact.id), {"supplier_tax_id": "99-0000000"}, USER
     )
     assert (row.supplier_name, row.supplier_tax_id) == ("Lone Star", "99-0000000")
 
@@ -212,10 +222,10 @@ async def test_a_typed_tax_id_and_name_are_kept_when_a_contact_is_picked() -> No
 async def test_an_unknown_contact_is_refused_and_null_clears_the_pick() -> None:
     service = _service(_Session(None), _Finance())
     with pytest.raises(HTTPException) as err:
-        await service._set_supplier_contact(_row(), str(uuid.uuid4()), {})
+        await service._set_supplier_contact(_row(), str(uuid.uuid4()), {}, USER)
     assert err.value.status_code == 422
     row = _row()
-    await service._set_supplier_contact(row, None, {})
+    await service._set_supplier_contact(row, None, {}, USER)
     assert row.supplier_contact_id is None
 
 

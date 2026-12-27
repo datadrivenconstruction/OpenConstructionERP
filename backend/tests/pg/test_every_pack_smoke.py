@@ -113,7 +113,7 @@ async def test_a_pack_carries_a_project_from_install_to_printed_bill(
             locale=project.locale,
         )
         assert pdf.startswith(b"%PDF"), f"{m.slug}: PDF did not render"
-        xlsx = await _build_excel_export(s, svc, boq.id, None)
+        xlsx = await _build_excel_export(s, svc, boq.id, None, user_id=project.owner_id)
         assert xlsx.content[:2] == b"PK", f"{m.slug}: Excel did not render"
         await s.rollback()
 

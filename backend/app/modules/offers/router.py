@@ -226,7 +226,7 @@ async def preview_offer(
     offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, include_images: bool = Query(True)
 ) -> PreviewResponse:
     service, offer = await _load(session, user_id, offer_id)
-    pdf_bytes, pages = await service.render(offer, include_images=include_images)
+    pdf_bytes, pages = await service.render(offer, user_id=user_id, include_images=include_images)
     return PreviewResponse(
         pdf_base64=base64.b64encode(pdf_bytes).decode("ascii"),
         page_count=pages,
@@ -239,7 +239,7 @@ async def download_pdf(
     offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId, include_images: bool = Query(True)
 ) -> Response:
     service, offer = await _load(session, user_id, offer_id)
-    pdf_bytes, _ = await service.render(offer, include_images=include_images)
+    pdf_bytes, _ = await service.render(offer, user_id=user_id, include_images=include_images)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

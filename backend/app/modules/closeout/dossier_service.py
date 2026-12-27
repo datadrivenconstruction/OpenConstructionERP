@@ -505,7 +505,7 @@ class DossierService:
         def _read() -> list[tuple[str, bytes]]:
             out: list[tuple[str, bytes]] = []
             for path, arc in wanted:
-                disk = _resolve_photo_path(path)
+                disk = _resolve_photo_path(path, project_id)
                 if disk is None:
                     continue
                 try:

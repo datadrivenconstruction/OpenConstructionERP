@@ -1126,7 +1126,7 @@ class OfferService:
         out.editable = offer.status == "draft"
         return out
 
-    async def render(self, offer: Offer, *, include_images: bool = True) -> tuple[bytes, int]:
+    async def render(self, offer: Offer, *, user_id: object, include_images: bool = True) -> tuple[bytes, int]:
         """The PDF of the stored record. Drafts and previews carry the DRAFT watermark; a sent offer never does.
 
         Line pictures come from the ``image_document_id`` stored on the lines, never from the live BOQ.
@@ -1157,7 +1157,8 @@ class OfferService:
                         ids.add(uuid.UUID(str(ln["image_document_id"])))
                 except ValueError:
                     continue
-            blobs = {str(k): v for k, v in (await position_images.load_blobs(self.session, ids, thumb=True)).items()}
+            loaded = await position_images.load_blobs(self.session, ids, thumb=True, user_id=user_id)
+            blobs = {str(k): v for k, v in loaded.items()}
         return offer_pdf.render_offer(data, exclusions=basis, draft=offer.status == "draft", image_blobs=blobs)
 
     async def _exclusions(self, offer: Offer) -> dict[str, list[str]]:
