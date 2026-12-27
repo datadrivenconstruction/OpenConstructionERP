@@ -883,6 +883,8 @@ async def test_transition_claim_certified_emits_event_and_stamps_certifier() -> 
         claim_number="PC-0001",
         net_due=Decimal("9500"),
         status="approved",
+        currency="EUR",
+        gross_basis=None,
         metadata_={},
         # Certification freezes G702 lines 4 and 5 onto the claim when they
         # are not there yet; a claim that already carries them, which is

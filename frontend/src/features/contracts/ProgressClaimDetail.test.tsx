@@ -716,6 +716,23 @@ describe('ProgressClaimLineTable', () => {
     expect(api.updateClaimLine).not.toHaveBeenCalled();
   });
 
+  it('keeps a quantity nobody recorded apart from a typed zero', async () => {
+    api.updateClaimLineQuantities.mockResolvedValue(line);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const open = { ...line, assessed_qty: '0', certified_qty: '0', assessed_recorded: false, certified_recorded: false };
+    render(
+      <QueryClientProvider client={client}>
+        <ProgressClaimLineTable claimId={CLAIM_ID} lines={[open]} currency="USD" editable={false} claimStatus="submitted" />
+      </QueryClientProvider>,
+    );
+    expect(screen.getAllByText('not recorded')).toHaveLength(2);
+    fireEvent.click(screen.getByText(/Record valuation/i));
+    const row = within(screen.getByTestId('claim-line-table'));
+    fireEvent.change(row.getByLabelText(/Assessed qty/i), { target: { value: '0' } });
+    fireEvent.click(screen.getByText(/^Save$/i));
+    await waitFor(() => expect(api.updateClaimLineQuantities).toHaveBeenCalledWith('cl-1', { assessed_qty: '0' }));
+  });
+
   it('re-reads the claim, its lines, the G702 and the register after a save', async () => {
     api.updateClaimLine.mockResolvedValue(line);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

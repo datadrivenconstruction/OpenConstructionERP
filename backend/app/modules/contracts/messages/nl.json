@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Declaratie {claims} komt na deze en is al verzonden. Zij is opgesteld terwijl deze declaratie een concept was, en past dus al toe voor dit werk. Verwijder dit concept, of verplaats de periode naar na de laatste verzonden declaratie",
       "claim_number_taken": "Nummer {number} wordt al gebruikt in dit contract. Kies een ander nummer of laat het veld leeg voor automatische nummering."
     },
+    "certification": {
+      "not_recorded": "Er is geen gecertificeerde hoeveelheid vastgelegd voor: {lines}. Accepteer de ingediende hoeveelheden, leg uw eigen vast of certificeer op bedrag.",
+      "quantity_differs": "De gecertificeerde hoeveelheid is niet de ingediende voor: {lines}. Het gefactureerde bedrag kan daarop niet worden gecertificeerd.",
+      "amount_differs": "De gecertificeerde hoeveelheid tegen de contractprijs geeft niet het gefactureerde bedrag voor: {lines}. Certificeer op bedrag als het bedrag klopt.",
+      "gross_differs": "Het gefactureerde bedrag is niet de som van de posten. Certificeer op bedrag als het bedrag klopt."
+    },
     "totals_match_lines": {
       "fail": "Declaratie {claim} vraagt {gross}, maar de posten erachter tellen op tot {lines_total}: de declaratie is niet opnieuw berekend nadat de posten veranderden",
       "suggestion": "Sla een van de posten van deze declaratie op, of voer Vullen op basis van voortgang opnieuw uit, dan volgen de totalen"

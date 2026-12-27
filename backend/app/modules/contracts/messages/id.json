@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Klaim {claims} datang setelah klaim ini dan sudah diterbitkan. Klaim itu dibuat saat klaim ini masih draf, sehingga sudah berlaku untuk pekerjaan ini. Hapus draf ini, atau pindahkan periodenya setelah klaim terakhir yang diterbitkan",
       "claim_number_taken": "Nomor {number} sudah dipakai pada kontrak ini. Pilih nomor lain atau kosongkan untuk penomoran otomatis."
     },
+    "certification": {
+      "not_recorded": "Belum ada kuantitas tersertifikasi untuk: {lines}. Terima kuantitas yang diajukan, catat kuantitas Anda, atau sertifikasi berdasarkan jumlah.",
+      "quantity_differs": "Kuantitas tersertifikasi tidak sama dengan yang diajukan pada: {lines}. Jumlah yang ditagih tidak dapat disertifikasi atas dasar itu.",
+      "amount_differs": "Kuantitas tersertifikasi dengan harga kontrak tidak menghasilkan jumlah yang ditagih pada: {lines}. Sertifikasi berdasarkan jumlah jika jumlahnya benar.",
+      "gross_differs": "Jumlah yang ditagih bukan total baris klaim. Sertifikasi berdasarkan jumlah jika jumlahnya benar."
+    },
     "totals_match_lines": {
       "fail": "Klaim {claim} meminta {gross}, tetapi baris-baris di baliknya berjumlah {lines_total}: klaim belum dihitung ulang setelah barisnya berubah",
       "suggestion": "Simpan salah satu baris klaim ini, atau jalankan lagi Isi dari progres, dan totalnya akan mengikuti"

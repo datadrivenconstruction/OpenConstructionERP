@@ -116,7 +116,6 @@ import {
   listClauseTemplates,
   submitClaim,
   approveClaim,
-  certifyClaim,
   rejectClaim,
   markClaimPaid,
   getContractDashboard,
@@ -136,6 +135,7 @@ import {
 } from './api';
 import { ContractPaymentTermsCard } from './ContractPaymentTermsEditor';
 import { HakedisTermsCard } from './hakedis';
+import { useCertifyClaim } from './useCertifyClaim';
 import {
   DefaultHint,
   RELEASE_SPLIT_PRESETS,
@@ -1506,8 +1506,16 @@ function ClaimRow({
 
   const submit = mut(submitClaim, t('contracts.claim_submitted', { defaultValue: 'Claim submitted' }));
   const approve = mut(approveClaim, t('contracts.claim_approved', { defaultValue: 'Claim approved' }));
-  const certify = mut(certifyClaim, t('contracts.claim_certified', { defaultValue: 'Claim certified' }));
   const reject = mut(rejectClaim, t('contracts.claim_rejected', { defaultValue: 'Claim rejected' }));
+  const certification = useCertifyClaim({
+    claimId: claim.id,
+    onCertified: () => {
+      qc.invalidateQueries({ queryKey: ['contracts', 'claims'] });
+      addToast({ type: 'success', title: t('contracts.claim_certified', { defaultValue: 'Claim certified' }) });
+    },
+    onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
+    onReject: () => reject.mutate(),
+  });
   const paid = mut(markClaimPaid, t('contracts.claim_paid', { defaultValue: 'Claim marked paid' }));
 
   return (
@@ -1590,12 +1598,13 @@ function ClaimRow({
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => certify.mutate()}
-                loading={certify.isPending}
+                onClick={certification.certify}
+                loading={certification.isPending}
               >
                 {t('contracts.certify', { defaultValue: 'Certify' })}
               </Button>
             )}
+            {certification.dialog}
             {claim.status === 'certified' && canManageClaim && (
               <Button
                 size="sm"

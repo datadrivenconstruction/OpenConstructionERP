@@ -129,7 +129,9 @@ async def _certified_claim(
         claim.id, AutoGenerateClaimRequest(completion={str(line.id): D(percent)})
     )
     for target in ("submitted", "approved", "certified")[: _STATUSES.index(upto)]:
-        claim = await svc.transition_claim(claim.id, target, actor_id=str(OWNER_ID))
+        claim = await svc.transition_claim(
+            claim.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+        )
     return claim
 
 
@@ -278,7 +280,7 @@ async def test_a_claim_issued_on_the_net_keeps_its_figures_once_retention_is_mea
 
     # A claim already submitted is approved and certified as it was issued.
     for target in ("approved", "certified"):
-        await svc.transition_claim(submitted.id, target, actor_id=str(OWNER_ID))
+        await svc.transition_claim(submitted.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities")
 
     for claim in (certified, submitted):
         await session.refresh(claim)

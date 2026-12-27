@@ -42,6 +42,12 @@
       "later_claim_already_issued": "付款申请 {claims} 排在本申请之后，并且已经发出。它是在本申请还是草稿时生成的，因此已经针对这部分工作计费。请删除本草稿，或将其期间移到最后一份已发出的付款申请之后",
       "claim_number_taken": "编号 {number} 已在本合同中使用。请选择其他编号，或留空以自动编号。"
     },
+    "certification": {
+      "not_recorded": "以下明细项未记录核定数量：{lines}。请接受申报数量、自行录入，或按金额核定。",
+      "quantity_differs": "以下明细项的核定数量与申报数量不同：{lines}。不能据此核定申请金额。",
+      "amount_differs": "以下明细项的核定数量乘以合同单价不等于申请金额：{lines}。如金额无误，请按金额核定。",
+      "gross_differs": "申请金额不等于各明细项之和。如金额无误，请按金额核定。"
+    },
     "totals_match_lines": {
       "fail": "付款申请 {claim} 申请 {gross}，但其下各明细项合计为 {lines_total}：明细项变更后，该申请没有重新计算",
       "suggestion": "保存本付款申请的任一明细项，或重新运行“根据进度填充”，合计金额即会随之更新"

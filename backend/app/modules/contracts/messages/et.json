@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Arve {claims} tuleb pärast seda ja on juba välja saadetud. See koostati siis, kui see arve oli mustand, seega katab see juba sama töö. Kustutage see mustand või viige selle periood pärast viimast väljasaadetud arvet",
       "claim_number_taken": "Number {number} on selles lepingus juba kasutusel. Valige teine number või jätke väli tühjaks automaatseks nummerdamiseks."
     },
+    "certification": {
+      "not_recorded": "Kinnitatud kogust ei ole märgitud ridadel: {lines}. Võtke esitatud kogused vastu, märkige enda omad või kinnitage summa järgi.",
+      "quantity_differs": "Kinnitatud kogus erineb esitatust ridadel: {lines}. Arveldatud summat ei saa selle põhjal kinnitada.",
+      "amount_differs": "Kinnitatud kogus lepingu hinnaga ei anna arveldatud summat ridadel: {lines}. Kui summa on õige, kinnitage summa järgi.",
+      "gross_differs": "Arveldatud summa ei ole ridade summa. Kui summa on õige, kinnitage summa järgi."
+    },
     "totals_match_lines": {
       "fail": "Arve {claim} nõuab {gross}, kuid selle taga olevad read annavad kokku {lines_total}: arvet ei arvutatud pärast selle ridade muutmist uuesti",
       "suggestion": "Salvestage selle arve mõni rida või käivitage uuesti Täida edenemise järgi ja selle summad järgnevad"

@@ -265,6 +265,8 @@ def check_bands_contiguous(payload: dict[str, Any]) -> list[Finding]:
 def _stage_check(payload: dict[str, Any], upper: str, lower: str) -> list[Finding]:
     out: list[Finding] = []
     for row in _rows(payload, "valuation_lines"):
+        if any(stage in row and row[stage] is None for stage in (upper, lower)):
+            continue  # nobody valued this stage, so there is nothing to compare
         top = _num(row.get(upper))
         below = _num(row.get(lower))
         if below <= top:

@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Abschlagsrechnung {claims} folgt auf diese und ist bereits eingereicht. Sie wurde erstellt, als diese noch ein Entwurf war, und rechnet diese Leistung daher bereits ab. Löschen Sie diesen Entwurf oder legen Sie seinen Zeitraum hinter die letzte eingereichte Abschlagsrechnung",
       "claim_number_taken": "Die Nummer {number} ist bei diesem Vertrag bereits vergeben. Wählen Sie eine andere Nummer oder lassen Sie das Feld leer, um automatisch zu nummerieren."
     },
+    "certification": {
+      "not_recorded": "Für folgende Positionen ist keine bescheinigte Menge erfasst: {lines}. Eingereichte Mengen übernehmen, eigene erfassen oder nach Betrag bescheinigen.",
+      "quantity_differs": "Die bescheinigte Menge weicht von der eingereichten ab bei: {lines}. Der abgerechnete Betrag kann darauf nicht bescheinigt werden.",
+      "amount_differs": "Die bescheinigte Menge ergibt mit dem Vertragspreis nicht den abgerechneten Betrag bei: {lines}. Nach Betrag bescheinigen, wenn der Betrag stimmt.",
+      "gross_differs": "Der abgerechnete Betrag ist nicht die Summe der Positionen. Nach Betrag bescheinigen, wenn der Betrag stimmt."
+    },
     "totals_match_lines": {
       "fail": "Zahlungsantrag {claim} fordert {gross}, die zugehörigen Positionen ergeben aber {lines_total}: der Antrag wurde nach der Änderung seiner Positionen nicht neu berechnet",
       "suggestion": "Speichern Sie eine beliebige Position dieses Antrags oder führen Sie die Übernahme aus dem Baufortschritt erneut aus, dann folgen die Summen"

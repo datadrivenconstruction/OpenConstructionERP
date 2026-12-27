@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Situația {claims} vine după aceasta și a fost deja emisă. A fost construită cât timp această situație era ciornă, deci deja se aplică pentru aceste lucrări. Ștergeți această ciornă sau mutați perioada ei după ultima situație emisă",
       "claim_number_taken": "Numărul {number} este deja folosit în acest contract. Alegeți alt număr sau lăsați câmpul gol pentru numerotare automată."
     },
+    "certification": {
+      "not_recorded": "Nu este înregistrată o cantitate certificată pentru: {lines}. Acceptați cantitățile depuse, înregistrați-le pe ale dvs. sau certificați după sumă.",
+      "quantity_differs": "Cantitatea certificată diferă de cea depusă pentru: {lines}. Suma facturată nu poate fi certificată pe baza ei.",
+      "amount_differs": "Cantitatea certificată la prețul din contract nu dă suma facturată pentru: {lines}. Certificați după sumă dacă suma este corectă.",
+      "gross_differs": "Suma facturată nu este totalul liniilor. Certificați după sumă dacă suma este corectă."
+    },
     "totals_match_lines": {
       "fail": "Situația {claim} cere {gross}, dar liniile din spatele ei însumează {lines_total}: situația nu a fost recalculată după ce liniile ei s-au modificat",
       "suggestion": "Salvați orice linie a acestei situații sau rulați din nou Completare din progres, iar totalurile se vor actualiza"

@@ -221,6 +221,9 @@ export interface ProgressClaimLine {
   /** The payer's assessed and certified quantity; submitted is ``period_completed_qty``. */
   assessed_qty?: number | string;
   certified_qty?: number | string;
+  /** False while the quantity is only the default zero and nobody valued the line. */
+  assessed_recorded?: boolean;
+  certified_recorded?: boolean;
   /** Translated ``valuation.*`` findings for this line (assessed above submitted, and so on). */
   findings?: Array<{ rule_id: string; severity: string; element_ref: string | null; message: string; suggestion: string | null }>;
   retention_rate?: number | string | null;
@@ -770,8 +773,11 @@ export function approveClaim(id: string): Promise<ProgressClaimItem> {
   return apiPost<ProgressClaimItem>(`/v1/contracts/progress-claims/${id}/approve`, {});
 }
 
-export function certifyClaim(id: string): Promise<ProgressClaimItem> {
-  return apiPost<ProgressClaimItem>(`/v1/contracts/progress-claims/${id}/certify`, {});
+/** What a certificate rests on: the recorded quantities, the submitted ones, or the amount. */
+export type CertifyBasis = 'lines' | 'submitted_quantities' | 'amount';
+
+export function certifyClaim(id: string, basis: CertifyBasis = 'lines'): Promise<ProgressClaimItem> {
+  return apiPost<ProgressClaimItem>(`/v1/contracts/progress-claims/${id}/certify`, { valuation_basis: basis });
 }
 
 export function rejectClaim(id: string): Promise<ProgressClaimItem> {

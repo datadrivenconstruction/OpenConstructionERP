@@ -218,7 +218,9 @@ async def _drain(bus: EventBus) -> None:
 async def _certify(world: _World, bus: EventBus, claim_id: uuid.UUID) -> None:
     """Certify the way the route does: transition, then the request commits."""
     async with world.factory() as session:
-        await ContractsService(session).transition_claim(claim_id, "certified", actor_id=None)
+        await ContractsService(session).transition_claim(
+            claim_id, "certified", actor_id=None, valuation_basis="submitted_quantities"
+        )
         await session.commit()
     await _drain(bus)
 
@@ -302,7 +304,9 @@ async def test_the_certification_is_announced_after_it_is_committed(world: _Worl
     claim_id = await world.approved_claim(contract_id)
 
     async with world.factory() as session:
-        await ContractsService(session).transition_claim(claim_id, "certified", actor_id=None)
+        await ContractsService(session).transition_claim(
+            claim_id, "certified", actor_id=None, valuation_basis="submitted_quantities"
+        )
         # A bounded wait, so a subscriber blocked on this open transaction
         # fails the test instead of hanging it.
         await asyncio.wait_for(_drain(production_bus), timeout=30)

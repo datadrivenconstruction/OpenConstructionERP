@@ -295,7 +295,7 @@ async def test_certifying_and_paying_the_claim_moves_the_instalment(session) -> 
     # Straight to approved: the submission rules are not what this is about.
     await svc.claim_repo.update_fields(claim.id, status="approved")
 
-    await svc.transition_claim(claim.id, "certified")
+    await svc.transition_claim(claim.id, "certified", valuation_basis="submitted_quantities")
     await session.refresh(milestone)
     assert milestone.status == "invoiced"
 
@@ -312,7 +312,7 @@ async def test_a_claim_naming_another_contracts_milestone_moves_nothing(session)
     claim = await _draft_claim(session, contract)
     await svc.claim_repo.update_fields(claim.id, milestone_id=milestone.id, status="approved")
 
-    await svc.transition_claim(claim.id, "certified")
+    await svc.transition_claim(claim.id, "certified", valuation_basis="submitted_quantities")
 
     await session.refresh(milestone)
     assert milestone.status == "reached"

@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Žádost {claims} následuje po této a již byla vydána. Vznikla, když tato žádost byla konceptem, takže se již vztahuje na stejné práce. Smažte tento koncept, nebo posuňte jeho období za poslední vydanou žádost",
       "claim_number_taken": "Číslo {number} je v této smlouvě již použito. Zvolte jiné číslo nebo pole nechte prázdné pro automatické číslování."
     },
+    "certification": {
+      "not_recorded": "U těchto položek není zaznamenáno potvrzené množství: {lines}. Přijměte předložená množství, zapište vlastní, nebo potvrďte částkou.",
+      "quantity_differs": "Potvrzené množství se liší od předloženého u položek: {lines}. Fakturovanou částku na jeho základě nelze potvrdit.",
+      "amount_differs": "Potvrzené množství při smluvní ceně nedává fakturovanou částku u položek: {lines}. Je-li částka správná, potvrďte částkou.",
+      "gross_differs": "Fakturovaná částka není součtem položek žádosti. Je-li částka správná, potvrďte částkou."
+    },
     "totals_match_lines": {
       "fail": "Žádost {claim} požaduje {gross}, ale položky, ze kterých se skládá, dávají dohromady {lines_total}: žádost nebyla přepočítána po změně jejích položek",
       "suggestion": "Uložte kteroukoli položku této žádosti, nebo spusťte znovu Naplnit z postupu a její součty se aktualizují"

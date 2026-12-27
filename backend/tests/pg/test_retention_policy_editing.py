@@ -209,7 +209,9 @@ async def test_a_rejected_claim_locks_nothing(session, contract) -> None:
         AutoGenerateClaimRequest(completion={str(contract.line.id): Decimal("40")}),
     )
     for target in ("submitted", "rejected"):
-        claim = await svc.transition_claim(claim.id, target, actor_id=str(OWNER_ID))
+        claim = await svc.transition_claim(
+            claim.id, target, actor_id=str(OWNER_ID), valuation_basis="submitted_quantities"
+        )
 
     view = await svc.set_retention_policy(contract, RetentionPolicyUpdate(tiers=_ladder(("0", "7.5"))))
     assert view["accrual_locked"] is False

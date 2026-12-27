@@ -56,6 +56,15 @@ describe('ValuationGrid', () => {
     expect(screen.getByTestId('valuation-grid-note')).toBeTruthy();
   });
 
+  it('says a stage is not recorded instead of showing a zero', async () => {
+    const [row] = GRID.rows;
+    const open = { qty: fig(null, 'missing', null), amount: fig(null, 'missing', null) };
+    const grid = { ...GRID, rows: [{ ...row!, stages: { ...row!.stages, certified: open } }] };
+    wrap(<ValuationGrid queryKey={['vg', 3]} fetchGrid={() => Promise.resolve(grid)} saveNote={vi.fn()} />);
+    expect(await screen.findByText('not recorded')).toBeTruthy();
+    expect(screen.queryByText('no rate')).toBeNull();
+  });
+
   it('says so honestly when there are no lines', async () => {
     wrap(
       <ValuationGrid

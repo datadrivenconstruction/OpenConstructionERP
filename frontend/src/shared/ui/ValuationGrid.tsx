@@ -118,7 +118,10 @@ export function ValuationGrid({ queryKey, fetchGrid, saveNote, cumulativeIsMoney
     return t('valuation_grid.src_missing', { defaultValue: 'No rate to price this quantity' });
   };
 
-  const amountCell = (f: ValuationFigure, row: ValuationGridRow) => (
+  const amountCell = (f: ValuationFigure, qty: ValuationFigure, row: ValuationGridRow) =>
+    f.source === 'missing' && qty.source === 'missing' ? (
+      <span className="text-content-tertiary">—</span>
+    ) : (
     <div title={provenance(f, row)} data-source={f.source}>
       {f.value === null ? (
         <span className="text-content-tertiary">—</span>
@@ -198,15 +201,25 @@ export function ValuationGrid({ queryKey, fetchGrid, saveNote, cumulativeIsMoney
                   <td
                     key={`${s}-q`}
                     className="text-right tabular-nums"
-                    title={t('valuation_grid.src_stored', {
-                      defaultValue: 'Recorded on the line ({{field}})',
-                      field: row.stages[s].qty.field ?? '',
-                    })}
+                    title={
+                      row.stages[s].qty.source === 'missing'
+                        ? undefined
+                        : t('valuation_grid.src_stored', {
+                            defaultValue: 'Recorded on the line ({{field}})',
+                            field: row.stages[s].qty.field ?? '',
+                          })
+                    }
                   >
-                    <QuantityDisplay value={Number(row.stages[s].qty.value ?? 0)} unit={row.unit ?? ''} />
+                    {row.stages[s].qty.source === 'missing' ? (
+                      <span className="text-xs text-content-tertiary">
+                        {t('valuation_grid.not_recorded', { defaultValue: 'not recorded' })}
+                      </span>
+                    ) : (
+                      <QuantityDisplay value={Number(row.stages[s].qty.value ?? 0)} unit={row.unit ?? ''} />
+                    )}
                   </td>,
                   <td key={`${s}-a`} className="text-right tabular-nums">
-                    {amountCell(row.stages[s].amount, row)}
+                    {amountCell(row.stages[s].amount, row.stages[s].qty, row)}
                   </td>,
                 ])}
                 <td className="text-right tabular-nums">

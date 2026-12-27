@@ -29,6 +29,9 @@ class GridLine:
     submitted_qty: Decimal
     assessed_qty: Decimal
     certified_qty: Decimal
+    #: False when the zero is only the column default and nobody valued the line.
+    assessed_recorded: bool = True
+    certified_recorded: bool = True
     unit: str | None = None
     #: Unit rate the computed amounts use, and the field it was read from.
     rate: Decimal | None = None
@@ -52,10 +55,16 @@ def _figure(value: Decimal | None, source: str, field: str | None) -> dict[str, 
     return {"value": None if value is None else format(value, "f"), "source": source, "field": field}
 
 
+def _recorded(line: GridLine, stage: str) -> bool:
+    return bool(getattr(line, f"{stage}_recorded", True))
+
+
 def _amount(line: GridLine, stage: str, qty: Decimal) -> tuple[Decimal | None, dict[str, Any]]:
     stored = getattr(line, f"{stage}_amount")
     if stored is not None:
         return stored, _figure(stored, "stored", getattr(line, f"{stage}_amount_field"))
+    if not _recorded(line, stage):
+        return None, _figure(None, "missing", None)
     if line.rate is not None and line.rate > 0:
         value = (qty * line.rate).quantize(_CENT)
         return value, _figure(value, "computed", line.rate_source)
@@ -73,7 +82,9 @@ def build_grid(lines: list[GridLine]) -> dict[str, Any]:
             value, amount = _amount(line, stage, qty)
             if value is not None:
                 totals[stage] = (totals[stage] or Decimal("0")) + value
-            stages[stage] = {"qty": _figure(qty, "stored", f"{stage}_qty"), "amount": amount}
+            recorded = _recorded(line, stage)
+            qty_figure = _figure(qty, "stored", f"{stage}_qty") if recorded else _figure(None, "missing", None)
+            stages[stage] = {"qty": qty_figure, "amount": amount}
         rows.append(
             {
                 "id": line.id,
@@ -100,8 +111,8 @@ def findings_payload(lines: list[GridLine], note: str) -> dict[str, Any]:
                 "id": ln.id,
                 "label": ln.label,
                 "submitted": str(ln.submitted_qty),
-                "assessed": str(ln.assessed_qty),
-                "certified": str(ln.certified_qty),
+                "assessed": str(ln.assessed_qty) if ln.assessed_recorded else None,
+                "certified": str(ln.certified_qty) if ln.certified_recorded else None,
                 "prior_cumulative": None if ln.prior_cumulative is None else str(ln.prior_cumulative),
                 "cumulative": None if ln.cumulative is None else str(ln.cumulative),
                 "note": note,

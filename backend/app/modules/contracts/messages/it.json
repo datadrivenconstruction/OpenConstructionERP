@@ -42,6 +42,12 @@
       "later_claim_already_issued": "La richiesta {claims} è successiva a questa ed è già stata emessa. È stata predisposta mentre questa richiesta era in bozza, quindi include già il pagamento di questi lavori. Eliminare questa bozza oppure spostarne il periodo dopo l'ultima richiesta emessa",
       "claim_number_taken": "Il numero {number} è già usato in questo contratto. Scegli un altro numero o lascia il campo vuoto per la numerazione automatica."
     },
+    "certification": {
+      "not_recorded": "Nessuna quantità certificata registrata per: {lines}. Accetti le quantità presentate, registri le proprie o certifichi a importo.",
+      "quantity_differs": "La quantità certificata non è quella presentata per: {lines}. L'importo fatturato non può essere certificato su questa base.",
+      "amount_differs": "La quantità certificata al prezzo di contratto non dà l'importo fatturato per: {lines}. Certifichi a importo se l'importo è corretto.",
+      "gross_differs": "L'importo fatturato non è la somma delle voci. Certifichi a importo se l'importo è corretto."
+    },
     "totals_match_lines": {
       "fail": "La richiesta di pagamento {claim} richiede {gross}, ma le voci che la compongono sommano a {lines_total}: la richiesta non è stata ricalcolata dopo la modifica delle voci",
       "suggestion": "Salvare una qualsiasi voce di questa richiesta oppure eseguire nuovamente Compila dall'avanzamento per aggiornare i totali"

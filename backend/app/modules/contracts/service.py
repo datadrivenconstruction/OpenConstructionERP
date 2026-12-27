@@ -17,7 +17,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from types import SimpleNamespace
 from typing import Any
@@ -35,6 +35,16 @@ from app.core.validation.engine import ValidationReport, validation_engine
 from app.core.validation.messages import translate
 from app.core.validation.project_context import with_project_context
 from app.modules.contracts import hakedis, hakedis_document, signing_bridge
+from app.modules.contracts.certification import (
+    AMOUNT_DIFFERS,
+    BASIS_AMOUNT,
+    BASIS_LINES,
+    GROSS_DIFFERS,
+    NOT_RECORDED,
+    QUANTITY_DIFFERS,
+    open_choices,
+    review_certification,
+)
 from app.modules.contracts.claim_context import collect_claim_context
 from app.modules.contracts.compliance_packs import (
     DEFAULT_PACK_ID,
@@ -632,7 +642,7 @@ CLAIM_NOT_ISSUED_STATUSES = frozenset({"draft", "rejected"})
 FLAT_RETENTION_CONTRACT_TYPES = frozenset({"cost_plus", "tm"})
 
 #: Claim metadata that only certifying the claim writes.
-CERTIFICATION_META_KEYS = ("certified_at", "certified_by", "certified_amount")
+CERTIFICATION_META_KEYS = ("certified_at", "certified_by", "certified_amount", "certified_basis")
 
 #: Claim statuses whose retention counts as held by the owner, and whose
 #: billed releases count as paid back: the statuses outstanding_retention reads.
@@ -4451,11 +4461,90 @@ class ContractsService:
                 source_module="contracts",
             )
 
+    async def _certified_valuation(self, claim: ProgressClaim, basis: str, actor_id: str | None) -> str:
+        """Hold the certificate to a deliberate valuation; returns the basis it rests on.
+
+        Taking the submitted quantities writes them on every line nobody valued
+        and never over a recorded one. That choice, and certifying by amount
+        where lines were left without a quantity, is audited.
+
+        Raises:
+            HTTPException: 422 ``certified_valuation_open``, with the findings
+                and the choices that would settle them.
+        """
+        lines = await self.claim_line_repo.list_for_claim(claim.id)
+        sov = {line.id: line for line in await self.line_repo.list_for_contract(claim.contract_id)} if lines else {}
+        review = review_certification(claim, lines, sov, basis=basis)
+        if not review.passed:
+            raise self._certified_valuation_open(claim, lines, sov, review)
+        if review.accepted:
+            now = datetime.now(UTC)
+            await self.claim_line_repo.update_fields_many(
+                {
+                    line.id: {"certified_qty": line.period_completed_qty, "certified_recorded_at": now}
+                    for line in review.accepted
+                }
+            )
+        if review.accepted or (basis == BASIS_AMOUNT and lines):
+            from app.core.audit_log import log_activity
+
+            await log_activity(
+                self.session,
+                actor_id=actor_id,
+                entity_type="progress_claim",
+                entity_id=str(claim.id),
+                action="certified_valuation_accepted",
+                module="contracts",
+                metadata={
+                    "basis": review.basis,
+                    "certified_amount": str(claim.net_due),
+                    "quantities": {str(line.id): str(line.period_completed_qty) for line in review.accepted},
+                },
+            )
+        return review.basis
+
+    @staticmethod
+    def _certified_valuation_open(
+        claim: ProgressClaim, lines: list[ProgressClaimLine], sov: dict[uuid.UUID, ContractLine], review: Any
+    ) -> HTTPException:
+        """The 422 saying which lines do not carry the billed amount, and what would settle it."""
+        keys = {
+            NOT_RECORDED: "pay_application.certification.not_recorded",
+            QUANTITY_DIFFERS: "pay_application.certification.quantity_differs",
+            AMOUNT_DIFFERS: "pay_application.certification.amount_differs",
+            GROSS_DIFFERS: "pay_application.certification.gross_differs",
+        }
+
+        def _label(line: ProgressClaimLine) -> str:
+            row = sov.get(line.contract_line_id)
+            return (row.code or row.description or "").strip()[:80] if row is not None else str(line.contract_line_id)
+
+        findings = []
+        for code, named in review.findings.items():
+            shown = ", ".join(_label(line) for line in named[:3])
+            if len(named) > 3:
+                shown = f"{shown} (+{len(named) - 3})"
+            message = contracts_message(keys[code], locale=get_locale(), lines=shown)
+            if code == QUANTITY_DIFFERS:
+                message = f"{message} {claim_way_back(claim.status)}"
+            findings.append({"code": code, "message": message, "line_ids": [str(line.id) for line in named]})
+        return HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "error": "certified_valuation_open",
+                "message": " ".join(finding["message"] for finding in findings),
+                "findings": findings,
+                "choices": open_choices(claim, lines, sov),
+            },
+        )
+
     async def transition_claim(
         self,
         claim_id: uuid.UUID,
         target_status: str,
         actor_id: str | None = None,
+        *,
+        valuation_basis: str = BASIS_LINES,
     ) -> ProgressClaim:
         claim = await self.claim_repo.get_by_id(claim_id)
         if claim is None:
@@ -4539,6 +4628,7 @@ class ContractsService:
             # the invoice is raised from. Recorded so the certificate states
             # what was certified rather than what a later reading works out.
             cert_meta["certified_amount"] = str(claim.net_due)
+            cert_meta["certified_basis"] = await self._certified_valuation(claim, valuation_basis, actor_id)
             fields["metadata_"] = cert_meta
             # Where the contract has a payment certificate (hakediş), the
             # certificate is what is being certified: it has to be complete,

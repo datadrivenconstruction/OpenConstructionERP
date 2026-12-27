@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
@@ -917,6 +917,17 @@ class ProgressClaimLineQuantities(BaseModel):
     certified_qty: Decimal18_4 | None = Field(default=None, ge=0, lt=_MONEY_LIMIT)
 
 
+class ProgressClaimCertify(BaseModel):
+    """What the certificate rests on.
+
+    ``lines`` needs a certified quantity recorded on every measured line;
+    ``submitted_quantities`` records the submitted quantity on each line nobody
+    valued; ``amount`` certifies the amount without quantities.
+    """
+
+    valuation_basis: Literal["lines", "submitted_quantities", "amount"] = "lines"
+
+
 class ProgressClaimLineResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -938,6 +949,9 @@ class ProgressClaimLineResponse(BaseModel):
     retention_rate: Decimal | None = None
     assessed_qty: Decimal
     certified_qty: Decimal
+    # False while the quantity is only the column default: nobody valued the line.
+    assessed_recorded: bool = False
+    certified_recorded: bool = False
     created_at: datetime
     updated_at: datetime
     # ``valuation.*`` findings for this line (assessed above submitted, and so on).

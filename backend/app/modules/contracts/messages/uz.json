@@ -42,6 +42,12 @@
       "later_claim_already_issued": "{claims} hisob-kitobi bundan keyin keladi va allaqachon chiqarilgan. U bu hisob-kitob qoralama bo'lganida tuzilgan, shuning uchun bu ish uchun allaqachon qo'llaniladi. Ushbu qoralamani o'chiring yoki uning davrini so'nggi chiqarilgan hisob-kitobdan keyinga o'tkazing",
       "claim_number_taken": "{number} raqami ushbu shartnomada allaqachon ishlatilgan. Boshqa raqam tanlang yoki avtomatik raqamlash uchun maydonni bo'sh qoldiring."
     },
+    "certification": {
+      "not_recorded": "Quyidagi qatorlar uchun tasdiqlangan hajm yozilmagan: {lines}. Taqdim etilgan hajmlarni qabul qiling, o'zingiznikini yozing yoki summa bo'yicha tasdiqlang.",
+      "quantity_differs": "Tasdiqlangan hajm taqdim etilganidan farq qiladi: {lines}. Shu asosda hisoblangan summani tasdiqlab bo'lmaydi.",
+      "amount_differs": "Tasdiqlangan hajm shartnoma narxida hisoblangan summani bermaydi: {lines}. Summa to'g'ri bo'lsa, summa bo'yicha tasdiqlang.",
+      "gross_differs": "Hisoblangan summa qatorlar yig'indisiga teng emas. Summa to'g'ri bo'lsa, summa bo'yicha tasdiqlang."
+    },
     "totals_match_lines": {
       "fail": "{claim} hisob-kitobi {gross} so'raydi, lekin uning ortidagi qatorlar jami {lines_total} ni tashkil etadi: qatorlar o'zgargandan keyin hisob-kitob qayta hisoblanmagan",
       "suggestion": "Ushbu hisob-kitobning istalgan qatorini saqlang yoki Progressdan to'ldirish ni qayta ishga tushiring, shunda jamilar o'zi yangilanadi"

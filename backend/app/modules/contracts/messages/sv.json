@@ -42,6 +42,12 @@
       "later_claim_already_issued": "Begäran {claims} kommer efter denna och har redan skickats ut. Den byggdes medan denna begäran var ett utkast, så den gäller redan för detta arbete. Ta bort detta utkast eller flytta dess period till efter den sista utskickade begäran",
       "claim_number_taken": "Nummer {number} används redan i detta kontrakt. Välj ett annat nummer eller lämna fältet tomt för automatisk numrering."
     },
+    "certification": {
+      "not_recorded": "Ingen attesterad mängd är registrerad för: {lines}. Godta de inlämnade mängderna, registrera egna eller attestera efter belopp.",
+      "quantity_differs": "Den attesterade mängden är inte den inlämnade för: {lines}. Det fakturerade beloppet kan inte attesteras på den grunden.",
+      "amount_differs": "Den attesterade mängden till kontraktspriset ger inte det fakturerade beloppet för: {lines}. Attestera efter belopp om beloppet stämmer.",
+      "gross_differs": "Det fakturerade beloppet är inte summan av raderna. Attestera efter belopp om beloppet stämmer."
+    },
     "totals_match_lines": {
       "fail": "Begäran {claim} begär {gross}, men raderna bakom den summerar till {lines_total}: begäran räknades inte om efter att dess rader ändrats",
       "suggestion": "Spara någon rad i denna begäran eller kör Fyll i från framsteg igen, så följer summorna med"
