@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "کد حساب شرکت «{code}» از قبل وجود دارد.",
     "company_account_inactive": "این حساب شرکت دیگر استفاده نمی‌شود",
     "not_in_project_chart": "در جدول حساب‌های این پروژه نیست: {codes}",
+    "offer_superseded": "نسخهٔ جدیدتری جایگزین این پیشنهاد شده است. از آخرین نسخه استفاده کنید.",
+    "offer_not_a_draft_revision": "فقط پیش‌نویس بازنگری یک پیشنهاد قبلی را می‌توان کنار گذاشت.",
     "default_payment_schedule_unknown": "برنامه پرداخت پیش‌فرض جزو الگوها نیست",
     "rfq_email_not_out": "فقط استعلام قیمتِ صادرشده را می‌توان ایمیل کرد",
     "cost_line_not_in_project": "ردیف هزینه به این پروژه تعلق ندارد",

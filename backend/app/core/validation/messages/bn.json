@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "কোম্পানির হিসাব কোড '{code}' ইতিমধ্যে আছে।",
     "company_account_inactive": "এই কোম্পানি হিসাবটি আর ব্যবহৃত হয় না",
     "not_in_project_chart": "এই প্রকল্পের হিসাব তালিকায় নেই: {codes}",
+    "offer_superseded": "একটি নতুন সংশোধন এই অফারটির স্থান নিয়েছে। এর বদলে সর্বশেষ সংশোধনটি ব্যবহার করুন।",
+    "offer_not_a_draft_revision": "শুধুমাত্র আগের অফারের খসড়া সংশোধন বাতিল করা যায়।",
     "default_payment_schedule_unknown": "ডিফল্ট পরিশোধ সূচি কোনো টেমপ্লেটের মধ্যে নেই",
     "rfq_email_not_out": "কেবল জারি করা RFQ ই-মেইলে পাঠানো যায়",
     "cost_line_not_in_project": "খরচ লাইনটি এই প্রকল্পের নয়",

@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "Codul de cont al companiei „{code}” există deja.",
     "company_account_inactive": "Acest cont al companiei nu mai este folosit",
     "not_in_project_chart": "Nu există în planul de conturi al proiectului: {codes}",
+    "offer_superseded": "O revizie mai nouă a înlocuit această ofertă. Folosiți ultima revizie.",
+    "offer_not_a_draft_revision": "Se poate renunța doar la ciorna unei revizii a unei oferte anterioare.",
     "default_payment_schedule_unknown": "Graficul de plăți implicit nu este unul dintre șabloane",
     "rfq_email_not_out": "Poate fi trimisă prin e-mail doar o cerere de ofertă deja emisă",
     "cost_line_not_in_project": "Linia de cost nu aparține acestui proiect",

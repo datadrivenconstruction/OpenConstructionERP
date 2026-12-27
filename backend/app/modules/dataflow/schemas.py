@@ -42,6 +42,11 @@ class Live(BaseModel):
     stale_count: int | None = None
     active: bool = Field(default=False, description="Records changed in the last 7 days")
     reason: str | None = None
+    need: str | None = Field(
+        default=None,
+        description="met|missing|not_yet_due|not_applicable|unknown (could not be checked); null without a rule",
+    )
+    missing_count: int | None = Field(default=None, description="Records that need this path now and lack it")
 
 
 class EntityOut(BaseModel):
@@ -137,8 +142,17 @@ class HealthItem(BaseModel):
     importance: str
     breaks: str
     missing: str = Field(default="", description="i18n key of the plain sentence for this gap")
+    missing_count: int | None = Field(default=None, description="Records that need this path now and lack it")
     upstream: str = Field(default="", description="Module the data comes from")
     downstream: str = Field(default="", description="Module that has to act; the Fix link opens it")
+
+
+class UncheckedItem(BaseModel):
+    """A critical path nobody could read this time: no gap, and no all-clear either."""
+
+    path_id: str
+    upstream: str
+    downstream: str
 
 
 class PlatformMap(BaseModel):
@@ -149,6 +163,7 @@ class PlatformMap(BaseModel):
     modules: list[MapModule]
     edges: list[EdgeOut]
     health: list[HealthItem] = Field(default_factory=list)
+    unchecked: list[UncheckedItem] = Field(default_factory=list, description="Critical paths that could not be read")
     phases: list[str] = Field(default_factory=list, description="Phase ids in project order, the map's columns")
     generated_at: datetime
 

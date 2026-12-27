@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "Kód firemního účtu „{code}“ již existuje.",
     "company_account_inactive": "Tento firemní účet se již nepoužívá",
     "not_in_project_chart": "Není v účtovém rozvrhu tohoto projektu: {codes}",
+    "offer_superseded": "Tuto nabídku nahradila novější revize. Použijte nejnovější revizi.",
+    "offer_not_a_draft_revision": "Zahodit lze pouze koncept revize dřívější nabídky.",
     "default_payment_schedule_unknown": "Výchozí platební kalendář není žádná ze šablon",
     "rfq_email_not_out": "E-mailem lze poslat jen vydanou poptávku",
     "cost_line_not_in_project": "Nákladová položka nepatří do tohoto projektu",

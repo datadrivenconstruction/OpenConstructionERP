@@ -157,6 +157,8 @@ class OfferResponse(BaseModel):
     updated_at: datetime
     stale: bool = False
     editable: bool = True
+    #: A draft revision of an earlier offer; discarding it puts the offer it replaced back.
+    discardable: bool = False
     #: Draft only: what moved in the project since the draft last took it over.
     boq_changed: bool = False
     tax_changed: bool = False

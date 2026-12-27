@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "会社の勘定科目コード「{code}」はすでに存在します。",
     "company_account_inactive": "この会社の勘定科目は使用されていません",
     "not_in_project_chart": "このプロジェクトの勘定科目表にありません: {codes}",
+    "offer_superseded": "この見積は新しい改訂版に差し替えられています。最新の改訂版を使用してください。",
+    "offer_not_a_draft_revision": "破棄できるのは、以前の見積の改訂の下書きだけです。",
     "default_payment_schedule_unknown": "既定の支払予定がテンプレートの中にありません",
     "rfq_email_not_out": "メールで送れるのは発行済みの見積依頼だけです",
     "cost_line_not_in_project": "この原価科目はこのプロジェクトのものではありません",

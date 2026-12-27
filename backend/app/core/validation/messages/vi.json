@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "Mã tài khoản công ty '{code}' đã tồn tại.",
     "company_account_inactive": "Tài khoản công ty này không còn được dùng",
     "not_in_project_chart": "Không có trong hệ thống tài khoản của dự án này: {codes}",
+    "offer_superseded": "Một bản sửa đổi mới hơn đã thay thế báo giá này. Hãy dùng bản sửa đổi mới nhất.",
+    "offer_not_a_draft_revision": "Chỉ có thể hủy bản nháp sửa đổi của một báo giá trước đó.",
     "default_payment_schedule_unknown": "Lịch thanh toán mặc định không thuộc các mẫu",
     "rfq_email_not_out": "Chỉ có thể gửi email yêu cầu báo giá đã phát hành",
     "cost_line_not_in_project": "Dòng chi phí không thuộc dự án này",

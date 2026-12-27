@@ -15,7 +15,7 @@ import { fmtList, formatNumber } from '@/shared/lib/formatters';
 import { formatCurrency } from '@/shared/lib/money';
 
 import { stateText, type CentreRow, type FlowCard, type FlowModel } from './flowModel';
-import { byImportance, findGaps, gapOf, liveCards, moduleNames, type Gap, type GapKind } from './storyModel';
+import { byImportance, findGaps, findUnchecked, gapOf, liveCards, moduleNames, type Gap, type GapKind } from './storyModel';
 
 function amount(value: string | null, isMoney: boolean, currency: string): string | null {
   if (!isMoney || value === null) return null;
@@ -29,7 +29,7 @@ function names(t: TFunction, cards: FlowCard[]): string {
   return more ? String(t('data_paths.ov_and_more', { defaultValue: '{{list}} +{{count}}', list: base, count: more })) : base;
 }
 
-const GAP_KEYS: Record<GapKind, [string, string]> = {
+const GAP_KEYS: Record<Exclude<GapKind, 'missing'>, [string, string]> = {
   empty: ['data_paths.ov_gap_empty', '{{module}}: {{entity}} is empty'],
   broken: ['data_paths.ov_gap_broken', 'The link to {{module}} ({{entity}}) is broken'],
   not_installed: ['data_paths.ov_gap_not_installed', '{{module}} is not installed, so {{entity}} cannot flow'],
@@ -38,6 +38,7 @@ const GAP_KEYS: Record<GapKind, [string, string]> = {
 };
 
 function gapText(t: TFunction, g: Gap): string {
+  if (g.kind === 'missing') return `${g.card.moduleLabel} · ${g.card.entityLabel} · ${g.card.needText ?? ''}`;
   const [key, def] = GAP_KEYS[g.kind];
   return String(t(key, { defaultValue: def, entity: g.card.entityLabel, module: g.card.moduleLabel, count: g.card.staleCount ?? 0 }));
 }
@@ -67,7 +68,11 @@ export function DataPathsOverview({ model }: { model: FlowModel }) {
 
   const critical = gaps.filter((g) => g.card.importance === 'critical').length;
   // A module with nothing recorded is a gap of its own, even when its paths have nothing to carry.
-  const moduleEmpty = model.hasProject && model.entities.length > 0 && held.length === 0;
+  const moduleEmpty = model.hasProject && model.entities.length > 0 && model.entities.every((e) => e.count === 0);
+  const unchecked = findUnchecked(model);
+  const entityUnread = model.hasProject && model.entities.some((e) => e.count === null);
+  const unsure = unchecked.length > 0 || entityUnread;
+  const notChecked = [String(t('data_paths.need_unknown', { defaultValue: 'Could not be checked' })), names(t, unchecked)].filter(Boolean).join(' · ');
   const warn = gaps.length > 0 || moduleEmpty;
 
   return (
@@ -84,18 +89,21 @@ export function DataPathsOverview({ model }: { model: FlowModel }) {
 
       {model.hasProject && (
         <section
-          className={`rounded-xl border p-3 ${warn ? 'border-semantic-warning/40 bg-semantic-warning/5' : 'border-semantic-success/40 bg-semantic-success/5'}`}
+          className={`rounded-xl border p-3 ${warn ? 'border-semantic-warning/40 bg-semantic-warning/5' : unsure ? 'border-border-light bg-surface-secondary' : 'border-semantic-success/40 bg-semantic-success/5'}`}
           aria-labelledby="dp-health-title"
           data-testid="dp-health"
         >
           <h4 id="dp-health-title" className="flex items-center gap-2 text-sm font-semibold text-content-primary">
-            {warn ? <AlertTriangle size={16} className="text-semantic-warning" aria-hidden /> : <CheckCircle2 size={16} className="text-semantic-success" aria-hidden />}
+            {warn ? <AlertTriangle size={16} className="text-semantic-warning" aria-hidden /> : unsure ? <CircleDashed size={16} className="text-content-tertiary" aria-hidden /> : <CheckCircle2 size={16} className="text-semantic-success" aria-hidden />}
             {gaps.length
               ? t('data_paths.ov_health_gaps', { defaultValue: 'Gaps: {{total}}, critical: {{critical}}', total: gaps.length, critical })
               : moduleEmpty
                 ? here
-                : t('data_paths.ov_health_ok', { defaultValue: 'Every important path carries data' })}
+                : unsure
+                  ? notChecked
+                  : t('data_paths.ov_health_ok', { defaultValue: 'No important data is missing' })}
           </h4>
+          {warn && unsure && <p className="mt-1 text-sm text-content-tertiary">{notChecked}</p>}
           {gaps.length > 0 && (
             <ul className="mt-2 space-y-1.5">
               {gaps.slice(0, 6).map((g) => (
@@ -179,8 +187,10 @@ function PathCard({ card, model }: { card: FlowCard; model: FlowModel }) {
       {gap ? (
         <div className="mt-1 flex items-center gap-1 text-xs text-semantic-warning">
           <CircleDashed size={12} aria-hidden />
-          {gap === 'empty' ? t('data_paths.ov_empty_card', { defaultValue: 'Empty: add records to fill this path' }) : gap === 'stale' ? card.staleLabel : stateText(t, card.state)}
+          {gap === 'empty' ? t('data_paths.ov_empty_card', { defaultValue: 'Empty: add records to fill this path' }) : gap === 'missing' ? card.needText : gap === 'stale' ? card.staleLabel : stateText(t, card.state)}
         </div>
+      ) : card.needText ? (
+        <div className="mt-1 text-xs text-content-tertiary">{card.count ? `${formatNumber(card.count)} · ${card.needText}` : card.needText}</div>
       ) : card.count !== null ? (
         <div className="mt-1 flex items-baseline gap-3 tabular-nums">
           <span className="text-base font-semibold text-content-primary">{formatNumber(card.count)}</span>

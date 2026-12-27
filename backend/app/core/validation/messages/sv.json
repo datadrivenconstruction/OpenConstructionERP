@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "Företagets kontokod ”{code}” finns redan.",
     "company_account_inactive": "Det här företagskontot används inte längre",
     "not_in_project_chart": "Finns inte i projektets kontoplan: {codes}",
+    "offer_superseded": "En nyare revidering har ersatt den här offerten. Använd den senaste revideringen.",
+    "offer_not_a_draft_revision": "Endast ett utkast till revision av en tidigare offert kan kasseras.",
     "default_payment_schedule_unknown": "Standardbetalningsplanen är inte en av mallarna",
     "rfq_email_not_out": "Endast en utskickad offertförfrågan kan skickas med e-post",
     "cost_line_not_in_project": "Kostnadsraden tillhör inte det här projektet",

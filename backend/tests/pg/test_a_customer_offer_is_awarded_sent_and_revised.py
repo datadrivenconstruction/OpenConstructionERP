@@ -2,7 +2,7 @@
 
 The SQLite suite prices offers from fixtures. This lane stores a project, a priced bill and a
 customer, and drives the service through its three state changes: send freezes the figures,
-revise opens a lettered draft that supersedes nothing until it is sent, and accept awards the
+revise opens a lettered draft and supersedes the revision that was sent, and accept awards the
 chosen optional items to a client contract whose milestones add up to the accepted total.
 
 Gated by ``OE_TEST_DB=pg`` (see conftest).
@@ -107,6 +107,7 @@ async def test_send_freezes_the_figures_and_a_revision_opens_a_draft(pg_session)
     assert draft.status == "draft"
     assert draft.group_id == offer.group_id
     assert draft.number == offer.number
+    assert (await service.get(offer.id)).status == "superseded"
 
     with pytest.raises(HTTPException) as twice:
         await service.revise(offer.id, str(owner.id))

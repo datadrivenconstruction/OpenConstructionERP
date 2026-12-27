@@ -6,8 +6,8 @@
 one object counter; context data is ``{"modules": [ModuleCounts as dict, ...]}``.
 
 ``dataflow.critical_input_present`` (ERROR): a module that already holds records
-must not miss a critical input (BOQ without quantities, contract without an
-award); context data is ``{"health": [HealthItem as dict, ...]}``, as returned by
+must not miss a critical input (BOQ without quantities, awarded tender without
+a contract); context data is ``{"health": [HealthItem as dict, ...]}``, as returned by
 the platform map.
 """
 
@@ -88,7 +88,11 @@ class CriticalInputPresentRule(ValidationRule):
                 severity=self.severity,
                 category=self.category,
                 passed=False,
-                message=f"{item.get('module')} has records but nothing from {item.get('source')}",
+                message=(
+                    f"{item.get('module')}: {item['missing_count']} records without the data from {item.get('source')}"
+                    if item.get("missing_count")
+                    else f"{item.get('module')} has records but nothing from {item.get('source')}"
+                ),
                 element_ref=str(item.get("path_id")),
             )
             for item in items

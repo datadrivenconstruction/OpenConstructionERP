@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "O código de conta da empresa «{code}» já existe.",
     "company_account_inactive": "Esta conta da empresa já não está em uso",
     "not_in_project_chart": "Não consta do plano de contas deste projeto: {codes}",
+    "offer_superseded": "Uma revisão mais recente substituiu esta proposta. Use a última revisão.",
+    "offer_not_a_draft_revision": "Só é possível descartar um rascunho de revisão de uma proposta anterior.",
     "default_payment_schedule_unknown": "O plano de pagamentos predefinido não é um dos modelos",
     "rfq_email_not_out": "Só é possível enviar por e-mail um pedido de cotação já emitido",
     "cost_line_not_in_project": "A linha de custo não pertence a este projeto",

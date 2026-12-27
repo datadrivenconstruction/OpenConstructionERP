@@ -9,7 +9,7 @@ import { compareNames } from '@/shared/lib/collator';
 import type { Importance } from './api';
 import type { FlowCard, FlowModel } from './flowModel';
 
-export type GapKind = 'empty' | 'broken' | 'not_installed' | 'no_access' | 'stale';
+export type GapKind = 'empty' | 'missing' | 'broken' | 'not_installed' | 'no_access' | 'stale';
 
 export interface Gap {
   card: FlowCard;
@@ -27,8 +27,10 @@ export function gapOf(card: FlowCard, hasProject: boolean): GapKind | null {
   if (card.state === 'broken') return 'broken';
   if (card.state === 'not_installed') return 'not_installed';
   if (card.state === 'no_access' || card.state === 'hidden') return 'no_access';
+  if (hasProject && card.need === 'missing') return 'missing';
   if ((card.staleCount ?? 0) > 0) return 'stale';
-  if (hasProject && card.count === 0) return 'empty';
+  // Where the records say what they need, an empty path is a gap only if one of them misses it.
+  if (hasProject && card.count === 0 && !card.need) return 'empty';
   return null;
 }
 
@@ -43,6 +45,14 @@ export function findGaps(model: FlowModel): Gap[] {
     out.push({ card, kind });
   }
   return out;
+}
+
+/** Important paths nobody could read this time: no gap, but no all-clear either. */
+export function findUnchecked(model: FlowModel): FlowCard[] {
+  if (!model.hasProject) return [];
+  return [...model.inputs, ...model.outputs]
+    .filter((c) => c.importance !== 'supporting' && (c.state === 'unknown' || c.need === 'unknown') && !gapOf(c, true))
+    .sort(byImportance);
 }
 
 /** Cards that carry data now, for the story line, strongest first. */

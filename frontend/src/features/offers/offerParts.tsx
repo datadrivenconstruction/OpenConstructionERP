@@ -1,10 +1,10 @@
 /** Small, separately testable pieces of the offer page: send action, placeholder chips, customer flow, accept dialog. */
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Send } from 'lucide-react';
+import { Send, Undo2 } from 'lucide-react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { TEXT_PLACEHOLDERS, createCustomer, saveBillingAddress, type MarkupPreview, type Offer, type PostalAddress } from './api';
+import { TEXT_PLACEHOLDERS, createCustomer, discardRevision, saveBillingAddress, type MarkupPreview, type Offer, type PostalAddress } from './api';
 import { formatCurrency } from '@/shared/lib/money';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useDismiss } from '@/shared/hooks/useDismiss';
@@ -389,6 +389,47 @@ export function DraftNotice() {
         })}
       </span>
     </div>
+  );
+}
+
+/** Takes back a revision created by mistake; the offer it replaced is in force again. */
+export function DiscardRevision({ offer, onDiscarded, onError }: { offer: Offer; onDiscarded: (current: Offer) => void; onError: (title: string, e: unknown) => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
+  if (!offer.discardable) return null;
+  const label = t('offers.discard_revision', { defaultValue: 'Discard draft revision' });
+  const discard = async () => {
+    setPending(true);
+    try {
+      onDiscarded(await discardRevision(offer.id));
+    } catch (e) {
+      onError(label, e);
+    } finally {
+      setPending(false);
+      setOpen(false);
+    }
+  };
+  return (
+    <>
+      <Button size="sm" variant="ghost" icon={<Undo2 size={14} />} onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        variant="danger"
+        loading={pending}
+        title={label}
+        message={t('offers.discard_revision_text', {
+          rev: offer.revision,
+          defaultValue: 'Revision {{rev}} and its changes are deleted. If it replaced a sent offer, that offer returns to its earlier status.',
+        })}
+        confirmLabel={label}
+        cancelLabel={t('common.cancel', { defaultValue: 'Cancel' })}
+        onConfirm={() => void discard()}
+        onCancel={() => setOpen(false)}
+      />
+    </>
   );
 }
 

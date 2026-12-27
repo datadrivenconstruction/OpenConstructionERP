@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "Kode akun perusahaan '{code}' sudah ada.",
     "company_account_inactive": "Akun perusahaan ini sudah tidak dipakai",
     "not_in_project_chart": "Tidak ada dalam bagan akun proyek ini: {codes}",
+    "offer_superseded": "Revisi yang lebih baru telah menggantikan penawaran ini. Gunakan revisi terbaru.",
+    "offer_not_a_draft_revision": "Hanya draf revisi dari penawaran sebelumnya yang dapat dibuang.",
     "default_payment_schedule_unknown": "Jadwal pembayaran bawaan bukan salah satu templat",
     "rfq_email_not_out": "Hanya permintaan penawaran yang sudah diterbitkan yang dapat dikirim lewat email",
     "cost_line_not_in_project": "Baris biaya bukan milik proyek ini",

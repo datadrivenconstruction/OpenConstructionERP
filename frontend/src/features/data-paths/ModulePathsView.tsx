@@ -18,7 +18,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { fmtList, formatNumber } from '@/shared/lib/formatters';
 
 import { useModulePaths, type Importance, type ModulePaths, type PathOut } from './api';
-import { moduleLabel, stateText } from './flowModel';
+import { moduleLabel, needText, stateText } from './flowModel';
 import { moduleMeta } from './moduleMeta';
 import { drivingFields, freshnessOf, layoutDiagram, SIDE_CARD_H } from './pathsModel';
 
@@ -259,6 +259,7 @@ function SideCard({ path, on, onSelect, stacked = false }: { path: PathOut; on: 
   const { t } = useTranslation();
   const count = path.live.count;
   const state = path.live.state;
+  const need = state === 'ok' ? needText(t, path.live) : null;
   return (
     <button
       type="button"
@@ -283,6 +284,8 @@ function SideCard({ path, on, onSelect, stacked = false }: { path: PathOut; on: 
         <span className="min-w-0 flex-1 truncate">{path.label ? t(path.label, { defaultValue: path.entity }) : path.entity}</span>
         {state !== 'ok' && state !== 'unknown' ? (
           <span className={clsx('shrink-0', state === 'stale' ? 'text-semantic-warning' : 'text-content-tertiary')}>{stateText(t, state)}</span>
+        ) : need ? (
+          <span className={clsx('shrink-0', path.live.need === 'missing' ? 'text-semantic-warning' : 'text-content-tertiary')}>{need}</span>
         ) : count !== null ? (
           <span className="shrink-0 tabular-nums text-content-tertiary">{formatNumber(count)}</span>
         ) : null}
@@ -357,6 +360,8 @@ function PathDetail({ data, path, onClose, onOpen }: { data: ModulePaths; path: 
   const fresh = freshnessOf(data, path);
   const route = path.route || moduleMeta(path.module).route;
   const other = moduleLabel(t, path.module);
+  const need = path.live.state === 'ok' ? needText(t, path.live) : null;
+  const calm = path.live.state === 'ok' && (path.live.need === 'not_applicable' || path.live.need === 'not_yet_due' || path.live.need === 'unknown');
   const row = (key: string, def: string, value: string) =>
     value ? (
       <div>
@@ -390,7 +395,8 @@ function PathDetail({ data, path, onClose, onOpen }: { data: ModulePaths; path: 
         {row('data_paths.v2.linked_by', 'Linked by', path.via)}
         {row('data_paths.v2.route', 'Route', route ?? '')}
       </dl>
-      {path.breaks && (
+      {need && <p className={clsx('text-sm font-medium', calm ? 'text-content-secondary' : 'text-semantic-warning')}>{need}</p>}
+      {path.breaks && !calm && (
         <p className="flex gap-2 rounded-lg bg-semantic-error-bg p-3 text-sm text-semantic-error">
           <TriangleAlert size={16} className="mt-0.5 shrink-0" aria-hidden />
           {t(path.breaks, { defaultValue: '' })}

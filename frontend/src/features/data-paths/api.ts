@@ -16,6 +16,9 @@ export type PathState =
   | 'unknown'
   | 'hidden';
 
+/** Whether the project's records need a path; the server sends null where no rule knows. */
+export type PathNeed = 'met' | 'missing' | 'not_yet_due' | 'not_applicable' | 'unknown';
+
 export type Importance = 'critical' | 'high' | 'supporting';
 
 export interface Live {
@@ -26,6 +29,9 @@ export interface Live {
   stale_count: number | null;
   active: boolean;
   reason: string | null;
+  need?: PathNeed | null;
+  /** Records that need this path now and lack it. */
+  missing_count?: number | null;
 }
 
 export interface EntityOut {
@@ -122,6 +128,8 @@ export interface HealthItem {
   breaks: string;
   /** i18n key of the plain sentence for this gap. */
   missing?: string;
+  /** Records that need this path now and lack it. */
+  missing_count?: number | null;
   upstream?: string;
   /** Module that has to act; the Fix link opens it. */
   downstream?: string;
@@ -133,6 +141,8 @@ export interface PlatformMap {
   modules: MapModule[];
   edges: EdgeOut[];
   health: HealthItem[];
+  /** Critical paths that could not be read: no gap, and no all-clear. */
+  unchecked?: { path_id: string; upstream: string; downstream: string }[];
   /** Phase ids in project order. */
   phases: string[];
   generated_at: string;

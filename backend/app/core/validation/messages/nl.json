@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "De code '{code}' van de bedrijfsrekening bestaat al.",
     "company_account_inactive": "Deze bedrijfsrekening wordt niet meer gebruikt",
     "not_in_project_chart": "Niet in het rekeningschema van dit project: {codes}",
+    "offer_superseded": "Een nieuwere revisie heeft deze offerte vervangen. Gebruik de laatste revisie.",
+    "offer_not_a_draft_revision": "Alleen een conceptrevisie van een eerdere offerte kan worden verwijderd.",
     "default_payment_schedule_unknown": "Het standaard betalingsschema is geen van de sjablonen",
     "rfq_email_not_out": "Alleen een uitgezette offerteaanvraag kan worden gemaild",
     "cost_line_not_in_project": "De kostenregel hoort niet bij dit project",

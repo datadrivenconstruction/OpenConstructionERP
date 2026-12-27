@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "קוד חשבון החברה \"{code}\" כבר קיים.",
     "company_account_inactive": "חשבון חברה זה אינו בשימוש עוד",
     "not_in_project_chart": "לא נמצא בתרשים החשבונות של פרויקט זה: {codes}",
+    "offer_superseded": "גרסה חדשה יותר החליפה את ההצעה הזו. יש להשתמש בגרסה האחרונה.",
+    "offer_not_a_draft_revision": "ניתן לבטל רק טיוטת מהדורה של הצעה קודמת.",
     "default_payment_schedule_unknown": "לוח התשלומים המוגדר כברירת מחדל אינו אחת התבניות",
     "rfq_email_not_out": "ניתן לשלוח בדוא\"ל רק בקשה להצעת מחיר שכבר הופצה",
     "cost_line_not_in_project": "שורת העלות אינה שייכת לפרויקט זה",

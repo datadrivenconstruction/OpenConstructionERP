@@ -40,7 +40,7 @@ import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { renameDefaultInstalments } from './instalmentNames';
 import { DraftChanges, OfferTaxes, ReloadTexts } from './OfferDraftChanges';
 import { ProposalLifecycle } from './ProposalLifecycle';
-import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
+import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DiscardRevision, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
 const SECTIONS: OfferSection[] = ['customer', 'details', 'items', 'schedule', 'texts', 'layout'];
 const STATUS_VARIANT: Record<OfferStatus, 'neutral' | 'blue' | 'success' | 'warning' | 'error'> = {
@@ -186,6 +186,16 @@ export function OfferPage() {
             <span>
               {offer.number} · {t('offers.revision', { defaultValue: 'Rev' })} {offer.revision}
             </span>
+            <DiscardRevision
+              offer={offer}
+              onDiscarded={(current) => {
+                qc.setQueryData(['offers', 'offer', current.id], current);
+                setOfferId(current.id);
+                qc.removeQueries({ queryKey: ['offers', 'offer', offer.id] });
+                void qc.invalidateQueries({ queryKey: ['offers'], predicate: (q) => !q.queryKey.includes(offer.id) });
+              }}
+              onError={(title, e) => addToast({ type: 'error', title, message: getErrorMessage(e) })}
+            />
             <span data-testid="offer-status" title={offer.status === 'draft' ? t('offers.status_draft_hint', { defaultValue: 'Draft: PDFs carry a DRAFT watermark until the offer is issued.' }) : undefined}>
               <Badge variant={STATUS_VARIANT[offer.status]} icon={STATUS_ICON[offer.status]}>{t(`offers.status.${offer.status}`, { defaultValue: offer.status })}</Badge>
             </span>

@@ -1095,6 +1095,8 @@
     "company_account_code_exists": "«{code}» kompaniya hisobvaragʻi kodi allaqachon mavjud.",
     "company_account_inactive": "Bu kompaniya hisobvaragʻi endi ishlatilmaydi",
     "not_in_project_chart": "Bu loyihaning hisobvaraqlar rejasida yoʻq: {codes}",
+    "offer_superseded": "Bu taklif yangiroq tahrir bilan almashtirilgan. Oxirgi tahrirdan foydalaning.",
+    "offer_not_a_draft_revision": "Faqat oldingi taklif tahririning qoralamasini bekor qilish mumkin.",
     "default_payment_schedule_unknown": "Standart toʻlov jadvali andozalardan biri emas",
     "rfq_email_not_out": "Faqat yuborilgan narx soʻrovini e-pochta orqali joʻnatish mumkin",
     "cost_line_not_in_project": "Xarajat moddasi bu loyihaga tegishli emas",

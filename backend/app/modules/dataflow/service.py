@@ -21,7 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.data_paths import DataPath, Importance, Latest, Sum
-from app.modules.dataflow import live
+from app.modules.dataflow import applicability, live
 from app.modules.dataflow.graph import Graph, module_dir
 from app.modules.dataflow.phases import PHASES, phase_of
 from app.modules.dataflow.registry import REGISTRY, CounterSpec
@@ -39,6 +39,7 @@ from app.modules.dataflow.schemas import (
     PlatformMap,
     ProjectCounts,
     StaleOut,
+    UncheckedItem,
 )
 
 logger = logging.getLogger(__name__)
@@ -185,8 +186,45 @@ async def _raw_modules(
         if project_id is not None and decl is not None:
             for idx, rule in enumerate(decl.stale):
                 out[f"stale:{idx}"] = {"count": await live.stale_count(session, graph, module, rule, project_id)}
+    if project_id is not None:
+        await _add_needs(session, graph, [(module, out) for module, out, _mine in todo], project_id)
+    for module, out, _mine in todo:
         live.path_cache.put(("paths", project_id, module), out)
     return result
+
+
+async def _add_needs(
+    session: AsyncSession,
+    graph: Graph,
+    modules: list[tuple[str, dict[str, dict[str, Any]]]],
+    project_id: uuid.UUID,
+) -> None:
+    """Put the need of every path that has a rule next to its numbers, for modules that hold records.
+
+    Both modules of a link declare it, so an answer is read once. A rule that cannot be read says so.
+    """
+    answers: dict[str, dict[str, Any]] = {}
+    for module, out in modules:
+        decl = graph.declaration(module)
+        # A count that could not be read is not a zero: only a module known to be empty is left out.
+        if decl is None or all((out.get(live.entity_id(e)) or {}).get("count") == 0 for e in decl.entities):
+            continue
+        for direction, path in decl.paths()[: decl.MAX_PATHS]:
+            raw = out.get(live.path_id(direction, path))
+            if raw is None or raw.get("state") != "ok" or not applicability.has_rule(path):
+                continue
+            if path.via not in answers:
+                answers[path.via] = await _need(session, path, project_id)
+            raw.update(answers[path.via])
+
+
+async def _need(session: AsyncSession, path: DataPath, project_id: uuid.UUID) -> dict[str, Any]:
+    try:
+        return await applicability.need_of(session, path, project_id)
+    except Exception as exc:
+        logger.info("dataflow: need of %s unavailable: %s: %s", path.via, type(exc).__name__, str(exc).splitlines()[:1])
+        await live._recover(session)  # noqa: SLF001
+        return {"need": applicability.UNKNOWN}
 
 
 async def _raw_module(
@@ -206,6 +244,8 @@ def _live(raw: dict[str, Any] | None, *, readable: bool, project_id: uuid.UUID |
         latest_at=raw.get("latest_at"),
         state=state,
         reason=raw.get("reason"),
+        need=raw.get("need"),
+        missing_count=raw.get("missing_count"),
     )
     data.active = live.is_recent(data.latest_at)
     return data
@@ -338,6 +378,7 @@ async def platform_map(
     edge_counts: dict[tuple[str, str], tuple[int | None, bool, str]] = {}
     health: list[HealthItem] = []
     health_pairs: set[tuple[str, str]] = set()
+    unchecked: dict[tuple[str, str], UncheckedItem] = {}
     raws: dict[str, dict[str, dict[str, Any]]] = {}
     if project_id is not None:
         wanted = [
@@ -363,6 +404,9 @@ async def platform_map(
         if decl is not None and project_id is not None and item.installed and reader(name):
             raw = raws[name]
             total = 0
+            not_counted = any(
+                (raw.get(live.entity_id(e)) or {}).get("state") == applicability.UNKNOWN for e in decl.entities
+            )
             for ent in decl.entities:
                 cnt = (raw.get(live.entity_id(ent)) or {}).get("count")
                 if isinstance(cnt, int):
@@ -384,14 +428,17 @@ async def platform_map(
                     prev_active or live.is_recent(data.get("latest_at")),
                     data.get("state", "ok"),
                 )
-                if (
-                    path.importance is Importance.CRITICAL
-                    and cnt == 0
-                    and total > 0
-                    and visible(path.module)
-                    and path.module in graph.loaded
-                    and pair not in health_pairs
-                ):
+                need = data.get("need") if reader(path.module) else None
+                # Where a rule knows what the records need, it decides; elsewhere an empty path is the gap.
+                gap = need == applicability.MISSING if need else cnt == 0 and total > 0
+                unsure = reader(path.module) and (
+                    applicability.UNKNOWN in (need, data.get("state"))
+                    or (not need and cnt == 0 and total == 0 and not_counted)
+                )
+                counts = path.importance is Importance.CRITICAL and visible(path.module) and path.module in graph.loaded
+                if counts and unsure:
+                    unchecked.setdefault(pair, UncheckedItem(path_id=pid, upstream=pair[0], downstream=pair[1]))
+                if counts and gap and pair not in health_pairs:
                     # Both ends may declare the same link; one gap is one line.
                     health_pairs.add(pair)
                     health.append(
@@ -402,7 +449,9 @@ async def platform_map(
                             label=path.label,
                             importance=str(path.importance),
                             breaks=path.breaks,
-                            missing=path.missing,
+                            # "No invoice yet" is only true while there is none at all.
+                            missing="" if data.get("count") else path.missing,
+                            missing_count=data.get("missing_count") if need else None,
                             upstream=pair[0],
                             downstream=pair[1],
                         )
@@ -432,6 +481,7 @@ async def platform_map(
         modules=modules,
         edges=edges,
         health=health,
+        unchecked=[item for pair, item in unchecked.items() if pair not in health_pairs],
         phases=list(PHASES),
         generated_at=datetime.now(UTC),
     )

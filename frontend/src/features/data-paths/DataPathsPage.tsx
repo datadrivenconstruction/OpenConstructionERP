@@ -9,7 +9,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CircleAlert, CircleCheck, LayoutGrid, Map as MapIcon, Route, Search, Waypoints } from 'lucide-react';
+import { CircleAlert, CircleCheck, CircleDashed, LayoutGrid, Map as MapIcon, Route, Search, Waypoints } from 'lucide-react';
 
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { TabBar } from '@/shared/ui/TabBar';
@@ -19,7 +19,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { useNameCollator } from '@/shared/lib/collator';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
-import { usePlatformMap, type HealthItem } from './api';
+import { usePlatformMap, type HealthItem, type PlatformMap } from './api';
 import { moduleLabel } from './flowModel';
 import { FieldTraceView } from './FieldTraceView';
 import { ModulePathsView } from './ModulePathsView';
@@ -142,7 +142,7 @@ export function DataPathsPage() {
         ) : (
           <>
             <PhaseMapView map={map.data} focus={focus} query={query} onSelect={(m) => go({ module: m, view: 'module', field: null })} />
-            <HealthPanel health={map.data.health} hasProject={!!projectId} />
+            <HealthPanel health={map.data.health} unchecked={map.data.unchecked ?? []} hasProject={!!projectId} />
           </>
         )
       ) : !focus ? (
@@ -161,16 +161,27 @@ export function DataPathsPage() {
   );
 }
 
-function HealthPanel({ health, hasProject }: { health: HealthItem[]; hasProject: boolean }) {
+export function HealthPanel({ health, unchecked, hasProject }: { health: HealthItem[]; unchecked: NonNullable<PlatformMap['unchecked']>; hasProject: boolean }) {
   const { t } = useTranslation();
   if (!hasProject) return null;
   return (
     <section className="rounded-xl border border-border-light bg-surface-primary p-4" data-testid="dp-health">
       <h3 className="mb-2 text-sm font-semibold text-content-primary">{t('data_paths.health_title', { defaultValue: 'Project health' })}</h3>
-      {health.length === 0 ? (
+      {unchecked.length > 0 && (
+        <p className="mb-2 flex items-start gap-1.5 text-xs text-content-tertiary" data-testid="dp-unchecked">
+          <CircleDashed size={14} className="mt-0.5 shrink-0" aria-hidden />
+          <span>
+            {[
+              t('data_paths.need_unknown', { defaultValue: 'Could not be checked' }),
+              ...unchecked.map((u) => t('data_paths.v2.path_title', { defaultValue: '{{source}} to {{target}}', source: moduleLabel(t, u.upstream), target: moduleLabel(t, u.downstream) })),
+            ].join(' · ')}
+          </span>
+        </p>
+      )}
+      {health.length === 0 && unchecked.length > 0 ? null : health.length === 0 ? (
         <p className="flex items-center gap-1.5 text-xs text-semantic-success">
           <CircleCheck size={14} aria-hidden />
-          {t('data_paths.health_ok', { defaultValue: 'Every critical input has data.' })}
+          {t('data_paths.health_ok', { defaultValue: 'No important data is missing' })}
         </p>
       ) : (
         <ul className="space-y-2.5">
@@ -179,7 +190,9 @@ function HealthPanel({ health, hasProject }: { health: HealthItem[]; hasProject:
             const downstream = h.downstream || h.module;
             const sentence = h.missing
               ? t(h.missing, { defaultValue: '' })
-              : t('data_paths.health_missing_plain', {
+              : h.missing_count
+                ? `${t('data_paths.v2.path_title', { defaultValue: '{{source}} to {{target}}', source: moduleLabel(t, upstream), target: moduleLabel(t, downstream) })} · ${t('data_paths.need_missing', { defaultValue: 'Missing: {{count}}', count: h.missing_count })}`
+                : t('data_paths.health_missing_plain', {
                   defaultValue: 'Nothing has reached {{module}} from {{source}} yet',
                   module: moduleLabel(t, downstream),
                   source: moduleLabel(t, upstream),

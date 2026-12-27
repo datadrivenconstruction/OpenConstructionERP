@@ -288,6 +288,13 @@ async def revise_offer(offer_id: uuid.UUID, session: SessionDep, user_id: Curren
     return await service.response(await service.revise(offer_id, user_id))
 
 
+@router.delete("/{offer_id}", response_model=OfferResponse, dependencies=[_WRITE])
+async def discard_offer(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> OfferResponse:
+    """Discard a draft revision; answers with the revision that is current again."""
+    service, _ = await _load(session, user_id, offer_id)
+    return await service.response(await service.discard(offer_id))
+
+
 @router.post("/{offer_id}/decline", response_model=OfferResponse, dependencies=[_WRITE])
 async def decline_offer(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> OfferResponse:
     service, _ = await _load(session, user_id, offer_id)

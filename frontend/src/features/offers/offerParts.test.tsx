@@ -1,19 +1,55 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
+import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DiscardRevision, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 import { insertAt, type MarkupPreview, type Offer } from './api';
 import { patternHasSequence } from './OfferSettingsPanel';
 
 const created = vi.fn();
 const failNext = { value: false };
+const discarded = vi.hoisted(() => vi.fn());
 const addressSaved = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('./api', async (orig) => {
   const mod = await orig<typeof import('./api')>();
   return {
     ...mod,
+    discardRevision: (...a: unknown[]) => discarded(...a),
     saveBillingAddress: (...a: unknown[]) => addressSaved(...a),
     createCustomer: (...a: unknown[]) => (failNext.value ? Promise.reject(new Error('422 Unprocessable Entity')) : created(...a)),
   };
+});
+
+describe('DiscardRevision', () => {
+  const offer = { id: 'b', revision: 'B', discardable: true } as Offer;
+
+  it('is offered only for a draft revision', () => {
+    const { container } = render(<DiscardRevision offer={{ ...offer, discardable: false }} onDiscarded={vi.fn()} onError={vi.fn()} />);
+    expect(container.textContent).toBe('');
+  });
+
+  it('asks first, then hands over the revision that is current again', async () => {
+    const current = { id: 'a', revision: 'A', status: 'sent' };
+    discarded.mockResolvedValueOnce(current);
+    const onDiscarded = vi.fn();
+    render(<DiscardRevision offer={offer} onDiscarded={onDiscarded} onError={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Discard draft revision' }));
+    expect(discarded).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('alertdialog');
+    fireEvent.click(Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.includes('Discard draft revision'))!);
+    await waitFor(() => expect(onDiscarded).toHaveBeenCalledWith(current));
+    expect(discarded).toHaveBeenCalledWith('b');
+  });
+
+  it('reports a refusal and keeps the draft', async () => {
+    discarded.mockRejectedValueOnce(new Error('409'));
+    const onDiscarded = vi.fn();
+    const onError = vi.fn();
+    render(<DiscardRevision offer={offer} onDiscarded={onDiscarded} onError={onError} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Discard draft revision' }));
+    const dialog = screen.getByRole('alertdialog');
+    fireEvent.click(Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent?.includes('Discard draft revision'))!);
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(onDiscarded).not.toHaveBeenCalled();
+  });
 });
 
 describe('SendAction', () => {
