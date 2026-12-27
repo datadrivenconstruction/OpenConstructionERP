@@ -1188,7 +1188,16 @@
     "unknown_role": "Bilinmeyen rol {role}.",
     "menu_not_found": "Şirketin henüz bir menüsü yok.",
     "menu_file_too_large": "Dosya bir menü için çok büyük.",
-    "eot_decision_by_action": "Süre uzatımı talebinde verilen günler ve karar, talep düzenlenerek değil, onaylanarak veya reddedilerek kaydedilir."
+    "eot_decision_by_action": "Süre uzatımı talebinde verilen günler ve karar, talep düzenlenerek değil, onaylanarak veya reddedilerek kaydedilir.",
+    "offer_mail_needs_issued": "Yalnızca düzenlenmiş bir teklif e-posta ile gönderilebilir.",
+    "offer_mail_off": "E-posta sunucusu ayarlanmamış, e-posta gönderilmedi.",
+    "offer_mail_just_sent": "Bu teklif az önce bu adrese gönderildi. Yeniden göndermeden önce bir dakika bekleyin.",
+    "offer_mail_limit": "Çok fazla teklif e-postası gönderildi. Daha sonra yeniden deneyin.",
+    "offer_text_changed_again": "Şirket metni yeniden değişti. Önce yeni metni kontrol edin.",
+    "offer_contact_not_found": "Kişi bulunamadı",
+    "offer_text_not_found": "Metin bulunamadı",
+    "offer_text_limit": "Bir teklif en fazla {count} özel metin bloğu içerebilir.",
+    "offer_text_needs_title": "Özel metin bloğunun bir başlığı olmalıdır."
   },
   "variations": {
     "boq_lines_are_traced": {

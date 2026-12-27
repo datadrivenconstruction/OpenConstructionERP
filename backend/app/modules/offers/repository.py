@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.offers.models import Offer, OfferSettings, OfferTextBlock
+from app.modules.offers.models import Offer, OfferDelivery, OfferSettings, OfferTextBlock
 
 
 class OfferRepository:
@@ -75,6 +76,28 @@ class OfferRepository:
     async def delete_text_block(self, block: OfferTextBlock) -> None:
         await self.session.delete(block)
         await self.session.flush()
+
+    # -- e-mail log --------------------------------------------------------------------------
+
+    async def deliveries(self, offer_id: uuid.UUID, *, limit: int = 50) -> list[OfferDelivery]:
+        """The attempts to e-mail an offer, newest first."""
+        stmt = (
+            select(OfferDelivery)
+            .where(OfferDelivery.offer_id == offer_id)
+            .order_by(OfferDelivery.requested_at.desc())
+            .limit(limit)
+        )
+        return list((await self.session.execute(stmt)).scalars().all())
+
+    async def deliveries_since(
+        self, since: datetime, *, offer_id: uuid.UUID | None = None, sent_by: str | None = None
+    ) -> int:
+        stmt = select(func.count()).select_from(OfferDelivery).where(OfferDelivery.requested_at >= since)
+        if offer_id is not None:
+            stmt = stmt.where(OfferDelivery.offer_id == offer_id)
+        if sent_by is not None:
+            stmt = stmt.where(OfferDelivery.sent_by == sent_by)
+        return int((await self.session.execute(stmt)).scalar_one())
 
     # -- settings ---------------------------------------------------------------------------
 

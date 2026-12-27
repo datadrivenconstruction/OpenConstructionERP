@@ -2712,6 +2712,12 @@
       "answer_intro": "입찰 패키지 {package}에 대한 질문에 답변이 게시되었습니다. 해당 답변은 모든 입찰자에게 적용됩니다.",
       "question_label": "질문",
       "answer_label": "답변"
+    },
+    "offer_email": {
+      "intro": "{project} 프로젝트에 대한 견적서 {number}을(를) 첨부합니다.",
+      "validity": "견적서는 {date}까지 유효합니다.",
+      "questions": "문의 사항이 있으시면 이 이메일에 회신해 주세요.",
+      "closing": "감사합니다"
     }
   },
   "property_dev": {

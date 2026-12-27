@@ -5,6 +5,7 @@ Tables:
         instalments. One row per revision; revisions of one offer share ``group_id`` and ``number``.
     oe_offers_text_block - the text library: company scope, with a project override.
     oe_offers_settings - one row of company defaults: number pattern, validity, payment days, templates.
+    oe_offers_delivery - one row per attempt to e-mail an offer: recipient, wording, result.
 """
 
 import uuid
@@ -119,7 +120,10 @@ class Offer(Base):
 
 
 class OfferTextBlock(Base):
-    """A reusable text of one kind in one language, company-wide or for a single project."""
+    """A reusable text of one kind in one language, company-wide or for a single project.
+
+    Kind ``custom`` is a block with a title of its own; ``position`` names the standard text it prints after.
+    """
 
     __tablename__ = "oe_offers_text_block"
     __table_args__ = (Index("ix_offers_text_scope_kind", "scope", "project_id", "kind"),)
@@ -134,6 +138,7 @@ class OfferTextBlock(Base):
     body: Mapped[str] = mapped_column(Text, nullable=False, default="")
     is_default: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")
     pack_key: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    position: Mapped[str] = mapped_column(String(20), nullable=False, default="conditions", server_default="conditions")
 
     def __repr__(self) -> str:
         return f"<OfferTextBlock {self.scope}/{self.kind}/{self.language}>"
@@ -161,3 +166,30 @@ class OfferSettings(Base):
     texts_seeded_for: Mapped[list] = mapped_column(  # type: ignore[assignment]
         JSON, nullable=False, default=list, server_default="[]"
     )
+
+
+class OfferDelivery(Base):
+    """One attempt to e-mail an offer.
+
+    Written with status ``sending`` and committed before the mail leaves, so an attempt is on record even when
+    the process dies half way. No route edits it.
+    """
+
+    __tablename__ = "oe_offers_delivery"
+    __table_args__ = (Index("ix_offers_delivery_sender_time", "sent_by", "requested_at"),)
+
+    offer_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_offers_offer.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    recipient: Mapped[str] = mapped_column(String(320), nullable=False)
+    subject: Mapped[str] = mapped_column(String(200), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(10), nullable=False, default="sending", server_default="sending")
+    reason: Mapped[str] = mapped_column(String(300), nullable=False, default="", server_default="")
+    pdf_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    sent_by: Mapped[str] = mapped_column(String(36), nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<OfferDelivery {self.offer_id} {self.status}>"

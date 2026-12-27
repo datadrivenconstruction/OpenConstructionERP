@@ -1188,7 +1188,16 @@
     "unknown_role": "不明なロール {role}。",
     "menu_not_found": "会社にはまだメニューがありません。",
     "menu_file_too_large": "ファイルが大きすぎるためメニューとして扱えません。",
-    "eot_decision_by_action": "工期延長請求で認められた日数と判断は、請求の承認または却下によって記録され、請求の編集では記録されません。"
+    "eot_decision_by_action": "工期延長請求で認められた日数と判断は、請求の承認または却下によって記録され、請求の編集では記録されません。",
+    "offer_mail_needs_issued": "メールで送信できるのは発行済みの見積書だけです。",
+    "offer_mail_off": "メールサーバーが設定されていないため、メールは送信されませんでした。",
+    "offer_mail_just_sent": "この見積書はたった今この宛先に送信されました。1 分待ってから再送してください。",
+    "offer_mail_limit": "見積書のメール送信が多すぎます。しばらくしてからもう一度お試しください。",
+    "offer_text_changed_again": "会社の文章が再び変更されました。まず新しい文章を確認してください。",
+    "offer_contact_not_found": "連絡先が見つかりません",
+    "offer_text_not_found": "テキストが見つかりません",
+    "offer_text_limit": "1件の見積に追加できる独自のテキストブロックは{count}個までです。",
+    "offer_text_needs_title": "独自のテキストブロックにはタイトルが必要です。"
   },
   "variations": {
     "boq_lines_are_traced": {

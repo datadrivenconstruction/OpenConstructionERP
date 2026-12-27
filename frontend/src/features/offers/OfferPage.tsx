@@ -39,6 +39,8 @@ import {
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { renameDefaultInstalments } from './instalmentNames';
 import { DraftChanges, OfferTaxes, ReloadTexts } from './OfferDraftChanges';
+import { EmailAction, EmailDeliveries } from './OfferEmail';
+import { OwnTexts, TextChanges } from './OfferOwnTexts';
 import { ProposalLifecycle } from './ProposalLifecycle';
 import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DiscardRevision, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
@@ -217,6 +219,7 @@ export function OfferPage() {
                 onSend={() => setIssuing(true)}
               />
             )}
+            <EmailAction key={offer.id} offer={offer} canSend={valQ.data?.can_send !== false} includeImages={includeImages} />
             <label className="flex items-center gap-1.5 text-xs text-content-secondary">
               <input type="checkbox" checked={includeImages} onChange={(e) => setIncludeImages(e.target.checked)} />
               {t('boq.thumbnail.export_include_short', { defaultValue: 'Include position images' })}
@@ -266,6 +269,7 @@ export function OfferPage() {
               </Link>
             )}
           </div>
+          <EmailDeliveries offerId={offer.id} />
         </div>
       )}
 
@@ -366,11 +370,13 @@ export function OfferPage() {
 
           <SectionCard id="texts" title={t('offers.section.texts', { defaultValue: 'Texts' })} findings={bySection('texts')}>
             {!readOnly && <ReloadTexts offer={offer} />}
+            {!readOnly && <TextChanges offer={offer} />}
             <div className="space-y-4">
               {TEXT_KINDS.map((kind) => (
                 <TextCard key={`${offer.id}-${kind}`} offer={offer} kind={kind} readOnly={readOnly} onSave={save} />
               ))}
             </div>
+            <OwnTexts key={offer.id} offer={offer} readOnly={readOnly} onSave={save} />
           </SectionCard>
 
           <SectionCard id="layout" title={t('offers.section.layout', { defaultValue: 'Layout' })} findings={bySection('layout')}>

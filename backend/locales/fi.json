@@ -2715,6 +2715,12 @@
       "answer_intro": "Tarjouspakettia {package} koskevaan kysymykseen on vastattu. Vastaus koskee kaikkia tarjoajia.",
       "question_label": "Kysymys",
       "answer_label": "Vastaus"
+    },
+    "offer_email": {
+      "intro": "Liitteenä on tarjouksemme {number} projektiin {project}.",
+      "validity": "Tarjous on voimassa {date} asti.",
+      "questions": "Jos sinulla on kysyttävää, vastaa tähän viestiin.",
+      "closing": "Ystävällisin terveisin"
     }
   },
   "property_dev": {

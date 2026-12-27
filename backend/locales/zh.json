@@ -2706,6 +2706,12 @@
       "answer_intro": "招标包 {package} 的一项提问已作答，答复适用于所有投标人。",
       "question_label": "问题",
       "answer_label": "答复"
+    },
+    "offer_email": {
+      "intro": "随信附上我们为项目 {project} 提供的报价 {number}。",
+      "validity": "报价有效期至 {date}。",
+      "questions": "如有任何问题,请直接回复此邮件。",
+      "closing": "此致敬礼"
     }
   },
   "property_dev": {

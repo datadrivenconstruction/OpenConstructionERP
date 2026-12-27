@@ -1206,7 +1206,16 @@
     "unknown_role": "Unbekannte Rolle {role}.",
     "menu_not_found": "Das Unternehmen hat noch kein Menü.",
     "menu_file_too_large": "Die Datei ist zu groß für ein Menü.",
-    "eot_decision_by_action": "Die gewährten Tage und die Entscheidung über einen Antrag auf Bauzeitverlängerung werden durch Gewähren oder Ablehnen erfasst, nicht durch Bearbeiten des Antrags."
+    "eot_decision_by_action": "Die gewährten Tage und die Entscheidung über einen Antrag auf Bauzeitverlängerung werden durch Gewähren oder Ablehnen erfasst, nicht durch Bearbeiten des Antrags.",
+    "offer_mail_needs_issued": "Nur ein ausgestelltes Angebot kann per E-Mail gesendet werden.",
+    "offer_mail_off": "Es ist kein Mailserver eingerichtet, die E-Mail wurde nicht gesendet.",
+    "offer_mail_just_sent": "Dieses Angebot wurde gerade an diese Adresse gesendet. Warten Sie eine Minute, bevor Sie es erneut senden.",
+    "offer_mail_limit": "Es wurden zu viele Angebots-E-Mails gesendet. Versuchen Sie es später erneut.",
+    "offer_text_changed_again": "Der Firmentext wurde erneut geändert. Prüfen Sie zuerst den neuen Wortlaut.",
+    "offer_contact_not_found": "Kontakt nicht gefunden",
+    "offer_text_not_found": "Text nicht gefunden",
+    "offer_text_limit": "Ein Angebot kann höchstens {count} eigene Textblöcke enthalten.",
+    "offer_text_needs_title": "Ein eigener Textblock braucht einen Titel."
   },
   "variations": {
     "boq_lines_are_traced": {

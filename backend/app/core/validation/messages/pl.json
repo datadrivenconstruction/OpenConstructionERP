@@ -1188,7 +1188,16 @@
     "unknown_role": "Nieznana rola {role}.",
     "menu_not_found": "Firma nie ma jeszcze menu.",
     "menu_file_too_large": "Plik jest za duży, aby był menu.",
-    "eot_decision_by_action": "Przyznane dni i decyzja w sprawie wniosku o przedłużenie terminu są zapisywane przez jego przyznanie lub odrzucenie, a nie przez edycję wniosku."
+    "eot_decision_by_action": "Przyznane dni i decyzja w sprawie wniosku o przedłużenie terminu są zapisywane przez jego przyznanie lub odrzucenie, a nie przez edycję wniosku.",
+    "offer_mail_needs_issued": "E-mailem można wysłać tylko wystawioną ofertę.",
+    "offer_mail_off": "Serwer pocztowy nie jest skonfigurowany, e-mail nie został wysłany.",
+    "offer_mail_just_sent": "Ta oferta została właśnie wysłana na ten adres. Odczekaj minutę przed ponownym wysłaniem.",
+    "offer_mail_limit": "Wysłano zbyt wiele e-maili z ofertami. Spróbuj później.",
+    "offer_text_changed_again": "Tekst firmowy znów się zmienił. Najpierw sprawdź nowe brzmienie.",
+    "offer_contact_not_found": "Nie znaleziono kontaktu",
+    "offer_text_not_found": "Nie znaleziono tekstu",
+    "offer_text_limit": "Maksymalna liczba własnych bloków tekstu w ofercie: {count}.",
+    "offer_text_needs_title": "Własny blok tekstu musi mieć tytuł."
   },
   "variations": {
     "boq_lines_are_traced": {

@@ -1188,7 +1188,16 @@
     "unknown_role": "Rôle inconnu {role}.",
     "menu_not_found": "L'entreprise n'a pas encore de menu.",
     "menu_file_too_large": "Le fichier est trop volumineux pour un menu.",
-    "eot_decision_by_action": "Les jours accordés et la décision sur une demande de prolongation de délai sont enregistrés en l'accordant ou en la rejetant, pas en modifiant la demande."
+    "eot_decision_by_action": "Les jours accordés et la décision sur une demande de prolongation de délai sont enregistrés en l'accordant ou en la rejetant, pas en modifiant la demande.",
+    "offer_mail_needs_issued": "Seule une offre émise peut être envoyée par e-mail.",
+    "offer_mail_off": "Aucun serveur de messagerie n'est configuré, l'e-mail n'a pas été envoyé.",
+    "offer_mail_just_sent": "Cette offre vient d'être envoyée à cette adresse. Attendez une minute avant de la renvoyer.",
+    "offer_mail_limit": "Trop d'e-mails d'offres ont été envoyés. Réessayez plus tard.",
+    "offer_text_changed_again": "Le texte de l'entreprise a encore changé. Vérifiez d'abord la nouvelle rédaction.",
+    "offer_contact_not_found": "Contact introuvable",
+    "offer_text_not_found": "Texte introuvable",
+    "offer_text_limit": "Une offre peut contenir au maximum {count} blocs de texte personnalisés.",
+    "offer_text_needs_title": "Un bloc de texte personnalisé doit avoir un titre."
   },
   "variations": {
     "boq_lines_are_traced": {

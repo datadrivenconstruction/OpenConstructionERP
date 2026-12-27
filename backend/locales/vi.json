@@ -2709,6 +2709,12 @@
       "answer_intro": "Câu hỏi về gói thầu {package} đã được trả lời. Câu trả lời áp dụng cho tất cả nhà thầu.",
       "question_label": "Câu hỏi",
       "answer_label": "Trả lời"
+    },
+    "offer_email": {
+      "intro": "Chúng tôi xin gửi kèm báo giá {number} cho dự án {project}.",
+      "validity": "Báo giá có hiệu lực đến {date}.",
+      "questions": "Nếu có câu hỏi, vui lòng trả lời email này.",
+      "closing": "Trân trọng"
     }
   },
   "property_dev": {

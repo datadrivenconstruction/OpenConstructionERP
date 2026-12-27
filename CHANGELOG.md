@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Added
+
+- An offer can be e-mailed with its PDF from the offer page. The letter is proposed in the document language, can be edited and previewed, and nothing leaves without a click. Every attempt is listed with its result, and without a mail server the page says so.
+- Text blocks with a title of their own, for example general terms, in the company library or on a single offer, with a choice of the place where they print.
+- A draft offer shows which company texts have changed since it took them over, old and new wording side by side, and takes over the ones you choose. Texts edited on the offer are kept.
+
+### Fixed
+
+- Only a contact the user may open, or the client of the project, can be put on an offer.
+
 ## [21.2.0] - 2026-12-28
 
 Customer offers, outgoing invoices, received invoices, tenders and cost accounts get the details that daily commercial work needs.

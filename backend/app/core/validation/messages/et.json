@@ -1188,7 +1188,16 @@
     "unknown_role": "Tundmatu roll {role}.",
     "menu_not_found": "Ettevõttel pole veel menüüd.",
     "menu_file_too_large": "Fail on menüü jaoks liiga suur.",
-    "eot_decision_by_action": "Antud päevad ja otsus tähtaja pikendamise nõude kohta salvestatakse selle rahuldamise või tagasilükkamisega, mitte nõude muutmisega."
+    "eot_decision_by_action": "Antud päevad ja otsus tähtaja pikendamise nõude kohta salvestatakse selle rahuldamise või tagasilükkamisega, mitte nõude muutmisega.",
+    "offer_mail_needs_issued": "E-postiga saab saata ainult väljastatud pakkumise.",
+    "offer_mail_off": "E-posti server ei ole seadistatud, e-kirja ei saadetud.",
+    "offer_mail_just_sent": "See pakkumine saadeti äsja sellele aadressile. Oodake enne uuesti saatmist üks minut.",
+    "offer_mail_limit": "Pakkumiste e-kirju on saadetud liiga palju. Proovige hiljem uuesti.",
+    "offer_text_changed_again": "Ettevõtte tekst muutus uuesti. Kontrollige kõigepealt uut sõnastust.",
+    "offer_contact_not_found": "Kontakti ei leitud",
+    "offer_text_not_found": "Teksti ei leitud",
+    "offer_text_limit": "Pakkumises võib olla kuni {count} oma tekstiplokki.",
+    "offer_text_needs_title": "Oma tekstiplokk vajab pealkirja."
   },
   "variations": {
     "boq_lines_are_traced": {

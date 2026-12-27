@@ -1188,7 +1188,16 @@
     "unknown_role": "Onbekende rol {role}.",
     "menu_not_found": "Het bedrijf heeft nog geen menu.",
     "menu_file_too_large": "Het bestand is te groot voor een menu.",
-    "eot_decision_by_action": "De toegekende dagen en het besluit over een termijnverlengingsclaim worden vastgelegd door de claim toe te kennen of af te wijzen, niet door deze te bewerken."
+    "eot_decision_by_action": "De toegekende dagen en het besluit over een termijnverlengingsclaim worden vastgelegd door de claim toe te kennen of af te wijzen, niet door deze te bewerken.",
+    "offer_mail_needs_issued": "Alleen een uitgebrachte offerte kan per e-mail worden verzonden.",
+    "offer_mail_off": "Er is geen mailserver ingesteld; de e-mail is niet verzonden.",
+    "offer_mail_just_sent": "Deze offerte is zojuist naar dit adres verzonden. Wacht een minuut voordat u opnieuw verzendt.",
+    "offer_mail_limit": "Er zijn te veel offerte-e-mails verzonden. Probeer het later opnieuw.",
+    "offer_text_changed_again": "De bedrijfstekst is opnieuw gewijzigd. Controleer eerst de nieuwe tekst.",
+    "offer_contact_not_found": "Contact niet gevonden",
+    "offer_text_not_found": "Tekst niet gevonden",
+    "offer_text_limit": "Een offerte kan maximaal {count} eigen tekstblokken bevatten.",
+    "offer_text_needs_title": "Een eigen tekstblok heeft een titel nodig."
   },
   "variations": {
     "boq_lines_are_traced": {

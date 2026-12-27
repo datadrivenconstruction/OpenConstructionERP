@@ -1188,7 +1188,16 @@
     "unknown_role": "Ruolo sconosciuto {role}.",
     "menu_not_found": "L'azienda non ha ancora un menu.",
     "menu_file_too_large": "Il file è troppo grande per essere un menu.",
-    "eot_decision_by_action": "I giorni concessi e la decisione su una richiesta di proroga si registrano accogliendola o respingendola, non modificando la richiesta."
+    "eot_decision_by_action": "I giorni concessi e la decisione su una richiesta di proroga si registrano accogliendola o respingendola, non modificando la richiesta.",
+    "offer_mail_needs_issued": "Solo un'offerta emessa può essere inviata per e-mail.",
+    "offer_mail_off": "Nessun server di posta è configurato, l'e-mail non è stata inviata.",
+    "offer_mail_just_sent": "Questa offerta è appena stata inviata a questo indirizzo. Attenda un minuto prima di inviarla di nuovo.",
+    "offer_mail_limit": "Sono state inviate troppe e-mail di offerte. Riprovi più tardi.",
+    "offer_text_changed_again": "Il testo aziendale è cambiato di nuovo. Controlli prima la nuova formulazione.",
+    "offer_contact_not_found": "Contatto non trovato",
+    "offer_text_not_found": "Testo non trovato",
+    "offer_text_limit": "Un'offerta può contenere al massimo {count} blocchi di testo propri.",
+    "offer_text_needs_title": "Un blocco di testo proprio deve avere un titolo."
   },
   "variations": {
     "boq_lines_are_traced": {

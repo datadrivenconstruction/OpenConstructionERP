@@ -1188,7 +1188,16 @@
     "unknown_role": "Nomaʼlum rol {role}.",
     "menu_not_found": "Kompaniyada hali menyu yoʻq.",
     "menu_file_too_large": "Fayl menyu boʻlishi uchun juda katta.",
-    "eot_decision_by_action": "Muddatni uzaytirish talabi bo'yicha berilgan kunlar va qaror talabni tahrirlash orqali emas, uni qondirish yoki rad etish orqali qayd etiladi."
+    "eot_decision_by_action": "Muddatni uzaytirish talabi bo'yicha berilgan kunlar va qaror talabni tahrirlash orqali emas, uni qondirish yoki rad etish orqali qayd etiladi.",
+    "offer_mail_needs_issued": "Faqat chiqarilgan taklifni elektron pochta orqali yuborish mumkin.",
+    "offer_mail_off": "Pochta serveri sozlanmagan, xat yuborilmadi.",
+    "offer_mail_just_sent": "Bu taklif shu manzilga hozirgina yuborildi. Qayta yuborishdan oldin bir daqiqa kuting.",
+    "offer_mail_limit": "Juda ko'p taklif xatlari yuborildi. Keyinroq urinib ko'ring.",
+    "offer_text_changed_again": "Kompaniya matni yana o'zgardi. Avval yangi matnni tekshiring.",
+    "offer_contact_not_found": "Kontakt topilmadi",
+    "offer_text_not_found": "Matn topilmadi",
+    "offer_text_limit": "Bitta taklifda ko‘pi bilan {count} ta o‘z matn bloki bo‘lishi mumkin.",
+    "offer_text_needs_title": "O‘z matn blokiga sarlavha kerak."
   },
   "variations": {
     "boq_lines_are_traced": {

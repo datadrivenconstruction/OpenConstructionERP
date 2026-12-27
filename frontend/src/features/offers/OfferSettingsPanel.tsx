@@ -16,6 +16,7 @@ import {
   type TextKind,
 } from './api';
 import { PlaceholderChips } from './offerParts';
+import { PositionSelect } from './OfferOwnTexts';
 import { ScheduleTemplatesCard } from './ScheduleTemplatesCard';
 
 const inputCls =
@@ -153,7 +154,7 @@ function TextLibraryCard() {
         </div>
       </div>
       <div className="mt-3 space-y-5">
-        {TEXT_KINDS.map((kind) => (
+        {[...TEXT_KINDS, 'custom' as const].map((kind) => (
           <KindGroup
             key={kind}
             kind={kind}
@@ -169,14 +170,15 @@ function TextLibraryCard() {
 
 function KindGroup({ kind, blocks, onSave, onDelete }: { kind: TextKind; blocks: TextBlock[]; onSave: (b: Partial<TextBlock> & { kind: TextKind }) => void; onDelete: (id: string) => void }) {
   const { t } = useTranslation();
+  const own = kind === 'custom';
   return (
     <section>
       <h3 className="mb-1 text-sm font-medium">{t(`offers.texts.kind.${kind}`, { defaultValue: kind })}</h3>
       {blocks.map((b) => (
         <BlockEditor key={b.id} block={b} onSave={onSave} onDelete={onDelete} />
       ))}
-      <Button size="sm" variant="ghost" onClick={() => onSave({ kind, name: '', language: 'en', body: '', scope: 'company', is_default: blocks.length === 0 })}>
-        {t('offers.settings.add_text', { defaultValue: 'Add text' })}
+      <Button size="sm" variant="ghost" onClick={() => onSave({ kind, name: own ? t('offers.texts.new_block', { defaultValue: 'New text block' }) : '', language: 'en', body: '', scope: 'company', is_default: !own && blocks.length === 0 })}>
+        {own ? t('offers.texts.add_block', { defaultValue: 'Add text block' }) : t('offers.settings.add_text', { defaultValue: 'Add text' })}
       </Button>
     </section>
   );
@@ -186,13 +188,17 @@ function BlockEditor({ block, onSave, onDelete }: { block: TextBlock; onSave: (b
   const { t } = useTranslation();
   const [body, setBody] = useState(block.body);
   const [lang, setLang] = useState(block.language);
+  const [name, setName] = useState(block.name);
   useEffect(() => {
     setBody(block.body);
     setLang(block.language);
-  }, [block.body, block.language]);
+    setName(block.name);
+  }, [block.body, block.language, block.name]);
   let area: HTMLTextAreaElement | null = null;
   const commit = () => {
-    if (body !== block.body || lang !== block.language) onSave({ ...block, body, language: lang });
+    const title = name.trim() || block.name;
+    if (!name.trim()) setName(block.name);
+    if (body !== block.body || lang !== block.language || title !== block.name) onSave({ ...block, name: title, body, language: lang });
   };
   return (
     <div className="mb-2 rounded-md border border-border-light p-2">
@@ -206,6 +212,12 @@ function BlockEditor({ block, onSave, onDelete }: { block: TextBlock; onSave: (b
           {t('common.delete', { defaultValue: 'Delete' })}
         </button>
       </div>
+      {block.kind === 'custom' && (
+        <div className="mb-1 flex flex-wrap items-center gap-2">
+          <input className={`${inputCls} min-w-0 flex-1`} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} onBlur={commit} aria-label={t('common.title', { defaultValue: 'Title' })} />
+          <PositionSelect value={block.position} onChange={(position) => onSave({ ...block, name: name.trim() || block.name, body, language: lang, position })} />
+        </div>
+      )}
       <PlaceholderChips
         onInsert={(token) => setBody(insertAt(body, area?.selectionStart ?? body.length, area?.selectionEnd ?? body.length, token).text)}
       />

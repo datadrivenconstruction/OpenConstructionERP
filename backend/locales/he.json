@@ -2714,6 +2714,12 @@
       "answer_intro": "נענתה שאלה בנוגע לחבילת המכרז {package}. התשובה חלה על כל המציעים.",
       "question_label": "שאלה",
       "answer_label": "תשובה"
+    },
+    "offer_email": {
+      "intro": "מצורפת הצעתנו {number} לפרויקט {project}.",
+      "validity": "ההצעה בתוקף עד {date}.",
+      "questions": "לכל שאלה אפשר פשוט להשיב להודעה זו.",
+      "closing": "בברכה"
     }
   },
   "property_dev": {

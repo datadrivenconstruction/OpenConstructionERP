@@ -2691,6 +2691,12 @@
       "answer_intro": "Uma questão sobre o lote de concurso {package} foi respondida. A resposta aplica-se a todos os concorrentes.",
       "question_label": "Questão",
       "answer_label": "Resposta"
+    },
+    "offer_email": {
+      "intro": "Segue em anexo a nossa proposta {number} para o projeto {project}.",
+      "validity": "A proposta é válida até {date}.",
+      "questions": "Em caso de dúvida, basta responder a este e-mail.",
+      "closing": "Com os melhores cumprimentos"
     }
   },
   "property_dev": {

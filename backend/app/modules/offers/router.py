@@ -20,12 +20,18 @@ from app.modules.boq.pdf_export import pdf_language
 from app.modules.offers import pack as pack_mod
 from app.modules.offers.lifecycle_router import router as lifecycle_router
 from app.modules.offers.models import Offer
+from app.modules.offers.offer_email import OfferMailService, delivery_out
 from app.modules.offers.schemas import (
     AcceptRequest,
     AcceptResponse,
     ContextResponse,
+    EmailPreviewOut,
+    EmailWording,
     NumberCheck,
     OfferCreate,
+    OfferEmailDraft,
+    OfferEmailIn,
+    OfferEmailResult,
     OfferResponse,
     OffersListResponse,
     OfferUpdate,
@@ -37,6 +43,8 @@ from app.modules.offers.schemas import (
     TextBlockIn,
     TextBlockOut,
     TextBlocksListResponse,
+    TextChangesApply,
+    TextChangesOut,
     ValidationOut,
 )
 from app.modules.offers.service import OfferService
@@ -101,6 +109,7 @@ async def list_offers(
 async def create_offer(data: OfferCreate, session: SessionDep, user_id: CurrentUserId) -> OfferResponse:
     await verify_project_access(data.project_id, user_id, session)
     service = OfferService(session)
+    await service.check_contact(data.contact_id, data.project_id, user_id)
     return await service.response(await service.create(data, user_id))
 
 
@@ -205,7 +214,9 @@ async def get_offer(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUs
 async def update_offer(
     offer_id: uuid.UUID, data: OfferUpdate, session: SessionDep, user_id: CurrentUserId
 ) -> OfferResponse:
-    service, _ = await _load(session, user_id, offer_id)
+    service, offer = await _load(session, user_id, offer_id)
+    if data.contact_id != offer.contact_id:
+        await service.check_contact(data.contact_id, offer.project_id, user_id)
     return await service.response(await service.update(offer_id, data))
 
 
@@ -265,6 +276,48 @@ async def reload_offer_texts(offer_id: uuid.UUID, session: SessionDep, user_id: 
     """Replace every text and the title of a draft with the defaults of its document language."""
     service, _ = await _load(session, user_id, offer_id)
     return await service.response(await service.reload_texts(offer_id))
+
+
+@router.get("/{offer_id}/texts/changes", response_model=TextChangesOut, dependencies=[_READ])
+async def offer_text_changes(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> TextChangesOut:
+    """Library texts that changed since a draft took them over, old and new wording side by side."""
+    service, offer = await _load(session, user_id, offer_id)
+    return TextChangesOut.model_validate(await service.text_changes(offer))
+
+
+@router.post("/{offer_id}/texts/changes", response_model=OfferResponse, dependencies=[_WRITE])
+async def apply_offer_text_changes(
+    offer_id: uuid.UUID, data: TextChangesApply, session: SessionDep, user_id: CurrentUserId
+) -> OfferResponse:
+    """Take the named library texts over into a draft; texts edited on the offer are never replaced."""
+    service, _ = await _load(session, user_id, offer_id)
+    return await service.response(await service.apply_text_changes(offer_id, data.texts))
+
+
+@router.get("/{offer_id}/email", response_model=OfferEmailDraft, dependencies=[_READ])
+async def offer_email_draft(offer_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> OfferEmailDraft:
+    """The proposed letter in the document language, whether mail can leave, and every attempt so far."""
+    _, offer = await _load(session, user_id, offer_id)
+    return await OfferMailService(session).draft(offer, user_id)
+
+
+@router.post("/{offer_id}/email/preview", response_model=EmailPreviewOut, dependencies=[_READ])
+async def preview_offer_email(
+    offer_id: uuid.UUID, data: EmailWording, session: SessionDep, user_id: CurrentUserId
+) -> EmailPreviewOut:
+    """The mail as the recipient will read it. Sends nothing."""
+    _, offer = await _load(session, user_id, offer_id)
+    return OfferMailService(session).preview(offer, data)
+
+
+@router.post("/{offer_id}/email", response_model=OfferEmailResult, dependencies=[_WRITE])
+async def send_offer_email(
+    offer_id: uuid.UUID, data: OfferEmailIn, session: SessionDep, user_id: CurrentUserId
+) -> OfferEmailResult:
+    """Send the offer with its PDF to one mailbox. A draft is issued on the way, once ``issue`` confirms it."""
+    service, _ = await _load(session, user_id, offer_id)
+    offer, delivery = await OfferMailService(session).send(offer_id, data, user_id)
+    return OfferEmailResult(offer=await service.response(offer), delivery=delivery_out(delivery))
 
 
 @router.post("/{offer_id}/texts/{kind}/reset", response_model=OfferResponse, dependencies=[_WRITE])

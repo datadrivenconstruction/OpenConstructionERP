@@ -1188,7 +1188,16 @@
     "unknown_role": "Ukendt rolle {role}.",
     "menu_not_found": "Virksomheden har endnu ingen menu.",
     "menu_file_too_large": "Filen er for stor til at være en menu.",
-    "eot_decision_by_action": "De bevilgede dage og afgørelsen om et krav om fristforlængelse registreres ved at bevilge eller afvise kravet, ikke ved at redigere det."
+    "eot_decision_by_action": "De bevilgede dage og afgørelsen om et krav om fristforlængelse registreres ved at bevilge eller afvise kravet, ikke ved at redigere det.",
+    "offer_mail_needs_issued": "Kun et afgivet tilbud kan sendes med e-mail.",
+    "offer_mail_off": "Der er ikke konfigureret en mailserver, så e-mailen blev ikke sendt.",
+    "offer_mail_just_sent": "Tilbuddet er lige sendt til denne adresse. Vent et minut, før du sender det igen.",
+    "offer_mail_limit": "Der er sendt for mange tilbudsmails. Prøv igen senere.",
+    "offer_text_changed_again": "Firmateksten er ændret igen. Kontrollér først den nye ordlyd.",
+    "offer_contact_not_found": "Kontakten blev ikke fundet",
+    "offer_text_not_found": "Teksten blev ikke fundet",
+    "offer_text_limit": "Et tilbud kan højst have {count} egne tekstblokke.",
+    "offer_text_needs_title": "En egen tekstblok skal have en titel."
   },
   "variations": {
     "boq_lines_are_traced": {

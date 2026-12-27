@@ -16,6 +16,7 @@ from typing import Any
 
 from app.modules.offers import pack as pack_mod
 from app.modules.offers import pricing
+from app.modules.offers.text_library import custom_after
 
 MM = 72.0 / 25.4
 _RTL = frozenset({"ar", "he", "fa", "ur"})
@@ -317,7 +318,16 @@ def render_offer(
     def text_of(kind: str) -> str:
         return str((texts.get(kind) or {}).get("resolved") or "")
 
+    def custom_blocks(position: str) -> list[Any]:
+        out: list[Any] = []
+        for heading, text in custom_after(texts, position):
+            if heading:
+                out.append(_para(heading, h2))
+            out.extend(_body_paras(text, body))
+        return out
+
     story.extend(_body_paras(text_of("intro"), body))
+    story.extend(custom_blocks("intro"))
     story.append(Spacer(1, 4 * MM))
 
     # -- items
@@ -582,6 +592,7 @@ def render_offer(
         if chunk:
             story.append(Spacer(1, 3 * MM))
             story.extend(chunk)
+        story.extend(custom_blocks(kind))
     ex = exclusions or {}
     for key, label in (
         ("inclusions", "offer_inclusions"),

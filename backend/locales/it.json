@@ -2683,6 +2683,12 @@
       "answer_intro": "È stata data risposta a una domanda sul pacchetto di gara {package}. La risposta vale per tutti gli offerenti.",
       "question_label": "Domanda",
       "answer_label": "Risposta"
+    },
+    "offer_email": {
+      "intro": "In allegato trova la nostra offerta {number} per il progetto {project}.",
+      "validity": "L'offerta è valida fino al {date}.",
+      "questions": "Per qualsiasi domanda risponda a questa e-mail.",
+      "closing": "Cordiali saluti"
     }
   },
   "property_dev": {

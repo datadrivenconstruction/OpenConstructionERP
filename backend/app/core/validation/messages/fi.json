@@ -1188,7 +1188,16 @@
     "unknown_role": "Tuntematon rooli {role}.",
     "menu_not_found": "Yrityksellä ei ole vielä valikkoa.",
     "menu_file_too_large": "Tiedosto on liian suuri valikoksi.",
-    "eot_decision_by_action": "Myönnetyt päivät ja päätös määräajan pidennysvaatimuksesta kirjataan myöntämällä tai hylkäämällä se, ei muokkaamalla vaatimusta."
+    "eot_decision_by_action": "Myönnetyt päivät ja päätös määräajan pidennysvaatimuksesta kirjataan myöntämällä tai hylkäämällä se, ei muokkaamalla vaatimusta.",
+    "offer_mail_needs_issued": "Vain annetun tarjouksen voi lähettää sähköpostilla.",
+    "offer_mail_off": "Sähköpostipalvelinta ei ole määritetty, joten sähköpostia ei lähetetty.",
+    "offer_mail_just_sent": "Tämä tarjous lähetettiin juuri tähän osoitteeseen. Odota minuutti ennen uutta lähetystä.",
+    "offer_mail_limit": "Tarjoussähköposteja on lähetetty liikaa. Yritä myöhemmin uudelleen.",
+    "offer_text_changed_again": "Yrityksen teksti muuttui jälleen. Tarkista ensin uusi sanamuoto.",
+    "offer_contact_not_found": "Yhteystietoa ei löytynyt",
+    "offer_text_not_found": "Tekstiä ei löytynyt",
+    "offer_text_limit": "Tarjouksessa voi olla enintään {count} omaa tekstilohkoa.",
+    "offer_text_needs_title": "Oma tekstilohko tarvitsee otsikon."
   },
   "variations": {
     "boq_lines_are_traced": {

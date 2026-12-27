@@ -1224,7 +1224,16 @@
     "unknown_role": "Unknown role {role}.",
     "menu_not_found": "The company has no menu yet.",
     "menu_file_too_large": "The file is too large to be a menu.",
-    "eot_decision_by_action": "The days granted and the decision on an extension of time claim are recorded by granting or rejecting it, not by editing the claim."
+    "eot_decision_by_action": "The days granted and the decision on an extension of time claim are recorded by granting or rejecting it, not by editing the claim.",
+    "offer_mail_needs_issued": "Only an issued offer can be e-mailed.",
+    "offer_mail_off": "No mail server is set up, so the e-mail was not sent.",
+    "offer_mail_just_sent": "This offer was just sent to this address. Wait a minute before sending it again.",
+    "offer_mail_limit": "Too many offer e-mails were sent. Try again later.",
+    "offer_text_changed_again": "The company text changed again. Check the new wording first.",
+    "offer_contact_not_found": "Contact not found",
+    "offer_text_not_found": "Text not found",
+    "offer_text_limit": "An offer can hold up to {count} text blocks of its own.",
+    "offer_text_needs_title": "A text block of your own needs a title."
   },
   "variations": {
     "boq_lines_are_traced": {

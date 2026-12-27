@@ -1188,7 +1188,16 @@
     "unknown_role": "Neznámá role {role}.",
     "menu_not_found": "Firma zatím nemá menu.",
     "menu_file_too_large": "Soubor je pro menu příliš velký.",
-    "eot_decision_by_action": "Přiznané dny a rozhodnutí o žádosti o prodloužení lhůty se zaznamenávají jejím schválením nebo zamítnutím, ne úpravou žádosti."
+    "eot_decision_by_action": "Přiznané dny a rozhodnutí o žádosti o prodloužení lhůty se zaznamenávají jejím schválením nebo zamítnutím, ne úpravou žádosti.",
+    "offer_mail_needs_issued": "E-mailem lze odeslat jen vydanou nabídku.",
+    "offer_mail_off": "Poštovní server není nastaven, e-mail nebyl odeslán.",
+    "offer_mail_just_sent": "Tato nabídka byla právě odeslána na tuto adresu. Před dalším odesláním minutu počkejte.",
+    "offer_mail_limit": "Bylo odesláno příliš mnoho e-mailů s nabídkami. Zkuste to později.",
+    "offer_text_changed_again": "Firemní text se znovu změnil. Nejprve zkontrolujte nové znění.",
+    "offer_contact_not_found": "Kontakt nebyl nalezen",
+    "offer_text_not_found": "Text nebyl nalezen",
+    "offer_text_limit": "Maximální počet vlastních textových bloků v nabídce: {count}.",
+    "offer_text_needs_title": "Vlastní textový blok musí mít nadpis."
   },
   "variations": {
     "boq_lines_are_traced": {

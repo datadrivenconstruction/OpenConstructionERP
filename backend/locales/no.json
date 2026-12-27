@@ -2712,6 +2712,12 @@
       "answer_intro": "Et spørsmål til anbudspakken {package} er besvart. Svaret gjelder for alle tilbydere.",
       "question_label": "Spørsmål",
       "answer_label": "Svar"
+    },
+    "offer_email": {
+      "intro": "Vedlagt finner du vårt tilbud {number} for prosjektet {project}.",
+      "validity": "Tilbudet gjelder til og med {date}.",
+      "questions": "Har du spørsmål, er det bare å svare på denne e-posten.",
+      "closing": "Med vennlig hilsen"
     }
   },
   "property_dev": {

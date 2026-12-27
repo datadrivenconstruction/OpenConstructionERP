@@ -1188,7 +1188,16 @@
     "unknown_role": "Nepoznata uloga {role}.",
     "menu_not_found": "Tvrtka još nema izbornik.",
     "menu_file_too_large": "Datoteka je prevelika za izbornik.",
-    "eot_decision_by_action": "Odobreni dani i odluka o zahtjevu za produljenje roka bilježe se njegovim odobravanjem ili odbijanjem, a ne uređivanjem zahtjeva."
+    "eot_decision_by_action": "Odobreni dani i odluka o zahtjevu za produljenje roka bilježe se njegovim odobravanjem ili odbijanjem, a ne uređivanjem zahtjeva.",
+    "offer_mail_needs_issued": "E-poštom se može poslati samo izdana ponuda.",
+    "offer_mail_off": "Poslužitelj e-pošte nije postavljen, e-pošta nije poslana.",
+    "offer_mail_just_sent": "Ova je ponuda upravo poslana na ovu adresu. Pričekajte minutu prije ponovnog slanja.",
+    "offer_mail_limit": "Poslano je previše e-poruka s ponudama. Pokušajte kasnije.",
+    "offer_text_changed_again": "Tekst tvrtke ponovno se promijenio. Najprije provjerite novi tekst.",
+    "offer_contact_not_found": "Kontakt nije pronađen",
+    "offer_text_not_found": "Tekst nije pronađen",
+    "offer_text_limit": "Najveći broj vlastitih tekstualnih blokova u ponudi: {count}.",
+    "offer_text_needs_title": "Vlastiti tekstualni blok mora imati naslov."
   },
   "variations": {
     "boq_lines_are_traced": {
