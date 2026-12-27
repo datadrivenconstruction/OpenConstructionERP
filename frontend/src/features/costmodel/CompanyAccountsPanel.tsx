@@ -10,13 +10,14 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
-import { Button } from '@/shared/ui';
+import { Button, ConfirmDialog } from '@/shared/ui';
+import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import { getErrorMessage } from '@/shared/lib/api';
 import { formatCurrency } from '@/shared/lib/money';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { costModelApi } from './api';
-import { companyAccountsApi } from './companyAccountsApi';
+import { companyAccountsApi, type CompanyAccount } from './companyAccountsApi';
 
 function Comparison({ accountId }: { accountId: string }) {
   const { t } = useTranslation();
@@ -80,10 +81,12 @@ export function CompanyAccountsPanel({ projectId }: { projectId: string }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [title, setTitle] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
+  const { confirm, ...confirmProps } = useConfirm();
 
   const { data: accounts = [], isLoading, isError, error } = useQuery({
-    queryKey: ['company-accounts', 'list'],
-    queryFn: companyAccountsApi.list,
+    queryKey: ['company-accounts', showArchived ? 'list-all' : 'list'],
+    queryFn: () => (showArchived ? companyAccountsApi.listAll() : companyAccountsApi.list()),
     staleTime: 60_000,
   });
   const { data: projectAccounts = [] } = useQuery({
@@ -111,10 +114,22 @@ export function CompanyAccountsPanel({ projectId }: { projectId: string }) {
     mutationFn: (id: string) => companyAccountsApi.useInProject(projectId, id),
     onSuccess: refresh,
   });
-  const retire = useMutation({
-    mutationFn: (id: string) => companyAccountsApi.update(id, { is_active: false }),
+  const setActive = useMutation({
+    mutationFn: ({ id, active }: { id: string; active: boolean }) => companyAccountsApi.update(id, { is_active: active }),
     onSuccess: refresh,
   });
+  const archive = async (account: CompanyAccount) => {
+    const ok = await confirm({
+      title: `${account.code} ${account.title}`.trim(),
+      message: t('costmodel.company.archive_confirm', {
+        defaultValue:
+          'Archive this account? Projects can no longer take it over. Projects that already use it keep it, and its code stays taken. You can restore it later.',
+      }),
+      confirmLabel: t('common.archive', { defaultValue: 'Archive' }),
+      variant: 'warning',
+    });
+    if (ok) setActive.mutate({ id: account.id, active: false });
+  };
 
   return (
     <section className="rounded-xl border border-border-light bg-surface-elevated/90 p-4" data-testid="company-accounts">
@@ -128,6 +143,12 @@ export function CompanyAccountsPanel({ projectId }: { projectId: string }) {
       </p>
       {isLoading && <p className="text-xs text-content-tertiary">{t('common.loading', { defaultValue: 'Loading...' })}</p>}
       {isError && <p role="alert" className="text-xs text-semantic-error">{getErrorMessage(error)}</p>}
+      {mayManage && (
+        <label className="mb-2 flex w-fit items-center gap-1.5 text-xs text-content-secondary">
+          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          {t('costmodel.company.show_archived', { defaultValue: 'Show archived accounts' })}
+        </label>
+      )}
       {accounts.length > 0 && (
         <table className="oe-table-compact w-full">
           <tbody>
@@ -139,7 +160,7 @@ export function CompanyAccountsPanel({ projectId }: { projectId: string }) {
                       type="button"
                       aria-expanded={openId === a.id}
                       onClick={() => setOpenId(openId === a.id ? null : a.id)}
-                      className="inline-flex items-center gap-1.5 text-start hover:text-oe-blue-text"
+                      className={`inline-flex items-center gap-1.5 text-start hover:text-oe-blue-text ${a.is_active ? '' : 'text-content-tertiary'}`}
                     >
                       {openId === a.id ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
                       <span className="font-mono text-xs">{a.code}</span>
@@ -147,14 +168,21 @@ export function CompanyAccountsPanel({ projectId }: { projectId: string }) {
                     </button>
                   </td>
                   <td className="w-px whitespace-nowrap text-right">
-                    {mayWrite && !linked.has(a.id) && (
+                    {mayWrite && a.is_active && !linked.has(a.id) && (
                       <Button size="sm" variant="ghost" disabled={use.isPending} onClick={() => use.mutate(a.id)}>
                         {t('costmodel.company.use', { defaultValue: 'Use in this project' })}
                       </Button>
                     )}
                     {mayManage && (
-                      <Button size="sm" variant="ghost" disabled={retire.isPending} onClick={() => retire.mutate(a.id)}>
-                        {t('common.archive', { defaultValue: 'Archive' })}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={setActive.isPending}
+                        onClick={() => (a.is_active ? void archive(a) : setActive.mutate({ id: a.id, active: true }))}
+                      >
+                        {a.is_active
+                          ? t('common.archive', { defaultValue: 'Archive' })
+                          : t('boq.restore', { defaultValue: 'Restore' })}
                       </Button>
                     )}
                   </td>
@@ -200,6 +228,7 @@ export function CompanyAccountsPanel({ projectId }: { projectId: string }) {
           </Button>
         </form>
       )}
+      <ConfirmDialog {...confirmProps} />
     </section>
   );
 }

@@ -14,6 +14,8 @@ import { AlertTriangle, CheckCircle2, FileText, Paperclip, X, FileCode2 } from '
 import { Button } from '@/shared/ui';
 import { apiPatch, getErrorMessage } from '@/shared/lib/api';
 import { fmtList, formatDateValue } from '@/shared/lib/formatters';
+import { roleAtLeast, useRoleReason } from '@/shared/lib/permissionReason';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
 
 import {
@@ -47,6 +49,8 @@ export function ExchangePanel({ pkg }: { pkg: ExchangePackage }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
+  const canEdit = roleAtLeast(useAuthStore((s) => s.userRole), 'editor');
+  const editReason = useRoleReason(canEdit, 'editor');
   const [picking, setPicking] = useState(false);
   const [search, setSearch] = useState('');
   const [refusal, setRefusal] = useState<{ code: string; differences: BillDifference[]; ordinals: string[] } | null>(null);
@@ -252,12 +256,12 @@ export function ExchangePanel({ pkg }: { pkg: ExchangePackage }) {
       </div>
 
       {pkg.status !== 'awarded' && pkg.status !== 'closed' && (
-        <label className="flex items-start gap-2 text-sm text-content-primary">
+        <label className="flex items-start gap-2 text-sm text-content-primary" title={editReason}>
           <input
             type="checkbox"
             className="mt-0.5"
             checked={pkg.metadata?.insurance_required === true}
-            disabled={insurance.isPending}
+            disabled={!canEdit || insurance.isPending}
             onChange={(e) => insurance.mutate(e.target.checked)}
             data-testid="exchange-insurance-required"
           />

@@ -559,9 +559,13 @@ class RFQEmailResult(BaseModel):
     configured: bool = False
     sent: list[str] = Field(default_factory=list)
     failed: list[str] = Field(default_factory=list)
-    #: Chosen contacts that carry no e-mail address, or no longer exist.
+    #: Chosen contacts that carry no e-mail address.
     without_email: list[str] = Field(default_factory=list)
     already_sent: list[str] = Field(default_factory=list)
+    #: Chosen contacts the caller may not pick: unknown, inactive or somebody else's.
+    not_allowed: list[str] = Field(default_factory=list)
+    #: Being mailed by another call right now.
+    in_progress: list[str] = Field(default_factory=list)
 
 
 class RFQIssueResponse(RFQResponse):

@@ -6,7 +6,7 @@ import { Plus, X } from 'lucide-react';
 import { Badge } from '@/shared/ui/Badge';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { SearchableSelect, type SearchableSelectOption } from '@/shared/ui/SearchableSelect';
-import type { SalesTax } from '@/shared/lib/salesTaxes';
+import { taxText, type SalesTax } from '@/shared/lib/salesTaxes';
 import { COST_TYPES, costTypeLabel } from './costTypes';
 import {
   editLine,
@@ -268,7 +268,7 @@ export function InvoiceLinesEditor({
         {named ? (
           named.charged.map((tax, i) => (
             <Fragment key={i}>
-              <dt className="text-content-secondary">{`${tax.label} ${tax.rate}%`}</dt>
+              <dt className="text-content-secondary">{taxText(tax)}</dt>
               <dd className="text-right tabular-nums" data-testid="invoice-total-named-tax">
                 <MoneyDisplay amount={tax.tax} currency={currency} />
               </dd>

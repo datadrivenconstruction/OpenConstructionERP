@@ -670,6 +670,13 @@ class CompanyAccountResponse(BaseModel):
     is_active: bool
 
 
+class CompanyAccountListResponse(BaseModel):
+    """The company accounts and how many there are."""
+
+    items: list[CompanyAccountResponse]
+    total: int
+
+
 class CompanyAccountProjectFigures(BaseModel):
     """What one project carries on a company account, in the project's currency."""
 

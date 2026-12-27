@@ -25,14 +25,16 @@ function Where() {
 }
 
 function open(kinds: RequestKind[] = ['rfq', 'tender_package']) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <ResourceRequestDialog projectId="p1" boqId="b1" currency="CHF" kinds={kinds} onClose={vi.fn()} />
         <Where />
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const option = (key: string, category: string, used_in: unknown[] = []) => ({
@@ -73,6 +75,14 @@ describe('ResourceRequestDialog', () => {
     expect(api.createTenderFromBoq).toHaveBeenCalledWith(
       expect.objectContaining({ section_ids: [], resource_keys: ['sub'], package_name: 'Crew' }),
     );
+  });
+
+  it('refreshes the package list, so the link finds the new package', async () => {
+    const client = open(['tender_package']);
+    client.setQueryData(['tendering-packages', 'p1'], []);
+    fireEvent.click(await pickSubcontract());
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/tendering?package=t1'));
+    expect(client.getQueryState(['tendering-packages', 'p1'])?.isInvalidated).toBe(true);
   });
 
   it('links a resource to the request that already asks for it', async () => {

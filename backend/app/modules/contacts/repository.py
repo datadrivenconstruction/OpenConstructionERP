@@ -9,6 +9,7 @@ No business logic - pure data access.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy import String, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -52,6 +53,19 @@ def name_sort_key():  # type: ignore[no-untyped-def]
             "",
         )
     )
+
+
+def _pickable_scope(owner_id: str, roster_project_ids: set[uuid.UUID] | None):  # type: ignore[no-untyped-def]
+    """Contacts a non-admin may pick: their own plus the roster of the given projects."""
+    if not roster_project_ids:
+        return _tenant_scope(owner_id)
+    from app.modules.teams.models import RosterMember
+
+    on_roster = select(RosterMember.contact_id).where(
+        RosterMember.project_id.in_(roster_project_ids),
+        RosterMember.contact_id.is_not(None),
+    )
+    return or_(_tenant_scope(owner_id), Contact.id.in_(on_roster))
 
 
 class ContactRepository:
@@ -246,22 +260,7 @@ class ContactRepository:
             owner_id=None,
             tags=None,
         )
-        if owner_id is not None:
-            visible = [_tenant_scope(owner_id)]
-            if roster_project_ids:
-                from app.modules.teams.models import RosterMember
-
-                visible.append(
-                    Contact.id.in_(
-                        select(RosterMember.contact_id).where(
-                            RosterMember.project_id.in_(roster_project_ids),
-                            RosterMember.contact_id.is_not(None),
-                        )
-                    )
-                )
-            visible_base = base.where(or_(*visible))
-        else:
-            visible_base = base
+        visible_base = base if owner_id is None else base.where(_pickable_scope(owner_id, roster_project_ids))
         order = (func.lower(func.coalesce(Contact.last_name, Contact.company_name, "")), Contact.id)
         team: list[Contact] = []
         if team_contact_ids:
@@ -271,6 +270,21 @@ class ContactRepository:
             visible_base = visible_base.where(Contact.id.notin_(team_contact_ids))
         company = list((await self.session.execute(visible_base.order_by(*order).limit(limit))).scalars().all())
         return team, company
+
+    async def pickable_ids(
+        self,
+        contact_ids: Collection[uuid.UUID],
+        *,
+        owner_id: str | None,
+        roster_project_ids: set[uuid.UUID] | None,
+    ) -> set[uuid.UUID]:
+        """Those of ``contact_ids`` that :meth:`list_pickable` would offer the same caller."""
+        if not contact_ids:
+            return set()
+        stmt = select(Contact.id).where(Contact.id.in_(contact_ids), Contact.is_active.is_(True))
+        if owner_id is not None:
+            stmt = stmt.where(_pickable_scope(owner_id, roster_project_ids))
+        return set((await self.session.execute(stmt)).scalars().all())
 
     async def create(self, contact: Contact) -> Contact:
         """Insert a new contact."""

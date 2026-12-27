@@ -45,6 +45,12 @@ from app.modules.rfq_bidding.constants import (
     BID_STATUS_RECEIVED,
     BID_STATUS_WITHDRAWN,
 )
+from app.modules.rfq_bidding.issue_email import (
+    DELIVERY_KEY,
+    allowed_contacts,
+    start_new_round,
+    without_server_keys,
+)
 from app.modules.rfq_bidding.models import (
     RFQ,
     RFQAward,
@@ -152,6 +158,7 @@ class RFQService:
         Returns:
             The created RFQ, with ``lines`` populated.
         """
+        await self._refuse_foreign_contacts(data.issued_to_contacts, user_id, data.project_id)
         await self._check_cost_lines(data.project_id, [line.cost_line_id for line in data.lines])
         rfq_number = data.rfq_number
         if not rfq_number:
@@ -171,7 +178,7 @@ class RFQService:
             technical_weight=data.technical_weight,
             require_full_scope=data.require_full_scope,
             created_by=uuid.UUID(user_id) if user_id else None,
-            metadata_=data.metadata,
+            metadata_=without_server_keys(data.metadata),
         )
         for position, line in enumerate(data.lines, start=1):
             rfq.lines.append(self._build_line(line, line_no=line.line_no or position))
@@ -185,6 +192,23 @@ class RFQService:
         rfq = await self.rfqs.create(rfq)
         logger.info("RFQ created: %s (%s)", rfq.rfq_number, rfq.title[:50])
         return rfq
+
+    async def _refuse_foreign_contacts(self, contact_ids: list[str], actor_id: str | None, project_id: Any) -> None:
+        """422 when the caller may not pick one of the contacts.
+
+        An unknown id, a malformed one and somebody else's contact get the same
+        words, so the answer never tells whether a contact exists. Without an
+        actor (a server-side caller) nothing is checked here; the sending checks
+        every contact again.
+        """
+        if actor_id is None or not contact_ids:
+            return
+        allowed = await allowed_contacts(self.session, contact_ids, actor_id=actor_id, project_id=project_id)
+        if any(cid not in allowed for cid in contact_ids):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=translate("errors.rfq_contact_not_available", locale=get_locale()),
+            )
 
     async def list_boq_resources(self, boq_id: uuid.UUID) -> list[BoqResourceOption]:
         """The resources of one BOQ an RFQ can be created from."""
@@ -389,24 +413,38 @@ class RFQService:
         self,
         rfq_id: uuid.UUID,
         data: RFQUpdate,
+        *,
+        actor_id: str | None = None,
     ) -> RFQ:
         """Update RFQ fields.
+
+        Only contacts the PATCH adds are checked against what ``actor_id`` may
+        pick: one stored earlier must not block editing the rest of the RFQ.
 
         Raises:
             HTTPException: 409 when the PATCH moves the status somewhere the
                 lifecycle does not allow or that a dedicated action owns, or
                 changes what vendors priced once the RFQ has gone out. See
-                :meth:`_refuse_an_unsafe_rfq_patch`.
+                :meth:`_refuse_an_unsafe_rfq_patch`. 422 when it adds a contact
+                the caller may not pick.
         """
+        # Locked: the metadata merge below would otherwise write back a delivery
+        # log read before a running mail-out added to it.
+        await self.rfqs.lock(rfq_id)
         rfq = await self.get_rfq(rfq_id)  # 404 check
 
         fields = data.model_dump(exclude_unset=True)
         self._refuse_an_unsafe_rfq_patch(rfq, fields)
+        if fields.get("issued_to_contacts"):
+            stored = {str(cid) for cid in rfq.issued_to_contacts or []}
+            added = [cid for cid in fields["issued_to_contacts"] if cid not in stored]
+            await self._refuse_foreign_contacts(added, actor_id, rfq.project_id)
         if "metadata" in fields:
             _incoming = fields.pop("metadata")
-            fields["metadata_"] = (
-                merge_metadata(getattr(rfq, "metadata_", None), _incoming) if isinstance(_incoming, dict) else _incoming
-            )
+            if isinstance(_incoming, dict):
+                fields["metadata_"] = merge_metadata(getattr(rfq, "metadata_", None), without_server_keys(_incoming))
+        if fields.get("status") == "draft" and rfq.status != "draft":
+            fields["metadata_"] = start_new_round(fields.get("metadata_", rfq.metadata_))
 
         if fields:
             await self.rfqs.update(rfq_id, **fields)
@@ -505,6 +543,7 @@ class RFQService:
         ``issued`` rows. We still write ``published`` here to be consistent
         with :mod:`app.core.fsm.registry`.
         """
+        await self.rfqs.lock(rfq_id)  # a second click waits here and then finds it published
         rfq = await self.get_rfq(rfq_id)
         prior = rfq.status
         if prior != "draft":
@@ -526,7 +565,11 @@ class RFQService:
         # expire_all() and any subsequent ORM-managed attribute access
         # would otherwise trigger a sync DB fetch (MissingGreenlet).
         rfq_number_local = rfq.rfq_number
-        await self.rfqs.update(rfq_id, status="published")
+        fields: dict[str, Any] = {"status": "published"}
+        if (rfq.metadata_ or {}).get(DELIVERY_KEY):
+            # Reopened by a release that kept the old log: this version is unsent.
+            fields["metadata_"] = start_new_round(rfq.metadata_)
+        await self.rfqs.update(rfq_id, **fields)
         try:
             from app.core.audit_log import log_activity
 

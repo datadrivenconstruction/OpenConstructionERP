@@ -1497,7 +1497,7 @@ class FinanceService:
             if is_multi(stored) and fields.get("tax_amount") is None:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                    detail="State tax_amount when you remove the taxes of an invoice: the stored figure is their sum.",
+                    detail=translate("errors.invoice_tax_amount_required", locale=get_locale()),
                 )
             return False
         moved = {"tax_components", "amount_subtotal", "tax_amount", "currency_code", "invoice_direction"} & set(fields)

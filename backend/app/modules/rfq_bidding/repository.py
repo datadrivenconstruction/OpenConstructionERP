@@ -50,6 +50,10 @@ class RFQRepository:
         )
         return result.scalar_one_or_none()
 
+    async def lock(self, rfq_id: uuid.UUID) -> None:
+        """Hold the RFQ row until the transaction ends; read the RFQ after this, not before."""
+        await self.session.execute(select(RFQ.id).where(RFQ.id == rfq_id).with_for_update())
+
     async def list(
         self,
         *,

@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { usePreferencesStore } from '@/stores/usePreferencesStore';
+import { afterEach, describe, expect, it } from 'vitest';
 import { taxAmount, taxesComplete, taxesText, wireRate } from './salesTaxes';
 
 const GST = { code: 'GST', label: 'GST', rate: '5' };
 const QST = { code: 'QST_QC', label: 'QST', rate: '9.975' };
+
+afterEach(() => usePreferencesStore.setState({ numberLocale: 'auto' }));
 
 describe('sales taxes', () => {
   it('charges each tax on the net and rounds it alone', () => {
@@ -28,5 +31,10 @@ describe('sales taxes', () => {
     expect(taxesComplete([GST, { ...QST, label: 'gst' }])).toBe(false);
     expect(taxesComplete([GST, QST])).toBe(true);
     expect(taxesText([GST, QST])).toBe('GST 5% + QST 9.975%');
+  });
+
+  it('writes the rates in the number format of the reader', () => {
+    usePreferencesStore.setState({ numberLocale: 'fr-FR' });
+    expect(taxesText([GST, { ...QST, rate: '9.9750' }]).replace(/\s/g, ' ')).toBe('GST 5 % + QST 9,975 %');
   });
 });
