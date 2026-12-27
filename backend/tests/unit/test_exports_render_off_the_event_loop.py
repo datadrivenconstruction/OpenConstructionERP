@@ -122,6 +122,7 @@ async def test_punch_list_pdf_is_rendered_off_the_loop(monkeypatch: pytest.Monke
     monkeypatch.setattr(punch_service, "_build_minimal_pdf", _recording(seen, punch_service._build_minimal_pdf))
     item = SimpleNamespace(
         id=uuid.uuid4(),
+        project_id=uuid.uuid4(),
         title="Touch up paint at door 1.04",
         description="Scuffed frame",
         status="open",
