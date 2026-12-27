@@ -253,7 +253,13 @@ export function LocalChargesPage() {
                 placeholder={t('common.search', { defaultValue: 'Search' })}
                 aria-label={t('common.search', { defaultValue: 'Search' })}
               />
-              {(foundQ.data?.items ?? charges).map((c) => <ChargeCard key={c.chain_id} charge={c} actions={actions} />)}
+              {foundQ.isError ? (
+                <ErrorState title={t('local_charges.load_error', { defaultValue: 'Local charges could not be loaded' })} hint={getErrorMessage(foundQ.error)} onRetry={() => void foundQ.refetch()} />
+              ) : foundQ.data?.items.length === 0 ? (
+                <p className="text-sm text-content-secondary">{t('common.no_results', { defaultValue: 'No results found' })}</p>
+              ) : (
+                (foundQ.data?.items ?? charges).map((c) => <ChargeCard key={c.chain_id} charge={c} actions={actions} />)
+              )}
             </div>
           )}
         </>

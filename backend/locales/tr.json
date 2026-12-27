@@ -3241,5 +3241,11 @@
       "attachment_not_of_item": "Ek bu ürüne ait değil",
       "procure_needs_approval": "Yalnızca onaylanmış bir şartname sipariş edildi olarak işaretlenebilir"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Bu sürüm zaten incelendi, değiştirildi veya geri çekildi. Güncel sürümü görmek için sayfayı yeniden yükleyin.",
+      "not_ready": "Bu kural henüz incelenemez. Önce yanında gösterilen hataları giderin."
+    }
   }
 }

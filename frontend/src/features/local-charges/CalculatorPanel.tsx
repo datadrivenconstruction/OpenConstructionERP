@@ -4,17 +4,19 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
-import { Badge, Button, Card, CountryCombobox, DateDisplay, KpiBand, MoneyDisplay } from '@/shared/ui';
+import { Badge, Button, Card, ConfirmDialog, CountryCombobox, DateDisplay, KpiBand, MoneyDisplay } from '@/shared/ui';
 import { CurrencyPicker } from '@/shared/ui/CurrencyPicker';
 import { getErrorMessage } from '@/shared/lib/api';
 import { fmtNumber } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
-import { BASES, localChargesApi, type BaseCode, type CalculateRequest, type CalculationResult, type Charge, type ChargeLine, type Place } from './api';
+import { BASES, localChargesApi, type BaseCode, type CalculateRequest, type CalculationResult, type Charge, type ChargeLine, type Place, type SavedCalculation } from './api';
 import { baseLabel, methodLabel, statusHint, statusLabel } from './labels';
 import { basesInUse, exactDecimal, isSettled, STATUS_VARIANT } from './logic';
 
 /** Digits as they are: a rate of 0.125 must not read as 0.13. */
 const num = (value: string) => fmtNumber(value, value.split('.')[1]?.length ?? 0);
+
+const placeText = (p: Place) => [p.municipality, p.region, p.country].filter(Boolean).join(', ');
 
 function LineSource({ line }: { line: ChargeLine }) {
   return (
@@ -108,6 +110,7 @@ export function CalculatorPanel({ charges, projectId, initialPlace, initialCurre
   const [on, setOn] = useState('');
   const [amounts, setAmounts] = useState<Partial<Record<BaseCode, string>>>({});
   const [request, setRequest] = useState<CalculateRequest | null>(null);
+  const [deleting, setDeleting] = useState<SavedCalculation | null>(null);
 
   const bases = basesInUse(charges, place.country, BASES);
   const parsed = bases.map((b) => [b, exactDecimal(amounts[b] ?? '')] as const);
@@ -129,7 +132,7 @@ export function CalculatorPanel({ charges, projectId, initialPlace, initialCurre
   const onError = (e: unknown) => addToast({ type: 'error', title: getErrorMessage(e) });
   const refresh = () => void qc.invalidateQueries({ queryKey: ['local-charges', 'saved', projectId] });
   const saveM = useMutation({ mutationFn: (body: CalculateRequest) => localChargesApi.save(projectId, body), onSuccess: refresh, onError });
-  const deleteM = useMutation({ mutationFn: localChargesApi.deleteSaved, onSuccess: refresh, onError });
+  const deleteM = useMutation({ mutationFn: localChargesApi.deleteSaved, onSuccess: refresh, onError, onSettled: () => setDeleting(null) });
 
   /** A changed input makes the shown amounts wrong, so they go until the next calculation. */
   const edit = (change: () => void) => {
@@ -226,7 +229,7 @@ export function CalculatorPanel({ charges, projectId, initialPlace, initialCurre
               <summary className="cursor-pointer text-sm">
                 <span className="inline-flex flex-wrap items-center gap-3">
                   <DateDisplay value={s.on_date} />
-                  <span>{[s.municipality, s.region, s.country].filter(Boolean).join(', ')}</span>
+                  <span>{placeText(s)}</span>
                   <span className="font-medium tabular-nums"><MoneyDisplay amount={s.total} currency={s.currency} /></span>
                   {!s.complete && <Badge variant="warning" size="sm">{t('local_charges.status_incomplete', { defaultValue: 'Incomplete' })}</Badge>}
                   {s.outdated && <Badge variant="warning" size="sm">{t('local_charges.outdated', { defaultValue: 'Rules changed since' })}</Badge>}
@@ -235,7 +238,7 @@ export function CalculatorPanel({ charges, projectId, initialPlace, initialCurre
               <div className="mt-2 space-y-2">
                 <ChargeLines result={s} />
                 {canWrite && (
-                  <Button variant="ghost" size="sm" icon={<Trash2 size={14} />} disabled={deleteM.isPending} onClick={() => deleteM.mutate(s.id)}>
+                  <Button variant="ghost" size="sm" icon={<Trash2 size={14} />} disabled={deleteM.isPending} onClick={() => setDeleting(s)}>
                     {t('common.delete', { defaultValue: 'Delete' })}
                   </Button>
                 )}
@@ -244,6 +247,16 @@ export function CalculatorPanel({ charges, projectId, initialPlace, initialCurre
           ))}
         </Card>
       )}
+      <ConfirmDialog
+        open={deleting !== null}
+        variant="danger"
+        title={t('common.delete', { defaultValue: 'Delete' })}
+        message={deleting ? [t('local_charges.saved_title', { defaultValue: 'Saved calculations' }), placeText(deleting), deleting.on_date].join(', ') : ''}
+        confirmLabel={t('common.delete', { defaultValue: 'Delete' })}
+        loading={deleteM.isPending}
+        onConfirm={() => deleting && deleteM.mutate(deleting.id)}
+        onCancel={() => setDeleting(null)}
+      />
     </div>
   );
 }

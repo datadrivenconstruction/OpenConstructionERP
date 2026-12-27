@@ -3251,5 +3251,11 @@
       "attachment_not_of_item": "L'allegato non appartiene a questo articolo",
       "procure_needs_approval": "Solo una specifica approvata può essere contrassegnata come ordinata"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Questa versione è già stata verificata, sostituita o ritirata. Ricarichi la pagina per vedere quella attuale.",
+      "not_ready": "Questa regola non può ancora essere verificata. Risolva prima gli errori indicati accanto."
+    }
   }
 }

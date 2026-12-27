@@ -3257,5 +3257,11 @@
       "attachment_not_of_item": "Załącznik nie należy do tego artykułu",
       "procure_needs_approval": "Tylko zatwierdzoną specyfikację można oznaczyć jako zamówioną"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Ta wersja została już sprawdzona, zastąpiona lub wycofana. Odśwież stronę, aby zobaczyć bieżącą.",
+      "not_ready": "Tej reguły nie można jeszcze sprawdzić. Najpierw usuń błędy pokazane obok niej."
+    }
   }
 }

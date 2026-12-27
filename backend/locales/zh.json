@@ -3274,5 +3274,11 @@
       "attachment_not_of_item": "附件不属于该物品",
       "procure_needs_approval": "只有已批准的规格才能标记为已订购"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "该版本已被审核、取代或撤回。请重新加载页面查看当前版本。",
+      "not_ready": "该规则还不能审核。请先解决旁边显示的错误。"
+    }
   }
 }

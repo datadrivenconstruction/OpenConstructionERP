@@ -3259,5 +3259,11 @@
       "attachment_not_of_item": "O anexo não pertence a este artigo",
       "procure_needs_approval": "Só uma especificação aprovada pode ser marcada como encomendada"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Esta versão já foi revista, substituída ou retirada. Recarregue a página para ver a atual.",
+      "not_ready": "Esta regra ainda não pode ser revista. Resolva primeiro os erros mostrados ao lado."
+    }
   }
 }

@@ -3283,5 +3283,11 @@
       "attachment_not_of_item": "Liite ei kuulu tähän tuotteeseen",
       "procure_needs_approval": "Vain hyväksytty spesifikaatio voidaan merkitä tilatuksi"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Tämä versio on jo tarkistettu, korvattu tai peruutettu. Lataa sivu uudelleen nähdäksesi nykyisen.",
+      "not_ready": "Tätä sääntöä ei voi vielä tarkistaa. Korjaa ensin sen vieressä näkyvät virheet."
+    }
   }
 }

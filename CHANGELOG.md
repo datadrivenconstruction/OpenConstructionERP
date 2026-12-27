@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [Unreleased]
+
+### Added
+
+- Local charges: levies, licence taxes and permit fees set by a municipality or region, entered with their source, dates and exemptions. A rate can be flat, fixed or in brackets, a change is stored as a new version, and a manager reviews each rule before it counts in a total. Results are shown step by step and can be saved in a project.
+
+### Changed
+
+- The Puerto Rico pack calculates construction excise, patente and municipal IVU from the rules entered in Local charges. It ships no municipal rates.
+
 ## [21.2.0] - 2026-12-28
 
 Customer offers, outgoing invoices, received invoices, tenders and cost accounts get the details that daily commercial work needs.

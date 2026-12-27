@@ -3254,5 +3254,11 @@
       "attachment_not_of_item": "De bijlage hoort niet bij dit artikel",
       "procure_needs_approval": "Alleen een goedgekeurde specificatie kan als besteld worden gemarkeerd"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Deze versie is al gecontroleerd, vervangen of ingetrokken. Laad de pagina opnieuw om de huidige te zien.",
+      "not_ready": "Deze regel kan nog niet worden gecontroleerd. Los eerst de fouten op die ernaast staan."
+    }
   }
 }

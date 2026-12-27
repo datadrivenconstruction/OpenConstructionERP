@@ -3279,5 +3279,11 @@
       "attachment_not_of_item": "A melléklet nem ehhez a termékhez tartozik",
       "procure_needs_approval": "Csak jóváhagyott specifikáció jelölhető megrendeltnek"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Ezt a verziót már ellenőrizték, felváltották vagy visszavonták. Töltse újra az oldalt a jelenlegi megtekintéséhez.",
+      "not_ready": "Ez a szabály még nem ellenőrizhető. Előbb javítsa a mellette látható hibákat."
+    }
   }
 }

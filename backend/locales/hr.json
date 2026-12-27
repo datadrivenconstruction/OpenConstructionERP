@@ -3280,5 +3280,11 @@
       "attachment_not_of_item": "Privitak ne pripada ovom artiklu",
       "procure_needs_approval": "Samo odobrena specifikacija može se označiti kao naručena"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Ova je verzija već provjerena, zamijenjena ili povučena. Ponovno učitajte stranicu da vidite trenutačnu.",
+      "not_ready": "Ovo se pravilo još ne može provjeriti. Najprije riješite pogreške prikazane uz njega."
+    }
   }
 }

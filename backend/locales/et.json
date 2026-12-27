@@ -3281,5 +3281,11 @@
       "attachment_not_of_item": "Manus ei kuulu selle toote juurde",
       "procure_needs_approval": "Tellituks saab märkida ainult kinnitatud spetsifikatsiooni"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "See versioon on juba kontrollitud, asendatud või tagasi võetud. Praeguse nägemiseks laadige leht uuesti.",
+      "not_ready": "Seda reeglit ei saa veel kontrollida. Lahendage enne selle kõrval näidatud vead."
+    }
   }
 }
