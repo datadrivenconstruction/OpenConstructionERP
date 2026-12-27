@@ -3271,7 +3271,11 @@
     "photo_too_large": "Kuva on liian suuri (enintään {max_mb} Mt). Pienennä kuvaa tai lataa se pienemmällä tarkkuudella.",
     "user_not_found": "Käyttäjää ei löytynyt",
     "form_template_archived": "Arkistoitua mallia ei voi täyttää.",
-    "calibration_tenant_write_required": "Koko organisaation kalibroinnin muuttaminen vaatii oikeuden qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Koko organisaation kalibroinnin muuttaminen vaatii oikeuden qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Tätä rakenneosaa tai tankotunnusta ei löytynyt.",
+    "rebar_member_exists": "Projektissa on jo tämänniminen rakenneosa.",
+    "rebar_member_foreign_link": "Piirustus tai tarkastus ei kuulu tähän projektiin.",
+    "rebar_bar_taken": "Tankotunnus kuuluu jo toiseen rakenneosaan."
   },
   "product_specs": {
     "errors": {

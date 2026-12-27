@@ -3263,7 +3263,11 @@
     "photo_too_large": "写真が大きすぎます（最大 {max_mb} MB）。画像を縮小するか、低い解像度でアップロードしてください。",
     "user_not_found": "ユーザーが見つかりません",
     "form_template_archived": "アーカイブ済みのテンプレートには入力できません。",
-    "calibration_tenant_write_required": "組織全体の校正を変更するには qms.calibration.tenant_write（MANAGER以上）が必要です。"
+    "calibration_tenant_write_required": "組織全体の校正を変更するには qms.calibration.tenant_write（MANAGER以上）が必要です。",
+    "rebar_member_not_found": "この部材または鉄筋記号が見つかりません。",
+    "rebar_member_exists": "この名前の部材はプロジェクトに既に存在します。",
+    "rebar_member_foreign_link": "図面シートまたは検査はこのプロジェクトのものではありません。",
+    "rebar_bar_taken": "鉄筋記号が既に別の部材に属しています。"
   },
   "product_specs": {
     "errors": {

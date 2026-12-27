@@ -3272,7 +3272,11 @@
     "photo_too_large": "Fotografie je příliš velká (max. {max_mb} MB). Zmenšete obrázek nebo jej nahrajte v nižším rozlišení.",
     "user_not_found": "Uživatel nenalezen",
     "form_template_archived": "Archivovanou šablonu nelze vyplnit.",
-    "calibration_tenant_write_required": "Změna kalibrace platné pro celého nájemce vyžaduje qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Změna kalibrace platné pro celého nájemce vyžaduje qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Tento prvek nebo položka výztuže nebyla nalezena.",
+    "rebar_member_exists": "Prvek s tímto názvem už v projektu existuje.",
+    "rebar_member_foreign_link": "Výkres nebo kontrola nepatří do tohoto projektu.",
+    "rebar_bar_taken": "Položka výztuže už patří k jinému prvku."
   },
   "product_specs": {
     "errors": {

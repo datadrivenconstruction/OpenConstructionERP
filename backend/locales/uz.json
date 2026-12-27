@@ -3267,7 +3267,11 @@
     "photo_too_large": "Rasm juda katta (ko'pi bilan {max_mb} MB). Rasmni kichiklashtiring yoki pastroq aniqlikda yuklang.",
     "user_not_found": "Foydalanuvchi topilmadi",
     "form_template_archived": "Arxivlangan shablonni to‘ldirib bo‘lmaydi.",
-    "calibration_tenant_write_required": "Butun tashkilot uchun kalibrlashni o‘zgartirish qms.calibration.tenant_write (MANAGER+) huquqini talab qiladi."
+    "calibration_tenant_write_required": "Butun tashkilot uchun kalibrlashni o‘zgartirish qms.calibration.tenant_write (MANAGER+) huquqini talab qiladi.",
+    "rebar_member_not_found": "Bu element yoki sterjen belgisi topilmadi.",
+    "rebar_member_exists": "Loyihada bunday nomli element allaqachon mavjud.",
+    "rebar_member_foreign_link": "Chizma varagʻi yoki tekshiruv bu loyihaga tegishli emas.",
+    "rebar_bar_taken": "Sterjen belgisi allaqachon boshqa elementga tegishli."
   },
   "product_specs": {
     "errors": {

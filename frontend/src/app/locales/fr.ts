@@ -48948,6 +48948,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Ce plan a été supprimé.",
     "rebar_schedule.member_use_revision": "Vérifié, utiliser l'indice {{revision}}",
     "rebar_schedule.member_delete_body": "Ses barres restent dans la nomenclature des aciers.",
+    "rebar_schedule.bbs_other_shape": "Une forme manque dans la liste ? Choisissez {{code}} et saisissez la longueur de coupe dans A.",
     "module_builder.title": "Constructeur de modules",
     "module_builder.preview_table": "Le tableau ainsi obtenu",
     "module_builder.preview_empty": "Aucun champ n'apparaît encore dans le tableau, le registre s'ouvrirait donc sur des colonnes vides.",

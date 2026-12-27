@@ -42723,6 +42723,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "This drawing was deleted.",
     "rebar_schedule.member_use_revision": "Checked, use revision {{revision}}",
     "rebar_schedule.member_delete_body": "Its bars stay in the bar bending schedule.",
+    "rebar_schedule.bbs_other_shape": "Is a shape missing from the list? Choose {{code}} and enter its cut length as A.",
     "module_builder.title": "Module builder",
     "module_builder.preview_table": "The table this builds",
     "module_builder.preview_empty": "No field is shown in the table yet, so the register would open on empty columns.",

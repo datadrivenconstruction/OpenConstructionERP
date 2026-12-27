@@ -3268,7 +3268,11 @@
     "photo_too_large": "Billedet er for stort (maks. {max_mb} MB). Gør billedet mindre, eller upload det i lavere opløsning.",
     "user_not_found": "Bruger ikke fundet",
     "form_template_archived": "En arkiveret skabelon kan ikke udfyldes.",
-    "calibration_tenant_write_required": "Ændring af en kalibrering for hele organisationen kræver qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Ændring af en kalibrering for hele organisationen kræver qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Elementet eller jernnummeret blev ikke fundet.",
+    "rebar_member_exists": "Der findes allerede et element med dette navn i projektet.",
+    "rebar_member_foreign_link": "Tegningen eller inspektionen hører ikke til dette projekt.",
+    "rebar_bar_taken": "Et jernnummer hører allerede til et andet element."
   },
   "product_specs": {
     "errors": {

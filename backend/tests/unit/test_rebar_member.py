@@ -6,9 +6,9 @@ Worked example: four columns C1, 400 x 400, cover 40, 3,000 mm high. Zones 600 a
 1,800 at 200, 600 at 100: 6 + 9 + 6 + 1 = 22 ties. Eight bars dia 20, 3,900 mm long,
 and ties dia 10 shape 51 with A 320, B 320, C 100.
 
-BS 8666:2020, table 5, shape 51: L = 2(A + B + C) - 2.5r - 5d. Table 2 gives r = 2d = 20
+BS 8666:2020, shape 51: L = 2(A + B + C) - 2.5r - 5d. The radius table gives r = 2d = 20
 for d = 10, so L = 2 x 740 - 50 - 50 = 1380. A and B are 400 - 2 x 40 = 320, the outside
-size of a tie at the nominal cover. Unit weights use the schedule's d squared / 162.
+size of a tie at the nominal cover. Unit weights are pi/4 d2 x 0.00785.
 """
 
 from __future__ import annotations
@@ -52,17 +52,17 @@ def test_worked_example_ties_lengths_and_weights() -> None:
 
     bars = _c1()
     main, tie = bars
-    assert (main.total_length_m, main.weight_kg) == (D("124.800"), D("308.144"))
-    assert (tie.cut_length_mm, tie.total_length_m, tie.weight_kg) == (D("1380"), D("121.440"), D("74.965"))
-    assert sum(t["weight_kg"] for t in totals_by_diameter(bars)) == D("383.109")
+    assert (main.total_length_m, main.weight_kg) == (D("124.800"), D("307.782"))
+    assert (tie.cut_length_mm, tie.total_length_m, tie.weight_kg) == (D("1380"), D("121.440"), D("74.868"))
+    assert sum(t["weight_kg"] for t in totals_by_diameter(bars)) == D("382.650")
     assert tie_checks(22, [("02", 1)], bars)[0]["difference"] == 0
 
 
 @pytest.mark.parametrize(
     ("code", "dia", "dims", "expected"),
     [
-        # BS 8666:2020 table 5, r from table 2 (2d up to 16 mm, 3.5d above), quoted to 5 mm.
-        ("11", "12", {"A": "500", "B": "1000"}, "1475"),  # A + B - 0.5r - d = 1500 - 12 - 12 = 1476
+        # BS 8666:2020 shape chart, r = 2d up to 16 mm and 3.5d above.
+        ("11", "12", {"A": "500", "B": "1000"}, "1476"),  # A + B - 0.5r - d = 1500 - 12 - 12
         ("21", "20", {"A": "400", "B": "600", "C": "400"}, "1290"),  # 1400 - r - 2d = 1400 - 70 - 40
         ("51", "10", {"A": "320", "B": "320", "C": "100"}, "1380"),  # 1480 - 2.5r - 5d = 1480 - 50 - 50
     ],

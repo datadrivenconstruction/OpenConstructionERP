@@ -48672,6 +48672,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "यह ड्रॉइंग हटा दी गई है।",
     "rebar_schedule.member_use_revision": "जाँच लिया, संशोधन {{revision}} का उपयोग करें",
     "rebar_schedule.member_delete_body": "सरिया बार बेंडिंग शेड्यूल में बनी रहेंगी।",
+    "rebar_schedule.bbs_other_shape": "क्या कोई आकार सूची में नहीं है? {{code}} चुनें और उसकी कटाई लंबाई A में भरें।",
     "module_builder.title": "मॉड्यूल बिल्डर",
     "module_builder.preview_table": "इससे बनने वाली तालिका",
     "module_builder.preview_empty": "अभी तालिका में कोई फ़ील्ड नहीं दिख रहा, इसलिए रजिस्टर खाली कॉलम के साथ खुलेगा।",

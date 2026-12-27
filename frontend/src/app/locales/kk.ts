@@ -47359,6 +47359,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Бұл сызба жойылған.",
     "rebar_schedule.member_use_revision": "Тексерілді, {{revision}} ревизиясын қолдану",
     "rebar_schedule.member_delete_body": "Өзекшелер арматура ведомосінде қалады.",
+    "rebar_schedule.bbs_other_shape": "Тізімде пішін жоқ па? {{code}} таңдап, кесу ұзындығын A ретінде енгізіңіз.",
     "module_builder.title": "Модуль құрастырушы",
     "module_builder.preview_table": "Бұл құрастыратын кесте",
     "module_builder.preview_empty": "Әлі кестеде ешбір өріс көрсетілмеген, сондықтан тізілім бос бағандарда ашылар еді.",

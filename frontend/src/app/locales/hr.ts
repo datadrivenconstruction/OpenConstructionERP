@@ -48830,6 +48830,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Ovaj je nacrt izbrisan.",
     "rebar_schedule.member_use_revision": "Provjereno, koristi reviziju {{revision}}",
     "rebar_schedule.member_delete_body": "Šipke ostaju u iskazu armature.",
+    "rebar_schedule.bbs_other_shape": "Nedostaje li oblik na popisu? Odaberite {{code}} i unesite duljinu rezanja kao A.",
     "module_builder.title": "Graditelj modula",
     "module_builder.preview_table": "Tablica koja iz ovoga nastaje",
     "module_builder.preview_empty": "U tablici se još ne prikazuje nijedno polje, pa bi se registar otvorio s praznim stupcima.",

@@ -3268,7 +3268,11 @@
     "photo_too_large": "Fotografija je prevelika (najviše {max_mb} MB). Smanjite sliku ili je prenesite u nižoj rezoluciji.",
     "user_not_found": "Korisnik nije pronađen",
     "form_template_archived": "Arhivirani predložak nije moguće ispuniti.",
-    "calibration_tenant_write_required": "Promjena kalibracije na razini cijele organizacije zahtijeva qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Promjena kalibracije na razini cijele organizacije zahtijeva qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Ovaj element ili oznaka šipke nije pronađena.",
+    "rebar_member_exists": "Element s ovim nazivom već postoji u projektu.",
+    "rebar_member_foreign_link": "List nacrta ili pregled ne pripada ovom projektu.",
+    "rebar_bar_taken": "Oznaka šipke već pripada drugom elementu."
   },
   "product_specs": {
     "errors": {

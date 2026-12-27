@@ -3244,7 +3244,11 @@
     "photo_too_large": "Photo trop volumineuse (max. {max_mb} Mo). Réduisez l'image ou envoyez-la en plus basse résolution.",
     "user_not_found": "Utilisateur introuvable",
     "form_template_archived": "Un modèle archivé ne peut pas être rempli.",
-    "calibration_tenant_write_required": "Modifier un étalonnage commun à toute l'organisation exige qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Modifier un étalonnage commun à toute l'organisation exige qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Cet élément ou ce repère de barre est introuvable.",
+    "rebar_member_exists": "Un élément portant ce nom existe déjà dans le projet.",
+    "rebar_member_foreign_link": "La feuille de plan ou l'inspection n'appartient pas à ce projet.",
+    "rebar_bar_taken": "Un repère de barre appartient déjà à un autre élément."
   },
   "product_specs": {
     "errors": {

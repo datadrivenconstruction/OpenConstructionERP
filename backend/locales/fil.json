@@ -3279,7 +3279,11 @@
     "photo_too_large": "Masyadong malaki ang larawan (max {max_mb} MB). Paliitin ang larawan o i-upload ito sa mas mababang resolution.",
     "user_not_found": "Hindi nahanap ang user",
     "form_template_archived": "Hindi maaaring punan ang naka-archive na template.",
-    "calibration_tenant_write_required": "Ang pagbabago ng calibration na para sa buong organisasyon ay nangangailangan ng qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Ang pagbabago ng calibration na para sa buong organisasyon ay nangangailangan ng qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Hindi nahanap ang miyembro o marka ng bakal na ito.",
+    "rebar_member_exists": "May miyembro nang may ganitong pangalan sa proyekto.",
+    "rebar_member_foreign_link": "Ang drawing sheet o inspeksyon ay hindi kabilang sa proyektong ito.",
+    "rebar_bar_taken": "May marka ng bakal na kabilang na sa ibang miyembro."
   },
   "product_specs": {
     "errors": {

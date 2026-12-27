@@ -3272,7 +3272,11 @@
     "photo_too_large": "تصویر بہت بڑی ہے (زیادہ سے زیادہ {max_mb} MB)۔ تصویر چھوٹی کریں یا کم ریزولوشن میں اپ لوڈ کریں۔",
     "user_not_found": "صارف نہیں ملا",
     "form_template_archived": "محفوظ شدہ ٹیمپلیٹ بھرا نہیں جا سکتا۔",
-    "calibration_tenant_write_required": "پوری تنظیم کی کیلیبریشن بدلنے کے لیے qms.calibration.tenant_write (MANAGER+) درکار ہے۔"
+    "calibration_tenant_write_required": "پوری تنظیم کی کیلیبریشن بدلنے کے لیے qms.calibration.tenant_write (MANAGER+) درکار ہے۔",
+    "rebar_member_not_found": "یہ رکن یا سریا نمبر نہیں ملا۔",
+    "rebar_member_exists": "اس نام کا رکن منصوبے میں پہلے سے موجود ہے۔",
+    "rebar_member_foreign_link": "ڈرائنگ شیٹ یا معائنہ اس منصوبے کا نہیں ہے۔",
+    "rebar_bar_taken": "ایک سریا نمبر پہلے سے کسی دوسرے رکن کا ہے۔"
   },
   "product_specs": {
     "errors": {

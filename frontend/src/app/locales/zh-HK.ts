@@ -48478,6 +48478,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "此圖則已被刪除。",
     "rebar_schedule.member_use_revision": "已核對，使用修訂版 {{revision}}",
     "rebar_schedule.member_delete_body": "其鋼筋仍保留在鋼筋屈曲表內。",
+    "rebar_schedule.bbs_other_shape": "清單中沒有所需形狀？請選擇 {{code}}，並在 A 中輸入切割長度。",
     "module_builder.title": "模組構建器",
     "module_builder.preview_table": "將生成的表格",
     "module_builder.preview_empty": "目前沒有字段顯示在表格中，因此該登記表打開時列是空的。",

@@ -48646,6 +48646,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Бул чийме өчүрүлгөн.",
     "rebar_schedule.member_use_revision": "Текшерилди, {{revision}} ревизиясын колдонуу",
     "rebar_schedule.member_delete_body": "Өзөкчөлөр арматура ведомостунда калат.",
+    "rebar_schedule.bbs_other_shape": "Тизмеде форма жокпу? {{code}} тандап, кесүү узундугун A катары киргизиңиз.",
     "module_builder.title": "Модуль курагыч",
     "module_builder.preview_table": "Мындан чыга турган таблица",
     "module_builder.preview_empty": "Таблицада азырынча бир да талаа көрсөтүлбөйт, ошондуктан реестр бош мамычалар менен ачылат.",

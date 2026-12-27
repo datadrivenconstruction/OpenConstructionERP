@@ -48624,6 +48624,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Deze tekening is verwijderd.",
     "rebar_schedule.member_use_revision": "Gecontroleerd, revisie {{revision}} gebruiken",
     "rebar_schedule.member_delete_body": "De staven blijven in de buigstaat staan.",
+    "rebar_schedule.bbs_other_shape": "Ontbreekt er een vorm in de lijst? Kies {{code}} en voer de kniplengte in als A.",
     "module_builder.title": "Modulebouwer",
     "module_builder.preview_table": "De tabel die dit oplevert",
     "module_builder.preview_empty": "Er wordt nog geen veld in de tabel getoond, dus het register zou met lege kolommen openen.",

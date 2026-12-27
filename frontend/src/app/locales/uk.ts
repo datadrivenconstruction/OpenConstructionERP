@@ -49228,6 +49228,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Це креслення видалено.",
     "rebar_schedule.member_use_revision": "Перевірено, використати ревізію {{revision}}",
     "rebar_schedule.member_delete_body": "Стрижні залишаться у відомості арматури.",
+    "rebar_schedule.bbs_other_shape": "Потрібної форми немає у списку? Виберіть {{code}} і введіть довжину заготовки в поле A.",
     "module_builder.title": "Конструктор модулів",
     "module_builder.preview_table": "Таблиця, яку це створює",
     "module_builder.preview_empty": "У таблиці ще не показано жодного поля, тож реєстр відкриється з порожніми колонками.",

@@ -3269,7 +3269,11 @@
     "photo_too_large": "Foto on liiga suur (max {max_mb} MB). Vähendage pilti või laadige see üles väiksema eraldusvõimega.",
     "user_not_found": "Kasutajat ei leitud",
     "form_template_archived": "Arhiveeritud malli ei saa täita.",
-    "calibration_tenant_write_required": "Kogu organisatsiooni kalibreerimise muutmiseks on vaja õigust qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Kogu organisatsiooni kalibreerimise muutmiseks on vaja õigust qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Seda elementi või varda positsiooni ei leitud.",
+    "rebar_member_exists": "Selle nimega element on projektis juba olemas.",
+    "rebar_member_foreign_link": "Joonis või kontroll ei kuulu sellesse projekti.",
+    "rebar_bar_taken": "Varda positsioon kuulub juba teise elemendi juurde."
   },
   "product_specs": {
     "errors": {

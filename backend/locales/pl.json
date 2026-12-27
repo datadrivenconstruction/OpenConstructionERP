@@ -3245,7 +3245,11 @@
     "photo_too_large": "Zdjęcie jest za duże (maks. {max_mb} MB). Zmniejsz obraz lub prześlij go w niższej rozdzielczości.",
     "user_not_found": "Nie znaleziono użytkownika",
     "form_template_archived": "Zarchiwizowanego szablonu nie można wypełnić.",
-    "calibration_tenant_write_required": "Zmiana kalibracji obowiązującej w całej organizacji wymaga uprawnienia qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Zmiana kalibracji obowiązującej w całej organizacji wymaga uprawnienia qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Nie znaleziono tego elementu lub numeru pręta.",
+    "rebar_member_exists": "Element o tej nazwie już istnieje w projekcie.",
+    "rebar_member_foreign_link": "Arkusz rysunku lub kontrola nie należy do tego projektu.",
+    "rebar_bar_taken": "Numer pręta należy już do innego elementu."
   },
   "product_specs": {
     "errors": {

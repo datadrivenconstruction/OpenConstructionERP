@@ -48424,6 +48424,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Bản vẽ này đã bị xóa.",
     "rebar_schedule.member_use_revision": "Đã kiểm tra, dùng bản sửa đổi {{revision}}",
     "rebar_schedule.member_delete_body": "Các thanh vẫn nằm trong bảng thống kê cốt thép.",
+    "rebar_schedule.bbs_other_shape": "Danh sách thiếu hình dạng? Chọn {{code}} và nhập chiều dài cắt vào A.",
     "module_builder.title": "Trình dựng mô-đun",
     "module_builder.preview_table": "Bảng được tạo ra",
     "module_builder.preview_empty": "Chưa có trường nào hiển thị trong bảng, nên sổ đăng ký sẽ mở với các cột trống.",

@@ -48395,6 +48395,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Ezt a rajzot törölték.",
     "rebar_schedule.member_use_revision": "Ellenőrizve, {{revision}} revízió használata",
     "rebar_schedule.member_delete_body": "A betétek a betonacél-kimutatásban maradnak.",
+    "rebar_schedule.bbs_other_shape": "Hiányzik egy alak a listából? Válassza a(z) {{code}} kódot, és adja meg a vágási hosszt az A mezőben.",
     "module_builder.title": "Modulépítő",
     "module_builder.preview_table": "A tábla, amelyet ez felépít",
     "module_builder.preview_empty": "Még egy mező sincs megjelenítve a táblázatban, ezért a nyilvántartás üres oszlopokkal nyílna meg.",

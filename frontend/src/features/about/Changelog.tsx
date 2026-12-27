@@ -53,7 +53,13 @@ interface ChangelogEntry {
  * claims to be, so anything numeric-looking here would be read as a release
  * that nothing else in the tree has been bumped to.
  */
-const UNRELEASED: ChangelogEntry | null = null;
+const UNRELEASED: ChangelogEntry | null = {
+  version: 'Unreleased',
+  date: '2026-12-27',
+  tag: 'NEW',
+  summary:
+    'Every beam or column in the bar bending schedule has its own page for the check on site, and assignments show their hours with a forecast. Cut lengths and bar weights follow the published BS 8666, IS 2502 and IS 1786 rules.',
+};
 
 // Sorted newest to oldest. Sort is enforced at runtime below (semver-aware) so
 // out-of-order entries here still display correctly.

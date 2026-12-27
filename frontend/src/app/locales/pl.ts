@@ -9664,6 +9664,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Ten rysunek został usunięty.",
     "rebar_schedule.member_use_revision": "Sprawdzono, użyj rewizji {{revision}}",
     "rebar_schedule.member_delete_body": "Pręty pozostają w zestawieniu stali.",
+    "rebar_schedule.bbs_other_shape": "Brakuje kształtu na liście? Wybierz {{code}} i wpisz długość cięcia jako A.",
     "equipment.intro_title": "Nie wpuszczaj niebezpiecznego sprzętu na budowę",
     "equipment.tab_damage": "Uszkodzenia",
     "equipment.tab_certifications": "Certyfikaty",

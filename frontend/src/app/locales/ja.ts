@@ -48370,6 +48370,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "この図面は削除されました。",
     "rebar_schedule.member_use_revision": "確認済み、改訂 {{revision}} を使用",
     "rebar_schedule.member_delete_body": "鉄筋は鉄筋加工表に残ります。",
+    "rebar_schedule.bbs_other_shape": "一覧にない形状ですか？ {{code}} を選び、切断長さを A に入力してください。",
     "module_builder.title": "モジュールビルダー",
     "module_builder.preview_table": "できあがる表",
     "module_builder.preview_empty": "表に表示される項目がまだないため、この登録簿は列が空のまま開きます。",

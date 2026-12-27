@@ -13,6 +13,7 @@ from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import t
 from app.modules.rebar_schedule.bbs import totals_by_diameter
 from app.modules.rebar_schedule.member_math import cutting_list, tie_checks, tie_layout
 from app.modules.rebar_schedule.member_validators import RULE_SET
@@ -32,7 +33,7 @@ class RebarMemberService:
     async def member(self, member_id: uuid.UUID) -> RebarMember:
         row = await self.session.get(RebarMember, member_id)
         if row is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Member not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.rebar_member_not_found"))
         return row
 
     async def by_name(self, project_id: uuid.UUID, name: str) -> RebarMember | None:
@@ -86,14 +87,18 @@ class RebarMemberService:
             sheet_id = fields.pop("sheet_id")
             sheet = None if sheet_id is None else await self._sheet(row.project_id, sheet_id)
             if sheet_id is not None and sheet is None:
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Drawing sheet not in this project")
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.rebar_member_foreign_link")
+                )
             row.sheet_id = sheet_id
             row.drawing_number = sheet.sheet_number if sheet else None
             row.drawing_revision = sheet.revision if sheet else None
         if "inspection_ids" in fields:
             ids = [str(i) for i in dict.fromkeys(fields.pop("inspection_ids") or [])]
             if len(await self._inspections(row.project_id, ids)) != len(ids):
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Inspection not in this project")
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.rebar_member_foreign_link")
+                )
             row.inspection_ids = ids
         for key, value in fields.items():
             setattr(row, key, value)
@@ -104,7 +109,7 @@ class RebarMemberService:
                 self.session.add(row)
                 await self.session.flush()
         except IntegrityError as exc:
-            raise HTTPException(status.HTTP_409_CONFLICT, detail="This member already exists in the project") from exc
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=t("api_errors.rebar_member_exists")) from exc
 
     # ── Writing ──────────────────────────────────────────────────────────
 
@@ -146,9 +151,9 @@ class RebarMemberService:
         )
         bars = list((await self.session.execute(stmt)).scalars().all())
         if len(bars) != len(set(entry_ids)):
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Bar mark not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.rebar_member_not_found"))
         if any(b.member_id not in (None, row.id) for b in bars):
-            raise HTTPException(status.HTTP_409_CONFLICT, detail="A bar mark already belongs to another member")
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=t("api_errors.rebar_bar_taken"))
         for bar in bars:
             bar.member_id = row.id
         await self.session.flush()
@@ -156,7 +161,7 @@ class RebarMemberService:
     async def unlink(self, row: RebarMember, entry_id: uuid.UUID) -> None:
         bar = await self.session.get(BarBendingEntry, entry_id)
         if bar is None or bar.member_id != row.id:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Bar mark not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.rebar_member_not_found"))
         bar.member_id = None
         await self.session.flush()
 
@@ -231,7 +236,7 @@ class RebarMemberService:
             "candidates": candidates,
             "cutting_list": cutting_list(bars),
             "totals_by_diameter": totals,
-            "total_weight_kg": sum((t["weight_kg"] for t in totals), Decimal("0")),
+            "total_weight_kg": sum((total["weight_kg"] for total in totals), Decimal("0")),
             "layout": None,
             "tie_checks": [],
             "drawing": None,
@@ -242,7 +247,9 @@ class RebarMemberService:
             return out
         layout = tie_layout([(Decimal(str(z["length_mm"])), Decimal(str(z["spacing_mm"]))) for z in row.tie_zones])
         checks = (
-            tie_checks(layout["tie_count"], [(t["bar_mark"], t["per_set"]) for t in row.ties], bars) if layout else []
+            tie_checks(layout["tie_count"], [(tie["bar_mark"], tie["per_set"]) for tie in row.ties], bars)
+            if layout
+            else []
         )
         out |= {
             "layout": layout,

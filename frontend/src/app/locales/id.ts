@@ -48272,6 +48272,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Gambar ini telah dihapus.",
     "rebar_schedule.member_use_revision": "Sudah diperiksa, gunakan revisi {{revision}}",
     "rebar_schedule.member_delete_body": "Tulangannya tetap ada di daftar bengkok tulangan.",
+    "rebar_schedule.bbs_other_shape": "Ada bentuk yang tidak tercantum? Pilih {{code}} dan isi panjang potongnya sebagai A.",
     "module_builder.title": "Pembuat modul",
     "module_builder.preview_table": "Tabel yang dihasilkan",
     "module_builder.preview_empty": "Belum ada bidang yang tampil di tabel, jadi register akan terbuka dengan kolom kosong.",

@@ -3239,7 +3239,11 @@
     "photo_too_large": "Foto troppo grande (max {max_mb} MB). Ridimensiona l'immagine o caricala a una risoluzione inferiore.",
     "user_not_found": "Utente non trovato",
     "form_template_archived": "Un modello archiviato non può essere compilato.",
-    "calibration_tenant_write_required": "Modificare una taratura valida per tutta l'organizzazione richiede qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Modificare una taratura valida per tutta l'organizzazione richiede qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Questo elemento o questa marca di barra non è stata trovata.",
+    "rebar_member_exists": "Nel progetto esiste già un elemento con questo nome.",
+    "rebar_member_foreign_link": "La tavola o l'ispezione non appartiene a questo progetto.",
+    "rebar_bar_taken": "Una marca di barra appartiene già a un altro elemento."
   },
   "product_specs": {
     "errors": {

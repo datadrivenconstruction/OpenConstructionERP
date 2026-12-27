@@ -48967,6 +48967,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Questo disegno è stato eliminato.",
     "rebar_schedule.member_use_revision": "Controllato, usa la revisione {{revision}}",
     "rebar_schedule.member_delete_body": "Le sue barre restano nella distinta ferri.",
+    "rebar_schedule.bbs_other_shape": "Manca una forma nell'elenco? Scegliere {{code}} e inserire la lunghezza di taglio come A.",
     "module_builder.title": "Creatore di moduli",
     "module_builder.preview_table": "La tabella che ne risulta",
     "module_builder.preview_empty": "Nessun campo compare ancora nella tabella, quindi il registro si aprirebbe con colonne vuote.",

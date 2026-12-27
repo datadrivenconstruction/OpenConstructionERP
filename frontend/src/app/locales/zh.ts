@@ -48563,6 +48563,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "该图纸已被删除。",
     "rebar_schedule.member_use_revision": "已核对，使用版本 {{revision}}",
     "rebar_schedule.member_delete_body": "其钢筋仍保留在钢筋弯曲表中。",
+    "rebar_schedule.bbs_other_shape": "列表中没有所需形状？请选择 {{code}}，并在 A 中输入切割长度。",
     "module_builder.title": "模块构建器",
     "module_builder.preview_table": "将生成的表格",
     "module_builder.preview_empty": "目前没有字段显示在表格中，因此该登记表打开时列是空的。",

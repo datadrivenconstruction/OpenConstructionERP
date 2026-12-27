@@ -47381,6 +47381,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Binura na ang drowing na ito.",
     "rebar_schedule.member_use_revision": "Nasuri na, gamitin ang rebisyon {{revision}}",
     "rebar_schedule.member_delete_body": "Mananatili ang mga bakal sa iskedyul ng pagbaluktot.",
+    "rebar_schedule.bbs_other_shape": "May hugis bang wala sa listahan? Piliin ang {{code}} at ilagay ang haba ng putol bilang A.",
     "module_builder.title": "Tagabuo ng Modyul",
     "module_builder.preview_table": "Ang talahanayang binubuo nito",
     "module_builder.preview_empty": "Wala pang field na ipinapakita sa talahanayan, kaya magbubukas ang rehistro sa walang laman na column.",

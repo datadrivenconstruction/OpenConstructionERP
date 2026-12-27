@@ -47382,6 +47382,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "এই ড্রয়িং মুছে ফেলা হয়েছে।",
     "rebar_schedule.member_use_revision": "যাচাই হয়েছে, রিভিশন {{revision}} ব্যবহার করুন",
     "rebar_schedule.member_delete_body": "রডগুলো বার বেন্ডিং শিডিউলে থেকে যাবে।",
+    "rebar_schedule.bbs_other_shape": "তালিকায় কোনো আকৃতি নেই? {{code}} বেছে নিন এবং কাটার দৈর্ঘ্য A হিসেবে লিখুন।",
     "module_builder.title": "মডিউল বিল্ডার",
     "module_builder.preview_table": "যে টেবিল এটি তৈরি করে",
     "module_builder.preview_empty": "টেবিলে এখনো কোনো ফিল্ড দেখানো হয়নি, তাই রেজিস্টারটি খালি কলামে খুলবে।",

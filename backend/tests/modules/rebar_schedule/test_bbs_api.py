@@ -7,6 +7,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from decimal import Decimal
 
 import pytest
 import pytest_asyncio
@@ -21,6 +22,7 @@ from app.modules.documents.models import Sheet
 from app.modules.projects.models import Project
 from app.modules.rebar_schedule.bbs_validators import register_bbs_rules
 from app.modules.rebar_schedule.member_validators import register_member_rules
+from app.modules.rebar_schedule.models import BarBendingEntry
 from app.modules.rebar_schedule.router import router as rebar_router
 from app.modules.users.models import User
 from tests._pg import transactional_session
@@ -97,7 +99,7 @@ async def test_manual_schedule_totals_rules_and_csv(db_session) -> None:
             },
         )
         assert r.status_code == 201, r.text
-        assert r.json()["weight_kg"] == "213.336"
+        assert r.json()["weight_kg"] == "213.072"
 
         missing = await c.post(
             f"{BASE}/bbs/",
@@ -121,7 +123,7 @@ async def test_manual_schedule_totals_rules_and_csv(db_session) -> None:
     async with _http(_app(db_session, user.id)) as c:
         schedule = (await c.get(f"{BASE}/bbs/", params={"project_id": str(project.id)})).json()
         assert schedule["totals_by_diameter"][0]["bar_count"] == 40
-        assert schedule["total_weight_kg"] == "213.336"
+        assert schedule["total_weight_kg"] == "213.072"
 
         v = (await c.get(f"{BASE}/bbs/validation/", params={"project_id": str(project.id)})).json()
         ids = {x["rule_id"] for x in v["results"]}
@@ -213,7 +215,7 @@ async def test_member_page_from_schedule_to_a_changed_drawing(db_session) -> Non
         # The schedule corrected to 22 ties clears the finding and gives the worked total.
         await c.patch(f"{BASE}/bbs/{ids[1]}", json={"bars_per_member": 22})
         page = (await c.get(f"{BASE}/members/page/", params={"project_id": pid, "member_id": member_id})).json()
-        assert page["findings"] == [] and page["total_weight_kg"] == "383.109"
+        assert page["findings"] == [] and page["total_weight_kg"] == "382.650"
         assert [r["pieces"] for r in page["cutting_list"]] == [88, 32]
 
         # A bar typed as "c1" opens the member C1, as its bars are matched without regard to case.
@@ -248,6 +250,34 @@ async def test_member_page_from_schedule_to_a_changed_drawing(db_session) -> Non
         assert (await c.delete(f"{BASE}/members/{member_id}")).status_code == 204
         bars = (await c.get(f"{BASE}/bbs/", params={"project_id": pid})).json()["items"]
         assert len(bars) == 2 and all(b["member_id"] is None for b in bars)
+
+
+async def test_a_bar_of_a_withdrawn_shape_keeps_its_length_until_its_shape_is_entered(db_session) -> None:
+    user, project = await _project(db_session)
+    old = BarBendingEntry(
+        project_id=project.id,
+        member="B1",
+        bar_mark="01",
+        diameter_mm=Decimal("8"),
+        shape_standard="IS2502",
+        shape_code="F",
+        dim_a=Decimal("200"),
+        dim_b=Decimal("400"),
+        cut_length_mm=Decimal("1265"),
+        unit_weight_kg_m=Decimal("0.3951"),
+        total_length_m=Decimal("1.265"),
+        weight_kg=Decimal("0.500"),
+    )
+    db_session.add(old)
+    await db_session.flush()
+    async with _http(_app(db_session, user.id)) as c:
+        r = await c.patch(f"{BASE}/bbs/{old.id}", json={"bars_per_member": 10})
+        assert r.status_code == 200, r.text
+        assert (r.json()["cut_length_mm"], r.json()["total_length_m"]) == ("1265.0", "12.650")
+        found = (await c.get(f"{BASE}/bbs/validation/", params={"project_id": str(project.id)})).json()["results"]
+        assert "bar_bending_schedule.cut_length_current" in {f["rule_id"] for f in found if not f["passed"]}
+        r = await c.patch(f"{BASE}/bbs/{old.id}", json={"shape_code": "VIII-A"})
+        assert Decimal(r.json()["cut_length_mm"]) == Decimal("1400")
 
 
 async def test_member_refuses_links_into_another_project_and_other_callers(db_session) -> None:

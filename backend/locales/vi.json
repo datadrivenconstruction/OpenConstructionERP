@@ -3265,7 +3265,11 @@
     "photo_too_large": "Ảnh quá lớn (tối đa {max_mb} MB). Hãy thu nhỏ ảnh hoặc tải lên với độ phân giải thấp hơn.",
     "user_not_found": "Không tìm thấy người dùng",
     "form_template_archived": "Không thể điền mẫu đã lưu trữ.",
-    "calibration_tenant_write_required": "Thay đổi hiệu chuẩn cấp toàn tổ chức cần quyền qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Thay đổi hiệu chuẩn cấp toàn tổ chức cần quyền qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Không tìm thấy cấu kiện hoặc số hiệu thanh thép này.",
+    "rebar_member_exists": "Dự án đã có cấu kiện với tên này.",
+    "rebar_member_foreign_link": "Tờ bản vẽ hoặc phiếu kiểm tra không thuộc dự án này.",
+    "rebar_bar_taken": "Một số hiệu thanh thép đã thuộc cấu kiện khác."
   },
   "product_specs": {
     "errors": {

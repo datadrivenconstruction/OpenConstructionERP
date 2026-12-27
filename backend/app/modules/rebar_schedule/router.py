@@ -44,6 +44,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import t
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -491,10 +492,10 @@ async def member_page(
     if member_id is not None:
         row = await service.member(member_id)
         if row.project_id != project_id:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Member not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.rebar_member_not_found"))
         return await _member_page(service, row)
     if not name or not name.strip():
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A member name or id is required")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.rebar_member_not_found"))
     found = await service.by_name(project_id, name)
     return RebarMemberPage.model_validate(await service.page(project_id, found, name.strip()))
 

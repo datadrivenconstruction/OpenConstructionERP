@@ -105,16 +105,16 @@ def test_spacing_after_a_dash_is_not_the_next_count() -> None:
 
 def test_weight_needs_count_and_length() -> None:
     s = _one("5 Ø12 L=3400")
-    assert s.unit_weight_kg_m == D("0.8889")
+    assert s.unit_weight_kg_m == D("0.8878")
     assert s.total_length_m == D("17.000")
-    assert s.weight_kg == D("15.111")
+    assert s.weight_kg == D("15.093")
     assert _one("12 T16-200").weight_kg is None
 
 
 def test_us_bar_weight_uses_nominal_diameter() -> None:
     s = _one("4 x #8 L=12'-6\"")
     assert s.total_length_m == D("15.240")
-    assert s.unit_weight_kg_m == D("3.9825")
+    assert s.unit_weight_kg_m == D("3.9776")
 
 
 def test_confidence_rises_with_what_the_callout_states() -> None:

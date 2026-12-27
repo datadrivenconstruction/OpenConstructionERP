@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Cut lengths of the bar bending schedule follow the published formulas. BS 8666 shapes 22 and 33 came out wrong, shape 12 used the smallest radius instead of its own, and 77 now follows the chart. Indian shapes use the tables of IS 2502 with the hook, bend and radius you enter, and lengths go up to the next 25 mm as it asks. Any other shape takes the cut length you enter.
+- Bar weights use the nominal steel density of 7,850 kg per cubic metre instead of diameter squared over 162, about 0.1 percent less.
+- Bars already in a schedule keep their cut length. A finding names those that differ from the formula, so you can enter them again.
 - Text in the CSV of the bar bending schedule can no longer run as a formula in a spreadsheet.
 
 ## [21.2.0] - 2026-12-28

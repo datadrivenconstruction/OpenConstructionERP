@@ -5,8 +5,7 @@
 Worked example, a column 3,000 mm high: zones of 600 mm at 100, 1,800 mm at 200
 and 600 mm at 100 have 6 + 9 + 6 spaces, so 21 spaces and 22 ties.
 
-Sources: cut lengths come from ``bbs`` (BS 8666:2020, table 5 for the shape formula
-and table 2 for the bend radius). The tie count is plain division, spaces + 1 with a
+Sources: cut lengths come from ``bbs``, whose data file names the source of each formula. The tie count is plain division, spaces + 1 with a
 tie at both ends of the zones, and belongs to no standard.
 
 No code limit for spacing, laps or seismic zones is applied here; those values

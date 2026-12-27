@@ -42,7 +42,7 @@ class BarBendingService:
         return row
 
     @staticmethod
-    def _compute(row: BarBendingEntry) -> None:
+    def _compute(row: BarBendingEntry, *, keep_length: bool = False) -> None:
         try:
             values = compute_row(
                 standard=row.shape_standard,
@@ -51,6 +51,7 @@ class BarBendingService:
                 dims={d[-1].upper(): getattr(row, d) for d in _DIMS},
                 members_count=row.members_count,
                 bars_per_member=row.bars_per_member,
+                kept_length_mm=row.cut_length_mm if keep_length else None,
             )
         except BbsError as exc:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)) from exc
@@ -74,15 +75,16 @@ class BarBendingService:
         return row
 
     async def update(self, row: BarBendingEntry, data: BbsEntryUpdate) -> BarBendingEntry:
-        """Edit a bar mark and recompute it."""
-        for key, value in data.model_dump(exclude_unset=True).items():
+        """Edit a bar mark and recompute it; the cut length only when its shape was sent."""
+        changes = data.model_dump(exclude_unset=True)
+        for key, value in changes.items():
             if value is None and key not in (*_DIMS, "steel_grade", "lap_length_mm", "boq_position_id", "notes"):
                 continue
             if key == "member" and value != row.member:
                 # A bar moved to another member name waits for a new confirmation.
                 row.member_id = None
             setattr(row, key, value)
-        self._compute(row)
+        self._compute(row, keep_length=not changes.keys() & {"shape_standard", "shape_code", "diameter_mm", *_DIMS})
         await self._flush(row)
         return row
 
@@ -130,6 +132,10 @@ class BarBendingService:
                     "diameter_mm": r.diameter_mm,
                     "lap_length_mm": r.lap_length_mm,
                     "unit_weight_kg_m": r.unit_weight_kg_m,
+                    "shape_standard": r.shape_standard,
+                    "shape_code": r.shape_code,
+                    "dims": {d[-1].upper(): getattr(r, d) for d in _DIMS},
+                    "cut_length_mm": r.cut_length_mm,
                     "weight_kg": r.weight_kg,
                     "boq_position_id": str(r.boq_position_id) if r.boq_position_id else None,
                 }

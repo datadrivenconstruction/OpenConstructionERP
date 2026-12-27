@@ -48369,6 +48369,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "이 도면은 삭제되었습니다.",
     "rebar_schedule.member_use_revision": "확인함, 개정 {{revision}} 사용",
     "rebar_schedule.member_delete_body": "철근은 철근 가공표에 그대로 남습니다.",
+    "rebar_schedule.bbs_other_shape": "목록에 없는 형상인가요? {{code}}을(를) 선택하고 절단 길이를 A에 입력하세요.",
     "module_builder.title": "모듈 빌더",
     "module_builder.preview_table": "만들어지는 표",
     "module_builder.preview_empty": "표에 표시되는 필드가 아직 없어서 이 대장은 빈 열로 열립니다.",

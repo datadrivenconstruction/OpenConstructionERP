@@ -47385,6 +47385,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Αυτό το σχέδιο διαγράφηκε.",
     "rebar_schedule.member_use_revision": "Ελέγχθηκε, χρήση αναθεώρησης {{revision}}",
     "rebar_schedule.member_delete_body": "Οι ράβδοι παραμένουν στον πίνακα οπλισμού.",
+    "rebar_schedule.bbs_other_shape": "Λείπει κάποιο σχήμα από τη λίστα; Επιλέξτε {{code}} και εισαγάγετε το μήκος κοπής ως A.",
     "module_builder.title": "Δημιουργός ενοτήτων",
     "module_builder.preview_table": "Ο πίνακας που δημιουργεί αυτό",
     "module_builder.preview_empty": "Κανένα πεδίο δεν εμφανίζεται ακόμα στον πίνακα, οπότε το μητρώο θα άνοιγε με κενές στήλες.",

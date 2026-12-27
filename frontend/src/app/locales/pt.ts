@@ -48913,6 +48913,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Este desenho foi eliminado.",
     "rebar_schedule.member_use_revision": "Verificado, usar a revisão {{revision}}",
     "rebar_schedule.member_delete_body": "As barras permanecem no mapa de armaduras.",
+    "rebar_schedule.bbs_other_shape": "Falta uma forma na lista? Escolha {{code}} e introduza o comprimento de corte como A.",
     "module_builder.title": "Construtor de módulos",
     "module_builder.preview_table": "A tabela que isto gera",
     "module_builder.preview_empty": "Ainda não há nenhum campo visível na tabela, por isso o registo abriria com colunas vazias.",

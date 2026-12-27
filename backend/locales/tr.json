@@ -3229,7 +3229,11 @@
     "photo_too_large": "Fotoğraf çok büyük (en fazla {max_mb} MB). Görüntüyü küçültün veya daha düşük çözünürlükte yükleyin.",
     "user_not_found": "Kullanıcı bulunamadı",
     "form_template_archived": "Arşivlenmiş bir şablon doldurulamaz.",
-    "calibration_tenant_write_required": "Kuruluş genelindeki bir kalibrasyonu değiştirmek için qms.calibration.tenant_write (MANAGER+) gerekir."
+    "calibration_tenant_write_required": "Kuruluş genelindeki bir kalibrasyonu değiştirmek için qms.calibration.tenant_write (MANAGER+) gerekir.",
+    "rebar_member_not_found": "Bu eleman veya donatı pozu bulunamadı.",
+    "rebar_member_exists": "Projede bu adda bir eleman zaten var.",
+    "rebar_member_foreign_link": "Çizim paftası veya denetim bu projeye ait değil.",
+    "rebar_bar_taken": "Bir donatı pozu zaten başka bir elemana ait."
   },
   "product_specs": {
     "errors": {

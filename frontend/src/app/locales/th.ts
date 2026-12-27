@@ -48416,6 +48416,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "แบบนี้ถูกลบแล้ว",
     "rebar_schedule.member_use_revision": "ตรวจแล้ว ใช้ฉบับแก้ไข {{revision}}",
     "rebar_schedule.member_delete_body": "เหล็กเส้นยังคงอยู่ในตารางดัดเหล็ก",
+    "rebar_schedule.bbs_other_shape": "ไม่พบรูปร่างในรายการใช่ไหม เลือก {{code}} แล้วกรอกความยาวตัดในช่อง A",
     "module_builder.title": "ตัวสร้างโมดูล",
     "module_builder.preview_table": "ตารางที่จะได้",
     "module_builder.preview_empty": "ยังไม่มีฟิลด์ใดแสดงในตาราง ทะเบียนจึงจะเปิดขึ้นโดยมีคอลัมน์ว่าง",

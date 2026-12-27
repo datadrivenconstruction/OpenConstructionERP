@@ -48869,6 +48869,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Este plano se ha eliminado.",
     "rebar_schedule.member_use_revision": "Comprobado, usar la revisión {{revision}}",
     "rebar_schedule.member_delete_body": "Sus barras permanecen en la planilla de armaduras.",
+    "rebar_schedule.bbs_other_shape": "¿Falta una forma en la lista? Elija {{code}} e introduzca la longitud de corte como A.",
     "module_builder.title": "Constructor de módulos",
     "module_builder.preview_table": "La tabla que resulta",
     "module_builder.preview_empty": "Todavía no se muestra ningún campo en la tabla, así que el registro se abriría con columnas vacías.",

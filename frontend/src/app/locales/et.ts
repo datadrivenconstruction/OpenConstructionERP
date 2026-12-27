@@ -48416,6 +48416,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "See joonis on kustutatud.",
     "rebar_schedule.member_use_revision": "Kontrollitud, kasuta revisjoni {{revision}}",
     "rebar_schedule.member_delete_body": "Vardad jäävad painutusloetellu alles.",
+    "rebar_schedule.bbs_other_shape": "Kas mõni kuju puudub loendist? Valige {{code}} ja sisestage lõikepikkus väljale A.",
     "module_builder.title": "Moodulite koostaja",
     "module_builder.preview_table": "Tabel, mis sellest valmib",
     "module_builder.preview_empty": "Tabelis pole veel ühtegi välja näidatud, seega register avaneks tühjade veergudega.",

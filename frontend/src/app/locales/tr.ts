@@ -9613,6 +9613,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Bu çizim silinmiş.",
     "rebar_schedule.member_use_revision": "Kontrol edildi, {{revision}} revizyonunu kullan",
     "rebar_schedule.member_delete_body": "Çubuklar donatı metrajında kalır.",
+    "rebar_schedule.bbs_other_shape": "Listede olmayan bir şekil mi var? {{code}} seçin ve kesim boyunu A olarak girin.",
     "equipment.intro_title": "Güvensiz makineleri sahadan uzak tutun",
     "equipment.tab_damage": "Hasar",
     "equipment.tab_certifications": "Sertifikalar",

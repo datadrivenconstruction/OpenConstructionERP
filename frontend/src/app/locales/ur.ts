@@ -47509,6 +47509,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "یہ ڈرائنگ حذف کر دی گئی ہے۔",
     "rebar_schedule.member_use_revision": "جانچ لیا، نظرثانی {{revision}} استعمال کریں",
     "rebar_schedule.member_delete_body": "سلاخیں بار بینڈنگ شیڈول میں رہیں گی۔",
+    "rebar_schedule.bbs_other_shape": "کیا کوئی شکل فہرست میں نہیں؟ {{code}} منتخب کریں اور کٹائی کی لمبائی A میں درج کریں۔",
     "module_builder.title": "ماڈیول بلڈر",
     "module_builder.preview_table": "وہ ٹیبل جو یہ بناتا ہے",
     "module_builder.preview_empty": "ابھی تک ٹیبل میں کوئی فیلڈ نہیں دکھائی جا رہی، اس لیے رجسٹر خالی کالمز پر کھلے گا۔",

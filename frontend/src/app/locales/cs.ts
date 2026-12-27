@@ -49121,6 +49121,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Tento výkres byl smazán.",
     "rebar_schedule.member_use_revision": "Zkontrolováno, použít revizi {{revision}}",
     "rebar_schedule.member_delete_body": "Pruty zůstanou ve výkazu výztuže.",
+    "rebar_schedule.bbs_other_shape": "Chybí tvar v seznamu? Zvolte {{code}} a zadejte délku střihu jako A.",
     "module_builder.title": "Tvůrce modulů",
     "module_builder.preview_table": "Tabulka, která z toho vznikne",
     "module_builder.preview_empty": "Zatím se v tabulce nezobrazuje žádné pole, takže by se rejstřík otevřel s prázdnými sloupci.",

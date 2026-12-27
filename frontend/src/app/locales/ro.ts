@@ -48914,6 +48914,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Această planșă a fost ștearsă.",
     "rebar_schedule.member_use_revision": "Verificat, folosește revizia {{revision}}",
     "rebar_schedule.member_delete_body": "Barele rămân în extrasul de armătură.",
+    "rebar_schedule.bbs_other_shape": "Lipsește o formă din listă? Alegeți {{code}} și introduceți lungimea de tăiere ca A.",
     "module_builder.title": "Constructor de module",
     "module_builder.preview_table": "Tabelul care rezultă",
     "module_builder.preview_empty": "Niciun câmp nu apare încă în tabel, așa că registrul s-ar deschide cu coloane goale.",

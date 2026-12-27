@@ -13468,6 +13468,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Bu chizma oʻchirilgan.",
     "rebar_schedule.member_use_revision": "Tekshirildi, {{revision}} reviziyasidan foydalanish",
     "rebar_schedule.member_delete_body": "Sterjenlar armatura vedomostida qoladi.",
+    "rebar_schedule.bbs_other_shape": "Roʻyxatda shakl yoʻqmi? {{code}} ni tanlang va kesish uzunligini A sifatida kiriting.",
     "equipment.tab_health": "Salomatlik va tahlil",
     "equipment.tab_damage": "Shikastlanish",
     "equipment.tab_certifications": "Sertifikatlar",

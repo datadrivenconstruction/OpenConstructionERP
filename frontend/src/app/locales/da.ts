@@ -48631,6 +48631,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Tegningen er slettet.",
     "rebar_schedule.member_use_revision": "Kontrolleret, brug revision {{revision}}",
     "rebar_schedule.member_delete_body": "Stængerne bliver i bukkelisten.",
+    "rebar_schedule.bbs_other_shape": "Mangler en form på listen? Vælg {{code}}, og angiv klippelængden som A.",
     "module_builder.title": "Modulbygger",
     "module_builder.preview_table": "Tabellen det giver",
     "module_builder.preview_empty": "Endnu vises intet felt i tabellen, så registret ville åbne med tomme kolonner.",

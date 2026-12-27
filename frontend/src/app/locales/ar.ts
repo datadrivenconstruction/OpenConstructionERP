@@ -49613,6 +49613,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "تم حذف هذا الرسم.",
     "rebar_schedule.member_use_revision": "تم الفحص، استخدم المراجعة {{revision}}",
     "rebar_schedule.member_delete_body": "تبقى الأسياخ في جدول ثني الحديد.",
+    "rebar_schedule.bbs_other_shape": "هل الشكل غير موجود في القائمة؟ اختر {{code}} وأدخل طول القطع في الحقل A.",
     "module_builder.title": "منشئ الوحدات",
     "module_builder.preview_table": "الجدول الذي ينتج عن هذا",
     "module_builder.preview_empty": "لا يظهر أي حقل في الجدول بعد، لذا سيفتح السجل بأعمدة فارغة.",

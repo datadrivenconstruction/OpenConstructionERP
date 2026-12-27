@@ -47443,6 +47443,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "این نقشه حذف شده است.",
     "rebar_schedule.member_use_revision": "بررسی شد، استفاده از ویرایش {{revision}}",
     "rebar_schedule.member_delete_body": "میلگردها در لیستوفر باقی می‌مانند.",
+    "rebar_schedule.bbs_other_shape": "شکلی در فهرست نیست؟ {{code}} را انتخاب کنید و طول برش را در A وارد کنید.",
     "module_builder.title": "سازنده ماژول",
     "module_builder.preview_table": "جدولی که این می‌سازد",
     "module_builder.preview_empty": "هنوز فیلدی در جدول نشان داده نشده، پس دفتر ثبت با ستون‌های خالی باز خواهد شد.",

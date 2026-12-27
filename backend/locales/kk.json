@@ -3270,7 +3270,11 @@
     "photo_too_large": "Фото тым үлкен (ең көбі {max_mb} МБ). Суретті кішірейтіңіз немесе төменірек ажыратымдылықта жүктеңіз.",
     "user_not_found": "Пайдаланушы табылмады",
     "form_template_archived": "Мұрағатталған үлгіні толтыру мүмкін емес.",
-    "calibration_tenant_write_required": "Ұйым деңгейіндегі калибрлеуді өзгерту үшін qms.calibration.tenant_write (MANAGER+) қажет."
+    "calibration_tenant_write_required": "Ұйым деңгейіндегі калибрлеуді өзгерту үшін qms.calibration.tenant_write (MANAGER+) қажет.",
+    "rebar_member_not_found": "Бұл элемент немесе өзек таңбасы табылмады.",
+    "rebar_member_exists": "Жобада мұндай атауы бар элемент бұрыннан бар.",
+    "rebar_member_foreign_link": "Сызба парағы немесе тексеру бұл жобаға жатпайды.",
+    "rebar_bar_taken": "Өзек таңбасы басқа элементке тиесілі."
   },
   "product_specs": {
     "errors": {

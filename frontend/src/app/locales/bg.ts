@@ -48640,6 +48640,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Този чертеж е изтрит.",
     "rebar_schedule.member_use_revision": "Проверено, използвай ревизия {{revision}}",
     "rebar_schedule.member_delete_body": "Прътите остават в спецификацията на армировката.",
+    "rebar_schedule.bbs_other_shape": "Липсва ли форма в списъка? Изберете {{code}} и въведете дължината на рязане като A.",
     "module_builder.title": "Конструктор на модули",
     "module_builder.preview_table": "Таблицата, която се получава",
     "module_builder.preview_empty": "Още нито едно поле не се показва в таблицата, затова регистърът ще се отвори с празни колони.",

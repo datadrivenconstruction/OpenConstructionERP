@@ -3286,7 +3286,11 @@
     "photo_too_large": "Photo too large (max {max_mb} MB). Resize the image or upload it at a lower resolution.",
     "user_not_found": "User not found",
     "form_template_archived": "An archived template cannot be filled in.",
-    "calibration_tenant_write_required": "Changing a tenant-wide calibration requires qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Changing a tenant-wide calibration requires qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "This member or bar mark was not found.",
+    "rebar_member_exists": "A member with this name already exists in the project.",
+    "rebar_member_foreign_link": "The drawing sheet or inspection does not belong to this project.",
+    "rebar_bar_taken": "A bar mark already belongs to another member."
   },
   "product_specs": {
     "errors": {

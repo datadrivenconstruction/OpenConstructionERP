@@ -48307,6 +48307,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Энэ зургийг устгасан.",
     "rebar_schedule.member_use_revision": "Шалгасан, {{revision}} хувилбарыг ашиглах",
     "rebar_schedule.member_delete_body": "Арматур нь арматурын жагсаалтад үлдэнэ.",
+    "rebar_schedule.bbs_other_shape": "Жагсаалтад хэлбэр алга байна уу? {{code}}-г сонгоод огтлох уртыг A талбарт оруулна уу.",
     "module_builder.title": "Модуль бүтээгч",
     "module_builder.preview_table": "Үүнээс гарах хүснэгт",
     "module_builder.preview_empty": "Хүснэгтэд одоогоор нэг ч талбар харагдахгүй тул бүртгэл хоосон баганатай нээгдэнэ.",

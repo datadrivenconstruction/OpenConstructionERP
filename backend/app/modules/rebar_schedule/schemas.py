@@ -191,6 +191,8 @@ class ShapeCodeInfo(BaseModel):
     description: str
     dimensions: list[str]
     formula: str
+    # The published table the formula was read in.
+    source: str
 
 
 class BbsEntryBase(BaseModel):

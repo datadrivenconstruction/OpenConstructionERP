@@ -47726,6 +47726,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "שרטוט זה נמחק.",
     "rebar_schedule.member_use_revision": "נבדק, להשתמש במהדורה {{revision}}",
     "rebar_schedule.member_delete_body": "המוטות נשארים ברשימת כיפוף הברזל.",
+    "rebar_schedule.bbs_other_shape": "חסרה צורה ברשימה? בחרו {{code}} והזינו את אורך החיתוך בשדה A.",
     "module_builder.title": "בונה מודולים",
     "module_builder.preview_table": "הטבלה שזה בונה",
     "module_builder.preview_empty": "עדיין לא מוצג שדה בטבלה, כך שהמרשם ייפתח עם עמודות ריקות.",

@@ -48653,6 +48653,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Dieser Plan wurde gelöscht.",
     "rebar_schedule.member_use_revision": "Geprüft, Index {{revision}} verwenden",
     "rebar_schedule.member_delete_body": "Die Stäbe bleiben in der Biegeliste.",
+    "rebar_schedule.bbs_other_shape": "Fehlt eine Form in der Liste? Wählen Sie {{code}} und geben Sie die Schnittlänge als A ein.",
     "module_builder.title": "Modulbaukasten",
     "module_builder.preview_table": "Die Tabelle, die daraus entsteht",
     "module_builder.preview_empty": "Bisher wird kein Feld in der Tabelle gezeigt, das Register würde also mit leeren Spalten öffnen.",

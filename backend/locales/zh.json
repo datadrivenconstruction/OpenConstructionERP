@@ -3262,7 +3262,11 @@
     "photo_too_large": "照片过大（最大 {max_mb} MB）。请缩小图片或以较低分辨率上传。",
     "user_not_found": "未找到用户",
     "form_template_archived": "已归档的模板无法填写。",
-    "calibration_tenant_write_required": "修改全组织范围的校准需要 qms.calibration.tenant_write（MANAGER 及以上）权限。"
+    "calibration_tenant_write_required": "修改全组织范围的校准需要 qms.calibration.tenant_write（MANAGER 及以上）权限。",
+    "rebar_member_not_found": "未找到该构件或钢筋编号。",
+    "rebar_member_exists": "项目中已存在同名构件。",
+    "rebar_member_foreign_link": "该图纸或检查不属于此项目。",
+    "rebar_bar_taken": "某个钢筋编号已属于其他构件。"
   },
   "product_specs": {
     "errors": {

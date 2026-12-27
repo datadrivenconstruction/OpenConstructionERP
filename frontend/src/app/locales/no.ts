@@ -48667,6 +48667,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Tegningen er slettet.",
     "rebar_schedule.member_use_revision": "Kontrollert, bruk revisjon {{revision}}",
     "rebar_schedule.member_delete_body": "Stengene blir værende i bøyelisten.",
+    "rebar_schedule.bbs_other_shape": "Mangler en form i listen? Velg {{code}} og oppgi kappelengden som A.",
     "module_builder.title": "Modulbygger",
     "module_builder.preview_table": "Tabellen dette gir",
     "module_builder.preview_empty": "Ingen felt vises i tabellen ennå, så registeret ville åpne med tomme kolonner.",

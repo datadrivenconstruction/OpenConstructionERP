@@ -49147,6 +49147,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Этот чертёж удалён.",
     "rebar_schedule.member_use_revision": "Проверено, использовать ревизию {{revision}}",
     "rebar_schedule.member_delete_body": "Стержни останутся в ведомости арматуры.",
+    "rebar_schedule.bbs_other_shape": "Нужной формы нет в списке? Выберите {{code}} и введите длину заготовки в поле A.",
     "module_builder.title": "Конструктор модулей",
     "module_builder.preview_table": "Таблица, которая получится",
     "module_builder.preview_empty": "В таблице пока не показано ни одного поля, поэтому реестр откроется с пустыми колонками.",

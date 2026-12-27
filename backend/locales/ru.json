@@ -3239,7 +3239,11 @@
     "photo_too_large": "Фото слишком большое (макс. {max_mb} МБ). Уменьшите изображение или загрузите его в меньшем разрешении.",
     "user_not_found": "Пользователь не найден",
     "form_template_archived": "Архивный шаблон нельзя заполнять.",
-    "calibration_tenant_write_required": "Изменение калибровки уровня организации требует права qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Изменение калибровки уровня организации требует права qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Этот элемент или позиция стержня не найдены.",
+    "rebar_member_exists": "Элемент с таким именем уже есть в проекте.",
+    "rebar_member_foreign_link": "Лист чертежа или проверка не относится к этому проекту.",
+    "rebar_bar_taken": "Позиция стержня уже относится к другому элементу."
   },
   "product_specs": {
     "errors": {

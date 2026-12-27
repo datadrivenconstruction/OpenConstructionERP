@@ -48667,6 +48667,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Ritningen har tagits bort.",
     "rebar_schedule.member_use_revision": "Kontrollerat, använd revision {{revision}}",
     "rebar_schedule.member_delete_body": "Stängerna finns kvar i bockningslistan.",
+    "rebar_schedule.bbs_other_shape": "Saknas en form i listan? Välj {{code}} och ange kaplängden som A.",
     "module_builder.title": "Modulbyggare",
     "module_builder.preview_table": "Tabellen det ger",
     "module_builder.preview_empty": "Inget fält visas i tabellen än, så registret skulle öppnas med tomma kolumner.",

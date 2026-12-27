@@ -48640,6 +48640,7 @@ const resource = {
     "rebar_schedule.member_drawing_missing": "Tämä piirustus on poistettu.",
     "rebar_schedule.member_use_revision": "Tarkistettu, käytä revisiota {{revision}}",
     "rebar_schedule.member_delete_body": "Tangot säilyvät taivutusluettelossa.",
+    "rebar_schedule.bbs_other_shape": "Puuttuuko muoto luettelosta? Valitse {{code}} ja anna katkaisupituus kenttään A.",
     "module_builder.title": "Moduulien rakentaja",
     "module_builder.preview_table": "Taulukko, joka tästä syntyy",
     "module_builder.preview_empty": "Taulukossa ei näy vielä yhtään kenttää, joten rekisteri avautuisi tyhjillä sarakkeilla.",

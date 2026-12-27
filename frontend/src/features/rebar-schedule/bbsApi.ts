@@ -15,6 +15,8 @@ export interface ShapeCode {
   description: string;
   dimensions: string[];
   formula: string;
+  /** The published table the formula was read in. */
+  source: string;
 }
 
 export interface BbsEntry {

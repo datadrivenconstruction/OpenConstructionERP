@@ -4,12 +4,14 @@
 
 Each rule reads the dict built by ``RebarScheduleService.bbs_validation_payload``:
 ``{"rows": [{"id", "member", "bar_mark", "diameter_mm", "lap_length_mm", "unit_weight_kg_m",
-"weight_kg", "boq_position_id"}], "positions": {id: {"ordinal", "unit", "quantity"}},
+"weight_kg", "boq_position_id", "shape_standard", "shape_code", "dims", "cut_length_mm"}], "positions": {id: {"ordinal", "unit", "quantity"}},
 "lap_multiple": Decimal, "tolerance_pct": Decimal}``.
 
 * ``bar_bending_schedule.lap_length_min`` (ERROR): a stated lap or anchorage length is at least
   the configured multiple of the bar diameter (default 50).
-* ``bar_bending_schedule.unit_weight`` (ERROR): the row's unit weight is d squared over 162.
+* ``bar_bending_schedule.unit_weight`` (ERROR): the row's unit weight is the nominal mass of its diameter.
+* ``bar_bending_schedule.cut_length_current`` (WARNING): the stored cut length is what the shape
+  formula gives today. A bar scheduled with an older formula keeps its length until a person enters it again.
 * ``bar_bending_schedule.total_vs_boq`` (WARNING): the steel scheduled against a BOQ
   reinforcement position is within the tolerance (default 5 percent) of its quantity.
 """
@@ -27,7 +29,7 @@ from app.core.validation.engine import (
     ValidationRule,
     rule_registry,
 )
-from app.modules.rebar_schedule.bbs import unit_weight
+from app.modules.rebar_schedule.bbs import BbsError, cut_length, unit_weight
 
 RULE_SET = "bar_bending_schedule"
 
@@ -110,10 +112,10 @@ class LapLengthMinRule(_Rule):
 
 class UnitWeightRule(_Rule):
     rule_id = "bar_bending_schedule.unit_weight"
-    name = "Unit weight is d squared over 162"
+    name = "Unit weight is the nominal mass per metre"
     severity = Severity.ERROR
     category = RuleCategory.CONSISTENCY
-    description = "The unit weight of each bar mark matches d squared over 162 kg/m"
+    description = "The unit weight of each bar mark matches its area times 0.00785 kg per mm2 and metre"
 
     async def validate(self, context: ValidationContext) -> list[RuleResult]:
         out = []
@@ -130,6 +132,40 @@ class UnitWeightRule(_Rule):
                     f"Bar {_ref(row)}: unit weight {stated} kg/m, expected {expected} kg/m for {dia} mm",
                     stated=stated,
                     expected=expected,
+                )
+            )
+        return out
+
+
+class CutLengthCurrentRule(_Rule):
+    rule_id = "bar_bending_schedule.cut_length_current"
+    name = "Cut length follows the current shape formula"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "The stored cut length of each bar mark matches the published formula of its shape"
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        out = []
+        for row in _data(context).get("rows") or []:
+            stored, dia = _dec(row.get("cut_length_mm")), _dec(row.get("diameter_mm"))
+            if stored is None or dia is None or not row.get("shape_code"):
+                continue
+            shape = f"{row.get('shape_standard')} {row['shape_code']}"
+            try:
+                now = cut_length(str(row.get("shape_standard")), row["shape_code"], dia, row.get("dims") or {})
+            except BbsError:
+                now = None
+            out.append(
+                self._result(
+                    _ref(row),
+                    now == stored,
+                    f"Bar {_ref(row)}: shape {shape} has no confirmed formula, the stored cut length is {stored} mm; "
+                    "check it and enter the bar again"
+                    if now is None
+                    else f"Bar {_ref(row)}: the stored cut length is {stored} mm, the formula of shape {shape} "
+                    f"gives {now} mm; enter the bar again to take it over",
+                    stored_mm=stored,
+                    current_mm=now,
                 )
             )
         return out
@@ -185,7 +221,12 @@ class TotalVsBoqRule(_Rule):
         return out
 
 
-RULES: tuple[ValidationRule, ...] = (LapLengthMinRule(), UnitWeightRule(), TotalVsBoqRule())
+RULES: tuple[ValidationRule, ...] = (
+    LapLengthMinRule(),
+    UnitWeightRule(),
+    CutLengthCurrentRule(),
+    TotalVsBoqRule(),
+)
 
 
 def register_bbs_rules() -> None:

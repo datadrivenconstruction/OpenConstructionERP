@@ -3271,7 +3271,11 @@
     "photo_too_large": "Foto terlalu besar (maks. {max_mb} MB). Perkecil gambar atau unggah dengan resolusi lebih rendah.",
     "user_not_found": "Pengguna tidak ditemukan",
     "form_template_archived": "Template yang diarsipkan tidak dapat diisi.",
-    "calibration_tenant_write_required": "Mengubah kalibrasi tingkat organisasi memerlukan qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Mengubah kalibrasi tingkat organisasi memerlukan qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Elemen atau tanda tulangan ini tidak ditemukan.",
+    "rebar_member_exists": "Elemen dengan nama ini sudah ada di proyek.",
+    "rebar_member_foreign_link": "Lembar gambar atau inspeksi bukan milik proyek ini.",
+    "rebar_bar_taken": "Sebuah tanda tulangan sudah termasuk elemen lain."
   },
   "product_specs": {
     "errors": {
