@@ -117,7 +117,7 @@ describe('Issuing an RFQ', () => {
     mocks.issueRFQ.mockResolvedValue({
       ...RFQS[0],
       status: 'published',
-      email_result: { configured: false, sent: [], failed: [], without_email: [], already_sent: [] },
+      email_result: { configured: false, sent: [], failed: [], without_email: [], already_sent: [], not_allowed: [], in_progress: [] },
     });
     mountPage();
     fireEvent.click(await issueButtonOf('Draft r-scoped'));
@@ -132,10 +132,13 @@ describe('Issuing an RFQ', () => {
   it('counts who got the mail, who did not and who has no address', () => {
     const t = (_k: string, o: Record<string, unknown> = {}) =>
       String(o.defaultValue).replace(/{{(\w+)}}/g, (_m, name: string) => String(o[name]));
-    const text = emailSummary(
-      { configured: true, sent: ['a', 'b'], failed: ['c'], without_email: ['d'], already_sent: [] },
-      t as Parameters<typeof emailSummary>[1],
+    const mail = { configured: true, sent: ['a', 'b'], failed: ['c'], without_email: ['d'], already_sent: [] };
+    const say = (not_allowed: string[], in_progress: string[]) =>
+      emailSummary({ ...mail, not_allowed, in_progress }, t as Parameters<typeof emailSummary>[1]);
+    const counts = 'E-mails sent: 2. Sent earlier: 0. Failed: 1. Without an address: 1.';
+    expect(say([], [])).toBe(counts);
+    expect(say(['e'], ['f', 'g'])).toBe(
+      `${counts} Not sent, contact not available to you: 1. Being sent right now: 2.`,
     );
-    expect(text).toBe('E-mails sent: 2. Sent earlier: 0. Failed: 1. Without an address: 1.');
   });
 });

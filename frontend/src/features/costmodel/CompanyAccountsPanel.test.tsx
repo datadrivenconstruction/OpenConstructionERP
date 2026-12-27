@@ -4,12 +4,12 @@
 // One account side by side in several projects, each in its own currency.
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
 const company = vi.hoisted(() => ({
-  list: vi.fn(), create: vi.fn(), update: vi.fn(), compare: vi.fn(), useInProject: vi.fn(),
+  list: vi.fn(), listAll: vi.fn(), create: vi.fn(), update: vi.fn(), compare: vi.fn(), useInProject: vi.fn(),
 }));
 vi.mock('./companyAccountsApi', () => ({ companyAccountsApi: company }));
 vi.mock('./api', () => ({ costModelApi: { getSpineAccounts: () => Promise.resolve([{ id: 'x', company_account_id: 'c2' }]) } }));
@@ -43,6 +43,7 @@ beforeEach(() => {
     truncated: false,
   });
   company.useInProject.mockReset().mockResolvedValue({ id: 'a1' });
+  company.update.mockReset().mockResolvedValue({});
 });
 
 describe('CompanyAccountsPanel', () => {
@@ -64,5 +65,28 @@ describe('CompanyAccountsPanel', () => {
     expect(table.textContent).toMatch(/North.*1.?200.*(€|EUR)/);
     expect(table.textContent).toMatch(/South.*900.*CHF|South.*CHF.*900/);
     expect((table as HTMLTableElement).tBodies[0]!.rows).toHaveLength(2);
+  });
+
+  it('archives only after confirmation', async () => {
+    useAuthStore.setState({ userRole: 'manager' });
+    open();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Archive' }))[0]!);
+    const dialog = await screen.findByRole('alertdialog');
+    expect(company.update).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Archive' }));
+    await waitFor(() => expect(company.update).toHaveBeenCalledWith('c1', { is_active: false }));
+  });
+
+  it('shows archived accounts on request and restores one', async () => {
+    useAuthStore.setState({ userRole: 'manager' });
+    company.listAll.mockResolvedValue([{ id: 'c9', code: '900', title: 'Old plant', is_active: false }]);
+    open();
+    await screen.findByText('Fees');
+    expect(screen.queryByText('Old plant')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Show archived accounts'));
+    await screen.findByText('Old plant');
+    expect(screen.queryByRole('button', { name: 'Use in this project' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(company.update).toHaveBeenCalledWith('c9', { is_active: true }));
   });
 });

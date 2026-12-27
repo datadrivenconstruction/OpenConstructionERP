@@ -122,6 +122,10 @@ export interface RFQEmailResult {
   failed: string[];
   without_email: string[];
   already_sent: string[];
+  /** Contacts the caller may not pick (any more); they get no mail. */
+  not_allowed: string[];
+  /** Being mailed by another call right now. */
+  in_progress: string[];
 }
 
 export type IssuedRFQ = RFQ & { email_result?: RFQEmailResult };

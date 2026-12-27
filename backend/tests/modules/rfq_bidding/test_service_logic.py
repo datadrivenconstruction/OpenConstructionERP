@@ -34,6 +34,9 @@ class _FakeRFQRepo:
     def __init__(self, rfq: RFQ) -> None:
         self.rfq = rfq
 
+    async def lock(self, rfq_id: UUID) -> None:
+        return None
+
     async def get(self, rfq_id: UUID) -> RFQ | None:
         return self.rfq if str(self.rfq.id) == str(rfq_id) else None
 

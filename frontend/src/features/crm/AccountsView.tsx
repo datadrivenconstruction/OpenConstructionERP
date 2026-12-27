@@ -187,6 +187,8 @@ function AccountClassification({ account }: { account: Account }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
+  const canEdit = roleAtLeast(useAuthStore((s) => s.userRole), 'editor');
+  const editReason = useRoleReason(canEdit, 'editor');
   const saveMut = useMutation({
     mutationFn: (patch: { account_type?: string | null; market_segment?: string | null }) =>
       updateAccount(account.id, patch),
@@ -194,12 +196,12 @@ function AccountClassification({ account }: { account: Account }) {
     onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
   });
   return (
-    <div className="flex flex-wrap gap-2 px-4 pt-3">
+    <div className="flex flex-wrap gap-2 px-4 pt-3" title={editReason}>
       <label className="min-w-[14rem] text-xs text-content-secondary">
         {t('crm.acct_type', { defaultValue: 'Account type' })}
         <AccountTypeSelect
           value={account.account_type ?? ''}
-          disabled={saveMut.isPending}
+          disabled={!canEdit || saveMut.isPending}
           onChange={(v) => saveMut.mutate({ account_type: v || null })}
         />
       </label>
@@ -207,7 +209,7 @@ function AccountClassification({ account }: { account: Account }) {
         {t('crm.acct_segment', { defaultValue: 'Market segment' })}
         <MarketSegmentSelect
           value={account.market_segment ?? ''}
-          disabled={saveMut.isPending}
+          disabled={!canEdit || saveMut.isPending}
           onChange={(v) => saveMut.mutate({ market_segment: v || null })}
         />
       </label>

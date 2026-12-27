@@ -48,6 +48,9 @@ Customer offers, outgoing invoices, received invoices, tenders and cost accounts
 - An offer can be started for a project whose client is only a name. A draft follows changes to its client contact, and an offer that was revised is marked as superseded and can no longer be accepted, declined or signed.
 - The data path check asks whether a record needs the next step before it reports a gap, so a time-only change, a direct contract or an uncertified claim no longer shows as missing. A check that could not be completed says so.
 - Demo data can be loaded again next to existing daywork sheets and service contracts.
+- A request for quotation is e-mailed once per contact and version, also after a double click or a restart in the middle of sending. Only contacts the sender may pick receive it, and the result names those left out.
+- Saving a request for quotation also saves scope lines that are still being edited.
+- Archiving a company cost account asks first, and archived accounts can be shown and restored.
 
 ### Known limits
 

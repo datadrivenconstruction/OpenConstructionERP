@@ -1480,7 +1480,8 @@ function AwardOrderLink({
 
 /** Every chosen vendor has the RFQ in the mail, now or from before. */
 function everyoneMailed(mail: RFQEmailResult): boolean {
-  return mail.configured && mail.failed.length === 0 && mail.without_email.length === 0;
+  const open = [mail.failed, mail.without_email, mail.not_allowed, mail.in_progress];
+  return mail.configured && open.every((ids) => ids.length === 0);
 }
 
 /** What happened to the e-mails, in words; never claims a mail that did not go out. */
@@ -1493,13 +1494,26 @@ export function emailSummary(
       defaultValue: 'No e-mail was sent: no mail server is set up. Pass the RFQ on to the vendors yourself.',
     });
   }
-  return t('rfq_bidding.email_result', {
+  const parts = [t('rfq_bidding.email_result', {
     defaultValue: 'E-mails sent: {{sent}}. Sent earlier: {{earlier}}. Failed: {{failed}}. Without an address: {{missing}}.',
     sent: mail.sent.length,
     earlier: mail.already_sent.length,
     failed: mail.failed.length,
     missing: mail.without_email.length,
-  });
+  })];
+  if (mail.not_allowed.length > 0) {
+    parts.push(t('rfq_bidding.email_not_allowed', {
+      defaultValue: 'Not sent, contact not available to you: {{total}}.',
+      total: mail.not_allowed.length,
+    }));
+  }
+  if (mail.in_progress.length > 0) {
+    parts.push(t('rfq_bidding.email_in_progress', {
+      defaultValue: 'Being sent right now: {{total}}.',
+      total: mail.in_progress.length,
+    }));
+  }
+  return parts.join(' ');
 }
 
 /* ── Create RFQ dialog ────────────────────────────────────────────────── */
@@ -1533,14 +1547,21 @@ function CreateRFQDialog({
   const [boqId, setBoqId] = useState('');
   const [selectedResources, setSelectedResources] = useState<Set<string>>(new Set());
   const [invitees, setInvitees] = useState<string[]>(editing?.issued_to_contacts ?? []);
+  const saveLines = useRef<(() => Promise<boolean>) | null>(null);
+  const [savingLines, setSavingLines] = useState(false);
   const fromBoq = scopeSource === 'boq';
   const canSubmit = !!title.trim() && (!fromBoq || selectedResources.size > 0);
 
   const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
+    async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!canSubmit) return;
+      if (!canSubmit || savingLines) return;
       if (editing) {
+        // Saving the header closes the dialog, so the lines go first and a refused one keeps it open.
+        setSavingLines(true);
+        const linesSaved = (await saveLines.current?.()) ?? true;
+        setSavingLines(false);
+        if (!linesSaved) return;
         onUpdate?.({
           title: title.trim(),
           description: description.trim() || null,
@@ -1568,7 +1589,7 @@ function CreateRFQDialog({
         ...(fromBoq ? { boq_id: boqId, boq_resource_keys: [...selectedResources] } : {}),
       });
     },
-    [projectId, editing, title, description, scopeOfWork, currency, method, weight, dueDate, invitees, onSubmit, onUpdate, canSubmit, fromBoq, boqId, selectedResources],
+    [projectId, editing, title, description, scopeOfWork, currency, method, weight, dueDate, invitees, onSubmit, onUpdate, canSubmit, savingLines, fromBoq, boqId, selectedResources],
   );
 
   return (
@@ -1576,7 +1597,7 @@ function CreateRFQDialog({
       open
       onClose={onClose}
       size={fromBoq || editing ? 'lg' : 'sm'}
-      busy={loading}
+      busy={loading || savingLines}
       title={
         editing
           ? t('rfq_bidding.edit_dialog_title', { defaultValue: 'Edit RFQ' })
@@ -1587,7 +1608,7 @@ function CreateRFQDialog({
           <Button variant="ghost" onClick={onClose} type="button">
             {t('common.cancel', { defaultValue: 'Cancel' })}
           </Button>
-          <Button variant="primary" type="submit" form="rfq-create-form" disabled={!canSubmit || loading} loading={loading}>
+          <Button variant="primary" type="submit" form="rfq-create-form" disabled={!canSubmit || loading || savingLines} loading={loading || savingLines}>
             {editing
               ? t('common.save', { defaultValue: 'Save' })
               : t('rfq_bidding.create_submit', { defaultValue: 'Create RFQ' })}
@@ -1698,7 +1719,7 @@ function CreateRFQDialog({
             </>
           )}
 
-          {editing && <RfqLinesEditor rfq={editing} t={t} />}
+          {editing && <RfqLinesEditor rfq={editing} saveRef={saveLines} t={t} />}
 
           <RfqInviteePicker selected={invitees} onChange={setInvitees} t={t} />
 

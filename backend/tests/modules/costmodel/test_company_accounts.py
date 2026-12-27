@@ -12,6 +12,7 @@ from fastapi import HTTPException
 
 from app.modules.costmodel.company_accounts import CompanyAccountService
 from app.modules.costmodel.models import CostLine
+from app.modules.costmodel.router import list_company_accounts
 from app.modules.costmodel.schemas import CompanyAccountCreate, CompanyAccountUpdate, ControlAccountCreate
 from app.modules.costmodel.service import CostSpineService
 from app.modules.projects.models import Project
@@ -66,6 +67,21 @@ async def test_a_code_is_unique_and_a_retired_account_is_not_offered(db_session)
     with pytest.raises(HTTPException) as exc:
         await service.use_in_project(company.id, project.id)
     assert exc.value.status_code == 409
+
+
+async def test_the_list_answers_with_items_and_total(db_session) -> None:
+    service = CompanyAccountService(db_session)
+    kept = await service.create(CompanyAccountCreate(code="K-210"))
+    retired = await service.create(CompanyAccountCreate(code="K-220"))
+    await service.update(retired.id, CompanyAccountUpdate(is_active=False))
+
+    offered = await list_company_accounts(db_session, include_inactive=False)
+    everything = await list_company_accounts(db_session, include_inactive=True)
+
+    assert kept.id in {a.id for a in offered.items}
+    assert retired.id not in {a.id for a in offered.items}
+    assert {kept.id, retired.id} <= {a.id for a in everything.items}
+    assert (offered.total, everything.total) == (len(offered.items), len(everything.items))
 
 
 async def test_the_comparison_counts_sub_accounts_and_only_projects_the_caller_may_see(db_session) -> None:

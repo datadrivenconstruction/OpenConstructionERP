@@ -60,6 +60,7 @@ export function ResourceRequestDialog({ projectId, boqId, currency, kinds, onClo
     },
     onSuccess: (to) => {
       queryClient.invalidateQueries({ queryKey: ['rfq-bidding'] });
+      queryClient.invalidateQueries({ queryKey: ['tendering-packages'] });
       navigate(to);
     },
   });

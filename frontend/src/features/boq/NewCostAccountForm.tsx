@@ -10,7 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/ui';
 import { useHasPermission } from '@/shared/lib/permissionGates';
 import type { ControlAccount } from '@/features/costmodel/api';
-import { companyAccountsApi } from '@/features/costmodel/companyAccountsApi';
+import { companyAccountsApi, type CompanyAccount } from '@/features/costmodel/companyAccountsApi';
 
 export function NewCostAccountForm({
   projectId,
@@ -31,14 +31,21 @@ export function NewCostAccountForm({
   const [code, setCode] = useState(initialCode.slice(0, 80));
   const [title, setTitle] = useState('');
   const [share, setShare] = useState(false);
+  // On the company list already; only the link to this project is still missing.
+  const [company, setCompany] = useState<CompanyAccount | null>(null);
 
   const create = useMutation({
     meta: { suppressGlobalErrorToast: true },
     mutationFn: async () => {
       const data = { code: code.trim(), title: title.trim() };
       if (!share || !mayShare) return companyAccountsApi.createInProject(projectId, data);
-      const company = await companyAccountsApi.create(data);
-      return companyAccountsApi.useInProject(projectId, company.id);
+      let shared = company;
+      if (!shared) {
+        shared = await companyAccountsApi.create(data);
+        setCompany(shared);
+        queryClient.invalidateQueries({ queryKey: ['company-accounts'] });
+      }
+      return companyAccountsApi.useInProject(projectId, shared.id);
     },
     onSuccess: (account) => {
       queryClient.invalidateQueries({ queryKey: ['spine-accounts', projectId] });
@@ -56,6 +63,7 @@ export function NewCostAccountForm({
           className="oe-input-sm w-28"
           value={code}
           maxLength={80}
+          disabled={!!company}
           autoFocus
           onChange={(e) => setCode(e.target.value)}
           placeholder={t('common.code', { defaultValue: 'Code' })}
@@ -65,6 +73,7 @@ export function NewCostAccountForm({
           className="oe-input-sm flex-1"
           value={title}
           maxLength={255}
+          disabled={!!company}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={t('common.title', { defaultValue: 'Title' })}
           aria-label={t('common.title', { defaultValue: 'Title' })}
@@ -72,7 +81,7 @@ export function NewCostAccountForm({
       </div>
       {mayShare && (
         <label className="flex items-center gap-1.5 text-xs text-content-secondary">
-          <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+          <input type="checkbox" checked={share} disabled={!!company} onChange={(e) => setShare(e.target.checked)} />
           {t('costmodel.company.share', { defaultValue: 'For all projects of the company' })}
         </label>
       )}

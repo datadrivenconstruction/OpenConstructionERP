@@ -116,6 +116,7 @@ from app.modules.costmodel.schemas import (
     CommitmentSourcesResponse,
     CompanyAccountComparison,
     CompanyAccountCreate,
+    CompanyAccountListResponse,
     CompanyAccountResponse,
     CompanyAccountUpdate,
     ContractExposureResponse,
@@ -849,16 +850,17 @@ async def get_variance(
 
 @router.get(
     "/company-accounts/",
-    response_model=list[CompanyAccountResponse],
+    response_model=CompanyAccountListResponse,
     dependencies=[Depends(RequirePermission("costmodel.read"))],
 )
 async def list_company_accounts(
     session: SessionDep,
     include_inactive: bool = Query(default=False),
-) -> list[CompanyAccountResponse]:
+) -> CompanyAccountListResponse:
     """The cost accounts the company keeps for all its projects."""
     rows = await CompanyAccountService(session).list_accounts(include_inactive=include_inactive)
-    return [CompanyAccountResponse.model_validate(row) for row in rows]
+    items = [CompanyAccountResponse.model_validate(row) for row in rows]
+    return CompanyAccountListResponse(items=items, total=len(items))
 
 
 @router.post(

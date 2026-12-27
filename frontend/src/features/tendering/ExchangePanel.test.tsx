@@ -28,6 +28,7 @@ vi.mock('@/shared/lib/api', async (importOriginal) => ({
 import { AwardExportError, downloadAwardX86, fetchBillSource, listBidFiles, listPackageDocuments } from './awardExchange';
 import type { BillSourceState } from './awardExchange';
 import { ExchangePanel } from './ExchangePanel';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 const PKG = { id: 'pkg1', name: 'Earthworks', project_id: 'prj1', status: 'evaluating', boq_id: 'boq1' };
 
@@ -63,6 +64,7 @@ function renderPanel() {
 }
 
 beforeEach(() => {
+  useAuthStore.setState({ userRole: 'editor' });
   vi.mocked(listPackageDocuments).mockResolvedValue([]);
   vi.mocked(listBidFiles).mockResolvedValue([]);
   vi.mocked(downloadAwardX86).mockReset();
@@ -116,5 +118,14 @@ describe('ExchangePanel', () => {
         insurance_required: true,
       }),
     );
+  });
+
+  it('shows a viewer the insurance requirement, disabled with the reason', async () => {
+    useAuthStore.setState({ userRole: 'viewer' });
+    vi.mocked(fetchBillSource).mockResolvedValue(source());
+    renderPanel();
+    const box = await screen.findByTestId('exchange-insurance-required');
+    expect(box).toBeDisabled();
+    expect(box.closest('label')).toHaveAttribute('title', 'Only an editor, manager or administrator can do this.');
   });
 });

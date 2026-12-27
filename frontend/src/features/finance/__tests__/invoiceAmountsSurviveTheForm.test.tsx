@@ -443,6 +443,12 @@ describe('an outgoing invoice with several named taxes', () => {
     expect(savedBody()).not.toHaveProperty('amount_total');
   });
 
+  it('names each tax with its rate in the number format of the reader', async () => {
+    readAs('de-DE');
+    await edit(stored);
+    expect(screen.getByTestId('invoice-totals').textContent?.replace(/\s/g, ' ')).toContain('QST 9,975 %');
+  });
+
   it('charges the market taxes on the subtotal, each rounded alone', async () => {
     harness.salesTaxes = GST_QST;
     const user = await edit({ ...stored, tax_components: [], amount_subtotal: '100.10', tax_amount: '0', amount_total: '100.10',

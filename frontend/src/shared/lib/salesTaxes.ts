@@ -6,6 +6,8 @@
  * exact BigInt arithmetic; the rates are never added up to compute money.
  */
 
+import { fmtPercent } from './formatters';
+
 export interface SalesTax {
   code: string;
   label: string;
@@ -48,7 +50,15 @@ export function taxAmount(net: string, rate: string, places: number): string {
   return places > 0 ? `${digits.slice(0, -places)}.${digits.slice(-places)}` : digits;
 }
 
+/** "QST 9.975%" with every decimal of the rate, in the reader's number format. */
+export function taxText(tax: SalesTax): string {
+  const rate = wireRate(tax.rate);
+  if (rate === null) return `${tax.label} ${tax.rate}%`.trim();
+  const decimals = (rate.split('.')[1] ?? '').replace(/0+$/, '').length;
+  return `${tax.label} ${fmtPercent(rate, decimals)}`.trim();
+}
+
 /** "GST 5% + QST 9.975%". */
 export function taxesText(taxes: SalesTax[]): string {
-  return taxes.map((tax) => `${tax.label} ${tax.rate}%`.trim()).join(' + ');
+  return taxes.map(taxText).join(' + ');
 }

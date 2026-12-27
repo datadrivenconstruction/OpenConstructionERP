@@ -253,4 +253,25 @@ describe('<CostAllocationDrawer>', () => {
     expect(await screen.findByLabelText('Share for 700')).toHaveValue('100');
     expect(company.useInProject).toHaveBeenCalledWith('p1', 'co-700');
   });
+
+  it('retries only the project link once the company account exists', async () => {
+    useAuthStore.setState({ userRole: 'manager' });
+    company.create.mockResolvedValue({ id: 'co-9', code: 'K-9', title: 'Shafts', is_active: true });
+    company.useInProject
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ id: 'acc-9', code: 'K-9', name: 'Shafts', title: 'Shafts' });
+    renderDrawer(allocation({ mode: 'none', rows: [] }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New account' }));
+    const form = screen.getByTestId('new-cost-account');
+    fireEvent.change(within(form).getByLabelText('Code'), { target: { value: 'K-9' } });
+    fireEvent.click(within(form).getByLabelText('For all projects of the company'));
+    fireEvent.click(within(form).getByRole('button', { name: 'Create' }));
+    await within(form).findByRole('alert');
+    expect(within(form).getByLabelText('Code')).toBeDisabled();
+    fireEvent.click(within(form).getByRole('button', { name: 'Create' }));
+    expect(await screen.findByLabelText('Share for K-9')).toHaveValue('100');
+    expect(company.create).toHaveBeenCalledTimes(1);
+    expect(company.useInProject).toHaveBeenCalledTimes(2);
+    expect(company.useInProject).toHaveBeenLastCalledWith('p1', 'co-9');
+  });
 });

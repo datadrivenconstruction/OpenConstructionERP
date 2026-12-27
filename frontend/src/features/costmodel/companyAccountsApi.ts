@@ -31,14 +31,21 @@ export interface CompanyAccountComparison {
   truncated: boolean;
 }
 
-const BASE = '/v1/costmodel/company-accounts/';
+interface CompanyAccountList {
+  items: CompanyAccount[];
+  total: number;
+}
 
 export const companyAccountsApi = {
-  list: () => apiGet<CompanyAccount[]>(BASE),
-  create: (data: { code: string; title: string }) => apiPost<CompanyAccount>(BASE, data),
+  list: async () => (await apiGet<CompanyAccountList>('/v1/costmodel/company-accounts/')).items,
+  /** Archived accounts included. */
+  listAll: async () =>
+    (await apiGet<CompanyAccountList>('/v1/costmodel/company-accounts/?include_inactive=true')).items,
+  create: (data: { code: string; title: string }) =>
+    apiPost<CompanyAccount>('/v1/costmodel/company-accounts/', data),
   update: (id: string, data: { title?: string; is_active?: boolean }) =>
-    apiPatch<CompanyAccount, { title?: string; is_active?: boolean }>(`${BASE}${id}`, data),
-  compare: (id: string) => apiGet<CompanyAccountComparison>(`${BASE}${id}/compare/`),
+    apiPatch<CompanyAccount, { title?: string; is_active?: boolean }>(`/v1/costmodel/company-accounts/${id}`, data),
+  compare: (id: string) => apiGet<CompanyAccountComparison>(`/v1/costmodel/company-accounts/${id}/compare/`),
   /** Take the account over into a project; an account with the same code is linked, not doubled. */
   useInProject: (projectId: string, id: string) =>
     apiPost<ControlAccount>(`/v1/costmodel/projects/${projectId}/spine/accounts/from-company/${id}/`, {}),

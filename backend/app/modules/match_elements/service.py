@@ -4245,6 +4245,8 @@ class MatchElementsService:
         label = _human_group_label(row.group_key, None) or row.group_key
         suppliers = [str(s) for s in (spec.rfq_supplier_ids or [])]
 
+        from fastapi import HTTPException  # noqa: PLC0415
+
         try:
             from app.modules.rfq_bidding.schemas import RFQCreate  # noqa: PLC0415
             from app.modules.rfq_bidding.service import RFQService  # noqa: PLC0415
@@ -4269,6 +4271,8 @@ class MatchElementsService:
                 ),
                 user_id=str(row.confirmed_by) if row.confirmed_by else None,
             )
+        except HTTPException:  # a refused supplier is the caller's to correct, not a missing module
+            raise
         except Exception as exc:  # noqa: BLE001 - RFQ module is optional
             logger.warning(
                 "match_elements.no_match: RFQ creation failed for group %s: %s",

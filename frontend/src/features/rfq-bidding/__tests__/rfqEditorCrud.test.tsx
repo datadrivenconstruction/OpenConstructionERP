@@ -232,4 +232,32 @@ describe('RFQ editor', () => {
     await waitFor(() => expect(mocks.updateRFQ).toHaveBeenCalled());
     expect(mocks.updateRFQ.mock.calls[0]![1]).not.toHaveProperty('currency_code');
   });
+
+  it('saves changed and newly typed lines together with the header', async () => {
+    serve('draft');
+    await openEditor();
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '12' } });
+    fireEvent.change(screen.getByLabelText('New line description'), { target: { value: 'AHU' } });
+    fireEvent.change(screen.getByLabelText('New line unit'), { target: { value: 'pcs' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.updateRFQ).toHaveBeenCalled());
+    expect(mocks.updateScopeLine).toHaveBeenCalledWith('a', 'l1', {
+      description: 'Ductwork 1',
+      unit: 'm2',
+      quantity: '12',
+    });
+    expect(mocks.addScopeLine).toHaveBeenCalledWith('a', { description: 'AHU', unit: 'pcs', quantity: '1' });
+  });
+
+  it('stays open with the typed line when the server refuses it', async () => {
+    serve('draft');
+    mocks.updateScopeLine.mockRejectedValue(new Error('refused'));
+    await openEditor();
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: 'x' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+    expect(mocks.updateScopeLine).toHaveBeenCalled();
+    expect(mocks.updateRFQ).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Quantity')).toHaveValue('x');
+  });
 });

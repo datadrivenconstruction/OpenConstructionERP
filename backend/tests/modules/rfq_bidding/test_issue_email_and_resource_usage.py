@@ -64,8 +64,10 @@ async def _project(session) -> tuple[Project, User]:
     return project, owner
 
 
-async def _contact(session, email: str | None, first: str = "Ann") -> Contact:
-    contact = Contact(contact_type="supplier", company_name="Alpha", first_name=first, primary_email=email)
+async def _contact(session, owner: User, email: str | None, first: str = "Ann") -> Contact:
+    contact = Contact(
+        contact_type="supplier", company_name="Alpha", first_name=first, primary_email=email, tenant_id=str(owner.id)
+    )
     session.add(contact)
     await session.flush()
     return contact
@@ -88,9 +90,9 @@ async def _rfq(session, project: Project, contacts: list[Contact]) -> RFQ:
 
 async def test_each_contact_is_mailed_once_and_a_failure_can_be_sent_again(db_session, monkeypatch) -> None:
     project, owner = await _project(db_session)
-    good = await _contact(db_session, "ann@alpha.test")
-    bad = await _contact(db_session, "bob@alpha.test", "Bob")
-    silent = await _contact(db_session, None)
+    good = await _contact(db_session, owner, "ann@alpha.test")
+    bad = await _contact(db_session, owner, "bob@alpha.test", "Bob")
+    silent = await _contact(db_session, owner, None)
     rfq = await _rfq(db_session, project, [good, bad, silent])
 
     mailer = _mail(monkeypatch, configured=True, refuse="bob@alpha.test")
@@ -112,7 +114,7 @@ async def test_each_contact_is_mailed_once_and_a_failure_can_be_sent_again(db_se
 
 async def test_without_a_mail_server_nothing_is_sent_and_it_says_so(db_session, monkeypatch) -> None:
     project, owner = await _project(db_session)
-    rfq = await _rfq(db_session, project, [await _contact(db_session, "ann@alpha.test")])
+    rfq = await _rfq(db_session, project, [await _contact(db_session, owner, "ann@alpha.test")])
     mailer = _mail(monkeypatch, configured=False)
     result = await send_rfq_emails(db_session, rfq, actor_id=str(owner.id))
     assert result.configured is False

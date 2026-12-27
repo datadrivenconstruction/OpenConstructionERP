@@ -118,4 +118,16 @@ describe('AccountsView', () => {
     fireEvent.click(buttons[buttons.length - 1]!);
     await waitFor(() => expect(api.deleteSampleAccounts).toHaveBeenCalledTimes(1));
   });
+
+  it('shows a viewer the type and segment, disabled with the reason', () => {
+    show('viewer');
+    fireEvent.click(screen.getByText('City works'));
+    for (const id of ['account-type-select', 'market-segment-select']) {
+      expect(screen.getByTestId(id)).toBeDisabled();
+      expect(screen.getByTestId(id).closest('[title]')).toHaveAttribute(
+        'title',
+        'Only an editor, manager or administrator can do this.',
+      );
+    }
+  });
 });
