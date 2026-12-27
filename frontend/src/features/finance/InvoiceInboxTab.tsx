@@ -676,8 +676,10 @@ function CaptureDetail({
 
   const enrichMut = useMutation({
     mutationFn: () => apiPost<Capture>(`/v1/finance/inbox/${captureId}/enrich`),
-    onSuccess: () => {
-      seededFor.current = null; // re-seed the form from enriched values
+    onSuccess: (enriched) => {
+      // The answer first: re-seeding before the refetch would fill the form with the old values again.
+      queryClient.setQueryData(['finance-invoice-inbox-item', captureId], enriched);
+      setSeededFor(null);
       refresh();
       addToast({ type: 'success', title: t('finance.inbox.enriched', { defaultValue: 'AI enrichment applied' }) });
     },

@@ -119,6 +119,16 @@ describe('inbox review classification', () => {
     api.apiPatch.mockReset();
   });
 
+  it('fills the open form with what the AI read', async () => {
+    mount({ po_reference: null });
+    await openReview();
+    expect(screen.queryByDisplayValue('PO-4711')).toBeNull();
+    api.apiPost.mockResolvedValue(capture({ po_reference: 'PO-4711' }));
+    fireEvent.click(screen.getByRole('button', { name: 'AI fill blanks' }));
+    expect(await screen.findByDisplayValue('PO-4711')).toBeTruthy();
+    expect(screen.getByDisplayValue('INV-77')).toBeTruthy();
+  });
+
   it('offers to create a contact for a free-text supplier and links the new one', async () => {
     mount({ supplier_tax_id: '75-1234567' });
     await openReview();
