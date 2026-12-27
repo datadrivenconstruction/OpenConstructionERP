@@ -28,6 +28,7 @@ ZERO = Decimal("0")
 GUARANTEE_TYPES: tuple[str, ...] = (
     "bid_bond",
     "performance_bond",
+    "payment_bond",
     "advance_payment",
     "retention_bond",
     "warranty_bond",
@@ -90,7 +91,7 @@ CONTRACT_SECURITY_STATUS: Mapping[str, str] = {
 # the register. Insurance lines stay on the contract.
 CONTRACT_SECURITY_TYPE_MAP: Mapping[str, str] = {
     "performance_bond": "performance_bond",
-    "payment_bond": "performance_bond",
+    "payment_bond": "payment_bond",
     "advance_payment_bond": "advance_payment",
     "retention_bond": "retention_bond",
     "parent_company_guarantee": "parent_company",
@@ -99,6 +100,7 @@ CONTRACT_SECURITY_TYPE_MAP: Mapping[str, str] = {
 REGISTER_TO_SECURITY_TYPE: Mapping[str, str] = {
     "bid_bond": "bank_guarantee",
     "performance_bond": "performance_bond",
+    "payment_bond": "payment_bond",
     "advance_payment": "advance_payment_bond",
     "retention_bond": "retention_bond",
     "warranty_bond": "bank_guarantee",

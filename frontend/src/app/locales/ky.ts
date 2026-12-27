@@ -65587,6 +65587,7 @@ const resource = {
     "guarantees.source_manual": "Кол менен",
     "guarantees.source_alert": "Мөөнөт эскертмеси",
     "guarantees.load_failed": "Кепилдиктерди жүктөө мүмкүн болгон жок",
+    "guarantees.type_payment_bond": "Төлөм кепилдиги",
     "field_clock.add_corners": "Картага бурчтарды кошуу",
     "field_clock.approvals_empty": "Бекитүүнү күтүп жаткан эч нерсе жок.",
     "field_clock.approve": "Бекитүү",

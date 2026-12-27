@@ -68385,6 +68385,7 @@ const resource = {
     "guarantees.source_manual": "Manual",
     "guarantees.source_alert": "Alerta de vencimento",
     "guarantees.load_failed": "Não foi possível carregar as garantias",
+    "guarantees.type_payment_bond": "Caução de pagamento",
     "field_clock.add_corners": "Adicionar vértices no mapa",
     "field_clock.approvals_empty": "Nada a aguardar aprovação.",
     "field_clock.approve": "Aprovar",

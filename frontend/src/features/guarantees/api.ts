@@ -19,6 +19,7 @@ import { stripCurrencySigns, toDecimalPayloadString } from '@/shared/lib/parseDe
 export type GuaranteeType =
   | 'bid_bond'
   | 'performance_bond'
+  | 'payment_bond'
   | 'advance_payment'
   | 'retention_bond'
   | 'warranty_bond'
@@ -41,6 +42,7 @@ export type AlertBand = 60 | 30 | 14;
 export const GUARANTEE_TYPES: GuaranteeType[] = [
   'bid_bond',
   'performance_bond',
+  'payment_bond',
   'advance_payment',
   'retention_bond',
   'warranty_bond',

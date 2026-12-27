@@ -22,6 +22,7 @@ interface Label {
 const TYPE_LABELS: Record<GuaranteeType, Label> = {
   bid_bond: { key: 'guarantees.type_bid_bond', en: 'Bid bond' },
   performance_bond: { key: 'guarantees.type_performance_bond', en: 'Performance bond' },
+  payment_bond: { key: 'guarantees.type_payment_bond', en: 'Payment bond' },
   advance_payment: { key: 'guarantees.type_advance_payment', en: 'Advance payment guarantee' },
   retention_bond: { key: 'guarantees.type_retention_bond', en: 'Retention bond' },
   warranty_bond: { key: 'guarantees.type_warranty_bond', en: 'Warranty bond' },

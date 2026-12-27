@@ -60488,6 +60488,7 @@ const resource = {
     "guarantees.source_progress_claim": "Medição",
     "guarantees.source_manual": "Manual",
     "guarantees.source_alert": "Alerta de vencimento",
+    "guarantees.type_payment_bond": "Caução de pagamento",
     "field_clock.add_corners": "Adicionar vértices no mapa",
     "field_clock.approvals_empty": "Nada aguardando aprovação.",
     "field_clock.approve": "Aprovar",

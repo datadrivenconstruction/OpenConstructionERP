@@ -60667,6 +60667,7 @@ const resource = {
     "guarantees.source_progress_claim": "Certificación de obra",
     "guarantees.source_manual": "Manual",
     "guarantees.source_alert": "Aviso de vencimiento",
+    "guarantees.type_payment_bond": "Aval de pago",
     "field_clock.add_corners": "Añadir vértices en el mapa",
     "field_clock.approvals_empty": "Nada pendiente de aprobación.",
     "field_clock.approve": "Aprobar",

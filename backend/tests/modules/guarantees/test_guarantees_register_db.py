@@ -234,3 +234,83 @@ async def test_demo_seed_gives_reducing_expiring_and_released(ctx) -> None:
         )
         == 0
     )
+
+
+# -- a payment bond is not a performance bond --------------------------------
+
+
+async def _bond_from_the_contract(session, contract, **kw) -> tuple[ContractSecurity, Guarantee]:
+    data = {"contract_id": contract.id, "security_type": "payment_bond", "amount": Decimal("500000"), **kw}
+    sec = await ContractsService(session).create_security(ContractSecurityCreate(**data))
+    return sec, await session.get(Guarantee, sec.guarantee_id)
+
+
+@pytest.mark.asyncio
+async def test_a_payment_bond_keeps_its_type_from_both_entry_points(ctx) -> None:
+    session, project, contract, _ = ctx
+    sec, reg = await _bond_from_the_contract(session, contract, status="required")
+    assert (sec.security_type, reg.guarantee_type) == ("payment_bond", "payment_bond")
+    assert reg.reference.startswith("PYB-")
+
+    # The register writes the contract row again on every move and keeps the type.
+    await GuaranteesService(session).transition(project.id, reg.id, TransitionRequest(status="issued"))
+    await session.refresh(sec)
+    assert (sec.security_type, sec.status) == ("payment_bond", "active")
+
+    direct = await _create(session, project, guarantee_type="payment_bond", contract_id=contract.id)
+    projected = await session.get(ContractSecurity, direct.contract_security_id)
+    assert projected.security_type == "payment_bond"
+
+    # Two instruments stay two records with their own amounts.
+    performance = await _create(session, project, contract_id=contract.id, status="issued")
+    rows = await session.execute(select(ContractSecurity).where(ContractSecurity.contract_id == contract.id))
+    assert sorted(s.security_type for s in rows.scalars()) == ["payment_bond", "payment_bond", "performance_bond"]
+    assert performance.guarantee_type == "performance_bond"
+
+
+@pytest.mark.asyncio
+async def test_a_payment_bond_does_not_open_the_performance_gate(ctx) -> None:
+    session, project, contract, _ = ctx
+    contract.terms = {**contract.terms, "performance_security_required": True}
+    await session.flush()
+    await _bond_from_the_contract(session, contract, status="active")
+
+    with pytest.raises(HTTPException) as exc:
+        await first_payment_gate(session, contract.id)
+    assert exc.value.detail["error"] == "performance_bond_missing"
+
+    session.add(ProgressClaim(contract_id=contract.id, claim_number="IPC-1", status="submitted"))
+    await session.flush()
+    rule = "guarantees.performance_bond_before_first_payment"
+    findings = await GuaranteesService(session).findings(project.id)
+    assert [f for f in findings if f["rule_id"] == rule]
+
+    bond = await _create(session, project, contract_id=contract.id, status="issued")
+    gate = await first_payment_gate(session, contract.id)
+    assert gate["allowed"] is True and gate["performance_bond_id"] == bond.id
+
+
+@pytest.mark.asyncio
+async def test_a_payment_bond_alone_does_not_ask_for_a_performance_bond(ctx) -> None:
+    session, _project, contract, _ = ctx
+    await _bond_from_the_contract(session, contract, status="required")
+    assert (await first_payment_gate(session, contract.id))["allowed"] is True
+
+
+@pytest.mark.asyncio
+async def test_a_converted_payment_bond_is_restored_only_where_the_contract_row_proves_it(ctx) -> None:
+    from app.modules.guarantees.repairs import _run_payment_bond_type
+
+    session, project, contract, _ = ctx
+    # As the register migration left it: the entry converted, the contract row untouched.
+    proven = await _create(session, project, contract_id=contract.id)
+    (await session.get(ContractSecurity, proven.contract_security_id)).security_type = "payment_bond"
+    # Rewritten by the register since: nothing stored says what it was.
+    unknown = await _create(session, project, contract_id=contract.id)
+    await session.flush()
+
+    assert await _run_payment_bond_type(session) == 1
+    await session.refresh(proven)
+    await session.refresh(unknown)
+    assert (proven.guarantee_type, unknown.guarantee_type) == ("payment_bond", "performance_bond")
+    assert await _run_payment_bond_type(session) == 0

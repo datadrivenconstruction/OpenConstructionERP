@@ -66693,6 +66693,7 @@ const resource = {
     "guarantees.source_manual": "Manuale",
     "guarantees.source_alert": "Avviso di scadenza",
     "guarantees.load_failed": "Impossibile caricare le garanzie",
+    "guarantees.type_payment_bond": "Fideiussione di pagamento",
     "field_clock.add_corners": "Aggiungi vertici sulla mappa",
     "field_clock.approvals_empty": "Nulla in attesa di approvazione.",
     "field_clock.approve": "Approva",

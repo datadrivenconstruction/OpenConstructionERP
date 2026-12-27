@@ -68036,6 +68036,7 @@ const resource = {
     "guarantees.source_manual": "Kézi",
     "guarantees.source_alert": "Lejárati figyelmeztetés",
     "guarantees.load_failed": "A garanciákat nem sikerült betölteni",
+    "guarantees.type_payment_bond": "Fizetési biztosíték",
     "field_clock.add_corners": "Sarokpontok hozzáadása a térképen",
     "field_clock.approvals_empty": "Nincs jóváhagyásra váró elem.",
     "field_clock.approve": "Jóváhagyás",

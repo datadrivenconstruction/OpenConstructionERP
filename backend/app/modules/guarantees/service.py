@@ -46,6 +46,7 @@ SOURCE = "oe_guarantees"
 _REF_PREFIX = {
     "bid_bond": "BB",
     "performance_bond": "PB",
+    "payment_bond": "PYB",
     "advance_payment": "APG",
     "retention_bond": "RB",
     "warranty_bond": "WB",

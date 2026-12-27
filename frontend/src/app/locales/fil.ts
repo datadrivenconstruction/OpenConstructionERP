@@ -65428,6 +65428,7 @@ const resource = {
     "guarantees.source_manual": "Manu-mano",
     "guarantees.source_alert": "Abiso sa pagkapaso",
     "guarantees.load_failed": "Hindi ma-load ang mga garantiya",
+    "guarantees.type_payment_bond": "Bono sa Bayad",
     "field_clock.add_corners": "Magdagdag ng mga sulok sa mapa",
     "field_clock.approvals_empty": "Walang naghihintay ng pag-apruba.",
     "field_clock.approve": "Aprubahan",

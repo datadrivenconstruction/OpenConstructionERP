@@ -65436,6 +65436,7 @@ const resource = {
     "guarantees.source_manual": "دستی",
     "guarantees.source_alert": "میعاد کا انتباہ",
     "guarantees.load_failed": "ضمانتیں لوڈ نہیں ہو سکیں",
+    "guarantees.type_payment_bond": "ادائیگی بانڈ",
     "field_clock.add_corners": "نقشے پر کونے شامل کریں",
     "field_clock.approvals_empty": "منظوری کے انتظار میں کچھ نہیں۔",
     "field_clock.approve": "منظور کریں",

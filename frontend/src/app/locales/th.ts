@@ -65217,6 +65217,7 @@ const resource = {
     "guarantees.source_manual": "กรอกเอง",
     "guarantees.source_alert": "การแจ้งเตือนวันหมดอายุ",
     "guarantees.load_failed": "ไม่สามารถโหลดหนังสือค้ำประกันได้",
+    "guarantees.type_payment_bond": "หลักประกันการจ่ายเงิน",
     "field_clock.add_corners": "เพิ่มมุมบนแผนที่",
     "field_clock.approvals_empty": "ไม่มีรายการรออนุมัติ",
     "field_clock.approve": "อนุมัติ",

@@ -66749,6 +66749,7 @@ const resource = {
     "guarantees.source_manual": "手動",
     "guarantees.source_alert": "満了アラート",
     "guarantees.load_failed": "保証を読み込めませんでした",
+    "guarantees.type_payment_bond": "支払保証",
     "field_clock.add_corners": "地図上に頂点を追加",
     "field_clock.approvals_empty": "承認待ちはありません。",
     "field_clock.approve": "承認",

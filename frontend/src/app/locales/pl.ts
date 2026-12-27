@@ -67023,6 +67023,7 @@ const resource = {
     "guarantees.source_manual": "Ręcznie",
     "guarantees.source_alert": "Alert o wygaśnięciu",
     "guarantees.load_failed": "Nie udało się wczytać gwarancji",
+    "guarantees.type_payment_bond": "Gwarancja zapłaty",
     "field_clock.add_corners": "Dodaj wierzchołki na mapie",
     "field_clock.approvals_empty": "Nic nie czeka na zatwierdzenie.",
     "field_clock.approve": "Zatwierdź",
