@@ -51,8 +51,18 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=now),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=now),
         sa.PrimaryKeyConstraint("id", name=op.f(f"pk_{_TABLE}")),
-        sa.ForeignKeyConstraint(["contract_id"], ["oe_contracts_contract.id"], ondelete="CASCADE"),
-        sa.ForeignKeyConstraint(["contract_line_id"], ["oe_contracts_contract_line.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["contract_id"],
+            ["oe_contracts_contract.id"],
+            name=op.f("fk_oe_contracts_sov_allocation_contract_id_oe_contracts_b5ab"),
+            ondelete="CASCADE",
+        ),
+        sa.ForeignKeyConstraint(
+            ["contract_line_id"],
+            ["oe_contracts_contract_line.id"],
+            name=op.f("fk_oe_contracts_sov_allocation_contract_line_id_oe_cont_b7ff"),
+            ondelete="CASCADE",
+        ),
         sa.UniqueConstraint("contract_line_id", "boq_position_id", name="uq_oe_contracts_sov_allocation_line_position"),
     )
     for column in _INDEXED:
