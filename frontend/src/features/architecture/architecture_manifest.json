@@ -26752,10 +26752,6 @@
               "type": "str | None"
             },
             {
-              "name": "canonical_file_path",
-              "type": "str | None"
-            },
-            {
               "name": "parent_model_id",
               "type": "UUID | None",
               "default": "None"
@@ -26836,10 +26832,6 @@
             },
             {
               "name": "original_file_id",
-              "type": "str | None"
-            },
-            {
-              "name": "canonical_file_path",
               "type": "str | None"
             },
             {
@@ -149234,11 +149226,6 @@
               "type": "str"
             },
             {
-              "name": "payload",
-              "type": "dict[str, Any] | None",
-              "default": "None"
-            },
-            {
               "name": "retention_days",
               "type": "int"
             }
@@ -248743,7 +248730,8 @@
         "ai_agents",
         "bi_dashboards",
         "cde",
-        "projects"
+        "projects",
+        "validation"
       ]
     },
     {
@@ -348441,6 +348429,7 @@
         "documents",
         "projects",
         "users",
+        "validation",
         "variations",
         "waste_factors"
       ]
@@ -373814,7 +373803,8 @@
       "ai_agents",
       "bi_dashboards",
       "cde",
-      "projects"
+      "projects",
+      "validation"
     ],
     "project_tax": [
       "projects",
@@ -374303,6 +374293,7 @@
       "documents",
       "projects",
       "users",
+      "validation",
       "variations",
       "waste_factors"
     ],

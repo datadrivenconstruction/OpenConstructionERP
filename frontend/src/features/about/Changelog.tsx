@@ -67,6 +67,13 @@ const UNRELEASED: ChangelogEntry | null = null;
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '21.1.1',
+    date: '2026-12-27',
+    tag: 'SECURITY',
+    summary:
+      'Security release. Files, records and settings of one project can no longer be reached from another through stored paths, shared links, bundles, the bin or integrations. Updating is recommended for every installation.',
+  },
+  {
     version: '21.1.0',
     date: '2026-12-24',
     tag: 'NEW',

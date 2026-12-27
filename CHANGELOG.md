@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
+## [21.1.1] - 2026-12-27
+
+Security release. Files, records and settings of one project can no longer be reached from another through stored paths, shared links, bundles, the bin or integrations. Updating is recommended for every installation.
+
+### Security
+
+- Stored file paths are resolved inside the project of their record before a file is read, shared, exported, emailed or deleted: share links, project bundles, BIM models, clash, documents, photos, BOQ images, punch list, submittals, closeout and handover packages, and map overlays.
+- The bin takes its snapshot from the database only, refuses records of another project and keeps the folder permissions of documents when an item is binned or restored.
+- An image chosen from Documents for a BOQ line stays under the permissions of its folder in the bill and in its exports. An image uploaded on the bill belongs to the bill.
+- A solicitation filed under a project, with its offers, estimates and bonds, is open only to people who can open that project.
+- Carbon activities, the accounting sync push, the supplier on a captured invoice and webhook sources check that the user may use the project or contact they name. A webhook source writes time entries only where its creator has access.
+- SAML single logout uses exactly the values its signature covers and refuses repeated parameters.
+- Search patterns for takeoff tags and naming rules that could block a worker are refused.
+- Updated dependencies with published advisories in the Python, npm and Rust lock files.
+
+### Changed
+
+- The API no longer accepts `canonical_file_path` when a BIM model is created or updated, or `payload` when an item is moved to the bin. The platform sets both itself.
+
+### Upgrade note
+
+- If people you do not fully trust had an account on your server, set a new `JWT_SECRET` after the update and leave `JWT_PREVIOUS_SECRETS` empty. Everyone signs in again, links shared earlier stop working, and stored provider keys have to be entered again. See `docs/jwt-key-rotation.md`.
+
 ## [21.1.0] - 2026-12-25
 
 Sign-in gains a second factor, the requirement specification, resource levelling and solicitations arrive, and money, dates and access checks are tightened across finance, contracts, procurement and site modules.

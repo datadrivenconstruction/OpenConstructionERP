@@ -10,8 +10,8 @@ authors:
 repository-code: "https://github.com/datadrivenconstruction/OpenConstructionERP"
 url: "https://openconstructionerp.com"
 license: "AGPL-3.0"
-version: "21.1.0"
-date-released: "2026-12-25"
+version: "21.1.1"
+date-released: "2026-12-27"
 keywords:
   - construction
   - erp
