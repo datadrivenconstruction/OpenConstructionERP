@@ -97,6 +97,10 @@ async def test_the_gate_admits_own_files_and_refuses_the_rest(ctx) -> None:
     assert gate(f"{ctx.mine.id}/plan.png", ctx.mine.id, primary_root=ctx.root / "uploads") == ctx.own.resolve()
     config = ctx.root / "secret.env"
     config.write_text("x")
+    shared = ctx.root / "uploads" / "_shared" / "demo.pdf"
+    shared.parent.mkdir(parents=True, exist_ok=True)
+    shared.write_bytes(b"x")
+    assert gate(str(shared), ctx.mine.id, primary_root=ctx.root / "uploads") == shared.resolve()
     for bad in (str(ctx.secret), str(config), f"{ctx.mine.id}/../{ctx.theirs.id}/plan.png", "", None, "a\x00b"):
         assert gate(bad, ctx.mine.id, primary_root=ctx.root / "uploads") is None, bad
 
@@ -206,6 +210,16 @@ async def test_purging_keeps_files_of_other_projects(ctx) -> None:
     assert await purge_expired_trash(ctx.session) == 2
     assert ctx.secret.exists()
     assert not ctx.own.exists()
+
+
+async def test_purging_keeps_a_file_another_document_still_names(ctx) -> None:
+    await _document(ctx)
+    row = _bin_row(ctx, file_path=str(ctx.own))
+    row.trashed_at = datetime.now(UTC) - timedelta(days=31)
+    ctx.session.add(row)
+    await ctx.session.flush()
+    assert await purge_expired_trash(ctx.session) == 1
+    assert ctx.own.exists()
 
 
 # ── Folder grants ────────────────────────────────────────────────────────
@@ -331,3 +345,5 @@ async def test_a_closeout_archive_carries_files_of_its_project_only(ctx) -> None
     own = await _document(ctx, file_path=f"{ctx.mine.id}/plan.png")
     assert (await service._read_document_blob(foreign.id, slot))[1] is None
     assert (await service._read_document_blob(own.id, slot))[1] == ctx.own.read_bytes()
+    absolute = await _document(ctx)
+    assert (await service._read_document_blob(absolute.id, slot))[1] == ctx.own.read_bytes()

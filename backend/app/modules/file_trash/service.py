@@ -22,7 +22,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import Date, DateTime, Uuid
+from sqlalchemy import Date, DateTime, Uuid, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -450,6 +450,13 @@ def _delete_storage_file(path: str, project_id: uuid.UUID) -> bool:
         return False
 
 
+async def _named_by_a_live_document(session: AsyncSession, path: str) -> bool:
+    """True when a document outside the bin still points at ``path``: projects can share one blob."""
+    from app.modules.documents.models import Document
+
+    return (await session.execute(select(Document.id).where(Document.file_path == path).limit(1))).first() is not None
+
+
 async def purge_expired_trash(
     session: AsyncSession,
     *,
@@ -477,7 +484,8 @@ async def purge_expired_trash(
         # is graceful - missing files count as success.
         payload = row.payload_json if isinstance(row.payload_json, dict) else {}
         for path in _candidate_storage_paths(payload):
-            _delete_storage_file(path, row.project_id)
+            if not await _named_by_a_live_document(session, path):
+                _delete_storage_file(path, row.project_id)
         await session.delete(row)
         count += 1
     if count:

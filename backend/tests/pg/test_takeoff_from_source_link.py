@@ -46,8 +46,8 @@ from app.modules.users.models import User
 NOT_A_PDF = b"this should never reach the parser"
 
 
-def _real_pdf_on_disk(name: str) -> str:
-    """Write a genuinely valid one-page PDF under the uploads root.
+def _real_pdf_on_disk(name: str, project_id: object) -> str:
+    """Write a genuinely valid one-page PDF where an upload to the project puts it.
 
     The access test needs the source blob to be present and readable, otherwise
     the route would 404 on the missing file for a reason that has nothing to do
@@ -58,7 +58,7 @@ def _real_pdf_on_disk(name: str) -> str:
 
     from app.modules.documents.service import UPLOAD_BASE
 
-    base = Path(UPLOAD_BASE)
+    base = Path(UPLOAD_BASE) / str(project_id)
     base.mkdir(parents=True, exist_ok=True)
     path = base / f"takeoff-src-test-{uuid.uuid4().hex}-{name}"
     c = canvas.Canvas(str(path), pagesize=(595, 842))
@@ -85,7 +85,7 @@ async def _seed(session, *, with_blob: bool = False) -> tuple[User, Project, Doc
         name="A-201 Floor Plan.pdf",
         category="drawing",
         mime_type="application/pdf",
-        file_path=_real_pdf_on_disk("A-201.pdf") if with_blob else "",
+        file_path=_real_pdf_on_disk("A-201.pdf", project.id) if with_blob else "",
         uploaded_by=str(owner.id),
     )
     session.add(source)

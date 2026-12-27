@@ -94,7 +94,7 @@ async def test_t13_proposal_hides_hours_and_totals_equal_the_bill(session) -> No
     svc, owner, client, _project_id, offer_id = await _sent(session)
     offer = await OfferService(session).get(offer_id)
 
-    pdf_bytes, _ = await OfferService(session).render(offer)
+    pdf_bytes, _ = await OfferService(session).render(offer, user_id=owner)
     text = _pdf_text(pdf_bytes)
 
     expected = sum(Decimal(q) * Decimal(r) for _o, _d, _u, q, r in ROWS)

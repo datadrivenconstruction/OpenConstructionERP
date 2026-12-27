@@ -420,12 +420,23 @@ async def test_batch_references_say_nothing_about_documents_the_caller_cannot_op
     assert empty.status_code == 422, empty.text
 
 
+@pytest.fixture
+def project_files(project_id: uuid.UUID, tmp_path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+    """The project's own upload folder: a delete removes files from nowhere else."""
+    from app.modules.documents import service
+
+    monkeypatch.setattr(service, "UPLOAD_BASE", tmp_path)
+    folder = tmp_path / str(project_id)
+    folder.mkdir()
+    return folder
+
+
 @pytest.mark.asyncio
 async def test_batch_delete_removes_each_file_like_the_single_delete(
     client: AsyncClient,
     auth_headers: dict[str, str],
     project_id: uuid.UUID,
-    tmp_path,  # type: ignore[no-untyped-def]
+    project_files,  # type: ignore[no-untyped-def]
 ) -> None:
     """The batch used to drop the rows and leave every file on disk for good.
 
@@ -436,9 +447,9 @@ async def test_batch_delete_removes_each_file_like_the_single_delete(
     from app.database import async_session_factory
     from app.modules.documents.models import Document
 
-    own_blob = tmp_path / "own.pdf"
+    own_blob = project_files / "own.pdf"
     own_blob.write_bytes(b"%PDF-1.4 own")
-    shared_blob = tmp_path / "shared.pdf"
+    shared_blob = project_files / "shared.pdf"
     shared_blob.write_bytes(b"%PDF-1.4 shared")
 
     async with async_session_factory() as session:
@@ -467,7 +478,7 @@ async def test_a_batch_that_fails_part_way_keeps_every_file(
     client: AsyncClient,
     auth_headers: dict[str, str],
     project_id: uuid.UUID,
-    tmp_path,  # type: ignore[no-untyped-def]
+    project_files,  # type: ignore[no-untyped-def]
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A late failure rolls the rows back, so the earlier files must still be there.
@@ -481,9 +492,9 @@ async def test_a_batch_that_fails_part_way_keeps_every_file(
     from app.modules.documents.models import Document
     from app.modules.documents.service import DocumentService
 
-    first_blob = tmp_path / "first.pdf"
+    first_blob = project_files / "first.pdf"
     first_blob.write_bytes(b"%PDF-1.4 first")
-    second_blob = tmp_path / "second.pdf"
+    second_blob = project_files / "second.pdf"
     second_blob.write_bytes(b"%PDF-1.4 second")
 
     async with async_session_factory() as session:
@@ -522,7 +533,7 @@ async def test_a_batch_that_fails_part_way_keeps_every_file(
 async def test_a_batch_removes_its_files_on_the_commit_and_never_after_a_rollback(
     client: AsyncClient,
     project_id: uuid.UUID,
-    tmp_path,  # type: ignore[no-untyped-def]
+    project_files,  # type: ignore[no-untyped-def]
 ) -> None:
     """The removal waits for the commit, and a rollback cancels it for good.
 
@@ -536,7 +547,7 @@ async def test_a_batch_removes_its_files_on_the_commit_and_never_after_a_rollbac
     from app.modules.documents.models import Document
     from app.modules.documents.service import DocumentService
 
-    blob = tmp_path / "drawing.pdf"
+    blob = project_files / "drawing.pdf"
     blob.write_bytes(b"%PDF-1.4 drawing")
     async with async_session_factory() as session:
         doc = Document(project_id=project_id, name="drawing.pdf", category="drawing", file_path=str(blob))

@@ -1034,7 +1034,7 @@ class CloseoutService:
         rel = raw.lstrip("/")
         if rel.startswith("uploads/"):
             rel = rel[len("uploads/") :]
-        candidate = project_stored_file(rel, doc.project_id)
+        candidate = project_stored_file(raw, doc.project_id) or project_stored_file(rel, doc.project_id)
         if candidate is None:
             return None, None, f"{label} (file missing)"
         try:
