@@ -3,8 +3,10 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, X } from 'lucide-react';
+import { Badge } from '@/shared/ui/Badge';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { SearchableSelect, type SearchableSelectOption } from '@/shared/ui/SearchableSelect';
+import { COST_TYPES, costTypeLabel } from './costTypes';
 import {
   editLine,
   invoiceTotals,
@@ -34,6 +36,7 @@ export function InvoiceLinesEditor({
   error,
   contractLineOptions,
   poLineOptions,
+  accountOptions,
 }: {
   lines: InvoiceEditorLine[];
   onChange: (lines: InvoiceEditorLine[]) => void;
@@ -45,6 +48,8 @@ export function InvoiceLinesEditor({
   contractLineOptions?: SearchableSelectOption[];
   /** Given when the invoice bills a purchase order: each line can name the order line it bills. */
   poLineOptions?: SearchableSelectOption[];
+  /** Given for a supplier invoice: the expense accounts a line can be booked to. */
+  accountOptions?: SearchableSelectOption[];
 }) {
   const { t } = useTranslation();
   const listId = useId();
@@ -73,6 +78,8 @@ export function InvoiceLinesEditor({
         return { ...line, po_line_id: value, description };
       }),
     );
+  const setCoding = (key: string, part: Pick<InvoiceEditorLine, 'ledger_account_code' | 'cost_type'>) =>
+    onChange(lines.map((line) => (line.key === key ? { ...line, ...part } : line)));
   const setContractLine = (key: string, value: string) =>
     onChange(lines.map((line) => (line.key === key ? { ...line, contract_line_id: value } : line)));
 
@@ -130,6 +137,39 @@ export function InvoiceLinesEditor({
                         placeholder={t('finance.line_po_line', { defaultValue: 'Order line' })}
                         data-testid="invoice-line-po-line"
                       />
+                    </div>
+                  )}
+                  {accountOptions && (
+                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                      <div className="min-w-[12rem] flex-1">
+                        <SearchableSelect
+                          value={line.ledger_account_code ?? ''}
+                          onChange={(v) => setCoding(line.key, { ledger_account_code: v })}
+                          options={accountOptions}
+                          allowEmpty
+                          emptyLabel={t('finance.line_no_account', { defaultValue: 'No ledger account' })}
+                          placeholder={t('finance.line_ledger_account', { defaultValue: 'Ledger account' })}
+                          data-testid="invoice-line-account"
+                        />
+                      </div>
+                      <select
+                        className="oe-input oe-select w-36"
+                        value={line.cost_type ?? ''}
+                        aria-label={t('finance.line_cost_type', { defaultValue: 'Cost type' })}
+                        onChange={(e) => setCoding(line.key, { cost_type: e.target.value })}
+                      >
+                        <option value="">{t('finance.line_no_cost_type', { defaultValue: 'Not set' })}</option>
+                        {COST_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {costTypeLabel(t, type)}
+                          </option>
+                        ))}
+                      </select>
+                      {!line.ledger_account_code && (
+                        <Badge variant="warning" size="sm">
+                          {t('finance.line_no_account', { defaultValue: 'No ledger account' })}
+                        </Badge>
+                      )}
                     </div>
                   )}
                 </td>

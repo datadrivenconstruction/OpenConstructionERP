@@ -31,6 +31,10 @@ export interface InvoiceEditorLine {
   contract_line_id?: string;
   /** The purchase order line this line bills, '' for none. */
   po_line_id?: string;
+  /** The ledger account the line is booked to, '' for none. */
+  ledger_account_code?: string;
+  /** labor | material | equipment | subcontractor | other, '' for none. */
+  cost_type?: string;
   /** Fields of a stored line the editor does not show, sent back unchanged so
    *  a save does not cut the line's link to its cost line, WBS or category. */
   keep?: Record<string, unknown>;
@@ -50,6 +54,8 @@ export interface StoredInvoiceLine {
   cost_line_id?: string | null;
   contract_line_id?: string | null;
   po_line_id?: string | null;
+  ledger_account_code?: string | null;
+  cost_type?: string | null;
   sort_order?: number | null;
 }
 
@@ -189,6 +195,8 @@ export function editorLinesFromInvoice(
       vat_touched: true,
       ...(item.contract_line_id ? { contract_line_id: item.contract_line_id } : {}),
       ...(item.po_line_id ? { po_line_id: item.po_line_id } : {}),
+      ...(item.ledger_account_code ? { ledger_account_code: item.ledger_account_code } : {}),
+      ...(item.cost_type ? { cost_type: item.cost_type } : {}),
       keep: {
         wbs_id: item.wbs_id ?? null,
         cost_category: item.cost_category ?? null,
@@ -234,6 +242,8 @@ export function linesToPayload(lines: InvoiceEditorLine[], fallbackDescription: 
         // Lines are replaced whole on save, so a line without one simply has none.
         ...(contractLine ? { contract_line_id: contractLine, cost_line_id: null } : {}),
         ...(line.po_line_id ? { po_line_id: line.po_line_id } : {}),
+        ...(line.ledger_account_code ? { ledger_account_code: line.ledger_account_code } : {}),
+        ...(line.cost_type ? { cost_type: line.cost_type } : {}),
         description: line.description.trim() || fallbackDescription,
         quantity: qty != null ? String(qty) : '1',
         unit: line.unit.trim() || null,

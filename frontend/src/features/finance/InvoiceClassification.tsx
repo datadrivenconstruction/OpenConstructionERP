@@ -7,11 +7,11 @@ import { FileText, Loader2, Paperclip, X } from 'lucide-react';
 import {
   apiGet,
   API_BASE,
-  downloadWithAuth,
   extractErrorMessageFromBody,
   getAuthToken,
 } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
+import { openDocumentWithAuth } from './openDocument';
 
 /** What an invoice bills for. Mirrors the server enum; neutral across markets. */
 export const INVOICE_CATEGORIES = ['material', 'equipment', 'subcontractor', 'other'] as const;
@@ -151,7 +151,7 @@ export function InvoiceDocuments({
   };
 
   const open = (id: string, name: string) =>
-    downloadWithAuth(`${API_BASE}/v1/documents/${id}/download/`, name).catch((e: Error) =>
+    openDocumentWithAuth(`${API_BASE}/v1/documents/${id}/download/`, name).catch((e: Error) =>
       addToast({
         type: 'error',
         title: t('common.download_failed', { defaultValue: 'Download failed' }),
@@ -201,7 +201,7 @@ export function InvoiceDocuments({
             ref={fileRef}
             type="file"
             multiple
-            accept="application/pdf,image/*"
+            accept="application/pdf,image/*,application/xml,text/xml,.xml"
             className="hidden"
             data-testid="invoice-documents-input"
             onChange={(e) => void attach(e.target.files)}
