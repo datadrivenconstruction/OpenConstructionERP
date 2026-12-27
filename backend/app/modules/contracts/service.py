@@ -646,7 +646,7 @@ RETAINAGE_BOND_TYPES = ("performance_bond", "payment_bond")
 # Contract security types held in the guarantees register, mapped to its types.
 GUARANTEE_REGISTER_TYPES: dict[str, str] = {
     "performance_bond": "performance_bond",
-    "payment_bond": "performance_bond",
+    "payment_bond": "payment_bond",
     "advance_payment_bond": "advance_payment",
     "retention_bond": "retention_bond",
     "parent_company_guarantee": "parent_company",

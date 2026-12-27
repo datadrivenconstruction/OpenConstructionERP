@@ -66352,6 +66352,7 @@ const resource = {
     "guarantees.source_manual": "Manuel",
     "guarantees.source_alert": "Bitiş uyarısı",
     "guarantees.load_failed": "Teminatlar yüklenemedi",
+    "guarantees.type_payment_bond": "Ödeme teminatı",
     "field_clock.add_corners": "Haritada köşe noktaları ekle",
     "field_clock.approvals_empty": "Onay bekleyen bir şey yok.",
     "field_clock.approve": "Onayla",

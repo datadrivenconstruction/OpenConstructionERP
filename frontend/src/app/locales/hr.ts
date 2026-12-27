@@ -65819,6 +65819,7 @@ const resource = {
     "guarantees.source_manual": "Ručno",
     "guarantees.source_alert": "Upozorenje o isteku",
     "guarantees.load_failed": "Jamstva se nisu mogla učitati",
+    "guarantees.type_payment_bond": "Garancija plaćanja",
     "field_clock.add_corners": "Dodaj vrhove na karti",
     "field_clock.approvals_empty": "Ništa ne čeka odobrenje.",
     "field_clock.approve": "Odobri",

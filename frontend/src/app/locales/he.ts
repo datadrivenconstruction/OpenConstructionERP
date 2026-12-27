@@ -65768,6 +65768,7 @@ const resource = {
     "guarantees.source_manual": "ידני",
     "guarantees.source_alert": "התראת פקיעה",
     "guarantees.load_failed": "לא ניתן לטעון את הערבויות",
+    "guarantees.type_payment_bond": "ערבות תשלום",
     "field_clock.add_corners": "הוספת פינות על המפה",
     "field_clock.approvals_empty": "אין דבר שממתין לאישור.",
     "field_clock.approve": "אישור",

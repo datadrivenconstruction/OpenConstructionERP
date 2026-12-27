@@ -66402,6 +66402,7 @@ const resource = {
     "guarantees.source_manual": "Qʻlda",
     "guarantees.source_alert": "Muddat ogohlantirishi",
     "guarantees.load_failed": "Kafolatlarni yuklab bo‘lmadi",
+    "guarantees.type_payment_bond": "Toʻlov kafolati",
     "field_clock.add_corners": "Xaritaga burchaklarni qoʻshish",
     "field_clock.approvals_empty": "Tasdiqlashni kutayotgan narsa yoʻq.",
     "field_clock.approve": "Tasdiqlash",

@@ -67536,6 +67536,7 @@ const resource = {
     "guarantees.source_manual": "手動",
     "guarantees.source_alert": "到期提醒",
     "guarantees.load_failed": "無法載入保函",
+    "guarantees.type_payment_bond": "付款保函",
     "field_clock.add_corners": "在地圖上添加頂點",
     "field_clock.approvals_empty": "沒有待審批的內容。",
     "field_clock.approve": "批准",

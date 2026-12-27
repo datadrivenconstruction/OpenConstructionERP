@@ -65431,6 +65431,7 @@ const resource = {
     "guarantees.source_manual": "Қолмен",
     "guarantees.source_alert": "Мерзім ескертуі",
     "guarantees.load_failed": "Кепілдіктерді жүктеу мүмкін болмады",
+    "guarantees.type_payment_bond": "Төлем бонды",
     "field_clock.add_corners": "Картада бұрыштарды қосу",
     "field_clock.approvals_empty": "Бекітуді күтіп тұрған ештеңе жоқ.",
     "field_clock.approve": "Бекіту",

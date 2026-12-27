@@ -65216,6 +65216,7 @@ const resource = {
     "guarantees.source_manual": "Manual",
     "guarantees.source_alert": "Peringatan berakhir",
     "guarantees.load_failed": "Jaminan tidak dapat dimuat",
+    "guarantees.type_payment_bond": "Jaminan pembayaran",
     "field_clock.add_corners": "Tambah titik sudut di peta",
     "field_clock.approvals_empty": "Tidak ada yang menunggu persetujuan.",
     "field_clock.approve": "Setujui",

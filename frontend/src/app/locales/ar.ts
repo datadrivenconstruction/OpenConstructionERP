@@ -68581,6 +68581,7 @@ const resource = {
     "guarantees.source_manual": "يدوي",
     "guarantees.source_alert": "تنبيه انتهاء",
     "guarantees.load_failed": "تعذّر تحميل الضمانات",
+    "guarantees.type_payment_bond": "كفالة الدفع",
     "field_clock.add_corners": "إضافة الزوايا على الخريطة",
     "field_clock.approvals_empty": "لا شيء بانتظار الاعتماد.",
     "field_clock.approve": "اعتماد",

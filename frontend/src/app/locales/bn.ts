@@ -65741,6 +65741,7 @@ const resource = {
     "guarantees.source_manual": "ম্যানুয়াল",
     "guarantees.source_alert": "মেয়াদ সতর্কতা",
     "guarantees.load_failed": "গ্যারান্টিগুলি লোড করা যায়নি",
+    "guarantees.type_payment_bond": "পেমেন্ট বন্ড",
     "field_clock.add_corners": "মানচিত্রে কোণ যোগ করুন",
     "field_clock.approvals_empty": "অনুমোদনের অপেক্ষায় কিছু নেই।",
     "field_clock.approve": "অনুমোদন করুন",

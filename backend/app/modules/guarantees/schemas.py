@@ -26,7 +26,13 @@ Money = Annotated[Decimal, PlainSerializer(_plain, return_type=str, when_used="j
 MoneyOpt = Annotated[Decimal | None, PlainSerializer(_plain, return_type=str | None, when_used="json")]
 
 GuaranteeTypeLiteral = Literal[
-    "bid_bond", "performance_bond", "advance_payment", "retention_bond", "warranty_bond", "parent_company"
+    "bid_bond",
+    "performance_bond",
+    "payment_bond",
+    "advance_payment",
+    "retention_bond",
+    "warranty_bond",
+    "parent_company",
 ]
 StatusLiteral = Literal["draft", "requested", "issued", "extended", "reduced", "released", "called", "expired"]
 DirectionLiteral = Literal["given", "received"]
