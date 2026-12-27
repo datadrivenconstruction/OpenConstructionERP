@@ -27,6 +27,8 @@ _INDEXES = (
     ("ix_oe_local_charges_rule_supersedes_id", _RULE, ["supersedes_id"]),
     ("ix_oe_local_charges_rule_country", _RULE, ["country"]),
     ("ix_oe_local_charges_calculation_project_id", _CALCULATION, ["project_id"]),
+    # A fresh install gets this one from app.core.pg_optimizations, which the alembic path does not run.
+    ("ix_oe_local_charges_calculation_project_id_created_at", _CALCULATION, ["project_id", "created_at"]),
 )
 _ID = sa.String(36)
 _MONEY = sa.Numeric(18, 4)

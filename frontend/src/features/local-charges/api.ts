@@ -126,20 +126,18 @@ export interface SavedCalculation extends Place, CalculationResult {
   outdated: boolean;
 }
 
-const ROOT = '/v1/local-charges';
-
 export const localChargesApi = {
   list: (search: string) =>
-    apiGet<Page<Charge>>(`${ROOT}/charges/?limit=500${search ? `&search=${encodeURIComponent(search)}` : ''}`),
-  names: (country: string) => apiGet<{ names: ChargeName[] }>(`${ROOT}/charge-names?country=${country}`),
-  create: (body: RuleCreate) => apiPost<Rule>(`${ROOT}/charges/`, body),
-  addVersion: (ruleId: string, body: RuleContent) => apiPost<Rule>(`${ROOT}/rules/${ruleId}/versions`, body),
-  review: (ruleId: string) => apiPost<Rule>(`${ROOT}/rules/${ruleId}/review`, {}),
-  withdraw: (ruleId: string, reason: string) => apiPost<Rule>(`${ROOT}/rules/${ruleId}/withdraw`, { reason }),
-  calculate: (body: CalculateRequest) => apiPost<CalculationResult>(`${ROOT}/calculate`, body),
+    apiGet<Page<Charge>>(`/v1/local-charges/charges/?limit=500${search ? `&search=${encodeURIComponent(search)}` : ''}`),
+  names: (country: string) => apiGet<{ names: ChargeName[] }>(`/v1/local-charges/charge-names?country=${country}`),
+  create: (body: RuleCreate) => apiPost<Rule>(`/v1/local-charges/charges/`, body),
+  addVersion: (ruleId: string, body: RuleContent) => apiPost<Rule>(`/v1/local-charges/rules/${ruleId}/versions`, body),
+  review: (ruleId: string) => apiPost<Rule>(`/v1/local-charges/rules/${ruleId}/review`, {}),
+  withdraw: (ruleId: string, reason: string) => apiPost<Rule>(`/v1/local-charges/rules/${ruleId}/withdraw`, { reason }),
+  calculate: (body: CalculateRequest) => apiPost<CalculationResult>(`/v1/local-charges/calculate`, body),
   saved: (projectId: string) =>
-    apiGet<Page<SavedCalculation>>(`${ROOT}/calculations/?project_id=${projectId}&limit=50`),
+    apiGet<Page<SavedCalculation>>(`/v1/local-charges/calculations/?project_id=${projectId}&limit=50`),
   save: (projectId: string, body: CalculateRequest) =>
-    apiPost<SavedCalculation>(`${ROOT}/calculations/`, { ...body, project_id: projectId }),
-  deleteSaved: (id: string) => apiDelete(`${ROOT}/calculations/${id}`),
+    apiPost<SavedCalculation>(`/v1/local-charges/calculations/`, { ...body, project_id: projectId }),
+  deleteSaved: (id: string) => apiDelete(`/v1/local-charges/calculations/${id}`),
 };

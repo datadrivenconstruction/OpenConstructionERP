@@ -65,7 +65,7 @@ async def users(client: AsyncClient) -> dict:
     return {role: await _user(client, role) for role in ("viewer", "editor", "manager")}
 
 
-def _body(country: str, **over: object) -> dict:
+def _body(country: str, /, **over: object) -> dict:
     return {
         "country": country,
         "region": "North",
