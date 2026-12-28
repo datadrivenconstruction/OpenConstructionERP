@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule은 dict여야 합니다",
       "retention_release_not_found": "유보금 해제 내역을 찾을 수 없습니다",
       "not_found": "찾을 수 없음",
-      "quantities_locked": "청구가 '{status}' 상태이므로 그 {replace}은(는) 더 이상 바꿀 수 없습니다."
+      "quantities_locked": "청구가 '{status}' 상태이므로 그 {replace}은(는) 더 이상 바꿀 수 없습니다.",
+      "breakdown_mapping_moved": "열어 둔 사이에 다른 사람이 이 지급 내역을 변경했습니다. 닫고 다시 연 다음 변경을 다시 입력하세요.",
+      "breakdown_blocked": "표시된 오류를 수정하기 전에는 지급 내역을 저장할 수 없습니다.",
+      "line_in_payment_breakdown": "이 행은 지급 내역에서 연결되어 있습니다. 내역서 항목은 그곳에서 변경하세요.",
+      "position_on_another_line": "내역서 항목 {ordinal}은(는) 이미 이 계약의 행 {line}에 있습니다. 여러 행으로 청구하려면 지급 내역에서 나누세요.",
+      "claim_sources_moved": "미리보기 이후 행 {line}의 진척 또는 연결이 변경되었습니다. 미리보기를 다시 여세요.",
+      "claim_line_position_missing": "행 {line}에 삭제된 내역서 항목이 있습니다 ({ordinals}). 청구하기 전에 지급 내역에서 다시 연결하세요.",
+      "breakdown_boq_not_found": "이 내역서는 해당 프로젝트에 속하지 않습니다.",
+      "breakdown_closed": "계약이 종료되어 지급 내역을 더 이상 변경할 수 없습니다.",
+      "breakdown_preview_stale": "그사이 계약 또는 내역서가 변경되었습니다. 적용 전에 다시 확인하세요.",
+      "breakdown_file_unreadable": "이 파일을 읽을 수 없습니다. 10 MB 이하의 xlsx 또는 csv 표를 사용하세요."
     }
   }
 }

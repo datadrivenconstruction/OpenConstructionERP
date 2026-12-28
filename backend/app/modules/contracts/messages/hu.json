@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "a custom_schedule szótár legyen",
       "retention_release_not_found": "A visszatartás-felszabadítás nem található",
       "not_found": "Nem található",
-      "quantities_locked": "A részszámla állapota '{status}'; a {replace} már nem módosítható."
+      "quantities_locked": "A részszámla állapota '{status}'; a {replace} már nem módosítható.",
+      "breakdown_mapping_moved": "Valaki módosította ezt a fizetési bontást, miután megnyitotta. Zárja be, nyissa meg újra, és ismételje meg a módosításait.",
+      "breakdown_blocked": "A fizetési bontás nem menthető, amíg a jelzett hibák nincsenek kijavítva.",
+      "line_in_payment_breakdown": "Ez a sor a fizetési bontásban van hozzárendelve. A költségvetési tételeit ott módosítsa.",
+      "position_on_another_line": "A(z) {ordinal} költségvetési tétel már szerepel e szerződés {line} sorában. Ha több sorban kívánja elszámolni, ossza fel a fizetési bontásban.",
+      "claim_sources_moved": "A(z) {line} sor előrehaladása vagy hozzárendelése az előnézet óta megváltozott. Nyissa meg újra az előnézetet.",
+      "claim_line_position_missing": "A(z) {line} sor törölt költségvetési tételeket tartalmaz ({ordinals}). Elszámolás előtt rendelje hozzá újra a fizetési bontásban.",
+      "breakdown_boq_not_found": "Ez a költségvetés nem ehhez a projekthez tartozik.",
+      "breakdown_closed": "A szerződés lezárult, a fizetési bontása már nem módosítható.",
+      "breakdown_preview_stale": "A szerződés vagy a költségvetés közben megváltozott. Alkalmazás előtt ellenőrizze újra.",
+      "breakdown_file_unreadable": "Ez a fájl nem olvasható. Használjon legfeljebb 10 MB-os xlsx vagy csv táblázatot."
     }
   }
 }

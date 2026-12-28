@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule ایک ڈکشنری ہونا چاہیے",
       "retention_release_not_found": "روک رکھی گئی رقم کی ریلیز نہیں ملی",
       "not_found": "نہیں ملا",
-      "quantities_locked": "کلیم '{status}' ہے؛ اس کی {replace} اب تبدیل نہیں ہو سکتی۔"
+      "quantities_locked": "کلیم '{status}' ہے؛ اس کی {replace} اب تبدیل نہیں ہو سکتی۔",
+      "breakdown_mapping_moved": "آپ کے کھولنے کے بعد کسی نے ادائیگی کی یہ تفصیل بدل دی۔ اسے بند کریں، دوبارہ کھولیں اور اپنی تبدیلیاں دہرائیں۔",
+      "breakdown_blocked": "جب تک دکھائی گئی غلطیاں درست نہ ہوں، ادائیگی کی تفصیل محفوظ نہیں ہو سکتی۔",
+      "line_in_payment_breakdown": "یہ سطر ادائیگی کی تفصیل میں منسلک ہے۔ اس کی BOQ پوزیشنیں وہیں بدلیں۔",
+      "position_on_another_line": "BOQ پوزیشن {ordinal} پہلے ہی اس کنٹریکٹ کی سطر {line} پر ہے۔ اسے کئی سطروں پر بل کرنے کے لیے ادائیگی کی تفصیل میں تقسیم کریں۔",
+      "claim_sources_moved": "پیش منظر کے بعد سطر {line} کی پیش رفت یا ربط بدل گیا۔ پیش منظر دوبارہ کھولیں۔",
+      "claim_line_position_missing": "سطر {line} میں حذف شدہ BOQ پوزیشنیں ہیں ({ordinals})۔ بل کرنے سے پہلے اسے ادائیگی کی تفصیل میں دوبارہ منسلک کریں۔",
+      "breakdown_boq_not_found": "یہ BOQ اس منصوبے کا نہیں ہے۔",
+      "breakdown_closed": "کنٹریکٹ بند ہے، اس لیے اس کی ادائیگی کی تفصیل اب نہیں بدلی جا سکتی۔",
+      "breakdown_preview_stale": "اس دوران کنٹریکٹ یا BOQ بدل گیا۔ لاگو کرنے سے پہلے دوبارہ جانچیں۔",
+      "breakdown_file_unreadable": "یہ فائل پڑھی نہیں جا سکتی۔ 10 MB تک کا xlsx یا csv جدول استعمال کریں۔"
     }
   }
 }

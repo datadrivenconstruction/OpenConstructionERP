@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule on oltava sanakirja",
       "retention_release_not_found": "Takuupidätyksen vapautusta ei löydy",
       "not_found": "Ei löytynyt",
-      "quantities_locked": "Välilaskutus on tilassa '{status}'; sen {replace} ei voi enää muuttaa."
+      "quantities_locked": "Välilaskutus on tilassa '{status}'; sen {replace} ei voi enää muuttaa.",
+      "breakdown_mapping_moved": "Joku muutti tätä maksuerittelyä sen jälkeen, kun avasit sen. Sulje se, avaa se uudelleen ja tee muutoksesi uudestaan.",
+      "breakdown_blocked": "Maksuerittelyä ei voi tallentaa ennen kuin näytetyt virheet on korjattu.",
+      "line_in_payment_breakdown": "Tämä rivi on kohdistettu maksuerittelyssä. Muuta sen määräluettelon nimikkeitä siellä.",
+      "position_on_another_line": "Määräluettelon nimike {ordinal} on jo tämän sopimuksen rivillä {line}. Jos haluat laskuttaa sen usealla rivillä, jaa se maksuerittelyssä.",
+      "claim_sources_moved": "Rivin {line} edistymä tai kohdistus on muuttunut esikatselun jälkeen. Avaa esikatselu uudelleen.",
+      "claim_line_position_missing": "Rivi {line} sisältää poistettuja määräluettelon nimikkeitä ({ordinals}). Kohdista se uudelleen maksuerittelyssä ennen laskutusta.",
+      "breakdown_boq_not_found": "Tämä määräluettelo ei kuulu projektiin.",
+      "breakdown_closed": "Sopimus on päätetty, joten sen maksuerittelyä ei voi enää muuttaa.",
+      "breakdown_preview_stale": "Sopimus tai määräluettelo on muuttunut tällä välin. Tarkista uudelleen ennen käyttöönottoa.",
+      "breakdown_file_unreadable": "Tiedostoa ei voi lukea. Käytä enintään 10 Mt:n xlsx- tai csv-taulukkoa."
     }
   }
 }

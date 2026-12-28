@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule måste vara en ordbok",
       "retention_release_not_found": "Frigörandet av säkerhetsinnehållningen hittades inte",
       "not_found": "Hittades inte",
-      "quantities_locked": "Begäran är '{status}'; dess {replace} kan inte ändras längre."
+      "quantities_locked": "Begäran är '{status}'; dess {replace} kan inte ändras längre.",
+      "breakdown_mapping_moved": "Någon ändrade denna betalningsuppdelning efter att du öppnade den. Stäng den, öppna den igen och upprepa dina ändringar.",
+      "breakdown_blocked": "Betalningsuppdelningen kan inte sparas förrän felen som visas har rättats.",
+      "line_in_payment_breakdown": "Den här raden är kopplad i betalningsuppdelningen. Ändra dess BOQ-positioner där.",
+      "position_on_another_line": "BOQ-position {ordinal} finns redan på rad {line} i detta kontrakt. Dela upp den i betalningsuppdelningen för att fakturera den på flera rader.",
+      "claim_sources_moved": "Framdriften eller kopplingen bakom rad {line} har ändrats sedan förhandsgranskningen. Öppna förhandsgranskningen igen.",
+      "claim_line_position_missing": "Rad {line} omfattar borttagna BOQ-positioner ({ordinals}). Koppla den på nytt i betalningsuppdelningen innan den faktureras.",
+      "breakdown_boq_not_found": "Denna BOQ hör inte till projektet.",
+      "breakdown_closed": "Kontraktet är avslutat, så dess betalningsuppdelning kan inte längre ändras.",
+      "breakdown_preview_stale": "Kontraktet eller BOQ har ändrats under tiden. Kontrollera igen innan du tillämpar.",
+      "breakdown_file_unreadable": "Filen kan inte läsas. Använd en xlsx- eller csv-tabell på högst 10 MB."
     }
   }
 }

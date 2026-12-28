@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule phải là dict",
       "retention_release_not_found": "Không tìm thấy khoản hoàn trả bảo hành",
       "not_found": "Không tìm thấy",
-      "quantities_locked": "Đề nghị đang '{status}'; {replace} của nó không còn có thể thay đổi."
+      "quantities_locked": "Đề nghị đang '{status}'; {replace} của nó không còn có thể thay đổi.",
+      "breakdown_mapping_moved": "Có người đã thay đổi bảng phân chia thanh toán này sau khi bạn mở. Hãy đóng, mở lại và thực hiện lại các thay đổi của bạn.",
+      "breakdown_blocked": "Không thể lưu bảng phân chia thanh toán cho đến khi các lỗi hiển thị được sửa.",
+      "line_in_payment_breakdown": "Dòng này được gán trong bảng phân chia thanh toán. Hãy đổi các hạng mục BOQ của dòng tại đó.",
+      "position_on_another_line": "Hạng mục BOQ {ordinal} đã nằm ở dòng {line} của hợp đồng này. Để thanh toán trên nhiều dòng, hãy chia hạng mục trong bảng phân chia thanh toán.",
+      "claim_sources_moved": "Tiến độ hoặc liên kết của dòng {line} đã thay đổi kể từ khi xem trước. Hãy mở lại phần xem trước.",
+      "claim_line_position_missing": "Dòng {line} gồm các hạng mục BOQ đã bị xóa ({ordinals}). Hãy gán lại trong bảng phân chia thanh toán trước khi thanh toán.",
+      "breakdown_boq_not_found": "BOQ này không thuộc dự án.",
+      "breakdown_closed": "Hợp đồng đã đóng nên không thể thay đổi bảng phân chia thanh toán nữa.",
+      "breakdown_preview_stale": "Hợp đồng hoặc BOQ đã thay đổi trong lúc đó. Hãy kiểm tra lại trước khi áp dụng.",
+      "breakdown_file_unreadable": "Không đọc được tệp này. Dùng bảng xlsx hoặc csv tối đa 10 MB."
     }
   }
 }

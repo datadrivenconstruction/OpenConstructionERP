@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule は辞書でなければなりません",
       "retention_release_not_found": "保留金の解除が見つかりません",
       "not_found": "見つかりません",
-      "quantities_locked": "請求は「{status}」のため、その {replace} はもう変更できません。"
+      "quantities_locked": "請求は「{status}」のため、その {replace} はもう変更できません。",
+      "breakdown_mapping_moved": "開いた後に、ほかの人がこの支払内訳を変更しました。閉じて開き直し、変更をやり直してください。",
+      "breakdown_blocked": "表示されたエラーを修正するまで、支払内訳は保存できません。",
+      "line_in_payment_breakdown": "この行は支払内訳で割り当てられています。内訳書の項目はそちらで変更してください。",
+      "position_on_another_line": "内訳書の項目 {ordinal} は、この契約の行 {line} にすでにあります。複数の行で請求するには、支払内訳で分割してください。",
+      "claim_sources_moved": "プレビュー後に、行 {line} の進捗または割り当てが変わりました。プレビューを開き直してください。",
+      "claim_line_position_missing": "行 {line} には削除された内訳書の項目が含まれています ({ordinals})。請求する前に、支払内訳で割り当て直してください。",
+      "breakdown_boq_not_found": "この内訳書はこのプロジェクトのものではありません。",
+      "breakdown_closed": "契約は終了しているため、支払内訳は変更できません。",
+      "breakdown_preview_stale": "その間に契約または内訳書が変更されました。適用前にもう一度確認してください。",
+      "breakdown_file_unreadable": "このファイルは読み取れません。10 MB までの xlsx または csv の表を使用してください。"
     }
   }
 }

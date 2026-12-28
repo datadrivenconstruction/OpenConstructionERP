@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule एक डिक्शनरी होनी चाहिए",
       "retention_release_not_found": "रिटेंशन रिलीज़ नहीं मिली",
       "not_found": "नहीं मिला",
-      "quantities_locked": "दावा '{status}' है; इसकी {replace} अब नहीं बदली जा सकती।"
+      "quantities_locked": "दावा '{status}' है; इसकी {replace} अब नहीं बदली जा सकती।",
+      "breakdown_mapping_moved": "आपके खोलने के बाद किसी ने यह भुगतान विवरण बदल दिया। इसे बंद करें, फिर से खोलें और अपने बदलाव दोहराएँ।",
+      "breakdown_blocked": "दिखाई गई त्रुटियाँ ठीक होने तक भुगतान विवरण सहेजा नहीं जा सकता।",
+      "line_in_payment_breakdown": "यह पंक्ति भुगतान विवरण में जोड़ी गई है। इसकी BOQ स्थितियाँ वहीं बदलें।",
+      "position_on_another_line": "BOQ स्थिति {ordinal} पहले से इस अनुबंध की पंक्ति {line} पर है। इसे कई पंक्तियों पर बिल करने के लिए भुगतान विवरण में बाँटें।",
+      "claim_sources_moved": "पूर्वावलोकन के बाद पंक्ति {line} की प्रगति या जुड़ाव बदल गया। पूर्वावलोकन फिर से खोलें।",
+      "claim_line_position_missing": "पंक्ति {line} में हटाई गई BOQ स्थितियाँ हैं ({ordinals})। बिल करने से पहले इसे भुगतान विवरण में फिर से जोड़ें।",
+      "breakdown_boq_not_found": "यह BOQ इस परियोजना का नहीं है।",
+      "breakdown_closed": "अनुबंध बंद है, इसलिए इसका भुगतान विवरण अब नहीं बदला जा सकता।",
+      "breakdown_preview_stale": "इस बीच अनुबंध या BOQ बदल गया। लागू करने से पहले फिर जाँचें।",
+      "breakdown_file_unreadable": "यह फ़ाइल पढ़ी नहीं जा सकती। 10 MB तक की xlsx या csv तालिका उपयोग करें।"
     }
   }
 }

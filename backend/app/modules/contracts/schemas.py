@@ -1008,7 +1008,11 @@ class ProgressClaimPopulatePreviewItem(BaseModel):
     contract_line_id: UUID
     contract_line_code: str = ""
     contract_line_description: str = ""
-    boq_position_id: UUID
+    # Empty on a line that covers several positions or part of one; ``sources`` lists them.
+    boq_position_id: UUID | None = None
+    sources: list[dict[str, Any]] = Field(default_factory=list)
+    # Sent back on commit, which refuses when the mapping or a reading moved.
+    sources_hash: str = ""
     unit: str | None = None
     contract_quantity: FiniteDecimal = Field(default=Decimal("0"))
     contract_line_value: FiniteDecimal = Field(default=Decimal("0"))
@@ -1051,6 +1055,9 @@ class ProgressClaimPopulatePreviewResponse(BaseModel):
     skipped_unlinked: int = 0
     skipped_no_progress: int = 0
     skipped_foreign_currency: int = 0
+    # Lines with progress that cannot be billed until a person maps them again,
+    # each with a ``reason`` and the numbers of the positions concerned.
+    blocked_lines: list[dict[str, Any]] = Field(default_factory=list)
     # Progress exists only as whole-project readings, which never bill a line.
     has_project_level_progress: bool = False
     gross: Decimal = Field(default=Decimal("0"))
@@ -1076,6 +1083,8 @@ class ProgressClaimCommitLine(BaseModel):
     # the percent × contract line value. When supplied it is clamped to the
     # contract line value so the claim line can never exceed the SoV line.
     period_completed_value: Decimal18_4 | None = None
+    # The previewed line's ``sources_hash``; left out, the commit does not check it.
+    sources_hash: str | None = Field(default=None, max_length=64)
 
 
 class ProgressClaimCommitRequest(BaseModel):
