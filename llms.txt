@@ -33,7 +33,7 @@
 
 ## AI agents
 
-- MCP endpoint `/api/v1/mcp` (token auth, proposals only): docs/api/mcp.md; stdio bridge `npx -y openconstructionerp-mcp` (packages/mcp-client)
+- MCP endpoint `/api/v1/mcp` (token auth, proposals only): docs/api/mcp.md; stdio bridge `node packages/mcp-client/bin/openconstructionerp-mcp.js` from a checkout of this repository (it is not on npm; do not install a package of that name)
 - No-code agent rules and the cited document agent: docs/llms.txt
 
 ## Links
