@@ -982,6 +982,9 @@ const WorkflowsPage = lazy(() =>
 const RebarSchedulePage = lazy(() =>
   import('@/features/rebar-schedule').then((m) => ({ default: m.RebarSchedulePage }))
 );
+const RebarMemberPage = lazy(() =>
+  import('@/features/rebar-schedule').then((m) => ({ default: m.MemberPage }))
+);
 const RFQBiddingPage = lazy(() =>
   import('@/features/rfq-bidding').then((m) => ({ default: m.RFQBiddingPage }))
 );
@@ -1858,6 +1861,8 @@ export default function App() {
         <Route path="/projects/:projectId/workflows" element={<P title="Approval Workflows"><WorkflowsPage /></P>} />
         <Route path="/rebar-schedule" element={<P title="Rebar Schedule"><RebarSchedulePage /></P>} />
         <Route path="/projects/:projectId/rebar-schedule" element={<P title="Rebar Schedule"><RebarSchedulePage /></P>} />
+        <Route path="/rebar-schedule/member" element={<P title="Rebar Schedule"><RebarMemberPage /></P>} />
+        <Route path="/projects/:projectId/rebar-schedule/member" element={<P title="Rebar Schedule"><RebarMemberPage /></P>} />
         <Route path="/rfq-bidding" element={<P title="Tenders"><LegacyTenderRedirect source="rfq_bidding" /></P>} />
         <Route path="/projects/:projectId/rfq-bidding" element={<P title="Tenders"><LegacyTenderRedirect source="rfq_bidding" /></P>} />
         <Route path="/saved-views" element={<P title="Saved Views"><SavedViewsPage /></P>} />

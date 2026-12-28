@@ -3291,7 +3291,11 @@
     "photo_too_large": "Fotot är för stort (max {max_mb} MB). Förminska bilden eller ladda upp den i lägre upplösning.",
     "user_not_found": "Användaren hittades inte",
     "form_template_archived": "En arkiverad mall kan inte fyllas i.",
-    "calibration_tenant_write_required": "Att ändra en kalibrering för hela organisationen kräver qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Att ändra en kalibrering för hela organisationen kräver qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Byggdelen eller järnmärket hittades inte.",
+    "rebar_member_exists": "Det finns redan en byggdel med detta namn i projektet.",
+    "rebar_member_foreign_link": "Ritningsbladet eller inspektionen hör inte till detta projekt.",
+    "rebar_bar_taken": "Ett järnmärke hör redan till en annan byggdel."
   },
   "product_specs": {
     "errors": {

@@ -73,6 +73,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A markup with rate tiers keeps them when a bill is saved as a template and used again.
+- Every beam or column in the bar bending schedule has its own page with its bars, cutting list, tie zones, drawing revision and inspections, and it can be printed for a check on site. The ties the zones need are counted and compared with the schedule, and a replaced drawing revision is reported.
+- Assignments show planned, actual and remaining hours with the forecast and the difference to the plan. Planned and remaining hours can be entered on the form.
+- Capacity Planning can be exported to Excel for the period on screen, with every resource.
+
+### Changed
+
+- The labour budget gives no forecast while the remaining hours of a booking are blank, and says how many bookings are not estimated. Before, the rest of the plan was assumed.
+
+### Fixed
+
+- Cut lengths of the bar bending schedule follow the published formulas. BS 8666 shapes 22 and 33 came out wrong, shape 12 used the smallest radius instead of its own, and 77 now follows the chart. Indian shapes use the tables of IS 2502 with the hook, bend and radius you enter, and lengths go up to the next 25 mm as it asks. Any other shape takes the cut length you enter.
+- Bar weights use the nominal steel density of 7,850 kg per cubic metre instead of diameter squared over 162, about 0.1 percent less.
+- Bars already in a schedule keep their cut length. A finding names those that differ from the formula, so you can enter them again.
+- Text in the CSV of the bar bending schedule can no longer run as a formula in a spreadsheet.
 
 ## [21.2.0] - 2026-12-28
 

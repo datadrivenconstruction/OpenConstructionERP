@@ -3273,7 +3273,11 @@
     "photo_too_large": "Foto demasiado grande (máx. {max_mb} MB). Reduzca la imagen o súbala con una resolución menor.",
     "user_not_found": "Usuario no encontrado",
     "form_template_archived": "No se puede rellenar una plantilla archivada.",
-    "calibration_tenant_write_required": "Cambiar una calibración de toda la organización requiere qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Cambiar una calibración de toda la organización requiere qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "No se encontró este elemento o marca de barra.",
+    "rebar_member_exists": "Ya existe un elemento con este nombre en el proyecto.",
+    "rebar_member_foreign_link": "El plano o la inspección no pertenece a este proyecto.",
+    "rebar_bar_taken": "Una marca de barra ya pertenece a otro elemento."
   },
   "product_specs": {
     "errors": {

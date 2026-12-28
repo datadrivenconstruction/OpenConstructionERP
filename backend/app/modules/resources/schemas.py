@@ -363,6 +363,18 @@ class AssignmentUpdate(BaseModel):
     metadata: dict[str, Any] | None = None
 
 
+class AssignmentEffort(BaseModel):
+    """Hours of one assignment against its plan; see ``effort.effort_summary``."""
+
+    actual_h: Decimal
+    # None: nobody estimated the hours left, so there is no forecast either.
+    remaining_h: Decimal | None = None
+    forecast_h: Decimal | None = None
+    difference_h: Decimal | None = None
+    difference_pct: Decimal | None = None
+    warnings: list[str] = Field(default_factory=list)
+
+
 class AssignmentResponse(BaseModel):
     """Assignment returned from the API."""
 
@@ -387,6 +399,8 @@ class AssignmentResponse(BaseModel):
     planned_effort_h: Decimal | None = None
     remaining_effort_h: Decimal | None = None
     actual_override_h: Decimal | None = None
+    # Filled by the board endpoint only, and never for a project the caller cannot open.
+    effort: AssignmentEffort | None = None
     priority: int = 3
     cost_rate: Decimal = Decimal("0")
     currency: str = ""
@@ -424,6 +438,8 @@ class AssignmentProposeRequest(BaseModel):
     start_at: datetime
     end_at: datetime
     allocation_percent: int = Field(default=100, ge=0, le=100)
+    planned_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
+    remaining_effort_h: Decimal18_4 | None = Field(default=None, ge=0)
     required_skills: list[UUID] = Field(default_factory=list)
     cost_rate: Decimal18_4 = Field(default=Decimal("0"), ge=0)
     currency: str = Field(default="", max_length=3)

@@ -5,6 +5,8 @@
 Tables:
     oe_rebar_schedule_import - one imported ABS file
     oe_rebar_shape           - one bending shape from that file
+    oe_rebar_bbs_entry       - one bar mark typed into the bar bending schedule
+    oe_rebar_member          - one beam, column or other member those bars belong to
 
 A shape keeps the exact source line it was parsed from in ``raw``. Two reasons:
 the checksum covers those exact characters, so re-deriving the line from the
@@ -124,6 +126,43 @@ class RebarShape(Base):
         return f"<RebarShape {self.super_group} pos={self.position} d={self.diameter_mm}>"
 
 
+class RebarMember(Base):
+    """One reinforced member as the site checks it: ties, cover, laps, drawing, inspections."""
+
+    __tablename__ = "oe_rebar_member"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_projects_project.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    # Sheet of the drawing register, with the number and revision it had when it was
+    # chosen: a later revision is reported and never rewrites what was built from.
+    sheet_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    drawing_number: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    drawing_revision: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    width_mm: Mapped[Decimal | None] = mapped_column(Numeric(10, 1), nullable=True)
+    depth_mm: Mapped[Decimal | None] = mapped_column(Numeric(10, 1), nullable=True)
+    # Height of a column, length of a beam: the distance the tie zones cover.
+    length_mm: Mapped[Decimal | None] = mapped_column(Numeric(10, 1), nullable=True)
+    cover_mm: Mapped[Decimal | None] = mapped_column(Numeric(10, 1), nullable=True)
+    # [{"length_mm": "600", "spacing_mm": "100"}], from the bottom or the left end.
+    tie_zones: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
+    # [{"bar_mark": "T1", "per_set": 1}]: which bar marks are ties and how many sit at each tie position.
+    ties: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
+    lap_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Ids of construction control inspections.
+    inspection_ids: Mapped[list] = mapped_column(JSON, nullable=False, default=list, server_default="[]")
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+    __table_args__ = (UniqueConstraint("project_id", "name", name="uq_rebar_member_project_name"),)
+
+    def __repr__(self) -> str:
+        return f"<RebarMember {self.name}>"
+
+
 class BarBendingEntry(Base):
     """One manually entered bar mark of a bar bending schedule.
 
@@ -140,6 +179,13 @@ class BarBendingEntry(Base):
         index=True,
     )
     member: Mapped[str] = mapped_column(String(120), nullable=False)
+    # Set when a person confirms the bar belongs to the member; the name alone never links it.
+    member_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(),
+        ForeignKey("oe_rebar_member.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     bar_mark: Mapped[str] = mapped_column(String(32), nullable=False)
     diameter_mm: Mapped[Decimal] = mapped_column(Numeric(6, 2), nullable=False)
     shape_standard: Mapped[str] = mapped_column(String(16), nullable=False)

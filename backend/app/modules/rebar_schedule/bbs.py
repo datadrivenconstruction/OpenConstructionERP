@@ -6,6 +6,7 @@ Shape codes and their cut-length formulas are data (``data/shape_codes.json``),
 one block per standard, so another national table is a data file rather than
 code. Formulas run through the measurement library's safe evaluator with the
 dimensions A to E, the bar diameter ``dia`` and the minimum bend radius ``r``.
+The data file names the document each formula was read in.
 Pure and ORM-free, so it can be unit tested on any interpreter.
 """
 
@@ -14,17 +15,20 @@ from __future__ import annotations
 import csv
 import io
 import json
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from app.core.csv_safety import neutralise_formula
 from app.modules.measurement.formula import MeasurementError, safe_eval
 
 DATA_FILE = Path(__file__).parent / "data" / "shape_codes.json"
 
-#: Unit weight of a round steel bar in kg/m is d squared over 162.2; the trade rounds it to 162.
-UNIT_WEIGHT_DIVISOR = Decimal("162")
+#: IS 1786:2008, 7.2.1: steel weighs 0.007 85 kg per mm2 of cross-section and metre. Its table 1 gives the same
+#: masses rounded to three figures: 0.617 at 10 mm, 0.888 at 12 mm, 2.47 at 20 mm.
+STEEL_KG_PER_MM2_M = Decimal("0.00785")
+PI = Decimal("3.14159265358979")
 
 DIMENSIONS = ("A", "B", "C", "D", "E")
 
@@ -41,7 +45,11 @@ def load_standards() -> dict[str, Any]:
 
 def shape_codes() -> list[dict[str, Any]]:
     """Every shape code of every standard, flat, for a picker."""
-    return [{"standard": std, **shape} for std, block in load_standards().items() for shape in block["shapes"]]
+    return [
+        {"standard": std, "source": f"{block['source']}, {shape['ref']}", **shape}
+        for std, block in load_standards().items()
+        for shape in block["shapes"]
+    ]
 
 
 def find_shape(standard: str, code: str) -> dict[str, Any]:
@@ -55,25 +63,28 @@ def find_shape(standard: str, code: str) -> dict[str, Any]:
 
 
 def unit_weight(diameter_mm: Decimal) -> Decimal:
-    """Mass per metre of a bar, d squared over 162, in kg/m."""
-    return (Decimal(diameter_mm) ** 2 / UNIT_WEIGHT_DIVISOR).quantize(Decimal("0.0001"), ROUND_HALF_UP)
+    """Nominal mass per metre in kg: the area of the round bar times the density of steel."""
+    return (PI / 4 * Decimal(diameter_mm) ** 2 * STEEL_KG_PER_MM2_M).quantize(Decimal("0.0001"), ROUND_HALF_UP)
 
 
 def bend_radius(standard: str, diameter_mm: Decimal) -> Decimal:
-    """Minimum bend radius for the diameter, from the standard's table."""
+    """Minimum bend radius for the diameter, from the standard's table; 0 where the radius is entered instead."""
     dia = Decimal(diameter_mm)
-    for band in load_standards()[standard]["bend_radius"]:
+    for band in load_standards()[standard].get("bend_radius", []):
         if dia <= Decimal(str(band["max_dia"])):
             return dia * Decimal(str(band["factor"]))
-    return dia * Decimal("2")
+    return Decimal("0")
 
 
 def cut_length(standard: str, code: str, diameter_mm: Decimal, dims: dict[str, Decimal | None]) -> Decimal:
-    """Cut length of one bar in mm, rounded to the nearest 5 mm as schedules quote it."""
+    """Cut length of one bar in mm, rounded up as its standard asks; an entered length is kept as it is."""
     shape = find_shape(standard, code)
     missing = [d for d in shape["dimensions"] if dims.get(d) is None]
     if missing:
         raise BbsError(f"Shape {code} needs dimension(s) {', '.join(missing)}")
+    limit = shape.get("max_b_of_a")
+    if limit is not None and (dims["B"] or 0) > (dims["A"] or 0) * Decimal(str(limit)):
+        raise BbsError(f"Shape {code} is only for a pitch B of at most {limit} x A; enter the cut length as OTHER")
     variables: dict[str, Any] = {d: dims.get(d) or Decimal("0") for d in DIMENSIONS}
     variables["dia"] = Decimal(diameter_mm)
     variables["r"] = bend_radius(standard, diameter_mm)
@@ -83,7 +94,11 @@ def cut_length(standard: str, code: str, diameter_mm: Decimal, dims: dict[str, D
         raise BbsError(f"Shape {code} formula cannot be evaluated: {exc}") from exc
     if value <= 0:
         raise BbsError(f"Shape {code} gives a cut length of {value} mm; check the dimensions")
-    return (value / 5).quantize(Decimal("1"), ROUND_HALF_UP) * 5
+    if shape.get("entered"):
+        return value
+    step = Decimal(load_standards()[standard]["round_up_mm"])
+    # The formulas hold pi to a few digits, so a hair above a whole step is that step.
+    return (value.quantize(Decimal("0.01")) / step).quantize(Decimal("1"), ROUND_CEILING) * step
 
 
 def compute_row(
@@ -94,9 +109,13 @@ def compute_row(
     dims: dict[str, Decimal | None],
     members_count: int,
     bars_per_member: int,
+    kept_length_mm: Decimal | None = None,
 ) -> dict[str, Decimal]:
-    """Cut length, unit weight, total length and weight of one schedule row."""
-    length = cut_length(standard, code, diameter_mm, dims)
+    """Cut length, unit weight, total length and weight of one schedule row.
+
+    ``kept_length_mm`` is the stored length of a bar whose shape is not being edited.
+    """
+    length = cut_length(standard, code, diameter_mm, dims) if kept_length_mm is None else kept_length_mm
     uw = unit_weight(diameter_mm)
     total_m = (length * members_count * bars_per_member / 1000).quantize(Decimal("0.001"))
     return {
@@ -150,7 +169,7 @@ def render_csv(rows: list[Any]) -> str:
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(CSV_COLUMNS)
     for row in rows:
-        writer.writerow(["" if getattr(row, c) is None else getattr(row, c) for c in CSV_COLUMNS])
+        writer.writerow(["" if getattr(row, c) is None else neutralise_formula(getattr(row, c)) for c in CSV_COLUMNS])
     writer.writerow([])
     writer.writerow(["diameter_mm", "bar_count", "total_length_m", "weight_kg"])
     for t in totals_by_diameter(rows):

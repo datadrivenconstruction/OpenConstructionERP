@@ -3294,7 +3294,11 @@
     "photo_too_large": "התמונה גדולה מדי (עד {max_mb} MB). הקטינו את התמונה או העלו אותה ברזולוציה נמוכה יותר.",
     "user_not_found": "המשתמש לא נמצא",
     "form_template_archived": "לא ניתן למלא תבנית שהועברה לארכיון.",
-    "calibration_tenant_write_required": "שינוי כיול ברמת הארגון דורש את ההרשאה qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "שינוי כיול ברמת הארגון דורש את ההרשאה qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "הרכיב או סימון המוט לא נמצא.",
+    "rebar_member_exists": "כבר קיים בפרויקט רכיב בשם זה.",
+    "rebar_member_foreign_link": "גיליון השרטוט או הבדיקה אינם שייכים לפרויקט זה.",
+    "rebar_bar_taken": "סימון מוט כבר שייך לרכיב אחר."
   },
   "product_specs": {
     "errors": {

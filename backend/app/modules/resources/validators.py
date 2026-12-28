@@ -23,6 +23,13 @@ worth having if something reads it and objects, so these rules are that reader:
 * ``resources.levelling_booking_exceeds_capacity`` - WARNING. A booking asks for
   more than the resource's daily capacity, so no date can fit it.
 
+* ``resources.effort_remaining_missing`` - WARNING. Work is in progress against
+  planned hours, but nobody estimated the hours left, so there is no forecast.
+* ``resources.effort_over_plan`` - WARNING. Actual plus remaining hours, or the
+  actual hours alone, exceed the planned hours.
+* ``resources.effort_left_on_completed`` - WARNING. A completed assignment still
+  states hours left.
+
 The rules take a plain dict rather than ORM instances so they stay unit
 testable without a session. The caller assembles it, because a rule has no
 database of its own:
@@ -31,6 +38,7 @@ database of its own:
         "assignment": Assignment,
         "activity": Activity | None,
         "activity_lookup_available": bool,
+        "actual_h": Decimal | None,
     }
 
 ``activity`` is None both when the assignment names no activity and when it
@@ -66,6 +74,7 @@ from app.core.validation.engine import (
     ValidationRule,
     rule_registry,
 )
+from app.modules.resources.effort import LEFT_ON_COMPLETED, OVER_PLAN, REMAINING_MISSING, effort_summary
 
 logger = logging.getLogger(__name__)
 
@@ -377,6 +386,89 @@ class LevellingBookingExceedsCapacity(ValidationRule):
         return out or [_ok(self, "Every booking fits the daily capacity of its resource.")]
 
 
+class _EffortRule(ValidationRule):
+    """Shared shape of the effort rules: one code of ``effort_summary``, one message."""
+
+    code = ""
+    standard = "resources"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    suggestion = ""
+
+    def _message(self, planned: Any, summary: dict[str, Any]) -> str:
+        raise NotImplementedError
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        data = _payload(context)
+        assignment = data.get("assignment")
+        actual = data.get("actual_h")
+        if assignment is None or actual is None:
+            return [_ok(self, "No assignment hours supplied; nothing to check.")]
+        planned = getattr(assignment, "planned_effort_h", None)
+        summary = effort_summary(
+            status=getattr(assignment, "status", "") or "",
+            planned_h=planned,
+            actual_h=actual,
+            remaining_h=getattr(assignment, "remaining_effort_h", None),
+        )
+        if self.code not in summary["warnings"]:
+            return [_ok(self, "The hours of this assignment are consistent.")]
+        return [
+            _fail(
+                self,
+                self._message(planned, summary),
+                str(getattr(assignment, "id", "") or "") or None,
+                self.suggestion,
+                {
+                    "planned_h": None if planned is None else str(planned),
+                    **{k: None if v is None else str(v) for k, v in summary.items() if k != "warnings"},
+                },
+            )
+        ]
+
+
+class EffortRemainingMissing(_EffortRule):
+    """Work is under way against a plan and nobody said how much is left."""
+
+    code = REMAINING_MISSING
+    rule_id = f"resources.{REMAINING_MISSING}"
+    name = "Remaining hours not estimated"
+    category = RuleCategory.COMPLETENESS
+    description = "An assignment in progress has planned hours but no estimate of the hours left."
+    suggestion = "Enter the hours still needed; 0 when the work is done."
+
+    def _message(self, planned: Any, summary: dict[str, Any]) -> str:
+        return f"{summary['actual_h']} of {planned} planned hours are used and the hours left are not estimated."
+
+
+class EffortOverPlan(_EffortRule):
+    """The forecast, or the hours already booked, exceed the plan."""
+
+    code = OVER_PLAN
+    rule_id = f"resources.{OVER_PLAN}"
+    name = "Effort above plan"
+    description = "Actual plus remaining hours of an assignment exceed its planned hours."
+    suggestion = "Check the hours left, or agree a new plan."
+
+    def _message(self, planned: Any, summary: dict[str, Any]) -> str:
+        if summary["forecast_h"] is None:
+            return f"{summary['actual_h']} hours are booked against a plan of {planned}."
+        return f"The forecast is {summary['forecast_h']} hours, {summary['difference_h']} above the plan of {planned}."
+
+
+class EffortLeftOnCompleted(_EffortRule):
+    """A completed assignment that still says work is left."""
+
+    code = LEFT_ON_COMPLETED
+    rule_id = f"resources.{LEFT_ON_COMPLETED}"
+    name = "Hours left on completed work"
+    description = "A completed assignment still has remaining hours."
+    suggestion = "Set the hours left to 0, or reopen the work."
+
+    def _message(self, planned: Any, summary: dict[str, Any]) -> str:
+        return f"The assignment is completed but {summary['remaining_h']} hours are still marked as left."
+
+
 RESOURCES_RULES: tuple[type[ValidationRule], ...] = (
     AssignmentOutsideActivityWindow,
     AssignmentTargetAmbiguous,
@@ -384,6 +476,9 @@ RESOURCES_RULES: tuple[type[ValidationRule], ...] = (
     LevellingNegativeCapacity,
     LevellingDependencyCycle,
     LevellingBookingExceedsCapacity,
+    EffortRemainingMissing,
+    EffortOverPlan,
+    EffortLeftOnCompleted,
 )
 
 
@@ -404,6 +499,9 @@ __all__ = [
     "AssignmentActivityMissing",
     "AssignmentOutsideActivityWindow",
     "AssignmentTargetAmbiguous",
+    "EffortLeftOnCompleted",
+    "EffortOverPlan",
+    "EffortRemainingMissing",
     "LevellingBookingExceedsCapacity",
     "LevellingDependencyCycle",
     "LevellingNegativeCapacity",

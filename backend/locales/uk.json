@@ -3291,7 +3291,11 @@
     "photo_too_large": "Фото завелике (макс. {max_mb} МБ). Зменште зображення або завантажте його в меншій роздільній здатності.",
     "user_not_found": "Користувача не знайдено",
     "form_template_archived": "Архівний шаблон не можна заповнювати.",
-    "calibration_tenant_write_required": "Зміна калібрування рівня організації потребує права qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Зміна калібрування рівня організації потребує права qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Цей елемент або позицію стрижня не знайдено.",
+    "rebar_member_exists": "Елемент із такою назвою вже є в проєкті.",
+    "rebar_member_foreign_link": "Аркуш креслення або перевірка не належить до цього проєкту.",
+    "rebar_bar_taken": "Позиція стрижня вже належить до іншого елемента."
   },
   "product_specs": {
     "errors": {

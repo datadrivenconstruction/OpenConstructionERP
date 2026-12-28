@@ -191,6 +191,8 @@ class ShapeCodeInfo(BaseModel):
     description: str
     dimensions: list[str]
     formula: str
+    # The published table the formula was read in.
+    source: str
 
 
 class BbsEntryBase(BaseModel):
@@ -235,6 +237,7 @@ class BbsEntryResponse(BaseModel):
     id: UUID
     project_id: UUID
     member: str
+    member_id: UUID | None = None
     bar_mark: str
     diameter_mm: Decimal
     shape_standard: str
@@ -299,3 +302,167 @@ class BarMarkSuggestionsResponse(BaseModel):
     drawing_id: UUID
     texts_read: int
     items: list[BarMarkSuggestionResponse]
+
+
+# ── Member page ──────────────────────────────────────────────────────────
+
+
+class TieZone(BaseModel):
+    """A stretch of the member with one tie spacing."""
+
+    length_mm: Decimal10_1 = Field(gt=0, le=1_000_000)
+    spacing_mm: Decimal10_1 = Field(ge=10, le=100_000)
+
+
+class TieMark(BaseModel):
+    """A bar mark that is a tie, and how many of it sit at each tie position."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    bar_mark: str = Field(min_length=1, max_length=32)
+    per_set: int = Field(default=1, ge=1, le=100)
+
+
+class RebarMemberBase(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    sheet_id: UUID | None = None
+    width_mm: Decimal10_1 | None = Field(default=None, gt=0)
+    depth_mm: Decimal10_1 | None = Field(default=None, gt=0)
+    length_mm: Decimal10_1 | None = Field(default=None, gt=0)
+    cover_mm: Decimal10_1 | None = Field(default=None, ge=0)
+    lap_note: str | None = Field(default=None, max_length=2000)
+
+
+class RebarMemberCreate(RebarMemberBase):
+    project_id: UUID
+    name: str = Field(min_length=1, max_length=120)
+    tie_zones: list[TieZone] = Field(default_factory=list, max_length=50)
+    ties: list[TieMark] = Field(default_factory=list, max_length=50)
+    inspection_ids: list[UUID] = Field(default_factory=list, max_length=200)
+    # Bars of the schedule the person confirmed as belonging to this member.
+    entry_ids: list[UUID] = Field(default_factory=list, max_length=1000)
+
+
+class RebarMemberUpdate(RebarMemberBase):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    tie_zones: list[TieZone] | None = Field(default=None, max_length=50)
+    ties: list[TieMark] | None = Field(default=None, max_length=50)
+    inspection_ids: list[UUID] | None = Field(default=None, max_length=200)
+
+
+class RebarMemberResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    project_id: UUID
+    name: str
+    sheet_id: UUID | None
+    width_mm: Decimal | None
+    depth_mm: Decimal | None
+    length_mm: Decimal | None
+    cover_mm: Decimal | None
+    tie_zones: list[TieZone]
+    ties: list[TieMark]
+    lap_note: str | None
+    inspection_ids: list[UUID]
+
+
+class MemberBarsRequest(BaseModel):
+    entry_ids: list[UUID] = Field(min_length=1, max_length=1000)
+
+
+class TieZoneLayout(BaseModel):
+    length_mm: Decimal
+    spacing_mm: Decimal
+    spaces: int
+    # False: the length is not a multiple of the spacing; ``actual_spacing_mm`` is what results.
+    even: bool
+    actual_spacing_mm: Decimal
+
+
+class TieLayout(BaseModel):
+    zones: list[TieZoneLayout]
+    tie_count: int
+    total_length_mm: Decimal
+
+
+class TieCheck(BaseModel):
+    bar_mark: str
+    per_set: int
+    expected: int
+    scheduled: int
+    difference: int
+
+
+class CuttingListRow(BaseModel):
+    diameter_mm: Decimal
+    steel_grade: str | None
+    cut_length_mm: Decimal
+    bar_marks: list[str]
+    pieces: int
+    total_length_m: Decimal14_3
+    weight_kg: Decimal14_3
+
+
+class MemberDrawing(BaseModel):
+    # "current", "changed", "missing" (sheet deleted) or "unlinked".
+    state: str
+    number: str | None
+    revision: str | None
+    title: str | None
+    document_id: str | None
+    current_revision: str | None
+    current_sheet_id: UUID | None
+
+
+class MemberInspection(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    inspection_number: str
+    title: str
+    status: str
+    result: str | None
+    performed_at: str | None
+
+
+class MemberFinding(BaseModel):
+    rule_id: str
+    severity: str
+    message: str
+    details: dict
+
+
+class RebarMemberPage(BaseModel):
+    """The member page: bars, cutting list, ties, drawing, inspections and findings."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    # None until a person sets the member up; its bars are then only candidates.
+    member: RebarMemberResponse | None
+    bars: list[BbsEntryResponse]
+    candidates: list[BbsEntryResponse]
+    cutting_list: list[CuttingListRow]
+    totals_by_diameter: list[BbsDiameterTotal]
+    total_weight_kg: Decimal
+    layout: TieLayout | None
+    tie_checks: list[TieCheck]
+    drawing: MemberDrawing | None
+    inspections: list[MemberInspection]
+    findings: list[MemberFinding]
+
+
+class MemberSheetOption(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    sheet_number: str | None
+    sheet_title: str | None
+    revision: str | None
+
+
+class MemberOptions(BaseModel):
+    sheets: list[MemberSheetOption]
+    inspections: list[MemberInspection]

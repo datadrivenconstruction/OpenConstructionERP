@@ -58,6 +58,17 @@ def test_currencies_are_never_summed_and_foreign_ones_skip_the_budget() -> None:
     assert by_cur["USD"]["budget"] is None and by_cur["USD"]["status"] == "no_budget"
 
 
+def test_a_blank_remaining_leaves_the_project_without_a_forecast() -> None:
+    lines = [Line(P, "EUR", D("100"), D("80"), D("10"), D("40")), Line(P, "EUR", D("10"), D("100"), D("30"), None)]
+    (row,) = summarise(lines, {P: D("5000")}, {P: "EUR"})
+    assert row["not_estimated"] == 1
+    assert (row["etc_h"], row["etc_cost"], row["eac_cost"], row["variance"]) == (None,) * 4
+    assert row["actual_cost"] == D("1100.00") and row["status"] == "not_estimated"
+    # 1100 booked plus 400 estimated is already above 1400, whatever the blank turns out to be.
+    (over,) = summarise(lines, {P: D("1400")}, {P: "EUR"})
+    assert over["status"] == "over" and over["eac_cost"] is None
+
+
 async def _assign(session, **kw) -> Assignment:
     res = Resource(id=uuid.uuid4(), code=f"R-{uuid.uuid4().hex[:8]}", name="W", resource_type="person")
     session.add(res)
@@ -90,6 +101,18 @@ async def test_labour_budget_uses_effort_override_hours_and_remaining() -> None:
         (row,) = out["rows"]
         assert (row["actual_cost"], row["etc_cost"], row["eac_cost"]) == (D("1500.00"), D("500.00"), D("2000.00"))
         assert row["status"] == "no_budget"
+
+
+@pytest.mark.asyncio
+async def test_labour_budget_never_reads_blank_remaining_as_zero_but_closes_completed_work() -> None:
+    async with transactional_session(disable_fks=True) as session:
+        effort = {"planned_effort_h": D("100"), "actual_override_h": D("80"), "cost_rate": D("10"), "currency": "EUR"}
+        await _assign(session, status="completed", **effort)
+        (row,) = (await labour_budget(session, ResourcesService(session), None, P))["rows"]
+        assert row["eac_cost"] == D("800.00") and row["not_estimated"] == 0
+        await _assign(session, status="in_progress", **effort)
+        (row,) = (await labour_budget(session, ResourcesService(session), None, P))["rows"]
+        assert row["eac_cost"] is None and row["not_estimated"] == 1
 
 
 @pytest.mark.asyncio

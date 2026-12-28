@@ -92,6 +92,16 @@ export interface AvailabilityWindow {
   updated_at: string;
 }
 
+/** Hours of one assignment against its plan. ``remaining_h`` null: nobody estimated them, so no forecast. */
+export interface AssignmentEffort {
+  actual_h: number | string;
+  remaining_h: number | string | null;
+  forecast_h: number | string | null;
+  difference_h: number | string | null;
+  difference_pct: number | string | null;
+  warnings: string[];
+}
+
 export interface Assignment {
   id: string;
   resource_id: string;
@@ -108,6 +118,10 @@ export interface Assignment {
   work_order_id?: string | null;
   /** Manual actual hours; when set it wins over approved Field Time hours. */
   actual_override_h?: number | string | null;
+  planned_effort_h?: number | string | null;
+  remaining_effort_h?: number | string | null;
+  /** Populated by the board endpoint only. */
+  effort?: AssignmentEffort | null;
   start_at: string;
   end_at: string;
   allocation_percent: number;
@@ -195,6 +209,8 @@ export interface ProposeAssignmentPayload {
   start_at: string;
   end_at: string;
   allocation_percent?: number;
+  planned_effort_h?: string | null;
+  remaining_effort_h?: string | null;
   required_skills?: string[];
   cost_rate?: number | string;
   currency?: string;
@@ -375,6 +391,8 @@ export interface UpdateAssignmentPayload {
   allocation_percent?: number;
   status?: AssignmentStatus;
   actual_override_h?: number | string | null;
+  planned_effort_h?: string | null;
+  remaining_effort_h?: string | null;
   cost_rate?: number | string;
   currency?: string;
   notes?: string;

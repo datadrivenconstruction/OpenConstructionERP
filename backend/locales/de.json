@@ -3268,7 +3268,11 @@
     "photo_too_large": "Foto zu groß (max. {max_mb} MB). Verkleinern Sie das Bild oder laden Sie es in geringerer Auflösung hoch.",
     "user_not_found": "Benutzer nicht gefunden",
     "form_template_archived": "Eine archivierte Vorlage kann nicht ausgefüllt werden.",
-    "calibration_tenant_write_required": "Das Ändern einer organisationsweiten Kalibrierung erfordert qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Das Ändern einer organisationsweiten Kalibrierung erfordert qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Dieses Bauteil oder diese Stabposition wurde nicht gefunden.",
+    "rebar_member_exists": "Ein Bauteil mit diesem Namen gibt es im Projekt bereits.",
+    "rebar_member_foreign_link": "Das Planblatt oder die Prüfung gehört nicht zu diesem Projekt.",
+    "rebar_bar_taken": "Eine Stabposition gehört bereits zu einem anderen Bauteil."
   },
   "product_specs": {
     "errors": {

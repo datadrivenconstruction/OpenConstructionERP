@@ -3293,7 +3293,11 @@
     "photo_too_large": "Сүрөт өтө чоң (эң көп {max_mb} МБ). Сүрөттү кичирейтиңиз же төмөнкү чечилиште жүктөңүз.",
     "user_not_found": "Колдонуучу табылган жок",
     "form_template_archived": "Архивделген үлгүнү толтуруу мүмкүн эмес.",
-    "calibration_tenant_write_required": "Уюм деңгээлиндеги калибрлөөнү өзгөртүү үчүн qms.calibration.tenant_write (MANAGER+) керек."
+    "calibration_tenant_write_required": "Уюм деңгээлиндеги калибрлөөнү өзгөртүү үчүн qms.calibration.tenant_write (MANAGER+) керек.",
+    "rebar_member_not_found": "Бул элемент же өзөк белгиси табылган жок.",
+    "rebar_member_exists": "Долбоордо мындай аталыштагы элемент бар.",
+    "rebar_member_foreign_link": "Чийме барагы же текшерүү бул долбоорго тиешелүү эмес.",
+    "rebar_bar_taken": "Өзөк белгиси башка элементке таандык."
   },
   "product_specs": {
     "errors": {

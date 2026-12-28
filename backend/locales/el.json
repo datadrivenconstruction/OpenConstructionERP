@@ -3293,7 +3293,11 @@
     "photo_too_large": "Η φωτογραφία είναι πολύ μεγάλη (μέγ. {max_mb} MB). Μικρύνετε την εικόνα ή ανεβάστε τη σε χαμηλότερη ανάλυση.",
     "user_not_found": "Ο χρήστης δεν βρέθηκε",
     "form_template_archived": "Ένα αρχειοθετημένο πρότυπο δεν μπορεί να συμπληρωθεί.",
-    "calibration_tenant_write_required": "Η αλλαγή βαθμονόμησης σε επίπεδο οργανισμού απαιτεί qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Η αλλαγή βαθμονόμησης σε επίπεδο οργανισμού απαιτεί qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Δεν βρέθηκε αυτό το μέλος ή η σήμανση ράβδου.",
+    "rebar_member_exists": "Υπάρχει ήδη μέλος με αυτό το όνομα στο έργο.",
+    "rebar_member_foreign_link": "Το φύλλο σχεδίου ή η επιθεώρηση δεν ανήκει σε αυτό το έργο.",
+    "rebar_bar_taken": "Μια σήμανση ράβδου ανήκει ήδη σε άλλο μέλος."
   },
   "product_specs": {
     "errors": {

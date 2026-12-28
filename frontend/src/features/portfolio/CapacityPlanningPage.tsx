@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { User, Users, Truck, Building2, AlertTriangle, CalendarRange, Scale, Wand2 } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { User, Users, Truck, Building2, AlertTriangle, CalendarRange, Scale, Wand2, FileSpreadsheet } from 'lucide-react';
 
 import {
   Button,
@@ -20,6 +20,7 @@ import {
 } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { getErrorMessage } from '@/shared/lib/api';
+import { useToastStore } from '@/stores/useToastStore';
 import {
   portfolioApi,
   type PortfolioCell,
@@ -64,7 +65,8 @@ function cellClasses(cell: PortfolioCell | undefined): string {
 }
 
 export function CapacityPlanningPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const addToast = useToastStore((s) => s.addToast);
   const navigate = useNavigate();
   const [bucket, setBucket] = useState<'week' | 'month'>('week');
   const [view, setView] = useState<'resources' | 'trades'>('resources');
@@ -75,6 +77,16 @@ export function CapacityPlanningPage() {
     queryKey: ['portfolio', 'capacity', range.start, range.end, bucket],
     queryFn: () => portfolioApi.getCapacity({ start: range.start, end: range.end, bucket }),
     retry: false,
+  });
+
+  const excel = useMutation({
+    mutationFn: () => portfolioApi.downloadCapacityExcel({ ...range, bucket, locale: i18n.language }),
+    onError: (err) =>
+      addToast({
+        type: 'error',
+        title: t('common.export_failed', { defaultValue: 'Export failed' }),
+        message: getErrorMessage(err),
+      }),
   });
 
   const buckets = data?.buckets ?? [];
@@ -129,6 +141,19 @@ export function CapacityPlanningPage() {
                 </button>
               ))}
             </div>
+            {view === 'resources' && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<FileSpreadsheet size={14} />}
+                loading={excel.isPending}
+                disabled={!data || resources.length === 0}
+                onClick={() => excel.mutate()}
+                data-testid="capacity-excel"
+              >
+                {t('dwg_takeoff.export_excel_short', { defaultValue: 'Excel' })}
+              </Button>
+            )}
             <Button
               variant="primary"
               size="sm"

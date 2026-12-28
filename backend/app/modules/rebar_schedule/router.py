@@ -22,6 +22,13 @@ Mounted at ``/api/v1/rebar-schedule``.
     GET    /bbs/validation?project_id=X      - bar_bending_schedule rule set
     GET    /bbs/export.csv?project_id=X      - the schedule as CSV
     GET    /bbs/from-drawing?drawing_id=X    - bar-mark callouts read from a drawing, as suggestions
+    GET    /members/page?project_id=X&name=N - one member with bars, cutting list, ties, drawing, inspections
+    GET    /members/options?project_id=X     - drawing sheets and inspections a member can link to
+    POST   /members                          - set a member up and confirm its bars
+    PATCH  /members/{member_id}              - edit a member
+    DELETE /members/{member_id}              - remove the member page, the bars stay
+    POST   /members/{member_id}/bars         - confirm more bars of the member
+    DELETE /members/{member_id}/bars/{entry_id} - take a bar off the member
 
 Reads need ``rebar_schedule.read``, importing needs ``rebar_schedule.import``,
 deleting needs ``rebar_schedule.delete``. Every project-scoped route also
@@ -37,6 +44,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import t
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -48,6 +56,8 @@ from app.modules.rebar_schedule.bar_marks import suggest_from_entities
 from app.modules.rebar_schedule.bbs import shape_codes
 from app.modules.rebar_schedule.bbs_service import BarBendingService
 from app.modules.rebar_schedule.bbs_validators import DEFAULT_LAP_MULTIPLE, DEFAULT_TOLERANCE_PCT
+from app.modules.rebar_schedule.member_service import RebarMemberService
+from app.modules.rebar_schedule.models import RebarMember
 from app.modules.rebar_schedule.schemas import (
     AbsPreviewRequest,
     AbsPreviewResponse,
@@ -59,9 +69,14 @@ from app.modules.rebar_schedule.schemas import (
     BbsScheduleResponse,
     BbsValidationResponse,
     CuttingItem,
+    MemberBarsRequest,
+    MemberOptions,
     RebarImportListResponse,
     RebarImportResponse,
     RebarImportResult,
+    RebarMemberCreate,
+    RebarMemberPage,
+    RebarMemberUpdate,
     RebarShapeListResponse,
     RebarShapeResponse,
     ShapeCodeInfo,
@@ -446,3 +461,102 @@ async def delete_bbs_entry(entry_id: uuid.UUID, session: SessionDep, user_id: Cu
     await service.delete(row)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ── Member page ───────────────────────────────────────────────────────────
+
+
+async def _member_page(service: RebarMemberService, member: RebarMember) -> RebarMemberPage:
+    page = await service.page(member.project_id, member, member.name)
+    return RebarMemberPage.model_validate(page)
+
+
+async def _own_member(service: RebarMemberService, member_id: uuid.UUID, user_id: str) -> RebarMember:
+    row = await service.member(member_id)
+    await verify_project_access(row.project_id, user_id, service.session)
+    return row
+
+
+@router.get("/members/page", response_model=RebarMemberPage, include_in_schema=False, dependencies=[_READ])
+@router.get("/members/page/", response_model=RebarMemberPage, dependencies=[_READ])
+async def member_page(
+    session: SessionDep,
+    user_id: CurrentUserId,
+    project_id: uuid.UUID = Query(...),
+    name: str | None = Query(default=None, min_length=1, max_length=120),
+    member_id: uuid.UUID | None = Query(default=None),
+) -> RebarMemberPage:
+    """One member by id, or by the name its bars carry when it is not set up yet."""
+    await verify_project_access(project_id, user_id, session)
+    service = RebarMemberService(session)
+    if member_id is not None:
+        row = await service.member(member_id)
+        if row.project_id != project_id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail=t("api_errors.rebar_member_not_found"))
+        return await _member_page(service, row)
+    if not name or not name.strip():
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=t("api_errors.rebar_member_not_found"))
+    found = await service.by_name(project_id, name)
+    return RebarMemberPage.model_validate(await service.page(project_id, found, name.strip()))
+
+
+@router.get("/members/options", response_model=MemberOptions, include_in_schema=False, dependencies=[_READ])
+@router.get("/members/options/", response_model=MemberOptions, dependencies=[_READ])
+async def member_options(
+    session: SessionDep, user_id: CurrentUserId, project_id: uuid.UUID = Query(...)
+) -> MemberOptions:
+    await verify_project_access(project_id, user_id, session)
+    return MemberOptions.model_validate(await RebarMemberService(session).options(project_id), from_attributes=True)
+
+
+@router.post("/members", response_model=RebarMemberPage, status_code=201, include_in_schema=False, dependencies=[_EDIT])
+@router.post("/members/", response_model=RebarMemberPage, status_code=201, dependencies=[_EDIT])
+async def create_member(body: RebarMemberCreate, session: SessionDep, user_id: CurrentUserId) -> RebarMemberPage:
+    await verify_project_access(body.project_id, user_id, session)
+    service = RebarMemberService(session)
+    page = await _member_page(service, await service.create(body, user_id))
+    await session.commit()
+    return page
+
+
+@router.patch("/members/{member_id}", response_model=RebarMemberPage, dependencies=[_EDIT])
+async def update_member(
+    member_id: uuid.UUID, body: RebarMemberUpdate, session: SessionDep, user_id: CurrentUserId
+) -> RebarMemberPage:
+    service = RebarMemberService(session)
+    row = await _own_member(service, member_id, user_id)
+    page = await _member_page(service, await service.update(row, body))
+    await session.commit()
+    return page
+
+
+@router.delete("/members/{member_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[_EDIT])
+async def delete_member(member_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> Response:
+    service = RebarMemberService(session)
+    await service.delete(await _own_member(service, member_id, user_id))
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/members/{member_id}/bars", response_model=RebarMemberPage, dependencies=[_EDIT])
+async def link_member_bars(
+    member_id: uuid.UUID, body: MemberBarsRequest, session: SessionDep, user_id: CurrentUserId
+) -> RebarMemberPage:
+    service = RebarMemberService(session)
+    row = await _own_member(service, member_id, user_id)
+    await service.link(row, body.entry_ids)
+    page = await _member_page(service, row)
+    await session.commit()
+    return page
+
+
+@router.delete("/members/{member_id}/bars/{entry_id}", response_model=RebarMemberPage, dependencies=[_EDIT])
+async def unlink_member_bar(
+    member_id: uuid.UUID, entry_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId
+) -> RebarMemberPage:
+    service = RebarMemberService(session)
+    row = await _own_member(service, member_id, user_id)
+    await service.unlink(row, entry_id)
+    page = await _member_page(service, row)
+    await session.commit()
+    return page
