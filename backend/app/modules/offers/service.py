@@ -632,6 +632,14 @@ class OfferService:
             return taxes_mod.normalise(offer.tax_components)
         return [{"code": "", "label": offer.tax_label or "", "rate": taxes_mod.rate_text(offer.tax_rate)}]
 
+    @classmethod
+    def _agreed_taxes(cls, offer: Offer) -> list[dict[str, str]] | None:
+        """The taxes the awarded contract bills with, None when the offer charges none."""
+        if offer.tax_mode != "standard":
+            return None
+        rows = cls._taxes_of(offer)
+        return rows if any(pricing.dec(r["rate"]) for r in rows) else None
+
     async def _project_changes(self, offer: Offer) -> dict[str, Any]:
         """What moved in the project since this draft took it over. Issued offers have no such state."""
         if offer.status != "draft":
@@ -709,9 +717,18 @@ class OfferService:
                 f"Offer {offer.number} {offer.revision} is {offer.status}. Create a revision to change it.",
             )
 
-    async def update(self, offer_id: uuid.UUID, data: OfferUpdate) -> Offer:
+    async def lock_draft(self, offer_id: uuid.UUID) -> Offer:
+        """The offer as it is now, held until commit. Refused once it is issued.
+
+        A request may have read ``draft`` before another one issued the offer, or before a parallel save changed it.
+        """
         offer = await self.get(offer_id)
+        await self.session.refresh(offer, with_for_update=True)
         self._assert_editable(offer)
+        return offer
+
+    async def update(self, offer_id: uuid.UUID, data: OfferUpdate) -> Offer:
+        offer = await self.lock_draft(offer_id)
         patch = data.model_dump(exclude_unset=True, mode="python")
         previous_locale = offer.locale
         named_taxes = patch.pop("tax_components", None)
@@ -1004,8 +1021,10 @@ class OfferService:
     # -- lifecycle ---------------------------------------------------------------------------
 
     async def send(self, offer_id: uuid.UUID) -> Offer:
-        offer = await self.get(offer_id)
-        self._assert_editable(offer)
+        offer = await self.lock_draft(offer_id)
+        if (await self._project_changes(offer)).get("boq_changed"):
+            # Issuing takes the new prices over, and nobody has seen them on this offer yet.
+            raise _conflict("offer_boq_changed", translate("offer.boq_changed", locale=get_locale()))
         await self._reprice(offer)
         report = await self.validate(offer)
         if not report.can_send:
@@ -1238,7 +1257,7 @@ class OfferService:
             counterparty_type="client", counterparty_id=offer.contact_id, project_id=offer.project_id,
             total_value=Decimal(payload["total_value"]), currency=offer.currency[:3],
             retention_percent=Decimal(payload["retention_percent"] or "0"), status="draft", terms=payload["terms"],
-            created_by=user_id,
+            tax_components=self._agreed_taxes(offer), created_by=user_id,
         )  # fmt: skip
         self.session.add(contract)
         await self.session.flush()

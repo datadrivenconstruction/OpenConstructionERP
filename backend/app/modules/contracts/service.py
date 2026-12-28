@@ -2180,6 +2180,7 @@ class ContractsService:
             template_version=getattr(source, "template_version", None),
             # Cost lines belong to one project: a clone into another starts without accounts.
             cost_line_id=getattr(source, "cost_line_id", None) if dest_project_id == source.project_id else None,
+            tax_components=getattr(source, "tax_components", None),
             created_by=user_id,
             metadata_=cloned_meta,
         )
@@ -4536,7 +4537,7 @@ class ContractsService:
                     for line in review.accepted
                 }
             )
-        if review.accepted or (basis == BASIS_AMOUNT and lines):
+        if review.accepted or (basis != BASIS_LINES and lines):
             from app.core.audit_log import log_activity
 
             await log_activity(
