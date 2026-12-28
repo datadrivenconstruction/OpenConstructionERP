@@ -293,6 +293,22 @@ class OfferLinesTotal(_Rule):
         return results
 
 
+class BondPremiumLineCurrent(_Rule):
+    rule_id = "solicitations.bond_premium_line_current"
+    name = "Bond Premium In The Estimate Is The Quoted One"
+    description = "A premium line taken from a bid bond still carries the premium the bond states."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        return [
+            self._result(
+                line["line_amount"] == line["premium"],
+                "The premium of this bond is no longer the one in the estimate.",
+                line["reference"],
+            )
+            for line in _rows(context, "premium_lines")
+        ]
+
+
 _RULES: tuple[ValidationRule, ...] = (
     ValidityAfterDue(),
     CurrencySet(),
@@ -308,6 +324,7 @@ _RULES: tuple[ValidationRule, ...] = (
     ItemSelfChecked(),
     OfferLineAmount(),
     OfferLinesTotal(),
+    BondPremiumLineCurrent(),
 )
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _RULES)
 

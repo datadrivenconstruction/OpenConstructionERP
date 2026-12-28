@@ -60,6 +60,9 @@
     "no_projects": "Ingen prosjekter ennå"
   },
   "boq": {
+    "premium_card_currency": "Satskortet er i {card}, og endringsordren er i {order}.",
+    "premium_sum_negative": "Endringen ville bringe det garanterte beløpet under null.",
+    "premium_bond_not_found": "Garantien ble ikke funnet i prosjektet.",
     "final_price_too_high": "Satsene på sluttprisen blir til sammen {percent} %. Fra 100 % kan ingen pris dekke dem.",
     "final_price_amount_not_positive": "Avrunding, minimum og fradrag må være beløp over null.",
     "rate_card_not_found": "Denne satstabellen eller linjen finnes ikke lenger.",

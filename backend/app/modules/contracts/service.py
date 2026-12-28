@@ -664,11 +664,12 @@ RETENTION_CERTIFIED_STATUSES = frozenset({"approved", "certified", "paid"})
 RELEASE_ROW_EVENTS = frozenset({*CANONICAL_RELEASE_EVENTS, *OTHER_RELEASE_EVENTS})
 
 #: Bonds whose surety has to consent before retention is paid back.
-RETAINAGE_BOND_TYPES = ("performance_bond", "payment_bond")
+RETAINAGE_BOND_TYPES = ("performance_bond", "payment_bond", "payment_performance_bond")
 # Contract security types held in the guarantees register, mapped to its types.
 GUARANTEE_REGISTER_TYPES: dict[str, str] = {
     "performance_bond": "performance_bond",
     "payment_bond": "payment_bond",
+    "payment_performance_bond": "payment_performance_bond",
     "advance_payment_bond": "advance_payment",
     "retention_bond": "retention_bond",
     "parent_company_guarantee": "parent_company",
@@ -683,6 +684,8 @@ GUARANTEE_PROJECTED_FIELDS = frozenset(
         "amount",
         "currency",
         "percent_of_contract",
+        "performance_cover",
+        "payment_cover",
         "valid_from",
         "valid_to",
         "status",
@@ -2700,6 +2703,7 @@ class ContractsService:
                     "status": s.status,
                     "amount": str(s.amount),
                     "percent_of_contract": None if s.percent_of_contract is None else str(s.percent_of_contract),
+                    "performance_cover": None if s.performance_cover is None else str(s.performance_cover),
                 }
                 for s in securities
             ],
@@ -8881,8 +8885,20 @@ class ContractsService:
             # Bonds and bank guarantees live in the guarantees register; the
             # contract row is the projection it writes, never a second record.
             return await self._create_security_through_register(contract, data, register_type)
+        self._refuse_cover(data)
         obj = ContractSecurity(**self._create_kwargs(data))
         return await self.security_repo.create(obj)
+
+    @staticmethod
+    def _refuse_cover(data: Any) -> None:
+        """The cover per kind belongs to a combined bond, and the register holds those."""
+        if data.performance_cover is not None or data.payment_cover is not None:
+            from app.core.validation.messages import translate as core_translate  # noqa: PLC0415
+
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=core_translate("guarantees.cover_only_on_combined", locale=get_locale()),
+            )
 
     async def _create_security_through_register(
         self, contract: Contract, data: Any, register_type: str
@@ -8900,6 +8916,8 @@ class ContractsService:
                 amount=data.amount,
                 currency=data.currency or contract.currency or "",
                 percent_of_contract=data.percent_of_contract,
+                performance_cover=data.performance_cover,
+                payment_cover=data.payment_cover,
                 issue_date=data.valid_from,
                 expiry_date=data.valid_to,
                 contract_id=contract.id,
@@ -8934,6 +8952,8 @@ class ContractsService:
                         "fields": sorted(touched),
                     },
                 )
+        else:
+            self._refuse_cover(data)
         return await self._apply_update(self.security_repo, obj, data)
 
     async def delete_security(self, security_id: uuid.UUID) -> None:

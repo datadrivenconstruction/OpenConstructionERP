@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Only a payment and performance bond has a separate cover for each.",
+    "cover_above_amount": "The cover cannot be more than the amount of the bond.",
+    "premium_line_missing": "This bond line is not in a bill of this project.",
+    "premium_not_for_this": "An estimated premium is recorded only for payment and performance bonds we give.",
+    "premium_already_there": "An estimated premium is already recorded. Clear it first.",
+    "premium_line_used": "This line is already used for {reference}.",
+    "premium_currency": "The bond is in {bond} and the bill is in {bill}.",
     "credit_line_exists": "This credit line already exists"
   },
   "offer": {

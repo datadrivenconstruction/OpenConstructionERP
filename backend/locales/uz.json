@@ -77,6 +77,9 @@
     "no_projects": "Hozircha loyihalar yoʻq"
   },
   "boq": {
+    "premium_card_currency": "Tariflar {card} valyutasida, oʻzgartirish buyrugʻi {order} valyutasida.",
+    "premium_sum_negative": "Oʻzgarish kafolatlangan summani noldan pastga tushiradi.",
+    "premium_bond_not_found": "Bu kafolat loyihada topilmadi.",
     "final_price_too_high": "Yakuniy narxga hisoblangan stavkalar jami {percent}%. 100% dan boshlab buni hech qanday narx qoplay olmaydi.",
     "final_price_amount_not_positive": "Yaxlitlash, eng kam summa va chegirma noldan katta boʻlishi kerak.",
     "rate_card_not_found": "Bu jadval yoki qator endi mavjud emas.",

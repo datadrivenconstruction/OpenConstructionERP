@@ -16,7 +16,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.core.currency_registry import minor_units
-from app.modules.guarantees.logic import is_live
+from app.modules.guarantees.logic import is_live, was_issued
 
 ZERO = Decimal(0)
 STALE_CONFIRMATION_DAYS = 90
@@ -61,6 +61,8 @@ class BondFacts:
     reconciled: bool = False
     #: The contract value offered: what a single-job limit is about. The bond face is only a share of it.
     bid_amount: Decimal | None = None
+    #: Live awarded guarantees on the program while others are still to be issued: already counted as used.
+    carried: Decimal = ZERO
     #: True when the solicitation itself is over without an award to us, whatever the bond outcome says.
     pursuit_closed: bool = False
 
@@ -76,11 +78,14 @@ def counts_against_capacity(bond: BondFacts) -> bool:
 
 
 def reserved_value(bond: BondFacts) -> tuple[Decimal, str]:
-    """``(amount, basis)``: the surety-confirmed reservation, else the face amount as an unconfirmed estimate."""
+    """``(amount, basis)``: the surety-confirmed reservation, else the face amount as an unconfirmed estimate.
+
+    What issued award guarantees have already taken over is not reserved a second time.
+    """
     if bond.reserved_amount is not None:
-        return bond.reserved_amount, "confirmed"
+        return max(bond.reserved_amount - bond.carried, ZERO), "confirmed"
     if bond.face_amount is not None:
-        return bond.face_amount, "face_unconfirmed"
+        return max(bond.face_amount - bond.carried, ZERO), "face_unconfirmed"
     return ZERO, "unknown"
 
 
@@ -230,15 +235,36 @@ def estimating_cost(premium: Decimal | None, currency: str, covers_payment_perfo
 def reconciles_with_program(
     program_facility_id: str | None, linked: Iterable[Mapping[str, Any]], program_currency: str
 ) -> bool:
-    """Whether every awarded guarantee is live and already counted as used by the program (so the bond stops reserving)."""
+    """Whether every awarded guarantee was issued on the program's own line, so the bond stops reserving.
+
+    A guarantee released or expired later has done its part: the bid bond does not start reserving again.
+    """
     items = list(linked)
     if not items or not program_facility_id:
         return False
     return all(
         str(g.get("facility_id") or "") == program_facility_id
         and g.get("currency") == program_currency
-        and is_live(g.get("status"))
+        and was_issued(g.get("status"))
         for g in items
+    )
+
+
+def carried_by_program(
+    program_facility_id: str | None, linked: Iterable[Mapping[str, Any]], program_currency: str
+) -> Decimal:
+    """Face amount of the awarded guarantees that the program's line already counts as used."""
+    if not program_facility_id:
+        return ZERO
+    return sum(
+        (
+            g["amount"]
+            for g in linked
+            if str(g.get("facility_id") or "") == program_facility_id
+            and g.get("currency") == program_currency
+            and is_live(g.get("status"))
+        ),
+        ZERO,
     )
 
 

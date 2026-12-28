@@ -35,6 +35,8 @@ from app.modules.guarantees.schemas import (
     GuaranteeUpdate,
     PaymentGateResponse,
     PortfolioResponse,
+    PremiumFromEstimate,
+    PremiumSourceOut,
     SummaryResponse,
     TransitionRequest,
 )
@@ -284,6 +286,31 @@ async def delete_guarantee(
 ) -> None:
     await verify_project_access(project_id, user_id, session)
     await GuaranteesService(session).delete(project_id, guarantee_id)
+
+
+@router.get("/projects/{project_id}/premium-sources", response_model=list[PremiumSourceOut], dependencies=[_READ])
+async def premium_sources(project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> list[PremiumSourceOut]:
+    """Bond lines of the project's bills whose amount can be taken as an estimated premium."""
+    await verify_project_access(project_id, user_id, session)
+    return [PremiumSourceOut(**s) for s in await GuaranteesService(session).premium_sources(project_id)]
+
+
+@router.post(
+    "/projects/{project_id}/guarantees/{guarantee_id}/premium-from-estimate",
+    response_model=GuaranteeResponse,
+    dependencies=[_WRITE],
+)
+async def premium_from_estimate(
+    project_id: uuid.UUID,
+    guarantee_id: uuid.UUID,
+    data: PremiumFromEstimate,
+    session: SessionDep,
+    user_id: CurrentUserId,
+) -> GuaranteeResponse:
+    """Take the estimated premium from a bill. An estimate already recorded is never replaced."""
+    await verify_project_access(project_id, user_id, session)
+    row = await GuaranteesService(session).premium_from_estimate(project_id, guarantee_id, data.markup_id, str(user_id))
+    return _out(row)
 
 
 @router.post(

@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Nur eine Zahlungs- und Erfüllungsbürgschaft hat für beides eine eigene Deckung.",
+    "cover_above_amount": "Die Deckung darf nicht höher sein als der Betrag der Bürgschaft.",
+    "premium_line_missing": "Diese Bürgschaftszeile gehört zu keinem Leistungsverzeichnis dieses Projekts.",
+    "premium_not_for_this": "Eine geschätzte Prämie wird nur für von uns gestellte Zahlungs- und Erfüllungsbürgschaften erfasst.",
+    "premium_already_there": "Eine geschätzte Prämie ist bereits erfasst. Bitte zuerst löschen.",
+    "premium_line_used": "Diese Zeile wird bereits für {reference} verwendet.",
+    "premium_currency": "Die Bürgschaft ist in {bond}, das Leistungsverzeichnis in {bill}.",
     "credit_line_exists": "Diese Kreditlinie existiert bereits"
   },
   "offer": {

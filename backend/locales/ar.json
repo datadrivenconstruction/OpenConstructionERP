@@ -60,6 +60,9 @@
     "no_projects": "لا توجد مشاريع بعد"
   },
   "boq": {
+    "premium_card_currency": "جدول الأسعار بعملة {card} وأمر التغيير بعملة {order}.",
+    "premium_sum_negative": "سيجعل التغيير المبلغ المضمون أقل من الصفر.",
+    "premium_bond_not_found": "لم يُعثر على هذا الضمان في المشروع.",
     "final_price_too_high": "مجموع النسب على السعر النهائي {percent}%. ابتداءً من 100% لا يوجد سعر يغطيها.",
     "final_price_amount_not_positive": "يجب أن تكون قيم التقريب والحد الأدنى والخصم أكبر من صفر.",
     "rate_card_not_found": "لم يعد جدول النسب أو البند موجودًا.",

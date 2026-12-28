@@ -60,6 +60,9 @@
     "no_projects": "אין עדיין פרויקטים"
   },
   "boq": {
+    "premium_card_currency": "התעריפון ב-{card} והוראת השינוי ב-{order}.",
+    "premium_sum_negative": "השינוי יוריד את הסכום הערוב אל מתחת לאפס.",
+    "premium_bond_not_found": "ערבות זו לא נמצאה בפרויקט.",
     "final_price_too_high": "השיעורים על המחיר הסופי מסתכמים ב-{percent}%. מ-100% ומעלה אין מחיר שיכסה אותם.",
     "final_price_amount_not_positive": "עיגול, מינימום וניכוי חייבים להיות סכומים גדולים מאפס.",
     "rate_card_not_found": "טבלת התעריפים או השורה כבר לא קיימת.",

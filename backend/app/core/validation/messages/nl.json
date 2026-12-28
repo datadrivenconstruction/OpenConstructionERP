@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Alleen een betalings- en uitvoeringsgarantie heeft voor elk een aparte dekking.",
+    "cover_above_amount": "De dekking kan niet hoger zijn dan het bedrag van de garantie.",
+    "premium_line_missing": "Deze garantieregel staat niet in een begroting van dit project.",
+    "premium_not_for_this": "Een geschatte premie wordt alleen vastgelegd voor betalings- en uitvoeringsgaranties die wij afgeven.",
+    "premium_already_there": "Er is al een geschatte premie vastgelegd. Wis die eerst.",
+    "premium_line_used": "Deze regel wordt al gebruikt voor {reference}.",
+    "premium_currency": "De garantie is in {bond} en de begroting in {bill}.",
     "credit_line_exists": "Deze kredietlijn bestaat al"
   },
   "offer": {

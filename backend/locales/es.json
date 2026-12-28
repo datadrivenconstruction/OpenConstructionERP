@@ -60,6 +60,9 @@
     "no_projects": "Aún no hay proyectos"
   },
   "boq": {
+    "premium_card_currency": "La tarifa está en {card} y la orden de cambio en {order}.",
+    "premium_sum_negative": "El cambio dejaría la suma afianzada por debajo de cero.",
+    "premium_bond_not_found": "No se encontró esta fianza en el proyecto.",
     "final_price_too_high": "Las tasas sobre el precio final suman {percent} %. A partir del 100 % ningún precio puede cubrirlas.",
     "final_price_amount_not_positive": "El redondeo, el mínimo y la deducción deben ser importes mayores que cero.",
     "rate_card_not_found": "Esta tabla de tarifas o línea ya no existe.",

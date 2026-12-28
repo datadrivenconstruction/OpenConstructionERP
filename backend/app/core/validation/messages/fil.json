@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Bono sa bayad at pagganap lang ang may hiwalay na saklaw para sa bawat isa.",
+    "cover_above_amount": "Hindi maaaring lumampas ang saklaw sa halaga ng bond.",
+    "premium_line_missing": "Wala sa anumang bill ng proyektong ito ang linyang ito ng bond.",
+    "premium_not_for_this": "Itinatala lang ang tinatayang premium para sa mga bono sa bayad at pagganap na ibinibigay namin.",
+    "premium_already_there": "May nakatala nang tinatayang premium. Burahin muna ito.",
+    "premium_line_used": "Ginagamit na ang linyang ito para sa {reference}.",
+    "premium_currency": "Ang bond ay nasa {bond} at ang bill ay nasa {bill}.",
     "credit_line_exists": "Umiiral na ang credit line na ito"
   },
   "offer": {

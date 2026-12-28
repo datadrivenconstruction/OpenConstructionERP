@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Numai o garanție de plată și de bună execuție are acoperire separată pentru fiecare.",
+    "cover_above_amount": "Acoperirea nu poate depăși suma garanției.",
+    "premium_line_missing": "Această linie de garanție nu se află în niciun antemăsurător al proiectului.",
+    "premium_not_for_this": "Prima estimată se înregistrează numai pentru garanțiile de plată și de bună execuție pe care le oferim noi.",
+    "premium_already_there": "Există deja o primă estimată înregistrată. Ștergeți-o mai întâi.",
+    "premium_line_used": "Această linie este deja folosită pentru {reference}.",
+    "premium_currency": "Garanția este în {bond}, iar antemăsurătorul în {bill}.",
     "credit_line_exists": "Această linie de credit există deja"
   },
   "offer": {

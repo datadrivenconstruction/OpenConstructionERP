@@ -60,6 +60,9 @@
     "no_projects": "Brak projektów"
   },
   "boq": {
+    "premium_card_currency": "Taryfa jest w {card}, a polecenie zmiany w {order}.",
+    "premium_sum_negative": "Zmiana obniżyłaby kwotę gwarantowaną poniżej zera.",
+    "premium_bond_not_found": "Nie znaleziono tej gwarancji w projekcie.",
     "final_price_too_high": "Stawki od ceny końcowej dają razem {percent}%. Od 100% żadna cena ich nie pokryje.",
     "final_price_amount_not_positive": "Zaokrąglenie, minimum i odliczenie muszą być kwotami większymi od zera.",
     "rate_card_not_found": "Ta tabela stawek lub pozycja już nie istnieje.",

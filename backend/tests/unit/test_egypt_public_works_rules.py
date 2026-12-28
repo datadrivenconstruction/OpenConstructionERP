@@ -155,6 +155,14 @@ async def test_no_performance_security_warns_and_a_short_one_warns() -> None:
     assert await _fails(PublicWorksLimitsRule, _ctx(securities=stated)) == []
 
 
+async def test_a_combined_bond_counts_for_what_it_covers_of_the_performance() -> None:
+    combined = {"security_type": "payment_performance_bond", "status": "active", "amount": "500000"}
+    assert await _fails(PublicWorksLimitsRule, _ctx(securities=[combined])) == []
+    split = [{**combined, "performance_cover": "300000"}]
+    (below,) = await _fails(PublicWorksLimitsRule, _ctx(securities=split))
+    assert below.details["percent"] == "3"
+
+
 # ── Price adjustment coefficients ────────────────────────────────────────────
 
 

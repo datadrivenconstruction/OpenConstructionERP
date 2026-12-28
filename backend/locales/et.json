@@ -60,6 +60,9 @@
     "no_projects": "Projekte pole veel"
   },
   "boq": {
+    "premium_card_currency": "Hinnakiri on valuutas {card} ja muudatustellimus valuutas {order}.",
+    "premium_sum_negative": "Muudatus viiks tagatud summa alla nulli.",
+    "premium_bond_not_found": "Seda garantiid projektist ei leitud.",
     "final_price_too_high": "Lõpphinna määrad on kokku {percent}%. Alates 100%-st ei kata neid ükski hind.",
     "final_price_amount_not_positive": "Ümardus, miinimum ja mahaarvamine peavad olema nullist suuremad summad.",
     "rate_card_not_found": "Seda määrade tabelit või rida enam pole.",

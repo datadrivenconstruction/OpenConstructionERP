@@ -30,6 +30,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.party_names import resolve_party_names
 from app.core.rate_limiter import approval_limiter
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
+from app.modules.changeorders import bond_premium
 from app.modules.changeorders.allocations import to_json
 from app.modules.changeorders.external_approval import external_approval_of
 from app.modules.changeorders.schemas import (
@@ -396,6 +397,97 @@ async def get_change_order(
     order = await service.get_order(order_id)
     await verify_project_access(order.project_id, str(user_id), session)
     return await _order_with_items_response(session, order)
+
+
+# ── Bond premium of the change ───────────────────────────────────────────────
+
+
+@router.get(
+    "/{order_id}/bond-premium/",
+    response_model=bond_premium.BondPremiumView,
+    dependencies=[Depends(RequirePermission("changeorders.read")), Depends(RequirePermission("boq.read"))],
+)
+async def get_bond_premium(
+    order_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    service: ChangeOrderService = Depends(_get_service),
+) -> bond_premium.BondPremiumView:
+    """Rate cards and bonds a premium preview can use, and the figures recorded so far."""
+    order = await service.get_order(order_id)
+    await verify_project_access(order.project_id, str(user_id), session)
+    return await bond_premium.view(session, order)
+
+
+@router.post(
+    "/{order_id}/bond-premium/preview/",
+    response_model=bond_premium.BondPremiumEstimate,
+    dependencies=[Depends(RequirePermission("changeorders.read")), Depends(RequirePermission("boq.read"))],
+)
+async def preview_bond_premium(
+    order_id: uuid.UUID,
+    data: bond_premium.BondPremiumRequest,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    service: ChangeOrderService = Depends(_get_service),
+) -> bond_premium.BondPremiumEstimate:
+    """The additional or reduced premium for this change; nothing is stored."""
+    order = await service.get_order(order_id)
+    await verify_project_access(order.project_id, str(user_id), session)
+    return await bond_premium.preview(session, order, data)
+
+
+@router.put(
+    "/{order_id}/bond-premium/",
+    response_model=bond_premium.BondPremiumView,
+    dependencies=[Depends(RequirePermission("changeorders.update")), Depends(RequirePermission("boq.read"))],
+)
+async def save_bond_premium(
+    order_id: uuid.UUID,
+    data: bond_premium.BondPremiumRequest,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    service: ChangeOrderService = Depends(_get_service),
+) -> bond_premium.BondPremiumView:
+    """Record the premium estimate on the order. No bond and no bill is changed."""
+    order = await service.get_order(order_id)
+    await verify_project_access(order.project_id, str(user_id), session)
+    return await bond_premium.save_estimate(session, order, data)
+
+
+@router.delete(
+    "/{order_id}/bond-premium/",
+    response_model=bond_premium.BondPremiumView,
+    dependencies=[Depends(RequirePermission("changeorders.update"))],
+)
+async def clear_bond_premium(
+    order_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    service: ChangeOrderService = Depends(_get_service),
+) -> bond_premium.BondPremiumView:
+    """Take the recorded estimate off the order; the charged premium stays."""
+    order = await service.get_order(order_id)
+    await verify_project_access(order.project_id, str(user_id), session)
+    return await bond_premium.clear_estimate(session, order)
+
+
+@router.put(
+    "/{order_id}/bond-premium/actual/",
+    response_model=bond_premium.BondPremiumView,
+    dependencies=[Depends(RequirePermission("changeorders.update"))],
+)
+async def save_actual_bond_premium(
+    order_id: uuid.UUID,
+    data: bond_premium.BondPremiumActual,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    service: ChangeOrderService = Depends(_get_service),
+) -> bond_premium.BondPremiumView:
+    """Record what the surety charged for this change, next to the estimate."""
+    order = await service.get_order(order_id)
+    await verify_project_access(order.project_id, str(user_id), session)
+    return await bond_premium.save_actual(session, order, data)
 
 
 # ── Update ───────────────────────────────────────────────────────────────────

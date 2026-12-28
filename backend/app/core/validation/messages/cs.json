@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Jen záruka za platby a provedení díla má pro každou část samostatné krytí.",
+    "cover_above_amount": "Krytí nemůže být vyšší než částka záruky.",
+    "premium_line_missing": "Tento řádek záruky není v žádném výkazu výměr tohoto projektu.",
+    "premium_not_for_this": "Odhadované pojistné se eviduje jen u námi poskytnutých záruk za platby a provedení díla.",
+    "premium_already_there": "Odhadované pojistné už je zapsané. Nejdřív je vymažte.",
+    "premium_line_used": "Tento řádek je už použit pro {reference}.",
+    "premium_currency": "Záruka je v {bond} a výkaz výměr je v {bill}.",
     "credit_line_exists": "Tento úvěrový rámec již existuje"
   },
   "offer": {

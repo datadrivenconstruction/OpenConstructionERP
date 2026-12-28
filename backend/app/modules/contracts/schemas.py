@@ -1405,7 +1405,7 @@ class ContractPartyResponse(BaseModel):
 
 
 SECURITY_TYPES = (
-    "performance_bond|payment_bond|advance_payment_bond|retention_bond|"
+    "performance_bond|payment_bond|payment_performance_bond|advance_payment_bond|retention_bond|"
     "parent_company_guarantee|bank_guarantee|insurance_pl|insurance_car|"
     "insurance_pi|other"
 )
@@ -1428,6 +1428,9 @@ class ContractSecurityCreate(BaseModel):
     valid_to: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     status: str = Field(default="required", pattern=rf"^({SECURITY_STATUSES})$")
     document_id: UUID | None = None
+    # A bond for both payment and performance only: the cover per kind, empty for the face amount.
+    performance_cover: Decimal18_4 | None = Field(default=None, gt=0, lt=_MONEY_LIMIT)
+    payment_cover: Decimal18_4 | None = Field(default=None, gt=0, lt=_MONEY_LIMIT)
     notes: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -1445,6 +1448,8 @@ class ContractSecurityUpdate(BaseModel):
     valid_to: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     status: str | None = Field(default=None, pattern=rf"^({SECURITY_STATUSES})$")
     document_id: UUID | None = None
+    performance_cover: Decimal18_4 | None = Field(default=None, gt=0, lt=_MONEY_LIMIT)
+    payment_cover: Decimal18_4 | None = Field(default=None, gt=0, lt=_MONEY_LIMIT)
     notes: str | None = None
     metadata: dict[str, Any] | None = None
 
@@ -1466,6 +1471,8 @@ class ContractSecurityResponse(BaseModel):
     document_id: UUID | None = None
     notes: str | None = None
     guarantee_id: UUID | None = None
+    performance_cover: Decimal | None = None
+    payment_cover: Decimal | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime
     updated_at: datetime
