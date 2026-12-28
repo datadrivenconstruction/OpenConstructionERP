@@ -5,6 +5,7 @@
 Tables:
     oe_takeoff_document        - uploaded PDF documents for quantity takeoff
     oe_takeoff_measurement     - measurement annotations (distance, area, count, etc.)
+    oe_takeoff_scope_item      - what the takeoff must cover, and who does it
     oe_takeoff_cad_session     - persistent CAD extraction sessions (replaces in-memory cache)
 """
 
@@ -294,6 +295,37 @@ class TakeoffMeasurement(Base):
 
     def __repr__(self) -> str:
         return f"<TakeoffMeasurement {self.type} group={self.group_name} page={self.page}>"
+
+
+class TakeoffScopeItem(Base):
+    """One thing the estimate must account for, and who does it.
+
+    State and quantity are not stored: ``scope_math`` reads them from the measurements of the group, so a
+    deleted measurement cannot leave a "measured" behind.
+    """
+
+    __tablename__ = "oe_takeoff_scope_item"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_projects_project.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    trade: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    zone: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    unit: Mapped[str] = mapped_column(String(20), nullable=False)
+    # own | subcontract | others | excluded | unresolved
+    responsibility: Mapped[str] = mapped_column(String(20), nullable=False, default="own", server_default="own")
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    # Contract package of the delivery model. Soft id, checked on write.
+    package_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    # Name of the measurement group that measures this item.
+    measurement_group: Mapped[str] = mapped_column(String(100), nullable=False, default="", server_default="")
+    # BOQ line of the item where the links of its measurements do not say it. Soft id, checked on write.
+    boq_position_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
 
 
 class AiTakeoffRun(Base):

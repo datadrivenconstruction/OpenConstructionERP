@@ -21,12 +21,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit_log import log_activity
 from app.core.events import publish_after_commit
 from app.modules.requirement_spec import resolver, rules
+from app.modules.requirement_spec.boq_links import item_in_project, linked_items
 from app.modules.requirement_spec.errors import RequirementSpecError, conflict, not_found
 from app.modules.requirement_spec.models import Article, Release, SourceProfile, SourceState, Target, Verification
 from app.modules.requirement_spec.repository import RequirementSpecRepository
+from app.modules.requirement_spec.sheet import sheet_data
 from app.modules.requirements.evaluator import evaluate
 from app.modules.requirements.lifecycle import VERIFICATION_METHODS
 from app.modules.requirements.models import Requirement, RequirementSet
+from app.modules.requirements.schemas import PositionLinkCreate
+from app.modules.requirements.service import RequirementsService
+from app.modules.users.models import User
 
 MODULE = "requirement_spec"
 DEFAULT_SET_NAME = "Requirement specification"
@@ -526,16 +531,22 @@ class RequirementSpecService:
             "targets": targets,
             "requirements": by_id,
             "lines": lines,
+            "boq_links": await linked_items(self.session, article.project_id, by_id),
             "hash": resolver.spec_hash(article.attributes or {}, lines),
             "releases": releases,
             "current": current,
         }
+
+    @staticmethod
+    def _linked_ids(spec: dict[str, Any]) -> list[str]:
+        return [rid for rid, items in spec["boq_links"].items() if any(i["confirmed"] for i in items)]
 
     async def article_findings(self, article: Article, spec: dict[str, Any] | None = None) -> list[rules.Finding]:
         spec = spec or await self._spec(article)
         found = rules.article_findings(
             article_code=article.code, lines=spec["lines"], targets=spec["targets"], requirements=spec["requirements"]
         )
+        found += rules.position_findings(article_code=article.code, lines=spec["lines"], linked=self._linked_ids(spec))
         found += rules.release_findings(
             article_code=article.code,
             current_hash=spec["hash"],
@@ -572,6 +583,7 @@ class RequirementSpecService:
                 for t in spec["targets"]
             ],
             "lines": spec["lines"],
+            "boq_links": spec["boq_links"],
             "findings": [finding_dict(f) for f in findings],
             "source_findings": [finding_dict(f) for f in rules.source_findings(states)],
             "releases": [release_dict(r) for r in spec["releases"]],
@@ -587,6 +599,7 @@ class RequirementSpecService:
             "lines": spec["lines"],
             "targets": spec["targets"],
             "requirements": spec["requirements"],
+            "linked": self._linked_ids(spec),
             "current_hash": spec["hash"],
             "released_hash": spec["current"].snapshot_hash if spec["current"] else None,
             "sources": [source_dict(s) for s in await self.sources(project_id)],
@@ -645,6 +658,75 @@ class RequirementSpecService:
         if row is None:
             raise not_found("release_not_found")
         return release_dict(row, with_snapshot=True)
+
+    async def release_sheet(self, project_id: uuid.UUID, release_id: uuid.UUID) -> dict[str, Any]:
+        """What the printed sheet of a release says; the lines are the frozen ones, the BOQ links are live."""
+        row = await self.repo.one(Release, project_id, release_id)
+        if row is None:
+            raise not_found("release_not_found")
+        article = await self._article(project_id, row.article_id)
+        spec = await self._spec(article)
+        author = await self.session.get(User, row.released_by) if row.released_by else None
+        ids = {uuid.UUID(str(line["requirement_id"])) for line in row.snapshot.get("lines", [])}
+        superseded = row.status != "current"
+        return sheet_data(
+            snapshot=row.snapshot,
+            version_no=row.version_no,
+            released_at=row.released_at,
+            released_by=(author.full_name or author.email) if author is not None else "",
+            note=row.note,
+            superseded_by=article.released_version if superseded else None,
+            stale=not superseded and row.snapshot_hash != spec["hash"],
+            verifications=[
+                verification_dict(v) for v in await self.repo.verifications(article.id) if v.release_id == row.id
+            ],
+            links=await linked_items(self.session, project_id, ids),
+            links_as_of=_now(),
+        )
+
+    # ── BOQ items of a requirement ─────────────────────────────────────────
+
+    async def _applied_requirement(
+        self, project_id: uuid.UUID, article_id: uuid.UUID, requirement_id: uuid.UUID
+    ) -> None:
+        article = await self._article(project_id, article_id)
+        if requirement_id not in {t.requirement_id for t in await self.repo.targets(article.id)}:
+            raise not_found("requirement_not_found")
+
+    async def link_boq_item(
+        self,
+        project_id: uuid.UUID,
+        article_id: uuid.UUID,
+        requirement_id: uuid.UUID,
+        position_id: uuid.UUID,
+        actor_id: Any,
+    ) -> None:
+        """Link a requirement of the article to a BOQ item. Linking an item AI proposed confirms the proposal."""
+        await self._applied_requirement(project_id, article_id, requirement_id)
+        if not await item_in_project(self.session, project_id, position_id):
+            raise not_found("boq_item_not_found")
+        link = await RequirementsService(self.session).attach_position(
+            requirement_id, PositionLinkCreate(position_id=position_id), user_id=_s(actor_id) or ""
+        )
+        if link.link_source == "ai" and not link.confirmed_by:
+            link.confirmed_by = _s(actor_id) or ""
+            await self.session.flush()
+        await self._audit(actor_id, "requirement_spec_article", article_id, "link_boq_item")
+
+    async def unlink_boq_item(
+        self,
+        project_id: uuid.UUID,
+        article_id: uuid.UUID,
+        requirement_id: uuid.UUID,
+        position_id: uuid.UUID,
+        actor_id: Any,
+    ) -> None:
+        await self._applied_requirement(project_id, article_id, requirement_id)
+        items = (await linked_items(self.session, project_id, [requirement_id])).get(str(requirement_id), [])
+        if str(position_id) not in {i["position_id"] for i in items}:
+            raise not_found("boq_item_not_found")
+        await RequirementsService(self.session).detach_position(requirement_id, position_id)
+        await self._audit(actor_id, "requirement_spec_article", article_id, "unlink_boq_item")
 
     # ── resolution for an element ──────────────────────────────────────────
 

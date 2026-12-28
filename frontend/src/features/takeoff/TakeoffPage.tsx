@@ -28,6 +28,7 @@ import {
   PinOff,
   GitCompare,
   FolderOpen,
+  ListChecks,
   RotateCw,
   Scan,
 } from 'lucide-react';
@@ -40,6 +41,7 @@ import { TakeoffIoMenu } from './components/io/TakeoffIoMenu';
 import { PDF_TAKEOFF_FORMATS } from '@/shared/lib/projectFileFormats';
 import type { FileKind } from '@/features/file-manager/types';
 import { PdfCompareDrawer } from './PdfCompareDrawer';
+import { ScopePanel } from './components/ScopePanel';
 import { ProjectFilesRail, type ProjectFileItem } from '@/shared/ui/ProjectFilesRail';
 import { useOtherProjectDrawings } from './hooks/useOtherProjectDrawings';
 import { takeoffGuide } from './takeoffGuide';
@@ -1088,7 +1090,11 @@ function TakeoffDocSwitcher({
 
 /* ── Main Page ─────────────────────────────────────────────────────────── */
 
-type TakeoffTab = 'documents' | 'measurements';
+type TakeoffTab = 'documents' | 'measurements' | 'scope';
+
+function isTakeoffTab(tab: string | null): tab is TakeoffTab {
+  return tab === 'measurements' || tab === 'documents' || tab === 'scope';
+}
 
 /* ── AI setup notice ───────────────────────────────────────────────────── */
 
@@ -1180,12 +1186,12 @@ export function TakeoffPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('tab');
   const initialTab: TakeoffTab =
-    tabFromUrl === 'measurements' || tabFromUrl === 'documents' ? tabFromUrl : 'documents';
+    isTakeoffTab(tabFromUrl) ? tabFromUrl : 'documents';
   const [activeTab, setActiveTab] = useState<TakeoffTab>(initialTab);
 
   // Keep tab in sync when navigating via sidebar links
   useEffect(() => {
-    if (tabFromUrl === 'measurements' || tabFromUrl === 'documents') {
+    if (isTakeoffTab(tabFromUrl)) {
       setActiveTab(tabFromUrl);
     }
   }, [tabFromUrl]);
@@ -2248,12 +2254,26 @@ export function TakeoffPage() {
               </Badge>
             ) : undefined,
           },
+          {
+            id: 'scope',
+            label: t('takeoff.scope.tab', { defaultValue: 'Scope list' }),
+            icon: <ListChecks size={16} aria-hidden />,
+          },
         ]}
       />
       </div>
 
       {/* Tab content */}
-      {activeTab === 'documents' ? (
+      {activeTab === 'scope' ? (
+        <div
+          role="tabpanel"
+          id={tabPanelIds.panelId('scope')}
+          aria-labelledby={tabPanelIds.tabId('scope')}
+          className="mt-4 flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
+        >
+          <ScopePanel projectId={selectedProjectId} />
+        </div>
+      ) : activeTab === 'documents' ? (
         <div
           role="tabpanel"
           id={tabPanelIds.panelId('documents')}
