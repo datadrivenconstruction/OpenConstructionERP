@@ -31,5 +31,8 @@ def register_boq_permissions() -> None:
             "boq.import": Role.EDITOR,
             # Writing a branch into the main estimate (merge or cherry-pick into main).
             "boq.branch_merge": Role.MANAGER,
+            # Company rate cards: entering rates, and releasing them for use on bills.
+            "boq.rate_card_edit": Role.EDITOR,
+            "boq.rate_card_review": Role.MANAGER,
         },
     )

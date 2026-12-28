@@ -7,6 +7,7 @@ No business logic - pure data access.
 """
 
 import json
+import logging
 import uuid
 from collections.abc import Iterable, Sequence
 from decimal import Decimal
@@ -21,6 +22,7 @@ from sqlalchemy.sql.elements import ClauseElement, ColumnElement
 
 from app.core.sql_numeric import numeric_value
 from app.modules.boq.activity_text import READ_ONLY_ACTIVITY_ACTIONS
+from app.modules.boq.final_price import is_final_price
 from app.modules.boq.models import (
     BOQ,
     BOQActivityLog,
@@ -29,6 +31,8 @@ from app.modules.boq.models import (
     Position,
     QuantityLink,
 )
+
+logger = logging.getLogger(__name__)
 
 # ``Position`` declares its self-referential ``children`` and ``parent``
 # relationships as ``lazy="selectin"`` so a single position fetch eagerly
@@ -341,7 +345,11 @@ class BOQRepository:
         for boq_id in boq_ids:
             dc = direct_costs.get(boq_id, Decimal("0"))
             running = dc
-            for m in markups_by_boq.get(boq_id, []):
+            lines = markups_by_boq.get(boq_id, [])
+            if any(is_final_price(m) for m in lines):
+                running += _final_price_markups(dc, lines, currencies.get(boq_id))
+                lines = []
+            for m in lines:
                 if m.markup_type == "percentage":
                     pct = Decimal(str(m.percentage or "0"))
                     # ``subtotal`` bases on direct cost + preceding markups, as ``cumulative`` does.
@@ -860,6 +868,26 @@ class PositionRepository:
             )
             taken.update((await self.session.execute(stmt)).scalars())
         return taken
+
+
+def _final_price_markups(direct_cost: Decimal, lines: list[BOQMarkup], currency: str | None) -> Decimal:
+    """Markup total of a bill with charges on the final price, from the bill's own engine.
+
+    A list of bills cannot refuse, so charges no price satisfies are left out here;
+    the bill itself says why it has no total.
+    """
+    from fastapi import HTTPException
+
+    from app.core.currency_registry import money_quantum
+    from app.modules.boq.service import _calculate_markup_amounts
+
+    step = money_quantum(currency) if currency else Decimal("0.01")
+    try:
+        rows = _calculate_markup_amounts(direct_cost, lines, money_step=step)
+    except HTTPException:
+        logger.warning("Charges on the final price left out of a list total: no price satisfies them")
+        rows = _calculate_markup_amounts(direct_cost, [m for m in lines if not is_final_price(m)])
+    return sum((amount for _m, amount in rows), Decimal("0"))
 
 
 class MarkupRepository:

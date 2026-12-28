@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Die Sätze auf den Endpreis ergeben zusammen {percent} %. Ab 100 % kann kein Preis sie decken.",
+      "suggestion": "Senken Sie einen Satz oder berechnen Sie eine dieser Zeilen auf die direkten Kosten."
+    },
+    "rate_card_current": {
+      "fail": "„{markup}“ nutzt die Tarifstaffel {card}, Version {version}, die bis {date} galt.",
+      "suggestion": "Öffnen Sie die Tarifstaffeln und verwenden Sie die jetzt gültige Version."
+    },
     "contingency_not_on_profit": {
       "fail": "Der Risikozuschlag \"{markup}\" wird auf eine Basis berechnet, die bereits die Gewinnposition \"{profit}\" enthält, sodass Gewinn auf zurückgestellte Risikomittel anfällt",
       "suggestion": "Diese Position auf die Einzelkosten beziehen, sofern die im Markt übliche Berechnungsmethode das Risiko nicht bewusst nach Gemeinkosten und Gewinn ansetzt"

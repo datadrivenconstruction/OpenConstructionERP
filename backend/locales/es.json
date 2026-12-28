@@ -60,6 +60,15 @@
     "no_projects": "Aún no hay proyectos"
   },
   "boq": {
+    "final_price_too_high": "Las tasas sobre el precio final suman {percent} %. A partir del 100 % ningún precio puede cubrirlas.",
+    "final_price_amount_not_positive": "El redondeo, el mínimo y la deducción deben ser importes mayores que cero.",
+    "rate_card_not_found": "Esta tabla de tarifas o línea ya no existe.",
+    "rate_card_state": "El estado de esta tabla ha cambiado. Vuelva a cargar la lista.",
+    "rate_card_source_needed": "Indique la fuente de las tasas antes de revisar la tabla.",
+    "rate_card_same_day": "La versión {version} ya es válida desde el mismo día. Elija otra fecha de inicio.",
+    "rate_card_not_in_force": "Esta no es la versión revisada de la tabla vigente el {date}.",
+    "rate_card_currency": "La tabla está en {card} y el presupuesto en {bill}. Los límites de los tramos no valen en otra moneda.",
+    "final_price_line_rules": "Solo un porcentaje o una tabla de tarifas para todo el presupuesto puede calcularse sobre el precio final. Los impuestos se suman debajo.",
     "title": "Presupuesto",
     "position": "Partida",
     "ordinal": "Número de orden",

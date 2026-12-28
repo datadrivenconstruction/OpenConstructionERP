@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Umaabot sa {percent}% ang pinagsamang rate sa huling presyo. Mula 100%, walang presyong makakasagot dito.",
+      "suggestion": "Babaan ang isang rate, o kuwentahin ang isa sa mga linyang ito sa direktang gastos."
+    },
+    "rate_card_current": {
+      "fail": "Ginagamit ng \"{markup}\" ang talaang {card}, bersyon {version}, na may bisa hanggang {date}.",
+      "suggestion": "Buksan ang mga talaan ng rate at gamitin ang bersyong may bisa ngayon."
+    },
     "contingency_not_on_profit": {
       "fail": "Ang contingency na \"{markup}\" ay kinukuwenta sa base na kasama na ang linya ng tubo na \"{profit}\", kaya pinapatungan ng tubo ang perang nakalaan para sa panganib",
       "suggestion": "Ilapat ang linyang ito sa direktang gastos, maliban kung sadyang inilalagay ng pamantayang pamamaraan ng merkado ang panganib pagkatapos ng overhead at tubo"

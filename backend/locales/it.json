@@ -60,6 +60,15 @@
     "no_projects": "Nessun progetto"
   },
   "boq": {
+    "final_price_too_high": "Le aliquote sul prezzo finale sommano al {percent}%. Dal 100% in poi nessun prezzo può coprirle.",
+    "final_price_amount_not_positive": "Arrotondamento, minimo e detrazione devono essere importi maggiori di zero.",
+    "rate_card_not_found": "Questo tariffario o questa voce non esiste più.",
+    "rate_card_state": "Lo stato di questo tariffario è cambiato. Ricarichi l'elenco.",
+    "rate_card_source_needed": "Indichi la fonte delle aliquote prima della verifica del tariffario.",
+    "rate_card_same_day": "La versione {version} è già valida dallo stesso giorno. Scelga un'altra data di inizio.",
+    "rate_card_not_in_force": "Questa non è la versione verificata del tariffario valida il {date}.",
+    "rate_card_currency": "Il tariffario è in {card}, il computo in {bill}. I limiti degli scaglioni non valgono in un'altra valuta.",
+    "final_price_line_rules": "Sul prezzo finale si può calcolare solo una percentuale o un tariffario per tutto il computo. Le imposte si aggiungono sotto.",
     "title": "Computo metrico",
     "position": "Voce",
     "ordinal": "Numero d’ordine",

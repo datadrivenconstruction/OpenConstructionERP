@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Satsene på sluttprisen blir til sammen {percent} %. Fra 100 % kan ingen pris dekke dem.",
+      "suggestion": "Senk en sats, eller beregn en av linjene av direkte kostnad."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" bruker satstabellen {card}, versjon {version}, som gjaldt til {date}.",
+      "suggestion": "Åpne satstabellene og bruk versjonen som gjelder nå."
+    },
     "contingency_not_on_profit": {
       "fail": "Risikopåslaget \"{markup}\" beregnes på et grunnlag som allerede inneholder fortjenestelinjen \"{profit}\", slik at det legges margin på penger satt av til risiko",
       "suggestion": "Beregn denne linjen på direkte kostnader, med mindre markedets standardmetode bevisst plasserer risiko etter indirekte kostnader og fortjeneste"

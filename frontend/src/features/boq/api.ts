@@ -308,7 +308,8 @@ export interface Markup {
    * ``+`` string-concatenates ("1000" + "500.00" → "1000500.00").
    */
   fixed_amount: number | string;
-  apply_to: 'direct_cost' | 'subtotal' | 'cumulative';
+  /** ``final_price``: charged on the final price, itself included; all such lines are solved together. */
+  apply_to: 'direct_cost' | 'subtotal' | 'cumulative' | 'final_price';
   sort_order: number;
   is_active: boolean;
   /**
@@ -331,6 +332,38 @@ export interface Markup {
   metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
+}
+
+/** One version of a company rate card (a surety's bond rates, say). */
+export interface RateCard extends RateCardBody {
+  id: string;
+  family_id: string;
+  version: number;
+  status: 'draft' | 'reviewed' | 'withdrawn';
+  reviewed_at: string | null;
+  /** The version to use on the requested day. */
+  in_force: boolean;
+}
+
+export interface RateCardBody {
+  name: string;
+  issuer: string;
+  source: string;
+  category: string;
+  currency: string;
+  valid_from: string;
+  valid_to: string | null;
+  /** Rising tiers; `up_to` null is the open last one. Decimals as strings. */
+  bands: Array<{ up_to: string | null; percentage: string }>;
+  rounding_step: string | null;
+  minimum_amount: string | null;
+  notes: string;
+}
+
+export interface RateCardList {
+  items: RateCard[];
+  can_edit: boolean;
+  can_review: boolean;
 }
 
 export interface MarkupsResponse {
@@ -2229,6 +2262,23 @@ export const boqApi = {
     apiDelete(`/v1/boq/boqs/${boqId}/markups/${markupId}`),
   applyDefaults: (boqId: string, region: string) =>
     apiPost<Markup[]>(`/v1/boq/boqs/${boqId}/markups/apply-defaults/?region=${encodeURIComponent(region)}`, {}),
+
+  /* Rate cards */
+  getRateCards: () => apiGet<RateCardList>('/v1/boq/rate-cards/'),
+  createRateCard: (data: RateCardBody) => apiPost<RateCard>('/v1/boq/rate-cards/', data),
+  updateRateCard: (id: string, data: RateCardBody) => apiPut<RateCard>(`/v1/boq/rate-cards/${id}`, data),
+  deleteRateCard: (id: string) => apiDelete(`/v1/boq/rate-cards/${id}`),
+  newRateCardVersion: (id: string, validFrom: string) =>
+    apiPost<RateCard>(`/v1/boq/rate-cards/${id}/versions/`, { valid_from: validFrom }),
+  reviewRateCard: (id: string) => apiPost<RateCard>(`/v1/boq/rate-cards/${id}/review/`, {}),
+  withdrawRateCard: (id: string) => apiPost<RateCard>(`/v1/boq/rate-cards/${id}/withdraw/`, {}),
+  applyRateCard: (boqId: string, cardId: string, markup?: Pick<Markup, 'id' | 'apply_to'>) =>
+    apiPost<Markup>(`/v1/boq/boqs/${boqId}/markups/from-rate-card/`, {
+      card_id: cardId,
+      ...(markup
+        ? { markup_id: markup.id, apply_to: markup.apply_to === 'subtotal' ? 'cumulative' : markup.apply_to }
+        : {}),
+    }),
 
   /* Activity */
   getActivity: async (

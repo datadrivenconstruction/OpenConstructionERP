@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Les taux sur le prix final totalisent {percent} %. À partir de 100 %, aucun prix ne peut les couvrir.",
+      "suggestion": "Baissez un taux ou calculez l'une de ces lignes sur le coût direct."
+    },
+    "rate_card_current": {
+      "fail": "« {markup} » utilise le barème {card}, version {version}, valable jusqu'au {date}.",
+      "suggestion": "Ouvrez les barèmes et utilisez la version valable maintenant."
+    },
     "contingency_not_on_profit": {
       "fail": "La provision pour risques « {markup} » est calculée sur une base qui comprend déjà le bénéfice « {profit} » ; une marge est donc appliquée aux fonds réservés aux risques",
       "suggestion": "Appliquez cette ligne au coût direct, sauf si la méthode usuelle du marché place délibérément les risques après les frais généraux et le bénéfice"

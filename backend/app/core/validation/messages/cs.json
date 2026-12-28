@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Sazby z konečné ceny činí dohromady {percent} %. Od 100 % je žádná cena nepokryje.",
+      "suggestion": "Snižte sazbu nebo počítejte jednu z těchto položek z přímých nákladů."
+    },
+    "rate_card_current": {
+      "fail": "„{markup}“ používá sazebník {card}, verze {version}, který platil do {date}.",
+      "suggestion": "Otevřete sazebníky a použijte verzi platnou nyní."
+    },
     "contingency_not_on_profit": {
       "fail": "Riziková přirážka \"{markup}\" se počítá ze základu, který již obsahuje řádek zisku \"{profit}\", takže se marže účtuje i z peněz vyčleněných na riziko",
       "suggestion": "Počítejte tento řádek z přímých nákladů, pokud standardní tržní metoda záměrně nezařazuje riziko až za režii a zisk"

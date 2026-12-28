@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "최종 가격에 대한 요율 합계가 {percent}%입니다. 100%부터는 충당할 수 있는 가격이 없습니다.",
+      "suggestion": "요율을 낮추거나 이 항목 중 하나를 직접비 기준으로 계산하세요."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\"에 사용된 요율표 {card} 버전 {version}은 {date}까지 유효했습니다.",
+      "suggestion": "요율표를 열어 현재 유효한 버전을 사용하세요."
+    },
     "contingency_not_on_profit": {
       "fail": "예비비 \"{markup}\"의 산정 기준에 이윤 항목 \"{profit}\"이 이미 포함되어 있어, 위험 대비 자금에도 이윤이 부과됩니다",
       "suggestion": "해당 시장의 표준 방식에서 위험비를 일반관리비와 이윤 뒤에 명시적으로 배치하는 경우가 아니라면 이 항목을 직접비에 적용하세요"

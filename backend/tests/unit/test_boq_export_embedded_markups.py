@@ -237,3 +237,26 @@ def test_sale_rate_rounds_half_up_to_the_cent(rate: str) -> None:
     _, _, result = _run([a], [_mk("OH", "overhead", pct="12.5")])
     expected = (Decimal(rate) * Decimal("1.125")).quantize(Decimal("0.01"), rounding="ROUND_HALF_UP")
     assert _leaves(result.payload)[0].unit_rate == expected
+
+
+def test_charges_on_the_final_price_keep_the_bill_price() -> None:
+    """Bond embedded, levy visible: the offer ends on the price the bill shows.
+
+    1,000,000 with a 5 % levy and a 0.5 % tax, both on the final price, is
+    1,058,201.06; the levy printed on the offer is the bill's 52,910.05.
+    """
+    leaves = [_pos("1000", "600"), _pos("1", "400000")]
+    markups = [
+        _mk("Levy", "other", pct="5", apply_to="final_price", order=1, meta={"include_in_unit_rates": False}),
+        _mk("Tax on turnover", "other", pct="0.5", apply_to="final_price", order=2),
+        _mk("VAT", "tax", pct="20", apply_to="cumulative", order=3),
+    ]
+    structured = _structured(leaves, markups)
+    plan = plan_embedding(leaves, markups, lambda p: Decimal(p.total))
+    result = apply_embedding(structured, plan)
+
+    shown = {m.name: m.amount for m in result.payload.markups}
+    assert shown["Levy"] == Decimal("52910.05")
+    net = result.payload.grand_total - shown["VAT"]
+    assert abs(net - Decimal("1058201.06")) <= Decimal("5.01")  # cent rounding of 1000 m2 at a sale rate
+    assert shown["VAT"] == (net * Decimal("0.2")).quantize(Decimal("0.01"))
