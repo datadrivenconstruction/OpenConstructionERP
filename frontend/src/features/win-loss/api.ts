@@ -41,6 +41,9 @@ export interface BidOutcome {
   competitor_count: number | null;
   lost_reason: LostReason | null;
   notes: string;
+  /** Set when a solicitation fills this entry; `locked_fields` are the ones it fills. */
+  solicitation_id?: string | null;
+  locked_fields?: (keyof BidOutcomeInput)[];
   size_band: string;
   left_on_table: string | null;
   left_on_table_pct: string | null;

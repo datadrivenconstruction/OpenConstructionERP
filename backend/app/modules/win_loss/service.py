@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.i18n import get_locale
 from app.core.validation.engine import validation_engine
 from app.dependencies import accessible_project_ids, verify_project_access
-from app.modules.win_loss.analytics import dominant_currency, price_gap, size_band, summarize
+from app.modules.win_loss.analytics import dominant_currency, price_gap, shown_price, size_band, summarize
 from app.modules.win_loss.models import BidOutcome
 from app.modules.win_loss.repository import BidOutcomeRepository
 from app.modules.win_loss.schemas import (
@@ -35,6 +35,19 @@ _PAYLOAD_FIELDS = (
     "competitor_count",
     "lost_reason",
 )
+
+
+def locked_fields(entry: BidOutcome) -> list[str]:
+    """Fields the linked solicitation fills; an entry without one is all the user's own."""
+    if entry.solicitation_id is None:
+        return []
+    return list((entry.metadata_ or {}).get("from_solicitation") or [])
+
+
+def _refused(reason: str, message: str) -> HTTPException:
+    return HTTPException(
+        status_code=409, detail={"reason": reason, "code": f"win_loss.{reason}", "message": message, "params": {}}
+    )
 
 
 class WinLossService:
@@ -78,6 +91,9 @@ class WinLossService:
     async def to_response(self, entry: BidOutcome, *, with_warnings: bool = False) -> BidOutcomeResponse:
         """Entry plus its derived price gap and, on request, its validation warnings."""
         out = BidOutcomeResponse.model_validate(entry)
+        out.locked_fields = locked_fields(entry)
+        for name in ("our_price", "winning_price", "second_price"):
+            setattr(out, name, shown_price(getattr(entry, name), entry.currency))
         out.size_band = size_band(entry.our_price)
         for name, value in price_gap(entry).items():
             setattr(out, name, value)
@@ -112,6 +128,8 @@ class WinLossService:
         for required in ("title", "outcome", "our_price", "currency", "client_name", "trade", "notes"):
             if required in fields and fields[required] is None:
                 del fields[required]
+        if any(name in fields and fields[name] != getattr(entry, name) for name in locked_fields(entry)):
+            raise _refused("from_solicitation", "This value comes from the solicitation. Change it there.")
         fields["version"] = entry.version + 1
         try:
             async with self.session.begin_nested():
@@ -122,7 +140,9 @@ class WinLossService:
         return entry
 
     async def delete(self, entry_id: uuid.UUID, user_id: str) -> None:
-        await self.get_for_user(entry_id, user_id)
+        entry = await self.get_for_user(entry_id, user_id)
+        if entry.solicitation_id is not None:
+            raise _refused("linked_to_solicitation", "This bid belongs to a solicitation. Remove the link there first.")
         await self.repo.delete(entry_id)
 
     async def summary(self, currency: str | None, user_id: str) -> LedgerSummary:
