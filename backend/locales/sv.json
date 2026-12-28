@@ -3288,5 +3288,12 @@
       "attachment_not_of_item": "Bilagan hör inte till den här artikeln",
       "procure_needs_approval": "Endast en godkänd specifikation kan markeras som beställd"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Den här versionen har redan granskats, ersatts eller dragits tillbaka. Läs in sidan igen för att se den aktuella.",
+      "not_ready": "Den här regeln kan inte granskas ännu. Åtgärda först felen som visas bredvid.",
+      "self_review": "Du har själv angett den här versionen, så en annan person måste granska den. Om du arbetar ensam skapar du ett andra konto med rollen chef i användarhanteringen och låter den personen jämföra regeln med källan."
+    }
   }
 }

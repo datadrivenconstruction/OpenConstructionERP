@@ -210,6 +210,7 @@ _READ_ONLY_ENDPOINTS = (
     "app.modules.formwork.router:compare_systems",
     "app.modules.formwork.router:validate_project",
     "app.modules.labor_rates.router:compute_rate",
+    "app.modules.local_charges.router:calculate",
     "app.modules.project_intelligence.router:get_recommendations",
     # Dry run of design generation: builds the brief the in-browser model preview draws, stores nothing.
     "app.modules.design.model_api:register.<locals>.model_preview",

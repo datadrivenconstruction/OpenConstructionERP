@@ -3289,5 +3289,12 @@
       "attachment_not_of_item": "Vedhæftningen hører ikke til denne vare",
       "procure_needs_approval": "Kun en godkendt specifikation kan markeres som bestilt"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Denne version er allerede kontrolleret, erstattet eller trukket tilbage. Genindlæs siden for at se den aktuelle.",
+      "not_ready": "Denne regel kan ikke kontrolleres endnu. Ret først de fejl, der vises ved siden af.",
+      "self_review": "Du har selv indtastet denne version, så en anden person skal kontrollere den. Hvis du arbejder alene, så opret en ekstra konto med rollen leder i brugeradministrationen, og lad den person sammenligne reglen med kilden."
+    }
   }
 }

@@ -3307,5 +3307,12 @@
       "attachment_not_of_item": "Attachment does not belong to this item",
       "procure_needs_approval": "Only an approved spec can be marked procured"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "This version has already been reviewed, replaced or withdrawn. Reload the page to see the current one.",
+      "not_ready": "This rule cannot be reviewed yet. Resolve the errors shown beside it first.",
+      "self_review": "You entered this version, so a second person has to review it. If you work alone, create a second account with the manager role in the user management and let that person compare the rule with its source."
+    }
   }
 }

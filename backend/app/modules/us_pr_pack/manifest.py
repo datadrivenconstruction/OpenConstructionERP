@@ -17,13 +17,13 @@ manifest = ModuleManifest(
     },
     description=(
         "Puerto Rico rules on top of the US pack: construction excise (arbitrios de construccion), municipal "
-        "licence tax (patentes) and the sales and use tax (IVU) kept separate, with municipality rules, "
-        "effective dates, exemptions and source ordinances; dated local labour, material, equipment, freight "
+        "licence tax (patentes) and the sales and use tax (IVU) kept separate and calculated from the rules "
+        "entered in Local Charges; dated local labour, material, equipment, freight "
         "and subcontractor rates; and EPSG:32161 as the survey default."
     ),
     author="OpenConstructionERP Core Team",
     category="regional",
-    depends=["oe_us_pack"],
+    depends=["oe_us_pack", "oe_local_charges"],
     markets=["PR"],
     auto_install=False,
     enabled=True,

@@ -3293,5 +3293,12 @@
       "attachment_not_of_item": "Příloha nepatří k této položce",
       "procure_needs_approval": "Jako objednanou lze označit pouze schválenou specifikaci"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Tato verze už byla zkontrolována, nahrazena nebo stažena. Načtěte stránku znovu, abyste viděli aktuální.",
+      "not_ready": "Toto pravidlo zatím nelze zkontrolovat. Nejprve odstraňte chyby zobrazené vedle něj.",
+      "self_review": "Tuto verzi jste zadali vy, proto ji musí zkontrolovat druhá osoba. Pokud pracujete sami, vytvořte ve správě uživatelů druhý účet s rolí manažera a nechte tuto osobu porovnat pravidlo se zdrojem."
+    }
   }
 }
