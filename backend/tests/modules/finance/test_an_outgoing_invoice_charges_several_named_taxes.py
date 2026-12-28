@@ -182,3 +182,17 @@ async def test_the_printed_invoice_names_each_tax(session: AsyncSession) -> None
     assert [label for label, _ in rows] == ["GST 5 %", "QST 9.975 %"]
     assert "421.26" in rows[0][1]
     assert "840.42" in rows[1][1]
+
+
+@pytest.mark.asyncio
+async def test_the_printed_invoice_carries_the_registration_number_of_each_tax(
+    session: AsyncSession, tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.company_profile import write_company_profile
+    from app.modules.finance.layouts import invoice_layout_context, load_invoice
+
+    monkeypatch.setenv("OE_DATA_DIR", str(tmp_path))
+    write_company_profile({"legal_name": "Builder", "tax_registrations": "GST 111\nQST: 222"})
+    invoice = await FinanceService(session).create_invoice(_invoice(await _project(session)))
+    ctx = await invoice_layout_context(session, await load_invoice(session, invoice.id), "en")
+    assert [label for label, _ in ctx.breakdowns["doc.total_vat"]] == ["GST 5 % (111)", "QST 9.975 % (222)"]
