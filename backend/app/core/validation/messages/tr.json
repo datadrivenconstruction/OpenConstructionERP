@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "\"{tax}\" vergisi doğrudan maliyet üzerinden hesaplanıyor, bu yüzden şunları kapsamıyor: {markups}",
+      "suggestion": "Vergiyi “Yürüyen toplam” olarak ayarlayın ve bu kalemlerden sonraya yerleştirin; böylece onları da kapsar"
+    },
     "final_price_solvable": {
       "fail": "Son fiyat üzerindeki oranların toplamı %{percent}. %100'den itibaren hiçbir fiyat bunları karşılayamaz.",
       "suggestion": "Bir oranı düşürün veya bu satırlardan birini doğrudan maliyet üzerinden hesaplayın."

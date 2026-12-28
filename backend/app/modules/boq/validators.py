@@ -37,6 +37,9 @@ The rules:
   on preceding markups while no markup precedes it. It computes on the direct
   cost, which is correct arithmetic under a label that says otherwise, and the
   next person to reorder the stack changes its base without touching it.
+* ``boq.markup.tax_covers_markups`` - a tax on the direct cost while other
+  lines are charged as well. The tax leaves those lines out, so the bill comes
+  to less than an offer or invoice that taxes its whole net.
 
 There is no forward-reference rule here, and that absence is deliberate. In
 this model ``cumulative`` means "every line before me in the order" and names
@@ -142,6 +145,18 @@ def _percentage(markup: dict[str, Any]) -> Decimal | None:
         return Decimal(str(markup.get("percentage", "0") or "0"))
     except (InvalidOperation, ValueError):
         return None
+
+
+def _charges_money(markup: dict[str, Any]) -> bool:
+    """False for a line kept at zero. Tiers are not read, so a banded line always counts."""
+    kind = str(markup.get("markup_type") or "percentage").lower()
+    field = {"percentage": "percentage", "fixed": "fixed_amount"}.get(kind)
+    if field is None:
+        return True
+    try:
+        return Decimal(str(markup.get(field) or "0")) != 0
+    except InvalidOperation:
+        return True
 
 
 def _locale(context: ValidationContext) -> str:
@@ -363,6 +378,59 @@ class MarkupCumulativeBaseIsSettled(ValidationRule):
                         )
                     )
 
+        return results
+
+
+class TaxCoversMarkups(ValidationRule):
+    """A tax on the direct cost leaves every other markup of the bill untaxed."""
+
+    rule_id = "boq.markup.tax_covers_markups"
+    name = "A tax covers the markups charged beside it"
+    standard = "universal"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = (
+        "A tax calculated on the direct cost does not cover overhead, profit, a bond premium "
+        "or any other markup, so the bill falls short of a document that taxes its whole net."
+    )
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        """One finding per tax line on the direct cost, naming the lines it leaves out."""
+        locale = _locale(context)
+        lines = _active(_get_markups(context))
+        others = [m for m in lines if str(m.get("category") or "").lower() != "tax" and _charges_money(m)]
+        results: list[RuleResult] = []
+        for tax in lines:
+            if (
+                str(tax.get("category") or "").lower() != "tax"
+                or str(tax.get("markup_type") or "percentage").lower() == "fixed"
+                or str(tax.get("apply_to") or "direct_cost").lower() != "direct_cost"
+                or not _charges_money(tax)
+            ):
+                continue
+            # Lines of two different sections never meet; a bill-wide line meets both.
+            missed = [m for m in others if not _scope(m) or not _scope(tax) or _scope(m) == _scope(tax)]
+            if not missed:
+                continue
+            names = [str(m.get("name") or "") for m in missed]
+            results.append(
+                RuleResult(
+                    rule_id=self.rule_id,
+                    rule_name=self.name,
+                    severity=self.severity,
+                    category=self.category,
+                    passed=False,
+                    message=translate(
+                        "boq_markup.tax_covers_markups.fail",
+                        locale,
+                        tax=str(tax.get("name") or ""),
+                        markups=", ".join(names),
+                    ),
+                    element_ref=_ref(tax),
+                    suggestion=translate("boq_markup.tax_covers_markups.suggestion", locale),
+                    details={"markups": names, "suggested_apply_to": "cumulative"},
+                )
+            )
         return results
 
 
@@ -1161,6 +1229,7 @@ _BOQ_MARKUP_RULES: tuple[ValidationRule, ...] = (
     MarkupOrderIsDeclared(),
     MarkupPercentageWithinBand(),
     MarkupCumulativeBaseIsSettled(),
+    TaxCoversMarkups(),
     TenderAdjustmentIsPlausible(),
     TaxIncludedAndTaxMarkup(),
     MarkupFinalPriceSolvable(),

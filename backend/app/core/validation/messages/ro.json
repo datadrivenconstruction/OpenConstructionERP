@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Taxa „{tax}” se calculează asupra costului direct, deci nu acoperă: {markups}",
+      "suggestion": "Setați taxa la „Total curent” și plasați-o după aceste linii, ca să le acopere și pe ele"
+    },
     "final_price_solvable": {
       "fail": "Cotele la prețul final însumează {percent}%. De la 100% niciun preț nu le poate acoperi.",
       "suggestion": "Reduceți o cotă sau calculați una dintre linii la costul direct."

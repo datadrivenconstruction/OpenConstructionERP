@@ -39,6 +39,7 @@ from app.modules.boq.validators import (
     MarkupCumulativeBaseIsSettled,
     MarkupOrderIsDeclared,
     MarkupPercentageWithinBand,
+    TaxCoversMarkups,
 )
 
 
@@ -264,6 +265,15 @@ async def test_every_shipped_template_has_a_settled_cumulative_base() -> None:
         assert await rule.validate(_context(_from_template(region))) == [], region
 
 
+# ── Tax beside other markups ────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_a_lone_tax_on_the_direct_cost_is_silent() -> None:
+    """The shipped Croatian stack: nothing but the tax, so nothing is left untaxed."""
+    assert await TaxCoversMarkups().validate(_context(_from_template("HR"))) == []
+
+
 # ── Properties of the set as a whole ────────────────────────────────────────
 
 
@@ -307,6 +317,7 @@ def test_every_message_and_suggestion_resolves_in_every_bundled_locale() -> None
         "boq_markup.order_is_declared",
         "boq_markup.percentage_within_band",
         "boq_markup.cumulative_base_is_settled",
+        "boq_markup.tax_covers_markups",
         "boq_markup.tax_included_and_tax_markup",
         "boq_markup.final_price_solvable",
         "boq_markup.rate_card_current",

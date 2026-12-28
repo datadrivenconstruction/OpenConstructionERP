@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "L'imposta \"{tax}\" è calcolata sul costo diretto, quindi non comprende: {markups}",
+      "suggestion": "Applicare l'imposta al «Totale progressivo» e collocarla dopo queste voci, in modo che comprenda anche queste"
+    },
     "final_price_solvable": {
       "fail": "Le aliquote sul prezzo finale sommano al {percent}%. Dal 100% in poi nessun prezzo può coprirle.",
       "suggestion": "Riduca un'aliquota o calcoli una di queste voci sul costo diretto."

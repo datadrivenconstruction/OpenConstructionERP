@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "La taxe « {tax} » est calculée sur le coût direct et ne couvre donc pas : {markups}",
+      "suggestion": "Appliquez la taxe au « Total cumulé » et placez-la après ces lignes pour qu'elle les couvre aussi"
+    },
     "final_price_solvable": {
       "fail": "Les taux sur le prix final totalisent {percent} %. À partir de 100 %, aucun prix ne peut les couvrir.",
       "suggestion": "Baissez un taux ou calculez l'une de ces lignes sur le coût direct."
