@@ -2314,8 +2314,92 @@ PUBLIC_WORKS_RULES: tuple[type[ValidationRule], ...] = (
 )
 
 
+class _CompletionRule(_ClaimRule):
+    """A finding about the contractual completion date; silent on a contract that states none."""
+
+    standard = CONTRACTS_RULE_SET
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    fail_key = ""
+    suggestion_key = ""
+
+    def problem(self, completion: dict[str, Any], contract: dict[str, Any]) -> dict[str, Any] | None:
+        """What the message names when something is wrong, else None."""
+        raise NotImplementedError
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        completion = _section(context, "completion")
+        if not completion.get("completion_date"):
+            return []
+        contract = _contract(context)
+        found = self.problem(completion, contract)
+        return [
+            self._result(
+                context,
+                passed=found is None,
+                element_ref=str(contract.get("id", "")),
+                fail_key=self.fail_key,
+                suggestion_key=self.suggestion_key,
+                **(found or {}),
+            )
+        ]
+
+
+class CompletionAfterStartRule(_CompletionRule):
+    """The works cannot be due before the contract starts."""
+
+    rule_id = "contracts.completion_after_start"
+    name = "Completion date after the contract start"
+    description = "The contractual completion date should not be earlier than the start of the contract"
+    fail_key = "completion.after_start.fail"
+    suggestion_key = "completion.after_start.suggestion"
+
+    def problem(self, completion: dict[str, Any], contract: dict[str, Any]) -> dict[str, Any] | None:
+        start, due = _iso_day(contract.get("start_date")), _iso_day(completion["completion_date"])
+        return {"date": due, "start": start} if start and due and due < start else None
+
+
+class CompletionMatchesDecisionRule(_CompletionRule):
+    """The date worked out from the granted days should be the one the latest decision states."""
+
+    rule_id = "contracts.completion_matches_decision"
+    name = "Revised completion date agrees with the decision"
+    description = "The date worked out from the granted days should match the date the latest decision states"
+    fail_key = "completion.matches_decision.fail"
+    suggestion_key = "completion.matches_decision.suggestion"
+
+    def problem(self, completion: dict[str, Any], contract: dict[str, Any]) -> dict[str, Any] | None:
+        revised, stated = completion.get("revised_date"), str(completion.get("stated_date") or "")[:10]
+        if not revised or not stated or revised == stated:
+            return None
+        return {"date": revised, "stated": stated, "source": completion.get("stated_source") or ""}
+
+
+class ExtensionCountedOnceRule(_CompletionRule):
+    """Two registers granting the same days may hold one extension twice."""
+
+    rule_id = "contracts.extension_counted_once"
+    name = "An extension of time is counted once"
+    description = "Extensions of the same length from different registers may be one extension recorded twice"
+    fail_key = "completion.counted_once.fail"
+    suggestion_key = "completion.counted_once.suggestion"
+
+    def problem(self, completion: dict[str, Any], contract: dict[str, Any]) -> dict[str, Any] | None:
+        rows = [e for e in completion.get("extensions") or [] if e.get("may_repeat")]
+        return {"records": ", ".join(str(e.get("code") or e.get("title") or "") for e in rows)} if rows else None
+
+
+COMPLETION_RULES: tuple[type[ValidationRule], ...] = (
+    CompletionAfterStartRule,
+    CompletionMatchesDecisionRule,
+    ExtensionCountedOnceRule,
+)
+
+
 def register_contracts_validation_rules() -> None:
     """Register the contracts rules with the platform rule registry."""
+    for rule_class in COMPLETION_RULES:
+        rule_registry.register(rule_class(), [CONTRACTS_RULE_SET])
     rule_registry.register(ContractPartyRolesRule(), [CONTRACTS_RULE_SET])
     for rule_class in PUBLIC_WORKS_RULES:
         rule_registry.register(rule_class(), [CONTRACTS_RULE_SET])
@@ -2353,7 +2437,7 @@ def register_contracts_validation_rules() -> None:
     register_sov_breakdown_rules()
     _register_claim_as_tax_source()
     logger.debug(
-        "contracts: registered 8 contract rules, %d payment application rules, %d retention release rules "
+        "contracts: registered 11 contract rules, %d payment application rules, %d retention release rules "
         "and %d payment plan rules",
         len(PAY_APPLICATION_RULES),
         len(RETENTION_RELEASE_RULES),

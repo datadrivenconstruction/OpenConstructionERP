@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Kontraktet eller BOQ har ändrats under tiden. Kontrollera igen innan du tillämpar.",
       "breakdown_file_unreadable": "Filen kan inte läsas. Använd en xlsx- eller csv-tabell på högst 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Det avtalade färdigställandedatumet {date} ligger före avtalets start {start}",
+      "suggestion": "Kontrollera färdigställandedatumet, de beviljade dagarna och hur dagarna räknas"
+    },
+    "matches_decision": {
+      "fail": "De beviljade dagarna ger färdigställandedatumet {date}, men {source} anger {stated}",
+      "suggestion": "Kontrollera färdigställandedatumet, de beviljade dagarna och hur dagarna räknas"
+    },
+    "counted_once": {
+      "fail": "Dessa förlängningar ger lika många dagar och kan vara samma förlängning registrerad två gånger: {records}",
+      "suggestion": "Om det är samma förlängning, länka posterna på tidplanens sida så att dagarna räknas en gång"
+    }
   }
 }

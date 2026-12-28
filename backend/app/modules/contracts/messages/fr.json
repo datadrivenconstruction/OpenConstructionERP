@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Le contrat ou le DQE a changé entre-temps. Vérifiez de nouveau avant d'appliquer.",
       "breakdown_file_unreadable": "Ce fichier est illisible. Utilisez un tableau xlsx ou csv de 10 Mo au plus."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "La date d'achèvement contractuelle {date} est antérieure au début du contrat {start}",
+      "suggestion": "Vérifiez la date d'achèvement, les jours accordés et le mode de décompte des jours"
+    },
+    "matches_decision": {
+      "fail": "Les jours accordés donnent une date d'achèvement au {date}, mais {source} indique {stated}",
+      "suggestion": "Vérifiez la date d'achèvement, les jours accordés et le mode de décompte des jours"
+    },
+    "counted_once": {
+      "fail": "Ces prolongations accordent le même nombre de jours et peuvent être une seule prolongation saisie deux fois : {records}",
+      "suggestion": "S'il s'agit de la même prolongation, liez les enregistrements sur la page du planning pour que ses jours comptent une seule fois"
+    }
   }
 }

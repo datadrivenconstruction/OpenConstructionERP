@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Sopimus tai määräluettelo on muuttunut tällä välin. Tarkista uudelleen ennen käyttöönottoa.",
       "breakdown_file_unreadable": "Tiedostoa ei voi lukea. Käytä enintään 10 Mt:n xlsx- tai csv-taulukkoa."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Sopimuksen mukainen valmistumispäivä {date} on ennen sopimuksen alkua {start}",
+      "suggestion": "Tarkista valmistumispäivä, myönnetyt päivät ja päivien laskentatapa"
+    },
+    "matches_decision": {
+      "fail": "Myönnetyistä päivistä valmistumispäiväksi tulee {date}, mutta {source} ilmoittaa {stated}",
+      "suggestion": "Tarkista valmistumispäivä, myönnetyt päivät ja päivien laskentatapa"
+    },
+    "counted_once": {
+      "fail": "Nämä pidennykset antavat yhtä monta päivää ja voivat olla sama pidennys kahteen kertaan kirjattuna: {records}",
+      "suggestion": "Jos kyse on samasta pidennyksestä, linkitä kirjaukset aikataulusivulla, jotta päivät lasketaan kerran"
+    }
   }
 }

@@ -69,6 +69,17 @@ DATA_PATHS = DataPaths(
             label="data_paths.entity.cost_line",
             route="/cost-model",
         ),
+        DataPath(
+            "oe_schedule",
+            "ScheduleChangeRecord",
+            via="ScheduleChangeRecord.source_id",
+            label="data_paths.entity.planned_change",
+            route="/schedule",
+            where=(Where("source_kind", "eq", "contract_eot"), Where("handled_at", "not_null")),
+            importance="critical",
+            breaks="data_paths.breaks.extra_time_unplanned",
+            missing="data_paths.missing.extra_time_not_planned",
+        ),
     ),
     parameters=(
         Param(
@@ -88,7 +99,7 @@ DATA_PATHS = DataPaths(
         ),
         Param(
             "EOTClaim.revised_completion_date",
-            drives=("oe_schedule:end_date",),
+            drives=("oe_schedule:approved_changes",),
             label="data_paths.param.completion_date",
         ),
     ),

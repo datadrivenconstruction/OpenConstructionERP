@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Het contract of de BOQ is intussen gewijzigd. Controleer opnieuw voordat u toepast.",
       "breakdown_file_unreadable": "Dit bestand kan niet worden gelezen. Gebruik een xlsx- of csv-tabel tot 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "De contractuele opleverdatum {date} ligt vóór het begin van het contract {start}",
+      "suggestion": "Controleer de opleverdatum, de toegekende dagen en de manier waarop dagen worden geteld"
+    },
+    "matches_decision": {
+      "fail": "De toegekende dagen geven opleverdatum {date}, maar {source} vermeldt {stated}",
+      "suggestion": "Controleer de opleverdatum, de toegekende dagen en de manier waarop dagen worden geteld"
+    },
+    "counted_once": {
+      "fail": "Deze verlengingen geven evenveel dagen en kunnen dezelfde, dubbel vastgelegde verlenging zijn: {records}",
+      "suggestion": "Als het dezelfde verlenging is, koppel de vastleggingen dan op de planningspagina zodat de dagen één keer tellen"
+    }
   }
 }

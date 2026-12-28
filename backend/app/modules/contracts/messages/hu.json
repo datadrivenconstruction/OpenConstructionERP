@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "A szerződés vagy a költségvetés közben megváltozott. Alkalmazás előtt ellenőrizze újra.",
       "breakdown_file_unreadable": "Ez a fájl nem olvasható. Használjon legfeljebb 10 MB-os xlsx vagy csv táblázatot."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "A szerződéses befejezési határidő ({date}) korábbi a szerződés kezdeténél ({start})",
+      "suggestion": "Ellenőrizze a befejezési határidőt, a megadott napokat és a napok számításának módját"
+    },
+    "matches_decision": {
+      "fail": "A megadott napok alapján a befejezési határidő {date}, de {source} szerint {stated}",
+      "suggestion": "Ellenőrizze a befejezési határidőt, a megadott napokat és a napok számításának módját"
+    },
+    "counted_once": {
+      "fail": "Ezek a hosszabbítások ugyanannyi napot adnak, és lehet, hogy egy kétszer rögzített hosszabbításról van szó: {records}",
+      "suggestion": "Ha ugyanarról a hosszabbításról van szó, kapcsolja össze a bejegyzéseket az ütemterv oldalán, hogy a napok egyszer számítsanak"
+    }
   }
 }

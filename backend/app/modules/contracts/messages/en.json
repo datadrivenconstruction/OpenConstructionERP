@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "The contract or the BOQ changed in the meantime. Check again before applying.",
       "breakdown_file_unreadable": "This file cannot be read. Use an xlsx or csv table up to 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "The contractual completion date {date} is earlier than the contract start {start}",
+      "suggestion": "Check the completion date, the granted days and the way days are counted"
+    },
+    "matches_decision": {
+      "fail": "The granted days give a completion date of {date}, but {source} states {stated}",
+      "suggestion": "Check the completion date, the granted days and the way days are counted"
+    },
+    "counted_once": {
+      "fail": "These extensions grant the same number of days and may be one extension recorded twice: {records}",
+      "suggestion": "If they are the same extension, link them on the schedule page so its days count once"
+    }
   }
 }

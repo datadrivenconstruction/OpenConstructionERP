@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Kontrak atau BOQ telah berubah sementara itu. Periksa lagi sebelum menerapkan.",
       "breakdown_file_unreadable": "Berkas ini tidak dapat dibaca. Gunakan tabel xlsx atau csv hingga 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Tanggal penyelesaian kontrak {date} lebih awal dari awal kontrak {start}",
+      "suggestion": "Periksa tanggal penyelesaian, hari yang diberikan, dan cara menghitung hari"
+    },
+    "matches_decision": {
+      "fail": "Hari yang diberikan menghasilkan tanggal penyelesaian {date}, tetapi {source} menyebut {stated}",
+      "suggestion": "Periksa tanggal penyelesaian, hari yang diberikan, dan cara menghitung hari"
+    },
+    "counted_once": {
+      "fail": "Perpanjangan ini memberi jumlah hari yang sama dan mungkin satu perpanjangan yang dicatat dua kali: {records}",
+      "suggestion": "Jika ini perpanjangan yang sama, tautkan catatannya di halaman jadwal agar harinya dihitung sekali"
+    }
   }
 }

@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "그사이 계약 또는 내역서가 변경되었습니다. 적용 전에 다시 확인하세요.",
       "breakdown_file_unreadable": "이 파일을 읽을 수 없습니다. 10 MB 이하의 xlsx 또는 csv 표를 사용하세요."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "계약상 준공일 {date}이(가) 계약 시작일 {start}보다 빠릅니다",
+      "suggestion": "준공일, 승인된 일수, 일수 계산 방식을 확인하세요"
+    },
+    "matches_decision": {
+      "fail": "승인된 일수로 계산한 준공일은 {date}이지만 {source}에는 {stated}(으)로 기재되어 있습니다",
+      "suggestion": "준공일, 승인된 일수, 일수 계산 방식을 확인하세요"
+    },
+    "counted_once": {
+      "fail": "이 공기 연장들은 일수가 같아 하나의 연장이 두 번 기록되었을 수 있습니다: {records}",
+      "suggestion": "같은 연장이라면 공정표 페이지에서 기록을 연결하여 일수가 한 번만 계산되게 하세요"
+    }
   }
 }
