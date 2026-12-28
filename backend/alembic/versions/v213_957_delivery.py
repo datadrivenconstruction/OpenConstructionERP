@@ -8,7 +8,7 @@ of which there are none yet, so existing rows take the default. A portal user ke
 for existing rows that is unknown and stays empty.
 
 Revision ID: v213_957_delivery
-Revises: v212d_claim_quantity_recorded
+Revises: v213_952_allocation
 Create Date: 2026-12-27
 """
 
@@ -22,7 +22,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "v213_957_delivery"
-down_revision: str | Sequence[str] | None = "v212d_claim_quantity_recorded"
+down_revision: str | Sequence[str] | None = "v213_952_allocation"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
-## [Unreleased]
+## [21.3.0] - 2026-12-28
 
 ### Added
 
@@ -15,78 +15,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Populate from progress" bills a mapped line at the value-weighted percent of its positions, shows each position behind it, and keeps these readings on the claim.
 - A payment line can be marked as not measured from the BOQ, for example mobilisation, insurance or bonds.
 - The contract shows its planned billing by month, from the schedule dates of the mapped positions. The cash flow forecast uses the same months for the dated lines of contracts without payment milestones, and spreads the rest as before.
-
-### Changed
-
-- A BOQ position can be linked to one payment line of a contract only. To bill it on several lines, state the split in the payment breakdown. Links that already exist twice stay and are flagged.
-- A payment line whose BOQ position was deleted is no longer billed from progress until it is mapped again.
 - An offer can be e-mailed with its PDF from the offer page. The letter is proposed in the document language, can be edited and previewed, and nothing leaves without a click. Every attempt is listed with its result, and without a mail server the page says so.
 - Text blocks with a title of their own, for example general terms, in the company library or on a single offer, with a choice of the place where they print.
 - A draft offer shows which company texts have changed since it took them over, old and new wording side by side, and takes over the ones you choose. Texts edited on the offer are kept.
-
-### Fixed
-
-- Only a contact the user may open, or the client of the project, can be put on an offer.
-- Demo logins can no longer e-mail other people: tender invitations, reminders and rejections, RFQs, addenda and answers, reports, handover dossiers, property documents and client portal invitations. The work itself still runs, only the mail is left out.
 - A page for requests from the BOQ, opened from Tenders. The BOQ is a tree on the left, and sections, positions or resources are dragged or added into several requests for quotation and tender packages, which are created together. The page shows how much of the BOQ is out for prices and warns about quantities requested twice, also across formal revisions of the BOQ.
 - The resource summary has a tab per kind of resource, and prices can be requested from each of them, labour, equipment and subcontract work included. The statement can be saved from the page.
-
-### Changed
-
-- The lines of a draft request for quotation show their full description, and their code and optional flag can be edited.
-
-### Fixed
-
-- Saving a draft request for quotation also saves its changed lines and a newly typed one. Before, they were discarded. The dialog stays open when a line is refused.
-- A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested. The marks in the resource summary also count requests from other formal revisions of the BOQ.
-- The notice of a new tender package goes out only after the package is stored.
 - Local charges: levies, licence taxes and permit fees set by a municipality or region, entered with their source, dates and exemptions. A rate can be flat, fixed or in brackets, a change is stored as a new version, and a manager other than the person who entered it reviews each rule before it counts in a total. Results are shown step by step and can be saved in a project.
-
-### Changed
-
-- The Puerto Rico pack calculates construction excise, patente and municipal IVU from the rules entered in Local charges. It ships no municipal rates.
 - A solicitation has a submission checklist: forms, certificates, signatures and other items with a deadline, a responsible person and a status. It shows how many mandatory items are left, what is overdue and who prepared and checked each item (#860).
 - Bid decisions, estimate approvals, results and checklist changes of a solicitation are kept as a history with date, person and reason. Decisions made before this version are shown as such (#860).
 - Bid bonds can be edited and extended on screen. Each extension keeps the old date, the new date and a note, and a reminder can be set some days before a bond expires (#862).
 - The result of a solicitation fills the matching entry in Bid outcomes: our price, the winning price and the number of competitors. An entry kept by hand can be linked instead (#861).
 - An award can be recorded from an offer, with the award amount (#861).
-
-### Changed
-
-- Changing a bid decision that was already made needs a reason.
-- Bid outcomes keep up to four decimals, and the price gap follows the decimals of the currency.
-
-### Fixed
-
-- The expiry date of a bid bond could be changed without a trace, even after the surety had confirmed the release. It now moves only through an extension, and the terms of a released bond stay as they are (#862).
 - Takeoff has a scope list: everything the estimate must cover, who does it, and what is measured, reviewed or still open. State and quantity come from the measurements. The list warns when the units differ and when the BOQ prices something that others supply or that is excluded. Exclusions can be copied to the basis of estimate. (#943)
 - Requirements of an article can be linked to BOQ items, without showing prices or quantities. A link suggested by AI counts only after a person confirms it. (#603)
 - Each release of an article prints as a specification sheet (PDF) with its requirements, their verification and the linked BOQ items. A superseded release says so on every page. (#603)
-
-### Changed
-
-- The releases of an article show "Released on" instead of "Effective from", because the date is the day of the release. (#603)
 - A BOQ markup can be charged on the final price, itself included, as bond premiums and turnover levies often are. All such lines are solved together, each with its own rounding, minimum and deduction, and VAT is added on top. The markup panel shows the final price they add up to.
 - Rate cards for tiered charges such as a surety's bond rates. A card has a source, a currency and a validity, is reviewed before use, and can get a new version. A bill keeps the card, version and source it was priced from.
 - The BOQ check warns when the rates on the final price reach 100% together, and when a rate card used on the bill has ended.
-
-### Fixed
-
-- A markup with rate tiers keeps them when a bill is saved as a template and used again.
 - Every beam or column in the bar bending schedule has its own page with its bars, cutting list, tie zones, drawing revision and inspections, and it can be printed for a check on site. The ties the zones need are counted and compared with the schedule, and a replaced drawing revision is reported.
 - Assignments show planned, actual and remaining hours with the forecast and the difference to the plan. Planned and remaining hours can be entered on the form.
 - Capacity Planning can be exported to Excel for the period on screen, with every resource.
+- An offer shows its old and new totals before a price or tax change is taken over, and an outdated draft warns before the download (#932).
+- A payment schedule can hold fixed amounts, be saved from an offer as a company template and be set as the default of a project (#933).
+- The company profile keeps one registration number per tax. The numbers are printed on offers and invoices (#931).
+- Pages that take files through a link state the allowed types, size and number of files first, list what was uploaded, and let the sender replace or remove a file until it is submitted or reviewed.
 
 ### Changed
 
+- A BOQ position can be linked to one payment line of a contract only. To bill it on several lines, state the split in the payment breakdown. Links that already exist twice stay and are flagged.
+- A payment line whose BOQ position was deleted is no longer billed from progress until it is mapped again.
+- The lines of a draft request for quotation show their full description, and their code and optional flag can be edited.
+- The Puerto Rico pack calculates construction excise, patente and municipal IVU from the rules entered in Local charges. It ships no municipal rates.
+- Changing a bid decision that was already made needs a reason.
+- Bid outcomes keep up to four decimals, and the price gap follows the decimals of the currency.
+- The releases of an article show "Released on" instead of "Effective from", because the date is the day of the release. (#603)
 - The labour budget gives no forecast while the remaining hours of a booking are blank, and says how many bookings are not estimated. Before, the rest of the plan was assumed.
+- Bar weights use the nominal steel density of 7,850 kg per cubic metre instead of diameter squared over 162, about 0.1 percent less.
+- **Project totals can change with this update.** One rule now decides which bills make up a project total on the project cards, dashboards, reports and checks: each chain of revisions counts once, with its approved revision or else the latest one, and separate bills add up.
+- Field diary, buyer and supplier files follow the same type, content and size checks as the files of bidders.
+- An offer is not issued while its bill of quantities has prices nobody has seen on the offer.
 
 ### Fixed
 
+- Only a contact the user may open, or the client of the project, can be put on an offer.
+- Demo logins can no longer e-mail other people: tender invitations, reminders and rejections, RFQs, addenda and answers, reports, handover dossiers, property documents and client portal invitations. The work itself still runs, only the mail is left out.
+- Saving a draft request for quotation also saves its changed lines and a newly typed one. Before, they were discarded. The dialog stays open when a line is refused.
+- A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested. The marks in the resource summary also count requests from other formal revisions of the BOQ.
+- The notice of a new tender package goes out only after the package is stored.
+- The expiry date of a bid bond could be changed without a trace, even after the surety had confirmed the release. It now moves only through an extension, and the terms of a released bond stay as they are (#862).
+- A markup with rate tiers keeps them when a bill is saved as a template and used again.
 - Cut lengths of the bar bending schedule follow the published formulas. BS 8666 shapes 22 and 33 came out wrong, shape 12 used the smallest radius instead of its own, and 77 now follows the chart. Indian shapes use the tables of IS 2502 with the hook, bend and radius you enter, and lengths go up to the next 25 mm as it asks. Any other shape takes the cut length you enter.
-- Bar weights use the nominal steel density of 7,850 kg per cubic metre instead of diameter squared over 162, about 0.1 percent less.
 - Bars already in a schedule keep their cut length. A finding names those that differ from the formula, so you can enter them again.
 - Text in the CSV of the bar bending schedule can no longer run as a formula in a spreadsheet.
+- Section subtotals, superseded revisions and change orders already in the budget were added again in several project totals.
+- Saved locations, change order details, incident data and several other fields were missing from API responses and looked empty on screen.
+- A contract awarded from an offer keeps the accepted taxes, and its claim invoices charge each of them (#931).
+- An offer in a regional language uses the regional text before the general one, and Canadian addresses print the province.
+- The AI chat answers from the current bills, schedule and project data, says when a list was cut, and leaves unknown values empty.
 
 ## [21.2.0] - 2026-12-28
 

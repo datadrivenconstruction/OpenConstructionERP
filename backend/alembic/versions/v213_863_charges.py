@@ -5,7 +5,7 @@
 Two new tables, both empty: the platform ships no rate of any place.
 
 Revision ID: v213_863_charges
-Revises: v212d_claim_quantity_recorded
+Revises: v213_957_delivery
 Create Date: 2026-12-27
 """
 
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v213_863_charges"
-down_revision: str | Sequence[str] | None = "v212d_claim_quantity_recorded"
+down_revision: str | Sequence[str] | None = "v213_957_delivery"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
