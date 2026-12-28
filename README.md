@@ -747,3 +747,7 @@ has the details.
     <img src="https://datadrivenconstruction.io/wp-content/uploads/2023/07/DataDrivenConstruction-1-1.png" alt="DataDrivenConstruction logo" width="200"/>
   </a>
 </p>
+
+---
+
+**Company:** OpenConstructionERP is maintained and published by **DataDrivenConstruction UG (haftungsbeschränkt)**, Kraichgaustraße 3, 76676 Graben-Neudorf, Germany, Amtsgericht Mannheim, HRB 761078. Managing director: Artem Boiko. Commercial licences and contact: [info@datadrivenconstruction.io](mailto:info@datadrivenconstruction.io).
