@@ -47,7 +47,7 @@ from datetime import date as _date
 from decimal import Decimal
 from typing import Any, Callable
 
-from sqlalchemy import Integer, cast, func, literal, select
+from sqlalchemy import Integer, cast, func, literal, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.sql_dates import days_since
@@ -730,6 +730,7 @@ class BoundEntity:
 
 def _bind_boq_position() -> BoundEntity:
     from app.modules.boq.models import BOQ, Position
+    from app.modules.boq.priced_rows import section_row_clause
     from app.modules.projects.models import Project
 
     # quantity / unit_rate / total / confidence are String columns by
@@ -752,6 +753,8 @@ def _bind_boq_position() -> BoundEntity:
         period_column=Position.created_at,
         joins=[(BOQ, Position.boq_id == BOQ.id), (Project, BOQ.project_id == Project.id)],
         boq_column=Position.boq_id,
+        # A header is not a line, and its stored subtotal repeats its children.
+        where=[not_(section_row_clause())],
         record_columns={
             "id": Position.id,
             "boq_id": Position.boq_id,

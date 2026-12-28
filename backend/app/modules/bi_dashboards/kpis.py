@@ -556,8 +556,8 @@ async def _boq_baseline_for_project(
     """Sum a project's priced BOQ position totals in the base currency.
 
     The cost baseline of last resort (CONN-78): when a project carries no
-    budget / contract value, its estimate is the sum of every BOQ
-    position's ``total``. Each total is stored in the position's home
+    budget / contract value, its estimate is the sum of the priced leaves of
+    the bills that make up the estimate. Each total is stored in the position's home
     currency (carried on ``metadata_.currency`` / ``position_currency`` /
     ``project_currency``, mirroring ``boq.service._position_currency``);
     foreign rows are converted into the project base currency via the same
@@ -568,11 +568,15 @@ async def _boq_baseline_for_project(
     """
     total = Decimal("0")
     try:
-        from app.modules.boq.models import BOQ, Position  # type: ignore
+        from app.modules.boq.budget_basis import is_priced_leaf
+        from app.modules.boq.models import Position  # type: ignore
+        from app.modules.boq.project_bills import governing_boq_ids
 
-        stmt = select(Position).join(BOQ, Position.boq_id == BOQ.id).where(BOQ.project_id == project_id)
+        stmt = select(Position).where(Position.boq_id.in_(await governing_boq_ids(session, [project_id])))
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:
+            if not is_priced_leaf(row):
+                continue
             meta = row.metadata_ if isinstance(getattr(row, "metadata_", None), dict) else {}
             code = ""
             for key in ("currency", "position_currency", "project_currency"):

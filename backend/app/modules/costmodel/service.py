@@ -2066,8 +2066,8 @@ class CostModelService:
     async def get_variance(self, project_id: uuid.UUID):
         """Compute the budget-variance KPI for the Estimation Dashboard.
 
-        Budget is ``sum(unit_rate * quantity)`` across all positions of the
-        largest BOQ for the project - there is no dedicated ``baseline_total``
+        Budget is ``sum(unit_rate * quantity)`` across the priced leaves of the
+        bills that make up the project's estimate - there is no dedicated ``baseline_total``
         column in the Position model today, so the current rate is used as
         the baseline. ``current`` is the live ``sum(total)``; any manual
         overrides (totals that diverge from quantity * rate) therefore
@@ -2079,12 +2079,13 @@ class CostModelService:
         from sqlalchemy.orm import selectinload
 
         from app.modules.boq.models import BOQ
+        from app.modules.boq.project_bills import governing_boq_ids
         from app.modules.costmodel.schemas import VarianceResponse
 
         stmt = (
             select(BOQ)
             .options(selectinload(BOQ.positions))
-            .where(BOQ.project_id == project_id)
+            .where(BOQ.id.in_(await governing_boq_ids(self.session, [project_id])))
             .order_by(BOQ.updated_at.desc())
         )
         result = await self.session.execute(stmt)
@@ -2095,9 +2096,7 @@ class CostModelService:
         if not boqs:
             return VarianceResponse(currency=currency)
 
-        # Aggregate across every BOQ for the project - estimators usually
-        # work in one BOQ, but summing protects us when multiple revisions
-        # exist and all contribute to the live cost signal.
+        # Independent bills add up; of a revision chain only the governing one counts.
         budget = 0.0
         current = 0.0
         for boq in boqs:

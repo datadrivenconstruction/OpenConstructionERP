@@ -29,6 +29,7 @@ from app.modules.boq.models import (
     Position,
     QuantityLink,
 )
+from app.modules.boq.priced_rows import priced_leaf_clause
 
 # ``Position`` declares its self-referential ``children`` and ``parent``
 # relationships as ``lazy="selectin"`` so a single position fetch eagerly
@@ -296,7 +297,7 @@ class BOQRepository:
         Returns ``{boq_id: {direct_cost, markups_total, grand_total}}`` as
         Decimals rounded half up to the project currency's minor unit.
 
-        First aggregates position totals per BOQ, then applies active markups
+        First aggregates the priced leaves of each BOQ (never section rows), then applies active markups
         (percentage or fixed) in sort_order to arrive at the final grand total.
         """
         if not boq_ids:
@@ -313,7 +314,7 @@ class BOQRepository:
                 Position.boq_id,
                 func.sum(numeric_value(Position.total)).label("direct_cost"),
             )
-            .where(Position.boq_id.in_(boq_ids))
+            .where(Position.boq_id.in_(boq_ids), priced_leaf_clause())
             .group_by(Position.boq_id)
         )
         pos_result = await self.session.execute(pos_stmt)
