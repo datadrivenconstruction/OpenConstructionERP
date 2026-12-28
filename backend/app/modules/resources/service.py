@@ -877,7 +877,11 @@ class ResourcesService:
         return assignment
 
     async def get_assignment_actual_hours(self, assignment: Assignment) -> dict[str, Any]:
-        """Actual hours: manual override if set, else approved Field Time lines.
+        """Actual hours: manual override if set, else approved Field Time lines."""
+        return (await self.actual_hours_by_assignment([assignment]))[assignment.id]
+
+    async def actual_hours_by_assignment(self, assignments: list[Assignment]) -> dict[uuid.UUID, dict[str, Any]]:
+        """Actual hours of many assignments with one query.
 
         Lines count when the timesheet is approved, belongs to the assignment's
         project, the line is for the assignment's resource and the timesheet date
@@ -888,31 +892,57 @@ class ResourcesService:
         from app.modules.field_time.models import FieldTimesheet, FieldTimesheetLine
         from app.modules.resources.actual_hours import resolve_actual_hours
 
-        total: Decimal = Decimal("0")
-        found = False
-        if assignment.project_id is not None:
+        booked = [a for a in assignments if a.project_id is not None]
+        by_day: dict[tuple[uuid.UUID, uuid.UUID], list[tuple[date, Decimal]]] = {}
+        if booked:
             stmt = (
-                select(func.coalesce(func.sum(FieldTimesheetLine.hours), 0), func.count(FieldTimesheetLine.id))
+                select(
+                    FieldTimesheet.project_id,
+                    FieldTimesheetLine.resource_id,
+                    FieldTimesheet.date,
+                    func.coalesce(func.sum(FieldTimesheetLine.hours), 0),
+                )
                 .join(FieldTimesheet, FieldTimesheet.id == FieldTimesheetLine.timesheet_id)
                 .where(
                     FieldTimesheet.status == "approved",
-                    FieldTimesheet.project_id == assignment.project_id,
-                    FieldTimesheet.date >= assignment.start_at.date(),
-                    FieldTimesheet.date <= assignment.end_at.date(),
-                    FieldTimesheetLine.resource_id == assignment.resource_id,
+                    FieldTimesheet.project_id.in_({a.project_id for a in booked}),
+                    FieldTimesheet.date >= min(a.start_at.date() for a in booked),
+                    FieldTimesheet.date <= max(a.end_at.date() for a in booked),
+                    FieldTimesheetLine.resource_id.in_({a.resource_id for a in booked}),
                 )
+                .group_by(FieldTimesheet.project_id, FieldTimesheetLine.resource_id, FieldTimesheet.date)
             )
-            row = (await self.session.execute(stmt)).one()
-            total = Decimal(str(row[0] or 0))
-            found = bool(row[1])
-        actual, source = resolve_actual_hours(total, assignment.actual_override_h, has_field_time=found)
-        return {
-            "assignment_id": assignment.id,
-            "field_time_h": total,
-            "override_h": assignment.actual_override_h,
-            "actual_h": actual,
-            "source": source,
-        }
+            for project_id, resource_id, day, hours in (await self.session.execute(stmt)).all():
+                by_day.setdefault((project_id, resource_id), []).append((day, Decimal(str(hours or 0))))
+
+        out: dict[uuid.UUID, dict[str, Any]] = {}
+        for a in assignments:
+            first, last = a.start_at.date(), a.end_at.date()
+            days = by_day.get((a.project_id, a.resource_id), []) if a.project_id is not None else []
+            hours_in_window = [hours for day, hours in days if first <= day <= last]
+            total = sum(hours_in_window, Decimal("0"))
+            actual, source = resolve_actual_hours(total, a.actual_override_h, has_field_time=bool(hours_in_window))
+            out[a.id] = {
+                "assignment_id": a.id,
+                "field_time_h": total,
+                "override_h": a.actual_override_h,
+                "actual_h": actual,
+                "source": source,
+            }
+        return out
+
+    async def _annotate_effort(self, assignments: list[Assignment]) -> None:
+        """Attach the effort summary to each assignment, transiently, for the board."""
+        from app.modules.resources.effort import effort_summary
+
+        actuals = await self.actual_hours_by_assignment(assignments)
+        for a in assignments:
+            a.effort = effort_summary(  # type: ignore[attr-defined]
+                status=a.status,
+                planned_h=a.planned_effort_h,
+                actual_h=actuals[a.id]["actual_h"],
+                remaining_h=a.remaining_effort_h,
+            )
 
     async def list_assignments_for_resource(
         self,
@@ -1048,6 +1078,7 @@ class ResourcesService:
                 "assignment": assignment,
                 "activity": activity,
                 "activity_lookup_available": lookup_available,
+                "actual_h": (await self.get_assignment_actual_hours(assignment))["actual_h"],
             },
             rule_sets=[RESOURCES_RULE_SET],
             target_type="resource_assignment",
@@ -1258,6 +1289,8 @@ class ResourcesService:
             end_at=data.end_at,
             allocation_percent=data.allocation_percent,
             status="proposed",
+            planned_effort_h=data.planned_effort_h,
+            remaining_effort_h=data.remaining_effort_h,
             cost_rate=cost_rate_snapshot,
             currency=currency_snapshot,
             notes=data.notes,
@@ -1623,6 +1656,13 @@ class ResourcesService:
             for a in assignments:
                 if a.project_id is not None and a.project_id not in visible_project_ids:
                     a.project_name, a.task_name = "", ""  # type: ignore[attr-defined]
+        await self._annotate_effort(
+            [
+                a
+                for a in assignments
+                if visible_project_ids is None or a.project_id is None or a.project_id in visible_project_ids
+            ]
+        )
         by_resource: dict[uuid.UUID, list[Assignment]] = {}
         for a in assignments:
             by_resource.setdefault(a.resource_id, []).append(a)

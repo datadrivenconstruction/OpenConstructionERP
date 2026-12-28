@@ -6,6 +6,7 @@
  */
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Download, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, EmptyState } from '@/shared/ui';
@@ -28,6 +29,8 @@ import { DrawingBarMarks } from './DrawingBarMarks';
 
 // A straight bar of length A in each standard, so a callout's length can fill dimension A.
 const STRAIGHT_BAR: Record<ShapeStandard, string> = { BS8666: '00', IS2502: 'A' };
+// The code for a shape without a published formula here: the person enters its cut length.
+const OTHER_SHAPE: Record<ShapeStandard, string> = { BS8666: '99', IS2502: 'OTHER' };
 
 const inputCls =
   'oe-input';
@@ -183,10 +186,16 @@ export function BarBendingSchedulePanel({ projectId }: { projectId: string }) {
               </label>
             ))}
             <p className="text-2xs text-content-tertiary" dir="ltr">
-              {t('rebar_schedule.bbs_formula', { defaultValue: 'Cut length' })}: {shape.formula}
+              {t('rebar_schedule.bbs_formula', { defaultValue: 'Cut length' })}: {shape.formula} ({shape.source})
             </p>
           </div>
         )}
+        <p className="mt-3 text-2xs text-content-tertiary">
+          {t('rebar_schedule.bbs_other_shape', {
+            defaultValue: 'Is a shape missing from the list? Choose {{code}} and enter its cut length as A.',
+            code: OTHER_SHAPE[f.standard],
+          })}
+        </p>
         <div className="mt-3 flex justify-end">
           <Button variant="primary" size="sm" disabled={!ready || add.isPending} onClick={() => add.mutate()}>
             {t('rebar_schedule.bbs_add', { defaultValue: 'Add bar' })}
@@ -249,7 +258,14 @@ export function BarBendingSchedulePanel({ projectId }: { projectId: string }) {
                 <tbody>
                   {items.map((b) => (
                     <tr key={b.id}>
-                      <td>{b.member}</td>
+                      <td>
+                        <Link
+                          className="font-medium text-oe-blue-text hover:underline"
+                          to={`/projects/${projectId}/rebar-schedule/member?${b.member_id ? `id=${b.member_id}` : `name=${encodeURIComponent(b.member)}`}`}
+                        >
+                          {b.member}
+                        </Link>
+                      </td>
                       <td dir="ltr">{b.bar_mark}</td>
                       <td dir="ltr">{b.shape_code}</td>
                       <td className="text-end tabular-nums" dir="ltr">{b.diameter_mm}</td>

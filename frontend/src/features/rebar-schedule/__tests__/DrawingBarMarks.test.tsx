@@ -6,6 +6,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-i18next', () => ({
@@ -65,7 +66,9 @@ function setup(items: unknown[]) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <BarBendingSchedulePanel projectId={PROJECT_ID} />
+      <MemoryRouter>
+        <BarBendingSchedulePanel projectId={PROJECT_ID} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

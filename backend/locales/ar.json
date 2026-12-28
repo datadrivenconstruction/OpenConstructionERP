@@ -3295,7 +3295,11 @@
     "photo_too_large": "الصورة كبيرة جدًا (الحد الأقصى {max_mb} ميغابايت). صغّر الصورة أو ارفعها بدقة أقل.",
     "user_not_found": "المستخدم غير موجود",
     "form_template_archived": "لا يمكن ملء قالب مؤرشف.",
-    "calibration_tenant_write_required": "تغيير معايرة على مستوى المؤسسة يتطلب الصلاحية qms.calibration.tenant_write (مدير فأعلى)."
+    "calibration_tenant_write_required": "تغيير معايرة على مستوى المؤسسة يتطلب الصلاحية qms.calibration.tenant_write (مدير فأعلى).",
+    "rebar_member_not_found": "لم يتم العثور على هذا العنصر أو رقم السيخ.",
+    "rebar_member_exists": "يوجد بالفعل عنصر بهذا الاسم في المشروع.",
+    "rebar_member_foreign_link": "لوحة الرسم أو الفحص لا ينتمي إلى هذا المشروع.",
+    "rebar_bar_taken": "أحد أرقام الأسياخ مرتبط بالفعل بعنصر آخر."
   },
   "product_specs": {
     "errors": {

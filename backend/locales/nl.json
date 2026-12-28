@@ -3266,7 +3266,11 @@
     "photo_too_large": "Foto te groot (max. {max_mb} MB). Verklein de afbeelding of upload deze in een lagere resolutie.",
     "user_not_found": "Gebruiker niet gevonden",
     "form_template_archived": "Een gearchiveerd sjabloon kan niet worden ingevuld.",
-    "calibration_tenant_write_required": "Het wijzigen van een organisatiebrede kalibratie vereist qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Het wijzigen van een organisatiebrede kalibratie vereist qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Dit element of staafmerk is niet gevonden.",
+    "rebar_member_exists": "Er bestaat al een element met deze naam in het project.",
+    "rebar_member_foreign_link": "Het tekeningblad of de inspectie hoort niet bij dit project.",
+    "rebar_bar_taken": "Een staafmerk hoort al bij een ander element."
   },
   "product_specs": {
     "errors": {

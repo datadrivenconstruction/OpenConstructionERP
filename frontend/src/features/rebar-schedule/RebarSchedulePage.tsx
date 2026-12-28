@@ -409,7 +409,9 @@ export function RebarSchedulePage() {
 
   // -- State ---------------------------------------------------------------
   const [view, setView] = useState<View>('list');
-  const [section, setSection] = useState<'imports' | 'bbs'>('imports');
+  const [section, setSection] = useState<'imports' | 'bbs'>(() =>
+    new URLSearchParams(window.location.search).get('section') === 'bbs' ? 'bbs' : 'imports',
+  );
   const [selectedImportId, setSelectedImportId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<RebarImport | null>(null);
   const [deleting, setDeleting] = useState(false);

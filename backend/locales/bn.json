@@ -2173,9 +2173,65 @@
       }
     },
     "changeorders": {
+      "strings": {
+        "register_title": "পরিবর্তন আদেশ নিবন্ধন",
+        "doc_title": "পরিবর্তন আদেশ",
+        "col_code": "কোড",
+        "col_title": "শিরোনাম",
+        "col_reason": "কারণ",
+        "col_instrument": "দলিলের ধরন",
+        "col_submitted": "জমার তারিখ",
+        "col_contractor_amount": "ঠিকাদারের পরিমাণ",
+        "col_engineer_amount": "প্রকৌশলীর পরিমাণ",
+        "col_approved_amount": "অনুমোদিত পরিমাণ",
+        "col_cost_impact": "ব্যয়ের প্রভাব",
+        "col_time_impact": "সময়ের প্রভাব (দিন)",
+        "col_approved_time": "অনুমোদিত সময় (দিন)",
+        "time_impact": "সময়ের প্রভাব",
+        "approved_time": "অনুমোদিত সময়",
+        "col_approved": "অনুমোদনের তারিখ",
+        "submitted_by": "জমা দিয়েছেন",
+        "approved_by": "অনুমোদন করেছেন",
+        "description": "বিবরণ",
+        "no_description": "কোনো বিবরণ নথিভুক্ত নেই।",
+        "items": "পরিবর্তনের আইটেম",
+        "item_description": "বিবরণ",
+        "item_change": "পরিবর্তন",
+        "item_unit": "একক",
+        "item_original_quantity": "মূল পরিমাণ",
+        "item_new_quantity": "নতুন পরিমাণ",
+        "item_original_rate": "মূল দর",
+        "item_new_rate": "নতুন দর",
+        "item_cost_delta": "ব্যয়ের পার্থক্য",
+        "register_filename": "change-order-register"
+      },
       "labels": {
         "status": {
-          "approved_outside": "বাইরে অনুমোদিত"
+          "draft": "খসড়া",
+          "submitted": "জমা দেওয়া হয়েছে",
+          "approved": "অনুমোদিত",
+          "rejected": "প্রত্যাখ্যাত",
+          "executed": "সম্পাদিত",
+          "approved_outside": "সিস্টেমের বাইরে অনুমোদিত"
+        },
+        "reason": {
+          "client_request": "গ্রাহকের অনুরোধ",
+          "design_change": "নকশা পরিবর্তন",
+          "unforeseen": "অপ্রত্যাশিত পরিস্থিতি",
+          "regulatory": "নিয়ন্ত্রক",
+          "error": "ত্রুটি বা বাদ পড়া",
+          "non_conformance": "অসঙ্গতি",
+          "value_engineering": "মূল্য প্রকৌশল"
+        },
+        "instrument": {
+          "works_change": "নির্দেশিত পরিবর্তন",
+          "site_confirmation": "সাইট নিশ্চিতকরণ",
+          "claim": "দাবি"
+        },
+        "change": {
+          "added": "যোগ করা হয়েছে",
+          "removed": "সরানো হয়েছে",
+          "modified": "পরিবর্তিত"
         }
       }
     }
@@ -2720,7 +2776,11 @@
     "photo_too_large": "ছবিটি খুব বড় (সর্বোচ্চ {max_mb} MB)। ছবিটি ছোট করুন বা কম রেজোলিউশনে আপলোড করুন।",
     "user_not_found": "ব্যবহারকারী পাওয়া যায়নি",
     "form_template_archived": "আর্কাইভ করা টেমপ্লেট পূরণ করা যায় না।",
-    "calibration_tenant_write_required": "সংস্থা-ব্যাপী ক্যালিব্রেশন পরিবর্তনের জন্য qms.calibration.tenant_write (MANAGER+) প্রয়োজন।"
+    "calibration_tenant_write_required": "সংস্থা-ব্যাপী ক্যালিব্রেশন পরিবর্তনের জন্য qms.calibration.tenant_write (MANAGER+) প্রয়োজন।",
+    "rebar_member_not_found": "এই সদস্য বা রড মার্ক পাওয়া যায়নি।",
+    "rebar_member_exists": "এই নামে একটি সদস্য প্রকল্পে আগে থেকেই আছে।",
+    "rebar_member_foreign_link": "ড্রয়িং শিট বা পরিদর্শনটি এই প্রকল্পের নয়।",
+    "rebar_bar_taken": "একটি রড মার্ক আগে থেকেই অন্য সদস্যের অন্তর্ভুক্ত।"
   },
   "product_specs": {
     "errors": {
