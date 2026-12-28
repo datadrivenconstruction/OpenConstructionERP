@@ -157,6 +157,43 @@ def test_vat_is_added_on_top_of_the_final_price() -> None:
     assert amounts["VAT"] == Decimal("214652.49")  # 20 % of 1,073,262.43
 
 
+@pytest.mark.asyncio
+async def test_a_tax_on_the_direct_cost_beside_a_bond_is_named() -> None:
+    """The bill comes to 1,215,657.00, the offer that taxes its whole net to 1,218,788.40."""
+    from app.core.validation.engine import ValidationContext
+    from app.modules.boq.validators import TaxCoversMarkups
+    from app.modules.offers import pricing
+
+    direct = Decimal("1000000")
+
+    async def check(basis: str) -> tuple[Decimal, Decimal, list[Any]]:
+        stack = [
+            _mk("Bond", kind="banded", category="bond", meta=BOND, order=1),
+            _mk("VAT", pct="20", on=basis, category="tax", order=2),
+        ]
+        amounts = _amounts(_calculate_markup_amounts(direct, stack))
+        offer = pricing.compose(
+            [{"kind": "item", "quantity": "1", "unit_rate": str(direct)}],
+            currency="USD",
+            markups=[{"label": "Bond", "amount": str(amounts["Bond"])}],
+            tax_rate=Decimal("20"),
+        )
+        fields = ("name", "markup_type", "category", "percentage", "fixed_amount", "apply_to", "sort_order")
+        rows = [{"id": str(m.id), "is_active": True} | {f: getattr(m, f) for f in fields} for m in stack]
+        findings = await TaxCoversMarkups().validate(ValidationContext(data={"markups": rows}))
+        return direct + sum(amounts.values()), Decimal(offer["totals"]["gross"]), findings
+
+    bill, offered, findings = await check("direct_cost")
+    assert (bill, offered) == (Decimal("1215657.00"), Decimal("1218788.40"))
+    assert [(f.passed, f.details["markups"]) for f in findings] == [(False, ["Bond"])]
+    assert "VAT" in findings[0].message
+    assert "Bond" in findings[0].message
+
+    bill, offered, findings = await check("cumulative")
+    assert bill == offered == Decimal("1216363.20")
+    assert findings == []
+
+
 def test_results_keep_the_order_of_the_bill() -> None:
     stack = [_mk("VAT", pct="20", on="cumulative", category="tax"), *_group(), _mk("Off", pct="9", active=False)]
     assert [m for m, _ in _calculate_markup_amounts(Decimal("100"), stack)] == stack

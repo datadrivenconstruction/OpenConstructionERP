@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Vero ”{tax}” lasketaan välittömistä kustannuksista, joten se ei kata rivejä: {markups}",
+      "suggestion": "Aseta veron perusteeksi «Juokseva summa» ja siirrä se näiden rivien jälkeen, jotta se kattaa myös ne"
+    },
     "final_price_solvable": {
       "fail": "Lopullisesta hinnasta laskettavat prosentit ovat yhteensä {percent} %. Mikään hinta ei kata niitä 100 prosentista alkaen.",
       "suggestion": "Pienennä prosenttia tai laske jokin näistä riveistä suorista kustannuksista."

@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Podatek „{tax}” jest naliczany od kosztów bezpośrednich, więc nie obejmuje: {markups}",
+      "suggestion": "Ustaw dla podatku „Suma bieżąca” i umieść go za tymi pozycjami, aby obejmował także je"
+    },
     "final_price_solvable": {
       "fail": "Stawki od ceny końcowej dają razem {percent}%. Od 100% żadna cena ich nie pokryje.",
       "suggestion": "Obniż stawkę albo licz jedną z tych pozycji od kosztu bezpośredniego."

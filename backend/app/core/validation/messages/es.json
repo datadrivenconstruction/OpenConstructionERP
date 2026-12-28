@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "El impuesto \"{tax}\" se calcula sobre el coste directo, por lo que no abarca: {markups}",
+      "suggestion": "Aplique el impuesto a «Total acumulado» y colóquelo después de estas líneas para que también las abarque"
+    },
     "final_price_solvable": {
       "fail": "Las tasas sobre el precio final suman {percent} %. A partir del 100 % ningún precio puede cubrirlas.",
       "suggestion": "Baje una tasa o calcule una de estas líneas sobre el costo directo."
