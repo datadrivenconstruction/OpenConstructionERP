@@ -8,6 +8,9 @@ The client acts as you and nothing more. It sees the projects your role and memb
 it never changes data directly: every write becomes a proposal that waits in **Agent proposals**
 until a person applies it. Applied changes can be undone.
 
+> The bridge is not published on npm. Run it from a checkout of this repository, as shown below. Do not
+> install a package of this name from npm: it would not come from this project.
+
 ## 1. Get a token
 
 In the ERP open **Settings > Integrations > AI clients (MCP)**, tick *Allow AI clients to connect*
@@ -16,7 +19,7 @@ and create a token. Copy it; it is shown once. Narrow it to a role and projects 
 ## 2. Check the connection
 
 ```bash
-OCERP_URL=https://erp.example.com OCERP_MCP_TOKEN=oe_... npx -y openconstructionerp-mcp --check
+OCERP_URL=https://erp.example.com OCERP_MCP_TOKEN=oe_... node packages/mcp-client/bin/openconstructionerp-mcp.js --check
 ```
 
 It prints the server name and the number of tools, or the reason it could not connect.
@@ -32,8 +35,8 @@ Add this to the client's MCP server list (usually a JSON file named in its setti
 {
   "mcpServers": {
     "openconstructionerp": {
-      "command": "npx",
-      "args": ["-y", "openconstructionerp-mcp"],
+      "command": "node",
+      "args": ["/path/to/OpenConstructionERP/packages/mcp-client/bin/openconstructionerp-mcp.js"],
       "env": {
         "OCERP_URL": "https://erp.example.com",
         "OCERP_MCP_TOKEN": "oe_..."
@@ -43,11 +46,11 @@ Add this to the client's MCP server list (usually a JSON file named in its setti
 }
 ```
 
-Clients configured from a terminal command take the same three parts: command `npx`, arguments
-`-y openconstructionerp-mcp`, and the two environment variables.
+Clients configured from a terminal command take the same three parts: command `node`, the full
+path of `packages/mcp-client/bin/openconstructionerp-mcp.js` as the argument, and the two environment variables.
 
-On Windows, if the client cannot start `npx` directly, use `"command": "cmd"` and
-`"args": ["/c", "npx", "-y", "openconstructionerp-mcp"]`.
+On Windows, write the path with forward slashes, for example
+`"C:/OpenConstructionERP/packages/mcp-client/bin/openconstructionerp-mcp.js"`.
 
 ### Clients that speak streamable HTTP
 

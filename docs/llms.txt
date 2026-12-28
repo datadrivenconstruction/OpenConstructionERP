@@ -5,7 +5,7 @@
 ## Connect an agent
 
 - [MCP endpoint](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/docs/api/mcp.md): streamable HTTP at `/api/v1/mcp`, token auth, tools, limits and audit
-- [npx bridge for stdio clients](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/packages/mcp-client/README.md): `npx -y openconstructionerp-mcp` with `OCERP_URL` and `OCERP_MCP_TOKEN`
+- [Bridge for stdio clients](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/packages/mcp-client/README.md): `node packages/mcp-client/bin/openconstructionerp-mcp.js` from a checkout of this repository (not on npm) with `OCERP_URL` and `OCERP_MCP_TOKEN`
 - [Partner REST API](https://github.com/datadrivenconstruction/OpenConstructionERP/blob/main/docs/PARTNER_API.md)
 
 ## Agents inside the ERP
