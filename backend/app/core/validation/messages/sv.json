@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "Alternativ {ordinal} hänvisar till post {target}, som inte finns i offerten.",
     "mixed_currencies": "Offerten blandar flera valutor.",
     "no_tax_rate": "Landspaketet saknar skattesats för {country} den {date}.",
+    "tax_combined": "En sammanslagen skatt på {rate} % skrivs ut. Använd de separata skatterna {taxes} så att var och en syns på offerten.",
     "tax_unnamed": "Varje skatt i offerten måste ha ett eget namn.",
     "tax_amounts_mismatch": "Skattebeloppen stämmer inte med offertens skatter.",
     "project_tax_changed": "Projektet debiterar nu {taxes}. Uppdatera offerten eller behåll dess egen skatt.",

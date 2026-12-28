@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "A alternativa {ordinal} remete para o artigo {target}, que não está na proposta.",
     "mixed_currencies": "A proposta mistura várias moedas.",
     "no_tax_rate": "O pacote do país não tem taxa de imposto para {country} em {date}.",
+    "tax_combined": "É impresso um único imposto combinado de {rate}%. Use os impostos separados {taxes} para que cada um apareça na proposta.",
     "tax_unnamed": "Cada imposto da proposta precisa de um nome próprio.",
     "tax_amounts_mismatch": "Os valores de imposto não correspondem aos impostos da proposta.",
     "project_tax_changed": "O projeto passou a aplicar {taxes}. Atualize a proposta ou mantenha o imposto dela.",

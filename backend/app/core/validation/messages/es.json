@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "La alternativa {ordinal} remite a la partida {target}, que no está en la oferta.",
     "mixed_currencies": "La oferta mezcla varias monedas.",
     "no_tax_rate": "El paquete de país no tiene tipo impositivo para {country} a fecha {date}.",
+    "tax_combined": "Se imprime un único impuesto combinado del {rate} %. Use los impuestos separados {taxes} para que cada uno aparezca en la oferta.",
     "tax_unnamed": "Cada impuesto de la oferta necesita su propio nombre.",
     "tax_amounts_mismatch": "Los importes de impuestos no coinciden con los impuestos de la oferta.",
     "project_tax_changed": "El proyecto aplica ahora {taxes}. Actualice la oferta o conserve su propio impuesto.",

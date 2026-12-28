@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "החלופה {ordinal} מפנה לסעיף {target} שאינו נמצא בהצעה.",
     "mixed_currencies": "ההצעה מערבבת מטבעות.",
     "no_tax_rate": "בחבילת המדינה אין שיעור מס עבור {country} בתאריך {date}.",
+    "tax_combined": "מודפס מס משולב אחד של {rate}%. השתמשו במסים הנפרדים {taxes} כדי שכל אחד יופיע בהצעה.",
     "tax_unnamed": "לכל מס בהצעה דרוש שם משלו.",
     "tax_amounts_mismatch": "סכומי המס אינם תואמים למסים של ההצעה.",
     "project_tax_changed": "הפרויקט מחייב כעת {taxes}. עדכנו את ההצעה או השאירו את המס שלה.",

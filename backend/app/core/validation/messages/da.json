@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "Alternativ {ordinal} henviser til post {target}, som ikke findes i tilbuddet.",
     "mixed_currencies": "Tilbuddet blander flere valutaer.",
     "no_tax_rate": "Landepakken har ingen momssats for {country} pr. {date}.",
+    "tax_combined": "Der udskrives én samlet afgift på {rate} %. Brug de separate afgifter {taxes}, så hver enkelt fremgår af tilbuddet.",
     "tax_unnamed": "Hver afgift i tilbuddet skal have sit eget navn.",
     "tax_amounts_mismatch": "Afgiftsbeløbene stemmer ikke med tilbuddets afgifter.",
     "project_tax_changed": "Projektet opkræver nu {taxes}. Opdater tilbuddet, eller behold dets egen afgift.",

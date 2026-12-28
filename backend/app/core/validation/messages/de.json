@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "Die Alternativposition {ordinal} verweist auf Position {target}, die nicht im Angebot enthalten ist.",
     "mixed_currencies": "Das Angebot mischt mehrere Währungen.",
     "no_tax_rate": "Das Länderpaket enthält keinen Steuersatz für {country} am {date}.",
+    "tax_combined": "Es wird eine zusammengefasste Steuer von {rate} % gedruckt. Verwenden Sie die einzelnen Steuern {taxes}, damit jede im Angebot erscheint.",
     "tax_unnamed": "Jede Steuer im Angebot braucht eine eigene Bezeichnung.",
     "tax_amounts_mismatch": "Die Steuerbeträge passen nicht zu den Steuern des Angebots.",
     "project_tax_changed": "Das Projekt berechnet jetzt {taxes}. Aktualisieren Sie das Angebot oder behalten Sie dessen eigene Steuer bei.",

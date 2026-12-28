@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "Phương án thay thế {ordinal} trỏ đến mục {target} không có trong báo giá.",
     "mixed_currencies": "Báo giá trộn lẫn nhiều loại tiền tệ.",
     "no_tax_rate": "Gói quốc gia không có thuế suất cho {country} vào ngày {date}.",
+    "tax_combined": "Báo giá đang in một mức thuế gộp {rate}%. Hãy dùng các loại thuế riêng {taxes} để từng loại hiển thị trên báo giá.",
     "tax_unnamed": "Mỗi loại thuế trong báo giá cần có tên riêng.",
     "tax_amounts_mismatch": "Số tiền thuế không khớp với các loại thuế của báo giá.",
     "project_tax_changed": "Dự án hiện áp dụng {taxes}. Hãy cập nhật báo giá hoặc giữ thuế riêng của báo giá.",

@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "La variante {ordinal} renvoie au poste {target}, qui ne figure pas dans le devis.",
     "mixed_currencies": "Le devis mélange plusieurs devises.",
     "no_tax_rate": "Le pack pays ne contient aucun taux de taxe pour {country} au {date}.",
+    "tax_combined": "Une seule taxe combinée de {rate} % est imprimée. Utilisez les taxes séparées {taxes} pour que chacune figure sur l'offre.",
     "tax_unnamed": "Chaque taxe du devis doit avoir son propre nom.",
     "tax_amounts_mismatch": "Les montants de taxe ne correspondent pas aux taxes du devis.",
     "project_tax_changed": "Le projet applique désormais {taxes}. Mettez le devis à jour ou conservez sa propre taxe.",

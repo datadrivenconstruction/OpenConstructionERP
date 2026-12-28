@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "{ordinal} alternatifi, teklifte bulunmayan {target} pozunu gösteriyor.",
     "mixed_currencies": "Teklifte farklı para birimleri karışık.",
     "no_tax_rate": "Ülke paketinde {country} için {date} tarihinde vergi oranı yok.",
+    "tax_combined": "%{rate} oranında tek bir birleşik vergi basılıyor. Her birinin teklifte görünmesi için ayrı vergileri kullanın: {taxes}.",
     "tax_unnamed": "Teklifteki her verginin kendine ait bir adı olmalıdır.",
     "tax_amounts_mismatch": "Vergi tutarları teklifin vergileriyle uyuşmuyor.",
     "project_tax_changed": "Proje artık {taxes} uyguluyor. Teklifi güncelleyin veya teklifin kendi vergisini koruyun.",

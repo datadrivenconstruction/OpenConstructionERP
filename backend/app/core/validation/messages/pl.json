@@ -3455,6 +3455,7 @@
     "alternative_target_missing": "Alternatywa {ordinal} wskazuje pozycję {target}, której nie ma w ofercie.",
     "mixed_currencies": "Oferta miesza różne waluty.",
     "no_tax_rate": "Pakiet krajowy nie ma stawki podatku dla {country} na dzień {date}.",
+    "tax_combined": "Drukowany jest jeden łączny podatek {rate}%. Użyj osobnych podatków {taxes}, aby każdy był widoczny w ofercie.",
     "tax_unnamed": "Każdy podatek w ofercie musi mieć własną nazwę.",
     "tax_amounts_mismatch": "Kwoty podatków nie zgadzają się z podatkami oferty.",
     "project_tax_changed": "Projekt nalicza teraz {taxes}. Zaktualizuj ofertę albo zachowaj jej własny podatek.",
