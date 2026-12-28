@@ -23,6 +23,8 @@ from collections.abc import Iterable
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.modules.boq.final_price import pricing_metadata
+
 SECTION_UNITS: tuple[str, ...] = ("", "section")
 
 # Markup fields that survive the trip into a template. Anything tied to a
@@ -281,7 +283,10 @@ def markups_from_rows(markups: Iterable[Any]) -> list[dict[str, Any]]:
     for m in sorted(markups, key=lambda x: x.sort_order or 0):
         if not m.is_active or getattr(m, "scope_position_id", None) or getattr(m, "overrides_id", None):
             continue
-        out.append({f: getattr(m, f) for f in _MARKUP_FIELDS})
+        row = {f: getattr(m, f) for f in _MARKUP_FIELDS}
+        if pricing := pricing_metadata(getattr(m, "metadata_", None)):
+            row["metadata"] = pricing
+        out.append(row)
     return out
 
 

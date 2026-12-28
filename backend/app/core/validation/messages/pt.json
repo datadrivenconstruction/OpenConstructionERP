@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "As taxas sobre o preço final somam {percent}%. A partir de 100% nenhum preço as pode cobrir.",
+      "suggestion": "Reduza uma taxa ou calcule uma destas linhas sobre o custo direto."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" usa a tabela {card}, versão {version}, válida até {date}.",
+      "suggestion": "Abra as tabelas de taxas e use a versão válida agora."
+    },
     "contingency_not_on_profit": {
       "fail": "A contingência «{markup}» é calculada sobre uma base que já inclui o lucro «{profit}», aplicando uma margem aos valores reservados para riscos",
       "suggestion": "Aplique esta linha ao custo direto, salvo se o método usual do mercado colocar deliberadamente os riscos após as despesas gerais e o lucro"

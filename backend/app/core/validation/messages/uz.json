@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Yakuniy narxga hisoblangan stavkalar jami {percent}%. 100% dan boshlab buni hech qanday narx qoplay olmaydi.",
+      "suggestion": "Stavkani kamaytiring yoki shu qatorlardan birini toʻgʻridan-toʻgʻri xarajatga hisoblang."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" qatori {card} jadvalining {version}-versiyasidan foydalanadi, u {date} gacha amal qilgan.",
+      "suggestion": "Stavkalar jadvallarini oching va hozir amaldagi versiyani ishlating."
+    },
     "contingency_not_on_profit": {
       "fail": "\"{markup}\" tavakkal zaxirasi \"{profit}\" foyda satri allaqachon kiritilgan baza asosida hisoblanadi, shu sababli xavf uchun ajratilgan mablagʻga foyda marjasi qoʻshiladi",
       "suggestion": "Bozorning standart usuli tavakkalni ustama xarajatlar va foydadan keyin ataylab joylashtirmasa, bu satrni bevosita xarajatlarga qoʻllang"

@@ -60,6 +60,15 @@
     "no_projects": "Ingen prosjekter ennå"
   },
   "boq": {
+    "final_price_too_high": "Satsene på sluttprisen blir til sammen {percent} %. Fra 100 % kan ingen pris dekke dem.",
+    "final_price_amount_not_positive": "Avrunding, minimum og fradrag må være beløp over null.",
+    "rate_card_not_found": "Denne satstabellen eller linjen finnes ikke lenger.",
+    "rate_card_state": "Statusen for satstabellen er endret. Last listen på nytt.",
+    "rate_card_source_needed": "Oppgi kilden til satsene før tabellen gjennomgås.",
+    "rate_card_same_day": "Versjon {version} gjelder allerede fra samme dag. Velg en annen startdato.",
+    "rate_card_not_in_force": "Dette er ikke den gjennomgåtte versjonen av tabellen som gjelder {date}.",
+    "rate_card_currency": "Satstabellen er i {card}, kalkylen i {bill}. Trinngrensene gjelder ikke i en annen valuta.",
+    "final_price_line_rules": "Bare en prosentsats eller en satstabell for hele kalkylen kan beregnes av sluttprisen. Avgifter legges til under.",
     "title": "Mengdefortegnelse",
     "position": "Post",
     "ordinal": "Posisjonsnummer",

@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Stope na konačnu cijenu zajedno iznose {percent}%. Od 100% nadalje nijedna ih cijena ne može pokriti.",
+      "suggestion": "Smanjite stopu ili računajte jednu od ovih stavki na izravni trošak."
+    },
+    "rate_card_current": {
+      "fail": "„{markup}” koristi cjenik {card}, verzija {version}, koji je vrijedio do {date}.",
+      "suggestion": "Otvorite cjenike stopa i koristite verziju koja sada vrijedi."
+    },
     "contingency_not_on_profit": {
       "fail": "Pričuva „{markup}” računa se na osnovicu koja već uključuje stavku dobiti „{profit}”, pa se marža obračunava na novac izdvojen za rizik",
       "suggestion": "Primijenite ovu stavku na izravni trošak, osim ako standardna tržišna metoda namjerno smješta rizik nakon općih troškova i dobiti"

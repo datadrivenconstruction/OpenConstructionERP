@@ -308,6 +308,8 @@ def test_every_message_and_suggestion_resolves_in_every_bundled_locale() -> None
         "boq_markup.percentage_within_band",
         "boq_markup.cumulative_base_is_settled",
         "boq_markup.tax_included_and_tax_markup",
+        "boq_markup.final_price_solvable",
+        "boq_markup.rate_card_current",
     ]
     missing: list[str] = []
     for locale in available_locales():

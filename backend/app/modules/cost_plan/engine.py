@@ -289,6 +289,8 @@ class MarkupInput:
     percentage: Decimal | None = None
     fixed_amount: Decimal | None = None
     scoped: bool = False
+    #: The base the bill's engine charged the line on, where the caller has it.
+    base: Decimal | None = None
 
 
 # ── Rollup ───────────────────────────────────────────────────────────────────
@@ -445,7 +447,7 @@ def build_cost_plan(
         base: Decimal | None = None
         if not has_scoped and (line.markup_type or "percentage").lower() != "fixed":
             compounding = (line.apply_to or "direct_cost").lower() in ("cumulative", "subtotal")
-            base = running if compounding else direct_cost
+            base = line.base if line.base is not None else running if compounding else direct_cost
         running += line.amount
         markup_rows.append(
             MarkupRow(

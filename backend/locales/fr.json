@@ -60,6 +60,15 @@
     "no_projects": "Aucun projet"
   },
   "boq": {
+    "final_price_too_high": "Les taux sur le prix final totalisent {percent} %. À partir de 100 %, aucun prix ne peut les couvrir.",
+    "final_price_amount_not_positive": "L'arrondi, le minimum et la déduction doivent être des montants supérieurs à zéro.",
+    "rate_card_not_found": "Ce barème ou cette ligne n'existe plus.",
+    "rate_card_state": "Le statut de ce barème a changé. Rechargez la liste.",
+    "rate_card_source_needed": "Indiquez la source des taux avant la vérification du barème.",
+    "rate_card_same_day": "La version {version} est déjà valable à partir du même jour. Choisissez une autre date de début.",
+    "rate_card_not_in_force": "Ce n'est pas la version vérifiée du barème valable le {date}.",
+    "rate_card_currency": "Le barème est en {card}, le devis en {bill}. Les limites des tranches ne valent pas dans une autre devise.",
+    "final_price_line_rules": "Seul un pourcentage ou un barème pour tout le devis peut être calculé sur le prix final. Les taxes s'ajoutent en dessous.",
     "title": "Devis quantitatif",
     "position": "Poste",
     "ordinal": "Numéro d’ordre",

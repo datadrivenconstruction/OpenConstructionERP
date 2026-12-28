@@ -60,6 +60,15 @@
     "no_projects": "Henüz proje yok"
   },
   "boq": {
+    "final_price_too_high": "Son fiyat üzerindeki oranların toplamı %{percent}. %100'den itibaren hiçbir fiyat bunları karşılayamaz.",
+    "final_price_amount_not_positive": "Yuvarlama, en düşük tutar ve indirim sıfırdan büyük olmalıdır.",
+    "rate_card_not_found": "Bu oran tablosu veya satır artık yok.",
+    "rate_card_state": "Bu tablonun durumu değişti. Listeyi yenileyin.",
+    "rate_card_source_needed": "Tablo incelenmeden önce oranların kaynağını belirtin.",
+    "rate_card_same_day": "{version} numaralı sürüm zaten aynı günden itibaren geçerli. Başka bir başlangıç tarihi seçin.",
+    "rate_card_not_in_force": "Bu, tablonun {date} tarihinde geçerli olan incelenmiş sürümü değil.",
+    "rate_card_currency": "Tablo {card}, keşif {bill} para biriminde. Kademe sınırları başka bir para biriminde kullanılamaz.",
+    "final_price_line_rules": "Son fiyat üzerinden yalnızca tüm keşif için bir yüzde veya oran tablosu hesaplanabilir. Vergiler altına eklenir.",
     "title": "Keşif Özeti",
     "position": "Pozisyon",
     "ordinal": "Sıra numarası",

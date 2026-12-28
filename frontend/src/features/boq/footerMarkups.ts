@@ -13,20 +13,24 @@ import { toNum } from '@/shared/lib/money';
 import type { Markup } from './api';
 import { bandedAmount } from './MarkupPanel';
 import { levyAdjusted } from './markupLevy';
-import { hasActiveScopedLine, scopedMarkupAmounts, type MarkupScope } from './scopedMarkups';
+import { isFinalPrice } from './finalPrice';
+import { needsWholeBill, wholeBillAmounts, type MarkupScope } from './scopedMarkups';
 
 export type FooterMarkup = Markup & { amount: number; runningTotal: number };
 
 export function footerMarkupTotals(markups: Markup[], directCost: number, scope?: MarkupScope): FooterMarkup[] {
-  // A section-scoped line prices only its own section, so the bill is priced bucket by bucket as on the server.
-  if (scope && hasActiveScopedLine(markups)) {
-    const amounts = scopedMarkupAmounts(markups, directCost, scope);
+  // A section-scoped line prices only its own section and a charge on the final price needs the whole
+  // bill, so both are priced as on the server.
+  if (needsWholeBill(markups, scope)) {
+    const amounts = wholeBillAmounts(markups, directCost, scope);
+    // The final price holds every line, those kept out of later bases included.
+    const countsAll = markups.some(isFinalPrice);
     let total = directCost;
     return markups
       .filter((m) => m.is_active !== false && m.category !== 'tax')
       .map((m) => {
         const amount = amounts.get(m.id) ?? 0;
-        if ((m.metadata ?? {}).not_compounded !== true) total += amount;
+        if (countsAll || (m.metadata ?? {}).not_compounded !== true) total += amount;
         return { ...m, amount, runningTotal: total };
       });
   }
@@ -87,8 +91,8 @@ export function footerTaxTotals(
   scope?: MarkupScope,
 ): Array<Markup & { amount: number }> {
   const taxes = markups.filter((m) => m.is_active !== false && m.category === 'tax');
-  if (scope && hasActiveScopedLine(markups)) {
-    const amounts = scopedMarkupAmounts(markups, directCost, scope);
+  if (needsWholeBill(markups, scope)) {
+    const amounts = wholeBillAmounts(markups, directCost, scope, taxInclusiveCost);
     return taxes.map((m) => ({ ...m, amount: amounts.get(m.id) ?? 0 }));
   }
   const amounts = new Map<string, number>();

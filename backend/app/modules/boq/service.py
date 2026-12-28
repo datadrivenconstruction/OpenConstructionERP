@@ -26,6 +26,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_EVEN, Context, Decimal, InvalidOperation
+from fractions import Fraction
 from functools import cache
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, Final, Literal, NamedTuple
@@ -40,6 +41,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import cost_scope
+from app.core.currency_registry import money_quantum
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import get_locale
 from app.core.i18n import t as i18n_t
@@ -310,6 +312,26 @@ from app.modules.boq.activity_text import activity_description
 from app.modules.boq.base_date import ACCEPTED_SHAPES, price_base_day, tax_point
 from app.modules.boq.branch_diff import LINEAGE_KEY, lineage_of
 from app.modules.boq.budget_basis import is_section_row
+from app.modules.boq.final_price import (
+    CENT,
+    DEDUCTION_KEY,
+    FINAL_PRICE,
+    MINIMUM_KEY,
+    RATE_CARD_KEY,
+    ROUNDING_STEP_KEY,
+    SOLVABLE_TYPES,
+    FinalPriceError,
+    charge_of,
+    check_solvable,
+    is_final_price,
+    is_tax_on_top,
+    percent_text,
+    positive_or_none,
+    round_to_step,
+    settlement_order,
+    tariff_amount,
+)
+from app.modules.boq.final_price import solve as solve_final_price
 from app.modules.boq.gaeb_common import is_excluded_from_total
 from app.modules.boq.markup_templates import (
     CONSTRUCTION_TIER_COUNTRIES,
@@ -362,6 +384,7 @@ from app.modules.boq.resource_norms import (
 )
 from app.modules.boq.restructure import plan_restructure, to_position_fields, to_section_fields
 from app.modules.boq.schemas import (
+    TENDER_ADJUSTMENT_CATEGORY,
     ActivityLogList,
     ActivityLogResponse,
     BOQCompareResponse,
@@ -534,8 +557,6 @@ def _round_currency(value: Decimal | float | int | str | None, currency: str | N
         return Decimal("0.00")
     quantum = _CURRENCY_QUANTUM
     if (currency or "").strip():
-        from app.core.currency_registry import money_quantum  # noqa: PLC0415
-
         quantum = money_quantum(currency)
     return d.quantize(quantum, rounding=ROUND_HALF_UP)
 
@@ -1741,8 +1762,14 @@ def _banded_amount(base: Decimal, metadata: object) -> Decimal:
 
     Returns:
         The premium as an exact ``Decimal``; zero when there are no bands,
-        which is the same thing a rate card with no rates would charge.
+        which is the same thing a rate card with no rates would charge. A
+        ``minimum_amount`` and a ``rounding_step`` in the metadata are applied
+        last; a line without them keeps every digit.
     """
+    if isinstance(metadata, dict) and (metadata.get(ROUNDING_STEP_KEY) or metadata.get(MINIMUM_KEY)):
+        bands = _read_bands(metadata)
+        line = SimpleNamespace(markup_type="banded", metadata_=metadata)
+        return tariff_amount(charge_of(line, bands), base) if bands else Decimal("0")
     total = Decimal("0")
     lower = Decimal("0")
     for ceiling, rate in _read_bands(metadata):
@@ -1857,6 +1884,31 @@ def _markup_threshold(markup: BOQMarkup) -> Decimal | None:
         return None
 
 
+def _settle_final_price(
+    before: Decimal, group: Sequence[BOQMarkup], money_step: Decimal
+) -> dict[int, tuple[Decimal, Decimal]]:
+    """``{id(markup): (amount, base)}`` for every charge on the final price.
+
+    Raises:
+        HTTPException 409: When the rates leave no final price to find.
+    """
+    charges = [charge_of(m, _read_bands(_markup_meta(m)), _markup_threshold(m)) for m in group]
+    try:
+        solution = solve_final_price(before, charges, money_step)
+    except FinalPriceError as exc:
+        raise _final_price_refusal(exc, status.HTTP_409_CONFLICT) from exc
+    return {id(m): pair for m, pair in zip(group, zip(solution.amounts, solution.bases, strict=True), strict=True)}
+
+
+def _final_price_refusal(exc: FinalPriceError, status_code: int) -> HTTPException:
+    """The solver's refusal in the reader's language."""
+    if exc.code == "negative_rate":
+        detail = i18n_t("boq.final_price_line_rules", locale=get_locale())
+    else:
+        detail = i18n_t("boq.final_price_too_high", locale=get_locale(), percent=percent_text(exc.percent))
+    return HTTPException(status_code=status_code, detail=detail)
+
+
 def _calculate_markup_amounts(
     direct_cost: Decimal,
     markups: list[BOQMarkup],
@@ -1866,6 +1918,9 @@ def _calculate_markup_amounts(
     bases_out: dict[int, Decimal] | None = None,
     fixed_shares: Mapping[int, Decimal] | None = None,
     banded_totals: Mapping[int, tuple[Decimal, Decimal]] | None = None,
+    settled: Mapping[int, tuple[Decimal, Decimal]] | None = None,
+    money_step: Decimal = CENT,
+    round_lines: bool = True,
 ) -> list[tuple[BOQMarkup, Decimal]]:
     """Compute the dollar amount for each active markup line.
 
@@ -1933,16 +1988,47 @@ def _calculate_markup_amounts(
             specialist prime-cost sum). It stays in every base except the base
             of a ``tax`` line, so tax is not charged on it a second time. Zero,
             the default, is the bill exactly as before the flag.
+        settled: Amount and base of each line charged on the final price
+            (``apply_to = "final_price"``), keyed by ``id(markup)``. Left out,
+            they are solved here, see :mod:`app.modules.boq.final_price`. A
+            stack without such a line never reorders and never rounds here.
+        money_step: Smallest unit of the bill's currency. On a bill with such
+            lines every line is rounded to it, so the final price they are
+            charged on is the sum of the printed lines.
+        round_lines: False for one bucket of a scoped bill, whose caller rounds
+            the sums over all buckets instead.
 
     Returns:
         List of (markup, computed_amount) tuples preserving input order.
     """
+    if settled is None and (group := [m for m in markups if is_final_price(m)]):
+        first = _calculate_markup_amounts(
+            direct_cost,
+            markups,
+            escalation_factors,
+            tax_inclusive_cost,
+            settled={id(m): (Decimal("0"), Decimal("0")) for m in group},
+            money_step=money_step,
+        )
+        before = direct_cost + sum((a for m, a in first if not is_tax_on_top(m)), Decimal("0"))
+        settled = _settle_final_price(before, group, money_step)
+
     results: list[tuple[BOQMarkup, Decimal]] = []
     running_sum = Decimal("0")
 
-    for markup in markups:
+    for markup in settlement_order(markups) if settled else markups:
         if not markup.is_active:
             results.append((markup, Decimal("0")))
+            continue
+
+        if settled and id(markup) in settled:
+            amount, base = settled[id(markup)]
+            amount = (fixed_shares or {}).get(id(markup), amount)
+            if bases_out is not None:
+                bases_out[id(markup)] = base
+            if not _markup_meta(markup).get("not_compounded"):
+                running_sum += amount
+            results.append((markup, amount))
             continue
 
         # Determine the base for calculation.
@@ -1995,6 +2081,8 @@ def _calculate_markup_amounts(
             measured = (threshold_bases or {}).get(id(markup), base)
             if measured <= threshold:
                 amount = Decimal("0")
+        if settled and round_lines:
+            amount = round_to_step(Fraction(amount), money_step)
 
         # A levy on the contract value is not part of the value a later line is a
         # percentage of (``metadata.not_compounded``).
@@ -2003,6 +2091,9 @@ def _calculate_markup_amounts(
             running_sum += amount
         results.append((markup, amount))
 
+    if settled:
+        place = {id(m): i for i, m in enumerate(markups)}
+        results.sort(key=lambda row: place[id(row[0])])
     return results
 
 
@@ -2110,6 +2201,11 @@ def _calculate_markup_amounts_scoped(
     positions: Sequence[Position] = (),
     leaf_amount: Callable[[Position], Decimal] | None = None,
     escalation_factors: Mapping[uuid.UUID, Decimal] | None = None,
+    *,
+    money_step: Decimal = CENT,
+    settled: Mapping[int, tuple[Decimal, Decimal]] | None = None,
+    bases_out: dict[int, Decimal] | None = None,
+    buckets_out: dict[tuple[uuid.UUID, ...], list[tuple[BOQMarkup, Decimal]]] | None = None,
 ) -> list[tuple[BOQMarkup, Decimal]]:
     """Compute markup amounts honouring per-position and per-section overrides.
 
@@ -2147,17 +2243,48 @@ def _calculate_markup_amounts_scoped(
             they actually reported. Defaults to the raw position total.
         escalation_factors: Passed straight through to the cascade; an
             escalation line indexes each bucket's own base.
+        money_step: Smallest unit of the bill's currency. Lines are rounded to
+            it here only on a bill with charges on the final price.
+        settled: Amount and base of the lines charged on the final price when
+            the caller already has them. Left out, they are solved once on the
+            price of the whole bill, never per bucket.
+        bases_out: Filled with the base each line was charged on.
+        buckets_out: Filled with the amounts per bucket.
 
     Returns:
         List of (markup, computed_amount) tuples in the input order.
     """
+    if settled is None and (group := [m for m in markups if is_final_price(m)]):
+        first = _calculate_markup_amounts_scoped(
+            direct_cost,
+            markups,
+            positions,
+            leaf_amount,
+            escalation_factors,
+            settled={id(m): (Decimal("0"), Decimal("0")) for m in group},
+            money_step=money_step,
+        )
+        before = direct_cost + sum((a for m, a in first if not is_tax_on_top(m)), Decimal("0"))
+        settled = _settle_final_price(before, group, money_step)
+
     scope_ids: set[uuid.UUID] = {
         m.scope_position_id for m in markups if m.scope_position_id is not None and m.is_active
     }
     amount_of = leaf_amount or (lambda p: Decimal(str(_str_to_float(p.total))))
     if not scope_ids:
         inclusive = sum((amount_of(p) for p in positions if not _is_section(p) and _is_tax_inclusive(p)), Decimal("0"))
-        return _calculate_markup_amounts(direct_cost, markups, escalation_factors, inclusive)
+        rows = _calculate_markup_amounts(
+            direct_cost,
+            markups,
+            escalation_factors,
+            inclusive,
+            bases_out=bases_out,
+            settled=settled,
+            money_step=money_step,
+        )
+        if buckets_out is not None:
+            buckets_out[()] = rows
+        return rows
 
     bill_wide = [m for m in markups if m.scope_position_id is None]
     overrides_by_scope: dict[uuid.UUID, list[BOQMarkup]] = {}
@@ -2199,6 +2326,8 @@ def _calculate_markup_amounts_scoped(
         escalation_factors,
         sum(inclusive_by_bucket.values(), Decimal("0")),
         bases_out=bill_bases,
+        settled=settled,
+        money_step=money_step,
     )
     stacks = {key: _effective_stack(bill_wide, overrides_by_scope, key) for key in buckets}
     # A fixed line is a lump sum, not a share of a base: it is charged once and
@@ -2207,7 +2336,8 @@ def _calculate_markup_amounts_scoped(
     first_bucket: dict[int, tuple[uuid.UUID, ...]] = {}
     for key, stack in stacks.items():
         for markup in stack:
-            if markup.is_active and (markup.markup_type or "percentage").lower() == "fixed":
+            lump_sum = (markup.markup_type or "percentage").lower() == "fixed" or id(markup) in (settled or {})
+            if markup.is_active and lump_sum:
                 cost_under[id(markup)] = cost_under.get(id(markup), Decimal("0")) + buckets[key]
                 first_bucket.setdefault(id(markup), key)
     shares_by_bucket: dict[tuple[uuid.UUID, ...], dict[int, Decimal]] = {}
@@ -2216,7 +2346,8 @@ def _calculate_markup_amounts_scoped(
         for markup in stacks[key]:
             if id(markup) not in cost_under:
                 continue
-            lump = Decimal(str(markup.fixed_amount or "0"))
+            known = (settled or {}).get(id(markup))
+            lump = known[0] if known is not None else Decimal(str(markup.fixed_amount or "0"))
             under = cost_under[id(markup)]
             if under != 0:
                 shares[id(markup)] = lump * bucket_cost / under
@@ -2231,15 +2362,16 @@ def _calculate_markup_amounts_scoped(
         id(m): m
         for stack in stacks.values()
         for m in stack
-        if m.is_active and (m.markup_type or "percentage").lower() == "banded"
+        if m.is_active and (m.markup_type or "percentage").lower() == "banded" and id(m) not in (settled or {})
     }
     banded_totals: dict[int, tuple[Decimal, Decimal]] = {}
     for _ in range(len(banded) + 2):
         earned = {id(m): Decimal("0") for m in markups}
         base_sum: dict[int, Decimal] = {}
+        line_bases: dict[int, Decimal] = {}
         for key, bucket_cost in buckets.items():
             bucket_bases: dict[int, Decimal] = {}
-            for markup, amount in _calculate_markup_amounts(
+            rows = _calculate_markup_amounts(
                 bucket_cost,
                 stacks[key],
                 escalation_factors,
@@ -2248,16 +2380,30 @@ def _calculate_markup_amounts_scoped(
                 bases_out=bucket_bases,
                 fixed_shares=shares_by_bucket[key],
                 banded_totals=banded_totals,
-            ):
+                settled=settled,
+                round_lines=False,
+            )
+            if buckets_out is not None:
+                buckets_out[key] = rows
+            for ident, base in bucket_bases.items():
+                line_bases[ident] = line_bases.get(ident, Decimal("0")) + base
+            for markup, amount in rows:
                 earned[id(markup)] = earned.get(id(markup), Decimal("0")) + amount
             for ident in banded:
                 if ident in bucket_bases:
                     base_sum[ident] = base_sum.get(ident, Decimal("0")) + bucket_bases[ident]
-        settled = {ident: (_banded_amount(base, _markup_meta(banded[ident])), base) for ident, base in base_sum.items()}
-        if settled == banded_totals:
+        charged = {ident: (_banded_amount(base, _markup_meta(banded[ident])), base) for ident, base in base_sum.items()}
+        if charged == banded_totals:
             break
-        banded_totals = settled
+        banded_totals = charged
 
+    # The shares of a charge on the final price were divided over the buckets; the
+    # line itself reports the settled figure, not a sum of divisions.
+    if settled:
+        earned = {ident: round_to_step(Fraction(amount), money_step) for ident, amount in earned.items()}
+        earned.update({ident: pair[0] for ident, pair in settled.items() if ident in earned})
+    if bases_out is not None:
+        bases_out.update({**line_bases, **{ident: pair[1] for ident, pair in (settled or {}).items()}})
     return [(m, earned.get(id(m), Decimal("0"))) for m in markups]
 
 
@@ -3639,13 +3785,28 @@ class BOQService:
             # and flags the total as incomplete alongside the mixed-currency
             # flag that exists for the same reason.
             escalation = await self._resolve_escalation_factors(markups, strict=False)
-            markup_results = _calculate_markup_amounts_scoped(
-                direct_cost,
-                _without_unresolved_escalation(markups, escalation.unresolved),
-                positions,
-                lambda pos, _fx=fx_map, _base=base: _leaf_total_base_with_resources(pos, _fx, _base),
-                escalation.factors,
-            )
+            priced = _without_unresolved_escalation(markups, escalation.unresolved)
+            incomplete = bool(escalation.unresolved)
+
+            def _amounts(
+                stack: list[BOQMarkup], _pos=positions, _dc=direct_cost, _fx=fx_map, _base=base, _esc=escalation
+            ) -> list[tuple[BOQMarkup, Decimal]]:
+                return _calculate_markup_amounts_scoped(
+                    _dc,
+                    stack,
+                    _pos,
+                    lambda pos: _leaf_total_base_with_resources(pos, _fx, _base),
+                    _esc.factors,
+                    money_step=money_quantum(_base) if _base else CENT,
+                )
+
+            try:
+                markup_results = _amounts(priced)
+            except HTTPException:
+                # Charges on the final price that no price satisfies: left out and
+                # flagged like an index that did not resolve, for the same reason.
+                incomplete = True
+                markup_results = _amounts([m for m in priced if not is_final_price(m)])
             markup_total = sum((amount for _, amount in markup_results), Decimal("0"))
             grand_total = direct_cost + markup_total
 
@@ -3664,7 +3825,7 @@ class BOQService:
                 # not resolve. The money below is then short by that line, and a
                 # caller that prints it as a final figure is printing a number
                 # the bill itself would refuse to produce.
-                "has_unresolved_escalation": bool(escalation.unresolved),
+                "has_unresolved_escalation": incomplete,
             }
 
         return breakdown
@@ -6992,6 +7153,14 @@ class BOQService:
                 ),
             )
 
+        for key in (ROUNDING_STEP_KEY, MINIMUM_KEY, DEDUCTION_KEY):
+            # Read back as "not set" these would change the price without a word.
+            if meta.get(key) not in (None, "") and positive_or_none(meta[key]) is None:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=i18n_t("boq.final_price_amount_not_positive", locale=get_locale()),
+                )
+
         if kind == "escalation":
             config = meta.get("escalation")
             series_id = _coerce_uuid_or_none(config.get("series_id")) if isinstance(config, dict) else None
@@ -7193,13 +7362,60 @@ class BOQService:
                     status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail="Only a bill-wide markup can be overridden; that line is itself scoped.",
                 )
+            if (target.apply_to or "").lower() == FINAL_PRICE:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=i18n_t("boq.final_price_line_rules", locale=get_locale()),
+                )
 
-    async def add_markup(self, boq_id: uuid.UUID, data: MarkupCreate) -> BOQMarkup:
+    async def _validate_final_price(self, boq_id: uuid.UUID, line: Any, self_id: uuid.UUID | None = None) -> None:
+        """Refuse a line on the final price that could never be priced.
+
+        Such a line is a rate on the price of the whole bill, so it has to be a
+        percentage or a rate card, bill-wide and not negative. A tax is refused
+        because every document prints taxes below the price, while this charge
+        is inside it. The rates of the whole group must stay below 100 %.
+
+        Args:
+            boq_id: The bill.
+            line: The markup as it will be stored, read by attribute.
+            self_id: Its id when it already exists.
+
+        Raises:
+            HTTPException 422: When the line or the group breaks one of these.
+        """
+        if (line.apply_to or "").lower() != FINAL_PRICE:
+            return
+        others = [m for m in await self.markup_repo.list_for_boq(boq_id) if m.id != self_id]
+        if (
+            (line.markup_type or "percentage").lower() not in SOLVABLE_TYPES
+            or line.category in ("tax", TENDER_ADJUSTMENT_CATEGORY)
+            or line.scope_position_id is not None
+            or line.overrides_id is not None
+            or (self_id is not None and any(m.overrides_id == self_id for m in others))
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=i18n_t("boq.final_price_line_rules", locale=get_locale()),
+            )
+        if not line.is_active:
+            return
+        group = [line, *(m for m in others if is_final_price(m))]
+        try:
+            check_solvable([charge_of(m, _read_bands(_markup_meta(m))) for m in group])
+        except FinalPriceError as exc:
+            raise _final_price_refusal(exc, status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
+
+    async def add_markup(
+        self, boq_id: uuid.UUID, data: MarkupCreate, *, rate_card: dict[str, Any] | None = None
+    ) -> BOQMarkup:
         """Add a markup/overhead line to a BOQ.
 
         Args:
             boq_id: Target BOQ identifier.
             data: Markup creation payload.
+            rate_card: Where the rates came from, when a rate card is applied.
+                Taken from here only: a source a client could write is no source.
 
         Returns:
             The newly created BOQMarkup.
@@ -7213,6 +7429,13 @@ class BOQService:
         await self._ensure_not_locked(boq_id)
         await self._validate_markup_scope(boq_id, data.scope_position_id, data.overrides_id)
         self._validate_markup_shape(data.markup_type, data.metadata)
+
+        metadata = {k: v for k, v in data.metadata.items() if k != RATE_CARD_KEY}
+        if rate_card:
+            metadata[RATE_CARD_KEY] = rate_card
+        await self._validate_final_price(
+            boq_id, SimpleNamespace(**{**data.model_dump(exclude={"metadata"}), "metadata_": metadata})
+        )
 
         max_order = await self.markup_repo.get_max_sort_order(boq_id)
 
@@ -7228,7 +7451,7 @@ class BOQService:
             is_active=data.is_active,
             scope_position_id=data.scope_position_id,
             overrides_id=data.overrides_id,
-            metadata_=data.metadata,
+            metadata_=metadata,
         )
         markup = await self.markup_repo.create(markup)
 
@@ -7246,12 +7469,15 @@ class BOQService:
         logger.info("Markup added: %s to BOQ %s", data.name, boq_id)
         return markup
 
-    async def update_markup(self, markup_id: uuid.UUID, data: MarkupUpdate) -> BOQMarkup:
+    async def update_markup(
+        self, markup_id: uuid.UUID, data: MarkupUpdate, *, rate_card: dict[str, Any] | None = None
+    ) -> BOQMarkup:
         """Update a markup line.
 
         Args:
             markup_id: Target markup identifier.
             data: Partial update payload.
+            rate_card: Where the new rates came from, when a rate card is applied.
 
         Returns:
             Updated BOQMarkup.
@@ -7322,9 +7548,32 @@ class BOQService:
             incoming_meta = fields.pop("metadata")
             existing_meta = markup.metadata_ if isinstance(markup.metadata_, dict) else {}
             if isinstance(incoming_meta, dict):
-                fields["metadata_"] = {**existing_meta, **incoming_meta}
+                merged = {**existing_meta, **{k: v for k, v in incoming_meta.items() if k != RATE_CARD_KEY}}
+                # Rates changed by hand are no longer the rates of the card.
+                card_keys = ("bands", ROUNDING_STEP_KEY, MINIMUM_KEY)
+                if any(merged.get(k) != existing_meta.get(k) for k in card_keys):
+                    merged.pop(RATE_CARD_KEY, None)
+                if rate_card:
+                    merged[RATE_CARD_KEY] = rate_card
+                fields["metadata_"] = merged
             else:
                 fields["metadata_"] = incoming_meta
+
+        if {"apply_to", "markup_type", "category", "percentage", "metadata_", "is_active", "scope_position_id"} & {
+            *fields
+        }:
+            columns = (
+                "apply_to",
+                "markup_type",
+                "category",
+                "percentage",
+                "is_active",
+                "scope_position_id",
+                "overrides_id",
+                "metadata_",
+            )
+            after = SimpleNamespace(**{name: fields.get(name, getattr(markup, name)) for name in columns})
+            await self._validate_final_price(markup.boq_id, after, self_id=markup_id)
 
         if fields:
             refreshed = await self.markup_repo.update_fields(markup_id, **fields)
@@ -7405,6 +7654,7 @@ class BOQService:
             positions,
             lambda pos: _leaf_total_base_with_resources(pos, fx_map, base_ccy or ""),
             (await self._resolve_escalation_factors(markups)).factors,
+            money_step=money_quantum(base_ccy) if base_ccy else CENT,
         )
         return direct_cost, calculated
 
@@ -9280,12 +9530,17 @@ class BOQService:
 
         # Calculate markups
         markups_orm = await self.markup_repo.list_for_boq(boq_id)
+        # The base of each line is worth printing where it is not one of the subtotals.
+        line_bases: dict[int, Decimal] = {}
+        shows_base = any(is_final_price(m) for m in markups_orm)
         markup_results = _calculate_markup_amounts_scoped(
             direct_cost,
             markups_orm,
             all_positions,
             _leaf_total_base,
             (await self._resolve_escalation_factors(markups_orm)).factors,
+            money_step=money_quantum(_fx_base) if _fx_base else CENT,
+            bases_out=line_bases,
         )
 
         markups_calculated: list[MarkupCalculated] = []
@@ -9309,6 +9564,9 @@ class BOQService:
                     created_at=markup_obj.created_at,
                     updated_at=markup_obj.updated_at,
                     amount=_round_currency(amount, _fx_base),
+                    base=_round_currency(line_bases[id(markup_obj)], _fx_base)
+                    if shows_base and id(markup_obj) in line_bases
+                    else None,
                 )
             )
             markup_total += amount
@@ -9396,6 +9654,7 @@ class BOQService:
             lambda p: _leaf_total_base_with_resources(p, fx_map, fx_base),
             (await self._resolve_escalation_factors(markups)).factors,
             embeds=is_embedded_net if taxes_apart else is_embedded,
+            money_step=money_quantum(fx_base) if fx_base else CENT,
         )
         return apply_embedding(structured, plan), plan
 
@@ -9586,6 +9845,7 @@ class BOQService:
                 all_positions,
                 lambda pos: _leaf_total_base_with_resources(pos, fx_map, base_currency),
                 (await self._resolve_escalation_factors(markups_orm)).factors,
+                money_step=money_quantum(base_currency) if base_currency else CENT,
             )
             for markup_obj, amount in markup_results:
                 if markup_obj.is_active:
@@ -9711,6 +9971,7 @@ class BOQService:
             all_positions,
             _leaf_amount,
             (await self._resolve_escalation_factors(markups_orm)).factors,
+            money_step=money_quantum(base) if base else CENT,
         )
         markup_total = sum(amount for _, amount in markup_results)
         grand_total = float(str(direct_cost + markup_total))
@@ -10158,6 +10419,9 @@ class BOQService:
                     )
                 )
                 sort_order += 1
+        from app.modules.boq.rate_card_service import checked_pricing  # noqa: PLC0415 - imports this module
+
+        currency, _fx = await self._resolve_project_fx(boq.id)
         for idx, markup_def in enumerate(row.markups or []):
             await self.markup_repo.create(
                 BOQMarkup(
@@ -10170,6 +10434,7 @@ class BOQService:
                     apply_to=markup_def.get("apply_to", "direct_cost"),
                     sort_order=idx,
                     is_active=True,
+                    metadata_=await checked_pricing(self.session, markup_def.get("metadata"), currency),
                 )
             )
         await _safe_publish(

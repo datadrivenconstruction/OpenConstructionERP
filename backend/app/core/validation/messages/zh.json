@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "按最终价格计取的费率合计为 {percent}%。达到 100% 时没有任何价格能够覆盖。",
+      "suggestion": "请降低某项费率，或将其中一行改为按直接费计算。"
+    },
+    "rate_card_current": {
+      "fail": "“{markup}”使用的费率表 {card} 版本 {version} 有效期至 {date}。",
+      "suggestion": "请打开费率表并使用当前有效的版本。"
+    },
     "contingency_not_on_profit": {
       "fail": "风险预备费“{markup}”的计算基数已包含利润项“{profit}”，因此对预留的风险资金也计取了利润。",
       "suggestion": "将此项计取于直接费，除非当地通行计价方法明确要求在管理费和利润之后计取风险费用。"

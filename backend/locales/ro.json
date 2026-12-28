@@ -60,6 +60,15 @@
     "no_projects": "Niciun proiect încă"
   },
   "boq": {
+    "final_price_too_high": "Cotele la prețul final însumează {percent}%. De la 100% niciun preț nu le poate acoperi.",
+    "final_price_amount_not_positive": "Rotunjirea, minimul și deducerea trebuie să fie sume mai mari decât zero.",
+    "rate_card_not_found": "Acest tabel de cote sau această linie nu mai există.",
+    "rate_card_state": "Starea acestui tabel s-a schimbat. Reîncărcați lista.",
+    "rate_card_source_needed": "Indicați sursa cotelor înainte de verificarea tabelului.",
+    "rate_card_same_day": "Versiunea {version} este deja valabilă din aceeași zi. Alegeți altă dată de început.",
+    "rate_card_not_in_force": "Aceasta nu este versiunea verificată a tabelului valabilă la {date}.",
+    "rate_card_currency": "Tabelul este în {card}, devizul în {bill}. Limitele tranșelor nu sunt valabile în altă monedă.",
+    "final_price_line_rules": "La prețul final se poate calcula doar un procent sau un tabel de cote pentru tot devizul. Taxele se adaugă dedesubt.",
     "title": "Antemăsurătoare",
     "position": "Articol",
     "ordinal": "Număr de ordine",

@@ -60,6 +60,15 @@
     "no_projects": "Žádné projekty"
   },
   "boq": {
+    "final_price_too_high": "Sazby z konečné ceny činí dohromady {percent} %. Od 100 % je žádná cena nepokryje.",
+    "final_price_amount_not_positive": "Zaokrouhlení, minimum a odpočet musí být částky větší než nula.",
+    "rate_card_not_found": "Tento sazebník nebo položka už neexistuje.",
+    "rate_card_state": "Stav tohoto sazebníku se změnil. Načtěte seznam znovu.",
+    "rate_card_source_needed": "Před kontrolou sazebníku uveďte zdroj sazeb.",
+    "rate_card_same_day": "Verze {version} už platí od stejného dne. Zvolte jiné datum začátku.",
+    "rate_card_not_in_force": "Toto není zkontrolovaná verze sazebníku platná dne {date}.",
+    "rate_card_currency": "Sazebník je v {card}, rozpočet v {bill}. Hranice pásem nelze použít v jiné měně.",
+    "final_price_line_rules": "Z konečné ceny lze počítat jen procento nebo sazebník pro celý rozpočet. Daně se přičítají pod ní.",
     "title": "Výkaz výměr",
     "position": "Položka",
     "ordinal": "Pořadové číslo",

@@ -24,6 +24,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency_registry import money_quantum
 from app.modules.economics.calc import ZERO, Reading
 from app.modules.economics.errors import EconomicsError
 
@@ -146,7 +147,12 @@ async def read_bill(
     except HTTPException as exc:
         raise EconomicsError("bill_escalation_unresolved", 409, detail=str(exc.detail)) from exc
     calculated = _calculate_markup_amounts_scoped(
-        reading.direct_cost, markups, positions, leaf_amount, escalation.factors
+        reading.direct_cost,
+        markups,
+        positions,
+        leaf_amount,
+        escalation.factors,
+        money_step=money_quantum(base_currency) if base_currency else _CENT,
     )
     # Each markup line to the cent, as the bill editor shows it: the engine keeps every place a
     # percentage produces, which printed as a three-decimal VAT line on the cost frame.
