@@ -1191,7 +1191,23 @@
     "unknown_role": "Ismeretlen szerepkör: {role}.",
     "menu_not_found": "A cégnek még nincs menüje.",
     "menu_file_too_large": "A fájl túl nagy ahhoz, hogy menü legyen.",
-    "eot_decision_by_action": "A határidő-hosszabbítási igényre megadott napokat és a döntést az igény jóváhagyása vagy elutasítása rögzíti, nem az igény szerkesztése."
+    "eot_decision_by_action": "A határidő-hosszabbítási igényre megadott napokat és a döntést az igény jóváhagyása vagy elutasítása rögzíti, nem az igény szerkesztése.",
+    "offer_mail_needs_issued": "Csak kiadott ajánlat küldhető e-mailben.",
+    "offer_mail_off": "Nincs beállítva levelezőszerver, az e-mail nem lett elküldve.",
+    "offer_mail_just_sent": "Ezt az ajánlatot épp most küldték el erre a címre. Várjon egy percet az újraküldés előtt.",
+    "offer_mail_limit": "Túl sok ajánlati e-mailt küldtek. Próbálja meg később.",
+    "demo_mail": "A demófiókok nem küldhetnek e-mailt.",
+    "offer_mail_demo": "A demófiókok nem küldhetnek e-mailt. Töltse le inkább a PDF-et.",
+    "offer_mail_address": "Adjon meg egy érvényes e-mail-címet.",
+    "offer_mail_reason_recipient": "A cím nem fogad leveleket. Ellenőrizze, nincs-e elgépelés.",
+    "offer_mail_reason_unreachable": "A levelezőszerver nem érhető el. Próbálja újra később.",
+    "offer_mail_reason_settings": "A levelezőszerver beállításai hibásak. Forduljon a rendszergazdához.",
+    "offer_mail_reason_refused": "A levelezőszerver nem fogadta el az üzenetet.",
+    "offer_text_changed_again": "A céges szöveg ismét megváltozott. Előbb ellenőrizze az új szöveget.",
+    "offer_contact_not_found": "A kapcsolat nem található",
+    "offer_text_not_found": "A szöveg nem található",
+    "offer_text_limit": "Egy ajánlat legfeljebb {count} saját szövegblokkot tartalmazhat.",
+    "offer_text_needs_title": "A saját szövegblokknak címre van szüksége."
   },
   "variations": {
     "boq_lines_are_traced": {

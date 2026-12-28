@@ -1191,7 +1191,23 @@
     "unknown_role": "Função desconhecida {role}.",
     "menu_not_found": "A empresa ainda não tem menu.",
     "menu_file_too_large": "O ficheiro é demasiado grande para ser um menu.",
-    "eot_decision_by_action": "Os dias concedidos e a decisão sobre um pedido de prorrogação de prazo são registados ao concedê-lo ou rejeitá-lo, não ao editar o pedido."
+    "eot_decision_by_action": "Os dias concedidos e a decisão sobre um pedido de prorrogação de prazo são registados ao concedê-lo ou rejeitá-lo, não ao editar o pedido.",
+    "offer_mail_needs_issued": "Só uma proposta emitida pode ser enviada por e-mail.",
+    "offer_mail_off": "Não há servidor de correio configurado; o e-mail não foi enviado.",
+    "offer_mail_just_sent": "Esta proposta acabou de ser enviada para este endereço. Aguarde um minuto antes de a enviar de novo.",
+    "offer_mail_limit": "Foram enviados demasiados e-mails de propostas. Tente mais tarde.",
+    "demo_mail": "As contas de demonstração não podem enviar e-mails.",
+    "offer_mail_demo": "As contas de demonstração não podem enviar e-mails. Descarregue o PDF.",
+    "offer_mail_address": "Introduza um único endereço de e-mail válido.",
+    "offer_mail_reason_recipient": "O endereço não aceita correio. Verifique se há erros de digitação.",
+    "offer_mail_reason_unreachable": "Não foi possível contactar o servidor de e-mail. Tente mais tarde.",
+    "offer_mail_reason_settings": "As definições do servidor de e-mail não estão corretas. Contacte o administrador.",
+    "offer_mail_reason_refused": "O servidor de e-mail não aceitou a mensagem.",
+    "offer_text_changed_again": "O texto da empresa mudou de novo. Verifique primeiro a nova redação.",
+    "offer_contact_not_found": "Contacto não encontrado",
+    "offer_text_not_found": "Texto não encontrado",
+    "offer_text_limit": "Uma proposta pode ter no máximo {count} blocos de texto próprios.",
+    "offer_text_needs_title": "Um bloco de texto próprio precisa de um título."
   },
   "variations": {
     "boq_lines_are_traced": {

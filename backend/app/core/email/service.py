@@ -311,7 +311,9 @@ class EmailService:
                 message.to,
                 message.subject,
             )
-            return DeliveryResult.failure(self._backend.name, "recipient is a seeded login, not a mailbox")
+            return DeliveryResult.failure(
+                self._backend.name, "recipient is a seeded login, not a mailbox", code="recipient"
+            )
         if await self._recipient_is_deactivated(message.to):
             # Deactivating an account is how an administrator says this person
             # no longer takes part. The deadline sweep kept addressing one on
@@ -323,7 +325,7 @@ class EmailService:
                 message.to,
                 message.subject,
             )
-            return DeliveryResult.failure(self._backend.name, "recipient account is deactivated")
+            return DeliveryResult.failure(self._backend.name, "recipient account is deactivated", code="recipient")
         _attach_company_logo(message)
         result = await self._backend.send(message)
         if not result.ok:

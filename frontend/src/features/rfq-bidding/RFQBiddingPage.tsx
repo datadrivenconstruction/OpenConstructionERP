@@ -1494,6 +1494,7 @@ export function emailSummary(
       defaultValue: 'No e-mail was sent: no mail server is set up. Pass the RFQ on to the vendors yourself.',
     });
   }
+  if (mail.refusal) return mail.refusal;
   const parts = [t('rfq_bidding.email_result', {
     defaultValue: 'E-mails sent: {{sent}}. Sent earlier: {{earlier}}. Failed: {{failed}}. Without an address: {{missing}}.',
     sent: mail.sent.length,

@@ -1209,7 +1209,23 @@
     "unknown_role": "Rol desconocido {role}.",
     "menu_not_found": "La empresa aún no tiene menú.",
     "menu_file_too_large": "El archivo es demasiado grande para ser un menú.",
-    "eot_decision_by_action": "Los días concedidos y la decisión sobre una solicitud de ampliación de plazo se registran al concederla o rechazarla, no al editar la solicitud."
+    "eot_decision_by_action": "Los días concedidos y la decisión sobre una solicitud de ampliación de plazo se registran al concederla o rechazarla, no al editar la solicitud.",
+    "offer_mail_needs_issued": "Solo se puede enviar por correo una oferta emitida.",
+    "offer_mail_off": "No hay ningún servidor de correo configurado; el correo no se envió.",
+    "offer_mail_just_sent": "Esta oferta se acaba de enviar a esta dirección. Espere un minuto antes de enviarla de nuevo.",
+    "offer_mail_limit": "Se enviaron demasiados correos de ofertas. Inténtelo más tarde.",
+    "demo_mail": "Las cuentas de demostración no pueden enviar correos.",
+    "offer_mail_demo": "Las cuentas de demostración no pueden enviar correos. Descargue el PDF.",
+    "offer_mail_address": "Introduzca una dirección de correo válida.",
+    "offer_mail_reason_recipient": "La dirección no acepta correo. Compruebe si hay errores de escritura.",
+    "offer_mail_reason_unreachable": "No se pudo conectar con el servidor de correo. Inténtelo más tarde.",
+    "offer_mail_reason_settings": "La configuración del servidor de correo no es correcta. Consulte a su administrador.",
+    "offer_mail_reason_refused": "El servidor de correo no aceptó el mensaje.",
+    "offer_text_changed_again": "El texto de la empresa volvió a cambiar. Revise primero la nueva redacción.",
+    "offer_contact_not_found": "Contacto no encontrado",
+    "offer_text_not_found": "Texto no encontrado",
+    "offer_text_limit": "Una oferta puede tener como máximo {count} bloques de texto propios.",
+    "offer_text_needs_title": "Un bloque de texto propio necesita un título."
   },
   "variations": {
     "boq_lines_are_traced": {

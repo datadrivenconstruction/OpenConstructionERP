@@ -2716,6 +2716,12 @@
       "answer_intro": "Hankepaketi {package} kohta esitatud küsimusele on vastatud. Vastus kehtib kõigile pakkujatele.",
       "question_label": "Küsimus",
       "answer_label": "Vastus"
+    },
+    "offer_email": {
+      "intro": "Manuses on meie pakkumine {number} projektile {project}.",
+      "validity": "Pakkumine kehtib kuni {date}.",
+      "questions": "Küsimuste korral vastake lihtsalt sellele e-kirjale.",
+      "closing": "Lugupidamisega"
     }
   },
   "property_dev": {

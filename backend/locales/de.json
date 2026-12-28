@@ -2691,6 +2691,12 @@
       "answer_intro": "Eine Frage zum Ausschreibungspaket {package} wurde beantwortet. Die Antwort gilt für alle Bieter.",
       "question_label": "Frage",
       "answer_label": "Antwort"
+    },
+    "offer_email": {
+      "intro": "anbei erhalten Sie unser Angebot {number} für das Projekt {project}.",
+      "validity": "Das Angebot ist gültig bis {date}.",
+      "questions": "Bei Fragen antworten Sie einfach auf diese E-Mail.",
+      "closing": "Mit freundlichen Grüßen"
     }
   },
   "property_dev": {

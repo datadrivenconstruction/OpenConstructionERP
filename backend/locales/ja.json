@@ -2710,6 +2710,12 @@
       "answer_intro": "入札パッケージ {package} に関するご質問への回答を掲載しました。この回答は全入札者に適用されます。",
       "question_label": "質問",
       "answer_label": "回答"
+    },
+    "offer_email": {
+      "intro": "プロジェクト「{project}」の見積書 {number} を添付いたします。",
+      "validity": "見積書の有効期限は {date} です。",
+      "questions": "ご不明な点がございましたら、このメールにご返信ください。",
+      "closing": "よろしくお願いいたします"
     }
   },
   "property_dev": {

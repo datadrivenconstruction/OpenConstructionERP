@@ -2731,6 +2731,12 @@
       "answer_intro": "{package} tender paketi boʼyicha savolga javob berildi. Javob barcha ishtirokchilarga taalluqli.",
       "question_label": "Savol",
       "answer_label": "Javob"
+    },
+    "offer_email": {
+      "intro": "{project} loyihasi bo'yicha {number} taklifimizni ilova qilib yubormoqdamiz.",
+      "validity": "Taklif {date} sanasigacha amal qiladi.",
+      "questions": "Savollaringiz bo'lsa, shu xatga javob yozing.",
+      "closing": "Hurmat bilan"
     }
   },
   "property_dev": {

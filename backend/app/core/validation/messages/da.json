@@ -1191,7 +1191,23 @@
     "unknown_role": "Ukendt rolle {role}.",
     "menu_not_found": "Virksomheden har endnu ingen menu.",
     "menu_file_too_large": "Filen er for stor til at være en menu.",
-    "eot_decision_by_action": "De bevilgede dage og afgørelsen om et krav om fristforlængelse registreres ved at bevilge eller afvise kravet, ikke ved at redigere det."
+    "eot_decision_by_action": "De bevilgede dage og afgørelsen om et krav om fristforlængelse registreres ved at bevilge eller afvise kravet, ikke ved at redigere det.",
+    "offer_mail_needs_issued": "Kun et afgivet tilbud kan sendes med e-mail.",
+    "offer_mail_off": "Der er ikke konfigureret en mailserver, så e-mailen blev ikke sendt.",
+    "offer_mail_just_sent": "Tilbuddet er lige sendt til denne adresse. Vent et minut, før du sender det igen.",
+    "offer_mail_limit": "Der er sendt for mange tilbudsmails. Prøv igen senere.",
+    "demo_mail": "Demokonti kan ikke sende e-mail.",
+    "offer_mail_demo": "Demokonti kan ikke sende e-mail. Download PDF-filen i stedet.",
+    "offer_mail_address": "Angiv én gyldig e-mailadresse.",
+    "offer_mail_reason_recipient": "Adressen modtager ikke mail. Kontrollér for tastefejl.",
+    "offer_mail_reason_unreachable": "Mailserveren kunne ikke nås. Prøv igen senere.",
+    "offer_mail_reason_settings": "Mailserverens indstillinger er ikke korrekte. Spørg din administrator.",
+    "offer_mail_reason_refused": "Mailserveren accepterede ikke beskeden.",
+    "offer_text_changed_again": "Firmateksten er ændret igen. Kontrollér først den nye ordlyd.",
+    "offer_contact_not_found": "Kontakten blev ikke fundet",
+    "offer_text_not_found": "Teksten blev ikke fundet",
+    "offer_text_limit": "Et tilbud kan højst have {count} egne tekstblokke.",
+    "offer_text_needs_title": "En egen tekstblok skal have en titel."
   },
   "variations": {
     "boq_lines_are_traced": {

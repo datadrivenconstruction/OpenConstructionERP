@@ -1191,7 +1191,23 @@
     "unknown_role": "Hindi kilalang tungkulin {role}.",
     "menu_not_found": "Wala pang menu ang kumpanya.",
     "menu_file_too_large": "Masyadong malaki ang file para maging menu.",
-    "eot_decision_by_action": "Ang mga araw na ibinigay at ang pasya sa claim sa extension of time ay itinatala sa pag-apruba o pagtanggi nito, hindi sa pag-edit ng claim."
+    "eot_decision_by_action": "Ang mga araw na ibinigay at ang pasya sa claim sa extension of time ay itinatala sa pag-apruba o pagtanggi nito, hindi sa pag-edit ng claim.",
+    "offer_mail_needs_issued": "Inilabas na alok lamang ang maaaring ipadala sa e-mail.",
+    "offer_mail_off": "Walang nakatakdang mail server, kaya hindi naipadala ang e-mail.",
+    "offer_mail_just_sent": "Kakapadala lang ng alok na ito sa address na ito. Maghintay ng isang minuto bago ito ipadala ulit.",
+    "offer_mail_limit": "Masyadong maraming e-mail ng alok ang naipadala. Subukan ulit mamaya.",
+    "demo_mail": "Hindi makapagpadala ng e-mail ang mga demo account.",
+    "offer_mail_demo": "Hindi makapagpadala ng e-mail ang mga demo account. I-download na lang ang PDF.",
+    "offer_mail_address": "Maglagay ng isang wastong e-mail address.",
+    "offer_mail_reason_recipient": "Hindi tumatanggap ng mail ang address. Tingnan kung may maling baybay.",
+    "offer_mail_reason_unreachable": "Hindi maabot ang mail server. Subukang muli mamaya.",
+    "offer_mail_reason_settings": "Hindi tama ang mga setting ng mail server. Magtanong sa administrator.",
+    "offer_mail_reason_refused": "Hindi tinanggap ng mail server ang mensahe.",
+    "offer_text_changed_again": "Nagbago ulit ang teksto ng kumpanya. Suriin muna ang bagong teksto.",
+    "offer_contact_not_found": "Hindi nakita ang contact",
+    "offer_text_not_found": "Hindi nakita ang teksto",
+    "offer_text_limit": "Hanggang {count} sariling bloke ng teksto ang maaaring ilagay sa isang alok.",
+    "offer_text_needs_title": "Kailangan ng pamagat ang sariling bloke ng teksto."
   },
   "variations": {
     "boq_lines_are_traced": {

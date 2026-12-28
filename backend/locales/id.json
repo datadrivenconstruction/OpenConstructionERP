@@ -2718,6 +2718,12 @@
       "answer_intro": "Pertanyaan terkait paket tender {package} telah dijawab. Jawaban ini berlaku untuk semua peserta.",
       "question_label": "Pertanyaan",
       "answer_label": "Jawaban"
+    },
+    "offer_email": {
+      "intro": "Terlampir penawaran kami {number} untuk proyek {project}.",
+      "validity": "Penawaran berlaku sampai {date}.",
+      "questions": "Jika ada pertanyaan, silakan balas email ini.",
+      "closing": "Hormat kami"
     }
   },
   "property_dev": {

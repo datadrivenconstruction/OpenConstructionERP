@@ -20,6 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A BOQ position can be linked to one payment line of a contract only. To bill it on several lines, state the split in the payment breakdown. Links that already exist twice stay and are flagged.
 - A payment line whose BOQ position was deleted is no longer billed from progress until it is mapped again.
+- An offer can be e-mailed with its PDF from the offer page. The letter is proposed in the document language, can be edited and previewed, and nothing leaves without a click. Every attempt is listed with its result, and without a mail server the page says so.
+- Text blocks with a title of their own, for example general terms, in the company library or on a single offer, with a choice of the place where they print.
+- A draft offer shows which company texts have changed since it took them over, old and new wording side by side, and takes over the ones you choose. Texts edited on the offer are kept.
+
+### Fixed
+
+- Only a contact the user may open, or the client of the project, can be put on an offer.
+- Demo logins can no longer e-mail other people: tender invitations, reminders and rejections, RFQs, addenda and answers, reports, handover dossiers, property documents and client portal invitations. The work itself still runs, only the mail is left out.
 
 ## [21.2.0] - 2026-12-28
 

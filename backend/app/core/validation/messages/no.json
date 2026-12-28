@@ -1191,7 +1191,23 @@
     "unknown_role": "Ukjent rolle {role}.",
     "menu_not_found": "Selskapet har ingen meny ennå.",
     "menu_file_too_large": "Filen er for stor til å være en meny.",
-    "eot_decision_by_action": "De innvilgede dagene og avgjørelsen om et krav om fristforlengelse registreres ved å innvilge eller avvise kravet, ikke ved å redigere det."
+    "eot_decision_by_action": "De innvilgede dagene og avgjørelsen om et krav om fristforlengelse registreres ved å innvilge eller avvise kravet, ikke ved å redigere det.",
+    "offer_mail_needs_issued": "Bare et avgitt tilbud kan sendes på e-post.",
+    "offer_mail_off": "Ingen e-postserver er satt opp, så e-posten ble ikke sendt.",
+    "offer_mail_just_sent": "Tilbudet er nettopp sendt til denne adressen. Vent et minutt før du sender det på nytt.",
+    "offer_mail_limit": "Det er sendt for mange tilbuds-e-poster. Prøv igjen senere.",
+    "demo_mail": "Demokontoer kan ikke sende e-post.",
+    "offer_mail_demo": "Demokontoer kan ikke sende e-post. Last ned PDF-filen i stedet.",
+    "offer_mail_address": "Skriv inn én gyldig e-postadresse.",
+    "offer_mail_reason_recipient": "Adressen tar ikke imot e-post. Se etter skrivefeil.",
+    "offer_mail_reason_unreachable": "Fikk ikke kontakt med e-postserveren. Prøv igjen senere.",
+    "offer_mail_reason_settings": "Innstillingene for e-postserveren er feil. Spør administratoren.",
+    "offer_mail_reason_refused": "E-postserveren godtok ikke meldingen.",
+    "offer_text_changed_again": "Firmateksten er endret igjen. Kontroller den nye ordlyden først.",
+    "offer_contact_not_found": "Kontakten ble ikke funnet",
+    "offer_text_not_found": "Teksten ble ikke funnet",
+    "offer_text_limit": "Et tilbud kan ha høyst {count} egne tekstblokker.",
+    "offer_text_needs_title": "En egen tekstblokk må ha en tittel."
   },
   "variations": {
     "boq_lines_are_traced": {
