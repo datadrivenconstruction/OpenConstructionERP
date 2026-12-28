@@ -165,6 +165,8 @@ export interface EstimateLine {
   unit_cost: string | null;
   /** null = no amount and no quantity x unit cost yet. */
   computed_amount: string | null;
+  /** The bid bond whose quoted premium this line prices. */
+  source_bond_id?: string | null;
 }
 
 export interface NewLine {
@@ -200,13 +202,15 @@ export interface NewBond {
   premium: string | null;
   reserved_amount: string | null;
   expiry_date: string | null;
+  /** The quoted premium also pays for the payment and performance bond after an award. */
+  premium_covers_payment_performance?: boolean;
   /** A person's confirmation to save a bond that exceeds a surety limit. */
   confirm_over_limit?: boolean;
 }
 
 /** Only what changed: the server re-derives the face amount when the bid changes and the face is not sent. */
 export type BondChanges = Partial<
-  Pick<NewBond, 'program_id' | 'bid_amount' | 'face_amount' | 'premium' | 'reserved_amount' | 'confirm_over_limit'>
+  Pick<NewBond, 'program_id' | 'bid_amount' | 'face_amount' | 'premium' | 'reserved_amount' | 'premium_covers_payment_performance' | 'confirm_over_limit'>
 > & { bid_validity_until?: string | null; next_followup_date?: string | null };
 
 /** A surety limit a bond exceeds, as refused (409 `bond_over_capacity`) until confirmed. */
@@ -237,6 +241,9 @@ export interface Bond {
   program_id?: string | null;
   bid_amount?: string | null;
   premium?: string | null;
+  premium_covers_payment_performance?: boolean;
+  /** Guarantees of the contract that took over from this bond. */
+  awarded_guarantee_ids?: string[];
   reserved_amount?: string | null;
   bid_validity_until?: string | null;
   expiry_date?: string | null;
@@ -346,12 +353,17 @@ export const solicitationsApi = {
     apiPost<Estimate>(`/v1/solicitations/estimates/${estimateId}/promote/`, { project_id, confirm_unpriced }),
   programs: () => apiGet<Page<Program>>(`/v1/solicitations/surety-programs/`),
   addProgram: (body: NewProgram) => apiPost<Program>(`/v1/solicitations/surety-programs/`, body),
+  /** Hands the reserved capacity over to the bonds of the awarded contract. */
+  linkAward: (bondId: string, guarantee_ids: string[]) =>
+    apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/link-award/`, { guarantee_ids }),
   addBond: (body: NewBond) => apiPost<Bond>(`/v1/solicitations/bonds/`, body),
   updateBond: (bondId: string, body: BondChanges) => apiPatch<Bond>(`/v1/solicitations/bonds/${bondId}/`, body),
   extendBond: (bondId: string, body: { expiry_date: string; bid_validity_until?: string; note: string }) =>
     apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/extend/`, body),
   requestRelease: (bondId: string) => apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/request-release/`, {}),
   confirmRelease: (bondId: string) => apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/confirm-release/`, {}),
+  addBondPremium: (estimateId: string, bond_id: string) =>
+    apiPost<EstimateLine>(`/v1/solicitations/estimates/${estimateId}/bond-premium/`, { bond_id }),
   addLine: (estimateId: string, line: NewLine) =>
     apiPost(`/v1/solicitations/estimates/${estimateId}/lines/`, [line]),
   deleteLine: (lineId: string) => apiDelete(`/v1/solicitations/estimate-lines/${lineId}/`),

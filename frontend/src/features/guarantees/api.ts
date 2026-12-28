@@ -20,6 +20,7 @@ export type GuaranteeType =
   | 'bid_bond'
   | 'performance_bond'
   | 'payment_bond'
+  | 'payment_performance_bond'
   | 'advance_payment'
   | 'retention_bond'
   | 'warranty_bond'
@@ -43,11 +44,15 @@ export const GUARANTEE_TYPES: GuaranteeType[] = [
   'bid_bond',
   'performance_bond',
   'payment_bond',
+  'payment_performance_bond',
   'advance_payment',
   'retention_bond',
   'warranty_bond',
   'parent_company',
 ];
+
+/** Bonds a surety charges a premium for once the contract is awarded. */
+export const PREMIUM_TYPES: readonly GuaranteeType[] = ['performance_bond', 'payment_bond', 'payment_performance_bond'];
 
 export const GUARANTEE_DIRECTIONS: GuaranteeDirection[] = ['given', 'received'];
 
@@ -148,6 +153,31 @@ export interface Guarantee {
   days_to_expiry: number | null;
   alert_band: AlertBand | null;
   outstanding_advance: string | null;
+  /** Combined bond only: the cover per kind; null means the face amount. */
+  performance_cover?: string | null;
+  payment_cover?: string | null;
+  /** null = not known, never zero. */
+  premium_estimated?: string | null;
+  premium_source?: PremiumOrigin | null;
+  premium_actual?: string | null;
+}
+
+/** Where the estimated premium came from. */
+export interface PremiumOrigin {
+  kind: 'manual' | 'pursuit_bond' | 'boq_markup' | string;
+  name?: string;
+  boq?: string;
+}
+
+/** A bond line of one of the project's bills; `used_by` names the guarantee that already took it. */
+export interface PremiumSource {
+  markup_id: string;
+  boq_id: string;
+  boq_name: string;
+  name: string;
+  amount: string;
+  currency: string;
+  used_by: string | null;
 }
 
 export type GuaranteeEventAction =
@@ -226,6 +256,10 @@ export interface GuaranteeCreate {
   bid_id?: string | null;
   facility_id?: string | null;
   notes?: string | null;
+  performance_cover?: string | null;
+  payment_cover?: string | null;
+  premium_estimated?: string | null;
+  premium_actual?: string | null;
 }
 
 export type GuaranteeUpdate = Partial<GuaranteeCreate>;
@@ -395,6 +429,14 @@ export function createGuarantee(projectId: string, body: GuaranteeCreate): Promi
 
 export function updateGuarantee(projectId: string, id: string, body: GuaranteeUpdate): Promise<Guarantee> {
   return apiPatch<Guarantee, GuaranteeUpdate>(`${BASE}/projects/${projectId}/guarantees/${id}`, body);
+}
+
+export function fetchPremiumSources(projectId: string): Promise<PremiumSource[]> {
+  return apiGet<PremiumSource[]>(`${BASE}/projects/${projectId}/premium-sources`);
+}
+
+export function premiumFromEstimate(projectId: string, id: string, markupId: string): Promise<Guarantee> {
+  return apiPost<Guarantee>(`${BASE}/projects/${projectId}/guarantees/${id}/premium-from-estimate`, { markup_id: markupId });
 }
 
 export function deleteGuarantee(projectId: string, id: string): Promise<void> {

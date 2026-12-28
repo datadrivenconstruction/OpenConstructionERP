@@ -11,7 +11,9 @@ import { formatCurrency } from '@/shared/lib/money';
 import { ApiError } from '@/shared/lib/api';
 import { fmtList } from '@/shared/lib/formatters';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
-import { fetchFacilities, guaranteeKeys } from '@/features/guarantees/api';
+import { PREMIUM_TYPES, fetchFacilities, fetchGuarantees, guaranteeKeys } from '@/features/guarantees/api';
+import { typeLabel } from '@/features/guarantees/labels';
+import { projectsApi } from '@/features/projects/api';
 import { Field } from './Field';
 import { solicitationsApi, type Bond, type BondChanges, type LimitWarning, type Solicitation } from './api';
 import { FLAGS, RELEASE, decimalOrNull, label, notAnAmount, orNull, toInput } from './labels';
@@ -22,6 +24,7 @@ const NO_BOND = {
   bid_amount: '',
   face_amount: '',
   premium: '',
+  premium_covers_payment_performance: false,
   reserved_amount: '',
   expiry_date: '',
   bid_validity_until: '',
@@ -36,6 +39,7 @@ const formOf = (b: Bond): BondForm => ({
   bid_amount: toInput(b.bid_amount),
   face_amount: toInput(b.face_amount),
   premium: toInput(b.premium),
+  premium_covers_payment_performance: b.premium_covers_payment_performance ?? false,
   reserved_amount: toInput(b.reserved_amount),
   expiry_date: b.expiry_date ?? '',
   bid_validity_until: b.bid_validity_until ?? '',
@@ -50,9 +54,19 @@ function changesOf(before: Bond, now: BondForm): BondChanges {
   for (const k of ['program_id', 'bid_validity_until', 'next_followup_date'] as const) {
     if (now[k] !== was[k]) body[k] = orNull(now[k]);
   }
+  if (now.premium_covers_payment_performance !== was.premium_covers_payment_performance) {
+    body.premium_covers_payment_performance = now.premium_covers_payment_performance;
+  }
   return body;
 }
 const NO_PROGRAM = { surety_name: '', aggregate_limit: '', single_job_limit: '', capacity_confirmed_on: '', facility_id: '' };
+
+/** An open or a won bid; a bond the surety has released only once the bid is won. */
+function canLinkAward(b: Bond, row: Solicitation): boolean {
+  if (b.outcome === 'awarded_us') return true;
+  if (b.outcome !== 'pending' || row.our_result === 'lost') return false;
+  return b.release_status !== 'released_confirmed' || row.our_result === 'won';
+}
 
 /** The limits named by a refused save, or null when the failure is anything else. */
 function overLimit(err: unknown): LimitWarning[] | null {
@@ -92,6 +106,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
   const [program, setProgram] = useState(NO_PROGRAM);
   const [editing, setEditing] = useState<Bond | null>(null);
   const [extending, setExtending] = useState<string | null>(null);
+  const [linking, setLinking] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<LimitWarning[] | null>(null);
   // Any edit withdraws the pending confirmation: it was given for other numbers.
   const editBond = (patch: Partial<BondForm>) => {
@@ -118,6 +133,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
           bid_amount: decimalOrNull(bond.bid_amount),
           face_amount: decimalOrNull(bond.face_amount),
           premium: decimalOrNull(bond.premium),
+          ...(bond.premium_covers_payment_performance ? { premium_covers_payment_performance: true } : {}),
           reserved_amount: decimalOrNull(bond.reserved_amount),
           expiry_date: orNull(bond.expiry_date),
           confirm_over_limit: confirmed,
@@ -194,6 +210,23 @@ export function BondsTab({ row }: { row: Solicitation }) {
                 {t('solicitations.confirm_release', { defaultValue: 'Surety confirmed release' })}
               </Button>
             )}
+            {canLinkAward(b, row) && (
+              <Button variant="ghost" size="sm" disabledReason={edit.reason} onClick={() => setLinking(linking === b.id ? null : b.id)}>
+                {t('solicitations.link_award', { defaultValue: 'Link to the contract bonds' })}
+                {(b.awarded_guarantee_ids?.length ?? 0) > 0 && ` (${b.awarded_guarantee_ids!.length})`}
+              </Button>
+            )}
+            {linking === b.id && (
+              <LinkAwardForm
+                bond={b}
+                onClose={() => setLinking(null)}
+                onDone={() => {
+                  setLinking(null);
+                  void qc.invalidateQueries({ queryKey: guaranteeKeys.all });
+                  void done();
+                }}
+              />
+            )}
             {extending === b.id && (
               <ExtendForm
                 bond={b}
@@ -259,6 +292,16 @@ export function BondsTab({ row }: { row: Solicitation }) {
         <Field type="amount" text={t('solicitations.amount', { defaultValue: 'Amount' })} value={bond.bid_amount} onChange={(v) => editBond({ bid_amount: v })} />
         <Field type="amount" text={t('solicitations.face_amount', { defaultValue: 'Bond face amount' })} value={bond.face_amount} onChange={(v) => editBond({ face_amount: v })} />
         <Field type="amount" text={t('solicitations.premium', { defaultValue: 'Premium' })} value={bond.premium} onChange={(v) => editBond({ premium: v })} />
+        {bond.premium.trim() !== '' && (
+          <label className="flex items-center gap-1 text-sm">
+            <input
+              type="checkbox"
+              checked={bond.premium_covers_payment_performance}
+              onChange={(e) => editBond({ premium_covers_payment_performance: e.target.checked })}
+            />
+            {t('solicitations.premium_covers_award', { defaultValue: 'Also covers the payment and performance bond' })}
+          </label>
+        )}
         <Field type="amount" text={t('solicitations.reserved', { defaultValue: 'Reserved' })} value={bond.reserved_amount} onChange={(v) => editBond({ reserved_amount: v })} />
         {editing ? (
           <>
@@ -403,6 +446,78 @@ function Dated({ text, value }: { text: string; value?: string | null }) {
     <span className="text-content-secondary">
       {text}: <DateDisplay value={value} />
     </span>
+  );
+}
+
+/** The bonds of the awarded contract that take over from this bid bond, picked from the project's register. */
+function LinkAwardForm({ bond, onClose, onDone }: { bond: Bond; onClose: () => void; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [projectId, setProjectId] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const projects = useQuery({ queryKey: ['solicitations', 'projects'], queryFn: projectsApi.list });
+  const filters = { direction: 'given' as const };
+  const register = useQuery({
+    queryKey: guaranteeKeys.list(projectId, filters),
+    queryFn: () => fetchGuarantees(projectId, filters),
+    enabled: !!projectId,
+  });
+  const linked = new Set(bond.awarded_guarantee_ids ?? []);
+  const options = (register.data ?? []).filter((g) => PREMIUM_TYPES.includes(g.guarantee_type) && !linked.has(g.id));
+  const link = useMutation({ mutationFn: () => solicitationsApi.linkAward(bond.id, picked), onSuccess: onDone });
+  return (
+    <form
+      className="flex w-full flex-wrap items-end gap-2"
+      data-testid="link-award-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (picked.length > 0 && !link.isPending) link.mutate();
+      }}
+    >
+      <p className="w-full text-content-secondary">
+        {t('solicitations.link_award_hint', {
+          defaultValue: 'The capacity reserved for the bid passes to these bonds, so it is counted once.',
+        })}
+      </p>
+      <label className="text-sm">
+        {t('common.project', { defaultValue: 'Project' })}
+        <select
+          className="oe-input block"
+          value={projectId}
+          onChange={(e) => {
+            setProjectId(e.target.value);
+            setPicked([]);
+          }}
+        >
+          <option value="">-</option>
+          {(projects.data ?? []).map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {options.map((g) => (
+        <label key={g.id} className="flex items-center gap-1 text-sm">
+          <input
+            type="checkbox"
+            checked={picked.includes(g.id)}
+            onChange={(e) => setPicked(e.target.checked ? [...picked, g.id] : picked.filter((id) => id !== g.id))}
+          />
+          {g.reference}, {typeLabel(t, g.guarantee_type)}, {formatCurrency(g.amount, g.currency)}
+        </label>
+      ))}
+      {register.data && options.length === 0 && (
+        <span className="text-sm text-content-secondary">
+          {t('solicitations.link_award_none', { defaultValue: 'No payment or performance bond to link in this project' })}
+        </span>
+      )}
+      <Button type="submit" disabled={picked.length === 0} loading={link.isPending}>
+        {t('solicitations.save', { defaultValue: 'Save' })}
+      </Button>
+      <Button variant="secondary" onClick={onClose}>
+        {t('common.cancel', { defaultValue: 'Cancel' })}
+      </Button>
+    </form>
   );
 }
 

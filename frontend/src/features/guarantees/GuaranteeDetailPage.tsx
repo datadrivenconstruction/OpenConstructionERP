@@ -18,6 +18,7 @@ import { todayLocalISO } from '@/shared/lib/dates';
 import { fetchDocuments } from '@/features/documents/api';
 import {
   ALLOWED_TRANSITIONS,
+  PREMIUM_TYPES,
   advanceRecovery,
   deleteGuarantee,
   isDeletable,
@@ -34,6 +35,7 @@ import {
   type GuaranteeStatus,
 } from './api';
 import { actionLabel, directionLabel, eventLabel, sourceLabel, statusLabel, statusVariant, typeLabel } from './labels';
+import { GuaranteePremiumCard } from './GuaranteePremiumCard';
 import { AlertBadge, Money, ValidationBlock, inputCls, selectCls, textareaCls } from './ui';
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -266,6 +268,12 @@ export function GuaranteeDetailPage() {
               <dl className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
                 <Fact label={t('guarantees.field_amount', { defaultValue: 'Amount' })}><Money value={g.amount} currency={g.currency} /></Fact>
                 <Fact label={t('guarantees.original_amount', { defaultValue: 'Original amount' })}><Money value={g.original_amount} currency={g.currency} /></Fact>
+                {g.guarantee_type === 'payment_performance_bond' && (
+                  <>
+                    <Fact label={t('guarantees.performance_cover', { defaultValue: 'Covered for performance' })}><Money value={g.performance_cover ?? g.amount} currency={g.currency} /></Fact>
+                    <Fact label={t('guarantees.payment_cover', { defaultValue: 'Covered for payment' })}><Money value={g.payment_cover ?? g.amount} currency={g.currency} /></Fact>
+                  </>
+                )}
                 <Fact label={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })}><DateDisplay value={g.expiry_date} /></Fact>
                 <Fact label={t('guarantees.field_issue_date', { defaultValue: 'Issue date' })}><DateDisplay value={g.issue_date} /></Fact>
                 <Fact label={t('guarantees.field_direction', { defaultValue: 'Direction' })}>{directionLabel(t, g.direction)}</Fact>
@@ -281,6 +289,8 @@ export function GuaranteeDetailPage() {
             </Card>
 
             <ValidationBlock findings={g.findings} />
+
+            {PREMIUM_TYPES.includes(g.guarantee_type) && <GuaranteePremiumCard key={g.updated_at} guarantee={g} onError={onError} />}
 
             {g.guarantee_type === 'advance_payment' && (
               <Card padding="md" data-testid="guarantees-advance">
