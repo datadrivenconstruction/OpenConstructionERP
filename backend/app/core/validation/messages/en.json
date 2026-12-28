@@ -1145,6 +1145,14 @@
     "bill_fully_requested": {
       "pass": "Prices have been requested for every line of the BOQ.",
       "fail": "BOQ lines not fully requested yet: {open} of {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "The budget split adds up to the direct cost of the BOQ.",
+      "fail": "The budget split gives {parts}, the direct cost of the BOQ is {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} in {lines} BOQ lines has no exchange rate and is outside the split.",
+      "suggestion": "Enter an exchange rate for this currency in the project."
     }
   },
   "errors": {

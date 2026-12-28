@@ -2726,7 +2726,8 @@
       "answer_heading": "Közbeszerzési tisztázás",
       "answer_intro": "A(z) {package} ajánlati csomagra vonatkozó kérdésre választ adtunk. A válasz minden ajánlattevőre vonatkozik.",
       "question_label": "Kérdés",
-      "answer_label": "Válasz"
+      "answer_label": "Válasz",
+      "scope_title": "A pályázat módosított tartalma"
     },
     "offer_email": {
       "intro": "Mellékelten küldjük {number} számú ajánlatunkat a következő projekthez: {project}.",

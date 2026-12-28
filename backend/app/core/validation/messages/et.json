@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Hinnad on küsitud kõigile mahuloendi ridadele.",
       "fail": "Read, mis ei ole veel täielikult küsitud: {open}/{total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Eelarve jaotus võrdub koguselehe otsekuludega.",
+      "fail": "Eelarve jaotus annab {parts}, koguselehe otsekulud on {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} {lines} koguselehe real on vahetuskursita ja jaotusest väljas.",
+      "suggestion": "Sisestage projektis selle valuuta vahetuskurss."
     }
   },
   "errors": {

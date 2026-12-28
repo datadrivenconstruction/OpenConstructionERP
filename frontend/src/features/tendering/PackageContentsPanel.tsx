@@ -10,19 +10,22 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronDown, ChevronRight, FileText, Users } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, SkeletonTable } from '@/shared/ui';
+import { AlertTriangle, ChevronDown, ChevronRight, FileText, Users, X } from 'lucide-react';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, SkeletonTable } from '@/shared/ui';
 import { formatCurrency } from '@/shared/lib/money';
 import { fmtList, fmtNumber } from '@/shared/lib/formatters';
+import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useToastStore } from '@/stores/useToastStore';
 import {
   SCOPE_KINDS,
+  changePackageScope,
   getPackagePreview,
   packagePreviewQueryKey,
   patchPackageBudget,
   type PackagePreview,
   type PackagePreviewLine,
   type ScopeKind,
+  type ScopeLine,
 } from './api';
 
 type Translate = (k: string, o?: Record<string, unknown>) => string;
@@ -56,6 +59,19 @@ export function excludedFromPreview(preview: PackagePreview): Record<string, str
   return out;
 }
 
+/** What was ticked and unticked since the preview, line by line, for a package that is already issued. */
+export function scopeDiff(
+  before: Record<string, string[]>,
+  after: Record<string, string[]>,
+): { add: ScopeLine[]; remove: ScopeLine[] } {
+  const only = (from: Record<string, string[]>, than: Record<string, string[]>): ScopeLine[] =>
+    Object.entries(from).flatMap(([position_id, keys]) => {
+      const component_keys = keys.filter((k) => !(than[position_id] ?? []).includes(k));
+      return component_keys.length ? [{ position_id, component_keys }] : [];
+    });
+  return { add: only(before, after), remove: only(after, before) };
+}
+
 /** Whether a decimal string is a usable, non-negative amount. */
 export function isBudgetInput(value: string): boolean {
   const v = value.trim().replace(',', '.');
@@ -65,8 +81,14 @@ export function isBudgetInput(value: string): boolean {
 export function PackageContentsPanel({
   packageId,
   editable,
+  issued = false,
+  scopeEditable = editable,
 }: {
   packageId: string;
+  /** Bidders already have the package: a changed scope waits in a draft addendum. */
+  issued?: boolean;
+  /** False once offers are being compared: the scope stays while the budget may still change. */
+  scopeEditable?: boolean;
   /** False once the package is awarded or closed: budget and scope are fixed. */
   editable: boolean;
 }) {
@@ -97,7 +119,11 @@ export function PackageContentsPanel({
     queryClient.invalidateQueries({ queryKey: packagePreviewQueryKey(packageId) });
     queryClient.invalidateQueries({ queryKey: ['tendering-comparison', packageId] });
     queryClient.invalidateQueries({ queryKey: ['tendering-package', packageId] });
+    // The "already requested" marks of the bill follow the package.
+    queryClient.invalidateQueries({ queryKey: ['request-workspace'] });
+    queryClient.invalidateQueries({ queryKey: ['rfq-bidding'] });
   };
+  const { confirm, ...confirmProps } = useConfirm();
 
   const budgetMutation = useMutation({
     mutationFn: (value: string | null) => patchPackageBudget(packageId, { budget_override: value }),
@@ -111,13 +137,34 @@ export function PackageContentsPanel({
   });
 
   const scopeMutation = useMutation({
-    mutationFn: () =>
-      patchPackageBudget(packageId, {
+    mutationFn: async (removed?: string): Promise<number | null> => {
+      if (removed) return (await changePackageScope(packageId, { remove: [{ position_id: removed }] })).revision_no;
+      if (issued && preview) {
+        return (await changePackageScope(packageId, scopeDiff(excludedFromPreview(preview), excluded))).revision_no;
+      }
+      await patchPackageBudget(packageId, {
         resource_scope: { kinds: SCOPE_KINDS.filter((k) => kinds.has(k)), excluded },
-      }),
-    onSuccess: () => {
+      });
+      return null;
+    },
+    onSuccess: (addendum) => {
       invalidate();
-      addToast({ type: 'success', title: t('tendering.contents.scope_saved', { defaultValue: 'Scope saved' }) });
+      queryClient.invalidateQueries({ queryKey: ['tendering-addenda', packageId] });
+      // The package itself has not changed yet, so the ticks go back to what it holds.
+      if (addendum !== null && preview) {
+        setScopeDirty(false);
+        setExcluded(excludedFromPreview(preview));
+      }
+      addToast({
+        type: 'success',
+        title: t('tendering.contents.scope_saved', { defaultValue: 'Scope saved' }),
+        ...(addendum !== null && {
+          message: t('rfq_workspace.addendum_wait', {
+            defaultValue: 'Written to draft addendum {{number}}. It takes effect when you publish it.',
+            number: addendum,
+          }),
+        }),
+      });
     },
     onError: (error: Error) => {
       addToast({ type: 'error', title: t('toasts.error', { defaultValue: 'Error' }), message: error.message });
@@ -175,6 +222,12 @@ export function PackageContentsPanel({
     if (next.has(lineId)) next.delete(lineId);
     else next.add(lineId);
     setOpen(next);
+  };
+
+  const removeLine = async (line: PackagePreviewLine) => {
+    const title = t('tendering.contents.remove_line', { defaultValue: 'Take out of the package' });
+    const ok = await confirm({ title, message: `${line.ordinal} ${line.short_text}`.trim(), confirmLabel: title });
+    if (ok) scopeMutation.mutate(line.id);
   };
 
   const componentIncluded = (line: PackagePreviewLine, key: string, kind: string) =>
@@ -279,7 +332,7 @@ export function PackageContentsPanel({
               <input
                 type="checkbox"
                 checked={kinds.has(kind)}
-                disabled={!editable}
+                disabled={!scopeEditable || issued}
                 onChange={() => toggleKind(kind)}
                 data-testid={`scope-kind-${kind}`}
               />
@@ -287,19 +340,26 @@ export function PackageContentsPanel({
               <span className="text-content-tertiary">{kindCounts.get(kind) ?? 0}</span>
             </label>
           ))}
-          {editable && (
+          {scopeEditable && (
             <Button
               size="sm"
               variant="primary"
               disabled={!scopeDirty}
               loading={scopeMutation.isPending}
-              onClick={() => scopeMutation.mutate()}
+              onClick={() => scopeMutation.mutate(undefined)}
               data-testid="scope-save"
             >
               {t('tendering.contents.scope_save', { defaultValue: 'Save scope' })}
             </Button>
           )}
         </div>
+        {scopeEditable && issued && (
+          <p className="mt-2 text-xs text-semantic-warning">
+            {t('rfq_workspace.target_issued', {
+              defaultValue: 'This package is issued. Changes wait in a draft addendum until you publish it.',
+            })}
+          </p>
+        )}
         <p className="mt-2 text-xs text-content-tertiary">
           {t('tendering.contents.scope_hint', {
             defaultValue:
@@ -382,7 +442,23 @@ export function PackageContentsPanel({
                         <td className="px-2 py-1.5 text-right tabular-nums">{fmtNumber(Number(line.quantity || 0))}</td>
                         <td className="px-2 py-1.5 text-content-secondary">{line.unit}</td>
                         <td className="px-2 py-1.5 text-right tabular-nums">{money(line.budget_rate)}</td>
-                        <td className="px-2 py-1.5 text-right tabular-nums font-medium">{money(line.budget_total)}</td>
+                        <td className="px-2 py-1.5 text-right tabular-nums font-medium">
+                          <span className="inline-flex items-center gap-1">
+                            {money(line.budget_total)}
+                            {scopeEditable && (
+                              <button
+                                type="button"
+                                className="rounded p-0.5 text-content-tertiary hover:text-semantic-error"
+                                disabled={scopeMutation.isPending}
+                                title={t('tendering.contents.remove_line', { defaultValue: 'Take out of the package' })}
+                                aria-label={`${t('tendering.contents.remove_line', { defaultValue: 'Take out of the package' })}: ${line.ordinal} ${line.short_text}`}
+                                onClick={() => void removeLine(line)}
+                              >
+                                <X size={14} aria-hidden />
+                              </button>
+                            )}
+                          </span>
+                        </td>
                       </tr>
                       {open.has(line.id) &&
                         line.components.map((c) => (
@@ -394,7 +470,7 @@ export function PackageContentsPanel({
                                 <input
                                   type="checkbox"
                                   checked={componentIncluded(line, c.key, c.kind)}
-                                  disabled={!editable || !kinds.has(c.kind)}
+                                  disabled={!scopeEditable || !kinds.has(c.kind)}
                                   onChange={() => toggleComponent(line.id, c.key)}
                                   data-testid={`component-${line.id}-${c.key}`}
                                 />
@@ -481,6 +557,7 @@ export function PackageContentsPanel({
           )}
         </Card>
       </div>
+      <ConfirmDialog {...confirmProps} />
     </div>
   );
 }

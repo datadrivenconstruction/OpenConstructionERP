@@ -35,6 +35,7 @@ _TABLES: dict[str, dict[str, str]] = {
         "answer_subject": "Clarification {number} on the tender {package}",
         "answer_heading": "Tender clarification",
         "answer_intro": "A question on the tender package {package} has been answered. The answer applies to all bidders.",
+        "scope_title": "Changed scope of the tender",
         "question_label": "Question",
         "answer_label": "Answer",
     },
@@ -64,6 +65,11 @@ def _greeting(locale: str | None, company: str) -> str:
 
 def addendum_subject(locale: str | None, package_name: str, number: int) -> str:
     return _t(locale, "addendum_subject", package=package_name, number=str(number))
+
+
+def scope_addendum_title(locale: str | None) -> str:
+    """The title of an addendum drafted by a change of the package contents; bidders read it."""
+    return _t(locale, "scope_title")
 
 
 def addendum_html(*, locale: str | None, company_name: str, package_name: str, entry: dict[str, Any]) -> str:

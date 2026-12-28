@@ -2724,7 +2724,8 @@
       "answer_heading": "Làm rõ gói thầu",
       "answer_intro": "Câu hỏi về gói thầu {package} đã được trả lời. Câu trả lời áp dụng cho tất cả nhà thầu.",
       "question_label": "Câu hỏi",
-      "answer_label": "Trả lời"
+      "answer_label": "Trả lời",
+      "scope_title": "Phạm vi đấu thầu đã thay đổi"
     },
     "offer_email": {
       "intro": "Chúng tôi xin gửi kèm báo giá {number} cho dự án {project}.",

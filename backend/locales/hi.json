@@ -2749,7 +2749,8 @@
       "answer_heading": "निविदा स्पष्टीकरण",
       "answer_intro": "निविदा पैकेज {package} पर एक प्रश्न का उत्तर दिया गया है। यह उत्तर सभी बोलीदाताओं पर लागू होता है।",
       "question_label": "प्रश्न",
-      "answer_label": "उत्तर"
+      "answer_label": "उत्तर",
+      "scope_title": "निविदा का बदला हुआ दायरा"
     },
     "offer_email": {
       "intro": "परियोजना {project} के लिए हमारा प्रस्ताव {number} संलग्न है।",

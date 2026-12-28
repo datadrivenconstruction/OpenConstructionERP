@@ -2722,7 +2722,8 @@
       "answer_heading": "入札に関する回答",
       "answer_intro": "入札パッケージ {package} に関するご質問への回答を掲載しました。この回答は全入札者に適用されます。",
       "question_label": "質問",
-      "answer_label": "回答"
+      "answer_label": "回答",
+      "scope_title": "入札範囲の変更"
     },
     "offer_email": {
       "intro": "プロジェクト「{project}」の見積書 {number} を添付いたします。",

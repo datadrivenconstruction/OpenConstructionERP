@@ -66,11 +66,14 @@ export interface DraftPayload {
   client_id: string;
   kind: RequestKind;
   title: string;
+  /** An existing request the lines are added to; absent creates a new one. */
+  target_id?: string;
   deadline?: string;
   contact_ids?: string[];
   lines: Array<{
     resource_key: string | null;
     quantity?: string;
+    /** Empty for a resource: all the bill holds of it. */
     portions: Array<{ position_id: string; quantity: string }>;
   }>;
 }
@@ -80,13 +83,67 @@ export interface CreatedRequest {
   kind: RequestKind;
   id: string;
   title: string;
+  /** The lines went to a request that existed before. */
+  added?: boolean;
+  /** The draft addendum that carries the lines of an issued package. */
+  addendum_no?: number | null;
+}
+
+/** An existing request that can still take lines of the bill. */
+export interface RequestTarget extends RequestRef {
+  via_addendum: boolean;
+}
+
+interface BudgetLineShare {
+  position_id: string;
+  ordinal: string;
+  name: string;
+  amount: string;
+  requests: RequestRef[];
+}
+
+/** contracts - overlap + unassigned + not_requestable = direct_cost; plus markups = grand_total. */
+export interface BudgetSplit {
+  currency: string;
+  contracts: Array<{
+    request: RequestRef;
+    nature?: 'purchase' | 'service' | 'mixed';
+    lines: number;
+    amount: string;
+    shared: string;
+  }>;
+  overlap: string;
+  unassigned: string;
+  not_requestable: string;
+  direct_cost: string;
+  markups_total: string;
+  grand_total: string;
+  overlaps: BudgetLineShare[];
+  overlap_count: number;
+  open_lines: BudgetLineShare[];
+  open_count: number;
+  validation: { results?: Array<{ rule_id: string; passed: boolean; message: string }> };
+}
+
+const boqPath = (boqId: string) => `/v1/bid-management/tenders/rfq/workspace/boq/${encodeURIComponent(boqId)}`;
+
+/** Both keys sit under the workspace's own, so whatever refreshes it refreshes them. */
+export const targetsQueryKey = (boqId: string) => ['request-workspace', boqId, 'targets'] as const;
+export const budgetQueryKey = (boqId: string) => ['request-workspace', boqId, 'budget'] as const;
+
+export function fetchTargets(boqId: string): Promise<RequestTarget[]> {
+  return apiGet<RequestTarget[]>(`${boqPath(boqId)}/targets/`);
+}
+
+export function fetchBudgetSplit(boqId: string): Promise<BudgetSplit> {
+  return apiGet<BudgetSplit>(`${boqPath(boqId)}/budget/`);
 }
 
 export function fetchWorkspace(boqId: string): Promise<Workspace> {
   return apiGet<Workspace>(`/v1/bid-management/tenders/rfq/workspace/boq/${encodeURIComponent(boqId)}/`);
 }
 
-/** Create every draft, or none: the server does it in one transaction. */
+/** Create or extend a request from every draft, or none: the server does it in one transaction. */
 export function saveWorkspace(
   boqId: string,
   drafts: DraftPayload[],

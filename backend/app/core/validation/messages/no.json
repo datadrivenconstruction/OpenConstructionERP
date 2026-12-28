@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Det er bedt om priser på alle poster i mengdefortegnelsen.",
       "fail": "Poster som ennå ikke er fullt forespurt: {open} av {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Budsjettfordelingen stemmer med direkte kostnad i BOQ.",
+      "fail": "Budsjettfordelingen gir {parts}, direkte kostnad i BOQ er {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} i {lines} BOQ-linjer har ingen valutakurs og er utenfor fordelingen.",
+      "suggestion": "Legg inn en valutakurs for denne valutaen i prosjektet."
     }
   },
   "errors": {

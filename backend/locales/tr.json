@@ -2688,7 +2688,8 @@
       "answer_heading": "İhale açıklaması",
       "answer_intro": "{package} ihale paketine ilişkin bir soru yanıtlanmıştır. Yanıt tüm teklif verenler için geçerlidir.",
       "question_label": "Soru",
-      "answer_label": "Yanıt"
+      "answer_label": "Yanıt",
+      "scope_title": "İhalenin değişen kapsamı"
     },
     "offer_email": {
       "intro": "{project} projesi için {number} numaralı teklifimiz ektedir.",

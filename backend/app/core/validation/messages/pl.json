@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Zapytano o ceny wszystkich pozycji przedmiaru.",
       "fail": "Pozycje jeszcze nie w pełni objęte zapytaniami: {open} z {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Podział budżetu sumuje się do kosztów bezpośrednich kosztorysu.",
+      "fail": "Podział budżetu daje {parts}, a koszty bezpośrednie kosztorysu to {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} (pozycje kosztorysu: {lines}) nie ma kursu wymiany i jest poza podziałem.",
+      "suggestion": "Wprowadź w projekcie kurs wymiany dla tej waluty."
     }
   },
   "errors": {

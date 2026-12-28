@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Des prix ont été demandés pour toutes les lignes du bordereau.",
       "fail": "Lignes du bordereau pas encore entièrement demandées : {open} sur {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "La répartition du budget correspond au coût direct du DQE.",
+      "fail": "La répartition du budget donne {parts}, le coût direct du DQE est de {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} sur {lines} lignes du DQE n'ont pas de taux de change et restent hors répartition.",
+      "suggestion": "Saisissez un taux de change pour cette devise dans le projet."
     }
   },
   "errors": {

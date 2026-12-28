@@ -9,10 +9,10 @@ v3 §10 - money fields are Decimal-as-string in JSON.
 import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
 from app.core.decimal_types import FiniteDecimal
 
@@ -802,6 +802,10 @@ class AddendumBOQChange(BaseModel):
     quantity_before: str | None = Field(default=None, max_length=40)
     quantity_after: str | None = Field(default=None, max_length=40)
     description_before: str | None = Field(default=None, max_length=2000)
+    #: The resources of the line an ``add`` or ``delete`` is about; absent means the whole line.
+    component_keys: list[Annotated[str, Field(min_length=1, max_length=64)]] | None = Field(
+        default=None, max_length=500
+    )
 
 
 class AddendumAckEntry(BaseModel):
@@ -824,6 +828,46 @@ class AddendumCreate(BaseModel):
     boq_changes: list[AddendumBOQChange] = Field(default_factory=list, max_length=2000)
     new_deadline: str | None = Field(default=None, max_length=100)
     source_clarification_id: UUID | None = None
+
+
+class ScopeLine(BaseModel):
+    """A bill line of a package, or some of its resources."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    position_id: UUID
+    #: Component keys as the package preview lists them; absent means the whole line.
+    component_keys: list[Annotated[str, Field(min_length=1, max_length=64)]] | None = Field(
+        default=None, min_length=1, max_length=500
+    )
+
+
+class ScopeChangeRequest(BaseModel):
+    """Lines and resources to add to a package and to take out of it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    add: list[ScopeLine] = Field(default_factory=list, max_length=2000)
+    remove: list[ScopeLine] = Field(default_factory=list, max_length=2000)
+
+    @model_validator(mode="after")
+    def _check(self) -> "ScopeChangeRequest":
+        if not self.add and not self.remove:
+            raise ValueError("Name at least one line to add or to remove")
+        for lines in (self.add, self.remove):
+            if len({line.position_id for line in lines}) != len(lines):
+                raise ValueError("A bill line can appear only once")
+        return self
+
+
+class ScopeChangeResponse(BaseModel):
+    """What a scope change did; ``addendum_id`` is set when it waits for an addendum to be published."""
+
+    package_id: UUID
+    added: int
+    removed: int
+    addendum_id: str | None = None
+    revision_no: int | None = None
 
 
 class AddendumAcknowledgeRequest(BaseModel):

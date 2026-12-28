@@ -9,14 +9,21 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 
-const api = vi.hoisted(() => ({ createRFQ: vi.fn(), fetchBoqResources: vi.fn(), createTenderFromBoq: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchTargets: vi.fn(), saveWorkspace: vi.fn(), createRFQ: vi.fn(), fetchBoqResources: vi.fn(), createTenderFromBoq: vi.fn() }));
 vi.mock('@/features/rfq-bidding/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/rfq-bidding/api')>()),
   createRFQ: api.createRFQ,
   fetchBoqResources: api.fetchBoqResources,
 }));
+vi.mock('@/features/rfq-bidding/workspace/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/rfq-bidding/workspace/api')>()),
+  fetchTargets: api.fetchTargets,
+  saveWorkspace: api.saveWorkspace,
+}));
 vi.mock('./api', () => ({ boqApi: { createTenderFromBoq: api.createTenderFromBoq } }));
 
+import { ApiError } from '@/shared/lib/api';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { ResourceRequestDialog, type RequestKind } from './ResourceRequestDialog';
 
 function Where() {
@@ -42,6 +49,9 @@ const option = (key: string, category: string, used_in: unknown[] = []) => ({
 });
 
 beforeEach(() => {
+  useAuthStore.setState({ userRole: 'editor' });
+  api.fetchTargets.mockReset().mockResolvedValue([]);
+  api.saveWorkspace.mockReset();
   api.createRFQ.mockReset().mockResolvedValue({ id: 'r1' });
   api.createTenderFromBoq.mockReset().mockResolvedValue({ id: 't1' });
   api.fetchBoqResources.mockReset().mockResolvedValue([
@@ -55,6 +65,66 @@ async function pickSubcontract() {
   fireEvent.change(screen.getByLabelText(/Title/), { target: { value: 'Crew' } });
   return screen.getByRole('button', { name: 'Create' });
 }
+
+const pick = async (name: string) =>
+  fireEvent.click((await screen.findByText(name)).closest('label')!.querySelector('input')!);
+
+describe('adding to an existing request', () => {
+  beforeEach(() => {
+    api.fetchTargets.mockResolvedValue([
+      { kind: 'rfq', id: 'r7', title: 'RFQ-7 Steel', status: 'draft', via_addendum: false },
+      { kind: 'tender_package', id: 't7', title: 'Shell', status: 'issued', via_addendum: true },
+    ]);
+  });
+
+  it('sends the resources to the chosen request, warns when they are out, and asks before a second request', async () => {
+    api.saveWorkspace
+      .mockRejectedValueOnce(new ApiError(409, 'Conflict', { detail: { code: 'requested_twice', items: [] } }))
+      .mockResolvedValue({ created: [{ client_id: 'r7', kind: 'rfq', id: 'r7', title: 'RFQ-7 Steel', added: true }] });
+    open();
+    await pick('Name sub');
+    expect(screen.queryByText(/Already requested elsewhere/)).not.toBeInTheDocument();
+    await pick('Name mat');
+    expect(screen.getByText(/Already requested elsewhere/)).toHaveTextContent('Name mat');
+    fireEvent.change(await screen.findByLabelText('Add to an existing request'), { target: { value: 'r7' } });
+    expect(screen.queryByLabelText(/Title/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    const accept = await screen.findByLabelText(/Request it anyway/);
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+    fireEvent.click(accept);
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Added to existing requests')).toBeInTheDocument();
+    const [boq, drafts, accepted] = api.saveWorkspace.mock.calls[1]!;
+    expect([boq, accepted]).toEqual(['b1', true]);
+    expect(drafts).toEqual([
+      {
+        client_id: 'r7',
+        kind: 'rfq',
+        title: 'RFQ-7 Steel',
+        target_id: 'r7',
+        lines: [
+          { resource_key: 'sub', portions: [] },
+          { resource_key: 'mat', portions: [] },
+        ],
+      },
+    ]);
+    expect(api.createRFQ).not.toHaveBeenCalled();
+  });
+
+  it('says that an issued package takes them through an addendum', async () => {
+    api.saveWorkspace.mockResolvedValue({
+      created: [{ client_id: 't7', kind: 'tender_package', id: 't7', title: 'Shell', added: true, addendum_no: 2 }],
+    });
+    open();
+    await pick('Name sub');
+    fireEvent.click(screen.getByLabelText('Tender package'));
+    fireEvent.change(await screen.findByLabelText('Add to an existing request'), { target: { value: 't7' } });
+    expect(screen.getByText(/This package is issued/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText(/draft addendum 2/)).toBeInTheDocument();
+  });
+});
 
 describe('ResourceRequestDialog', () => {
   it('raises an RFQ over a subcontract resource in the currency of the bill', async () => {

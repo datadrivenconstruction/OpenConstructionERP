@@ -2726,7 +2726,8 @@
       "answer_heading": "Förtydligande av upphandlingen",
       "answer_intro": "En fråga om upphandlingspaketet {package} har besvarats. Svaret gäller alla anbudsgivare.",
       "question_label": "Fråga",
-      "answer_label": "Svar"
+      "answer_label": "Svar",
+      "scope_title": "Ändrad omfattning av upphandlingen"
     },
     "offer_email": {
       "intro": "Bifogat finns vår offert {number} för projektet {project}.",

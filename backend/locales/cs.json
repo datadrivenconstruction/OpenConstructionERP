@@ -2731,7 +2731,8 @@
       "answer_heading": "Upřesnění zakázky",
       "answer_intro": "Na dotaz k zakázce {package} byla zodpovězena odpověď. Odpověď platí pro všechny uchazeče.",
       "question_label": "Dotaz",
-      "answer_label": "Odpověď"
+      "answer_label": "Odpověď",
+      "scope_title": "Změněný rozsah zadávacího řízení"
     },
     "offer_email": {
       "intro": "V příloze zasíláme naši nabídku {number} k projektu {project}.",

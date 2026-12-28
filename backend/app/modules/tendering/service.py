@@ -558,28 +558,9 @@ class TenderingService:
         # Bill order, so the template reads like the bill it came from.
         included = [p for p in all_positions if p.id in included_ids]
 
-        # Build the compact line-item template (money as Decimal-as-string).
-        def _money_str(raw: object) -> str:
-            """Return a Decimal-as-string representation of a money value."""
-            try:
-                d = Decimal(str(raw)) if raw is not None else Decimal("0")
-                return format(d if d.is_finite() else Decimal("0"), "f")
-            except (InvalidOperation, ValueError, TypeError):
-                return "0"
+        from app.modules.tendering.scope_edit import template_line
 
-        line_item_template = [
-            {
-                "position_id": str(p.id),
-                "description": getattr(p, "description", "") or "",
-                "unit": getattr(p, "unit", "") or "",
-                "quantity": _money_str(getattr(p, "quantity", "0")),
-                "unit_rate": _money_str(getattr(p, "unit_rate", "0")),
-                "total": _money_str(getattr(p, "total", "0")),
-                # A heading groups the lines under it; nobody prices it.
-                "kind": "section" if is_heading_row(p) else "item",
-            }
-            for p in included
-        ]
+        line_item_template = [template_line(p) for p in included]
 
         # Infer project currency the same way apply_winner and _build_leveling do.
         from app.modules.projects.repository import ProjectRepository
@@ -876,7 +857,7 @@ class TenderingService:
         Both decide what the bids are measured against, so they are fixed once
         the package is decided, like the bids' own figures.
         """
-        from app.modules.tendering.package_contents import OVERRIDE_KEY, scope_to_metadata
+        from app.modules.tendering.package_contents import OVERRIDE_KEY, read_scope, scope_to_metadata
 
         touched = [k for k in ("budget_override", "resource_scope") if k in fields]
         if not touched:
@@ -893,6 +874,12 @@ class TenderingService:
         if "resource_scope" in fields:
             raw = fields.pop("resource_scope")
             meta[SCOPE_KEY] = scope_to_metadata(raw["kinds"], raw.get("excluded") or {}) if raw else None
+            if package.status != "draft" and read_scope(meta) != read_scope(package.metadata_):
+                # Bidders price what they were sent; a change reaches them as an addendum.
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail={"code": "tender_scope.issued", "params": {"name": package.name}},
+                )
         fields["metadata"] = meta
 
     async def package_positions(self, package: TenderPackage) -> list:
@@ -2643,6 +2630,23 @@ class TenderingService:
         logger.info("Addendum created: package=%s rev=%s", package_id, next_rev)
         return self._addendum_to_response(package_id, entry, meta)
 
+    async def discard_addendum(self, package: TenderPackage, addendum_id: str, user_id: str | None) -> None:
+        """Drop an addendum that never went out; a published one is part of the tender's record."""
+        from app.modules.tendering.scope_edit import ScopeEditor, refuse
+
+        package = await ScopeEditor(self.session).lock(package.id)
+        addenda = self._read_addenda(package)
+        entry = next((a for a in addenda if str(a.get("id")) == str(addendum_id)), None)
+        if entry is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Addendum not found")
+        if entry.get("published_at"):
+            raise refuse("tender_scope.addendum_published", number=str(entry.get("revision_no", "")))
+        package.metadata_ = {**(package.metadata_ or {}), "addenda": [a for a in addenda if a is not entry]}
+        await self.session.flush()
+        await addenda_logic.AddendaService(self.session).audit(
+            user_id, package, "addendum_discarded", {"addendum_id": addendum_id, "title": entry.get("title")}
+        )
+
     async def find_addendum_package(
         self,
         addendum_id: str,
@@ -2702,8 +2706,15 @@ class TenderingService:
         meta = dict(package.metadata_ or {})
         fields: dict[str, Any] = {}
         if entry.get("boq_changes"):
+            from app.modules.tendering.scope_edit import EmptyScopeError, refuse
+
             meta = addenda_logic.next_boq_revision(meta, entry, now)
-            meta = addenda_logic.apply_boq_changes_to_scope(meta, entry["boq_changes"])
+            try:
+                meta = addenda_logic.apply_boq_changes_to_scope(
+                    meta, entry["boq_changes"], await self.package_positions(package)
+                )
+            except EmptyScopeError as exc:
+                raise refuse("tender_scope.last_line", name=package.name) from exc
         if entry.get("new_deadline"):
             entry["previous_deadline"] = package.deadline
             fields["deadline"] = entry["new_deadline"]

@@ -32,6 +32,8 @@ export interface Draft {
   deadline: string;
   contactIds: string[];
   lines: DraftLine[];
+  /** An existing request the lines go to; its own page keeps the deadline and the invited firms. */
+  target?: { id: string; title: string };
 }
 
 export interface Item {
@@ -505,7 +507,7 @@ export const MAX_RFQ_LINES = 2000;
 export function draftProblem(draft: Draft): 'title' | 'lines' | 'size' | 'quantity' | null {
   if (draft.lines.length === 0) return 'lines';
   if (draft.kind === 'rfq' && draft.lines.length > MAX_RFQ_LINES) return 'size';
-  if (!draft.title.trim()) return 'title';
+  if (!draft.target && !draft.title.trim()) return 'title';
   if (draft.kind === 'rfq' && draft.lines.some((l) => l.quantity !== null && !isQuantity(l.quantity))) return 'quantity';
   return null;
 }
@@ -515,9 +517,10 @@ export function toPayload(draft: Draft): DraftPayload {
   return {
     client_id: draft.id,
     kind: draft.kind,
-    title: draft.title.trim(),
-    ...(draft.deadline ? { deadline: draft.deadline } : {}),
-    ...(rfq && draft.contactIds.length ? { contact_ids: draft.contactIds } : {}),
+    title: draft.target?.title ?? draft.title.trim(),
+    ...(draft.target ? { target_id: draft.target.id } : {}),
+    ...(!draft.target && draft.deadline ? { deadline: draft.deadline } : {}),
+    ...(!draft.target && rfq && draft.contactIds.length ? { contact_ids: draft.contactIds } : {}),
     lines: draft.lines.map((line) => ({
       resource_key: line.resourceKey,
       ...(rfq && line.quantity !== null ? { quantity: line.quantity } : {}),

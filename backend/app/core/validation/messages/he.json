@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "התבקשו מחירים לכל הסעיפים בכתב הכמויות.",
       "fail": "סעיפים שעדיין לא התבקשו במלואם: {open} מתוך {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "חלוקת התקציב שווה לעלות הישירה של כתב הכמויות.",
+      "fail": "חלוקת התקציב היא {parts}, והעלות הישירה של כתב הכמויות היא {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "ל-{amount} {currency} ב-{lines} סעיפים אין שער חליפין והם מחוץ לחלוקה.",
+      "suggestion": "הזינו בפרויקט שער חליפין למטבע זה."
     }
   },
   "errors": {

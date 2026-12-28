@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "工程量清单的所有项目均已询价。",
       "fail": "尚未全部询价的项目：{open} / {total}。"
+    },
+    "budget_split_reconciles": {
+      "pass": "预算划分与工程量清单的直接费一致。",
+      "fail": "预算划分合计为 {parts}，工程量清单的直接费为 {direct}（{currency}）。"
+    },
+    "budget_in_one_currency": {
+      "fail": "{lines} 个清单项中的 {amount} {currency} 没有汇率，未计入划分。",
+      "suggestion": "请在项目中输入该币种的汇率。"
     }
   },
   "errors": {

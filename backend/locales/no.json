@@ -2727,7 +2727,8 @@
       "answer_heading": "Avklaring til anbud",
       "answer_intro": "Et spørsmål til anbudspakken {package} er besvart. Svaret gjelder for alle tilbydere.",
       "question_label": "Spørsmål",
-      "answer_label": "Svar"
+      "answer_label": "Svar",
+      "scope_title": "Endret omfang av konkurransen"
     },
     "offer_email": {
       "intro": "Vedlagt finner du vårt tilbud {number} for prosjektet {project}.",
