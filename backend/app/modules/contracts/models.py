@@ -820,6 +820,9 @@ class ContractSecurity(Base):
         server_default="",
     )
     percent_of_contract: Mapped[Decimal | None] = mapped_column(Numeric(7, 4), nullable=True)
+    # Projected from the register for a bond that covers both kinds; empty means the face amount.
+    performance_cover: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    payment_cover: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
     valid_from: Mapped[str | None] = mapped_column(String(40), nullable=True)
     valid_to: Mapped[str | None] = mapped_column(String(40), nullable=True)
     status: Mapped[str] = mapped_column(

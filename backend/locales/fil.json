@@ -60,6 +60,9 @@
     "no_projects": "Wala pang proyekto"
   },
   "boq": {
+    "premium_card_currency": "Ang rate card ay nasa {card} at ang change order ay nasa {order}.",
+    "premium_sum_negative": "Bababa sa zero ang halagang sakop ng bond dahil sa pagbabago.",
+    "premium_bond_not_found": "Hindi nakita ang bond na ito sa proyekto.",
     "final_price_too_high": "Umaabot sa {percent}% ang pinagsamang rate sa huling presyo. Mula 100%, walang presyong makakasagot dito.",
     "final_price_amount_not_positive": "Dapat mas mataas sa zero ang rounding, minimum at bawas.",
     "rate_card_not_found": "Wala na ang talaan ng rate o linyang ito.",

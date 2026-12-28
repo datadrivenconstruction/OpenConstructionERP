@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "지급 및 이행 보증만 각각에 대해 별도의 한도를 가집니다.",
+    "cover_above_amount": "한도는 보증 금액을 초과할 수 없습니다.",
+    "premium_line_missing": "이 보증 행은 이 프로젝트의 내역서에 없습니다.",
+    "premium_not_for_this": "예상 수수료는 당사가 제공하는 지급 보증과 이행 보증에만 기록합니다.",
+    "premium_already_there": "예상 수수료가 이미 기록되어 있습니다. 먼저 지우세요.",
+    "premium_line_used": "이 행은 이미 {reference}에 사용되었습니다.",
+    "premium_currency": "보증은 {bond}, 내역서는 {bill}입니다.",
     "credit_line_exists": "이 신용 한도는 이미 있습니다"
   },
   "offer": {

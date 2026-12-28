@@ -60,6 +60,9 @@
     "no_projects": "Ingen projekter endnu"
   },
   "boq": {
+    "premium_card_currency": "Takstkortet er i {card}, og ændringsordren er i {order}.",
+    "premium_sum_negative": "Ændringen ville bringe det garanterede beløb under nul.",
+    "premium_bond_not_found": "Garantien blev ikke fundet i projektet.",
     "final_price_too_high": "Satserne af slutprisen giver tilsammen {percent} %. Fra 100 % kan ingen pris dække dem.",
     "final_price_amount_not_positive": "Afrunding, minimum og fradrag skal være beløb over nul.",
     "rate_card_not_found": "Denne takstskala eller linje findes ikke længere.",

@@ -60,6 +60,9 @@
     "no_projects": "Ei projekteja"
   },
   "boq": {
+    "premium_card_currency": "Hinnasto on valuutassa {card} ja muutostilaus valuutassa {order}.",
+    "premium_sum_negative": "Muutos veisi taatun summan alle nollan.",
+    "premium_bond_not_found": "Tätä vakuutta ei löytynyt projektista.",
     "final_price_too_high": "Lopullisesta hinnasta laskettavat prosentit ovat yhteensä {percent} %. Mikään hinta ei kata niitä 100 prosentista alkaen.",
     "final_price_amount_not_positive": "Pyöristyksen, vähimmäissumman ja vähennyksen on oltava nollaa suurempia.",
     "rate_card_not_found": "Tätä hinta-asteikkoa tai riviä ei enää ole.",

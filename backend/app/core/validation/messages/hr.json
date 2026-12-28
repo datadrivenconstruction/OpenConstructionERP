@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Samo jamstvo za plaćanje i izvedbu ima zasebno pokriće za svako od njih.",
+    "cover_above_amount": "Pokriće ne može biti veće od iznosa jamstva.",
+    "premium_line_missing": "Ova stavka jamstva nije ni u jednom troškovniku ovog projekta.",
+    "premium_not_for_this": "Procijenjena premija bilježi se samo za jamstva za plaćanje i izvedbu koja mi dajemo.",
+    "premium_already_there": "Procijenjena premija već je upisana. Najprije je izbrišite.",
+    "premium_line_used": "Ova se stavka već koristi za {reference}.",
+    "premium_currency": "Jamstvo je u {bond}, a troškovnik u {bill}.",
     "credit_line_exists": "Ova kreditna linija već postoji"
   },
   "offer": {

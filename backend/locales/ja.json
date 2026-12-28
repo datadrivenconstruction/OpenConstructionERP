@@ -60,6 +60,9 @@
     "no_projects": "プロジェクトなし"
   },
   "boq": {
+    "premium_card_currency": "料率表は {card}、変更指示は {order} です。",
+    "premium_sum_negative": "この変更により保証対象額がゼロを下回ります。",
+    "premium_bond_not_found": "この保証はプロジェクトに見つかりません。",
     "final_price_too_high": "最終価格に対する率の合計は {percent}% です。100%以上では成り立つ価格がありません。",
     "final_price_amount_not_positive": "端数処理、最低料金、控除額は0より大きい金額にしてください。",
     "rate_card_not_found": "この料率表または行はもう存在しません。",

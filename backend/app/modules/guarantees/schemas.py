@@ -29,6 +29,7 @@ GuaranteeTypeLiteral = Literal[
     "bid_bond",
     "performance_bond",
     "payment_bond",
+    "payment_performance_bond",
     "advance_payment",
     "retention_bond",
     "warranty_bond",
@@ -68,6 +69,11 @@ class GuaranteeBase(BaseModel):
     tender_id: UUID | None = None
     bid_id: UUID | None = None
     facility_id: UUID | None = None
+    # Combined bond only: what each kind is covered for; empty means the face amount.
+    performance_cover: Decimal18_4 | None = Field(default=None, gt=0)
+    payment_cover: Decimal18_4 | None = Field(default=None, gt=0)
+    premium_estimated: Decimal18_4 | None = Field(default=None, ge=0)
+    premium_actual: Decimal18_4 | None = Field(default=None, ge=0)
     notes: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -109,8 +115,30 @@ class GuaranteeUpdate(BaseModel):
     tender_id: UUID | None = None
     bid_id: UUID | None = None
     facility_id: UUID | None = None
+    performance_cover: Decimal18_4 | None = Field(default=None, gt=0)
+    payment_cover: Decimal18_4 | None = Field(default=None, gt=0)
+    premium_estimated: Decimal18_4 | None = Field(default=None, ge=0)
+    premium_actual: Decimal18_4 | None = Field(default=None, ge=0)
     notes: str | None = None
     metadata: dict[str, Any] | None = None
+
+
+class PremiumFromEstimate(BaseModel):
+    """The bond line of a bill whose amount becomes the estimated premium."""
+
+    markup_id: UUID
+
+
+class PremiumSourceOut(BaseModel):
+    """One bond line of the project's bills, and the guarantee it was already used for."""
+
+    markup_id: UUID
+    boq_id: UUID
+    boq_name: str
+    name: str
+    amount: Money
+    currency: str
+    used_by: str | None = None
 
 
 class TransitionRequest(BaseModel):
@@ -200,6 +228,11 @@ class GuaranteeResponse(BaseModel):
     tender_id: UUID | None = None
     bid_id: UUID | None = None
     facility_id: UUID | None = None
+    performance_cover: MoneyOpt = None
+    payment_cover: MoneyOpt = None
+    premium_estimated: MoneyOpt = None
+    premium_source: dict[str, Any] | None = None
+    premium_actual: MoneyOpt = None
     notes: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     documents: list[GuaranteeDocumentResponse] = Field(default_factory=list)

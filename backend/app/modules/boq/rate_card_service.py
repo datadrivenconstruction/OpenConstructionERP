@@ -12,6 +12,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any, NoReturn
 
 from fastapi import HTTPException, status
@@ -20,7 +21,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import get_locale
 from app.core.i18n import t as i18n_t
-from app.modules.boq.final_price import MINIMUM_KEY, RATE_CARD_KEY, ROUNDING_STEP_KEY, pricing_metadata
+from app.modules.boq.final_price import (
+    MINIMUM_KEY,
+    RATE_CARD_KEY,
+    ROUNDING_STEP_KEY,
+    Charge,
+    positive_or_none,
+    premium_change,
+    pricing_metadata,
+    round_to_step,
+)
 from app.modules.boq.models import BOQMarkup
 from app.modules.boq.rate_card_models import CARD_DRAFT, CARD_REVIEWED, CARD_WITHDRAWN, BOQRateCard
 from app.modules.boq.rate_card_schemas import RateCardApply, RateCardBody, RateCardVersionCreate, plain
@@ -71,6 +81,17 @@ def provenance_of(card: BOQRateCard, on: date) -> dict[str, Any]:
         "reviewed_at": card.reviewed_at.isoformat() if card.reviewed_at else None,
         "applied_for": on.isoformat(),
     }
+
+
+def charge_from(card: BOQRateCard) -> Charge:
+    """A card's tiers, minimum and rounding as the pricing functions read them."""
+    return Charge(
+        bands=tuple(
+            (Decimal(str(b["up_to"])) if b.get("up_to") else None, Decimal(str(b["percentage"]))) for b in card.bands
+        ),
+        minimum=positive_or_none(card.minimum_amount) or Decimal("0"),
+        step=positive_or_none(card.rounding_step),
+    )
 
 
 async def checked_pricing(session: AsyncSession, metadata: object, currency: str | None) -> dict[str, Any]:
@@ -221,13 +242,7 @@ class RateCardService:
             HTTPException 409: When the card is not the version in force on the
                 day, or is quoted in another currency than the bill.
         """
-        card = await self.get(body.card_id)
-        on = body.on_date or datetime.now(UTC).date()
-        family = (
-            await self.session.execute(select(BOQRateCard).where(BOQRateCard.family_id == card.family_id))
-        ).scalars()
-        if in_force(family, on).get(card.family_id) != card.id:
-            _refuse(status.HTTP_409_CONFLICT, "rate_card_not_in_force", date=on.isoformat())
+        card, on = await self._in_force(body.card_id, body.on_date)
         service = BOQService(self.session)
         currency, _fx = await service._resolve_project_fx(boq_id)  # noqa: SLF001 - the bill's own currency read
         # Tier limits are amounts of money, so a card is never read in another currency.
@@ -261,6 +276,49 @@ class RateCardService:
             MarkupUpdate(markup_type="banded", apply_to=body.apply_to, metadata=metadata),
             rate_card=stamp,
         )
+
+    async def _in_force(self, card_id: uuid.UUID, on_date: date | None) -> tuple[BOQRateCard, date]:
+        """The card and the day it is read for; 409 unless it is the reviewed version of that day."""
+        card = await self.get(card_id)
+        on = on_date or datetime.now(UTC).date()
+        family = (
+            await self.session.execute(select(BOQRateCard).where(BOQRateCard.family_id == card.family_id))
+        ).scalars()
+        if in_force(family, on).get(card.family_id) != card.id:
+            _refuse(status.HTTP_409_CONFLICT, "rate_card_not_in_force", date=on.isoformat())
+        return card, on
+
+    async def premium_change(
+        self,
+        card_id: uuid.UUID,
+        original: Decimal,
+        revised: Decimal,
+        currency: str,
+        money_step: Decimal,
+        on_date: date | None = None,
+    ) -> dict[str, Any]:
+        """Premium on the bonded sum before and after a change, and the rounded difference.
+
+        Raises:
+            HTTPException 409: When the card is not in force on the day or is in another currency.
+            HTTPException 422: When the change takes the bonded sum below zero.
+        """
+        card, on = await self._in_force(card_id, on_date)
+        if card.currency != currency:
+            _refuse(status.HTTP_409_CONFLICT, "premium_card_currency", card=card.currency, order=currency or "?")
+        if revised < 0:
+            _refuse(status.HTTP_422_UNPROCESSABLE_CONTENT, "premium_sum_negative")
+        before, after, change = premium_change(charge_from(card), original, revised, money_step)
+        return {
+            "original_premium": round_to_step(before, money_step),
+            "revised_premium": round_to_step(after, money_step),
+            "premium_change": change,
+            "rate_card": {
+                **provenance_of(card, on),
+                "rounding_step": card.rounding_step or None,
+                "minimum_amount": card.minimum_amount or None,
+            },
+        }
 
     async def _lock_family(self, family_id: uuid.UUID) -> None:
         """Versions of one card are numbered and released one at a time."""

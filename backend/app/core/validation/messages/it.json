@@ -3481,6 +3481,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Solo una garanzia di pagamento e buona esecuzione ha una copertura distinta per ciascuna.",
+    "cover_above_amount": "La copertura non può superare l'importo della garanzia.",
+    "premium_line_missing": "Questa riga di garanzia non è in nessun computo di questo progetto.",
+    "premium_not_for_this": "Il premio stimato si registra solo per le garanzie di pagamento e buona esecuzione che forniamo noi.",
+    "premium_already_there": "Un premio stimato è già registrato. Cancellarlo prima.",
+    "premium_line_used": "Questa riga è già usata per {reference}.",
+    "premium_currency": "La garanzia è in {bond} e il computo in {bill}.",
     "credit_line_exists": "Questa linea di credito esiste già"
   },
   "offer": {

@@ -60,6 +60,9 @@
     "no_projects": "Žádné projekty"
   },
   "boq": {
+    "premium_card_currency": "Sazebník je v {card} a změnový list je v {order}.",
+    "premium_sum_negative": "Změna by snížila zaručenou částku pod nulu.",
+    "premium_bond_not_found": "Tato záruka nebyla v projektu nalezena.",
     "final_price_too_high": "Sazby z konečné ceny činí dohromady {percent} %. Od 100 % je žádná cena nepokryje.",
     "final_price_amount_not_positive": "Zaokrouhlení, minimum a odpočet musí být částky větší než nula.",
     "rate_card_not_found": "Tento sazebník nebo položka už neexistuje.",

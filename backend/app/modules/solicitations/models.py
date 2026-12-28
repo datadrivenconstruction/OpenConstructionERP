@@ -285,6 +285,7 @@ class SolicitationEstimateLine(Base):
     """One estimate line: top-down allowance, bottom-up resource line, or anything between."""
 
     __tablename__ = "oe_solicitation_estimate_line"
+    __table_args__ = (Index("ux_solicitation_estimate_line_bond", "estimate_id", "source_bond_id", unique=True),)
 
     estimate_id: Mapped[uuid.UUID] = mapped_column(
         GUID(), ForeignKey("oe_solicitation_estimate.id", ondelete="CASCADE"), nullable=False, index=True
@@ -302,3 +303,5 @@ class SolicitationEstimateLine(Base):
     wbs_code: Mapped[str] = mapped_column(String(60), nullable=False, default="", server_default="")
     schedule_ref: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
     baseline_ref: Mapped[str] = mapped_column(String(120), nullable=False, default="", server_default="")
+    # The bid bond whose premium this line prices, at most once in an estimate.
+    source_bond_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)

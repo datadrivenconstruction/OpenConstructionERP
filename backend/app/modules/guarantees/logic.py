@@ -29,11 +29,20 @@ GUARANTEE_TYPES: tuple[str, ...] = (
     "bid_bond",
     "performance_bond",
     "payment_bond",
+    "payment_performance_bond",
     "advance_payment",
     "retention_bond",
     "warranty_bond",
     "parent_company",
 )
+# One bond for the performance of the works and for paying those who carry them out.
+COMBINED_TYPE = "payment_performance_bond"
+# The types that secure each kind of obligation. A check that asks for a kind takes any of them.
+PERFORMANCE_TYPES: tuple[str, ...] = ("performance_bond", COMBINED_TYPE)
+PAYMENT_TYPES: tuple[str, ...] = ("payment_bond", COMBINED_TYPE)
+# In the order one combined premium is recorded: on the instrument that covers most of it.
+PREMIUM_TYPES: tuple[str, ...] = (COMBINED_TYPE, "performance_bond", "payment_bond")
+COVER_FIELDS: tuple[str, ...] = ("performance_cover", "payment_cover")
 STATUSES: tuple[str, ...] = (
     "draft",
     "requested",
@@ -92,6 +101,7 @@ CONTRACT_SECURITY_STATUS: Mapping[str, str] = {
 CONTRACT_SECURITY_TYPE_MAP: Mapping[str, str] = {
     "performance_bond": "performance_bond",
     "payment_bond": "payment_bond",
+    "payment_performance_bond": "payment_performance_bond",
     "advance_payment_bond": "advance_payment",
     "retention_bond": "retention_bond",
     "parent_company_guarantee": "parent_company",
@@ -101,6 +111,7 @@ REGISTER_TO_SECURITY_TYPE: Mapping[str, str] = {
     "bid_bond": "bank_guarantee",
     "performance_bond": "performance_bond",
     "payment_bond": "payment_bond",
+    "payment_performance_bond": "payment_performance_bond",
     "advance_payment": "advance_payment_bond",
     "retention_bond": "retention_bond",
     "warranty_bond": "bank_guarantee",
@@ -116,6 +127,25 @@ def can_transition(current: str, target: str) -> bool:
 def is_live(status: str | None) -> bool:
     """Whether the status counts as an outstanding bank liability."""
     return (status or "") in LIVE_STATUSES
+
+
+def was_issued(status: str | None) -> bool:
+    """Whether the instrument exists or has existed: a draft or a request secures nothing."""
+    return (status or "") in LIVE_STATUSES | CLOSED_STATUSES
+
+
+def cover_problem(guarantee_type: str, amount: Decimal, covers: Iterable[Decimal | None]) -> str | None:
+    """Why the cover per kind cannot stand: a message key, or ``None`` when it can.
+
+    The face amount is the most the surety pays in total, so neither kind can be covered
+    for more. The two may add up to more than the face: that is one sum shared by both.
+    """
+    stated = [c for c in covers if c is not None]
+    if not stated:
+        return None
+    if guarantee_type != COMBINED_TYPE:
+        return "cover_only_on_combined"
+    return "cover_above_amount" if any(c > amount for c in stated) else None
 
 
 def add_months(start: date, months: int) -> date:

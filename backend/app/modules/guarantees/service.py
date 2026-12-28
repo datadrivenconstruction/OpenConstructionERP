@@ -47,6 +47,7 @@ _REF_PREFIX = {
     "bid_bond": "BB",
     "performance_bond": "PB",
     "payment_bond": "PYB",
+    "payment_performance_bond": "PPB",
     "advance_payment": "APG",
     "retention_bond": "RB",
     "warranty_bond": "WB",
@@ -57,7 +58,16 @@ _CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _NOT_NULL_FIELDS = frozenset(
     {"issuer_bank", "beneficiary", "applicant", "amount", "auto_extend", "replaces_cash_retention"}
 )
-_MONEY_FIELDS = ("amount", "advance_amount", "contract_value")
+_MONEY_FIELDS = (
+    "amount",
+    "advance_amount",
+    "contract_value",
+    *logic.COVER_FIELDS,
+    "premium_estimated",
+    "premium_actual",
+)
+# A premium estimate a person typed or cleared. Nothing carried from an estimate replaces it.
+_BY_HAND = {"kind": "manual"}
 _TRACKED_FIELDS = (
     "reference",
     "issuer_bank",
@@ -84,6 +94,9 @@ _TRACKED_FIELDS = (
     "tender_id",
     "bid_id",
     "facility_id",
+    *logic.COVER_FIELDS,
+    "premium_estimated",
+    "premium_actual",
     "notes",
 )
 
@@ -125,6 +138,27 @@ def _unprocessable(detail: str) -> HTTPException:
     return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail)
 
 
+def _refuse(code: int, key: str, **params: str) -> HTTPException:
+    return HTTPException(code, detail=translate(f"guarantees.{key}", locale=get_locale(), **params))
+
+
+def _check_cover(row: Guarantee) -> None:
+    problem = logic.cover_problem(row.guarantee_type, row.amount, (row.performance_cover, row.payment_cover))
+    if problem:
+        raise _refuse(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
+
+
+def _limit_cover(row: Guarantee) -> dict[str, Any]:
+    """Bring the cover per kind down to a face amount that has been reduced; the changes made."""
+    changes: dict[str, Any] = {}
+    for name in logic.COVER_FIELDS:
+        value = getattr(row, name)
+        if value is not None and value > row.amount:
+            changes[name] = {"from": _jsonable(value), "to": _jsonable(row.amount)}
+            setattr(row, name, row.amount)
+    return changes
+
+
 def _clean_currency(value: str | None) -> str:
     code = (value or "").strip().upper()
     if code and not _CURRENCY_RE.match(code):
@@ -158,6 +192,8 @@ def snapshot_row(row: Guarantee) -> dict[str, Any]:
         "defects_period_months": row.defects_period_months,
         "advance_amount": row.advance_amount,
         "advance_recovered": row.advance_recovered,
+        "premium_estimated": row.premium_estimated,
+        "premium_actual": row.premium_actual,
         "contract_id": str(row.contract_id) if row.contract_id else None,
     }
 
@@ -286,6 +322,8 @@ class GuaranteesService:
         sec.reference = row.reference
         sec.provider_name = row.issuer_bank or ""
         sec.amount = row.amount
+        sec.performance_cover = row.performance_cover
+        sec.payment_cover = row.payment_cover
         sec.currency = row.currency or ""
         sec.percent_of_contract = row.percent_of_contract
         sec.valid_from = row.issue_date.isoformat() if row.issue_date else None
@@ -316,6 +354,9 @@ class GuaranteesService:
         row.currency = _clean_currency(row.currency) or await self._project_currency(project_id)
         await self._check_facility(row)
         _round_row_money(row)
+        _check_cover(row)
+        if row.premium_estimated is not None:
+            row.premium_source = dict(_BY_HAND)
         row.original_amount = row.amount
         if row.status == "issued" and row.issue_date is None:
             row.issue_date = _today()
@@ -363,6 +404,9 @@ class GuaranteesService:
         if row.subcontractor_id is not None and row.direction != "received":
             raise _unprocessable("A bond from a subcontractor has direction 'received'")
         _round_row_money(row)
+        _check_cover(row)
+        if "premium_estimated" in changes:
+            row.premium_source = dict(_BY_HAND)
         if "amount" in changes and row.status in ("draft", "requested"):
             row.original_amount = row.amount
         if meta is not None:
@@ -436,6 +480,7 @@ class GuaranteesService:
             if req.new_amount is None or req.new_amount >= row.amount:
                 raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="A reduction needs a lower amount")
             row.amount = logic.round_money(req.new_amount, row.currency)
+            changes.update(_limit_cover(row))
         if target == "issued" and row.issue_date is None:
             row.issue_date = _today()
         if target == "issued":
@@ -456,7 +501,7 @@ class GuaranteesService:
         await self._project_to_contract(row)
         await self.session.flush()
         self._publish("status_changed", row, from_status=before_status)
-        if target == "issued" and row.guarantee_type == "performance_bond":
+        if target == "issued" and row.guarantee_type in logic.PERFORMANCE_TYPES:
             await self._release_winning_bid_bond(row, actor_id)
         return row
 
@@ -505,6 +550,118 @@ class GuaranteesService:
                 released += 1
         await self.session.flush()
         return released
+
+    # -- premium: estimated against charged --------------------------------
+
+    async def carry_premium(
+        self, guarantees: list[Guarantee], premium: Decimal, currency: str, source: dict[str, Any]
+    ) -> Guarantee | None:
+        """Record one estimated premium on one of ``guarantees``; the row it went to, or ``None``.
+
+        A premium quoted for several instruments together is one cost, so it goes to one
+        of them. Repeating the call changes nothing, and neither a figure typed by hand nor
+        one carried from elsewhere is replaced.
+        """
+        ids = [g.id for g in guarantees]
+        stmt = select(Guarantee).where(Guarantee.id.in_(ids)).order_by(Guarantee.id).with_for_update()
+        rows = (await self.session.execute(stmt.execution_options(populate_existing=True))).scalars().all()
+        # Somebody has already said what one of these instruments is estimated to cost.
+        if any(r.premium_source is not None or r.premium_estimated is not None for r in rows):
+            return None
+        open_rows = [
+            r
+            for r in rows
+            if r.guarantee_type in logic.PREMIUM_TYPES
+            and r.status not in logic.CLOSED_STATUSES
+            and r.currency == currency
+        ]
+        open_rows.sort(key=lambda r: (logic.PREMIUM_TYPES.index(r.guarantee_type), r.reference))
+        row = open_rows[0] if open_rows else None
+        if row is not None:
+            await self._set_premium_estimate(row, premium, source, None)
+        return row
+
+    async def _set_premium_estimate(
+        self, row: Guarantee, premium: Decimal, source: dict[str, Any], actor_id: str | None
+    ) -> None:
+        before = row.premium_estimated
+        row.premium_estimated = logic.round_money(premium, row.currency)
+        row.premium_source = {**source, "carried_on": _today().isoformat()}
+        self._audit(
+            row,
+            "updated",
+            actor_id=actor_id,
+            changes={"premium_estimated": {"from": _jsonable(before), "to": _jsonable(row.premium_estimated)}},
+            source=source["kind"],
+            source_id=source.get("id"),
+        )
+        await self.session.flush()
+
+    async def premium_sources(self, project_id: uuid.UUID) -> list[dict[str, Any]]:
+        """The bond lines of the project's bills with the amount each bill gives them."""
+        try:
+            from app.modules.boq.models import BOQ, BOQMarkup
+            from app.modules.boq.service import BOQService
+        except ImportError:  # pragma: no cover - boq module absent
+            return []
+        stmt = (
+            select(BOQ)
+            .where(
+                BOQ.project_id == project_id,
+                BOQ.id.in_(select(BOQMarkup.boq_id).where(BOQMarkup.category == "bond", BOQMarkup.is_active)),
+            )
+            .order_by(BOQ.name, BOQ.id)
+        )
+        currency = await self._project_currency(project_id)
+        used = {
+            (r.premium_source or {}).get("id"): r.reference
+            for r in await self.repo.list(project_id=project_id)
+            if (r.premium_source or {}).get("kind") == "boq_markup"
+        }
+        out: list[dict[str, Any]] = []
+        for boq in (await self.session.execute(stmt)).scalars().all():
+            _direct, amounts = await BOQService(self.session).calculate_markups(boq.id)
+            for line, amount in amounts:
+                if line.category == "bond" and line.is_active and amount > 0:
+                    out.append(
+                        {
+                            "markup_id": line.id,
+                            "boq_id": boq.id,
+                            "boq_name": boq.name,
+                            "name": line.name,
+                            "amount": logic.round_money(Decimal(str(amount)), currency),
+                            "currency": currency,
+                            "used_by": used.get(str(line.id)),
+                        }
+                    )
+        return out
+
+    async def premium_from_estimate(
+        self, project_id: uuid.UUID, guarantee_id: uuid.UUID, markup_id: uuid.UUID, actor_id: str | None = None
+    ) -> Guarantee:
+        """Take the estimated premium of a guarantee from a bond line of the project's bills."""
+        # The project row is the lock: a line picked twice at once is refused the second time.
+        from app.modules.projects.models import Project
+
+        await self.session.execute(select(Project.id).where(Project.id == project_id).with_for_update())
+        row = await self.require(project_id, guarantee_id)
+        await self.session.refresh(row)
+        line = next((s for s in await self.premium_sources(project_id) if s["markup_id"] == markup_id), None)
+        if line is None:
+            raise _refuse(status.HTTP_404_NOT_FOUND, "premium_line_missing")
+        if row.status in logic.CLOSED_STATUSES or row.guarantee_type not in logic.PREMIUM_TYPES:
+            raise _refuse(status.HTTP_409_CONFLICT, "premium_not_for_this")
+        if row.premium_estimated is not None:
+            raise _refuse(status.HTTP_409_CONFLICT, "premium_already_there")
+        if line["used_by"]:
+            raise _refuse(status.HTTP_409_CONFLICT, "premium_line_used", reference=line["used_by"])
+        if line["currency"] != row.currency:
+            raise _refuse(
+                status.HTTP_409_CONFLICT, "premium_currency", bond=row.currency or "?", bill=line["currency"] or "?"
+            )
+        source = {"kind": "boq_markup", "id": str(line["markup_id"]), "name": line["name"], "boq": line["boq_name"]}
+        await self._set_premium_estimate(row, line["amount"], source, actor_id)
+        return row
 
     # -- advance recovery --------------------------------------------------
 
@@ -665,7 +822,8 @@ class GuaranteesService:
                 claim_statuses = [s for (s,) in claims.all()]
                 required = await self.session.execute(
                     select(ContractSecurity.id).where(
-                        ContractSecurity.contract_id == c.id, ContractSecurity.security_type == "performance_bond"
+                        ContractSecurity.contract_id == c.id,
+                        ContractSecurity.security_type.in_(logic.PERFORMANCE_TYPES),
                     )
                 )
                 terms = c.terms or {}
@@ -952,7 +1110,7 @@ async def first_payment_gate(
             await session.execute(
                 select(ContractSecurity).where(
                     ContractSecurity.contract_id == contract_id,
-                    ContractSecurity.security_type == "performance_bond",
+                    ContractSecurity.security_type.in_(logic.PERFORMANCE_TYPES),
                 )
             )
         )
@@ -964,7 +1122,7 @@ async def first_payment_gate(
             await session.execute(
                 select(Guarantee).where(
                     Guarantee.contract_id == contract_id,
-                    Guarantee.guarantee_type == "performance_bond",
+                    Guarantee.guarantee_type.in_(logic.PERFORMANCE_TYPES),
                     Guarantee.direction == "given",
                 )
             )

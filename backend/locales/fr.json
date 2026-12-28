@@ -60,6 +60,9 @@
     "no_projects": "Aucun projet"
   },
   "boq": {
+    "premium_card_currency": "Le barème est en {card} et l'avenant en {order}.",
+    "premium_sum_negative": "La modification ferait passer le montant cautionné sous zéro.",
+    "premium_bond_not_found": "Cette caution est introuvable dans le projet.",
     "final_price_too_high": "Les taux sur le prix final totalisent {percent} %. À partir de 100 %, aucun prix ne peut les couvrir.",
     "final_price_amount_not_positive": "L'arrondi, le minimum et la déduction doivent être des montants supérieurs à zéro.",
     "rate_card_not_found": "Ce barème ou cette ligne n'existe plus.",

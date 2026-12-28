@@ -46,6 +46,9 @@
     "zoom_to_fit": "Prilagodi pogledu"
   },
   "boq": {
+    "premium_card_currency": "Cjenik je u {card}, a nalog za promjenu u {order}.",
+    "premium_sum_negative": "Promjena bi zajamčeni iznos spustila ispod nule.",
+    "premium_bond_not_found": "Ovo jamstvo nije pronađeno u projektu.",
     "final_price_too_high": "Stope na konačnu cijenu zajedno iznose {percent}%. Od 100% nadalje nijedna ih cijena ne može pokriti.",
     "final_price_amount_not_positive": "Zaokruživanje, minimum i odbitak moraju biti iznosi veći od nule.",
     "rate_card_not_found": "Ovaj cjenik stopa ili stavka više ne postoji.",

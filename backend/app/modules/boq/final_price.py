@@ -323,6 +323,22 @@ def tariff_amount(charge: Charge, base: Decimal) -> Decimal:
     return Decimal(value.numerator) / Decimal(value.denominator)
 
 
+def premium_change(
+    charge: Charge, original: Decimal, revised: Decimal, money_step: Decimal = CENT
+) -> tuple[Fraction, Fraction, Decimal]:
+    """What a changed base adds to a charge: exact amount before, exact amount after, rounded difference.
+
+    The rounding of the charge applies once, to the difference. Rounding both amounts
+    first can move the result by a whole step.
+    """
+
+    def exact(base: Decimal) -> Fraction:
+        return max(Fraction(charge.minimum), tariff(charge, Fraction(base))) if base > 0 else _ZERO
+
+    before, after = exact(original), exact(revised)
+    return before, after, round_to_step(after - before, charge.step or money_step)
+
+
 def percent_text(percent: Decimal | None) -> str:
     """The combined rate of a refusal for a sentence, without trailing zeros."""
     return format((percent or Decimal("100")).normalize(), "f")
