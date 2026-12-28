@@ -17,9 +17,13 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
 
+from app.modules.boq.final_price import pricing_metadata
+
 if TYPE_CHECKING:
     import uuid
+    from collections.abc import Iterable
 
+    from app.modules.boq.models import BOQMarkup
     from app.modules.boq.service import BOQService
 
 logger = logging.getLogger(__name__)
@@ -59,3 +63,24 @@ async def markup_amounts_for_rules(
 
 
 __all__ = ["markup_amounts_for_rules"]
+
+
+def markup_rule_rows(markups: Iterable[BOQMarkup]) -> list[dict[str, Any]]:
+    """The markup stack as the boq.markup.* rules read it. A field left out here silences a rule."""
+    return [
+        {
+            "id": str(markup.id),
+            "name": markup.name,
+            "markup_type": markup.markup_type,
+            "category": markup.category,
+            "percentage": markup.percentage,
+            "fixed_amount": markup.fixed_amount,
+            "apply_to": markup.apply_to,
+            "sort_order": markup.sort_order,
+            "is_active": markup.is_active,
+            "scope_position_id": (str(markup.scope_position_id) if markup.scope_position_id else None),
+            "overrides_id": (str(markup.overrides_id) if markup.overrides_id else None),
+            "pricing": pricing_metadata(markup.metadata_),
+        }
+        for markup in markups
+    ]
