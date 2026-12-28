@@ -219,6 +219,8 @@ class ContractResponse(BaseModel):
     # The contract's own account: the whole value of a lump-sum contract, and
     # the default of its lines (see costmodel.inheritance_service).
     cost_line_id: UUID | None = None
+    # The sales taxes agreed with the client; None when the contract states none.
+    tax_components: list[dict[str, Any]] | None = None
     created_by: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict, validation_alias="metadata_")
     created_at: datetime

@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Alternative {ordinal} points to item {target}, which is not in the offer.",
     "mixed_currencies": "The offer mixes currencies.",
     "no_tax_rate": "No tax rate for {country} on {date} in the pack.",
+    "tax_combined": "One combined tax of {rate}% is printed. Use the separate taxes {taxes} so that each one shows on the offer.",
     "tax_unnamed": "Every tax on the offer needs its own name.",
     "tax_amounts_mismatch": "The tax amounts do not match the taxes of the offer.",
     "project_tax_changed": "The project now charges {taxes}. Update the offer or keep its own tax.",

@@ -23,4 +23,12 @@ describe('instalment names follow the document language', () => {
     const out = await renameDefaultInstalments(rows, 'en', 'fr');
     expect(out.map((r) => r.name)).toEqual(['Acompte', 'Roof closed', 'Solde']);
   });
+
+  it('words them for French Canada and keeps the wording of France', async () => {
+    const rows = rowsFromTemplate('30_40_30', '100.00', 'CAD');
+    const canada = await renameDefaultInstalments(rows, 'en', 'fr-CA');
+    expect(canada.map((r) => r.name)).toEqual(['Acompte', 'Versement progressif', 'Solde final']);
+    const france = await renameDefaultInstalments(canada, 'fr-CA', 'fr');
+    expect(france.map((r) => r.name)).toEqual(['Acompte', 'Situation', 'Solde']);
+  });
 });

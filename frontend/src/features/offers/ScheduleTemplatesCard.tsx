@@ -9,7 +9,7 @@ import { getErrorMessage } from '@/shared/lib/api';
 import { documentLocaleName } from '@/shared/lib/documentExport';
 import { useToastStore } from '@/stores/useToastStore';
 import { useOfferSettings, useSaveOfferSettings } from './api';
-import { nameIn, percentSum, toUnits, type CompanySchedule, type ScheduleRow } from './schedule';
+import { hasAmounts, nameIn, percentSum, toUnits, wireDecimal, type CompanySchedule, type ScheduleRow } from './schedule';
 
 const DUE_TYPES = ['signing', 'date', 'activity', 'acceptance'] as const;
 const inputCls = 'oe-input w-full';
@@ -25,25 +25,39 @@ export function schedulesComplete(templates: CompanySchedule[]): boolean {
     names.every(Boolean) &&
     new Set(names).size === names.length &&
     templates.every(
-      (tpl) => percentSum(tpl.rows) === '100' && tpl.rows.every((r) => toUnits(r.percent) > 0n && nameIn(r, 'en').trim() !== ''),
+      (tpl) =>
+        tpl.rows.every((r) => nameIn(r, 'en').trim() !== '') &&
+        (hasAmounts(tpl.rows)
+          ? /^[A-Z]{3}$/.test(tpl.currency ?? '') &&
+            tpl.rows.slice(0, -1).every((r) => toUnits(r.basis === 'value' ? r.value : r.percent) > 0n) &&
+            toUnits(percentSum(tpl.rows.slice(0, -1).filter((r) => r.basis !== 'value'))) < toUnits('100')
+          : percentSum(tpl.rows) === '100' && tpl.rows.every((r) => toUnits(r.percent) > 0n)),
     )
   );
 }
 
 /** Rows as saved: numbered, the first a deposit and the last the final payment, one description as the fallback. */
 export function templatesForSave(templates: CompanySchedule[]): CompanySchedule[] {
-  return templates.map((tpl) => ({
-    name: tpl.name.trim(),
-    rows: tpl.rows.map((r, i) => ({
-      ...r,
-      code: String(i + 1),
-      kind: i === tpl.rows.length - 1 ? 'final' : i === 0 ? 'deposit' : 'progress',
-      percent: r.percent.trim().replace(',', '.'),
-      name: nameIn(r, 'en').trim(),
-      value: '0',
-      basis: 'percent',
-    })),
-  }));
+  return templates.map((tpl) => {
+    const amounts = hasAmounts(tpl.rows);
+    return {
+      name: tpl.name.trim(),
+      currency: amounts ? tpl.currency : '',
+      rows: tpl.rows.map((r, i) => {
+        const last = i === tpl.rows.length - 1;
+        const fixed = !last && r.basis === 'value';
+        return {
+          ...r,
+          code: String(i + 1),
+          kind: last ? 'final' : i === 0 ? 'deposit' : 'progress',
+          percent: fixed || (last && amounts) ? '0' : wireDecimal(r.percent),
+          name: nameIn(r, 'en').trim(),
+          value: fixed ? wireDecimal(r.value) : '0',
+          basis: fixed ? 'value' : 'percent',
+        };
+      }),
+    };
+  });
 }
 
 export function ScheduleTemplatesCard() {
@@ -77,6 +91,7 @@ export function ScheduleTemplatesCard() {
   const nameLabel = t('offers.settings.schedule_name', { defaultValue: 'Template name' });
   const rowLabel = t('offers.schedule.instalment', { defaultValue: 'Instalment' });
   const dueLabel = t('offers.schedule.due_when', { defaultValue: 'Due when' });
+  const currencyLabel = t('common.currency', { defaultValue: 'Currency' });
   const deleteLabel = t('common.delete', { defaultValue: 'Delete' });
 
   return (
@@ -105,6 +120,7 @@ export function ScheduleTemplatesCard() {
       <div className="space-y-4">
         {templates.map((tpl, i) => {
           const sum = percentSum(tpl.rows);
+          const amounts = hasAmounts(tpl.rows);
           return (
             <section key={i} className="rounded-md border border-border-light p-3" data-testid="schedule-template">
               <div className="mb-2 flex flex-wrap items-center gap-3">
@@ -141,8 +157,32 @@ export function ScheduleTemplatesCard() {
                       </option>
                     ))}
                   </select>
-                  <input className={`${inputCls} w-20 text-right tabular-nums`} inputMode="decimal" value={row.percent} aria-label="%" onChange={(e) => editRow(i, n, { percent: e.target.value })} />
-                  <span className="text-sm text-content-tertiary" aria-hidden>%</span>
+                  {amounts && n === tpl.rows.length - 1 ? (
+                    <span className="text-xs text-content-tertiary">{t('offers.schedule.takes_rest', { defaultValue: 'Takes the rest' })}</span>
+                  ) : (
+                    <>
+                      <input
+                        className={`${inputCls} w-28 text-right tabular-nums`}
+                        inputMode="decimal"
+                        value={(row.basis === 'value' ? row.value : row.percent) ?? ''}
+                        aria-label={row.basis === 'value' ? t('offers.schedule.amount_net', { defaultValue: 'Amount (net)' }) : '%'}
+                        onChange={(e) => editRow(i, n, row.basis === 'value' ? { value: e.target.value } : { percent: e.target.value })}
+                      />
+                      {n < tpl.rows.length - 1 ? (
+                        <select
+                          className={`${inputCls} oe-select w-20`}
+                          value={row.basis === 'value' ? 'value' : 'percent'}
+                          aria-label={t('offers.schedule.basis', { defaultValue: 'Percent or amount' })}
+                          onChange={(e) => editRow(i, n, { basis: e.target.value as 'percent' | 'value' })}
+                        >
+                          <option value="percent">%</option>
+                          <option value="value">{tpl.currency || '#'}</option>
+                        </select>
+                      ) : (
+                        <span className="text-sm text-content-tertiary" aria-hidden>%</span>
+                      )}
+                    </>
+                  )}
                   {tpl.rows.length > 1 && (
                     <button type="button" className="p-1 text-content-tertiary hover:text-semantic-error" aria-label={deleteLabel} onClick={() => change(i, { ...tpl, rows: tpl.rows.filter((_, k) => k !== n) })}>
                       <Trash2 size={14} />
@@ -153,7 +193,17 @@ export function ScheduleTemplatesCard() {
               <Button size="sm" variant="ghost" icon={<Plus size={14} />} disabled={tpl.rows.length >= 24} onClick={() => change(i, { ...tpl, rows: [...tpl.rows, newRow('')] })}>
                 {t('offers.schedule.add', { defaultValue: 'Add instalment' })}
               </Button>
-              {sum !== '100' && (
+              {amounts && (
+                <input
+                  className={`${inputCls} ml-2 inline-block w-20 uppercase`}
+                  value={tpl.currency ?? ''}
+                  maxLength={3}
+                  aria-label={currencyLabel}
+                  placeholder={currencyLabel}
+                  onChange={(e) => change(i, { ...tpl, currency: e.target.value.toUpperCase() })}
+                />
+              )}
+              {!amounts && sum !== '100' && (
                 <p className="text-xs text-semantic-error" role="alert">
                   {t('offers.settings.schedule_sum', { sum, defaultValue: 'The percentages add up to {{sum}}%, not 100%.' })}
                 </p>

@@ -2,7 +2,14 @@
 import i18n, { loadLocaleResource } from '@/app/i18n';
 import type { ScheduleRow } from './schedule';
 
+/** Regional wording for document languages that share an interface bundle with their base language. */
+const REGIONAL_NAMES: Record<string, Record<ScheduleRow['kind'], string>> = {
+  'fr-ca': { deposit: 'Acompte', progress: 'Versement progressif', final: 'Solde final' },
+};
+
 export async function instalmentNames(locale: string): Promise<Record<ScheduleRow['kind'], string>> {
+  const regional = REGIONAL_NAMES[locale.toLowerCase()];
+  if (regional) return regional;
   await loadLocaleResource(locale);
   const t = i18n.getFixedT(locale);
   return {

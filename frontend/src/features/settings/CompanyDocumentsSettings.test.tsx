@@ -84,6 +84,7 @@ const BLANK: profileApi.CompanyProfile = {
   registration_line: '',
   vat_id: '',
   tax_number: '',
+  tax_registrations: '',
   phone: '',
   email: '',
   website: '',

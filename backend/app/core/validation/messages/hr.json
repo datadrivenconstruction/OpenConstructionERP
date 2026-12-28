@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Alternativa {ordinal} upućuje na stavku {target}, koje nema u ponudi.",
     "mixed_currencies": "Ponuda miješa više valuta.",
     "no_tax_rate": "Paket države nema poreznu stopu za {country} na dan {date}.",
+    "tax_combined": "Ispisuje se jedan zbirni porez od {rate} %. Upotrijebite zasebne poreze {taxes} kako bi se svaki vidio na ponudi.",
     "tax_unnamed": "Svaki porez u ponudi mora imati vlastiti naziv.",
     "tax_amounts_mismatch": "Iznosi poreza ne odgovaraju porezima ponude.",
     "project_tax_changed": "Projekt sada obračunava {taxes}. Ažurirajte ponudu ili zadržite njezin porez.",

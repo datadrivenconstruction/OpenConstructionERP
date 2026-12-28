@@ -81,6 +81,7 @@ const EMPTY_FORM: CompanyForm = {
   registration_line: '',
   vat_id: '',
   tax_number: '',
+  tax_registrations: '',
   phone: '',
   email: '',
   website: '',
@@ -600,6 +601,28 @@ function LetterheadSettings() {
                   readOnly={!canEdit}
                   onChange={(e) => setField('tax_number', e.target.value)}
                 />
+                <div className="sm:col-span-2 flex flex-col gap-1.5">
+                  <label htmlFor="company-tax-registrations" className="oe-label">
+                    {t('settings.company.tax_registrations', { defaultValue: 'Registration number per tax' })}
+                  </label>
+                  <textarea
+                    id="company-tax-registrations"
+                    name="company-tax-registrations"
+                    autoComplete="off"
+                    rows={2}
+                    value={form.tax_registrations}
+                    maxLength={maxLen('tax_registrations')}
+                    readOnly={!canEdit}
+                    onChange={(e) => setField('tax_registrations', e.target.value)}
+                    className="oe-textarea resize-none"
+                    aria-describedby="company-tax-registrations-hint"
+                  />
+                  <p id="company-tax-registrations-hint" className="text-xs text-content-tertiary">
+                    {t('settings.company.tax_registrations_hint', {
+                      defaultValue: 'One line per tax: its name as on the offer, then the number. Printed next to that tax on offers and invoices.',
+                    })}
+                  </p>
+                </div>
                 <Input
                   id="company-phone"
                   type="tel"

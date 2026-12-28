@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Vaihtoehto {ordinal} viittaa nimikkeeseen {target}, jota ei ole tarjouksessa.",
     "mixed_currencies": "Tarjouksessa on sekaisin useita valuuttoja.",
     "no_tax_rate": "Maapaketissa ei ole verokantaa maalle {country} päivämäärälle {date}.",
+    "tax_combined": "Tulosteessa on yksi yhdistetty vero {rate} %. Käytä erillisiä veroja {taxes}, jotta jokainen näkyy tarjouksessa.",
     "tax_unnamed": "Jokaisella tarjouksen verolla on oltava oma nimensä.",
     "tax_amounts_mismatch": "Verosummat eivät vastaa tarjouksen veroja.",
     "project_tax_changed": "Projektissa veloitetaan nyt {taxes}. Päivitä tarjous tai säilytä sen oma vero.",

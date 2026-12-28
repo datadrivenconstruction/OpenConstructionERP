@@ -54,8 +54,10 @@ def _claim(gross: str = "500", basis: str | None = None) -> Any:
         (_line(value="600"), NOT_RECORDED, [BASIS_AMOUNT]),
         # The corrected quantity is the one the amount was billed on.
         (_line(value="600", certified="6"), None, [BASIS_SUBMITTED, BASIS_AMOUNT]),
-        # Billed by value alone: there is no quantity to certify.
-        (_line(qty="0"), None, [BASIS_SUBMITTED, BASIS_AMOUNT]),
+        # Billed by value alone: there is no quantity to accept, but the amount still needs a decision.
+        (_line(qty="0"), NOT_RECORDED, [BASIS_AMOUNT]),
+        # Nothing billed on the line, nothing to decide.
+        (_line(qty="0", value="0"), None, [BASIS_AMOUNT]),
         # A negative correction is measured like any other line.
         (_line(qty="-2", value="-200", certified="-2"), None, [BASIS_SUBMITTED, BASIS_AMOUNT]),
     ],
@@ -108,6 +110,15 @@ def test_accepting_takes_only_the_lines_nobody_valued() -> None:
     assert review.passed
     assert review.accepted == [open_line]
     assert open_line.certified_qty == 0  # the review writes nothing
+
+
+def test_accepting_the_submission_covers_a_line_billed_by_value_and_writes_no_quantity() -> None:
+    measured, by_value = _line(), _line(qty="0", value="300")
+    claim = _claim("800")
+    assert review_certification(claim, [measured, by_value], SOV).findings == {NOT_RECORDED: [measured, by_value]}
+    review = review_certification(claim, [measured, by_value], SOV, basis=BASIS_SUBMITTED)
+    assert (review.passed, review.accepted) == (True, [measured])
+    assert open_choices(claim, [measured, by_value], SOV) == [BASIS_SUBMITTED, BASIS_AMOUNT]
 
 
 def test_a_gross_that_is_not_its_lines_needs_the_amount_choice() -> None:

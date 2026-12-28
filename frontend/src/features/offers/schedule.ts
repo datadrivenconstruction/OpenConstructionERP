@@ -23,6 +23,8 @@ export interface ScheduleRow {
 
 export interface CompanySchedule {
   name: string;
+  /** The currency of its fixed amounts; empty when it only has percentages. */
+  currency?: string;
   rows: ScheduleRow[];
 }
 
@@ -61,6 +63,12 @@ export function minorDigits(currency: string): number {
   return 2;
 }
 
+/** What was typed as the server takes it: a point for the decimals, zero for anything that is no number. */
+export function wireDecimal(text: string | null | undefined): string {
+  const typed = (text ?? '').trim().replace(',', '.');
+  return /^-?\d{1,15}(\.\d{1,6})?$/.test(typed) ? typed : fromUnits(toUnits(typed), SCALE).replace(/\.?0+$/, '');
+}
+
 function mulDiv(a: bigint, b: bigint, d: bigint): bigint {
   return d === 0n ? 0n : (a * b) / d;
 }
@@ -91,6 +99,7 @@ export function syncRows(
   const row = edited ? out[edited.index] : undefined;
   if (edited && row) {
     row.basis = edited.field;
+    row[edited.field] = wireDecimal(row[edited.field]);
     if (edited.field === 'percent') row.value = amountOf(net, row.percent, places);
     else row.percent = percentOf(net, row.value);
   }
@@ -134,10 +143,32 @@ export function rowsFromCompany(template: CompanySchedule, net: string, currency
   const rows = template.rows.map((r) => ({
     ...r,
     name: nameIn(r, locale),
-    value: amountOf(net, r.percent, places),
-    basis: 'percent' as const,
+    ...(r.basis === 'value'
+      ? { percent: percentOf(net, r.value), basis: 'value' as const }
+      : { value: amountOf(net, r.percent, places), basis: 'percent' as const }),
   }));
   return takeTheRest(rows, net, places);
+}
+
+/** Whether an instalment above the last one is a fixed amount: then the last one takes the rest. */
+export function hasAmounts(rows: Pick<ScheduleRow, 'basis'>[]): boolean {
+  return rows.slice(0, -1).some((r) => r.basis === 'value');
+}
+
+/** The schedule of an offer as a company template; without amounts its percentages add up to exactly 100. */
+export function templateFromRows(name: string, rows: ScheduleRow[], currency: string): CompanySchedule {
+  const amounts = hasAmounts(rows);
+  const last = rows.length - 1;
+  const above = rows.slice(0, last).reduce((sum, r) => sum + toUnits(r.percent), 0n);
+  const rest = fromUnits(100n * ONE - above, 4).replace(/\.?0+$/, '');
+  return {
+    name: name.trim(),
+    currency: amounts ? currency : '',
+    rows: rows.map((r, i) => {
+      const fixed = i < last && r.basis === 'value';
+      return { ...r, value: fixed ? r.value : '0', percent: i === last ? (amounts ? '0' : rest) : r.percent, basis: fixed ? 'value' : 'percent' };
+    }),
+  };
 }
 
 /** The percentages of a template added up, without padded zeros. */

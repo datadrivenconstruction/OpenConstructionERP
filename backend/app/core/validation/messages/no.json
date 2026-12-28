@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Alternativ {ordinal} viser til post {target}, som ikke finnes i tilbudet.",
     "mixed_currencies": "Tilbudet blander flere valutaer.",
     "no_tax_rate": "Landpakken har ingen avgiftssats for {country} per {date}.",
+    "tax_combined": "Det skrives ut én samlet avgift på {rate} %. Bruk de separate avgiftene {taxes}, slik at hver av dem vises i tilbudet.",
     "tax_unnamed": "Hver avgift i tilbudet må ha sitt eget navn.",
     "tax_amounts_mismatch": "Avgiftsbeløpene stemmer ikke med tilbudets avgifter.",
     "project_tax_changed": "Prosjektet beregner nå {taxes}. Oppdater tilbudet eller behold tilbudets egen avgift.",

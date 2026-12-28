@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Alternatief {ordinal} verwijst naar post {target}, die niet in de offerte staat.",
     "mixed_currencies": "De offerte gebruikt meerdere valuta door elkaar.",
     "no_tax_rate": "Het landenpakket heeft geen belastingtarief voor {country} op {date}.",
+    "tax_combined": "Er wordt één gecombineerde belasting van {rate}% afgedrukt. Gebruik de afzonderlijke belastingen {taxes}, zodat elk op de offerte staat.",
     "tax_unnamed": "Elke belasting op de offerte heeft een eigen naam nodig.",
     "tax_amounts_mismatch": "De belastingbedragen komen niet overeen met de belastingen van de offerte.",
     "project_tax_changed": "Het project rekent nu {taxes}. Werk de offerte bij of behoud de eigen belasting ervan.",

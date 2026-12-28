@@ -32,6 +32,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.crypto import decrypt_secret, encrypt_secret
+from app.core.tax_components import combined_rate, is_multi
 from app.modules.accounting_sync import templates
 from app.modules.accounting_sync.exports import datev, journal, saft
 from app.modules.accounting_sync.models import (
@@ -90,6 +91,20 @@ def _dec(value: Any) -> Decimal | None:
     if value is None or value == "":
         return None
     return Decimal(str(value))
+
+
+def _invoice_rate(inv: Any, subtotal: Decimal) -> Decimal:
+    """The rate an invoice charges where its lines state none: that of its named taxes, else the one its tax implies."""
+    named = getattr(inv, "tax_components", None)
+    if is_multi(named):
+        return combined_rate(named)
+    if not subtotal:
+        return ZERO
+    tax = money(inv.tax_amount)
+    exact = tax * 100 / subtotal
+    # Two places read as the statutory rate; a rate such as 9.975 needs a third for the tax to come out.
+    candidates = [exact.quantize(Decimal(1).scaleb(-places)) for places in (2, 3, 4)]
+    return next((rate for rate in candidates if money(subtotal * rate / 100) == tax), candidates[0])
 
 
 class AccountingSyncService:
@@ -356,7 +371,7 @@ class AccountingSyncService:
             contact = SyncContact(record_id=f"name:{label}", name=str(label), kind="customer" if sales else "supplier")
         country = conn.country_code or getattr(project, "country_code", None)
         subtotal = money(inv.amount_subtotal)
-        inv_rate = (money(inv.tax_amount) * 100 / subtotal).quantize(Decimal("0.01")) if subtotal else ZERO
+        inv_rate = _invoice_rate(inv, subtotal)
         lines: list[SyncLine] = []
         for it in items:
             rate = Decimal(str(it.vat_rate)) if it.vat_rate is not None else inv_rate

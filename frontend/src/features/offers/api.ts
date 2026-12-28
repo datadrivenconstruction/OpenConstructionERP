@@ -3,7 +3,7 @@
  * Money is a decimal STRING on the wire and stays a string here.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/shared/lib/api';
 import type { SalesTax } from '@/shared/lib/salesTaxes';
 import type { CompanySchedule, ScheduleRow } from './schedule';
 
@@ -52,6 +52,8 @@ export interface OfferContext {
   client_contact_id: string | null;
   default_validity_days: number;
   default_payment_days: number | null;
+  /** The project's own default payment schedule, empty when it follows the company's. */
+  default_schedule?: string;
   next_number: string;
   document_languages: string[];
   offers: OfferSummary[];
@@ -294,6 +296,25 @@ export function useRefreshOffer(id: string) {
       qc.setQueryData(['offers', 'offer', id], offer);
       void qc.invalidateQueries({ queryKey: ['offers', 'validation', id] });
     },
+  });
+}
+
+/** A change to price without saving it; the server prices it from the current estimate, as it does on saving. */
+export interface OfferChange {
+  taxes?: 'apply';
+  tax_components?: SalesTax[];
+}
+
+export function previewChange(id: string, change: OfferChange) {
+  return apiPost<{ current: OfferTotals; changed: OfferTotals }>(`/v1/offers/${id}/change-preview`, change);
+}
+
+/** Choose the payment schedule new offers of a project start with; empty follows the company's default. */
+export function useProjectSchedule(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => apiPut<{ name: string }>(`/v1/offers/project-schedule`, { project_id: projectId, name }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['offers', 'context', projectId] }),
   });
 }
 

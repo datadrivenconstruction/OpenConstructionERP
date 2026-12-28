@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Alternatiiv {ordinal} viitab reale {target}, mida pakkumuses ei ole.",
     "mixed_currencies": "Pakkumuses on segamini mitu valuutat.",
     "no_tax_rate": "Riigipaketis puudub maksumäär riigile {country} kuupäeval {date}.",
+    "tax_combined": "Trükitakse üks koondmaks {rate}%. Kasutage eraldi makse {taxes}, et igaüks oleks pakkumisel näha.",
     "tax_unnamed": "Igal pakkumuse maksul peab olema oma nimetus.",
     "tax_amounts_mismatch": "Maksusummad ei vasta pakkumuse maksudele.",
     "project_tax_changed": "Projektis rakendatakse nüüd {taxes}. Uuendage pakkumust või jätke alles selle oma maks.",

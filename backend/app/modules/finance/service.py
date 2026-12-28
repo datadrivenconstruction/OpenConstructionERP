@@ -22,7 +22,7 @@ from app.core.events import event_bus
 from app.core.i18n import get_locale
 from app.core.i18n import t as i18n_t
 from app.core.money import money_quantum
-from app.core.tax_components import is_multi
+from app.core.tax_components import is_multi, normalise
 from app.core.validation.messages import translate
 from app.modules.finance import gaap
 from app.modules.finance.account_statement import STATEMENT_STATUSES, AccountStatement, build_statement
@@ -43,7 +43,12 @@ from app.modules.finance.commitment import (
     po_line_statement,
 )
 from app.modules.finance.commitment_rules import OVERRIDABLE_RULES
-from app.modules.finance.invoice_taxes import checked_invoice_taxes, components_changed, without_line_vat
+from app.modules.finance.invoice_taxes import (
+    charge_invoice,
+    checked_invoice_taxes,
+    components_changed,
+    without_line_vat,
+)
 from app.modules.finance.models import (
     EVM_SNAPSHOT_SOURCE_SCHEDULE_PROGRESS,
     EVMSnapshot,
@@ -2974,6 +2979,15 @@ class FinanceService:
             else Decimal("0")
         )
         line_vat_rate: Decimal | None = None
+        tax_rows: list[dict[str, str]] = []
+        agreed = normalise(getattr(contract, "tax_components", None)) if direction == "receivable" else []
+        # Several named taxes have no single-rate equivalent; one tax gives way to a rate the contract states itself.
+        if not on_certificate and (is_multi(agreed) or (agreed and vat_rate <= 0)):
+            charged, tax_base = charge_invoice(agreed, subtotal=gross_base, currency=invoice_currency)
+            if is_multi(agreed):
+                tax_rows = charged
+            else:
+                line_vat_rate = Decimal(agreed[0]["rate"])
         if on_certificate:
             # The second VAT calculation ends here: on a certificate the VAT is
             # read from the claim's confirmed statutory taxes, never recomputed
@@ -2992,6 +3006,7 @@ class FinanceService:
             currency_code=invoice_currency,
             amount_subtotal=gross_base,
             tax_amount=tax_base,
+            tax_components=tax_rows,
             retention_amount=retention_base,
             amount_total=gross_base + tax_base,
             status="draft",

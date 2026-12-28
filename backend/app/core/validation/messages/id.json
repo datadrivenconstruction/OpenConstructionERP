@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Alternatif {ordinal} merujuk ke butir {target} yang tidak ada dalam penawaran.",
     "mixed_currencies": "Penawaran mencampur beberapa mata uang.",
     "no_tax_rate": "Paket negara tidak memiliki tarif pajak untuk {country} pada {date}.",
+    "tax_combined": "Satu pajak gabungan {rate}% dicetak. Gunakan pajak terpisah {taxes} agar masing-masing tampil di penawaran.",
     "tax_unnamed": "Setiap pajak dalam penawaran harus memiliki nama sendiri.",
     "tax_amounts_mismatch": "Jumlah pajak tidak cocok dengan pajak penawaran.",
     "project_tax_changed": "Proyek sekarang mengenakan {taxes}. Perbarui penawaran atau pertahankan pajaknya sendiri.",

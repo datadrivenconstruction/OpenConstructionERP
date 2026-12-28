@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "备选项 {ordinal} 指向的项目 {target} 不在报价单中。",
     "mixed_currencies": "报价单混用了多种货币。",
     "no_tax_rate": "国家包中没有 {country} 在 {date} 的税率。",
+    "tax_combined": "当前打印的是一个 {rate}% 的合并税项。请使用单独的税项 {taxes},以便在报价中分别显示。",
     "tax_unnamed": "报价单上的每一种税都需要单独的名称。",
     "tax_amounts_mismatch": "税额与报价单的税种不一致。",
     "project_tax_changed": "项目现在按 {taxes} 计税。请更新报价单,或保留其原有税率。",

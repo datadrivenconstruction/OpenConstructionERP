@@ -21,7 +21,7 @@ ZERO = Decimal("0")
 
 #: The certified quantities recorded on the lines carry the amount.
 BASIS_LINES = "lines"
-#: The certifier takes the submitted quantity on every line nobody valued.
+#: The certifier takes the submission on every line nobody valued: its quantity, or its value where it has none.
 BASIS_SUBMITTED = "submitted_quantities"
 #: The certifier certifies the amount itself, without quantities.
 BASIS_AMOUNT = "amount"
@@ -108,8 +108,7 @@ def _line_finding(line: Any, sov: Any, *, certified: Decimal, recorded: bool, qu
     submitted = _dec(line.period_completed_qty)
     value = _dec(line.period_completed_value)
     if not recorded:
-        # A line billed by value alone has no quantity to certify.
-        return NOT_RECORDED if submitted and value else None
+        return NOT_RECORDED if value else None
     rates = _rates(sov)
     if certified == submitted:
         if not submitted:
@@ -149,6 +148,9 @@ def review_certification(
             accepted.append(line)
             recorded, certified = True, _dec(line.period_completed_qty)
         sov = sov_by_id.get(line.contract_line_id)
+        if basis == BASIS_SUBMITTED and not recorded:
+            # Billed by value alone: accepting the submission accepts the value, and there is no quantity to write.
+            continue
         code = _line_finding(line, sov, certified=certified, recorded=recorded, quantum=quantum)
         if code in (QUANTITY_DIFFERS, AMOUNT_DIFFERS) and basis != BASIS_AMOUNT:
             value = _reduced_value(line, sov, certified=certified, quantum=quantum)
@@ -169,8 +171,10 @@ def review_certification(
 def open_choices(claim: Any, lines: Iterable[Any], sov_by_id: Mapping[Any, Any]) -> list[str]:
     """The explicit choices that would let the claim be certified as it stands."""
     rows = list(lines)
+    # Without a single submitted or certified quantity there are none to accept, only the amount.
+    quantities = any(_dec(line.period_completed_qty) or line.certified_recorded for line in rows)
     return [
         basis
-        for basis in (BASIS_SUBMITTED, BASIS_AMOUNT)
+        for basis in ((BASIS_SUBMITTED, BASIS_AMOUNT) if quantities or not rows else (BASIS_AMOUNT,))
         if review_certification(claim, rows, sov_by_id, basis=basis).passed
     ]

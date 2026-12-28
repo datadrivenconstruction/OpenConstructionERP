@@ -9374,13 +9374,17 @@ class BOQService:
             markup.name = export_label(markup.name, markup.metadata)
         return structured
 
-    async def embed_markups_in_export(self, structured: BOQWithSections) -> tuple[Any, Any]:
+    async def embed_markups_in_export(
+        self, structured: BOQWithSections, *, taxes_apart: bool = False
+    ) -> tuple[Any, Any]:
         """Rewrite an export payload into sale rates (issue #535). Nothing is stored.
+
+        ``taxes_apart`` keeps tax lines out of the rates even when the bill includes them.
 
         Returns ``(EmbeddingResult, EmbeddingPlan)``; the plan's ``rates`` map
         lets a caller reprice another list of the same positions.
         """
-        from app.modules.boq.embedding import apply_embedding, plan_embedding
+        from app.modules.boq.embedding import apply_embedding, is_embedded, is_embedded_net, plan_embedding
 
         boq_id = structured.id
         positions = await self.position_repo.list_all_for_boq(boq_id)
@@ -9391,6 +9395,7 @@ class BOQService:
             markups,
             lambda p: _leaf_total_base_with_resources(p, fx_map, fx_base),
             (await self._resolve_escalation_factors(markups)).factors,
+            embeds=is_embedded_net if taxes_apart else is_embedded,
         )
         return apply_embedding(structured, plan), plan
 
