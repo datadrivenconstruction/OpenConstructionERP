@@ -5,7 +5,7 @@
 // certificate goes with its line only when it is identified, and the file
 // upload reaches the server as multipart with the portal session token.
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 import { buildDeliveryPayload, draftLinesFor } from '../PortalDeliveriesTab';
 import {
@@ -119,6 +119,8 @@ describe('uploadMyDeliveryDocument', () => {
 });
 
 describe('a delivery file that is already uploaded', () => {
+  beforeEach(() => sessionStorage.setItem(PORTAL_SESSION_KEY, 'tok'));
+
   it('is named when a new one takes its place', async () => {
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')

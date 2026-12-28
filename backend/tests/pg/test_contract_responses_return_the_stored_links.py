@@ -56,6 +56,16 @@ async def ctx():
             total="400",
             cost_line_id=walls.id,
         )
+        inner = Position(
+            boq_id=boq.id,
+            ordinal="01.002",
+            description="Inner wall",
+            unit="m3",
+            quantity="4",
+            unit_rate="100",
+            total="400",
+            cost_line_id=walls.id,
+        )
         contract = Contract(
             code=f"C-{uuid.uuid4().hex[:6]}",
             title="Main",
@@ -67,9 +77,9 @@ async def ctx():
             status="draft",
             terms={},
         )
-        session.add_all([wall, contract])
+        session.add_all([wall, inner, contract])
         await session.flush()
-        yield session, project, contract, wall, walls, roofs
+        yield session, project, contract, wall, inner, walls, roofs
 
 
 def _line(contract, code: str, **meta) -> ContractLineCreate:
@@ -79,7 +89,7 @@ def _line(contract, code: str, **meta) -> ContractLineCreate:
 
 
 async def test_every_line_response_names_the_stored_cost_line(ctx) -> None:
-    session, project, contract, wall, walls, roofs = ctx
+    session, project, contract, wall, inner, walls, roofs = ctx
     linked = await router.create_contract_line(
         contract.id, _line(contract, "A", boq_position_id=str(wall.id)), session, USER, None
     )
@@ -88,7 +98,7 @@ async def test_every_line_response_names_the_stored_cost_line(ctx) -> None:
 
     bulk = await router.bulk_create_contract_lines(
         contract.id,
-        ContractLineBulkCreate(lines=[_line(contract, "B", boq_position_id=str(wall.id)), _line(contract, "C")]),
+        ContractLineBulkCreate(lines=[_line(contract, "B", boq_position_id=str(inner.id)), _line(contract, "C")]),
         session,
         USER,
         None,
@@ -120,11 +130,12 @@ async def test_every_line_response_names_the_stored_cost_line(ctx) -> None:
 
 
 async def test_no_contract_serializer_leaves_a_stored_field_to_its_default(ctx) -> None:
-    session, _project, contract, _wall, walls, _roofs = ctx
+    session, _project, contract, _wall, _inner, walls, _roofs = ctx
     contract.cost_line_id = walls.id
     contract.pay_when_paid = True
     contract.template_code = "own-form"
     contract.template_version = 3
+    contract.tax_components = [{"name": "VAT", "rate": "19"}]
     line = ContractLine(contract_id=contract.id, code="Z", description="Z", total_value=D("1"))
     session.add(line)
     await session.flush()
@@ -133,5 +144,6 @@ async def test_no_contract_serializer_leaves_a_stored_field_to_its_default(ctx) 
     header = router._contract_to_response(contract)
     assert (header.cost_line_id, header.pay_when_paid) == (walls.id, True)
     assert (header.template_code, header.template_version) == ("own-form", 3)
+    assert header.tax_components == contract.tax_components
     for response in (header, router._line_to_response(line)):
         assert set(type(response).model_fields) == response.model_fields_set
