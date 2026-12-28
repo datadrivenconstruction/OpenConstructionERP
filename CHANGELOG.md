@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Saving a draft request for quotation also saves its changed lines and a newly typed one. Before, they were discarded. The dialog stays open when a line is refused.
-- A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested.
+- A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested. The marks in the resource summary also count requests from other formal revisions of the BOQ.
 - The notice of a new tender package goes out only after the package is stored.
 
 ## [21.2.0] - 2026-12-28

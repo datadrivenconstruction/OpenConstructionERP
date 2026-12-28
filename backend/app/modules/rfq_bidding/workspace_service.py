@@ -239,6 +239,11 @@ class RequestWorkspaceService:
             record_package(ledger, made_from, request, requested_positions(rows_of, meta), meta, place)
         return bill, ledger, requests
 
+    async def load_ledger(self, boq_id: uuid.UUID) -> tuple[Bill, Ledger]:
+        """The bill and every quantity requested of it, whichever revision it was requested from."""
+        bill, ledger, _ = await self._load(boq_id)
+        return bill, ledger
+
     async def _lock(self, boq_id: uuid.UUID) -> None:
         """Lock every revision of the bill, always in the same order."""
         from app.modules.boq.models import BOQ

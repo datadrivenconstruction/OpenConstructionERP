@@ -392,6 +392,29 @@ async def test_requests_of_an_earlier_revision_count_in_the_next_one(session) ->
     assert {r.title.split()[-1] for r in (await service.read(boq.id)).requests} >= {"x"}
 
 
+async def test_the_resource_picker_marks_the_requests_of_every_revision(session) -> None:
+    boq, rows = await _bill(session)
+    keys = await _keys(session, boq)
+    service = RequestWorkspaceService(session)
+    drafts = [_draft("a", "tender_package", _line(rows["1.1"], "10")), _draft("b", "rfq", _line(rows["1.2"], "4"))]
+    await service.save(boq.id, WorkspaceSave(drafts=drafts), None)
+    await RFQService(session).create_rfq(
+        RFQCreate(project_id=boq.project_id, title="Mix", boq_id=boq.id, boq_resource_keys=[keys["Concrete"]])
+    )
+    expected = {keys["Concrete"]: ["rfq", "tender_package"], keys["Crew"]: ["tender_package"], keys["Roofer"]: ["rfq"]}
+
+    revision_id, copies = await _revise(session, boq)
+    for bill_id in (boq.id, revision_id):
+        usage = await load_usage(session, bill_id)
+        assert {key: sorted(u["kind"] for u in uses) for key, uses in usage.items()} == expected
+
+    # A line dropped from the revision takes its marks with it there, not in the first bill.
+    await session.delete(copies["1.2"])
+    await session.flush()
+    assert keys["Roofer"] not in await load_usage(session, revision_id)
+    assert keys["Roofer"] in await load_usage(session, boq.id)
+
+
 async def test_a_package_counts_the_quantity_its_bidders_are_shown(session) -> None:
     boq, rows = await _bill(session)
     service = RequestWorkspaceService(session)
