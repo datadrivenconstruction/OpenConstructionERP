@@ -62,6 +62,7 @@ import {
 const TYPE_LABELS: Record<string, string> = {
   performance_bond: 'Performance bond',
   payment_bond: 'Payment bond',
+  payment_performance_bond: 'Payment and performance bond',
   advance_payment_bond: 'Advance payment bond',
   retention_bond: 'Retention bond',
   parent_company_guarantee: 'Parent company guarantee',
@@ -193,6 +194,8 @@ interface Draft {
   valid_to: string;
   status: string;
   notes: string;
+  performance_cover: string;
+  payment_cover: string;
 }
 
 function emptyDraft(currency: string): Draft {
@@ -207,6 +210,8 @@ function emptyDraft(currency: string): Draft {
     valid_to: '',
     status: 'required',
     notes: '',
+    performance_cover: '',
+    payment_cover: '',
   };
 }
 
@@ -224,6 +229,8 @@ function draftFrom(row: ContractSecurity): Draft {
     valid_to: row.valid_to ?? '',
     status: row.status,
     notes: row.notes ?? '',
+    performance_cover: row.performance_cover ?? '',
+    payment_cover: row.payment_cover ?? '',
   };
 }
 
@@ -358,6 +365,10 @@ export function ContractSecuritiesPanel({
       if (draft.valid_from.trim()) body.valid_from = draft.valid_from.trim();
       if (draft.valid_to.trim()) body.valid_to = draft.valid_to.trim();
       if (draft.notes.trim()) body.notes = draft.notes.trim();
+      if (combined && draft.performance_cover.trim())
+        body.performance_cover = draft.performance_cover.trim();
+      if (combined && draft.payment_cover.trim())
+        body.payment_cover = draft.payment_cover.trim();
       return createContractSecurity(contractId, body);
     },
     onSuccess: () => {
@@ -431,9 +442,19 @@ export function ContractSecuritiesPanel({
     },
   });
 
+  // Once recorded, the guarantee register keeps the cover per kind, so it is
+  // typed here on a new bond only.
+  const combined =
+    editing === 'new' && draft.security_type === 'payment_performance_bond';
+  const coverValid =
+    !combined ||
+    (amountValid(draft.performance_cover) && amountValid(draft.payment_cover));
   const saving = createMut.isPending || updateMut.isPending;
   const canSave =
-    amountValid(draft.amount) && percentValid(draft.percent_of_contract) && !saving;
+    amountValid(draft.amount) &&
+    coverValid &&
+    percentValid(draft.percent_of_contract) &&
+    !saving;
 
   const startAdd = () => {
     setDraft(emptyDraft(currency));
@@ -590,6 +611,27 @@ export function ContractSecuritiesPanel({
                               defaultValue: '(no currency)',
                             })}
                           </span>
+                        </span>
+                      )}
+                      {(row.performance_cover || row.payment_cover) && (
+                        <span className="block text-xs font-normal text-content-tertiary">
+                          {t('guarantees.performance_cover', {
+                            defaultValue: 'Covered for performance',
+                          })}
+                          {': '}
+                          <MoneyDisplay
+                            amount={row.performance_cover ?? row.amount}
+                            currency={row.currency}
+                          />
+                          <br />
+                          {t('guarantees.payment_cover', {
+                            defaultValue: 'Covered for payment',
+                          })}
+                          {': '}
+                          <MoneyDisplay
+                            amount={row.payment_cover ?? row.amount}
+                            currency={row.currency}
+                          />
                         </span>
                       )}
                     </td>
@@ -752,6 +794,41 @@ export function ContractSecuritiesPanel({
                 />
               </label>
 
+              {combined && (
+                <>
+                  <label className="flex flex-col gap-1">
+                    <span className={labelCls}>
+                      {t('guarantees.performance_cover', {
+                        defaultValue: 'Covered for performance',
+                      })}
+                    </span>
+                    <input
+                      className="oe-input"
+                      value={draft.performance_cover}
+                      onChange={(e) => field('performance_cover', e.target.value)}
+                      placeholder={draft.amount}
+                      inputMode="decimal"
+                      autoComplete="off"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className={labelCls}>
+                      {t('guarantees.payment_cover', {
+                        defaultValue: 'Covered for payment',
+                      })}
+                    </span>
+                    <input
+                      className="oe-input"
+                      value={draft.payment_cover}
+                      onChange={(e) => field('payment_cover', e.target.value)}
+                      placeholder={draft.amount}
+                      inputMode="decimal"
+                      autoComplete="off"
+                    />
+                  </label>
+                </>
+              )}
+
               <label className="flex flex-col gap-1">
                 <span className={labelCls}>
                   {t('contracts.securities.field_currency', {
@@ -834,7 +911,7 @@ export function ContractSecuritiesPanel({
               })}
             </p>
 
-            {!amountValid(draft.amount) && (
+            {(!amountValid(draft.amount) || !coverValid) && (
               <p className="mt-1 text-xs text-semantic-error">
                 {t('contracts.securities.amount_invalid', {
                   defaultValue:

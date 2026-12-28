@@ -49,6 +49,19 @@ export function EstimateTab({ row }: { row: Solicitation }) {
   const manage = useRoleGate('manager');
   const edit = useRoleGate('editor'); // solicitations.update
   const deleteLine = useMutation({ mutationFn: (id: string) => solicitationsApi.deleteLine(id), onSuccess: done });
+  const draft = last?.status === 'draft';
+  const bonds = useQuery({
+    queryKey: ['solicitations', 'bonds', row.id],
+    queryFn: () => solicitationsApi.bonds(row.id),
+    enabled: draft,
+  });
+  const addPremium = useMutation({ mutationFn: (bondId: string) => solicitationsApi.addBondPremium(last!.id, bondId), onSuccess: done });
+  const priced = new Set((view.data?.lines ?? []).map((l) => l.source_bond_id));
+  // Offered, never added by itself, and gone once the premium is a line.
+  const quoted =
+    draft && view.data
+      ? (bonds.data?.items ?? []).filter((b) => b.premium != null && b.currency === last.currency && !priced.has(b.id))
+      : [];
   const badNumber = [line.quantity, line.unit_cost, line.amount].some(notAnAmount);
   const unpriced = last?.totals.unpriced_lines ?? 0;
   const field = (name: 'description' | 'unit' | 'quantity' | 'unit_cost' | 'amount', text: string, numeric: boolean, width = '') => (
@@ -118,12 +131,33 @@ export function EstimateTab({ row }: { row: Solicitation }) {
           {t('solicitations.unpriced', { defaultValue: 'Unpriced lines' })}: {unpriced}
         </p>
       )}
+      {quoted.length > 0 && (
+        <div className="flex flex-wrap gap-2" data-testid="bond-premiums">
+          {quoted.map((b) => (
+            <Button
+              key={b.id}
+              variant="secondary"
+              size="sm"
+              disabledReason={edit.reason}
+              disabled={addPremium.isPending}
+              loading={addPremium.isPending && addPremium.variables === b.id}
+              onClick={() => addPremium.mutate(b.id)}
+            >
+              {t('solicitations.add_bond_premium', {
+                reference: b.reference,
+                amount: formatCurrency(b.premium ?? null, b.currency),
+                defaultValue: 'Add bond premium: {{reference}}, {{amount}}',
+              })}
+            </Button>
+          ))}
+        </div>
+      )}
       {last && last.status === 'draft' && (
         <div className="flex flex-wrap items-end gap-2" data-testid="line-form">
           <label className="text-sm">
             {t('common.type', { defaultValue: 'Type' })}
             <select className="oe-input block" value={line.kind} onChange={(e) => setLine({ ...line, kind: e.target.value })}>
-              {Object.keys(LINE_KIND).map((k) => (
+              {Object.keys(LINE_KIND).filter((k) => k !== 'bond_premium').map((k) => (
                 <option key={k} value={k}>
                   {label(t, LINE_KIND, k)}
                 </option>

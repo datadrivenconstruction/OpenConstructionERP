@@ -64,6 +64,22 @@ describe('GuaranteeFormModal', () => {
     expect(submitButton().disabled).toBe(true);
   });
 
+  it('asks for the cover per kind on a combined bond only and sends an empty one as not stated', async () => {
+    const onSubmit = open({ currency: 'EUR', country_code: 'DE' });
+    await waitFor(() => expect((screen.getByLabelText(/Currency/) as HTMLInputElement).value).toBe('EUR'));
+    expect(screen.queryByLabelText(/Covered for payment/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Type/), { target: { value: 'payment_performance_bond' } });
+    fireEvent.change(screen.getByLabelText(/Reference/), { target: { value: 'PPB-1' } });
+    fireEvent.change(screen.getByLabelText(/^Amount/), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText(/Covered for payment/), { target: { value: 'x' } });
+    expect(submitButton().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Covered for payment/), { target: { value: '40' } });
+    fireEvent.click(submitButton());
+    const body = onSubmit.mock.calls[0]![0] as Record<string, unknown>;
+    expect(body).toMatchObject({ guarantee_type: 'payment_performance_bond', payment_cover: '40' });
+    expect(body).not.toHaveProperty('performance_cover');
+  });
+
   it('accepts a decimal comma and sends a dotted, upper-case body', async () => {
     const onSubmit = open({ currency: 'eur', country_code: 'DE' });
     await waitFor(() => expect((screen.getByLabelText(/Currency/) as HTMLInputElement).value).toBe('eur'));

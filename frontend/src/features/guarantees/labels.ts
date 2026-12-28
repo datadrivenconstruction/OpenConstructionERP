@@ -23,6 +23,7 @@ const TYPE_LABELS: Record<GuaranteeType, Label> = {
   bid_bond: { key: 'guarantees.type_bid_bond', en: 'Bid bond' },
   performance_bond: { key: 'guarantees.type_performance_bond', en: 'Performance bond' },
   payment_bond: { key: 'guarantees.type_payment_bond', en: 'Payment bond' },
+  payment_performance_bond: { key: 'guarantees.type_payment_performance_bond', en: 'Payment and performance bond' },
   advance_payment: { key: 'guarantees.type_advance_payment', en: 'Advance payment guarantee' },
   retention_bond: { key: 'guarantees.type_retention_bond', en: 'Retention bond' },
   warranty_bond: { key: 'guarantees.type_warranty_bond', en: 'Warranty bond' },
@@ -86,12 +87,18 @@ const RULE_LABELS: Record<string, Label> = {
     key: 'guarantees.rule_amount_matches_contract_percent',
     en: 'Amount matches the contract percentage',
   },
+  'guarantees.premium_within_estimate': {
+    key: 'guarantees.rule_premium_within_estimate',
+    en: 'Charged premium within the estimate',
+  },
 };
 
 const SOURCE_LABELS: Record<string, Label> = {
   progress_claim: { key: 'guarantees.source_progress_claim', en: 'Progress claim' },
   manual: { key: 'guarantees.source_manual', en: 'Manual' },
   alert: { key: 'guarantees.source_alert', en: 'Expiry alert' },
+  pursuit_bond: { key: 'guarantees.source_pursuit_bond', en: 'Quote from the bid' },
+  boq_markup: { key: 'boq.title', en: 'Bill of Quantities' },
 };
 
 function humanize(code: string): string {
