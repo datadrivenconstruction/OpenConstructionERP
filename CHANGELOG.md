@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested. The marks in the resource summary also count requests from other formal revisions of the BOQ.
 - The notice of a new tender package goes out only after the package is stored.
 - The expiry date of a bid bond could be changed without a trace, even after the surety had confirmed the release. It now moves only through an extension, and the terms of a released bond stay as they are (#862).
+- The BOQ check warns when a tax on the direct cost leaves other markups untaxed, and names them.
 - A markup with rate tiers keeps them when a bill is saved as a template and used again.
 - Cut lengths of the bar bending schedule follow the published formulas. BS 8666 shapes 22 and 33 came out wrong, shape 12 used the smallest radius instead of its own, and 77 now follows the chart. Indian shapes use the tables of IS 2502 with the hook, bend and radius you enter, and lengths go up to the next 25 mm as it asks. Any other shape takes the cut length you enter.
 - Bars already in a schedule keep their cut length. A finding names those that differ from the formula, so you can enter them again.
