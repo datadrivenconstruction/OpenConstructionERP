@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule musí být slovník",
       "retention_release_not_found": "Uvolnění pozastávky nebylo nalezeno",
       "not_found": "Nenalezeno",
-      "quantities_locked": "Průběžná fakturace je ve stavu '{status}'; její {replace} již nelze měnit."
+      "quantities_locked": "Průběžná fakturace je ve stavu '{status}'; její {replace} již nelze měnit.",
+      "breakdown_mapping_moved": "Někdo toto členění plateb změnil poté, co jste je otevřeli. Zavřete je, otevřete znovu a změny zopakujte.",
+      "breakdown_blocked": "Členění plateb nelze uložit, dokud nebudou opraveny zobrazené chyby.",
+      "line_in_payment_breakdown": "Tento řádek je přiřazen v členění plateb. Jeho položky BOQ změňte tam.",
+      "position_on_another_line": "Položka BOQ {ordinal} je již na řádku {line} této smlouvy. Chcete-li ji fakturovat na více řádcích, rozdělte ji v členění plateb.",
+      "claim_sources_moved": "Postup nebo přiřazení řádku {line} se od náhledu změnily. Otevřete náhled znovu.",
+      "claim_line_position_missing": "Řádek {line} zahrnuje smazané položky BOQ ({ordinals}). Před fakturací jej znovu přiřaďte v členění plateb.",
+      "breakdown_boq_not_found": "Tento BOQ nepatří k projektu.",
+      "breakdown_closed": "Smlouva je uzavřena, její členění plateb již nelze měnit.",
+      "breakdown_preview_stale": "Smlouva nebo BOQ se mezitím změnily. Před použitím zkontrolujte znovu.",
+      "breakdown_file_unreadable": "Tento soubor nelze přečíst. Použijte tabulku xlsx nebo csv do 10 MB."
     }
   }
 }

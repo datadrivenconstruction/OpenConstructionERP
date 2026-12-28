@@ -157,6 +157,25 @@ describe('PopulatePreviewModal preview source', () => {
   });
 });
 
+describe('PopulatePreviewModal mapped lines', () => {
+  it('sends back what stood behind each percent, so a changed reading is noticed', async () => {
+    commitMock.mockResolvedValue({} as never);
+    populateMock.mockResolvedValue(preview({ items: [{ ...preview().items[0]!, sources_hash: 'seen' }] }));
+    renderModal();
+    await waitFor(() => expect(screen.getByTestId('populate-preview-table')).toBeTruthy());
+    fireEvent.click(screen.getByText('Commit lines'));
+    await waitFor(() => expect(commitMock).toHaveBeenCalledTimes(1));
+    expect(commitMock.mock.calls[0]![1][0]).toMatchObject({ contract_line_id: 'line-1', sources_hash: 'seen' });
+  });
+
+  it('names a line it cannot bill because a position was deleted', async () => {
+    const blocked = { contract_line_id: 'l', contract_line_code: 'A', reason: 'position_missing', ordinals: ['1.2'] };
+    populateMock.mockResolvedValue(preview({ items: [], blocked_lines: [blocked] }));
+    renderModal();
+    await waitFor(() => expect(screen.getByText(/Line A covers BOQ positions that were deleted \(1\.2\)/)).toBeTruthy());
+  });
+});
+
 describe('PopulatePreviewModal change order lines', () => {
   it('names the line a change order line is billed with, and commits it like any other', async () => {
     commitMock.mockResolvedValue({} as never);

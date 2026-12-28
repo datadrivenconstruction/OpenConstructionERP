@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule deve essere un dizionario",
       "retention_release_not_found": "Svincolo della ritenuta non trovato",
       "not_found": "Non trovato",
-      "quantities_locked": "Lo stato di avanzamento è '{status}'; le sue {replace} non possono più cambiare."
+      "quantities_locked": "Lo stato di avanzamento è '{status}'; le sue {replace} non possono più cambiare.",
+      "breakdown_mapping_moved": "Qualcuno ha modificato questa ripartizione dei pagamenti dopo che l'hai aperta. Chiudila, riaprila e ripeti le modifiche.",
+      "breakdown_blocked": "La ripartizione dei pagamenti non può essere salvata finché gli errori indicati non sono corretti.",
+      "line_in_payment_breakdown": "Questa riga è associata nella ripartizione dei pagamenti. Modifica lì le sue voci di computo.",
+      "position_on_another_line": "La voce di computo {ordinal} è già sulla riga {line} di questo contratto. Per fatturarla su più righe, suddividila nella ripartizione dei pagamenti.",
+      "claim_sources_moved": "L'avanzamento o l'associazione della riga {line} è cambiato dopo l'anteprima. Riapri l'anteprima.",
+      "claim_line_position_missing": "La riga {line} comprende voci di computo eliminate ({ordinals}). Associala di nuovo nella ripartizione dei pagamenti prima di fatturarla.",
+      "breakdown_boq_not_found": "Questo computo non appartiene al progetto.",
+      "breakdown_closed": "Il contratto è chiuso, la sua ripartizione dei pagamenti non può più essere modificata.",
+      "breakdown_preview_stale": "Nel frattempo il contratto o il computo è cambiato. Controlla di nuovo prima di applicare.",
+      "breakdown_file_unreadable": "Impossibile leggere questo file. Usa una tabella xlsx o csv fino a 10 MB."
     }
   }
 }

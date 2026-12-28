@@ -46,7 +46,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.contracts.models import Contract, ContractLine, SovAdjustment
+from app.modules.contracts.models import Contract, ContractLine, SovAdjustment, SovAllocation
 from app.modules.contracts.sov_adjustments import (
     ADJUSTS_LINE_META_KEY,
     PLACE_LINKED_LINE,
@@ -102,6 +102,19 @@ SourceRef = tuple[str, uuid.UUID]
 async def _contract_lines(session: AsyncSession, contract_id: uuid.UUID) -> list[ContractLine]:
     rows = await session.execute(select(ContractLine).where(ContractLine.contract_id == contract_id))
     return list(rows.scalars().all())
+
+
+async def lines_by_position(session: AsyncSession, contract_id: uuid.UUID) -> dict[str, list[uuid.UUID]]:
+    """The payment lines the contract's breakdown puts each BOQ position on."""
+    rows = await session.execute(
+        select(SovAllocation.boq_position_id, SovAllocation.contract_line_id).where(
+            SovAllocation.contract_id == contract_id
+        )
+    )
+    found: dict[str, list[uuid.UUID]] = {}
+    for position_id, line_id in rows.all():
+        found.setdefault(str(position_id), []).append(line_id)
+    return found
 
 
 async def items_for_sources(
@@ -171,7 +184,8 @@ async def plan_source_allocation(
     rows = await _contract_lines(session, contract.id)
     by_source = await items_for_sources(session, contract, [(kind, source_id)])
     raw = by_source.get((kind, source_id), []) if source_id is not None else []
-    return allocate(amount, resolve_items(raw, rows)), {ln.id: ln for ln in rows}
+    allocated = await lines_by_position(session, contract.id)
+    return allocate(amount, resolve_items(raw, rows, allocated)), {ln.id: ln for ln in rows}
 
 
 def place_share(line: Any, share: LineShare, *, measured: bool) -> Placement:
@@ -620,13 +634,16 @@ async def reconcile_preview(session: AsyncSession, contract: Contract) -> dict[s
     scheduled = sum((_money(ln.total_value) for ln in lines if ln.id not in parents), Decimal("0"))
     adding = sum((item.amount for item in items), Decimal("0"))
     by_source = await items_for_sources(session, contract, [(item.kind, item.source_id) for item in items])
+    allocated = await lines_by_position(session, contract.id)
     measured = is_measured_contract(contract)
     running = {ln.id: _running_copy(ln) for ln in lines}
     offered: list[dict[str, Any]] = []
     # In the order apply_reconcile posts, each against the lines the ones
     # before it moved; see the docstring.
     for item in items:
-        allocation = allocate(item.amount, resolve_items(by_source.get((item.kind, item.source_id), []), lines))
+        allocation = allocate(
+            item.amount, resolve_items(by_source.get((item.kind, item.source_id), []), lines, allocated)
+        )
         offered.append(
             {
                 **item.as_dict(),

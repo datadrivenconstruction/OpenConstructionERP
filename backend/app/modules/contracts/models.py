@@ -236,6 +236,56 @@ class ContractLine(Base):
         return f"<ContractLine {self.code} {self.total_value}>"
 
 
+class SovAllocation(Base):
+    """The share of one BOQ position that one payment line covers.
+
+    A line may have several rows (it covers several positions) and a position
+    may have several (it is split over several lines). ``amount`` weighs the
+    position's progress in the line's percent complete; it never sets the
+    line's own value. The ``source_*`` columns keep the position as it stood
+    when the share was confirmed, so a later change to the bill shows up as a
+    difference and does not move a payment line by itself.
+
+    A line without rows here that names a position in its metadata
+    (``boq_position_id``) covers that whole position, as it always has.
+    """
+
+    __tablename__ = "oe_contracts_sov_allocation"
+    __table_args__ = (
+        UniqueConstraint("contract_line_id", "boq_position_id", name="uq_oe_contracts_sov_allocation_line_position"),
+    )
+
+    contract_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_contracts_contract.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    contract_line_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(),
+        ForeignKey("oe_contracts_contract_line.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    # Plain UUID, like every link into another module: a deleted position is
+    # reported on the breakdown instead of taking the share with it.
+    boq_position_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False, index=True)
+    # percent | amount | rest: how the person stated the share.
+    basis: Mapped[str] = mapped_column(String(10), nullable=False, default="percent", server_default="percent")
+    share_percent: Mapped[Decimal] = mapped_column(Numeric(10, 6), nullable=False, default=Decimal("0"))
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=Decimal("0"))
+    source_total: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=Decimal("0"))
+    source_currency: Mapped[str] = mapped_column(String(3), nullable=False, default="", server_default="")
+    source_quantity: Mapped[str] = mapped_column(String(50), nullable=False, default="0", server_default="0")
+    source_unit: Mapped[str] = mapped_column(String(20), nullable=False, default="", server_default="")
+    source_ordinal: Mapped[str] = mapped_column(String(50), nullable=False, default="", server_default="")
+    source_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+    def __repr__(self) -> str:
+        return f"<SovAllocation {self.source_ordinal} {self.share_percent}%>"
+
+
 class ContractTypeConfiguration(Base):
     """Catalog row describing the schema for each contract type."""
 

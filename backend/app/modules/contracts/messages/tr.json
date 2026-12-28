@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule bir sözlük olmalı",
       "retention_release_not_found": "Teminat iadesi bulunamadı",
       "not_found": "Bulunamadı",
-      "quantities_locked": "Hakediş '{status}' durumunda; {replace} artık değiştirilemez."
+      "quantities_locked": "Hakediş '{status}' durumunda; {replace} artık değiştirilemez.",
+      "breakdown_mapping_moved": "Siz açtıktan sonra biri bu ödeme dağılımını değiştirdi. Kapatın, yeniden açın ve değişikliklerinizi tekrarlayın.",
+      "breakdown_blocked": "Gösterilen hatalar düzeltilmeden ödeme dağılımı kaydedilemez.",
+      "line_in_payment_breakdown": "Bu satır ödeme dağılımında eşlenmiş. BOQ pozisyonlarını orada değiştirin.",
+      "position_on_another_line": "BOQ pozisyonu {ordinal} zaten bu sözleşmenin {line} satırında. Birden çok satırda faturalamak için ödeme dağılımında bölün.",
+      "claim_sources_moved": "{line} satırının ilerlemesi veya eşlemesi önizlemeden sonra değişti. Önizlemeyi yeniden açın.",
+      "claim_line_position_missing": "{line} satırı silinmiş BOQ pozisyonlarını kapsıyor ({ordinals}). Faturalamadan önce ödeme dağılımında yeniden eşleyin.",
+      "breakdown_boq_not_found": "Bu BOQ projeye ait değil.",
+      "breakdown_closed": "Sözleşme kapatıldı, ödeme dağılımı artık değiştirilemez.",
+      "breakdown_preview_stale": "Bu arada sözleşme veya BOQ değişti. Uygulamadan önce yeniden kontrol edin.",
+      "breakdown_file_unreadable": "Bu dosya okunamıyor. En fazla 10 MB'lık xlsx veya csv tablo kullanın."
     }
   }
 }

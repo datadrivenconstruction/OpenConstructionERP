@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule peab olema sõnastik",
       "retention_release_not_found": "Garantiiinnipidamise vabastamist ei leitud",
       "not_found": "Ei leitud",
-      "quantities_locked": "Taotlus on staatusega '{status}'; selle {replace} ei saa enam muuta."
+      "quantities_locked": "Taotlus on staatusega '{status}'; selle {replace} ei saa enam muuta.",
+      "breakdown_mapping_moved": "Keegi muutis seda maksete jaotust pärast seda, kui te selle avasite. Sulgege see, avage uuesti ja korrake oma muudatusi.",
+      "breakdown_blocked": "Maksete jaotust ei saa salvestada enne, kui kuvatud vead on parandatud.",
+      "line_in_payment_breakdown": "See rida on seotud maksete jaotuses. Muutke selle mahutabeli kirjeid seal.",
+      "position_on_another_line": "Mahutabeli kirje {ordinal} on juba selle lepingu real {line}. Mitmel real arveldamiseks jagage see maksete jaotuses.",
+      "claim_sources_moved": "Rea {line} edenemine või seosed on pärast eelvaadet muutunud. Avage eelvaade uuesti.",
+      "claim_line_position_missing": "Rida {line} hõlmab kustutatud mahutabeli kirjeid ({ordinals}). Siduge see enne arveldamist maksete jaotuses uuesti.",
+      "breakdown_boq_not_found": "See mahutabel ei kuulu projekti juurde.",
+      "breakdown_closed": "Leping on suletud, selle maksete jaotust ei saa enam muuta.",
+      "breakdown_preview_stale": "Leping või mahutabel on vahepeal muutunud. Kontrollige enne rakendamist uuesti.",
+      "breakdown_file_unreadable": "Seda faili ei saa lugeda. Kasutage kuni 10 MB xlsx- või csv-tabelit."
     }
   }
 }

@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule doit être un dictionnaire",
       "retention_release_not_found": "Libération de retenue de garantie introuvable",
       "not_found": "Introuvable",
-      "quantities_locked": "La demande est '{status}' ; ses {replace} ne peuvent plus être modifiés."
+      "quantities_locked": "La demande est '{status}' ; ses {replace} ne peuvent plus être modifiés.",
+      "breakdown_mapping_moved": "Quelqu'un a modifié cette décomposition des paiements après que vous l'avez ouverte. Fermez-la, rouvrez-la et refaites vos modifications.",
+      "breakdown_blocked": "La décomposition des paiements ne peut pas être enregistrée tant que les erreurs affichées ne sont pas corrigées.",
+      "line_in_payment_breakdown": "Cette ligne est affectée dans la décomposition des paiements. Modifiez-y ses postes du DQE.",
+      "position_on_another_line": "Le poste {ordinal} du DQE figure déjà sur la ligne {line} de ce contrat. Pour le facturer sur plusieurs lignes, répartissez-le dans la décomposition des paiements.",
+      "claim_sources_moved": "L'avancement ou l'affectation de la ligne {line} a changé depuis l'aperçu. Rouvrez l'aperçu.",
+      "claim_line_position_missing": "La ligne {line} couvre des postes du DQE supprimés ({ordinals}). Affectez-la de nouveau dans la décomposition des paiements avant de la facturer.",
+      "breakdown_boq_not_found": "Ce DQE n'appartient pas au projet.",
+      "breakdown_closed": "Le contrat est clos, sa décomposition des paiements ne peut plus être modifiée.",
+      "breakdown_preview_stale": "Le contrat ou le DQE a changé entre-temps. Vérifiez de nouveau avant d'appliquer.",
+      "breakdown_file_unreadable": "Ce fichier est illisible. Utilisez un tableau xlsx ou csv de 10 Mo au plus."
     }
   }
 }

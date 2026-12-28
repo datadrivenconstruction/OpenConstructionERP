@@ -27,6 +27,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, time
 from decimal import Decimal, InvalidOperation
 from types import SimpleNamespace
 from typing import Any
@@ -280,8 +281,8 @@ async def evaluate(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 async def _linked_lines(session: AsyncSession, project_id: uuid.UUID, position_id: uuid.UUID) -> list[tuple[Any, Any]]:
-    """``(contract, line)`` for every billable schedule line of the project linked to the position."""
-    from app.modules.contracts.models import Contract, ContractLine  # noqa: PLC0415
+    """``(contract, line)`` for every billable schedule line of the project linked or mapped to the position."""
+    from app.modules.contracts.models import Contract, ContractLine, SovAllocation  # noqa: PLC0415
     from app.modules.contracts.service import boq_position_id_for_line  # noqa: PLC0415
 
     rows = (
@@ -293,7 +294,13 @@ async def _linked_lines(session: AsyncSession, project_id: uuid.UUID, position_i
         )
     ).all()
     parents = {ln.parent_line_id for _c, ln in rows if ln.parent_line_id is not None}
-    return [(c, ln) for c, ln in rows if ln.id not in parents and boq_position_id_for_line(ln) == position_id]
+    shares = select(SovAllocation.contract_line_id).where(SovAllocation.boq_position_id == position_id)
+    mapped = set((await session.execute(shares)).scalars().all())
+    return [
+        (c, ln)
+        for c, ln in rows
+        if ln.id not in parents and (ln.id in mapped or boq_position_id_for_line(ln) == position_id)
+    ]
 
 
 async def _claim_for(session: AsyncSession, contract_id: uuid.UUID, claim_id: uuid.UUID | None) -> Any | None:
@@ -335,6 +342,24 @@ async def preview(session: AsyncSession, mq: MeasuredQuantity) -> dict[str, Any]
         candidates = [(c, ln, await _claim_for(session, c.id, None)) for c, ln in lines]
         open_ones = [x for x in candidates if x[2] is not None and x[2].status == "draft"]
         contract, line, claim = (open_ones or candidates)[0]
+    reader = share = None
+    if line is not None:
+        from app.modules.contracts.sov_breakdown_service import BreakdownReader, refusal  # noqa: PLC0415
+        from app.modules.progress.repository import ProgressRepository  # noqa: PLC0415
+
+        period_to = getattr(claim, "period_to", None)
+        as_of = datetime.combine(period_to, time.max, tzinfo=UTC) if period_to else None
+        reader = await BreakdownReader.load(session, contract, ProgressRepository(session), as_of)
+        # A line that is this one position in full is measured on its own quantity, as a single link is.
+        if reader.covers(line.id) and (
+            reader.whole_position(line.id) is None or norm_unit(line.unit) != norm_unit(mq.unit)
+        ):
+            share = reader.share(line.id, position.id)
+        missing = reader.missing(line.id)
+        if missing and claim is not None:
+            raise refusal(
+                "claim_line_position_missing", params={"line": line.code or "-", "ordinals": ", ".join(missing)}
+            )
     snapshot = {
         "quantity": str(qty),
         "unit": mq.unit,
@@ -342,7 +367,7 @@ async def preview(session: AsyncSession, mq: MeasuredQuantity) -> dict[str, Any]
         "boq_unit": position.unit or "",
         "ordinal": position.ordinal or "",
         "line_found": line is not None,
-        "line_unit": (line.unit or "") if line is not None else "",
+        "line_unit": "" if line is None else (share.source_unit if share is not None else line.unit) or "",
         "contract_code": contract.code if contract is not None else "",
         "claim_status": claim.status if claim is not None else "",
         "claim_number": claim.claim_number if claim is not None else "",
@@ -390,13 +415,21 @@ async def preview(session: AsyncSession, mq: MeasuredQuantity) -> dict[str, Any]
         }
     if line is not None and claim is not None:
         pct = measured_pct(qty, mq.unit, line) or _ZERO
+        over = pct > _HUNDRED
+        if share is not None:
+            # The line covers more than this position: the others stand at their latest readings.
+            own = SimpleNamespace(quantity=_dec(share.source_quantity), unit=share.source_unit)
+            over = (measured_pct(qty, mq.unit, own) or _ZERO) > _HUNDRED
+            reading = await reader.read(line.id, {position.id: (qty, mq.unit)})
+            pct = reading[0].percent_complete if reading is not None else _ZERO
+            out["sources"] = reading[1] if reading is not None else []
         prior = await ProgressClaimLineRepository(session).prior_period_value_by_line(
             contract.id, before_claim_id=claim.id
         )
         derived = compute_progress_claim_line(line, pct, prior_value=prior.get(line.id, _ZERO))
         out["figures"] = {
             "percent_to_date": pct,
-            "capped": pct > _HUNDRED,
+            "capped": over,
             "period_qty": derived["period_completed_qty"],
             "period_value": derived["period_completed_value"],
             "prior_value": derived["prior_completed_value"],
@@ -430,6 +463,7 @@ async def commit(session: AsyncSession, mq: MeasuredQuantity, *, actor_id: str |
         contract_line_id=view["line"]["id"],
         period_completed_pct=view["figures"]["percent_to_date"],
         period_completed_value=None,
+        sources=view.get("sources", []),
     )
     claim = await service.commit_preview_to_claim(view["claim"]["id"], [item], actor_id=actor_id)
     meta = dict(claim.metadata_ or {})
