@@ -25,7 +25,7 @@ from typing import Any
 
 import httpx
 from fastapi import HTTPException
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, select, text
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -247,6 +247,16 @@ def _tool_failure(exc: Exception) -> dict[str, Any]:
     return {"renderer": "error", "data": {"error": str(exc)}, "summary": f"Tool error: {exc}"}
 
 
+def _is_open(session: AsyncSession, savepoint: Any) -> bool:
+    """Whether *savepoint* still has to be ended; after a failed flush it does, although it is not active."""
+    return session.sync_session.get_nested_transaction() is savepoint.sync_transaction
+
+
+async def _undo(session: AsyncSession, savepoint: Any) -> None:
+    if _is_open(session, savepoint):
+        await savepoint.rollback()
+
+
 async def _run_isolated(
     session: AsyncSession, name: str, handler: Any, args: dict[str, Any], user_id: str
 ) -> dict[str, Any]:
@@ -259,13 +269,17 @@ async def _run_isolated(
     try:
         result = await handler(session, args, user_id)
         failed = isinstance(result, dict) and result.get("renderer") == "error"
-        if savepoint.is_active:
-            await (savepoint.rollback() if failed else savepoint.commit())
+        if failed:
+            await _undo(session, savepoint)
+        elif _is_open(session, savepoint):
+            # Releasing an aborted savepoint cannot be undone any more, so a hidden error must show up first.
+            await session.flush()
+            await session.execute(text("SELECT 1"))
+            await savepoint.commit()
         return result
     except Exception as exc:
         logger.exception("Tool handler %s failed", name)
-        if savepoint.is_active:
-            await savepoint.rollback()
+        await _undo(session, savepoint)
         return _tool_failure(exc)
 
 
