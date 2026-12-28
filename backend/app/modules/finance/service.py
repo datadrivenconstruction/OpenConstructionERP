@@ -3483,7 +3483,8 @@ class FinanceService:
           amount, so revisions already booked against the row survive.
         * A formal revision of a bill that already has a share gets none of its
           own: it repeats the same work. Approved change orders reach the budget
-          through their own rows.
+          through their own rows, so the lines of an order that has one are
+          skipped here.
         * A bill that already has a budget from the "Create Budget" button of
           18.0 and earlier (rows stamped ``boq_id`` in their metadata) keeps
           that budget and gets no second one. Those rows may carry revisions
@@ -3538,23 +3539,35 @@ class FinanceService:
 
         rows = (
             await self.session.execute(
-                select(Position.id, Position.parent_id, Position.wbs_id, Position.total).where(
-                    Position.boq_id == boq_id
-                )
+                select(
+                    Position.id,
+                    Position.parent_id,
+                    Position.wbs_id,
+                    Position.total,
+                    Position.metadata_["change_order_id"].as_string(),
+                ).where(Position.boq_id == boq_id)
             )
         ).all()
-        parents = {parent_id for _, parent_id, _, _ in rows if parent_id is not None}
+        parents = {parent_id for _, parent_id, _, _, _ in rows if parent_id is not None}
+        budget_rows = list(
+            (await self.session.execute(select(ProjectBudget).where(ProjectBudget.project_id == project_id))).scalars()
+        )
+        budgeted_orders = {(b.metadata_ or {}).get("change_order_id") for b in budget_rows} - {None}
         by_wbs: dict[str | None, Decimal] = {}
-        for pos_id, _, wbs_id, total in rows:
-            if pos_id in parents:
+        for pos_id, _, wbs_id, total, change_order_id in rows:
+            if pos_id in parents or change_order_id in budgeted_orders:
                 continue
             key = (wbs_id or "").strip() or None
             by_wbs[key] = by_wbs.get(key, Decimal("0")) + _safe_decimal(total)
+        marker = f"from_boq:{boq_id}"
+        # A share seeded earlier on a WBS this bill no longer fills goes back to zero.
+        for b in budget_rows:
+            if b.category == "estimate" and marker in (b.metadata_ or {}):
+                by_wbs.setdefault(b.wbs_id, Decimal("0"))
         if not by_wbs:
             return []
 
         currency_code = await self._project_currency(project_id)
-        marker = f"from_boq:{boq_id}"
         touched: list[ProjectBudget] = []
         # Create the rows in WBS order. The positions come back in whatever
         # order the table holds them, and the row created first is the one a
