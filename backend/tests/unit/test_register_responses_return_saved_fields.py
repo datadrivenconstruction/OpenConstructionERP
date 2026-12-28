@@ -8,17 +8,19 @@ null although it was saved. Every shared field is compared here instead.
 
 from __future__ import annotations
 
+import sys
 import uuid
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, get_type_hints
 
 import pytest
 from pydantic import BaseModel
-from sqlalchemy import inspect
+from sqlalchemy import JSON, inspect
 
+from app.database import GUID
 from app.modules.bim_hub.models import BIMElementGroup
 from app.modules.bim_hub.service import BIMHubService
 from app.modules.changeorders import router as changeorders
@@ -70,38 +72,35 @@ BUILDERS: list[tuple[type, Callable[[Any], BaseModel]]] = [
 
 
 def _sample(column: Any) -> Any:
-    kind = column.type.python_type
-    if kind is str:
-        return "7"
-    if kind is bool:
-        return True
+    if isinstance(column.type, GUID):
+        return uuid.UUID(int=7)
+    if isinstance(column.type, JSON):
+        return []
+    kind = getattr(column.type, "impl_instance", column.type).python_type
     return {
-        uuid.UUID: uuid.UUID(int=7),
+        str: "7",
+        bool: True,
         int: 7,
         float: 7.0,
         Decimal: Decimal("7"),
         datetime: datetime(2026, 1, 2, tzinfo=UTC),
         date: date(2026, 1, 2),
-        list: [],
-        dict: {},
     }[kind]
 
 
 @pytest.mark.parametrize(("model", "build"), BUILDERS, ids=lambda v: getattr(v, "__name__", ""))
-def test_every_shared_field_is_passed(model: type, build: Callable[[Any], BaseModel]) -> None:
-    row: dict[str, Any] = {}
-    for attr in inspect(model).column_attrs:
-        try:
-            row[attr.key] = _sample(attr.columns[0])
-        except (NotImplementedError, KeyError):
-            row[attr.key] = {"k": "v"}
-    for name in ("linked_document_ids", "linked_drawing_ids", "attachments", "photos", "corrective_actions"):
-        if name in row:
-            row[name] = []
-    row["items"] = []
-    response = build(SimpleNamespace(**row))
-    shared = {n for n in type(response).model_fields if n in row or f"{n}_" in row}
-    assert shared - response.model_fields_set == set()
+def test_every_shared_field_is_passed(
+    model: type, build: Callable[[Any], BaseModel], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    row = {attr.key: _sample(attr.columns[0]) for attr in inspect(model).column_attrs}
+    row |= {"items": [], "bids": []}
+    schema = get_type_hints(build)["return"]
+    # Record what is passed: sample values need not satisfy the schema's own formats.
+    passed: dict[str, Any] = {}
+    monkeypatch.setattr(sys.modules[build.__module__], schema.__name__, lambda **fields: passed.update(fields))
+    build(SimpleNamespace(**row))
+    shared = {name for name in schema.model_fields if name in row or f"{name}_" in row}
+    assert {name for name in shared if not passed.keys() & {name, f"{name}_"}} == set()
 
 
 def test_the_values_named_by_the_reports_survive() -> None:

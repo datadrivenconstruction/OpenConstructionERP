@@ -17,6 +17,7 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.modules.bi_dashboards.kpi_spec import _bind_boq_position
 from app.modules.bi_dashboards.kpis import _boq_baseline_for_project
 from app.modules.boq.models import BOQ, Position
@@ -109,7 +110,8 @@ async def _bill_with_order(session: AsyncSession) -> tuple[Project, BOQ, ChangeO
     assert applied["applied"] is True
     assert D(applied["section_total"]) == D("10000")
     session.expire_all()
-    project = await session.get(Project, project.id)
+    for row in (project, boq, order):
+        await session.refresh(row)
     return project, boq, order
 
 
@@ -119,7 +121,9 @@ async def _screens(session: AsyncSession, project: Project) -> dict[str, Decimal
     pid = project.id
     cards = await dashboard_cards(session, payload["sub"], payload)
     card = next(c if isinstance(c, dict) else c.model_dump() for c in cards if str(_get(c, "id")) == str(pid))
-    detail = await project_dashboard(pid, session, payload["sub"], payload, service=ProjectService(session))
+    detail = await project_dashboard(
+        pid, session, payload["sub"], payload, service=ProjectService(session, get_settings())
+    )
     summary = await compute_boq_summary(session, [project])
     variance = await CostModelService(session).get_variance(pid)
     items = await BOQService(session).get_line_items(pid)
@@ -178,6 +182,7 @@ async def test_the_raw_breakdown_and_the_snapshot_match_the_bill_total(session: 
     )
     await session.flush()
     session.expire_all()
+    await session.refresh(boq)
     service = BOQService(session)
     raw = (await BOQRepository(session).totals_for_boqs([boq.id]))[boq.id]
     listed = (await service.compute_boq_totals([boq.id]))[boq.id]
