@@ -566,6 +566,8 @@ class RFQEmailResult(BaseModel):
     not_allowed: list[str] = Field(default_factory=list)
     #: Being mailed by another call right now.
     in_progress: list[str] = Field(default_factory=list)
+    #: Why nobody was mailed although mail works, e.g. a demo login.
+    refusal: str = ""
 
 
 class RFQIssueResponse(RFQResponse):

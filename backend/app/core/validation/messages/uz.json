@@ -1191,7 +1191,23 @@
     "unknown_role": "Nomaʼlum rol {role}.",
     "menu_not_found": "Kompaniyada hali menyu yoʻq.",
     "menu_file_too_large": "Fayl menyu boʻlishi uchun juda katta.",
-    "eot_decision_by_action": "Muddatni uzaytirish talabi bo'yicha berilgan kunlar va qaror talabni tahrirlash orqali emas, uni qondirish yoki rad etish orqali qayd etiladi."
+    "eot_decision_by_action": "Muddatni uzaytirish talabi bo'yicha berilgan kunlar va qaror talabni tahrirlash orqali emas, uni qondirish yoki rad etish orqali qayd etiladi.",
+    "offer_mail_needs_issued": "Faqat chiqarilgan taklifni elektron pochta orqali yuborish mumkin.",
+    "offer_mail_off": "Pochta serveri sozlanmagan, xat yuborilmadi.",
+    "offer_mail_just_sent": "Bu taklif shu manzilga hozirgina yuborildi. Qayta yuborishdan oldin bir daqiqa kuting.",
+    "offer_mail_limit": "Juda ko'p taklif xatlari yuborildi. Keyinroq urinib ko'ring.",
+    "demo_mail": "Demo hisoblar e-pochta yubora olmaydi.",
+    "offer_mail_demo": "Demo hisoblar e-pochta yubora olmaydi. Buning o‘rniga PDF faylni yuklab oling.",
+    "offer_mail_address": "Bitta to‘g‘ri e-pochta manzilini kiriting.",
+    "offer_mail_reason_recipient": "Bu manzil xat qabul qilmaydi. Yozuv xatosi yo‘qligini tekshiring.",
+    "offer_mail_reason_unreachable": "Pochta serveriga ulanib bo‘lmadi. Keyinroq qayta urinib ko‘ring.",
+    "offer_mail_reason_settings": "Pochta serveri sozlamalari noto‘g‘ri. Administratorga murojaat qiling.",
+    "offer_mail_reason_refused": "Pochta serveri xabarni qabul qilmadi.",
+    "offer_text_changed_again": "Kompaniya matni yana o'zgardi. Avval yangi matnni tekshiring.",
+    "offer_contact_not_found": "Kontakt topilmadi",
+    "offer_text_not_found": "Matn topilmadi",
+    "offer_text_limit": "Bitta taklifda ko‘pi bilan {count} ta o‘z matn bloki bo‘lishi mumkin.",
+    "offer_text_needs_title": "O‘z matn blokiga sarlavha kerak."
   },
   "variations": {
     "boq_lines_are_traced": {

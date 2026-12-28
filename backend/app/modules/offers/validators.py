@@ -133,7 +133,7 @@ def _placeholders_resolved(offer: dict[str, Any], _pack: dict[str, Any], _facts:
             out.append(
                 (
                     f"texts.{kind}",
-                    _t("unknown_placeholder", block=kind, placeholder=name),
+                    _t("unknown_placeholder", block=(entry or {}).get("title") or kind, placeholder=name),
                     {"block": kind, "placeholder": name},
                 )
             )

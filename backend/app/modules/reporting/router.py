@@ -327,7 +327,7 @@ async def run_template_now(
     # any are configured. Best-effort: a notification failure never blocks
     # the run-now response (the report is already persisted).
     if template.recipients:
-        await service.dispatch_report_email(report, list(template.recipients))
+        await service.dispatch_report_email(report, list(template.recipients), sender_id=user_id)
     return GeneratedReportResponse.model_validate(report)
 
 

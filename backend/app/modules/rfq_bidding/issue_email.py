@@ -226,6 +226,7 @@ async def send_rfq_emails(session: AsyncSession, rfq: RFQ, *, actor_id: str | No
     """
     from app.config import get_settings
     from app.core.company_profile import read_company_profile
+    from app.core.demo_mail import demo_mail_message, sender_is_demo
     from app.core.email import EmailMessage, get_email_service
     from app.core.email.service import email_delivery_enabled
     from app.modules.contacts.models import Contact
@@ -250,6 +251,9 @@ async def send_rfq_emails(session: AsyncSession, rfq: RFQ, *, actor_id: str | No
     result.without_email = [cid for cid, mailbox in mailboxes.items() if not mailbox]
     addressed = [cid for cid, mailbox in mailboxes.items() if mailbox]
     if not result.configured or not addressed:
+        return result
+    if await sender_is_demo(session, actor_id):
+        result.failed, result.refusal = addressed, demo_mail_message()
         return result
 
     project = await session.get(Project, rfq.project_id)

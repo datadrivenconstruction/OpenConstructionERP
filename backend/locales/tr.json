@@ -2676,6 +2676,12 @@
       "answer_intro": "{package} ihale paketine ilişkin bir soru yanıtlanmıştır. Yanıt tüm teklif verenler için geçerlidir.",
       "question_label": "Soru",
       "answer_label": "Yanıt"
+    },
+    "offer_email": {
+      "intro": "{project} projesi için {number} numaralı teklifimiz ektedir.",
+      "validity": "Teklif {date} tarihine kadar geçerlidir.",
+      "questions": "Sorularınız varsa bu e-postayı yanıtlamanız yeterlidir.",
+      "closing": "Saygılarımızla"
     }
   },
   "property_dev": {

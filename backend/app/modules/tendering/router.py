@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query
 from fastapi.responses import StreamingResponse
 
 from app.core.content_disposition import attachment_disposition
+from app.core.demo_mail import refuse_demo_mail
 from app.core.i18n import get_locale
 from app.core.regional_format import format_date, format_timestamp, parse_sheet_date
 from app.dependencies import (
@@ -1136,6 +1137,7 @@ async def remove_package_recipient(
 @router.post(
     "/packages/{package_id}/distribute/",
     response_model=DistributeResponse,
+    dependencies=[Depends(refuse_demo_mail)],
 )
 async def distribute_package(
     package_id: uuid.UUID,
@@ -2287,7 +2289,11 @@ async def preview_rejections(
     return await award_flow.rejection_preview(session, package)  # type: ignore[arg-type]
 
 
-@router.post("/packages/{package_id}/rejections/send/", response_model=RejectionsSendResponse)
+@router.post(
+    "/packages/{package_id}/rejections/send/",
+    response_model=RejectionsSendResponse,
+    dependencies=[Depends(refuse_demo_mail)],
+)
 async def send_rejections(
     package_id: uuid.UUID,
     body: RejectionsSendRequest,

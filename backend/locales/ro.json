@@ -2715,6 +2715,12 @@
       "answer_intro": "A fost răspuns la o întrebare privind pachetul de licitație {package}. Răspunsul se aplică tuturor ofertanților.",
       "question_label": "Întrebare",
       "answer_label": "Răspuns"
+    },
+    "offer_email": {
+      "intro": "Vă transmitem atașat oferta noastră {number} pentru proiectul {project}.",
+      "validity": "Oferta este valabilă până la {date}.",
+      "questions": "Dacă aveți întrebări, răspundeți la acest e-mail.",
+      "closing": "Cu stimă"
     }
   },
   "property_dev": {

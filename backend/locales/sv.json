@@ -2714,6 +2714,12 @@
       "answer_intro": "En fråga om upphandlingspaketet {package} har besvarats. Svaret gäller alla anbudsgivare.",
       "question_label": "Fråga",
       "answer_label": "Svar"
+    },
+    "offer_email": {
+      "intro": "Bifogat finns vår offert {number} för projektet {project}.",
+      "validity": "Offerten gäller till och med {date}.",
+      "questions": "Har du frågor är det bara att svara på detta mejl.",
+      "closing": "Med vänliga hälsningar"
     }
   },
   "property_dev": {

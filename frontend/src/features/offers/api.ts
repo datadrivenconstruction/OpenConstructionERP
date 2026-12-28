@@ -9,9 +9,11 @@ import type { CompanySchedule, ScheduleRow } from './schedule';
 
 export type OfferStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'expired' | 'superseded';
 export type OfferSection = 'customer' | 'details' | 'items' | 'schedule' | 'texts' | 'layout';
-export type TextKind = 'intro' | 'payment_terms' | 'validity' | 'conditions' | 'warranty' | 'closing' | 'legal_notice';
+export type StandardTextKind = 'intro' | 'payment_terms' | 'validity' | 'conditions' | 'warranty' | 'closing' | 'legal_notice';
+/** `custom` is a block with a title and a place of its own. */
+export type TextKind = StandardTextKind | 'custom';
 
-export const TEXT_KINDS: TextKind[] = ['intro', 'payment_terms', 'validity', 'conditions', 'warranty', 'closing', 'legal_notice'];
+export const TEXT_KINDS: StandardTextKind[] = ['intro', 'payment_terms', 'validity', 'conditions', 'warranty', 'closing', 'legal_notice'];
 
 export interface OfferSummary {
   id: string;
@@ -61,6 +63,9 @@ export interface TextEntry {
   body: string;
   block_id: string | null;
   resolved?: string;
+  /** Own text blocks only, keyed `custom:<id>`. */
+  title?: string;
+  position?: StandardTextKind;
 }
 
 export interface OfferTotals {
@@ -141,7 +146,7 @@ export type OfferPatch = Partial<
     Offer,
     'number' | 'issue_date' | 'valid_until' | 'validity_days' | 'payment_days' | 'reference' | 'locale' | 'title'
     | 'customer_kind' | 'markup_presentation' | 'site_same_as_billing' | 'retention_percent' | 'advance_security'
-  > & { contact_id: string | null; texts: Record<string, Pick<TextEntry, 'source' | 'body' | 'block_id'>>; instalments: ScheduleRow[]; tax_components: SalesTax[] }
+  > & { contact_id: string | null; texts: Record<string, Omit<TextEntry, 'resolved'> | null>; instalments: ScheduleRow[]; tax_components: SalesTax[] }
 >;
 
 export function useOfferContext(projectId: string | undefined, boqId: string | undefined) {
@@ -215,6 +220,8 @@ export function useCreateOffer() {
 export function usePatchOffer(id: string) {
   const qc = useQueryClient();
   return useMutation({
+    // One save after another: an earlier answer must not arrive last and show an old text.
+    scope: { id: `offer-save-${id}` },
     mutationFn: (patch: OfferPatch) => apiPatch<Offer>(`/v1/offers/${id}`, patch),
     onSuccess: (offer) => {
       qc.setQueryData(['offers', 'offer', id], offer);
@@ -272,6 +279,7 @@ export function useAcceptOffer(id: string) {
 export function useResetOfferText(id: string) {
   const qc = useQueryClient();
   return useMutation({
+    scope: { id: `offer-save-${id}` },
     mutationFn: (kind: string) => apiPost<Offer>(`/v1/offers/${id}/texts/${kind}/reset`, {}),
     onSuccess: (offer) => qc.setQueryData(['offers', 'offer', id], offer),
   });
@@ -298,6 +306,87 @@ export function useReloadOfferTexts(id: string) {
       qc.setQueryData(['offers', 'offer', id], offer);
       void qc.invalidateQueries({ queryKey: ['offers', 'validation', id] });
     },
+  });
+}
+
+export interface TextChange {
+  kind: string;
+  title: string;
+  old_title: string;
+  new_title: string;
+  old_position: string;
+  new_position: string;
+  old_body: string;
+  new_body: string;
+  digest: string;
+}
+
+/** Library texts that changed after a draft took them over; `kept` were edited on the offer. */
+export function useTextChanges(id: string, version: string) {
+  return useQuery({
+    queryKey: ['offers', 'text-changes', id, version],
+    queryFn: () => apiGet<{ changes: TextChange[]; kept: { kind: string; title: string }[] }>(`/v1/offers/${id}/texts/changes`),
+    refetchOnMount: 'always',
+  });
+}
+
+/** Take library texts over, each named with the digest of the wording that was shown. */
+export function useApplyTextChanges(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (texts: Record<string, string>) => apiPost<Offer>(`/v1/offers/${id}/texts/changes`, { texts }),
+    onSuccess: (offer) => {
+      qc.setQueryData(['offers', 'offer', id], offer);
+      void qc.invalidateQueries({ queryKey: ['offers', 'validation', id] });
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['offers', 'text-changes', id] }),
+  });
+}
+
+export interface OfferDelivery {
+  id: string;
+  recipient: string;
+  subject: string;
+  status: 'sending' | 'sent' | 'failed' | 'unconfirmed';
+  /** Set for `failed`, already in the reader's language. */
+  reason: string;
+  requested_at: string;
+  finished_at: string | null;
+}
+
+export interface OfferEmailDraft {
+  /** Whether a mail server is set up at all. */
+  configured: boolean;
+  /** Why this user may not send at all, in their language; empty when they may. */
+  refusal: string;
+  to: string;
+  subject: string;
+  message: string;
+  reply_to: string | null;
+  filename: string;
+  rtl: boolean;
+  deliveries: OfferDelivery[];
+}
+
+export function useOfferEmail(id: string) {
+  return useQuery({
+    queryKey: ['offers', 'email', id],
+    queryFn: () => apiGet<OfferEmailDraft>(`/v1/offers/${id}/email`),
+    refetchOnMount: 'always',
+  });
+}
+
+export function fetchEmailPreview(id: string, wording: { subject: string; message: string }) {
+  return apiPost<{ html: string }>(`/v1/offers/${id}/email/preview`, wording);
+}
+
+/** Resolves for a mail the server refused as well: read `delivery.status`. */
+export function useSendOfferEmail(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { to: string; subject: string; message: string; issue: boolean; include_images: boolean }) =>
+      apiPost<{ offer: Offer; delivery: OfferDelivery }>(`/v1/offers/${id}/email`, body),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['offers'] }),
   });
 }
 
@@ -386,6 +475,7 @@ export interface TextBlock {
   body: string;
   is_default: boolean;
   pack_key: string | null;
+  position: StandardTextKind;
 }
 
 export function useOfferSettings() {
@@ -416,6 +506,7 @@ export function useTextBlocks(projectId?: string, country?: string) {
 export function useSaveTextBlock() {
   const qc = useQueryClient();
   return useMutation({
+    scope: { id: 'offer-text-library' },
     mutationFn: ({ id, ...body }: Partial<TextBlock> & { id?: string; kind: TextKind }) =>
       id ? apiPatch<TextBlock>(`/v1/offers/texts/${id}`, body) : apiPost<TextBlock>(`/v1/offers/texts`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['offers', 'texts'] }),

@@ -77,6 +77,8 @@ class PortalUser(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    # Internal user who invited this person; a demo login's guest is never mailed.
+    invited_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     last_login_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,

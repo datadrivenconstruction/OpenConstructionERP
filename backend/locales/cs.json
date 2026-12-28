@@ -2719,6 +2719,12 @@
       "answer_intro": "Na dotaz k zakázce {package} byla zodpovězena odpověď. Odpověď platí pro všechny uchazeče.",
       "question_label": "Dotaz",
       "answer_label": "Odpověď"
+    },
+    "offer_email": {
+      "intro": "V příloze zasíláme naši nabídku {number} k projektu {project}.",
+      "validity": "Nabídka platí do {date}.",
+      "questions": "S případnými dotazy odpovězte na tento e-mail.",
+      "closing": "S pozdravem"
     }
   },
   "property_dev": {

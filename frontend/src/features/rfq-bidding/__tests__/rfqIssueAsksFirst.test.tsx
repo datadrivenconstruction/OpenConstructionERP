@@ -141,4 +141,12 @@ describe('Issuing an RFQ', () => {
       `${counts} Not sent, contact not available to you: 1. Being sent right now: 2.`,
     );
   });
+
+  it('says why nobody was mailed when the server refused', () => {
+    const text = emailSummary(
+      { configured: true, sent: [], failed: ['c'], without_email: [], already_sent: [], refusal: 'Not from here.' },
+      (() => 'counts') as Parameters<typeof emailSummary>[1],
+    );
+    expect(text).toBe('Not from here.');
+  });
 });

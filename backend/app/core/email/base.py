@@ -95,14 +95,18 @@ class DeliveryResult:
     ok: bool
     backend: str
     reason: str = ""  # Human-readable status ("sent", "smtp not configured", etc.)
+    #: What went wrong, for callers that word it themselves: ``recipient``, ``unreachable``, ``settings``, ``refused``.
+    code: str = ""
+    #: The connection broke after the message was handed over: ``ok`` is False, yet the mail may have arrived.
+    uncertain: bool = False
 
     @classmethod
     def success(cls, backend: str, reason: str = "sent") -> DeliveryResult:
         return cls(ok=True, backend=backend, reason=reason)
 
     @classmethod
-    def failure(cls, backend: str, reason: str) -> DeliveryResult:
-        return cls(ok=False, backend=backend, reason=reason)
+    def failure(cls, backend: str, reason: str, *, code: str = "refused", uncertain: bool = False) -> DeliveryResult:
+        return cls(ok=False, backend=backend, reason=reason, code=code, uncertain=uncertain)
 
 
 BackendName = Literal["console", "smtp", "noop", "memory"]

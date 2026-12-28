@@ -2689,6 +2689,12 @@
       "answer_intro": "Een vraag over aanbestedingspakket {package} is beantwoord. Het antwoord geldt voor alle inschrijvers.",
       "question_label": "Vraag",
       "answer_label": "Antwoord"
+    },
+    "offer_email": {
+      "intro": "Bijgevoegd vindt u onze offerte {number} voor het project {project}.",
+      "validity": "De offerte is geldig tot en met {date}.",
+      "questions": "Hebt u vragen, beantwoord dan gewoon deze e-mail.",
+      "closing": "Met vriendelijke groet"
     }
   },
   "property_dev": {

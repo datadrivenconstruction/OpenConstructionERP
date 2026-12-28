@@ -25,6 +25,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from pydantic import BaseModel, Field
 
+from app.core.demo_mail import refuse_demo_mail
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.bid_management.legacy_adapter import LegacyTenderingRoute
 from app.modules.tendering.reminders import ReminderService
@@ -140,7 +141,7 @@ async def reminder_plan(
     return await ReminderService(session).plan(package_id)
 
 
-@router.post("/packages/{package_id}/reminders/send/")
+@router.post("/packages/{package_id}/reminders/send/", dependencies=[Depends(refuse_demo_mail)])
 async def send_reminders(
     package_id: uuid.UUID,
     user_id: CurrentUserId,
