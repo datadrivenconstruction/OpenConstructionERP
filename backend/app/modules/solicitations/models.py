@@ -21,7 +21,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import JSON, Date, ForeignKey, Index, Integer, Numeric, String, Text
+from sqlalchemy import JSON, BigInteger, Date, ForeignKey, Index, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db_types import AwareDateTime
@@ -131,6 +131,13 @@ class SolicitationDocument(Base):
     file_ref: Mapped[str] = mapped_column(String(500), nullable=False, default="", server_default="")
     published_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    #: Where the uploaded bytes are; empty for a document that is only referred to.
+    storage_key: Mapped[str] = mapped_column(String(500), nullable=False, default="", server_default="")
+    file_name: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    mime_type: Mapped[str] = mapped_column(String(100), nullable=False, default="", server_default="")
+    file_size: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False, default="", server_default="")
+    uploaded_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
 
 
 class SolicitationOffer(Base):
@@ -170,6 +177,7 @@ class SolicitationOfferLine(Base):
     offer_id: Mapped[uuid.UUID] = mapped_column(
         GUID(), ForeignKey("oe_solicitation_offer.id", ondelete="CASCADE"), nullable=False, index=True
     )
+    line_no: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     lot_code: Mapped[str] = mapped_column(String(60), nullable=False, default="", server_default="")
     item_code: Mapped[str] = mapped_column(String(60), nullable=False, default="", server_default="")
     description: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")

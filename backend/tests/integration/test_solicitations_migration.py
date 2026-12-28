@@ -176,3 +176,40 @@ async def test_checklist_revision_upgrades_twice_and_downgrades(monkeypatch) -> 
             assert not tables & set(inspect(connection).get_table_names())
 
         await session.run_sync(run)
+
+
+@pytest.mark.asyncio
+async def test_the_file_columns_are_added_once_and_removed(monkeypatch) -> None:
+    second, files = _load(_PATH2), _load(_PATH.with_name("v214_861_offer_files.py"))
+    async with transactional_session(disable_fks=True) as session:
+
+        def run(sync_session) -> None:
+            connection = sync_session.connection()
+            for table in _TABLES2:
+                connection.execute(sa.text(f"DROP TABLE IF EXISTS {table} CASCADE"))
+            ops = Operations(MigrationContext.configure(connection))
+            monkeypatch.setattr(second, "op", ops)
+            monkeypatch.setattr(files, "op", ops)
+
+            def columns(table: str) -> set[str]:
+                return {c["name"] for c in inspect(connection).get_columns(table)}
+
+            files.upgrade()
+            second.upgrade()
+            before = columns("oe_solicitation_document"), columns("oe_solicitation_offer_line")
+            files.upgrade()
+            files.upgrade()
+            assert columns("oe_solicitation_document") - before[0] == {
+                "storage_key",
+                "file_name",
+                "mime_type",
+                "file_size",
+                "sha256",
+                "uploaded_by",
+            }
+            assert columns("oe_solicitation_offer_line") - before[1] == {"line_no"}
+            files.downgrade()
+            files.downgrade()
+            assert (columns("oe_solicitation_document"), columns("oe_solicitation_offer_line")) == before
+
+        await session.run_sync(run)

@@ -13,8 +13,10 @@ import uuid
 from datetime import date
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile
 
+from app.core.content_disposition import attachment_disposition
+from app.core.upload_limits import read_upload_limited
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.solicitations import logic
 from app.modules.solicitations.schemas import (
@@ -27,6 +29,7 @@ from app.modules.solicitations.schemas import (
     ChecklistPage,
     ConfirmRelease,
     DocumentCreate,
+    DocumentKind,
     DocumentOut,
     EstimateCreate,
     EstimateLineCreate,
@@ -40,11 +43,14 @@ from app.modules.solicitations.schemas import (
     OfferCreate,
     OfferLineCreate,
     OfferLineOut,
+    OfferLineUpdate,
     OfferOut,
     OfferUpdate,
     OurResultSet,
     OutcomeLinkSet,
     Page,
+    PriceKind,
+    PriceSheetOut,
     ProgramCreate,
     ProgramOut,
     ProgramUpdate,
@@ -70,6 +76,7 @@ router = APIRouter(tags=["solicitations"], dependencies=[Depends(_filed_project_
 _READ = Depends(RequirePermission("solicitations.read"))
 _CREATE = Depends(RequirePermission("solicitations.create"))
 _UPDATE = Depends(RequirePermission("solicitations.update"))
+_DELETE = Depends(RequirePermission("solicitations.delete"))
 _AWARD = Depends(RequirePermission("solicitations.award"))
 _APPROVE = Depends(RequirePermission("solicitations.estimate.approve"))
 _LEDGER = Depends(RequirePermission("win_loss.update"))
@@ -204,6 +211,50 @@ async def list_lines(
 @router.post("/offers/{offer_id}/lines/", response_model=list[OfferLineOut], status_code=201, dependencies=[_CREATE])
 async def add_lines(offer_id: uuid.UUID, data: list[OfferLineCreate], svc: SolicitationsService = Svc):
     return await svc.add_lines(offer_id, data)
+
+
+@router.post("/offers/{offer_id}/lines/import/", response_model=PriceSheetOut, dependencies=[_CREATE])
+async def import_lines(
+    offer_id: uuid.UUID,
+    user_id: CurrentUserId,
+    file: UploadFile = File(...),
+    price_kind: PriceKind = Form(default="submitted"),
+    apply: bool = Form(default=False),
+    svc: SolicitationsService = Svc,
+):
+    """Read an offer's priced spreadsheet. Nothing is stored until ``apply`` is sent."""
+    content = await read_upload_limited(file, "estimate")
+    return await svc.import_lines(
+        offer_id, file.filename or "", content, price_kind=price_kind, apply=apply, user_id=user_id
+    )
+
+
+@router.patch("/offer-lines/{offer_line_id}/", response_model=OfferLineOut, dependencies=[_UPDATE])
+async def update_line(offer_line_id: uuid.UUID, data: OfferLineUpdate, svc: SolicitationsService = Svc):
+    return await svc.update_line(offer_line_id, data)
+
+
+@router.delete("/offer-lines/{offer_line_id}/", status_code=204, dependencies=[_DELETE])
+async def delete_line(offer_line_id: uuid.UUID, svc: SolicitationsService = Svc) -> None:
+    await svc.delete_line(offer_line_id)
+
+
+@router.get("/documents/{document_id}/file/", dependencies=[_READ])
+async def download_document(document_id: uuid.UUID, svc: SolicitationsService = Svc) -> Response:
+    row, content = await svc.read_document(document_id)
+    return Response(
+        content,
+        media_type=row.mime_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": attachment_disposition(row.file_name),
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.delete("/documents/{document_id}/", status_code=204, dependencies=[_DELETE])
+async def delete_document(document_id: uuid.UUID, svc: SolicitationsService = Svc) -> None:
+    await svc.delete_document(document_id)
 
 
 async def _estimate_out(svc: SolicitationsService, estimate) -> EstimateOut:
@@ -405,6 +456,23 @@ async def list_documents(
 @router.post("/{solicitation_id}/documents/", response_model=DocumentOut, status_code=201, dependencies=[_CREATE])
 async def add_document(solicitation_id: uuid.UUID, data: DocumentCreate, svc: SolicitationsService = Svc):
     return await svc.add_document(solicitation_id, data)
+
+
+@router.post("/{solicitation_id}/files/", response_model=DocumentOut, status_code=201, dependencies=[_CREATE])
+async def upload_document(
+    solicitation_id: uuid.UUID,
+    user_id: CurrentUserId,
+    file: UploadFile = File(...),
+    kind: DocumentKind = Form(...),
+    offer_id: uuid.UUID | None = Form(default=None),
+    title: str = Form(default="", max_length=255),
+    published_on: date | None = Form(default=None),
+    svc: SolicitationsService = Svc,
+):
+    """Upload a file to the solicitation, or to one bidder's offer when ``offer_id`` is sent."""
+    data = DocumentCreate(offer_id=offer_id, kind=kind, title=title, published_on=published_on)
+    content = await read_upload_limited(file, "document")
+    return await svc.upload_document(solicitation_id, data, file.filename or "", content, user_id)
 
 
 @router.get("/{solicitation_id}/awards/", response_model=Page[AwardOut], dependencies=[_READ])
