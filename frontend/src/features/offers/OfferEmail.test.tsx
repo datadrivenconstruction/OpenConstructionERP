@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
@@ -21,6 +21,12 @@ const show = (ui: ReactElement) =>
 const open = async (o: Offer) => {
   show(<EmailAction offer={o} canSend includeImages={false} />);
   fireEvent.click(screen.getByRole('button'));
+};
+/** The form is on screen before its effects have run; a click in between loses the answer. */
+const formReady = async () => {
+  const to = await screen.findByDisplayValue('bau@muster.test');
+  await act(async () => {});
+  return to;
 };
 const answer = (status: string, reason = '') =>
   apiPost.mockImplementation((path: string) =>
@@ -44,7 +50,7 @@ describe('e-mailing an offer', () => {
 
   it('sends only on a click, to the edited recipient, and warns that a draft is issued', async () => {
     await open(offer());
-    const to = await screen.findByDisplayValue('bau@muster.test');
+    const to = await formReady();
     expect(screen.getByTestId('offer-email-issues')).toBeTruthy();
     fireEvent.change(to, { target: { value: 'chef@muster.test' } });
     expect(sends()).toHaveLength(0);
@@ -59,7 +65,7 @@ describe('e-mailing an offer', () => {
   it('keeps the dialog open and shows the reason when the mail was refused', async () => {
     answer('failed', 'mailbox unknown');
     await open(offer({ status: 'sent' }));
-    await screen.findByDisplayValue('bau@muster.test');
+    await formReady();
     expect(screen.queryByTestId('offer-email-issues')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
     expect((await screen.findByRole('alert')).textContent).toContain('mailbox unknown');
@@ -68,7 +74,7 @@ describe('e-mailing an offer', () => {
   it('asks to check with the recipient when the mail may have arrived', async () => {
     answer('unconfirmed');
     await open(offer({ status: 'sent' }));
-    await screen.findByDisplayValue('bau@muster.test');
+    await formReady();
     fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
     const said = (await screen.findByRole('alert')).textContent;
     expect(said).toMatch(/not confirmed/i);
@@ -84,7 +90,7 @@ describe('e-mailing an offer', () => {
 
   it('shows the letter in a frame that may run nothing', async () => {
     await open(offer());
-    await screen.findByDisplayValue('bau@muster.test');
+    await formReady();
     const frame = document.querySelector('iframe') as HTMLIFrameElement;
     expect(frame.getAttribute('sandbox')).toBe('');
     await waitFor(() => expect(frame.getAttribute('srcdoc')).toContain('Guten Tag'), { timeout: 2000 });

@@ -42,11 +42,38 @@ from app.modules.erp_chat.service import ERPChatService
 from app.modules.erp_chat.tools import TOOL_HANDLER_MAP
 
 
+class _FakeSavepoint:
+    """The savepoint one tool runs in."""
+
+    def __init__(self, session: _FakeSession) -> None:
+        self.sync_transaction = object()
+        self._session = session
+
+    async def commit(self) -> None:
+        self._session.nested = None
+
+    rollback = commit
+
+
 class _FakeSession:
-    """Stand-in for the AsyncSession - ``stream_response`` only flushes it."""
+    """Stand-in for the AsyncSession: it is flushed, and each tool gets a savepoint."""
+
+    def __init__(self) -> None:
+        self.nested: _FakeSavepoint | None = None
+        self.sync_session = self
 
     async def flush(self) -> None:
         return None
+
+    async def execute(self, _statement: Any) -> None:
+        return None
+
+    async def begin_nested(self) -> _FakeSavepoint:
+        self.nested = _FakeSavepoint(self)
+        return self.nested
+
+    def get_nested_transaction(self) -> object | None:
+        return self.nested.sync_transaction if self.nested else None
 
 
 class _FakeChatSession:

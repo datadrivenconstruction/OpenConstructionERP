@@ -144,7 +144,7 @@ describe('Issuing an RFQ', () => {
 
   it('says why nobody was mailed when the server refused', () => {
     const text = emailSummary(
-      { configured: true, sent: [], failed: ['c'], without_email: [], already_sent: [], refusal: 'Not from here.' },
+      { configured: true, sent: [], failed: ['c'], without_email: [], already_sent: [], not_allowed: [], in_progress: [], refusal: 'Not from here.' },
       (() => 'counts') as Parameters<typeof emailSummary>[1],
     );
     expect(text).toBe('Not from here.');
