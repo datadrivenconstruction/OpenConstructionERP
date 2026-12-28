@@ -16,6 +16,8 @@
   checklist item is not checked yet.
 * ``solicitations.item_due_after_bid`` - WARNING. A checklist item is due after the bid due date.
 * ``solicitations.item_self_checked`` - WARNING. One person prepared and checked the same item.
+* ``solicitations.offer_line_amount`` - WARNING. Quantity times unit price is not the amount of an offer line.
+* ``solicitations.offer_lines_total`` - WARNING. The itemized prices do not add up to the offer.
 
 Every rule reads the plain snapshot built by :meth:`SolicitationsService.findings`. Messages are English; the
 screen translates the rule by id. New input that can never be right is refused on save by the service.
@@ -25,6 +27,7 @@ from __future__ import annotations
 
 import logging
 from collections import defaultdict
+from decimal import Decimal
 from typing import Any
 
 from app.core.validation.engine import (
@@ -41,6 +44,8 @@ from app.modules.solicitations import logic
 logger = logging.getLogger(__name__)
 
 SOLICITATIONS_RULE_SET = "solicitations"
+#: Half of a hundredth: what a published figure loses at most by rounding.
+_ROUNDING = Decimal("0.005")
 
 
 def _rows(context: ValidationContext, key: str) -> list[dict[str, Any]]:
@@ -252,6 +257,42 @@ class ItemSelfChecked(_Rule):
         ]
 
 
+class OfferLineAmount(_Rule):
+    rule_id = "solicitations.offer_line_amount"
+    name = "Offer Line Adds Up"
+    description = "Quantity times unit price is the line amount, within the rounding of a published unit price."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results = []
+        for offer in _rows(context, "offer_lines"):
+            for line in offer["lines"]:
+                quantity, price, amount = line["quantity"], line["unit_price"], line["amount"]
+                if quantity is None or price is None or amount is None:
+                    continue
+                message = f"{quantity} x {price} is not {amount} ({offer['proponent_name']})."
+                close = abs(quantity * price - amount) <= (quantity + 1) * _ROUNDING
+                results.append(self._result(close, message, line["ref"] or offer["proponent_name"]))
+        return results
+
+
+class OfferLinesTotal(_Rule):
+    rule_id = "solicitations.offer_lines_total"
+    name = "Itemized Prices Match The Offer"
+    description = "Checked once every line has an amount in the currency of the offer."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results = []
+        for offer in _rows(context, "offer_lines"):
+            amounts = [line["amount"] for line in offer["lines"] if line["currency"] == offer["currency"]]
+            if offer["amount"] is None or None in amounts or len(amounts) < len(offer["lines"]):
+                continue
+            total = sum(amounts)
+            message = f"The itemized prices add up to {total}, the offer is {offer['amount']}."
+            close = abs(total - offer["amount"]) <= (len(amounts) + 1) * _ROUNDING
+            results.append(self._result(close, message, offer["proponent_name"]))
+        return results
+
+
 _RULES: tuple[ValidationRule, ...] = (
     ValidityAfterDue(),
     CurrencySet(),
@@ -265,6 +306,8 @@ _RULES: tuple[ValidationRule, ...] = (
     MandatoryItemOpen(),
     ItemDueAfterBid(),
     ItemSelfChecked(),
+    OfferLineAmount(),
+    OfferLinesTotal(),
 )
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _RULES)
 

@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import re
 import uuid
 from collections.abc import Container
@@ -16,7 +18,18 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.outsider_uploads import (
+    PARTNER_UPLOADS,
+    UploadPolicy,
+    UploadRefusedError,
+    check_file,
+    check_room,
+    extension_of,
+)
+from app.core.storage import get_storage_backend
+from app.core.upload_limits import read_limit
 from app.dependencies import accessible_project_ids
+from app.modules.documents.service import remove_file_after_commit
 from app.modules.guarantees import logic as guarantee_logic
 from app.modules.guarantees.models import Guarantee, GuaranteeFacility
 from app.modules.solicitations import logic
@@ -33,6 +46,7 @@ from app.modules.solicitations.models import (
     SolicitationRequirement,
     SuretyProgram,
 )
+from app.modules.solicitations.price_sheet import PRICE_SHEETS, read_price_sheet
 from app.modules.solicitations.schemas import (
     AwardSet,
     BidDecisionSet,
@@ -48,6 +62,7 @@ from app.modules.solicitations.schemas import (
     LimitWarningOut,
     OfferCreate,
     OfferLineCreate,
+    OfferLineUpdate,
     OfferUpdate,
     OurResultSet,
     ProgramCreate,
@@ -59,6 +74,7 @@ from app.modules.solicitations.schemas import (
     SolicitationUpdate,
 )
 from app.modules.solicitations.validators import evaluate
+from app.modules.tendering.award_exchange import safe_file_name
 from app.modules.win_loss.models import BidOutcome
 from app.modules.win_loss.service import WinLossService, locked_fields
 
@@ -99,9 +115,25 @@ _MESSAGES: dict[str, str] = {
     "outcome_currency_mismatch": "The bid outcome is in {outcome} and our offer is in {offer}.",
     "expiry_only_by_extend": "Change the expiry date with an extension, so that its history is kept.",
     "facility_currency_mismatch": "The credit line is in {facility} and the surety program is in {program}.",
+    "file_missing": "This document has no stored file.",
+    "document_is_source": "Prices refer to this document as their source. Change their source first.",
+    "price_sheet_unreadable": "The price sheet cannot be read. Its header row must name the columns.",
+    "price_sheet_empty": "The price sheet holds no items.",
+    "price_sheet_repeated": "This price sheet has already been imported into this offer.",
     "unpriced_lines": "{lines} estimate line(s) have no price. Confirm that they are carried at zero.",
 }
 
+
+#: Files one solicitation may keep; the size is the administrator's limit for documents.
+_MAX_DOCUMENTS = 500
+
+
+def _upload_policy() -> UploadPolicy:
+    return replace(PARTNER_UPLOADS, max_bytes=read_limit("document"), max_files=_MAX_DOCUMENTS)
+
+
+#: A line verified against its source is verified for these figures.
+_VERIFIED_FACTS = ("quantity", "unit_price", "amount", "unit", "currency", "price_kind", "source_record_id")
 
 #: What the surety has given back with the release: these stay as they were.
 _BOND_TERMS = frozenset(
@@ -199,9 +231,16 @@ class SolicitationsService:
                 return None
 
         found: set[uuid.UUID] = set()
-        for model, name in ((PursuitBond, "bond_id"), (SolicitationOffer, "offer_id")):
+        for model, name in (
+            (PursuitBond, "bond_id"),
+            (SolicitationOffer, "offer_id"),
+            (SolicitationDocument, "document_id"),
+        ):
             if (record := await row(model, name)) is not None:
                 found.add(record.solicitation_id)
+        if (priced := await row(SolicitationOfferLine, "offer_line_id")) is not None:
+            offer = await self.session.get(SolicitationOffer, priced.offer_id)
+            found.add(offer.solicitation_id)
         if (item := await row(SolicitationRequirement, "requirement_id")) is not None:
             found.add(item.solicitation_id)
         estimate = await row(SolicitationEstimate, "estimate_id")
@@ -925,11 +964,20 @@ class SolicitationsService:
 
     async def add_lines(self, offer_id: uuid.UUID, lines: list[OfferLineCreate]) -> list[SolicitationOfferLine]:
         offer = await self._offer(offer_id)
+        for document_id in {line.source_record_id for line in lines}:
+            await self._source(offer, document_id)
+        last = (
+            await self.session.execute(
+                select(func.coalesce(func.max(SolicitationOfferLine.line_no), 0)).where(
+                    SolicitationOfferLine.offer_id == offer_id
+                )
+            )
+        ).scalar_one()
         rows = []
-        for line in lines:
+        for line_no, line in enumerate(lines, start=last + 1):
             payload = line.model_dump()
             payload["currency"] = _currency(line.currency) or offer.currency
-            row = SolicitationOfferLine(offer_id=offer_id, **payload)
+            row = SolicitationOfferLine(offer_id=offer_id, line_no=line_no, **payload)
             self.session.add(row)
             rows.append(row)
         await self.session.flush()
@@ -937,7 +985,162 @@ class SolicitationsService:
 
     async def list_lines(self, offer_id: uuid.UUID) -> list[SolicitationOfferLine]:
         stmt = select(SolicitationOfferLine).where(SolicitationOfferLine.offer_id == offer_id)
-        return list((await self.session.execute(stmt.order_by(SolicitationOfferLine.created_at))).scalars())
+        stmt = stmt.order_by(SolicitationOfferLine.line_no, SolicitationOfferLine.created_at, SolicitationOfferLine.id)
+        return list((await self.session.execute(stmt)).scalars())
+
+    async def _source(self, offer: SolicitationOffer, document_id: uuid.UUID | None) -> None:
+        """404 unless the source document is one of this solicitation and not another bidder's."""
+        if document_id is None:
+            return
+        document = await self.session.get(SolicitationDocument, document_id)
+        if (
+            document is None
+            or document.solicitation_id != offer.solicitation_id
+            or document.offer_id not in (None, offer.id)
+        ):
+            raise _not_found("Document")
+
+    async def _offer_line(self, line_id: uuid.UUID) -> SolicitationOfferLine:
+        row = await self.session.get(SolicitationOfferLine, line_id)
+        if row is None:
+            raise _not_found("Offer line")
+        return row
+
+    async def update_line(self, line_id: uuid.UUID, data: OfferLineUpdate) -> SolicitationOfferLine:
+        """Correct one line. A changed figure is no longer the verified one, unless the caller says so."""
+        row = await self._offer_line(line_id)
+        changes = data.model_dump(exclude_unset=True)
+        if "source_record_id" in changes and changes["source_record_id"] != row.source_record_id:
+            await self._source(await self._offer(row.offer_id), changes["source_record_id"])
+        if "currency" in changes:
+            changes["currency"] = _currency(changes["currency"])
+        if "verification" not in changes and any(
+            key in changes and changes[key] != getattr(row, key) for key in _VERIFIED_FACTS
+        ):
+            changes["verification"] = "unverified"
+        for key, value in changes.items():
+            setattr(row, key, value)
+        await self.session.flush()
+        return row
+
+    async def delete_line(self, line_id: uuid.UUID) -> None:
+        await self.session.delete(await self._offer_line(line_id))
+        await self.session.flush()
+
+    # -- files ---------------------------------------------------------------
+
+    async def upload_document(
+        self, solicitation_id: uuid.UUID, data: DocumentCreate, file_name: str, content: bytes, user_id: str
+    ) -> SolicitationDocument:
+        """Keep a file of the solicitation, or of one bidder's offer when ``offer_id`` is set."""
+        await self.get_solicitation(solicitation_id)
+        if data.offer_id:
+            await self._offer(data.offer_id, solicitation_id)
+        name = safe_file_name(file_name, "document")
+        try:
+            mime_type = check_file(_upload_policy(), name, content)
+            standing = select(func.count(SolicitationDocument.id)).where(
+                SolicitationDocument.solicitation_id == solicitation_id, SolicitationDocument.storage_key != ""
+            )
+            check_room(_upload_policy(), (await self.session.execute(standing)).scalar_one())
+        except UploadRefusedError as refused:
+            raise refused.http() from None
+        key = f"solicitations/{solicitation_id}/{uuid.uuid4().hex}{extension_of(name)}"
+        await get_storage_backend().put(key, content)
+        row = SolicitationDocument(
+            solicitation_id=solicitation_id,
+            **data.model_dump(),
+            storage_key=key,
+            file_name=name,
+            mime_type=mime_type,
+            file_size=len(content),
+            sha256=hashlib.sha256(content).hexdigest(),
+            uploaded_by=user_id,
+        )
+        self.session.add(row)
+        await self.session.flush()
+        return row
+
+    async def _document(self, document_id: uuid.UUID) -> SolicitationDocument:
+        row = await self.session.get(SolicitationDocument, document_id)
+        if row is None:
+            raise _not_found("Document")
+        return row
+
+    async def read_document(self, document_id: uuid.UUID) -> tuple[SolicitationDocument, bytes]:
+        row = await self._document(document_id)
+        if not row.storage_key:
+            raise _problem(status.HTTP_404_NOT_FOUND, "file_missing")
+        try:
+            return row, await get_storage_backend().get(row.storage_key)
+        except FileNotFoundError:
+            raise _problem(status.HTTP_404_NOT_FOUND, "file_missing") from None
+
+    async def delete_document(self, document_id: uuid.UUID) -> None:
+        """Remove a document nothing names as its source; its file goes once the removal is durable."""
+        row = await self._document(document_id)
+        for model in (SolicitationOffer, SolicitationOfferLine):
+            named = select(func.count(model.id)).where(model.source_record_id == document_id)
+            if (await self.session.execute(named)).scalar_one():
+                raise _problem(status.HTTP_409_CONFLICT, "document_is_source")
+        key = row.storage_key
+        await self.session.delete(row)
+        await self.session.flush()
+        if key:
+            backend = get_storage_backend()
+            path = backend.local_path(key)
+            if path is not None:
+                remove_file_after_commit(self.session, path)
+            else:
+                await backend.delete(key)
+
+    async def import_lines(
+        self, offer_id: uuid.UUID, file_name: str, content: bytes, *, price_kind: str, apply: bool, user_id: str
+    ) -> dict[str, Any]:
+        """Read a priced spreadsheet; ``apply`` keeps the file with the offer and adds its lines, unverified."""
+        offer = await self._offer(offer_id)
+        name = safe_file_name(file_name, "prices")
+        try:
+            check_file(PRICE_SHEETS, name, content)
+        except UploadRefusedError as refused:
+            raise refused.http() from None
+        try:
+            sheet = await asyncio.to_thread(read_price_sheet, content, extension_of(name))
+        except ValueError:
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "price_sheet_unreadable") from None
+        lines = [line.model_copy(update={"price_kind": price_kind}) for line in sheet.lines]
+        existing = len(await self.list_lines(offer_id))
+        out: dict[str, Any] = {"lines": lines, "notes": sheet.notes, "existing": existing, "document": None}
+        if not apply:
+            return out
+        if not lines:
+            raise _problem(status.HTTP_422_UNPROCESSABLE_CONTENT, "price_sheet_empty")
+        # Two clicks on one button must not price the offer twice.
+        await self.session.get(SolicitationOffer, offer_id, with_for_update=True)
+        same = (
+            select(SolicitationDocument.id)
+            .join(SolicitationOfferLine, SolicitationOfferLine.source_record_id == SolicitationDocument.id)
+            .where(
+                SolicitationOfferLine.offer_id == offer_id,
+                SolicitationOfferLine.price_kind == price_kind,
+                SolicitationDocument.sha256 == hashlib.sha256(content).hexdigest(),
+            )
+            .limit(1)
+        )
+        if (await self.session.execute(same)).first():
+            raise _problem(status.HTTP_409_CONFLICT, "price_sheet_repeated")
+        document = await self.upload_document(
+            offer.solicitation_id,
+            DocumentCreate(offer_id=offer_id, kind="itemized_schedule"),
+            name,
+            content,
+            user_id,
+        )
+        out["document"] = document
+        out["lines"] = await self.add_lines(
+            offer_id, [line.model_copy(update={"source_record_id": document.id}) for line in lines]
+        )
+        return out
 
     async def set_award(self, solicitation_id: uuid.UUID, data: AwardSet) -> SolicitationAward:
         """Create or update the award of one lot; the owner may award lots to different proponents.
@@ -1037,6 +1240,33 @@ class SolicitationsService:
             solicitation.our_result,
         )
 
+    async def _priced_lines(self, offers: list[SolicitationOffer]) -> list[dict[str, Any]]:
+        """Submitted lines per offer, with the offer's own price beside them."""
+        by_id = {o.id: o for o in offers}
+        stmt = select(SolicitationOfferLine).where(
+            SolicitationOfferLine.offer_id.in_(by_id), SolicitationOfferLine.price_kind == "submitted"
+        )
+        grouped: dict[uuid.UUID, list[dict[str, Any]]] = {}
+        for line in (await self.session.execute(stmt)).scalars() if by_id else ():
+            grouped.setdefault(line.offer_id, []).append(
+                {
+                    "ref": line.item_code or line.description[:80],
+                    "quantity": line.quantity,
+                    "unit_price": line.unit_price,
+                    "amount": line.amount,
+                    "currency": line.currency,
+                }
+            )
+        return [
+            {
+                "proponent_name": by_id[offer_id].proponent_name,
+                "amount": by_id[offer_id].amount,
+                "currency": by_id[offer_id].currency,
+                "lines": lines,
+            }
+            for offer_id, lines in grouped.items()
+        ]
+
     async def findings(self, solicitation_id: uuid.UUID) -> list[dict[str, Any]]:
         """Failing rules of the ``solicitations`` rule set over one solicitation."""
         row = await self.get_solicitation(solicitation_id)
@@ -1067,6 +1297,7 @@ class SolicitationsService:
                 }
                 for o in offers
             ],
+            "offer_lines": await self._priced_lines(offers),
             "awards": [
                 {
                     "lot_code": a.lot_code,

@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** API helpers for /api/v1/solicitations/ (backend/app/modules/solicitations/router.py). */
 
-import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/shared/lib/api';
+import { API_BASE, ApiError, apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadWithAuth, fetchWithAuth } from '@/shared/lib/api';
 import type { BidOutcome } from '@/features/win-loss/api';
 
 
@@ -80,6 +80,47 @@ export interface Offer {
   published_rank: number | null;
   status: string;
   is_ours?: boolean;
+}
+
+/** A document of the solicitation, or of one bidder's offer when `offer_id` is set. */
+export interface SolicitationDoc {
+  id: string;
+  offer_id: string | null;
+  kind: string;
+  title: string;
+  file_ref: string;
+  published_on: string | null;
+  /** '' = no file is stored, the document is only referred to. */
+  file_name: string;
+  file_size: number | null;
+}
+
+export type Verification = 'unverified' | 'verified' | 'disputed';
+
+/** null figures are unknown or not published, never zero. */
+export interface OfferLineInput {
+  item_code: string;
+  description: string;
+  unit: string;
+  quantity: string | null;
+  unit_price: string | null;
+  amount: string | null;
+  source_record_id: string | null;
+  source_page: number | null;
+  verification: Verification;
+}
+
+export interface OfferLine extends OfferLineInput {
+  id: string;
+  lot_code: string;
+  currency: string;
+  price_kind: 'submitted' | 'awarded';
+}
+
+export interface PriceSheet {
+  lines: OfferLineInput[];
+  notes: { code: string; row: number | null; sheet: string; column: string; text: string }[];
+  existing: number;
 }
 
 export interface Results {
@@ -225,6 +266,14 @@ export interface Capacity {
   unassigned_bonds: Bond[];
 }
 
+/** Send a file; a refusal keeps its code, so it is worded in the user's language. */
+async function postForm<T>(path: string, body: FormData): Promise<T> {
+  const response = await fetchWithAuth(`${API_BASE}${path}`, { method: 'POST', body });
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, response.statusText, payload);
+  return payload as T;
+}
+
 export const solicitationsApi = {
   list: () => apiGet<Page<Solicitation>>(`/v1/solicitations/`),
   create: (body: { title: string; owner_name: string; currency: string }) =>
@@ -247,6 +296,30 @@ export const solicitationsApi = {
     body: { proponent_name: string; amount: string | null; currency: string; published_rank: number | null; is_ours: boolean },
   ) =>
     apiPost<Offer>(`/v1/solicitations/${id}/offers/`, body),
+  documents: (id: string) => apiGet<Page<SolicitationDoc>>(`/v1/solicitations/${id}/documents/?limit=2000`),
+  uploadDocument: (id: string, file: File, kind: string, offerId?: string) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('kind', kind);
+    if (offerId) form.append('offer_id', offerId);
+    return postForm<SolicitationDoc>(`/v1/solicitations/${id}/files/`, form);
+  },
+  downloadDocument: (doc: Pick<SolicitationDoc, 'id' | 'file_name'>) =>
+    downloadWithAuth(`${API_BASE}/v1/solicitations/documents/${doc.id}/file/`, doc.file_name),
+  deleteDocument: (docId: string) => apiDelete(`/v1/solicitations/documents/${docId}/`),
+  offerLines: (offerId: string) => apiGet<Page<OfferLine>>(`/v1/solicitations/offers/${offerId}/lines/?limit=5000`),
+  addOfferLine: (offerId: string, line: OfferLineInput) =>
+    apiPost<OfferLine[]>(`/v1/solicitations/offers/${offerId}/lines/`, [line]),
+  updateOfferLine: (lineId: string, body: Partial<OfferLineInput>) =>
+    apiPatch<OfferLine>(`/v1/solicitations/offer-lines/${lineId}/`, body),
+  deleteOfferLine: (lineId: string) => apiDelete(`/v1/solicitations/offer-lines/${lineId}/`),
+  /** Without `apply` nothing is stored: the answer is what an import would add. */
+  importOfferLines: (offerId: string, file: File, apply: boolean) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('apply', String(apply));
+    return postForm<PriceSheet>(`/v1/solicitations/offers/${offerId}/lines/import/`, form);
+  },
   results: (id: string) => apiGet<Results>(`/v1/solicitations/${id}/results/`),
   /** The entry of the bid outcome ledger that carries our result, or the reason there is none. */
   outcome: (id: string) =>
