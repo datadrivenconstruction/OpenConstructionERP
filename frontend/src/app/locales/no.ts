@@ -61662,6 +61662,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Tilbud mottatt: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} har levert tilbud på {{package}} i {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Et forseglet tilbud er mottatt for {{package}} i {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} leverer ikke tilbud på {{package}} i {{project}}.",
+    "notifications.tendering.bid_declined.title": "Avstår fra å gi tilbud: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Et invitert firma leverer ikke tilbud på {{package}} i {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Godkjent endring venter på planlegging: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Endringsordre {{code}} «{{title}}» er godkjent. Tidspåvirkning i dager: {{days}}. Revider de berørte aktivitetene i fremdriftsplanen; ingen datoer er flyttet.",
     "staffing.title": "Bemanning",
@@ -75280,6 +75283,9 @@ const resource = {
     "local_charges.conditions_hint": "Én regel kan ennå ikke ha ulike satser for ulike typer arbeid, for eksempel en lavere sats for offentlige arbeider. Beregningen kontrollerer ikke slike vilkår. Beskriv dem i notatene og kontroller beløpet selv. Regler legges inn for hånd, og det finnes ennå ingen import.",
     "local_charges.exemption_unreviewed": "Et fritak kan brukes når regelen er kontrollert.",
     "local_charges.duplicate_pending": "En annen regel for denne avgiften venter på kontroll og regnes ikke med",
+    "uploads.limits_hint": "Tillatt: {{types}}. Størrelse per fil: opptil {{mb}} MB. Antall filer: opptil {{max}}.",
+    "uploads.replace_named": "Erstatt {{name}}",
+    "uploads.pending": "Lastet opp, ikke sendt ennå",
   }
 } as { translation: Record<string, string> };
 

@@ -64227,6 +64227,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Ajánlat érkezett: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} ajánlatot adott be: {{package}}, {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Lezárt ajánlat érkezett: {{package}}, {{project}}.",
+    "notifications.tendering.bid_declined.title": "Ajánlattétel elutasítva: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} nem ad ajánlatot erre: {{package}}, projekt: {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Egy meghívott cég nem ad ajánlatot erre: {{package}}, projekt: {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Jóváhagyott módosítás tervezésre vár: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "A(z) {{code}} \"{{title}}\" változtatási megrendelés jóváhagyva. Időhatás napokban: {{days}}. Dolgozza át az érintett tevékenységeket az ütemtervben; egyetlen dátum sem változott.",
     "staffing.title": "Létszámtervezés",
@@ -77837,6 +77840,9 @@ const resource = {
     "local_charges.conditions_hint": "Egy szabály egyelőre nem tartalmazhat eltérő mértékeket a különböző munkafajtákra, például alacsonyabb mértéket a közmunkákra. A számítás nem ellenőrzi az ilyen feltételeket. Írja le őket a megjegyzésekben, és ellenőrizze saját maga az összeget. A szabályokat kézzel kell felvinni, importálás még nincs.",
     "local_charges.exemption_unreviewed": "Mentesség akkor érvényesíthető, ha a szabályt már ellenőrizték.",
     "local_charges.duplicate_pending": "A díj egy másik szabálya ellenőrzésre vár, és nem számít bele",
+    "uploads.limits_hint": "Engedélyezett: {{types}}. Fájlonkénti méret: legfeljebb {{mb}} MB. Fájlok száma: legfeljebb {{max}}.",
+    "uploads.replace_named": "{{name}} cseréje",
+    "uploads.pending": "Feltöltve, még nincs elküldve",
   }
 } as { translation: Record<string, string> };
 

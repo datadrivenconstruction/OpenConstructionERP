@@ -61611,6 +61611,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Pakkumus saabus: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} esitas pakkumuse: {{package}}, {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Saabus suletud pakkumus: {{package}}, {{project}}.",
+    "notifications.tendering.bid_declined.title": "Pakkumisest loobuti: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} ei esita pakkumust: {{package}}, projekt {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Üks kutsutud ettevõte ei esita pakkumust: {{package}}, projekt {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Kinnitatud muudatus ootab planeerimist: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Muudatuskorraldus {{code}} „{{title}}“ on kinnitatud. Ajaline mõju päevades: {{days}}. Vaadake graafikus mõjutatud tegevused üle; kuupäevi ei nihutatud.",
     "staffing.title": "Personali komplekteerimine",
@@ -75231,6 +75234,9 @@ const resource = {
     "local_charges.conditions_hint": "Ühes reeglis ei saa veel olla eri liiki tööde jaoks erinevaid määrasid, näiteks madalamat määra avalikele töödele. Arvutus selliseid tingimusi ei kontrolli. Kirjeldage neid märkustes ja kontrollige summat ise. Reeglid sisestatakse käsitsi, importi veel ei ole.",
     "local_charges.exemption_unreviewed": "Vabastust saab rakendada, kui reegel on kontrollitud.",
     "local_charges.duplicate_pending": "Veel üks selle tasu reegel ootab kontrolli ja seda ei arvestata",
+    "uploads.limits_hint": "Lubatud: {{types}}. Faili suurus: kuni {{mb}} MB. Failide arv: kuni {{max}}.",
+    "uploads.replace_named": "Asenda {{name}}",
+    "uploads.pending": "Üles laaditud, veel saatmata",
   }
 } as { translation: Record<string, string> };
 

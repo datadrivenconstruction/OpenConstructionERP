@@ -61420,6 +61420,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Đã nhận chào giá: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} đã nộp chào giá cho {{package}} tại {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Đã nhận một chào giá niêm phong cho {{package}} tại {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} sẽ không nộp hồ sơ chào giá cho {{package}} tại {{project}}.",
+    "notifications.tendering.bid_declined.title": "Từ chối dự thầu: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Một công ty được mời sẽ không nộp hồ sơ chào giá cho {{package}} tại {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Thay đổi đã duyệt chờ lập kế hoạch: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Lệnh thay đổi {{code}} \"{{title}}\" đã được phê duyệt. Ảnh hưởng thời gian tính theo ngày: {{days}}. Hãy điều chỉnh các công việc bị ảnh hưởng trong tiến độ; không có ngày nào bị dời.",
     "staffing.title": "Nhân sự",
@@ -74991,6 +74994,9 @@ const resource = {
     "local_charges.conditions_hint": "Một quy tắc chưa thể chứa các mức khác nhau cho các loại công việc khác nhau, ví dụ mức thấp hơn cho công trình công cộng. Phép tính không kiểm tra các điều kiện đó. Hãy mô tả chúng trong ghi chú và tự kiểm tra số tiền. Quy tắc được nhập bằng tay, chưa có chức năng nhập từ tệp.",
     "local_charges.exemption_unreviewed": "Có thể áp dụng miễn trừ sau khi quy tắc được kiểm tra.",
     "local_charges.duplicate_pending": "Một quy tắc khác cho khoản phí này đang chờ kiểm tra và không được tính",
+    "uploads.limits_hint": "Cho phép: {{types}}. Dung lượng mỗi tệp: tối đa {{mb}} MB. Số tệp: tối đa {{max}}.",
+    "uploads.replace_named": "Thay thế {{name}}",
+    "uploads.pending": "Đã tải lên, chưa gửi",
   }
 } as { translation: Record<string, string> };
 

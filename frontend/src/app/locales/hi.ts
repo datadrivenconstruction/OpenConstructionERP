@@ -61665,6 +61665,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "ऑफ़र प्राप्त हुआ: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} ने {{project}} में {{package}} के लिए ऑफ़र जमा किया।",
     "notifications.tendering.bid_received_sealed.body": "{{project}} में {{package}} के लिए एक सीलबंद ऑफ़र प्राप्त हुआ।",
+    "notifications.tendering.bid_declined.title": "बोली देने से इनकार: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} {{project}} में {{package}} के लिए प्रस्ताव जमा नहीं करेगी।",
+    "notifications.tendering.bid_declined_sealed.body": "एक आमंत्रित कंपनी {{project}} में {{package}} के लिए प्रस्ताव जमा नहीं करेगी।",
     "notifications.schedule.change_awaiting_planning.title": "स्वीकृत परिवर्तन नियोजन की प्रतीक्षा में: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "चेंज ऑर्डर {{code}} \"{{title}}\" स्वीकृत है। समय पर प्रभाव, दिनों में: {{days}}। शेड्यूल में प्रभावित गतिविधियों को संशोधित करें; कोई तारीख नहीं बदली गई।",
     "staffing.title": "स्टाफ़िंग",
@@ -75275,6 +75278,9 @@ const resource = {
     "local_charges.conditions_hint": "एक नियम में अभी अलग-अलग प्रकार के काम के लिए अलग दरें नहीं रखी जा सकतीं, जैसे सार्वजनिक कार्यों के लिए कम दर। गणना ऐसी शर्तों की जाँच नहीं करती। उन्हें टिप्पणियों में लिखें और राशि स्वयं जाँचें। नियम हाथ से दर्ज किए जाते हैं, आयात की सुविधा अभी नहीं है।",
     "local_charges.exemption_unreviewed": "नियम की जाँच होने के बाद छूट का दावा किया जा सकता है।",
     "local_charges.duplicate_pending": "इस शुल्क का एक और नियम जाँच की प्रतीक्षा में है और गिना नहीं गया है",
+    "uploads.limits_hint": "अनुमत: {{types}}। प्रति फ़ाइल आकार: {{mb}} MB तक। फ़ाइलों की संख्या: {{max}} तक।",
+    "uploads.replace_named": "{{name}} बदलें",
+    "uploads.pending": "अपलोड हो गया, अभी भेजा नहीं गया",
   }
 } as { translation: Record<string, string> };
 

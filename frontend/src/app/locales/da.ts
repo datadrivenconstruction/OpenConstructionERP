@@ -61662,6 +61662,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Tilbud modtaget: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} har afgivet tilbud på {{package}} i {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Der er modtaget et forseglet tilbud på {{package}} i {{project}}.",
+    "notifications.tendering.bid_declined.title": "Afslår at give tilbud: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} afgiver ikke tilbud på {{package}} på {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "En inviteret virksomhed afgiver ikke tilbud på {{package}} på {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Godkendt ændring mangler planlægning: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Ændringsordre {{code}} »{{title}}« er godkendt. Tidspåvirkning i dage: {{days}}. Revidér de berørte aktiviteter i tidsplanen; ingen datoer er flyttet.",
     "staffing.title": "Bemanding",
@@ -75280,6 +75283,9 @@ const resource = {
     "local_charges.conditions_hint": "Én regel kan endnu ikke rumme forskellige satser for forskellige typer arbejde, for eksempel en lavere sats for offentlige arbejder. Beregningen kontrollerer ikke sådanne betingelser. Beskriv dem i noterne, og kontrollér selv beløbet. Regler indtastes manuelt, og der er endnu ingen import.",
     "local_charges.exemption_unreviewed": "En fritagelse kan bruges, når reglen er kontrolleret.",
     "local_charges.duplicate_pending": "En anden regel for denne afgift venter på kontrol og tælles ikke med",
+    "uploads.limits_hint": "Tilladt: {{types}}. Størrelse pr. fil: op til {{mb}} MB. Antal filer: op til {{max}}.",
+    "uploads.replace_named": "Udskift {{name}}",
+    "uploads.pending": "Uploadet, endnu ikke sendt",
   }
 } as { translation: Record<string, string> };
 

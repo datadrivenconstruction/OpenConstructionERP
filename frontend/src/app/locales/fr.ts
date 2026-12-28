@@ -64616,6 +64616,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Offre reçue : {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} a remis une offre pour {{package}} sur {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Une offre scellée a été reçue pour {{package}} sur {{project}}.",
+    "notifications.tendering.bid_declined.title": "Refus de soumissionner : {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} ne remettra pas d'offre pour {{package}} sur {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Une entreprise invitée ne remettra pas d'offre pour {{package}} sur {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Modification approuvée à planifier : {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "L'ordre de modification {{code}} « {{title}} » est approuvé. Impact sur le délai en jours : {{days}}. Révisez les activités concernées dans le planning ; aucune date n'a été déplacée.",
     "staffing.title": "Effectifs",
@@ -78528,6 +78531,9 @@ const resource = {
     "local_charges.conditions_hint": "Une règle ne peut pas encore contenir des taux différents selon le type de travaux, par exemple un taux réduit pour les travaux publics. Le calcul ne vérifie pas ces conditions. Décrivez-les dans les notes et vérifiez vous-même le montant. Les règles se saisissent à la main, il n'y a pas encore d'importation.",
     "local_charges.exemption_unreviewed": "Une exonération peut être appliquée une fois la règle vérifiée.",
     "local_charges.duplicate_pending": "Une autre règle pour cette taxe attend une vérification et n'est pas comptée",
+    "uploads.limits_hint": "Autorisés : {{types}}. Taille par fichier : jusqu'à {{mb}} Mo. Nombre de fichiers : jusqu'à {{max}}.",
+    "uploads.replace_named": "Remplacer {{name}}",
+    "uploads.pending": "Téléversé, pas encore envoyé",
   }
 } as { translation: Record<string, string> };
 

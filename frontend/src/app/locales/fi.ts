@@ -61666,6 +61666,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Tarjous vastaanotettu: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} jätti tarjouksen: {{package}}, {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Suljettu tarjous vastaanotettu: {{package}}, {{project}}.",
+    "notifications.tendering.bid_declined.title": "Tarjouksesta kieltäydytty: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} ei jätä tarjousta kohteesta {{package}} projektissa {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Kutsuttu yritys ei jätä tarjousta kohteesta {{package}} projektissa {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Hyväksytty muutos odottaa aikataulutusta: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Muutostilaus {{code}} ”{{title}}” on hyväksytty. Aikavaikutus päivinä: {{days}}. Tarkista aikataulun tehtävät, joihin se vaikuttaa; päivämääriä ei siirretty.",
     "staffing.title": "Resursointi",
@@ -75286,6 +75289,9 @@ const resource = {
     "local_charges.conditions_hint": "Yhdessä säännössä ei voi vielä olla eri prosentteja erilaisille töille, esimerkiksi alempaa prosenttia julkisille töille. Laskenta ei tarkista tällaisia ehtoja. Kuvaa ne muistiinpanoissa ja tarkista summa itse. Säännöt syötetään käsin, tuontia ei vielä ole.",
     "local_charges.exemption_unreviewed": "Vapautusta voi käyttää, kun sääntö on tarkistettu.",
     "local_charges.duplicate_pending": "Toinen tätä maksua koskeva sääntö odottaa tarkistusta, eikä sitä lasketa mukaan",
+    "uploads.limits_hint": "Sallitut: {{types}}. Tiedoston koko: enintään {{mb}} Mt. Tiedostojen määrä: enintään {{max}}.",
+    "uploads.replace_named": "Korvaa {{name}}",
+    "uploads.pending": "Ladattu, ei vielä lähetetty",
   }
 } as { translation: Record<string, string> };
 

@@ -62543,6 +62543,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Teklif alındı: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}}, {{project}} projesindeki {{package}} için teklif verdi.",
     "notifications.tendering.bid_received_sealed.body": "{{project}} projesindeki {{package}} için kapalı teklif alındı.",
+    "notifications.tendering.bid_declined.body": "{{company}}, {{project}} projesinde {{package}} için teklif vermeyecek.",
+    "notifications.tendering.bid_declined.title": "Teklif vermekten vazgeçildi: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Davet edilen bir firma {{project}} projesinde {{package}} için teklif vermeyecek.",
     "notifications.schedule.change_awaiting_planning.title": "Onaylanan değişiklik planlama bekliyor: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Değişiklik Emri {{code}} \"{{title}}\" onaylandı. Gün olarak süre etkisi: {{days}}. İş programında etkilenen aktiviteleri gözden geçirin; hiçbir tarih değiştirilmedi.",
     "staffing.title": "Kadro",
@@ -76153,6 +76156,9 @@ const resource = {
     "local_charges.conditions_hint": "Bir kural henüz farklı iş türleri için farklı oranlar içeremez, örneğin kamu işleri için daha düşük bir oran. Hesaplama bu tür koşulları denetlemez. Bunları notlarda açıklayın ve tutarı kendiniz kontrol edin. Kurallar elle girilir, içe aktarma henüz yok.",
     "local_charges.exemption_unreviewed": "Muafiyet, kural incelendikten sonra uygulanabilir.",
     "local_charges.duplicate_pending": "Bu harç için başka bir kural inceleme bekliyor ve hesaba katılmıyor",
+    "uploads.limits_hint": "İzin verilen: {{types}}. Dosya başına boyut: en fazla {{mb}} MB. Dosya sayısı: en fazla {{max}}.",
+    "uploads.replace_named": "{{name}} dosyasını değiştir",
+    "uploads.pending": "Yüklendi, henüz gönderilmedi",
   }
 } as { translation: Record<string, string> };
 

@@ -61412,6 +61412,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "ได้รับข้อเสนอ: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} ยื่นข้อเสนอสำหรับ {{package}} ใน {{project}}",
     "notifications.tendering.bid_received_sealed.body": "ได้รับข้อเสนอแบบปิดผนึกสำหรับ {{package}} ใน {{project}}",
+    "notifications.tendering.bid_declined.body": "{{company}} จะไม่ยื่นข้อเสนอสำหรับ {{package}} ในโครงการ {{project}}",
+    "notifications.tendering.bid_declined.title": "ปฏิเสธการเสนอราคา: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "บริษัทที่ได้รับเชิญรายหนึ่งจะไม่ยื่นข้อเสนอสำหรับ {{package}} ในโครงการ {{project}}",
     "notifications.schedule.change_awaiting_planning.title": "การเปลี่ยนแปลงที่อนุมัติแล้วรอการวางแผน: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "คำสั่งเปลี่ยนแปลง {{code}} \"{{title}}\" ได้รับการอนุมัติแล้ว ผลต่อเวลาเป็นวัน: {{days}} โปรดปรับกิจกรรมที่เกี่ยวข้องในกำหนดการ ไม่มีการเลื่อนวันที่ใด ๆ",
     "staffing.title": "กำลังคน",
@@ -74983,6 +74986,9 @@ const resource = {
     "local_charges.conditions_hint": "กฎหนึ่งข้อยังไม่สามารถมีอัตราต่างกันสำหรับงานต่างประเภท เช่น อัตราที่ต่ำกว่าสำหรับงานสาธารณะ การคำนวณไม่ตรวจสอบเงื่อนไขดังกล่าว โปรดอธิบายไว้ในหมายเหตุและตรวจสอบจำนวนเงินด้วยตนเอง กฎต้องป้อนด้วยมือ ยังไม่มีการนำเข้า",
     "local_charges.exemption_unreviewed": "ใช้สิทธิ์ยกเว้นได้เมื่อกฎได้รับการตรวจสอบแล้ว",
     "local_charges.duplicate_pending": "มีกฎอีกข้อสำหรับค่าธรรมเนียมนี้รอการตรวจสอบและยังไม่ถูกนับรวม",
+    "uploads.limits_hint": "อนุญาต: {{types}} ขนาดต่อไฟล์: ไม่เกิน {{mb}} MB จำนวนไฟล์: ไม่เกิน {{max}}",
+    "uploads.replace_named": "แทนที่ {{name}}",
+    "uploads.pending": "อัปโหลดแล้ว ยังไม่ได้ส่ง",
   }
 } as { translation: Record<string, string> };
 

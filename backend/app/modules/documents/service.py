@@ -561,6 +561,12 @@ def _remove_file(file_path_str: str) -> None:
         logger.warning("Failed to remove file: %s", file_path_str)
 
 
+def remove_file_after_commit(session: AsyncSession, path: Path) -> None:
+    """Unlink the file of a row deleted in this transaction once it commits, or at once outside one."""
+    if not _remove_file_after_commit(session, str(path)):
+        _remove_file(str(path))
+
+
 #: ``Session.info`` key holding the files a batch delete removes on commit.
 _PENDING_REMOVALS_KEY = "documents.pending_file_removals"
 #: ``Session.info`` flag set once the two listeners below are attached.

@@ -79,6 +79,8 @@ export interface PortalDocumentRow {
   doc_type: string;
   delivered_at: string | null;
   download_url: string;
+  /** The buyer's own upload that the sales side has not relied on yet. */
+  removable?: boolean;
 }
 
 export interface PortalKycRequest {
@@ -103,13 +105,13 @@ export interface PortalOverviewResponse {
   instalments: PortalInstalmentRow[];
   documents: PortalDocumentRow[];
   kyc_requests: PortalKycRequest[];
+  kyc_limits?: UploadLimits | null;
 }
 
 export interface PortalKycUploadResponse {
   document_id: string;
   document_type: string;
   accepted_at: string;
-  storage_path: string;
 }
 
 export interface PortalContactAgentResponse {
@@ -229,25 +231,46 @@ export async function fetchPortalOverview(
   return (await res.json()) as PortalOverviewResponse;
 }
 
-/** Upload a KYC document. ``file`` is the raw browser File object. */
+/** The server words its refusals, so it has to know the language the page is in. */
+function readerLanguage(): Record<string, string> {
+  return i18next.language ? { 'Accept-Language': i18next.language } : {};
+}
+
+async function kycError(res: Response, fallback: string): Promise<Error> {
+  if (res.status === 401) return new Error('INVALID');
+  const body = await res.json().catch(() => ({}));
+  const reason = (body as { detail?: { message?: unknown } | null }).detail?.message;
+  if (typeof reason === 'string') return new Error(reason);
+  if (res.status === 415) return new Error('UNSUPPORTED_MEDIA_TYPE');
+  if (res.status === 413) return new Error('FILE_TOO_LARGE');
+  return new Error(extractErrorMessageFromBody(body) ?? fallback);
+}
+
+/** Take back a KYC document this buyer uploaded, until the sales side has relied on it. */
+export async function removePortalKyc(token: string, documentId: string): Promise<void> {
+  const res = await fetch(
+    `${PORTAL_BASE}/buyer/${encodeURIComponent(token)}/kyc-documents/${encodeURIComponent(documentId)}/`,
+    { method: 'DELETE', headers: readerLanguage() },
+  );
+  if (!res.ok) throw await kycError(res, `Remove failed (${res.status})`);
+}
+
+/** Upload a KYC document, in place of the earlier upload ``replaces`` when given. */
 export async function uploadPortalKyc(
   token: string,
   documentType: PortalKycCode,
   file: File,
+  replaces?: string,
 ): Promise<PortalKycUploadResponse> {
   const form = new FormData();
   form.append('file', file);
   const url = `${PORTAL_BASE}/buyer/${encodeURIComponent(
     token,
-  )}/upload-kyc/?document_type=${encodeURIComponent(documentType)}`;
-  const res = await fetch(url, { method: 'POST', body: form });
-  if (res.status === 401) throw new Error('INVALID');
-  if (res.status === 415) throw new Error('UNSUPPORTED_MEDIA_TYPE');
-  if (res.status === 413) throw new Error('FILE_TOO_LARGE');
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(extractErrorMessageFromBody(body) ?? `Upload failed (${res.status})`);
-  }
+  )}/upload-kyc/?document_type=${encodeURIComponent(documentType)}${
+    replaces ? `&replaces=${encodeURIComponent(replaces)}` : ''
+  }`;
+  const res = await fetch(url, { method: 'POST', body: form, headers: readerLanguage() });
+  if (!res.ok) throw await kycError(res, `Upload failed (${res.status})`);
   return (await res.json()) as PortalKycUploadResponse;
 }
 
@@ -281,7 +304,9 @@ export async function contactPortalAgent(
 
 /* ── Internal (JWT-authed) helpers for the manager UI ───────────── */
 
+import i18next from 'i18next';
 import { apiPost, apiGet, extractErrorMessageFromBody } from '@/shared/lib/api';
+import type { UploadLimits } from '@/shared/ui/UploadLimitsHint';
 
 export interface PortalIssueRequest {
   buyer_id: string;

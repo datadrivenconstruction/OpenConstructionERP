@@ -61993,6 +61993,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Ofertă primită: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} a depus o ofertă pentru {{package}} la {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "A fost primită o ofertă sigilată pentru {{package}} la {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} nu va depune ofertă pentru {{package}} la {{project}}.",
+    "notifications.tendering.bid_declined.title": "Renunțare la ofertare: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "O firmă invitată nu va depune ofertă pentru {{package}} la {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Modificare aprobată de planificat: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Dispoziția de modificare {{code}} \"{{title}}\" este aprobată. Impact asupra termenului în zile: {{days}}. Revizuiți activitățile afectate din grafic; nicio dată nu a fost mutată.",
     "staffing.title": "Personal",
@@ -75676,6 +75679,9 @@ const resource = {
     "local_charges.conditions_hint": "O regulă nu poate avea încă cote diferite pentru tipuri diferite de lucrări, de exemplu o cotă mai mică pentru lucrări publice. Calculul nu verifică astfel de condiții. Descrieți-le în note și verificați singur suma. Regulile se introduc manual; nu există încă import.",
     "local_charges.exemption_unreviewed": "O scutire poate fi aplicată după ce regula este verificată.",
     "local_charges.duplicate_pending": "O altă regulă pentru această taxă așteaptă verificarea și nu se ia în calcul",
+    "uploads.limits_hint": "Permise: {{types}}. Dimensiune per fișier: până la {{mb}} MB. Număr de fișiere: până la {{max}}.",
+    "uploads.replace_named": "Înlocuiește {{name}}",
+    "uploads.pending": "Încărcat, încă netrimis",
   }
 } as { translation: Record<string, string> };
 

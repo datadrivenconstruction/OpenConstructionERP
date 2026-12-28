@@ -61619,6 +61619,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Natanggap ang alok: {{package}}",
     "notifications.tendering.bid_received.body": "Nagsumite ang {{company}} ng alok para sa {{package}} sa {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Nakatanggap ng selyadong alok para sa {{package}} sa {{project}}.",
+    "notifications.tendering.bid_declined.title": "Tumangging mag-bid: {{package}}",
+    "notifications.tendering.bid_declined.body": "Hindi magsusumite ang {{company}} ng alok para sa {{package}} sa {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Hindi magsusumite ang isang inimbitahang kumpanya ng alok para sa {{package}} sa {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Aprubadong pagbabago na dapat iplano: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Aprubado na ang change order {{code}} \"{{title}}\". Epekto sa oras, sa araw: {{days}}. Baguhin ang mga apektadong aktibidad sa iskedyul; walang petsang inusog.",
     "staffing.title": "Staffing",
@@ -75235,6 +75238,9 @@ const resource = {
     "local_charges.conditions_hint": "Hindi pa kayang maglaman ng isang tuntunin ng magkakaibang rate para sa magkakaibang uri ng gawain, halimbawa ang mas mababang rate para sa mga gawaing pampubliko. Hindi sinusuri ng kalkulasyon ang ganitong mga kondisyon. Ilarawan ang mga ito sa mga tala at ikaw mismo ang magsuri ng halaga. Mano-manong inilalagay ang mga tuntunin; wala pang pag-import.",
     "local_charges.exemption_unreviewed": "Magagamit ang eksempsiyon kapag nasuri na ang tuntunin.",
     "local_charges.duplicate_pending": "May isa pang tuntunin para sa singil na ito na naghihintay ng pagsusuri at hindi ibinibilang",
+    "uploads.limits_hint": "Pinapayagan: {{types}}. Laki bawat file: hanggang {{mb}} MB. Bilang ng file: hanggang {{max}}.",
+    "uploads.replace_named": "Palitan ang {{name}}",
+    "uploads.pending": "Na-upload na, hindi pa naipapadala",
   }
 } as { translation: Record<string, string> };
 

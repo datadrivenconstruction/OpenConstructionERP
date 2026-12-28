@@ -63746,6 +63746,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Отримано пропозицію: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} подала пропозицію на {{package}} за проєктом {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Отримано запечатану пропозицію на {{package}} за проєктом {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} не подасть пропозицію щодо {{package}} у проєкті {{project}}.",
+    "notifications.tendering.bid_declined.title": "Відмова від участі в торгах: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Запрошена компанія не подасть пропозицію щодо {{package}} у проєкті {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Затверджена зміна очікує планування: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Замовлення на зміну {{code}} \"{{title}}\" затверджено. Вплив на строк у днях: {{days}}. Скоригуйте відповідні роботи в графіку; жодних дат не зсунуто.",
     "staffing.title": "Кадри",
@@ -77485,6 +77488,9 @@ const resource = {
     "local_charges.conditions_hint": "Одне правило поки не може містити різні ставки для різних видів робіт, наприклад нижчу ставку для громадських робіт. Розрахунок таких умов не перевіряє. Опишіть їх у нотатках і перевірте суму самостійно. Правила вносяться вручну, імпорту поки немає.",
     "local_charges.exemption_unreviewed": "Пільгу можна застосувати, коли правило перевірене.",
     "local_charges.duplicate_pending": "Ще одне правило для цього збору чекає на перевірку й не враховується",
+    "uploads.limits_hint": "Дозволено: {{types}}. Розмір файлу: до {{mb}} МБ. Кількість файлів: до {{max}}.",
+    "uploads.replace_named": "Замінити {{name}}",
+    "uploads.pending": "Завантажено, ще не надіслано",
   }
 } as { translation: Record<string, string> };
 

@@ -365,7 +365,7 @@ async def test_diary_attachment_upload_size_limit(app_and_client, monkeypatch) -
     monkeypatch.setattr(diary_router, "MAX_ATTACHMENT_BYTES", 1024 * 1024)
 
     oversized = b"\x00" * (1024 * 1024 + 1)
-    files = {"file": ("big.bin", oversized, "application/octet-stream")}
+    files = {"file": ("big.mp4", oversized, "video/mp4")}
     r = await client.post(
         f"/v1/field-diary/entries/{entry_id}/attachments/",
         headers=headers,
@@ -375,12 +375,63 @@ async def test_diary_attachment_upload_size_limit(app_and_client, monkeypatch) -
     # The refusal has to quote the cap it is actually enforcing. A message
     # naming a different number sends somebody to shrink a file that would
     # have been accepted, or to give up on one that would not.
-    assert "1 MB" in r.json()["detail"]
+    assert "1 MB" in r.json()["detail"]["message"]
 
     # And the real cap is a sane one. A phone on site uploads photos and short
     # video over a connection that may be a bar of signal, so this is a number
     # somebody chose, not a default to drift.
-    assert cap == 200 * 1024 * 1024
+    assert cap == 100 * 1024 * 1024
+
+
+@pytest.mark.asyncio
+async def test_a_diary_takes_site_files_only_and_gives_them_back_until_submitted(
+    app_and_client, tmp_path, monkeypatch
+) -> None:
+    from dataclasses import replace
+
+    from app.modules.field_diary import router as diary_router
+
+    monkeypatch.setattr(diary_router, "ATTACHMENTS_DIR", tmp_path)
+    _app, client, SessionFactory = app_and_client  # noqa: N806
+    _owner, project_id = await _seed_user_and_project(SessionFactory)
+    headers, _ = await _worker_headers(client, SessionFactory, project_id, "+491701234511")
+    theirs, _ = await _worker_headers(client, SessionFactory, project_id, "+491701234512")
+    created = await client.post(
+        "/v1/field-diary/entries/", headers=headers, json={"project_id": str(project_id), "entry_date": "2026-05-25"}
+    )
+    base = f"/v1/field-diary/entries/{created.json()['id']}/"
+
+    async def send(name: str, content: bytes):
+        return await client.post(base + "attachments/", headers=headers, files={"file": (name, content, "image/png")})
+
+    for name, content in (
+        ("tool.exe", b"MZ" + b"\x00" * 60),
+        ("page.html", b"<html><script>1</script></html>"),
+        ("renamed.pdf", b"MZ" + b"\x00" * 60),
+        ("renamed.jpg", b"<html></html>"),
+    ):
+        refused = await send(name, content)
+        assert refused.status_code == 415, name
+        assert "PDF" in refused.json()["detail"]["message"]
+    assert not list(tmp_path.iterdir())
+
+    kept = await send("note.pdf", b"%PDF-1.7\n1")
+    taken_back = await send("clip.mp4", b"\x00\x00\x00\x18ftypisom" + b"\x00" * 20)
+    assert (kept.status_code, taken_back.status_code) == (201, 201)
+    assert "storage_key" not in kept.json()
+
+    monkeypatch.setattr(diary_router, "ATTACHMENT_POLICY", replace(diary_router.ATTACHMENT_POLICY, max_files=2))
+    full = await send("more.pdf", b"%PDF-1.7\n2")
+    assert (full.status_code, full.json()["detail"]["code"]) == (409, "too_many_files")
+
+    video, note = (f"{base}attachments/{r.json()['id']}/" for r in (taken_back, kept))
+    assert (await client.delete(video, headers=theirs)).status_code == 404
+    assert (await client.delete(video, headers=headers)).status_code == 204
+    assert [p.suffix for p in tmp_path.iterdir()] == [".pdf"]
+    assert (await client.post(base + "submit/", headers=headers)).status_code == 200
+    late = await client.delete(note, headers=headers)
+    assert (late.status_code, late.json()["detail"]["code"]) == (409, "file_locked")
+    assert len(list(tmp_path.iterdir())) == 1
 
 
 @pytest.mark.asyncio

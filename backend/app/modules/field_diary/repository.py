@@ -120,6 +120,13 @@ class DiaryAttachmentRepository(_BaseRepo):
         await self.session.refresh(attachment)
         return attachment
 
+    async def get_by_id(self, attachment_id: uuid.UUID) -> DiaryAttachment | None:
+        return await self.session.get(DiaryAttachment, attachment_id)
+
+    async def delete(self, attachment: DiaryAttachment) -> None:
+        await self.session.delete(attachment)
+        await self.session.flush()
+
     async def list_for_entry(
         self,
         entry_id: uuid.UUID,
