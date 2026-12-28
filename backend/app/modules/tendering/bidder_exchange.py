@@ -28,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,15 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.events import publish_after_commit
+from app.core.outsider_uploads import (
+    PARTNER_UPLOADS,
+    UploadRefusedError,
+    check_file,
+    check_room,
+    extension_of,
+    type_refused,
+)
 from app.modules.tendering.award_exchange import AwardExchangeService, safe_file_name, store_and_file
 from app.modules.tendering.bid_portal import (
     _CLOSED_PACKAGE_STATES,
@@ -50,9 +60,9 @@ from app.modules.tendering.schemas import BidPortalPricesRequest, BidPortalView,
 logger = logging.getLogger(__name__)
 
 #: Upper bound for one offer file or attachment.
-MAX_BIDDER_FILE_BYTES = 25 * 1024 * 1024
+MAX_BIDDER_FILE_BYTES = PARTNER_UPLOADS.max_bytes
 #: Files one firm may upload to one package.
-MAX_FILES_PER_BIDDER = 30
+MAX_FILES_PER_BIDDER = PARTNER_UPLOADS.max_files
 #: Insurance certificates are a scan or a PDF, never an office file.
 INSURANCE_EXTENSIONS = frozenset({".pdf", ".jpg", ".jpeg", ".png"})
 #: Years a stated insurance expiry may fall in; anything else is a typo.
@@ -60,73 +70,29 @@ MIN_VALID_UNTIL_YEAR = 2000
 MAX_VALID_UNTIL_YEAR = 2100
 #: Kinds a bidder may upload by hand (``x84`` comes only through the X84 route).
 UPLOAD_KINDS = frozenset({"offer_pdf", "attachment", "insurance"})
-_ALLOWED_EXTENSIONS = frozenset(
-    {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt", ".zip", ".jpg", ".jpeg", ".png", ".x84", ".xml"}
-)
-_MIME_BY_EXTENSION = {
-    ".pdf": "application/pdf",
-    ".doc": "application/msword",
-    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ".xls": "application/vnd.ms-excel",
-    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    ".csv": "text/csv",
-    ".txt": "text/plain",
-    ".zip": "application/zip",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".png": "image/png",
-    ".x84": "application/xml",
-    ".xml": "application/xml",
-}
-
-#: What the first bytes must read as per extension; plain text has no signature.
-_SIGNATURE_BY_EXTENSION = {
-    ".pdf": "pdf",
-    ".doc": "ole",
-    ".xls": "ole",
-    ".docx": "zip",
-    ".xlsx": "zip",
-    ".zip": "zip",
-    ".jpg": "jpeg",
-    ".jpeg": "jpeg",
-    ".png": "png",
-    ".x84": "xml",
-    ".xml": "xml",
-}
-#: Windows PE, ELF, Mach-O and script openers, refused whatever the name.
-_EXECUTABLE_PREFIXES = (b"MZ", b"\x7fELF", b"\xfe\xed\xfa", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"#!")
+#: What a refused file is answered with: a wrong type is 422 on the bidder link.
+_BIDDER_STATUS = {status.HTTP_415_UNSUPPORTED_MEDIA_TYPE: status.HTTP_422_UNPROCESSABLE_CONTENT}
 
 
-def _extension(name: str) -> str:
-    return Path(name or "").suffix.lower()
+def _bare(refused: UploadRefusedError) -> HTTPException:
+    """The bidder page words refusals itself, so it gets the code alone."""
+    return HTTPException(status_code=_BIDDER_STATUS.get(refused.status_code, refused.status_code), detail=refused.code)
 
 
 def check_upload(kind: str, file_name: str, content: bytes) -> str:
     """The MIME type a bidder file is stored with; 4xx with a bare code when it is refused."""
-    from app.core.file_signature import SIGNATURE_BYTES_REQUIRED, detect
-
     if kind not in UPLOAD_KINDS:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="invalid_file_kind")
-    if not content:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="empty_file")
-    if len(content) > MAX_BIDDER_FILE_BYTES:
-        raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="file_too_large")
-    ext = _extension(file_name)
-    if ext not in _ALLOWED_EXTENSIONS:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="file_type_not_allowed")
-    head = content[:SIGNATURE_BYTES_REQUIRED]
-    if head.startswith(_EXECUTABLE_PREFIXES):
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="file_type_not_allowed")
-    if kind == "offer_pdf" and ext != ".pdf":
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="not_a_pdf")
-    if kind == "insurance" and ext not in INSURANCE_EXTENSIONS:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="file_type_not_allowed")
-    # The bytes must be what the name says, so a renamed program never lands in Documents.
-    expected = _SIGNATURE_BY_EXTENSION.get(ext)
-    if expected is not None and detect(head) != expected:
-        code = "not_a_pdf" if ext == ".pdf" else "file_type_not_allowed"
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=code)
-    return _MIME_BY_EXTENSION[ext]
+    try:
+        mime = check_file(PARTNER_UPLOADS, file_name, content)
+        ext = extension_of(file_name)
+        if kind == "offer_pdf" and ext != ".pdf":
+            raise type_refused(frozenset({".pdf"}), "not_a_pdf")
+        if kind == "insurance" and ext not in INSURANCE_EXTENSIONS:
+            raise type_refused(INSURANCE_EXTENSIONS)
+    except UploadRefusedError as refused:
+        raise _bare(refused) from None
+    return mime
 
 
 def parse_valid_until(raw: date | str | None) -> date | None:
@@ -196,8 +162,10 @@ class BidderExchangeService:
                 )
             )
         ).scalar_one()
-        if int(count) - replacing >= MAX_FILES_PER_BIDDER:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="too_many_files")
+        try:
+            check_room(replace(PARTNER_UPLOADS, max_files=MAX_FILES_PER_BIDDER), int(count), replacing=replacing)
+        except UploadRefusedError as refused:
+            raise _bare(refused) from None
         name = safe_file_name(file_name, "offer")
         path, document_id = await store_and_file(
             self.session,
@@ -413,6 +381,12 @@ class BidderExchangeService:
             if invitation.opened_at is None:
                 invitation.opened_at = now
             await self.session.flush()
+            publish_after_commit(
+                self.session,
+                "tendering.bid.declined",
+                {"package_id": str(package.id), "invitation_id": str(invitation.id)},
+                source_module="oe_tendering",
+            )
             logger.info("Bidder declined: package=%s recipient=%s", package.id, invitation.recipient_id)
         return await self.portal.public_view(token)
 

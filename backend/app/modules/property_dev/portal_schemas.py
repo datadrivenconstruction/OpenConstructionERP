@@ -22,6 +22,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
+from app.core.outsider_uploads import UploadLimits
 from app.modules.property_dev.schemas import _serialize_money_string
 
 # ── Issuance (internal, JWT-authed) ─────────────────────────────────────
@@ -175,6 +176,7 @@ class PortalDocumentRow(BaseModel):
     doc_type: str  # "spa" | "handover_doc:<type>" | ...
     delivered_at: str | None = None
     download_url: str  # already includes the token
+    removable: bool = False  # the buyer's own upload that nobody has relied on yet
 
 
 class PortalKycRequest(BaseModel):
@@ -203,6 +205,7 @@ class PortalOverviewResponse(BaseModel):
     instalments: list[PortalInstalmentRow] = Field(default_factory=list)
     documents: list[PortalDocumentRow] = Field(default_factory=list)
     kyc_requests: list[PortalKycRequest] = Field(default_factory=list)
+    kyc_limits: UploadLimits | None = None
     # True when the buyer's plot has a handover record, so the portal can
     # surface the one-click closeout-package (ZIP) download.
     handover_package_available: bool = False
@@ -237,7 +240,6 @@ class PortalKycUploadResponse(BaseModel):
     document_id: UUID
     document_type: str
     accepted_at: datetime
-    storage_path: str  # diagnostic - buyer doesn't act on this
 
 
 # ── Contact agent (public via token) ───────────────────────────────────

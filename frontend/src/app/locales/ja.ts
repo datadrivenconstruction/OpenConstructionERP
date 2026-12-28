@@ -62944,6 +62944,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "見積を受領: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} が {{project}} の {{package}} に見積を提出しました。",
     "notifications.tendering.bid_received_sealed.body": "{{project}} の {{package}} に封印された見積が届きました。",
+    "notifications.tendering.bid_declined.title": "入札辞退: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} は {{project}} の {{package}} に見積を提出しません。",
+    "notifications.tendering.bid_declined_sealed.body": "招待した会社の 1 社が {{project}} の {{package}} に見積を提出しません。",
     "notifications.schedule.change_awaiting_planning.title": "承認済みの変更が計画待ちです：{{code}}",
     "notifications.schedule.change_awaiting_planning.body": "変更指示 {{code}}「{{title}}」が承認されました。工期への影響（日数）：{{days}}。工程表の該当アクティビティを見直してください。日付は変更されていません。",
     "staffing.title": "人員配置",
@@ -76515,6 +76518,9 @@ const resource = {
     "local_charges.conditions_hint": "1つの規則に、工事の種類ごとに異なる率（たとえば公共工事向けの低い率）を設定することはまだできません。計算ではそのような条件を確認しません。備考に記載し、金額はご自身で確認してください。規則は手入力です。インポートはまだありません。",
     "local_charges.exemption_unreviewed": "免除は規則が確認された後に適用できます。",
     "local_charges.duplicate_pending": "この負担金の別の規則が確認待ちで、計算に含まれていません",
+    "uploads.limits_hint": "使用できる形式: {{types}}。1 ファイルのサイズ: {{mb}} MB まで。ファイル数: {{max}} まで。",
+    "uploads.replace_named": "{{name}} を差し替え",
+    "uploads.pending": "アップロード済み、未送信",
   }
 } as { translation: Record<string, string> };
 

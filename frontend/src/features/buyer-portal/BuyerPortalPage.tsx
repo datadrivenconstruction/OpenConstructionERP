@@ -64,6 +64,7 @@ import {
   Loader2,
   Mail,
   Phone,
+  RefreshCw,
   ShieldX,
   Trash2,
   Upload,
@@ -71,6 +72,7 @@ import {
 } from 'lucide-react';
 
 import { ModuleGuideButton } from '@/shared/ui';
+import { UploadLimitsHint, type UploadLimits } from '@/shared/ui/UploadLimitsHint';
 import { SUPPORTED_LANGUAGES } from '@/app/i18n';
 import { sortLanguagesByName } from '@/shared/lib/languageOrder';
 
@@ -79,6 +81,7 @@ import { buyerPortalGuide } from './buyerPortalGuide';
 import {
   contactPortalAgent,
   fetchPortalOverview,
+  removePortalKyc,
   uploadPortalKyc,
   type PortalDocumentRow,
   type PortalInstalmentRow,
@@ -257,6 +260,35 @@ export function BuyerPortalPage() {
     }));
   }
 
+  function refusalText(err: Error): string {
+    switch (err.message) {
+      case 'UNSUPPORTED_MEDIA_TYPE':
+        return t('buyer_portal.upload.unsupported', {
+          defaultValue: 'This file format is not accepted. Please upload a PDF or image (PNG/JPEG).',
+        });
+      case 'FILE_TOO_LARGE':
+        return t('buyer_portal.upload.too_large', {
+          defaultValue: 'File is too large. Maximum size is 20 MB.',
+        });
+      case 'INVALID':
+        return t('buyer_portal.invalid.title', { defaultValue: 'Your access link has expired' });
+      default:
+        return err.message;
+    }
+  }
+
+  // Replace or take back a document that is already uploaded, then show the server's list.
+  async function changeUploaded(code: PortalKycCode, change: () => Promise<unknown>) {
+    if (!token) return;
+    clearBatchError(code);
+    try {
+      await change();
+      setState({ kind: 'ready', data: await fetchPortalOverview(token) });
+    } catch (err) {
+      setBatchErrorByCode((prev) => ({ ...prev, [code]: refusalText(err as Error) }));
+    }
+  }
+
   // 3. Upload every staged file for one KYC code, sequentially. We use
   //    sequential (not parallel) uploads because each one is up to 20 MB
   //    and parallel saturates mobile uplinks; the per-file progress also
@@ -284,22 +316,7 @@ export function BuyerPortalPage() {
           ),
         }));
       } catch (err) {
-        const msg = (err as Error).message;
-        const friendly =
-          msg === 'UNSUPPORTED_MEDIA_TYPE'
-            ? t('buyer_portal.upload.unsupported', {
-                defaultValue:
-                  'This file format is not accepted. Please upload a PDF or image (PNG/JPEG).',
-              })
-            : msg === 'FILE_TOO_LARGE'
-              ? t('buyer_portal.upload.too_large', {
-                  defaultValue: 'File is too large. Maximum size is 20 MB.',
-                })
-              : msg === 'INVALID'
-                ? t('buyer_portal.invalid.title', {
-                    defaultValue: 'Your access link has expired',
-                  })
-                : msg;
+        const friendly = refusalText(err as Error);
         setPendingByCode((prev) => ({
           ...prev,
           [code]: (prev[code] || []).map((p) =>
@@ -635,6 +652,12 @@ export function BuyerPortalPage() {
 
         <KycSection
           kycRequests={data.kyc_requests}
+          documents={data.documents}
+          limits={data.kyc_limits}
+          onReplace={(code, id, file) =>
+            changeUploaded(code, () => uploadPortalKyc(token ?? '', code, file, id))
+          }
+          onRemoveUploaded={(code, id) => changeUploaded(code, () => removePortalKyc(token ?? '', id))}
           pendingByCode={pendingByCode}
           batchErrorByCode={batchErrorByCode}
           dragTarget={dragTarget}
@@ -1417,6 +1440,10 @@ function prettifyDocType(s: string): string {
 
 function KycSection({
   kycRequests,
+  documents,
+  limits,
+  onReplace,
+  onRemoveUploaded,
   pendingByCode,
   batchErrorByCode,
   dragTarget,
@@ -1427,6 +1454,10 @@ function KycSection({
   clearBatchError,
 }: {
   kycRequests: PortalOverviewResponse['kyc_requests'];
+  documents: PortalOverviewResponse['documents'];
+  limits: UploadLimits | null | undefined;
+  onReplace: (code: PortalKycCode, documentId: string, file: File) => Promise<void>;
+  onRemoveUploaded: (code: PortalKycCode, documentId: string) => Promise<void>;
   pendingByCode: Record<string, PendingFile[]>;
   batchErrorByCode: Record<string, string | null>;
   dragTarget: string | null;
@@ -1451,6 +1482,7 @@ function KycSection({
           defaultValue: 'Documents we need from you',
         })}
       </h2>
+      {kycRequests.length > 0 && <UploadLimitsHint limits={limits} />}
       {kycRequests.length === 0 ? (
         <p className="mt-3 text-xs text-content-tertiary">
           {t('buyer_portal.kyc.empty', {
@@ -1466,6 +1498,9 @@ function KycSection({
               label={req.label}
               description={req.description}
               isUploaded={req.is_uploaded}
+              uploaded={documents.filter((d) => d.doc_type === `kyc:${req.code}`)}
+              onReplace={(id, file) => onReplace(req.code as PortalKycCode, id, file)}
+              onRemoveUploaded={(id) => onRemoveUploaded(req.code as PortalKycCode, id)}
               pending={pendingByCode[req.code] || []}
               batchError={batchErrorByCode[req.code] || null}
               isDragActive={dragTarget === req.code}
@@ -1483,11 +1518,81 @@ function KycSection({
   );
 }
 
+function UploadedKycFile({
+  doc,
+  onReplace,
+  onRemove,
+}: {
+  doc: PortalOverviewResponse['documents'][number];
+  onReplace: (file: File) => Promise<void>;
+  onRemove: () => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (change: () => Promise<void>) => {
+    setBusy(true);
+    await change();
+    setBusy(false);
+  };
+  const replaceLabel = t('uploads.replace_named', { defaultValue: 'Replace {{name}}', name: doc.title });
+  const buttonCls =
+    'min-h-11 min-w-11 grid place-items-center rounded text-content-tertiary hover:text-content-primary hover:bg-surface-secondary disabled:opacity-50';
+  return (
+    <li className="flex items-center justify-between gap-2 text-xs" data-testid={`kyc-uploaded-${doc.id}`}>
+      <span className="flex items-center gap-2 min-w-0 text-content-secondary">
+        <FileText size={12} aria-hidden className="shrink-0" />
+        <span className="truncate" title={doc.title}>
+          {doc.title}
+        </span>
+      </span>
+      {doc.removable && (
+        <span className="flex shrink-0">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+            className={buttonCls}
+            aria-label={replaceLabel}
+            title={replaceLabel}
+          >
+            <RefreshCw size={12} />
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run(onRemove)}
+            className={buttonCls}
+            aria-label={t('buyer_portal.kyc.remove_file', { defaultValue: 'Remove {{name}}', name: doc.title })}
+          >
+            <Trash2 size={12} />
+          </button>
+          <input
+            ref={inputRef}
+            type="file"
+            accept={ACCEPT_KYC_TYPES}
+            className="hidden"
+            data-testid={`kyc-replace-${doc.id}`}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void run(() => onReplace(file));
+            }}
+          />
+        </span>
+      )}
+    </li>
+  );
+}
+
 function KycRequestRow({
   code,
   label,
   description,
   isUploaded,
+  uploaded,
+  onReplace,
+  onRemoveUploaded,
   pending,
   batchError,
   isDragActive,
@@ -1502,6 +1607,9 @@ function KycRequestRow({
   label: string;
   description: string;
   isUploaded: boolean;
+  uploaded: PortalOverviewResponse['documents'];
+  onReplace: (documentId: string, file: File) => Promise<void>;
+  onRemoveUploaded: (documentId: string) => Promise<void>;
   pending: PendingFile[];
   batchError: string | null;
   isDragActive: boolean;
@@ -1560,6 +1668,19 @@ function KycRequestRow({
           )}
         </div>
       </div>
+
+      {uploaded.length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {uploaded.map((doc) => (
+            <UploadedKycFile
+              key={doc.id}
+              doc={doc}
+              onReplace={(file) => onReplace(doc.id, file)}
+              onRemove={() => onRemoveUploaded(doc.id)}
+            />
+          ))}
+        </ul>
+      )}
 
       {/* Dropzone — drag-and-drop on desktop, taps below on mobile. */}
       <div
@@ -1678,7 +1799,7 @@ function KycRequestRow({
                   />
                 )}
                 {p.status === 'error' && p.errorMsg && (
-                  <span className="text-semantic-error truncate max-w-[10rem]" title={p.errorMsg}>
+                  <span className="text-semantic-error whitespace-normal max-w-[16rem]" title={p.errorMsg}>
                     {p.errorMsg}
                   </span>
                 )}

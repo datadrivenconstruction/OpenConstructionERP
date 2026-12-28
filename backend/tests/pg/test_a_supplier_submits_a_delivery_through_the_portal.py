@@ -197,3 +197,62 @@ async def test_an_unknown_certificate_type_is_refused(pg_session, no_detached_su
     async with _client(pg_session, w) as c:
         sent = await c.post(f"{BASE}/me/deliveries", json=body)
     assert sent.status_code == 422
+
+
+async def _send(
+    client, world: World, name: str = "LS.pdf", content: bytes = b"%PDF-1.7\n1", **params
+) -> httpx.Response:
+    return await client.post(
+        f"{BASE}/me/purchase-orders/{world.po_id}/documents",
+        params=params,
+        files={"file": (name, content, "application/pdf")},
+    )
+
+
+async def test_a_supplier_file_is_checked_and_can_be_swapped_or_taken_back(
+    pg_session, no_detached_subscribers, tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr("app.modules.documents.service.UPLOAD_BASE", tmp_path)
+    w = await _world(pg_session)
+    stranger = await _world(pg_session)
+    async with _client(pg_session, w) as c:
+        for name, content in (("a.html", b"<html></html>"), ("a.pdf", b"<html></html>")):
+            refused = await _send(c, w, name, content)
+            assert refused.status_code == 415, name
+            assert "PDF" in refused.json()["detail"]["message"]
+        first = (await _send(c, w, "one.pdf")).json()["document_id"]
+        second = (await _send(c, w, "two.pdf", replaces=first)).json()["document_id"]
+        order = (await c.get(f"{BASE}/me/purchase-orders")).json()
+        path = f"{BASE}/me/purchase-orders/{w.po_id}/documents/{second}"
+        async with _client(pg_session, stranger) as other:
+            foreign = await other.delete(f"{BASE}/me/purchase-orders/{stranger.po_id}/documents/{second}")
+        gone = await c.delete(path)
+        again = await c.delete(path)
+    assert order["items"][0]["pending_documents"] == [{"document_id": second, "name": "two.pdf"}]
+    assert order["upload_limits"]["max_files"] == 30
+    assert (foreign.status_code, gone.status_code, again.status_code) == (404, 204, 404)
+
+
+async def test_the_cap_counts_waiting_files_and_a_sent_file_stays(
+    pg_session, no_detached_subscribers, tmp_path, monkeypatch
+) -> None:
+    from dataclasses import replace
+
+    from app.modules.portal import deliveries
+
+    monkeypatch.setattr("app.modules.documents.service.UPLOAD_BASE", tmp_path)
+    monkeypatch.setattr(deliveries, "PARTNER_UPLOADS", replace(deliveries.PARTNER_UPLOADS, max_files=2))
+    w = await _world(pg_session)
+    async with _client(pg_session, w) as c:
+        note, scan = [(await _send(c, w)).json()["document_id"] for _ in range(2)]
+        full = await _send(c, w)
+        body = _delivery(w, delivery_note_document_id=note)
+        body["lines"][0]["certificates"][0]["document_id"] = scan
+        sent = await c.post(f"{BASE}/me/deliveries", json=body)
+        locked = [await c.delete(f"{BASE}/me/purchase-orders/{w.po_id}/documents/{d}") for d in (note, scan)]
+        swapped = await _send(c, w, replaces=note)
+        next_delivery = await _send(c, w)
+    assert (full.status_code, full.json()["detail"]["code"]) == (409, "too_many_files")
+    assert sent.status_code == 201, sent.text
+    assert [r.status_code for r in (*locked, swapped)] == [409, 409, 409]
+    assert next_delivery.status_code == 201

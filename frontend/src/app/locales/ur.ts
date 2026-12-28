@@ -61627,6 +61627,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "پیشکش موصول ہوئی: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} نے {{project}} میں {{package}} کے لیے پیشکش جمع کرائی۔",
     "notifications.tendering.bid_received_sealed.body": "{{project}} میں {{package}} کے لیے ایک سربمہر پیشکش موصول ہوئی۔",
+    "notifications.tendering.bid_declined.body": "{{company}} پروجیکٹ {{project}} میں {{package}} کے لیے پیشکش جمع نہیں کرائے گی۔",
+    "notifications.tendering.bid_declined.title": "پیشکش دینے سے معذرت: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "ایک مدعو کمپنی پروجیکٹ {{project}} میں {{package}} کے لیے پیشکش جمع نہیں کرائے گی۔",
     "notifications.schedule.change_awaiting_planning.title": "منظور شدہ تبدیلی منصوبہ بندی کی منتظر: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "تبدیلی کا حکم {{code}} \"{{title}}\" منظور ہو گیا۔ وقت پر اثر، دنوں میں: {{days}}۔ شیڈول میں متاثرہ سرگرمیوں پر نظر ثانی کریں؛ کوئی تاریخ نہیں بدلی گئی۔",
     "staffing.title": "عملے کی منصوبہ بندی",
@@ -75237,6 +75240,9 @@ const resource = {
     "local_charges.conditions_hint": "ایک قاعدے میں ابھی مختلف قسم کے کاموں کے لیے مختلف شرحیں نہیں رکھی جا سکتیں، مثلاً عوامی کاموں کے لیے کم شرح۔ حساب ایسی شرائط کی جانچ نہیں کرتا۔ انہیں نوٹس میں لکھیں اور رقم خود جانچیں۔ قاعدے ہاتھ سے درج کیے جاتے ہیں، درآمد کی سہولت ابھی نہیں ہے۔",
     "local_charges.exemption_unreviewed": "قاعدے کی جانچ کے بعد چھوٹ کا دعویٰ کیا جا سکتا ہے۔",
     "local_charges.duplicate_pending": "اس محصول کا ایک اور قاعدہ جانچ کا منتظر ہے اور شمار نہیں کیا گیا",
+    "uploads.limits_hint": "اجازت یافتہ: {{types}}۔ فی فائل سائز: {{mb}} MB تک۔ فائلوں کی تعداد: {{max}} تک۔",
+    "uploads.replace_named": "{{name}} تبدیل کریں",
+    "uploads.pending": "اپ لوڈ ہو گئی، ابھی بھیجی نہیں گئی",
   }
 } as { translation: Record<string, string> };
 

@@ -58251,6 +58251,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Proposta recebida: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} enviou uma proposta para {{package}} em {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Uma proposta lacrada foi recebida para {{package}} em {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} não apresentará proposta para {{package}} em {{project}}.",
+    "notifications.tendering.bid_declined.title": "Recusa de proposta: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Uma empresa convidada não apresentará proposta para {{package}} em {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Alteração aprovada a planejar: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "A ordem de alteração {{code}} \"{{title}}\" foi aprovada. Impacto no prazo em dias: {{days}}. Revise as atividades afetadas no cronograma; nenhuma data foi movida.",
     "staffing.title": "Dotação de pessoal",
@@ -67755,6 +67758,9 @@ const resource = {
     "local_charges.conditions_hint": "Uma regra ainda não pode ter alíquotas diferentes para tipos de obra diferentes, por exemplo uma alíquota menor para obras públicas. O cálculo não verifica essas condições. Descreva-as nas observações e confira o valor você mesmo. As regras são cadastradas à mão; ainda não há importação.",
     "local_charges.exemption_unreviewed": "A isenção pode ser aplicada depois que a regra for revisada.",
     "local_charges.duplicate_pending": "Outra regra para este encargo aguarda revisão e não é contada",
+    "uploads.limits_hint": "Permitido: {{types}}. Tamanho por arquivo: até {{mb}} MB. Número de arquivos: até {{max}}.",
+    "uploads.replace_named": "Substituir {{name}}",
+    "uploads.pending": "Enviado ao portal, ainda não encaminhado à obra",
   }
 } as { translation: Record<string, string> };
 

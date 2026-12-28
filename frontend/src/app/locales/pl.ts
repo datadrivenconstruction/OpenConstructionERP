@@ -63199,6 +63199,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Otrzymano ofertę: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} złożyła ofertę na {{package}} w projekcie {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Otrzymano zapieczętowaną ofertę na {{package}} w projekcie {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} nie złoży oferty na {{package}} w projekcie {{project}}.",
+    "notifications.tendering.bid_declined.title": "Rezygnacja ze złożenia oferty: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Zaproszona firma nie złoży oferty na {{package}} w projekcie {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Zatwierdzona zmiana do zaplanowania: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Zlecenie zmiany {{code}} \"{{title}}\" jest zatwierdzone. Wpływ na termin w dniach: {{days}}. Skoryguj odpowiednie zadania w harmonogramie; żadne daty nie zostały przesunięte.",
     "staffing.title": "Obsada",
@@ -76950,6 +76953,9 @@ const resource = {
     "local_charges.conditions_hint": "Jedna reguła nie może jeszcze zawierać różnych stawek dla różnych rodzajów robót, na przykład niższej stawki dla robót publicznych. Obliczenie nie sprawdza takich warunków. Opisz je w notatkach i samodzielnie sprawdź kwotę. Reguły wprowadza się ręcznie, importu jeszcze nie ma.",
     "local_charges.exemption_unreviewed": "Zwolnienie można zastosować po sprawdzeniu reguły.",
     "local_charges.duplicate_pending": "Inna reguła dla tej opłaty czeka na sprawdzenie i nie jest wliczana",
+    "uploads.limits_hint": "Dozwolone: {{types}}. Rozmiar pliku: do {{mb}} MB. Liczba plików: do {{max}}.",
+    "uploads.replace_named": "Zastąp {{name}}",
+    "uploads.pending": "Przesłane, jeszcze niewysłane na budowę",
   }
 } as { translation: Record<string, string> };
 
