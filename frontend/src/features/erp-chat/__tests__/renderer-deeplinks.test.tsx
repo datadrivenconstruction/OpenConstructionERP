@@ -80,6 +80,24 @@ describe('chat renderer deep links (CONN-80)', () => {
     expect(navigateSpy).toHaveBeenCalledWith('/boq/boq-9');
   });
 
+  it('BOQ reads decimal strings, takes the total of the envelope and links each row to its own bill', () => {
+    render(
+      <BOQRenderer
+        data={{
+          currency: 'EUR',
+          grand_total: '1234.5',
+          positions: [
+            { id: 's-1', boq_id: 'boq-1', ordinal: '01', description: 'Shell', quantity: null, unit_rate: null, total: null },
+            { id: 'pos-2', boq_id: 'boq-2', ordinal: '01.001', description: 'Wall', quantity: '2', unit_rate: '5', total: '10' },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText(/234[.,]50.*EUR/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Wall'));
+    expect(navigateSpy).toHaveBeenCalledWith('/boq/boq-2?highlight=pos-2');
+  });
+
   it('BOQ rows are NOT clickable when no boq_id is on the envelope', () => {
     render(
       <BOQRenderer data={{ positions: [{ id: 'pos-1', description: 'Loose', quantity: 1, unit_rate: 1 }] }} />,

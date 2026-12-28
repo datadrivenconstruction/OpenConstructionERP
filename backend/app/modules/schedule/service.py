@@ -3644,6 +3644,8 @@ class ScheduleService:
                     wbs_code=act.wbs_code,
                     activity_type=act.activity_type,
                     status=effective_status,
+                    is_critical=bool(act.is_critical) if act.is_critical or act.total_float is not None else None,
+                    total_float=act.total_float,
                     calendar_id=act.calendar_id,
                     assignee_id=act.assignee_id,
                     assignee_name=(

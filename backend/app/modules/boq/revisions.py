@@ -84,7 +84,7 @@ def _revision_block(metadata: Any) -> dict[str, Any]:
     return block if isinstance(block, dict) else {}
 
 
-def _stored_root(metadata: Any) -> uuid.UUID | None:
+def stored_root(metadata: Any) -> uuid.UUID | None:
     try:
         return uuid.UUID(str(_revision_block(metadata).get("root_id")))
     except ValueError:
@@ -196,7 +196,7 @@ class RevisionService:
         root = await self._root(boq_id)
         if root is None:
             return []
-        first_id = _stored_root(root.metadata_)
+        first_id = stored_root(root.metadata_)
         if first_id is not None and first_id != root.id and not is_alternative(root.branch_of_id, root.metadata_):
             first = await self._header(first_id)
             if first is not None and first.project_id == root.project_id:

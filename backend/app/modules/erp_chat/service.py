@@ -233,8 +233,40 @@ def _shrunk_result(result: dict[str, Any], max_items: int, max_chars: int | None
     notes = cut[:8] + ([f"{len(cut) - 8} more lists shortened"] if len(cut) > 8 else [])
     if max_chars is not None:
         notes.append(f"texts cut to {max_chars} characters")
+    page = out["data"].get("page") if isinstance(out.get("data"), dict) else None
+    shown, total = seen.get(f"data.{page.get('rows')}", (0, 0)) if isinstance(page, dict) else (0, 0)
+    if shown < total:
+        # The page has to describe the rows the model sees, or it would skip the ones cut here.
+        page["returned"], page["next_offset"] = shown, page["offset"] + shown
+        notes.insert(0, f"call the tool again with offset {page['next_offset']} for the next rows")
     out["_truncated"] = "; ".join(notes) or "summary shortened"
     return out
+
+
+def _tool_failure(exc: Exception) -> dict[str, Any]:
+    return {"renderer": "error", "data": {"error": str(exc)}, "summary": f"Tool error: {exc}"}
+
+
+async def _run_isolated(
+    session: AsyncSession, name: str, handler: Any, args: dict[str, Any], user_id: str
+) -> dict[str, Any]:
+    """Run one tool in its own savepoint.
+
+    Handlers catch their own exceptions, so a failed statement would leave the turn's
+    transaction aborted and every later tool, and the save of the turn, would fail with it.
+    """
+    savepoint = await session.begin_nested()
+    try:
+        result = await handler(session, args, user_id)
+        failed = isinstance(result, dict) and result.get("renderer") == "error"
+        if savepoint.is_active:
+            await (savepoint.rollback() if failed else savepoint.commit())
+        return result
+    except Exception as exc:
+        logger.exception("Tool handler %s failed", name)
+        if savepoint.is_active:
+            await savepoint.rollback()
+        return _tool_failure(exc)
 
 
 def _truncate_tool_result(result: Any) -> Any:
@@ -1068,19 +1100,7 @@ class ERPChatService:
                                     tool_result = manager_permission_error_result()
 
                         if tool_result is None:
-                            try:
-                                tool_result = await handler(
-                                    self.session,
-                                    tool_args,
-                                    user_id,
-                                )
-                            except Exception as exc:
-                                logger.exception("Tool handler %s failed", tool_name)
-                                tool_result = {
-                                    "renderer": "error",
-                                    "data": {"error": str(exc)},
-                                    "summary": f"Tool error: {exc}",
-                                }
+                            tool_result = await _run_isolated(self.session, tool_name, handler, tool_args, user_id)
                     else:
                         tool_result = {
                             "renderer": "error",

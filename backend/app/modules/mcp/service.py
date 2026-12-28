@@ -236,6 +236,8 @@ class McpServer:
         projects = outcome.data.get("projects") if isinstance(outcome.data, dict) else None
         if isinstance(projects, list) and projects and all(isinstance(p, dict) and "id" in p for p in projects):
             kept = [p for p in projects if self.principal.allows_project(p["id"])]
+            if len(kept) == len(projects):
+                return
             outcome.data["projects"] = kept
             if "total" in outcome.data:
                 outcome.data["total"] = len(kept)

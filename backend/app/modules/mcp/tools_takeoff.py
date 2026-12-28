@@ -19,6 +19,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.erp_chat.actions.takeoff_add_measurement import stored_scale
+from app.modules.erp_chat.project_reads import page_info, page_note
 from app.modules.mcp.auth import McpPrincipal
 from app.modules.mcp.registry import register_read_tool
 from app.modules.mcp.tools import (
@@ -72,19 +73,25 @@ async def _list_sheets(session: AsyncSession, args: dict[str, Any], principal: M
 
     project_id = _uuid_arg(args, "project_id")
     limit = _int_arg(args, "limit", 100, 1, 500)
+    offset = _int_arg(args, "offset", 0, 0, 1_000_000)
     await require_project(session, project_id, principal)
     docs = list(
         (
             await session.execute(
                 select(TakeoffDocument)
                 .where(TakeoffDocument.project_id == project_id)
-                .order_by(TakeoffDocument.created_at.asc())
+                .order_by(TakeoffDocument.created_at.asc(), TakeoffDocument.id)
+                .offset(offset)
                 .limit(limit)
             )
         )
         .scalars()
         .all()
     )
+    total = (
+        await session.execute(select(func.count(TakeoffDocument.id)).where(TakeoffDocument.project_id == project_id))
+    ).scalar_one()
+    listed = page_info("sheets", offset=offset, returned=len(docs), total=total)
     counts = dict(
         (
             await session.execute(
@@ -111,8 +118,8 @@ async def _list_sheets(session: AsyncSession, args: dict[str, Any], principal: M
             }
         )
     return ToolOutcome(
-        data={"project_id": str(project_id), "sheets": sheets},
-        summary=f"{len(sheets)} sheet(s) in this project.",
+        data={"project_id": str(project_id), "sheets": sheets, "page": listed},
+        summary=f"{total} sheet(s) in this project." + page_note(listed),
         project_id=str(project_id),
     )
 
@@ -200,15 +207,19 @@ async def _search_text(session: AsyncSession, args: dict[str, Any], principal: M
                         "quote": " ".join(text[start:end].split()),
                     }
                 )
-                if len(hits) >= limit:
+                if len(hits) > limit:
                     break
-            if len(hits) >= limit:
+            if len(hits) > limit:
                 break
-        if len(hits) >= limit:
+        if len(hits) > limit:
             break
+    more = len(hits) > limit
+    hits = hits[:limit]
     return ToolOutcome(
-        data={"project_id": str(project_id), "query": query, "hits": hits},
-        summary=f"{len(hits)} hit(s) in the sheet text. Cite a hit as sheet_text evidence.",
+        data={"project_id": str(project_id), "query": query, "hits": hits, "more": more},
+        summary=f"{len(hits)} hit(s) in the sheet text"
+        + (", and there are more: narrow the words or the sheet." if more else ".")
+        + " Cite a hit as sheet_text evidence.",
         project_id=str(project_id),
     )
 
@@ -255,6 +266,7 @@ async def _list_measurements(session: AsyncSession, args: dict[str, Any], princi
 
     project_id = _uuid_arg(args, "project_id")
     limit = _int_arg(args, "limit", 100, 1, 500)
+    offset = _int_arg(args, "offset", 0, 0, 1_000_000)
     await require_project(session, project_id, principal)
     stmt = select(M).where(M.project_id == project_id)
     if args.get("document_id"):
@@ -265,11 +277,13 @@ async def _list_measurements(session: AsyncSession, args: dict[str, Any], princi
         stmt = stmt.where(M.group_name == group)
     if status := _str_arg(args, "review_status", 16):
         stmt = stmt.where(M.review_status == status)
-    rows = (await session.execute(stmt.order_by(M.created_at.desc()).limit(limit))).scalars().all()
+    total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (await session.execute(stmt.order_by(M.created_at.desc(), M.id).offset(offset).limit(limit))).scalars().all()
     items = [_measurement_row(m) for m in rows]
+    listed = page_info("measurements", offset=offset, returned=len(items), total=total)
     return ToolOutcome(
-        data={"project_id": str(project_id), "measurements": items},
-        summary=f"{len(items)} measurement(s).",
+        data={"project_id": str(project_id), "measurements": items, "page": listed},
+        summary=f"{total} measurement(s)." + page_note(listed),
         project_id=str(project_id),
     )
 
@@ -356,8 +370,8 @@ _tool(
     "list_takeoff_sheets",
     "List takeoff sheets",
     "The takeoff sheets (PDF drawings) of a project with page count, whether a scale is stored and how many "
-    "measurements each holds. Start here before measuring.",
-    {"limit": {"type": "integer", "minimum": 1, "maximum": 500}},
+    "measurements each holds. Start here before measuring. Returns a page: pass page.next_offset as offset for more.",
+    {"offset": {"type": "integer", "minimum": 0}, "limit": {"type": "integer", "minimum": 1, "maximum": 500}},
     [],
     _list_sheets,
     "drawings",
@@ -393,12 +407,14 @@ _tool(
     "list_measurements",
     "List measurements",
     "Measurements already on the project's sheets (stored values, group, source, review state, whether a person "
-    "reviewed them). Filter by sheet, page, group or review status.",
+    "reviewed them). Filter by sheet, page, group or review status. Returns a page: pass page.next_offset as offset "
+    "for more.",
     {
         "document_id": _DOC,
         "page": {"type": "integer", "minimum": 1},
         "group_name": {"type": "string"},
         "review_status": {"type": "string", "enum": ["proposed", "confirmed", "rejected"]},
+        "offset": {"type": "integer", "minimum": 0},
         "limit": {"type": "integer", "minimum": 1, "maximum": 500},
     },
     [],
