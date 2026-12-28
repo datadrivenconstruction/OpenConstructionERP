@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "De belasting \"{tax}\" wordt berekend over de directe kosten en omvat daarom niet: {markups}",
+      "suggestion": "Stel de belasting in op „Lopend totaal“ en plaats deze na deze posten, zodat ze ook daarover wordt berekend"
+    },
     "final_price_solvable": {
       "fail": "De percentages over de eindprijs komen samen op {percent}%. Vanaf 100% kan geen prijs ze dekken.",
       "suggestion": "Verlaag een percentage of bereken een van deze regels over de directe kosten."

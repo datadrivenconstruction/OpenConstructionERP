@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Maks „{tax}” arvutatakse otsestelt kuludelt, seega ei hõlma see ridu: {markups}",
+      "suggestion": "Määrake maksu aluseks «Jooksev kogusumma» ja paigutage see nende ridade järele, et see hõlmaks ka neid"
+    },
     "final_price_solvable": {
       "fail": "Lõpphinna määrad on kokku {percent}%. Alates 100%-st ei kata neid ükski hind.",
       "suggestion": "Vähenda määra või arvuta üks neist ridadest otsekulult."

@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Kinakalkula ang buwis na \"{tax}\" sa direktang gastos, kaya hindi nito saklaw ang: {markups}",
+      "suggestion": "Itakda ang buwis sa «Running na kabuuan» at ilagay ito pagkatapos ng mga linyang ito para masaklaw rin ang mga ito"
+    },
     "final_price_solvable": {
       "fail": "Umaabot sa {percent}% ang pinagsamang rate sa huling presyo. Mula 100%, walang presyong makakasagot dito.",
       "suggestion": "Babaan ang isang rate, o kuwentahin ang isa sa mga linyang ito sa direktang gastos."

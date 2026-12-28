@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Pajak \"{tax}\" dihitung dari biaya langsung, sehingga tidak mencakup: {markups}",
+      "suggestion": "Atur pajak ke «Total berjalan» dan letakkan setelah baris-baris ini agar juga mencakupnya"
+    },
     "final_price_solvable": {
       "fail": "Tarif atas harga akhir berjumlah {percent}%. Mulai 100% tidak ada harga yang dapat menutupnya.",
       "suggestion": "Turunkan tarif, atau hitung salah satu baris ini dari biaya langsung."

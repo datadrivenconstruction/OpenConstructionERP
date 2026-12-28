@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Daň \"{tax}\" se počítá z přímých nákladů, takže nezahrnuje: {markups}",
+      "suggestion": "Nastavte u daně „Průběžný součet“ a umístěte ji za tyto řádky, aby zahrnovala i je"
+    },
     "final_price_solvable": {
       "fail": "Sazby z konečné ceny činí dohromady {percent} %. Od 100 % je žádná cena nepokryje.",
       "suggestion": "Snižte sazbu nebo počítejte jednu z těchto položek z přímých nákladů."

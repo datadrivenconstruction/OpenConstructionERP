@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "A(z) „{tax}” adó a közvetlen költségre számítódik, ezért nem terjed ki ezekre: {markups}",
+      "suggestion": "Állítsa az adó alapját „Futó összeg“ értékre, és helyezze e tételek után, hogy ezekre is kiterjedjen"
+    },
     "final_price_solvable": {
       "fail": "A végső árra számított kulcsok összege {percent}%. 100%-tól egyetlen ár sem fedezi őket.",
       "suggestion": "Csökkentsen egy kulcsot, vagy számítsa az egyik tételt a közvetlen költségre."
