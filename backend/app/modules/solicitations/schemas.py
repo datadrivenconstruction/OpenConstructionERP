@@ -253,6 +253,7 @@ OfferStatus = Literal["submitted", "withdrawn", "disqualified", "rejected"]
 Responsiveness = Literal["responsive", "non_responsive", "unknown"]
 AmountStatus = Literal["published", "not_published", "unknown"]
 Verification = Literal["unverified", "verified", "disputed"]
+PriceKind = Literal["submitted", "awarded"]
 OurResult = Literal["pending", "won", "lost", "not_submitted"]
 DocumentKind = Literal[
     "opening_minutes",
@@ -289,6 +290,10 @@ class DocumentOut(DocumentCreate):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     solicitation_id: uuid.UUID
+    file_name: str
+    mime_type: str
+    file_size: int | None
+    created_at: datetime
 
 
 class OfferCreate(BaseModel):
@@ -369,16 +374,58 @@ class OfferLineCreate(BaseModel):
     unit_price: Money | None = None
     amount: Money | None = None
     currency: str = Field(default="", max_length=3)
-    price_kind: Literal["submitted", "awarded"] = "submitted"
+    price_kind: PriceKind = "submitted"
     source_record_id: uuid.UUID | None = None
     source_page: int | None = Field(default=None, ge=1)
     verification: Verification = "unverified"
+
+
+class OfferLineUpdate(PatchModel):
+    """A sent null empties a figure: it is unknown or not published, which is not zero."""
+
+    REQUIRED: ClassVar = frozenset(
+        {"lot_code", "item_code", "description", "unit", "currency", "price_kind", "verification"}
+    )
+
+    lot_code: str | None = Field(default=None, max_length=60)
+    item_code: str | None = Field(default=None, max_length=60)
+    description: str | None = None
+    unit: str | None = Field(default=None, max_length=20)
+    quantity: Money | None = None
+    unit_price: Money | None = None
+    amount: Money | None = None
+    currency: str | None = Field(default=None, max_length=3)
+    price_kind: PriceKind | None = None
+    source_record_id: uuid.UUID | None = None
+    source_page: int | None = Field(default=None, ge=1)
+    verification: Verification | None = None
 
 
 class OfferLineOut(OfferLineCreate):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     offer_id: uuid.UUID
+    line_no: int
+
+
+class SheetNote(BaseModel):
+    """Something the price sheet holds that was not taken over as it stands."""
+
+    code: Literal["not_a_number", "negative", "too_long", "summary_row", "column_missing"]
+    row: int | None = None
+    sheet: str = ""
+    #: The column or the text the note is about.
+    column: str = ""
+    text: str = ""
+
+
+class PriceSheetOut(BaseModel):
+    lines: list[OfferLineCreate]
+    notes: list[SheetNote]
+    #: Lines the offer already has; the imported ones are added to them.
+    existing: int
+    #: Filled once the lines are stored.
+    document: DocumentOut | None = None
 
 
 class AwardSet(BaseModel):

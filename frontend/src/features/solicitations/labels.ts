@@ -79,6 +79,25 @@ export const RULE: Labels = {
   'solicitations.mandatory_item_open': ['solicitations.rule_mandatory_item_open', 'A mandatory item is not checked yet'],
   'solicitations.item_due_after_bid': ['solicitations.rule_item_due_after_bid', 'The item is due after the bid due date'],
   'solicitations.item_self_checked': ['solicitations.rule_item_self_checked', 'Prepared and checked by the same person'],
+  'solicitations.offer_line_amount': ['solicitations.rule_offer_line_amount', 'Quantity times unit price is not the line amount'],
+  'solicitations.offer_lines_total': ['solicitations.rule_offer_lines_total', 'The itemized prices do not add up to the offer'],
+};
+
+export const DOC_KIND: Labels = {
+  opening_minutes: ['solicitations.doc_opening_minutes', 'Opening minutes'],
+  bid_tab: ['solicitations.doc_bid_tab', 'Bid tabulation'],
+  evaluation_report: ['solicitations.doc_evaluation_report', 'Evaluation report'],
+  award_notice: ['solicitations.doc_award_notice', 'Award notice'],
+  offer: ['tendering.award_panel.offer', 'Offer'],
+  itemized_schedule: ['solicitations.prices', 'Itemized prices'],
+  cost_form: ['solicitations.doc_cost_form', 'Cost form'],
+  other: ['boq.res_other', 'Other'],
+};
+
+export const VERIFICATION: Labels = {
+  unverified: ['takeoff_materials.unverified', 'Not verified'],
+  verified: ['punch.status_verified', 'Verified'],
+  disputed: ['payment_clock.status.disputed', 'Disputed'],
 };
 
 export const ITEM_KIND: Labels = {

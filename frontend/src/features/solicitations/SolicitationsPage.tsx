@@ -6,7 +6,7 @@
  * the surety capacity they reserve.
  */
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/ui/Button';
@@ -20,6 +20,8 @@ import { useConfirm } from '@/shared/hooks/useConfirm';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { BondsTab } from './BondsTab';
 import { EstimateTab } from './EstimateTab';
+import { Documents } from './Documents';
+import { OfferPrices } from './OfferPrices';
 import { OutcomeRow } from './OutcomeRow';
 import { SubmissionTab } from './SubmissionTab';
 import { DECISION, OFFER_STATUS, RESULT, RULE, STATUS, decimalOrNull, label, notAnAmount, toInput } from './labels';
@@ -220,6 +222,7 @@ function OffersTab({ row }: { row: Solicitation }) {
   const results = useQuery({ queryKey: ['solicitations', 'results', row.id], queryFn: () => solicitationsApi.results(row.id) });
   const [f, setF] = useState({ proponent_name: '', amount: '', rank: '', is_ours: false });
   const [lot, setLot] = useState(NO_AWARD);
+  const [opened, setOpened] = useState<string | null>(null);
   const done = () => {
     void qc.invalidateQueries({ queryKey: ['win-loss'] }); // prices and bidders feed the bid outcomes
     return qc.invalidateQueries({ queryKey: ['solicitations'] });
@@ -298,9 +301,17 @@ function OffersTab({ row }: { row: Solicitation }) {
       <table className="w-full text-sm">
         <tbody>
           {(offers.data?.items ?? []).map((o) => (
-            <tr key={o.id}>
+            <Fragment key={o.id}>
+            <tr>
               <td>
-                {o.proponent_name}
+                <button
+                  type="button"
+                  className="text-left underline"
+                  aria-expanded={opened === o.id}
+                  onClick={() => setOpened(opened === o.id ? null : o.id)}
+                >
+                  {o.proponent_name}
+                </button>
                 {o.is_ours && <em> ({t('solicitations.ours', { defaultValue: 'Our offer' })})</em>}
               </td>
               <td>{o.amount === null ? t('solicitations.unknown', { defaultValue: 'Unknown' }) : formatCurrency(o.amount, o.currency)}</td>
@@ -309,6 +320,15 @@ function OffersTab({ row }: { row: Solicitation }) {
                 {o.published_rank !== null && `${t('rfq_bidding.col_rank', { defaultValue: 'Rank' })} ${o.published_rank}`}
               </td>
             </tr>
+            {opened === o.id && (
+              <tr>
+                <td colSpan={4} className="space-y-3 rounded-lg bg-surface-secondary/50 p-3">
+                  <OfferPrices row={row} offer={o} />
+                  <Documents row={row} offerId={o.id} />
+                </td>
+              </tr>
+            )}
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -410,6 +430,7 @@ function OffersTab({ row }: { row: Solicitation }) {
           </li>
         ))}
       </ul>
+      <Documents row={row} />
       <ConfirmDialog {...confirmProps} />
     </div>
   );
