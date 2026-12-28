@@ -2,7 +2,8 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** API helpers for /api/v1/solicitations/ (backend/app/modules/solicitations/router.py). */
 
-import { apiDelete, apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/shared/lib/api';
+import type { BidOutcome } from '@/features/win-loss/api';
 
 
 export interface Page<T> {
@@ -18,11 +19,56 @@ export interface Solicitation {
   owner_name: string;
   currency: string;
   status: string;
+  bid_due_date?: string | null;
+  bid_validity_until?: string | null;
+  bond_required_pct?: string | null;
+  /** Days before a bond expires at which it is reported; null = no reminder. */
+  bond_notice_days?: number | null;
   estimating_approved_at: string | null;
   bid_decision: 'pending' | 'bid' | 'no_bid';
   bid_decision_reason: string;
   our_result?: string;
   our_result_reason?: string;
+}
+
+export interface RequirementInput {
+  title: string;
+  kind: string;
+  mandatory: boolean;
+  /** ISO instant with offset. */
+  due_at: string | null;
+  /** IANA zone the deadline was given in. */
+  due_timezone: string;
+  responsible: string;
+  file_ref: string;
+}
+
+export interface Requirement extends RequirementInput {
+  id: string;
+  status: string;
+  reason: string;
+  prepared_by_name: string;
+  checked_by_name: string;
+  overdue: boolean;
+  self_checked: boolean;
+}
+
+export interface Checklist extends Page<Requirement> {
+  /** Mandatory items that apply; optional ones are not counted. */
+  summary: { mandatory_total: number; mandatory_checked: number; mandatory_left: number; mandatory_overdue: number };
+}
+
+export interface HistoryEvent {
+  kind: string;
+  subject: string;
+  from_value: string;
+  to_value: string;
+  reason: string;
+  user_name: string;
+  recorded_at: string | null;
+  decided_on: string | null;
+  /** Taken before the history was kept: only its day is known. */
+  before_history: boolean;
 }
 
 export interface Offer {
@@ -41,6 +87,14 @@ export interface Results {
   unknown_amount_count: number;
   lowest_submitted: { offer_id: string; proponent_name: string; amount: string; currency: string }[];
   awards: { id: string; lot_code: string; awardee_name: string; amount: string | null; currency: string }[];
+}
+
+export interface AwardInput {
+  lot_code: string;
+  awardee_name: string;
+  offer_id?: string;
+  amount?: string | null;
+  currency?: string;
 }
 
 /** A failing rule of the `solicitations` validation rule set. */
@@ -109,6 +163,11 @@ export interface NewBond {
   confirm_over_limit?: boolean;
 }
 
+/** Only what changed: the server re-derives the face amount when the bid changes and the face is not sent. */
+export type BondChanges = Partial<
+  Pick<NewBond, 'program_id' | 'bid_amount' | 'face_amount' | 'premium' | 'reserved_amount' | 'confirm_over_limit'>
+> & { bid_validity_until?: string | null; next_followup_date?: string | null };
+
 /** A surety limit a bond exceeds, as refused (409 `bond_over_capacity`) until confirmed. */
 export interface LimitWarning {
   code: 'over_single_job_limit' | 'over_aggregate_limit';
@@ -118,11 +177,30 @@ export interface LimitWarning {
   currency: string;
 }
 
+/** One extension of a bond, as it was recorded; the validity only when it moved too. */
+export interface BondExtension {
+  from_expiry: string | null;
+  to_expiry: string;
+  from_validity?: string | null;
+  to_validity?: string;
+  note: string;
+  recorded_on: string;
+  recorded_by?: string;
+}
+
 export interface Bond {
   id: string;
   reference: string;
   currency: string;
   face_amount: string | null;
+  program_id?: string | null;
+  bid_amount?: string | null;
+  premium?: string | null;
+  reserved_amount?: string | null;
+  bid_validity_until?: string | null;
+  expiry_date?: string | null;
+  next_followup_date?: string | null;
+  extensions?: BondExtension[];
   outcome: string;
   release_status: string;
   review_flags: string[];
@@ -151,6 +229,15 @@ export const solicitationsApi = {
   list: () => apiGet<Page<Solicitation>>(`/v1/solicitations/`),
   create: (body: { title: string; owner_name: string; currency: string }) =>
     apiPost<Solicitation>(`/v1/solicitations/`, body),
+  update: (id: string, body: Partial<Pick<Solicitation, 'status' | 'bid_due_date' | 'bid_validity_until' | 'bond_required_pct' | 'bond_notice_days'>>) =>
+    apiPatch<Solicitation>(`/v1/solicitations/${id}/`, body),
+  checklist: (id: string) => apiGet<Checklist>(`/v1/solicitations/${id}/requirements/`),
+  addRequirement: (id: string, body: RequirementInput) =>
+    apiPost<Requirement>(`/v1/solicitations/${id}/requirements/`, body),
+  updateRequirement: (itemId: string, body: Partial<RequirementInput> & { status?: string; reason?: string }) =>
+    apiPatch<Requirement>(`/v1/solicitations/requirements/${itemId}/`, body),
+  deleteRequirement: (itemId: string) => apiDelete(`/v1/solicitations/requirements/${itemId}/`),
+  history: (id: string) => apiGet<Page<HistoryEvent>>(`/v1/solicitations/${id}/history/`),
   approveEstimating: (id: string) => apiPost<Solicitation>(`/v1/solicitations/${id}/approve-estimating/`, {}),
   bidDecision: (id: string, decision: 'bid' | 'no_bid', reason: string) =>
     apiPut<Solicitation>(`/v1/solicitations/${id}/bid-decision/`, { decision, reason }),
@@ -161,8 +248,17 @@ export const solicitationsApi = {
   ) =>
     apiPost<Offer>(`/v1/solicitations/${id}/offers/`, body),
   results: (id: string) => apiGet<Results>(`/v1/solicitations/${id}/results/`),
+  /** The entry of the bid outcome ledger that carries our result, or the reason there is none. */
+  outcome: (id: string) =>
+    apiGet<{
+      entry: BidOutcome | null;
+      reason: '' | 'own_price_missing' | 'not_submitted' | 'not_recorded' | 'hidden';
+    }>(`/v1/solicitations/${id}/outcome/`),
+  /** Null records the result as a new entry. */
+  linkOutcome: (id: string, outcome_id: string | null) => apiPut(`/v1/solicitations/${id}/outcome/`, { outcome_id }),
+  unlinkOutcome: (id: string) => apiDelete(`/v1/solicitations/${id}/outcome/`),
   /** Fields left out keep their recorded value when the lot already has an award. */
-  setAward: (id: string, body: { lot_code: string; awardee_name: string; currency?: string }) =>
+  setAward: (id: string, body: AwardInput) =>
     apiPut(`/v1/solicitations/${id}/awards/`, body),
   deleteAward: (id: string, awardId: string) => apiDelete(`/v1/solicitations/${id}/awards/${awardId}/`),
   validation: (id: string) => apiGet<{ findings: Finding[] }>(`/v1/solicitations/${id}/validation/`),
@@ -178,6 +274,9 @@ export const solicitationsApi = {
   programs: () => apiGet<Page<Program>>(`/v1/solicitations/surety-programs/`),
   addProgram: (body: NewProgram) => apiPost<Program>(`/v1/solicitations/surety-programs/`, body),
   addBond: (body: NewBond) => apiPost<Bond>(`/v1/solicitations/bonds/`, body),
+  updateBond: (bondId: string, body: BondChanges) => apiPatch<Bond>(`/v1/solicitations/bonds/${bondId}/`, body),
+  extendBond: (bondId: string, body: { expiry_date: string; bid_validity_until?: string; note: string }) =>
+    apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/extend/`, body),
   requestRelease: (bondId: string) => apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/request-release/`, {}),
   confirmRelease: (bondId: string) => apiPost<Bond>(`/v1/solicitations/bonds/${bondId}/confirm-release/`, {}),
   addLine: (estimateId: string, line: NewLine) =>

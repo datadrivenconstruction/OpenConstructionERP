@@ -9,9 +9,18 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, ClassVar, Generic, Literal, TypeVar
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
-from app.modules.solicitations.logic import normalize_lot
+from app.modules.solicitations.logic import normalize_lot, time_zone
 
 T = TypeVar("T")
 
@@ -62,6 +71,8 @@ class SolicitationCreate(BaseModel):
     bid_due_date: date | None = None
     bid_validity_until: date | None = None
     bond_required_pct: Pct | None = None
+    #: Report a bond this many days before it expires; empty means no reminder.
+    bond_notice_days: int | None = Field(default=None, ge=1, le=365)
     opportunity_id: uuid.UUID | None = None
     tender_id: uuid.UUID | None = None
     sources: list[dict[str, Any]] = Field(default_factory=list)
@@ -91,6 +102,8 @@ class SolicitationUpdate(PatchModel):
     bid_due_date: date | None = None
     bid_validity_until: date | None = None
     bond_required_pct: Pct | None = None
+    #: Report a bond this many days before it expires; empty means no reminder.
+    bond_notice_days: int | None = Field(default=None, ge=1, le=365)
     opportunity_id: uuid.UUID | None = None
     tender_id: uuid.UUID | None = None
     assigned_to: str | None = Field(default=None, max_length=36)
@@ -184,6 +197,7 @@ class BondUpdate(PatchModel):
     premium_covers_payment_performance: bool | None = None
     reserved_amount: Money | None = None
     bid_validity_until: date | None = None
+    #: Accepted only when it repeats the recorded date: an expiry moves through the extension, which keeps history.
     expiry_date: date | None = None
     outcome: BondOutcome | None = None
     last_owner_followup: date | None = None
@@ -255,6 +269,11 @@ DocumentKind = Literal[
 class OurResultSet(BaseModel):
     our_result: OurResult
     our_result_reason: str = Field(default="", max_length=2000)
+
+
+class OutcomeLinkSet(BaseModel):
+    #: An existing entry of the bid outcome ledger; empty records this result as a new entry.
+    outcome_id: uuid.UUID | None = None
 
 
 class DocumentCreate(BaseModel):
@@ -388,6 +407,83 @@ LineKind = Literal[
 class BidDecisionSet(BaseModel):
     decision: Literal["pending", "bid", "no_bid"]
     reason: str = Field(default="", max_length=2000)
+
+
+def _zone(value: str) -> str:
+    try:
+        time_zone(value)
+    except (KeyError, ValueError, OSError) as exc:
+        raise ValueError("Unknown time zone") from exc
+    return value
+
+
+TimeZone = Annotated[str, Field(min_length=1, max_length=64), AfterValidator(_zone)]
+RequirementKind = Literal["form", "certificate", "signature", "bid_security", "site_visit", "addendum_receipt", "other"]
+RequirementStatus = Literal["open", "ready", "checked", "not_applicable"]
+RequirementTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+
+
+class RequirementCreate(BaseModel):
+    title: RequirementTitle
+    kind: RequirementKind = "other"
+    mandatory: bool = True
+    due_at: AwareDatetime | None = None
+    due_timezone: TimeZone = "UTC"
+    responsible: str = Field(default="", max_length=255)
+    file_ref: str = Field(default="", max_length=500)
+
+
+class RequirementUpdate(PatchModel):
+    REQUIRED: ClassVar = frozenset(
+        {"title", "kind", "mandatory", "due_timezone", "responsible", "status", "reason", "file_ref"}
+    )
+
+    title: RequirementTitle | None = None
+    kind: RequirementKind | None = None
+    mandatory: bool | None = None
+    due_at: AwareDatetime | None = None
+    due_timezone: TimeZone | None = None
+    responsible: str | None = Field(default=None, max_length=255)
+    status: RequirementStatus | None = None
+    reason: str | None = Field(default=None, max_length=2000)
+    file_ref: str | None = Field(default=None, max_length=500)
+
+
+class RequirementOut(RequirementCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    solicitation_id: uuid.UUID
+    status: str
+    reason: str
+    prepared_by_name: str = ""
+    checked_by_name: str = ""
+    overdue: bool = False
+    self_checked: bool = False
+
+
+class ChecklistSummary(BaseModel):
+    mandatory_total: int
+    mandatory_checked: int
+    mandatory_left: int
+    mandatory_overdue: int
+
+
+class ChecklistPage(Page[RequirementOut]):
+    summary: ChecklistSummary
+
+
+class EventOut(BaseModel):
+    """One line of the history; ``recorded_at`` is empty for a decision older than the history."""
+
+    kind: str
+    subject: str
+    from_value: str
+    to_value: str
+    reason: str
+    user_name: str
+    recorded_at: datetime | None
+    decided_on: date | None
+    before_history: bool
 
 
 class EstimateCreate(BaseModel):

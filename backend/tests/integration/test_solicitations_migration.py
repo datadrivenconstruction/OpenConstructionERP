@@ -135,3 +135,44 @@ async def test_estimates_revision_upgrades_twice_and_downgrades(monkeypatch) -> 
             mods[0].downgrade()
 
         await session.run_sync(run)
+
+
+@pytest.mark.asyncio
+async def test_checklist_revision_upgrades_twice_and_downgrades(monkeypatch) -> None:
+    mods = [
+        _load(_PATH.with_name(name))
+        for name in (
+            _PATH.name,
+            "vwin12_win_loss_ledger.py",
+            _PATH2.name,
+            "vsol03_solicitation_estimates.py",
+            "v213_860_bids.py",
+        )
+    ]
+    tables = {"oe_solicitation_event", "oe_solicitation_requirement"}
+    older = ("oe_solicitation_estimate_line", "oe_solicitation_estimate", *_TABLES2, *_TABLES)
+    async with transactional_session(disable_fks=True) as session:
+
+        def run(sync_session) -> None:
+            connection = sync_session.connection()
+            for table in (*sorted(tables), *older, "oe_win_loss_entry"):
+                connection.execute(sa.text(f"DROP TABLE IF EXISTS {table} CASCADE"))
+            ops = Operations(MigrationContext.configure(connection))
+            for mod in mods:
+                monkeypatch.setattr(mod, "op", ops)
+                mod.upgrade()
+            mods[-1].upgrade()
+            assert tables <= set(inspect(connection).get_table_names())
+            assert "bond_notice_days" in {c["name"] for c in inspect(connection).get_columns("oe_solicitation")}
+            ledger = {c["name"]: c for c in inspect(connection).get_columns("oe_win_loss_entry")}
+            assert ledger["solicitation_id"]["nullable"]
+            assert {ledger[n]["type"].scale for n in ("our_price", "winning_price", "second_price")} == {4}
+            assert not ledger["our_price"]["nullable"] and ledger["winning_price"]["nullable"]
+            mods[-1].downgrade()
+            ledger = {c["name"]: c for c in inspect(connection).get_columns("oe_win_loss_entry")}
+            assert "solicitation_id" not in ledger and ledger["our_price"]["type"].scale == 2
+            for mod in reversed(mods[:-1]):
+                mod.downgrade()
+            assert not tables & set(inspect(connection).get_table_names())
+
+        await session.run_sync(run)

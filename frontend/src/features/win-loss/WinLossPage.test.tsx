@@ -129,4 +129,18 @@ describe('WinLossPage', () => {
     const box = await screen.findByTestId('winloss-warnings');
     expect(box.textContent).toContain('has no reason');
   });
+
+  it('locks what the linked solicitation fills and leaves the rest open', async () => {
+    vi.spyOn(winLossApi, 'list').mockResolvedValue([
+      { ...entry, solicitation_id: 's1', locked_fields: ['title', 'outcome', 'our_price', 'winning_price'] },
+    ]);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hall A' }));
+    expect((screen.getByLabelText('Our price') as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Outcome') as HTMLSelectElement).disabled).toBe(true);
+    expect((screen.getByLabelText('Trade') as HTMLInputElement).disabled).toBe(false);
+    expect((screen.getByLabelText('Main reason') as HTMLSelectElement).disabled).toBe(false);
+    expect(screen.getByTestId('winloss-locked')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Delete' }) as HTMLButtonElement).disabled).toBe(true);
+  });
 });

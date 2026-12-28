@@ -4,6 +4,7 @@
 
 import type { TFunction } from 'i18next';
 import {
+  localeUsesDecimalComma,
   parseMoneyInput,
   resolveAmbiguousSeparator,
   stripCurrencySigns,
@@ -72,6 +73,57 @@ export const RULE: Labels = {
   'solicitations.rank_once': ['solicitations.rule_rank_once', 'Several offers have the same rank'],
   'solicitations.award_offer_live': ['solicitations.rule_award_offer_live', 'The awarded offer is withdrawn or disqualified'],
   'solicitations.bond_expiry_covers_validity': FLAGS.expiry_before_validity!,
+  'solicitations.result_matches_award': ['solicitations.rule_result_matches_award', 'Our result does not match the award'],
+  'solicitations.own_offer_missing': ['solicitations.rule_own_offer_missing', 'Our own offer has no amount, so the result cannot be compared'],
+  'solicitations.bond_expiring_soon': ['solicitations.rule_bond_expiring_soon', 'The bond expires soon'],
+  'solicitations.mandatory_item_open': ['solicitations.rule_mandatory_item_open', 'A mandatory item is not checked yet'],
+  'solicitations.item_due_after_bid': ['solicitations.rule_item_due_after_bid', 'The item is due after the bid due date'],
+  'solicitations.item_self_checked': ['solicitations.rule_item_self_checked', 'Prepared and checked by the same person'],
+};
+
+export const ITEM_KIND: Labels = {
+  form: ['forms.form', 'Form'],
+  certificate: ['commissioning.certificate', 'Certificate'],
+  signature: ['fieldreports.signature', 'Signature'],
+  bid_security: ['guarantees.type_bid_bond', 'Bid bond'],
+  site_visit: ['crm.kind_site_visit', 'Site visit'],
+  addendum_receipt: ['solicitations.kind_addendum_receipt', 'Addendum receipt'],
+  other: ['boq.res_other', 'Other'],
+};
+
+export const ITEM_STATUS: Labels = {
+  open: ['payment_clock.status.open', 'Open'],
+  ready: ['closeout.readiness_ready', 'Ready'],
+  checked: ['measurement_book.status_checked', 'Checked'],
+  not_applicable: ['site_prep.status_not_applicable', 'Not applicable'],
+};
+
+export const EVENT: Labels = {
+  bid_decision: ['solicitations.event_bid_decision', 'Bid decision'],
+  estimating_approved: ['solicitations.event_estimating_approved', 'Estimating approved'],
+  estimate_approved: ['solicitations.event_estimate_approved', 'Estimate approved'],
+  our_result: ['solicitations.our_result', 'Our result'],
+  status: ['common.status', 'Status'],
+  requirement_added: ['solicitations.event_item_added', 'Checklist item added'],
+  requirement_status: ['solicitations.event_item_status', 'Checklist item'],
+  requirement_mandatory: ['solicitations.event_item_mandatory', 'Mandatory changed'],
+  requirement_due_at: ['solicitations.event_item_due', 'Due time changed'],
+  requirement_removed: ['solicitations.event_item_removed', 'Checklist item deleted'],
+};
+
+const YES_NO: Labels = {
+  yes: ['solicitations.mandatory', 'Mandatory'],
+  no: ['closeout.insights.optional', 'Optional'],
+};
+
+/** Which words an event's old and new value are read with. */
+export const EVENT_VALUES: Record<string, Labels> = {
+  bid_decision: DECISION,
+  our_result: RESULT,
+  status: STATUS,
+  requirement_status: ITEM_STATUS,
+  requirement_removed: ITEM_STATUS,
+  requirement_mandatory: YES_NO,
 };
 
 export const LINE_KIND: Labels = {
@@ -99,6 +151,13 @@ export function decimalOrNull(v: string): string | null {
   const s = stripCurrencySigns(v);
   if (s === '') return null;
   return resolveAmbiguousSeparator(s, getNumberLocale()) ?? toDecimalPayloadString(s);
+}
+
+/** An API decimal as text for an input, exact and with the decimal mark `decimalOrNull` reads back. */
+export function toInput(v: string | null | undefined): string {
+  if (!v) return '';
+  const s = v.includes('.') ? v.replace(/\.?0+$/, '') : v;
+  return localeUsesDecimalComma(getNumberLocale()) ? s.replace('.', ',') : s;
 }
 
 /** Text that is there but is not a number of zero or more. */

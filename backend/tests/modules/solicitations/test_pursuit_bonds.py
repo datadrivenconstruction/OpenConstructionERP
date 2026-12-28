@@ -8,7 +8,7 @@ Two currencies with different decimals (USD 2, KWD 3, JPY 0) run through the sam
 from __future__ import annotations
 
 import uuid
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -29,6 +29,7 @@ from app.modules.solicitations.schemas import (
     ProgramCreate,
     ProgramUpdate,
     SolicitationCreate,
+    SolicitationUpdate,
 )
 from app.modules.solicitations.service import SolicitationsService
 from app.modules.users.models import User
@@ -473,3 +474,127 @@ async def test_award_link_refuses_a_guarantee_on_a_project_the_caller_cannot_ope
     assert resp.status_code in (403, 404), resp.text
     assert (await svc.get_solicitation(sol.id)).project_id is None
     assert (await svc.get_bond(bond.id)).awarded_guarantee_ids == []
+
+
+@pytest.mark.asyncio
+async def test_editing_and_extending_a_bond_worked_example(ctx) -> None:
+    session, project = ctx
+    svc = SolicitationsService(session)
+    guarantees = GuaranteesService(session)
+    line = await guarantees.create_facility(
+        FacilityCreate(name="Line", bank_name="B", currency="EUR", limit_amount=D("500000"))
+    )
+    await guarantees.create(
+        project.id,
+        GuaranteeCreate(
+            guarantee_type="performance_bond",
+            amount=D("180000"),
+            currency="EUR",
+            status="issued",
+            facility_id=line.id,
+            reference="PB-1",
+        ),
+        "tester",
+    )
+    program = await svc.create_program(
+        ProgramCreate(surety_name="S", currency="EUR", aggregate_limit=D("500000"), facility_id=line.id)
+    )
+    other = await _solicitation(svc, title="Other", currency="EUR")
+    sol = await _solicitation(svc, currency="EUR", bond_required_pct=D("5"), bid_validity_until=date(2027, 4, 30))
+    common = {"program_id": program.id, "currency": "EUR"}
+    await svc.create_bond(
+        BondCreate(solicitation_id=other.id, reference="BB-0", face_amount=D("90000"), **common), "tester"
+    )
+    bond = await svc.create_bond(
+        BondCreate(
+            solicitation_id=sol.id,
+            reference="BB-1",
+            bid_amount=D("2400000"),
+            expiry_date=date(2027, 3, 31),
+            **common,
+        ),
+        "tester",
+    )
+
+    async def available() -> D:
+        return (await svc.capacity(TODAY))["programs"][0]["available"]
+
+    assert bond.face_amount == D("120000") and await available() == D("110000")
+    await svc.update_bond(bond.id, BondUpdate(bid_amount=D("2650000")))
+    assert bond.face_amount == D("132500") and await available() == D("97500")
+
+    async def rules() -> set[str]:
+        return {f["rule_id"] for f in await svc.findings(sol.id)}
+
+    assert "solicitations.bond_expiry_covers_validity" in await rules()
+    # The expiry moves only through the extension; repeating the recorded date is no change.
+    with pytest.raises(HTTPException) as err:
+        await svc.update_bond(bond.id, BondUpdate(expiry_date=date(2027, 6, 30)))
+    assert err.value.status_code == 422 and err.value.detail["reason"] == "expiry_only_by_extend"
+    version = bond.version
+    await svc.update_bond(bond.id, BondUpdate(expiry_date=date(2027, 3, 31)))
+    assert bond.version == version and bond.extensions == []
+    with pytest.raises(HTTPException) as err:
+        await svc.extend_bond(bond.id, ExtendBond(expiry_date=date(2027, 3, 31)))
+    assert err.value.detail["reason"] == "extension_not_later"
+    user = await session.get(User, project.owner_id)
+    await svc.extend_bond(bond.id, ExtendBond(expiry_date=date(2027, 6, 30), note="owner asked"), str(user.id))
+    entry = bond.extensions[0]
+    assert (entry["from_expiry"], entry["to_expiry"]) == ("2027-03-31", "2027-06-30")
+    assert entry["recorded_by"] == (user.full_name or user.email) and "to_validity" not in entry
+    assert "solicitations.bond_expiry_covers_validity" not in await rules()
+
+
+@pytest.mark.asyncio
+async def test_a_released_bond_keeps_its_terms(ctx) -> None:
+    session, _ = ctx
+    svc = SolicitationsService(session)
+    sol = await _solicitation(svc)
+    bond = await svc.create_bond(
+        BondCreate(solicitation_id=sol.id, reference="BB-1", currency="USD", face_amount=D("500"), expiry_date=TODAY),
+        "tester",
+    )
+    await svc.confirm_release(bond.id, None)
+    for change in (
+        {"face_amount": D("600")},
+        {"expiry_date": TODAY + timedelta(days=9)},
+        {"bid_validity_until": TODAY},
+    ):
+        with pytest.raises(HTTPException) as err:
+            await svc.update_bond(bond.id, BondUpdate(**change))
+        assert err.value.status_code == 409 and err.value.detail["reason"] == "bond_released"
+    with pytest.raises(HTTPException) as err:
+        await svc.extend_bond(bond.id, ExtendBond(expiry_date=TODAY + timedelta(days=9)))
+    assert err.value.status_code == 409
+    # Notes stay open, also when the form sends the unchanged amount along.
+    await svc.update_bond(bond.id, BondUpdate(face_amount=D("500.00"), notes="paper returned"))
+    assert bond.notes == "paper returned" and bond.expiry_date == TODAY
+
+
+def test_a_bond_expires_soon_only_within_the_notice_asked_for() -> None:
+    assert logic.expires_soon(TODAY + timedelta(days=30), 30, TODAY)
+    assert logic.expires_soon(TODAY, 30, TODAY)
+    assert not logic.expires_soon(TODAY + timedelta(days=31), 30, TODAY)
+    assert not logic.expires_soon(TODAY - timedelta(days=1), 30, TODAY)
+    assert not logic.expires_soon(TODAY, None, TODAY)
+    assert not logic.expires_soon(None, 30, TODAY)
+
+
+@pytest.mark.asyncio
+async def test_expiring_soon_is_reported_until_the_bond_is_released(ctx) -> None:
+    session, _ = ctx
+    svc = SolicitationsService(session)
+    sol = await _solicitation(svc)
+    soon = datetime.now(UTC).date() + timedelta(days=10)
+    bond = await svc.create_bond(
+        BondCreate(solicitation_id=sol.id, reference="BB-1", currency="USD", expiry_date=soon), "tester"
+    )
+
+    async def reported() -> bool:
+        return "solicitations.bond_expiring_soon" in {f["rule_id"] for f in await svc.findings(sol.id)}
+
+    assert not await reported()
+    await svc.update_solicitation(sol.id, SolicitationUpdate(bond_notice_days=14))
+    assert await reported()
+    await svc.confirm_release(bond.id, None)
+    assert not await reported()

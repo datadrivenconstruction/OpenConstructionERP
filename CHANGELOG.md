@@ -45,6 +45,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The Puerto Rico pack calculates construction excise, patente and municipal IVU from the rules entered in Local charges. It ships no municipal rates.
+- A solicitation has a submission checklist: forms, certificates, signatures and other items with a deadline, a responsible person and a status. It shows how many mandatory items are left, what is overdue and who prepared and checked each item (#860).
+- Bid decisions, estimate approvals, results and checklist changes of a solicitation are kept as a history with date, person and reason. Decisions made before this version are shown as such (#860).
+- Bid bonds can be edited and extended on screen. Each extension keeps the old date, the new date and a note, and a reminder can be set some days before a bond expires (#862).
+- The result of a solicitation fills the matching entry in Bid outcomes: our price, the winning price and the number of competitors. An entry kept by hand can be linked instead (#861).
+- An award can be recorded from an offer, with the award amount (#861).
+
+### Changed
+
+- Changing a bid decision that was already made needs a reason.
+- Bid outcomes keep up to four decimals, and the price gap follows the decimals of the currency.
+
+### Fixed
+
+- The expiry date of a bid bond could be changed without a trace, even after the surety had confirmed the release. It now moves only through an extension, and the terms of a released bond stay as they are (#862).
 
 ## [21.2.0] - 2026-12-28
 
