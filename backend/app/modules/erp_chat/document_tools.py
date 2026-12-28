@@ -171,7 +171,7 @@ async def handle_bid_find_gaps(session: AsyncSession, args: dict[str, Any], user
     )
     if query:
         lines = [ln for ln in lines if query in f"{ln.code} {ln.description}".casefold()]
-    submissions = (
+    received = (
         await session.execute(
             select(BidSubmission, Bidder)
             .join(BidInvitation, BidInvitation.id == BidSubmission.invitation_id)
@@ -179,11 +179,20 @@ async def handle_bid_find_gaps(session: AsyncSession, args: dict[str, Any], user
             .where(BidInvitation.package_id == package.id)
         )
     ).all()
+    # The bid analytics rule: a withdrawn or invalid bid is out of the comparison.
+    submissions = [(s, b) for s, b in received if s.is_valid]
+    excluded = len(received) - len(submissions)
+    left_out = f" {excluded} withdrawn or invalid bid(s) are left out." if excluded else ""
     if not submissions:
         return {
             "renderer": "bid_gaps",
-            "data": {"status": "no_submissions", "gaps": [], "citations": []},
-            "summary": "No bidder has submitted prices for this package yet, so there is nothing to compare.",
+            "data": {
+                "status": "no_valid_submissions" if received else "no_submissions",
+                "gaps": [],
+                "citations": [],
+                "excluded_submissions": excluded,
+            },
+            "summary": "No valid bid is in for this package, so there is nothing to compare." + left_out,
         }
     gaps: list[dict[str, Any]] = []
     cites: list[dict[str, Any]] = []
@@ -236,10 +245,18 @@ async def handle_bid_find_gaps(session: AsyncSession, args: dict[str, Any], user
         else f"{len(gaps)} gaps across {len(by_bidder)} bidders: "
         + ", ".join(f"{name} ({n})" for name, n in sorted(by_bidder.items(), key=lambda kv: -kv[1]))
         + ". Each gap is cited; offer to raise a clarification, nothing was changed."
-    )
+    ) + left_out
     return {
         "renderer": "bid_gaps",
-        "data": {"status": "ok", "gaps": gaps[:200], "by_bidder": by_bidder, "citations": cites[:200]},
+        "data": {
+            "status": "ok",
+            "gaps": gaps[:200],
+            "total_gaps": len(gaps),
+            "by_bidder": by_bidder,
+            "submissions_compared": len(submissions),
+            "excluded_submissions": excluded,
+            "citations": cites[:200],
+        },
         "summary": summary,
     }
 
@@ -441,7 +458,8 @@ DOCUMENT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
                 "kinds": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Optional source kinds: specification, drawing, contract, document, rfi, submittal.",
+                    "description": "Optional source kinds: specification, drawing, contract, document, rfi, submittal, "
+                    "correspondence, minutes, project_rule.",
                 },
             },
             "required": ["project_id", "question"],
@@ -451,7 +469,8 @@ DOCUMENT_TOOL_DEFINITIONS: list[dict[str, Any]] = [
         "name": "bid_find_gaps",
         "description": (
             "Find lines a bidder left out or did not price in a bid package, optionally only lines whose "
-            "description contains a word (e.g. 'irrigation'). Read only; the gaps are cited."
+            "code or description contains a word (e.g. 'irrigation'). Withdrawn and invalid bids are left out "
+            "and counted. Read only; the gaps are cited."
         ),
         "input_schema": {
             "type": "object",

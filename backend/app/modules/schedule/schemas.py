@@ -757,6 +757,9 @@ class GanttActivity(BaseModel):
     wbs_code: str
     activity_type: str
     status: str
+    # Both None until a critical path run has covered the activity.
+    is_critical: bool | None = None
+    total_float: int | None = None
     # Per-activity work calendar (schedule_advanced Calendar), so the grid's
     # calendar picker can show and clear the current assignment. None -> the
     # activity uses the schedule default.

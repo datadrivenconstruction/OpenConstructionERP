@@ -3,13 +3,14 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
-import { unwrapList } from './normalize';
+import { unwrapList, toNum } from './normalize';
 import { boqPath, readString } from './deepLink';
 import DeepLinkBar, { useOpenLabels } from './DeepLinkBar';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 
 interface BOQItem {
   id?: string;
+  boq_id?: string;
   ordinal?: string;
   description?: string;
   unit?: string;
@@ -27,7 +28,13 @@ export default function BOQRenderer({ data }: { data: unknown }) {
   // preference at render time; the underlying payload is never mutated.
   const q = useDisplayQuantity();
   // Backend `get_boq_items` returns `{ positions: [...], grand_total, ... }`.
-  const items = unwrapList(data, ['positions', 'items']) as BOQItem[];
+  // Money and quantities arrive as decimal strings; a section row has none of them.
+  const items: BOQItem[] = unwrapList(data, ['positions', 'items']).map((row) => ({
+    ...(row as BOQItem),
+    quantity: toNum(row.quantity),
+    unit_rate: toNum(row.unit_rate),
+    total: toNum(row.total),
+  }));
   // The top-level `boq_id` is on the envelope (not the row list), so read it
   // directly - this is the key that lets a position row deep-link into the BOQ
   // editor. unwrapList intentionally drops everything but the array.
@@ -41,10 +48,11 @@ export default function BOQRenderer({ data }: { data: unknown }) {
     );
   }
 
-  const grandTotal = items.reduce(
-    (sum, it) => sum + (Number(it.total ?? (it.quantity ?? 0) * (it.unit_rate ?? 0)) || 0),
-    0,
-  );
+  // The rows may be one page of the bills, so the total of the envelope wins over their sum.
+  const grandTotal =
+    toNum((data as { grand_total?: unknown } | null)?.grand_total) ??
+    items.reduce((sum, it) => sum + (it.total ?? (it.quantity ?? 0) * (it.unit_rate ?? 0)), 0);
+  const currency = readString(data, 'currency');
 
   const cellBase: React.CSSProperties = {
     padding: '8px 10px',
@@ -76,9 +84,11 @@ export default function BOQRenderer({ data }: { data: unknown }) {
         </thead>
         <tbody>
           {items.map((item, i) => {
-            const total = item.total ?? (item.quantity ?? 0) * (item.unit_rate ?? 0);
+            const total =
+              item.total ??
+              (item.quantity != null && item.unit_rate != null ? item.quantity * item.unit_rate : undefined);
             const isZeroPrice = (item.unit_rate ?? 0) === 0 && (item.quantity ?? 0) > 0;
-            const rowPath = boqPath(boqId, item.id);
+            const rowPath = boqPath(item.boq_id ?? boqId, item.id);
             // Quantity is an absolute measure (multiply); the unit_rate is a
             // per-unit price (reciprocal: divide by the quantity scale so
             // rate x qty still equals the unchanged-currency total).
@@ -108,7 +118,9 @@ export default function BOQRenderer({ data }: { data: unknown }) {
                 <td style={{ ...numCell, color: isZeroPrice ? 'var(--chat-tool-error)' : undefined }}>
                   {dispRate != null ? dispRate.toLocaleString(getNumberLocale(), { minimumFractionDigits: 2 }) : '-'}
                 </td>
-                <td style={numCell}>{total.toLocaleString(getNumberLocale(), { minimumFractionDigits: 2 })}</td>
+                <td style={numCell}>
+                  {total != null ? total.toLocaleString(getNumberLocale(), { minimumFractionDigits: 2 }) : '-'}
+                </td>
               </tr>
             );
           })}
@@ -120,6 +132,7 @@ export default function BOQRenderer({ data }: { data: unknown }) {
             </td>
             <td style={{ ...numCell, fontWeight: 700, color: 'var(--chat-accent)', fontSize: 14 }}>
               {grandTotal.toLocaleString(getNumberLocale(), { minimumFractionDigits: 2 })}
+              {currency ? ` ${currency}` : ''}
             </td>
           </tr>
         </tfoot>

@@ -8,9 +8,10 @@ from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.erp_chat.project_reads import page_info, page_note
 from app.modules.mcp.auth import McpPrincipal
 from app.modules.mcp.registry import register_read_tool
 from app.modules.mcp.tools import (
@@ -74,11 +75,15 @@ async def _quantities(session: AsyncSession, args: dict[str, Any], principal: Mc
         raise ToolError("invalid_arguments", "'group_by' must be element_type or storey.")
     key = _str_arg(args, "quantity", 60)
     limit = _int_arg(args, "limit", 100, 1, 500)
+    offset = _int_arg(args, "offset", 0, 0, 1_000_000)
     await require_project(session, project_id, principal)
     model = await session.get(BIMModel, model_id)
     if model is None or model.project_id != project_id:
         raise ToolError("model_not_found", "Model not found in this project.")
-    stmt = select(BIMElement).where(BIMElement.model_id == model_id).limit(_MAX_ELEMENTS)
+    in_model = (
+        await session.execute(select(func.count(BIMElement.id)).where(BIMElement.model_id == model_id))
+    ).scalar_one()
+    stmt = select(BIMElement).where(BIMElement.model_id == model_id).order_by(BIMElement.id).limit(_MAX_ELEMENTS)
     totals: dict[tuple[str, str], Decimal] = defaultdict(Decimal)
     counts: dict[str, int] = defaultdict(int)
     for el in (await session.execute(stmt)).scalars():
@@ -94,15 +99,23 @@ async def _quantities(session: AsyncSession, args: dict[str, Any], principal: Mc
     groups: dict[str, dict[str, Any]] = {g: {"group": g, "elements": n, "quantities": {}} for g, n in counts.items()}
     for (group, name), value in totals.items():
         groups[group]["quantities"][name] = format(value.normalize(), "f")
-    rows = sorted(groups.values(), key=lambda r: r["group"])[:limit]
+    rows = sorted(groups.values(), key=lambda r: r["group"])[offset : offset + limit]
+    page = page_info("groups", offset=offset, returned=len(rows), total=len(groups))
+    summed = sum(counts.values())
+    partial = (
+        f" Only {summed} of {in_model} elements were summed, so the totals are too low." if summed < in_model else ""
+    )
     return ToolOutcome(
         data={
             "project_id": str(project_id),
             "model": {"id": str(model.id), "name": model.name},
             "group_by": group_by,
+            "elements_summed": summed,
+            "elements_in_model": in_model,
             "groups": rows,
+            "page": page,
         },
-        summary=f"{len(rows)} group(s) of quantities in model '{model.name}'.",
+        summary=f"{len(groups)} group(s) of quantities in model '{model.name}'." + partial + page_note(page),
         project_id=str(project_id),
     )
 
@@ -127,7 +140,8 @@ register_read_tool(
         title="BIM quantities by type or storey",
         description=(
             "Quantities of a BIM model summed per element type or per storey (area, volume, length, count as the "
-            "model provides them). Optionally one quantity name only."
+            "model provides them). Optionally one quantity name only. Returns a page: pass page.next_offset as "
+            "offset for more."
         ),
         input_schema=_schema(
             {
@@ -135,6 +149,7 @@ register_read_tool(
                 "model_id": {"type": "string", "format": "uuid"},
                 "group_by": {"type": "string", "enum": ["element_type", "storey"], "default": "element_type"},
                 "quantity": {"type": "string", "description": "One quantity name, e.g. NetVolume."},
+                "offset": {"type": "integer", "minimum": 0},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 500},
             },
             ["project_id", "model_id"],

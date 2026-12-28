@@ -198,29 +198,62 @@ def _chat_handler(name: str, *, project_scoped: bool) -> Handler:
 # ── Read tools written for MCP ──────────────────────────────────────────────
 
 
+async def _list_projects(session: AsyncSession, args: dict[str, Any], principal: McpPrincipal) -> ToolOutcome:
+    from app.modules.erp_chat.project_reads import list_visible_projects
+
+    result = await list_visible_projects(session, str(principal.user_id), args, principal.project_scope)
+    return _from_chat_result(result)
+
+
 async def _get_boq(session: AsyncSession, args: dict[str, Any], principal: McpPrincipal) -> ToolOutcome:
-    from app.modules.boq.models import BOQ
-    from app.modules.boq.service import BOQService
+    from app.modules.boq.service import BOQService, _round_currency
+    from app.modules.erp_chat import project_reads as reads
 
     project_id = _uuid_arg(args, "project_id")
     boq_id = _uuid_arg(args, "boq_id", required=False)
     limit = _int_arg(args, "limit", 500, 1, 2000)
-    project = await require_project(session, project_id, principal)
+    offset = _int_arg(args, "offset", 0, 0, 1_000_000)
+    query = _str_arg(args, "query", 200)
+    await require_project(session, project_id, principal)
+    currency = await reads.project_currency(session, project_id)
+    estimate = await reads.select_bills(session, project_id)
     svc = BOQService(session)
-    boqs, _total = await svc.list_boqs_for_project(project_id, limit=100)
-    bills = [{"id": str(b.id), "name": b.name, "status": b.status} for b in boqs]
-    if boq_id is None:
-        if not boqs:
-            return ToolOutcome(
-                data={"project_id": str(project_id), "boqs": [], "boq": None},
-                summary="This project has no bill of quantities yet.",
-                project_id=str(project_id),
-            )
-        boq_id = boqs[0].id
-    boq_row = await session.get(BOQ, boq_id)
-    if boq_row is None or boq_row.project_id != project_id:
-        raise ToolError("boq_not_found", "Bill of quantities not found in this project.")
-    full = await svc.get_boq_with_positions(boq_id)
+    sums = await svc.compute_boq_totals([b.id for b in estimate.current])
+    totals = {b: _round_currency(m["grand_total"], currency or "") for b, m in sums.items()}
+    current_ids = {b.id for b in estimate.current}
+    data: dict[str, Any] = {
+        "project_id": str(project_id),
+        "currency": currency,
+        "boqs": [
+            {
+                "id": str(b.id),
+                "name": b.name,
+                "status": b.status,
+                "current": b.id in current_ids,
+                "grand_total": _money(totals.get(b.id)),
+            }
+            for b in [*estimate.current, *estimate.others]
+        ],
+        "current_boq_count": len(current_ids),
+        "current_grand_total": _money(sum(totals.values(), Decimal(0))) if totals else None,
+        "boq": None,
+    }
+    if boq_id is None and not estimate.current:
+        return ToolOutcome(
+            data=data,
+            summary=(
+                "This project has no current bill of quantities." + reads.others_note(estimate)
+                if estimate.others
+                else "This project has no bill of quantities yet."
+            ),
+            project_id=str(project_id),
+        )
+    try:
+        chosen = await reads.select_bills(session, project_id, boq_id or estimate.current[0].id)
+    except reads.NotInProjectError as exc:
+        raise ToolError("boq_not_found", str(exc)) from None
+    full = await svc.get_boq_with_positions(chosen.current[0].id)
+    matching = [p for p in full.positions if not query or query.casefold() in f"{p.ordinal} {p.description}".casefold()]
     positions = [
         {
             "id": str(p.id),
@@ -231,69 +264,77 @@ async def _get_boq(session: AsyncSession, args: dict[str, Any], principal: McpPr
             "quantity": _money(p.quantity),
             "unit_rate": _money(p.unit_rate),
             "total": _money(p.total),
+            "currency": reads.text_or_none((p.metadata or {}).get("currency")) or currency,
             "classification": p.classification or {},
             "source": p.source,
             "validation_status": p.validation_status,
         }
-        for p in full.positions[:limit]
+        for p in matching[offset : offset + limit]
     ]
-    currency = getattr(project, "currency", "") or ""
+    page = reads.page_info("boq.positions", offset=offset, returned=len(positions), total=len(matching))
+    data["page"] = page
+    data["boq"] = {
+        "id": str(full.id),
+        "name": full.name,
+        "status": full.status,
+        "position_count": len(full.positions),
+        "positions_returned": len(positions),
+        "direct_cost_total": _money(full.direct_cost_total),
+        "markups_total": _money(full.markups_total),
+        "grand_total": _money(full.grand_total),
+        "positions": positions,
+    }
+    label = reads.currency_label(currency)
     return ToolOutcome(
-        data={
-            "project_id": str(project_id),
-            "currency": currency,
-            "boqs": bills,
-            "boq": {
-                "id": str(full.id),
-                "name": full.name,
-                "status": full.status,
-                "position_count": len(full.positions),
-                "positions_returned": len(positions),
-                "direct_cost_total": _money(full.direct_cost_total),
-                "markups_total": _money(full.markups_total),
-                "grand_total": _money(full.grand_total),
-                "positions": positions,
-            },
-        },
+        data=data,
         summary=(
-            f"BOQ '{full.name}': {len(full.positions)} positions, grand total {_money(full.grand_total)} {currency}"
-        ).strip(),
+            f"BOQ '{full.name}': {len(full.positions)} positions, grand total {_money(full.grand_total)} {label}."
+            + (
+                f" The project's estimate is {data['current_boq_count']} current bills, together "
+                f"{data['current_grand_total']} {label}."
+                if len(current_ids) > 1
+                else ""
+            )
+            + reads.others_note(chosen)
+            + reads.page_note(page)
+        ),
         project_id=str(project_id),
     )
 
 
 async def _get_schedule(session: AsyncSession, args: dict[str, Any], principal: McpPrincipal) -> ToolOutcome:
-    from app.modules.schedule.models import Activity, Schedule
+    from app.modules.erp_chat import project_reads as reads
+    from app.modules.schedule.models import Activity
+    from app.modules.schedule.service import ScheduleService
 
     project_id = _uuid_arg(args, "project_id")
     schedule_id = _uuid_arg(args, "schedule_id", required=False)
     limit = _int_arg(args, "limit", 500, 1, 2000)
+    offset = _int_arg(args, "offset", 0, 0, 1_000_000)
+    query = _str_arg(args, "query", 200)
     await require_project(session, project_id, principal)
-    schedules = list(
-        (
-            await session.execute(
-                select(Schedule).where(Schedule.project_id == project_id).order_by(Schedule.created_at.asc())
-            )
-        )
-        .scalars()
-        .all()
-    )
-    listing = [{"id": str(s.id), "name": s.name, "status": s.status} for s in schedules]
-    if not schedules:
+    try:
+        found = await reads.select_schedule(ScheduleService(session), project_id, schedule_id)
+    except reads.NotInProjectError as exc:
+        raise ToolError("schedule_not_found", str(exc)) from None
+    chosen = found.chosen
+    others = found.named_others()
+    if chosen is None:
         return ToolOutcome(
-            data={"project_id": str(project_id), "schedules": [], "schedule": None},
-            summary="This project has no schedule yet.",
+            data={"project_id": str(project_id), "schedules": others, "schedule": None},
+            summary=(
+                f"This project has only archived schedules: {reads.names(found.others)}; pass schedule_id to read one."
+                if others
+                else "This project has no schedule yet."
+            ),
             project_id=str(project_id),
         )
-    chosen = next((s for s in schedules if s.id == schedule_id), None) if schedule_id else schedules[0]
-    if chosen is None:
-        raise ToolError("schedule_not_found", "Schedule not found in this project.")
     activities = list(
         (
             await session.execute(
                 select(Activity)
                 .where(Activity.schedule_id == chosen.id)
-                .order_by(Activity.sort_order.asc(), Activity.start_date.asc())
+                .order_by(Activity.sort_order.asc(), Activity.start_date.asc(), Activity.id.asc())
             )
         )
         .scalars()
@@ -312,31 +353,47 @@ async def _get_schedule(session: AsyncSession, args: dict[str, Any], principal: 
             "progress_pct": a.progress_pct,
             "status": a.status,
             "total_float": a.total_float,
-            "is_critical": bool(a.is_critical),
+            "is_critical": reads.critical_flag(a.is_critical, a.total_float),
         }
 
     # The critical path is what the last CPM run persisted; this tool never recalculates (reads only).
-    cpm_calculated = any(a.total_float is not None for a in activities)
+    cpm_calculated = any(a.is_critical or a.total_float is not None for a in activities)
     critical = sorted((a for a in activities if a.is_critical), key=lambda a: a.early_start or a.start_date or "")
+    matching = [
+        a
+        for a in activities
+        if not query or query.casefold() in f"{a.activity_code or ''} {a.wbs_code} {a.name}".casefold()
+    ]
+    shown = matching[offset : offset + limit]
+    page = reads.page_info("schedule.activities", offset=offset, returned=len(shown), total=len(matching))
     return ToolOutcome(
         data={
             "project_id": str(project_id),
-            "schedules": listing,
+            "schedules": [{"id": str(chosen.id), "name": chosen.name, "status": chosen.status}, *others],
+            "page": page,
             "schedule": {
                 "id": str(chosen.id),
                 "name": chosen.name,
+                "status": chosen.status,
                 "start_date": chosen.start_date,
                 "end_date": chosen.end_date,
                 "data_date": chosen.data_date,
                 "activity_count": len(activities),
-                "activities": [row(a) for a in activities[:limit]],
+                "overall_progress_pct": reads.overall_progress((a.progress_pct, a.duration_days) for a in activities),
                 "cpm_calculated": cpm_calculated,
-                "critical_path": [row(a) for a in critical],
+                "critical_path": [row(a) for a in critical] if cpm_calculated else None,
+                "activities": [row(a) for a in shown],
             },
         },
         summary=(
-            f"Schedule '{chosen.name}': {len(activities)} activities, {len(critical)} on the critical path"
-            + ("" if cpm_calculated else " (CPM not calculated yet)")
+            f"Schedule '{chosen.name}': {len(activities)} activities, "
+            + (
+                f"{len(critical)} on the critical path."
+                if cpm_calculated
+                else "critical path not calculated yet, so which activities are critical is unknown."
+            )
+            + (f" Other schedules: {reads.names(found.others)}; pass schedule_id to read one." if others else "")
+            + reads.page_note(page)
         ),
         project_id=str(project_id),
     )
@@ -356,7 +413,7 @@ async def _issue_section(
     *,
     number_attr: str | None,
     title_attr: str,
-    due_attr: str | None,
+    due_attr: str,
     limit: int,
 ) -> dict[str, Any]:
     counts_rows = (
@@ -381,10 +438,10 @@ async def _issue_section(
     items = []
     overdue = 0
     for r in open_rows:
-        due = getattr(r, due_attr, None) if due_attr else None
-        due_iso = _iso(due)
-        is_overdue = bool(due_iso and due_iso[:10] < today)
-        overdue += int(is_overdue)
+        due_iso = _iso(getattr(r, due_attr, None)) or None
+        # Without a due date there is nothing to be late against.
+        is_overdue = due_iso[:10] < today if due_iso else None
+        overdue += int(bool(is_overdue))
         items.append(
             {
                 "id": str(r.id),
@@ -441,7 +498,7 @@ async def _get_site_issues_summary(session: AsyncSession, args: dict[str, Any], 
             _SUBMITTAL_DONE,
             number_attr="submittal_number",
             title_attr="title",
-            due_attr=None,
+            due_attr="date_required",
             limit=limit,
         )
         parts.append(f"{data['submittals']['open']} open submittals")
@@ -465,26 +522,44 @@ async def _get_site_issues_summary(session: AsyncSession, args: dict[str, Any], 
 
 
 async def _list_documents(session: AsyncSession, args: dict[str, Any], principal: McpPrincipal) -> ToolOutcome:
+    from app.modules.cde.organisations import document_visible, org_scope
     from app.modules.documents.folder_permissions_service import (
         effective_permissions_for,
         is_project_owner,
         kind_and_path_for_document,
+        readable_document_scopes,
         restricted_scopes_for_project,
     )
     from app.modules.documents.service import DocumentService
+    from app.modules.erp_chat.project_reads import page_info
 
     project_id = _uuid_arg(args, "project_id")
     category = _str_arg(args, "category", 50)
     search = _str_arg(args, "query", 200)
     limit = _int_arg(args, "limit", 100, 1, 500)
+    offset = _int_arg(args, "offset", 0, 0, 1_000_000)
     await require_project(session, project_id, principal)
-    docs, total = await DocumentService(session).list_documents(
-        project_id, limit=limit, category=category, search=search
-    )
-    # Same folder rule as GET /documents/: owners and admins see all, members only open or granted folders.
-    if principal.role != "admin" and not await is_project_owner(session, project_id, principal.user_id):
+    # Same rules as GET /documents/: another organisation's work in progress stays hidden, owners and admins
+    # see every folder, members only open or granted ones. The total counts readable documents only.
+    filtered = principal.role != "admin" and not await is_project_owner(session, project_id, principal.user_id)
+    grants: dict[tuple[str, str | None], str] = {}
+    restricted: set[tuple[str, str | None]] = set()
+    if filtered:
         grants = await effective_permissions_for(session, project_id=project_id, user_id=principal.user_id)
         restricted = await restricted_scopes_for_project(session, project_id)
+    docs, total = await DocumentService(session).list_documents(
+        project_id,
+        offset=offset,
+        limit=limit,
+        category=category,
+        search=search,
+        visible_categories=(
+            frozenset(readable_document_scopes(grants=grants, restricted=restricted)) if filtered else None
+        ),
+        org_visible=document_visible(await org_scope(session, project_id, str(principal.user_id))),
+    )
+    read = len(docs)
+    if filtered:
         visible = []
         for doc in docs:
             kind, path = kind_and_path_for_document(doc.category)
@@ -493,6 +568,9 @@ async def _list_documents(session: AsyncSession, args: dict[str, Any], principal
                     continue
             visible.append(doc)
         docs = visible
+    page = page_info("documents", offset=offset, returned=read, total=total)
+    # Folder filtering shortens a page after the cut, so only a page the database left unfilled is the last one.
+    page.update(returned=len(docs), next_offset=offset + read if read == limit else None)
     items = [
         {
             "id": str(d.id),
@@ -513,8 +591,10 @@ async def _list_documents(session: AsyncSession, args: dict[str, Any], principal
         for d in docs
     ]
     return ToolOutcome(
-        data={"project_id": str(project_id), "documents": items, "returned": len(items)},
-        summary=f"{len(items)} document(s)" + (f" matching '{search}'" if search else ""),
+        data={"project_id": str(project_id), "documents": items, "returned": len(items), "total": total, "page": page},
+        summary=f"{len(items)} of {total} document(s)"
+        + (f" matching '{search}'" if search else "")
+        + (". More follow: pass page.next_offset as offset." if page["next_offset"] is not None else ""),
         project_id=str(project_id),
     )
 
@@ -537,17 +617,27 @@ READ_TOOLS: tuple[McpTool, ...] = (
     McpTool(
         name="list_projects",
         title="List projects",
-        description="Projects you own or are a team member of: id, name, code, status, region, currency.",
-        input_schema=_schema({}, []),
+        description=(
+            "Projects you may open, newest first: id, name, code, status, region, currency, contract value (null "
+            "when not entered). Returns a page: pass page.next_offset as offset for more, or query to find one."
+        ),
+        input_schema=_schema(
+            {
+                "query": {"type": "string", "description": "Part of the project name or code (optional)."},
+                "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Rows to skip."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
+            },
+            [],
+        ),
         kind="read",
-        handler=_chat_handler("get_all_projects", project_scoped=False),
+        handler=_list_projects,
         permissions=("projects.read",),
         modules=("oe_projects",),
     ),
     McpTool(
         name="get_project_summary",
         title="Project summary",
-        description="One project's status, phase, dates, budget and contract value.",
+        description="One project's status, phase, dates, budget and contract value; null where nothing was entered.",
         input_schema=_schema({"project_id": _PROJECT_ID}, ["project_id"]),
         kind="read",
         handler=_chat_handler("get_project_summary", project_scoped=True),
@@ -558,13 +648,17 @@ READ_TOOLS: tuple[McpTool, ...] = (
         name="get_boq",
         title="Bill of quantities",
         description=(
-            "Positions and totals of a bill of quantities. Without boq_id the project's first bill is "
-            "returned; 'boqs' lists all bills. Money values are decimal strings in the project currency."
+            "Positions and totals of one bill of quantities. 'boqs' lists all bills and marks those that make up "
+            "the project's current estimate; without boq_id the newest of these is returned, and "
+            "current_grand_total adds them up. Older revisions and archived bills are read by boq_id only. Money "
+            "values are decimal strings. Returns a page: pass page.next_offset as offset for more, or query."
         ),
         input_schema=_schema(
             {
                 "project_id": _PROJECT_ID,
                 "boq_id": {"type": "string", "format": "uuid", "description": "UUID of the bill (optional)."},
+                "query": {"type": "string", "description": "Words in the description, or a position number."},
+                "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Rows to skip."},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 2000, "default": 500},
             },
             ["project_id"],
@@ -594,13 +688,17 @@ READ_TOOLS: tuple[McpTool, ...] = (
         name="get_schedule",
         title="Schedule and critical path",
         description=(
-            "Activities of a project schedule and its critical path as of the last CPM calculation. "
-            "Without schedule_id the project's first schedule is returned."
+            "Activities of a project schedule, overall progress and the critical path as of the last CPM "
+            "calculation (null while none was run). Without schedule_id the newest schedule that is not archived "
+            "is returned; 'schedules' names the others. Returns a page: pass page.next_offset as offset for more, "
+            "or query."
         ),
         input_schema=_schema(
             {
                 "project_id": _PROJECT_ID,
                 "schedule_id": {"type": "string", "format": "uuid", "description": "UUID of the schedule (optional)."},
+                "query": {"type": "string", "description": "Words in the activity name, or an activity or WBS code."},
+                "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Rows to skip."},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 2000, "default": 500},
             },
             ["project_id"],
@@ -613,7 +711,10 @@ READ_TOOLS: tuple[McpTool, ...] = (
     McpTool(
         name="get_validation_results",
         title="Validation results",
-        description="The project's latest validation reports: rule sets, status, score, error and warning counts.",
+        description=(
+            "The project's 10 latest stored validation reports: rule set, status, score, error and warning counts, "
+            "age in days. No new run is started."
+        ),
         input_schema=_schema({"project_id": _PROJECT_ID}, ["project_id"]),
         kind="read",
         handler=_chat_handler("get_validation_results", project_scoped=True),
@@ -625,7 +726,8 @@ READ_TOOLS: tuple[McpTool, ...] = (
         title="RFIs, submittals and punch items",
         description=(
             "Counts by status and the oldest open items for RFIs, submittals and punch items of a project, "
-            "with due dates and an overdue flag. Sections your role cannot read are left out."
+            "with due dates and an overdue flag (null when no due date is set). overdue_in_list counts only the "
+            "items listed. Sections your role cannot read are left out."
         ),
         input_schema=_schema(
             {
@@ -644,13 +746,18 @@ READ_TOOLS: tuple[McpTool, ...] = (
         title="Documents",
         description=(
             "Document metadata of a project (name, category, discipline, type, size, revision, CDE state). "
-            "File contents are not returned. Folder permissions apply."
+            "File contents are not returned. Folder permissions apply. Returns a page: pass page.next_offset as "
+            "offset for more."
         ),
         input_schema=_schema(
             {
                 "project_id": _PROJECT_ID,
                 "category": {"type": "string", "description": "Only this category (optional)."},
-                "query": {"type": "string", "description": "Text to look for in name or description (optional)."},
+                "query": {
+                    "type": "string",
+                    "description": "Text to look for in name, description, recognised text or sheet title (optional).",
+                },
+                "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Rows to skip."},
                 "limit": {"type": "integer", "minimum": 1, "maximum": 500, "default": 100},
             },
             ["project_id"],
@@ -663,8 +770,18 @@ READ_TOOLS: tuple[McpTool, ...] = (
     McpTool(
         name="get_risk_register",
         title="Risk register",
-        description="The project's risks with probability, impact, score, status and mitigation.",
-        input_schema=_schema({"project_id": _PROJECT_ID}, ["project_id"]),
+        description=(
+            "The project's risks with probability, cost and schedule impact, score, status and mitigation (null "
+            "when not entered). Returns a page: pass page.next_offset as offset for more."
+        ),
+        input_schema=_schema(
+            {
+                "project_id": _PROJECT_ID,
+                "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "Rows to skip."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
+            },
+            ["project_id"],
+        ),
         kind="read",
         handler=_chat_handler("get_risk_register", project_scoped=True),
         permissions=("risk.read",),

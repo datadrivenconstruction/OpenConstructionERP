@@ -7,6 +7,7 @@ No business logic - pure data access.
 """
 
 import uuid
+from collections.abc import Collection
 
 from sqlalchemy import Integer, func, select, update
 from sqlalchemy.exc import DBAPIError
@@ -38,13 +39,16 @@ class ProjectRepository:
         status: str | None = None,
         exclude_archived: bool = True,
         is_admin: bool = False,
+        project_ids: Collection[uuid.UUID] | None = None,
+        search: str | None = None,
     ) -> tuple[list[Project], int]:
         """List projects for a user with pagination. Returns (projects, total_count).
 
         Admins see all projects; regular users see projects they own OR
         where they are a team member (added via add_project_member).
         Archived (soft-deleted) projects are excluded by default; pass an
-        explicit `status` to override.
+        explicit `status` to override. `project_ids` and `search` (name or
+        code) narrow the list before it is counted and cut to a page.
         """
         from app.core.partner_pack.scope import scope_project_query
         from app.modules.teams.access import member_project_ids_subquery
@@ -69,6 +73,13 @@ class ProjectRepository:
             base = base.where(Project.status == status)
         elif exclude_archived:
             base = base.where(Project.status != "archived")
+        if project_ids is not None:
+            base = base.where(Project.id.in_(project_ids))
+        if search:
+            base = base.where(
+                Project.name.icontains(search, autoescape=True)
+                | Project.project_code.icontains(search, autoescape=True)
+            )
 
         # Count
         count_stmt = select(func.count()).select_from(base.subquery())
