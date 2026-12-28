@@ -2370,6 +2370,7 @@
       "grand_total": "Xarajatlar rejasi jami",
       "basis_direct": "Toʻgʻridan-toʻgʻri xarajatdan {pct}%",
       "basis_running": "Jamlanma oraliq yigʻindidan {pct}%",
+      "basis_final": "Yakuniy narxdan {pct}%",
       "basis_lump": "Qatʼiy summa",
       "basis_banded": "Pogʻonali shkala",
       "basis_escalation": "Indeks boʻyicha qayta hisoblash",

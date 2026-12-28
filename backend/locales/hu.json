@@ -2353,6 +2353,7 @@
       "grand_total": "Költségterv összesen",
       "basis_direct": "{pct}% a közvetlen költségre",
       "basis_running": "{pct}% a folyó részösszegre",
+      "basis_final": "{pct}% a végső árra",
       "basis_lump": "Átalányösszeg",
       "basis_banded": "Sávos skála",
       "basis_escalation": "Indexálás",

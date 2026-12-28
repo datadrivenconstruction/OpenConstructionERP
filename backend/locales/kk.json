@@ -2370,6 +2370,7 @@
       "grand_total": "Шығын жоспарының жиыны",
       "basis_direct": "Тікелей шығыннан {pct}%",
       "basis_running": "Аралық жиыннан {pct}%",
+      "basis_final": "Соңғы бағадан {pct}%",
       "basis_lump": "Тұрақты сома",
       "basis_banded": "Сатылы тариф",
       "basis_escalation": "Индекс бойынша бағаның өсуі",

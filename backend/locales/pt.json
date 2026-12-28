@@ -2353,6 +2353,7 @@
       "grand_total": "Total do plano de custos",
       "basis_direct": "{pct} % sobre o custo direto",
       "basis_running": "{pct} % sobre o subtotal acumulado",
+      "basis_final": "{pct} % sobre o preço final",
       "basis_lump": "Montante global",
       "basis_banded": "Escala por escalões",
       "basis_escalation": "Revisão por índice",

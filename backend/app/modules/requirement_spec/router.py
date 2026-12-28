@@ -406,6 +406,7 @@ async def release_sheet_pdf(
     data = await _run(svc.release_sheet(project_id, release_id))
     project = await session.get(Project, project_id)
     reader = await session.get(User, _uid(user_id))
+    locale = get_locale() or "en"
     pdf = render_sheet(
         data,
         project_name=project.name if project is not None else "",
@@ -413,11 +414,13 @@ async def release_sheet_pdf(
         page_size=resolve_paper_size(
             getattr(reader, "paper_size", None), getattr(project, "country_code", None) if project else None
         ),
-        locale=get_locale() or "en",
+        locale=locale,
     )
     name = f"specification-{data['article_code']}-v{data['version_no']}.pdf"
     return Response(
-        content=pdf, media_type="application/pdf", headers={"Content-Disposition": attachment_disposition(name)}
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": attachment_disposition(name), "Content-Language": locale},
     )
 
 

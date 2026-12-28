@@ -68,7 +68,8 @@ class _StubSession:
 
     async def execute(self, stmt: Any) -> Any:
         self.executed.append(stmt)
-        rows = self.rows
+        # The rows are activities; the timesheet query selects columns and finds none.
+        rows = [] if "oe_field_time" in str(stmt) else self.rows
         return SimpleNamespace(
             scalar_one=lambda: len(rows),
             scalar_one_or_none=lambda: rows[0] if rows else None,

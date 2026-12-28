@@ -39,6 +39,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -125,7 +126,9 @@ async def _get_project(_model: Any, _project_id: Any) -> Any:
 def _make_service() -> TenderingService:
     """Construct a TenderingService bypassing the DB layer."""
     svc = TenderingService.__new__(TenderingService)
-    svc.session = SimpleNamespace(get=_get_project)
+    sender = MagicMock()
+    sender.scalar_one_or_none.return_value = "buyer@example.com"
+    svc.session = SimpleNamespace(get=_get_project, execute=AsyncMock(return_value=sender))
     svc.repo = _StubRepo()
     return svc
 

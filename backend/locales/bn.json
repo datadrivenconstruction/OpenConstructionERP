@@ -1032,6 +1032,7 @@
       "grand_total": "ব্যয় পরিকল্পনার সর্বমোট",
       "basis_direct": "সরাসরি ব্যয়ের উপর {pct}%",
       "basis_running": "ক্রমযোজিত উপমোটের উপর {pct}%",
+      "basis_final": "চূড়ান্ত মূল্যের উপর {pct}%",
       "basis_lump": "এককালীন অঙ্ক",
       "basis_banded": "স্তরভিত্তিক হার",
       "basis_escalation": "সূচকভিত্তিক মূল্যবৃদ্ধি",

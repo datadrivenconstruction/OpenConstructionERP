@@ -2353,6 +2353,7 @@
       "grand_total": "إجمالي خطة التكلفة",
       "basis_direct": "{pct}% على التكلفة المباشرة",
       "basis_running": "{pct}% على المجموع التراكمي",
+      "basis_final": "{pct}% على السعر النهائي",
       "basis_lump": "مبلغ مقطوع",
       "basis_banded": "جدول شرائح",
       "basis_escalation": "تعديل بحسب المؤشر",

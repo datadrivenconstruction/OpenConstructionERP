@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import get_locale
+from app.core.json_merge import merge_metadata
 from app.core.validation.engine import validation_engine
 from app.modules.rfq_bidding.boq_resources import MAX_TRACKED_POSITIONS
 from app.modules.rfq_bidding.models import RFQ, RFQLine
@@ -516,7 +517,7 @@ class RequestWorkspaceService:
                 )
             )
         if note:
-            rfq.metadata_ = {**(rfq.metadata_ or {}), **note}
+            rfq.metadata_ = merge_metadata(rfq.metadata_, note)
         await self.session.flush()
         return rfq.id
 

@@ -2353,6 +2353,7 @@
       "grand_total": "Totaal kostenplan",
       "basis_direct": "{pct} % over de directe kosten",
       "basis_running": "{pct} % over het lopende subtotaal",
+      "basis_final": "{pct} % over de eindprijs",
       "basis_lump": "Vast bedrag",
       "basis_banded": "Staffel",
       "basis_escalation": "Indexering",

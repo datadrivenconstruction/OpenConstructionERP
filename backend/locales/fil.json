@@ -2353,6 +2353,7 @@
       "grand_total": "Kabuuan ng cost plan",
       "basis_direct": "{pct}% sa direktang gastos",
       "basis_running": "{pct}% sa pinagsama-samang subtotal",
+      "basis_final": "{pct}% sa huling presyo",
       "basis_lump": "Lump sum",
       "basis_banded": "Eskalang may antas",
       "basis_escalation": "Eskalasyon batay sa index",

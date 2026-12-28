@@ -2332,6 +2332,7 @@
       "grand_total": "Maliyet planı toplamı",
       "basis_direct": "Doğrudan maliyet üzerinden %{pct}",
       "basis_running": "Ara toplam üzerinden %{pct}",
+      "basis_final": "Nihai fiyat üzerinden %{pct}",
       "basis_lump": "Götürü bedel",
       "basis_banded": "Kademeli tarife",
       "basis_escalation": "Endeks fiyat farkı",

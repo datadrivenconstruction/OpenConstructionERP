@@ -2353,6 +2353,7 @@
       "grand_total": "Total rencana biaya",
       "basis_direct": "{pct}% dari biaya langsung",
       "basis_running": "{pct}% dari subtotal kumulatif",
+      "basis_final": "{pct}% dari harga akhir",
       "basis_lump": "Lumpsum",
       "basis_banded": "Skala berjenjang",
       "basis_escalation": "Eskalasi berdasarkan indeks",
