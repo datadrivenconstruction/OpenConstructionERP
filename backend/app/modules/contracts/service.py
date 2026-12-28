@@ -3411,7 +3411,7 @@ class ContractsService:
         from app.modules.contracts.sov_breakdown_service import allocations_by_line, refusal  # noqa: PLC0415
 
         if line.id in await allocations_by_line(self.session, line.contract_id):
-            raise refusal("line_in_payment_breakdown")
+            raise refusal("api.errors.line_in_payment_breakdown")
         await self._assert_positions_are_free(line.contract_id, [metadata], line)
 
     async def _assert_positions_are_free(
@@ -3445,7 +3445,7 @@ class ContractsService:
 
                 position = await self.session.get(Position, pid)
                 ordinal = (position.ordinal if position is not None else "") or str(pid)[:8]
-                raise refusal("position_on_another_line", params={"ordinal": ordinal, "line": held[pid]})
+                raise refusal("api.errors.position_on_another_line", params={"ordinal": ordinal, "line": held[pid]})
             held[pid] = "-"
 
     async def _assert_line_may_be_linked(self, line: ContractLine, metadata: dict[str, Any]) -> None:
@@ -5665,14 +5665,15 @@ class ContractsService:
             missing = reader.missing(covering.id)
             if missing and not by_value:
                 raise refusal(
-                    "claim_line_position_missing", params={"line": line.code or "-", "ordinals": ", ".join(missing)}
+                    "api.errors.claim_line_position_missing",
+                    params={"line": line.code or "-", "ordinals": ", ".join(missing)},
                 )
             # A measurement brings its own readings; see measured_quantity.commit.
             own = getattr(item, "sources", None)
             sources = own if own is not None else await reader.sources(covering.id)
             seen = getattr(item, "sources_hash", None)
             if seen is not None and seen != sources_hash(sources):
-                raise refusal("claim_sources_moved", params={"line": line.code or "-"})
+                raise refusal("api.errors.claim_sources_moved", params={"line": line.code or "-"})
             # A stated value (approved subcontract work) was not worked out from the readings.
             if sources and not by_value:
                 found[line.id] = sources
