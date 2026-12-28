@@ -1,0 +1,47 @@
+{
+  "about": "Worked examples for charges on the final price. The Python engine and the TypeScript mirror are both checked against these. The tariff is an illustration, not a real surety rate.",
+  "tariff": [
+    {"up_to": "100000", "percentage": "2.5"},
+    {"up_to": "500000", "percentage": "1.5"},
+    {"up_to": "2500000", "percentage": "1.0"},
+    {"up_to": "5000000", "percentage": "0.75"},
+    {"up_to": "7500000", "percentage": "0.7"},
+    {"up_to": null, "percentage": "0.65"}
+  ],
+  "cases": [
+    {"name": "bond alone, whole dollars", "before": "1000000", "step": "0.01",
+      "charges": [{"bands": "tariff", "rounding_step": "1"}], "amounts": ["13636"], "total": "1013636.00"},
+    {"name": "bond, levy and revenue tax together", "before": "1000000", "step": "0.01",
+      "charges": [{"bands": "tariff", "rounding_step": "1"}, {"percentage": "5"}, {"percentage": "0.5"}],
+      "amounts": ["14233", "53663.12", "5366.31"], "total": "1073262.43"},
+    {"name": "single flat rate", "before": "900", "step": "0.01",
+      "charges": [{"percentage": "10"}], "amounts": ["100.00"], "total": "1000.00"},
+    {"name": "final price exactly on a tier limit", "before": "97500", "step": "0.01",
+      "charges": [{"bands": "tariff"}], "amounts": ["2500.00"], "total": "100000.00"},
+    {"name": "base before the charge below a limit, final price above it", "before": "99000", "step": "0.01",
+      "charges": [{"bands": "tariff"}], "amounts": ["2522.84"], "total": "101522.84"},
+    {"name": "levy with a deductible amount", "before": "1000", "step": "0.01",
+      "charges": [{"percentage": "10", "base_deduction": "100"}], "amounts": ["100.00"], "total": "1100.00"},
+    {"name": "deduction above the final price", "before": "1000", "step": "0.01",
+      "charges": [{"percentage": "10", "base_deduction": "5000"}], "amounts": ["0.00"], "total": "1000.00"},
+    {"name": "minimum charge applies", "before": "1000", "step": "0.01",
+      "charges": [{"bands": "tariff", "minimum_amount": "100"}, {"percentage": "50"}],
+      "amounts": ["100.00", "1100.00"], "total": "2200.00"},
+    {"name": "minimum charge exceeded", "before": "9000", "step": "0.01",
+      "charges": [{"percentage": "10", "minimum_amount": "100"}], "amounts": ["1000.00"], "total": "10000.00"},
+    {"name": "levy only above a contract value, not reached", "before": "10000", "step": "0.01",
+      "charges": [{"percentage": "1", "threshold_amount": "10000"}], "amounts": ["0.00"], "total": "10000.00"},
+    {"name": "levy only above a contract value, price ends exactly on it", "before": "9900", "step": "0.01",
+      "charges": [{"percentage": "1", "threshold_amount": "10000"}, {"percentage": "1"}],
+      "amounts": ["0.00", "100.00"], "total": "10000.00"},
+    {"name": "currency without subunits", "before": "1000000", "step": "1",
+      "charges": [{"percentage": "3"}], "amounts": ["30928"], "total": "1030928"},
+    {"name": "nothing to charge on", "before": "0", "step": "0.01",
+      "charges": [{"bands": "tariff", "minimum_amount": "100"}], "amounts": ["0.00"], "total": "0.00"}
+  ],
+  "refused": [
+    {"name": "exactly one hundred per cent", "charges": [{"percentage": "60"}, {"percentage": "40"}]},
+    {"name": "one tier pushes the sum over", "charges": [{"percentage": "98"}, {"bands": "tariff"}]},
+    {"name": "negative rate", "charges": [{"percentage": "-5"}]}
+  ]
+}

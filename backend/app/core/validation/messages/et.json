@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Lõpphinna määrad on kokku {percent}%. Alates 100%-st ei kata neid ükski hind.",
+      "suggestion": "Vähenda määra või arvuta üks neist ridadest otsekulult."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" kasutab tabelit {card}, versioon {version}, mis kehtis kuni {date}.",
+      "suggestion": "Ava määrade tabelid ja kasuta praegu kehtivat versiooni."
+    },
     "contingency_not_on_profit": {
       "fail": "Ettenägematute kulude rida „{markup}” arvutatakse aluselt, mis sisaldab juba kasumirida „{profit}”, nii et riskideks eraldatud rahale lisatakse kasumimarginaal",
       "suggestion": "Rakendage seda rida otsestele kuludele, välja arvatud juhul, kui turu tavapärane meetod paigutab riski teadlikult üldkulude ja kasumi järele"

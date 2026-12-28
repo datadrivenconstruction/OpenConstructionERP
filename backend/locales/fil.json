@@ -60,6 +60,15 @@
     "no_projects": "Wala pang proyekto"
   },
   "boq": {
+    "final_price_too_high": "Umaabot sa {percent}% ang pinagsamang rate sa huling presyo. Mula 100%, walang presyong makakasagot dito.",
+    "final_price_amount_not_positive": "Dapat mas mataas sa zero ang rounding, minimum at bawas.",
+    "rate_card_not_found": "Wala na ang talaan ng rate o linyang ito.",
+    "rate_card_state": "Nagbago ang katayuan ng talaang ito. I-reload ang listahan.",
+    "rate_card_source_needed": "Ilagay ang pinagmulan ng mga rate bago suriin ang talaan.",
+    "rate_card_same_day": "May bisa na ang bersyon {version} mula sa parehong araw. Pumili ng ibang petsa ng simula.",
+    "rate_card_not_in_force": "Hindi ito ang nasuring bersyon ng talaan na may bisa sa {date}.",
+    "rate_card_currency": "Nasa {card} ang talaan at nasa {bill} ang bill. Hindi magagamit ang mga limitasyon ng antas sa ibang pera.",
+    "final_price_line_rules": "Porsyento o talaan ng rate para sa buong bill lang ang maaaring kuwentahin sa huling presyo. Idinaragdag ang mga buwis sa ibaba nito.",
     "title": "Bill of Quantities (BOQ)",
     "position": "Posisyon",
     "ordinal": "Ayos",

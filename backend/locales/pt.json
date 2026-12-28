@@ -60,6 +60,15 @@
     "no_projects": "Ainda sem projetos"
   },
   "boq": {
+    "final_price_too_high": "As taxas sobre o preço final somam {percent}%. A partir de 100% nenhum preço as pode cobrir.",
+    "final_price_amount_not_positive": "O arredondamento, o mínimo e a dedução devem ser valores acima de zero.",
+    "rate_card_not_found": "Esta tabela de taxas ou linha já não existe.",
+    "rate_card_state": "O estado desta tabela mudou. Recarregue a lista.",
+    "rate_card_source_needed": "Indique a fonte das taxas antes da revisão da tabela.",
+    "rate_card_same_day": "A versão {version} já é válida a partir do mesmo dia. Escolha outra data de início.",
+    "rate_card_not_in_force": "Esta não é a versão revista da tabela válida em {date}.",
+    "rate_card_currency": "A tabela está em {card} e o orçamento em {bill}. Os limites dos escalões não valem noutra moeda.",
+    "final_price_line_rules": "Só uma percentagem ou uma tabela de taxas para todo o orçamento pode ser calculada sobre o preço final. Os impostos são somados abaixo.",
     "title": "Mapa de quantidades",
     "position": "Artigo",
     "ordinal": "Número de ordem",

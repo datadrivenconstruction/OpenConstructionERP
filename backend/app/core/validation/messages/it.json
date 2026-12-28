@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "Le aliquote sul prezzo finale sommano al {percent}%. Dal 100% in poi nessun prezzo può coprirle.",
+      "suggestion": "Riduca un'aliquota o calcoli una di queste voci sul costo diretto."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" usa il tariffario {card}, versione {version}, valido fino al {date}.",
+      "suggestion": "Apra i tariffari e usi la versione valida ora."
+    },
     "contingency_not_on_profit": {
       "fail": "L'accantonamento per imprevisti \"{markup}\" è calcolato su una base che comprende già la voce di utile \"{profit}\", per cui si applica un margine su somme destinate al rischio",
       "suggestion": "Applicare questa voce al costo diretto, a meno che il metodo standard di mercato non collochi deliberatamente il rischio dopo spese generali e utile"

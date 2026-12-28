@@ -31,6 +31,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import record_provenance as provenance
+from app.core.currency_registry import money_quantum
+from app.modules.boq.final_price import is_final_price
 from app.modules.boq.models import Position
 from app.modules.boq.service import (
     BOQService,
@@ -160,7 +162,18 @@ async def build_nrm1_cost_plan(
 
     markups = await service.markup_repo.list_for_boq(boq_id)
     escalation = await service._resolve_escalation_factors(markups)  # noqa: SLF001 - strict, as the editor
-    calculated = _calculate_markup_amounts_scoped(direct_cost, markups, positions, leaf_amount, escalation.factors)
+    bases: dict[int, Decimal] = {}
+    calculated = _calculate_markup_amounts_scoped(
+        direct_cost,
+        markups,
+        positions,
+        leaf_amount,
+        escalation.factors,
+        money_step=money_quantum(base_currency) if base_currency else Decimal("0.01"),
+        bases_out=bases,
+    )
+    # With charges on the final price a base cannot be read off the running total.
+    shows_base = any(is_final_price(m) for m in markups)
     markup_inputs = [
         MarkupInput(
             id=markup.id,
@@ -174,6 +187,7 @@ async def build_nrm1_cost_plan(
             else None,
             fixed_amount=_decimal_or_none(markup.fixed_amount) if markup.markup_type == "fixed" else None,
             scoped=markup.scope_position_id is not None,
+            base=bases.get(id(markup)) if shows_base else None,
         )
         for markup, amount in calculated
         # An inactive line contributes nothing to the cascade and is not

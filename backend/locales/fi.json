@@ -60,6 +60,15 @@
     "no_projects": "Ei projekteja"
   },
   "boq": {
+    "final_price_too_high": "Lopullisesta hinnasta laskettavat prosentit ovat yhteensä {percent} %. Mikään hinta ei kata niitä 100 prosentista alkaen.",
+    "final_price_amount_not_positive": "Pyöristyksen, vähimmäissumman ja vähennyksen on oltava nollaa suurempia.",
+    "rate_card_not_found": "Tätä hinta-asteikkoa tai riviä ei enää ole.",
+    "rate_card_state": "Hinta-asteikon tila on muuttunut. Lataa luettelo uudelleen.",
+    "rate_card_source_needed": "Ilmoita prosenttien lähde ennen asteikon tarkastusta.",
+    "rate_card_same_day": "Versio {version} on jo voimassa samasta päivästä. Valitse toinen alkupäivä.",
+    "rate_card_not_in_force": "Tämä ei ole asteikon tarkastettu versio, joka on voimassa {date}.",
+    "rate_card_currency": "Hinta-asteikko on valuutassa {card}, laskelma valuutassa {bill}. Portaiden rajat eivät päde toisessa valuutassa.",
+    "final_price_line_rules": "Lopullisesta hinnasta voi laskea vain prosentin tai hinta-asteikon koko laskelmalle. Verot lisätään sen alle.",
     "title": "Määräluettelo",
     "position": "Nimike",
     "ordinal": "Järjestysnumero",

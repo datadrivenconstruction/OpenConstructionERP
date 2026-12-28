@@ -76,6 +76,14 @@
     }
   },
   "boq_markup": {
+    "final_price_solvable": {
+      "fail": "The rates on the final price come to {percent}% together. From 100% on no price can cover them.",
+      "suggestion": "Lower a rate, or calculate one of these lines on the direct cost."
+    },
+    "rate_card_current": {
+      "fail": "\"{markup}\" uses rate card {card}, version {version}, which was valid until {date}.",
+      "suggestion": "Open the rate cards and use the version that is valid now."
+    },
     "contingency_not_on_profit": {
       "fail": "Contingency \"{markup}\" is computed on a base that already carries the profit line \"{profit}\", so a margin is charged on money set aside for risk",
       "suggestion": "Apply this line to the direct cost, unless the market's standard method deliberately places risk after overhead and profit"

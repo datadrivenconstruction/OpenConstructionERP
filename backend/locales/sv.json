@@ -60,6 +60,15 @@
     "no_projects": "Inga projekt ännu"
   },
   "boq": {
+    "final_price_too_high": "Satserna på slutpriset blir tillsammans {percent} %. Från 100 % kan inget pris täcka dem.",
+    "final_price_amount_not_positive": "Avrundning, minimum och avdrag måste vara belopp över noll.",
+    "rate_card_not_found": "Denna taxetabell eller rad finns inte längre.",
+    "rate_card_state": "Taxetabellens status har ändrats. Ladda om listan.",
+    "rate_card_source_needed": "Ange källan till satserna innan tabellen granskas.",
+    "rate_card_same_day": "Version {version} gäller redan från samma dag. Välj ett annat startdatum.",
+    "rate_card_not_in_force": "Detta är inte den granskade version av tabellen som gäller den {date}.",
+    "rate_card_currency": "Taxetabellen är i {card}, kalkylen i {bill}. Stegens gränser gäller inte i en annan valuta.",
+    "final_price_line_rules": "Endast en procentsats eller en taxetabell för hela kalkylen kan beräknas på slutpriset. Skatter läggs till under det.",
     "title": "Mängdförteckning",
     "position": "Post",
     "ordinal": "Positionsnummer",

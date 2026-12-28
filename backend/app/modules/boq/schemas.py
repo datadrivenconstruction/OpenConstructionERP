@@ -1342,6 +1342,12 @@ class MarkupCreate(_MarkupBase):
       markup (cumulative, subtotal or direct_cost) in the same BOQ. This
       compounds profit-on-overhead-on-cost, the GAEB / DIN 276 default.
       Reorder markups by changing ``sort_order``; ties are stable by ``id``.
+    * ``final_price`` - a percentage or banded line charged on the final price,
+      itself included, such as a bond premium or a turnover levy. All such
+      lines are solved together, wherever they stand in the order. The final
+      price is the bill without the taxes added on top of the running total.
+      ``metadata`` may carry ``rounding_step``, ``minimum_amount`` and
+      ``base_deduction`` (an amount taken off the price before the rate).
 
     ``scope_position_id`` and ``overrides_id`` express inheritance with
     override. Leaving both unset creates a bill-wide line, the company
@@ -1377,7 +1383,7 @@ class MarkupCreate(_MarkupBase):
     # below a schedule of rates. Every other category stays 0..100.
     percentage: float = Field(default=0.0, ge=-100.0, le=100.0)
     fixed_amount: FiniteDecimal = Field(default=Decimal("0"), ge=0)
-    apply_to: str = Field(default="direct_cost", pattern=r"^(direct_cost|subtotal|cumulative)$")
+    apply_to: str = Field(default="direct_cost", pattern=r"^(direct_cost|subtotal|cumulative|final_price)$")
     sort_order: int = Field(default=0, ge=0)
     is_active: bool = True
     scope_position_id: UUID | None = None
@@ -1403,7 +1409,7 @@ class MarkupUpdate(_MarkupBase):
     )
     percentage: float | None = Field(default=None, ge=-100.0, le=100.0)
     fixed_amount: FiniteDecimal | None = Field(default=None, ge=0)
-    apply_to: str | None = Field(default=None, pattern=r"^(direct_cost|subtotal|cumulative)$")
+    apply_to: str | None = Field(default=None, pattern=r"^(direct_cost|subtotal|cumulative|final_price)$")
     sort_order: int | None = Field(default=None, ge=0)
     is_active: bool | None = None
     # Sent explicitly as null these clear the scope, which is how a section
@@ -1461,9 +1467,12 @@ class MarkupCalculated(MarkupResponse):
     """
 
     amount: Decimal = Decimal("0")
+    #: What the line was charged on. Set only on a bill with charges on the
+    #: final price, whose bases cannot be read off the running total.
+    base: Decimal | None = None
 
-    @field_serializer("amount", when_used="json")
-    def _ser_amount(self, v: Decimal) -> str | None:
+    @field_serializer("amount", "base", when_used="json")
+    def _ser_amount(self, v: Decimal | None) -> str | None:
         return _serialise_money(v)
 
 

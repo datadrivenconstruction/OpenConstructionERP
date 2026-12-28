@@ -64,7 +64,9 @@ function basisText(line: CostPlanMarkup, currency: string, t: TFn): string {
   } else if (kind === 'percentage') {
     const pct = line.percentage ?? '0';
     const compounding = line.apply_to === 'cumulative' || line.apply_to === 'subtotal';
-    text = compounding
+    text = line.apply_to === 'final_price'
+      ? t('cost_plan.basis_final', { defaultValue: '{{pct}}% on the final price', pct })
+      : compounding
       ? t('cost_plan.basis_running', { defaultValue: '{{pct}}% on running subtotal', pct })
       : t('cost_plan.basis_direct', { defaultValue: '{{pct}}% on direct cost', pct });
   } else if (kind === 'banded') {

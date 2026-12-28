@@ -60,6 +60,15 @@
     "no_projects": "Chưa có dự án nào"
   },
   "boq": {
+    "final_price_too_high": "Tổng các tỷ lệ trên giá cuối cùng là {percent}%. Từ 100% trở lên không giá nào bù được.",
+    "final_price_amount_not_positive": "Mức làm tròn, mức tối thiểu và khoản trừ phải lớn hơn không.",
+    "rate_card_not_found": "Biểu phí hoặc dòng này không còn tồn tại.",
+    "rate_card_state": "Trạng thái của biểu phí đã thay đổi. Hãy tải lại danh sách.",
+    "rate_card_source_needed": "Hãy ghi nguồn của tỷ lệ trước khi duyệt biểu phí.",
+    "rate_card_same_day": "Phiên bản {version} đã có hiệu lực từ cùng ngày. Hãy chọn ngày bắt đầu khác.",
+    "rate_card_not_in_force": "Đây không phải phiên bản đã duyệt có hiệu lực vào {date}.",
+    "rate_card_currency": "Biểu phí tính bằng {card}, dự toán bằng {bill}. Giới hạn bậc không dùng được cho tiền tệ khác.",
+    "final_price_line_rules": "Chỉ có tỷ lệ phần trăm hoặc biểu phí cho toàn bộ dự toán mới tính được trên giá cuối cùng. Thuế được cộng bên dưới.",
     "title": "Bảng khối lượng",
     "position": "Hạng mục",
     "ordinal": "Số thứ tự",

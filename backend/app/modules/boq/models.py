@@ -351,7 +351,7 @@ class BOQMarkup(Base):
         category - semantic grouping: overhead, profit, tax, contingency, …
         percentage - stored as string for SQLite compatibility (e.g. "8.0")
         fixed_amount - used when markup_type is "fixed"
-        apply_to - "direct_cost" (default) or "cumulative"
+        apply_to - "direct_cost" (default), "cumulative", or "final_price" (itself included)
         sort_order - evaluation order (ascending)
         is_active - soft toggle
         scope_position_id - NULL for a bill-wide line, otherwise the position
@@ -820,6 +820,7 @@ from app.modules.boq.change_review_models import BOQChangeFlag  # noqa: E402,F40
 from app.modules.boq.copilot_models import PositionCopilotMessage  # noqa: E402,F401
 from app.modules.boq.exchange_source_models import BOQExchangeSource  # noqa: E402,F401
 from app.modules.boq.quantity_history_models import BOQLayout, BOQQuantityHistory  # noqa: E402,F401
+from app.modules.boq.rate_card_models import BOQRateCard  # noqa: E402,F401
 
 
 class BOQTemplate(Base):

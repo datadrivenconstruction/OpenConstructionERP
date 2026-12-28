@@ -29,6 +29,7 @@ from app.core.i18n import get_locale
 from app.core.validation.engine import validation_engine
 from app.core.validation.messages import translate
 from app.dependencies import accessible_project_ids, verify_project_access
+from app.modules.boq.final_price import FINAL_PRICE, pricing_metadata
 from app.modules.estimate_archive import engine, policy, tsa
 from app.modules.estimate_archive.models import (
     EstimateSeal,
@@ -366,6 +367,7 @@ class EstimateArchiveService:
                 "is_active": m.is_active,
                 "scope_ordinal": by_id[m.scope_position_id].ordinal if m.scope_position_id in by_id else None,
                 "overrides_id": m.overrides_id,
+                "pricing": pricing_metadata(m.metadata_) if m.apply_to == FINAL_PRICE else {},
             }
             for m in markups
         ]

@@ -52,6 +52,7 @@ a test pins.
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -765,6 +766,27 @@ def _is_bill_markup(markup: Any) -> bool:
     return dec(getattr(markup, "percentage", None)) is not None
 
 
+def _final_price_expected(items: Decimal, markups: Iterable[Any]) -> dict[int, Decimal]:
+    """What each charge on the final price comes to on the invoiced items, by ``id(markup)``.
+
+    Such a charge is part of the price it is taken on, so its base is neither the
+    items nor a running total; the bill's own engine works it out.
+    """
+    from fastapi import HTTPException
+
+    from app.modules.boq.final_price import is_final_price
+    from app.modules.boq.service import _calculate_markup_amounts
+
+    lines = list(markups)
+    if not any(is_final_price(m) for m in lines):
+        return {}
+    try:
+        rows = _calculate_markup_amounts(items, lines)
+    except HTTPException:
+        return {}
+    return {id(m): c2(amount) for m, amount in rows if is_final_price(m)}
+
+
 def check_x89(
     parsed: ParsedX89,
     positions: list[Any],
@@ -905,6 +927,7 @@ def check_x89(
     items_expected = expected_total
     running = items_expected
     available = [m for m in markups if _is_bill_markup(m)]
+    on_final_price = _final_price_expected(items_expected, markups)
     for item, entry in markup_entries:
         amount = c2(item.amount) if item.amount is not None else _ZERO
         pct = item.markup_percent
@@ -918,7 +941,7 @@ def check_x89(
         available.remove(match)
         apply_to = str(getattr(match, "apply_to", "") or "direct_cost").lower()
         base = running if apply_to in ("cumulative", "subtotal") else items_expected
-        expected = c2(base * pct / _HUNDRED)
+        expected = on_final_price.get(id(match), c2(base * pct / _HUNDRED))
         expected_total += expected
         running += expected
         entry.update(
