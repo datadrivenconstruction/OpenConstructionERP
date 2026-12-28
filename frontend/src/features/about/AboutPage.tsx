@@ -24,9 +24,10 @@ import { Changelog, getRecentReleases } from './Changelog';
 import { ThirdPartyLicenses } from './ThirdPartyLicenses';
 import { RunningVersion } from './RunningVersion';
 import { publicAsset } from '@/shared/lib/publicAsset';
+import { STAR_REPOS } from '@/shared/lib/starRepos';
 import { CONTRIBUTORS, acknowledgedUrl, type Acknowledged } from './acknowledgments';
 
-const REPO_URL = 'https://github.com/datadrivenconstruction/OpenConstructionERP';
+const REPO_URL = STAR_REPOS[0].url;
 const ACKNOWLEDGMENTS_URL = `${REPO_URL}/blob/main/docs/legal/ACKNOWLEDGMENTS.md`;
 // Clean product URL - "?source=search" is G2's search-result tracking.
 const G2_REVIEWS_URL = 'https://www.g2.com/products/openconstructionerp/reviews';
@@ -886,23 +887,26 @@ export function AboutPage() {
 
               {/* 4 action cards, stacked vertically to keep the section dense */}
               <div className="space-y-2">
-                <a
-                  href="https://github.com/datadrivenconstruction/OpenConstructionERP"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-center gap-3 rounded-lg border border-border-light bg-surface-primary/80 backdrop-blur-sm px-3.5 py-3 hover:border-semantic-warning/60 hover:bg-semantic-warning/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue focus-visible:ring-offset-1"
-                >
-                  <Star size={22} className="shrink-0 text-semantic-warning group-hover:scale-110 group-hover:-rotate-6 transition-transform" fill="currentColor" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-content-primary leading-tight">
-                      {t('about.support_star', { defaultValue: 'Star on GitHub' })}
-                    </p>
-                    <p className="text-2xs text-content-tertiary leading-snug mt-0.5">
-                      {t('about.support_star_desc', { defaultValue: 'Show your support - it takes 2 seconds and helps others discover the project' })}
-                    </p>
-                  </div>
-                  <ArrowRight size={14} className="shrink-0 text-content-quaternary group-hover:text-semantic-warning group-hover:translate-x-0.5 transition-all" />
-                </a>
+                {STAR_REPOS.map((repo) => (
+                  <a
+                    key={repo.name}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex items-center gap-3 rounded-lg border border-border-light bg-surface-primary/80 backdrop-blur-sm px-3.5 py-3 hover:border-semantic-warning/60 hover:bg-semantic-warning/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue focus-visible:ring-offset-1"
+                  >
+                    <Star size={22} className="shrink-0 text-semantic-warning group-hover:scale-110 group-hover:-rotate-6 transition-transform" fill="currentColor" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-content-primary leading-tight">
+                        {t('about.support_star', { defaultValue: 'Star on GitHub' })}: {repo.name}
+                      </p>
+                      <p className="text-2xs text-content-tertiary leading-snug mt-0.5">
+                        {t('about.support_star_desc', { defaultValue: 'Show your support - it takes 2 seconds and helps others discover the project' })}
+                      </p>
+                    </div>
+                    <ArrowRight size={14} className="shrink-0 text-content-quaternary group-hover:text-semantic-warning group-hover:translate-x-0.5 transition-all" />
+                  </a>
+                ))}
 
                 <a
                   href={GITHUB_SPONSORS_URL}

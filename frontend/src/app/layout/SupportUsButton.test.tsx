@@ -102,3 +102,13 @@ describe('SupportUsButton - manual opening is never suppressed', () => {
     expect(reviewAskShownWithin).not.toHaveBeenCalled();
   });
 });
+
+describe('SupportUsButton - stars', () => {
+  it('asks for a star on both projects', () => {
+    renderButton();
+    fireEvent.click(supportButton());
+    const hrefs = Array.from(screen.getByRole('dialog').querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('https://github.com/datadrivenconstruction/OpenConstructionERP');
+    expect(hrefs).toContain('https://github.com/datadrivenconstruction/OpenConstructionDesign');
+  });
+});
