@@ -26,6 +26,7 @@ import {
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { getErrorMessage } from '@/shared/lib/api';
 import { useToastStore } from '@/stores/useToastStore';
+import { fmtList } from '@/shared/lib/formatters';
 
 import {
   copyScopeExclusions,
@@ -249,7 +250,7 @@ export function ScopePanel({ projectId }: { projectId: string }) {
                         <div>{item.measurement_group}</div>
                         {item.boq_lines.length > 0 ? (
                           <div className="text-xs text-content-tertiary">
-                            {t('certify.boq_line', { defaultValue: 'BOQ line' })}: {item.boq_lines.map((l) => l.ordinal).join(', ')}
+                            {t('certify.boq_line', { defaultValue: 'BOQ line' })}: {fmtList(item.boq_lines.map((l) => l.ordinal))}
                           </div>
                         ) : null}
                       </td>

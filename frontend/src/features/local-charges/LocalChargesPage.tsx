@@ -36,6 +36,7 @@ import { CalculatorPanel } from './CalculatorPanel';
 import { ChargeDialog } from './ChargeDialog';
 import { baseLabel, issueLabel, methodLabel, stateLabel } from './labels';
 import { BLOCKING_ISSUES, STATE_VARIANT, trimDecimal } from './logic';
+import { fmtList } from '@/shared/lib/formatters';
 
 const WRITER_ROLES = new Set(['admin', 'manager', 'editor']);
 const REVIEWER_ROLES = new Set(['admin', 'manager']);
@@ -99,7 +100,7 @@ function VersionRow({ rule, newest, actions }: { rule: Rule; newest: boolean; ac
       <td>
         <span className="flex flex-wrap justify-end gap-2">
           {actions.canReview && rule.state === 'unreviewed' && (
-            <Button variant="primary" size="sm" disabled={blocked || own} title={blocked ? issues.join(', ') : own ? ownText : undefined} onClick={() => actions.onReview(rule)}>
+            <Button variant="primary" size="sm" disabled={blocked || own} title={blocked ? fmtList(issues) : own ? ownText : undefined} onClick={() => actions.onReview(rule)}>
               {t('local_charges.review', { defaultValue: 'Mark as reviewed' })}
             </Button>
           )}
@@ -128,7 +129,7 @@ function ChargeCard({ charge, actions }: { charge: Charge; actions: RuleActions 
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="oe-card-title">
           {current.charge_name}{' '}
-          <span className="font-normal text-content-secondary">{[current.municipality, current.region, current.country].filter(Boolean).join(', ')}</span>
+          <span className="font-normal text-content-secondary">{fmtList([current.municipality, current.region, current.country].filter(Boolean))}</span>
         </h2>
         {versions.length > 1 && (
           <Button variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll((v) => !v)}>

@@ -187,6 +187,10 @@ class _StubSession:
     async def refresh(self, _obj: Any) -> None:
         pass
 
+    async def execute(self, _stmt: Any) -> Any:
+        """No stored rows: the source contract has no payment breakdown to copy."""
+        return SimpleNamespace(scalars=lambda: SimpleNamespace(all=list))
+
 
 def _make_service() -> ContractsService:
     svc = ContractsService.__new__(ContractsService)

@@ -188,8 +188,10 @@ class TestAskingAnEntityWithoutAnEstimateIsRefused:
         # predicate that happens to be true rather than absent, because
         # "boq_id IS NULL" on a positions query is a different question from
         # "every position".
-        from sqlalchemy import func
+        from sqlalchemy import func, not_
         from sqlalchemy import select as sa_select
+
+        from app.modules.boq.priced_rows import section_row_clause
 
         bound = bind_entity("boq_position")
         spec: dict[str, Any] = {"entity": "boq_position", "aggregation": "count", "filters": []}
@@ -207,8 +209,10 @@ class TestAskingAnEntityWithoutAnEstimateIsRefused:
         # join condition is ``position.boq_id = boq.id`` and spells the
         # column name too, so a substring test on the whole statement reads
         # the join as a narrowing and passes for the wrong reason.
-        assert plain.whereclause is None
-        assert not plain.compile().params
+        # Section headers stay out of every figure; nothing else narrows it.
+        lines_only = not_(section_row_clause())
+        assert str(plain.whereclause) == str(lines_only)
+        assert plain.compile().params == lines_only.compile().params
 
 
 class TestADefinitionDeclaresWhatItsValueIsAValueOf:

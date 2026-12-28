@@ -7,7 +7,7 @@ import { Trash2 } from 'lucide-react';
 import { Badge, Button, Card, ConfirmDialog, CountryCombobox, DateDisplay, KpiBand, MoneyDisplay } from '@/shared/ui';
 import { CurrencyPicker } from '@/shared/ui/CurrencyPicker';
 import { getErrorMessage } from '@/shared/lib/api';
-import { fmtNumber } from '@/shared/lib/formatters';
+import { fmtNumber, fmtList } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { BASES, localChargesApi, type BaseCode, type CalculateRequest, type CalculationResult, type Charge, type ChargeLine, type Place, type SavedCalculation } from './api';
 import { baseLabel, methodLabel, statusHint, statusLabel } from './labels';
@@ -16,7 +16,7 @@ import { basesToAsk, canClaimExemption, exactDecimal, isSettled, STATUS_VARIANT 
 /** Digits as they are: a rate of 0.125 must not read as 0.13. */
 const num = (value: string) => fmtNumber(value, value.split('.')[1]?.length ?? 0);
 
-const placeText = (p: Place) => [p.municipality, p.region, p.country].filter(Boolean).join(', ');
+const placeText = (p: Place) => fmtList([p.municipality, p.region, p.country].filter(Boolean));
 
 function LineSource({ line }: { line: ChargeLine }) {
   return (
@@ -28,7 +28,7 @@ function LineSource({ line }: { line: ChargeLine }) {
           ) : (
             r.source_title
           )}
-          <span className="block text-xs text-content-tertiary">{[r.source_article, r.place, `v${r.version}`].filter(Boolean).join(', ')}</span>
+          <span className="block text-xs text-content-tertiary">{fmtList([r.source_article, r.place, `v${r.version}`].filter(Boolean))}</span>
         </li>
       ))}
     </ul>
@@ -83,7 +83,7 @@ export function ChargeLines({ result, claimed, onClaim }: { result: CalculationR
                 {line.pending_rule_id && <span className="block text-xs text-semantic-warning">{t('local_charges.pending', { defaultValue: 'A newer version is waiting for review' })}</span>}
                 {line.duplicates && line.duplicates.length > 0 && (
                   <span className="block text-xs text-semantic-warning">
-                    {t('local_charges.duplicate_pending', { defaultValue: 'Another rule for this charge is waiting for review and is not counted' })}: {line.duplicates.map((d) => [d.source_title, d.place, `v${d.version}`].filter(Boolean).join(', ')).join('; ')}
+                    {t('local_charges.duplicate_pending', { defaultValue: 'Another rule for this charge is waiting for review and is not counted' })}: {line.duplicates.map((d) => fmtList([d.source_title, d.place, `v${d.version}`].filter(Boolean))).join('; ')}
                   </span>
                 )}
                 {line.notes && <span className="block whitespace-pre-line text-xs text-content-tertiary">{line.notes}</span>}
@@ -265,7 +265,7 @@ export function CalculatorPanel({ charges, projectId, initialPlace, initialCurre
         open={deleting !== null}
         variant="danger"
         title={t('common.delete', { defaultValue: 'Delete' })}
-        message={deleting ? [t('local_charges.saved_title', { defaultValue: 'Saved calculations' }), placeText(deleting), deleting.on_date].join(', ') : ''}
+        message={deleting ? fmtList([t('local_charges.saved_title', { defaultValue: 'Saved calculations' }), placeText(deleting), deleting.on_date]) : ''}
         confirmLabel={t('common.delete', { defaultValue: 'Delete' })}
         loading={deleteM.isPending}
         onConfirm={() => deleting && deleteM.mutate(deleting.id)}
