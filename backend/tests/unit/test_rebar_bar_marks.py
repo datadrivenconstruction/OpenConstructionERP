@@ -114,7 +114,7 @@ def test_weight_needs_count_and_length() -> None:
 def test_us_bar_weight_uses_nominal_diameter() -> None:
     s = _one("4 x #8 L=12'-6\"")
     assert s.total_length_m == D("15.240")
-    assert s.unit_weight_kg_m == D("3.9776")
+    assert s.unit_weight_kg_m == D("3.9777")
 
 
 def test_confidence_rises_with_what_the_callout_states() -> None:

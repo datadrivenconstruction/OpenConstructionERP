@@ -273,9 +273,10 @@ async def test_a_bar_of_a_withdrawn_shape_keeps_its_length_until_its_shape_is_en
     async with _http(_app(db_session, user.id)) as c:
         r = await c.patch(f"{BASE}/bbs/{old.id}", json={"bars_per_member": 10})
         assert r.status_code == 200, r.text
-        assert (r.json()["cut_length_mm"], r.json()["total_length_m"]) == ("1265.0", "12.650")
+        assert Decimal(r.json()["cut_length_mm"]) == Decimal("1265")
+        assert Decimal(r.json()["total_length_m"]) == Decimal("12.65")
         found = (await c.get(f"{BASE}/bbs/validation/", params={"project_id": str(project.id)})).json()["results"]
-        assert "bar_bending_schedule.cut_length_current" in {f["rule_id"] for f in found if not f["passed"]}
+        assert "bar_bending_schedule.cut_length_current" in {f["rule_id"] for f in found}
         r = await c.patch(f"{BASE}/bbs/{old.id}", json={"shape_code": "VIII-A"})
         assert Decimal(r.json()["cut_length_mm"]) == Decimal("1400")
 

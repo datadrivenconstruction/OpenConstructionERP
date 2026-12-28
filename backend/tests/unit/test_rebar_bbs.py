@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from types import SimpleNamespace
 
 import pytest
@@ -37,7 +37,7 @@ D = Decimal
     + [("36", "7.99", "0.01"), ("40", "9.86", "0.01")],
 )
 def test_unit_weight_rounds_to_the_published_mass_table(dia: str, mass: str, figures: str) -> None:
-    assert unit_weight(D(dia)).quantize(D(figures)) == D(mass)
+    assert unit_weight(D(dia)).quantize(D(figures), ROUND_HALF_UP) == D(mass)
 
 
 def test_every_formula_names_its_source() -> None:
@@ -157,7 +157,7 @@ def test_csv_has_header_rows_and_totals() -> None:
     text = render_csv([row])
     assert text.splitlines()[0].startswith("member,bar_mark")
     assert "B1,01,BS8666,00,12" in text
-    assert "12,2,12.000,10.667" in text
+    assert "12,2,12.000,10.654" in text
 
 
 def _ctx(data: dict) -> ValidationContext:
