@@ -52,6 +52,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.demo_currency import demo_project_currency
 from app.core.demo_showcase import GERMAN_SHOWCASE_DEMO_IDS
 from app.modules.contracts.country_defaults import contract_retention_basis
 from app.modules.contracts.models import (
@@ -1322,6 +1323,7 @@ async def seed_contracts_demo(
         if not empty_projects:
             break
         project_id = empty_projects[idx % len(empty_projects)]
+        currency = await demo_project_currency(session, project_id)
         code = f"CT-{idx + 1:03d}-{c_type.upper()[:3]}"
         if code in existing_codes:
             continue
@@ -1346,7 +1348,7 @@ async def seed_contracts_demo(
             counterparty_id=uuid.uuid4(),
             project_id=project_id,
             total_value=total_value,
-            currency="EUR",
+            currency=currency,
             retention_percent=Decimal("5"),
             retention_release_event="substantial_completion",
             status="active",
@@ -1421,7 +1423,7 @@ async def seed_contracts_demo(
             LDClause(
                 contract_id=contract.id,
                 per_day_amount=Decimal("500"),
-                currency="EUR",
+                currency=currency,
                 max_amount=Decimal("50000"),
                 enforcement_status="active",
             )
@@ -1449,7 +1451,7 @@ async def seed_contracts_demo(
                     prior_claims_total=prior_total,
                     net_due=gross - retention,
                     status=st,
-                    currency="EUR",
+                    currency=currency,
                 )
             )
             prior_total += gross - retention

@@ -24,6 +24,7 @@ from typing import Iterable
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.demo_currency import demo_project_currency
 from app.modules.bid_management.models import (
     BidAward,
     Bidder,
@@ -35,22 +36,23 @@ from app.modules.bid_management.models import (
     BidSubmission,
     BidSubmissionLine,
 )
+from app.modules.projects.models import Project
 
 logger = logging.getLogger(__name__)
 
 
 _PACKAGE_SEED = [
-    # (suffix, status, title, currency, budget)
-    ("ELEC", "closed", "Electrical works", "EUR", "120000"),
-    ("HVAC", "closed", "HVAC supply & install", "EUR", "240000"),
-    ("PLMB", "closed", "Plumbing works", "EUR", "85000"),
-    ("STRC", "closed", "Structural steel", "EUR", "320000"),
-    ("FACD", "closed", "Facade cladding", "EUR", "510000"),
-    ("FIRE", "open", "Fire protection", "EUR", "65000"),
-    ("INSL", "open", "Thermal insulation", "EUR", "45000"),
-    ("ROOF", "open", "Roofing", "EUR", "180000"),
-    ("SCAF", "draft", "Scaffolding rental", "EUR", "32000"),
-    ("DEMO", "draft", "Demolition phase 1", "EUR", "95000"),
+    # (suffix, status, title, budget); the currency is the project's
+    ("ELEC", "closed", "Electrical works", "120000"),
+    ("HVAC", "closed", "HVAC supply & install", "240000"),
+    ("PLMB", "closed", "Plumbing works", "85000"),
+    ("STRC", "closed", "Structural steel", "320000"),
+    ("FACD", "closed", "Facade cladding", "510000"),
+    ("FIRE", "open", "Fire protection", "65000"),
+    ("INSL", "open", "Thermal insulation", "45000"),
+    ("ROOF", "open", "Roofing", "180000"),
+    ("SCAF", "draft", "Scaffolding rental", "32000"),
+    ("DEMO", "draft", "Demolition phase 1", "95000"),
 ]
 
 # No bidder list lives here. The companies come from the project's own demo
@@ -117,8 +119,10 @@ async def _seed_one_project(session: AsyncSession, project_id: uuid.UUID, projec
         "rejections": 0,
     }
     now = _now()
+    currency = await demo_project_currency(session, project_id)
+    country = (await session.execute(select(Project.country_code).where(Project.id == project_id))).scalar_one_or_none()
 
-    for pkg_idx, (suffix, status, title, currency, budget) in enumerate(_PACKAGE_SEED):
+    for pkg_idx, (suffix, status, title, budget) in enumerate(_PACKAGE_SEED):
         code = f"BP-P{project_index:02d}-{suffix}"
         existing = await session.execute(select(BidPackage).where(BidPackage.code == code))
         if existing.scalar_one_or_none() is not None:
@@ -175,8 +179,8 @@ async def _seed_one_project(session: AsyncSession, project_id: uuid.UUID, projec
                 company_name=name,
                 contact_name=_BIDDER_CONTACT_LABEL,
                 contact_email=email,
-                contact_phone=f"+49 30 555 {1000 + bi}",
-                country="DE" if bi % 2 == 0 else "AT",
+                contact_phone=f"+49 30 555 {1000 + bi}" if country == "DE" else "",
+                country=country or "",
                 status="active",
                 notes=_BIDDER_NOTES[bi % len(_BIDDER_NOTES)],
             )
