@@ -109,6 +109,7 @@ def test_rule_ids_are_stable() -> None:
         "guarantees.expiry_covers_defects_period",
         "guarantees.advance_covers_outstanding",
         "guarantees.amount_matches_contract_percent",
+        "guarantees.premium_within_estimate",
     )
 
 
