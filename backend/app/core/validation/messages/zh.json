@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "本次授标依据 {count} 份报价，少于竞争性比较所需的 {minimum} 份。",
       "suggestion": "请记录采用单一来源授标的正当理由，或邀请更多报价人。"
+    },
+    "quantity_requested_once": {
+      "pass": "工程量清单中没有重复询价的数量。",
+      "fail": "{line}：已询价 {requested} {unit}，清单数量为 {quantity} {unit}。",
+      "suggestion": "请从其中一份询价单中移除该数量，或取消已作废的询价单。"
+    },
+    "bill_fully_requested": {
+      "pass": "工程量清单的所有项目均已询价。",
+      "fail": "尚未全部询价的项目：{open} / {total}。"
     }
   },
   "errors": {

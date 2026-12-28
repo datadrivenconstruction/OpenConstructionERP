@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Atribuirea se bazează pe {count} oferte, mai puține decât cele {minimum} necesare pentru o comparație competitivă",
       "suggestion": "Înregistrați justificarea atribuirii către o singură sursă sau invitați mai mulți ofertanți"
+    },
+    "quantity_requested_once": {
+      "pass": "Nicio cantitate din lista de cantități nu este solicitată de două ori.",
+      "fail": "{line}: solicitat {requested} {unit}, lista conține {quantity} {unit}.",
+      "suggestion": "Scoateți cantitatea dintr-una dintre cereri sau anulați cererea depășită."
+    },
+    "bill_fully_requested": {
+      "pass": "S-au cerut prețuri pentru toate pozițiile din listă.",
+      "fail": "Poziții care nu sunt încă solicitate complet: {open} din {total}."
     }
   },
   "errors": {

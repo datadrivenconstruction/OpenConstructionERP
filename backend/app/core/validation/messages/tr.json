@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Bu iş verme kararı {count} teklife dayanıyor; rekabetçi karşılaştırma için gereken {minimum} tekliften az",
       "suggestion": "Tek kaynaktan iş vermenin gerekçesini kaydedin veya daha fazla teklif vereni davet edin"
+    },
+    "quantity_requested_once": {
+      "pass": "Keşifteki hiçbir miktar iki kez talep edilmemiş.",
+      "fail": "{line}: talep edilen {requested} {unit}, keşifte {quantity} {unit}.",
+      "suggestion": "Miktarı taleplerden birinden çıkarın veya geçerliliğini yitiren talebi iptal edin."
+    },
+    "bill_fully_requested": {
+      "pass": "Keşfin tüm kalemleri için fiyat talep edildi.",
+      "fail": "Henüz tamamı talep edilmemiş kalemler: {open}/{total}."
     }
   },
   "errors": {

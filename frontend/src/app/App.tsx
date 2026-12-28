@@ -982,6 +982,9 @@ const RebarSchedulePage = lazy(() =>
 const RFQBiddingPage = lazy(() =>
   import('@/features/rfq-bidding').then((m) => ({ default: m.RFQBiddingPage }))
 );
+const RequestWorkspacePage = lazy(() =>
+  import('@/features/rfq-bidding/workspace').then((m) => ({ default: m.RequestWorkspacePage }))
+);
 const TendersPage = lazy(() =>
   import('@/features/tenders').then((m) => ({ default: m.TendersPage }))
 );
@@ -1656,6 +1659,8 @@ export default function App() {
         <Route path="/funding" element={<P title="Public Funding"><FundingPage /></P>} />
         <Route path="/tenders" element={<P title="Tenders"><TendersPage /></P>} />
         <Route path="/projects/:projectId/tenders" element={<P title="Tenders"><TendersPage /></P>} />
+        <Route path="/tenders/workspace" element={<P title="Requests from the BOQ"><RequestWorkspacePage /></P>} />
+        <Route path="/projects/:projectId/tenders/workspace" element={<P title="Requests from the BOQ"><RequestWorkspacePage /></P>} />
         <Route path="/tenders/edit/tendering" element={<P title="Tendering"><TenderingPage /></P>} />
         <Route path="/tenders/edit/rfq" element={<P title="RFQ Bidding"><RFQBiddingPage /></P>} />
         <Route path="/projects/:projectId/tenders/edit/rfq" element={<P title="RFQ Bidding"><RFQBiddingPage /></P>} />

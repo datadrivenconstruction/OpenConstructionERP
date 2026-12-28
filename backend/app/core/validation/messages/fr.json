@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Cette attribution repose sur {count} offres, soit moins que les {minimum} nécessaires à une comparaison concurrentielle",
       "suggestion": "Justifiez le recours à un fournisseur unique, ou consultez d'autres soumissionnaires"
+    },
+    "quantity_requested_once": {
+      "pass": "Aucune quantité du bordereau n'est demandée deux fois.",
+      "fail": "{line} : {requested} {unit} demandés, le bordereau en contient {quantity} {unit}.",
+      "suggestion": "Retirez la quantité de l'une des demandes ou annulez la demande devenue inutile."
+    },
+    "bill_fully_requested": {
+      "pass": "Des prix ont été demandés pour toutes les lignes du bordereau.",
+      "fail": "Lignes du bordereau pas encore entièrement demandées : {open} sur {total}."
     }
   },
   "errors": {

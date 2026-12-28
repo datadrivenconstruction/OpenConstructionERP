@@ -129,6 +129,11 @@ export function saveResourceSnapshot(projectId: string): Promise<ResourceSnapsho
   return apiPost<ResourceSnapshotSummary>(`${BASE}/projects/${encodeURIComponent(projectId)}/snapshots`, {});
 }
 
+/** The request workspace, showing only one kind of resource. */
+export function requestWorkspacePath(projectId: string, kind: string): string {
+  return `/projects/${encodeURIComponent(projectId)}/tenders/workspace?kind=${encodeURIComponent(kind)}`;
+}
+
 /** List a project's saved statements, most recent first. */
 export function listResourceSnapshots(projectId: string): Promise<ResourceSnapshotSummary[]> {
   return apiGet<ResourceSnapshotSummary[]>(`${BASE}/projects/${encodeURIComponent(projectId)}/snapshots`);

@@ -1124,6 +1124,15 @@
     "award_has_competition": {
       "fail": "This award rests on {count} bids, fewer than the {minimum} a competitive comparison needs",
       "suggestion": "Record why a single-source award is justified, or invite more bidders"
+    },
+    "quantity_requested_once": {
+      "pass": "No quantity of the BOQ is requested twice.",
+      "fail": "{line}: requested {requested} {unit}, the BOQ holds {quantity} {unit}.",
+      "suggestion": "Take the quantity out of one of the requests, or cancel the request that is obsolete."
+    },
+    "bill_fully_requested": {
+      "pass": "Prices have been requested for every line of the BOQ.",
+      "fail": "BOQ lines not fully requested yet: {open} of {total}."
     }
   },
   "errors": {

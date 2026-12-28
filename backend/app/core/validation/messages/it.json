@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Questa aggiudicazione si basa su {count} offerte, meno delle {minimum} necessarie per un confronto competitivo",
       "suggestion": "Documentare il motivo che giustifica un'aggiudicazione a trattativa diretta, oppure invitare altri offerenti"
+    },
+    "quantity_requested_once": {
+      "pass": "Nessuna quantità del computo è richiesta due volte.",
+      "fail": "{line}: richiesti {requested} {unit}, il computo ne contiene {quantity} {unit}.",
+      "suggestion": "Togliere la quantità da una delle richieste o annullare la richiesta superata."
+    },
+    "bill_fully_requested": {
+      "pass": "Sono stati richiesti i prezzi per tutte le voci del computo.",
+      "fail": "Voci non ancora richieste per intero: {open} su {total}."
     }
   },
   "errors": {

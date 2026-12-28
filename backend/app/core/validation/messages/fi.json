@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Tämä hankintapäätös perustuu {count} tarjoukseen, vähempään kuin kilpailullisen vertailun vaatimat {minimum}",
       "suggestion": "Kirjaa yhden toimittajan hankinnan perustelu tai kutsu lisää tarjoajia"
+    },
+    "quantity_requested_once": {
+      "pass": "Mitään määräluettelon määrää ei ole pyydetty kahdesti.",
+      "fail": "{line}: pyydetty {requested} {unit}, määräluettelossa {quantity} {unit}.",
+      "suggestion": "Poista määrä toisesta pyynnöstä tai peruuta vanhentunut pyyntö."
+    },
+    "bill_fully_requested": {
+      "pass": "Hinnat on pyydetty kaikille määräluettelon riveille.",
+      "fail": "Rivejä, joita ei ole vielä pyydetty kokonaan: {open}/{total}."
     }
   },
   "errors": {

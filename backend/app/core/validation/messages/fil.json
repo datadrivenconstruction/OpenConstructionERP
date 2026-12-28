@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Nakabatay ang paggawad na ito sa {count} bid, mas kaunti sa {minimum} na kailangan para sa mapagkumpitensiyang paghahambing",
       "suggestion": "Itala kung bakit may katwiran ang single-source award o mag-imbita ng higit pang bidder"
+    },
+    "quantity_requested_once": {
+      "pass": "Walang dami sa BOQ na hiniling nang dalawang beses.",
+      "fail": "{line}: hiniling ang {requested} {unit}, {quantity} {unit} ang nasa BOQ.",
+      "suggestion": "Alisin ang dami sa isa sa mga kahilingan o kanselahin ang kahilingang hindi na kailangan."
+    },
+    "bill_fully_requested": {
+      "pass": "Humiling na ng presyo para sa lahat ng linya ng BOQ.",
+      "fail": "Mga linyang hindi pa ganap na nahihiling: {open} sa {total}."
     }
   },
   "errors": {

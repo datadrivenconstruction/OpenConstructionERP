@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Việc trao thầu này dựa trên {count} báo giá, ít hơn {minimum} báo giá cần để so sánh cạnh tranh",
       "suggestion": "Ghi lý do chỉ định một nguồn là có cơ sở hoặc mời thêm bên dự thầu"
+    },
+    "quantity_requested_once": {
+      "pass": "Không có khối lượng nào trong bảng khối lượng được yêu cầu hai lần.",
+      "fail": "{line}: đã yêu cầu {requested} {unit}, bảng khối lượng có {quantity} {unit}.",
+      "suggestion": "Bỏ khối lượng khỏi một trong các yêu cầu hoặc hủy yêu cầu không còn dùng."
+    },
+    "bill_fully_requested": {
+      "pass": "Đã yêu cầu báo giá cho mọi hạng mục của bảng khối lượng.",
+      "fail": "Hạng mục chưa được yêu cầu đầy đủ: {open} trên {total}."
     }
   },
   "errors": {
