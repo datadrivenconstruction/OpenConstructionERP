@@ -358,7 +358,8 @@ async def preview(session: AsyncSession, mq: MeasuredQuantity) -> dict[str, Any]
         missing = reader.missing(line.id)
         if missing and claim is not None:
             raise refusal(
-                "claim_line_position_missing", params={"line": line.code or "-", "ordinals": ", ".join(missing)}
+                "api.errors.claim_line_position_missing",
+                params={"line": line.code or "-", "ordinals": ", ".join(missing)},
             )
     snapshot = {
         "quantity": str(qty),
