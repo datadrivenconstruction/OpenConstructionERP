@@ -27,6 +27,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.demo_currency import demo_project_currency
 from app.modules.qms.models import (
     QMSNCR,
     ITPItem,
@@ -183,7 +184,7 @@ async def seed_qms(
         severity=_NCR_VARIATION[2],
         root_cause=t(_NCR_VARIATION_ROOT_CAUSE),
         status="action_pending",
-        cost_impact_currency="EUR",
+        cost_impact_currency=await demo_project_currency(session, project_id),
         cost_impact_amount=_NCR_VARIATION_AMOUNT,
         linked_variation_id=uuid.uuid4(),
     )
