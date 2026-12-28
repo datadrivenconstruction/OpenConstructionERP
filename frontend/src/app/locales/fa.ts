@@ -61618,6 +61618,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "پیشنهاد دریافت شد: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} برای {{package}} در {{project}} پیشنهاد داد.",
     "notifications.tendering.bid_received_sealed.body": "یک پیشنهاد مهرشده برای {{package}} در {{project}} دریافت شد.",
+    "notifications.tendering.bid_declined.title": "انصراف از ارائه پیشنهاد: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} برای {{package}} در پروژه {{project}} پیشنهاد ارائه نمی‌دهد.",
+    "notifications.tendering.bid_declined_sealed.body": "یکی از شرکت‌های دعوت‌شده برای {{package}} در پروژه {{project}} پیشنهاد ارائه نمی‌دهد.",
     "notifications.schedule.change_awaiting_planning.title": "تغییر تأییدشده در انتظار برنامه‌ریزی: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "دستور تغییر {{code}} \"{{title}}\" تأیید شد. اثر زمانی به روز: {{days}}. فعالیت‌های مربوط را در برنامه زمان‌بندی بازنگری کنید؛ هیچ تاریخی جابه‌جا نشده است.",
     "staffing.title": "تأمین نیروی انسانی",
@@ -75007,6 +75010,9 @@ const resource = {
     "taxes.invalid": "برای هر مالیات نامی جداگانه و نرخی از 0 تا 100 وارد کنید.",
     "taxes.per_line": "به جای آن، یک نرخ مالیات برای هر ردیف",
     "taxes.no_einvoice": "فاکتور دارای چند مالیات را نمی‌توان به صورت فاکتور الکترونیکی فرستاد.",
+    "uploads.limits_hint": "مجاز: {{types}}. حجم هر فایل: حداکثر {{mb}} مگابایت. تعداد فایل‌ها: حداکثر {{max}}.",
+    "uploads.replace_named": "جایگزینی {{name}}",
+    "uploads.pending": "بارگذاری شده، هنوز ارسال نشده",
   }
 } as { translation: Record<string, string> };
 

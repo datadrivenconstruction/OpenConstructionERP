@@ -103,6 +103,7 @@ _NO_OWNER_CHAIN_EXPECTED: dict[str, str] = {
     # no caller identity to compare an owner against.
     "verify_portal_token": "portal: the signed token is the credential",
     "upload_kyc_document": "portal: the signed token is the credential",
+    "remove_kyc_document": "portal: the signed token is the credential",
     # Renders a synthetic sample from in-memory stub data. No real entity
     # is read, so there is nothing to own.
     "sample_preview_document_template": "preview: renders stub data, touches no tenant row",

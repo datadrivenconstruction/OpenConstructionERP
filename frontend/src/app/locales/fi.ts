@@ -61663,6 +61663,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Tarjous vastaanotettu: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} jätti tarjouksen: {{package}}, {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Suljettu tarjous vastaanotettu: {{package}}, {{project}}.",
+    "notifications.tendering.bid_declined.title": "Tarjouksesta kieltäydytty: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} ei jätä tarjousta kohteesta {{package}} projektissa {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Kutsuttu yritys ei jätä tarjousta kohteesta {{package}} projektissa {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Hyväksytty muutos odottaa aikataulutusta: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Muutostilaus {{code}} ”{{title}}” on hyväksytty. Aikavaikutus päivinä: {{days}}. Tarkista aikataulun tehtävät, joihin se vaikuttaa; päivämääriä ei siirretty.",
     "staffing.title": "Resursointi",
@@ -75062,6 +75065,9 @@ const resource = {
     "taxes.invalid": "Anna jokaiselle verolle oma nimi ja kanta väliltä 0–100.",
     "taxes.per_line": "Käytä sen sijaan yhtä ALV-kantaa riviä kohti",
     "taxes.no_einvoice": "Laskua, jolla on useita veroja, ei voi lähettää verkkolaskuna.",
+    "uploads.limits_hint": "Sallitut: {{types}}. Tiedoston koko: enintään {{mb}} Mt. Tiedostojen määrä: enintään {{max}}.",
+    "uploads.replace_named": "Korvaa {{name}}",
+    "uploads.pending": "Ladattu, ei vielä lähetetty",
   }
 } as { translation: Record<string, string> };
 

@@ -58248,6 +58248,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Proposta recebida: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} enviou uma proposta para {{package}} em {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Uma proposta lacrada foi recebida para {{package}} em {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} não apresentará proposta para {{package}} em {{project}}.",
+    "notifications.tendering.bid_declined.title": "Recusa de proposta: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Uma empresa convidada não apresentará proposta para {{package}} em {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Alteração aprovada a planejar: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "A ordem de alteração {{code}} \"{{title}}\" foi aprovada. Impacto no prazo em dias: {{days}}. Revise as atividades afetadas no cronograma; nenhuma data foi movida.",
     "staffing.title": "Dotação de pessoal",
@@ -67531,6 +67534,9 @@ const resource = {
     "taxes.invalid": "Dê a cada imposto um nome próprio e uma alíquota de 0 a 100.",
     "taxes.per_line": "Usar uma alíquota por linha",
     "taxes.no_einvoice": "Uma fatura com vários impostos não pode ser enviada como fatura eletrônica.",
+    "uploads.limits_hint": "Permitido: {{types}}. Tamanho por arquivo: até {{mb}} MB. Número de arquivos: até {{max}}.",
+    "uploads.replace_named": "Substituir {{name}}",
+    "uploads.pending": "Enviado ao portal, ainda não encaminhado à obra",
   }
 } as { translation: Record<string, string> };
 

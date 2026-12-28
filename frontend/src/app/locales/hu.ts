@@ -64224,6 +64224,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Ajánlat érkezett: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} ajánlatot adott be: {{package}}, {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Lezárt ajánlat érkezett: {{package}}, {{project}}.",
+    "notifications.tendering.bid_declined.title": "Ajánlattétel elutasítva: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} nem ad ajánlatot erre: {{package}}, projekt: {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Egy meghívott cég nem ad ajánlatot erre: {{package}}, projekt: {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Jóváhagyott módosítás tervezésre vár: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "A(z) {{code}} \"{{title}}\" változtatási megrendelés jóváhagyva. Időhatás napokban: {{days}}. Dolgozza át az érintett tevékenységeket az ütemtervben; egyetlen dátum sem változott.",
     "staffing.title": "Létszámtervezés",
@@ -77613,6 +77616,9 @@ const resource = {
     "taxes.invalid": "Adjon minden adónak saját nevet és 0 és 100 közötti kulcsot.",
     "taxes.per_line": "Inkább soronként egy áfakulcs",
     "taxes.no_einvoice": "Több adót tartalmazó számla nem küldhető elektronikus számlaként.",
+    "uploads.limits_hint": "Engedélyezett: {{types}}. Fájlonkénti méret: legfeljebb {{mb}} MB. Fájlok száma: legfeljebb {{max}}.",
+    "uploads.replace_named": "{{name}} cseréje",
+    "uploads.pending": "Feltöltve, még nincs elküldve",
   }
 } as { translation: Record<string, string> };
 

@@ -64733,6 +64733,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "تم استلام عرض: {{package}}",
     "notifications.tendering.bid_received.body": "قدمت {{company}} عرضًا لـ {{package}} في {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "تم استلام عرض مختوم لـ {{package}} في {{project}}.",
+    "notifications.tendering.bid_declined.title": "اعتذار عن تقديم عرض: {{package}}",
+    "notifications.tendering.bid_declined.body": "لن تقدم {{company}} عرضًا لحزمة {{package}} في مشروع {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "لن تقدم إحدى الشركات المدعوة عرضًا لحزمة {{package}} في مشروع {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "تغيير معتمد بانتظار التخطيط: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "تم اعتماد أمر التغيير {{code}} \"{{title}}\". الأثر الزمني بالأيام: {{days}}. راجع الأنشطة المتأثرة في الجدول الزمني؛ لم يُنقل أي تاريخ.",
     "staffing.title": "الكوادر",
@@ -78386,6 +78389,9 @@ const resource = {
     "taxes.invalid": "أعطِ كل ضريبة اسمًا خاصًا بها ونسبة من 0 إلى 100.",
     "taxes.per_line": "استخدام نسبة ضريبة واحدة لكل بند بدلًا من ذلك",
     "taxes.no_einvoice": "لا يمكن إرسال فاتورة تتضمن عدة ضرائب كفاتورة إلكترونية.",
+    "uploads.limits_hint": "المسموح به: {{types}}. حجم الملف: حتى {{mb}} ميغابايت. عدد الملفات: حتى {{max}}.",
+    "uploads.replace_named": "استبدال {{name}}",
+    "uploads.pending": "تم الرفع ولم يُرسل بعد",
   }
 } as { translation: Record<string, string> };
 

@@ -55648,6 +55648,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Offer received: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} submitted an offer for {{package}} on {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "A sealed offer was received for {{package}} on {{project}}.",
+    "notifications.tendering.bid_declined.title": "Declined to bid: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} will not submit an offer for {{package}} on {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "An invited firm will not submit an offer for {{package}} on {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Approved change awaiting planning: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Change order {{code}} \"{{title}}\" is approved. Time impact in days: {{days}}. Revise the affected activities in the schedule; no dates were moved.",
     "staffing.title": "Staffing",
@@ -69492,6 +69495,9 @@ const resource = {
     "taxes.invalid": "Give every tax its own name and a rate from 0 to 100.",
     "taxes.per_line": "One VAT rate per line instead",
     "taxes.no_einvoice": "An invoice with several taxes cannot be sent as an electronic invoice.",
+    "uploads.limits_hint": "Allowed: {{types}}. Size per file: up to {{mb}} MB. Number of files: up to {{max}}.",
+    "uploads.replace_named": "Replace {{name}}",
+    "uploads.pending": "Uploaded, not sent yet",
   }
 } as { translation: Record<string, string> };
 

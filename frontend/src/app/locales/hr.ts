@@ -62000,6 +62000,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Ponuda zaprimljena: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} predala je ponudu za {{package}} na projektu {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Zaprimljena je zapečaćena ponuda za {{package}} na projektu {{project}}.",
+    "notifications.tendering.bid_declined.title": "Odustajanje od ponude: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} neće dostaviti ponudu za {{package}} na projektu {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Pozvana tvrtka neće dostaviti ponudu za {{package}} na projektu {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Odobrena izmjena čeka planiranje: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Nalog za izmjenu {{code}} \"{{title}}\" je odobren. Utjecaj na rok u danima: {{days}}. Prilagodite zahvaćene aktivnosti u vremenskom planu; nijedan datum nije pomaknut.",
     "staffing.title": "Raspoređivanje osoblja",
@@ -75453,6 +75456,9 @@ const resource = {
     "taxes.invalid": "Svakom porezu dajte vlastiti naziv i stopu od 0 do 100.",
     "taxes.per_line": "Umjesto toga jedna stopa PDV-a po stavci",
     "taxes.no_einvoice": "Račun s više poreza ne može se poslati kao elektronički račun.",
+    "uploads.limits_hint": "Dopušteno: {{types}}. Veličina po datoteci: do {{mb}} MB. Broj datoteka: do {{max}}.",
+    "uploads.replace_named": "Zamijeni {{name}}",
+    "uploads.pending": "Učitano, još nije poslano",
   }
 } as { translation: Record<string, string> };
 

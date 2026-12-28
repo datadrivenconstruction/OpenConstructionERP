@@ -61663,6 +61663,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Получена оферта: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} подаде оферта за {{package}} по {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Получена е запечатана оферта за {{package}} по {{project}}.",
+    "notifications.tendering.bid_declined.title": "Отказ от оферта: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} няма да подаде оферта за {{package}} по {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Поканена фирма няма да подаде оферта за {{package}} по {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Одобрена промяна чака планиране: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Заповед за промяна {{code}} \"{{title}}\" е одобрена. Влияние върху срока в дни: {{days}}. Коригирайте засегнатите дейности в графика; никакви дати не са преместени.",
     "staffing.title": "Кадрово осигуряване",
@@ -75056,6 +75059,9 @@ const resource = {
     "taxes.invalid": "Дайте на всеки данък собствено име и ставка от 0 до 100.",
     "taxes.per_line": "Вместо това една ставка на ДДС на ред",
     "taxes.no_einvoice": "Фактура с няколко данъка не може да се изпрати като електронна фактура.",
+    "uploads.limits_hint": "Разрешени: {{types}}. Размер на файл: до {{mb}} MB. Брой файлове: до {{max}}.",
+    "uploads.replace_named": "Замяна на {{name}}",
+    "uploads.pending": "Качено, още не е изпратено",
   }
 } as { translation: Record<string, string> };
 

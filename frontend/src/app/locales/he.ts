@@ -61946,6 +61946,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "התקבלה הצעה: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} הגישה הצעה עבור {{package}} בפרויקט {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "התקבלה הצעה חתומה עבור {{package}} בפרויקט {{project}}.",
+    "notifications.tendering.bid_declined.title": "ויתור על הגשת הצעה: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} לא תגיש הצעה עבור {{package}} בפרויקט {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "חברה שהוזמנה לא תגיש הצעה עבור {{package}} בפרויקט {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "שינוי מאושר ממתין לתכנון: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "הוראת שינוי {{code}} \"{{title}}\" אושרה. השפעה על הזמן בימים: {{days}}. עדכנו את הפעילויות המושפעות בלוח הזמנים; שום תאריך לא הוזז.",
     "staffing.title": "איוש",
@@ -75414,6 +75417,9 @@ const resource = {
     "taxes.invalid": "תנו לכל מס שם משלו ושיעור מ-0 עד 100.",
     "taxes.per_line": "במקום זאת שיעור מע\"מ אחד לכל שורה",
     "taxes.no_einvoice": "לא ניתן לשלוח חשבונית עם כמה מסים כחשבונית אלקטרונית.",
+    "uploads.limits_hint": "מותר: {{types}}. גודל לקובץ: עד {{mb}} MB. מספר קבצים: עד {{max}}.",
+    "uploads.replace_named": "החלפת {{name}}",
+    "uploads.pending": "הועלה, טרם נשלח",
   }
 } as { translation: Record<string, string> };
 

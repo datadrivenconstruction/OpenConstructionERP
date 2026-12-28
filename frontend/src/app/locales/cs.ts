@@ -62935,6 +62935,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Přijata nabídka: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} podala nabídku na {{package}} v projektu {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Byla přijata zapečetěná nabídka na {{package}} v projektu {{project}}.",
+    "notifications.tendering.bid_declined.title": "Odmítnutí nabídky: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} nepodá nabídku na {{package}} v projektu {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Oslovená firma nepodá nabídku na {{package}} v projektu {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Schválená změna čeká na naplánování: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Změnový list {{code}} \"{{title}}\" je schválena. Dopad na termín ve dnech: {{days}}. Upravte dotčené činnosti v harmonogramu; žádná data nebyla posunuta.",
     "staffing.title": "Personální obsazení",
@@ -76465,6 +76468,9 @@ const resource = {
     "taxes.invalid": "Zadejte každé dani vlastní název a sazbu od 0 do 100.",
     "taxes.per_line": "Použít raději jednu sazbu DPH na řádek",
     "taxes.no_einvoice": "Fakturu s více daněmi nelze odeslat jako elektronickou fakturu.",
+    "uploads.limits_hint": "Povoleno: {{types}}. Velikost souboru: až {{mb}} MB. Počet souborů: až {{max}}.",
+    "uploads.replace_named": "Nahradit {{name}}",
+    "uploads.pending": "Nahráno, zatím neodesláno",
   }
 } as { translation: Record<string, string> };
 

@@ -62540,6 +62540,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Teklif alındı: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}}, {{project}} projesindeki {{package}} için teklif verdi.",
     "notifications.tendering.bid_received_sealed.body": "{{project}} projesindeki {{package}} için kapalı teklif alındı.",
+    "notifications.tendering.bid_declined.body": "{{company}}, {{project}} projesinde {{package}} için teklif vermeyecek.",
+    "notifications.tendering.bid_declined.title": "Teklif vermekten vazgeçildi: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Davet edilen bir firma {{project}} projesinde {{package}} için teklif vermeyecek.",
     "notifications.schedule.change_awaiting_planning.title": "Onaylanan değişiklik planlama bekliyor: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Değişiklik Emri {{code}} \"{{title}}\" onaylandı. Gün olarak süre etkisi: {{days}}. İş programında etkilenen aktiviteleri gözden geçirin; hiçbir tarih değiştirilmedi.",
     "staffing.title": "Kadro",
@@ -75929,6 +75932,9 @@ const resource = {
     "taxes.invalid": "Her vergiye kendi adını ve 0 ile 100 arasında bir oran verin.",
     "taxes.per_line": "Bunun yerine satır başına tek KDV oranı",
     "taxes.no_einvoice": "Birden çok vergi içeren fatura e-fatura olarak gönderilemez.",
+    "uploads.limits_hint": "İzin verilen: {{types}}. Dosya başına boyut: en fazla {{mb}} MB. Dosya sayısı: en fazla {{max}}.",
+    "uploads.replace_named": "{{name}} dosyasını değiştir",
+    "uploads.pending": "Yüklendi, henüz gönderilmedi",
   }
 } as { translation: Record<string, string> };
 

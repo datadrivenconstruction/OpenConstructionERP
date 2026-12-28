@@ -16,13 +16,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, Loader2, Truck, Upload } from 'lucide-react';
+import { AlertCircle, FileText, Loader2, Trash2, Truck, Upload } from 'lucide-react';
 import { Badge, Button, Card, EmptyState } from '@/shared/ui';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
+import { UploadLimitsHint } from '@/shared/ui/UploadLimitsHint';
 import { useToastStore } from '@/stores/useToastStore';
 import {
   listMyDeliveries,
   listMyPurchaseOrders,
+  removeMyDeliveryDocument,
   submitMyDelivery,
   uploadMyDeliveryDocument,
   type PortalDeliverySubmit,
@@ -98,40 +100,97 @@ export function buildDeliveryPayload(draft: DeliveryDraft): PortalDeliverySubmit
 function UploadButton({
   poId,
   label,
+  documentId,
+  accept,
   onUploaded,
 }: {
   poId: string;
   label: string;
+  /** The file already in this slot; a new upload takes its place. */
+  documentId: string;
+  accept: string;
   onUploaded: (documentId: string, name: string) => void;
 }) {
   const { t } = useTranslation();
-  const addToast = useToastStore((s) => s.addToast);
+  const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const upload = useMutation({
-    mutationFn: (file: File) => uploadMyDeliveryDocument(poId, file),
+    mutationFn: (file: File) => uploadMyDeliveryDocument(poId, file, documentId || undefined),
     onSuccess: (doc) => {
       setName(doc.name);
       onUploaded(doc.document_id, doc.name);
+      queryClient.invalidateQueries({ queryKey: ['portal-deliveries', 'orders'] });
     },
-    onError: (e: Error) =>
-      addToast({ type: 'error', title: t('common.error', { defaultValue: 'Error' }), message: e.message }),
   });
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-oe-blue">
-      {upload.isPending ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-      <span>{name || label}</span>
-      <input
-        type="file"
-        className="sr-only"
-        accept=".pdf,image/*"
-        disabled={upload.isPending}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) upload.mutate(file);
-          e.target.value = '';
-        }}
-      />
-    </label>
+    <div className="space-y-1">
+      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-oe-blue">
+        {upload.isPending ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+        <span>{(documentId && name) || label}</span>
+        <input
+          type="file"
+          className="sr-only"
+          accept={accept}
+          disabled={upload.isPending}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) upload.mutate(file);
+            e.target.value = '';
+          }}
+        />
+      </label>
+      {upload.isError && (
+        <p role="alert" className="text-xs text-semantic-error">
+          {(upload.error as Error).message}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Files uploaded for the order that are not sent yet, each of which can be taken back. */
+function PendingFiles({ po, onRemoved }: { po: PortalPurchaseOrder; onRemoved: (documentId: string) => void }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: (documentId: string) => removeMyDeliveryDocument(po.id, documentId),
+    onSuccess: (_void, documentId) => {
+      onRemoved(documentId);
+      queryClient.invalidateQueries({ queryKey: ['portal-deliveries', 'orders'] });
+    },
+  });
+  const files = po.pending_documents ?? [];
+  if (files.length === 0) return null;
+  return (
+    <div className="space-y-1">
+      <p className="text-xs font-medium text-content-secondary">
+        {t('uploads.pending', { defaultValue: 'Uploaded, not sent yet' })}
+      </p>
+      <ul className="space-y-1">
+        {files.map((file) => (
+          <li key={file.document_id} className="flex items-center justify-between gap-2 text-xs">
+            <span className="flex min-w-0 items-center gap-2 text-content-secondary">
+              <FileText size={12} aria-hidden className="shrink-0" />
+              <span className="truncate">{file.name}</span>
+            </span>
+            <button
+              type="button"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(file.document_id)}
+              className="grid min-h-11 min-w-11 place-items-center rounded text-content-tertiary hover:bg-surface-secondary disabled:opacity-50"
+              aria-label={t('buyer_portal.kyc.remove_file', { defaultValue: 'Remove {{name}}', name: file.name })}
+            >
+              <Trash2 size={12} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {remove.isError && (
+        <p role="alert" className="text-xs text-semantic-error">
+          {(remove.error as Error).message}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -147,6 +206,8 @@ export function PortalDeliveriesTab() {
   const orders = useMemo(() => ordersQ.data?.items ?? [], [ordersQ.data]);
   const types = ordersQ.data?.certificate_types ?? [];
   const deliverable = orders.filter((o) => o.can_deliver);
+  const limits = ordersQ.data?.upload_limits;
+  const accept = limits ? limits.extensions.map((ext) => `.${ext}`).join(',') : '.pdf,image/*';
 
   const [draft, setDraft] = useState<DeliveryDraft>({
     po_id: '',
@@ -258,8 +319,23 @@ export function PortalDeliveriesTab() {
               <UploadButton
                 key={`note-${po.id}`}
                 poId={po.id}
+                documentId={draft.delivery_note_document_id}
+                accept={accept}
                 label={t('portal.deliveries.upload_note', { defaultValue: 'Upload the delivery note (PDF or photo)' })}
                 onUploaded={(id) => setDraft((d) => ({ ...d, delivery_note_document_id: id }))}
+              />
+              <UploadLimitsHint limits={limits} />
+              <PendingFiles
+                po={po}
+                onRemoved={(id) =>
+                  setDraft((d) => ({
+                    ...d,
+                    delivery_note_document_id: d.delivery_note_document_id === id ? '' : d.delivery_note_document_id,
+                    lines: d.lines.map((l) =>
+                      l.certificate_document_id === id ? { ...l, certificate_document_id: '' } : l,
+                    ),
+                  }))
+                }
               />
               <div className="space-y-3">
                 {po.lines.map((line, idx) => {
@@ -336,6 +412,8 @@ export function PortalDeliveriesTab() {
                         <UploadButton
                           key={`cert-${po.id}-${line.id}`}
                           poId={po.id}
+                          documentId={l.certificate_document_id}
+                          accept={accept}
                           label={t('portal.deliveries.upload_certificate', {
                             defaultValue: 'Upload the certificate scan',
                           })}

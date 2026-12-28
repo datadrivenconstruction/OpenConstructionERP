@@ -61619,6 +61619,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Ұсыныс түсті: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} {{project}} жобасындағы {{package}} бойынша ұсыныс берді.",
     "notifications.tendering.bid_received_sealed.body": "{{project}} жобасындағы {{package}} бойынша мөрленген ұсыныс түсті.",
+    "notifications.tendering.bid_declined.title": "Ұсыныс беруден бас тартты: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} {{project}} жобасындағы {{package}} бойынша ұсыныс бермейді.",
+    "notifications.tendering.bid_declined_sealed.body": "Шақырылған компания {{project}} жобасындағы {{package}} бойынша ұсыныс бермейді.",
     "notifications.schedule.change_awaiting_planning.title": "Бекітілген өзгеріс жоспарлауды күтуде: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Өзгеріс бұйрығы {{code}} «{{title}}» бекітілді. Мерзімге әсері, күнмен: {{days}}. Кестедегі тиісті жұмыстарды түзетіңіз; ешбір күн жылжытылған жоқ.",
     "staffing.title": "Штат",
@@ -75008,6 +75011,9 @@ const resource = {
     "taxes.invalid": "Әр салыққа жеке атау мен 0-ден 100-ге дейінгі мөлшерлеме беріңіз.",
     "taxes.per_line": "Оның орнына әр жолға бір ҚҚС мөлшерлемесі",
     "taxes.no_einvoice": "Бірнеше салығы бар шотты электрондық шот ретінде жіберуге болмайды.",
+    "uploads.limits_hint": "Рұқсат етілген: {{types}}. Файл өлшемі: {{mb}} МБ дейін. Файл саны: {{max}} дейін.",
+    "uploads.replace_named": "{{name}} файлын ауыстыру",
+    "uploads.pending": "Жүктелді, әлі жіберілген жоқ",
   }
 } as { translation: Record<string, string> };
 

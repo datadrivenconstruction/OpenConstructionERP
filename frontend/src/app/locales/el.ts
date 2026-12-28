@@ -61619,6 +61619,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Λήφθηκε προσφορά: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}}: υποβλήθηκε προσφορά για {{package}} στο έργο {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Λήφθηκε σφραγισμένη προσφορά για {{package}} στο έργο {{project}}.",
+    "notifications.tendering.bid_declined.title": "Άρνηση υποβολής προσφοράς: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}}: δεν θα υποβληθεί προσφορά για {{package}} στο έργο {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Μια προσκεκλημένη εταιρεία δεν θα υποβάλει προσφορά για {{package}} στο έργο {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Εγκεκριμένη αλλαγή προς προγραμματισμό: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Η εντολή αλλαγής {{code}} \"{{title}}\" εγκρίθηκε. Επίπτωση στον χρόνο σε ημέρες: {{days}}. Αναθεωρήστε τις σχετικές δραστηριότητες στο χρονοδιάγραμμα· καμία ημερομηνία δεν μετακινήθηκε.",
     "staffing.title": "Στελέχωση",
@@ -75018,6 +75021,9 @@ const resource = {
     "taxes.invalid": "Δώστε σε κάθε φόρο δικό του όνομα και συντελεστή από 0 έως 100.",
     "taxes.per_line": "Χρήση ενός συντελεστή ΦΠΑ ανά γραμμή",
     "taxes.no_einvoice": "Τιμολόγιο με πολλούς φόρους δεν μπορεί να σταλεί ως ηλεκτρονικό τιμολόγιο.",
+    "uploads.limits_hint": "Επιτρέπονται: {{types}}. Μέγεθος ανά αρχείο: έως {{mb}} MB. Αριθμός αρχείων: έως {{max}}.",
+    "uploads.replace_named": "Αντικατάσταση {{name}}",
+    "uploads.pending": "Μεταφορτώθηκε, δεν έχει σταλεί ακόμη",
   }
 } as { translation: Record<string, string> };
 

@@ -58433,6 +58433,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Oferta recibida: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} presentó una oferta para {{package}} en {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Se recibió una oferta sellada para {{package}} en {{project}}.",
+    "notifications.tendering.bid_declined.title": "Renuncia a ofertar: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} no presentará oferta para {{package}} en {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Una empresa invitada no presentará oferta para {{package}} en {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Cambio aprobado pendiente de planificar: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "La orden de cambio {{code}} \"{{title}}\" está aprobada. Impacto en el plazo en días: {{days}}. Revise las actividades afectadas en el cronograma; no se ha movido ninguna fecha.",
     "staffing.title": "Dotación de personal",
@@ -67360,6 +67363,9 @@ const resource = {
     "leveling_run.move_up": "Subir {{name}}",
     "leveling_run.move_down": "Bajar {{name}}",
     "leveling_run.reset_order": "Todos iguales",
+    "uploads.limits_hint": "Permitido: {{types}}. Tamaño por archivo: hasta {{mb}} MB. Número de archivos: hasta {{max}}.",
+    "uploads.replace_named": "Sustituir {{name}}",
+    "uploads.pending": "Subido, aún sin enviar",
   }
 } as { translation: Record<string, string> };
 

@@ -61634,6 +61634,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Санал ирлээ: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} {{project}} төслийн {{package}}-д санал ирүүлсэн.",
     "notifications.tendering.bid_received_sealed.body": "{{project}} төслийн {{package}}-д битүүмжилсэн санал ирлээ.",
+    "notifications.tendering.bid_declined.title": "Санал өгөхөөс татгалзсан: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} нь {{project}} төслийн {{package}} багцад санал ирүүлэхгүй.",
+    "notifications.tendering.bid_declined_sealed.body": "Уригдсан компани {{project}} төслийн {{package}} багцад санал ирүүлэхгүй.",
     "notifications.schedule.change_awaiting_planning.title": "Батлагдсан өөрчлөлт төлөвлөлт хүлээж байна: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Өөрчлөлтийн тушаал {{code}} \"{{title}}\" батлагдлаа. Хугацааны нөлөө, өдрөөр: {{days}}. Хуваарь дахь холбогдох ажлуудыг засна уу; ямар ч огноо шилжээгүй.",
     "staffing.title": "Хүн хүчний бүрэлдэхүүн",
@@ -75066,6 +75069,9 @@ const resource = {
     "taxes.invalid": "Татвар бүрд өөрийн нэр болон 0-ээс 100 хүртэлх хувь өгнө үү.",
     "taxes.per_line": "Оронд нь мөр бүрд НӨАТ-ын нэг хувь",
     "taxes.no_einvoice": "Олон татвартай нэхэмжлэхийг цахим нэхэмжлэхээр илгээх боломжгүй.",
+    "uploads.limits_hint": "Зөвшөөрөгдсөн: {{types}}. Файлын хэмжээ: {{mb}} МБ хүртэл. Файлын тоо: {{max}} хүртэл.",
+    "uploads.replace_named": "{{name}} файлыг солих",
+    "uploads.pending": "Байршуулсан, хараахан илгээгээгүй",
   }
 } as { translation: Record<string, string> };
 

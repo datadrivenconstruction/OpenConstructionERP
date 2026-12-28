@@ -61616,6 +61616,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Natanggap ang alok: {{package}}",
     "notifications.tendering.bid_received.body": "Nagsumite ang {{company}} ng alok para sa {{package}} sa {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Nakatanggap ng selyadong alok para sa {{package}} sa {{project}}.",
+    "notifications.tendering.bid_declined.title": "Tumangging mag-bid: {{package}}",
+    "notifications.tendering.bid_declined.body": "Hindi magsusumite ang {{company}} ng alok para sa {{package}} sa {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Hindi magsusumite ang isang inimbitahang kumpanya ng alok para sa {{package}} sa {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Aprubadong pagbabago na dapat iplano: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Aprubado na ang change order {{code}} \"{{title}}\". Epekto sa oras, sa araw: {{days}}. Baguhin ang mga apektadong aktibidad sa iskedyul; walang petsang inusog.",
     "staffing.title": "Staffing",
@@ -75011,6 +75014,9 @@ const resource = {
     "taxes.invalid": "Bigyan ang bawat buwis ng sariling pangalan at rate mula 0 hanggang 100.",
     "taxes.per_line": "Isang VAT rate bawat linya na lang",
     "taxes.no_einvoice": "Ang invoice na may ilang buwis ay hindi maipapadala bilang electronic invoice.",
+    "uploads.limits_hint": "Pinapayagan: {{types}}. Laki bawat file: hanggang {{mb}} MB. Bilang ng file: hanggang {{max}}.",
+    "uploads.replace_named": "Palitan ang {{name}}",
+    "uploads.pending": "Na-upload na, hindi pa naipapadala",
   }
 } as { translation: Record<string, string> };
 

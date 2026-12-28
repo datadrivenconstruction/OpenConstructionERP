@@ -61775,6 +61775,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Сунуш келди: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} {{project}} долбоорундагы {{package}} боюнча сунуш берди.",
     "notifications.tendering.bid_received_sealed.body": "{{project}} долбоорундагы {{package}} боюнча мөөр басылган сунуш келди.",
+    "notifications.tendering.bid_declined.title": "Сунуш берүүдөн баш тартты: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} {{project}} долбоорундагы {{package}} боюнча сунуш бербейт.",
+    "notifications.tendering.bid_declined_sealed.body": "Чакырылган компания {{project}} долбоорундагы {{package}} боюнча сунуш бербейт.",
     "notifications.schedule.change_awaiting_planning.title": "Бекитилген өзгөртүү пландоону күтүүдө: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Өзгөртүү буйругу {{code}} «{{title}}» бекитилди. Мөөнөткө таасири, күн менен: {{days}}. Графиктеги тиешелүү иштерди оңдоңуз; эч бир күн жылдырылган жок.",
     "staffing.title": "Штат",
@@ -75164,6 +75167,9 @@ const resource = {
     "taxes.invalid": "Ар бир салыкка өз аталышын жана 0дөн 100гө чейинки ченди бериңиз.",
     "taxes.per_line": "Анын ордуна ар бир сапка бир КНС чени",
     "taxes.no_einvoice": "Бир нече салыгы бар эсепти электрондук эсеп катары жөнөтүүгө болбойт.",
+    "uploads.limits_hint": "Уруксат берилген: {{types}}. Файлдын өлчөмү: {{mb}} МБ чейин. Файлдардын саны: {{max}} чейин.",
+    "uploads.replace_named": "{{name}} файлын алмаштыруу",
+    "uploads.pending": "Жүктөлдү, азырынча жөнөтүлгөн жок",
   }
 } as { translation: Record<string, string> };
 

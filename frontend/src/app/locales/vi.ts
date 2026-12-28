@@ -61417,6 +61417,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Đã nhận chào giá: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} đã nộp chào giá cho {{package}} tại {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Đã nhận một chào giá niêm phong cho {{package}} tại {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} sẽ không nộp hồ sơ chào giá cho {{package}} tại {{project}}.",
+    "notifications.tendering.bid_declined.title": "Từ chối dự thầu: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Một công ty được mời sẽ không nộp hồ sơ chào giá cho {{package}} tại {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Thay đổi đã duyệt chờ lập kế hoạch: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Lệnh thay đổi {{code}} \"{{title}}\" đã được phê duyệt. Ảnh hưởng thời gian tính theo ngày: {{days}}. Hãy điều chỉnh các công việc bị ảnh hưởng trong tiến độ; không có ngày nào bị dời.",
     "staffing.title": "Nhân sự",
@@ -74767,6 +74770,9 @@ const resource = {
     "taxes.invalid": "Hãy đặt cho mỗi loại thuế một tên riêng và thuế suất từ 0 đến 100.",
     "taxes.per_line": "Thay vào đó, dùng một thuế suất VAT cho mỗi dòng",
     "taxes.no_einvoice": "Hóa đơn có nhiều loại thuế không thể gửi dưới dạng hóa đơn điện tử.",
+    "uploads.limits_hint": "Cho phép: {{types}}. Dung lượng mỗi tệp: tối đa {{mb}} MB. Số tệp: tối đa {{max}}.",
+    "uploads.replace_named": "Thay thế {{name}}",
+    "uploads.pending": "Đã tải lên, chưa gửi",
   }
 } as { translation: Record<string, string> };
 

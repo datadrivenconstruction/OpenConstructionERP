@@ -62873,6 +62873,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Offerta ricevuta: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} ha presentato un'offerta per {{package}} su {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "È stata ricevuta un'offerta sigillata per {{package}} su {{project}}.",
+    "notifications.tendering.bid_declined.title": "Rinuncia all'offerta: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} non presenterà un'offerta per {{package}} in {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Un'impresa invitata non presenterà un'offerta per {{package}} in {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Modifica approvata da pianificare: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "L'ordine di modifica {{code}} \"{{title}}\" è approvato. Impatto sui tempi in giorni: {{days}}. Rivedi le attività interessate nel programma; nessuna data è stata spostata.",
     "staffing.title": "Organico",
@@ -76341,6 +76344,9 @@ const resource = {
     "taxes.invalid": "Assegna a ogni imposta un nome proprio e un'aliquota da 0 a 100.",
     "taxes.per_line": "Usa invece un'aliquota IVA per riga",
     "taxes.no_einvoice": "Una fattura con più imposte non può essere inviata come fattura elettronica.",
+    "uploads.limits_hint": "Consentiti: {{types}}. Dimensione per file: fino a {{mb}} MB. Numero di file: fino a {{max}}.",
+    "uploads.replace_named": "Sostituisci {{name}}",
+    "uploads.pending": "Caricato, non ancora inviato",
   }
 } as { translation: Record<string, string> };
 

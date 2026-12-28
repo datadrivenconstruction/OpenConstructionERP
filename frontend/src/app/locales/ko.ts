@@ -62025,6 +62025,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "견적 접수: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}}이(가) {{project}}의 {{package}}에 견적을 제출했습니다.",
     "notifications.tendering.bid_received_sealed.body": "{{project}}의 {{package}}에 봉인된 견적이 접수되었습니다.",
+    "notifications.tendering.bid_declined.title": "입찰 포기: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}}: {{project}} 프로젝트의 {{package}}에 견적을 제출하지 않습니다.",
+    "notifications.tendering.bid_declined_sealed.body": "초대된 업체 한 곳이 {{project}} 프로젝트의 {{package}}에 견적을 제출하지 않습니다.",
     "notifications.schedule.change_awaiting_planning.title": "승인된 변경이 계획을 기다립니다: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "변경 지시서 {{code}} \"{{title}}\"이(가) 승인되었습니다. 공기 영향(일수): {{days}}. 일정에서 해당 작업을 수정하세요. 날짜는 이동되지 않았습니다.",
     "staffing.title": "인력 배치",
@@ -75375,6 +75378,9 @@ const resource = {
     "taxes.invalid": "각 세금에 고유한 이름과 0에서 100 사이의 세율을 입력하세요.",
     "taxes.per_line": "대신 항목마다 부가세율 하나 사용",
     "taxes.no_einvoice": "여러 세금이 있는 송장은 전자 송장으로 보낼 수 없습니다.",
+    "uploads.limits_hint": "허용 형식: {{types}}. 파일당 크기: 최대 {{mb}} MB. 파일 수: 최대 {{max}}.",
+    "uploads.replace_named": "{{name}} 교체",
+    "uploads.pending": "업로드됨, 아직 보내지 않음",
   }
 } as { translation: Record<string, string> };
 

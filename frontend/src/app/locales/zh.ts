@@ -64242,6 +64242,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "收到报价：{{package}}",
     "notifications.tendering.bid_received.body": "{{company}} 已就 {{project}} 的 {{package}} 提交报价。",
     "notifications.tendering.bid_received_sealed.body": "{{project}} 的 {{package}} 收到一份密封报价。",
+    "notifications.tendering.bid_declined.body": "{{company}} 将不对 {{project}} 的 {{package}} 提交报价。",
+    "notifications.tendering.bid_declined.title": "放弃投标：{{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "一家受邀单位将不对 {{project}} 的 {{package}} 提交报价。",
     "notifications.schedule.change_awaiting_planning.title": "已批准的变更待纳入计划：{{code}}",
     "notifications.schedule.change_awaiting_planning.body": "变更令 {{code}}“{{title}}”已获批准。工期影响天数：{{days}}。请在进度计划中调整受影响的作业；日期未作任何移动。",
     "staffing.title": "人员配置",
@@ -77894,6 +77897,9 @@ const resource = {
     "taxes.invalid": "请为每个税项填写各自的名称和 0 到 100 之间的税率。",
     "taxes.per_line": "改为每行一个增值税税率",
     "taxes.no_einvoice": "含多个税项的发票不能作为电子发票发送。",
+    "uploads.limits_hint": "允许：{{types}}。单个文件大小：不超过 {{mb}} MB。文件数量：不超过 {{max}}。",
+    "uploads.replace_named": "替换 {{name}}",
+    "uploads.pending": "已上传，尚未发送",
   }
 } as { translation: Record<string, string> };
 

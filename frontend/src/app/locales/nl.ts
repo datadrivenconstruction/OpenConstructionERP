@@ -62540,6 +62540,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Offerte ontvangen: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} heeft een offerte ingediend voor {{package}} in {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Er is een verzegelde offerte ontvangen voor {{package}} in {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} dient geen offerte in voor {{package}} op {{project}}.",
+    "notifications.tendering.bid_declined.title": "Ziet af van inschrijving: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Een uitgenodigd bedrijf dient geen offerte in voor {{package}} op {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Goedgekeurde wijziging nog in te plannen: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Wijzigingsopdracht {{code}} \"{{title}}\" is goedgekeurd. Gevolg voor de tijd in dagen: {{days}}. Pas de betrokken activiteiten in de planning aan; er zijn geen datums verschoven.",
     "staffing.title": "Bezetting",
@@ -75939,6 +75942,9 @@ const resource = {
     "taxes.invalid": "Geef elke belasting een eigen naam en een tarief van 0 tot 100.",
     "taxes.per_line": "In plaats daarvan één btw-tarief per regel",
     "taxes.no_einvoice": "Een factuur met meerdere belastingen kan niet als e-factuur worden verzonden.",
+    "uploads.limits_hint": "Toegestaan: {{types}}. Grootte per bestand: tot {{mb}} MB. Aantal bestanden: tot {{max}}.",
+    "uploads.replace_named": "{{name}} vervangen",
+    "uploads.pending": "Geüpload, nog niet verzonden",
   }
 } as { translation: Record<string, string> };
 

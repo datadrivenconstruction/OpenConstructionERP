@@ -61990,6 +61990,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Ofertă primită: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} a depus o ofertă pentru {{package}} la {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "A fost primită o ofertă sigilată pentru {{package}} la {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} nu va depune ofertă pentru {{package}} la {{project}}.",
+    "notifications.tendering.bid_declined.title": "Renunțare la ofertare: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "O firmă invitată nu va depune ofertă pentru {{package}} la {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Modificare aprobată de planificat: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Dispoziția de modificare {{code}} \"{{title}}\" este aprobată. Impact asupra termenului în zile: {{days}}. Revizuiți activitățile afectate din grafic; nicio dată nu a fost mutată.",
     "staffing.title": "Personal",
@@ -75452,6 +75455,9 @@ const resource = {
     "taxes.invalid": "Dați fiecărei taxe un nume propriu și o cotă de la 0 la 100.",
     "taxes.per_line": "Folosește o cotă TVA pe linie",
     "taxes.no_einvoice": "O factură cu mai multe taxe nu poate fi trimisă ca factură electronică.",
+    "uploads.limits_hint": "Permise: {{types}}. Dimensiune per fișier: până la {{mb}} MB. Număr de fișiere: până la {{max}}.",
+    "uploads.replace_named": "Înlocuiește {{name}}",
+    "uploads.pending": "Încărcat, încă netrimis",
   }
 } as { translation: Record<string, string> };
 

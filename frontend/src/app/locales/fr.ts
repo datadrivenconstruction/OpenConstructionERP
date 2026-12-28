@@ -64613,6 +64613,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Offre reçue : {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} a remis une offre pour {{package}} sur {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Une offre scellée a été reçue pour {{package}} sur {{project}}.",
+    "notifications.tendering.bid_declined.title": "Refus de soumissionner : {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} ne remettra pas d'offre pour {{package}} sur {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Une entreprise invitée ne remettra pas d'offre pour {{package}} sur {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Modification approuvée à planifier : {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "L'ordre de modification {{code}} « {{title}} » est approuvé. Impact sur le délai en jours : {{days}}. Révisez les activités concernées dans le planning ; aucune date n'a été déplacée.",
     "staffing.title": "Effectifs",
@@ -78304,6 +78307,9 @@ const resource = {
     "taxes.invalid": "Donnez à chaque taxe un nom distinct et un taux de 0 à 100.",
     "taxes.per_line": "Plutôt un taux de TVA par ligne",
     "taxes.no_einvoice": "Une facture avec plusieurs taxes ne peut pas être envoyée comme facture électronique.",
+    "uploads.limits_hint": "Autorisés : {{types}}. Taille par fichier : jusqu'à {{mb}} Mo. Nombre de fichiers : jusqu'à {{max}}.",
+    "uploads.replace_named": "Remplacer {{name}}",
+    "uploads.pending": "Téléversé, pas encore envoyé",
   }
 } as { translation: Record<string, string> };
 

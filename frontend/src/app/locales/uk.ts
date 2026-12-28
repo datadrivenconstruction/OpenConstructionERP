@@ -63743,6 +63743,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Отримано пропозицію: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} подала пропозицію на {{package}} за проєктом {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Отримано запечатану пропозицію на {{package}} за проєктом {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} не подасть пропозицію щодо {{package}} у проєкті {{project}}.",
+    "notifications.tendering.bid_declined.title": "Відмова від участі в торгах: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Запрошена компанія не подасть пропозицію щодо {{package}} у проєкті {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Затверджена зміна очікує планування: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Замовлення на зміну {{code}} \"{{title}}\" затверджено. Вплив на строк у днях: {{days}}. Скоригуйте відповідні роботи в графіку; жодних дат не зсунуто.",
     "staffing.title": "Кадри",
@@ -77261,6 +77264,9 @@ const resource = {
     "taxes.invalid": "Вкажіть для кожного податку власну назву та ставку від 0 до 100.",
     "taxes.per_line": "Натомість одна ставка ПДВ на рядок",
     "taxes.no_einvoice": "Рахунок із кількома податками не можна надіслати як електронний рахунок.",
+    "uploads.limits_hint": "Дозволено: {{types}}. Розмір файлу: до {{mb}} МБ. Кількість файлів: до {{max}}.",
+    "uploads.replace_named": "Замінити {{name}}",
+    "uploads.pending": "Завантажено, ще не надіслано",
   }
 } as { translation: Record<string, string> };
 

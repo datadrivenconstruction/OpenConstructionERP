@@ -63748,6 +63748,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "收到報價：{{package}}",
     "notifications.tendering.bid_received.body": "{{company}} 已就 {{project}} 的 {{package}} 提交報價。",
     "notifications.tendering.bid_received_sealed.body": "{{project}} 的 {{package}} 收到一份密封報價。",
+    "notifications.tendering.bid_declined.body": "{{company}} 將不會就 {{project}} 的 {{package}} 提交報價。",
+    "notifications.tendering.bid_declined.title": "放棄投標：{{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "一家受邀公司將不會就 {{project}} 的 {{package}} 提交報價。",
     "notifications.schedule.change_awaiting_planning.title": "已批准的變更待納入計劃：{{code}}",
     "notifications.schedule.change_awaiting_planning.body": "變更單 {{code}}“{{title}}”已獲批准。工期影響日數：{{days}}。請在進度計劃中調整受影響的作業；日期未作任何移動。",
     "staffing.title": "人員配置",
@@ -77529,6 +77532,9 @@ const resource = {
     "taxes.invalid": "請為每個稅項填寫各自的名稱和 0 至 100 之間的稅率。",
     "taxes.per_line": "改為每行一個增值稅稅率",
     "taxes.no_einvoice": "含多個稅項的發票不能以電子發票發送。",
+    "uploads.limits_hint": "允許：{{types}}。單個檔案大小：不超過 {{mb}} MB。檔案數量：不超過 {{max}}。",
+    "uploads.replace_named": "更換 {{name}}",
+    "uploads.pending": "已上載，尚未發送",
   }
 } as { translation: Record<string, string> };
 

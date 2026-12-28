@@ -62590,6 +62590,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Taklif olindi: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} {{project}} loyihasidagi {{package}} uchun taklif berdi.",
     "notifications.tendering.bid_received_sealed.body": "{{project}} loyihasidagi {{package}} uchun muhrlangan taklif olindi.",
+    "notifications.tendering.bid_declined.body": "{{company}} {{project}} loyihasidagi {{package}} boʻyicha taklif bermaydi.",
+    "notifications.tendering.bid_declined.title": "Taklif berishdan voz kechdi: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Taklif qilingan kompaniya {{project}} loyihasidagi {{package}} boʻyicha taklif bermaydi.",
     "notifications.schedule.change_awaiting_planning.title": "Tasdiqlangan oʻzgarish rejalashtirishni kutmoqda: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Oʻzgartirish buyrugʻi {{code}} \"{{title}}\" tasdiqlandi. Muddatga taʼsiri, kunlarda: {{days}}. Jadvaldagi tegishli ishlarni tuzating; hech qanday sana surilmadi.",
     "staffing.title": "Kadrlar bilan taʼminlash",
@@ -75979,6 +75982,9 @@ const resource = {
     "taxes.invalid": "Har bir soliqqa alohida nom va 0 dan 100 gacha stavka bering.",
     "taxes.per_line": "Buning oʻrniga har bir qatorga bitta QQS stavkasi",
     "taxes.no_einvoice": "Bir nechta soliqli hisob-fakturani elektron hisob-faktura sifatida yuborib boʻlmaydi.",
+    "uploads.limits_hint": "Ruxsat etilgan: {{types}}. Fayl hajmi: {{mb}} MB gacha. Fayllar soni: {{max}} gacha.",
+    "uploads.replace_named": "{{name}} faylini almashtirish",
+    "uploads.pending": "Yuklandi, hali yuborilmagan",
   }
 } as { translation: Record<string, string> };
 

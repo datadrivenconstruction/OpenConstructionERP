@@ -63196,6 +63196,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Otrzymano ofertę: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} złożyła ofertę na {{package}} w projekcie {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Otrzymano zapieczętowaną ofertę na {{package}} w projekcie {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} nie złoży oferty na {{package}} w projekcie {{project}}.",
+    "notifications.tendering.bid_declined.title": "Rezygnacja ze złożenia oferty: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Zaproszona firma nie złoży oferty na {{package}} w projekcie {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Zatwierdzona zmiana do zaplanowania: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Zlecenie zmiany {{code}} \"{{title}}\" jest zatwierdzone. Wpływ na termin w dniach: {{days}}. Skoryguj odpowiednie zadania w harmonogramie; żadne daty nie zostały przesunięte.",
     "staffing.title": "Obsada",
@@ -76726,6 +76729,9 @@ const resource = {
     "taxes.invalid": "Nadaj każdemu podatkowi własną nazwę i stawkę od 0 do 100.",
     "taxes.per_line": "Użyj jednej stawki VAT na pozycję",
     "taxes.no_einvoice": "Faktury z kilkoma podatkami nie można wysłać jako faktury elektronicznej.",
+    "uploads.limits_hint": "Dozwolone: {{types}}. Rozmiar pliku: do {{mb}} MB. Liczba plików: do {{max}}.",
+    "uploads.replace_named": "Zastąp {{name}}",
+    "uploads.pending": "Przesłane, jeszcze niewysłane na budowę",
   }
 } as { translation: Record<string, string> };
 

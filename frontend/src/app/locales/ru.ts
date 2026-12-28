@@ -64786,6 +64786,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Получено предложение: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} подала предложение на {{package}} по проекту {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Получено запечатанное предложение на {{package}} по проекту {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} не подаст предложение по пакету {{package}} в проекте {{project}}.",
+    "notifications.tendering.bid_declined.title": "Отказ от участия в торгах: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Приглашённая компания не подаст предложение по пакету {{package}} в проекте {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Утвержденное изменение ожидает планирования: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Заказ на изменение {{code}} \"{{title}}\" утвержден. Влияние на срок в днях: {{days}}. Скорректируйте затронутые работы в графике; даты не сдвигались.",
     "staffing.title": "Кадры",
@@ -78769,6 +78772,9 @@ const resource = {
     "taxes.invalid": "Укажите для каждого налога своё название и ставку от 0 до 100.",
     "taxes.per_line": "Вместо этого одна ставка НДС на строку",
     "taxes.no_einvoice": "Счёт с несколькими налогами нельзя отправить как электронный счёт.",
+    "uploads.limits_hint": "Допустимо: {{types}}. Размер файла: до {{mb}} МБ. Число файлов: до {{max}}.",
+    "uploads.replace_named": "Заменить {{name}}",
+    "uploads.pending": "Загружено, ещё не отправлено",
   }
 } as { translation: Record<string, string> };
 

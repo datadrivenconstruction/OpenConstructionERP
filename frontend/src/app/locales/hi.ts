@@ -61662,6 +61662,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "ऑफ़र प्राप्त हुआ: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} ने {{project}} में {{package}} के लिए ऑफ़र जमा किया।",
     "notifications.tendering.bid_received_sealed.body": "{{project}} में {{package}} के लिए एक सीलबंद ऑफ़र प्राप्त हुआ।",
+    "notifications.tendering.bid_declined.title": "बोली देने से इनकार: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} {{project}} में {{package}} के लिए प्रस्ताव जमा नहीं करेगी।",
+    "notifications.tendering.bid_declined_sealed.body": "एक आमंत्रित कंपनी {{project}} में {{package}} के लिए प्रस्ताव जमा नहीं करेगी।",
     "notifications.schedule.change_awaiting_planning.title": "स्वीकृत परिवर्तन नियोजन की प्रतीक्षा में: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "चेंज ऑर्डर {{code}} \"{{title}}\" स्वीकृत है। समय पर प्रभाव, दिनों में: {{days}}। शेड्यूल में प्रभावित गतिविधियों को संशोधित करें; कोई तारीख नहीं बदली गई।",
     "staffing.title": "स्टाफ़िंग",
@@ -75051,6 +75054,9 @@ const resource = {
     "taxes.invalid": "हर कर को अपना नाम और 0 से 100 तक की दर दें।",
     "taxes.per_line": "इसके बजाय प्रति पंक्ति एक VAT दर",
     "taxes.no_einvoice": "कई करों वाला चालान इलेक्ट्रॉनिक चालान के रूप में नहीं भेजा जा सकता।",
+    "uploads.limits_hint": "अनुमत: {{types}}। प्रति फ़ाइल आकार: {{mb}} MB तक। फ़ाइलों की संख्या: {{max}} तक।",
+    "uploads.replace_named": "{{name}} बदलें",
+    "uploads.pending": "अपलोड हो गया, अभी भेजा नहीं गया",
   }
 } as { translation: Record<string, string> };
 

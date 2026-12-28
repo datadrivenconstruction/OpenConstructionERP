@@ -61929,6 +61929,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "অফার পাওয়া গেছে: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} {{project}} প্রকল্পে {{package}}-এর জন্য অফার জমা দিয়েছে।",
     "notifications.tendering.bid_received_sealed.body": "{{project}} প্রকল্পে {{package}}-এর জন্য একটি সিল করা অফার পাওয়া গেছে।",
+    "notifications.tendering.bid_declined.title": "দরপ্রস্তাব দিতে অস্বীকৃতি: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} {{project}} প্রকল্পে {{package}} এর জন্য প্রস্তাব জমা দেবে না।",
+    "notifications.tendering.bid_declined_sealed.body": "একটি আমন্ত্রিত প্রতিষ্ঠান {{project}} প্রকল্পে {{package}} এর জন্য প্রস্তাব জমা দেবে না।",
     "notifications.schedule.change_awaiting_planning.title": "অনুমোদিত পরিবর্তন পরিকল্পনার অপেক্ষায়: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "চেঞ্জ অর্ডার {{code}} \"{{title}}\" অনুমোদিত। সময়ের ওপর প্রভাব, দিনে: {{days}}। সময়সূচিতে প্রভাবিত কাজগুলো সংশোধন করুন; কোনো তারিখ সরানো হয়নি।",
     "staffing.title": "জনবল পরিকল্পনা",
@@ -75318,6 +75321,9 @@ const resource = {
     "taxes.invalid": "প্রতিটি করের নিজস্ব নাম ও 0 থেকে 100 পর্যন্ত হার দিন।",
     "taxes.per_line": "এর বদলে প্রতি লাইনে একটি ভ্যাট হার",
     "taxes.no_einvoice": "একাধিক কর থাকা চালান ইলেকট্রনিক চালান হিসেবে পাঠানো যায় না।",
+    "uploads.limits_hint": "অনুমোদিত: {{types}}। প্রতি ফাইলের আকার: সর্বোচ্চ {{mb}} MB। ফাইলের সংখ্যা: সর্বোচ্চ {{max}}।",
+    "uploads.replace_named": "{{name}} প্রতিস্থাপন করুন",
+    "uploads.pending": "আপলোড হয়েছে, এখনও পাঠানো হয়নি",
   }
 } as { translation: Record<string, string> };
 

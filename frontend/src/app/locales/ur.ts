@@ -61624,6 +61624,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "پیشکش موصول ہوئی: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} نے {{project}} میں {{package}} کے لیے پیشکش جمع کرائی۔",
     "notifications.tendering.bid_received_sealed.body": "{{project}} میں {{package}} کے لیے ایک سربمہر پیشکش موصول ہوئی۔",
+    "notifications.tendering.bid_declined.body": "{{company}} پروجیکٹ {{project}} میں {{package}} کے لیے پیشکش جمع نہیں کرائے گی۔",
+    "notifications.tendering.bid_declined.title": "پیشکش دینے سے معذرت: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "ایک مدعو کمپنی پروجیکٹ {{project}} میں {{package}} کے لیے پیشکش جمع نہیں کرائے گی۔",
     "notifications.schedule.change_awaiting_planning.title": "منظور شدہ تبدیلی منصوبہ بندی کی منتظر: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "تبدیلی کا حکم {{code}} \"{{title}}\" منظور ہو گیا۔ وقت پر اثر، دنوں میں: {{days}}۔ شیڈول میں متاثرہ سرگرمیوں پر نظر ثانی کریں؛ کوئی تاریخ نہیں بدلی گئی۔",
     "staffing.title": "عملے کی منصوبہ بندی",
@@ -75013,6 +75016,9 @@ const resource = {
     "taxes.invalid": "ہر ٹیکس کو اپنا نام اور 0 سے 100 تک شرح دیں۔",
     "taxes.per_line": "اس کے بجائے ہر سطر پر ایک VAT شرح",
     "taxes.no_einvoice": "کئی ٹیکس والا انوائس الیکٹرانک انوائس کے طور پر نہیں بھیجا جا سکتا۔",
+    "uploads.limits_hint": "اجازت یافتہ: {{types}}۔ فی فائل سائز: {{mb}} MB تک۔ فائلوں کی تعداد: {{max}} تک۔",
+    "uploads.replace_named": "{{name}} تبدیل کریں",
+    "uploads.pending": "اپ لوڈ ہو گئی، ابھی بھیجی نہیں گئی",
   }
 } as { translation: Record<string, string> };
 

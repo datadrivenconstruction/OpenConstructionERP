@@ -61408,6 +61408,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Penawaran diterima: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} mengajukan penawaran untuk {{package}} di {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Penawaran tersegel diterima untuk {{package}} di {{project}}.",
+    "notifications.tendering.bid_declined.title": "Menolak mengajukan penawaran: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} tidak akan mengajukan penawaran untuk {{package}} di {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Sebuah perusahaan yang diundang tidak akan mengajukan penawaran untuk {{package}} di {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Perubahan disetujui menunggu perencanaan: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Perintah perubahan {{code}} \"{{title}}\" telah disetujui. Dampak waktu dalam hari: {{days}}. Revisi aktivitas yang terdampak di jadwal; tidak ada tanggal yang digeser.",
     "staffing.title": "Penempatan personel",
@@ -74758,6 +74761,9 @@ const resource = {
     "taxes.invalid": "Beri setiap pajak nama sendiri dan tarif dari 0 sampai 100.",
     "taxes.per_line": "Sebagai gantinya, gunakan satu tarif PPN per baris",
     "taxes.no_einvoice": "Faktur dengan beberapa pajak tidak dapat dikirim sebagai faktur elektronik.",
+    "uploads.limits_hint": "Diizinkan: {{types}}. Ukuran per berkas: hingga {{mb}} MB. Jumlah berkas: hingga {{max}}.",
+    "uploads.replace_named": "Ganti {{name}}",
+    "uploads.pending": "Sudah diunggah, belum dikirim",
   }
 } as { translation: Record<string, string> };
 

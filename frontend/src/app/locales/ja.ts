@@ -62941,6 +62941,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "見積を受領: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} が {{project}} の {{package}} に見積を提出しました。",
     "notifications.tendering.bid_received_sealed.body": "{{project}} の {{package}} に封印された見積が届きました。",
+    "notifications.tendering.bid_declined.title": "入札辞退: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} は {{project}} の {{package}} に見積を提出しません。",
+    "notifications.tendering.bid_declined_sealed.body": "招待した会社の 1 社が {{project}} の {{package}} に見積を提出しません。",
     "notifications.schedule.change_awaiting_planning.title": "承認済みの変更が計画待ちです：{{code}}",
     "notifications.schedule.change_awaiting_planning.body": "変更指示 {{code}}「{{title}}」が承認されました。工期への影響（日数）：{{days}}。工程表の該当アクティビティを見直してください。日付は変更されていません。",
     "staffing.title": "人員配置",
@@ -76291,6 +76294,9 @@ const resource = {
     "taxes.invalid": "各税に固有の名称と 0 から 100 までの税率を入力してください。",
     "taxes.per_line": "代わりに明細ごとに 1 つの税率を使用",
     "taxes.no_einvoice": "複数の税を含む請求書は電子請求書として送信できません。",
+    "uploads.limits_hint": "使用できる形式: {{types}}。1 ファイルのサイズ: {{mb}} MB まで。ファイル数: {{max}} まで。",
+    "uploads.replace_named": "{{name}} を差し替え",
+    "uploads.pending": "アップロード済み、未送信",
   }
 } as { translation: Record<string, string> };
 

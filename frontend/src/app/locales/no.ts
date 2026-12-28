@@ -61659,6 +61659,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Tilbud mottatt: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} har levert tilbud på {{package}} i {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Et forseglet tilbud er mottatt for {{package}} i {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} leverer ikke tilbud på {{package}} i {{project}}.",
+    "notifications.tendering.bid_declined.title": "Avstår fra å gi tilbud: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Et invitert firma leverer ikke tilbud på {{package}} i {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Godkjent endring venter på planlegging: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Endringsordre {{code}} «{{title}}» er godkjent. Tidspåvirkning i dager: {{days}}. Revider de berørte aktivitetene i fremdriftsplanen; ingen datoer er flyttet.",
     "staffing.title": "Bemanning",
@@ -75056,6 +75059,9 @@ const resource = {
     "taxes.invalid": "Gi hver avgift et eget navn og en sats fra 0 til 100.",
     "taxes.per_line": "Bruk én MVA-sats per linje i stedet",
     "taxes.no_einvoice": "En faktura med flere avgifter kan ikke sendes som elektronisk faktura.",
+    "uploads.limits_hint": "Tillatt: {{types}}. Størrelse per fil: opptil {{mb}} MB. Antall filer: opptil {{max}}.",
+    "uploads.replace_named": "Erstatt {{name}}",
+    "uploads.pending": "Lastet opp, ikke sendt ennå",
   }
 } as { translation: Record<string, string> };
 

@@ -62274,6 +62274,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Anbud mottaget: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} har lämnat anbud på {{package}} i {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Ett förseglat anbud har tagits emot för {{package}} i {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} lämnar inget anbud på {{package}} i {{project}}.",
+    "notifications.tendering.bid_declined.title": "Avstår från att lämna anbud: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Ett inbjudet företag lämnar inget anbud på {{package}} i {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Godkänd ändring väntar på planering: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Ändringsorder {{code}} ”{{title}}” är godkänd. Tidspåverkan i dagar: {{days}}. Revidera de berörda aktiviteterna i tidplanen; inga datum har flyttats.",
     "staffing.title": "Bemanning",
@@ -75671,6 +75674,9 @@ const resource = {
     "taxes.invalid": "Ge varje skatt ett eget namn och en sats från 0 till 100.",
     "taxes.per_line": "Använd en momssats per rad i stället",
     "taxes.no_einvoice": "En faktura med flera skatter kan inte skickas som e-faktura.",
+    "uploads.limits_hint": "Tillåtet: {{types}}. Storlek per fil: upp till {{mb}} MB. Antal filer: upp till {{max}}.",
+    "uploads.replace_named": "Ersätt {{name}}",
+    "uploads.pending": "Uppladdat, inte skickat ännu",
   }
 } as { translation: Record<string, string> };
 
