@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { unwrapList } from './normalize';
+import { unwrapList, toNum } from './normalize';
 import { projectPath } from './deepLink';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 
@@ -12,7 +12,7 @@ interface ProjectInfo {
   code?: string;
   region?: string;
   currency?: string;
-  contract_value?: number;
+  contract_value?: string | number | null;
   status?: string;
 }
 
@@ -24,7 +24,8 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   cancelled: { bg: 'rgba(248, 81, 73, 0.15)', text: 'var(--chat-tool-error)' },
 };
 
-function formatCurrency(value: number | undefined, currency?: string): string {
+function formatCurrency(raw: unknown, currency?: string | null): string {
+  const value = toNum(raw);
   if (value == null) return '-';
   const formatted = value.toLocaleString(getNumberLocale(), { maximumFractionDigits: 0 });
   return currency ? `${formatted} ${currency}` : formatted;

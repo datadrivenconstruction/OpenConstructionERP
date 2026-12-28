@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
+from collections.abc import Collection
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -989,6 +990,8 @@ class ProjectService:
         status_filter: str | None = None,
         include_archived: bool = False,
         is_admin: bool = False,
+        project_ids: Collection[uuid.UUID] | None = None,
+        search: str | None = None,
     ) -> tuple[list[Project], int]:
         """List projects for a user with pagination. Admins see all.
 
@@ -1003,6 +1006,8 @@ class ProjectService:
             status=status_filter,
             exclude_archived=(status_filter is None and not include_archived),
             is_admin=is_admin,
+            project_ids=project_ids,
+            search=search,
         )
 
     # ── Internal helpers ──────────────────────────────────────────────────
