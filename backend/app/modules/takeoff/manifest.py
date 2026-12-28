@@ -14,6 +14,7 @@ manifest = ModuleManifest(
     author="OpenConstructionERP Core Team",
     category="extension",
     depends=["oe_projects", "oe_cad"],
+    optional_depends=["oe_boq", "oe_delivery_model", "oe_estimate_basis"],
     auto_install=False,
     enabled=True,
     inference=InferenceDeclaration(
