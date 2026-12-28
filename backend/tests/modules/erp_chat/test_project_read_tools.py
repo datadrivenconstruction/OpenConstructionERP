@@ -22,7 +22,7 @@ from app.modules.bid_management.models import (
 from app.modules.boq.models import BOQ, BOQMarkup, Position
 from app.modules.erp_chat import tools
 from app.modules.erp_chat.document_tools import handle_bid_find_gaps
-from app.modules.erp_chat.service import MAX_TOOL_RESULT_CHARS, _run_isolated, _truncate_tool_result
+from app.modules.erp_chat.service import MAX_TOOL_RESULT_CHARS, _truncate_tool_result
 from app.modules.projects.models import Project
 from app.modules.risk.models import RiskItem
 from app.modules.schedule.models import Activity, Schedule
@@ -364,6 +364,8 @@ async def test_bid_gaps_leave_out_withdrawn_and_invalid_bids(session) -> None:
 
 
 async def test_a_database_error_in_one_tool_does_not_break_the_next(session) -> None:
+    from app.modules.erp_chat.service import _run_isolated
+
     user = await _user(session)
     await _project(session, user)
 

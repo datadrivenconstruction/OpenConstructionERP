@@ -30,7 +30,7 @@ async def _call(session, token: str, name: str, **arguments: Any) -> dict[str, A
     async with http_client(build_app(session)) as client:
         resp = await client.post(
             f"{API_PREFIX}/",
-            json=rpc("tools/call", {"name": "call_tool", "arguments": {"name": name, "arguments": arguments}}),
+            json=rpc("tools/call", {"name": name, "arguments": arguments}),
             headers=auth(token),
         )
     result = resp.json()["result"]
