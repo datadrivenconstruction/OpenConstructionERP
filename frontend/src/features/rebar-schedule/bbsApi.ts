@@ -223,22 +223,20 @@ export interface MemberOptions {
   inspections: MemberInspection[];
 }
 
-const MEMBERS = '/v1/rebar-schedule/members';
-
 export const fetchMemberPage = (projectId: string, by: { id: string } | { name: string }) =>
   apiGet<MemberPageData>(
-    `${MEMBERS}/page/?project_id=${projectId}&${
+    `/v1/rebar-schedule/members/page/?project_id=${projectId}&${
       'id' in by ? `member_id=${encodeURIComponent(by.id)}` : `name=${encodeURIComponent(by.name)}`
     }`,
   );
 export const fetchMemberOptions = (projectId: string) =>
-  apiGet<MemberOptions>(`${MEMBERS}/options/?project_id=${projectId}`);
+  apiGet<MemberOptions>(`/v1/rebar-schedule/members/options/?project_id=${projectId}`);
 export const createMember = (body: MemberInput & { project_id: string; entry_ids: string[] }) =>
-  apiPost<MemberPageData>(`${MEMBERS}/`, body);
+  apiPost<MemberPageData>('/v1/rebar-schedule/members/', body);
 export const updateMember = (id: string, body: Partial<MemberInput>) =>
-  apiPatch<MemberPageData>(`${MEMBERS}/${id}`, body);
-export const deleteMember = (id: string) => apiDelete(`${MEMBERS}/${id}`);
+  apiPatch<MemberPageData>(`/v1/rebar-schedule/members/${id}`, body);
+export const deleteMember = (id: string) => apiDelete(`/v1/rebar-schedule/members/${id}`);
 export const linkMemberBars = (id: string, entryIds: string[]) =>
-  apiPost<MemberPageData>(`${MEMBERS}/${id}/bars`, { entry_ids: entryIds });
+  apiPost<MemberPageData>(`/v1/rebar-schedule/members/${id}/bars`, { entry_ids: entryIds });
 export const unlinkMemberBar = (id: string, entryId: string) =>
-  apiDelete<MemberPageData>(`${MEMBERS}/${id}/bars/${entryId}`);
+  apiDelete<MemberPageData>(`/v1/rebar-schedule/members/${id}/bars/${entryId}`);
