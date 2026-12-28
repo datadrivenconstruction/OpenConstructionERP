@@ -1106,6 +1106,15 @@
     "award_has_competition": {
       "fail": "Esta adjudicacion se apoya en {count} ofertas, menos de las {minimum} que exige una comparacion competitiva",
       "suggestion": "Justifique por escrito la adjudicacion directa, o invite a mas ofertantes"
+    },
+    "quantity_requested_once": {
+      "pass": "Ninguna cantidad del presupuesto está solicitada dos veces.",
+      "fail": "{line}: solicitado {requested} {unit}, el presupuesto contiene {quantity} {unit}.",
+      "suggestion": "Quite la cantidad de una de las solicitudes o cancele la solicitud obsoleta."
+    },
+    "bill_fully_requested": {
+      "pass": "Se han solicitado precios para todas las partidas del presupuesto.",
+      "fail": "Partidas aún no solicitadas por completo: {open} de {total}."
     }
   },
   "errors": {

@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "이 낙찰은 {count}개 견적을 근거로 하며, 경쟁 비교에 필요한 {minimum}개보다 적습니다",
       "suggestion": "단일 공급처 선정의 정당한 사유를 기록하거나 더 많은 업체를 초청하세요"
+    },
+    "quantity_requested_once": {
+      "pass": "내역서의 수량 중 중복으로 요청된 것이 없습니다.",
+      "fail": "{line}: 요청 수량 {requested} {unit}, 내역서 수량 {quantity} {unit}.",
+      "suggestion": "요청 중 하나에서 이 수량을 빼거나 더 이상 필요 없는 요청을 취소하세요."
+    },
+    "bill_fully_requested": {
+      "pass": "내역서의 모든 항목에 대해 가격을 요청했습니다.",
+      "fail": "아직 전부 요청되지 않은 항목: {total}개 중 {open}개."
     }
   },
   "errors": {

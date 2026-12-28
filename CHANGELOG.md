@@ -28,6 +28,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Only a contact the user may open, or the client of the project, can be put on an offer.
 - Demo logins can no longer e-mail other people: tender invitations, reminders and rejections, RFQs, addenda and answers, reports, handover dossiers, property documents and client portal invitations. The work itself still runs, only the mail is left out.
+- A page for requests from the BOQ, opened from Tenders. The BOQ is a tree on the left, and sections, positions or resources are dragged or added into several requests for quotation and tender packages, which are created together. The page shows how much of the BOQ is out for prices and warns about quantities requested twice, also across formal revisions of the BOQ.
+- The resource summary has a tab per kind of resource, and prices can be requested from each of them, labour, equipment and subcontract work included. The statement can be saved from the page.
+
+### Changed
+
+- The lines of a draft request for quotation show their full description, and their code and optional flag can be edited.
+
+### Fixed
+
+- Saving a draft request for quotation also saves its changed lines and a newly typed one. Before, they were discarded. The dialog stays open when a line is refused.
+- A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested. The marks in the resource summary also count requests from other formal revisions of the BOQ.
+- The notice of a new tender package goes out only after the package is stored.
 
 ## [21.2.0] - 2026-12-28
 

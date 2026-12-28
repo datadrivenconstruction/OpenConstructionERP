@@ -2,7 +2,8 @@
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 """Which RFQ or tender package already asks for a BOQ resource.
 
-An RFQ line made from a resource carries its key. A tender package asks for a
+An RFQ line made from a resource carries its key; one made from a whole bill
+line asks for every resource of that line. A tender package asks for a
 resource when it holds a line using it and its scope covers that component, so
 a package raised over whole sections marks their resources as well.
 """
@@ -13,11 +14,10 @@ import uuid
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.rfq_bidding.boq_resources import FALLBACK_UNIT, resource_key
-from app.modules.tendering.package_contents import line_components, read_scope, scope_to_metadata
+from app.modules.tendering.package_contents import line_components, scope_to_metadata
 
 
 def _key_of(component: Any) -> str:
@@ -47,40 +47,22 @@ def package_scope_for(positions: Iterable[Any], keys: set[str]) -> tuple[list[uu
 
 
 async def load_usage(session: AsyncSession, boq_id: uuid.UUID) -> dict[str, list[dict[str, str]]]:
-    """Resource key -> the RFQs and tender packages asking for it; cancelled ones do not count."""
-    from app.modules.boq.models import Position
-    from app.modules.rfq_bidding.models import RFQ, RFQLine
-    from app.modules.tendering.models import TenderPackage
-    from app.modules.tendering.service import _positions_in_scope
+    """Resource key -> the RFQs and tender packages asking for it; cancelled ones do not count.
 
-    usage: dict[str, dict[tuple[str, str], dict[str, str]]] = {}
+    Read from the ledger of the request workspace, so both count the same
+    requests: those of every formal revision of the bill.
+    """
+    from app.modules.rfq_bidding.workspace_service import RequestWorkspaceService
 
-    def mark(key: str, kind: str, record_id: uuid.UUID, title: str, state: str) -> None:
-        entry = {"kind": kind, "id": str(record_id), "title": title, "status": state}
-        usage.setdefault(key, {})[(kind, str(record_id))] = entry
-
-    rows = await session.execute(
-        select(RFQLine.metadata_, RFQ.id, RFQ.rfq_number, RFQ.title, RFQ.status)
-        .join(RFQ, RFQ.id == RFQLine.rfq_id)
-        .where(RFQLine.metadata_["boq_id"].as_string() == str(boq_id), RFQ.status != "cancelled")
-    )
-    for meta, rfq_id, number, title, state in rows.all():
-        key = (meta or {}).get("resource_key")
-        if key:
-            mark(str(key), "rfq", rfq_id, f"{number} {title}", state)
-
-    packages = (await session.execute(select(TenderPackage).where(TenderPackage.boq_id == boq_id))).scalars().all()
-    packages = [p for p in packages if not (p.metadata_ or {}).get("cancelled_at")]
-    if packages:
-        positions = list(
-            (await session.execute(select(Position).where(Position.boq_id == boq_id).order_by(Position.sort_order)))
-            .scalars()
-            .all()
-        )
-        for package in packages:
-            scope = read_scope(package.metadata_)
-            for position in _positions_in_scope(positions, dict(package.metadata_ or {})):
-                for component in line_components(position, scope):
-                    if component.included:
-                        mark(_key_of(component), "tender_package", package.id, package.name, package.status)
-    return {key: list(entries.values()) for key, entries in usage.items()}
+    bill, ledger = await RequestWorkspaceService(session).load_ledger(boq_id)
+    usage: dict[str, dict[Any, None]] = {}
+    for line in bill.lines.values():
+        whole = ledger.whole.get(line.id)
+        for key in line.components:
+            part = ledger.parts.get((line.id, key))
+            for request in [*(whole.by if whole else []), *(part.by if part else [])]:
+                usage.setdefault(key, {})[request] = None
+    return {
+        key: [{"kind": r.kind, "id": r.id, "title": r.title, "status": r.status} for r in requests]
+        for key, requests in usage.items()
+    }

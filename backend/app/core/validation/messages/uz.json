@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Bu tanlov {count} ta taklifga asoslangan, bu raqobatli taqqoslash uchun zarur boʻlgan {minimum} tadan kam",
       "suggestion": "Bitta manbadan xarid qilish nega asosli ekanini qayd eting yoki koʻproq taklif beruvchilarni taklif qiling"
+    },
+    "quantity_requested_once": {
+      "pass": "Qaydnomadagi hech bir hajm ikki marta soʻralmagan.",
+      "fail": "{line}: soʻralgani {requested} {unit}, qaydnomada {quantity} {unit}.",
+      "suggestion": "Hajmni soʻrovlardan biridan olib tashlang yoki eskirgan soʻrovni bekor qiling."
+    },
+    "bill_fully_requested": {
+      "pass": "Qaydnomaning barcha pozitsiyalari boʻyicha narx soʻralgan.",
+      "fail": "Hali toʻliq soʻralmagan pozitsiyalar: {total} tadan {open}."
     }
   },
   "errors": {

@@ -142,6 +142,32 @@ export function RfqInviteePicker({
 /** Unsaved edits by row, each with the call that saves it. */
 type PendingSaves = Map<string, () => Promise<unknown>>;
 
+/** What a row lets the user change, as the inputs hold it. */
+function lineForm(line: ScopeLine) {
+  return {
+    description: line.description,
+    unit: line.unit,
+    quantity: String(line.quantity),
+    code: line.code ?? '',
+    costLineId: line.cost_line_id ?? '',
+    optional: line.is_optional,
+  };
+}
+type LineForm = ReturnType<typeof lineForm>;
+
+/** Take over what the server holds, except where the user has typed since `known`. */
+function rebase(form: LineForm, known: LineForm, stored: LineForm): LineForm {
+  const keep = <K extends keyof LineForm>(k: K) => (form[k] === known[k] ? stored[k] : form[k]);
+  return {
+    description: keep('description'),
+    unit: keep('unit'),
+    quantity: keep('quantity'),
+    code: keep('code'),
+    costLineId: keep('costLineId'),
+    optional: keep('optional'),
+  };
+}
+
 function LineRow({
   projectId,
   rfqId,
@@ -158,15 +184,26 @@ function LineRow({
   t: Translate;
 }) {
   const addToast = useToastStore((s) => s.addToast);
-  const [description, setDescription] = useState(line.description);
-  const [unit, setUnit] = useState(line.unit);
-  const [quantity, setQuantity] = useState(String(line.quantity));
-  const [costLineId, setCostLineId] = useState(line.cost_line_id ?? '');
+  const [stored, setStored] = useState(() => lineForm(line));
+  const [form, setForm] = useState(stored);
+  const { description, unit, quantity, code, costLineId, optional } = form;
+  const edit = (change: Partial<LineForm>) => setForm((f) => ({ ...f, ...change }));
   const dirty =
-    description !== line.description ||
-    unit !== line.unit ||
-    quantity !== String(line.quantity) ||
-    costLineId !== (line.cost_line_id ?? '');
+    description !== stored.description ||
+    unit !== stored.unit ||
+    quantity !== stored.quantity ||
+    code.trim() !== stored.code ||
+    costLineId !== stored.costLineId ||
+    optional !== stored.optional;
+
+  // The row outlives a refetch, so a newer version of the line is merged into what is typed.
+  const [version, setVersion] = useState(line.updated_at);
+  if (version !== line.updated_at) {
+    const fresh = lineForm(line);
+    setVersion(line.updated_at);
+    setForm((f) => rebase(f, stored, fresh));
+    setStored(fresh);
+  }
 
   const fail = (err: unknown) =>
     addToast({
@@ -176,14 +213,21 @@ function LineRow({
     });
 
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (sent: LineForm) =>
       updateScopeLine(rfqId, line.id, {
-        description: description.trim(),
-        unit: unit.trim(),
-        quantity,
-        ...(costLineId !== (line.cost_line_id ?? '') ? { cost_line_id: costLineId || null } : {}),
+        description: sent.description.trim(),
+        unit: sent.unit.trim(),
+        quantity: sent.quantity,
+        ...(sent.costLineId !== stored.costLineId ? { cost_line_id: sent.costLineId || null } : {}),
+        ...(sent.code.trim() !== stored.code ? { code: sent.code.trim() || null } : {}),
+        ...(sent.optional !== stored.optional ? { is_optional: sent.optional } : {}),
       }),
-    onSuccess: onChanged,
+    onSuccess: (saved, sent) => {
+      const fresh = lineForm(saved);
+      setForm((f) => rebase(f, sent, fresh));
+      setStored(fresh);
+      onChanged();
+    },
     onError: fail,
   });
   const remove = useMutation({
@@ -193,49 +237,66 @@ function LineRow({
   });
 
   useEffect(() => {
-    if (dirty && !remove.isPending) pending.set(line.id, () => save.mutateAsync());
+    if (dirty && !remove.isPending) pending.set(line.id, () => save.mutateAsync(form));
     return () => {
       pending.delete(line.id);
     };
   });
 
   return (
-    <div className="flex items-center gap-2" data-testid="rfq-line-row">
-      <span className="w-6 text-xs text-content-tertiary">{line.line_no}</span>
-      <input
-        className="oe-input flex-1"
-        value={description}
-        required
-        onChange={(e) => setDescription(e.target.value)}
-        aria-label={t('rfq_bidding.line_description', { defaultValue: 'Description' })}
-      />
-      <input
-        className="oe-input w-16"
-        value={unit}
-        required
-        onChange={(e) => setUnit(e.target.value)}
-        aria-label={t('rfq_bidding.line_unit', { defaultValue: 'Unit' })}
-      />
-      <input
-        className="oe-input w-24"
-        inputMode="decimal"
-        value={quantity}
-        onChange={(e) => setQuantity(e.target.value)}
-        aria-label={t('rfq_bidding.line_quantity', { defaultValue: 'Quantity' })}
-      />
-      <CostLinePicker
-        projectId={projectId}
-        value={costLineId}
-        onChange={setCostLineId}
-        allowEmpty
-        placeholder={t('boq.cost_allocation.kind_line', { defaultValue: 'Cost line' })}
-        className="w-44"
-        data-testid="rfq-line-cost-line"
-      />
+    <div className="flex items-start gap-2 rounded-lg border border-border-light p-2" data-testid="rfq-line-row">
+      <span className="w-6 pt-2 text-xs text-content-tertiary">{line.line_no}</span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <textarea
+          className="oe-textarea min-h-0 w-full"
+          rows={Math.min(Math.max(Math.ceil(description.length / 70), 1), 5)}
+          value={description}
+          required
+          onChange={(e) => edit({ description: e.target.value })}
+          aria-label={t('rfq_bidding.line_description', { defaultValue: 'Description' })}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            className="oe-input w-28"
+            value={code}
+            maxLength={50}
+            onChange={(e) => edit({ code: e.target.value })}
+            placeholder={t('common.code', { defaultValue: 'Code' })}
+            aria-label={t('common.code', { defaultValue: 'Code' })}
+          />
+          <input
+            className="oe-input w-28 text-end tabular-nums"
+            inputMode="decimal"
+            value={quantity}
+            onChange={(e) => edit({ quantity: e.target.value })}
+            aria-label={t('rfq_bidding.line_quantity', { defaultValue: 'Quantity' })}
+          />
+          <input
+            className="oe-input w-20"
+            value={unit}
+            required
+            onChange={(e) => edit({ unit: e.target.value })}
+            aria-label={t('rfq_bidding.line_unit', { defaultValue: 'Unit' })}
+          />
+          <CostLinePicker
+            projectId={projectId}
+            value={costLineId}
+            onChange={(id) => edit({ costLineId: id })}
+            allowEmpty
+            placeholder={t('boq.cost_allocation.kind_line', { defaultValue: 'Cost line' })}
+            className="w-56"
+            data-testid="rfq-line-cost-line"
+          />
+          <label className="flex items-center gap-1.5 text-xs text-content-secondary">
+            <input type="checkbox" checked={optional} onChange={(e) => edit({ optional: e.target.checked })} />
+            {t('closeout.insights.optional', { defaultValue: 'Optional' })}
+          </label>
+        </div>
+      </div>
       <button
         type="button"
         disabled={!dirty || !description.trim() || !unit.trim() || save.isPending}
-        onClick={() => save.mutate()}
+        onClick={() => save.mutate(form)}
         className="rounded-lg border border-border-light p-1.5 text-content-secondary hover:bg-surface-secondary disabled:opacity-40"
         title={t('rfq_bidding.line_save', { defaultValue: 'Save line' })}
         aria-label={t('rfq_bidding.line_save', { defaultValue: 'Save line' })}
@@ -335,13 +396,19 @@ export function RfqLinesEditor({
         )}
         {editable
           ? lines.map((l) => (
-              <LineRow key={`${l.id}:${l.updated_at}`} projectId={rfq.project_id} rfqId={rfq.id} line={l} onChanged={refresh} pending={pending} t={t} />
+              <LineRow key={l.id} projectId={rfq.project_id} rfqId={rfq.id} line={l} onChanged={refresh} pending={pending} t={t} />
             ))
           : lines.map((l) => (
               <div key={l.id} className="flex gap-2 text-sm text-content-primary">
                 <span className="w-6 text-xs text-content-tertiary">{l.line_no}</span>
                 <span className="flex-1">
+                  {l.code && <span className="me-2 text-content-tertiary">{l.code}</span>}
                   {l.description}
+                  {l.is_optional && (
+                    <span className="ms-2 text-xs text-content-tertiary">
+                      ({t('closeout.insights.optional', { defaultValue: 'Optional' })})
+                    </span>
+                  )}
                   {costLineLabel(l.cost_line_id) && (
                     <span className="block text-xs text-content-tertiary">{costLineLabel(l.cost_line_id)}</span>
                   )}

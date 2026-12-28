@@ -69,6 +69,7 @@ describe('TendersPage', () => {
     });
     renderPage();
     expect(await screen.findByText('TND-0001')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Requests from the BOQ' })).toBeInTheDocument();
     const rfq = screen.getByText('RFQ-7').closest('a');
     expect(rfq?.getAttribute('href')).toMatch(/^\/tenders\/[0-9a-f-]+$/);
     expect(screen.getByText('Nord')).toBeInTheDocument();

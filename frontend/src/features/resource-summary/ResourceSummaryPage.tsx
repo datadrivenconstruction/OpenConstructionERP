@@ -7,20 +7,22 @@
 // machine and subcontract line, so a buyer sees a single schedule of what the
 // estimate implies they must procure. A second "Buy-list" tab distils just the
 // material lines into a purchase list grouped by material, with a client-side
-// CSV export. Reads existing per-position splits; it never edits the estimate.
+// CSV export; one tab per kind of resource leads from its lines to the requests. Reads existing per-position splits; it never edits the estimate.
 
 import { useState } from 'react';
-import { useMutation, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
 import {
+  Archive,
   Boxes,
   ClipboardList,
   FilePlus,
   HardHat,
   Layers,
   Package,
+  Send,
   ShoppingCart,
   Truck,
   Users,
@@ -33,6 +35,7 @@ import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { QuantityDisplay } from '@/shared/ui/QuantityDisplay';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { getErrorMessage } from '@/shared/lib/api';
+import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import {
@@ -43,6 +46,9 @@ import {
   isEmptyBuyList,
   isEmptyStatement,
   kindAccentClass,
+  listResourceSnapshots,
+  requestWorkspacePath,
+  saveResourceSnapshot,
   statementCurrency,
   type MaterialBuyListResponse,
   type ResourceStatementGroup,
@@ -57,7 +63,7 @@ const KIND_ICON: Record<string, LucideIcon> = {
   other: Layers,
 };
 
-type ResourceTab = 'statement' | 'buy-list';
+type ResourceTab = 'statement' | 'buy-list' | `kind-${string}`;
 
 const TAB_IDS = tabIds('resource-summary');
 
@@ -65,7 +71,9 @@ export function ResourceSummaryPage() {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const activeProjectId = useProjectContextStore((s) => s.activeProjectId);
-  const [activeTab, setActiveTab] = useState<ResourceTab>('statement');
+  const queryClient = useQueryClient();
+  const maySnapshot = useHasPermission('resource_summary.snapshot');
+  const [chosenTab, setActiveTab] = useState<ResourceTab>('statement');
 
   const query = useQuery({
     queryKey: ['resource-summary', activeProjectId],
@@ -73,6 +81,10 @@ export function ResourceSummaryPage() {
     enabled: !!activeProjectId,
     staleTime: 30_000,
   });
+
+  // A kind can disappear with the next refresh, or with another project.
+  const kindGroup = query.data?.groups.find((g) => `kind-${g.kind}` === chosenTab);
+  const activeTab: ResourceTab = chosenTab === 'buy-list' || kindGroup ? chosenTab : 'statement';
 
   // The buy-list is a second read of the same positions; fetch it lazily the
   // first time its tab is opened so the default view stays as light as before.
@@ -94,6 +106,26 @@ export function ResourceSummaryPage() {
     },
   });
 
+  const snapshots = useQuery({
+    queryKey: ['resource-snapshots', activeProjectId],
+    queryFn: () => listResourceSnapshots(activeProjectId as string),
+    enabled: !!activeProjectId && activeTab === 'statement',
+    staleTime: 30_000,
+  });
+  const snapshot = useMutation({
+    mutationFn: () => saveResourceSnapshot(activeProjectId as string),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['resource-snapshots', activeProjectId] });
+    },
+    onError: (e) => {
+      addToast({
+        type: 'error',
+        title: t('resourceSummary.snapshot.save', { defaultValue: 'Save statement' }),
+        message: getErrorMessage(e),
+      });
+    },
+  });
+
   const data = query.data;
   const currency = statementCurrency(data);
   const buyListData = buyListQuery.data;
@@ -103,7 +135,8 @@ export function ResourceSummaryPage() {
   const canExport =
     activeTab === 'statement'
       ? !!data && !isEmptyStatement(data)
-      : !!buyListData && !isEmptyBuyList(buyListData);
+      : activeTab === 'buy-list' && !!buyListData && !isEmptyBuyList(buyListData);
+  const canSnapshot = maySnapshot && activeTab === 'statement' && !!data && !isEmptyStatement(data);
   const exporting = activeTab === 'statement' && download.isPending;
 
   const handleExport = () => {
@@ -122,19 +155,32 @@ export function ResourceSummaryPage() {
           'Resource splits from every position rolled up into one procurement statement: labour-hours and the quantity and cost of each material, machine and subcontract line.',
       })}
       actions={
-        canExport ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Upload size={14} />}
-            onClick={handleExport}
-            disabled={exporting}
-          >
-            {exporting
-              ? t('resourceSummary.exporting', { defaultValue: 'Exporting...' })
-              : t('resourceSummary.exportCsv', { defaultValue: 'Export CSV' })}
-          </Button>
-        ) : null
+        <>
+          {canSnapshot && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Archive size={14} />}
+              onClick={() => snapshot.mutate()}
+              loading={snapshot.isPending}
+            >
+              {t('resourceSummary.snapshot.save', { defaultValue: 'Save statement' })}
+            </Button>
+          )}
+          {canExport && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Upload size={14} />}
+              onClick={handleExport}
+              disabled={exporting}
+            >
+              {exporting
+                ? t('resourceSummary.exporting', { defaultValue: 'Exporting...' })
+                : t('resourceSummary.exportCsv', { defaultValue: 'Export CSV' })}
+            </Button>
+          )}
+        </>
       }
     />
   );
@@ -206,8 +252,29 @@ export function ResourceSummaryPage() {
         </div>
 
         {data.groups.map((group) => (
-          <ResourceGroupCard key={group.kind} group={group} currency={currency} />
+          <ResourceGroupCard key={group.kind} group={group} currency={currency} projectId={activeProjectId} />
         ))}
+
+        {!!snapshots.data?.length && (
+          <Card padding="sm">
+            <h3 className="oe-card-title mb-2">
+              {t('resourceSummary.snapshot.list', { defaultValue: 'Saved statements' })}
+            </h3>
+            <ul className="space-y-1 text-sm">
+              {snapshots.data.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <DateDisplay value={s.generated_at} format="datetime" />
+                  <span className="tabular-nums text-content-primary">
+                    <MoneyDisplay amount={s.total_cost} currency={s.currency?.trim() || undefined} />
+                  </span>
+                  <span className="text-xs text-content-tertiary">
+                    {t('resourceSummary.lineCount', { defaultValue: '{{count}} lines', count: s.line_count })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         <p className="text-xs text-content-tertiary">
           {t('resourceSummary.generatedAt', { defaultValue: 'Generated' })}{' '}
@@ -236,6 +303,15 @@ export function ResourceSummaryPage() {
             label: t('resourceSummary.tabs.buyList', { defaultValue: 'Buy-list' }),
             icon: <ShoppingCart size={14} aria-hidden />,
           },
+          ...(data?.groups ?? []).map((group) => {
+            const Icon = KIND_ICON[group.kind] ?? Layers;
+            return {
+              id: `kind-${group.kind}` as const,
+              label: t(group.kind_i18n_key, { defaultValue: group.label }),
+              icon: <Icon size={14} aria-hidden />,
+              badge: group.line_count,
+            };
+          }),
         ]}
       />
 
@@ -247,6 +323,8 @@ export function ResourceSummaryPage() {
       >
         {activeTab === 'statement' ? (
           statementBody
+        ) : kindGroup ? (
+          <ResourceGroupCard group={kindGroup} currency={currency} projectId={activeProjectId} />
         ) : (
           <BuyListView query={buyListQuery} projectId={activeProjectId ?? null} />
         )}
@@ -258,10 +336,14 @@ export function ResourceSummaryPage() {
 interface ResourceGroupCardProps {
   group: ResourceStatementGroup;
   currency: string | undefined;
+  projectId: string;
 }
 
-function ResourceGroupCard({ group, currency }: ResourceGroupCardProps) {
+function ResourceGroupCard({ group, currency, projectId }: ResourceGroupCardProps) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const mayRfq = useHasPermission('rfq.create');
+  const mayTender = useHasPermission('tendering.create');
   const Icon = KIND_ICON[group.kind] ?? Layers;
 
   return (
@@ -270,7 +352,7 @@ function ResourceGroupCard({ group, currency }: ResourceGroupCardProps) {
         <div className="flex items-center gap-2">
           <Icon size={16} className={kindAccentClass(group.kind)} aria-hidden />
           <h3 className="oe-card-title">
-            {t(`resourceSummary.kind.${group.kind}`, { defaultValue: group.label })}
+            {t(group.kind_i18n_key, { defaultValue: group.label })}
           </h3>
           <span className="text-xs text-content-tertiary">
             {t('resourceSummary.lineCount', { defaultValue: '{{count}} lines', count: group.line_count })}
@@ -285,6 +367,16 @@ function ResourceGroupCard({ group, currency }: ResourceGroupCardProps) {
           <span className="font-semibold tabular-nums text-content-primary">
             <MoneyDisplay amount={group.total_cost} currency={currency} />
           </span>
+          {(mayRfq || mayTender) && (
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Send size={14} />}
+              onClick={() => navigate(requestWorkspacePath(projectId, group.kind))}
+            >
+              {t('boq.rs_request', { defaultValue: 'Request prices' })}
+            </Button>
+          )}
         </div>
       </div>
 

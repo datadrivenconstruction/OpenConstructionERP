@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Ova dodjela temelji se na {count} ponuda, manje od {minimum} potrebnih za konkurentnu usporedbu",
       "suggestion": "Zabilježite zašto je opravdana dodjela jednom izvoru ili pozovite više ponuditelja"
+    },
+    "quantity_requested_once": {
+      "pass": "Nijedna količina iz troškovnika nije zatražena dvaput.",
+      "fail": "{line}: zatraženo {requested} {unit}, troškovnik sadrži {quantity} {unit}.",
+      "suggestion": "Uklonite količinu iz jednog od upita ili otkažite zastarjeli upit."
+    },
+    "bill_fully_requested": {
+      "pass": "Cijene su zatražene za sve stavke troškovnika.",
+      "fail": "Stavke koje još nisu u cijelosti zatražene: {open} od {total}."
     }
   },
   "errors": {
