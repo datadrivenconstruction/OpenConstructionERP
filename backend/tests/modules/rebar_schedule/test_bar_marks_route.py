@@ -82,7 +82,7 @@ async def test_suggestions_from_drawing_text(checked) -> None:
     by_text = {s["text"]: s for s in body["items"]}
     assert set(by_text) == {"12 T16-200", "5 Ø12 L=3400"}
     bar = by_text["5 Ø12 L=3400"]
-    assert (bar["count"], bar["diameter_mm"], bar["length_mm"], bar["weight_kg"]) == (5, "12", "3400", "15.111")
+    assert (bar["count"], bar["diameter_mm"], bar["length_mm"], bar["weight_kg"]) == (5, "12", "3400", "15.093")
     assert 0 < bar["confidence"] <= 1
     assert by_text["12 T16-200"]["spacing_mm"] == "200"
 

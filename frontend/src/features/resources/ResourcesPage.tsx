@@ -106,6 +106,8 @@ import {
 } from './api';
 import { projectsApi } from '@/features/projects/api';
 import { AssignmentTargetFields } from './AssignmentTargetFields';
+import { EffortSummary } from './EffortSummary';
+import { previewEffort } from './effort';
 import { resourcesGuide } from './resourcesGuide';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildResourcesInsights } from './resourcesInsights';
@@ -3327,6 +3329,9 @@ function AssignmentsTab({
                         {t('resources.alloc', { defaultValue: 'Alloc' })}
                       </th>
                       <th>
+                        {t('field_time.hours', { defaultValue: 'Hours' })}
+                      </th>
+                      <th>
                         {t('resources.col_status', { defaultValue: 'Status' })}
                       </th>
                       <th className="text-right print:hidden">
@@ -3485,6 +3490,9 @@ function AssignmentsTab({
                           </td>
                           <td className="tabular-nums text-right">
                             {a.allocation_percent}%
+                          </td>
+                          <td>
+                            <EffortSummary planned={a.planned_effort_h} effort={a.effort} />
                           </td>
                           <td>
                             <Badge variant={ASSIGN_VARIANT[a.status]} dot size="sm">
@@ -3657,6 +3665,10 @@ function EditAssignmentModal({
     notes: assignment.notes ?? '',
     actual_override_h:
       assignment.actual_override_h == null ? '' : String(assignment.actual_override_h),
+    planned_effort_h:
+      assignment.planned_effort_h == null ? '' : String(assignment.planned_effort_h),
+    remaining_effort_h:
+      assignment.remaining_effort_h == null ? '' : String(assignment.remaining_effort_h),
   });
   const actualQ = useQuery({
     queryKey: ['resources', 'assignment-actual', assignment.id],
@@ -3679,6 +3691,8 @@ function EditAssignmentModal({
         notes: form.notes,
         // Empty clears the override so Field Time hours apply again.
         actual_override_h: form.actual_override_h.trim() === '' ? null : Number(form.actual_override_h),
+        planned_effort_h: form.planned_effort_h.trim() || null,
+        remaining_effort_h: form.remaining_effort_h.trim() || null,
       }),
     onSuccess: () => {
       addToast({
@@ -3799,6 +3813,33 @@ function EditAssignmentModal({
             className={inputCls}
           />
         </WideModalField>
+        <WideModalField label={t('resources.planned_hours', { defaultValue: 'Planned hours' })}>
+          <input
+            type="number"
+            name="planned_effort_h"
+            min={0}
+            step="0.25"
+            value={form.planned_effort_h}
+            onChange={(e) => setForm({ ...form, planned_effort_h: e.target.value })}
+            className={inputCls}
+          />
+        </WideModalField>
+        <WideModalField
+          label={t('resources.remaining_hours', { defaultValue: 'Remaining hours' })}
+          hint={t('resources.remaining_hours_hint', {
+            defaultValue: 'Hours still needed to finish. Leave empty if nobody has estimated them.',
+          })}
+        >
+          <input
+            type="number"
+            name="remaining_effort_h"
+            min={0}
+            step="0.25"
+            value={form.remaining_effort_h}
+            onChange={(e) => setForm({ ...form, remaining_effort_h: e.target.value })}
+            className={inputCls}
+          />
+        </WideModalField>
         <WideModalField
           label={t('resources.actual_hours', { defaultValue: 'Actual hours' })}
           hint={t('resources.actual_hours_hint', {
@@ -3828,6 +3869,19 @@ function EditAssignmentModal({
             </div>
           )}
         </WideModalField>
+        {actualQ.data && (
+          <WideModalField label={t('costmodel.forecast', { defaultValue: 'Forecast' })}>
+            <EffortSummary
+              planned={form.planned_effort_h}
+              effort={previewEffort({
+                status: form.status,
+                planned: form.planned_effort_h,
+                actual: form.actual_override_h.trim() || actualQ.data.field_time_h,
+                remaining: form.remaining_effort_h,
+              })}
+            />
+          </WideModalField>
+        )}
         <WideModalField label={t('resources.col_status', { defaultValue: 'Status' })}>
           <select
             name="status"
@@ -4602,6 +4656,8 @@ function ProposeAssignmentModal({
     start_at: isoLocalNow(0),
     end_at: isoLocalNow(1),
     allocation_percent: 100,
+    planned_effort_h: '',
+    remaining_effort_h: '',
     notes: '',
     required_skills: [] as string[],
   });
@@ -4633,6 +4689,8 @@ function ProposeAssignmentModal({
         start_at: localDatetimeToIso(form.start_at),
         end_at: localDatetimeToIso(form.end_at),
         allocation_percent: form.allocation_percent,
+        planned_effort_h: form.planned_effort_h.trim() || null,
+        remaining_effort_h: form.remaining_effort_h.trim() || null,
         required_skills: form.required_skills,
         notes: form.notes,
       });
@@ -4726,6 +4784,33 @@ function ProposeAssignmentModal({
             onChange={(e) =>
               setForm({ ...form, allocation_percent: Number(e.target.value) || 0 })
             }
+            className={inputCls}
+          />
+        </WideModalField>
+        <WideModalField label={t('resources.planned_hours', { defaultValue: 'Planned hours' })}>
+          <input
+            type="number"
+            name="planned_effort_h"
+            min={0}
+            step="0.25"
+            value={form.planned_effort_h}
+            onChange={(e) => setForm({ ...form, planned_effort_h: e.target.value })}
+            className={inputCls}
+          />
+        </WideModalField>
+        <WideModalField
+          label={t('resources.remaining_hours', { defaultValue: 'Remaining hours' })}
+          hint={t('resources.remaining_hours_hint', {
+            defaultValue: 'Hours still needed to finish. Leave empty if nobody has estimated them.',
+          })}
+        >
+          <input
+            type="number"
+            name="remaining_effort_h"
+            min={0}
+            step="0.25"
+            value={form.remaining_effort_h}
+            onChange={(e) => setForm({ ...form, remaining_effort_h: e.target.value })}
             className={inputCls}
           />
         </WideModalField>

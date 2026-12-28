@@ -30,6 +30,11 @@ DATA_PATHS = DataPaths(
             route="/rebar-schedule",
             measure=Sum("weight_kg"),
         ),
+        Entity(
+            "RebarMember",
+            label="data_paths.entity.rebar_member",
+            route="/rebar-schedule",
+        ),
     ),
     inputs=(
         DataPath(

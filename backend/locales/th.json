@@ -3287,7 +3287,11 @@
     "photo_too_large": "รูปภาพมีขนาดใหญ่เกินไป (สูงสุด {max_mb} MB) โปรดย่อขนาดรูปหรืออัปโหลดด้วยความละเอียดที่ต่ำลง",
     "user_not_found": "ไม่พบผู้ใช้",
     "form_template_archived": "ไม่สามารถกรอกเทมเพลตที่เก็บถาวรได้",
-    "calibration_tenant_write_required": "การเปลี่ยนการสอบเทียบระดับองค์กรต้องมีสิทธิ์ qms.calibration.tenant_write (MANAGER+)"
+    "calibration_tenant_write_required": "การเปลี่ยนการสอบเทียบระดับองค์กรต้องมีสิทธิ์ qms.calibration.tenant_write (MANAGER+)",
+    "rebar_member_not_found": "ไม่พบชิ้นส่วนหรือเบอร์เหล็กนี้",
+    "rebar_member_exists": "มีชิ้นส่วนชื่อนี้อยู่ในโครงการแล้ว",
+    "rebar_member_foreign_link": "แผ่นแบบหรือการตรวจสอบไม่ได้อยู่ในโครงการนี้",
+    "rebar_bar_taken": "เบอร์เหล็กนี้เป็นของชิ้นส่วนอื่นแล้ว"
   },
   "product_specs": {
     "errors": {

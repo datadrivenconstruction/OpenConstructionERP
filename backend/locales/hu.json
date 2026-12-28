@@ -3291,7 +3291,11 @@
     "photo_too_large": "A fénykép túl nagy (max. {max_mb} MB). Kicsinyítse le a képet, vagy töltse fel kisebb felbontásban.",
     "user_not_found": "A felhasználó nem található",
     "form_template_archived": "Archivált sablont nem lehet kitölteni.",
-    "calibration_tenant_write_required": "A szervezet egészére érvényes kalibrálás módosításához qms.calibration.tenant_write (MANAGER+) szükséges."
+    "calibration_tenant_write_required": "A szervezet egészére érvényes kalibrálás módosításához qms.calibration.tenant_write (MANAGER+) szükséges.",
+    "rebar_member_not_found": "Ez az elem vagy betétjel nem található.",
+    "rebar_member_exists": "Ilyen nevű elem már van a projektben.",
+    "rebar_member_foreign_link": "A tervlap vagy az ellenőrzés nem ehhez a projekthez tartozik.",
+    "rebar_bar_taken": "Az egyik betétjel már másik elemhez tartozik."
   },
   "product_specs": {
     "errors": {

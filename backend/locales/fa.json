@@ -3293,7 +3293,11 @@
     "photo_too_large": "عکس بیش از حد بزرگ است (حداکثر {max_mb} مگابایت). اندازه تصویر را کوچک کنید یا آن را با وضوح کمتر بارگذاری کنید.",
     "user_not_found": "کاربر یافت نشد",
     "form_template_archived": "قالب بایگانی‌شده را نمی‌توان پر کرد.",
-    "calibration_tenant_write_required": "تغییر کالیبراسیون سطح سازمان به مجوز qms.calibration.tenant_write (MANAGER+) نیاز دارد."
+    "calibration_tenant_write_required": "تغییر کالیبراسیون سطح سازمان به مجوز qms.calibration.tenant_write (MANAGER+) نیاز دارد.",
+    "rebar_member_not_found": "این عضو یا شماره میلگرد پیدا نشد.",
+    "rebar_member_exists": "عضوی با این نام از قبل در پروژه وجود دارد.",
+    "rebar_member_foreign_link": "برگه نقشه یا بازرسی به این پروژه تعلق ندارد.",
+    "rebar_bar_taken": "یک شماره میلگرد از قبل به عضو دیگری تعلق دارد."
   },
   "product_specs": {
     "errors": {

@@ -934,11 +934,13 @@ async def portfolio_capacity_export(
     start: datetime = Query(...),
     end: datetime = Query(...),
     bucket: str = Query(default="week", pattern=r"^(week|month)$"),
+    file_format: str = Query(default="csv", alias="format", pattern=r"^(csv|xlsx)$"),
+    locale: str = Query(default="en", max_length=16),
     _perm: None = Depends(RequirePermission("resources.read")),
     service: ResourcesService = Depends(_get_service),
 ) -> Response:
-    """CSV of the portfolio capacity grid, every resource, not only the rows on screen."""
-    from app.modules.resources.capacity_export import capacity_csv
+    """The portfolio capacity grid as CSV or Excel, every resource, not only the rows on screen."""
+    from app.modules.resources.capacity_export import capacity_csv, capacity_xlsx
 
     if end <= start:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="end must be after start")
@@ -946,9 +948,15 @@ async def portfolio_capacity_export(
     payload = await service.portfolio_capacity(
         start, end, bucket=bucket, visible_project_ids=visible, max_resources=None
     )
-    body = capacity_csv(PortfolioCapacityResponse.model_validate(payload).model_dump())
+    grid = PortfolioCapacityResponse.model_validate(payload).model_dump()
+    if file_format == "xlsx":
+        return Response(
+            content=capacity_xlsx(grid, locale=locale),
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": 'attachment; filename="capacity.xlsx"'},
+        )
     return Response(
-        content="\ufeff" + body,
+        content="\ufeff" + capacity_csv(grid),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="capacity.csv"'},
     )

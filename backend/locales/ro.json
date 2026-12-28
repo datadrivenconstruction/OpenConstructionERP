@@ -3292,7 +3292,11 @@
     "photo_too_large": "Fotografia este prea mare (max. {max_mb} MB). Micșorați imaginea sau încărcați-o la o rezoluție mai mică.",
     "user_not_found": "Utilizatorul nu a fost găsit",
     "form_template_archived": "Un șablon arhivat nu poate fi completat.",
-    "calibration_tenant_write_required": "Modificarea unei calibrări valabile la nivel de organizație necesită qms.calibration.tenant_write (MANAGER+)."
+    "calibration_tenant_write_required": "Modificarea unei calibrări valabile la nivel de organizație necesită qms.calibration.tenant_write (MANAGER+).",
+    "rebar_member_not_found": "Acest element sau această marcă de bară nu a fost găsită.",
+    "rebar_member_exists": "Un element cu acest nume există deja în proiect.",
+    "rebar_member_foreign_link": "Planșa sau inspecția nu aparține acestui proiect.",
+    "rebar_bar_taken": "O marcă de bară aparține deja altui element."
   },
   "product_specs": {
     "errors": {
