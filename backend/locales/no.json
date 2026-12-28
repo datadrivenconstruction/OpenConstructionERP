@@ -2353,6 +2353,7 @@
       "grand_total": "Sum kostnadsplan",
       "basis_direct": "{pct}% på direkte kostnad",
       "basis_running": "{pct}% på løpende delsum",
+      "basis_final": "{pct}% på sluttprisen",
       "basis_lump": "Fast beløp",
       "basis_banded": "Trappetrinnsskala",
       "basis_escalation": "Indeksregulering",

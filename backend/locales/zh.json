@@ -2353,6 +2353,7 @@
       "grand_total": "造价计划总额",
       "basis_direct": "按直接费用的 {pct}%",
       "basis_running": "按累计小计的 {pct}%",
+      "basis_final": "按最终价格的 {pct}%",
       "basis_lump": "固定金额",
       "basis_banded": "分档计费",
       "basis_escalation": "指数调价",

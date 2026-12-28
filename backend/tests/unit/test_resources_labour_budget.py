@@ -59,7 +59,7 @@ def test_currencies_are_never_summed_and_foreign_ones_skip_the_budget() -> None:
 
 
 def test_a_blank_remaining_leaves_the_project_without_a_forecast() -> None:
-    lines = [Line(P, "EUR", D("100"), D("80"), D("10"), D("40")), Line(P, "EUR", D("10"), D("100"), D("30"), None)]
+    lines = [Line(P, "EUR", D("100"), D("80"), D("10"), D("4")), Line(P, "EUR", D("10"), D("100"), D("10"), None)]
     (row,) = summarise(lines, {P: D("5000")}, {P: "EUR"})
     assert row["not_estimated"] == 1
     assert (row["etc_h"], row["etc_cost"], row["eac_cost"], row["variance"]) == (None,) * 4

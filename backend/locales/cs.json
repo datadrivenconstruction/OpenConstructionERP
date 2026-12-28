@@ -2353,6 +2353,7 @@
       "grand_total": "Celkem nákladový plán",
       "basis_direct": "{pct}% z přímých nákladů",
       "basis_running": "{pct}% z průběžného mezisoučtu",
+      "basis_final": "{pct}% z konečné ceny",
       "basis_lump": "Paušální částka",
       "basis_banded": "Pásmová sazba",
       "basis_escalation": "Indexace",

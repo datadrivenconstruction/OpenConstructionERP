@@ -2353,6 +2353,7 @@
       "grand_total": "비용 계획 총액",
       "basis_direct": "직접 공사비의 {pct}%",
       "basis_running": "누계 소계의 {pct}%",
+      "basis_final": "최종 가격의 {pct}%",
       "basis_lump": "일식",
       "basis_banded": "구간별 요율",
       "basis_escalation": "지수 연동 물가 조정",

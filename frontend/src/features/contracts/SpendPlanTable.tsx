@@ -8,12 +8,12 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
-import { getNumberLocale } from '@/stores/usePreferencesStore';
+import { getIntlLocale } from '@/shared/lib/formatters';
 import { getSpendPlan, spendPlanKey } from './sovBreakdownApi';
 import { breakdownErrorText } from './sovBreakdownText';
 
 const monthName = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(getNumberLocale(), {
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(getIntlLocale(), {
     month: 'short',
     year: 'numeric',
     timeZone: 'UTC',

@@ -2353,6 +2353,7 @@
       "grand_total": "Total plan de costuri",
       "basis_direct": "{pct}% asupra costului direct",
       "basis_running": "{pct}% asupra subtotalului cumulat",
+      "basis_final": "{pct}% asupra prețului final",
       "basis_lump": "Sumă forfetară",
       "basis_banded": "Scară pe trepte",
       "basis_escalation": "Actualizare pe bază de indici",

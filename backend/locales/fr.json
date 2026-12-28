@@ -2353,6 +2353,7 @@
       "grand_total": "Total du plan de coûts",
       "basis_direct": "{pct} % du coût direct",
       "basis_running": "{pct} % du sous-total cumulé",
+      "basis_final": "{pct} % du prix final",
       "basis_lump": "Forfait",
       "basis_banded": "Barème par tranches",
       "basis_escalation": "Révision par indice",

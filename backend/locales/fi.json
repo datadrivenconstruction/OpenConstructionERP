@@ -2353,6 +2353,7 @@
       "grand_total": "Kustannussuunnitelman loppusumma",
       "basis_direct": "{pct}% välittömistä kustannuksista",
       "basis_running": "{pct}% kumulatiivisesta välisummasta",
+      "basis_final": "{pct}% lopullisesta hinnasta",
       "basis_lump": "Kiinteä summa",
       "basis_banded": "Porrastettu asteikko",
       "basis_escalation": "Indeksikorotus",

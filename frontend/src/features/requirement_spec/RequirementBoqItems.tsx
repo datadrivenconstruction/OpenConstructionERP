@@ -79,7 +79,7 @@ export function RequirementBoqItems({ projectId, articleId, requirementId, items
       {open ? (
         <div className="space-y-1 rounded-lg border border-border-light p-2">
           <input
-            className="oe-input h-8 w-full"
+            className="oe-input w-full"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}

@@ -2353,6 +2353,7 @@
       "grand_total": "Totale del piano dei costi",
       "basis_direct": "{pct} % sul costo diretto",
       "basis_running": "{pct} % sul subtotale progressivo",
+      "basis_final": "{pct} % sul prezzo finale",
       "basis_lump": "Importo a corpo",
       "basis_banded": "Scaglioni",
       "basis_escalation": "Revisione prezzi a indice",

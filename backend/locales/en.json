@@ -2353,6 +2353,7 @@
       "grand_total": "Cost plan total",
       "basis_direct": "{pct}% on direct cost",
       "basis_running": "{pct}% on running subtotal",
+      "basis_final": "{pct}% on the final price",
       "basis_lump": "Lump sum",
       "basis_banded": "Banded scale",
       "basis_escalation": "Index escalation",

@@ -2353,6 +2353,7 @@
       "grand_total": "סה\"כ תכנית העלויות",
       "basis_direct": "{pct}% על העלות הישירה",
       "basis_running": "{pct}% על הסכום המצטבר",
+      "basis_final": "{pct}% על המחיר הסופי",
       "basis_lump": "סכום כולל קבוע",
       "basis_banded": "סולם מדורג",
       "basis_escalation": "התייקרות לפי מדד",

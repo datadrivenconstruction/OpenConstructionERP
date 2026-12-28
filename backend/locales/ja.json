@@ -2353,6 +2353,7 @@
       "grand_total": "コストプラン総額",
       "basis_direct": "直接工事費の {pct}%",
       "basis_running": "累計小計の {pct}%",
+      "basis_final": "最終価格の {pct}%",
       "basis_lump": "一式",
       "basis_banded": "段階別料率",
       "basis_escalation": "指数による物価変動調整",

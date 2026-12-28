@@ -2370,6 +2370,7 @@
       "grand_total": "लागत योजना का कुल योग",
       "basis_direct": "प्रत्यक्ष लागत पर {pct}%",
       "basis_running": "संचयी उप-योग पर {pct}%",
+      "basis_final": "अंतिम मूल्य पर {pct}%",
       "basis_lump": "एकमुश्त राशि",
       "basis_banded": "स्लैब-आधारित दर",
       "basis_escalation": "सूचकांक आधारित मूल्य वृद्धि",

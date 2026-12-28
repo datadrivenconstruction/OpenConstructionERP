@@ -25,7 +25,7 @@ from app.modules.takeoff.schemas import ScopeItemCreate, ScopeItemUpdate
 MAX_LINES = 50
 
 
-def _refuse(code: str, message: str, http_status: int = status.HTTP_422_UNPROCESSABLE_ENTITY) -> HTTPException:
+def _refuse(code: str, message: str, http_status: int = status.HTTP_422_UNPROCESSABLE_CONTENT) -> HTTPException:
     return HTTPException(status_code=http_status, detail={"code": code, "message": message})
 
 

@@ -2087,8 +2087,9 @@ class _NamingSession(_StubSession):
         super().__init__()
         self._names = names
 
-    async def execute(self, stmt: Any) -> Any:  # noqa: ARG002 - stmt not inspected
-        rows = list(self._names.items())
+    async def execute(self, stmt: Any) -> Any:
+        # The timesheet query asks for four columns; nobody booked hours here.
+        rows = list(self._names.items()) if len(stmt.selected_columns) == 2 else []
         return SimpleNamespace(all=lambda: rows)
 
 
@@ -2117,6 +2118,9 @@ async def test_board_annotates_project_and_task_labels() -> None:
             notes="",
             created_by=None,
             metadata_={},
+            planned_effort_h=None,
+            remaining_effort_h=None,
+            actual_override_h=None,
         )
     )
     svc.session = _NamingSession({pid: "Riverside Tower", tid: "Pour slab L3"})
@@ -2155,6 +2159,9 @@ async def test_board_labels_blank_when_unassigned() -> None:
             notes="",
             created_by=None,
             metadata_={},
+            planned_effort_h=None,
+            remaining_effort_h=None,
+            actual_override_h=None,
         )
     )
     entries = await svc.board(
