@@ -245,6 +245,7 @@ def _contract_to_response(item: Contract) -> ContractResponse:
         template_code=item.template_code,
         template_version=item.template_version,
         cost_line_id=item.cost_line_id,
+        tax_components=item.tax_components,
         metadata=getattr(item, "metadata_", {}) or {},
         created_at=item.created_at,
         updated_at=item.updated_at,

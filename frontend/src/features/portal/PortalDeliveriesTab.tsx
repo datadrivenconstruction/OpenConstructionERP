@@ -111,7 +111,6 @@ function UploadButton({
   accept: string;
   onUploaded: (documentId: string, name: string) => void;
 }) {
-  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
   const upload = useMutation({

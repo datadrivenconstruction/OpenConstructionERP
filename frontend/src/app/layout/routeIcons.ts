@@ -118,6 +118,7 @@ import {
   type LucideIcon,
   KeyRound,
   BookCheck,
+  Landmark,
 } from 'lucide-react';
 import { getIconOverride } from './menuIcons';
 import { navGroups } from './navCatalog';

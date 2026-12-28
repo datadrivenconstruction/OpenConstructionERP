@@ -91,6 +91,10 @@ _GENERIC_PARAMS = frozenset({"id", "item_id", "entry_id", "record_id", "key", "n
 #: path template. An entry excuses only the outcomes it names, so the same route
 #: answering 500 still fails, and every excused call is listed in the report.
 ALLOWLIST: dict[str, tuple[frozenset[str], str]] = {
+    "/api/v1/rebar-schedule/members/page/": (
+        frozenset({"422"}),
+        "opens one member by id or by name; a bare call names neither, and the route refuses it",
+    ),
     "/api/v1/boq/boqs/{boq_id}/export/gaeb-x31/": (
         frozenset({"422"}),
         "X31 carries measured quantities; the demo bills have no measurement sheet, and the route says so",
