@@ -3,7 +3,7 @@
 """company rate cards for tiered charges on a bill
 
 Revision ID: v213_955_rate_cards
-Revises: v212d_claim_quantity_recorded
+Revises: v213_offer_taxes_contract
 Create Date: 2026-12-27
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v213_955_rate_cards"
-down_revision: str | Sequence[str] | None = "v212d_claim_quantity_recorded"
+down_revision: str | Sequence[str] | None = "v213_offer_taxes_contract"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

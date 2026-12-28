@@ -6,7 +6,7 @@ Existing bars keep ``member_id`` empty: the member they belong to is a free
 text name, and a person confirms the match on the member page.
 
 Revision ID: v213_938_member
-Revises: v212d_claim_quantity_recorded
+Revises: v213_955_rate_cards
 Create Date: 2026-12-27
 """
 
@@ -20,7 +20,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "v213_938_member"
-down_revision: str | Sequence[str] | None = "v212d_claim_quantity_recorded"
+down_revision: str | Sequence[str] | None = "v213_955_rate_cards"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
