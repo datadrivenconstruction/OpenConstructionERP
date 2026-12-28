@@ -81,7 +81,7 @@ async def test_manual_schedule_totals_rules_and_csv(db_session) -> None:
 
     async with _http(_app(db_session, user.id)) as c:
         codes = (await c.get(f"{BASE}/shape-codes/")).json()
-        assert any(s["standard"] == "IS2502" and s["code"] == "F" for s in codes)
+        assert any(s["code"] == "VIII-A" and s["source"] == "IS 2502:1963, Table VIII, A" for s in codes)
 
         base = {"project_id": str(project.id), "shape_standard": "BS8666", "boq_position_id": str(steel.id)}
         r = await c.post(
