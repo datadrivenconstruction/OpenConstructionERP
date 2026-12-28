@@ -73848,6 +73848,7 @@ const resource = {
     "modules.catalog.product_specs": "Mga spesipikasyon ng produkto",
     "modules.catalog.us_pr_pack": "Rehiyonal na Pakete, Puerto Rico",
     "modules.catalog.solicitations": "Mga Imbitasyon sa Bid at Bid Bond",
+    "modules.catalog.local_charges": "Mga lokal na singil",
     "data_paths.entity.agent_rule": "Patakaran ng agent",
     "data_paths.entity.agent_rule_run": "Takbo ng patakaran ng agent",
     "data_paths.entity.product_spec": "Spesipikasyon ng produkto",

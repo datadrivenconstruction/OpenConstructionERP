@@ -73595,6 +73595,7 @@ const resource = {
     "modules.catalog.product_specs": "Spesifikasi produk",
     "modules.catalog.us_pr_pack": "Paket regional, Puerto Riko",
     "modules.catalog.solicitations": "Undangan Tender dan Jaminan Penawaran",
+    "modules.catalog.local_charges": "Pungutan daerah",
     "data_paths.entity.agent_rule": "Aturan agen",
     "data_paths.entity.agent_rule_run": "Eksekusi aturan agen",
     "data_paths.entity.product_spec": "Spesifikasi produk",

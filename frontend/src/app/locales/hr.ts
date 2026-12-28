@@ -74285,6 +74285,7 @@ const resource = {
     "modules.catalog.product_specs": "Specifikacije proizvoda",
     "modules.catalog.us_pr_pack": "Regionalni paket, Portoriko",
     "modules.catalog.solicitations": "Pozivi na nadmetanje i jamstva za ponudu",
+    "modules.catalog.local_charges": "Lokalni nameti",
     "data_paths.entity.agent_rule": "Pravilo agenta",
     "data_paths.entity.agent_rule_run": "Pokretanje pravila agenta",
     "data_paths.entity.product_spec": "Specifikacija proizvoda",

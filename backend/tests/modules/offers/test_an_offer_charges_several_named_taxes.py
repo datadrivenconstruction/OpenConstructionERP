@@ -31,7 +31,6 @@ from tests.modules.offers.fixtures import _item
 from tests.modules.offers.test_the_offer_pdf_reads_cleanly import _data, _pages
 
 GST_QST = [{"code": "GST", "label": "GST", "rate": "5"}, {"code": "QST_QC", "label": "QST", "rate": "9.975"}]
-DAY = date(2026, 12, 1)
 WORKS = [_item("1", "Works", "1", "8425.28")]
 
 
@@ -84,16 +83,16 @@ def test_one_rate_keeps_its_total() -> None:
 )
 async def test_a_province_brings_its_own_taxes(db_session, place: str, expected: list) -> None:
     await _seed_tax_configurations(db_session)
-    found = await market_tax_components(db_session, "CA", place, on=DAY, locale="en")
+    found = await market_tax_components(db_session, "CA", place, on=date(2026, 12, 1), locale="en")
     assert [(t["label"], t["rate"]) for t in found] == expected
 
 
 async def test_a_market_without_named_taxes_and_a_project_rate_stay_single(db_session) -> None:
     await _seed_tax_configurations(db_session)
-    assert await market_tax_components(db_session, "DE", None, on=DAY, locale="de") == []
+    assert await market_tax_components(db_session, "DE", None, on=date(2026, 12, 1), locale="de") == []
     project = await _project(db_session, (await _user(db_session)).id)
     project.country_code, project.subdivision_code, project.default_vat_rate = "CA", "CA-QC", "14.975"
-    assert await project_tax_components(db_session, project, on=DAY, locale="en") == [
+    assert await project_tax_components(db_session, project, on=date(2026, 12, 1), locale="en") == [
         {"code": "", "label": "", "rate": "14.975"}
     ]
 

@@ -73903,6 +73903,7 @@ const resource = {
     "modules.catalog.product_specs": "Бүтээгдэхүүний шаардлага",
     "modules.catalog.us_pr_pack": "Regional Pack, Пуэрто-Рико",
     "modules.catalog.solicitations": "Тендерийн урилга ба тендерийн батлан даалт",
+    "modules.catalog.local_charges": "Орон нутгийн хураамж",
     "data_paths.entity.agent_rule": "Агентын дүрэм",
     "data_paths.entity.agent_rule_run": "Агентын дүрмийн ажиллагаа",
     "data_paths.entity.product_spec": "Бүтээгдэхүүний шаардлага",

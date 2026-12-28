@@ -73604,6 +73604,7 @@ const resource = {
     "modules.catalog.product_specs": "Đặc tả sản phẩm",
     "modules.catalog.us_pr_pack": "Gói khu vực, Puerto Rico",
     "modules.catalog.solicitations": "Thư mời thầu và bảo lãnh dự thầu",
+    "modules.catalog.local_charges": "Phí địa phương",
     "data_paths.entity.agent_rule": "Quy tắc tác nhân",
     "data_paths.entity.agent_rule_run": "Lần chạy quy tắc tác nhân",
     "data_paths.entity.product_spec": "Đặc tả sản phẩm",

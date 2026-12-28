@@ -74284,6 +74284,7 @@ const resource = {
     "modules.catalog.product_specs": "Specificații de produs",
     "modules.catalog.us_pr_pack": "Pachet regional, Puerto Rico",
     "modules.catalog.solicitations": "Solicitări de ofertă și garanții de participare",
+    "modules.catalog.local_charges": "Taxe locale",
     "data_paths.entity.agent_rule": "Regulă de agent",
     "data_paths.entity.agent_rule_run": "Rularea unei reguli de agent",
     "data_paths.entity.product_spec": "Specificație de produs",
