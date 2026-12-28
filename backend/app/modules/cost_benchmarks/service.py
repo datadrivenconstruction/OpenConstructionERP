@@ -129,14 +129,16 @@ class CostBenchmarksService:
     ) -> BenchmarkRecord:
         """Turn a project's BOQ into a record: leaf position totals rolled up by element group."""
         tenant = self._require_tenant()
-        from app.modules.boq.models import BOQ, Position
+        from app.modules.boq.budget_basis import is_priced_leaf
+        from app.modules.boq.models import Position
+        from app.modules.boq.project_bills import governing_boq_ids
         from app.modules.projects.models import Project
 
         project = await self.session.get(Project, project_id)
         if project is None:
             raise HTTPException(status_code=404, detail="Project not found")
         standard = _STANDARD_KEYS.get((project.classification_standard or "din276").lower(), "din276")
-        boq_ids = [b for (b,) in (await self.session.execute(select(BOQ.id).where(BOQ.project_id == project_id))).all()]
+        boq_ids = await governing_boq_ids(self.session, [project_id])
         groups: dict[str, Decimal] = {}
         if boq_ids:
             positions = (
@@ -145,7 +147,7 @@ class CostBenchmarksService:
             parents = {p.parent_id for p in positions if p.parent_id is not None}
             key = "nrm" if standard == "nrm1" else standard
             for p in positions:
-                if p.id in parents:
+                if p.id in parents or not is_priced_leaf(p):
                     continue
                 cls = p.classification if isinstance(p.classification, dict) else {}
                 code = bm.element_group(standard, str(cls.get(standard) or cls.get(key) or ""))

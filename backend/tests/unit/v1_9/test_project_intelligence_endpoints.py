@@ -32,6 +32,12 @@ from app.modules.tendering.service import TenderingService
 PROJECT_ID = uuid.uuid4()
 
 
+@pytest.fixture(autouse=True)
+def _bills_of_the_project(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The stub session answers every query with the test's rows, so the bill selection is stubbed too."""
+    monkeypatch.setattr("app.modules.boq.project_bills.governing_boq_ids", AsyncMock(return_value=[PROJECT_ID]))
+
+
 # ── Fake SQLAlchemy Result helpers ────────────────────────────────────────
 
 

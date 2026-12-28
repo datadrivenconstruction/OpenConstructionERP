@@ -114,6 +114,7 @@ def _order_to_response(order: object, names: Mapping[str, str] | None = None) ->
         title=order.title,  # type: ignore[attr-defined]
         description=order.description,  # type: ignore[attr-defined]
         reason_category=order.reason_category,  # type: ignore[attr-defined]
+        variation_type=getattr(order, "variation_type", None),
         status=order.status,  # type: ignore[attr-defined]
         submitted_by=order.submitted_by,  # type: ignore[attr-defined]
         submitted_by_name=_resolved.get(order.submitted_by or ""),  # type: ignore[attr-defined]
@@ -136,6 +137,8 @@ def _order_to_response(order: object, names: Mapping[str, str] | None = None) ->
         commitment_allocations=to_json(getattr(order, "commitment_allocations", None) or []) or [],
         linked_rfi_ids=[str(x) for x in (getattr(order, "linked_rfi_ids", None) or [])],
         current_approval_step=getattr(order, "current_approval_step", None),
+        ball_in_court=getattr(order, "ball_in_court", None),
+        response_due_date=getattr(order, "response_due_date", None),
     )
 
 
@@ -155,6 +158,7 @@ def _order_to_with_items(order: object, names: Mapping[str, str] | None = None) 
         title=order.title,  # type: ignore[attr-defined]
         description=order.description,  # type: ignore[attr-defined]
         reason_category=order.reason_category,  # type: ignore[attr-defined]
+        variation_type=getattr(order, "variation_type", None),
         status=order.status,  # type: ignore[attr-defined]
         submitted_by=order.submitted_by,  # type: ignore[attr-defined]
         submitted_by_name=_resolved.get(order.submitted_by or ""),  # type: ignore[attr-defined]
@@ -177,6 +181,8 @@ def _order_to_with_items(order: object, names: Mapping[str, str] | None = None) 
         commitment_allocations=to_json(getattr(order, "commitment_allocations", None) or []) or [],
         linked_rfi_ids=[str(x) for x in (getattr(order, "linked_rfi_ids", None) or [])],
         current_approval_step=getattr(order, "current_approval_step", None),
+        ball_in_court=getattr(order, "ball_in_court", None),
+        response_due_date=getattr(order, "response_due_date", None),
         items=[
             ChangeOrderItemResponse(
                 id=item.id,

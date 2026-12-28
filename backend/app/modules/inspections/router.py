@@ -92,6 +92,8 @@ def _to_response(item: object, names: dict[str, str] | None = None) -> Inspectio
         title=item.title,  # type: ignore[attr-defined]
         description=item.description,  # type: ignore[attr-defined]
         location=item.location,  # type: ignore[attr-defined]
+        location_id=getattr(item, "location_id", None),
+        location_anchor=getattr(item, "location_anchor", None),
         wbs_id=item.wbs_id,  # type: ignore[attr-defined]
         inspector_id=inspector_id,
         # Absent rather than empty when nothing resolved, so the client keeps

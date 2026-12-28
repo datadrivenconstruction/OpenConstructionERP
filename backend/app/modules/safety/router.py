@@ -61,6 +61,7 @@ def _incident_to_response(item: object) -> IncidentResponse:
         id=item.id,  # type: ignore[attr-defined]
         project_id=item.project_id,  # type: ignore[attr-defined]
         incident_number=item.incident_number,  # type: ignore[attr-defined]
+        title=getattr(item, "title", None) or "",
         incident_date=item.incident_date,  # type: ignore[attr-defined]
         location=item.location,  # type: ignore[attr-defined]
         incident_type=item.incident_type,  # type: ignore[attr-defined]
@@ -72,6 +73,12 @@ def _incident_to_response(item: object) -> IncidentResponse:
         root_cause=item.root_cause,  # type: ignore[attr-defined]
         corrective_actions=item.corrective_actions or [],  # type: ignore[attr-defined]
         reported_to_regulator=item.reported_to_regulator,  # type: ignore[attr-defined]
+        osha_recordable=bool(getattr(item, "osha_recordable", False)),
+        osha_case_number=getattr(item, "osha_case_number", None),
+        days_away=getattr(item, "days_away", None),
+        days_restricted=getattr(item, "days_restricted", None),
+        root_cause_method=getattr(item, "root_cause_method", None),
+        root_cause_tags=getattr(item, "root_cause_tags", None) or [],
         status=item.status,  # type: ignore[attr-defined]
         geo_lat=getattr(item, "geo_lat", None),
         geo_lon=getattr(item, "geo_lon", None),

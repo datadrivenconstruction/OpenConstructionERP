@@ -1039,7 +1039,6 @@ async def dashboard_cards(
     multiple modules. Each module section is wrapped in try/except for
     graceful degradation if a module table does not exist yet.
     """
-    from types import SimpleNamespace
 
     from sqlalchemy import func, select
 
@@ -1083,11 +1082,13 @@ async def dashboard_cards(
     # so the per-project ``boq_total_value`` is a single well-defined number
     # in that currency - the frontend groups ACROSS projects by currency
     # (rule b) and never blends different currencies into one scalar.
-    boq_values: dict[str, float] = {}
+    boq_values: dict[str, Decimal] = {}
     boq_counts: dict[str, int] = {}
     position_counts: dict[str, int] = {}
     try:
+        from app.modules.boq.budget_basis import is_priced_leaf
         from app.modules.boq.models import BOQ, Position
+        from app.modules.boq.project_bills import governing_boq_ids
         from app.modules.boq.service import (
             _position_currency,
             _position_total_in_base,
@@ -1111,17 +1112,11 @@ async def dashboard_cards(
             boq_counts[str(pid)] = cnt
 
         # Get all BOQ IDs grouped by project
-        boq_rows = (
-            await session.execute(
-                select(BOQ.id, BOQ.project_id, BOQ.status, BOQ.approved_at, BOQ.created_at).where(
-                    BOQ.project_id.in_(project_ids)
-                )
-            )
-        ).all()
+        boq_rows = (await session.execute(select(BOQ.id, BOQ.project_id).where(BOQ.project_id.in_(project_ids)))).all()
         boq_id_to_project: dict[str, str] = {}
-        for bid, pid, *_rest in boq_rows:
+        for bid, pid in boq_rows:
             boq_id_to_project[str(bid)] = str(pid)
-        governing_boq_ids = {str(bid) for bid in governing_boq_id_set(boq_rows)}
+        governing_ids = {str(bid) for bid in await governing_boq_ids(session, project_ids)}
 
         if boq_id_to_project:
             all_boq_ids = [uuid.UUID(bid) for bid in boq_id_to_project]
@@ -1130,24 +1125,31 @@ async def dashboard_cards(
             # be converted into its project's base currency before summing.
             pos_rows = (
                 await session.execute(
-                    select(Position.boq_id, Position.total, Position.metadata_).where(Position.boq_id.in_(all_boq_ids))
+                    select(
+                        Position.boq_id,
+                        Position.unit,
+                        Position.quantity,
+                        Position.unit_rate,
+                        Position.total,
+                        Position.metadata_,
+                    ).where(Position.boq_id.in_(all_boq_ids))
                 )
             ).all()
-            for boq_id, total, metadata in pos_rows:
-                pid = boq_id_to_project.get(str(boq_id), "")
+            for row in pos_rows:
+                pid = boq_id_to_project.get(str(row.boq_id), "")
                 if not pid:
                     continue
                 position_counts[pid] = position_counts.get(pid, 0) + 1
-                if str(boq_id) not in governing_boq_ids:
+                if str(row.boq_id) not in governing_ids or not is_priced_leaf(row):
                     continue
-                code = _position_currency(SimpleNamespace(metadata_=metadata))
+                code = _position_currency(row)
                 converted = _position_total_in_base(
-                    total,
+                    row.total,
                     code,
                     fx_by_project.get(pid),
                     base_by_project.get(pid, ""),
                 )
-                boq_values[pid] = boq_values.get(pid, 0.0) + float(converted)
+                boq_values[pid] = boq_values.get(pid, Decimal("0")) + converted
     except Exception:
         logger.debug("Dashboard cards: BOQ query failed", exc_info=True)
 
@@ -1271,7 +1273,7 @@ async def dashboard_cards(
                 "phase": getattr(p, "phase", None),
                 "created_at": p.created_at.isoformat() if p.created_at else None,
                 "updated_at": p.updated_at.isoformat() if p.updated_at else None,
-                "boq_total_value": round(boq_values.get(pid, 0.0), 2),
+                "boq_total_value": round(float(boq_values.get(pid, 0)), 2),
                 "boq_count": boq_counts.get(pid, 0),
                 "position_count": position_counts.get(pid, 0),
                 "open_tasks": open_tasks.get(pid, 0),
@@ -1282,44 +1284,6 @@ async def dashboard_cards(
         )
 
     return result
-
-
-def governing_boq_id_set(rows: list) -> list[uuid.UUID]:
-    """Pick the bill that defines each project's budget from ``(id, project_id, status, approved_at, created_at)`` rows.
-
-    Per project, the latest approved (``final``) bill governs, ordered by
-    approval time and then creation time. A project with no approved bill
-    falls back to every bill that is not archived (the pre-approval working
-    state). Archived bills never count.
-    """
-    by_project: dict[str, list] = {}
-    for row in rows:
-        if row[2] == "archived":
-            continue
-        by_project.setdefault(str(row[1]), []).append(row)
-    chosen: list[uuid.UUID] = []
-    for group in by_project.values():
-        finals = [r for r in group if r[2] == "final"]
-        if finals:
-            finals.sort(key=lambda r: (str(r[3] or ""), str(r[4] or "")), reverse=True)
-            chosen.append(finals[0][0])
-        else:
-            chosen.extend(r[0] for r in group)
-    return chosen
-
-
-async def _governing_boq_ids(session: AsyncSession, project_id: uuid.UUID) -> list[uuid.UUID]:
-    """Return the ids of the bill(s) that define one project's budget."""
-    from app.modules.boq.models import BOQ
-
-    rows = (
-        await session.execute(
-            select(BOQ.id, BOQ.project_id, BOQ.status, BOQ.approved_at, BOQ.created_at).where(
-                BOQ.project_id == project_id
-            )
-        )
-    ).all()
-    return governing_boq_id_set(rows)
 
 
 # ── Project Dashboard (cross-module aggregation) ───────────────────────
@@ -1401,6 +1365,8 @@ async def project_dashboard(
 
     try:
         from app.modules.boq.models import BOQ, BOQMarkup, Position
+        from app.modules.boq.priced_rows import priced_leaf_clause
+        from app.modules.boq.project_bills import governing_boq_ids
 
         boq_count = (await session.execute(select(func.count(BOQ.id)).where(BOQ.project_id == project_id))).scalar_one()
 
@@ -1428,10 +1394,12 @@ async def project_dashboard(
             # The budget is what the governing bill says, not the sum of every
             # bill: a project routinely holds a detailed bill and its approved
             # budget copy, and adding them double-counts the same scope.
-            governing_ids = await _governing_boq_ids(session, project_id)
+            governing_ids = await governing_boq_ids(session, [project_id])
             total_result = (
                 await session.execute(
-                    select(func.sum(numeric_value(Position.total))).where(Position.boq_id.in_(governing_ids or boq_ids))
+                    select(func.sum(numeric_value(Position.total))).where(
+                        Position.boq_id.in_(governing_ids), priced_leaf_clause()
+                    )
                 )
             ).scalar_one()
             boq_total_value = round(total_result or 0.0, 2)
