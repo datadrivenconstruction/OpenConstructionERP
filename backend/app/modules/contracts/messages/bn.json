@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule একটি ডিকশনারি হতে হবে",
       "retention_release_not_found": "আটকে রাখা অর্থ ছাড়ের রেকর্ড পাওয়া যায়নি",
       "not_found": "পাওয়া যায়নি",
-      "quantities_locked": "দাবিটির অবস্থা '{status}'; এর {replace} আর বদলানো যাবে না।"
+      "quantities_locked": "দাবিটির অবস্থা '{status}'; এর {replace} আর বদলানো যাবে না।",
+      "breakdown_mapping_moved": "আপনি খোলার পরে কেউ এই পেমেন্ট বিভাজন বদলেছেন। এটি বন্ধ করে আবার খুলুন এবং আপনার পরিবর্তনগুলি আবার করুন।",
+      "breakdown_blocked": "দেখানো ত্রুটিগুলি ঠিক না করা পর্যন্ত পেমেন্ট বিভাজন সংরক্ষণ করা যাবে না।",
+      "line_in_payment_breakdown": "এই লাইনটি পেমেন্ট বিভাজনে যুক্ত আছে। এর BOQ অবস্থানগুলি সেখানে বদলান।",
+      "position_on_another_line": "BOQ অবস্থান {ordinal} ইতিমধ্যে এই চুক্তির {line} লাইনে আছে। একাধিক লাইনে বিল করতে পেমেন্ট বিভাজনে এটি ভাগ করুন।",
+      "claim_sources_moved": "প্রিভিউয়ের পরে {line} লাইনের অগ্রগতি বা সংযোগ বদলেছে। প্রিভিউ আবার খুলুন।",
+      "claim_line_position_missing": "{line} লাইনে মুছে ফেলা BOQ অবস্থান আছে ({ordinals})। বিল করার আগে পেমেন্ট বিভাজনে এটি আবার যুক্ত করুন।",
+      "breakdown_boq_not_found": "এই BOQ প্রকল্পের অন্তর্ভুক্ত নয়।",
+      "breakdown_closed": "চুক্তিটি বন্ধ, তাই এর পেমেন্ট বিভাজন আর বদলানো যাবে না।",
+      "breakdown_preview_stale": "ইতিমধ্যে চুক্তি বা BOQ বদলেছে। প্রয়োগের আগে আবার যাচাই করুন।",
+      "breakdown_file_unreadable": "এই ফাইল পড়া যাচ্ছে না। 10 MB পর্যন্ত xlsx বা csv টেবিল ব্যবহার করুন।"
     }
   }
 }

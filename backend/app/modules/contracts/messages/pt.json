@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule deve ser um dict",
       "retention_release_not_found": "Liberação de retenção não encontrada",
       "not_found": "Não encontrado",
-      "quantities_locked": "A medição está '{status}'; suas {replace} não podem mais ser alteradas."
+      "quantities_locked": "A medição está '{status}'; suas {replace} não podem mais ser alteradas.",
+      "breakdown_mapping_moved": "Alguém alterou esta decomposição dos pagamentos depois de a ter aberto. Feche-a, abra-a de novo e repita as suas alterações.",
+      "breakdown_blocked": "A decomposição dos pagamentos não pode ser guardada enquanto os erros indicados não forem corrigidos.",
+      "line_in_payment_breakdown": "Esta linha está associada na decomposição dos pagamentos. Altere aí as suas posições do BOQ.",
+      "position_on_another_line": "A posição {ordinal} do BOQ já está na linha {line} deste contrato. Para a faturar em várias linhas, divida-a na decomposição dos pagamentos.",
+      "claim_sources_moved": "O progresso ou a associação da linha {line} mudou desde a pré-visualização. Abra de novo a pré-visualização.",
+      "claim_line_position_missing": "A linha {line} abrange posições do BOQ eliminadas ({ordinals}). Associe-a de novo na decomposição dos pagamentos antes de a faturar.",
+      "breakdown_boq_not_found": "Este BOQ não pertence ao projeto.",
+      "breakdown_closed": "O contrato está encerrado, pelo que a sua decomposição dos pagamentos já não pode ser alterada.",
+      "breakdown_preview_stale": "O contrato ou o BOQ mudou entretanto. Verifique de novo antes de aplicar.",
+      "breakdown_file_unreadable": "Não é possível ler este ficheiro. Use uma tabela xlsx ou csv até 10 MB."
     }
   }
 }

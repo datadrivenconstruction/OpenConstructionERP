@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule trebuie să fie un dicționar",
       "retention_release_not_found": "Eliberarea reținerii nu a fost găsită",
       "not_found": "Negăsit",
-      "quantities_locked": "Situația de lucrări are statusul '{status}'; {replace} ei nu mai pot fi modificate."
+      "quantities_locked": "Situația de lucrări are statusul '{status}'; {replace} ei nu mai pot fi modificate.",
+      "breakdown_mapping_moved": "Cineva a modificat această defalcare a plăților după ce ați deschis-o. Închideți-o, deschideți-o din nou și repetați modificările.",
+      "breakdown_blocked": "Defalcarea plăților nu poate fi salvată până când erorile afișate nu sunt corectate.",
+      "line_in_payment_breakdown": "Acest rând este asociat în defalcarea plăților. Modificați acolo pozițiile sale din BOQ.",
+      "position_on_another_line": "Poziția BOQ {ordinal} se află deja pe rândul {line} al acestui contract. Pentru a o factura pe mai multe rânduri, împărțiți-o în defalcarea plăților.",
+      "claim_sources_moved": "Progresul sau asocierea rândului {line} s-a schimbat de la previzualizare. Deschideți din nou previzualizarea.",
+      "claim_line_position_missing": "Rândul {line} acoperă poziții BOQ șterse ({ordinals}). Asociați-l din nou în defalcarea plăților înainte de facturare.",
+      "breakdown_boq_not_found": "Acest BOQ nu aparține proiectului.",
+      "breakdown_closed": "Contractul este închis, iar defalcarea plăților nu mai poate fi modificată.",
+      "breakdown_preview_stale": "Contractul sau BOQ s-a schimbat între timp. Verificați din nou înainte de aplicare.",
+      "breakdown_file_unreadable": "Fișierul nu poate fi citit. Folosiți un tabel xlsx sau csv de cel mult 10 MB."
     }
   }
 }

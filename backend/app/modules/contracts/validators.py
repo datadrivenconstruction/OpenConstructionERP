@@ -2348,6 +2348,9 @@ def register_contracts_validation_rules() -> None:
     from app.modules.contracts.hakedis_rules import register_hakedis_rules  # noqa: PLC0415
 
     register_hakedis_rules()
+    from app.modules.contracts.sov_breakdown_rules import register_sov_breakdown_rules  # noqa: PLC0415
+
+    register_sov_breakdown_rules()
     _register_claim_as_tax_source()
     logger.debug(
         "contracts: registered 8 contract rules, %d payment application rules, %d retention release rules "

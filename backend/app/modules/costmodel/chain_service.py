@@ -112,6 +112,22 @@ def _leaves(lines: list[Any]) -> list[Any]:
     return [ln for ln in lines if ln.id not in parents]
 
 
+def _bill_target(line: Any, shares: list[Any], pos_total: dict[uuid.UUID, Decimal]) -> Decimal | None:
+    """The bill value one contract line stands for; ``None`` when a position is not known."""
+    if not shares:
+        pid = _uuid((line.metadata_ or {}).get("boq_position_id"))
+        return pos_total.get(pid) if pid else None
+    if any(s.boq_position_id not in pos_total for s in shares):
+        return None
+    out = ZERO
+    for s in shares:
+        now = pos_total[s.boq_position_id]
+        # The confirmed amount is exact; a percent is only needed once the position moved.
+        same = now == _dec(s.source_total)
+        out += _dec(s.amount) if same else (now * _dec(s.share_percent) / 100).quantize(Decimal("0.01"))
+    return out
+
+
 class CostChainService:
     """Suspense, chain rules and their fixes for one project."""
 
@@ -130,6 +146,7 @@ class CostChainService:
             ProgressClaim,
             ProgressClaimLine,
             SovAdjustment,
+            SovAllocation,
         )
         from app.modules.costmodel.models import ControlAccount, CostLine
         from app.modules.finance.models import Invoice, InvoiceLineItem
@@ -190,6 +207,12 @@ class CostChainService:
         pos_ids = {
             pid for ln in lines if (pid := _uuid((ln.metadata_ or {}).get("boq_position_id") if ln.metadata_ else None))
         }
+        shares_of: dict[uuid.UUID, list[Any]] = {}
+        if by_id:
+            stored = select(SovAllocation).where(SovAllocation.contract_id.in_(list(by_id)))
+            for share in (await self.session.execute(stored)).scalars().all():
+                shares_of.setdefault(share.contract_line_id, []).append(share)
+                pos_ids.add(share.boq_position_id)
         pos_total: dict[uuid.UUID, Decimal] = {}
         if pos_ids:
             pos_total = {
@@ -233,7 +256,8 @@ class CostChainService:
             ccy = (c.currency or "").strip().upper()
             leaves = _leaves(lines_of.get(c.id, []))
             lines_total = sum((_dec(ln.total_value) for ln in leaves), ZERO)
-            linked = [pos_total[p] for ln in leaves if (p := _uuid((ln.metadata_ or {}).get("boq_position_id")))]
+            targets = [_bill_target(ln, shares_of.get(ln.id, []), pos_total) for ln in leaves]
+            linked = [t for t in targets if t is not None]
             total = _amount_in_base(str(_dec(c.total_value)), ccy, base, fx)
             contract_rows.append(
                 {

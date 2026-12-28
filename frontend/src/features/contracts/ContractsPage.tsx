@@ -83,6 +83,7 @@ import {
 import { ContractAnalyticsPanels } from './ContractAnalyticsPanels';
 import { PaymentPlanPanel } from './PaymentPlanPanel';
 import { SovReconcilePanel } from './SovReconcilePanel';
+import { SovBreakdownPanel } from './SovBreakdownPanel';
 import { contractsGuide } from './contractsGuide';
 import { bidPackageDeepLink, boqDeepLink, contractSource, tenderPackageDeepLink } from '@/shared/lib/awardChainLinks';
 import { useToastStore } from '@/stores/useToastStore';
@@ -1715,6 +1716,7 @@ function FinalAccountsView({
 /** What a write to a SoV line makes stale. */
 function invalidateSoV(qc: QueryClient, contractId: string): void {
   qc.invalidateQueries({ queryKey: ['contracts', 'lines', contractId] });
+  qc.invalidateQueries({ queryKey: ['contracts', 'sov-breakdown', contractId] });
   // The dashboard adds the lines up, and the compliance gate is computed from
   // them: a line given the unit it was missing has to change the answer the
   // gate gives, or the person fixes the line and still cannot sign.
@@ -2765,6 +2767,7 @@ export function ContractDetailDrawer({
               </p>
             )}
             <SovReconcilePanel contractId={contractId} />
+            <SovBreakdownPanel contractId={contractId} projectId={contract.project_id} />
           </Card>
 
           {/* Retention ledger - real per-currency/direction rollup pulled from

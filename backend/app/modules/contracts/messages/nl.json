@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule moet een dict zijn",
       "retention_release_not_found": "Vrijgave van retentie niet gevonden",
       "not_found": "Niet gevonden",
-      "quantities_locked": "De termijnfactuur heeft de status '{status}'; de {replace} kunnen niet meer worden gewijzigd."
+      "quantities_locked": "De termijnfactuur heeft de status '{status}'; de {replace} kunnen niet meer worden gewijzigd.",
+      "breakdown_mapping_moved": "Iemand heeft deze betalingsopbouw gewijzigd nadat u deze opende. Sluit deze, open opnieuw en herhaal uw wijzigingen.",
+      "breakdown_blocked": "De betalingsopbouw kan pas worden opgeslagen als de getoonde fouten zijn hersteld.",
+      "line_in_payment_breakdown": "Deze regel is gekoppeld in de betalingsopbouw. Wijzig de BOQ-posities daar.",
+      "position_on_another_line": "BOQ-positie {ordinal} staat al op regel {line} van dit contract. Splits de positie in de betalingsopbouw om deze op meerdere regels te factureren.",
+      "claim_sources_moved": "De voortgang of de koppeling van regel {line} is sinds het voorbeeld gewijzigd. Open het voorbeeld opnieuw.",
+      "claim_line_position_missing": "Regel {line} omvat verwijderde BOQ-posities ({ordinals}). Koppel de regel opnieuw in de betalingsopbouw voordat u deze factureert.",
+      "breakdown_boq_not_found": "Deze BOQ hoort niet bij het project.",
+      "breakdown_closed": "Het contract is afgesloten, de betalingsopbouw kan niet meer worden gewijzigd.",
+      "breakdown_preview_stale": "Het contract of de BOQ is intussen gewijzigd. Controleer opnieuw voordat u toepast.",
+      "breakdown_file_unreadable": "Dit bestand kan niet worden gelezen. Gebruik een xlsx- of csv-tabel tot 10 MB."
     }
   }
 }

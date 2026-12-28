@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule mora biti rječnik",
       "retention_release_not_found": "Oslobađanje zadržavanja nije pronađeno",
       "not_found": "Nije pronađeno",
-      "quantities_locked": "Privremena situacija je u statusu '{status}'; njezini {replace} više se ne mogu mijenjati."
+      "quantities_locked": "Privremena situacija je u statusu '{status}'; njezini {replace} više se ne mogu mijenjati.",
+      "breakdown_mapping_moved": "Netko je promijenio ovu raščlambu plaćanja nakon što ste je otvorili. Zatvorite je, ponovno otvorite i ponovite svoje promjene.",
+      "breakdown_blocked": "Raščlamba plaćanja ne može se spremiti dok se prikazane pogreške ne isprave.",
+      "line_in_payment_breakdown": "Ovaj je redak povezan u raščlambi plaćanja. Ondje promijenite njegove BOQ stavke.",
+      "position_on_another_line": "BOQ stavka {ordinal} već je u retku {line} ovog ugovora. Da biste je naplatili u više redaka, podijelite je u raščlambi plaćanja.",
+      "claim_sources_moved": "Napredak ili povezivanje retka {line} promijenili su se nakon pregleda. Ponovno otvorite pregled.",
+      "claim_line_position_missing": "Redak {line} obuhvaća izbrisane BOQ stavke ({ordinals}). Prije naplate ponovno ga povežite u raščlambi plaćanja.",
+      "breakdown_boq_not_found": "Ovaj BOQ ne pripada projektu.",
+      "breakdown_closed": "Ugovor je zatvoren pa se njegova raščlamba plaćanja više ne može mijenjati.",
+      "breakdown_preview_stale": "Ugovor ili BOQ u međuvremenu su se promijenili. Provjerite ponovno prije primjene.",
+      "breakdown_file_unreadable": "Datoteka se ne može pročitati. Koristite xlsx ili csv tablicu do 10 MB."
     }
   }
 }

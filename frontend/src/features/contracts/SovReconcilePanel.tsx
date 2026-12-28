@@ -123,6 +123,7 @@ export function SovReconcilePanel({ contractId }: { contractId: string }) {
     qc.invalidateQueries({ queryKey });
     qc.invalidateQueries({ queryKey: ['contracts', 'lines', contractId] });
     qc.invalidateQueries({ queryKey: ['contracts', 'sov-status', contractId] });
+    qc.invalidateQueries({ queryKey: ['contracts', 'sov-breakdown', contractId] });
   };
 
   const applyMut = useMutation({

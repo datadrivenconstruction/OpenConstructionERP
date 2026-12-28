@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule må være en ordbok",
       "retention_release_not_found": "Fant ikke frigjøringen av sikkerhetstilbakeholdelsen",
       "not_found": "Ikke funnet",
-      "quantities_locked": "Kravet er '{status}'; dets {replace} kan ikke endres lenger."
+      "quantities_locked": "Kravet er '{status}'; dets {replace} kan ikke endres lenger.",
+      "breakdown_mapping_moved": "Noen endret denne betalingsoppdelingen etter at du åpnet den. Lukk den, åpne den igjen og gjenta endringene dine.",
+      "breakdown_blocked": "Betalingsoppdelingen kan ikke lagres før feilene som vises, er rettet.",
+      "line_in_payment_breakdown": "Denne linjen er tilordnet i betalingsoppdelingen. Endre BOQ-posisjonene der.",
+      "position_on_another_line": "BOQ-posisjon {ordinal} står allerede på linje {line} i denne kontrakten. Del den i betalingsoppdelingen for å fakturere den på flere linjer.",
+      "claim_sources_moved": "Fremdriften eller tilordningen bak linje {line} er endret siden forhåndsvisningen. Åpne forhåndsvisningen på nytt.",
+      "claim_line_position_missing": "Linje {line} omfatter slettede BOQ-posisjoner ({ordinals}). Tilordne den på nytt i betalingsoppdelingen før den faktureres.",
+      "breakdown_boq_not_found": "Denne BOQ hører ikke til prosjektet.",
+      "breakdown_closed": "Kontrakten er avsluttet, så betalingsoppdelingen kan ikke lenger endres.",
+      "breakdown_preview_stale": "Kontrakten eller BOQ er endret i mellomtiden. Kontroller på nytt før du bruker.",
+      "breakdown_file_unreadable": "Filen kan ikke leses. Bruk en xlsx- eller csv-tabell på maks 10 MB."
     }
   }
 }

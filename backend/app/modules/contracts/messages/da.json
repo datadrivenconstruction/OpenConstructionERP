@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule skal være en ordbog",
       "retention_release_not_found": "Frigivelsen af tilbageholdelse blev ikke fundet",
       "not_found": "Ikke fundet",
-      "quantities_locked": "Acontobetalingen er '{status}'; dens {replace} kan ikke længere ændres."
+      "quantities_locked": "Acontobetalingen er '{status}'; dens {replace} kan ikke længere ændres.",
+      "breakdown_mapping_moved": "Nogen har ændret denne betalingsopdeling, efter du åbnede den. Luk den, åbn den igen, og gentag dine ændringer.",
+      "breakdown_blocked": "Betalingsopdelingen kan ikke gemmes, før de viste fejl er rettet.",
+      "line_in_payment_breakdown": "Denne linje er tilknyttet i betalingsopdelingen. Ret dens BOQ-positioner dér.",
+      "position_on_another_line": "BOQ-position {ordinal} er allerede på linje {line} i denne kontrakt. Opdel den i betalingsopdelingen for at fakturere den på flere linjer.",
+      "claim_sources_moved": "Fremdriften eller tilknytningen bag linje {line} er ændret siden forhåndsvisningen. Åbn forhåndsvisningen igen.",
+      "claim_line_position_missing": "Linje {line} omfatter slettede BOQ-positioner ({ordinals}). Tilknyt den igen i betalingsopdelingen, før den faktureres.",
+      "breakdown_boq_not_found": "Denne BOQ hører ikke til projektet.",
+      "breakdown_closed": "Kontrakten er afsluttet, så dens betalingsopdeling kan ikke længere ændres.",
+      "breakdown_preview_stale": "Kontrakten eller BOQ er ændret i mellemtiden. Kontrollér igen, før du anvender.",
+      "breakdown_file_unreadable": "Filen kan ikke læses. Brug en xlsx- eller csv-tabel på højst 10 MB."
     }
   }
 }

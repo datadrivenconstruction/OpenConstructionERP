@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule harus berupa dict",
       "retention_release_not_found": "Pelepasan retensi tidak ditemukan",
       "not_found": "Tidak ditemukan",
-      "quantities_locked": "Klaim berstatus '{status}'; {replace}-nya tidak dapat diubah lagi."
+      "quantities_locked": "Klaim berstatus '{status}'; {replace}-nya tidak dapat diubah lagi.",
+      "breakdown_mapping_moved": "Seseorang mengubah rincian pembayaran ini setelah Anda membukanya. Tutup, buka lagi, lalu ulangi perubahan Anda.",
+      "breakdown_blocked": "Rincian pembayaran tidak dapat disimpan sebelum kesalahan yang ditampilkan diperbaiki.",
+      "line_in_payment_breakdown": "Baris ini dipetakan di rincian pembayaran. Ubah posisi BOQ-nya di sana.",
+      "position_on_another_line": "Posisi BOQ {ordinal} sudah ada di baris {line} kontrak ini. Untuk menagihnya di beberapa baris, bagi posisi itu di rincian pembayaran.",
+      "claim_sources_moved": "Progres atau pemetaan baris {line} berubah sejak pratinjau. Buka pratinjau lagi.",
+      "claim_line_position_missing": "Baris {line} mencakup posisi BOQ yang sudah dihapus ({ordinals}). Petakan ulang di rincian pembayaran sebelum menagihnya.",
+      "breakdown_boq_not_found": "BOQ ini bukan milik proyek ini.",
+      "breakdown_closed": "Kontrak sudah ditutup, jadi rincian pembayarannya tidak dapat diubah lagi.",
+      "breakdown_preview_stale": "Kontrak atau BOQ telah berubah sementara itu. Periksa lagi sebelum menerapkan.",
+      "breakdown_file_unreadable": "Berkas ini tidak dapat dibaca. Gunakan tabel xlsx atau csv hingga 10 MB."
     }
   }
 }

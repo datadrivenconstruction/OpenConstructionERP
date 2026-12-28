@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule muss ein Dict sein",
       "retention_release_not_found": "Freigabe des Sicherheitseinbehalts nicht gefunden",
       "not_found": "Nicht gefunden",
-      "quantities_locked": "Die Abschlagsrechnung hat den Status '{status}'. Ihre {replace} können nicht mehr geändert werden."
+      "quantities_locked": "Die Abschlagsrechnung hat den Status '{status}'. Ihre {replace} können nicht mehr geändert werden.",
+      "breakdown_mapping_moved": "Jemand hat diese Zahlungsgliederung geändert, nachdem Sie sie geöffnet haben. Schließen Sie sie, öffnen Sie sie erneut und wiederholen Sie Ihre Änderungen.",
+      "breakdown_blocked": "Die Zahlungsgliederung kann erst gespeichert werden, wenn die angezeigten Fehler behoben sind.",
+      "line_in_payment_breakdown": "Diese Zeile ist in der Zahlungsgliederung zugeordnet. Ändern Sie ihre LV-Positionen dort.",
+      "position_on_another_line": "LV-Position {ordinal} liegt bereits auf Zeile {line} dieses Vertrags. Um sie auf mehreren Zeilen abzurechnen, teilen Sie sie in der Zahlungsgliederung auf.",
+      "claim_sources_moved": "Der Fortschritt oder die Zuordnung zu Zeile {line} hat sich seit der Vorschau geändert. Öffnen Sie die Vorschau erneut.",
+      "claim_line_position_missing": "Zeile {line} umfasst gelöschte LV-Positionen ({ordinals}). Ordnen Sie sie in der Zahlungsgliederung neu zu, bevor Sie sie abrechnen.",
+      "breakdown_boq_not_found": "Dieses LV gehört nicht zum Projekt.",
+      "breakdown_closed": "Der Vertrag ist abgeschlossen, seine Zahlungsgliederung kann nicht mehr geändert werden.",
+      "breakdown_preview_stale": "Der Vertrag oder das LV wurde inzwischen geändert. Prüfen Sie erneut, bevor Sie übernehmen.",
+      "breakdown_file_unreadable": "Diese Datei kann nicht gelesen werden. Verwenden Sie eine xlsx- oder csv-Tabelle bis 10 MB."
     }
   }
 }
