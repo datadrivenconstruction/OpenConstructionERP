@@ -62,6 +62,15 @@ from app.core.file_signature import (
 from app.core.file_signature import (
     require as require_signature,
 )
+from app.core.outsider_uploads import (
+    UploadPolicy,
+    UploadRefusedError,
+    check_room,
+    locked,
+    staff_touched,
+    too_large,
+    type_refused,
+)
 from app.core.rate_limiter import approval_limiter
 from app.core.storage import find_existing_upload, module_uploads_dir
 from app.dependencies import (
@@ -113,6 +122,11 @@ portal_router = APIRouter()
 # email/name in the path (PII at rest); only the UUID. Anchored on the platform
 # data dir so the folder does not follow the process working directory.
 _KYC_MAX_BYTES = 20 * 1024 * 1024
+_KYC_POLICY = UploadPolicy(
+    extensions=frozenset({".pdf", ".png", ".jpg", ".jpeg", ".heic", ".heif"}), max_bytes=_KYC_MAX_BYTES, any_photo=True
+)
+#: Contract states in which the sales side has already relied on the buyer's papers.
+_SIGNED_CONTRACT_STATES = frozenset({"signed", "countersigned", "registered"})
 _KYC_UPLOADS_ROOT = module_uploads_dir("property_dev", "portal", "kyc")
 
 # Magic-byte allow-list for KYC uploads. PDF + the common image
@@ -551,21 +565,8 @@ async def _load_signed_documents(
     # the dialect-portable ``[key].as_string()`` accessor so we never
     # scan every tenant's KYC docs on this public endpoint; the Python
     # re-check below stays as defence-in-depth against JSON-type quirks.
-    kyc_docs = (
-        (
-            await session.execute(
-                select(Document)
-                .where(Document.category == "buyer_kyc")
-                .where(Document.metadata_["buyer_id"].as_string() == str(ctx.buyer.id))
-            )
-        )
-        .scalars()
-        .all()
-    )
-    for d in kyc_docs:
+    for d in await _kyc_documents(session, ctx.buyer.id):
         meta = d.metadata_ or {}
-        if str(meta.get("buyer_id")) != str(ctx.buyer.id):
-            continue
         out.append(
             PortalDocumentRow(
                 id=d.id,
@@ -573,10 +574,60 @@ async def _load_signed_documents(
                 doc_type=f"kyc:{meta.get('kyc_code', 'other')}",
                 delivered_at=(d.created_at.isoformat() if d.created_at else None),
                 download_url=_build_doc_download_url(token, d.id),
+                removable=_from_portal(d) and not _kyc_locked(ctx, d),
             )
         )
 
     return out
+
+
+async def _kyc_documents(session: SessionDep, buyer_id: uuid.UUID) -> list[Document]:
+    """The KYC documents standing for this buyer."""
+    rows = await session.execute(
+        select(Document)
+        .where(Document.category == "buyer_kyc")
+        .where(Document.metadata_["buyer_id"].as_string() == str(buyer_id))
+        .order_by(Document.created_at)
+    )
+    return [d for d in rows.scalars().all() if str((d.metadata_ or {}).get("buyer_id")) == str(buyer_id)]
+
+
+def _from_portal(doc: Document) -> bool:
+    """Whether the buyer uploaded the document, as opposed to staff filing it for the buyer."""
+    return (doc.metadata_ or {}).get("source") == "buyer_portal"
+
+
+def _kyc_locked(ctx: PortalContext, doc: Document) -> bool:
+    """Whether the sales side already relied on the document: ticked it off, moved it on or signed on it."""
+    code = (doc.metadata_ or {}).get("kyc_code")
+    if staff_touched(doc) or any(r.is_uploaded and r.code == code for r in _default_kyc_requests(ctx.buyer)):
+        return True
+    contract = ctx.sales_contract
+    if contract is None or contract.status not in _SIGNED_CONTRACT_STATES:
+        return False
+    signed_on = (contract.signing_date or "")[:10]
+    return not signed_on or doc.created_at is None or doc.created_at.date().isoformat() <= signed_on
+
+
+async def _own_kyc_document(session: SessionDep, ctx: PortalContext, document_id: uuid.UUID) -> Document:
+    """The buyer's own upload, still open to change.
+
+    Raises:
+        HTTPException: 404 for any document this buyer did not upload, 409 once it is relied on.
+    """
+    doc = next((d for d in await _kyc_documents(session, ctx.buyer.id) if d.id == document_id), None)
+    if doc is None or not _from_portal(doc):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+    if _kyc_locked(ctx, doc):
+        raise locked().http()
+    return doc
+
+
+async def _drop_kyc_document(session: SessionDep, doc: Document) -> None:
+    from app.modules.documents.service import DocumentService
+
+    # batch: the file leaves the disk only once this transaction commits.
+    await DocumentService(session).delete_document(doc.id, batch=True)
 
 
 def _default_kyc_requests(buyer: Buyer) -> list[PortalKycRequest]:
@@ -728,6 +779,7 @@ async def buyer_overview(
         instalments=inst_payload,
         documents=documents,
         kyc_requests=kyc_requests,
+        kyc_limits=_KYC_POLICY.limits(),
         handover_package_available=handover_package_available,
     )
 
@@ -928,6 +980,7 @@ async def upload_kyc_document(
     request: Request,
     document_type: str,
     file: UploadFile = File(...),
+    replaces: uuid.UUID | None = None,
 ) -> PortalKycUploadResponse:
     """Magic-byte-validated KYC upload. Stored under
     ``uploads/property_dev/portal/kyc/<buyer_id>/<uuid><ext>`` and
@@ -937,6 +990,9 @@ async def upload_kyc_document(
     invalid code is a 400. ``file`` content is sniffed against
     ``ALLOWED_KYC_SIGNATURES`` (PDF + jpeg/png/heic/heif) - Content-Type
     is fully attacker-controlled so we ignore it.
+
+    ``replaces`` names an earlier upload of this buyer that the new file takes
+    the place of; it goes once the new one is stored.
     """
     import re
 
@@ -959,10 +1015,7 @@ async def upload_kyc_document(
     if len(content) > _KYC_MAX_BYTES:
         # 20 MB cap - KYC docs are typically <2 MB; this stops a single
         # request from filling disk.
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="File too large (max 20 MB)",
-        )
+        raise too_large(_KYC_MAX_BYTES).http()
 
     try:
         detected = require_signature(
@@ -971,12 +1024,18 @@ async def upload_kyc_document(
             filename=file.filename,
         )
     except FileSignatureMismatch as exc:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=str(exc),
-        ) from exc
+        raise type_refused(_KYC_POLICY.extensions).http() from exc
 
     mime = mime_for_signature(detected)
+
+    # Uploads of one buyer queue here, so two at once cannot both take the last place.
+    await session.execute(select(Buyer.id).where(Buyer.id == ctx.buyer.id).with_for_update())
+    replaced = await _own_kyc_document(session, ctx, replaces) if replaces is not None else None
+    standing = sum(_from_portal(d) for d in await _kyc_documents(session, ctx.buyer.id))
+    try:
+        check_room(_KYC_POLICY, standing, replacing=int(replaced is not None))
+    except UploadRefusedError as refused:
+        raise refused.http() from None
 
     # Resolve the buyer's project for the Document row's FK.
     dev = await session.get(Development, ctx.buyer.development_id)
@@ -1034,13 +1093,33 @@ async def upload_kyc_document(
     session.add(doc)
     await session.flush()
     await session.refresh(doc)
+    if replaced is not None:
+        await _drop_kyc_document(session, replaced)
 
     return PortalKycUploadResponse(
         document_id=doc.id,
         document_type=document_type,
         accepted_at=datetime.now(UTC),
-        storage_path=rel_path,
     )
+
+
+@portal_router.delete(
+    "/portal/buyer/{token}/kyc-documents/{doc_id}/",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Take back a KYC document via the buyer portal",
+)
+async def remove_kyc_document(
+    token: str,
+    doc_id: uuid.UUID,
+    session: SessionDep,
+    settings: SettingsDep,
+    request: Request,
+) -> Response:
+    """Remove the buyer's own upload until the sales side has relied on it; 404 for any other document."""
+    ctx = await _resolve_portal_context(session, settings, token, request)
+    await session.execute(select(Buyer.id).where(Buyer.id == ctx.buyer.id).with_for_update())
+    await _drop_kyc_document(session, await _own_kyc_document(session, ctx, doc_id))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ── Contact agent (public via token) ────────────────────────────────────

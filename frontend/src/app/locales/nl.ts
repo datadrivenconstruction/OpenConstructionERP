@@ -62543,6 +62543,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Offerte ontvangen: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} heeft een offerte ingediend voor {{package}} in {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Er is een verzegelde offerte ontvangen voor {{package}} in {{project}}.",
+    "notifications.tendering.bid_declined.body": "{{company}} dient geen offerte in voor {{package}} op {{project}}.",
+    "notifications.tendering.bid_declined.title": "Ziet af van inschrijving: {{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "Een uitgenodigd bedrijf dient geen offerte in voor {{package}} op {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Goedgekeurde wijziging nog in te plannen: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Wijzigingsopdracht {{code}} \"{{title}}\" is goedgekeurd. Gevolg voor de tijd in dagen: {{days}}. Pas de betrokken activiteiten in de planning aan; er zijn geen datums verschoven.",
     "staffing.title": "Bezetting",
@@ -76163,6 +76166,9 @@ const resource = {
     "local_charges.conditions_hint": "Eén regel kan nog geen verschillende tarieven voor verschillende soorten werk bevatten, bijvoorbeeld een lager tarief voor openbare werken. De berekening controleert zulke voorwaarden niet. Beschrijf ze in de notities en controleer het bedrag zelf. Regels worden met de hand ingevoerd, importeren kan nog niet.",
     "local_charges.exemption_unreviewed": "Een vrijstelling kan worden toegepast zodra de regel is gecontroleerd.",
     "local_charges.duplicate_pending": "Een andere regel voor deze heffing wacht op controle en telt niet mee",
+    "uploads.limits_hint": "Toegestaan: {{types}}. Grootte per bestand: tot {{mb}} MB. Aantal bestanden: tot {{max}}.",
+    "uploads.replace_named": "{{name}} vervangen",
+    "uploads.pending": "Geüpload, nog niet verzonden",
   }
 } as { translation: Record<string, string> };
 

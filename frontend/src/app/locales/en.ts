@@ -55649,6 +55649,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Offer received: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} submitted an offer for {{package}} on {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "A sealed offer was received for {{package}} on {{project}}.",
+    "notifications.tendering.bid_declined.title": "Declined to bid: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} will not submit an offer for {{package}} on {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "An invited firm will not submit an offer for {{package}} on {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Approved change awaiting planning: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Change order {{code}} \"{{title}}\" is approved. Time impact in days: {{days}}. Revise the affected activities in the schedule; no dates were moved.",
     "staffing.title": "Staffing",
@@ -69716,6 +69719,9 @@ const resource = {
     "local_charges.conditions_hint": "One rule cannot yet hold different rates for different kinds of work, for example a lower rate for public works. The calculation does not check such conditions. Describe them in the notes and check the amount yourself. Rules are entered by hand; there is no import yet.",
     "local_charges.exemption_unreviewed": "An exemption can be claimed once the rule is reviewed.",
     "local_charges.duplicate_pending": "Another rule for this charge is waiting for review and is not counted",
+    "uploads.limits_hint": "Allowed: {{types}}. Size per file: up to {{mb}} MB. Number of files: up to {{max}}.",
+    "uploads.replace_named": "Replace {{name}}",
+    "uploads.pending": "Uploaded, not sent yet",
   }
 } as { translation: Record<string, string> };
 

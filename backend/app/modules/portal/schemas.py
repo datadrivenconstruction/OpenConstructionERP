@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer, field_validator
 
 from app.core.decimal_types import FiniteDecimal
+from app.core.outsider_uploads import UploadLimits
 
 # Upper bound for client-supplied money - a finite-but-absurd claimed_amount
 # (e.g. 1e400) otherwise sums into gross and reaches retention quantize() ->
@@ -763,6 +764,13 @@ class PortalPOLine(BaseModel):
     requires_inspection: bool = False
 
 
+class PortalUploadedDocument(BaseModel):
+    """A file the supplier uploaded for a delivery."""
+
+    document_id: UUID
+    name: str
+
+
 class PortalPurchaseOrderEntry(BaseModel):
     """A purchase order shared with the supplier."""
 
@@ -773,6 +781,7 @@ class PortalPurchaseOrderEntry(BaseModel):
     currency_code: str = ""
     can_deliver: bool = False
     lines: list[PortalPOLine] = Field(default_factory=list)
+    pending_documents: list[PortalUploadedDocument] = Field(default_factory=list)
 
 
 class PortalCertificateType(BaseModel):
@@ -788,6 +797,7 @@ class PortalPurchaseOrderList(BaseModel):
     items: list[PortalPurchaseOrderEntry] = Field(default_factory=list)
     total: int = 0
     certificate_types: list[PortalCertificateType] = Field(default_factory=list)
+    upload_limits: UploadLimits | None = None
 
 
 class PortalDeliveryCertificate(BaseModel):
@@ -864,13 +874,6 @@ class PortalDeliveryList(BaseModel):
 
     items: list[PortalDeliveryEntry] = Field(default_factory=list)
     total: int = 0
-
-
-class PortalUploadedDocument(BaseModel):
-    """A file the supplier uploaded for a delivery."""
-
-    document_id: UUID
-    name: str
 
 
 __all__ = [

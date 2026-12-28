@@ -452,7 +452,83 @@ async def test_kyc_upload_pdf_happy_path(
     assert body["document_type"] == "address_proof"
     # uuid4 strings parse cleanly.
     uuid.UUID(body["document_id"])
-    assert body["storage_path"].endswith(".pdf")
+    assert "storage_path" not in body
+
+
+async def _portal_token(client: AsyncClient, chain: dict) -> str:
+    issued = await client.post(
+        "/api/v1/property-dev/portal/issue/", json={"buyer_id": chain["buyer_id"]}, headers=chain["headers"]
+    )
+    return issued.json()["token"]
+
+
+async def _send_kyc(client: AsyncClient, token: str, name: str = "id.pdf", **params):
+    return await client.post(
+        f"/api/v1/property-dev/portal/buyer/{token}/upload-kyc/",
+        params={"document_type": "passport", **params},
+        files={"file": (name, b"%PDF-1.7\n" + name.encode() + b"\n%%EOF", "application/pdf")},
+    )
+
+
+async def _kyc_rows(client: AsyncClient, token: str) -> list[dict]:
+    body = (await client.get(f"/api/v1/property-dev/portal/buyer/{token}/overview/")).json()
+    return [d for d in body["documents"] if d["doc_type"].startswith("kyc:")]
+
+
+@pytest.mark.asyncio
+async def test_a_buyer_replaces_and_removes_only_its_own_papers(client: AsyncClient, portal_chain) -> None:
+    token = await _portal_token(client, portal_chain)
+    base = f"/api/v1/property-dev/portal/buyer/{token}"
+    first = (await _send_kyc(client, token, "one.pdf")).json()["document_id"]
+    second = await _send_kyc(client, token, "two.pdf", replaces=first)
+    assert second.status_code == 201, second.text
+    new_id = second.json()["document_id"]
+    rows = await _kyc_rows(client, token)
+    assert [(r["title"], r["removable"]) for r in rows if r["id"] in (first, new_id)] == [("two.pdf", True)]
+    assert (await client.get(f"{base}/documents/{new_id}/download/")).status_code == 200
+
+    assert (await client.delete(f"{base}/kyc-documents/{uuid.uuid4()}/")).status_code == 404
+    assert (await client.delete(f"{base}/kyc-documents/{new_id}/")).status_code == 204
+    assert new_id not in [r["id"] for r in await _kyc_rows(client, token)]
+
+
+@pytest.mark.asyncio
+async def test_the_number_of_buyer_papers_is_capped_and_a_full_list_still_lets_one_be_replaced(
+    client: AsyncClient, portal_chain, monkeypatch
+) -> None:
+    from dataclasses import replace
+
+    from app.modules.property_dev import portal_router
+
+    token = await _portal_token(client, portal_chain)
+    first = (await _send_kyc(client, token)).json()["document_id"]
+    standing = len(await _kyc_rows(client, token))
+    monkeypatch.setattr(portal_router, "_KYC_POLICY", replace(portal_router._KYC_POLICY, max_files=standing))
+    refused = await _send_kyc(client, token, "more.pdf")
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["detail"]["code"] == "too_many_files"
+    assert str(standing) in refused.json()["detail"]["message"]
+    assert (await _send_kyc(client, token, "swap.pdf", replaces=first)).status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_a_paper_staff_moved_on_stays_and_stays_readable(client: AsyncClient, portal_chain) -> None:
+    from app.database import async_session_factory
+    from app.modules.documents.models import Document
+
+    token = await _portal_token(client, portal_chain)
+    base = f"/api/v1/property-dev/portal/buyer/{token}"
+    doc_id = (await _send_kyc(client, token)).json()["document_id"]
+    async with async_session_factory() as session:
+        (await session.get(Document, uuid.UUID(doc_id))).cde_state = "shared"
+        await session.commit()
+    for refused in (
+        await client.delete(f"{base}/kyc-documents/{doc_id}/"),
+        await _send_kyc(client, token, "new.pdf", replaces=doc_id),
+    ):
+        assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "file_locked")
+    assert [r["removable"] for r in await _kyc_rows(client, token) if r["id"] == doc_id] == [False]
+    assert (await client.get(f"{base}/documents/{doc_id}/download/")).status_code == 200
 
 
 # ── 13. KYC upload — invalid document_type rejected ────────────────────

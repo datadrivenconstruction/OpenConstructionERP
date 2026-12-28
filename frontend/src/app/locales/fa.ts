@@ -61621,6 +61621,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "پیشنهاد دریافت شد: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} برای {{package}} در {{project}} پیشنهاد داد.",
     "notifications.tendering.bid_received_sealed.body": "یک پیشنهاد مهرشده برای {{package}} در {{project}} دریافت شد.",
+    "notifications.tendering.bid_declined.title": "انصراف از ارائه پیشنهاد: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} برای {{package}} در پروژه {{project}} پیشنهاد ارائه نمی‌دهد.",
+    "notifications.tendering.bid_declined_sealed.body": "یکی از شرکت‌های دعوت‌شده برای {{package}} در پروژه {{project}} پیشنهاد ارائه نمی‌دهد.",
     "notifications.schedule.change_awaiting_planning.title": "تغییر تأییدشده در انتظار برنامه‌ریزی: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "دستور تغییر {{code}} \"{{title}}\" تأیید شد. اثر زمانی به روز: {{days}}. فعالیت‌های مربوط را در برنامه زمان‌بندی بازنگری کنید؛ هیچ تاریخی جابه‌جا نشده است.",
     "staffing.title": "تأمین نیروی انسانی",
@@ -75231,6 +75234,9 @@ const resource = {
     "local_charges.conditions_hint": "یک قاعده هنوز نمی‌تواند برای انواع مختلف کار نرخ‌های متفاوت داشته باشد، برای مثال نرخ کمتر برای کارهای عمومی. محاسبه این شرایط را بررسی نمی‌کند. آن‌ها را در یادداشت‌ها بنویسید و مبلغ را خودتان بررسی کنید. قاعده‌ها دستی وارد می‌شوند و هنوز امکان درون‌ریزی وجود ندارد.",
     "local_charges.exemption_unreviewed": "پس از بررسی قاعده می‌توان معافیت را اعمال کرد.",
     "local_charges.duplicate_pending": "قاعده دیگری برای این عارضه در انتظار بررسی است و محاسبه نمی‌شود",
+    "uploads.limits_hint": "مجاز: {{types}}. حجم هر فایل: حداکثر {{mb}} مگابایت. تعداد فایل‌ها: حداکثر {{max}}.",
+    "uploads.replace_named": "جایگزینی {{name}}",
+    "uploads.pending": "بارگذاری شده، هنوز ارسال نشده",
   }
 } as { translation: Record<string, string> };
 

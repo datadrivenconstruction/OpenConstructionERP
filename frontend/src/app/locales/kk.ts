@@ -61622,6 +61622,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Ұсыныс түсті: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} {{project}} жобасындағы {{package}} бойынша ұсыныс берді.",
     "notifications.tendering.bid_received_sealed.body": "{{project}} жобасындағы {{package}} бойынша мөрленген ұсыныс түсті.",
+    "notifications.tendering.bid_declined.title": "Ұсыныс беруден бас тартты: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} {{project}} жобасындағы {{package}} бойынша ұсыныс бермейді.",
+    "notifications.tendering.bid_declined_sealed.body": "Шақырылған компания {{project}} жобасындағы {{package}} бойынша ұсыныс бермейді.",
     "notifications.schedule.change_awaiting_planning.title": "Бекітілген өзгеріс жоспарлауды күтуде: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Өзгеріс бұйрығы {{code}} «{{title}}» бекітілді. Мерзімге әсері, күнмен: {{days}}. Кестедегі тиісті жұмыстарды түзетіңіз; ешбір күн жылжытылған жоқ.",
     "staffing.title": "Штат",
@@ -75232,6 +75235,9 @@ const resource = {
     "local_charges.conditions_hint": "Бір ережеде әртүрлі жұмыс түрлеріне әртүрлі мөлшерлеме, мысалы қоғамдық жұмыстарға төменірек мөлшерлеме, әзірге болмайды. Есептеу мұндай шарттарды тексермейді. Оларды ескертпелерде сипаттап, соманы өзіңіз тексеріңіз. Ережелер қолмен енгізіледі, импорт әзірге жоқ.",
     "local_charges.exemption_unreviewed": "Ереже тексерілгеннен кейін босатуды қолдануға болады.",
     "local_charges.duplicate_pending": "Бұл алымның тағы бір ережесі тексеруді күтуде және есепке алынбайды",
+    "uploads.limits_hint": "Рұқсат етілген: {{types}}. Файл өлшемі: {{mb}} МБ дейін. Файл саны: {{max}} дейін.",
+    "uploads.replace_named": "{{name}} файлын ауыстыру",
+    "uploads.pending": "Жүктелді, әлі жіберілген жоқ",
   }
 } as { translation: Record<string, string> };
 

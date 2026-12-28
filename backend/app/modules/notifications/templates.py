@@ -223,6 +223,11 @@ _TEMPLATES: dict[str, str] = {
     "notifications.tendering.bid_received.title": "Offer received: {package}",
     "notifications.tendering.bid_received.body": "{company} submitted an offer for {package} on {project}.",
     "notifications.tendering.bid_received_sealed.body": "A sealed offer was received for {package} on {project}.",
+    "notifications.tendering.bid_declined.title": "Declined to bid: {package}",
+    "notifications.tendering.bid_declined.body": "{company} will not submit an offer for {package} on {project}.",
+    "notifications.tendering.bid_declined_sealed.body": (
+        "An invited firm will not submit an offer for {package} on {project}."
+    ),
     # ── Variation requests (lifecycle) ───────────────────────────────
     "notifications.variation.submitted.title": "Variation awaiting decision: {code}",
     "notifications.variation.submitted.body": (

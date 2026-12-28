@@ -64245,6 +64245,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "收到报价：{{package}}",
     "notifications.tendering.bid_received.body": "{{company}} 已就 {{project}} 的 {{package}} 提交报价。",
     "notifications.tendering.bid_received_sealed.body": "{{project}} 的 {{package}} 收到一份密封报价。",
+    "notifications.tendering.bid_declined.body": "{{company}} 将不对 {{project}} 的 {{package}} 提交报价。",
+    "notifications.tendering.bid_declined.title": "放弃投标：{{package}}",
+    "notifications.tendering.bid_declined_sealed.body": "一家受邀单位将不对 {{project}} 的 {{package}} 提交报价。",
     "notifications.schedule.change_awaiting_planning.title": "已批准的变更待纳入计划：{{code}}",
     "notifications.schedule.change_awaiting_planning.body": "变更令 {{code}}“{{title}}”已获批准。工期影响天数：{{days}}。请在进度计划中调整受影响的作业；日期未作任何移动。",
     "staffing.title": "人员配置",
@@ -78118,6 +78121,9 @@ const resource = {
     "local_charges.conditions_hint": "一条规则暂时不能为不同类型的工程设置不同费率，例如公共工程的较低费率。计算不会检查此类条件。请在备注中说明，并自行核对金额。规则需手工录入，暂无导入功能。",
     "local_charges.exemption_unreviewed": "规则审核后才能申请豁免。",
     "local_charges.duplicate_pending": "此收费的另一条规则正在等待审核，未计算在内",
+    "uploads.limits_hint": "允许：{{types}}。单个文件大小：不超过 {{mb}} MB。文件数量：不超过 {{max}}。",
+    "uploads.replace_named": "替换 {{name}}",
+    "uploads.pending": "已上传，尚未发送",
   }
 } as { translation: Record<string, string> };
 

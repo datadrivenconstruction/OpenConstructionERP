@@ -62876,6 +62876,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Offerta ricevuta: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} ha presentato un'offerta per {{package}} su {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "È stata ricevuta un'offerta sigillata per {{package}} su {{project}}.",
+    "notifications.tendering.bid_declined.title": "Rinuncia all'offerta: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} non presenterà un'offerta per {{package}} in {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Un'impresa invitata non presenterà un'offerta per {{package}} in {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Modifica approvata da pianificare: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "L'ordine di modifica {{code}} \"{{title}}\" è approvato. Impatto sui tempi in giorni: {{days}}. Rivedi le attività interessate nel programma; nessuna data è stata spostata.",
     "staffing.title": "Organico",
@@ -76565,6 +76568,9 @@ const resource = {
     "local_charges.conditions_hint": "Una regola non può ancora contenere aliquote diverse per tipi di lavori diversi, per esempio un'aliquota ridotta per i lavori pubblici. Il calcolo non controlla queste condizioni. Le descriva nelle note e verifichi Lei stesso l'importo. Le regole si inseriscono a mano, l'importazione non c'è ancora.",
     "local_charges.exemption_unreviewed": "Un'esenzione si può applicare quando la regola è verificata.",
     "local_charges.duplicate_pending": "Un'altra regola per questo onere attende la verifica e non viene conteggiata",
+    "uploads.limits_hint": "Consentiti: {{types}}. Dimensione per file: fino a {{mb}} MB. Numero di file: fino a {{max}}.",
+    "uploads.replace_named": "Sostituisci {{name}}",
+    "uploads.pending": "Caricato, non ancora inviato",
   }
 } as { translation: Record<string, string> };
 

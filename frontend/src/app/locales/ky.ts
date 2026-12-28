@@ -61778,6 +61778,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Сунуш келди: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} {{project}} долбоорундагы {{package}} боюнча сунуш берди.",
     "notifications.tendering.bid_received_sealed.body": "{{project}} долбоорундагы {{package}} боюнча мөөр басылган сунуш келди.",
+    "notifications.tendering.bid_declined.title": "Сунуш берүүдөн баш тартты: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} {{project}} долбоорундагы {{package}} боюнча сунуш бербейт.",
+    "notifications.tendering.bid_declined_sealed.body": "Чакырылган компания {{project}} долбоорундагы {{package}} боюнча сунуш бербейт.",
     "notifications.schedule.change_awaiting_planning.title": "Бекитилген өзгөртүү пландоону күтүүдө: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Өзгөртүү буйругу {{code}} «{{title}}» бекитилди. Мөөнөткө таасири, күн менен: {{days}}. Графиктеги тиешелүү иштерди оңдоңуз; эч бир күн жылдырылган жок.",
     "staffing.title": "Штат",
@@ -75388,6 +75391,9 @@ const resource = {
     "local_charges.conditions_hint": "Бир эрежеде ар кандай иш түрлөрү үчүн ар башка ставкалар, мисалы коомдук иштер үчүн төмөнүрөөк ставка, азырынча болбойт. Эсептөө мындай шарттарды текшербейт. Аларды эскертүүлөрдө жазып, сумманы өзүңүз текшериңиз. Эрежелер кол менен киргизилет, импорт азырынча жок.",
     "local_charges.exemption_unreviewed": "Эреже текшерилгенден кийин бошотууну колдонсо болот.",
     "local_charges.duplicate_pending": "Бул жыйымдын дагы бир эрежеси текшерүүнү күтүүдө жана эсепке алынбайт",
+    "uploads.limits_hint": "Уруксат берилген: {{types}}. Файлдын өлчөмү: {{mb}} МБ чейин. Файлдардын саны: {{max}} чейин.",
+    "uploads.replace_named": "{{name}} файлын алмаштыруу",
+    "uploads.pending": "Жүктөлдү, азырынча жөнөтүлгөн жок",
   }
 } as { translation: Record<string, string> };
 

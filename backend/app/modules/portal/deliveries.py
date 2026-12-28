@@ -27,12 +27,23 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
+from app.core.outsider_uploads import (
+    PARTNER_UPLOADS,
+    UploadRefusedError,
+    check_file,
+    check_room,
+    locked,
+    staff_touched,
+    too_large,
+)
+from app.modules.portal.models import PortalUser
 from app.modules.portal.schemas import (
     PortalDeliveryEntry,
     PortalDeliveryLineEntry,
     PortalDeliverySubmit,
     PortalPOLine,
     PortalPurchaseOrderEntry,
+    PortalUploadedDocument,
 )
 from app.modules.portal.service import PortalService
 
@@ -42,6 +53,8 @@ logger = logging.getLogger(__name__)
 PO_RESOURCE = "po"
 #: Order statuses a delivery can still be submitted against.
 DELIVERABLE_STATUSES = frozenset({"issued", "partially_received"})
+#: Document metadata key of the order a supplier uploaded the file for.
+PO_KEY = "portal_po_id"
 
 
 def _not_found() -> HTTPException:
@@ -119,6 +132,11 @@ class PortalDeliveryService:
             .all()
         )
         received = await self._received_by_item([it.id for po in pos for it in po.items or []])
+        pending: dict[str, list[PortalUploadedDocument]] = {}
+        for doc in await self._pending_documents(portal_user_id):
+            pending.setdefault(str(doc.metadata_[PO_KEY]), []).append(
+                PortalUploadedDocument(document_id=doc.id, name=doc.name)
+            )
         out: list[PortalPurchaseOrderEntry] = []
         for po in pos:
             out.append(
@@ -141,16 +159,113 @@ class PortalDeliveryService:
                         )
                         for it in sorted(po.items or [], key=lambda i: (i.sort_order, str(i.id)))
                     ],
+                    pending_documents=pending.get(str(po.id), []),
                 )
             )
         return out
 
-    async def upload_document(self, portal_user_id: uuid.UUID, po_id: uuid.UUID, file: UploadFile) -> Any:
-        """Store a delivery note or certificate scan under the order's project."""
+    async def _lock_account(self, portal_user_id: uuid.UUID) -> None:
+        """Queue uploads, removals and submissions of one account, so none works on a stale file list."""
+        await self.session.execute(select(PortalUser.id).where(PortalUser.id == portal_user_id).with_for_update())
+
+    async def _uploaded_documents(self, portal_user_id: uuid.UUID) -> list[Any]:
+        """Every file the account uploaded for an order."""
+        from app.modules.documents.models import Document
+
+        rows = await self.session.execute(
+            select(Document)
+            .where(Document.uploaded_by == str(portal_user_id))
+            .where(Document.metadata_[PO_KEY].as_string().is_not(None))
+            .order_by(Document.created_at)
+        )
+        return list(rows.scalars().all())
+
+    async def _sent_document_ids(self, portal_user_id: uuid.UUID, documents: list[Any]) -> set[uuid.UUID]:
+        """Which of the documents already travel with a delivery, as its note or as a certificate."""
+        from app.modules.procurement.models import GoodsReceipt, GoodsReceiptCertificate
+
+        ids = [d.id for d in documents]
+        if not ids:
+            return set()
+        certificates = await self.session.execute(
+            select(GoodsReceiptCertificate.document_id).where(GoodsReceiptCertificate.document_id.in_(ids))
+        )
+        notes = await self.session.execute(
+            select(GoodsReceipt.metadata_["delivery_note_document_id"].as_string()).where(
+                GoodsReceipt.portal_user_id == portal_user_id
+            )
+        )
+        noted = {str(raw) for raw in notes.scalars().all() if raw}
+        return set(certificates.scalars().all()) | {i for i in ids if str(i) in noted}
+
+    async def _pending_documents(self, portal_user_id: uuid.UUID) -> list[Any]:
+        """Uploads that no delivery carries yet."""
+        documents = await self._uploaded_documents(portal_user_id)
+        sent = await self._sent_document_ids(portal_user_id, documents)
+        return [d for d in documents if d.id not in sent]
+
+    async def _own_open_document(self, portal_user_id: uuid.UUID, po_id: uuid.UUID, document_id: uuid.UUID) -> Any:
+        """The account's own upload for this order: 404 for any other file, 409 once it was sent or moved on."""
+        documents = await self._uploaded_documents(portal_user_id)
+        doc = next((d for d in documents if d.id == document_id and d.metadata_.get(PO_KEY) == str(po_id)), None)
+        if doc is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        if staff_touched(doc) or doc.id in await self._sent_document_ids(portal_user_id, [doc]):
+            raise locked().http()
+        return doc
+
+    async def _drop_document(self, portal_user_id: uuid.UUID, doc: Any) -> None:
+        from app.modules.documents.service import DocumentService
+
+        document_id = doc.id
+        # batch: the file leaves the disk only once this transaction commits.
+        await DocumentService(self.session).delete_document(document_id, batch=True)
+        await self.portal.record_document_access(
+            portal_user_id, document_type="document", document_id=document_id, action="delete"
+        )
+
+    async def remove_document(self, portal_user_id: uuid.UUID, po_id: uuid.UUID, document_id: uuid.UUID) -> None:
+        """Take back a file the account uploaded for the order and has not sent yet."""
+        await self._po_for(portal_user_id, po_id, "submit")
+        await self._lock_account(portal_user_id)
+        await self._drop_document(portal_user_id, await self._own_open_document(portal_user_id, po_id, document_id))
+
+    async def upload_document(
+        self,
+        portal_user_id: uuid.UUID,
+        po_id: uuid.UUID,
+        file: UploadFile,
+        *,
+        replaces: uuid.UUID | None = None,
+    ) -> Any:
+        """Store a delivery note or certificate scan under the order's project.
+
+        The cap counts files not sent with a delivery yet: an order with many
+        deliveries keeps taking papers, an account that only uploads does not.
+        """
         from app.modules.documents.service import DocumentService
 
         po = await self._po_for(portal_user_id, po_id, "submit")
+        content = await file.read(PARTNER_UPLOADS.max_bytes + 1)
+        await file.seek(0)
+        await self._lock_account(portal_user_id)
+        replaced = None
+        if replaces is not None:
+            replaced = await self._own_open_document(portal_user_id, po_id, replaces)
+        waiting = [d for d in await self._pending_documents(portal_user_id) if d.metadata_[PO_KEY] == str(po_id)]
+        try:
+            if len(content) > PARTNER_UPLOADS.max_bytes:
+                raise too_large(PARTNER_UPLOADS.max_bytes)
+            mime_type = check_file(PARTNER_UPLOADS, file.filename or "", content)
+            check_room(PARTNER_UPLOADS, len(waiting), replacing=int(replaced is not None))
+        except UploadRefusedError as refused:
+            raise refused.http() from None
         doc = await DocumentService(self.session).upload_document(po.project_id, file, "other", str(portal_user_id))
+        doc.mime_type = mime_type
+        doc.metadata_ = {**(doc.metadata_ or {}), PO_KEY: str(po_id)}
+        await self.session.flush()
+        if replaced is not None:
+            await self._drop_document(portal_user_id, replaced)
         await self.portal.record_document_access(
             portal_user_id,
             document_type="document",
@@ -177,6 +292,7 @@ class PortalDeliveryService:
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Deliveries can only be submitted against an issued purchase order.",
             )
+        await self._lock_account(portal_user_id)
         po_items = {it.id: it for it in po.items or []}
         if any(line.po_item_id not in po_items for line in data.lines):
             raise _not_found()

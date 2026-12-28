@@ -64121,6 +64121,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Angebot eingegangen: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} hat ein Angebot für {{package}} im Projekt {{project}} abgegeben.",
     "notifications.tendering.bid_received_sealed.body": "Für {{package}} im Projekt {{project}} ist ein verschlossenes Angebot eingegangen.",
+    "notifications.tendering.bid_declined.title": "Angebotsabgabe abgelehnt: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} gibt für {{package}} im Projekt {{project}} kein Angebot ab.",
+    "notifications.tendering.bid_declined_sealed.body": "Ein eingeladenes Unternehmen gibt für {{package}} im Projekt {{project}} kein Angebot ab.",
     "notifications.schedule.change_awaiting_planning.title": "Genehmigte Änderung noch einzuplanen: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "Der Änderungsauftrag {{code}} \"{{title}}\" ist genehmigt. Zeitauswirkung in Tagen: {{days}}. Passen Sie die betroffenen Vorgänge im Terminplan an; es wurden keine Termine verschoben.",
     "staffing.title": "Personal",
@@ -78174,6 +78177,9 @@ const resource = {
     "local_charges.conditions_hint": "Eine Regel kann noch keine unterschiedlichen Sätze für verschiedene Arten von Arbeiten enthalten, zum Beispiel einen niedrigeren Satz für öffentliche Bauten. Die Berechnung prüft solche Bedingungen nicht. Beschreiben Sie sie in den Notizen und prüfen Sie den Betrag selbst. Regeln werden von Hand erfasst, einen Import gibt es noch nicht.",
     "local_charges.exemption_unreviewed": "Eine Befreiung kann geltend gemacht werden, sobald die Regel geprüft ist.",
     "local_charges.duplicate_pending": "Eine weitere Regel für diese Abgabe wartet auf Prüfung und wird nicht mitgezählt",
+    "uploads.limits_hint": "Erlaubt: {{types}}. Größe pro Datei: bis {{mb}} MB. Anzahl der Dateien: bis {{max}}.",
+    "uploads.replace_named": "{{name}} ersetzen",
+    "uploads.pending": "Hochgeladen, noch nicht gesendet",
   }
 } as { translation: Record<string, string> };
 

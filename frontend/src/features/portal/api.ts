@@ -14,7 +14,9 @@
  * those live on a different session token system and have their own UI.
  */
 
+import i18next from 'i18next';
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import type { UploadLimits } from '@/shared/ui/UploadLimitsHint';
 import type { BIMElementData } from '@/shared/ui/BIMViewer';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -358,6 +360,8 @@ async function portalFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set('Authorization', `Bearer ${token}`);
   headers.set('Accept', 'application/json');
+  // The server words its refusals in the language of the page.
+  if (i18next.language) headers.set('Accept-Language', i18next.language);
   // A file upload carries its own multipart boundary; only JSON bodies get the header.
   if (init?.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -378,6 +382,7 @@ async function portalFetch<T>(path: string, init?: RequestInit): Promise<T> {
           : `Request failed (${res.status})`;
     throw new PortalHttpError(detail, res.status);
   }
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -964,6 +969,8 @@ export interface PortalPurchaseOrder {
   currency_code: string;
   can_deliver: boolean;
   lines: PortalPOLine[];
+  /** Files uploaded for this order that no delivery carries yet. */
+  pending_documents?: { document_id: string; name: string }[];
 }
 
 export interface PortalCertificateType {
@@ -975,6 +982,7 @@ export interface PortalPurchaseOrderList {
   items: PortalPurchaseOrder[];
   total: number;
   certificate_types: PortalCertificateType[];
+  upload_limits?: UploadLimits | null;
 }
 
 export interface PortalDeliveryCertificate {
@@ -1026,12 +1034,23 @@ export function listMyPurchaseOrders(): Promise<PortalPurchaseOrderList> {
 export function uploadMyDeliveryDocument(
   poId: string,
   file: File,
+  replaces?: string,
 ): Promise<{ document_id: string; name: string }> {
   const form = new FormData();
   form.append('file', file);
   return portalFetch<{ document_id: string; name: string }>(
-    `${PORTAL_ME_BASE}/purchase-orders/${encodeURIComponent(poId)}/documents`,
+    `${PORTAL_ME_BASE}/purchase-orders/${encodeURIComponent(poId)}/documents${
+      replaces ? `?replaces=${encodeURIComponent(replaces)}` : ''
+    }`,
     { method: 'POST', body: form },
+  );
+}
+
+/** Take back a file uploaded for an order, until it is sent with a delivery. */
+export function removeMyDeliveryDocument(poId: string, documentId: string): Promise<void> {
+  return portalFetch<void>(
+    `${PORTAL_ME_BASE}/purchase-orders/${encodeURIComponent(poId)}/documents/${encodeURIComponent(documentId)}`,
+    { method: 'DELETE' },
   );
 }
 

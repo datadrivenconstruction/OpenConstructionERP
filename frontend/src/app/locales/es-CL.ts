@@ -58436,6 +58436,9 @@ const resource = {
     "notifications.tendering.bid_received.title": "Oferta recibida: {{package}}",
     "notifications.tendering.bid_received.body": "{{company}} presentó una oferta para {{package}} en {{project}}.",
     "notifications.tendering.bid_received_sealed.body": "Se recibió una oferta sellada para {{package}} en {{project}}.",
+    "notifications.tendering.bid_declined.title": "Renuncia a ofertar: {{package}}",
+    "notifications.tendering.bid_declined.body": "{{company}} no presentará oferta para {{package}} en {{project}}.",
+    "notifications.tendering.bid_declined_sealed.body": "Una empresa invitada no presentará oferta para {{package}} en {{project}}.",
     "notifications.schedule.change_awaiting_planning.title": "Cambio aprobado pendiente de planificar: {{code}}",
     "notifications.schedule.change_awaiting_planning.body": "La orden de cambio {{code}} \"{{title}}\" está aprobada. Impacto en el plazo en días: {{days}}. Revise las actividades afectadas en el cronograma; no se ha movido ninguna fecha.",
     "staffing.title": "Dotación de personal",
@@ -67584,6 +67587,9 @@ const resource = {
     "local_charges.conditions_hint": "Una regla todavía no puede tener tasas distintas para tipos de obra distintos, por ejemplo una tasa menor para obras públicas. El cálculo no comprueba esas condiciones. Descríbalas en las notas y compruebe usted el importe. Las reglas se ingresan a mano; todavía no hay importación.",
     "local_charges.exemption_unreviewed": "La exención se puede aplicar cuando la regla esté revisada.",
     "local_charges.duplicate_pending": "Otra regla para este cargo espera revisión y no se cuenta",
+    "uploads.limits_hint": "Permitido: {{types}}. Tamaño por archivo: hasta {{mb}} MB. Número de archivos: hasta {{max}}.",
+    "uploads.replace_named": "Sustituir {{name}}",
+    "uploads.pending": "Subido, aún sin enviar",
   }
 } as { translation: Record<string, string> };
 

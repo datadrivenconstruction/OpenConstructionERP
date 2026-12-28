@@ -610,6 +610,7 @@
 "tendering.addendum.published",
 "tendering.award_record.recorded",
 "tendering.bid.created",
+"tendering.bid.declined",
 "tendering.bid.received",
 "tendering.bid.updated",
 "tendering.bids.leveled",
