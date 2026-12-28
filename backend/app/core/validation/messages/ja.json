@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "代替項目{ordinal}は、見積にない項目{target}を参照しています。",
     "mixed_currencies": "見積に複数の通貨が混在しています。",
     "no_tax_rate": "国別パックに{country}の{date}時点の税率がありません。",
+    "tax_combined": "{rate}%の合算税が1行で印刷されます。見積書に各税を表示するには、個別の税 {taxes} を使用してください。",
     "tax_unnamed": "見積の各税には固有の名称が必要です。",
     "tax_amounts_mismatch": "税額が見積の税と一致しません。",
     "project_tax_changed": "プロジェクトの税は現在{taxes}です。見積を更新するか、見積独自の税を維持してください。",

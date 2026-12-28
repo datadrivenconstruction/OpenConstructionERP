@@ -147,6 +147,9 @@ class Contract(Base):
     # is the default a new line, a change order item or an invoice line takes
     # when nothing more specific names an account.
     cost_line_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
+    #: The sales taxes agreed with the client, one entry per tax ({code, label, rate}), a single rate
+    #: included. NULL: nothing agreed here, and claim invoices follow the e-invoice settings.
+    tax_components: Mapped[list | None] = mapped_column(JSON(none_as_null=True), nullable=True)  # type: ignore[type-arg]
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata",

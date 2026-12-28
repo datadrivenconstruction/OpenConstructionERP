@@ -27,6 +27,8 @@ import {
   useOfferContext,
   useMarkupPreview,
   useOfferSettings,
+  useProjectSchedule,
+  useSaveOfferSettings,
   useOfferValidation,
   usePatchOffer,
   type Offer,
@@ -38,7 +40,7 @@ import {
 } from './api';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { renameDefaultInstalments } from './instalmentNames';
-import { DraftChanges, OfferTaxes, ReloadTexts } from './OfferDraftChanges';
+import { DraftChanges, OfferTaxes, OutdatedDownload, ReloadTexts } from './OfferDraftChanges';
 import { EmailAction, EmailDeliveries } from './OfferEmail';
 import { OwnTexts, TextChanges } from './OfferOwnTexts';
 import { useServerField } from './useServerField';
@@ -121,6 +123,9 @@ export function OfferPage() {
   const accept = useAcceptOffer(offerId ?? '');
   const [accepting, setAccepting] = useState(false);
   const [issuing, setIssuing] = useState(false);
+  const [outdated, setOutdated] = useState(false);
+  const saveSettings = useSaveOfferSettings();
+  const projectSchedule = useProjectSchedule(projectId ?? '');
   const markupQ = useMarkupPreview(offerId, offer ? `${offer.totals.net}|${offer.markup_presentation}|${offer.updated_at}` : undefined);
 
   const save = useCallback(
@@ -143,7 +148,11 @@ export function OfferPage() {
         void qc.invalidateQueries({ queryKey: ['offers'] });
         onDone?.(r);
       },
-      onError: (e) => addToast({ type: 'error', title: label, message: getErrorMessage(e) }),
+      onError: (e) => {
+        addToast({ type: 'error', title: label, message: getErrorMessage(e) });
+        // A refusal can mean the estimate moved; the page then has to offer the update.
+        void qc.invalidateQueries({ queryKey: ['offers', 'offer', offerId] });
+      },
     });
 
   if (!projectId) {
@@ -176,6 +185,8 @@ export function OfferPage() {
     );
   }
 
+  const scheduleFailed = (e: unknown) =>
+    addToast({ type: 'error', title: t('offers.section.schedule', { defaultValue: 'Payment schedule' }), message: getErrorMessage(e) });
   const findings = valQ.data?.findings ?? [];
   const bySection = (s: OfferSection) => findings.filter((f) => f.section === s);
   const readOnly = !offer.editable;
@@ -231,7 +242,7 @@ export function OfferPage() {
               <input type="checkbox" checked={includeImages} onChange={(e) => setIncludeImages(e.target.checked)} />
               {t('boq.thumbnail.export_include_short', { defaultValue: 'Include position images' })}
             </label>
-            <Button variant="secondary" icon={<Download size={16} />} onClick={() => void downloadPdf(offer, includeImages)}>
+            <Button variant="secondary" icon={<Download size={16} />} onClick={() => (offer.status === 'draft' && (offer.boq_changed || offer.tax_changed) ? setOutdated(true) : void downloadPdf(offer, includeImages))}>
               {offer.status === 'draft' ? t('offers.download_draft', { defaultValue: 'Download draft' }) : t('offers.download', { defaultValue: 'Download' })}
             </Button>
           </>
@@ -240,6 +251,14 @@ export function OfferPage() {
 
       {offer.status === 'draft' && <DraftNotice />}
       {offer.status === 'draft' && <DraftChanges offer={offer} />}
+      <OutdatedDownload
+        open={outdated}
+        onCancel={() => setOutdated(false)}
+        onConfirm={() => {
+          setOutdated(false);
+          void downloadPdf(offer, includeImages);
+        }}
+      />
       <IssueConfirm
         open={issuing}
         number={`${offer.number} ${offer.revision}`}
@@ -372,6 +391,17 @@ export function OfferPage() {
               documentLocale={offer.locale}
               templates={settingsQ.data?.schedule_templates}
               onChange={(rows) => save({ instalments: rows })}
+              onSaveTemplate={async (template) => {
+                try {
+                  await saveSettings.mutateAsync({ schedule_templates: [...(settingsQ.data?.schedule_templates ?? []), template] });
+                  return true;
+                } catch (e) {
+                  scheduleFailed(e);
+                  return false;
+                }
+              }}
+              projectDefault={ctxQ.data?.default_schedule ?? ''}
+              onProjectDefault={(name) => projectSchedule.mutate(name, { onError: scheduleFailed })}
             />
           </SectionCard>
 

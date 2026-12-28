@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Ang alternatibong {ordinal} ay tumuturo sa item {target} na wala sa alok.",
     "mixed_currencies": "Naghahalo ang alok ng magkakaibang pera.",
     "no_tax_rate": "Walang tax rate sa country pack para sa {country} sa petsang {date}.",
+    "tax_combined": "Iisang pinagsamang buwis na {rate}% ang naka-print. Gamitin ang magkakahiwalay na buwis na {taxes} para makita ang bawat isa sa alok.",
     "tax_unnamed": "Kailangan ng sariling pangalan ang bawat buwis sa alok.",
     "tax_amounts_mismatch": "Hindi tugma ang mga halaga ng buwis sa mga buwis ng alok.",
     "project_tax_changed": "Naniningil na ngayon ang proyekto ng {taxes}. I-update ang alok o panatilihin ang sarili nitong buwis.",

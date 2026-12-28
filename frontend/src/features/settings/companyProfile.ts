@@ -36,6 +36,8 @@ export interface CompanyProfile {
   registration_line: string;
   vat_id: string;
   tax_number: string;
+  /** One line per sales tax: its name, then the registration number. */
+  tax_registrations: string;
   phone: string;
   email: string;
   website: string;
@@ -48,6 +50,7 @@ export const COMPANY_TEXT_FIELDS = [
   'registration_line',
   'vat_id',
   'tax_number',
+  'tax_registrations',
   'phone',
   'email',
   'website',

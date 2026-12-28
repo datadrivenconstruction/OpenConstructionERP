@@ -250,7 +250,9 @@
           "offer_net_total": "Sous-total avant taxes",
           "offer_tax_on": "{label} {rate} % sur {base}",
           "offer_reference": "Votre référence",
-          "offer_reverse_charge": "Taxes à déclarer par l'acquéreur"
+          "offer_reverse_charge": "Taxes à déclarer par l'acquéreur",
+          "offer_instalment": "Versement",
+          "offer_due": "Échéance"
         }
       },
       "document_texts": {

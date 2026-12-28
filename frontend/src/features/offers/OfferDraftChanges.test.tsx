@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import type { Offer } from './api';
-import { DraftChanges, OfferTaxes, ReloadTexts } from './OfferDraftChanges';
+import { DraftChanges, OfferTaxes, OutdatedDownload, ReloadTexts } from './OfferDraftChanges';
 import { schedulesComplete, templatesForSave } from './ScheduleTemplatesCard';
 import type { ScheduleRow } from './schedule';
 
@@ -23,8 +23,13 @@ const show = (ui: ReactElement) => render(<QueryClientProvider client={new Query
 
 beforeEach(() => {
   apiPost.mockReset();
-  apiPost.mockResolvedValue({ id: 'o1' });
+  apiPost.mockResolvedValue({
+    id: 'o1',
+    current: { net: '100', tax_total: '19', gross: '119' },
+    changed: { net: '200', tax_total: '29.95', gross: '229.95' },
+  });
 });
+const apply = async () => fireEvent.click(await screen.findByRole('button', { name: 'Apply change' }));
 
 describe('a draft that fell behind its project', () => {
   it('says nothing while nothing changed', () => {
@@ -38,12 +43,17 @@ describe('a draft that fell behind its project', () => {
     expect(notice.textContent).toContain('GST 5% + QST 9.975%');
     expect(notice.textContent).toContain('MwSt. 19%');
     fireEvent.click(screen.getAllByRole('button')[0] as HTMLElement);
+    await apply();
     await vi.waitFor(() => expect(apiPost).toHaveBeenCalledWith('/v1/offers/o1/refresh', { taxes: 'apply' }));
   });
 
-  it('updates the prices when the estimate changed', async () => {
+  it('shows the new totals first and updates the prices once they are confirmed', async () => {
     show(<DraftChanges offer={offer({ boq_changed: true })} />);
     fireEvent.click(screen.getByRole('button'));
+    expect(await screen.findByText(/119.*229/)).toBeTruthy();
+    expect(apiPost).toHaveBeenCalledTimes(1);
+    expect(apiPost).toHaveBeenCalledWith('/v1/offers/o1/change-preview', {});
+    await apply();
     await vi.waitFor(() => expect(apiPost).toHaveBeenCalledWith('/v1/offers/o1/refresh', { boq: true }));
   });
 
@@ -57,15 +67,36 @@ describe('a draft that fell behind its project', () => {
   });
 });
 
+it('asks before an outdated draft is downloaded', () => {
+  const onConfirm = vi.fn();
+  render(<OutdatedDownload open onCancel={vi.fn()} onConfirm={onConfirm} />);
+  expect(screen.getByText(/old figures/)).toBeTruthy();
+  expect(onConfirm).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Download draft' }));
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
 describe('the tax of a draft', () => {
-  it('saves a new rate as one tax and offers no second one in a one-rate market', () => {
+  it('saves a new rate as one tax and offers no second one in a one-rate market', async () => {
     const onSave = vi.fn();
     show(<OfferTaxes offer={offer()} readOnly={false} onSave={onSave} />);
     const rate = screen.getByDisplayValue('19');
     fireEvent.change(rate, { target: { value: '7' } });
     fireEvent.blur(rate);
+    expect(onSave).not.toHaveBeenCalled();
+    await apply();
     expect(onSave).toHaveBeenCalledWith({ tax_components: [{ code: '', label: 'MwSt.', rate: '7' }] });
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('puts the saved rate back when the new totals are refused', async () => {
+    const onSave = vi.fn();
+    show(<OfferTaxes offer={offer()} readOnly={false} onSave={onSave} />);
+    fireEvent.change(screen.getByDisplayValue('19'), { target: { value: '7' } });
+    fireEvent.blur(screen.getByDisplayValue('7'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(screen.getByDisplayValue('19')).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('is locked once the offer is sent and hidden under reverse charge', () => {
@@ -95,5 +126,14 @@ describe('company payment schedule templates', () => {
     expect(saved?.rows.map((r) => [r.code, r.kind, r.percent, r.name])).toEqual([
       ['1', 'deposit', '30', 'Deposit'], ['2', 'progress', '30.5', 'Roof'], ['3', 'final', '39.5', 'Balance'],
     ]);
+  });
+
+  it('may hold fixed amounts in one currency, with the last instalment taking the rest', () => {
+    const rows = [{ ...row('0', { en: 'Deposit' }), value: '5000,50', basis: 'value' as const }, row('0', { en: 'Balance' })];
+    expect(schedulesComplete([{ name: 'A', rows }])).toBe(false);
+    expect(schedulesComplete([{ name: 'A', currency: 'CAD', rows }])).toBe(true);
+    const [saved] = templatesForSave([{ name: 'A', currency: 'CAD', rows }]);
+    expect(saved?.currency).toBe('CAD');
+    expect(saved?.rows.map((r) => [r.basis, r.percent, r.value])).toEqual([['value', '0', '5000.50'], ['percent', '0', '0']]);
   });
 });

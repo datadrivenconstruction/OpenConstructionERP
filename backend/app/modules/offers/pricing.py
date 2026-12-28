@@ -450,13 +450,15 @@ def schedule(
 
 
 def follow_net(rows: Sequence[Mapping[str, Any]], resolved: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """Draft rows entered as percentages with the amounts the current net gives them."""
+    """Draft rows with the other half of what was typed, as the current net gives it."""
     out = [dict(r) for r in rows]
     for row, now in zip(out, resolved, strict=True):
         if row.get("basis") == "percent":
             row["value"] = now["net"]
             if now["takes_rest"]:
                 row["percent"] = now["percent"]
+        elif row.get("basis") == "value":
+            row["percent"] = now["percent"]
     return out
 
 

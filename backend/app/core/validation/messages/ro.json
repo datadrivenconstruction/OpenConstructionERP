@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Alternativa {ordinal} trimite la poziția {target}, care nu este în ofertă.",
     "mixed_currencies": "Oferta amestecă mai multe monede.",
     "no_tax_rate": "Pachetul de țară nu are o cotă de taxă pentru {country} la {date}.",
+    "tax_combined": "Se tipărește o singură taxă combinată de {rate}%. Folosiți taxele separate {taxes}, ca fiecare să apară în ofertă.",
     "tax_unnamed": "Fiecare taxă din ofertă trebuie să aibă propriul nume.",
     "tax_amounts_mismatch": "Sumele taxelor nu corespund cu taxele ofertei.",
     "project_tax_changed": "Proiectul aplică acum {taxes}. Actualizați oferta sau păstrați taxa ei.",

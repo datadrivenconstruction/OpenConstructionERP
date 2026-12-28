@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "{ordinal} muqobili taklifda yoʻq {target} pozitsiyasiga havola qiladi.",
     "mixed_currencies": "Taklifda turli valyutalar aralashgan.",
     "no_tax_rate": "Mamlakat paketida {country} uchun {date} sanasiga soliq stavkasi yoʻq.",
+    "tax_combined": "{rate}% li bitta umumiy soliq chop etiladi. Har biri taklifda koʻrinishi uchun alohida soliqlardan foydalaning: {taxes}.",
     "tax_unnamed": "Taklifdagi har bir soliqning oʻz nomi boʻlishi kerak.",
     "tax_amounts_mismatch": "Soliq summalari taklif soliqlariga mos kelmaydi.",
     "project_tax_changed": "Loyiha endi {taxes} hisoblaydi. Taklifni yangilang yoki uning oʻz soligʻini qoldiring.",
