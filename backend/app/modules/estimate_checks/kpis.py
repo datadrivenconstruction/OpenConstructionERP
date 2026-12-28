@@ -22,7 +22,10 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any
+
+from app.modules.boq.budget_basis import is_section_row
 
 GROUPS = ("labour", "equipment", "materials", "subcontractors", "markup", "data_quality")
 STATUS_NORMAL = "normal"
@@ -197,7 +200,7 @@ def _res_hours(res: dict[str, Any], pos_qty: float) -> float:
 
 
 def _priced_lines(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
-    """Leaf positions only: section headers carry no quantity and no resources."""
+    """Leaf positions only: a header may store the subtotal of its children, which must not count again."""
     out = []
     for p in snapshot.get("positions") or []:
         if not isinstance(p, dict):
@@ -205,6 +208,8 @@ def _priced_lines(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
         if str(p.get("node_type") or "").lower() in ("section", "group", "heading", "title"):
             continue
         if not str(p.get("unit") or "").strip() and not p.get("resources"):
+            continue
+        if is_section_row(SimpleNamespace(**{k: p.get(k) for k in ("unit", "quantity", "unit_rate")})):
             continue
         out.append(p)
     return out

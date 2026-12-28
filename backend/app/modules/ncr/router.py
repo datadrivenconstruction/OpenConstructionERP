@@ -87,7 +87,11 @@ def _to_response(item: object) -> NCRResponse:
         location_lat=item.location_lat,  # type: ignore[attr-defined]
         location_lon=item.location_lon,  # type: ignore[attr-defined]
         location_accuracy_m=item.location_accuracy_m,  # type: ignore[attr-defined]
+        location_id=getattr(item, "location_id", None),
+        location_anchor=getattr(item, "location_anchor", None),
         linked_inspection_id=item.linked_inspection_id,  # type: ignore[attr-defined]
+        linked_document_ids=[str(d) for d in getattr(item, "linked_document_ids", None) or []],
+        package_ref=getattr(item, "package_ref", None),
         change_order_id=item.change_order_id,  # type: ignore[attr-defined]
         document_id=getattr(item, "document_id", None),
         file_version_id=getattr(item, "file_version_id", None),

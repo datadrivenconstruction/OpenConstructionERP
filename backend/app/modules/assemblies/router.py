@@ -564,6 +564,7 @@ async def add_component(
             cost_item_id=data.cost_item_id,
             catalog_resource_id=data.catalog_resource_id,
             description=data.description,
+            resource_type=data.resource_type,
             factor=data.factor,
             quantity=data.quantity,
             quantity_formula=data.quantity_formula,

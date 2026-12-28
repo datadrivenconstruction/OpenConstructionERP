@@ -311,7 +311,7 @@ async def _safe_audit(
 from app.modules.boq.activity_text import activity_description
 from app.modules.boq.base_date import ACCEPTED_SHAPES, price_base_day, tax_point
 from app.modules.boq.branch_diff import LINEAGE_KEY, lineage_of
-from app.modules.boq.budget_basis import is_section_row
+from app.modules.boq.budget_basis import is_priced_leaf, is_section_row
 from app.modules.boq.final_price import (
     CENT,
     DEDUCTION_KEY,
@@ -1231,8 +1231,16 @@ def build_position_response(pos: Position) -> PositionResponse:
         # serialises a plain string, so large totals round-trip exactly
         # instead of being truncated by a float coercion here.
         quantity=pos.quantity,
+        net_quantity=getattr(pos, "net_quantity", None),
+        quantity_factor=getattr(pos, "quantity_factor", None),
+        quantity_factor_note=getattr(pos, "quantity_factor_note", None),
         unit_rate=pos.unit_rate,
         total=pos.total,
+        net_cost_rate=getattr(pos, "net_cost_rate", None),
+        target_rate=getattr(pos, "target_rate", None),
+        sale_rate=getattr(pos, "sale_rate", None),
+        wbs_id=getattr(pos, "wbs_id", None),
+        cost_code_id=getattr(pos, "cost_code_id", None),
         classification=pos.classification,
         source=pos.source,
         # Label-tolerant: a seed row storing "high" reads back 0.9 rather than
@@ -10707,7 +10715,7 @@ class BOQService:
                     ),
                 }
             )
-            if not is_excluded_from_total(p):
+            if is_priced_leaf(p):
                 grand_total += _to_decimal(p.total)
 
         # Serialize markups
@@ -13079,7 +13087,7 @@ class BOQService:
     _PI_POSITION_CAP = 20_000
 
     async def _list_positions_for_project(self, project_id: uuid.UUID) -> list[Position]:
-        """Return every non-section Position across all BOQs of a project.
+        """Return every non-section Position of the bills that make up the project's estimate.
 
         Capped at ``_PI_POSITION_CAP`` to bound memory use on the always-on
         Project Intelligence widgets.
@@ -13087,14 +13095,15 @@ class BOQService:
         from sqlalchemy import select as _select
         from sqlalchemy.orm import noload as _noload
 
+        from app.modules.boq.project_bills import governing_boq_ids
+
         # These always-on widgets only read scalar columns of each position
         # (total/quantity/classification/...); suppress the children/parent
         # selectin eager loads so this project-wide fetch is a single query
         # instead of three (main + parent_id IN (...) + id IN (...)).
         stmt = (
             _select(Position)
-            .join(BOQ, Position.boq_id == BOQ.id)
-            .where(BOQ.project_id == project_id)
+            .where(Position.boq_id.in_(await governing_boq_ids(self.session, [project_id])))
             .where(Position.unit.notin_(SECTION_UNITS))
             .order_by(Position.sort_order, Position.ordinal)
             .limit(self._PI_POSITION_CAP)

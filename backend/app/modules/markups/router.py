@@ -93,6 +93,7 @@ def _markup_to_response(item: object, names: dict[str, str] | None = None) -> Ma
         author_name=(names or {}).get(ref or ""),
         id=item.id,  # type: ignore[attr-defined]
         project_id=item.project_id,  # type: ignore[attr-defined]
+        file_version_id=getattr(item, "file_version_id", None),
         document_id=item.document_id,  # type: ignore[attr-defined]
         page=item.page,  # type: ignore[attr-defined]
         type=item.type,  # type: ignore[attr-defined]
