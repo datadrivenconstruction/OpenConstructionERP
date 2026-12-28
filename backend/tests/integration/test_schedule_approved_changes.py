@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import uuid
 from contextlib import asynccontextmanager
-from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -19,16 +18,20 @@ from sqlalchemy import select
 import app.modules.notifications._wave5_cross_module_subscribers as w5
 from app.core.events import Event
 from app.dependencies import get_current_user_payload, get_session
-from app.modules.changeorders.models import ChangeOrder
+from app.modules.changeorders.models import ChangeOrder, ChangeOrderItem
+from app.modules.contracts import router as contracts_router
+from app.modules.contracts.models import Contract, EOTClaim
+from app.modules.contracts.permissions import register_contracts_permissions
 from app.modules.notifications import service as notification_service
 from app.modules.notifications.models import Notification
 from app.modules.projects.models import Project
 from app.modules.schedule import router as schedule_router
-from app.modules.schedule.models import Activity, Schedule, ScheduleBaseline
+from app.modules.schedule.models import Activity, Schedule, ScheduleBaseline, ScheduleChangeRecord
 from app.modules.schedule.permissions import register_schedule_permissions
 from app.modules.schedule.schemas import HANDLED_CHANGES_KEY, ScheduleUpdate
 from app.modules.schedule.service import ScheduleService
 from app.modules.users.models import User
+from app.modules.variations.models import ExtensionOfTimeClaim, VariationOrder
 from tests._pg import transactional_session
 
 FINISH = "2026-06-30"
@@ -37,6 +40,7 @@ FINISH = "2026-06-30"
 @pytest.fixture(autouse=True)
 def _quiet(monkeypatch):
     register_schedule_permissions()
+    register_contracts_permissions()
     monkeypatch.setattr(notification_service, "_safe_publish", AsyncMock())
 
 
@@ -85,6 +89,27 @@ class World:
             json={"change_order_ids": [str(o.id) for o in orders], "note": note},
         )
 
+    async def post(self, schedule: Schedule, action: str, status: int = 200, **body) -> dict:
+        response = await self.client.post(f"/schedule/schedules/{schedule.id}/approved-changes/{action}", json=body)
+        assert response.status_code == status, response.text
+        return response.json()
+
+    async def contract(self, code: str | None = None, **over) -> Contract:
+        fields = {"project_id": self.project.id, "code": code or f"C-{uuid.uuid4().hex[:8]}", "title": "Main works"}
+        return await self.add(Contract(**{**fields, **over}))
+
+    async def contract_eot(self, contract: Contract, days: int = 10, **over) -> EOTClaim:
+        fields = {"eot_number": "EOT-1", "days_claimed": days, "days_granted": days, "status": "granted"}
+        return await self.add(EOTClaim(**{"contract_id": contract.id, "decision_date": "2026-02-10", **fields, **over}))
+
+    async def variation_eot(self, days: int | None = 10, **over) -> ExtensionOfTimeClaim:
+        fields = {"description": "Late access", "status": "granted", "granted_days": days, "requested_days": 10}
+        return await self.add(ExtensionOfTimeClaim(**{"project_id": self.project.id, **fields, **over}))
+
+
+def ref(kind: str, row) -> dict:
+    return {"kind": kind, "id": str(row.id)}
+
 
 @asynccontextmanager
 async def world(monkeypatch):
@@ -116,6 +141,7 @@ async def world(monkeypatch):
         caller = {"sub": str(owner.id), "role": "editor", "permissions": []}
         app = FastAPI()
         app.include_router(schedule_router.router, prefix="/schedule")
+        app.include_router(contracts_router.router, prefix="/contracts")
 
         async def current_session():
             yield session
@@ -187,7 +213,7 @@ async def test_handling_clears_the_change_and_records_who_when_and_why(monkeypat
         )
         await w.session.refresh(schedule)
         assert schedule.metadata_["calendar_note"] == "kept" and schedule.metadata_["x"] == 1
-        assert str(order.id) in schedule.metadata_[HANDLED_CHANGES_KEY]
+        assert (await w.listed(schedule))["handled"][0]["handling"] == handling
         assert schedule.end_date == FINISH
 
 
@@ -296,12 +322,208 @@ async def test_nobody_is_told_when_there_is_no_working_schedule(monkeypatch):
         assert found.first() is None
 
 
+@pytest.mark.asyncio
+async def test_a_mark_made_before_the_table_existed_still_counts(monkeypatch):
+    async with world(monkeypatch) as w:
+        order = await w.change("CO-001")
+        mark = {"by": str(w.owner.id), "at": "2026-02-05T08:00:00+00:00", "note": "Old"}
+        schedule = await w.schedule(metadata_={HANDLED_CHANGES_KEY: {str(order.id): mark}})
+        listed = await w.listed(schedule)
+        assert listed["awaiting"] == []
+        assert (listed["handled"][0]["handling"]["by_name"], listed["handled"][0]["handling"]["note"]) == (
+            "Planner",
+            "Old",
+        )
+
+
+@pytest.mark.asyncio
+async def test_a_change_of_scope_without_extra_days_is_listed(monkeypatch):
+    async with world(monkeypatch) as w:
+        schedule = await w.schedule()
+        scoped = await w.change("CO-001", 0)
+        for kind, before, after in (("removed", 5, 0), ("added", 0, 3), ("modified", 5, 7), ("modified", 4, 4)):
+            await w.add(
+                ChangeOrderItem(
+                    change_order_id=scoped.id,
+                    description=kind,
+                    change_type=kind,
+                    original_quantity=before,
+                    new_quantity=after,
+                )
+            )
+        # Only a new price on the same quantity, and an order with nothing in it: nothing to plan.
+        repriced = await w.change("CO-002", 0, cost_impact=500)
+        await w.add(
+            ChangeOrderItem(
+                change_order_id=repriced.id,
+                description="Rate",
+                change_type="modified",
+                original_quantity=4,
+                new_quantity=4,
+                new_rate=9,
+            )
+        )
+        await w.change("CO-003", 0)
+        listed = await w.listed(schedule)
+        assert codes(listed["awaiting"]) == ["CO-001"]
+        row = listed["awaiting"][0]
+        assert row["days"] == 0 and row["scope"] == {"added": 1, "removed": 1, "changed": 1}
+
+
+@pytest.mark.asyncio
+async def test_extensions_from_contracts_and_variations_are_listed(monkeypatch):
+    async with world(monkeypatch) as w:
+        schedule = await w.schedule()
+        contract = await w.contract()
+        await w.contract_eot(contract, 7)
+        await w.contract_eot(contract, 9, eot_number="EOT-2", status="under_review")
+        await w.contract_eot(contract, 0, eot_number="EOT-3", status="rejected")
+        await w.variation_eot(None, decision_at="2026-02-11")
+        await w.variation_eot(4, status="submitted")
+        await w.add(
+            VariationOrder(
+                project_id=w.project.id, code="VO-1", title="Lift", final_schedule_days=3, agreed_at="2026-02-12"
+            )
+        )
+        # Its change order is not approved yet, so the variation order is not either.
+        waiting = await w.add(VariationOrder(project_id=w.project.id, code="VO-2", title="Roof", final_schedule_days=5))
+        await w.change("CO-9", 5, status="draft", metadata_={"variation_order_id": str(waiting.id)})
+        rows = (await w.listed(schedule))["awaiting"]
+        assert [(r["kind"], r["code"], r["days"]) for r in rows] == [
+            ("contract_eot", "EOT-1", 7),
+            ("variation_eot", "", None),
+            ("variation_order", "VO-1", 3),
+        ]
+
+
+@pytest.mark.asyncio
+async def test_a_stored_link_makes_two_records_one_extension(monkeypatch):
+    async with world(monkeypatch) as w:
+        schedule = await w.schedule()
+        raised = await w.variation_eot(10)
+        claim = await w.contract_eot(await w.contract(), 10, linked_delay_event_id=raised.id)
+        order = await w.add(VariationOrder(project_id=w.project.id, code="VO-1", title="Lift", final_schedule_days=6))
+        change = await w.change("CO-001", 6, metadata_={"variation_order_id": str(order.id)})
+        rows = (await w.listed(schedule))["awaiting"]
+        assert [(r["id"], [a["id"] for a in r["also"]]) for r in rows] == [
+            (str(change.id), []),
+            (str(claim.id), [str(raised.id)]),
+        ]
+        body = await w.post(schedule, "handled", changes=[ref("variation_eot", raised)])
+        assert codes(body["awaiting"]) == ["CO-001"] and len(body["handled"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_one_delay_behind_two_contracts_stays_two_extensions(monkeypatch):
+    async with world(monkeypatch) as w:
+        schedule = await w.schedule()
+        raised = await w.variation_eot(10)
+        for number in ("EOT-A", "EOT-B"):
+            await w.contract_eot(await w.contract(), 10, eot_number=number, linked_delay_event_id=raised.id)
+        assert len((await w.listed(schedule))["awaiting"]) == 3
+
+
+@pytest.mark.asyncio
+async def test_the_planner_links_and_unlinks_records_of_one_extension(monkeypatch):
+    async with world(monkeypatch) as w:
+        schedule = await w.schedule()
+        change = await w.change("CO-001", 10)
+        claim = await w.contract_eot(await w.contract(), 12)
+        # Nothing proves they are one, so both are shown.
+        assert len((await w.listed(schedule))["awaiting"]) == 2
+
+        link = {"change": ref("change_order", change), "same_as": ref("contract_eot", claim)}
+        body = await w.post(schedule, "link", **link)
+        (row,) = body["awaiting"]
+        assert (row["id"], row["days"]) == (str(claim.id), 12)
+        assert [(a["id"], a["days"], a["linked"]) for a in row["also"]] == [(str(change.id), 10, True)]
+
+        assert await w.post(schedule, "link", **link) == body
+        body = await w.post(schedule, "link", change=ref("change_order", change), same_as=None)
+        assert len(body["awaiting"]) == 2
+
+        await w.post(schedule, "link", **link)
+        body = await w.post(schedule, "handled", changes=[ref("change_order", change)])
+        assert body["awaiting"] == [] and len(body["handled"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_third_record_joins_the_same_extension(monkeypatch):
+    async with world(monkeypatch) as w:
+        schedule = await w.schedule()
+        a, b, c = [await w.change(f"CO-{n}", n) for n in (1, 2, 3)]
+        await w.post(schedule, "link", change=ref("change_order", a), same_as=ref("change_order", b))
+        body = await w.post(schedule, "link", change=ref("change_order", b), same_as=ref("change_order", c))
+        (row,) = body["awaiting"]
+        assert (row["code"], sorted(x["code"] for x in row["also"])) == ("CO-3", ["CO-1", "CO-2"])
+        # The other way round adds nothing and turns nothing over.
+        body = await w.post(schedule, "link", change=ref("change_order", c), same_as=ref("change_order", a))
+        assert codes(body["awaiting"]) == ["CO-3"]
+
+
+@pytest.mark.asyncio
+async def test_records_of_different_contracts_are_not_linked(monkeypatch):
+    async with world(monkeypatch) as w:
+        schedule = await w.schedule()
+        one = await w.contract_eot(await w.contract(), 10)
+        two = await w.contract_eot(await w.contract(), 10)
+        body = await w.post(schedule, "link", 409, change=ref("contract_eot", one), same_as=ref("contract_eot", two))
+        assert body["detail"]["error"] == "extension_contracts_differ"
+
+
+@pytest.mark.asyncio
+async def test_a_change_belongs_to_the_schedule_the_planner_names(monkeypatch):
+    async with world(monkeypatch) as w:
+        shell, fitout = await w.schedule(name="Shell"), await w.schedule(name="Fit-out")
+        order = await w.change("CO-001")
+        change = ref("change_order", order)
+        body = await w.post(shell, "assign", change=change)
+        assert body["awaiting"][0]["schedule_name"] == "Shell"
+        other = await w.listed(fitout)
+        assert other["awaiting"] == [] and codes(other["elsewhere"]) == ["CO-001"]
+        refused = await w.post(fitout, "handled", 409, changes=[change])
+        assert refused["detail"]["error"] == "change_on_other_schedule"
+
+        await w.post(fitout, "assign", change=change)
+        body = await w.post(fitout, "handled", changes=[change])
+        assert body["handled"][0]["schedule_name"] == "Fit-out"
+        assert (await w.post(shell, "assign", 409, change=change))["detail"]["error"] == "change_already_handled"
+
+
+@pytest.mark.asyncio
+async def test_a_closed_schedule_holds_no_change_back(monkeypatch):
+    async with world(monkeypatch) as w:
+        old, live = await w.schedule(name="Old"), await w.schedule(name="Live")
+        order = await w.change("CO-001")
+        await w.post(old, "assign", change=ref("change_order", order))
+        assert (await w.listed(live))["awaiting"] == []
+        old.status = "archived"
+        await w.session.flush()
+        assert codes((await w.listed(live))["awaiting"]) == ["CO-001"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.tenant_isolation
+async def test_links_and_assignments_stay_inside_the_project(monkeypatch):
+    async with world(monkeypatch) as w:
+        schedule = await w.schedule()
+        order = await w.change("CO-001")
+        elsewhere = await w.add(Project(name="Elsewhere", owner_id=w.outsider.id))
+        foreign = await w.change("CO-900", project_id=elsewhere.id)
+        ours, theirs = ref("change_order", order), ref("change_order", foreign)
+        await w.post(schedule, "link", 404, change=ours, same_as=theirs)
+        await w.post(schedule, "link", 404, change=theirs, same_as=ours)
+        await w.post(schedule, "assign", 404, change=theirs)
+        assert (await w.session.execute(select(ScheduleChangeRecord))).first() is None
+        w.caller["role"] = "viewer"
+        await w.post(schedule, "link", 403, change=ours, same_as=None)
+        await w.post(schedule, "assign", 403, change=ours)
+
+
 def test_the_approved_days_win_over_the_claimed_ones():
-    from app.modules.schedule.approved_changes import agreed_days, one_row_per_variation
+    from app.modules.schedule.granted_time import agreed_days
 
     assert agreed_days(4, 9, 9) == 4
     assert agreed_days(0, 9, 9) == 0
     assert agreed_days(None, 7, 0) == 7
     assert agreed_days(None, None, 6) == 6
-    lone = SimpleNamespace(id=uuid.uuid4(), metadata_=None, approved_at=None)
-    assert one_row_per_variation([lone]) == [[lone]]

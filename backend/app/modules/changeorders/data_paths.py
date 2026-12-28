@@ -53,6 +53,17 @@ DATA_PATHS = DataPaths(
             importance="high",
             breaks="data_paths.breaks.no_contract_value",
         ),
+        DataPath(
+            "oe_schedule",
+            "ScheduleChangeRecord",
+            via="ScheduleChangeRecord.source_id",
+            label="data_paths.entity.planned_change",
+            route="/schedule",
+            where=(Where("source_kind", "eq", "change_order"), Where("handled_at", "not_null")),
+            importance="critical",
+            breaks="data_paths.breaks.extra_time_unplanned",
+            missing="data_paths.missing.extra_time_not_planned",
+        ),
     ),
     parameters=(
         Param(

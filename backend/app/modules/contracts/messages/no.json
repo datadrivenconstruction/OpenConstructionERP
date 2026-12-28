@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Kontrakten eller BOQ er endret i mellomtiden. Kontroller på nytt før du bruker.",
       "breakdown_file_unreadable": "Filen kan ikke leses. Bruk en xlsx- eller csv-tabell på maks 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Avtalt ferdigstillelsesdato {date} er før kontraktens start {start}",
+      "suggestion": "Kontroller ferdigstillelsesdatoen, de innvilgede dagene og hvordan dagene telles"
+    },
+    "matches_decision": {
+      "fail": "De innvilgede dagene gir ferdigstillelsesdato {date}, men {source} oppgir {stated}",
+      "suggestion": "Kontroller ferdigstillelsesdatoen, de innvilgede dagene og hvordan dagene telles"
+    },
+    "counted_once": {
+      "fail": "Disse forlengelsene gir like mange dager og kan være samme forlengelse registrert to ganger: {records}",
+      "suggestion": "Hvis det er samme forlengelse, koble postene på fremdriftsplansiden slik at dagene telles én gang"
+    }
   }
 }

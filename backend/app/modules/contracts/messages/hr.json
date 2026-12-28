@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Ugovor ili BOQ u međuvremenu su se promijenili. Provjerite ponovno prije primjene.",
       "breakdown_file_unreadable": "Datoteka se ne može pročitati. Koristite xlsx ili csv tablicu do 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Ugovorni rok završetka {date} raniji je od početka ugovora {start}",
+      "suggestion": "Provjerite rok završetka, odobrene dane i način brojanja dana"
+    },
+    "matches_decision": {
+      "fail": "Prema odobrenim danima rok završetka je {date}, ali {source} navodi {stated}",
+      "suggestion": "Provjerite rok završetka, odobrene dane i način brojanja dana"
+    },
+    "counted_once": {
+      "fail": "Ova produljenja daju jednak broj dana i mogu biti jedno produljenje upisano dvaput: {records}",
+      "suggestion": "Ako je riječ o istom produljenju, povežite zapise na stranici rasporeda kako bi se dani brojili jednom"
+    }
   }
 }

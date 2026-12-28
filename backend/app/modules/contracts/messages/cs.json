@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Smlouva nebo BOQ se mezitím změnily. Před použitím zkontrolujte znovu.",
       "breakdown_file_unreadable": "Tento soubor nelze přečíst. Použijte tabulku xlsx nebo csv do 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Smluvní termín dokončení {date} je dřívější než začátek smlouvy {start}",
+      "suggestion": "Zkontrolujte termín dokončení, přiznané dny a způsob počítání dnů"
+    },
+    "matches_decision": {
+      "fail": "Z přiznaných dnů vychází termín dokončení {date}, ale {source} uvádí {stated}",
+      "suggestion": "Zkontrolujte termín dokončení, přiznané dny a způsob počítání dnů"
+    },
+    "counted_once": {
+      "fail": "Tato prodloužení přiznávají stejný počet dnů a mohou být jedním prodloužením zapsaným dvakrát: {records}",
+      "suggestion": "Pokud jde o totéž prodloužení, propojte záznamy na stránce harmonogramu, aby se dny počítaly jednou"
+    }
   }
 }

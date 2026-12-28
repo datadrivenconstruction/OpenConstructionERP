@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Nel frattempo il contratto o il computo è cambiato. Controlla di nuovo prima di applicare.",
       "breakdown_file_unreadable": "Impossibile leggere questo file. Usa una tabella xlsx o csv fino a 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "La data contrattuale di ultimazione {date} è anteriore all'inizio del contratto {start}",
+      "suggestion": "Controllare la data di ultimazione, i giorni concessi e il modo di contare i giorni"
+    },
+    "matches_decision": {
+      "fail": "I giorni concessi portano l'ultimazione al {date}, ma {source} indica {stated}",
+      "suggestion": "Controllare la data di ultimazione, i giorni concessi e il modo di contare i giorni"
+    },
+    "counted_once": {
+      "fail": "Queste proroghe concedono lo stesso numero di giorni e potrebbero essere una sola proroga registrata due volte: {records}",
+      "suggestion": "Se è la stessa proroga, collegare le registrazioni nella pagina del cronoprogramma perché i giorni contino una volta sola"
+    }
   }
 }

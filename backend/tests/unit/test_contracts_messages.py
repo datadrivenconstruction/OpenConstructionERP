@@ -59,6 +59,7 @@ TRANSLATED_LOCALES = [locale for locale in SHIPPED_LOCALES if locale != "en"]
 #: read as the second of those. Add the prefix with the first key that uses it.
 KEY_PREFIXES = (
     "aia.",
+    "completion.",
     "compliance_gate.",
     "api.",
     "eot.",

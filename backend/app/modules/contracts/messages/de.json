@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Der Vertrag oder das LV wurde inzwischen geändert. Prüfen Sie erneut, bevor Sie übernehmen.",
       "breakdown_file_unreadable": "Diese Datei kann nicht gelesen werden. Verwenden Sie eine xlsx- oder csv-Tabelle bis 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Der vertragliche Fertigstellungstermin {date} liegt vor dem Vertragsbeginn {start}",
+      "suggestion": "Prüfen Sie den Fertigstellungstermin, die gewährten Tage und die Zählweise der Tage"
+    },
+    "matches_decision": {
+      "fail": "Aus den gewährten Tagen ergibt sich der Fertigstellungstermin {date}, {source} nennt jedoch {stated}",
+      "suggestion": "Prüfen Sie den Fertigstellungstermin, die gewährten Tage und die Zählweise der Tage"
+    },
+    "counted_once": {
+      "fail": "Diese Verlängerungen gewähren gleich viele Tage und könnten dieselbe, doppelt erfasste Verlängerung sein: {records}",
+      "suggestion": "Wenn es dieselbe Verlängerung ist, verknüpfen Sie die Einträge auf der Terminplanseite, damit die Tage nur einmal zählen"
+    }
   }
 }

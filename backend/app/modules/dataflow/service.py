@@ -213,9 +213,10 @@ async def _add_needs(
             raw = out.get(live.path_id(direction, path))
             if raw is None or raw.get("state") != "ok" or not applicability.has_rule(path):
                 continue
-            if path.via not in answers:
-                answers[path.via] = await _need(session, path, project_id)
-            raw.update(answers[path.via])
+            key = applicability.rule_key(path)
+            if key not in answers:
+                answers[key] = await _need(session, path, project_id)
+            raw.update(answers[key])
 
 
 async def _need(session: AsyncSession, path: DataPath, project_id: uuid.UUID) -> dict[str, Any]:

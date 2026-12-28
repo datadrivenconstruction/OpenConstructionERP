@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "合同或清单在此期间已更改。应用前请重新检查。",
       "breakdown_file_unreadable": "无法读取此文件。请使用不超过 10 MB 的 xlsx 或 csv 表格。"
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "合同竣工日期 {date} 早于合同开始日期 {start}",
+      "suggestion": "请检查竣工日期、批准的天数以及天数的计算方式"
+    },
+    "matches_decision": {
+      "fail": "按批准的天数计算，竣工日期为 {date}，但 {source} 写明为 {stated}",
+      "suggestion": "请检查竣工日期、批准的天数以及天数的计算方式"
+    },
+    "counted_once": {
+      "fail": "这些工期延长的天数相同，可能是同一次延长被记录了两次：{records}",
+      "suggestion": "如果是同一次延长，请在进度计划页面关联这些记录，使天数只计算一次"
+    }
   }
 }

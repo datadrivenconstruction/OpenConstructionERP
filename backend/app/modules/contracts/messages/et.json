@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Leping või mahutabel on vahepeal muutunud. Kontrollige enne rakendamist uuesti.",
       "breakdown_file_unreadable": "Seda faili ei saa lugeda. Kasutage kuni 10 MB xlsx- või csv-tabelit."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Lepinguline valmimistähtaeg {date} on varasem kui lepingu algus {start}",
+      "suggestion": "Kontrollige valmimistähtaega, antud päevi ja päevade arvestamise viisi"
+    },
+    "matches_decision": {
+      "fail": "Antud päevade järgi on valmimistähtaeg {date}, kuid {source} nimetab {stated}",
+      "suggestion": "Kontrollige valmimistähtaega, antud päevi ja päevade arvestamise viisi"
+    },
+    "counted_once": {
+      "fail": "Need pikendused annavad sama palju päevi ja võivad olla üks kaks korda kirja pandud pikendus: {records}",
+      "suggestion": "Kui tegu on sama pikendusega, siduge kirjed ajakava lehel, et päevi arvestataks üks kord"
+    }
   }
 }

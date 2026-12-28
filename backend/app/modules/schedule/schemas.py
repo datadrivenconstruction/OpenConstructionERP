@@ -1260,14 +1260,56 @@ class ApprovedChangeHandling(BaseModel):
     note: str | None = None
 
 
-class ApprovedChange(BaseModel):
-    """An approved change order with a time impact, as the planner sees it."""
+ChangeKind = Literal["change_order", "variation_order", "contract_eot", "variation_eot"]
 
-    change_order_id: UUID
+
+class ChangeRef(BaseModel):
+    """One approved change or granted extension, named by its register and id."""
+
+    kind: ChangeKind
+    id: UUID
+
+
+class ApprovedChangeScope(BaseModel):
+    """How many items the change adds, removes and changes."""
+
+    added: int = 0
+    removed: int = 0
+    changed: int = 0
+
+
+class ApprovedChangeRecord(BaseModel):
+    """Another record of the same extension. Its days are shown and never counted."""
+
+    kind: ChangeKind
+    id: UUID
     code: str
     title: str
-    days: int
+    #: None: granted without a recorded figure.
+    days: int | None
+    #: True when the planner linked it, so the link can be taken back.
+    linked: bool = False
+
+
+class ApprovedChange(BaseModel):
+    """An approved change or a granted extension of time, as the planner sees it.
+
+    ``days`` is 0 for a change of scope without extra time and null for an
+    extension granted without a recorded figure.
+    """
+
+    kind: ChangeKind
+    id: UUID
+    change_order_id: UUID | None = None
+    contract_id: UUID | None = None
+    code: str
+    title: str
+    days: int | None
     approved_at: str | None = None
+    scope: ApprovedChangeScope = Field(default_factory=ApprovedChangeScope)
+    also: list[ApprovedChangeRecord] = Field(default_factory=list)
+    schedule_id: UUID | None = None
+    schedule_name: str = ""
     handling: ApprovedChangeHandling | None = None
 
 
@@ -1275,23 +1317,53 @@ class ApprovedChangesResponse(BaseModel):
     """Approved changes of the project against one schedule.
 
     ``working`` is false for a schedule nobody revises (baseline, what-if,
-    completed, frozen, archived); its lists are empty. ``working_schedules``
-    counts the schedules of the project that show the same list.
+    completed, frozen, archived); its lists are empty. ``awaiting`` holds what
+    belongs to this schedule or to none yet, ``elsewhere`` what the planner
+    gave to another working schedule. ``working_schedules`` counts the
+    schedules of the project a change can belong to.
     """
 
     working: bool
     working_schedules: int = 0
     awaiting: list[ApprovedChange] = Field(default_factory=list)
+    elsewhere: list[ApprovedChange] = Field(default_factory=list)
     handled: list[ApprovedChange] = Field(default_factory=list)
 
 
 class ApprovedChangesHandledRequest(BaseModel):
-    """Mark approved changes as handled, with one optional note for all of them."""
+    """Mark approved changes as handled, with one optional note for all of them.
+
+    ``change_order_ids`` is the older way to name change orders and still works.
+    """
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    change_order_ids: list[UUID] = Field(min_length=1, max_length=500)
+    changes: list[ChangeRef] = Field(default_factory=list, max_length=500)
+    change_order_ids: list[UUID] = Field(default_factory=list, max_length=500)
     note: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def _check_named(self) -> "ApprovedChangesHandledRequest":
+        if not self.changes and not self.change_order_ids:
+            raise ValueError("Name at least one change")
+        return self
+
+
+class ApprovedChangeAssignRequest(BaseModel):
+    """Say that a change belongs to this schedule, or with ``assigned: false`` to none in particular."""
+
+    change: ChangeRef
+    assigned: bool = True
+
+
+class ApprovedChangeLinkRequest(BaseModel):
+    """Say that ``change`` is the same extension as ``same_as``; null takes the link back.
+
+    The days of ``same_as`` count, those of ``change`` no longer do.
+    """
+
+    change: ChangeRef
+    same_as: ChangeRef | None = None
 
 
 class BaselineCaptureRequest(BaseModel):

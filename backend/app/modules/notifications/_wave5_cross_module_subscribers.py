@@ -1108,14 +1108,14 @@ async def _on_changeorder_approved_schedule(event: Event) -> None:
         from app.modules.notifications._site_register_subscribers import _existing, pick_recipients
         from app.modules.notifications._tender_subscribers import _with_project_access
         from app.modules.projects.models import Project
-        from app.modules.schedule.approved_changes import ApprovedChangesService, agreed_days
+        from app.modules.schedule.granted_time import agreed_days, working_schedules
 
         order = await session.get(ChangeOrder, order_id)
         project = await session.get(Project, project_id)
         if order is None or project is None or order.project_id != project_id:
             return
         days = agreed_days(order.approved_time_days, order.time_impact_days, order.schedule_impact_days)
-        schedules = await ApprovedChangesService(session).working_schedules(project_id) if days else []
+        schedules = await working_schedules(session, project_id) if days else []
         if not schedules:
             return
         named = await _existing(session, pick_recipients([project.owner_id, *(s.created_by for s in schedules)]))

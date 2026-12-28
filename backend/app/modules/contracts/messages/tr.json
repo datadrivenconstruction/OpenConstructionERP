@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Bu arada sözleşme veya BOQ değişti. Uygulamadan önce yeniden kontrol edin.",
       "breakdown_file_unreadable": "Bu dosya okunamıyor. En fazla 10 MB'lık xlsx veya csv tablo kullanın."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Sözleşmedeki bitiş tarihi {date}, sözleşme başlangıcı {start} tarihinden önce",
+      "suggestion": "Bitiş tarihini, verilen günleri ve günlerin nasıl sayıldığını kontrol edin"
+    },
+    "matches_decision": {
+      "fail": "Verilen günlere göre bitiş tarihi {date}, ancak {source} kaydında {stated} yazıyor",
+      "suggestion": "Bitiş tarihini, verilen günleri ve günlerin nasıl sayıldığını kontrol edin"
+    },
+    "counted_once": {
+      "fail": "Bu süre uzatımları aynı sayıda gün veriyor ve iki kez kaydedilmiş tek bir uzatım olabilir: {records}",
+      "suggestion": "Aynı süre uzatımıysa günlerin bir kez sayılması için kayıtları iş programı sayfasında bağlayın"
+    }
   }
 }

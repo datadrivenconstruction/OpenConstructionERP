@@ -599,6 +599,9 @@ class ScheduleProgressEntry(Base):
         return f"<ScheduleProgressEntry task={self.task_id} recorded_at={self.recorded_at} pct={self.progress_percent}>"
 
 
+# What the planner recorded about approved changes and granted extensions of time.
+from app.modules.schedule.change_models import ScheduleChangeRecord  # noqa: E402,F401
+
 # Activity codes, UDFs and saved layouts (T2.3). Imported for the side effect
 # of registering the six ``oe_schedule_code_*`` / ``oe_schedule_udf*`` /
 # ``oe_schedule_layout`` tables on ``Base.metadata`` so ``create_all`` and the

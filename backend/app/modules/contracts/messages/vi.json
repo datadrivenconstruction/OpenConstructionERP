@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Hợp đồng hoặc BOQ đã thay đổi trong lúc đó. Hãy kiểm tra lại trước khi áp dụng.",
       "breakdown_file_unreadable": "Không đọc được tệp này. Dùng bảng xlsx hoặc csv tối đa 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Ngày hoàn thành theo hợp đồng {date} sớm hơn ngày bắt đầu hợp đồng {start}",
+      "suggestion": "Kiểm tra ngày hoàn thành, số ngày được chấp thuận và cách tính ngày"
+    },
+    "matches_decision": {
+      "fail": "Số ngày được chấp thuận cho ra ngày hoàn thành {date}, nhưng {source} ghi {stated}",
+      "suggestion": "Kiểm tra ngày hoàn thành, số ngày được chấp thuận và cách tính ngày"
+    },
+    "counted_once": {
+      "fail": "Các lần gia hạn này có cùng số ngày và có thể là một lần gia hạn được ghi hai lần: {records}",
+      "suggestion": "Nếu là cùng một lần gia hạn, hãy liên kết các bản ghi trên trang tiến độ để số ngày chỉ tính một lần"
+    }
   }
 }
