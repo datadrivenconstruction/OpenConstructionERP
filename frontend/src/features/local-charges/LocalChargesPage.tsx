@@ -65,7 +65,7 @@ interface RuleActions {
 function VersionRow({ rule, newest, actions }: { rule: Rule; newest: boolean; actions: RuleActions }) {
   const { t } = useTranslation();
   const blocked = rule.issues.some((id) => BLOCKING_ISSUES.has(id));
-  const issues = rule.issues.map((id) => issueLabel(t, id)).filter(Boolean);
+  const issues = rule.issues.map((id) => issueLabel(t, id)).filter((text): text is string => Boolean(text));
   const own = rule.entered_by !== null && rule.entered_by === actions.userId;
   const ownText = t('local_charges.self_review', { defaultValue: 'You entered this version, so a second person has to review it. If you work alone, create a second account with the manager role in the user management and let that person compare the rule with its source.' });
   const live = rule.state !== 'withdrawn' && rule.state !== 'replaced';
