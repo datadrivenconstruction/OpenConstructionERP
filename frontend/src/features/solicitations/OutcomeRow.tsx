@@ -10,6 +10,7 @@ import { formatCurrency } from '@/shared/lib/money';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { winLossApi } from '@/features/win-loss/api';
 import { solicitationsApi, type Solicitation } from './api';
+import { fmtList } from '@/shared/lib/formatters';
 
 export function OutcomeRow({ row }: { row: Solicitation }) {
   const { t } = useTranslation();
@@ -73,7 +74,7 @@ export function OutcomeRow({ row }: { row: Solicitation }) {
               <option value="">-</option>
               {free.map((e) => (
                 <option key={e.id} value={e.id}>
-                  {[e.title, e.client_name, formatCurrency(e.our_price, e.currency || undefined)].filter(Boolean).join(', ')}
+                  {fmtList([e.title, e.client_name, formatCurrency(e.our_price, e.currency || undefined)].filter(Boolean))}
                 </option>
               ))}
             </select>

@@ -13,6 +13,7 @@ from sqlalchemy import update
 from app.core.demo_mail import demo_mail_message
 from app.core.email.base import DeliveryResult
 from app.core.email.service import EmailService
+from app.core.events import event_bus
 from app.modules.portal.models import PortalMagicLink
 from app.modules.portal.router import router as portal_router
 from app.modules.property_dev.router import router as property_dev_router
@@ -23,6 +24,10 @@ from tests._pg import transactional_session
 from tests.modules._lane_http import PACKS, http, make_app, make_project, make_user
 
 VENDOR = "bids@alpha-build.com"
+
+
+def _no_subscribers(*_args, **_kwargs) -> None:
+    """Subscribers open a session of their own; here they would run on the one the test is using."""
 
 
 @pytest_asyncio.fixture
@@ -199,6 +204,7 @@ async def test_a_scheduled_report_of_a_demo_login_is_not_mailed(session, outbox,
         return [template]
 
     monkeypatch.setattr("app.database.async_session_factory", _factory)
+    monkeypatch.setattr(event_bus, "publish_detached", _no_subscribers)
     monkeypatch.setattr(ReportingService, "list_due_templates", _due)
     await reports_tick()
 
@@ -254,6 +260,7 @@ async def test_a_guest_of_a_demo_login_gets_no_sign_in_link_by_mail(session, out
         await session.flush()
 
     monkeypatch.setattr("app.database.async_session_factory", _factory)
+    monkeypatch.setattr(event_bus, "publish_detached", _no_subscribers)
     invite = {"email": VENDOR, "portal_role": "client", "send_email": False}
     assert (await _post(portal_router, session, user_id, "/admin/users/invite", invite)).status_code == 201
     await _expire_interval()

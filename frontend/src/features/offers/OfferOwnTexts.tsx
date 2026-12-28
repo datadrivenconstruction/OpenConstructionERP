@@ -21,6 +21,7 @@ import {
 } from './api';
 import { PlaceholderChips } from './offerParts';
 import { useServerField } from './useServerField';
+import { fmtList } from '@/shared/lib/formatters';
 
 const inputCls = 'oe-input w-full';
 const PREFIX = 'custom:';
@@ -228,7 +229,7 @@ export function TextChanges({ offer }: { offer: Offer }) {
       </ul>
       {kept.length > 0 && (
         <p className="mt-2 text-xs text-content-secondary">
-          {t('offers.texts.kept', { names: kept.map((k) => label(k.kind, k.title)).join(', '), defaultValue: 'Edited in this offer and kept: {{names}}' })}
+          {t('offers.texts.kept', { names: fmtList(kept.map((k) => label(k.kind, k.title))), defaultValue: 'Edited in this offer and kept: {{names}}' })}
         </p>
       )}
     </section>

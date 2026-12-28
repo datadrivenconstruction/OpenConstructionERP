@@ -10,6 +10,7 @@ import { getErrorMessage } from '@/shared/lib/api';
 import { BASES, METHODS, localChargesApi, type BaseCode, type Method, type Place, type Rule } from './api';
 import { baseLabel, methodLabel } from './labels';
 import { emptyForm, formFromRule, hasBrackets, toContent, type RuleForm } from './logic';
+import { fmtList } from '@/shared/lib/formatters';
 
 interface ChargeDialogProps {
   /** The version being changed; without it the dialog enters a new charge. */
@@ -80,7 +81,7 @@ export function ChargeDialog({ rule, place, currency, onClose, onSaved }: Charge
     >
       {rule ? (
         <p className="mb-4 text-sm font-medium text-content-primary">
-          {rule.charge_name} <span className="font-normal text-content-secondary">{[rule.municipality, rule.region, rule.country].filter(Boolean).join(', ')}</span>
+          {rule.charge_name} <span className="font-normal text-content-secondary">{fmtList([rule.municipality, rule.region, rule.country].filter(Boolean))}</span>
         </p>
       ) : (
         <WideModalSection columns={3}>

@@ -14,7 +14,7 @@ import { Button } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { WideModal } from '@/shared/ui/WideModal';
 import { apiGet } from '@/shared/lib/api';
-import { fmtPercent } from '@/shared/lib/formatters';
+import { fmtPercent, fmtList } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import {
   applyBreakdown,
@@ -499,7 +499,7 @@ export function SovBreakdownModal({
                         </span>
                         {onLines.has(p.id) && (
                           <span className="text-xs text-content-tertiary">
-                            → {(onLines.get(p.id) ?? []).map(lineName).join(', ')}
+                            → {fmtList((onLines.get(p.id) ?? []).map(lineName))}
                           </span>
                         )}
                       </td>
@@ -711,7 +711,7 @@ export function SovBreakdownModal({
                       <tr key={line.id}>
                         <td className="font-mono">{line.code}</td>
                         <td>
-                          {line.sources.map((s) => `${s.ordinal} (${fmtPercent(Number(s.percent), 2)})`).join(', ') ||
+                          {fmtList(line.sources.map((s) => `${s.ordinal} (${fmtPercent(Number(s.percent), 2)})`)) ||
                             '-'}
                         </td>
                         <td className="text-end">

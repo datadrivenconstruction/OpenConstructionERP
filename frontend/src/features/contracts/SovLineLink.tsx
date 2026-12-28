@@ -27,6 +27,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import { updateContractLine, type ContractLine } from './api';
 import { breakdownKey, getBreakdown } from './sovBreakdownApi';
 import { breakdownErrorText } from './sovBreakdownText';
+import { fmtList } from '@/shared/lib/formatters';
 
 /** Where the server keeps the link on a line; the progress bridge reads the same key. */
 export const BOQ_POSITION_META_KEY = 'boq_position_id';
@@ -307,7 +308,7 @@ export function SovLineLinkSummary({
     ? t('contracts.sov_link_linked', {
         defaultValue: 'BOQ {{position}}',
         position: mapped
-          ? ordinals.slice(0, 3).join(', ') + (ordinals.length > 3 ? ` +${ordinals.length - 3}` : '')
+          ? fmtList(ordinals.slice(0, 3)) + (ordinals.length > 3 ? ` +${ordinals.length - 3}` : '')
           : positionQ.data?.ordinal || positionQ.data?.description || '…',
       })
     : '';

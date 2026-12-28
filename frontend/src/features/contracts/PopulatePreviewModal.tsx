@@ -39,7 +39,7 @@ import {
 } from '@/shared/ui/WideModal';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { useToastStore } from '@/stores/useToastStore';
-import { fmtPercent } from '@/shared/lib/formatters';
+import { fmtPercent, fmtList } from '@/shared/lib/formatters';
 import {
   populateClaimPreview,
   commitClaimLines,
@@ -250,7 +250,7 @@ export function PopulatePreviewModal({
       skippedHints.push(
         t('contracts.claim_position_missing', {
           line: blocked.contract_line_code || '-',
-          ordinals: blocked.ordinals.join(', '),
+          ordinals: fmtList(blocked.ordinals),
           defaultValue:
             'Line {{line}} covers BOQ positions that were deleted ({{ordinals}}). Map it again in the payment breakdown before billing it.',
         }),
