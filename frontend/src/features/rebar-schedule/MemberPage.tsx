@@ -28,6 +28,7 @@ import { normalizeRole, ROLE_RANK } from '@/shared/lib/roles';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
+import { fmtList } from '@/shared/lib/formatters';
 import {
   createMember,
   deleteMember,
@@ -829,7 +830,7 @@ export function MemberPage() {
                             </td>
                             <td className="text-end tabular-nums" dir="ltr">{mm(r.cut_length_mm)}</td>
                             <td className="text-end tabular-nums" dir="ltr">{r.pieces}</td>
-                            <td dir="ltr">{r.bar_marks.join(', ')}</td>
+                            <td dir="ltr">{fmtList(r.bar_marks)}</td>
                             <td className="text-end tabular-nums" dir="ltr">{r.total_length_m}</td>
                             <td className="text-end tabular-nums" dir="ltr">{r.weight_kg}</td>
                           </tr>
