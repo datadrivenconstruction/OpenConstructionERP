@@ -3268,5 +3268,12 @@
       "attachment_not_of_item": "O anexo não pertence a este artigo",
       "procure_needs_approval": "Só uma especificação aprovada pode ser marcada como encomendada"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Esta versão já foi revista, substituída ou retirada. Recarregue a página para ver a atual.",
+      "not_ready": "Esta regra ainda não pode ser revista. Resolva primeiro os erros mostrados ao lado.",
+      "self_review": "Foi você que introduziu esta versão, por isso outra pessoa tem de a rever. Se trabalha sozinho, crie uma segunda conta com a função de gestor na gestão de utilizadores e peça a essa pessoa que compare a regra com a fonte."
+    }
   }
 }

@@ -89,6 +89,7 @@ export const MENU_ROW_TIERS: readonly MenuRowTier[] = [
   { route: '/tax-withholding', module: 'tax_withholding', tier: 'advanced' },
   { route: '/china-tax', module: 'china_pack', tier: 'advanced' },
   { route: '/tax-rates', module: 'project_tax', tier: 'advanced' },
+  { route: '/local-charges', module: 'local_charges', tier: 'advanced' },
   { route: '/admin/legal-entities', module: 'legal_entities', tier: 'advanced' },
   { route: '/einvoice-clearance', module: 'einvoice_clearance', tier: 'advanced' },
   { route: '/subcontractors', module: 'subcontractors', tier: 'essentials' },

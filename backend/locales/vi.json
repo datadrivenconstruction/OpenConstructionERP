@@ -3286,5 +3286,12 @@
       "attachment_not_of_item": "Tệp đính kèm không thuộc mặt hàng này",
       "procure_needs_approval": "Chỉ đặc tả đã phê duyệt mới có thể được đánh dấu là đã đặt hàng"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Phiên bản này đã được kiểm tra, thay thế hoặc thu hồi. Hãy tải lại trang để xem phiên bản hiện tại.",
+      "not_ready": "Chưa thể kiểm tra quy tắc này. Trước tiên hãy xử lý các lỗi hiển thị bên cạnh.",
+      "self_review": "Bạn đã nhập phiên bản này nên cần người thứ hai kiểm tra. Nếu bạn làm việc một mình, hãy tạo tài khoản thứ hai với vai trò quản lý trong phần quản lý người dùng và để người đó đối chiếu quy tắc với nguồn."
+    }
   }
 }

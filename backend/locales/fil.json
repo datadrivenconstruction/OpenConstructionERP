@@ -3300,5 +3300,12 @@
       "attachment_not_of_item": "Hindi kabilang sa item na ito ang attachment",
       "procure_needs_approval": "Ang naaprubahang spec lamang ang maaaring markahan bilang na-order"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Nasuri, napalitan o nabawi na ang bersyong ito. I-reload ang pahina para makita ang kasalukuyan.",
+      "not_ready": "Hindi pa masusuri ang tuntuning ito. Ayusin muna ang mga error na ipinapakita sa tabi nito.",
+      "self_review": "Ikaw ang naglagay ng bersyong ito, kaya ibang tao ang dapat magsuri nito. Kung mag-isa kang nagtatrabaho, gumawa ng ikalawang account na may tungkuling tagapamahala sa pamamahala ng mga user at ipahambing sa taong iyon ang tuntunin sa pinagmulan nito."
+    }
   }
 }

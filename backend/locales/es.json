@@ -3270,5 +3270,12 @@
       "attachment_not_of_item": "El adjunto no pertenece a este artículo",
       "procure_needs_approval": "Solo una especificación aprobada puede marcarse como pedida"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Esta versión ya se revisó, se sustituyó o se retiró. Vuelva a cargar la página para ver la actual.",
+      "not_ready": "Esta regla aún no se puede revisar. Resuelva primero los errores que se muestran junto a ella.",
+      "self_review": "Usted introdujo esta versión, por lo que debe revisarla otra persona. Si trabaja solo, cree una segunda cuenta con el rol de gerente en la gestión de usuarios y pida a esa persona que compare la regla con su fuente."
+    }
   }
 }

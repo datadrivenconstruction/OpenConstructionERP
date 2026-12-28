@@ -40,6 +40,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saving a draft request for quotation also saves its changed lines and a newly typed one. Before, they were discarded. The dialog stays open when a line is refused.
 - A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested. The marks in the resource summary also count requests from other formal revisions of the BOQ.
 - The notice of a new tender package goes out only after the package is stored.
+- Local charges: levies, licence taxes and permit fees set by a municipality or region, entered with their source, dates and exemptions. A rate can be flat, fixed or in brackets, a change is stored as a new version, and a manager other than the person who entered it reviews each rule before it counts in a total. Results are shown step by step and can be saved in a project.
+
+### Changed
+
+- The Puerto Rico pack calculates construction excise, patente and municipal IVU from the rules entered in Local charges. It ships no municipal rates.
 
 ## [21.2.0] - 2026-12-28
 

@@ -303,6 +303,7 @@ export const ROUTE_BACKEND_MODULE: Record<string, string | readonly string[]> = 
   '/central-purchasing': 'oe_central_purchasing',
   '/payment-clock': 'oe_payment_clock',
   '/tax-withholding': 'oe_tax_withholding',
+  '/local-charges': 'oe_local_charges',
   '/china-tax': 'oe_china_pack',
   '/einvoice-clearance': 'oe_einvoice_clearance',
   '/cost-match': 'oe_cost_match',

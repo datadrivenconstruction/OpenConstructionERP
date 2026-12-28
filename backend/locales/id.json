@@ -3292,5 +3292,12 @@
       "attachment_not_of_item": "Lampiran bukan milik barang ini",
       "procure_needs_approval": "Hanya spesifikasi yang disetujui yang dapat ditandai sudah dipesan"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Versi ini sudah ditinjau, digantikan, atau ditarik. Muat ulang halaman untuk melihat versi saat ini.",
+      "not_ready": "Aturan ini belum dapat ditinjau. Selesaikan dulu kesalahan yang ditampilkan di sampingnya.",
+      "self_review": "Anda memasukkan versi ini, jadi orang kedua harus meninjaunya. Jika Anda bekerja sendiri, buat akun kedua dengan peran manajer di pengelolaan pengguna dan minta orang itu membandingkan aturan dengan sumbernya."
+    }
   }
 }
