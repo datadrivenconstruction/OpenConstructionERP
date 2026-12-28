@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Harga telah diminta untuk semua item daftar kuantitas.",
       "fail": "Item yang belum diminta sepenuhnya: {open} dari {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Pembagian anggaran sesuai dengan biaya langsung BOQ.",
+      "fail": "Pembagian anggaran menghasilkan {parts}, biaya langsung BOQ adalah {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} pada {lines} baris BOQ tidak memiliki kurs dan berada di luar pembagian.",
+      "suggestion": "Masukkan kurs untuk mata uang ini di proyek."
     }
   },
   "errors": {

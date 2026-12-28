@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "A költségvetés minden tételére kértek árat.",
       "fail": "Még nem teljesen bekért tételek: {open} / {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "A költségkeret felosztása megegyezik a költségvetés közvetlen költségével.",
+      "fail": "A költségkeret felosztása {parts}, a költségvetés közvetlen költsége {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} ({lines} tételben) átváltási árfolyam nélkül kimarad a felosztásból.",
+      "suggestion": "Adjon meg a projektben árfolyamot ehhez a pénznemhez."
     }
   },
   "errors": {

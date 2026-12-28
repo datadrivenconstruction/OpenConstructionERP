@@ -2706,7 +2706,8 @@
       "answer_heading": "Esclarecimento do concurso",
       "answer_intro": "Uma questão sobre o lote de concurso {package} foi respondida. A resposta aplica-se a todos os concorrentes.",
       "question_label": "Questão",
-      "answer_label": "Resposta"
+      "answer_label": "Resposta",
+      "scope_title": "Âmbito alterado do concurso"
     },
     "offer_email": {
       "intro": "Segue em anexo a nossa proposta {number} para o projeto {project}.",

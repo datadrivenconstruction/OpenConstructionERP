@@ -138,7 +138,8 @@ class DraftLine(BaseModel):
     resource_key: str | None = Field(default=None, min_length=1, max_length=64)
     #: The quantity to ask for; absent means the sum of the portions.
     quantity: Decimal | None = None
-    portions: list[DraftPortion] = Field(..., min_length=1, max_length=MAX_LINES_PER_PACKAGE)
+    #: Empty for a resource means all the bill holds of it.
+    portions: list[DraftPortion] = Field(default_factory=list, max_length=MAX_LINES_PER_PACKAGE)
 
     @field_validator("quantity", mode="before")
     @classmethod
@@ -161,6 +162,8 @@ class DraftRequest(BaseModel):
 
     client_id: str = Field(..., min_length=1, max_length=64)
     kind: Literal["rfq", "tender_package"]
+    #: An existing request the lines are added to; absent creates a new one.
+    target_id: UUID | None = None
     title: str = Field(..., min_length=1, max_length=255)
     deadline: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
     currency_code: str | None = Field(default=None, max_length=10)
@@ -184,6 +187,8 @@ class DraftRequest(BaseModel):
             raise ValueError(f"An RFQ holds at most {MAX_LINES_PER_RFQ} lines; use a tender package or split it")
         if self.kind == "tender_package" and self.contact_ids:
             raise ValueError("contact_ids belong to an RFQ; a tender package gets its bidders on its own page")
+        if self.target_id is not None and (self.contact_ids or self.deadline or self.currency_code):
+            raise ValueError("Deadline, currency and contacts of an existing request are changed on its own page")
         identities = [line.resource_key or str(line.portions[0].position_id) for line in self.lines]
         if len(set(identities)) != len(identities):
             raise ValueError("A request names each bill line and each resource only once")
@@ -203,18 +208,25 @@ class WorkspaceSave(BaseModel):
     def _check_drafts(self) -> WorkspaceSave:
         if len({d.client_id for d in self.drafts}) != len(self.drafts):
             raise ValueError("client_id must be unique")
+        targets = [d.target_id for d in self.drafts if d.target_id is not None]
+        if len(set(targets)) != len(targets):
+            raise ValueError("Each existing request can be named only once")
         if sum(len(line.portions) for d in self.drafts for line in d.lines) > MAX_PORTIONS:
             raise ValueError(f"One save takes at most {MAX_PORTIONS} bill quantities")
         return self
 
 
 class CreatedRequest(BaseModel):
-    """A draft that became an RFQ or a tender package."""
+    """A draft that became an RFQ or a tender package, or was added to one."""
 
     client_id: str
     kind: Literal["rfq", "tender_package"]
     id: UUID
     title: str
+    #: True when the lines went to a request that existed before.
+    added: bool = False
+    #: The draft addendum that carries the lines of an issued package.
+    addendum_no: int | None = None
 
 
 class WorkspaceSaveResponse(BaseModel):
@@ -222,3 +234,69 @@ class WorkspaceSaveResponse(BaseModel):
 
     created: list[CreatedRequest]
     coverage: CoverageResponse
+
+
+class RequestTarget(BaseModel):
+    """An existing request that can still take more lines of the bill."""
+
+    kind: Literal["rfq", "tender_package"]
+    id: UUID
+    title: str
+    status: str
+    #: True for an issued package: the lines wait in a draft addendum.
+    via_addendum: bool
+
+
+class BudgetContract(BaseModel):
+    """The share of the budget one request takes."""
+
+    request: RequestRefResponse
+    #: By the resources it covers; absent when the bill does not name them.
+    nature: Literal["purchase", "service", "mixed"] | None = None
+    lines: int
+    amount: WireDecimal
+    #: The part another request takes as well.
+    shared: WireDecimal
+
+
+class BudgetLineShare(BaseModel):
+    """A part of a bill line that is open, or taken more than once."""
+
+    position_id: str
+    ordinal: str
+    name: str
+    amount: WireDecimal
+    requests: list[RequestRefResponse]
+
+
+class UnconvertedAmount(BaseModel):
+    """Money the bill leaves out of its totals because the project has no rate for its currency."""
+
+    currency: str
+    amount: WireDecimal
+    lines: int
+
+
+class BudgetSplitResponse(BaseModel):
+    """contracts - overlap + unassigned + not_requestable = direct_cost; plus markups = grand_total."""
+
+    boq_id: UUID
+    project_id: UUID
+    currency: str
+    contracts: list[BudgetContract]
+    assigned: WireDecimal
+    overlap: WireDecimal
+    unassigned: WireDecimal
+    not_requestable: WireDecimal
+    direct_cost: WireDecimal
+    markups_total: WireDecimal
+    grand_total: WireDecimal
+    #: True when the bill itself says its total is not final.
+    incomplete: bool
+    unconverted: list[UnconvertedAmount]
+    #: The largest first, at most 100; the counts are complete.
+    overlaps: list[BudgetLineShare]
+    overlap_count: int
+    open_lines: list[BudgetLineShare]
+    open_count: int
+    validation: dict[str, Any]

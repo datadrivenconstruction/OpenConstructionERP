@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Cijene su zatražene za sve stavke troškovnika.",
       "fail": "Stavke koje još nisu u cijelosti zatražene: {open} od {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Podjela proračuna odgovara izravnim troškovima troškovnika.",
+      "fail": "Podjela proračuna daje {parts}, a izravni troškovi troškovnika su {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} (stavke troškovnika: {lines}) nema tečaj i nalazi se izvan podjele.",
+      "suggestion": "Unesite u projektu tečaj za ovu valutu."
     }
   },
   "errors": {

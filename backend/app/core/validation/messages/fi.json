@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Hinnat on pyydetty kaikille määräluettelon riveille.",
       "fail": "Rivejä, joita ei ole vielä pyydetty kokonaan: {open}/{total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Budjettijako vastaa BOQ:n välittömiä kustannuksia.",
+      "fail": "Budjettijako antaa {parts}, BOQ:n välittömät kustannukset ovat {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} {lines} BOQ-rivillä on ilman vaihtokurssia ja jää jaon ulkopuolelle.",
+      "suggestion": "Anna tälle valuutalle vaihtokurssi projektissa."
     }
   },
   "errors": {

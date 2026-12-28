@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "内訳書のすべての明細について見積を依頼済みです。",
       "fail": "依頼がまだ完了していない明細：{total} 件中 {open} 件。"
+    },
+    "budget_split_reconciles": {
+      "pass": "予算の配分は内訳書の直接費と一致しています。",
+      "fail": "予算の配分は {parts}、内訳書の直接費は {direct} です（{currency}）。"
+    },
+    "budget_in_one_currency": {
+      "fail": "内訳書 {lines} 行の {amount} {currency} は為替レートがないため、配分に含まれていません。",
+      "suggestion": "プロジェクトでこの通貨の為替レートを入力してください。"
     }
   },
   "errors": {

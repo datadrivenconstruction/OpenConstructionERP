@@ -2727,7 +2727,8 @@
       "answer_heading": "Pojašnjenje natječaja",
       "answer_intro": "Odgovoreno je na pitanje o natječajnom paketu {package}. Odgovor vrijedi za sve ponuditelje.",
       "question_label": "Pitanje",
-      "answer_label": "Odgovor"
+      "answer_label": "Odgovor",
+      "scope_title": "Promijenjeni opseg natječaja"
     },
     "offer_email": {
       "intro": "U prilogu Vam šaljemo našu ponudu {number} za projekt {project}.",

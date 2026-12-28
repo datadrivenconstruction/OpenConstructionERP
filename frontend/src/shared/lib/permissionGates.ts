@@ -89,6 +89,7 @@ export const PERMISSION_MIN_ROLE = {
   'rfq.create': 'editor',
   'rfq.update': 'editor',
   'tendering.create': 'editor',
+  'tendering.update': 'editor',
   'resource_summary.snapshot': 'manager',
   'costs.update': 'editor',
   'coordination.write': 'editor',

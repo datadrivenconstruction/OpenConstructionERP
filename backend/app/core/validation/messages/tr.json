@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Keşfin tüm kalemleri için fiyat talep edildi.",
       "fail": "Henüz tamamı talep edilmemiş kalemler: {open}/{total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Bütçe dağılımı BOQ doğrudan maliyetine eşit.",
+      "fail": "Bütçe dağılımı {parts} veriyor, BOQ doğrudan maliyeti {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{lines} BOQ satırındaki {amount} {currency} için döviz kuru yok ve dağılımın dışında kalıyor.",
+      "suggestion": "Projede bu para birimi için bir döviz kuru girin."
     }
   },
   "errors": {

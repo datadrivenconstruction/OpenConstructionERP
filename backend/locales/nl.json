@@ -2701,7 +2701,8 @@
       "answer_heading": "Verduidelijking aanbesteding",
       "answer_intro": "Een vraag over aanbestedingspakket {package} is beantwoord. Het antwoord geldt voor alle inschrijvers.",
       "question_label": "Vraag",
-      "answer_label": "Antwoord"
+      "answer_label": "Antwoord",
+      "scope_title": "Gewijzigde omvang van de aanbesteding"
     },
     "offer_email": {
       "intro": "Bijgevoegd vindt u onze offerte {number} voor het project {project}.",

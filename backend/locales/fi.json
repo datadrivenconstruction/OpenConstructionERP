@@ -2730,7 +2730,8 @@
       "answer_heading": "Tarjouskilpailun täsmennys",
       "answer_intro": "Tarjouspakettia {package} koskevaan kysymykseen on vastattu. Vastaus koskee kaikkia tarjoajia.",
       "question_label": "Kysymys",
-      "answer_label": "Vastaus"
+      "answer_label": "Vastaus",
+      "scope_title": "Tarjouspyynnön muuttunut laajuus"
     },
     "offer_email": {
       "intro": "Liitteenä on tarjouksemme {number} projektiin {project}.",

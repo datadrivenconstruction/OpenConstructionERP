@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "ขอราคาครบทุกรายการในบัญชีปริมาณงานแล้ว",
       "fail": "รายการที่ยังขอราคาไม่ครบ: {open} จาก {total}"
+    },
+    "budget_split_reconciles": {
+      "pass": "การแบ่งงบประมาณตรงกับต้นทุนทางตรงของ BOQ",
+      "fail": "การแบ่งงบประมาณได้ {parts} ต้นทุนทางตรงของ BOQ คือ {direct} ({currency})"
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} ใน {lines} รายการ BOQ ไม่มีอัตราแลกเปลี่ยนและอยู่นอกการแบ่ง",
+      "suggestion": "ใส่อัตราแลกเปลี่ยนของสกุลเงินนี้ในโครงการ"
     }
   },
   "errors": {

@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "내역서의 모든 항목에 대해 가격을 요청했습니다.",
       "fail": "아직 전부 요청되지 않은 항목: {total}개 중 {open}개."
+    },
+    "budget_split_reconciles": {
+      "pass": "예산 배분이 내역서 직접비와 일치합니다.",
+      "fail": "예산 배분은 {parts}, 내역서 직접비는 {direct}입니다({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "내역서 {lines}개 항목의 {amount} {currency}은(는) 환율이 없어 배분에서 제외됩니다.",
+      "suggestion": "프로젝트에 이 통화의 환율을 입력하세요."
     }
   },
   "errors": {

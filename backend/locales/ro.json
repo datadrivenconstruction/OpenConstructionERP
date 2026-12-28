@@ -2727,7 +2727,8 @@
       "answer_heading": "Clarificare la licitație",
       "answer_intro": "A fost răspuns la o întrebare privind pachetul de licitație {package}. Răspunsul se aplică tuturor ofertanților.",
       "question_label": "Întrebare",
-      "answer_label": "Răspuns"
+      "answer_label": "Răspuns",
+      "scope_title": "Conținutul modificat al licitației"
     },
     "offer_email": {
       "intro": "Vă transmitem atașat oferta noastră {number} pentru proiectul {project}.",

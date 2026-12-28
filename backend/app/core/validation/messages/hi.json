@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "मात्रा-सूची की सभी मदों के लिए मूल्य माँगे जा चुके हैं।",
       "fail": "वे मदें जो अभी पूरी तरह नहीं माँगी गईं: {total} में से {open}।"
+    },
+    "budget_split_reconciles": {
+      "pass": "बजट विभाजन BOQ की प्रत्यक्ष लागत के बराबर है।",
+      "fail": "बजट विभाजन {parts} देता है, BOQ की प्रत्यक्ष लागत {direct} है ({currency})।"
+    },
+    "budget_in_one_currency": {
+      "fail": "{lines} BOQ पंक्तियों में {amount} {currency} की विनिमय दर नहीं है और यह विभाजन से बाहर है।",
+      "suggestion": "परियोजना में इस मुद्रा की विनिमय दर दर्ज करें।"
     }
   },
   "errors": {

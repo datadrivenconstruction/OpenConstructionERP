@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Đã yêu cầu báo giá cho mọi hạng mục của bảng khối lượng.",
       "fail": "Hạng mục chưa được yêu cầu đầy đủ: {open} trên {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Phân chia ngân sách khớp với chi phí trực tiếp của BOQ.",
+      "fail": "Phân chia ngân sách cho {parts}, chi phí trực tiếp của BOQ là {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} trong {lines} dòng BOQ không có tỷ giá và nằm ngoài phân chia.",
+      "suggestion": "Hãy nhập tỷ giá cho loại tiền này trong dự án."
     }
   },
   "errors": {

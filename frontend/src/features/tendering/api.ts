@@ -161,6 +161,32 @@ export function createAddendum(
   return apiPost<Addendum>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/addenda/`, body);
 }
 
+/** Drop a draft addendum; its changes never take effect. */
+export function discardAddendum(addendumId: string): Promise<void> {
+  return apiDelete(`/v1/bid-management/tenders/main-contract/addenda/${addendumId}/`);
+}
+
+export interface ScopeLine {
+  position_id: string;
+  /** Resources of the line; absent means the whole line. */
+  component_keys?: string[];
+}
+
+export interface ScopeChangeResult {
+  added: number;
+  removed: number;
+  /** Set for an issued package: the change waits in this draft addendum. */
+  addendum_id: string | null;
+  revision_no: number | null;
+}
+
+export function changePackageScope(
+  packageId: string,
+  change: { add?: ScopeLine[]; remove?: ScopeLine[] },
+): Promise<ScopeChangeResult> {
+  return apiPost<ScopeChangeResult>(`/v1/bid-management/tenders/main-contract/packages/${packageId}/scope/`, change);
+}
+
 export function publishAddendum(addendumId: string): Promise<Addendum> {
   return apiPost<Addendum>(`/v1/bid-management/tenders/main-contract/addenda/${addendumId}/publish/`, {});
 }

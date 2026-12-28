@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Qaydnomaning barcha pozitsiyalari boʻyicha narx soʻralgan.",
       "fail": "Hali toʻliq soʻralmagan pozitsiyalar: {total} tadan {open}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Byudjet taqsimoti BOQ bevosita xarajatlariga mos keladi.",
+      "fail": "Byudjet taqsimoti {parts} beradi, BOQ bevosita xarajatlari {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} (BOQ qatorlari: {lines}) valyuta kursiga ega emas va taqsimotdan tashqarida.",
+      "suggestion": "Loyihada bu valyuta uchun kurs kiriting."
     }
   },
   "errors": {

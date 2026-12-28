@@ -2730,7 +2730,8 @@
       "answer_heading": "توضيح المناقصة",
       "answer_intro": "تمت الإجابة عن سؤال يخص حزمة المناقصة {package}. وتنطبق الإجابة على جميع المتقدمين.",
       "question_label": "السؤال",
-      "answer_label": "الإجابة"
+      "answer_label": "الإجابة",
+      "scope_title": "تغيير نطاق المناقصة"
     },
     "offer_email": {
       "intro": "تجدون مرفقًا عرضنا {number} للمشروع {project}.",

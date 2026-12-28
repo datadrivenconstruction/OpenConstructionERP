@@ -2731,7 +2731,8 @@
       "answer_heading": "ٹینڈر کی وضاحت",
       "answer_intro": "ٹینڈر پیکیج {package} کے بارے میں ایک سوال کا جواب دیا گیا ہے۔ یہ جواب تمام بولی دہندگان پر لاگو ہوتا ہے۔",
       "question_label": "سوال",
-      "answer_label": "جواب"
+      "answer_label": "جواب",
+      "scope_title": "ٹینڈر کا تبدیل شدہ دائرہ کار"
     },
     "offer_email": {
       "intro": "منصوبے {project} کے لیے ہماری پیشکش {number} منسلک ہے۔",
