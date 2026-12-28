@@ -77203,6 +77203,7 @@ const resource = {
     "modules.catalog.product_specs": "مواصفات المنتجات",
     "modules.catalog.us_pr_pack": "حزمة إقليمية، بورتوريكو",
     "modules.catalog.solicitations": "طلبات العطاءات وكفالات المناقصة",
+    "modules.catalog.local_charges": "الرسوم المحلية",
     "data_paths.entity.agent_rule": "قاعدة وكيل",
     "data_paths.entity.agent_rule_run": "تشغيل قاعدة وكيل",
     "data_paths.entity.product_spec": "مواصفة المنتج",

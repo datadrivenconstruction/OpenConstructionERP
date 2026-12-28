@@ -6,7 +6,7 @@ map of every module that ships in the box.
 OpenConstructionERP is modular by design: every business feature (BOQ, BIM,
 takeoff, schedule, CDE, regional BOQ packs and more) is a self-contained
 module that can be enabled, disabled, installed, or replaced without touching
-the core. The current build loads 277 modules. You enable only the parts you
+the core. The current build loads 278 modules. You enable only the parts you
 need.
 
 This file is the single entry point. Deeper material lives alongside the code
@@ -16,7 +16,7 @@ it describes, and the links point there.
 
 ## 1. The module catalog
 
-All 277 modules that load in the current build, grouped by what they do for a
+All 278 modules that load in the current build, grouped by what they do for a
 construction team. The bold name is the module's display name; the code label
 is its backend folder under `backend/app/modules/`. The count is every directory
 under `backend/app/modules/` carrying a `manifest.py`, which is exactly what the
@@ -370,7 +370,7 @@ The complete list, generated from the manifests: display name, backend folder an
 - ESG Site Performance `esg` - experimental
 - Sealed Estimates `estimate_archive` - beta
 - Basis of Estimate `estimate_basis` - beta
-- Estimate Rollup `estimate_rollup` - experimental
+- Estimate Rollup `estimate_rollup` - beta
 - Field Time `field_time` - beta
 - Forms & Checklists `forms` - beta
 - Framework Agreements `framework_agreements` - beta
@@ -659,7 +659,7 @@ The complete list, generated from the manifests: display name, backend folder an
 - Regional Pack - United Kingdom `uk_pack` - stable
 - Regional Pack - California `us_ca_pack` - beta
 - Regional Pack - United States `us_pack` - stable
-- Regional Pack - Puerto Rico `us_pr_pack` - experimental
+- Regional Pack - Puerto Rico `us_pr_pack` - beta
 - Regional Pack - Texas `us_tx_pack` - beta
 
 <!-- modules:end -->

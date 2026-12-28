@@ -73845,6 +73845,7 @@ const resource = {
     "modules.catalog.product_specs": "Өнім спецификациялары",
     "modules.catalog.us_pr_pack": "Өңірлік Пакет, Пуэрто-Рико",
     "modules.catalog.solicitations": "Тендер шақырулары және тендерлік кепілдіктер",
+    "modules.catalog.local_charges": "Жергілікті алымдар",
     "data_paths.entity.agent_rule": "Агент ережесі",
     "data_paths.entity.agent_rule_run": "Агент ережесін іске қосу",
     "data_paths.entity.product_spec": "Өнім спецификациясы",

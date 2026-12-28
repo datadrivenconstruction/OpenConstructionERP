@@ -74772,6 +74772,7 @@ const resource = {
     "modules.catalog.product_specs": "Productspecificaties",
     "modules.catalog.us_pr_pack": "Regionaal pakket, Puerto Rico",
     "modules.catalog.solicitations": "Aanbestedingen en offertegaranties",
+    "modules.catalog.local_charges": "Lokale heffingen",
     "data_paths.entity.agent_rule": "Agentregel",
     "data_paths.entity.agent_rule_run": "Run van een agentregel",
     "data_paths.entity.product_spec": "Productspecificatie",

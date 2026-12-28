@@ -76581,6 +76581,7 @@ const resource = {
     "modules.catalog.product_specs": "产品规格",
     "modules.catalog.us_pr_pack": "区域包，波多黎各",
     "modules.catalog.solicitations": "招标邀请与投标保函",
+    "modules.catalog.local_charges": "地方收费",
     "data_paths.entity.agent_rule": "智能体规则",
     "data_paths.entity.agent_rule_run": "智能体规则运行",
     "data_paths.entity.product_spec": "产品规格",

@@ -73889,6 +73889,7 @@ const resource = {
     "modules.catalog.product_specs": "Спецификации на продукти",
     "modules.catalog.us_pr_pack": "Регионален пакет, Пуерто Рико",
     "modules.catalog.solicitations": "Покани за оферти и гаранции за участие",
+    "modules.catalog.local_charges": "Местни такси",
     "data_paths.entity.agent_rule": "Правило за агент",
     "data_paths.entity.agent_rule_run": "Изпълнение на правило за агент",
     "data_paths.entity.product_spec": "Спецификация на продукт",

@@ -165,6 +165,10 @@ class _StubSession:
     async def refresh(self, _obj: Any) -> None:
         pass
 
+    async def execute(self, _stmt: Any) -> Any:
+        """No stored rows: the source contract has no payment breakdown to copy."""
+        return SimpleNamespace(scalars=lambda: SimpleNamespace(all=list))
+
     async def get(self, model: Any, key: uuid.UUID) -> Any:
         """Dispatch to the matching stub repo by ORM class name."""
         if self.svc is None:

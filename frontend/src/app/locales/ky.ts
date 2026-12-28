@@ -74001,6 +74001,7 @@ const resource = {
     "modules.catalog.product_specs": "Продукт спецификациялары",
     "modules.catalog.us_pr_pack": "Аймактык топтом, Пуэрто-Рико",
     "modules.catalog.solicitations": "Тендер чакырыктары жана тендердик кепилдиктер",
+    "modules.catalog.local_charges": "Жергиликтүү жыйымдар",
     "data_paths.entity.agent_rule": "Агент эрежеси",
     "data_paths.entity.agent_rule_run": "Агент эрежесин иштетүү",
     "data_paths.entity.product_spec": "Продукт спецификациясы",

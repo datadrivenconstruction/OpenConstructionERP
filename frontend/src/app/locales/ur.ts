@@ -73850,6 +73850,7 @@ const resource = {
     "modules.catalog.product_specs": "پروڈکٹ کی وضاحتیں",
     "modules.catalog.us_pr_pack": "علاقائی پیک، پیوئرٹو ریکو",
     "modules.catalog.solicitations": "ٹینڈر دعوتیں اور بڈ بانڈز",
+    "modules.catalog.local_charges": "مقامی محصولات",
     "data_paths.entity.agent_rule": "ایجنٹ کا اصول",
     "data_paths.entity.agent_rule_run": "ایجنٹ کے اصول کا رن",
     "data_paths.entity.product_spec": "پروڈکٹ کی وضاحت",

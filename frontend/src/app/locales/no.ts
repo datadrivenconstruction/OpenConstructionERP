@@ -73891,6 +73891,7 @@ const resource = {
     "modules.catalog.product_specs": "Produktspesifikasjoner",
     "modules.catalog.us_pr_pack": "Regional pakke, Puerto Rico",
     "modules.catalog.solicitations": "Anbud og tilbudsgarantier",
+    "modules.catalog.local_charges": "Lokale avgifter",
     "data_paths.entity.agent_rule": "Agentregel",
     "data_paths.entity.agent_rule_run": "Kjøring av agentregel",
     "data_paths.entity.product_spec": "Produktspesifikasjon",

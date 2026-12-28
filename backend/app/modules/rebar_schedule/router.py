@@ -473,7 +473,8 @@ async def _member_page(service: RebarMemberService, member: RebarMember) -> Reba
 
 async def _own_member(service: RebarMemberService, member_id: uuid.UUID, user_id: str) -> RebarMember:
     row = await service.member(member_id)
-    await verify_project_access(row.project_id, user_id, service.session)
+    session = service.session
+    await verify_project_access(row.project_id, user_id, session)
     return row
 
 

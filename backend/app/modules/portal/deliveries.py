@@ -27,6 +27,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import publish_after_commit
+from app.core.i18n import t
 from app.core.outsider_uploads import (
     PARTNER_UPLOADS,
     UploadRefusedError,
@@ -209,7 +210,7 @@ class PortalDeliveryService:
         documents = await self._uploaded_documents(portal_user_id)
         doc = next((d for d in documents if d.id == document_id and d.metadata_.get(PO_KEY) == str(po_id)), None)
         if doc is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.portal_document_not_found"))
         if staff_touched(doc) or doc.id in await self._sent_document_ids(portal_user_id, [doc]):
             raise locked().http()
         return doc

@@ -75280,6 +75280,7 @@ const resource = {
     "modules.catalog.product_specs": "Specifikace produktů",
     "modules.catalog.us_pr_pack": "Regionální balíček, Portoriko",
     "modules.catalog.solicitations": "Výzvy k podání nabídek a záruky za nabídku",
+    "modules.catalog.local_charges": "Místní poplatky",
     "data_paths.entity.agent_rule": "Pravidlo agenta",
     "data_paths.entity.agent_rule_run": "Běh pravidla agenta",
     "data_paths.entity.product_spec": "Specifikace produktu",
