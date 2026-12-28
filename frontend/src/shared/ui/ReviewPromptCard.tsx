@@ -18,16 +18,17 @@
  * only renders what the gate decided.
  */
 
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Star, Github, Linkedin, MessageSquareQuote, X, ExternalLink } from 'lucide-react';
+import { Check, Star, Linkedin, MessageSquareQuote, X, ExternalLink } from 'lucide-react';
 import clsx from 'clsx';
 
+import { STAR_REPOS } from '@/shared/lib/starRepos';
 import { useReviewPromptStore } from '@/stores/useReviewPromptStore';
 
 /* ── review destinations ──────────────────────────────────────────────── */
 
-const REPO_URL = 'https://github.com/datadrivenconstruction/OpenConstructionERP';
+const REPO_URL = STAR_REPOS[0].url;
 
 const SHARE_TEXT =
   'OpenConstructionERP - free open-source construction cost estimation platform (BOQ, BIM takeoff, AI). Self-hosted. AGPL-3.0.';
@@ -73,7 +74,17 @@ export function ReviewPromptCard() {
     recordReviewed();
   }, [recordReviewed]);
 
-  if (!visible) return null;
+  // The first star already counts as reviewed (terminal), but the card stays up
+  // so the second project can be starred too.
+  const [starred, setStarred] = useState<string[]>([]);
+  const handleStarred = (name: string) => {
+    recordReviewed();
+    setStarred((prev) => (prev.includes(name) ? prev : [...prev, name]));
+  };
+  const waiting = starred.length > 0 && starred.length < STAR_REPOS.length;
+  const close = (action: () => void) => () => (waiting ? setStarred([]) : action());
+
+  if (!visible && !waiting) return null;
 
   const linkClass = clsx(
     'group inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5',
@@ -97,7 +108,7 @@ export function ReviewPromptCard() {
     >
       <button
         type="button"
-        onClick={decline}
+        onClick={close(decline)}
         aria-label={t('common.dismiss', { defaultValue: 'Dismiss' })}
         className="absolute top-2 right-2 rounded-md p-1 text-content-tertiary hover:bg-surface-secondary hover:text-content-primary transition-colors"
       >
@@ -122,17 +133,33 @@ export function ReviewPromptCard() {
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
-        <a
-          href={REPO_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={handleReviewed}
-          className={linkClass}
+        <div
+          role="group"
+          aria-labelledby="review-ask-star"
+          className="flex w-full flex-wrap items-center gap-1.5"
         >
-          <Github size={12} />
-          {t('review_ask.github', { defaultValue: 'Star on GitHub' })}
-          <ExternalLink size={10} className="text-content-quaternary" aria-hidden />
-        </a>
+          <span id="review-ask-star" className="w-full text-xs font-medium text-content-secondary">
+            {t('review_ask.github', { defaultValue: 'Star on GitHub' })}
+          </span>
+          {STAR_REPOS.map((repo) => (
+            <a
+              key={repo.name}
+              href={repo.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => handleStarred(repo.name)}
+              className={linkClass}
+            >
+              {starred.includes(repo.name) ? (
+                <Check size={12} className="text-semantic-success" aria-hidden />
+              ) : (
+                <Star size={12} className="fill-amber-400 text-semantic-warning" aria-hidden />
+              )}
+              {repo.name}
+              <ExternalLink size={10} className="text-content-quaternary" aria-hidden />
+            </a>
+          ))}
+        </div>
 
         {G2_REVIEW_URL !== null && (
           <a
@@ -175,14 +202,14 @@ export function ReviewPromptCard() {
       <div className="mt-2.5 flex items-center justify-end gap-2 border-t border-border-light pt-2.5">
         <button
           type="button"
-          onClick={stopForever}
+          onClick={close(stopForever)}
           className="rounded-md px-2 py-1 text-xs font-medium text-content-tertiary hover:bg-surface-secondary hover:text-content-secondary transition-colors"
         >
           {t('review_ask.never', { defaultValue: "Don't ask again" })}
         </button>
         <button
           type="button"
-          onClick={decline}
+          onClick={close(decline)}
           className="rounded-md px-2.5 py-1 text-xs font-medium text-content-secondary hover:bg-surface-secondary hover:text-content-primary transition-colors"
         >
           {t('review_ask.later', { defaultValue: 'Maybe later' })}

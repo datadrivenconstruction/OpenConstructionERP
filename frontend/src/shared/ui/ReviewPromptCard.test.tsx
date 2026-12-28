@@ -188,7 +188,7 @@ describe('ReviewPromptCard - terminal choices', () => {
   it('never asks again once the user has followed a review link', () => {
     seedEarnedIt();
     const first = render(<ReviewPromptCard />);
-    fireEvent.click(screen.getByText('Star on GitHub'));
+    fireEvent.click(screen.getByText('Share on LinkedIn'));
     expect(screen.queryByTestId(CARD)).toBeNull();
     first.unmount();
 
@@ -200,6 +200,27 @@ describe('ReviewPromptCard - terminal choices', () => {
   });
 });
 
+describe('ReviewPromptCard - one star per project', () => {
+  it('keeps the card for the second project, then goes away for good', () => {
+    seedEarnedIt();
+    render(<ReviewPromptCard />);
+    fireEvent.click(screen.getByText('OpenConstructionERP'));
+    expect(useReviewPromptStore.getState().state.status).toBe('stopped');
+    expect(screen.queryByTestId(CARD)).not.toBeNull();
+    fireEvent.click(screen.getByText('OpenConstructionDesign'));
+    expect(screen.queryByTestId(CARD)).toBeNull();
+  });
+
+  it('closing after the first star does not bring the ask back', () => {
+    seedEarnedIt();
+    render(<ReviewPromptCard />);
+    fireEvent.click(screen.getByText('OpenConstructionERP'));
+    fireEvent.click(screen.getByText('Maybe later'));
+    expect(screen.queryByTestId(CARD)).toBeNull();
+    expect(useReviewPromptStore.getState().state.status).toBe('stopped');
+  });
+});
+
 describe('ReviewPromptCard - review destinations', () => {
   it('offers the confirmed review destinations, G2 included', () => {
     seedEarnedIt();
@@ -207,7 +228,8 @@ describe('ReviewPromptCard - review destinations', () => {
     const hrefs = Array.from(screen.getByTestId(CARD).querySelectorAll('a')).map((a) =>
       a.getAttribute('href'),
     );
-    expect(hrefs.some((h) => h?.includes('github.com/datadrivenconstruction'))).toBe(true);
+    expect(hrefs).toContain('https://github.com/datadrivenconstruction/OpenConstructionERP');
+    expect(hrefs).toContain('https://github.com/datadrivenconstruction/OpenConstructionDesign');
     expect(hrefs.some((h) => h?.includes('linkedin.com'))).toBe(true);
 
     const g2 = hrefs.find((h) => h?.includes('g2.com'));
