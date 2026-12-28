@@ -37,6 +37,7 @@ from app.core.company_profile import (
     MAX_PHONE,
     MAX_REGISTRATION_LINE,
     MAX_TAX_ID,
+    MAX_TAX_REGISTRATION_CHARS,
     MAX_WEBSITE,
     read_company_profile,
     reset_company_profile,
@@ -62,6 +63,7 @@ class CompanyProfileResponse(BaseModel):
     registration_line: str = ""
     vat_id: str = ""
     tax_number: str = ""
+    tax_registrations: str = ""
     phone: str = ""
     email: str = ""
     website: str = ""
@@ -101,6 +103,7 @@ class CompanyProfileUpdate(BaseModel):
     registration_line: str | None = None
     vat_id: str | None = None
     tax_number: str | None = None
+    tax_registrations: str | None = None
     phone: str | None = None
     email: str | None = None
     website: str | None = None
@@ -142,6 +145,7 @@ async def get_company_profile_options() -> CompanyProfileOptions:
             "registration_line": MAX_REGISTRATION_LINE,
             "vat_id": MAX_TAX_ID,
             "tax_number": MAX_TAX_ID,
+            "tax_registrations": MAX_TAX_REGISTRATION_CHARS,
             "phone": MAX_PHONE,
             "email": MAX_EMAIL,
             "website": MAX_WEBSITE,

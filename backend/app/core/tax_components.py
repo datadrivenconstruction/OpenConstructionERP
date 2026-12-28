@@ -146,6 +146,20 @@ def label_for(country: str, tax_code: str, locale: str | None, fallback: str = "
     return names.get(lang) or names.get("en") or fallback
 
 
+def names_of(label: str) -> set[str]:
+    """``label`` and the names the same registered tax has in the other document languages."""
+    own = (label or "").strip()
+    if not own:
+        return set()
+    out = {own}
+    for codes in _labels().values():
+        for entry in codes.values():
+            names = {n for n in (entry.get("labels") or {}).values() if n}
+            if own.casefold() in {n.casefold() for n in names}:
+                out |= names
+    return out
+
+
 def relabel(components: Iterable[Mapping[str, Any]], country: str, locale: str | None) -> list[dict[str, str]]:
     """Registered taxes renamed for another document language. A name somebody typed is kept."""
     out = normalise(components)

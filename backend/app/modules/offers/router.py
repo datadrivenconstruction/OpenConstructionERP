@@ -23,6 +23,8 @@ from app.modules.offers.models import Offer
 from app.modules.offers.schemas import (
     AcceptRequest,
     AcceptResponse,
+    ChangePreview,
+    ChangePreviewRequest,
     ContextResponse,
     NumberCheck,
     OfferCreate,
@@ -31,6 +33,7 @@ from app.modules.offers.schemas import (
     OfferUpdate,
     PositionRoleIn,
     PreviewResponse,
+    ProjectScheduleIn,
     RefreshRequest,
     SettingsOut,
     SettingsUpdate,
@@ -121,6 +124,16 @@ async def update_settings(data: SettingsUpdate, session: SessionDep) -> Settings
     service = OfferService(session)
     row = await service.update_settings(data)
     return SettingsOut.model_validate(row).model_copy(update={"next_number": await service.next_number()})
+
+
+@router.put("/project-schedule", response_model=ProjectScheduleIn, dependencies=[_WRITE])
+async def set_project_schedule(
+    data: ProjectScheduleIn, session: SessionDep, user_id: CurrentUserId
+) -> ProjectScheduleIn:
+    """Choose the payment schedule new offers of a project start with; an empty name follows the company's."""
+    await verify_project_access(data.project_id, user_id, session)
+    name = await OfferService(session).set_project_schedule(data.project_id, data.name)
+    return ProjectScheduleIn(project_id=data.project_id, name=name)
 
 
 @router.get("/texts", response_model=TextBlocksListResponse, dependencies=[_READ])
@@ -258,6 +271,15 @@ async def refresh_offer(
     """Take the current estimate and the project's current taxes over into a draft."""
     service, _ = await _load(session, user_id, offer_id)
     return await service.response(await service.refresh(offer_id, data))
+
+
+@router.post("/{offer_id}/change-preview", response_model=ChangePreview, dependencies=[_WRITE])
+async def preview_offer_change(
+    offer_id: uuid.UUID, data: ChangePreviewRequest, session: SessionDep, user_id: CurrentUserId
+) -> ChangePreview:
+    """The totals before and after a tax or price change, without saving it."""
+    service, _ = await _load(session, user_id, offer_id)
+    return await service.preview_change(offer_id, data)
 
 
 @router.post("/{offer_id}/texts/reload", response_model=OfferResponse, dependencies=[_WRITE])

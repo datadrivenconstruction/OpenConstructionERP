@@ -174,6 +174,26 @@ class RefreshRequest(BaseModel):
     taxes: Literal["apply", "keep"] | None = None
 
 
+class ChangePreviewRequest(BaseModel):
+    """A change to price without saving it: the project's taxes, taxes typed on the draft, or the estimate alone."""
+
+    taxes: Literal["apply"] | None = None
+    tax_components: list[TaxComponentIn] | None = None
+
+    @field_validator("tax_components")
+    @classmethod
+    def _components(cls, v: list[TaxComponentIn] | None) -> list[TaxComponentIn] | None:
+        check_components(v or [])
+        return v
+
+
+class ChangePreview(BaseModel):
+    """The totals a draft shows now and the ones it would show after the change."""
+
+    current: dict[str, Any]
+    changed: dict[str, Any]
+
+
 class OfferSummary(BaseModel):
     id: uuid.UUID
     project_id: uuid.UUID
@@ -246,6 +266,7 @@ class ContextResponse(BaseModel):
     client_contact_id: uuid.UUID | None
     default_validity_days: int
     default_payment_days: int | None
+    default_schedule: str = Field(default="", description="The project's own default payment schedule, if it has one.")
     next_number: str
     document_languages: list[str]
     offers: list[OfferSummary]
@@ -253,9 +274,13 @@ class ContextResponse(BaseModel):
 
 
 class ScheduleTemplateIn(BaseModel):
-    """A company payment schedule. Percentages only, so it fits an offer of any size."""
+    """A company payment schedule: percentages of the offer, fixed amounts, or both.
+
+    With an amount in it the last instalment takes the rest, and the schedule fits offers in its currency only.
+    """
 
     name: str = Field(min_length=1, max_length=40)
+    currency: str = Field(default="", pattern=r"^([A-Z]{3})?$", description="The currency of the fixed amounts.")
     rows: list[InstalmentIn] = Field(min_length=1, max_length=24)
 
     @field_validator("name")
@@ -267,6 +292,22 @@ class ScheduleTemplateIn(BaseModel):
 
     @model_validator(mode="after")
     def _adds_up(self) -> ScheduleTemplateIn:
+        above, last = self.rows[:-1], self.rows[-1]
+        if any(r.basis == "value" for r in above):
+            if not self.currency:
+                raise ValueError(f"the amounts of '{self.name}' need a currency")
+            for row in above:
+                if dec(row.value if row.basis == "value" else row.percent) <= 0:
+                    raise ValueError(f"every instalment of '{self.name}' needs a percentage or an amount above zero")
+                if row.basis == "value":
+                    row.percent = None
+                else:
+                    row.value, row.basis = None, "percent"
+            if sum((dec(r.percent) for r in above), dec("0")) >= 100:
+                raise ValueError(f"the instalments of '{self.name}' leave nothing for the last one")
+            last.percent, last.value, last.basis = None, None, "percent"
+            return self
+        self.currency = ""
         if any(dec(r.percent) <= 0 for r in self.rows):
             raise ValueError(f"every instalment of '{self.name}' needs a percentage above zero")
         total = sum((dec(r.percent) for r in self.rows), dec("0"))
@@ -318,6 +359,13 @@ class SettingsUpdate(BaseModel):
         if v is not None and v not in MARKUP_PRESENTATIONS:
             raise ValueError("unknown markup presentation")
         return v
+
+
+class ProjectScheduleIn(BaseModel):
+    """The payment schedule new offers of a project start with; empty for the company's own default."""
+
+    project_id: uuid.UUID
+    name: str = Field(default="", max_length=40)
 
 
 class TextBlockIn(BaseModel):

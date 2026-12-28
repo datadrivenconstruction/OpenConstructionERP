@@ -72,6 +72,9 @@ MAX_LEGAL_NAME = 120
 MAX_REGISTRATION_LINE = 160
 #: VAT id or national tax number of the seller (EN 16931 BT-31 / BT-32).
 MAX_TAX_ID = 40
+#: One registration number per sales tax, a line each: the name of the tax, then the number.
+MAX_TAX_REGISTRATION_LINES = 6
+MAX_TAX_REGISTRATION_CHARS = 400
 MAX_PHONE = 40
 MAX_EMAIL = 120
 MAX_WEBSITE = 120
@@ -106,6 +109,7 @@ DEFAULT_COMPANY_PROFILE: dict[str, str] = {
     "registration_line": "",
     "vat_id": "",
     "tax_number": "",
+    "tax_registrations": "",
     "phone": "",
     "email": "",
     "website": "",
@@ -166,6 +170,14 @@ def _address(value: Any) -> str:
     return "\n".join(lines[:MAX_ADDRESS_LINES])[:MAX_ADDRESS_CHARS].rstrip()
 
 
+def _tax_registrations(value: Any) -> str:
+    """The registration numbers, one line per tax."""
+    if not isinstance(value, str):
+        return ""
+    lines = [line for line in (_clean_line(raw) for raw in value.splitlines()) if line]
+    return "\n".join(lines[:MAX_TAX_REGISTRATION_LINES])[:MAX_TAX_REGISTRATION_CHARS].rstrip()
+
+
 def _logo(value: Any) -> str:
     """An accepted image data URL within the size cap, or ``""``."""
     if not isinstance(value, str):
@@ -210,6 +222,7 @@ def sanitise(data: Any) -> dict[str, str]:
         "document_logo_data_url": logo,
         "document_logo_png_data_url": svg_companion_png(logo, data.get("document_logo_png_data_url")),
         "address": _address(data.get("address")),
+        "tax_registrations": _tax_registrations(data.get("tax_registrations")),
     }
     for field, cap in _LINE_CAPS.items():
         clean[field] = _line(data.get(field), cap)
@@ -260,7 +273,9 @@ def _forget_profile(data_dir: Path | None) -> None:
 
 
 #: Fields that name the issuing company: a blank one is printed blank, never the workspace's value.
-_ISSUER_IDENTITY = frozenset({"legal_name", "address", "registration_line", "vat_id", "tax_number"})
+_ISSUER_IDENTITY = frozenset(
+    {"legal_name", "address", "registration_line", "vat_id", "tax_number", "tax_registrations"}
+)
 
 #: The company a document is being issued in, laid over the stored profile while it renders.
 _issuer_override: contextvars.ContextVar[dict[str, str] | None] = contextvars.ContextVar(
@@ -277,6 +292,9 @@ def issuing_company(fields: dict[str, str] | None) -> Iterator[None]:
     group company without its own logo still prints the workspace logo.
     """
     kept = {k: v for k, v in (fields or {}).items() if v or k in _ISSUER_IDENTITY}
+    if kept:
+        # Another company's documents never carry the workspace's own registration numbers.
+        kept.setdefault("tax_registrations", "")
     token = _issuer_override.set(kept or None)
     try:
         yield
@@ -298,6 +316,31 @@ def read_company_profile(data_dir: Path | None = None) -> dict[str, str]:
         if "document_logo_data_url" in override:
             profile["document_logo_png_data_url"] = ""
     return profile
+
+
+def tax_registration(label: str, profile: dict[str, str] | None = None) -> str:
+    """The issuing company's registration number for the tax printed as ``label``, or ``""``.
+
+    The line may name the tax in any language the documents print it in.
+    """
+    from app.core.tax_components import names_of
+
+    names = {name.casefold() for name in names_of(label)}
+    if not names:
+        return ""
+    source = profile if profile is not None else read_company_profile()
+    for line in (source.get("tax_registrations") or "").splitlines():
+        for name in names:
+            rest = line[len(name) :]
+            if line[: len(name)].casefold() == name and rest[:1] in (" ", ":"):
+                return rest.strip(" :")
+    return ""
+
+
+def with_tax_registration(text: str, label: str) -> str:
+    """A printed tax row followed by the registration number for that tax, when the company gave one."""
+    number = tax_registration(label)
+    return f"{text} ({number})" if number else text
 
 
 def _read_stored_profile(data_dir: Path | None = None) -> dict[str, str]:
