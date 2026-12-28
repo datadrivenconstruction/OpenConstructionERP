@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "তালিকার সব আইটেমের জন্য দর চাওয়া হয়েছে।",
       "fail": "যে আইটেমগুলো এখনো পুরোপুরি চাওয়া হয়নি: {total}টির মধ্যে {open}টি।"
+    },
+    "budget_split_reconciles": {
+      "pass": "বাজেটের ভাগ BOQ-এর প্রত্যক্ষ ব্যয়ের সমান।",
+      "fail": "বাজেটের ভাগ {parts} দেয়, BOQ-এর প্রত্যক্ষ ব্যয় {direct} ({currency})।"
+    },
+    "budget_in_one_currency": {
+      "fail": "{lines}টি BOQ লাইনের {amount} {currency}-এর বিনিময় হার নেই এবং তা ভাগের বাইরে।",
+      "suggestion": "প্রকল্পে এই মুদ্রার বিনিময় হার দিন।"
     }
   },
   "errors": {

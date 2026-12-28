@@ -123,6 +123,8 @@ class LineComponent:
     quantity: Decimal
     unit_cost: Decimal
     included: bool
+    #: Currency of the row when it is not the one of the line.
+    currency: str = ""
 
     @property
     def cost(self) -> Decimal:
@@ -161,6 +163,7 @@ def line_components(position: Any, scope: ResourceScope | None) -> list[LineComp
                 quantity=quantity,
                 unit_cost=unit_cost,
                 included=scope is None or scope.includes(pid, kind, key),
+                currency=str(row.get("currency") or "").strip().upper(),
             )
         )
     return out

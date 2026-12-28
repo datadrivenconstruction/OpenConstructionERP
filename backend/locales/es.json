@@ -2708,7 +2708,8 @@
       "answer_heading": "Aclaración del concurso",
       "answer_intro": "Se ha respondido una consulta sobre el paquete de licitación {package}. La respuesta es aplicable a todos los licitadores.",
       "question_label": "Consulta",
-      "answer_label": "Respuesta"
+      "answer_label": "Respuesta",
+      "scope_title": "Alcance modificado de la licitación"
     },
     "offer_email": {
       "intro": "Adjuntamos nuestra oferta {number} para el proyecto {project}.",

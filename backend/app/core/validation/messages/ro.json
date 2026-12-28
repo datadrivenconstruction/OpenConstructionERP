@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "S-au cerut prețuri pentru toate pozițiile din listă.",
       "fail": "Poziții care nu sunt încă solicitate complet: {open} din {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Împărțirea bugetului corespunde costului direct al devizului.",
+      "fail": "Împărțirea bugetului dă {parts}, iar costul direct al devizului este {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} (poziții din deviz: {lines}) nu are curs de schimb și rămâne în afara împărțirii.",
+      "suggestion": "Introduceți în proiect un curs de schimb pentru această monedă."
     }
   },
   "errors": {

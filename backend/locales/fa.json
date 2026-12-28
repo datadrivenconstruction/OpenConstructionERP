@@ -2728,7 +2728,8 @@
       "answer_heading": "توضیح مناقصه",
       "answer_intro": "به یک پرسش درباره بسته مناقصه {package} پاسخ داده شد. این پاسخ برای همه پیشنهاددهندگان معتبر است.",
       "question_label": "پرسش",
-      "answer_label": "پاسخ"
+      "answer_label": "پاسخ",
+      "scope_title": "دامنه تغییریافته مناقصه"
     },
     "offer_email": {
       "intro": "پیشنهاد {number} ما برای پروژه {project} پیوست شده است.",

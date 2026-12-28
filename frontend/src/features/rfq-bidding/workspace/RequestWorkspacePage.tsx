@@ -46,16 +46,19 @@ import { useToastStore } from '@/stores/useToastStore';
 import { fetchProjectBoqs } from '../api';
 import { categoryLabel } from '../BoqResourcePicker';
 import {
+  fetchTargets,
   fetchWorkspace,
   refusedDraft,
-  requestPath,
   saveRefusal,
   saveWorkspace,
+  targetsQueryKey,
   type CreatedRequest,
   type RequestKind,
   type Workspace,
 } from './api';
 import { BoqRequestTree } from './BoqRequestTree';
+import { BudgetSplitPanel } from './BudgetSplitPanel';
+import { CreatedRequests } from './CreatedRequests';
 import { loadDrafts, newDraft, storeDrafts } from './draftStore';
 import {
   addItems,
@@ -74,7 +77,7 @@ import {
   type Part,
   type TreeRow,
 } from './model';
-import { RequestDraftCard, useKindLabel, type ExcessMap } from './RequestDraftCard';
+import { RequestDraftCard, type ExcessMap } from './RequestDraftCard';
 
 const NEW_DRAFT = 'd:new';
 const MAX_DRAFTS = 40;
@@ -183,7 +186,6 @@ function WorkspaceView({ workspace, startKind }: { workspace: Workspace; startKi
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const { confirm, setLoading: _setLoading, ...confirmProps } = useConfirm();
-  const kindLabel = useKindLabel();
   const boqId = workspace.boq_id;
 
   const mayRfq = useHasPermission('rfq.create');
@@ -242,6 +244,28 @@ function WorkspaceView({ workspace, startKind }: { workspace: Workspace; startKi
     return [...found].sort();
   }, [index, kinds]);
 
+  const mayExtendRfq = useHasPermission('rfq.update');
+  const mayExtendPackage = useHasPermission('tendering.update');
+  const targetsQuery = useQuery({
+    queryKey: targetsQueryKey(boqId),
+    queryFn: () => fetchTargets(boqId),
+    enabled: mayCreate,
+  });
+  const targets = useMemo(
+    () => (targetsQuery.data ?? []).filter((x) => (x.kind === 'rfq' ? mayExtendRfq : mayExtendPackage)),
+    [targetsQuery.data, mayExtendRfq, mayExtendPackage],
+  );
+  // A stored draft may name a request that was awarded or deleted since.
+  useEffect(() => {
+    if (!targetsQuery.data) return;
+    const known = new Set(targets.map((x) => x.id));
+    setDrafts((prev) =>
+      prev.some((d) => d.target && !known.has(d.target.id))
+        ? prev.map((d) => (d.target && !known.has(d.target.id) ? { ...d, target: undefined } : d))
+        : prev,
+    );
+  }, [targets, targetsQuery.data]);
+
   useEffect(() => storeDrafts(boqId, drafts), [boqId, drafts]);
 
   // Somebody edited the bill: a draft cannot keep a row that is gone.
@@ -269,6 +293,7 @@ function WorkspaceView({ workspace, startKind }: { workspace: Workspace; startKi
 
   const nameOf = useCallback(
     (draft: Draft) =>
+      draft.target?.title ||
       draft.title.trim() ||
       t('rfq_workspace.unnamed', { defaultValue: 'Request {{number}}', number: drafts.indexOf(draft) + 1 }),
     [drafts, t],
@@ -352,6 +377,7 @@ function WorkspaceView({ workspace, startKind }: { workspace: Workspace; startKi
   };
 
   const filled = drafts.filter((d) => d.lines.length > 0);
+  const onlyNew = filled.every((d) => !d.target);
   const problem = filled.map(draftProblem).find((p) => p !== null) ?? null;
   const save = useMutation({
     mutationFn: () => saveWorkspace(boqId, filled.map(toPayload), accepted),
@@ -484,23 +510,8 @@ function WorkspaceView({ workspace, startKind }: { workspace: Workspace; startKi
           },
         ]}
       />
-      {created.length > 0 && (
-        <Card>
-          <p role="status" className="text-sm font-medium text-content-primary">
-            {t('rfq_workspace.created', { defaultValue: 'Created as drafts' })}
-          </p>
-          <ul className="mt-1 space-y-1 text-sm">
-            {created.map((c) => (
-              <li key={c.id}>
-                {kindLabel(c.kind)}:{' '}
-                <Link className="text-oe-blue-text hover:underline" to={requestPath(c)}>
-                  {c.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      <CreatedRequests created={created} />
+      <BudgetSplitPanel boqId={boqId} />
       <DndContext
         sensors={sensors}
         collisionDetection={pointerWithin}
@@ -628,6 +639,7 @@ function WorkspaceView({ workspace, startKind }: { workspace: Workspace; startKi
                   index={index}
                   excess={excess}
                   kinds={allowed}
+                  targets={targets.filter((x) => !drafts.some((d) => d.id !== draft.id && d.target?.id === x.id))}
                   isActive={draft.id === active.id}
                   activeName={nameOf(active)}
                   onActivate={() => setActiveId(draft.id)}
@@ -677,7 +689,10 @@ function WorkspaceView({ workspace, startKind }: { workspace: Workspace; startKi
                   disabled={filled.length === 0 || problem !== null || (excessCount > 0 && !accepted)}
                   onClick={() => save.mutate()}
                 >
-                  {t('rfq_workspace.save_all', { defaultValue: 'Create all requests' })} ({filled.length})
+                  {onlyNew
+                    ? t('rfq_workspace.save_all', { defaultValue: 'Create all requests' })
+                    : t('common.save', { defaultValue: 'Save' })}{' '}
+                  ({filled.length})
                 </Button>
                 <p className="text-xs text-content-tertiary">
                   {t('rfq_workspace.save_note', {

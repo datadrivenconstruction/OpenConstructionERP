@@ -1127,6 +1127,14 @@
     "bill_fully_requested": {
       "pass": "Se han solicitado precios para todas las partidas del presupuesto.",
       "fail": "Partidas aún no solicitadas por completo: {open} de {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "El reparto del presupuesto suma el costo directo del BOQ.",
+      "fail": "El reparto del presupuesto da {parts}, el costo directo del BOQ es {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} en {lines} partidas del BOQ no tienen tipo de cambio y quedan fuera del reparto.",
+      "suggestion": "Introduzca un tipo de cambio para esta moneda en el proyecto."
     }
   },
   "errors": {

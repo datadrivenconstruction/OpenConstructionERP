@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Sono stati richiesti i prezzi per tutte le voci del computo.",
       "fail": "Voci non ancora richieste per intero: {open} su {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "La ripartizione del budget corrisponde al costo diretto del computo.",
+      "fail": "La ripartizione del budget dà {parts}, il costo diretto del computo è {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} in {lines} voci di computo non hanno un tasso di cambio e restano fuori dalla ripartizione.",
+      "suggestion": "Inserisca nel progetto un tasso di cambio per questa valuta."
     }
   },
   "errors": {

@@ -91,6 +91,8 @@ from app.modules.tendering.schemas import (
     RejectionsPreview,
     RejectionsSendRequest,
     RejectionsSendResponse,
+    ScopeChangeRequest,
+    ScopeChangeResponse,
     SealedInfo,
     SealedStatusResponse,
     SplitBoqData,
@@ -1667,6 +1669,55 @@ async def create_package_addendum(
     """Create a new draft addendum on a package."""
     await _verify_package_owner(service, session, package_id, user_id, payload)
     return await service.create_addendum(package_id, data)
+
+
+@router.post("/packages/{package_id}/scope/", response_model=ScopeChangeResponse)
+async def change_package_scope(
+    package_id: uuid.UUID,
+    data: ScopeChangeRequest,
+    user_id: CurrentUserId,
+    payload: CurrentUserPayload,
+    session: SessionDep,
+    service: TenderingService = Depends(_get_service),
+    _perm: None = Depends(RequirePermission("tendering.update")),
+) -> ScopeChangeResponse:
+    """Add bill lines or resources to a package, or take them out.
+
+    A draft package changes at once. For an issued one the change is written
+    down as a draft addendum and takes effect when that is published.
+    """
+    from app.modules.tendering.scope_edit import ISSUED_STATES, ScopeEditor
+
+    await _verify_package_owner(service, session, package_id, user_id, payload)
+    if (await service.get_package(package_id)).status in ISSUED_STATES:
+        await RequirePermission("tendering.addendum.create")(payload)
+
+    def picks(lines: list) -> dict[str, frozenset[str] | None]:
+        return {str(x.position_id): frozenset(x.component_keys) if x.component_keys else None for x in lines}
+
+    done = await ScopeEditor(session).change(package_id, picks(data.add), picks(data.remove), user_id=user_id)
+    return ScopeChangeResponse(
+        package_id=package_id,
+        added=done.added,
+        removed=done.removed,
+        addendum_id=done.addendum_id,
+        revision_no=done.revision_no,
+    )
+
+
+@router.delete("/addenda/{addendum_id}/", status_code=204)
+async def discard_package_addendum(
+    addendum_id: str,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    service: TenderingService = Depends(_get_service),
+    _perm: None = Depends(RequirePermission("tendering.addendum.create")),
+) -> None:
+    """Drop a draft addendum. A published one stays (409)."""
+    scope = await _caller_scope_project_ids(session, user_id)
+    package, _entry, _idx = await service.find_addendum_package(addendum_id, scope)
+    await verify_project_access(package.project_id, user_id, session)
+    await service.discard_addendum(package, addendum_id, user_id)
 
 
 @router.post("/addenda/{addendum_id}/publish/", response_model=AddendumResponse)

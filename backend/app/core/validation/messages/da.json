@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Der er indhentet priser på alle poster i mængdefortegnelsen.",
       "fail": "Poster, der endnu ikke er fuldt forespurgt: {open} af {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Budgetfordelingen svarer til mængdefortegnelsens direkte omkostninger.",
+      "fail": "Budgetfordelingen giver {parts}, mængdefortegnelsens direkte omkostninger er {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} i {lines} poster har ingen valutakurs og er uden for fordelingen.",
+      "suggestion": "Angiv en valutakurs for denne valuta i projektet."
     }
   },
   "errors": {

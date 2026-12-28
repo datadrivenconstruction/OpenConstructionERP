@@ -2703,7 +2703,8 @@
       "answer_heading": "Précision sur la consultation",
       "answer_intro": "Une question portant sur le lot {package} a reçu une réponse. Cette réponse s'applique à tous les soumissionnaires.",
       "question_label": "Question",
-      "answer_label": "Réponse"
+      "answer_label": "Réponse",
+      "scope_title": "Périmètre modifié de l'appel d'offres"
     },
     "offer_email": {
       "intro": "Veuillez trouver ci-joint notre offre {number} pour le projet {project}.",

@@ -2745,7 +2745,8 @@
       "answer_heading": "Tender clarification",
       "answer_intro": "A question on the tender package {package} has been answered. The answer applies to all bidders.",
       "question_label": "Question",
-      "answer_label": "Answer"
+      "answer_label": "Answer",
+      "scope_title": "Changed scope of the tender"
     },
     "offer_email": {
       "intro": "Please find attached our offer {number} for the project {project}.",

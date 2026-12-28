@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Humiling na ng presyo para sa lahat ng linya ng BOQ.",
       "fail": "Mga linyang hindi pa ganap na nahihiling: {open} sa {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Tugma ang hati ng badyet sa direktang gastos ng BOQ.",
+      "fail": "Ang hati ng badyet ay {parts}, ang direktang gastos ng BOQ ay {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "Walang palitan ang {amount} {currency} sa {lines} linya ng BOQ at nasa labas ito ng hati.",
+      "suggestion": "Maglagay ng palitan para sa currency na ito sa proyekto."
     }
   },
   "errors": {

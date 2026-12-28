@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Voor alle posten van de hoeveelhedenstaat zijn prijzen aangevraagd.",
       "fail": "Posten die nog niet volledig zijn aangevraagd: {open} van {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "De budgetverdeling komt uit op de directe kosten van de BOQ.",
+      "fail": "De budgetverdeling geeft {parts}, de directe kosten van de BOQ zijn {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} in {lines} BOQ-regels heeft geen wisselkoers en valt buiten de verdeling.",
+      "suggestion": "Vul in het project een wisselkoers voor deze valuta in."
     }
   },
   "errors": {

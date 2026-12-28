@@ -2743,7 +2743,8 @@
       "answer_heading": "Tender boʼyicha aniqlik",
       "answer_intro": "{package} tender paketi boʼyicha savolga javob berildi. Javob barcha ishtirokchilarga taalluqli.",
       "question_label": "Savol",
-      "answer_label": "Javob"
+      "answer_label": "Javob",
+      "scope_title": "Tenderning oʻzgartirilgan tarkibi"
     },
     "offer_email": {
       "intro": "{project} loyihasi bo'yicha {number} taklifimizni ilova qilib yubormoqdamiz.",

@@ -153,6 +153,7 @@ def build_bill(positions: Iterable[Any]) -> Bill:
 class _Asked:
     quantity: Decimal = _ZERO
     by: list[RequestRef] = field(default_factory=list)
+    amounts: dict[RequestRef, Decimal] = field(default_factory=dict)
 
 
 class Ledger:
@@ -170,6 +171,7 @@ class Ledger:
             asked = self.parts.setdefault((position_id, key), _Asked())
         asked.quantity += quantity
         asked.by.append(request)
+        asked.amounts[request] = asked.amounts.get(request, _ZERO) + quantity
 
 
 def scale_portions(portions: Mapping[str, Decimal], line_quantity: Decimal | None) -> dict[str, Decimal]:

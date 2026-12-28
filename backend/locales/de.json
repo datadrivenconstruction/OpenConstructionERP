@@ -2703,7 +2703,8 @@
       "answer_heading": "Klarstellung zur Ausschreibung",
       "answer_intro": "Eine Frage zum Ausschreibungspaket {package} wurde beantwortet. Die Antwort gilt für alle Bieter.",
       "question_label": "Frage",
-      "answer_label": "Antwort"
+      "answer_label": "Antwort",
+      "scope_title": "Geänderter Umfang der Ausschreibung"
     },
     "offer_email": {
       "intro": "anbei erhalten Sie unser Angebot {number} für das Projekt {project}.",

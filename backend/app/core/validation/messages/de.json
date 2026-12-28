@@ -1127,6 +1127,14 @@
     "bill_fully_requested": {
       "pass": "Für alle Positionen des Leistungsverzeichnisses sind Preise angefragt.",
       "fail": "Noch nicht vollständig angefragte Positionen: {open} von {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "Die Budgetaufteilung ergibt die direkten Kosten des LV.",
+      "fail": "Die Budgetaufteilung ergibt {parts}, die direkten Kosten des LV betragen {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} in {lines} LV-Positionen haben keinen Wechselkurs und fehlen in der Aufteilung.",
+      "suggestion": "Tragen Sie im Projekt einen Wechselkurs für diese Währung ein."
     }
   },
   "errors": {

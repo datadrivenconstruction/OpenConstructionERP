@@ -139,22 +139,33 @@ def next_boq_revision(meta: dict, entry: dict, now: str) -> dict:
     return meta
 
 
-def apply_boq_changes_to_scope(meta: dict, changes: list[dict]) -> dict:
-    """Keep the package scope in step: an added line joins it, a deleted line leaves it."""
-    scope = meta.get("scope_position_ids")
-    if not isinstance(scope, list):
-        return meta
-    ids = [str(x) for x in scope]
-    for ch in changes:
-        pid = str(ch.get("position_id") or "")
-        if not pid:
-            continue
-        if ch.get("op") == "add" and pid not in ids:
-            ids.append(pid)
-        elif ch.get("op") == "delete" and pid in ids:
-            ids.remove(pid)
+def apply_boq_changes_to_scope(meta: dict, changes: list[dict], positions: list | None = None) -> dict:
+    """Keep the package scope in step: an added line joins it, a deleted line leaves it.
+
+    With the rows of the bill the change reaches every list the package keeps,
+    its resources included. A line that is gone from the bill can only leave.
+
+    Raises:
+        scope_edit.EmptyScopeError: when no line would be left.
+    """
+    from app.modules.tendering.scope_edit import edit_scope, picks_of_changes
+
+    rows = {str(p.id) for p in positions or []}
+    if rows:
+        edit = edit_scope(positions or [], meta, picks_of_changes(changes, "add"), picks_of_changes(changes, "delete"))
+        meta = edit.metadata
+    left = [c for c in changes if str(c.get("position_id") or "") not in rows and not c.get("component_keys")]
+    gone = {str(c.get("position_id") or "") for c in left if c.get("op") == "delete"} - {""}
+    joined = [str(c["position_id"]) for c in left if c.get("op") == "add" and c.get("position_id")]
     meta = dict(meta)
-    meta["scope_position_ids"] = ids
+    if isinstance(meta.get("scope_position_ids"), list):
+        ids = [str(x) for x in meta["scope_position_ids"]]
+        ids += [pid for pid in joined if pid not in ids]
+        meta["scope_position_ids"] = [pid for pid in ids if pid not in gone]
+    if gone and isinstance(meta.get("line_item_template"), list):
+        meta["line_item_template"] = [
+            e for e in meta["line_item_template"] if not (isinstance(e, dict) and str(e.get("position_id")) in gone)
+        ]
     return meta
 
 

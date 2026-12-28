@@ -2729,7 +2729,8 @@
       "answer_heading": "הבהרה למכרז",
       "answer_intro": "נענתה שאלה בנוגע לחבילת המכרז {package}. התשובה חלה על כל המציעים.",
       "question_label": "שאלה",
-      "answer_label": "תשובה"
+      "answer_label": "תשובה",
+      "scope_title": "היקף המכרז שהשתנה"
     },
     "offer_email": {
       "intro": "מצורפת הצעתנו {number} לפרויקט {project}.",

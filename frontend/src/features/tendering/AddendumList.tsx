@@ -23,12 +23,13 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from 'lucide-react';
-import { Badge, Button, Card, EmptyState, Skeleton } from '@/shared/ui';
+import { Badge, Button, Card, ConfirmDialog, EmptyState, Skeleton } from '@/shared/ui';
 import {
   WideModal,
   WideModalField,
   WideModalSection,
 } from '@/shared/ui/WideModal';
+import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useToastStore } from '@/stores/useToastStore';
 import { formatDateValue, getIntlLocale, fmtList } from '@/shared/lib/formatters';
 import { TenderTimeline } from './TenderTimeline';
@@ -40,9 +41,11 @@ import {
   type Recipient,
   getAddendaValidation,
   listRecipients,
+  packagePreviewQueryKey,
   type BidderSummary,
   acknowledgeAddendum,
   createAddendum,
+  discardAddendum,
   listAddenda,
   listPackageBidders,
   publishAddendum,
@@ -501,6 +504,8 @@ function AddendumRow({
   addendum,
   onPublish,
   publishing,
+  onDiscard,
+  discarding,
   bidders,
   recipients,
   onAcknowledge,
@@ -509,6 +514,8 @@ function AddendumRow({
   addendum: Addendum;
   onPublish: () => void;
   publishing: boolean;
+  onDiscard: () => void;
+  discarding: boolean;
   bidders: BidderSummary[];
   recipients: Recipient[];
   onAcknowledge: (bidderId: string) => void;
@@ -654,15 +661,20 @@ function AddendumRow({
           )}
         </div>
         {!isPublished && (
-          <Button
-            variant="primary"
-            size="sm"
-            icon={<Send size={14} />}
-            loading={publishing}
-            onClick={onPublish}
-          >
-            {t('tendering.addendum.publish', 'Publish')}
-          </Button>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <Button variant="ghost" size="sm" icon={<Trash2 size={14} />} loading={discarding} onClick={onDiscard}>
+              {t('doc_layout.discard', { defaultValue: 'Discard draft' })}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Send size={14} />}
+              loading={publishing}
+              onClick={onPublish}
+            >
+              {t('tendering.addendum.publish', 'Publish')}
+            </Button>
+          </div>
         )}
       </div>
     </Card>
@@ -695,6 +707,32 @@ export function AddendumList({ packageId }: Props) {
     queryFn: () => listRecipients(packageId),
   });
 
+  /** The package, its budget and the marks on the bill change with an addendum that names scope. */
+  const refreshScope = () => {
+    for (const queryKey of [packagePreviewQueryKey(packageId), ['tendering-package', packageId], ['request-workspace'], ['rfq-bidding']]) {
+      queryClient.invalidateQueries({ queryKey });
+    }
+  };
+  const { confirm, ...confirmProps } = useConfirm();
+  const discardMutation = useMutation({
+    mutationFn: discardAddendum,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tendering-addenda', packageId] });
+      queryClient.invalidateQueries({ queryKey: ['tendering-addenda-validation', packageId] });
+      refreshScope();
+    },
+  });
+  const discard = async (addendum: Addendum) => {
+    const ok = await confirm({
+      title: t('doc_layout.discard', { defaultValue: 'Discard draft' }),
+      message: `${addendum.title}. ${t('tendering.addendum.discard_hint', {
+        defaultValue: 'The changes of this draft addendum will not take effect.',
+      })}`,
+      confirmLabel: t('doc_layout.discard', { defaultValue: 'Discard draft' }),
+    });
+    if (ok) discardMutation.mutate(addendum.id);
+  };
+
   const publishMutation = useMutation({
     mutationFn: (addendumId: string) => publishAddendum(addendumId),
     onSuccess: () => {
@@ -704,6 +742,7 @@ export function AddendumList({ packageId }: Props) {
       queryClient.invalidateQueries({ queryKey: ['tendering-timeline', packageId] });
       queryClient.invalidateQueries({ queryKey: ['tendering-addenda-validation', packageId] });
       queryClient.invalidateQueries({ queryKey: ['tendering-comparison', packageId] });
+      refreshScope();
       addToast({
         type: 'success',
         title: t('tendering.addendum.published_toast', {
@@ -795,6 +834,8 @@ export function AddendumList({ packageId }: Props) {
               key={addendum.id}
               addendum={addendum}
               onPublish={() => publishMutation.mutate(addendum.id)}
+              onDiscard={() => void discard(addendum)}
+              discarding={discardMutation.isPending && discardMutation.variables === addendum.id}
               publishing={
                 publishMutation.isPending &&
                 publishMutation.variables === addendum.id
@@ -823,6 +864,7 @@ export function AddendumList({ packageId }: Props) {
           onCreated={handleCreated}
         />
       )}
+      <ConfirmDialog {...confirmProps} />
     </div>
   );
 }

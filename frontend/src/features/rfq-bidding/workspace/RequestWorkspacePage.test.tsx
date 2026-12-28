@@ -9,11 +9,13 @@ import { ApiError } from '@/shared/lib/api';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
-const api = vi.hoisted(() => ({ fetchWorkspace: vi.fn(), saveWorkspace: vi.fn(), fetchProjectBoqs: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchTargets: vi.fn(), fetchBudgetSplit: vi.fn(), fetchWorkspace: vi.fn(), saveWorkspace: vi.fn(), fetchProjectBoqs: vi.fn() }));
 vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   fetchWorkspace: api.fetchWorkspace,
   saveWorkspace: api.saveWorkspace,
+  fetchTargets: api.fetchTargets,
+  fetchBudgetSplit: api.fetchBudgetSplit,
 }));
 vi.mock('../api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../api')>()),
@@ -53,6 +55,7 @@ const saveButton = () => screen.getByRole('button', { name: /Create all requests
 beforeEach(() => {
   sessionStorage.clear();
   api.fetchProjectBoqs.mockReset().mockResolvedValue([{ id: 'b1', name: 'Bill' }]);
+  api.fetchTargets.mockReset().mockResolvedValue([]);
   api.saveWorkspace.mockReset().mockResolvedValue({ created: [{ client_id: 'x', kind: 'rfq', id: 'r9', title: 'Shell' }] });
   api.fetchWorkspace.mockReset().mockResolvedValue({
     boq_id: 'b1',
@@ -150,6 +153,52 @@ describe('RequestWorkspacePage', () => {
     fireEvent.click(saveButton());
     expect(await screen.findByRole('alert')).toHaveTextContent('Paint works: A contact is not available.');
     expect(within(drafts()[0]!).getByText('1.1 Paint')).toBeInTheDocument();
+  });
+
+  it('adds a line to a draft request that exists, without a title or a deadline of its own', async () => {
+    api.fetchTargets.mockResolvedValue([{ kind: 'rfq', id: 'r1', title: 'RFQ-1 Doors', status: 'draft', via_addendum: false }]);
+    api.saveWorkspace.mockResolvedValue({ created: [{ client_id: 'x', kind: 'rfq', id: 'r1', title: 'RFQ-1 Doors', added: true }] });
+    open();
+    const row = await screen.findByTestId('tree-row-n:1.1');
+    fireEvent.change(await screen.findByLabelText('Add to an existing request'), { target: { value: 'r1' } });
+    expect(within(drafts()[0]!).queryByLabelText('Title')).not.toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: /Add to/, hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save (1)' }));
+    expect(await screen.findByText('Added to existing requests')).toBeInTheDocument();
+    const draft = api.saveWorkspace.mock.calls[0]![1][0];
+    expect(draft).toMatchObject({ target_id: 'r1', title: 'RFQ-1 Doors' });
+    expect(Object.keys(draft)).not.toContain('deadline');
+  });
+
+  it('lays out the budget by contract, what is taken twice and what is open', async () => {
+    const request = { kind: 'rfq' as const, id: 'r1', title: 'RFQ-1 Doors', status: 'draft' };
+    api.fetchBudgetSplit.mockResolvedValue({
+      currency: 'EUR',
+      contracts: [{ request, nature: 'purchase', lines: 1, amount: '1500.00', shared: '100.00' }],
+      overlap: '100.00',
+      unassigned: '600.00',
+      not_requestable: '0',
+      direct_cost: '2000.00',
+      markups_total: '200.00',
+      grand_total: '2200.00',
+      overlaps: [{ position_id: '1.2', ordinal: '1.2', name: 'Doors', amount: '100.00', requests: [request] }],
+      overlap_count: 1,
+      open_lines: [{ position_id: '1.1', ordinal: '1.1', name: 'Paint', amount: '600.00', requests: [] }],
+      open_count: 1,
+      validation: { results: [{ rule_id: 'rfq.budget_in_one_currency', passed: false, message: '50 USD is outside' }] },
+    });
+    open();
+    await screen.findByRole('tree');
+    expect(api.fetchBudgetSplit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Budget by contract' }));
+    const split = await screen.findByTestId('budget-split');
+    const rows = within(split).getAllByRole('row').map((r) => r.textContent!.replace(/\s+/g, ' '));
+    expect(rows[0]).toContain('Supply');
+    expect(rows[1]).toMatch(/Assigned more than once.*100/);
+    expect(rows[1]).toMatch(/[-\u2212(]/);
+    expect(rows[2]).toMatch(/Not assigned yet.*600/);
+    expect(rows.at(-1)).toMatch(/Grand total.*2,200/);
+    expect(within(split).getByText('50 USD is outside')).toBeInTheDocument();
   });
 
   it('shows a viewer the coverage without the drafts', async () => {

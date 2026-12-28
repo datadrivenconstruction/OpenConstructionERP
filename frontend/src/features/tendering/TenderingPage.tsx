@@ -2609,6 +2609,8 @@ function PackageDetail({
           <PackageContentsPanel
             packageId={packageId}
             editable={pkg.status !== 'awarded' && pkg.status !== 'closed'}
+            issued={pkg.status !== 'draft'}
+            scopeEditable={['draft', 'issued', 'collecting'].includes(pkg.status)}
           />
         </>
       )}

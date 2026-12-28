@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "Foram solicitados preços para todos os itens da planilha.",
       "fail": "Itens ainda não solicitados por completo: {open} de {total}."
+    },
+    "budget_split_reconciles": {
+      "pass": "A repartição do orçamento soma o custo direto do BOQ.",
+      "fail": "A repartição do orçamento dá {parts}, o custo direto do BOQ é {direct} ({currency})."
+    },
+    "budget_in_one_currency": {
+      "fail": "{amount} {currency} em {lines} linhas do BOQ não têm taxa de câmbio e ficam fora da repartição.",
+      "suggestion": "Indique no projeto uma taxa de câmbio para esta moeda."
     }
   },
   "errors": {

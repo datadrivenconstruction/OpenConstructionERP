@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from app.core.validation.engine import (
@@ -18,6 +19,8 @@ from app.core.validation.messages import DEFAULT_LOCALE, translate
 
 #: Run by ``RequestWorkspaceService.read`` over ``{"coverage": ..., "excesses": [...]}``.
 RFQ_WORKSPACE_RULE_SET = "rfq_workspace"
+#: Run by ``RequestWorkspaceService.budget`` over the split it returns.
+RFQ_BUDGET_RULE_SET = "rfq_budget_split"
 
 
 def _locale(context: ValidationContext) -> str:
@@ -108,7 +111,78 @@ class RFQBillFullyRequested(ValidationRule):
         ]
 
 
+class RFQBudgetSplitReconciles(ValidationRule):
+    """The contracts, the open rest and the overlap must add up to the direct cost of the bill."""
+
+    rule_id = "rfq.budget_split_reconciles"
+    name = "Budget Split Reconciles"
+    standard = "rfq"
+    severity = Severity.ERROR
+    category = RuleCategory.CONSISTENCY
+    description = "Compares the budget split over requests with the direct cost the bill itself reports."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        data = _data(context)
+        if not data:
+            return []
+        parts = Decimal(data["assigned"]) - Decimal(data["overlap"])
+        parts += Decimal(data["unassigned"]) + Decimal(data["not_requestable"])
+        direct = Decimal(data["direct_cost"])
+        passed = parts == direct
+        key = "pass" if passed else "fail"
+        return [
+            RuleResult(
+                rule_id=self.rule_id,
+                rule_name=self.name,
+                severity=self.severity,
+                category=self.category,
+                passed=passed,
+                message=translate(
+                    f"{self.rule_id}.{key}",
+                    locale=_locale(context),
+                    parts=format(parts, "f"),
+                    direct=format(direct, "f"),
+                    currency=data["currency"],
+                ),
+            )
+        ]
+
+
+class RFQBudgetInOneCurrency(ValidationRule):
+    """Money without an exchange rate is outside the split and has to be named."""
+
+    rule_id = "rfq.budget_in_one_currency"
+    name = "Budget In One Currency"
+    standard = "rfq"
+    severity = Severity.WARNING
+    category = RuleCategory.COMPLETENESS
+    description = "Names bill amounts in a currency the project has no exchange rate for."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        return [
+            RuleResult(
+                rule_id=self.rule_id,
+                rule_name=self.name,
+                severity=self.severity,
+                category=self.category,
+                passed=False,
+                message=translate(
+                    f"{self.rule_id}.fail",
+                    locale=_locale(context),
+                    amount=item["amount"],
+                    currency=item["currency"],
+                    lines=item["lines"],
+                ),
+                element_ref=item["currency"],
+                suggestion=translate(f"{self.rule_id}.suggestion", locale=_locale(context)),
+            )
+            for item in _data(context).get("unconverted") or []
+        ]
+
+
 def register_workspace_validation_rules() -> None:
     """Register the workspace rules; idempotent, the registry keys rules by id."""
     for rule in (RFQQuantityRequestedOnce(), RFQBillFullyRequested()):
         rule_registry.register(rule, [RFQ_WORKSPACE_RULE_SET])
+    for budget_rule in (RFQBudgetSplitReconciles(), RFQBudgetInOneCurrency()):
+        rule_registry.register(budget_rule, [RFQ_BUDGET_RULE_SET])

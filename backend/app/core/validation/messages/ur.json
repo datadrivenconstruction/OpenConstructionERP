@@ -1109,6 +1109,14 @@
     "bill_fully_requested": {
       "pass": "مقداروں کے بل کی تمام مدوں کے لیے قیمتیں طلب کی جا چکی ہیں۔",
       "fail": "وہ مدیں جو ابھی پوری طرح طلب نہیں ہوئیں: {total} میں سے {open}۔"
+    },
+    "budget_split_reconciles": {
+      "pass": "بجٹ کی تقسیم BOQ کی براہ راست لاگت کے برابر ہے۔",
+      "fail": "بجٹ کی تقسیم {parts} دیتی ہے، BOQ کی براہ راست لاگت {direct} ہے ({currency})۔"
+    },
+    "budget_in_one_currency": {
+      "fail": "{lines} BOQ سطروں میں {amount} {currency} کی شرح مبادلہ نہیں ہے اور یہ تقسیم سے باہر ہے۔",
+      "suggestion": "پروجیکٹ میں اس کرنسی کی شرح مبادلہ درج کریں۔"
     }
   },
   "errors": {

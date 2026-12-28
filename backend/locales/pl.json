@@ -2704,7 +2704,8 @@
       "answer_heading": "Wyjaśnienie do przetargu",
       "answer_intro": "Odpowiedziano na pytanie dotyczące pakietu przetargowego {package}. Odpowiedź dotyczy wszystkich oferentów.",
       "question_label": "Pytanie",
-      "answer_label": "Odpowiedź"
+      "answer_label": "Odpowiedź",
+      "scope_title": "Zmieniony zakres przetargu"
     },
     "offer_email": {
       "intro": "W załączeniu przesyłamy naszą ofertę {number} dla projektu {project}.",
