@@ -1191,7 +1191,23 @@
     "unknown_role": "Okänd roll {role}.",
     "menu_not_found": "Företaget har ingen meny ännu.",
     "menu_file_too_large": "Filen är för stor för att vara en meny.",
-    "eot_decision_by_action": "Beviljade dagar och beslutet om ett anspråk på tidsförlängning registreras genom att bevilja eller avslå det, inte genom att redigera anspråket."
+    "eot_decision_by_action": "Beviljade dagar och beslutet om ett anspråk på tidsförlängning registreras genom att bevilja eller avslå det, inte genom att redigera anspråket.",
+    "offer_mail_needs_issued": "Endast en lämnad offert kan skickas med e-post.",
+    "offer_mail_off": "Ingen e-postserver är konfigurerad, så meddelandet skickades inte.",
+    "offer_mail_just_sent": "Offerten har just skickats till den här adressen. Vänta en minut innan du skickar den igen.",
+    "offer_mail_limit": "För många offertmejl har skickats. Försök igen senare.",
+    "demo_mail": "Demokonton kan inte skicka e-post.",
+    "offer_mail_demo": "Demokonton kan inte skicka e-post. Ladda ner PDF-filen i stället.",
+    "offer_mail_address": "Ange en giltig e-postadress.",
+    "offer_mail_reason_recipient": "Adressen tar inte emot e-post. Kontrollera om det finns skrivfel.",
+    "offer_mail_reason_unreachable": "E-postservern kunde inte nås. Försök igen senare.",
+    "offer_mail_reason_settings": "E-postserverns inställningar stämmer inte. Fråga administratören.",
+    "offer_mail_reason_refused": "E-postservern tog inte emot meddelandet.",
+    "offer_text_changed_again": "Företagstexten har ändrats igen. Kontrollera den nya lydelsen först.",
+    "offer_contact_not_found": "Kontakten hittades inte",
+    "offer_text_not_found": "Texten hittades inte",
+    "offer_text_limit": "En offert kan ha högst {count} egna textblock.",
+    "offer_text_needs_title": "Ett eget textblock behöver en rubrik."
   },
   "variations": {
     "boq_lines_are_traced": {

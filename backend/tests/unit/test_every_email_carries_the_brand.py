@@ -190,6 +190,9 @@ def test_the_smtp_backend_sends_under_the_brand_name():
         def sendmail(self, envelope_from, to, raw):
             sent.update(envelope_from=envelope_from, to=to, raw=raw)
 
+        def getreply(self):
+            return 250, b"ok"
+
         def quit(self):
             pass
 

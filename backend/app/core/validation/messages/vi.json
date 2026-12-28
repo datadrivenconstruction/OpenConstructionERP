@@ -1191,7 +1191,23 @@
     "unknown_role": "Vai trò không xác định {role}.",
     "menu_not_found": "Công ty chưa có menu.",
     "menu_file_too_large": "Tệp quá lớn để là menu.",
-    "eot_decision_by_action": "Số ngày được chấp thuận và quyết định đối với yêu cầu gia hạn thời gian được ghi nhận bằng cách chấp thuận hoặc từ chối, không phải bằng cách chỉnh sửa yêu cầu."
+    "eot_decision_by_action": "Số ngày được chấp thuận và quyết định đối với yêu cầu gia hạn thời gian được ghi nhận bằng cách chấp thuận hoặc từ chối, không phải bằng cách chỉnh sửa yêu cầu.",
+    "offer_mail_needs_issued": "Chỉ có thể gửi email báo giá đã phát hành.",
+    "offer_mail_off": "Chưa thiết lập máy chủ thư nên email chưa được gửi.",
+    "offer_mail_just_sent": "Báo giá này vừa được gửi đến địa chỉ này. Hãy đợi một phút trước khi gửi lại.",
+    "offer_mail_limit": "Đã gửi quá nhiều email báo giá. Hãy thử lại sau.",
+    "demo_mail": "Tài khoản dùng thử không thể gửi e-mail.",
+    "offer_mail_demo": "Tài khoản dùng thử không thể gửi e-mail. Hãy tải tệp PDF xuống.",
+    "offer_mail_address": "Nhập một địa chỉ e-mail hợp lệ.",
+    "offer_mail_reason_recipient": "Địa chỉ này không nhận thư. Hãy kiểm tra lỗi gõ.",
+    "offer_mail_reason_unreachable": "Không kết nối được với máy chủ thư. Hãy thử lại sau.",
+    "offer_mail_reason_settings": "Cài đặt máy chủ thư không đúng. Hãy hỏi quản trị viên.",
+    "offer_mail_reason_refused": "Máy chủ thư không chấp nhận thư này.",
+    "offer_text_changed_again": "Văn bản của công ty lại thay đổi. Hãy kiểm tra nội dung mới trước.",
+    "offer_contact_not_found": "Không tìm thấy liên hệ",
+    "offer_text_not_found": "Không tìm thấy văn bản",
+    "offer_text_limit": "Một báo giá có thể có tối đa {count} khối văn bản riêng.",
+    "offer_text_needs_title": "Khối văn bản riêng cần có tiêu đề."
   },
   "variations": {
     "boq_lines_are_traced": {

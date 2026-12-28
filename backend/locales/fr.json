@@ -2691,6 +2691,12 @@
       "answer_intro": "Une question portant sur le lot {package} a reçu une réponse. Cette réponse s'applique à tous les soumissionnaires.",
       "question_label": "Question",
       "answer_label": "Réponse"
+    },
+    "offer_email": {
+      "intro": "Veuillez trouver ci-joint notre offre {number} pour le projet {project}.",
+      "validity": "L'offre est valable jusqu'au {date}.",
+      "questions": "Pour toute question, répondez simplement à cet e-mail.",
+      "closing": "Cordialement"
     }
   },
   "ai": {

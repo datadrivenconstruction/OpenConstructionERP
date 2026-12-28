@@ -53,6 +53,7 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
+from app.core.demo_mail import sender_is_demo
 from app.core.i18n import t
 from app.core.rate_limiter import client_identifier, registration_limiter, upload_limiter
 from app.dependencies import (
@@ -217,8 +218,12 @@ def _link_email_args(kind: EmailKind, user: PortalUser, token: str, expires_at: 
     }
 
 
-async def _email_link(kind: EmailKind, user: PortalUser, token: str, expires_at: datetime) -> EmailStatus:
-    """Email a portal user their magic link, in their own language."""
+async def _email_link(
+    kind: EmailKind, user: PortalUser, token: str, expires_at: datetime, *, session: SessionDep, sender_id: str
+) -> EmailStatus:
+    """Email a portal user their magic link, in their own language; a demo login only gets the link to copy."""
+    if await sender_is_demo(session, sender_id):
+        return "failed"
     return await send_login_email(**_link_email_args(kind, user, token, expires_at))
 
 
@@ -253,7 +258,7 @@ async def admin_invite_user(
         # Commit first: a link mailed out of a transaction that then fails
         # would not open.
         await service.session.commit()
-        email_status = await _email_link("invite", user, plain, expires_at)
+        email_status = await _email_link("invite", user, plain, expires_at, session=service.session, sender_id=user_id)
     return PortalUserInviteResponse(
         user=PortalUserResponse.model_validate(user),
         magic_link_token=plain,
@@ -348,7 +353,7 @@ async def admin_resend_invite(
         user=PortalUserResponse.model_validate(user),
         magic_link_token=plain,
         magic_link_expires_at=expires_at,
-        email_status=await _email_link("invite", user, plain, expires_at),
+        email_status=await _email_link("invite", user, plain, expires_at, session=service.session, sender_id=user_id),
     )
 
 

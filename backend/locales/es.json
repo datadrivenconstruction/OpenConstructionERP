@@ -2696,6 +2696,12 @@
       "answer_intro": "Se ha respondido una consulta sobre el paquete de licitación {package}. La respuesta es aplicable a todos los licitadores.",
       "question_label": "Consulta",
       "answer_label": "Respuesta"
+    },
+    "offer_email": {
+      "intro": "Adjuntamos nuestra oferta {number} para el proyecto {project}.",
+      "validity": "La oferta es válida hasta el {date}.",
+      "questions": "Si tiene alguna pregunta, responda a este correo.",
+      "closing": "Atentamente"
     }
   },
   "ai": {

@@ -1191,7 +1191,23 @@
     "unknown_role": "Rol necunoscut {role}.",
     "menu_not_found": "Compania nu are încă un meniu.",
     "menu_file_too_large": "Fișierul este prea mare pentru un meniu.",
-    "eot_decision_by_action": "Zilele acordate și decizia privind o cerere de prelungire a termenului se înregistrează prin acordarea sau respingerea ei, nu prin editarea cererii."
+    "eot_decision_by_action": "Zilele acordate și decizia privind o cerere de prelungire a termenului se înregistrează prin acordarea sau respingerea ei, nu prin editarea cererii.",
+    "offer_mail_needs_issued": "Numai o ofertă emisă poate fi trimisă prin e-mail.",
+    "offer_mail_off": "Nu este configurat niciun server de e-mail; mesajul nu a fost trimis.",
+    "offer_mail_just_sent": "Această ofertă tocmai a fost trimisă la această adresă. Așteptați un minut înainte de a o trimite din nou.",
+    "offer_mail_limit": "S-au trimis prea multe e-mailuri cu oferte. Încercați mai târziu.",
+    "demo_mail": "Conturile demo nu pot trimite e-mailuri.",
+    "offer_mail_demo": "Conturile demo nu pot trimite e-mailuri. Descărcați în schimb PDF-ul.",
+    "offer_mail_address": "Introduceți o singură adresă de e-mail validă.",
+    "offer_mail_reason_recipient": "Adresa nu acceptă mesaje. Verificați greșelile de scriere.",
+    "offer_mail_reason_unreachable": "Serverul de e-mail nu a putut fi contactat. Încercați mai târziu.",
+    "offer_mail_reason_settings": "Setările serverului de e-mail nu sunt corecte. Întrebați administratorul.",
+    "offer_mail_reason_refused": "Serverul de e-mail nu a acceptat mesajul.",
+    "offer_text_changed_again": "Textul firmei s-a schimbat din nou. Verificați mai întâi noua formulare.",
+    "offer_contact_not_found": "Contactul nu a fost găsit",
+    "offer_text_not_found": "Textul nu a fost găsit",
+    "offer_text_limit": "Numărul maxim de blocuri de text proprii într-o ofertă: {count}.",
+    "offer_text_needs_title": "Un bloc de text propriu are nevoie de un titlu."
   },
   "variations": {
     "boq_lines_are_traced": {

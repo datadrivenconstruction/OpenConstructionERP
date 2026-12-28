@@ -2715,6 +2715,12 @@
       "answer_intro": "Odgovoreno je na pitanje o natječajnom paketu {package}. Odgovor vrijedi za sve ponuditelje.",
       "question_label": "Pitanje",
       "answer_label": "Odgovor"
+    },
+    "offer_email": {
+      "intro": "U prilogu Vam šaljemo našu ponudu {number} za projekt {project}.",
+      "validity": "Ponuda vrijedi do {date}.",
+      "questions": "Ako imate pitanja, jednostavno odgovorite na ovu e-poruku.",
+      "closing": "Srdačan pozdrav"
     }
   },
   "property_dev": {

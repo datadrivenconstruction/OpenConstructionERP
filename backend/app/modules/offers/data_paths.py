@@ -10,6 +10,7 @@ DATA_PATHS = DataPaths(
         Entity("Offer", label="data_paths.entity.offer"),
         Entity("OfferTextBlock", label="data_paths.entity.offer_text_block"),
         Entity("OfferSettings", label="data_paths.entity.offer_settings"),
+        Entity("OfferDelivery", label="data_paths.entity.offer_delivery"),
     ),
     reason="No foreign key joins its tables to another module's tables; reads code of boq, contacts, contracts, doc_templates, estimate_basis",
 )

@@ -126,6 +126,8 @@ export interface RFQEmailResult {
   not_allowed: string[];
   /** Being mailed by another call right now. */
   in_progress: string[];
+  /** Why nobody was mailed although mail works, in the user's language. */
+  refusal?: string;
 }
 
 export type IssuedRFQ = RFQ & { email_result?: RFQEmailResult };

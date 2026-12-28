@@ -2692,6 +2692,12 @@
       "answer_intro": "Odpowiedziano na pytanie dotyczące pakietu przetargowego {package}. Odpowiedź dotyczy wszystkich oferentów.",
       "question_label": "Pytanie",
       "answer_label": "Odpowiedź"
+    },
+    "offer_email": {
+      "intro": "W załączeniu przesyłamy naszą ofertę {number} dla projektu {project}.",
+      "validity": "Oferta jest ważna do {date}.",
+      "questions": "W razie pytań prosimy odpowiedzieć na tę wiadomość.",
+      "closing": "Z poważaniem"
     }
   },
   "property_dev": {

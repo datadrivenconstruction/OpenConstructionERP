@@ -1191,7 +1191,23 @@
     "unknown_role": "Peran tidak dikenal {role}.",
     "menu_not_found": "Perusahaan belum memiliki menu.",
     "menu_file_too_large": "File terlalu besar untuk menjadi menu.",
-    "eot_decision_by_action": "Hari yang diberikan dan keputusan atas klaim perpanjangan waktu dicatat dengan menyetujui atau menolaknya, bukan dengan mengedit klaim."
+    "eot_decision_by_action": "Hari yang diberikan dan keputusan atas klaim perpanjangan waktu dicatat dengan menyetujui atau menolaknya, bukan dengan mengedit klaim.",
+    "offer_mail_needs_issued": "Hanya penawaran yang sudah diterbitkan yang dapat dikirim lewat email.",
+    "offer_mail_off": "Server email belum diatur, jadi email tidak dikirim.",
+    "offer_mail_just_sent": "Penawaran ini baru saja dikirim ke alamat ini. Tunggu satu menit sebelum mengirim lagi.",
+    "offer_mail_limit": "Terlalu banyak email penawaran yang dikirim. Coba lagi nanti.",
+    "demo_mail": "Akun demo tidak dapat mengirim e-mail.",
+    "offer_mail_demo": "Akun demo tidak dapat mengirim e-mail. Unduh PDF saja.",
+    "offer_mail_address": "Masukkan satu alamat e-mail yang valid.",
+    "offer_mail_reason_recipient": "Alamat ini tidak menerima e-mail. Periksa kesalahan ketik.",
+    "offer_mail_reason_unreachable": "Server e-mail tidak dapat dihubungi. Coba lagi nanti.",
+    "offer_mail_reason_settings": "Pengaturan server e-mail tidak benar. Hubungi administrator Anda.",
+    "offer_mail_reason_refused": "Server e-mail tidak menerima pesan ini.",
+    "offer_text_changed_again": "Teks perusahaan berubah lagi. Periksa dulu teks yang baru.",
+    "offer_contact_not_found": "Kontak tidak ditemukan",
+    "offer_text_not_found": "Teks tidak ditemukan",
+    "offer_text_limit": "Satu penawaran dapat memuat paling banyak {count} blok teks sendiri.",
+    "offer_text_needs_title": "Blok teks sendiri memerlukan judul."
   },
   "variations": {
     "boq_lines_are_traced": {

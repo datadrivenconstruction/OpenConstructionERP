@@ -2714,6 +2714,12 @@
       "answer_intro": "A(z) {package} ajánlati csomagra vonatkozó kérdésre választ adtunk. A válasz minden ajánlattevőre vonatkozik.",
       "question_label": "Kérdés",
       "answer_label": "Válasz"
+    },
+    "offer_email": {
+      "intro": "Mellékelten küldjük {number} számú ajánlatunkat a következő projekthez: {project}.",
+      "validity": "Az ajánlat érvényessége: {date}.",
+      "questions": "Kérdés esetén válaszoljon erre az e-mailre.",
+      "closing": "Üdvözlettel"
     }
   },
   "property_dev": {

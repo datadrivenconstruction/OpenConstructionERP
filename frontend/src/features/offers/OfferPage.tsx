@@ -39,6 +39,9 @@ import {
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { renameDefaultInstalments } from './instalmentNames';
 import { DraftChanges, OfferTaxes, ReloadTexts } from './OfferDraftChanges';
+import { EmailAction, EmailDeliveries } from './OfferEmail';
+import { OwnTexts, TextChanges } from './OfferOwnTexts';
+import { useServerField } from './useServerField';
 import { ProposalLifecycle } from './ProposalLifecycle';
 import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DiscardRevision, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
 
@@ -223,6 +226,7 @@ export function OfferPage() {
                 onSend={() => setIssuing(true)}
               />
             )}
+            <EmailAction key={offer.id} offer={offer} canSend={valQ.data?.can_send !== false} includeImages={includeImages} />
             <label className="flex items-center gap-1.5 text-xs text-content-secondary">
               <input type="checkbox" checked={includeImages} onChange={(e) => setIncludeImages(e.target.checked)} />
               {t('boq.thumbnail.export_include_short', { defaultValue: 'Include position images' })}
@@ -272,6 +276,7 @@ export function OfferPage() {
               </Link>
             )}
           </div>
+          <EmailDeliveries offerId={offer.id} />
         </div>
       )}
 
@@ -372,11 +377,13 @@ export function OfferPage() {
 
           <SectionCard id="texts" title={t('offers.section.texts', { defaultValue: 'Texts' })} findings={bySection('texts')}>
             {!readOnly && <ReloadTexts offer={offer} />}
+            {!readOnly && <TextChanges offer={offer} />}
             <div className="space-y-4">
               {TEXT_KINDS.map((kind) => (
                 <TextCard key={`${offer.id}-${kind}`} offer={offer} kind={kind} readOnly={readOnly} onSave={save} />
               ))}
             </div>
+            <OwnTexts key={offer.id} offer={offer} readOnly={readOnly} onSave={save} />
           </SectionCard>
 
           <SectionCard id="layout" title={t('offers.section.layout', { defaultValue: 'Layout' })} findings={bySection('layout')}>
@@ -491,15 +498,13 @@ function DetailsFields({ offer, readOnly, languages, onSave }: { offer: Offer; r
 function TextCard({ offer, kind, readOnly, onSave }: { offer: Offer; kind: string; readOnly: boolean; onSave: (p: OfferPatch) => void }) {
   const { t } = useTranslation();
   const entry = offer.texts[kind];
-  const [body, setBody] = useState(entry?.body ?? '');
+  const [body, setBody, releaseBody] = useServerField(entry?.body ?? '');
   const [forProject, setForProject] = useState(entry?.source === 'project');
   const area = useRef<HTMLTextAreaElement>(null);
   const reset = useResetOfferText(offer.id);
-  useEffect(() => {
-    setBody(entry?.body ?? '');
-    setForProject(entry?.source === 'project');
-  }, [entry?.body, entry?.source]);
+  useEffect(() => setForProject(entry?.source === 'project'), [entry?.source]);
   const commit = () => {
+    if (body === (entry?.body ?? '')) releaseBody();
     if (body !== (entry?.body ?? '') || (forProject && entry?.source !== 'project')) {
       onSave({ texts: { [kind]: { source: forProject ? 'project' : 'offer', body, block_id: null } } });
     }
@@ -516,7 +521,7 @@ function TextCard({ offer, kind, readOnly, onSave }: { offer: Offer; kind: strin
         <span className="flex items-center gap-2">
           {entry && <Badge size="sm">{t(`offers.texts.source.${entry.source}`, { defaultValue: entry.source })}</Badge>}
           {!readOnly && entry && entry.source !== 'company' && (
-            <button type="button" className="text-xs underline" onClick={() => reset.mutate(kind)}>
+            <button type="button" className="text-xs underline" onClick={() => { releaseBody(); reset.mutate(kind); }}>
               {t('offers.texts.reset', { defaultValue: 'Reset to company text' })}
             </button>
           )}

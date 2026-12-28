@@ -31,6 +31,7 @@ from app.modules.cost_plan import export as cost_export
 from app.modules.module_builder import suggest
 from app.modules.notifications import email_render, localized
 from app.modules.notifications.templates import all_template_keys, english_template
+from app.modules.offers import offer_email
 from app.modules.portal import login_email
 from app.modules.schedule import tabular_headers as headers
 from app.modules.tendering import addendum_email, invitation_email, xlsx_translations
@@ -46,6 +47,7 @@ SECTIONS = (
     "schedule_headers",
     "module_suggest",
     "tender_addendum",
+    "offer_email",
 )
 
 TABLES = {
@@ -56,6 +58,7 @@ TABLES = {
     "cost_plan": cost_export._LABELS,
     "bim_requirements_excel": excel_exporter._STRINGS,
     "tender_addendum": addendum_email._TABLES,
+    "offer_email": offer_email._TABLES,
 }
 
 _BACKEND = Path(__file__).resolve().parents[2]

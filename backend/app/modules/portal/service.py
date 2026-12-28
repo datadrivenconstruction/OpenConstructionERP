@@ -27,6 +27,7 @@ from typing import Any
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.demo_mail import sender_is_demo
 from app.core.events import event_bus
 from app.core.i18n import t
 from app.modules.portal.models import (
@@ -208,6 +209,7 @@ class PortalService:
                 timezone=timezone_,
                 status="invited",
                 invited_at=now,
+                invited_by=granted_by,
             )
             user = await self.user_repo.create(user)
             created = True
@@ -224,6 +226,10 @@ class PortalService:
             if user.status == "expired":
                 await self.user_repo.update_fields(user.id, status="invited")
                 user.status = "invited"
+            # A real person vouches for a guest a demo login brought in, never the reverse.
+            if granted_by and user.invited_by != granted_by and not await sender_is_demo(self.session, granted_by):
+                await self.user_repo.update_fields(user.id, invited_by=granted_by)
+                user.invited_by = granted_by
             created = False
 
         plain = generate_token()
@@ -303,14 +309,17 @@ class PortalService:
     ) -> tuple[PortalUser, str, datetime] | None:
         """Mint a new login magic-link for an existing portal user.
 
-        Returns ``None`` if the email is not registered or the account is not
-        in a state that accepts logins (suspended / expired). Callers MUST
+        Returns ``None`` if the email is not registered, the account is not
+        in a state that accepts logins (suspended / expired), or a demo login
+        invited it. Callers MUST
         always respond 202 regardless of the return value to avoid
         email-enumeration leaks.
         """
         normalized = email.strip().lower()
         user = await self.user_repo.get_by_email(normalized)
         if user is None or user.status in ("suspended", "expired"):
+            return None
+        if await sender_is_demo(self.session, user.invited_by):
             return None
 
         now = now_utc()

@@ -1191,7 +1191,23 @@
     "unknown_role": "未知角色 {role}。",
     "menu_not_found": "公司尚无菜单。",
     "menu_file_too_large": "文件过大，不可能是菜单。",
-    "eot_decision_by_action": "工期延长索赔的批准天数和决定通过批准或拒绝该索赔来记录，而不是通过编辑索赔。"
+    "eot_decision_by_action": "工期延长索赔的批准天数和决定通过批准或拒绝该索赔来记录，而不是通过编辑索赔。",
+    "offer_mail_needs_issued": "只有已签发的报价才能用电子邮件发送。",
+    "offer_mail_off": "尚未设置邮件服务器,电子邮件未发送。",
+    "offer_mail_just_sent": "此报价刚刚已发送到该地址。请等待一分钟后再发送。",
+    "offer_mail_limit": "发送的报价邮件过多。请稍后再试。",
+    "demo_mail": "演示账户不能发送电子邮件。",
+    "offer_mail_demo": "演示账户不能发送电子邮件。请改为下载 PDF。",
+    "offer_mail_address": "请输入一个有效的电子邮件地址。",
+    "offer_mail_reason_recipient": "该地址不接收邮件。请检查是否有输入错误。",
+    "offer_mail_reason_unreachable": "无法连接邮件服务器。请稍后再试。",
+    "offer_mail_reason_settings": "邮件服务器设置不正确。请联系管理员。",
+    "offer_mail_reason_refused": "邮件服务器未接受该邮件。",
+    "offer_text_changed_again": "公司文本再次更改。请先查看新的内容。",
+    "offer_contact_not_found": "未找到联系人",
+    "offer_text_not_found": "未找到文本",
+    "offer_text_limit": "一份报价最多可包含 {count} 个自有文本块。",
+    "offer_text_needs_title": "自有文本块需要标题。"
   },
   "variations": {
     "boq_lines_are_traced": {

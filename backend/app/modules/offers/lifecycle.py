@@ -24,6 +24,7 @@ from sqlalchemy import select
 from app.modules.offers.client_view import client_line
 from app.modules.offers.models import Offer
 from app.modules.offers.service import OfferService
+from app.modules.offers.text_library import custom_id
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +46,13 @@ def _digest(body: dict[str, Any]) -> str:
 def offer_content_hash(offer: Any) -> str:
     """SHA-256 over what the client signs: number, revision, the client-visible lines, totals and texts."""
     texts = {k: (v or {}).get("body", "") for k, v in (offer.texts or {}).items()}
+    # Only offers with custom blocks carry this part, so the hash of every offer signed before stays the same.
+    custom = {
+        k: [v.get("title") or "", v.get("position") or ""] for k, v in (offer.texts or {}).items() if custom_id(k)
+    }
     return _digest(
         {
+            **({"custom_texts": custom} if custom else {}),
             "number": offer.number,
             "revision": offer.revision,
             "currency": offer.currency,
@@ -126,8 +132,7 @@ class LifecycleService:
     # -- R26: the client proposal --------------------------------------------------------------
     async def set_section_scopes(self, offer_id: uuid.UUID, scopes: dict[str, str]) -> Offer:
         """Store the scope text printed under each section heading; only a draft can change."""
-        offer = await self.offers.get(offer_id)
-        self.offers._assert_editable(offer)  # noqa: SLF001
+        offer = await self.offers.lock_draft(offer_id)
         known = {str(ln.get("ordinal")) for ln in offer.lines or [] if ln.get("kind") == "section"}
         clean = {k: v.strip() for k, v in scopes.items() if k in known and v and v.strip()}
         offer.metadata_ = {**(offer.metadata_ or {}), "section_scopes": clean}
