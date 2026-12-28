@@ -382,7 +382,14 @@ async def test_a_database_error_in_one_tool_does_not_break_the_next(session) -> 
         await swallows(db, args, user_id)
         return {"renderer": "x", "data": {}, "summary": "fine"}
 
-    for broken in (swallows, raises, hides):
+    async def fails_to_flush(db, args, user_id):  # noqa: ANN001, ANN202
+        try:
+            db.add(Project(name=None, owner_id=user.id))
+            await db.flush()
+        except Exception as exc:
+            return {"renderer": "error", "data": {"error": str(exc)}, "summary": "Error"}
+
+    for broken in (swallows, raises, hides, fails_to_flush):
         failed = await _run_isolated(session, "broken", broken, {}, str(user.id))
         assert failed["renderer"] == "error"
         after = await _run_isolated(session, "get_all_projects", tools.handle_get_all_projects, {}, str(user.id))
