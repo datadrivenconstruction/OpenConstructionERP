@@ -25,9 +25,11 @@ import pytest
 
 from app.core.i18n import SUPPORTED_LOCALES
 from app.modules.contracts import hakedis_rules as contracts_hakedis_rules
+from app.modules.contracts import measured_quantity as contracts_measured_quantity
 from app.modules.contracts import messages as message_bundle
 from app.modules.contracts import router as contracts_router
 from app.modules.contracts import service as contracts_service
+from app.modules.contracts import sov_breakdown_service as contracts_sov_breakdown_service
 from app.modules.contracts import validators as contracts_validators
 from app.modules.contracts import vat_regime_rules as contracts_vat_regime_rules
 from app.modules.contracts.messages import is_key_present, translate
@@ -39,6 +41,8 @@ SOURCES = [
     pathlib.Path(str(contracts_router.__file__)),
     pathlib.Path(str(contracts_hakedis_rules.__file__)),
     pathlib.Path(str(contracts_vat_regime_rules.__file__)),
+    pathlib.Path(str(contracts_sov_breakdown_service.__file__)),
+    pathlib.Path(str(contracts_measured_quantity.__file__)),
 ]
 SHIPPED_LOCALES = sorted(path.stem for path in MESSAGES_DIR.glob("*.json"))
 TRANSLATED_LOCALES = [locale for locale in SHIPPED_LOCALES if locale != "en"]

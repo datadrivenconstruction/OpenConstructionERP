@@ -80,10 +80,14 @@ def _text(value: Decimal) -> str:
     return str(value.quantize(Q4))
 
 
-def refusal(code: str, key: str = "", *, params: dict[str, Any] | None = None, **detail: Any) -> HTTPException:
-    """A 409 worded in the reader's language; ``params`` also travel in the detail for the screen."""
+def refusal(key: str, *, error: str = "", params: dict[str, Any] | None = None, **detail: Any) -> HTTPException:
+    """A 409 worded in the reader's language by the message ``key``, whose last part is the error code.
+
+    ``error`` names another code; ``params`` also travel in the detail, for the screen.
+    """
     words = params or {}
-    message = contracts_message(f"api.errors.{key or code}", locale=get_locale(), **words)
+    message = contracts_message(key, locale=get_locale(), **words)
+    code = error or key.rsplit(".", 1)[-1]
     return HTTPException(
         status.HTTP_409_CONFLICT, detail={"error": code, "message": message, "params": words, **detail}
     )
@@ -1012,19 +1016,19 @@ async def apply(
     # Two people confirming at once queue here; the second finds its preview stale.
     contract = await service._lock_contract_for_reconcile(contract_id)
     if contract.status not in _linkable_statuses():
-        raise refusal("contract_closed", params={"status": str(contract.status)}, status=contract.status)
+        raise refusal("api.errors.breakdown_closed", error="contract_closed", status=contract.status)
     if payload.new_lines:
         await service._assert_contract_lines_editable(contract_id)
     state = await state_for(session, contract, payload)
     # The whole mapping is replaced, so one written since this editor opened would be undone unseen.
     if payload.mapping_hash and payload.mapping_hash != state.mapping_hash():
-        raise refusal("breakdown_mapping_moved")
+        raise refusal("api.errors.breakdown_mapping_moved")
     plan = build_plan(state, payload)
     if plan.fingerprint != fingerprint:
-        raise refusal("breakdown_preview_stale")
+        raise refusal("api.errors.breakdown_preview_stale")
     findings = await evaluate(plan.facts)
     if any(f["severity"] == "error" for f in findings):
-        raise refusal("breakdown_blocked", findings=findings)
+        raise refusal("api.errors.breakdown_blocked", findings=findings)
 
     before = state.current()
     targets = {str(ln.id): ln for ln in state.lines}
