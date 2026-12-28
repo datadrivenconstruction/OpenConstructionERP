@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Afgiften \"{tax}\" beregnes af de direkte omkostninger og omfatter derfor ikke: {markups}",
+      "suggestion": "Sæt afgiften til «Løbende sum», og placer den efter disse linjer, så den også omfatter dem"
+    },
     "final_price_solvable": {
       "fail": "Satserne af slutprisen giver tilsammen {percent} %. Fra 100 % kan ingen pris dække dem.",
       "suggestion": "Sænk en sats, eller beregn en af linjerne af den direkte omkostning."

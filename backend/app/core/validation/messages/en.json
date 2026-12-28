@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "The tax \"{tax}\" is calculated on the direct cost, so it does not cover: {markups}",
+      "suggestion": "Set the tax to \"Running total\" and place it after these lines, so that it covers them too"
+    },
     "final_price_solvable": {
       "fail": "The rates on the final price come to {percent}% together. From 100% on no price can cover them.",
       "suggestion": "Lower a rate, or calculate one of these lines on the direct cost."

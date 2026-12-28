@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Porez „{tax}” računa se na izravni trošak pa ne obuhvaća: {markups}",
+      "suggestion": "Za porez odaberite „Tekući zbroj“ i smjestite ga iza ovih stavki kako bi obuhvatio i njih"
+    },
     "final_price_solvable": {
       "fail": "Stope na konačnu cijenu zajedno iznose {percent}%. Od 100% nadalje nijedna ih cijena ne može pokriti.",
       "suggestion": "Smanjite stopu ili računajte jednu od ovih stavki na izravni trošak."

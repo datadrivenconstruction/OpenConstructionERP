@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Thuế \"{tax}\" được tính trên chi phí trực tiếp nên không bao gồm: {markups}",
+      "suggestion": "Đặt thuế theo «Tổng lũy kế» và chuyển xuống sau các dòng này để thuế tính cả các dòng đó"
+    },
     "final_price_solvable": {
       "fail": "Tổng các tỷ lệ trên giá cuối cùng là {percent}%. Từ 100% trở lên không giá nào bù được.",
       "suggestion": "Giảm một tỷ lệ hoặc tính một trong các dòng này trên chi phí trực tiếp."

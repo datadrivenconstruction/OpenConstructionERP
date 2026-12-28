@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "税费“{tax}”按直接费计取，因此未涵盖：{markups}",
+      "suggestion": "将税费的计取基数设为“累计合计”，并移至这些费用项之后，使其一并计税。"
+    },
     "final_price_solvable": {
       "fail": "按最终价格计取的费率合计为 {percent}%。达到 100% 时没有任何价格能够覆盖。",
       "suggestion": "请降低某项费率，或将其中一行改为按直接费计算。"

@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "\"{tax}\" soligʻi bevosita xarajatlardan hisoblanadi, shu sababli quyidagilarni qamrab olmaydi: {markups}",
+      "suggestion": "Soliq bazasini «Yugurib boruvchi jami» qilib belgilang va uni shu satrlardan keyin joylashtiring, shunda u ularni ham qamrab oladi"
+    },
     "final_price_solvable": {
       "fail": "Yakuniy narxga hisoblangan stavkalar jami {percent}%. 100% dan boshlab buni hech qanday narx qoplay olmaydi.",
       "suggestion": "Stavkani kamaytiring yoki shu qatorlardan birini toʻgʻridan-toʻgʻri xarajatga hisoblang."

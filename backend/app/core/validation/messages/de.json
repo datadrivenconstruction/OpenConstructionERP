@@ -76,6 +76,10 @@
     }
   },
   "boq_markup": {
+    "tax_covers_markups": {
+      "fail": "Die Steuer \"{tax}\" wird auf die Einzelkosten berechnet und erfasst daher nicht: {markups}",
+      "suggestion": "Die Steuer auf „Laufende Summe“ stellen und hinter diese Zeilen setzen, damit sie auch diese erfasst"
+    },
     "final_price_solvable": {
       "fail": "Die Sätze auf den Endpreis ergeben zusammen {percent} %. Ab 100 % kann kein Preis sie decken.",
       "suggestion": "Senken Sie einen Satz oder berechnen Sie eine dieser Zeilen auf die direkten Kosten."
