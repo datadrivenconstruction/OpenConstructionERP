@@ -60,6 +60,9 @@
     "no_projects": "Nog geen projecten"
   },
   "boq": {
+    "premium_card_currency": "De tariefkaart is in {card} en de wijzigingsopdracht in {order}.",
+    "premium_sum_negative": "De wijziging zou het gegarandeerde bedrag onder nul brengen.",
+    "premium_bond_not_found": "Deze garantie is niet gevonden in het project.",
     "final_price_too_high": "De percentages over de eindprijs komen samen op {percent}%. Vanaf 100% kan geen prijs ze dekken.",
     "final_price_amount_not_positive": "Afronding, minimum en aftrek moeten bedragen boven nul zijn.",
     "rate_card_not_found": "Deze tarieftabel of regel bestaat niet meer.",

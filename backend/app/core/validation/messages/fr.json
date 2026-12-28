@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Seule une caution de paiement et de bonne exécution a une couverture distincte pour chacun.",
+    "cover_above_amount": "La couverture ne peut pas dépasser le montant de la caution.",
+    "premium_line_missing": "Cette ligne de caution ne figure dans aucun métré de ce projet.",
+    "premium_not_for_this": "Une prime estimée n'est enregistrée que pour les cautions de paiement et de bonne exécution que nous fournissons.",
+    "premium_already_there": "Une prime estimée est déjà enregistrée. Effacez-la d'abord.",
+    "premium_line_used": "Cette ligne est déjà utilisée pour {reference}.",
+    "premium_currency": "La caution est en {bond} et le métré en {bill}.",
     "credit_line_exists": "Cette ligne de crédit existe déjà"
   },
   "offer": {

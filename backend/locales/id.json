@@ -60,6 +60,9 @@
     "no_projects": "Belum ada proyek"
   },
   "boq": {
+    "premium_card_currency": "Daftar tarif dalam {card} dan perintah perubahan dalam {order}.",
+    "premium_sum_negative": "Perubahan ini akan membuat nilai yang dijamin di bawah nol.",
+    "premium_bond_not_found": "Jaminan ini tidak ditemukan dalam proyek.",
     "final_price_too_high": "Tarif atas harga akhir berjumlah {percent}%. Mulai 100% tidak ada harga yang dapat menutupnya.",
     "final_price_amount_not_positive": "Pembulatan, minimum, dan potongan harus lebih besar dari nol.",
     "rate_card_not_found": "Tabel tarif atau baris ini sudah tidak ada.",

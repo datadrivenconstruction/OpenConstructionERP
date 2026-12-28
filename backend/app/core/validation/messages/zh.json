@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "只有付款及履约保函可以分别设置各自的担保额。",
+    "cover_above_amount": "担保额不能超过保函金额。",
+    "premium_line_missing": "该保函行不在此项目的任何清单中。",
+    "premium_not_for_this": "仅对我方开立的付款保函和履约保函记录预计担保费。",
+    "premium_already_there": "已记录预计担保费。请先清除。",
+    "premium_line_used": "该行已用于 {reference}。",
+    "premium_currency": "保函币种为 {bond}，清单币种为 {bill}。",
     "credit_line_exists": "该授信额度已存在"
   },
   "offer": {

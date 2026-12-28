@@ -60,6 +60,9 @@
     "no_projects": "Inga projekt ännu"
   },
   "boq": {
+    "premium_card_currency": "Taxetabellen är i {card} och ändringsordern i {order}.",
+    "premium_sum_negative": "Ändringen skulle ge ett garanterat belopp under noll.",
+    "premium_bond_not_found": "Garantin hittades inte i projektet.",
     "final_price_too_high": "Satserna på slutpriset blir tillsammans {percent} %. Från 100 % kan inget pris täcka dem.",
     "final_price_amount_not_positive": "Avrundning, minimum och avdrag måste vara belopp över noll.",
     "rate_card_not_found": "Denna taxetabell eller rad finns inte längre.",

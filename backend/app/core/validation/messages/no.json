@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Bare en betalings- og kontraktsgaranti har egen dekning for hver del.",
+    "cover_above_amount": "Dekningen kan ikke være større enn garantibeløpet.",
+    "premium_line_missing": "Denne garantilinjen finnes ikke i en mengdebeskrivelse i dette prosjektet.",
+    "premium_not_for_this": "Anslått premie føres bare for betalings- og kontraktsgarantier som vi stiller.",
+    "premium_already_there": "En anslått premie er allerede ført. Slett den først.",
+    "premium_line_used": "Denne linjen brukes allerede for {reference}.",
+    "premium_currency": "Garantien er i {bond}, og mengdebeskrivelsen er i {bill}.",
     "credit_line_exists": "Denne kredittlinjen finnes allerede"
   },
   "offer": {

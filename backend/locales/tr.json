@@ -60,6 +60,9 @@
     "no_projects": "Henüz proje yok"
   },
   "boq": {
+    "premium_card_currency": "Tarife {card}, değişiklik emri {order} cinsinden.",
+    "premium_sum_negative": "Değişiklik, teminat altındaki tutarı sıfırın altına düşürür.",
+    "premium_bond_not_found": "Bu teminat projede bulunamadı.",
     "final_price_too_high": "Son fiyat üzerindeki oranların toplamı %{percent}. %100'den itibaren hiçbir fiyat bunları karşılayamaz.",
     "final_price_amount_not_positive": "Yuvarlama, en düşük tutar ve indirim sıfırdan büyük olmalıdır.",
     "rate_card_not_found": "Bu oran tablosu veya satır artık yok.",

@@ -60,6 +60,9 @@
     "no_projects": "Ainda sem projetos"
   },
   "boq": {
+    "premium_card_currency": "A tabela de taxas está em {card} e a ordem de alteração em {order}.",
+    "premium_sum_negative": "A alteração deixaria o montante caucionado abaixo de zero.",
+    "premium_bond_not_found": "Esta caução não foi encontrada no projeto.",
     "final_price_too_high": "As taxas sobre o preço final somam {percent}%. A partir de 100% nenhum preço as pode cobrir.",
     "final_price_amount_not_positive": "O arredondamento, o mínimo e a dedução devem ser valores acima de zero.",
     "rate_card_not_found": "Esta tabela de taxas ou linha já não existe.",

@@ -38,6 +38,8 @@ class Guarantee(Base):
     ``advance_amount`` and ``advance_recovered`` only mean something on an advance
     payment guarantee: the register reduces ``amount`` to the advance still
     outstanding as interim payments recover it.
+    ``performance_cover`` and ``payment_cover`` only mean something on a bond that
+    covers both: what each kind is covered for, empty when it is the face amount.
     """
 
     __tablename__ = "oe_guarantees_guarantee"
@@ -88,6 +90,13 @@ class Guarantee(Base):
     last_alert_band: Mapped[int | None] = mapped_column(Integer, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    performance_cover: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    payment_cover: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    # What the estimate expected this instrument to cost, where that figure came from
+    # ({"kind": "manual"} once a person typed it), and what the surety charged.
+    premium_estimated: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
+    premium_source: Mapped[dict | None] = mapped_column(JSON(none_as_null=True), nullable=True)
+    premium_actual: Mapped[Decimal | None] = mapped_column(Numeric(18, 4), nullable=True)
     metadata_: Mapped[dict] = mapped_column(  # type: ignore[assignment]
         "metadata", JSON, nullable=False, default=dict, server_default="{}"
     )

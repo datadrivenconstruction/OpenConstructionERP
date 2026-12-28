@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Vain maksu- ja suoritustakuulla on erillinen kattavuus kummallekin.",
+    "cover_above_amount": "Kattavuus ei voi olla suurempi kuin vakuuden summa.",
+    "premium_line_missing": "Tämä vakuusrivi ei ole tämän projektin määräluettelossa.",
+    "premium_not_for_this": "Arvioitu maksu kirjataan vain antamillemme maksu- ja suoritustakuille.",
+    "premium_already_there": "Arvioitu maksu on jo kirjattu. Tyhjennä se ensin.",
+    "premium_line_used": "Tämä rivi on jo käytössä vakuudelle {reference}.",
+    "premium_currency": "Vakuus on valuutassa {bond} ja määräluettelo valuutassa {bill}.",
     "credit_line_exists": "Tämä luottolimiitti on jo olemassa"
   },
   "offer": {

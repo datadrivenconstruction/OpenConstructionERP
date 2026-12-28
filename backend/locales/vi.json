@@ -60,6 +60,9 @@
     "no_projects": "Chưa có dự án nào"
   },
   "boq": {
+    "premium_card_currency": "Biểu phí tính bằng {card} còn lệnh thay đổi tính bằng {order}.",
+    "premium_sum_negative": "Thay đổi này sẽ làm số tiền được bảo lãnh xuống dưới 0.",
+    "premium_bond_not_found": "Không tìm thấy bảo lãnh này trong dự án.",
     "final_price_too_high": "Tổng các tỷ lệ trên giá cuối cùng là {percent}%. Từ 100% trở lên không giá nào bù được.",
     "final_price_amount_not_positive": "Mức làm tròn, mức tối thiểu và khoản trừ phải lớn hơn không.",
     "rate_card_not_found": "Biểu phí hoặc dòng này không còn tồn tại.",

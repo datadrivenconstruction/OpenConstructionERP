@@ -277,6 +277,10 @@ class ContractPartyRolesRule(ValidationRule):
         ]
 
 
+#: Security types that secure the performance of the works, alone or together with payment.
+PERFORMANCE_BOND_TYPES = ("performance_bond", "payment_performance_bond")
+
+
 class ContractPerformanceBondRule(ValidationRule):
     """A contract that requires a performance bond should hold an active one."""
 
@@ -295,12 +299,12 @@ class ContractPerformanceBondRule(ValidationRule):
         # row still sitting in the "required" state.
         flagged = _truthy(terms.get("requires_performance_bond"))
         tracked = any(
-            s.get("security_type") == "performance_bond" and s.get("status") == "required" for s in securities
+            s.get("security_type") in PERFORMANCE_BOND_TYPES and s.get("status") == "required" for s in securities
         )
         if not (flagged or tracked):
             return []
         has_active = any(
-            s.get("security_type") == "performance_bond" and s.get("status") == "active" for s in securities
+            s.get("security_type") in PERFORMANCE_BOND_TYPES and s.get("status") == "active" for s in securities
         )
         return [
             RuleResult(
@@ -2006,11 +2010,19 @@ class PublicWorksLimitsRule(_PublicWorksRule):
 
         security_rate = limit_value(limits, "performance_security_percent")
         if security_rate is not None:
-            performance = [s for s in live if s.get("security_type") in ("performance_bond", "bank_guarantee")]
+            performance = [s for s in live if s.get("security_type") in (*PERFORMANCE_BOND_TYPES, "bank_guarantee")]
             if not performance:
                 fail("performance_security_missing", severity=Severity.WARNING, limit=_pct_text(security_rate))
             else:
-                best = max((percent_of_contract(s) or Decimal("0") for s in performance), default=Decimal("0"))
+
+                def performance_percent(security: dict[str, Any]) -> Decimal:
+                    # A combined bond may cover performance for less than its face amount.
+                    cover = _dec_or_none(security.get("performance_cover"))
+                    if cover is not None and value:
+                        return cover / value * Decimal("100")
+                    return percent_of_contract(security) or Decimal("0")
+
+                best = max((performance_percent(s) for s in performance), default=Decimal("0"))
                 if best < security_rate:
                     fail(
                         "performance_security_below",

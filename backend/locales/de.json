@@ -60,6 +60,9 @@
     "no_projects": "Noch keine Projekte"
   },
   "boq": {
+    "premium_card_currency": "Die Tarifkarte ist in {card}, der Nachtrag in {order}.",
+    "premium_sum_negative": "Die Änderung würde die verbürgte Summe unter null bringen.",
+    "premium_bond_not_found": "Diese Bürgschaft wurde im Projekt nicht gefunden.",
     "final_price_too_high": "Die Sätze auf den Endpreis ergeben zusammen {percent} %. Ab 100 % kann kein Preis sie decken.",
     "final_price_amount_not_positive": "Rundung, Mindestbetrag und Abzug müssen Beträge über null sein.",
     "rate_card_not_found": "Diese Tarifstaffel oder Zeile gibt es nicht mehr.",

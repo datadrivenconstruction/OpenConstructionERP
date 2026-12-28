@@ -60,6 +60,9 @@
     "no_projects": "Nessun progetto"
   },
   "boq": {
+    "premium_card_currency": "Il tariffario è in {card} e la variante in {order}.",
+    "premium_sum_negative": "La variante porterebbe la somma garantita sotto zero.",
+    "premium_bond_not_found": "Questa garanzia non è stata trovata nel progetto.",
     "final_price_too_high": "Le aliquote sul prezzo finale sommano al {percent}%. Dal 100% in poi nessun prezzo può coprirle.",
     "final_price_amount_not_positive": "Arrotondamento, minimo e detrazione devono essere importi maggiori di zero.",
     "rate_card_not_found": "Questo tariffario o questa voce non esiste più.",

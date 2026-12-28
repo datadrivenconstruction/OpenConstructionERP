@@ -23,6 +23,7 @@ from app.modules.solicitations.schemas import (
     BidDecisionSet,
     BondCreate,
     BondOut,
+    BondPremiumLine,
     BondUpdate,
     ChecklistPage,
     ConfirmRelease,
@@ -238,6 +239,14 @@ async def approve_estimate(estimate_id: uuid.UUID, user_id: CurrentUserId, svc: 
 )
 async def add_estimate_lines(estimate_id: uuid.UUID, data: list[EstimateLineCreate], svc: SolicitationsService = Svc):
     return await svc.add_estimate_lines(estimate_id, data)
+
+
+@router.post(
+    "/estimates/{estimate_id}/bond-premium/", response_model=EstimateLineOut, status_code=201, dependencies=[_CREATE]
+)
+async def add_bond_premium(estimate_id: uuid.UUID, data: BondPremiumLine, svc: SolicitationsService = Svc):
+    """Price the quoted premium of a bid bond as its own line. Asked for by a person, and only once."""
+    return await svc.add_bond_premium(estimate_id, data.bond_id)
 
 
 @router.patch("/estimate-lines/{line_id}/", response_model=EstimateLineOut, dependencies=[_UPDATE])

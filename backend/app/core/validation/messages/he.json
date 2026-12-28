@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "רק לערבות תשלום וביצוע יש כיסוי נפרד לכל אחד מהם.",
+    "cover_above_amount": "הכיסוי אינו יכול לעלות על סכום הערבות.",
+    "premium_line_missing": "שורת ערבות זו אינה בכתב כמויות של פרויקט זה.",
+    "premium_not_for_this": "עמלה משוערת נרשמת רק לערבויות תשלום וביצוע שאנו נותנים.",
+    "premium_already_there": "כבר רשומה עמלה משוערת. יש למחוק אותה תחילה.",
+    "premium_line_used": "שורה זו כבר משמשת עבור {reference}.",
+    "premium_currency": "הערבות ב-{bond} וכתב הכמויות ב-{bill}.",
     "credit_line_exists": "קו האשראי הזה כבר קיים"
   },
   "offer": {

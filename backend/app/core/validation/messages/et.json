@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Ainult makse- ja täitmisgarantiil on kummagi jaoks eraldi kate.",
+    "cover_above_amount": "Kate ei saa olla suurem kui garantii summa.",
+    "premium_line_missing": "See garantiirida ei kuulu selle projekti mahuloendisse.",
+    "premium_not_for_this": "Hinnanguline tasu märgitakse ainult meie antud makse- ja täitmisgarantiidele.",
+    "premium_already_there": "Hinnanguline tasu on juba kirjas. Kustuta see enne.",
+    "premium_line_used": "Seda rida kasutatakse juba garantii {reference} jaoks.",
+    "premium_currency": "Garantii on valuutas {bond} ja mahuloend valuutas {bill}.",
     "credit_line_exists": "See krediidiliin on juba olemas"
   },
   "offer": {

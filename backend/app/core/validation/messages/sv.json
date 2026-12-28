@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Bara en betalnings- och prestationsgaranti har separat täckning för vardera delen.",
+    "cover_above_amount": "Täckningen kan inte vara större än garantins belopp.",
+    "premium_line_missing": "Den här garantiraden finns inte i någon mängdförteckning i projektet.",
+    "premium_not_for_this": "En uppskattad premie anges bara för betalnings- och prestationsgarantier som vi ställer.",
+    "premium_already_there": "En uppskattad premie är redan angiven. Ta bort den först.",
+    "premium_line_used": "Den här raden används redan för {reference}.",
+    "premium_currency": "Garantin är i {bond} och mängdförteckningen i {bill}.",
     "credit_line_exists": "Den här kreditlinjen finns redan"
   },
   "offer": {

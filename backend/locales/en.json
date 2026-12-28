@@ -60,6 +60,9 @@
     "no_projects": "No projects yet"
   },
   "boq": {
+    "premium_card_currency": "The rate card is in {card} and the change order is in {order}.",
+    "premium_sum_negative": "The change would bring the bonded sum below zero.",
+    "premium_bond_not_found": "This bond was not found in the project.",
     "final_price_too_high": "The rates on the final price come to {percent}% together. From 100% on no price can cover them.",
     "final_price_amount_not_positive": "Rounding, minimum and deduction must be amounts above zero.",
     "rate_card_not_found": "This rate card or line no longer exists.",

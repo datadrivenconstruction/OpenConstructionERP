@@ -11,6 +11,8 @@
   worth less than the advance still to be recovered.
 * ``guarantees.amount_matches_contract_percent`` - WARNING. The face value does not
   match the stated percentage of the contract value.
+* ``guarantees.premium_within_estimate`` - WARNING. The surety charged more for the
+  instrument than the estimate expected.
 
 Every rule reads the plain snapshot built by
 :func:`app.modules.guarantees.service.GuaranteesService.validation_snapshot`, so the
@@ -38,7 +40,7 @@ from app.modules.guarantees import logic
 logger = logging.getLogger(__name__)
 
 GUARANTEES_RULE_SET = "guarantees"
-_DURATION_TYPES = frozenset({"performance_bond", "retention_bond", "warranty_bond"})
+_DURATION_TYPES = frozenset({*logic.PERFORMANCE_TYPES, "retention_bond", "warranty_bond"})
 
 
 def _dec(value: Any) -> Decimal | None:
@@ -94,7 +96,7 @@ class PerformanceBondBeforeFirstPayment(ValidationRule):
         live = {
             str(g.get("contract_id"))
             for g in _guarantees(context)
-            if g.get("guarantee_type") == "performance_bond"
+            if g.get("guarantee_type") in logic.PERFORMANCE_TYPES
             and g.get("direction", "given") == "given"
             and logic.is_live(g.get("status"))
         }
@@ -248,11 +250,48 @@ class AmountMatchesContractPercent(ValidationRule):
         return results
 
 
+class PremiumWithinEstimate(ValidationRule):
+    """The premium charged is above the one the estimate carried."""
+
+    rule_id = "guarantees.premium_within_estimate"
+    name = "Premium Charged Within The Estimate"
+    standard = "custom"
+    severity = Severity.WARNING
+    category = RuleCategory.CONSISTENCY
+    description = "Where both are known, the premium the surety charged is not above the estimated one."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results: list[RuleResult] = []
+        for g in _guarantees(context):
+            estimated, actual = _dec(g.get("premium_estimated")), _dec(g.get("premium_actual"))
+            if estimated is None or actual is None:
+                continue
+            ref, currency = g.get("reference"), g.get("currency") or ""
+            passed = actual <= estimated
+            message = (
+                f"The premium of {ref} is {_money(actual, currency)}, "
+                f"{_money(actual - estimated, currency)} above the estimate."
+            )
+            results.append(
+                _result(
+                    self,
+                    passed,
+                    "OK" if passed else message,
+                    ref,
+                    guarantee_id=g.get("id"),
+                    premium_estimated=str(estimated),
+                    premium_actual=str(actual),
+                )
+            )
+        return results
+
+
 _RULES: tuple[ValidationRule, ...] = (
     PerformanceBondBeforeFirstPayment(),
     ExpiryCoversDefectsPeriod(),
     AdvanceCoversOutstanding(),
     AmountMatchesContractPercent(),
+    PremiumWithinEstimate(),
 )
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _RULES)
 
@@ -286,6 +325,7 @@ __all__ = [
     "AmountMatchesContractPercent",
     "ExpiryCoversDefectsPeriod",
     "PerformanceBondBeforeFirstPayment",
+    "PremiumWithinEstimate",
     "evaluate",
     "register_guarantees_rules",
 ]

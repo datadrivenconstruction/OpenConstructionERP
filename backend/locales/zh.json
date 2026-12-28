@@ -60,6 +60,9 @@
     "no_projects": "暂无项目"
   },
   "boq": {
+    "premium_card_currency": "费率表币种为 {card}，变更单币种为 {order}。",
+    "premium_sum_negative": "此变更会使担保金额低于零。",
+    "premium_bond_not_found": "在项目中未找到该保函。",
     "final_price_too_high": "按最终价格计取的费率合计为 {percent}%。达到 100% 时没有任何价格能够覆盖。",
     "final_price_amount_not_positive": "取整、最低收费和扣除额必须大于零。",
     "rate_card_not_found": "该费率表或该行已不存在。",

@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Csak a fizetési és teljesítési garanciának van mindkettőre külön fedezete.",
+    "cover_above_amount": "A fedezet nem lehet nagyobb a garancia összegénél.",
+    "premium_line_missing": "Ez a garanciasor nem szerepel a projekt egyik költségvetésében sem.",
+    "premium_not_for_this": "Becsült díjat csak az általunk adott fizetési és teljesítési garanciákhoz rögzítünk.",
+    "premium_already_there": "Már van rögzített becsült díj. Előbb törölje.",
+    "premium_line_used": "Ezt a sort már a(z) {reference} használja.",
+    "premium_currency": "A garancia pénzneme {bond}, a költségvetésé {bill}.",
     "credit_line_exists": "Ez a hitelkeret már létezik"
   },
   "offer": {

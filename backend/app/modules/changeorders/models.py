@@ -113,6 +113,13 @@ class ChangeOrder(Base):
         JSON,
         nullable=True,
     )
+    # Premium difference worked out from a rate card, with everything it was worked out from,
+    # and, apart from it, what the surety charged for the change. See bond_premium.py.
+    bond_premium_estimate: Mapped[dict | None] = mapped_column(  # type: ignore[assignment]
+        JSON(none_as_null=True),
+        nullable=True,
+    )
+    bond_premium_actual: Mapped[Decimal | None] = mapped_column(MoneyType(18, 4), nullable=True)
     # Cursor into ``approvals`` - points at the active ``step_order`` of
     # the in-flight chain. ``None`` means no chain has been started (a
     # legacy CO using the single-step ``approve`` endpoint). Indexed so

@@ -60,6 +60,9 @@
     "no_projects": "Niciun proiect încă"
   },
   "boq": {
+    "premium_card_currency": "Grila de tarife este în {card}, iar ordinul de modificare în {order}.",
+    "premium_sum_negative": "Modificarea ar duce suma garantată sub zero.",
+    "premium_bond_not_found": "Această garanție nu a fost găsită în proiect.",
     "final_price_too_high": "Cotele la prețul final însumează {percent}%. De la 100% niciun preț nu le poate acoperi.",
     "final_price_amount_not_positive": "Rotunjirea, minimul și deducerea trebuie să fie sume mai mari decât zero.",
     "rate_card_not_found": "Acest tabel de cote sau această linie nu mai există.",

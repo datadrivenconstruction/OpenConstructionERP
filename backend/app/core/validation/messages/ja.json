@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "支払と履行で別々の保証額を持てるのは支払・履行保証だけです。",
+    "cover_above_amount": "保証額は保証の金額を超えることはできません。",
+    "premium_line_missing": "この保証の行は、このプロジェクトの内訳書にありません。",
+    "premium_not_for_this": "見積保証料は、当社が差し入れる支払保証と履行保証にのみ記録します。",
+    "premium_already_there": "見積保証料はすでに記録されています。先に消去してください。",
+    "premium_line_used": "この行はすでに {reference} に使用されています。",
+    "premium_currency": "保証は {bond}、内訳書は {bill} です。",
     "credit_line_exists": "この与信枠は既に存在します"
   },
   "offer": {

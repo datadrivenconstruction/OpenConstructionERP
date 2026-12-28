@@ -400,7 +400,16 @@ class AwardOut(AwardSet):
 
 EstimateMethod = Literal["top_down", "bottom_up", "hybrid"]
 LineKind = Literal[
-    "allowance", "assembly", "labor", "equipment", "material", "subcontractor", "markup", "contingency", "other"
+    "allowance",
+    "assembly",
+    "labor",
+    "equipment",
+    "material",
+    "subcontractor",
+    "markup",
+    "contingency",
+    "bond_premium",
+    "other",
 ]
 
 
@@ -543,11 +552,18 @@ class EstimateLineUpdate(PatchModel):
     baseline_ref: str | None = Field(default=None, max_length=120)
 
 
+class BondPremiumLine(BaseModel):
+    """The bid bond whose quoted premium becomes a line of the estimate."""
+
+    bond_id: uuid.UUID
+
+
 class EstimateLineOut(EstimateLineCreate):
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     estimate_id: uuid.UUID
     line_no: int
+    source_bond_id: uuid.UUID | None = None
     computed_amount: Decimal | None = None
 
 

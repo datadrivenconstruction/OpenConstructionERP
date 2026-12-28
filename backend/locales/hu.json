@@ -60,6 +60,9 @@
     "no_projects": "Még nincs projekt"
   },
   "boq": {
+    "premium_card_currency": "A díjtáblázat pénzneme {card}, a változtatási megbízásé {order}.",
+    "premium_sum_negative": "A módosítás nulla alá vinné a garantált összeget.",
+    "premium_bond_not_found": "Ez a garancia nem található a projektben.",
     "final_price_too_high": "A végső árra számított kulcsok összege {percent}%. 100%-tól egyetlen ár sem fedezi őket.",
     "final_price_amount_not_positive": "A kerekítés, a minimum és a levonás csak nullánál nagyobb összeg lehet.",
     "rate_card_not_found": "Ez a díjtábla vagy tétel már nem létezik.",

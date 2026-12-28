@@ -60,6 +60,9 @@
     "no_projects": "프로젝트가 없습니다"
   },
   "boq": {
+    "premium_card_currency": "요율표는 {card}, 변경 지시는 {order}입니다.",
+    "premium_sum_negative": "이 변경으로 보증 대상 금액이 0 미만이 됩니다.",
+    "premium_bond_not_found": "프로젝트에서 이 보증을 찾을 수 없습니다.",
     "final_price_too_high": "최종 가격에 대한 요율 합계가 {percent}%입니다. 100%부터는 충당할 수 있는 가격이 없습니다.",
     "final_price_amount_not_positive": "반올림, 최소 금액, 공제액은 0보다 커야 합니다.",
     "rate_card_not_found": "이 요율표나 항목이 더 이상 없습니다.",

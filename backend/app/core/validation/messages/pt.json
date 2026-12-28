@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Só uma caução de pagamento e execução tem uma cobertura separada para cada uma.",
+    "cover_above_amount": "A cobertura não pode ser superior ao montante da caução.",
+    "premium_line_missing": "Esta linha de caução não está em nenhum mapa de quantidades deste projeto.",
+    "premium_not_for_this": "O prémio estimado só é registado para as cauções de pagamento e execução que prestamos.",
+    "premium_already_there": "Já existe um prémio estimado registado. Limpe-o primeiro.",
+    "premium_line_used": "Esta linha já é usada para {reference}.",
+    "premium_currency": "A caução está em {bond} e o mapa de quantidades em {bill}.",
     "credit_line_exists": "Esta linha de crédito já existe"
   },
   "offer": {

@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Chỉ bảo lãnh thanh toán và thực hiện hợp đồng mới có mức bảo đảm riêng cho từng loại.",
+    "cover_above_amount": "Mức bảo đảm không được lớn hơn số tiền bảo lãnh.",
+    "premium_line_missing": "Dòng bảo lãnh này không nằm trong bảng khối lượng nào của dự án.",
+    "premium_not_for_this": "Phí ước tính chỉ được ghi cho bảo lãnh thanh toán và thực hiện hợp đồng do chúng ta cấp.",
+    "premium_already_there": "Đã có phí ước tính. Hãy xóa trước.",
+    "premium_line_used": "Dòng này đã được dùng cho {reference}.",
+    "premium_currency": "Bảo lãnh tính bằng {bond} còn bảng khối lượng tính bằng {bill}.",
     "credit_line_exists": "Hạn mức tín dụng này đã tồn tại"
   },
   "offer": {

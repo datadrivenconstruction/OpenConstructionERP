@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Hanya jaminan pembayaran dan pelaksanaan yang memiliki tanggungan terpisah untuk masing-masing.",
+    "cover_above_amount": "Tanggungan tidak boleh melebihi nilai jaminan.",
+    "premium_line_missing": "Baris jaminan ini tidak ada dalam daftar kuantitas proyek ini.",
+    "premium_not_for_this": "Perkiraan premi hanya dicatat untuk jaminan pembayaran dan pelaksanaan yang kami berikan.",
+    "premium_already_there": "Perkiraan premi sudah tercatat. Hapus dahulu.",
+    "premium_line_used": "Baris ini sudah digunakan untuk {reference}.",
+    "premium_currency": "Jaminan dalam {bond} dan daftar kuantitas dalam {bill}.",
     "credit_line_exists": "Fasilitas kredit ini sudah ada"
   },
   "offer": {

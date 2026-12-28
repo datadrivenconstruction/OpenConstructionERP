@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencies import accessible_project_ids
 from app.modules.guarantees import logic as guarantee_logic
 from app.modules.guarantees.models import Guarantee, GuaranteeFacility
+from app.modules.guarantees.service import GuaranteesService
 from app.modules.solicitations import logic
 from app.modules.solicitations.models import (
     PursuitBond,
@@ -99,6 +100,9 @@ _MESSAGES: dict[str, str] = {
     "outcome_currency_mismatch": "The bid outcome is in {outcome} and our offer is in {offer}.",
     "expiry_only_by_extend": "Change the expiry date with an extension, so that its history is kept.",
     "facility_currency_mismatch": "The credit line is in {facility} and the surety program is in {program}.",
+    "premium_unknown": "The premium of this bond is not known yet.",
+    "premium_already_in_estimate": "The premium of this bond is already in the estimate.",
+    "premium_currency_mismatch": "The bond premium is in {bond} and the estimate is in {estimate}.",
     "unpriced_lines": "{lines} estimate line(s) have no price. Confirm that they are carried at zero.",
 }
 
@@ -447,7 +451,7 @@ class SolicitationsService:
         return row
 
     async def link_award(self, bond_id: uuid.UUID, guarantee_ids: list[uuid.UUID]) -> PursuitBond:
-        row = await self._bond(bond_id)
+        row = await self._locked_bond(bond_id)
         guarantees = await self._guarantees(guarantee_ids)
         missing = set(guarantee_ids) - {g.id for g in guarantees}
         if missing:
@@ -465,8 +469,30 @@ class SolicitationsService:
             solicitation.project_id = projects.pop()
         solicitation.status = "awarded"
         await self.session.flush()
+        await self._carry_premium(row, solicitation)
         await self._sync_outcome(solicitation)
         return row
+
+    async def _carry_premium(self, bond: PursuitBond, solicitation: Solicitation) -> None:
+        """Note on the awarded bonds what the pursuit expected them to cost, once and only where nothing is noted.
+
+        The quote of the pursuit counts when it covers payment and performance. Otherwise the bill the
+        estimate was carried into is asked, and only a single bond line there says which figure is meant.
+        """
+        guarantees = await self._guarantees([uuid.UUID(i) for i in bond.awarded_guarantee_ids])
+        register = GuaranteesService(self.session)
+        if bond.premium is not None and bond.premium_covers_payment_performance:
+            source = {"kind": "pursuit_bond", "id": str(bond.id), "name": bond.reference}
+            await register.carry_premium(guarantees, bond.premium, bond.currency, source)
+            return
+        bills = {e.promoted_boq_id for e in await self.list_estimates(solicitation.id) if e.promoted_boq_id}
+        if not bills or solicitation.project_id is None:
+            return
+        lines = [s for s in await register.premium_sources(solicitation.project_id) if s["boq_id"] in bills]
+        if len(lines) == 1 and not lines[0]["used_by"]:
+            line = lines[0]
+            source = {"kind": "boq_markup", "id": str(line["markup_id"]), "name": line["name"], "boq": line["boq_name"]}
+            await register.carry_premium(guarantees, line["amount"], line["currency"], source)
 
     async def _existing_project(self, solicitation: Solicitation) -> uuid.UUID | None:
         """The project the solicitation is filed under, unless that project has been deleted."""
@@ -503,7 +529,9 @@ class SolicitationsService:
         return logic.pursuit_is_closed(row.status, row.our_result)
 
     @staticmethod
-    def _facts(row: PursuitBond, reconciled: bool, pursuit_closed: bool = False) -> logic.BondFacts:
+    def _facts(
+        row: PursuitBond, reconciled: bool, pursuit_closed: bool = False, carried: Decimal = logic.ZERO
+    ) -> logic.BondFacts:
         return logic.BondFacts(
             id=str(row.id),
             program_id=str(row.program_id) if row.program_id else None,
@@ -517,6 +545,7 @@ class SolicitationsService:
             expiry_date=row.expiry_date,
             next_followup_date=row.next_followup_date,
             reconciled=reconciled,
+            carried=carried,
             pursuit_closed=pursuit_closed,
         )
 
@@ -547,14 +576,15 @@ class SolicitationsService:
                     "facility_id": str(by_id[uuid.UUID(i)].facility_id or ""),
                     "currency": by_id[uuid.UUID(i)].currency,
                     "status": by_id[uuid.UUID(i)].status,
+                    "amount": by_id[uuid.UUID(i)].amount,
                 }
                 for i in bond.awarded_guarantee_ids
                 if uuid.UUID(i) in by_id
             ]
-            reconciled = logic.reconciles_with_program(
-                str(program.facility_id) if program.facility_id else None, linked, program.currency
-            )
-            facts.append(self._facts(bond, reconciled, await self._pursuit_closed(bond.solicitation_id)))
+            line = str(program.facility_id) if program.facility_id else None
+            reconciled = logic.reconciles_with_program(line, linked, program.currency)
+            carried = logic.carried_by_program(line, linked, program.currency)
+            facts.append(self._facts(bond, reconciled, await self._pursuit_closed(bond.solicitation_id), carried))
         return used, facts
 
     @staticmethod
@@ -596,7 +626,10 @@ class SolicitationsService:
         by_id = {g.id: g for g in await self._guarantees([uuid.UUID(i) for b in rows for i in b.awarded_guarantee_ids])}
         used, facts = await self._program_load(program, rows, by_id)
         # The stored copy of this bond says whether an award already carries it.
-        bond = replace(bond, reconciled=any(f.id == bond.id and f.reconciled for f in facts))
+        stored = next((f for f in facts if f.id == bond.id), None)
+        if stored is not None:
+            bond = replace(bond, reconciled=stored.reconciled, carried=stored.carried)
+            before = replace(before, carried=stored.carried) if before is not None else None
         others = self._program_capacity(program, [f for f in facts if f.id != bond.id], used, _today())
         warnings = logic.limit_warnings(
             bond, before, others["used_total"], program.aggregate_limit, program.single_job_limit
@@ -1042,6 +1075,7 @@ class SolicitationsService:
         row = await self.get_solicitation(solicitation_id)
         offers = await self.list_offers(solicitation_id)
         by_id = {o.id: o for o in offers}
+        bonds = await self.list_bonds(solicitation_id)
         snapshot = {
             "solicitation": {
                 "currency": row.currency,
@@ -1083,8 +1117,9 @@ class SolicitationsService:
                     "bid_validity_until": b.bid_validity_until,
                     "release_status": b.release_status,
                 }
-                for b in await self.list_bonds(solicitation_id)
+                for b in bonds
             ],
+            "premium_lines": await self._premium_lines(solicitation_id, bonds),
         }
         return [
             {
@@ -1094,6 +1129,22 @@ class SolicitationsService:
                 "element_ref": r.element_ref,
             }
             for r in await evaluate(snapshot, target_id=str(solicitation_id))
+        ]
+
+    async def _premium_lines(self, solicitation_id: uuid.UUID, bonds: list[PursuitBond]) -> list[dict[str, Any]]:
+        """Bond premium lines of the current estimate revision, next to what each bond says today."""
+        estimates = await self.list_estimates(solicitation_id)
+        if not estimates or estimates[-1].promoted_boq_id:
+            return []
+        by_id = {b.id: b for b in bonds}
+        return [
+            {
+                "reference": by_id[line.source_bond_id].reference,
+                "line_amount": logic.line_amount(line.quantity, line.unit_cost, line.amount, estimates[-1].currency),
+                "premium": by_id[line.source_bond_id].premium,
+            }
+            for line in await self.list_estimate_lines(estimates[-1].id)
+            if line.source_bond_id in by_id
         ]
 
     async def rate_benchmarks(
@@ -1441,6 +1492,7 @@ class SolicitationsService:
                                     "wbs_code",
                                     "schedule_ref",
                                     "baseline_ref",
+                                    "source_bond_id",
                                 )
                             },
                         )
@@ -1500,6 +1552,39 @@ class SolicitationsService:
             rows.append(row)
         await self.session.flush()
         return rows
+
+    async def add_bond_premium(self, estimate_id: uuid.UUID, bond_id: uuid.UUID) -> SolicitationEstimateLine:
+        """The quoted premium of one bid bond as its own line of the estimate, once."""
+        estimate = await self._estimate(estimate_id)
+        await self._locked(estimate.solicitation_id)
+        await self.session.refresh(estimate)
+        await self._editable(estimate_id)
+        bond = await self._bond(bond_id)
+        if bond.solicitation_id != estimate.solicitation_id:
+            raise _not_found("Bid bond")
+        lines = await self.list_estimate_lines(estimate_id)
+        if any(line.source_bond_id == bond.id for line in lines):
+            raise _problem(status.HTTP_409_CONFLICT, "premium_already_in_estimate")
+        if bond.premium is None:
+            raise _problem(status.HTTP_409_CONFLICT, "premium_unknown")
+        if bond.currency != estimate.currency:
+            raise _problem(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "premium_currency_mismatch",
+                bond=bond.currency,
+                estimate=estimate.currency or "?",
+            )
+        row = SolicitationEstimateLine(
+            estimate_id=estimate_id,
+            line_no=max((line.line_no for line in lines), default=0) + 1,
+            kind="bond_premium",
+            description=" - ".join(part for part in (bond.reference, bond.issuer) if part),
+            amount=bond.premium,
+            source_bond_id=bond.id,
+        )
+        self.session.add(row)
+        await self.session.flush()
+        return row
 
     async def update_estimate_line(self, line_id: uuid.UUID, data: EstimateLineUpdate) -> SolicitationEstimateLine:
         row = await self.session.get(SolicitationEstimateLine, line_id)

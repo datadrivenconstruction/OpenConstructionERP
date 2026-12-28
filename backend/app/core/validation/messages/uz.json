@@ -3473,6 +3473,13 @@
     }
   },
   "guarantees": {
+    "cover_only_on_combined": "Faqat toʻlov va ijro kafolatida har biri uchun alohida qoplama boʻladi.",
+    "cover_above_amount": "Qoplama kafolat summasidan oshmasligi kerak.",
+    "premium_line_missing": "Bu kafolat qatori ushbu loyiha vedomostida yoʻq.",
+    "premium_not_for_this": "Taxminiy mukofot puli faqat biz beradigan toʻlov va ijro kafolatlari uchun yoziladi.",
+    "premium_already_there": "Taxminiy mukofot puli allaqachon yozilgan. Avval uni oʻchiring.",
+    "premium_line_used": "Bu qator {reference} uchun allaqachon ishlatilgan.",
+    "premium_currency": "Kafolat {bond} valyutasida, vedomost {bill} valyutasida.",
     "credit_line_exists": "Bu kredit liniyasi allaqachon mavjud"
   },
   "offer": {
