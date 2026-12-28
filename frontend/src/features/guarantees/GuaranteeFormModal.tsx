@@ -60,6 +60,8 @@ interface FormState {
   bid_id: string;
   facility_id: string;
   notes: string;
+  performance_cover: string;
+  payment_cover: string;
 }
 
 const EMPTY: FormState = {
@@ -91,6 +93,8 @@ const EMPTY: FormState = {
   bid_id: '',
   facility_id: '',
   notes: '',
+  performance_cover: '',
+  payment_cover: '',
 };
 
 const AMOUNT_RE = /^\d+(\.\d+)?$/;
@@ -160,7 +164,9 @@ export function GuaranteeFormModal({
   const refMissing = form.reference.trim() === '';
   const amountBad = !AMOUNT_RE.test(normaliseDecimal(form.amount));
   const currencyBad = !/^[A-Za-z]{3}$/.test(form.currency.trim());
-  const canSubmit = !refMissing && !amountBad && !currencyBad;
+  const covers = ['performance_cover', 'payment_cover'] as const;
+  const coverBad = type === 'payment_performance_bond' && covers.some((k) => form[k].trim() !== '' && !AMOUNT_RE.test(normaliseDecimal(form[k])));
+  const canSubmit = !refMissing && !amountBad && !currencyBad && !coverBad;
 
   const submit = () => {
     if (!canSubmit) return;
@@ -184,6 +190,9 @@ export function GuaranteeFormModal({
         notes: form.notes.trim(),
         ...(type === 'advance_payment'
           ? { advance_amount: normaliseDecimal(form.advance_amount), advance_recovery_pct: normaliseDecimal(form.advance_recovery_pct) }
+          : {}),
+        ...(type === 'payment_performance_bond'
+          ? { performance_cover: normaliseDecimal(form.performance_cover), payment_cover: normaliseDecimal(form.payment_cover) }
           : {}),
         ...(type === 'bid_bond' ? { tender_id: form.tender_id.trim(), bid_id: form.bid_id.trim() } : {}),
         ...(form.direction === 'received' ? { subcontractor_id: form.subcontractor_id.trim() } : {}),
@@ -241,6 +250,16 @@ export function GuaranteeFormModal({
         <WideModalField label={t('guarantees.field_currency', { defaultValue: 'Currency' })} required hint={t('guarantees.field_currency_hint', { defaultValue: 'Three-letter code, e.g. EUR' })}>
           <input className={inputCls} maxLength={3} value={form.currency} onChange={(e) => set('currency', e.target.value)} />
         </WideModalField>
+        {type === 'payment_performance_bond' && (
+          <>
+            <WideModalField label={t('guarantees.performance_cover', { defaultValue: 'Covered for performance' })} hint={t('guarantees.cover_hint', { defaultValue: 'Leave empty when it is the full amount' })}>
+              <input className={inputCls} inputMode="decimal" value={form.performance_cover} onChange={(e) => set('performance_cover', e.target.value)} />
+            </WideModalField>
+            <WideModalField label={t('guarantees.payment_cover', { defaultValue: 'Covered for payment' })} hint={t('guarantees.cover_hint', { defaultValue: 'Leave empty when it is the full amount' })}>
+              <input className={inputCls} inputMode="decimal" value={form.payment_cover} onChange={(e) => set('payment_cover', e.target.value)} />
+            </WideModalField>
+          </>
+        )}
         <WideModalField label={t('guarantees.field_form_code', { defaultValue: 'Standard form' })}>
           <input className={inputCls} value={form.form_code} onChange={(e) => set('form_code', e.target.value)} />
         </WideModalField>

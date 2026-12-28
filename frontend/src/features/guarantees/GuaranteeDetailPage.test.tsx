@@ -44,7 +44,8 @@ function renderPage() {
 }
 
 const serve = (outcome: GuaranteeDetail | Error) =>
-  vi.mocked(apiGet).mockImplementation(async () => {
+  vi.mocked(apiGet).mockImplementation(async (url: string) => {
+    if (url.includes('/premium-sources')) return [] as never;
     if (outcome instanceof Error) throw outcome;
     return outcome as never;
   });
@@ -74,6 +75,14 @@ describe('GuaranteeDetailPage', () => {
     renderPage();
     await screen.findByText('Released');
     expect(screen.queryAllByRole('button').some((b) => /^delete$/i.test((b.textContent ?? '').trim()))).toBe(false);
+  });
+
+  it('shows both covers of a combined bond, the face amount standing in for one left empty', async () => {
+    serve(detail({ guarantee_type: 'payment_performance_bond', amount: '1000000', performance_cover: null, payment_cover: '400000', currency: 'USD' }));
+    renderPage();
+    const cover = async (label: string) => (await screen.findByText(label)).nextElementSibling?.textContent ?? '';
+    expect(await cover('Covered for performance')).toContain('1,000,000');
+    expect(await cover('Covered for payment')).toContain('400,000');
   });
 
   it('says not found for a 404 but a load failure for a server error', async () => {

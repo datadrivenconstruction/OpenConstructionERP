@@ -68,6 +68,7 @@ import { ProvabilityGauge, EvidenceThreadPanel } from '@/features/claims-evidenc
 import { ApprovalTimeline } from './ApprovalTimeline';
 import { changedItemFields, itemsAreEditable, itemsLockedReason } from './itemsGate';
 import { ChangeOrderAllocations, type CommitmentAllocation } from './ChangeOrderAllocations';
+import { ChangeOrderBondPremium } from './ChangeOrderBondPremium';
 import { ImpactSimulator, type SavedScenario } from './ImpactSimulator';
 import { changeOrderSource } from './changeOrderSource';
 import { useAiEnabled } from '@/shared/hooks/useAiEnabled';
@@ -2271,6 +2272,7 @@ function DetailView({
         currency={order.currency}
         canEdit={order.status !== 'rejected'}
       />
+      <ChangeOrderBondPremium key={`premium-${order.id}`} orderId={order.id} />
 
       {/* Related records — the commitment (PO) and RFI links the CO ties to,
           plus the source variation when this CO was mirrored from a variation

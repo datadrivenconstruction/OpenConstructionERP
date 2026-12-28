@@ -34,6 +34,7 @@ vi.mock('./api', () => ({
   CONTRACT_SECURITY_TYPES: [
     'performance_bond',
     'payment_bond',
+    'payment_performance_bond',
     'advance_payment_bond',
     'retention_bond',
     'parent_company_guarantee',
@@ -260,6 +261,29 @@ describe('<ContractSecuritiesPanel>', () => {
         currency: 'GBP',
       }),
     );
+  });
+
+  it('takes the cover per kind on a new combined bond and leaves an empty one out', async () => {
+    listMock.mockResolvedValue([]);
+    renderPanel('USD');
+    fireEvent.click(await screen.findByRole('button', { name: /Add security/ }));
+    expect(screen.queryByLabelText('Covered for payment')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Type'), {
+      target: { value: 'payment_performance_bond' },
+    });
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: '1000000' } });
+    fireEvent.change(screen.getByLabelText('Covered for payment'), {
+      target: { value: '500000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+    const body = createMock.mock.calls[0]![1];
+    expect(body).toMatchObject({
+      security_type: 'payment_performance_bond',
+      amount: '1000000',
+      payment_cover: '500000',
+    });
+    expect(body).not.toHaveProperty('performance_cover');
   });
 
   it('will not submit a face value that is not a number', async () => {

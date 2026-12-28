@@ -1974,6 +1974,7 @@ export function getSecurityCoverage(
 export const CONTRACT_SECURITY_TYPES = [
   'performance_bond',
   'payment_bond',
+  'payment_performance_bond',
   'advance_payment_bond',
   'retention_bond',
   'parent_company_guarantee',
@@ -2012,6 +2013,9 @@ export interface ContractSecurity {
   provider_name: string;
   /** Face value. Decimal on the wire, so keep the string when round-tripping. */
   amount: number | string;
+  /** Bond for both payment and performance only: the cover per kind, null for the face value. */
+  performance_cover?: string | null;
+  payment_cover?: string | null;
   /** Per row, not per contract: a bond can be issued in another currency. */
   currency: string;
   /** Decimal on the wire; null when the row was entered as a flat sum. */
@@ -2048,6 +2052,8 @@ export interface ContractSecurityCreate {
   status?: string;
   document_id?: string | null;
   notes?: string | null;
+  performance_cover?: string;
+  payment_cover?: string;
 }
 
 /**

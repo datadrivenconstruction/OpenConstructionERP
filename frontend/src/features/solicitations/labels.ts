@@ -78,6 +78,7 @@ export const RULE: Labels = {
   'solicitations.bond_expiring_soon': ['solicitations.rule_bond_expiring_soon', 'The bond expires soon'],
   'solicitations.mandatory_item_open': ['solicitations.rule_mandatory_item_open', 'A mandatory item is not checked yet'],
   'solicitations.item_due_after_bid': ['solicitations.rule_item_due_after_bid', 'The item is due after the bid due date'],
+  'solicitations.bond_premium_line_current': ['solicitations.rule_bond_premium_line_current', 'The bond premium line no longer matches the quote'],
   'solicitations.item_self_checked': ['solicitations.rule_item_self_checked', 'Prepared and checked by the same person'],
 };
 
@@ -135,6 +136,7 @@ export const LINE_KIND: Labels = {
   subcontractor: ['boq.res_subcontractor', 'Subcontractor'],
   markup: ['bid_day.markup', 'Markup'],
   contingency: ['boq.markup_contingency', 'Contingency'],
+  bond_premium: ['solicitations.kind_bond_premium', 'Bond premium'],
   other: ['boq.res_other', 'Other'],
 };
 
