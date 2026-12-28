@@ -5,7 +5,7 @@
 The rules read one payload, built by ``RequirementSpecService.validation_payload``::
 
     {"article_code", "lines": [...], "targets": [...], "requirements": {id: {...}},
-     "current_hash", "released_hash", "sources": [...]}
+     "linked": [requirement ids with a BOQ item], "current_hash", "released_hash", "sources": [...]}
 
 Every rule calls the same pure functions the service uses (``rules.py``) and keeps the findings of its
 own codes, so a check has one implementation.
@@ -46,6 +46,9 @@ def _all_findings(context: ValidationContext) -> list[rules.Finding]:
         lines=data.get("lines") or [],
         targets=data.get("targets") or [],
         requirements=data.get("requirements") or {},
+    )
+    found += rules.position_findings(
+        article_code=data["article_code"], lines=data.get("lines") or [], linked=data.get("linked") or []
     )
     found += rules.release_findings(
         article_code=data["article_code"],
@@ -133,6 +136,16 @@ class RequirementsVerifiable(_SpecRule):
     codes = ("requirement_unverifiable", "requirement_without_origin")
 
 
+class RequirementWithoutPosition(_SpecRule):
+    key = "requirement_without_position"
+    rule_id = "requirement_spec.requirement_without_position"
+    name = "Requirement Has a BOQ Item"
+    category = RuleCategory.COMPLETENESS
+    severity = Severity.WARNING
+    description = "Once an article is linked to the BOQ, every requirement of it names the item that covers it."
+    codes = ("requirement_without_position",)
+
+
 class ReleaseCurrent(_SpecRule):
     key = "release_current"
     rule_id = "requirement_spec.release_current"
@@ -156,6 +169,7 @@ SPEC_RULES: tuple[type[ValidationRule], ...] = (
     TargetsConfirmed,
     ConstraintsConsistent,
     RequirementsVerifiable,
+    RequirementWithoutPosition,
     ReleaseCurrent,
     SourcesReliable,
 )

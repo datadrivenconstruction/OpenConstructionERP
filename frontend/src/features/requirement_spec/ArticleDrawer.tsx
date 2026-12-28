@@ -3,13 +3,14 @@
 //
 // The specification of one article: the requirements linked to it (a suggested
 // link waits for a person to confirm it, with the confidence it came with), what
-// the validation rules say, the releases with the date each became effective,
-// and the verification of the current release.
+// the validation rules say, the releases with the date each was issued and their
+// printable sheet, the BOQ items of each requirement, and the verification of the
+// current release.
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Check, Link2, Send, ShieldCheck, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, Download, Link2, Send, ShieldCheck, Trash2 } from 'lucide-react';
 
 import { fetchRequirementSetDetail, type Requirement } from '@/features/requirements/api';
 import { Badge, Button, ConfidenceBadge, DateDisplay, SideDrawer } from '@/shared/ui';
@@ -20,6 +21,7 @@ import {
   SELECTOR_KINDS,
   VERIFICATION_METHODS,
   confirmTarget,
+  downloadReleaseSheet,
   getArticle,
   getRelease,
   linkTarget,
@@ -31,8 +33,10 @@ import {
   reqSpecKeys,
   type Article,
   type Outcome,
+  type Release,
   type SelectorKind,
 } from './api';
+import { RequirementBoqItems } from './RequirementBoqItems';
 import {
   OUTCOME_TONE,
   RELEASE_STATE_TONE,
@@ -53,7 +57,7 @@ interface Props {
 }
 
 export function ArticleDrawer({ projectId, articleId, setIds, onClose }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const tt = t as TFn;
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
@@ -64,6 +68,10 @@ export function ArticleDrawer({ projectId, articleId, setIds, onClose }: Props) 
 
   const confirm = useMutation({ mutationFn: (id: string) => confirmTarget(projectId, id), onSuccess: refresh, onError: fail });
   const remove = useMutation({ mutationFn: (id: string) => removeTarget(projectId, id), onSuccess: refresh, onError: fail });
+  const sheet = useMutation({
+    mutationFn: (r: Release) => downloadReleaseSheet(projectId, r, article?.code ?? '', i18n.language),
+    onError: fail,
+  });
   const [note, setNote] = useState('');
   const release = useMutation({
     mutationFn: () => releaseArticle(projectId, articleId, note),
@@ -151,6 +159,15 @@ export function ArticleDrawer({ projectId, articleId, setIds, onClose }: Props) 
                       aria-label={t('common.remove', { defaultValue: 'Remove' })}
                       onClick={() => remove.mutate(target.id)}
                     />
+                    {target.confirmed ? (
+                      <RequirementBoqItems
+                        projectId={projectId}
+                        articleId={article.id}
+                        requirementId={target.requirement_id}
+                        items={article.boq_links?.[target.requirement_id] ?? []}
+                        onChanged={refresh}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -165,10 +182,11 @@ export function ArticleDrawer({ projectId, articleId, setIds, onClose }: Props) 
                 <thead>
                   <tr>
                     <th className="text-start">{t('requirementSpec.field.version', { defaultValue: 'Version' })}</th>
-                    <th className="text-start">{t('requirementSpec.field.effective_from', { defaultValue: 'Effective from' })}</th>
+                    <th className="text-start">{t('requirementSpec.field.released_on', { defaultValue: 'Released on' })}</th>
                     <th className="text-end">{t('requirementSpec.field.lines', { defaultValue: 'Lines' })}</th>
                     <th className="text-start">{t('common.status', { defaultValue: 'Status' })}</th>
                     <th className="text-start">{t('common.notes', { defaultValue: 'Notes' })}</th>
+                    <th><span className="sr-only">{t('requirementSpec.sheet.title', { defaultValue: 'Specification sheet' })}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -183,6 +201,18 @@ export function ArticleDrawer({ projectId, articleId, setIds, onClose }: Props) 
                         </Badge>
                       </td>
                       <td className="text-content-secondary">{r.note}</td>
+                      <td className="text-end">
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon={<Download size={14} />}
+                          loading={sheet.isPending && sheet.variables?.id === r.id}
+                          onClick={() => sheet.mutate(r)}
+                          data-testid={`reqspec-sheet-${r.version_no}`}
+                        >
+                          {t('requirementSpec.sheet.title', { defaultValue: 'Specification sheet' })}
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

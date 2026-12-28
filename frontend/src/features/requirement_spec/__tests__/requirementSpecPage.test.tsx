@@ -23,6 +23,9 @@ vi.mock('../api', async (importOriginal) => {
     reviewSource: vi.fn(),
     confirmTarget: vi.fn(),
     ingestSource: vi.fn(),
+    searchBoqItems: vi.fn(),
+    linkBoqItem: vi.fn(),
+    downloadReleaseSheet: vi.fn(),
   };
 });
 vi.mock('@/features/requirements/api', () => ({ fetchRequirementSetDetail: vi.fn() }));
@@ -193,6 +196,38 @@ describe('RequirementSpecPage', () => {
     expect(within(screen.getByTestId('reqspec-findings')).getByText(/fire_rating/)).toBeTruthy();
     fireEvent.click(screen.getByTestId('reqspec-confirm-t1'));
     await waitFor(() => expect(mocked.confirmTarget).toHaveBeenCalledWith('p1', 't1'));
+  });
+
+  it('prints a release, calls its date the release date, and links a BOQ item by code', async () => {
+    const released = article({
+      targets: [{ ...article().targets[0]!, confirmed: true }],
+      findings: [],
+      releases: [
+        { id: 'rel2', article_id: 'a1', version_no: 2, status: 'current', snapshot_hash: 'h', line_count: 1, brief_issue_id: null, released_at: '2026-12-01T10:00:00Z', note: '' },
+      ],
+    });
+    mocked.listArticles.mockResolvedValue({
+      items: [{ id: 'a1', code: 'W-01', title: 'External wall', article_kind: 'assembly', status: 'released', released_version: 2 }],
+      total: 1,
+    });
+    mocked.getArticle.mockResolvedValue(released);
+    mocked.downloadReleaseSheet.mockResolvedValue();
+    mocked.linkBoqItem.mockResolvedValue(released);
+    mocked.searchBoqItems.mockResolvedValue({
+      items: [{ position_id: 'pos1', ordinal: '03.01', description: 'Fire wall EI90', unit: 'm2', boq_name: 'Main' }],
+      truncated: false,
+    });
+    renderPage('/projects/p1/requirement-spec?tab=articles');
+    fireEvent.click(await screen.findByTestId('reqspec-article-W-01'));
+    const releases = await screen.findByTestId('reqspec-releases');
+    expect(within(releases).getByText('Released on')).toBeTruthy();
+    expect(within(releases).queryByText('Effective from')).toBeNull();
+    fireEvent.click(screen.getByTestId('reqspec-sheet-2'));
+    await waitFor(() => expect(mocked.downloadReleaseSheet).toHaveBeenCalledWith('p1', released.releases[0], 'W-01', 'en'));
+    const boq = screen.getByTestId('reqspec-boq-r1');
+    fireEvent.click(within(boq).getByText('Link a BOQ item'));
+    fireEvent.click(await within(boq).findByText('Fire wall EI90'));
+    await waitFor(() => expect(mocked.linkBoqItem).toHaveBeenCalledWith('p1', 'a1', { requirement_id: 'r1', position_id: 'pos1' }));
   });
 });
 
