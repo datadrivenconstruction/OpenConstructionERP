@@ -8,9 +8,10 @@ from collections import defaultdict
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.erp_chat.project_reads import NotInProjectError, others_note, page_info, page_note, select_bills
 from app.modules.mcp.auth import McpPrincipal
 from app.modules.mcp.registry import register_read_tool
 from app.modules.mcp.tools import (
@@ -101,6 +102,7 @@ async def _search_boq(session: AsyncSession, args: dict[str, Any], principal: Mc
     if not query:
         raise ToolError("invalid_arguments", "'query' is required.")
     limit = _int_arg(args, "limit", 25, 1, 200)
+    offset = _int_arg(args, "offset", 0, 0, 1_000_000)
     await require_project(session, project_id, principal)
     like = f"%{query.replace('%', '').replace('_', ' ')}%"
     stmt = (
@@ -110,31 +112,39 @@ async def _search_boq(session: AsyncSession, args: dict[str, Any], principal: Mc
     )
     if args.get("boq_id"):
         stmt = stmt.where(Position.boq_id == _uuid_arg(args, "boq_id"))
-    rows = (await session.execute(stmt.order_by(Position.ordinal).limit(limit))).scalars().all()
+    total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    rows = (
+        (await session.execute(stmt.order_by(Position.ordinal, Position.id).offset(offset).limit(limit)))
+        .scalars()
+        .all()
+    )
     items = [_position_row(p) for p in rows]
+    page = page_info("positions", offset=offset, returned=len(items), total=total)
     return ToolOutcome(
-        data={"project_id": str(project_id), "query": query, "positions": items},
-        summary=f"{len(items)} position(s) match.",
+        data={"project_id": str(project_id), "query": query, "positions": items, "page": page},
+        summary=f"{total} position(s) match." + page_note(page),
         project_id=str(project_id),
     )
 
 
 async def _compare(session: AsyncSession, args: dict[str, Any], principal: McpPrincipal) -> ToolOutcome:
-    from app.modules.boq.models import BOQ, Position
+    from app.modules.boq.models import Position
     from app.modules.takeoff.models import TakeoffMeasurement as M
     from app.modules.takeoff.service import effective_takeoff_quantity
 
     project_id = _uuid_arg(args, "project_id")
     await require_project(session, project_id, principal)
     boq_id = _uuid_arg(args, "boq_id", required=False)
-    boq_stmt = select(BOQ).where(BOQ.project_id == project_id).order_by(BOQ.created_at.asc())
-    if boq_id:
-        boq_stmt = boq_stmt.where(BOQ.id == boq_id)
-    boq = (await session.execute(boq_stmt.limit(1))).scalar_one_or_none()
-    if boq is None:
-        raise ToolError("boq_not_found", "Bill of quantities not found in this project.")
+    try:
+        bills = await select_bills(session, project_id, boq_id)
+    except NotInProjectError as exc:
+        raise ToolError("boq_not_found", str(exc)) from None
+    if not bills.current:
+        raise ToolError("boq_not_found", "This project has no current bill of quantities." + others_note(bills))
+    bill_names = {b.id: b.name for b in bills.current}
     positions = {
-        str(p.id): p for p in (await session.execute(select(Position).where(Position.boq_id == boq.id))).scalars()
+        str(p.id): p
+        for p in (await session.execute(select(Position).where(Position.boq_id.in_(list(bill_names))))).scalars()
     }
     sums: dict[str, Decimal] = defaultdict(Decimal)
     units: dict[str, str] = {}
@@ -165,6 +175,7 @@ async def _compare(session: AsyncSession, args: dict[str, Any], principal: McpPr
         rows.append(
             {
                 "position_id": pid,
+                "boq_name": bill_names[pos.boq_id],
                 "ordinal": pos.ordinal,
                 "description": pos.description,
                 "bill_quantity": format(billed.normalize(), "f"),
@@ -180,11 +191,13 @@ async def _compare(session: AsyncSession, args: dict[str, Any], principal: McpPr
     return ToolOutcome(
         data={
             "project_id": str(project_id),
-            "boq": {"id": str(boq.id), "name": boq.name},
+            "boqs": [{"id": str(b.id), "name": b.name, "status": b.status} for b in bills.current],
+            "other_bills": bills.named_others(),
             "linked": rows,
             "mismatched": mismatched,
         },
-        summary=f"{len(rows)} position(s) carry takeoff quantities; {mismatched} differ from the bill.",
+        summary=f"{len(rows)} position(s) carry takeoff quantities; {mismatched} differ from the bill."
+        + others_note(bills),
         project_id=str(project_id),
     )
 
@@ -223,8 +236,14 @@ _tool(
 _tool(
     "search_boq",
     "Search bill positions",
-    "Find positions by words in the description or by position number, across the project's bills.",
-    {"query": {"type": "string"}, "boq_id": _UUID, "limit": {"type": "integer", "minimum": 1, "maximum": 200}},
+    "Find positions by words in the description or by position number, across all bills of the project, older "
+    "revisions included (see boq_id). Returns a page: pass page.next_offset as offset for more.",
+    {
+        "query": {"type": "string"},
+        "boq_id": _UUID,
+        "offset": {"type": "integer", "minimum": 0},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 200},
+    },
     ["query"],
     _search_boq,
     "find",
@@ -234,7 +253,7 @@ _tool(
     "compare_boq_with_takeoff",
     "Compare bill and takeoff",
     "For every bill position that has confirmed takeoff measurements linked to it: the bill quantity, the takeoff "
-    "quantity and the difference. Use it to find positions that drifted from the drawings.",
+    "quantity and the difference. Covers the bills of the current estimate unless boq_id is given. Use it to find positions that drifted from the drawings.",
     {"boq_id": _UUID},
     [],
     _compare,
