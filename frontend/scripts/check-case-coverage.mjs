@@ -733,7 +733,22 @@ function run(args) {
       try {
         git(['merge-base', '--is-ancestor', manifest.measured_at, 'HEAD'], REPO_ROOT, { stdio: 'ignore' });
       } catch {
-        failures.push({ kind: 'provenance', reason: `was measured at ${manifest.measured_at.slice(0, 9)}, which is not an ancestor of HEAD` });
+        /* A shallow checkout can hold the commit as a separate root. Only then, with no common
+         * ancestor in sight, is the order unknown; two commits that share one are still judged. */
+        const shallow = git(['rev-parse', '--is-shallow-repository'], REPO_ROOT).toString().trim() === 'true';
+        const related = (() => {
+          try {
+            git(['merge-base', manifest.measured_at, 'HEAD'], REPO_ROOT, { stdio: 'ignore' });
+            return true;
+          } catch {
+            return false;
+          }
+        })();
+        if (shallow && !related) {
+          console.log(`  this checkout is shallow, so the place of measured_at ${manifest.measured_at.slice(0, 9)} in the history was not checked`);
+        } else {
+          failures.push({ kind: 'provenance', reason: `was measured at ${manifest.measured_at.slice(0, 9)}, which is not an ancestor of HEAD` });
+        }
       }
     }
   }
