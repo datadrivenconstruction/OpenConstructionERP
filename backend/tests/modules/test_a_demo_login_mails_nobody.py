@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 import pytest_asyncio
+from sqlalchemy import update
 
 from app.core.demo_mail import demo_mail_message
 from app.core.email.base import DeliveryResult
 from app.core.email.service import EmailService
+from app.modules.portal.models import PortalMagicLink
 from app.modules.portal.router import router as portal_router
 from app.modules.property_dev.router import router as property_dev_router
 from app.modules.reporting.router import router as reporting_router
@@ -236,3 +238,37 @@ async def test_a_portal_invitation_gives_the_link_but_is_not_mailed(session, out
         assert answer["magic_link_token"]
         assert answer["email_status"] == ("failed" if demo else "sent")
     assert outbox == ([] if demo else [VENDOR, VENDOR])
+
+
+async def test_a_guest_of_a_demo_login_gets_no_sign_in_link_by_mail(session, outbox, caller, monkeypatch) -> None:
+    from contextlib import asynccontextmanager
+
+    demo, user_id, _ = caller
+
+    @asynccontextmanager
+    async def _factory():
+        yield session
+
+    async def _expire_interval():
+        await session.execute(update(PortalMagicLink).values(created_at=datetime.now(UTC) - timedelta(hours=1)))
+        await session.flush()
+
+    monkeypatch.setattr("app.database.async_session_factory", _factory)
+    invite = {"email": VENDOR, "portal_role": "client", "send_email": False}
+    assert (await _post(portal_router, session, user_id, "/admin/users/invite", invite)).status_code == 201
+    await _expire_interval()
+
+    unknown = await _post(portal_router, session, user_id, "/auth/magic-link", {"email": "ghost@alpha-build.com"})
+    known = await _post(portal_router, session, user_id, "/auth/magic-link", {"email": VENDOR})
+    assert unknown.status_code == known.status_code == 202
+    assert unknown.json() == known.json()
+    assert outbox == ([] if demo else [VENDOR])
+
+    # Once a real person has invited the same guest, links go out, and a demo login cannot undo that.
+    person = (await make_user(session, role="admin")).id
+    for inviter in (person, user_id):
+        await _post(portal_router, session, inviter, "/admin/users/invite", invite)
+    await _expire_interval()
+    outbox.clear()
+    await _post(portal_router, session, user_id, "/auth/magic-link", {"email": VENDOR})
+    assert outbox == [VENDOR]
