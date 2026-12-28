@@ -27,6 +27,7 @@ import {
 import clsx from 'clsx';
 import { apiGet } from '@/shared/lib/api';
 import { copyToClipboard } from '@/shared/lib/browser';
+import { STAR_REPOS } from '@/shared/lib/starRepos';
 import {
   reviewAskShownWithin,
   CROSS_SURFACE_QUIET_MS,
@@ -369,42 +370,59 @@ function SupportUsModal({ onClose, copied, setCopied }: ModalProps) {
 
         {/* Actions: two columns from lg so the whole panel fits 1366x768 without scrolling. */}
         <div className="px-6 sm:px-8 pt-4 grid gap-3 lg:grid-cols-2">
-          {/* 1. Star on GitHub */}
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-firstfocus="true"
+          {/* 1. Star on GitHub: one ask, one button per project */}
+          <div
             className={clsx(
-              'group flex items-start gap-3 rounded-xl border-2 p-4',
+              'rounded-xl border-2 p-4',
               'border-semantic-warning/30 bg-gradient-to-br from-amber-50/60 to-orange-50/30',
               'dark:border-amber-500/30 dark:from-amber-950/30 dark:to-orange-950/20',
-              'hover:border-semantic-warning/60 hover:shadow-md hover:-translate-y-0.5 transition-all',
             )}
           >
-            <div className="shrink-0 h-11 w-11 rounded-xl bg-semantic-warning/15 text-semantic-warning flex items-center justify-center group-hover:bg-semantic-warning group-hover:text-white transition-colors">
-              <Star size={20} strokeWidth={1.75} className="fill-current" />
+            <div className="flex items-start gap-3">
+              <div className="shrink-0 h-11 w-11 rounded-xl bg-semantic-warning/15 text-semantic-warning flex items-center justify-center">
+                <Star size={20} strokeWidth={1.75} className="fill-current" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm sm:text-base font-semibold text-content-primary flex items-center gap-2">
+                  {t('support.action_star_title', {
+                    defaultValue: 'Star us on GitHub',
+                  })}
+                  <Github size={14} className="text-content-tertiary" />
+                </h3>
+                <p className="mt-0.5 text-xs text-content-secondary leading-relaxed">
+                  {t('support.action_star_body', {
+                    defaultValue:
+                      '30 seconds. Stars are how new construction teams discover the project and how we secure time for the next release.',
+                  })}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-sm sm:text-base font-semibold text-content-primary flex items-center gap-2">
-                {t('support.action_star_title', {
-                  defaultValue: 'Star us on GitHub',
-                })}
-                <Github size={14} className="text-content-tertiary" />
-              </h3>
-              <p className="mt-0.5 text-xs text-content-secondary leading-relaxed">
-                {t('support.action_star_body', {
-                  defaultValue:
-                    '30 seconds. Stars are how new construction teams discover the project and how we secure time for the next release.',
-                })}
-              </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {STAR_REPOS.map((repo, i) => (
+                <a
+                  key={repo.name}
+                  href={repo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-firstfocus={i === 0 ? 'true' : undefined}
+                  className={clsx(
+                    'group inline-flex min-w-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2',
+                    'border-semantic-warning/40 bg-surface-primary text-xs font-semibold text-content-primary',
+                    'hover:border-semantic-warning hover:bg-semantic-warning/10 transition-colors',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-oe-blue',
+                  )}
+                >
+                  <Star
+                    size={13}
+                    className="shrink-0 fill-amber-400 text-semantic-warning transition-transform group-hover:scale-125"
+                    aria-hidden
+                  />
+                  <span className="truncate">{repo.name}</span>
+                  <ExternalLink size={11} className="shrink-0 text-content-quaternary" aria-hidden />
+                </a>
+              ))}
             </div>
-            <ExternalLink
-              size={14}
-              className="shrink-0 mt-1 text-content-quaternary group-hover:text-semantic-warning transition-colors"
-              aria-hidden
-            />
-          </a>
+          </div>
 
           {/* 2. Review on G2 */}
           <a
