@@ -29,6 +29,7 @@ def _service(line: SimpleNamespace) -> tuple[ContractsService, AsyncMock]:
     svc.line_repo = SimpleNamespace(get_by_id=AsyncMock(return_value=line), update_fields=update_fields)
     svc._assert_line_may_be_linked = AsyncMock()  # type: ignore[method-assign]
     svc._assert_line_may_change = AsyncMock()  # type: ignore[method-assign]
+    svc._assert_link_is_not_in_breakdown = AsyncMock()  # type: ignore[method-assign]
     return svc, update_fields
 
 

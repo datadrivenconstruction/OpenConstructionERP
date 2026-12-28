@@ -2370,6 +2370,7 @@
       "grand_total": "Чыгым планынын жыйынтыгы",
       "basis_direct": "Түз чыгымдан {pct}%",
       "basis_running": "Аралык жыйынтыктан {pct}%",
+      "basis_final": "Акыркы баадан {pct}%",
       "basis_lump": "Бекитилген сумма",
       "basis_banded": "Баскычтуу тариф",
       "basis_escalation": "Индекс боюнча баанын өсүшү",

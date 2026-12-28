@@ -44,6 +44,8 @@ export function SovBreakdownPanel({ contractId, projectId }: { contractId: strin
   if (!data?.lines || !data.findings) return null;
   const currency = data.currency || undefined;
   const mapped = data.lines.some((line) => line.sources.length > 0);
+  // Most contracts never use the mapping: offer it, but show no totals or warnings about it.
+  if (!mapped && !(data.can_edit && canMap)) return null;
 
   return (
     <div className="mt-3 rounded-lg border border-border-light p-3 text-sm" data-testid="breakdown-panel">
@@ -79,16 +81,20 @@ export function SovBreakdownPanel({ contractId, projectId }: { contractId: strin
           </Button>
         )}
       </div>
-      <p className="mt-2 text-xs text-content-secondary">
-        {t('contracts.sov', { defaultValue: 'Schedule of Values' })}:{' '}
-        <MoneyDisplay amount={data.scheduled_total} currency={currency} /> ·{' '}
-        {t('contracts.sov_reconcile_contract_sum', { defaultValue: 'Contract sum to date' })}:{' '}
-        <MoneyDisplay amount={data.contract_sum} currency={currency} />
-      </p>
-      <div className="mt-1">
-        <BreakdownFindings findings={data.findings} />
-      </div>
-      {mapped && <SpendPlanTable contractId={contractId} />}
+      {mapped && (
+        <>
+          <p className="mt-2 text-xs text-content-secondary">
+            {t('contracts.sov', { defaultValue: 'Schedule of Values' })}:{' '}
+            <MoneyDisplay amount={data.scheduled_total} currency={currency} /> ·{' '}
+            {t('contracts.sov_reconcile_contract_sum', { defaultValue: 'Contract sum to date' })}:{' '}
+            <MoneyDisplay amount={data.contract_sum} currency={currency} />
+          </p>
+          <div className="mt-1">
+            <BreakdownFindings findings={data.findings} />
+          </div>
+          <SpendPlanTable contractId={contractId} />
+        </>
+      )}
       {open && (
         <SovBreakdownModal contractId={contractId} projectId={projectId} onClose={() => setOpen(false)} />
       )}

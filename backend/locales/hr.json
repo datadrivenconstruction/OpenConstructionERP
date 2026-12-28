@@ -2353,6 +2353,7 @@
       "grand_total": "Ukupno plan troškova",
       "basis_direct": "{pct}% na izravni trošak",
       "basis_running": "{pct}% na kumulativni međuzbroj",
+      "basis_final": "{pct}% na konačnu cijenu",
       "basis_lump": "Paušalni iznos",
       "basis_banded": "Stupnjevana ljestvica",
       "basis_escalation": "Indeksna eskalacija",

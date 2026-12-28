@@ -14,7 +14,20 @@ MODULES = Path(__file__).resolve().parents[2] / "app" / "modules"
 RESPONSE = re.compile(r"(Response|Read|Out|Summary|Detail|View|Result|Stats|Report|Snapshot|DTO)$")
 CORE_NAMES = re.compile(r"^(FiniteDecimal|Decimal\d+_\d+)$")
 
-ALLOWED: dict[str, str] = {}
+ALLOWED: dict[str, str] = {
+    "rebar_schedule.TieZoneLayout.length_mm": "computed by the server, only ever sent",
+    "rebar_schedule.TieZoneLayout.spacing_mm": "computed by the server, only ever sent",
+    "rebar_schedule.TieZoneLayout.actual_spacing_mm": "computed by the server, only ever sent",
+    "rebar_schedule.TieLayout.total_length_mm": "computed by the server, only ever sent",
+    "rebar_schedule.CuttingListRow.diameter_mm": "computed by the server, only ever sent",
+    "rebar_schedule.CuttingListRow.cut_length_mm": "computed by the server, only ever sent",
+    "rebar_schedule.RebarMemberPage.total_weight_kg": "computed by the server, only ever sent",
+    "resources.AssignmentEffort.actual_h": "computed by the server, only ever sent",
+    "resources.AssignmentEffort.remaining_h": "computed by the server, only ever sent",
+    "resources.AssignmentEffort.forecast_h": "computed by the server, only ever sent",
+    "resources.AssignmentEffort.difference_h": "computed by the server, only ever sent",
+    "resources.AssignmentEffort.difference_pct": "computed by the server, only ever sent",
+}
 
 
 def _call_name(node: ast.AST) -> str:

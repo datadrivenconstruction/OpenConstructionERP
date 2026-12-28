@@ -12,7 +12,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-import fitz
+import pypdfium2 as pdfium
 import pytest
 from sqlalchemy import select
 
@@ -93,8 +93,8 @@ async def _door(session: Any, pid: uuid.UUID, actor: uuid.UUID) -> dict[str, Any
 
 
 def _pages(pdf: bytes) -> list[str]:
-    with fitz.open(stream=pdf, filetype="pdf") as doc:
-        return [page.get_text() for page in doc]
+    with pdfium.PdfDocument(pdf) as doc:
+        return [page.get_textpage().get_text_range().replace("\r\n", "\n") for page in doc]
 
 
 async def test_the_worked_example_prints_the_frozen_release(session: Any) -> None:  # noqa: F811

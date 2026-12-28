@@ -2332,6 +2332,7 @@
       "grand_total": "Summe Kostenplan",
       "basis_direct": "{pct}% auf direkte Kosten",
       "basis_running": "{pct}% auf laufende Zwischensumme",
+      "basis_final": "{pct}% auf den Endpreis",
       "basis_lump": "Pauschale",
       "basis_banded": "Staffel",
       "basis_escalation": "Indexgleitung",

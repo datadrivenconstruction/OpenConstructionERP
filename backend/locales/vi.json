@@ -2353,6 +2353,7 @@
       "grand_total": "Tổng kế hoạch chi phí",
       "basis_direct": "{pct}% trên chi phí trực tiếp",
       "basis_running": "{pct}% trên tổng phụ lũy kế",
+      "basis_final": "{pct}% trên giá cuối cùng",
       "basis_lump": "Trọn gói",
       "basis_banded": "Thang bậc",
       "basis_escalation": "Trượt giá theo chỉ số",

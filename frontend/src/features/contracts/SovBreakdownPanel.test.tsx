@@ -1,7 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction - OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import i18next from 'i18next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,10 +53,24 @@ describe('SovBreakdownPanel', () => {
     expect(mocks.allowed).toHaveBeenCalledWith('contracts.update');
   });
 
-  it('offers no mapping to someone who may only read', async () => {
+  it('shows no totals or warnings until a line is mapped', async () => {
+    mocks.get.mockResolvedValue({ ...data, lines: [{ sources: [] }], findings: [{ code: 'x' }] });
+    open();
+    expect(await screen.findByTestId('breakdown-panel')).not.toHaveTextContent('Contract sum to date');
+  });
+
+  it('is not there for a reader of a contract that does not use it', async () => {
     mocks.allowed.mockReturnValue(false);
     open();
-    await screen.findByTestId('breakdown-panel');
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+    expect(screen.queryByTestId('breakdown-panel')).toBeNull();
+  });
+
+  it('shows a mapped contract to a reader, without the button', async () => {
+    mocks.allowed.mockReturnValue(false);
+    mocks.get.mockResolvedValue({ ...data, lines: [{ sources: [{}] }] });
+    open();
+    expect(await screen.findByTestId('breakdown-panel')).toHaveTextContent('Contract sum to date');
     expect(screen.queryByRole('button', { name: 'Map lines to the BOQ' })).toBeNull();
   });
 });

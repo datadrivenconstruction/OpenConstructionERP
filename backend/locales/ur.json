@@ -2353,6 +2353,7 @@
       "grand_total": "لاگت منصوبے کا کل",
       "basis_direct": "براہِ راست لاگت پر {pct}%",
       "basis_running": "مجموعی ذیلی کل پر {pct}%",
+      "basis_final": "حتمی قیمت پر {pct}%",
       "basis_lump": "یکمشت رقم",
       "basis_banded": "درجہ وار پیمانہ",
       "basis_escalation": "اشاریہ کے مطابق اضافہ",
