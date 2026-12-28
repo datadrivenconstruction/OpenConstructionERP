@@ -108,6 +108,8 @@ def _to_response(
         created_by=item.created_by,  # type: ignore[attr-defined]
         assigned_to=responsible_id,
         assigned_to_name=assigned_to_name,
+        depends_on=getattr(item, "depends_on", None),
+        location_anchor=getattr(item, "location_anchor", None),
         bim_element_ids=[str(x) for x in (getattr(item, "bim_element_ids", None) or [])],
         metadata=getattr(item, "metadata_", {}),
         created_at=item.created_at,  # type: ignore[attr-defined]

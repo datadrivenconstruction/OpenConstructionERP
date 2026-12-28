@@ -176,6 +176,8 @@ async def compute_boq_summary(
     per project (v4.6.2 N+1 nuke 2026-05-24).
     """
     from app.modules.boq.models import BOQ, Position  # noqa: PLC0415
+    from app.modules.boq.priced_rows import in_bill_total_clause  # noqa: PLC0415
+    from app.modules.boq.project_bills import governing_boq_ids  # noqa: PLC0415
 
     project_ids = [p.id for p in projects]
     if not project_ids:
@@ -273,7 +275,7 @@ async def compute_boq_summary(
             BOQ.id,
             BOQ.project_id,
             func.count(Position.id),
-            func.sum(_row_total),
+            func.sum(case((in_bill_total_clause(), _row_total), else_=0)),
             func.sum(case((_qty == 0, 1), else_=0)),
             func.sum(case((_rate == 0, 1), else_=0)),
         )
@@ -282,6 +284,8 @@ async def compute_boq_summary(
         .group_by(BOQ.id, BOQ.project_id)
     )
     pos_agg_rows = (await session.execute(pos_agg_stmt)).all()
+    # Counts cover every bill; money covers the bills that make up the estimate.
+    governing = set(await governing_boq_ids(session, project_ids))
 
     per_project: dict[uuid.UUID, dict[str, Any]] = defaultdict(
         lambda: {
@@ -296,7 +300,8 @@ async def compute_boq_summary(
         total = _to_decimal(total_sum)
         bucket = per_project[project_id]
         bucket["positions"] += int(positions or 0)
-        bucket["total"] += total
+        if boq_id in governing:
+            bucket["total"] += total
         bucket["missing_qty"] += int(missing_qty or 0)
         bucket["zero_price"] += int(zero_price or 0)
         per_boq[boq_id] = {"total": total, "positions": int(positions or 0)}

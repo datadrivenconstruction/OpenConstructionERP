@@ -187,6 +187,8 @@ def _to_response(item: object) -> RFIResponse:
         created_by=item.created_by,  # type: ignore[attr-defined]
         priority=getattr(item, "priority", None),
         discipline=getattr(item, "discipline", None),
+        location_id=getattr(item, "location_id", None),
+        location_anchor=getattr(item, "location_anchor", None),
         metadata=getattr(item, "metadata_", {}),
         created_at=item.created_at,  # type: ignore[attr-defined]
         updated_at=item.updated_at,  # type: ignore[attr-defined]

@@ -542,6 +542,7 @@ def _photo_to_response(photo: object) -> PhotoResponse:
         created_at=photo.created_at,  # type: ignore[attr-defined]
         updated_at=photo.updated_at,  # type: ignore[attr-defined]
         has_thumbnail=bool(getattr(photo, "thumbnail_path", None)),
+        location_id=getattr(photo, "location_id", None),
     )
 
 

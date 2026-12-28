@@ -276,6 +276,9 @@ def _bid_to_response(bid: object, sealed: bool = False) -> BidResponse:
         notes=bid.notes,  # type: ignore[attr-defined]
         line_items=bid.line_items,  # type: ignore[attr-defined]
         metadata=bid.metadata_,  # type: ignore[attr-defined]
+        contact_id=getattr(bid, "contact_id", None),
+        contact_match_method=getattr(bid, "contact_match_method", None),
+        contact_match_confidence=getattr(bid, "contact_match_confidence", None),
         created_at=bid.created_at,  # type: ignore[attr-defined]
         updated_at=bid.updated_at,  # type: ignore[attr-defined]
     )
@@ -297,6 +300,8 @@ def _package_with_bids(package: object, sealing: object | None = None) -> Packag
         created_at=package.created_at,  # type: ignore[attr-defined]
         updated_at=package.updated_at,  # type: ignore[attr-defined]
         bid_count=len(bids),
+        legal_entity_id=getattr(package, "legal_entity_id", None),
+        trade=getattr(package, "trade", None),
         bids=[_bid_to_response(b, hide) for b in bids],
         **_sealed_info(package, sealing),
     )

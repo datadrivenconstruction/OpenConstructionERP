@@ -11,7 +11,8 @@ each tool shows on its own:
 
 * **BOQ base** - reuses ``boq.service.BOQService.compute_boq_totals``, which
   already sums each BOQ's direct cost plus its markups and converts every leaf to
-  the project base currency (Issue #111). We sum those per-BOQ grand totals.
+  the project base currency (Issue #111). We sum those grand totals over the
+  bills ``boq.project_bills`` names, so a revision never adds to its source.
 * **Preliminaries** - reuses ``preliminaries.prelim_math.rollup_by_category``
   (the same engine the register and the basis-of-estimate use).
 * **Allowances / contingency** - reuses
@@ -39,7 +40,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.allowances.service import AllowanceService
-from app.modules.boq.models import BOQ
+from app.modules.boq.project_bills import governing_boq_ids
 from app.modules.boq.service import BOQService
 from app.modules.estimate_rollup.composition import (
     AllowancesBreakdown,
@@ -77,9 +78,8 @@ _EMPTY_ALLOWANCES = AllowancesBreakdown(
 
 
 async def _project_boq_ids(session: AsyncSession, project_id: uuid.UUID) -> list[uuid.UUID]:
-    """Return every BOQ id under a project (read-only, unpaginated)."""
-    rows = await session.execute(select(BOQ.id).where(BOQ.project_id == project_id))
-    return list(rows.scalars().all())
+    """Return the ids of the bills that make up the project's estimate (read-only)."""
+    return await governing_boq_ids(session, [project_id])
 
 
 async def _boq_base(
