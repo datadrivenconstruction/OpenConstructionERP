@@ -21,6 +21,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.demo_currency import demo_project_currency
 from app.modules.moc.models import MoCEntry, MoCImpact
 
 logger = logging.getLogger(__name__)
@@ -191,6 +192,7 @@ async def _seed_one_project(
     exists for this project so re-runs do not create duplicates.
     """
     counts = {"entries": 0, "impacts": 0}
+    currency = await demo_project_currency(session, project_id)
 
     for suffix, status, category, risk, title, schedule_delta, cost_impact in _ENTRY_SPECS:
         code = f"MOC-P{project_index:02d}-{suffix}"
@@ -227,7 +229,7 @@ async def _seed_one_project(
             implemented_at="2026-05-20T16:00:00+00:00" if implemented else None,
             cost_impact=Decimal(cost_impact),
             schedule_delta_days=schedule_delta,
-            currency="EUR",
+            currency=currency,
             status=status,
             metadata_={"seed": True, "demo": True},
         )
@@ -243,7 +245,7 @@ async def _seed_one_project(
                 severity=severity,
                 cost_impact=Decimal(impact_cost),
                 schedule_delta_days=impact_days,
-                currency="EUR",
+                currency=currency,
                 mitigation=mitigation,
             )
             session.add(impact)

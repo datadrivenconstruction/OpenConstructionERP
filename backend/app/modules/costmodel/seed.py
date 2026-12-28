@@ -31,6 +31,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.demo_currency import demo_project_currency
 from app.modules.costmodel.models import (
     BudgetLine,
     CashFlow,
@@ -129,8 +130,6 @@ _BUDGET_LINES = [
     ("contingency", "Risk contingency reserve", "40000", "0", "0", "30000"),
 ]
 
-_CURRENCY = "EUR"
-
 
 def _money(value: Decimal) -> str:
     """Serialise a Decimal as a 2 decimal place money string."""
@@ -144,6 +143,7 @@ def _ratio(value: Decimal) -> str:
 
 async def _seed_one_project(session: AsyncSession, project_id: uuid.UUID) -> dict[str, int]:
     """Seed a single project's cost model. Returns per entity counts."""
+    currency = await demo_project_currency(session, project_id)
     counts = {
         "control_accounts": 0,
         "cost_lines": 0,
@@ -187,7 +187,7 @@ async def _seed_one_project(session: AsyncSession, project_id: uuid.UUID) -> dic
                 estimate_quantity=str(quantity),
                 estimate_unit_rate=str(unit_rate),
                 estimate_amount=_money(amount),
-                currency=_CURRENCY,
+                currency=currency,
                 status="active",
                 metadata_={"seed": True, "demo": True},
             )
@@ -212,7 +212,7 @@ async def _seed_one_project(session: AsyncSession, project_id: uuid.UUID) -> dic
             forecast_amount=_money(Decimal(forecast)),
             period_start="2026-01-01",
             period_end="2026-12-31",
-            currency=_CURRENCY,
+            currency=currency,
             overrun_alert_threshold_pct="10",
             overrun_alerted_at=None,
             metadata_={"seed": True, "demo": True},

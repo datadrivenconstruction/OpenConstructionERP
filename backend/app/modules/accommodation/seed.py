@@ -25,6 +25,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.demo_currency import demo_project_currency
 from app.modules.accommodation.models import (
     Accommodation,
     Booking,
@@ -35,10 +36,10 @@ from app.modules.accommodation.models import (
 logger = logging.getLogger(__name__)
 
 # Up to two housing blocks per project. Each tuple is
-# (name_suffix, kind, address, currency, base_rate, room_count, occupied_count).
-_BLOCK_SPECS: list[tuple[str, str, str, str, str, int, int]] = [
-    ("Worker Camp North", "worker_camp", "Site Road 1, North Gate", "EUR", "0", 6, 4),
-    ("Rental Block A", "rental", "12 Market Street", "EUR", "650", 4, 2),
+# (name_suffix, kind, address, base_rate, room_count, occupied_count).
+_BLOCK_SPECS: list[tuple[str, str, str, str, int, int]] = [
+    ("Worker Camp North", "worker_camp", "Site Road 1, North Gate", "0", 6, 4),
+    ("Rental Block A", "rental", "12 Market Street", "650", 4, 2),
 ]
 
 # Free-text occupants for the filled bookings (no Contacts dependency).
@@ -68,9 +69,10 @@ async def _seed_one_project(
         Counts for the rows created for this project.
     """
     counts = {"accommodations": 0, "rooms": 0, "bookings": 0, "charges": 0}
+    currency = await demo_project_currency(session, project_id)
 
     for block_idx, spec in enumerate(_BLOCK_SPECS):
-        name_suffix, kind, address, currency, base_rate, room_count, occupied = spec
+        name_suffix, kind, address, base_rate, room_count, occupied = spec
         accommodation = Accommodation(
             project_id=project_id,
             name=name_suffix,

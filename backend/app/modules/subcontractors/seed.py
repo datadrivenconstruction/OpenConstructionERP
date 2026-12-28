@@ -21,6 +21,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.demo_currency import demo_project_currency
 from app.modules.subcontractors.models import (
     Certificate,
     PaymentApplication,
@@ -239,6 +240,7 @@ async def seed_subcontractors_demo(
     # Agreements: 20 active. Skip when no project_id provided.
     agreements: list[SubcontractAgreement] = []
     if project_id is not None:
+        currency = await demo_project_currency(session, project_id)
         approved_subs = [s for s in subcontractors if s.prequalification_status == "approved"]
         if not approved_subs:
             approved_subs = subcontractors[:20]
@@ -250,7 +252,7 @@ async def seed_subcontractors_demo(
                 project_id=project_id,
                 title=f"Subcontract {i + 1:02d} - {sub.trade_name}",
                 total_value=value,
-                currency="EUR",
+                currency=currency,
                 start_date=today - timedelta(days=rng.randint(30, 365)),
                 end_date=today + timedelta(days=rng.randint(60, 365)),
                 retention_percent=Decimal("5.0"),
@@ -299,7 +301,7 @@ async def seed_subcontractors_demo(
                 gross_amount=gross,
                 retention_amount=retention,
                 net_amount=net,
-                currency="EUR",
+                currency=currency,
                 status=pay_status,
                 submitted_at=now,
                 foreman_approved_at=now + timedelta(days=2)
