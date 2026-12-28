@@ -4562,28 +4562,12 @@ async def validate_boq(
     # key those rules pass vacuously on every bill, which is exactly how a
     # registered rule ends up dormant: nothing errors, nothing is checked, and
     # the report says the bill is clean.
-    markups_data = [
-        {
-            "id": str(markup.id),
-            "name": markup.name,
-            "markup_type": markup.markup_type,
-            "category": markup.category,
-            "percentage": markup.percentage,
-            "fixed_amount": markup.fixed_amount,
-            "apply_to": markup.apply_to,
-            "sort_order": markup.sort_order,
-            "is_active": markup.is_active,
-            "scope_position_id": (str(markup.scope_position_id) if markup.scope_position_id else None),
-            "overrides_id": (str(markup.overrides_id) if markup.overrides_id else None),
-            "pricing": pricing_metadata(markup.metadata_),
-        }
-        for markup in await service.list_markups(boq_id)
-    ]
+    from app.modules.boq.markup_rule_inputs import markup_amounts_for_rules, markup_rule_rows
+
+    markups_data = markup_rule_rows(await service.list_markups(boq_id))
     # Each line's amount as the bill's own markup engine computes it, so a
     # rule that reports what the markups add quotes the bill's figure instead
     # of working out a second one.
-    from app.modules.boq.markup_rule_inputs import markup_amounts_for_rules
-
     markup_context = await markup_amounts_for_rules(service, boq_id, markups_data)
     # The estimator's statement that the rates are published list prices, which
     # already contain overhead and profit (bill setting, or the project's).

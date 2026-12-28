@@ -850,24 +850,11 @@ class ValidationModuleService:
         was switched off from one that was never there, and the two are the
         same fact once the filtering has happened here.
         """
+        from app.modules.boq.markup_rule_inputs import markup_rule_rows
         from app.modules.boq.models import BOQMarkup
 
         rows = (await self.session.execute(select(BOQMarkup).where(BOQMarkup.boq_id == boq_id))).scalars().all()
-        return [
-            {
-                "id": str(markup.id),
-                "name": markup.name,
-                "markup_type": markup.markup_type,
-                "category": markup.category,
-                "percentage": markup.percentage,
-                "fixed_amount": markup.fixed_amount,
-                "apply_to": markup.apply_to,
-                "sort_order": markup.sort_order,
-                "is_active": markup.is_active,
-                "scope_position_id": (str(markup.scope_position_id) if markup.scope_position_id else None),
-            }
-            for markup in rows
-        ]
+        return markup_rule_rows(rows)
 
     async def _engine_payload(self, boq_id: uuid.UUID, project_id: uuid.UUID) -> dict[str, Any]:
         """The mapping the validation engine reads for one bill.
