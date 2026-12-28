@@ -209,7 +209,7 @@ async def test_outcome_only_for_a_bid_and_cleared_when_decision_flips() -> None:
     with pytest.raises(HTTPException) as exc:
         await svc.set_outcome(_card(decision="no_bid"), OutcomeRequest(outcome="won"), "u1")
     assert exc.value.detail["code"] == "not_bid"
-    entry = SimpleNamespace(outcome="won", notes="", version=1)
+    entry = SimpleNamespace(outcome="won", notes="", version=1, solicitation_id=None)
     _with_entry(svc, entry)
     card = _card(decision="bid")
     await svc.decide(card, DecideRequest(decision="no_bid", reason="Client withdrew the invitation"), "u1")
@@ -225,7 +225,7 @@ def _with_entry(svc: BidNoBidService, entry: Any) -> None:
 
 async def test_outcome_writes_the_single_ledger_record() -> None:
     svc, repo = _service()
-    entry = SimpleNamespace(outcome="pending", notes="", version=1)
+    entry = SimpleNamespace(outcome="pending", notes="", version=1, solicitation_id=None)
     _with_entry(svc, entry)
     card = _card(decision="bid", tender_id=uuid.uuid4())
     await svc.set_outcome(card, OutcomeRequest(outcome="won", note=" signed ", version=1), "u1")
@@ -235,9 +235,20 @@ async def test_outcome_writes_the_single_ledger_record() -> None:
     assert entry.outcome == "pending"
 
 
+async def test_an_outcome_given_by_a_solicitation_is_not_contradicted_here() -> None:
+    svc, _ = _service()
+    entry = SimpleNamespace(outcome="lost", notes="", version=1, solicitation_id=uuid.uuid4())
+    _with_entry(svc, entry)
+    with pytest.raises(HTTPException) as exc:
+        await svc.set_outcome(_card(decision="bid"), OutcomeRequest(outcome="won"), "u1")
+    assert exc.value.detail["code"] == "win_loss.from_solicitation"
+    await svc.decide(_card(decision="bid"), DecideRequest(decision="no_bid", reason="Entered late"), "u1")
+    assert (entry.outcome, entry.version) == ("lost", 1)
+
+
 async def test_outcome_with_stale_version_is_a_conflict() -> None:
     svc, _ = _service()
-    _with_entry(svc, SimpleNamespace(outcome="pending", notes="", version=1))
+    _with_entry(svc, SimpleNamespace(outcome="pending", notes="", version=1, solicitation_id=None))
     with pytest.raises(HTTPException) as exc:
         await svc.set_outcome(_card(decision="bid", version=3), OutcomeRequest(outcome="won", version=2), "u1")
     assert exc.value.detail["code"] == "stale_revision"

@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from app.core.currency_registry import minor_units
 from app.modules.guarantees.logic import is_live
@@ -99,6 +100,11 @@ def review_flags(bond: BondFacts, today: date) -> list[str]:
     if bond.expiry_date and bond.bid_validity_until and bond.expiry_date < bond.bid_validity_until:
         flags.append("expiry_before_validity")
     return flags
+
+
+def expires_soon(expiry: date | None, notice_days: int | None, today: date) -> bool:
+    """Whether a bond still in force ends within the notice asked for; without a notice nothing is soon."""
+    return bool(expiry and notice_days and today <= expiry <= today + timedelta(days=notice_days))
 
 
 def capacity(
@@ -236,6 +242,60 @@ def reconciles_with_program(
     )
 
 
+# -- submission checklist -----------------------------------------------------------------------------------------
+
+#: The bid was not sent, or its result is known: an open item no longer asks for action.
+_CHECKLIST_CLOSED = frozenset({"no_bid", *RESULT_STATUSES})
+
+
+def time_zone(name: str) -> tzinfo:
+    """UTC works without a time zone database on the server; any other zone needs one."""
+    return UTC if name == "UTC" else ZoneInfo(name)
+
+
+def checklist_is_live(status: str, our_result: str) -> bool:
+    return status not in _CHECKLIST_CLOSED and our_result == "pending"
+
+
+def item_is_open(item: Mapping[str, Any]) -> bool:
+    return item["status"] in ("open", "ready")
+
+
+def item_is_overdue(item: Mapping[str, Any], bid_due_date: date | None, now: datetime) -> bool:
+    """An unchecked item whose own due time has passed; without one, the bid due date counts.
+
+    The bid due date has no zone, so it has passed only when that day is over everywhere on earth.
+    """
+    if not item_is_open(item):
+        return False
+    if item.get("due_at") is not None:
+        return item["due_at"] < now
+    return bid_due_date is not None and now >= datetime.combine(bid_due_date, time(12), UTC) + timedelta(days=1)
+
+
+def item_due_after_bid(item: Mapping[str, Any], bid_due_date: date | None) -> bool:
+    """Compared as calendar days in the zone the item's deadline was given in."""
+    if item.get("due_at") is None or bid_due_date is None or item["status"] == "not_applicable":
+        return False
+    return item["due_at"].astimezone(time_zone(item.get("due_timezone") or "UTC")).date() > bid_due_date
+
+
+def item_self_checked(item: Mapping[str, Any]) -> bool:
+    return item["status"] == "checked" and bool(item.get("checked_by")) and item["checked_by"] == item["prepared_by"]
+
+
+def checklist_summary(items: Iterable[Mapping[str, Any]], bid_due_date: date | None, now: datetime) -> dict[str, int]:
+    """Progress over the mandatory items that apply; optional ones never change these numbers."""
+    counted = [i for i in items if i["mandatory"] and i["status"] != "not_applicable"]
+    checked = sum(1 for i in counted if i["status"] == "checked")
+    return {
+        "mandatory_total": len(counted),
+        "mandatory_checked": checked,
+        "mandatory_left": len(counted) - checked,
+        "mandatory_overdue": sum(1 for i in counted if item_is_overdue(i, bid_due_date, now)),
+    }
+
+
 # -- owner results: offers, ranking, lowest price and award stay separate ----------------------------------------
 
 
@@ -252,6 +312,65 @@ def award_flags(offer_status: str | None) -> list[str]:
 def superseded_offer_ids(offers: Iterable[Mapping[str, Any]]) -> set[Any]:
     """Offers replaced by a linked revision that is not withdrawn itself."""
     return {o.get("parent_offer_id") for o in offers if o.get("status") != "withdrawn"} - {None}
+
+
+def _bidder(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
+def latest_own_offer(offers: Iterable[Mapping[str, Any]]) -> Mapping[str, Any] | None:
+    """Our offer that stands: the newest one that is neither withdrawn nor replaced (``offers`` oldest first)."""
+    items = list(offers)
+    revised = superseded_offer_ids(items)
+    own = [o for o in items if o.get("is_ours") and o.get("status") != "withdrawn" and o["id"] not in revised]
+    return own[-1] if own else None
+
+
+def ledger_outcome(status: str, our_result: str) -> str | None:
+    """How our bid ended in the words of the bid outcome ledger; None when we did not bid."""
+    if our_result == "not_submitted":
+        return None
+    return "no_decision" if status == "cancelled" else our_result
+
+
+def ledger_facts(
+    offers: Iterable[Mapping[str, Any]], awards: Iterable[Mapping[str, Any]], currency: str
+) -> dict[str, Any]:
+    """Prices and bidders the solicitation can state for the ledger; what it does not know is left out.
+
+    The winning price is known only when the whole solicitation went to one award with an amount: the
+    awards of single lots do not compare with a price for all of them. ``currency`` is used while our
+    own offer has no amount.
+    """
+    items = list(offers)
+    revised = superseded_offer_ids(items)
+    own = latest_own_offer(items)
+    facts: dict[str, Any] = {}
+    if own is not None and own.get("amount"):
+        currency = own.get("currency") or currency
+        facts["our_price"] = own["amount"]
+        facts["currency"] = currency
+    ours = {_bidder(o["proponent_name"]) for o in items if o.get("is_ours")}
+    others = {
+        _bidder(o["proponent_name"])
+        for o in items
+        if not o.get("is_ours") and o.get("status") != "withdrawn" and o["id"] not in revised
+    }
+    if others - ours:
+        facts["competitor_count"] = len(others - ours)
+    given = list(awards)
+    if len(given) == 1 and not given[0]["lot_code"].strip() and given[0].get("amount"):
+        if (given[0].get("currency") or currency) == currency:
+            facts["winning_price"] = given[0]["amount"]
+    return facts
+
+
+def award_is_ours(award: Mapping[str, Any], offers: Iterable[Mapping[str, Any]]) -> bool:
+    """Whether a lot went to us, by the linked offer or by the name we bid under."""
+    own = [o for o in offers if o.get("is_ours")]
+    if award.get("offer_id"):
+        return award["offer_id"] in {o["id"] for o in own}
+    return _bidder(award.get("awardee_name") or "") in {_bidder(o["proponent_name"]) for o in own}
 
 
 def summarize_results(

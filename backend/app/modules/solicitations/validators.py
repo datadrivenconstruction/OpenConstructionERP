@@ -8,6 +8,14 @@
 * ``solicitations.rank_once`` - WARNING. Two offers carry the same published rank.
 * ``solicitations.award_offer_live`` - WARNING. A lot is awarded to a withdrawn or disqualified offer.
 * ``solicitations.bond_expiry_covers_validity`` - WARNING. A bid bond expires before the bid validity ends.
+* ``solicitations.bond_expiring_soon`` - WARNING. A held bond expires within the notice set on the solicitation.
+* ``solicitations.result_matches_award`` - WARNING. Our result says won or lost and the recorded award says otherwise.
+* ``solicitations.own_offer_missing`` - WARNING. The bid is decided but our own offer has no amount, so the bid
+  outcome ledger cannot take it.
+* ``solicitations.mandatory_item_open`` - WARNING, ERROR once the item is overdue or the bid was sent. A mandatory
+  checklist item is not checked yet.
+* ``solicitations.item_due_after_bid`` - WARNING. A checklist item is due after the bid due date.
+* ``solicitations.item_self_checked`` - WARNING. One person prepared and checked the same item.
 
 Every rule reads the plain snapshot built by :meth:`SolicitationsService.findings`. Messages are English; the
 screen translates the rule by id. New input that can never be right is refused on save by the service.
@@ -50,11 +58,13 @@ class _Rule(ValidationRule):
     severity = Severity.WARNING
     category = RuleCategory.CONSISTENCY
 
-    def _result(self, passed: bool, message: str, ref: str | None = None) -> RuleResult:
+    def _result(
+        self, passed: bool, message: str, ref: str | None = None, severity: Severity | None = None
+    ) -> RuleResult:
         return RuleResult(
             rule_id=self.rule_id,
             rule_name=self.name,
-            severity=self.severity,
+            severity=severity or self.severity,
             category=self.category,
             passed=passed,
             message="OK" if passed else message,
@@ -131,6 +141,34 @@ class AwardOfferLive(_Rule):
         return results
 
 
+class ResultMatchesAward(_Rule):
+    rule_id = "solicitations.result_matches_award"
+    name = "Our Result Matches The Award"
+    description = "A bid marked won has a lot awarded to us, and one marked lost has none."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        result = _record(context).get("our_result")
+        awards, offers = _rows(context, "awards"), _rows(context, "offers")
+        if result not in ("won", "lost") or not awards or not any(o.get("is_ours") for o in offers):
+            return []
+        ours = any(logic.award_is_ours(a, offers) for a in awards)
+        message = "The award is recorded for us." if ours else "The award is recorded for another bidder."
+        return [self._result(ours == (result == "won"), message)]
+
+
+class OwnOfferMissing(_Rule):
+    rule_id = "solicitations.own_offer_missing"
+    name = "Our Own Offer Recorded"
+    category = RuleCategory.COMPLETENESS
+    description = "A decided bid has our own offer with its amount, so the price gap and hit rate include it."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        if _record(context).get("our_result") not in ("won", "lost"):
+            return []
+        own = logic.latest_own_offer(_rows(context, "offers"))
+        return [self._result(bool(own and own.get("amount")), "Our own offer has no amount.")]
+
+
 class BondExpiryCoversValidity(_Rule):
     rule_id = "solicitations.bond_expiry_covers_validity"
     name = "Bid Bond Covers The Bid Validity"
@@ -147,13 +185,86 @@ class BondExpiryCoversValidity(_Rule):
         return results
 
 
+class BondExpiringSoon(_Rule):
+    rule_id = "solicitations.bond_expiring_soon"
+    name = "Bid Bond Not About To Expire"
+    description = "A bond that is still held is extended or released before the notice period starts."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        row = _record(context)
+        days, today = row.get("bond_notice_days"), row.get("today")
+        if not days or today is None:
+            return []
+        return [
+            self._result(
+                not logic.expires_soon(bond.get("expiry_date"), days, today),
+                f"The bond expires on {bond.get('expiry_date')}.",
+                bond.get("reference"),
+            )
+            for bond in _rows(context, "bonds")
+            if bond.get("release_status") != "released_confirmed"
+        ]
+
+
+class MandatoryItemOpen(_Rule):
+    rule_id = "solicitations.mandatory_item_open"
+    name = "Mandatory Checklist Items Checked"
+    category = RuleCategory.COMPLETENESS
+    description = "Every mandatory item of the submission checklist is checked before the bid goes out."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        results = []
+        sent = _record(context).get("status") == "submitted"
+        for item in _rows(context, "checklist"):
+            if not item["mandatory"] or item["status"] == "not_applicable":
+                continue
+            late = item["overdue"] or sent
+            message = "The mandatory item is still not checked." if late else "The mandatory item is not checked yet."
+            severity = Severity.ERROR if late else Severity.WARNING
+            results.append(self._result(not logic.item_is_open(item), message, item["title"], severity))
+        return results
+
+
+class ItemDueAfterBid(_Rule):
+    rule_id = "solicitations.item_due_after_bid"
+    name = "Checklist Item Due Before The Bid"
+    description = "Nothing that belongs to the bid is due after the bid itself."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        due = _record(context).get("bid_due_date")
+        return [
+            self._result(not logic.item_due_after_bid(item, due), f"The bid is due on {due}.", item["title"])
+            for item in _rows(context, "checklist")
+        ]
+
+
+class ItemSelfChecked(_Rule):
+    rule_id = "solicitations.item_self_checked"
+    name = "Checklist Item Checked By A Second Person"
+    description = "Another person than the one who prepared an item checks it."
+
+    async def validate(self, context: ValidationContext) -> list[RuleResult]:
+        message = "The same person prepared and checked this item."
+        return [
+            self._result(not logic.item_self_checked(item), message, item["title"])
+            for item in _rows(context, "checklist")
+            if item["status"] == "checked"
+        ]
+
+
 _RULES: tuple[ValidationRule, ...] = (
     ValidityAfterDue(),
     CurrencySet(),
     ProponentOnce(),
     RankOnce(),
     AwardOfferLive(),
+    ResultMatchesAward(),
+    OwnOfferMissing(),
     BondExpiryCoversValidity(),
+    BondExpiringSoon(),
+    MandatoryItemOpen(),
+    ItemDueAfterBid(),
+    ItemSelfChecked(),
 )
 RULE_IDS: tuple[str, ...] = tuple(r.rule_id for r in _RULES)
 

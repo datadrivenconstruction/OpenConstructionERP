@@ -14,6 +14,7 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 from fastapi import HTTPException
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.modules.solicitations import logic
@@ -26,9 +27,13 @@ from app.modules.solicitations.schemas import (
     OfferUpdate,
     OurResultSet,
     SolicitationCreate,
+    SolicitationUpdate,
 )
 from app.modules.solicitations.service import SolicitationsService
 from app.modules.users.models import User
+from app.modules.win_loss.models import BidOutcome
+from app.modules.win_loss.schemas import BidOutcomeCreate, BidOutcomeUpdate
+from app.modules.win_loss.service import WinLossService
 from tests._pg import isolated_engine
 
 D = Decimal
@@ -325,3 +330,194 @@ async def test_an_award_to_an_offer_out_of_the_running_is_flagged(svc, status) -
     assert (await svc.results(sol.id))["awards"][0]["review_flags"] == []
     await svc.update_offer(offer.id, OfferUpdate(status=status))
     assert (await svc.results(sol.id))["awards"][0]["review_flags"] == [f"offer_{status}"]
+
+
+# -- our result in the bid outcome ledger -------------------------------------
+
+
+async def _admin(svc) -> str:
+    return str((await svc.session.execute(select(User.id))).scalars().first())
+
+
+async def _bid(svc, sol, ours, *others, currency="EUR"):
+    own = await svc.add_offer(
+        sol.id, OfferCreate(proponent_name="We Build", is_ours=True, amount=ours, currency=currency)
+    )
+    rest = [
+        await svc.add_offer(sol.id, OfferCreate(proponent_name=f"Bidder {i}", amount=a, currency=currency))
+        for i, a in enumerate(others, start=1)
+    ]
+    return own, rest
+
+
+async def _entries(svc) -> int:
+    return (await svc.session.execute(select(func.count()).select_from(BidOutcome))).scalar_one()
+
+
+@pytest.mark.asyncio
+async def test_our_result_becomes_one_ledger_entry_worked_example(svc) -> None:
+    user = await _admin(svc)
+    sol = await _sol(svc, "EUR", "DE")
+    _, (winner, _) = await _bid(svc, sol, D("1248000"), D("1215500"), D("1302400"))
+    await svc.set_award(sol.id, AwardSet(offer_id=winner.id, amount=D("1215500")))
+    lost = OurResultSet(our_result="lost")
+    await svc.set_our_result(sol.id, lost, user)
+    view = (await svc.outcome_view(sol.id, user))["entry"]
+    assert (view.outcome, view.our_price, view.winning_price) == ("lost", D("1248000"), D("1215500"))
+    assert (view.competitor_count, view.gap_to_winner, view.gap_to_winner_pct) == (2, D("32500"), D("2.67"))
+    assert view.lost_reason is None and view.second_price is None
+    assert {"our_price", "winning_price", "competitor_count", "outcome"} <= set(view.locked_fields)
+    # Saving the same result again changes nothing.
+    await svc.set_our_result(sol.id, lost, user)
+    again = (await svc.outcome_view(sol.id, user))["entry"]
+    assert again.version == view.version and await _entries(svc) == 1
+
+    second = await _sol(svc, "EUR", "DE")
+    await _bid(svc, second, D("800000"), D("850000"))
+    await svc.set_our_result(second.id, OurResultSet(our_result="won"), user)
+    third = await _sol(svc, "EUR", "DE")
+    await _bid(svc, third, D("500000"), D("510000"))
+    await svc.update_solicitation(third.id, SolicitationUpdate(status="cancelled"), user)
+    assert (await svc.outcome_view(third.id, user))["entry"].outcome == "no_decision"
+    summary = await WinLossService(svc.session).summary("EUR", user)
+    assert (summary.won, summary.lost, summary.hit_rate_pct) == (1, 1, D("50.0"))
+
+
+@pytest.mark.asyncio
+async def test_unknown_stays_unknown_and_a_missing_own_price_is_explained(svc) -> None:
+    user = await _admin(svc)
+    sol = await _sol(svc, "KWD", "KW")
+    await svc.set_our_result(sol.id, OurResultSet(our_result="lost"), user)
+    assert await svc.outcome_view(sol.id, user) == {"entry": None, "reason": "own_price_missing"}
+    assert "solicitations.own_offer_missing" in {f["rule_id"] for f in await svc.findings(sol.id)}
+    with pytest.raises(HTTPException) as err:
+        await svc.link_outcome(sol.id, None, user)
+    assert err.value.detail["reason"] == "own_price_missing"
+    await _bid(svc, sol, D("100.125"), currency="KWD")
+    assert (await svc.outcome_view(sol.id, user))["reason"] == "not_recorded"
+    entry = await svc.link_outcome(sol.id, None, user)
+    assert entry.our_price == D("100.125")
+    assert entry.winning_price is None and entry.competitor_count is None
+    # Awards by lot do not compare with a price for everything.
+    award = await svc.set_award(sol.id, AwardSet(lot_code="A", awardee_name="Other", amount=D("40")))
+    assert entry.winning_price is None
+    await svc.delete_award(sol.id, award.id)
+    whole = await svc.set_award(sol.id, AwardSet(awardee_name="Other", amount=D("99.875")))
+    assert entry.winning_price == D("99.875")
+    await svc.delete_award(sol.id, whole.id)
+    assert entry.winning_price is None
+    # Undoing the result keeps the record.
+    await svc.set_our_result(sol.id, OurResultSet(our_result="pending"), user)
+    assert entry.outcome == "pending" and await _entries(svc) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_result_without_a_bid_makes_no_entry(svc) -> None:
+    user = await _admin(svc)
+    sol = await _sol(svc)
+    await _bid(svc, sol, D("10"), currency="USD")
+    await svc.set_our_result(sol.id, OurResultSet(our_result="not_submitted"), user)
+    assert await svc.outcome_view(sol.id, user) == {"entry": None, "reason": "not_submitted"}
+    assert await _entries(svc) == 0
+
+
+@pytest.mark.asyncio
+async def test_an_entry_kept_by_hand_is_linked_and_keeps_what_only_it_knows(svc) -> None:
+    user = await _admin(svc)
+    ledger = WinLossService(svc.session)
+    hand = await ledger.create(
+        BidOutcomeCreate(
+            title="Main (old name)",
+            trade="civil",
+            currency="EUR",
+            our_price=D("1200000"),
+            second_price=D("1230000"),
+            lost_reason="price",
+            outcome="lost",
+        ),
+        user,
+    )
+    sol = await _sol(svc, "EUR", "DE")
+    await _bid(svc, sol, D("1248000"), D("1215500"))
+    await svc.set_our_result(sol.id, OurResultSet(our_result="lost"), user)
+    assert await _entries(svc) == 2
+    # The automatic entry nobody touched gives way to the one the user names.
+    await svc.link_outcome(sol.id, hand.id, user)
+    assert await _entries(svc) == 1
+    assert (hand.title, hand.our_price, hand.competitor_count) == ("Water main", D("1248000"), 1)
+    assert (hand.trade, hand.lost_reason, hand.second_price) == ("civil", "price", D("1230000"))
+
+    with pytest.raises(HTTPException) as err:
+        await ledger.update(hand.id, BidOutcomeUpdate(our_price=D("1")), user)
+    assert err.value.status_code == 409 and err.value.detail["code"] == "win_loss.from_solicitation"
+    await ledger.update(hand.id, BidOutcomeUpdate(our_price=D("1248000.00"), trade="roads"), user)
+    assert hand.trade == "roads"
+    with pytest.raises(HTTPException) as err:
+        await ledger.delete(hand.id, user)
+    assert err.value.detail["code"] == "win_loss.linked_to_solicitation"
+
+    other = await _sol(svc, "EUR", "DE")
+    await _bid(svc, other, D("5"))
+    with pytest.raises(HTTPException) as err:
+        await svc.link_outcome(other.id, hand.id, user)
+    assert err.value.detail["reason"] == "outcome_linked_elsewhere"
+
+    await svc.unlink_outcome(sol.id, user)
+    assert hand.solicitation_id is None and hand.our_price == D("1248000")
+    await ledger.update(hand.id, BidOutcomeUpdate(our_price=D("1")), user)
+    assert hand.our_price == D("1")
+
+
+@pytest.mark.asyncio
+async def test_an_edited_entry_is_not_replaced_and_currencies_are_not_mixed(svc) -> None:
+    user = await _admin(svc)
+    ledger = WinLossService(svc.session)
+    sol = await _sol(svc, "EUR", "DE")
+    await _bid(svc, sol, D("100"))
+    await svc.set_our_result(sol.id, OurResultSet(our_result="lost"), user)
+    auto = (await svc.outcome_view(sol.id, user))["entry"]
+    await ledger.update(auto.id, BidOutcomeUpdate(notes="lost on schedule"), user)
+    euro = await ledger.create(BidOutcomeCreate(title="E", currency="EUR", our_price=D("9")), user)
+    dollar = await ledger.create(BidOutcomeCreate(title="D", currency="USD", our_price=D("9")), user)
+    for entry, reason in ((euro, "outcome_already_linked"), (dollar, "outcome_currency_mismatch")):
+        with pytest.raises(HTTPException) as err:
+            await svc.link_outcome(sol.id, entry.id, user)
+        assert err.value.status_code == 409 and err.value.detail["reason"] == reason
+    assert await _entries(svc) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_result_that_contradicts_the_award_is_reported(svc) -> None:
+    sol = await _sol(svc, "EUR", "DE")
+    own, (rival,) = await _bid(svc, sol, D("100"), D("90"))
+    await svc.set_our_result(sol.id, OurResultSet(our_result="won"))
+
+    async def reported() -> bool:
+        return "solicitations.result_matches_award" in {f["rule_id"] for f in await svc.findings(sol.id)}
+
+    assert not await reported()
+    await svc.set_award(sol.id, AwardSet(offer_id=rival.id))
+    assert await reported()
+    await svc.set_award(sol.id, AwardSet(offer_id=own.id))
+    assert not await reported()
+
+
+def test_the_newest_standing_own_offer_is_our_price() -> None:
+    def offer(oid, amount, parent=None, status="submitted", ours=True, name="We"):
+        return {
+            "id": oid,
+            "parent_offer_id": parent,
+            "proponent_name": name,
+            "is_ours": ours,
+            "status": status,
+            "amount": amount,
+            "currency": "EUR",
+        }
+
+    first, revised = offer(1, D("10")), offer(2, D("9"), parent=1)
+    assert logic.latest_own_offer([first, revised])["id"] == 2
+    assert logic.latest_own_offer([first, {**revised, "status": "withdrawn"}])["id"] == 1
+    assert logic.latest_own_offer([]) is None
+    # One rival with a revision and an alternative is one competitor; a zero price is no price.
+    rivals = [offer(3, None, ours=False, name="Other"), offer(4, D("8"), ours=False, name=" other ")]
+    assert logic.ledger_facts([offer(5, D("0")), *rivals], [], "EUR") == {"competitor_count": 1}

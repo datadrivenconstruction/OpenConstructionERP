@@ -13,7 +13,7 @@ from app.core.validation.engine import ValidationEngine, rule_registry
 from app.core.validation.messages import is_key_present, translate
 from app.core.validation.rules import register_builtin_rules
 from app.modules.win_loss import validators as checks
-from app.modules.win_loss.analytics import dominant_currency, price_gap, size_band, summarize
+from app.modules.win_loss.analytics import dominant_currency, price_gap, shown_price, size_band, summarize
 from app.modules.win_loss.schemas import BidOutcomeCreate
 
 
@@ -183,7 +183,7 @@ def _service_with_entry(version: int, *, update_error: Exception | None = None):
 
     from app.modules.win_loss.service import WinLossService
 
-    entry = SimpleNamespace(id=uuid.uuid4(), project_id=None, version=version)
+    entry = SimpleNamespace(id=uuid.uuid4(), project_id=None, solicitation_id=None, version=version)
     calls: list[dict] = []
 
     class _Repo:
@@ -249,3 +249,14 @@ async def test_patching_a_tender_that_already_has_a_record_answers_409() -> None
             entry.id, BidOutcomeUpdate(version=1, title="Renamed"), "00000000-0000-0000-0000-000000000001"
         )
     assert caught.value.status_code == 409
+
+
+def test_the_gap_keeps_the_decimals_of_the_currency() -> None:
+    lost = _row("lost", "1248000", winning_price=Decimal("1215500"))
+    gap = price_gap(lost)
+    assert (gap["gap_to_winner"], gap["gap_to_winner_pct"]) == (Decimal("32500.00"), Decimal("2.67"))
+    dinar = price_gap(_row("lost", "100.125", winning_price=Decimal("100.001"), currency="KWD"))
+    assert dinar["gap_to_winner"] == Decimal("0.124")
+    assert str(shown_price(Decimal("1248000.0000"), "EUR")) == "1248000.00"
+    assert str(shown_price(Decimal("100.1250"), "KWD")) == "100.125"
+    assert shown_price(Decimal("10.1234"), "EUR") == Decimal("10.1234") and shown_price(None, "EUR") is None

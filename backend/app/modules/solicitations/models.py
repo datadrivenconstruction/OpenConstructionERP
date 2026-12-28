@@ -8,6 +8,8 @@ Tables:
     oe_pursuit_bond      - a bid bond registered on a solicitation, no project needed
     oe_solicitation_offer / _offer_line / _document / _award - every known proponent's offer, its priced lines,
         the source documents and the owner's award by lot
+    oe_solicitation_requirement - what the invitation asks to be handed in (form, certificate, signature, ...)
+    oe_solicitation_event - append-only history of decisions, approvals and checklist changes
 
 Money columns are Numeric(18, 4) so a three-decimal currency is stored exactly. A missing amount is NULL,
 never 0.
@@ -16,12 +18,13 @@ never 0.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import JSON, Date, ForeignKey, Index, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.db_types import AwareDateTime
 from app.database import GUID, Base
 
 
@@ -38,6 +41,8 @@ class Solicitation(Base):
     bid_validity_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     # The percentage of the bid the solicitation asks the bond to cover; NULL when it states none.
     bond_required_pct: Mapped[Decimal | None] = mapped_column(Numeric(7, 4), nullable=True)
+    # Days before a bond expires at which it is reported; NULL means nobody asked to be told.
+    bond_notice_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     opportunity_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     tender_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
     project_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True, index=True)
@@ -199,6 +204,51 @@ class SolicitationAward(Base):
     currency: Mapped[str] = mapped_column(String(3), nullable=False, default="", server_default="")
     awarded_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+
+
+class SolicitationRequirement(Base):
+    """One thing the invitation asks to be handed in with the bid."""
+
+    __tablename__ = "oe_solicitation_requirement"
+
+    solicitation_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_solicitation.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, default="other", server_default="other")
+    mandatory: Mapped[bool] = mapped_column(nullable=False, default=True, server_default="true")
+    due_at: Mapped[datetime | None] = mapped_column(AwareDateTime(), nullable=True)
+    # The zone the deadline was given in: the stored instant alone does not say which calendar day was meant.
+    due_timezone: Mapped[str] = mapped_column(String(64), nullable=False, default="UTC", server_default="UTC")
+    responsible: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="open", server_default="open")
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    file_ref: Mapped[str] = mapped_column(String(500), nullable=False, default="", server_default="")
+    prepared_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    checked_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(36), nullable=True)
+
+
+class SolicitationEvent(Base):
+    """One line of the history. Rows are only ever added; no route or service method changes one."""
+
+    __tablename__ = "oe_solicitation_event"
+    __table_args__ = (Index("ix_solicitation_event_sol_created", "solicitation_id", "created_at"),)
+
+    solicitation_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("oe_solicitation.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)
+    # What the event is about: the checklist item, or the estimate revision number.
+    subject: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    from_value: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    to_value: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    reason: Mapped[str] = mapped_column(Text, nullable=False, default="", server_default="")
+    user_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    user_name: Mapped[str] = mapped_column(String(255), nullable=False, default="", server_default="")
+    # A decision taken before the history existed: only its day is known, and maybe not even that.
+    before_history: Mapped[bool] = mapped_column(nullable=False, default=False, server_default="false")
+    decided_on: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class SolicitationEstimate(Base):
