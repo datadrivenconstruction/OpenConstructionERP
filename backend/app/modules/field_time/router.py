@@ -85,6 +85,7 @@ def _line_to_response(line: FieldTimesheetLine) -> FieldTimesheetLineResponse:
         hours=line.hours if line.hours is not None else ft.to_decimal(0),
         cost_code=line.cost_code or "",
         wbs=line.wbs,
+        boq_position_id=line.boq_position_id,
         is_daywork=bool(line.is_daywork),
         variation_id=line.variation_id,
         daywork_sheet_id=line.daywork_sheet_id,
@@ -95,6 +96,7 @@ def _line_to_response(line: FieldTimesheetLine) -> FieldTimesheetLineResponse:
         break_minutes=line.break_minutes,
         employer_kind=line.employer_kind,
         employer_subcontractor_id=line.employer_subcontractor_id,
+        hour_type=line.hour_type or "regular",
         # A line with both clock times has its hours derived from them, so the
         # editor can say where the figure came from instead of offering to edit
         # something the server recomputes on the next write.

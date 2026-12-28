@@ -5210,6 +5210,7 @@ class BIMHubService:
             project_id=group.project_id,
             model_id=group.model_id,
             name=group.name,
+            folder=group.folder,
             description=group.description,
             is_dynamic=group.is_dynamic,
             filter_criteria=group.filter_criteria or {},

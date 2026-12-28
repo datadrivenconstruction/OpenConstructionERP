@@ -199,6 +199,8 @@ def _annotation_to_response(item: object) -> DwgAnnotationResponse:
         text=item.text,  # type: ignore[attr-defined]
         color=item.color,  # type: ignore[attr-defined]
         line_width=item.line_width,  # type: ignore[attr-defined]
+        thickness=item.thickness,  # type: ignore[attr-defined]
+        layer_name=item.layer_name,  # type: ignore[attr-defined]
         measurement_value=item.measurement_value,  # type: ignore[attr-defined]
         measurement_unit=item.measurement_unit,  # type: ignore[attr-defined]
         scale_override=getattr(item, "scale_override", None),
