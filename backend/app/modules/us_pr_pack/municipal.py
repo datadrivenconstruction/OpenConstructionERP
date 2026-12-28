@@ -5,8 +5,9 @@
 The pack names the three charges; rates, brackets, dates and sources come from the rules entered and
 reviewed in ``local_charges``. Statuses: ``verified`` (reviewed rule), ``unverified`` (rule not reviewed,
 only an ``indicative_amount``), ``override`` (reviewed override), ``exempt`` (a declared exemption the rule
-lists), ``missing`` (no rule in force), ``conflict`` (two rules on one day) and ``incomplete``, ``currency``
-or ``base_missing``. Only the first, ``override`` and ``exempt`` carry an ``amount``.
+lists), ``missing`` (no rule), ``expired`` (the last rule has ended), ``place_incomplete`` (a rule asks for
+the region), ``conflict`` (two rules on one day) and ``incomplete``, ``currency`` or ``base_missing``.
+Only ``verified``, ``override`` and ``exempt`` carry an ``amount``.
 """
 
 from __future__ import annotations
@@ -57,7 +58,7 @@ def _result(municipality: str, charge: str, status: str, **extra: Any) -> dict[s
 
 
 def _override(
-    municipality: str, kind: dict[str, Any], base_amount: Decimal, override: dict[str, Any]
+    municipality: str, kind: dict[str, Any], base_amount: Decimal | None, override: dict[str, Any]
 ) -> dict[str, Any]:
     if not (override.get("rate_pct") and override.get("reviewed_by") and override.get("source_ordinance")):
         raise ValueError("an override needs rate_pct, reviewed_by and source_ordinance")
@@ -65,10 +66,10 @@ def _override(
     return _result(
         municipality,
         kind["code"],
-        "override",
+        "base_missing" if base_amount is None else "override",
         rate_pct=str(rate),
         base=kind["default_base"],
-        amount=str(round_money(base_amount * rate / 100, _CURRENCY)),
+        amount=None if base_amount is None else str(round_money(base_amount * rate / 100, _CURRENCY)),
         source_ordinance=override["source_ordinance"],
         reviewed_by=override["reviewed_by"],
     )
@@ -88,12 +89,13 @@ def _from_line(municipality: str, line: dict[str, Any]) -> dict[str, Any]:
             "steps": steps,
             "rule_id": line["rule_id"],
             "rule_version": line["version"],
+            "duplicates": line["duplicates"],
         }
     if status in _SETTLED:
         extra["amount"] = line["amount"]
     elif status == "unverified":
         extra["indicative_amount"] = line["amount"]
-    elif status == "conflict":
+    elif line["rules"] and not line["rule_id"]:
         extra["rules"] = line["rules"]
     return _result(municipality, line["charge_code"], status, **extra)
 
@@ -104,10 +106,13 @@ def calculate_all(
     on: date,
     *,
     rules: Sequence[ChargeRule],
+    region: str = "",
     exemptions: list[str] | None = None,
     overrides: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Every charge kind for a municipality; the total sums only verified, override and exempt amounts.
+
+    ``bases`` holds the known amounts only: a base left out is reported, not read as zero.
 
     Raises:
         ValueError: an override for an unknown charge, or without ``rate_pct``, ``reviewed_by`` and
@@ -119,7 +124,7 @@ def calculate_all(
         raise ValueError(f"unknown municipal charge {unknown[0]!r}")
     result = calculate_place(
         rules,
-        Place(COUNTRY, "", municipality),
+        Place(COUNTRY, region, municipality),
         on,
         bases,
         _CURRENCY,
@@ -127,7 +132,7 @@ def calculate_all(
         expected=[(k["code"], k["name"]) for k in MUNICIPAL_CHARGE_KINDS],
     )
     charges = [
-        _override(municipality, kinds[code], bases.get(kinds[code]["default_base"], Decimal(0)), overrides[code])
+        _override(municipality, kinds[code], bases.get(kinds[code]["default_base"]), overrides[code])
         if (code := line["charge_code"]) in overrides
         else _from_line(municipality, line)
         for line in result["charges"]
@@ -135,6 +140,7 @@ def calculate_all(
     total = sum((Decimal(c["amount"]) for c in charges if c["amount"] is not None), Decimal(0))
     return {
         "municipality": municipality,
+        "region": region,
         "date": on.isoformat(),
         "charges": charges,
         "total_verified": str(round_money(total, _CURRENCY)),

@@ -77978,6 +77978,14 @@ const resource = {
     "local_charges.valid_until": "截止日期",
     "local_charges.versions": "版本",
     "local_charges.withdraw": "撤回",
+    "local_charges.self_review": "此版本由您录入，因此必须由另一人审核。如果您独自工作，请在用户管理中创建第二个具有经理角色的账户，并由该人将规则与来源核对。",
+    "local_charges.status_place_incomplete": "地点不完整",
+    "local_charges.hint_expired": "此收费的最后一条规则已到期。请录入下一个版本。如果收费已取消，请录入费率为 0 % 的版本。",
+    "local_charges.hint_place_incomplete": "该地点的一部分已有规则。请输入工地所在的地区和市镇。",
+    "local_charges.hint_currency": "规则使用另一种货币，系统不做换算。请用规则的货币计算。",
+    "local_charges.conditions_hint": "一条规则暂时不能为不同类型的工程设置不同费率，例如公共工程的较低费率。计算不会检查此类条件。请在备注中说明，并自行核对金额。规则需手工录入，暂无导入功能。",
+    "local_charges.exemption_unreviewed": "规则审核后才能申请豁免。",
+    "local_charges.duplicate_pending": "此收费的另一条规则正在等待审核，未计算在内",
   }
 } as { translation: Record<string, string> };
 

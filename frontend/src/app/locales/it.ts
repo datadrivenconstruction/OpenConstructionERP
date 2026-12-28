@@ -76425,6 +76425,14 @@ const resource = {
     "local_charges.valid_until": "Valido fino al",
     "local_charges.versions": "Versioni",
     "local_charges.withdraw": "Ritira",
+    "local_charges.self_review": "Ha inserito Lei questa versione, quindi deve verificarla una seconda persona. Se lavora da solo, crei un secondo account con il ruolo di responsabile nella gestione utenti e faccia confrontare a quella persona la regola con la fonte.",
+    "local_charges.status_place_incomplete": "Luogo incompleto",
+    "local_charges.hint_expired": "L'ultima regola per questo onere è scaduta. Inserisca la versione successiva. Se l'onere è stato abolito, inserisca una versione con aliquota 0 %.",
+    "local_charges.hint_place_incomplete": "Esiste una regola per una parte di questo luogo. Inserisca la regione e il comune del cantiere.",
+    "local_charges.hint_currency": "La regola è in un'altra valuta e nulla viene convertito. Calcoli nella valuta della regola.",
+    "local_charges.conditions_hint": "Una regola non può ancora contenere aliquote diverse per tipi di lavori diversi, per esempio un'aliquota ridotta per i lavori pubblici. Il calcolo non controlla queste condizioni. Le descriva nelle note e verifichi Lei stesso l'importo. Le regole si inseriscono a mano, l'importazione non c'è ancora.",
+    "local_charges.exemption_unreviewed": "Un'esenzione si può applicare quando la regola è verificata.",
+    "local_charges.duplicate_pending": "Un'altra regola per questo onere attende la verifica e non viene conteggiata",
   }
 } as { translation: Record<string, string> };
 

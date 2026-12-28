@@ -69576,6 +69576,14 @@ const resource = {
     "local_charges.valid_until": "Valid until",
     "local_charges.versions": "Versions",
     "local_charges.withdraw": "Withdraw",
+    "local_charges.self_review": "You entered this version, so a second person has to review it. If you work alone, create a second account with the manager role in the user management and let that person compare the rule with its source.",
+    "local_charges.status_place_incomplete": "Place incomplete",
+    "local_charges.hint_expired": "The last rule for this charge has ended. Enter the next version. If the charge was abolished, enter a version with a rate of 0 %.",
+    "local_charges.hint_place_incomplete": "A rule exists for part of this place. Enter the region and the municipality of the site.",
+    "local_charges.hint_currency": "The rule is in another currency and nothing is converted. Calculate in the currency of the rule.",
+    "local_charges.conditions_hint": "One rule cannot yet hold different rates for different kinds of work, for example a lower rate for public works. The calculation does not check such conditions. Describe them in the notes and check the amount yourself. Rules are entered by hand; there is no import yet.",
+    "local_charges.exemption_unreviewed": "An exemption can be claimed once the rule is reviewed.",
+    "local_charges.duplicate_pending": "Another rule for this charge is waiting for review and is not counted",
   }
 } as { translation: Record<string, string> };
 

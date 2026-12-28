@@ -77613,6 +77613,14 @@ const resource = {
     "local_charges.valid_until": "截止日期",
     "local_charges.versions": "版本",
     "local_charges.withdraw": "撤回",
+    "local_charges.self_review": "此版本由您輸入，因此必須由另一人審核。如果您獨自工作，請在用戶管理中建立第二個具經理角色的帳戶，並由該人將規則與來源核對。",
+    "local_charges.status_place_incomplete": "地點不完整",
+    "local_charges.hint_expired": "此收費的最後一條規則已到期。請輸入下一個版本。如收費已取消，請輸入費率為 0 % 的版本。",
+    "local_charges.hint_place_incomplete": "此地點的一部分已有規則。請輸入工地所在的地區和市鎮。",
+    "local_charges.hint_currency": "規則使用另一種貨幣，系統不作換算。請以規則的貨幣計算。",
+    "local_charges.conditions_hint": "一條規則暫時不能為不同類型的工程設定不同費率，例如公共工程的較低費率。計算不會檢查這類條件。請在備註中說明，並自行核對金額。規則須人手輸入，暫時沒有匯入功能。",
+    "local_charges.exemption_unreviewed": "規則審核後才可申請豁免。",
+    "local_charges.duplicate_pending": "此收費的另一條規則正等待審核，未計算在內",
   }
 } as { translation: Record<string, string> };
 

@@ -1,8 +1,8 @@
 // DDC-CWICR-OE: DataDrivenConstruction - OpenConstructionERP
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { describe, expect, it } from 'vitest';
-import { BASES, type Charge, type Rule } from '../api';
-import { basesInUse, emptyForm, exactDecimal, formFromRule, toContent, trimDecimal } from '../logic';
+import { BASES, type ChargeLine, type Rule } from '../api';
+import { basesToAsk, canClaimExemption, emptyForm, exactDecimal, formFromRule, toContent, trimDecimal } from '../logic';
 
 const filled = { ...emptyForm('EUR'), valid_from: '2026-01-01' };
 
@@ -30,6 +30,14 @@ describe('toContent', () => {
     const { content } = toContent({ ...filled, method: 'marginal', brackets });
     expect(content.brackets).toEqual([{ up_to: '15000000', rate_pct: '5' }, { up_to: null, rate_pct: '7' }]);
   });
+  it('keeps typed brackets while the method is not known, but no empty rows', () => {
+    const brackets = [{ up_to: '1000', rate_pct: '2' }, { up_to: '', rate_pct: '3' }, { up_to: '', rate_pct: '' }];
+    const { content } = toContent({ ...filled, brackets });
+    expect(content.method).toBeNull();
+    expect(content.brackets).toEqual([{ up_to: '1000', rate_pct: '2' }, { up_to: null, rate_pct: '3' }]);
+    expect(toContent(filled).content.brackets).toEqual([]);
+    expect(toContent({ ...filled, brackets: [{ up_to: 'x', rate_pct: '' }] }).invalid.has('up_to_0')).toBe(true);
+  });
   it('lets an unfinished rule through but not a wrong entry', () => {
     expect(toContent(filled).invalid.size).toBe(0);
     const wrong = toContent({ ...filled, currency: 'E', valid_until: '2025-01-01', source_url: 'ordinance.pdf', minimum: '9', maximum: '5' });
@@ -51,11 +59,20 @@ describe('formFromRule', () => {
   });
 });
 
-describe('basesInUse', () => {
-  it('asks for the bases of that country, or for the construction cost', () => {
-    const charge = (country: string, base: string) => ({ current: { country, base } }) as Charge;
-    const charges = [charge('QA', 'taxable_sales'), charge('QA', 'gross_receipts'), charge('QB', 'contract_value')];
-    expect(basesInUse(charges, 'QA', BASES)).toEqual(['gross_receipts', 'taxable_sales']);
-    expect(basesInUse(charges, 'QC', BASES)).toEqual(['construction_cost']);
+describe('canClaimExemption', () => {
+  it('only where the claim would change the result', () => {
+    const line = (status: string, reviewed?: boolean) => ({ status, reviewed }) as ChargeLine;
+    expect(canClaimExemption(line('reviewed', true))).toBe(true);
+    expect(canClaimExemption(line('exempt', true))).toBe(true);
+    expect(canClaimExemption(line('base_missing', true))).toBe(true);
+    expect(canClaimExemption(line('currency', true))).toBe(false);
+    expect(canClaimExemption(line('provisional', false))).toBe(false);
+  });
+});
+
+describe('basesToAsk', () => {
+  it('asks for the bases in use in a fixed order, or for the construction cost', () => {
+    expect(basesToAsk(['taxable_sales', 'gross_receipts'], BASES)).toEqual(['gross_receipts', 'taxable_sales']);
+    expect(basesToAsk([], BASES)).toEqual(['construction_cost']);
   });
 });

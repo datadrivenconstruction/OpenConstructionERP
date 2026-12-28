@@ -3285,7 +3285,8 @@
   "local_charges": {
     "errors": {
       "closed": "See versioon on juba kontrollitud, asendatud või tagasi võetud. Praeguse nägemiseks laadige leht uuesti.",
-      "not_ready": "Seda reeglit ei saa veel kontrollida. Lahendage enne selle kõrval näidatud vead."
+      "not_ready": "Seda reeglit ei saa veel kontrollida. Lahendage enne selle kõrval näidatud vead.",
+      "self_review": "Sisestasite selle versiooni ise, seega peab selle üle kontrollima teine inimene. Kui töötate üksi, looge kasutajate halduses teine konto juhi rolliga ja laske sellel inimesel reeglit allikaga võrrelda."
     }
   }
 }

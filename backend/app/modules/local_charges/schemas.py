@@ -144,7 +144,7 @@ class RuleResponse(BaseModel):
     withdrawn_reason: str | None
     entered_by_name: str | None = None
     reviewed_by_name: str | None = None
-    # in_force, upcoming, unreviewed, expired, replaced or withdrawn, as of today.
+    # in_force, upcoming, unreviewed, expired, replaced or withdrawn, on the day the list was asked for.
     state: str = "unreviewed"
     issues: list[str] = Field(default_factory=list)
 
@@ -165,6 +165,13 @@ class ChargeName(BaseModel):
     code: str
     name: str
     base: str | None = None
+
+
+class ChargeNames(BaseModel):
+    """What to offer for a country: names, and the bases that any version of its rules uses."""
+
+    names: list[ChargeName]
+    bases: list[str]
 
 
 class CalculateRequest(PlaceIn):

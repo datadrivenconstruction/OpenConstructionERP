@@ -75146,6 +75146,14 @@ const resource = {
     "local_charges.valid_until": "Voimassa asti",
     "local_charges.versions": "Versiot",
     "local_charges.withdraw": "Peruuta sääntö",
+    "local_charges.self_review": "Syötit tämän version itse, joten toisen henkilön on tarkistettava se. Jos työskentelet yksin, luo käyttäjien hallinnassa toinen tili, jolla on päällikön rooli, ja anna kyseisen henkilön verrata sääntöä lähteeseen.",
+    "local_charges.status_place_incomplete": "Paikka puutteellinen",
+    "local_charges.hint_expired": "Tämän maksun viimeinen sääntö on päättynyt. Syötä seuraava versio. Jos maksu on poistettu, syötä versio, jonka prosentti on 0 %.",
+    "local_charges.hint_place_incomplete": "Osalle tästä paikasta on sääntö. Syötä työmaan alue ja kunta.",
+    "local_charges.hint_currency": "Sääntö on toisessa valuutassa, eikä mitään muunneta. Laske säännön valuutassa.",
+    "local_charges.conditions_hint": "Yhdessä säännössä ei voi vielä olla eri prosentteja erilaisille töille, esimerkiksi alempaa prosenttia julkisille töille. Laskenta ei tarkista tällaisia ehtoja. Kuvaa ne muistiinpanoissa ja tarkista summa itse. Säännöt syötetään käsin, tuontia ei vielä ole.",
+    "local_charges.exemption_unreviewed": "Vapautusta voi käyttää, kun sääntö on tarkistettu.",
+    "local_charges.duplicate_pending": "Toinen tätä maksua koskeva sääntö odottaa tarkistusta, eikä sitä lasketa mukaan",
   }
 } as { translation: Record<string, string> };
 

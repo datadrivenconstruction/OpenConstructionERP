@@ -74851,6 +74851,14 @@ const resource = {
     "local_charges.valid_until": "Có hiệu lực đến",
     "local_charges.versions": "Các phiên bản",
     "local_charges.withdraw": "Thu hồi",
+    "local_charges.self_review": "Bạn đã nhập phiên bản này nên cần người thứ hai kiểm tra. Nếu bạn làm việc một mình, hãy tạo tài khoản thứ hai với vai trò quản lý trong phần quản lý người dùng và để người đó đối chiếu quy tắc với nguồn.",
+    "local_charges.status_place_incomplete": "Địa điểm chưa đầy đủ",
+    "local_charges.hint_expired": "Quy tắc cuối cùng của khoản phí này đã hết hạn. Hãy nhập phiên bản tiếp theo. Nếu khoản phí đã bị bãi bỏ, hãy nhập một phiên bản với mức 0 %.",
+    "local_charges.hint_place_incomplete": "Có quy tắc cho một phần của địa điểm này. Hãy nhập vùng và địa phương của công trường.",
+    "local_charges.hint_currency": "Quy tắc dùng loại tiền khác và không có quy đổi. Hãy tính bằng loại tiền của quy tắc.",
+    "local_charges.conditions_hint": "Một quy tắc chưa thể chứa các mức khác nhau cho các loại công việc khác nhau, ví dụ mức thấp hơn cho công trình công cộng. Phép tính không kiểm tra các điều kiện đó. Hãy mô tả chúng trong ghi chú và tự kiểm tra số tiền. Quy tắc được nhập bằng tay, chưa có chức năng nhập từ tệp.",
+    "local_charges.exemption_unreviewed": "Có thể áp dụng miễn trừ sau khi quy tắc được kiểm tra.",
+    "local_charges.duplicate_pending": "Một quy tắc khác cho khoản phí này đang chờ kiểm tra và không được tính",
   }
 } as { translation: Record<string, string> };
 

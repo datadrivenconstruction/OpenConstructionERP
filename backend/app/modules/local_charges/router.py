@@ -16,6 +16,7 @@ DELETE /calculations/{id}           delete a saved calculation
 """
 
 import uuid
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query, status
 
@@ -24,7 +25,7 @@ from app.modules.local_charges.schemas import (
     CalculateRequest,
     CalculationCreate,
     CalculationResponse,
-    ChargeName,
+    ChargeNames,
     ChargeResponse,
     Page,
     RuleContent,
@@ -50,10 +51,11 @@ async def list_charges(
     search: str | None = Query(default=None, max_length=200),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
+    today: date | None = Query(default=None, description="The user's date, which decides in force and expired."),
     service: LocalChargeService = Depends(_service),
 ) -> Page[ChargeResponse]:
     """List charges by place, each with its full history."""
-    items, total = await service.list_charges(country, search, offset, limit)
+    items, total = await service.list_charges(country, search, offset, limit, today)
     return Page(items=items, total=total, offset=offset, limit=limit)
 
 
@@ -110,12 +112,12 @@ async def withdraw_rule(
     return RuleResponse.model_validate(row)
 
 
-@router.get("/charge-names", dependencies=_READ)
+@router.get("/charge-names", response_model=ChargeNames, dependencies=_READ)
 async def charge_names(
     country: str = Query(min_length=2, max_length=2), service: LocalChargeService = Depends(_service)
-) -> dict[str, list[ChargeName]]:
-    """Names to offer for a country, so one charge is not entered under two spellings."""
-    return {"names": await service.charge_names(country)}
+) -> ChargeNames:
+    """Names to offer for a country, so one charge is not entered under two spellings, and the bases in use."""
+    return await service.charge_names(country)
 
 
 @router.post("/calculate", response_model=None, dependencies=_READ)

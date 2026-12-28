@@ -78034,6 +78034,14 @@ const resource = {
     "local_charges.valid_until": "Gültig bis",
     "local_charges.versions": "Versionen",
     "local_charges.withdraw": "Zurückziehen",
+    "local_charges.self_review": "Sie haben diese Version selbst erfasst, deshalb muss eine zweite Person sie prüfen. Wenn Sie allein arbeiten, legen Sie in der Benutzerverwaltung ein zweites Konto mit der Rolle Projektleiter an und lassen Sie diese Person die Regel mit der Quelle vergleichen.",
+    "local_charges.status_place_incomplete": "Ort unvollständig",
+    "local_charges.hint_expired": "Die letzte Regel für diese Abgabe ist abgelaufen. Erfassen Sie die nächste Version. Wurde die Abgabe abgeschafft, erfassen Sie eine Version mit dem Satz 0 %.",
+    "local_charges.hint_place_incomplete": "Für einen Teil dieses Ortes gibt es eine Regel. Geben Sie Region und Gemeinde der Baustelle ein.",
+    "local_charges.hint_currency": "Die Regel gilt in einer anderen Währung, und es wird nichts umgerechnet. Rechnen Sie in der Währung der Regel.",
+    "local_charges.conditions_hint": "Eine Regel kann noch keine unterschiedlichen Sätze für verschiedene Arten von Arbeiten enthalten, zum Beispiel einen niedrigeren Satz für öffentliche Bauten. Die Berechnung prüft solche Bedingungen nicht. Beschreiben Sie sie in den Notizen und prüfen Sie den Betrag selbst. Regeln werden von Hand erfasst, einen Import gibt es noch nicht.",
+    "local_charges.exemption_unreviewed": "Eine Befreiung kann geltend gemacht werden, sobald die Regel geprüft ist.",
+    "local_charges.duplicate_pending": "Eine weitere Regel für diese Abgabe wartet auf Prüfung und wird nicht mitgezählt",
   }
 } as { translation: Record<string, string> };
 

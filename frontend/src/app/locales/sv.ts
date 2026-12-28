@@ -75755,6 +75755,14 @@ const resource = {
     "local_charges.valid_until": "Giltig till",
     "local_charges.versions": "Versioner",
     "local_charges.withdraw": "Dra tillbaka",
+    "local_charges.self_review": "Du har själv angett den här versionen, så en annan person måste granska den. Om du arbetar ensam skapar du ett andra konto med rollen chef i användarhanteringen och låter den personen jämföra regeln med källan.",
+    "local_charges.status_place_incomplete": "Ofullständig plats",
+    "local_charges.hint_expired": "Den senaste regeln för denna avgift har upphört. Ange nästa version. Om avgiften har avskaffats anger du en version med satsen 0 %.",
+    "local_charges.hint_place_incomplete": "Det finns en regel för en del av den här platsen. Ange byggplatsens region och kommun.",
+    "local_charges.hint_currency": "Regeln är i en annan valuta och inget räknas om. Beräkna i regelns valuta.",
+    "local_charges.conditions_hint": "En regel kan ännu inte ha olika satser för olika slags arbeten, till exempel en lägre sats för offentliga arbeten. Beräkningen kontrollerar inte sådana villkor. Beskriv dem i anteckningarna och kontrollera beloppet själv. Regler anges för hand, det finns ännu ingen import.",
+    "local_charges.exemption_unreviewed": "Ett undantag kan användas när regeln är granskad.",
+    "local_charges.duplicate_pending": "En annan regel för denna avgift väntar på granskning och räknas inte med",
   }
 } as { translation: Record<string, string> };
 

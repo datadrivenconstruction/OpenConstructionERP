@@ -3258,7 +3258,8 @@
   "local_charges": {
     "errors": {
       "closed": "Deze versie is al gecontroleerd, vervangen of ingetrokken. Laad de pagina opnieuw om de huidige te zien.",
-      "not_ready": "Deze regel kan nog niet worden gecontroleerd. Los eerst de fouten op die ernaast staan."
+      "not_ready": "Deze regel kan nog niet worden gecontroleerd. Los eerst de fouten op die ernaast staan.",
+      "self_review": "U hebt deze versie zelf ingevoerd, dus een tweede persoon moet haar controleren. Werkt u alleen, maak dan in het gebruikersbeheer een tweede account met de rol manager aan en laat die persoon de regel met de bron vergelijken."
     }
   }
 }

@@ -75095,6 +75095,14 @@ const resource = {
     "local_charges.valid_until": "May bisa hanggang",
     "local_charges.versions": "Mga bersyon",
     "local_charges.withdraw": "Bawiin",
+    "local_charges.self_review": "Ikaw ang naglagay ng bersyong ito, kaya ibang tao ang dapat magsuri nito. Kung mag-isa kang nagtatrabaho, gumawa ng ikalawang account na may tungkuling tagapamahala sa pamamahala ng mga user at ipahambing sa taong iyon ang tuntunin sa pinagmulan nito.",
+    "local_charges.status_place_incomplete": "Hindi kumpleto ang lugar",
+    "local_charges.hint_expired": "Natapos na ang huling tuntunin para sa singil na ito. Ilagay ang susunod na bersyon. Kung inalis na ang singil, maglagay ng bersyong may rate na 0 %.",
+    "local_charges.hint_place_incomplete": "May tuntunin para sa bahagi ng lugar na ito. Ilagay ang rehiyon at munisipalidad ng site.",
+    "local_charges.hint_currency": "Nasa ibang pera ang tuntunin at walang kino-convert. Magkalkula sa pera ng tuntunin.",
+    "local_charges.conditions_hint": "Hindi pa kayang maglaman ng isang tuntunin ng magkakaibang rate para sa magkakaibang uri ng gawain, halimbawa ang mas mababang rate para sa mga gawaing pampubliko. Hindi sinusuri ng kalkulasyon ang ganitong mga kondisyon. Ilarawan ang mga ito sa mga tala at ikaw mismo ang magsuri ng halaga. Mano-manong inilalagay ang mga tuntunin; wala pang pag-import.",
+    "local_charges.exemption_unreviewed": "Magagamit ang eksempsiyon kapag nasuri na ang tuntunin.",
+    "local_charges.duplicate_pending": "May isa pang tuntunin para sa singil na ito na naghihintay ng pagsusuri at hindi ibinibilang",
   }
 } as { translation: Record<string, string> };
 

@@ -77697,6 +77697,14 @@ const resource = {
     "local_charges.valid_until": "Érvényes eddig",
     "local_charges.versions": "Verziók",
     "local_charges.withdraw": "Visszavonás",
+    "local_charges.self_review": "Ezt a verziót Ön vitte fel, ezért egy második személynek kell ellenőriznie. Ha egyedül dolgozik, hozzon létre a felhasználókezelésben egy második fiókot vezetői szerepkörrel, és az a személy vesse össze a szabályt a forrásával.",
+    "local_charges.status_place_incomplete": "Hiányos hely",
+    "local_charges.hint_expired": "A díj utolsó szabálya lejárt. Vigye fel a következő verziót. Ha a díjat eltörölték, vigyen fel egy 0 % mértékű verziót.",
+    "local_charges.hint_place_incomplete": "Ennek a helynek egy részére létezik szabály. Adja meg az építkezés régióját és települését.",
+    "local_charges.hint_currency": "A szabály más pénznemben van, és semmi sem kerül átváltásra. Számoljon a szabály pénznemében.",
+    "local_charges.conditions_hint": "Egy szabály egyelőre nem tartalmazhat eltérő mértékeket a különböző munkafajtákra, például alacsonyabb mértéket a közmunkákra. A számítás nem ellenőrzi az ilyen feltételeket. Írja le őket a megjegyzésekben, és ellenőrizze saját maga az összeget. A szabályokat kézzel kell felvinni, importálás még nincs.",
+    "local_charges.exemption_unreviewed": "Mentesség akkor érvényesíthető, ha a szabályt már ellenőrizték.",
+    "local_charges.duplicate_pending": "A díj egy másik szabálya ellenőrzésre vár, és nem számít bele",
   }
 } as { translation: Record<string, string> };
 

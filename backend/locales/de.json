@@ -3260,7 +3260,8 @@
   "local_charges": {
     "errors": {
       "closed": "Diese Version wurde bereits geprüft, ersetzt oder zurückgezogen. Laden Sie die Seite neu, um die aktuelle zu sehen.",
-      "not_ready": "Diese Regel kann noch nicht geprüft werden. Beheben Sie zuerst die daneben angezeigten Fehler."
+      "not_ready": "Diese Regel kann noch nicht geprüft werden. Beheben Sie zuerst die daneben angezeigten Fehler.",
+      "self_review": "Sie haben diese Version selbst erfasst, deshalb muss eine zweite Person sie prüfen. Wenn Sie allein arbeiten, legen Sie in der Benutzerverwaltung ein zweites Konto mit der Rolle Projektleiter an und lassen Sie diese Person die Regel mit der Quelle vergleichen."
     }
   }
 }

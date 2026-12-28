@@ -6,6 +6,7 @@
  */
 
 import { apiDelete, apiGet, apiPost, type Page } from '@/shared/lib/api';
+import { todayLocalISO } from '@/shared/lib/dates';
 
 export const BASES = ['construction_cost', 'contract_value', 'gross_receipts', 'taxable_sales'] as const;
 export type BaseCode = (typeof BASES)[number];
@@ -17,6 +18,8 @@ export type LineStatus =
   | 'exempt'
   | 'provisional'
   | 'missing'
+  | 'expired'
+  | 'place_incomplete'
   | 'conflict'
   | 'incomplete'
   | 'base_missing'
@@ -63,6 +66,7 @@ export interface Rule extends RuleCreate {
   state: RuleState;
   issues: string[];
   created_at: string;
+  entered_by: string | null;
   entered_by_name: string | null;
   reviewed_by_name: string | null;
   reviewed_at: string | null;
@@ -79,6 +83,12 @@ export interface ChargeName {
   code: string;
   name: string;
   base: BaseCode | null;
+}
+
+export interface ChargeNames {
+  names: ChargeName[];
+  /** Bases that any version of the country's rules uses. */
+  bases: BaseCode[];
 }
 
 export interface RuleSource {
@@ -101,6 +111,10 @@ export interface ChargeLine {
   exemptions: string[];
   notes: string;
   pending_rule_id: string | null;
+  /** Whether the rule behind the line is reviewed; absent when no single rule is. */
+  reviewed?: boolean;
+  /** Unreviewed rules for the same charge that wait beside the reviewed one. */
+  duplicates?: RuleSource[];
   rules: RuleSource[];
 }
 
@@ -128,8 +142,8 @@ export interface SavedCalculation extends Place, CalculationResult {
 
 export const localChargesApi = {
   list: (search: string) =>
-    apiGet<Page<Charge>>(`/v1/local-charges/charges/?limit=500${search ? `&search=${encodeURIComponent(search)}` : ''}`),
-  names: (country: string) => apiGet<{ names: ChargeName[] }>(`/v1/local-charges/charge-names?country=${country}`),
+    apiGet<Page<Charge>>(`/v1/local-charges/charges/?search=${encodeURIComponent(search)}&limit=500&today=${todayLocalISO()}`),
+  names: (country: string) => apiGet<ChargeNames>(`/v1/local-charges/charge-names?country=${country}`),
   create: (body: RuleCreate) => apiPost<Rule>(`/v1/local-charges/charges/`, body),
   addVersion: (ruleId: string, body: RuleContent) => apiPost<Rule>(`/v1/local-charges/rules/${ruleId}/versions`, body),
   review: (ruleId: string) => apiPost<Rule>(`/v1/local-charges/rules/${ruleId}/review`, {}),

@@ -3288,7 +3288,8 @@
   "local_charges": {
     "errors": {
       "closed": "Tato verze už byla zkontrolována, nahrazena nebo stažena. Načtěte stránku znovu, abyste viděli aktuální.",
-      "not_ready": "Toto pravidlo zatím nelze zkontrolovat. Nejprve odstraňte chyby zobrazené vedle něj."
+      "not_ready": "Toto pravidlo zatím nelze zkontrolovat. Nejprve odstraňte chyby zobrazené vedle něj.",
+      "self_review": "Tuto verzi jste zadali vy, proto ji musí zkontrolovat druhá osoba. Pokud pracujete sami, vytvořte ve správě uživatelů druhý účet s rolí manažera a nechte tuto osobu porovnat pravidlo se zdrojem."
     }
   }
 }

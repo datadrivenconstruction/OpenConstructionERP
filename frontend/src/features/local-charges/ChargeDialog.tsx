@@ -9,7 +9,7 @@ import { CurrencyPicker } from '@/shared/ui/CurrencyPicker';
 import { getErrorMessage } from '@/shared/lib/api';
 import { BASES, METHODS, localChargesApi, type BaseCode, type Method, type Place, type Rule } from './api';
 import { baseLabel, methodLabel } from './labels';
-import { emptyForm, formFromRule, toContent, type RuleForm } from './logic';
+import { emptyForm, formFromRule, hasBrackets, toContent, type RuleForm } from './logic';
 
 interface ChargeDialogProps {
   /** The version being changed; without it the dialog enters a new charge. */
@@ -60,7 +60,6 @@ export function ChargeDialog({ rule, place, currency, onClose, onSaved }: Charge
     const base = known.find((k) => k.name === value)?.base;
     if (base) set({ base });
   };
-  const tiered = form.method === 'whole_base' || form.method === 'marginal';
   const setBracket = (index: number, patch: Partial<RuleForm['brackets'][number]>) =>
     set({ brackets: form.brackets.map((b, i) => (i === index ? { ...b, ...patch } : b)) });
   const last = form.brackets.length - 1;
@@ -127,8 +126,11 @@ export function ChargeDialog({ rule, place, currency, onClose, onSaved }: Charge
           </WideModalField>
         )}
       </WideModalSection>
+      <p className="mb-4 text-xs text-content-secondary">
+        {t('local_charges.conditions_hint', { defaultValue: 'One rule cannot yet hold different rates for different kinds of work, for example a lower rate for public works. The calculation does not check such conditions. Describe them in the notes and check the amount yourself. Rules are entered by hand; there is no import yet.' })}
+      </p>
 
-      {tiered && (
+      {hasBrackets(form.method) && (
         <WideModalSection columns={1}>
           <div className="space-y-2">
             <div className="grid grid-cols-[1fr_8rem_2rem] gap-2 text-xs text-content-secondary">

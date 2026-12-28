@@ -76023,6 +76023,14 @@ const resource = {
     "local_charges.valid_until": "Geldig tot en met",
     "local_charges.versions": "Versies",
     "local_charges.withdraw": "Intrekken",
+    "local_charges.self_review": "U hebt deze versie zelf ingevoerd, dus een tweede persoon moet haar controleren. Werkt u alleen, maak dan in het gebruikersbeheer een tweede account met de rol manager aan en laat die persoon de regel met de bron vergelijken.",
+    "local_charges.status_place_incomplete": "Plaats onvolledig",
+    "local_charges.hint_expired": "De laatste regel voor deze heffing is verlopen. Voer de volgende versie in. Is de heffing afgeschaft, voer dan een versie met een tarief van 0 % in.",
+    "local_charges.hint_place_incomplete": "Voor een deel van deze plaats bestaat een regel. Voer de regio en de gemeente van de bouwplaats in.",
+    "local_charges.hint_currency": "De regel is in een andere valuta en er wordt niets omgerekend. Bereken in de valuta van de regel.",
+    "local_charges.conditions_hint": "Eén regel kan nog geen verschillende tarieven voor verschillende soorten werk bevatten, bijvoorbeeld een lager tarief voor openbare werken. De berekening controleert zulke voorwaarden niet. Beschrijf ze in de notities en controleer het bedrag zelf. Regels worden met de hand ingevoerd, importeren kan nog niet.",
+    "local_charges.exemption_unreviewed": "Een vrijstelling kan worden toegepast zodra de regel is gecontroleerd.",
+    "local_charges.duplicate_pending": "Een andere regel voor deze heffing wacht op controle en telt niet mee",
   }
 } as { translation: Record<string, string> };
 

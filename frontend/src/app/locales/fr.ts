@@ -78388,6 +78388,14 @@ const resource = {
     "local_charges.valid_until": "Valable jusqu'au",
     "local_charges.versions": "Versions",
     "local_charges.withdraw": "Retirer",
+    "local_charges.self_review": "Vous avez saisi cette version, une deuxième personne doit donc la vérifier. Si vous travaillez seul, créez un deuxième compte avec le rôle de responsable dans la gestion des utilisateurs et demandez à cette personne de comparer la règle avec sa source.",
+    "local_charges.status_place_incomplete": "Lieu incomplet",
+    "local_charges.hint_expired": "La dernière règle de cette taxe a expiré. Saisissez la version suivante. Si la taxe a été supprimée, saisissez une version avec un taux de 0 %.",
+    "local_charges.hint_place_incomplete": "Une règle existe pour une partie de ce lieu. Saisissez la région et la commune du chantier.",
+    "local_charges.hint_currency": "La règle est dans une autre devise et rien n'est converti. Calculez dans la devise de la règle.",
+    "local_charges.conditions_hint": "Une règle ne peut pas encore contenir des taux différents selon le type de travaux, par exemple un taux réduit pour les travaux publics. Le calcul ne vérifie pas ces conditions. Décrivez-les dans les notes et vérifiez vous-même le montant. Les règles se saisissent à la main, il n'y a pas encore d'importation.",
+    "local_charges.exemption_unreviewed": "Une exonération peut être appliquée une fois la règle vérifiée.",
+    "local_charges.duplicate_pending": "Une autre règle pour cette taxe attend une vérification et n'est pas comptée",
   }
 } as { translation: Record<string, string> };
 

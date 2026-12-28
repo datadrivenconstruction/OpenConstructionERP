@@ -3284,7 +3284,8 @@
   "local_charges": {
     "errors": {
       "closed": "Această versiune a fost deja verificată, înlocuită sau retrasă. Reîncărcați pagina pentru a o vedea pe cea actuală.",
-      "not_ready": "Această regulă nu poate fi verificată încă. Rezolvați mai întâi erorile afișate lângă ea."
+      "not_ready": "Această regulă nu poate fi verificată încă. Rezolvați mai întâi erorile afișate lângă ea.",
+      "self_review": "Dumneavoastră ați introdus această versiune, așa că trebuie verificată de o a doua persoană. Dacă lucrați singur, creați un al doilea cont cu rolul de manager în gestionarea utilizatorilor și rugați acea persoană să compare regula cu sursa."
     }
   }
 }

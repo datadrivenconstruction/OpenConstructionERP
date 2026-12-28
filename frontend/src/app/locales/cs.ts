@@ -76549,6 +76549,14 @@ const resource = {
     "local_charges.valid_until": "Platí do",
     "local_charges.versions": "Verze",
     "local_charges.withdraw": "Stáhnout zpět",
+    "local_charges.self_review": "Tuto verzi jste zadali vy, proto ji musí zkontrolovat druhá osoba. Pokud pracujete sami, vytvořte ve správě uživatelů druhý účet s rolí manažera a nechte tuto osobu porovnat pravidlo se zdrojem.",
+    "local_charges.status_place_incomplete": "Neúplné místo",
+    "local_charges.hint_expired": "Poslední pravidlo pro tento poplatek skončilo. Zadejte další verzi. Pokud byl poplatek zrušen, zadejte verzi se sazbou 0 %.",
+    "local_charges.hint_place_incomplete": "Pro část tohoto místa existuje pravidlo. Zadejte region a obec stavby.",
+    "local_charges.hint_currency": "Pravidlo je v jiné měně a nic se nepřepočítává. Počítejte v měně pravidla.",
+    "local_charges.conditions_hint": "Jedno pravidlo zatím nemůže obsahovat různé sazby pro různé druhy prací, například nižší sazbu pro veřejné stavby. Výpočet takové podmínky nekontroluje. Popište je v poznámkách a částku si ověřte sami. Pravidla se zadávají ručně, import zatím není.",
+    "local_charges.exemption_unreviewed": "Osvobození lze uplatnit, až bude pravidlo zkontrolováno.",
+    "local_charges.duplicate_pending": "Další pravidlo pro tento poplatek čeká na kontrolu a nezapočítává se",
   }
 } as { translation: Record<string, string> };
 

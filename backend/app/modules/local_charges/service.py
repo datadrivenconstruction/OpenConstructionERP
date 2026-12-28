@@ -36,6 +36,7 @@ from app.modules.local_charges.schemas import (
     CalculationCreate,
     CalculationResponse,
     ChargeName,
+    ChargeNames,
     ChargeResponse,
     RuleContent,
     RuleCreate,
@@ -122,18 +123,22 @@ class LocalChargeService:
         """Every stored version as the calculation reads it; packs use this too."""
         return [to_charge_rule(row) for row in await self.repo.rules(country)]
 
-    async def _report(self, rules: list[ChargeRule]) -> ValidationReport:
+    async def _report(self, rules: list[ChargeRule], today: date | None = None) -> ValidationReport:
         return await validation_engine.validate(
-            {"rules": rules, "today": _today()}, [LOCAL_CHARGES_RULE_SET], target_type="local_charges"
+            {"rules": rules, "today": today or _today()}, [LOCAL_CHARGES_RULE_SET], target_type="local_charges"
         )
 
     async def list_charges(
-        self, country: str | None, search: str | None, offset: int, limit: int
+        self, country: str | None, search: str | None, offset: int, limit: int, today: date | None = None
     ) -> tuple[list[ChargeResponse], int]:
-        """Charges with their versions, by place and name. Paged by charge, so a history is never cut."""
+        """Charges with their versions, by place and name. Paged by charge, so a history is never cut.
+
+        ``today`` is the date where the user is; without it the states are those of the UTC day.
+        """
+        today = today or _today()
         rows = {str(row.id): row for row in await self.repo.rules(country)}
         rules = [to_charge_rule(row) for row in rows.values()]
-        report = await self._report(rules)
+        report = await self._report(rules, today)
         issues: dict[str, list[str]] = {}
         for result in report.results:
             if not result.passed and result.element_ref:
@@ -150,7 +155,6 @@ class LocalChargeService:
         page = chains[offset : offset + limit]
         shown = [rows[r.id] for chain in page for r in chain]
         names = await self.repo.user_names(v for row in shown for v in (row.entered_by, row.reviewed_by))
-        today = _today()
         items: list[ChargeResponse] = []
         for chain in page:
             versions = [
@@ -238,10 +242,15 @@ class LocalChargeService:
         return row
 
     async def review(self, rule_id: uuid.UUID, user_id: str | None) -> LocalChargeRule:
-        """Mark a version as compared with its source. Refused while one of its errors is open."""
+        """Mark a version as compared with its source, by someone other than the person who entered it.
+
+        Refused while one of its errors is open.
+        """
         row = await self._row(rule_id)
         if row.reviewed_at is not None or row.withdrawn_at is not None:
             raise _closed()
+        if row.entered_by is not None and row.entered_by == user_id:
+            raise HTTPException(status.HTTP_409_CONFLICT, detail=t("local_charges.errors.self_review"))
         rules = await self.charge_rules(row.country)
         # Judge the table as it would stand after this review: a waiting version only then takes over.
         after = [replace(r, reviewed=True, reviewed_by=user_id) if r.id == str(row.id) else r for r in rules]
@@ -290,18 +299,16 @@ class LocalChargeService:
             ],
         }
 
-    async def charge_names(self, country: str) -> list[ChargeName]:
+    async def charge_names(self, country: str) -> ChargeNames:
         """Charge names to offer: those the country's market pack declares, then those already entered."""
+        rules = [r for r in await self.charge_rules(country) if not r.withdrawn]
         names: dict[str, ChargeName] = {}
         for pack in packs_for_country(country):
             for kind in pack.get("local_charge_kinds") or []:
                 names[kind["code"]] = ChargeName(code=kind["code"], name=kind["name"], base=kind.get("default_base"))
-        for rule in await self.charge_rules(country):
-            if not rule.withdrawn:
-                names.setdefault(
-                    rule.charge_code, ChargeName(code=rule.charge_code, name=rule.charge_name, base=rule.base)
-                )
-        return list(names.values())
+        for rule in rules:
+            names.setdefault(rule.charge_code, ChargeName(code=rule.charge_code, name=rule.charge_name, base=rule.base))
+        return ChargeNames(names=list(names.values()), bases=sorted({r.base for r in rules}))
 
     # ── Calculation ──────────────────────────────────────────────────────────
 

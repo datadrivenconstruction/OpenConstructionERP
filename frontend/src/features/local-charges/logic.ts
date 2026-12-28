@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import type { BadgeVariant } from '@/shared/ui';
 import { normalizeDecimalSeparators } from '@/shared/lib/parseDecimal';
-import type { BaseCode, Charge, LineStatus, Method, Rule, RuleContent, RuleState } from './api';
+import type { BaseCode, ChargeLine, LineStatus, Method, Rule, RuleContent, RuleState } from './api';
 
 export const STATE_VARIANT: Record<RuleState, BadgeVariant> = {
   in_force: 'success',
@@ -18,6 +18,8 @@ export const STATUS_VARIANT: Record<LineStatus, BadgeVariant> = {
   exempt: 'success',
   provisional: 'warning',
   missing: 'warning',
+  expired: 'warning',
+  place_incomplete: 'warning',
   conflict: 'error',
   incomplete: 'error',
   base_missing: 'warning',
@@ -33,6 +35,13 @@ export const BLOCKING_ISSUES = new Set([
 ]);
 
 export const isSettled = (status: LineStatus) => status === 'reviewed' || status === 'exempt';
+
+/** Whether claiming an exemption changes the line: the server reads the list of a usable reviewed rule only. */
+export const canClaimExemption = (line: ChargeLine) =>
+  line.reviewed === true && line.status !== 'currency' && line.status !== 'incomplete';
+
+/** Whether the method, or the lack of one, leaves room for brackets. */
+export const hasBrackets = (method: Method | '') => method === '' || method === 'whole_base' || method === 'marginal';
 
 /** The rule form as typed: every number is text until it is sent. */
 export interface RuleForm {
@@ -127,18 +136,16 @@ export function toContent(form: RuleForm): { content: RuleContent; invalid: Set<
     return value ?? null;
   };
   const fixed = form.method === 'fixed';
-  const tiered = form.method === 'whole_base' || form.method === 'marginal';
   const content: RuleContent = {
     base: form.base,
     currency: form.currency.trim().toUpperCase(),
     method: form.method || null,
     rate_pct: form.method === 'flat' ? num('rate_pct', form.rate_pct) : null,
     fixed_amount: fixed ? num('fixed_amount', form.fixed_amount) : null,
-    brackets: tiered
-      ? form.brackets.map((b, i) => ({
-          up_to: num(`up_to_${i}`, b.up_to),
-          rate_pct: num(`bracket_rate_${i}`, b.rate_pct),
-        }))
+    brackets: hasBrackets(form.method)
+      ? form.brackets
+          .map((b, i) => ({ up_to: num(`up_to_${i}`, b.up_to), rate_pct: num(`bracket_rate_${i}`, b.rate_pct) }))
+          .filter((b) => form.method !== '' || b.up_to !== null || b.rate_pct !== null)
       : [],
     exempt_amount: fixed ? null : num('exempt_amount', form.exempt_amount),
     minimum: fixed ? null : num('minimum', form.minimum),
@@ -159,9 +166,8 @@ export function toContent(form: RuleForm): { content: RuleContent; invalid: Set<
   return { content, invalid };
 }
 
-/** The amounts worth asking for: those the charges of the country are based on. */
-export function basesInUse(charges: Charge[], country: string, order: readonly BaseCode[]): BaseCode[] {
-  const used = new Set(charges.filter((c) => c.current.country === country).map((c) => c.current.base));
-  const wanted = order.filter((b) => used.has(b));
+/** The amounts worth asking for: those any version of the country's rules is based on, in a fixed order. */
+export function basesToAsk(used: readonly BaseCode[], order: readonly BaseCode[]): BaseCode[] {
+  const wanted = order.filter((b) => used.includes(b));
   return wanted.length ? wanted : order.slice(0, 1);
 }

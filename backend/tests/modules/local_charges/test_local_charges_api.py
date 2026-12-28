@@ -62,7 +62,7 @@ async def _user(client: AsyncClient, role: str) -> dict:
 
 @pytest_asyncio.fixture(scope="module")
 async def users(client: AsyncClient) -> dict:
-    return {role: await _user(client, role) for role in ("viewer", "editor", "manager")}
+    return {role: await _user(client, role) for role in ("viewer", "editor", "manager", "admin")}
 
 
 def _body(country: str, /, **over: object) -> dict:
@@ -127,6 +127,46 @@ async def test_roles(client: AsyncClient, users: dict) -> None:
     assert (await client.get(f"{BASE}/charges/")).status_code == 401
 
 
+@pytest.mark.parametrize(("role", "country"), [("manager", "QG"), ("admin", "QH")])
+async def test_nobody_reviews_their_own_entry(client: AsyncClient, users: dict, role: str, country: str) -> None:
+    rule = await _post(client, users[role], "/charges/", _body(country), 201)
+    assert rule["entered_by"] == users[role]["id"]
+    refused = await _post(client, users[role], f"/rules/{rule['id']}/review", expect=409)
+    assert "second account" in refused["detail"]
+    german = await client.post(
+        f"{BASE}/rules/{rule['id']}/review", headers={**users[role]["headers"], "Accept-Language": "de"}
+    )
+    assert german.status_code == 409
+    assert german.json()["detail"] != refused["detail"]
+    other = users["admin" if role == "manager" else "manager"]
+    assert (await _post(client, other, f"/rules/{rule['id']}/review"))["reviewed_by"] == other["id"]
+
+
+async def test_states_follow_the_date_of_the_user_and_bases_every_version(client: AsyncClient, users: dict) -> None:
+    editor, manager = users["editor"], users["manager"]
+    v1 = await _post(client, editor, "/charges/", _body("QI", valid_until="2026-06-30"), 201)
+    await _post(client, manager, f"/rules/{v1['id']}/review")
+
+    async def state(today: str) -> str:
+        res = await client.get(f"{BASE}/charges/?country=QI&search=&today={today}", headers=editor["headers"])
+        return res.json()["items"][0]["current"]["state"]
+
+    assert [await state("2026-06-30"), await state("2026-07-01")] == ["in_force", "expired"]
+    await _post(client, editor, f"/rules/{v1['id']}/versions", _content(base="contract_value"), 201)
+    names = (await client.get(f"{BASE}/charge-names?country=QI", headers=editor["headers"])).json()
+    assert names["bases"] == ["construction_cost", "contract_value"]
+
+
+async def test_the_calculation_works_on_the_read_only_demo(
+    client: AsyncClient, users: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core import demo_read_only
+
+    monkeypatch.setattr(demo_read_only, "demo_read_only_enabled", lambda: True)
+    assert (await _calc(client, users["viewer"], "QJ"))["charges"] == []
+    await _post(client, users["editor"], "/charges/", _body("QJ"), 403)
+
+
 async def test_a_change_is_a_new_version_and_a_saved_result_keeps_the_old_one(client: AsyncClient, users: dict) -> None:
     from app.database import async_session_factory
     from app.modules.projects.models import Project
@@ -177,16 +217,20 @@ async def test_a_change_is_a_new_version_and_a_saved_result_keeps_the_old_one(cl
     assert gone.status_code == 204
 
 
-async def test_overlap_stops_the_amount_and_the_review_until_one_is_withdrawn(client: AsyncClient, users: dict) -> None:
+async def test_an_unreviewed_duplicate_leaves_the_amount_but_cannot_be_reviewed(
+    client: AsyncClient, users: dict
+) -> None:
     editor, manager = users["editor"], users["manager"]
     first = await _post(client, editor, "/charges/", _body("QD"), 201)
     await _post(client, manager, f"/rules/{first['id']}/review")
     second = await _post(client, editor, "/charges/", _body("QD", valid_from="2026-03-01"), 201)
     out = await _calc(client, editor, "QD")
-    assert (out["charges"][0]["status"], out["charges"][0]["amount"], out["total"]) == ("conflict", None, "0.00")
+    line = out["charges"][0]
+    assert (line["status"], line["rule_id"], out["total"]) == ("reviewed", first["id"], "960000.00")
+    assert [d["rule_id"] for d in line["duplicates"]] == [second["id"]]
     await _post(client, manager, f"/rules/{second['id']}/review", expect=409)
     await _post(client, manager, f"/rules/{second['id']}/withdraw", {"reason": "entered twice"})
-    assert (await _calc(client, editor, "QD"))["total"] == "960000.00"
+    assert (await _calc(client, editor, "QD"))["charges"][0]["duplicates"] == []
 
 
 async def test_an_incomplete_rule_can_be_kept_but_not_reviewed(client: AsyncClient, users: dict) -> None:
@@ -237,3 +281,20 @@ async def test_the_country_pack_names_its_charges_and_reads_this_table(client: A
         "exampleton", {"construction_cost": Decimal(18000000)}, date(2026, 6, 1), rules=rules
     )
     assert pack["total_verified"] == "960000.00"
+
+    async def charges(user: dict, expect: int = 200, **over: object) -> dict:
+        request = {"municipality": "exampleton", "on": ON, **over}
+        res = await client.post("/api/v1/us-pr-pack/municipal-charges/", json=request, headers=user["headers"])
+        assert res.status_code == expect, res.text
+        return res.json()
+
+    # An amount nobody gave is open, not a verified zero.
+    first = (await charges(users["viewer"]))["charges"][0]
+    assert (first["status"], first["amount"]) == ("base_missing", None)
+    assert (await charges(users["viewer"], construction_cost="0"))["charges"][0]["amount"] == "0.00"
+
+    override = {names[0]["code"]: {"rate_pct": "1", "reviewed_by": "someone else", "source_ordinance": "Test 2"}}
+    request = {"construction_cost": "1000", "overrides": override}
+    await charges(editor, 403, **request)
+    line = (await charges(manager, **request))["charges"][0]
+    assert (line["status"], line["amount"], line["reviewed_by"]) == ("override", "10.00", manager["id"])

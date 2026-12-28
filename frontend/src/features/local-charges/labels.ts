@@ -39,6 +39,8 @@ export function statusLabel(t: TFunction, status: LineStatus): string {
     case 'exempt': return t('local_charges.status_exempt', { defaultValue: 'Exempt' });
     case 'provisional': return t('local_charges.state_unreviewed', { defaultValue: 'Not reviewed' });
     case 'missing': return t('local_charges.status_missing', { defaultValue: 'No rule' });
+    case 'expired': return t('local_charges.state_expired', { defaultValue: 'Expired' });
+    case 'place_incomplete': return t('local_charges.status_place_incomplete', { defaultValue: 'Place incomplete' });
     case 'conflict': return t('local_charges.status_conflict', { defaultValue: 'Two rules' });
     case 'incomplete': return t('local_charges.status_incomplete', { defaultValue: 'Incomplete' });
     case 'base_missing': return t('local_charges.status_base_missing', { defaultValue: 'Amount missing' });
@@ -51,9 +53,12 @@ export function statusHint(t: TFunction, status: LineStatus): string | null {
   switch (status) {
     case 'provisional': return t('local_charges.hint_provisional', { defaultValue: 'Not in the total until the rule is reviewed.' });
     case 'missing': return t('local_charges.hint_missing', { defaultValue: 'Nobody has entered this charge for the place and date. Check whether it applies.' });
+    case 'expired': return t('local_charges.hint_expired', { defaultValue: 'The last rule for this charge has ended. Enter the next version. If the charge was abolished, enter a version with a rate of 0 %.' });
+    case 'place_incomplete': return t('local_charges.hint_place_incomplete', { defaultValue: 'A rule exists for part of this place. Enter the region and the municipality of the site.' });
     case 'conflict': return t('local_charges.hint_conflict', { defaultValue: 'More than one rule applies on this day. Withdraw one or end its period.' });
     case 'incomplete': return t('local_charges.hint_incomplete', { defaultValue: 'The rule has no method, rate or complete brackets yet.' });
     case 'base_missing': return t('local_charges.hint_base_missing', { defaultValue: 'Enter the amount this charge is based on.' });
+    case 'currency': return t('local_charges.hint_currency', { defaultValue: 'The rule is in another currency and nothing is converted. Calculate in the currency of the rule.' });
     default: return null;
   }
 }

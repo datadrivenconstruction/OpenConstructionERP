@@ -75498,6 +75498,14 @@ const resource = {
     "local_charges.valid_until": "בתוקף עד",
     "local_charges.versions": "גרסאות",
     "local_charges.withdraw": "ביטול הכלל",
+    "local_charges.self_review": "הזנתם את הגרסה הזו בעצמכם, ולכן אדם שני צריך לבדוק אותה. אם אתם עובדים לבד, צרו בניהול המשתמשים חשבון שני בתפקיד מנהל ובקשו מאותו אדם להשוות את הכלל למקור שלו.",
+    "local_charges.status_place_incomplete": "המקום אינו מלא",
+    "local_charges.hint_expired": "הכלל האחרון להיטל זה הסתיים. הזינו את הגרסה הבאה. אם ההיטל בוטל, הזינו גרסה בשיעור 0 %.",
+    "local_charges.hint_place_incomplete": "קיים כלל לחלק מהמקום הזה. הזינו את האזור ואת הרשות המקומית של האתר.",
+    "local_charges.hint_currency": "הכלל נקוב במטבע אחר ודבר אינו מומר. חשבו במטבע של הכלל.",
+    "local_charges.conditions_hint": "כלל אחד עדיין אינו יכול לכלול שיעורים שונים לסוגי עבודות שונים, למשל שיעור נמוך יותר לעבודות ציבוריות. החישוב אינו בודק תנאים כאלה. תארו אותם בהערות ובדקו את הסכום בעצמכם. הכללים מוזנים ידנית, ועדיין אין ייבוא.",
+    "local_charges.exemption_unreviewed": "אפשר לתבוע פטור לאחר שהכלל ייבדק.",
+    "local_charges.duplicate_pending": "כלל נוסף להיטל זה ממתין לבדיקה ואינו נספר",
   }
 } as { translation: Record<string, string> };
 

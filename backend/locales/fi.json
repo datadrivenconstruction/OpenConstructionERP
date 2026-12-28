@@ -3287,7 +3287,8 @@
   "local_charges": {
     "errors": {
       "closed": "Tämä versio on jo tarkistettu, korvattu tai peruutettu. Lataa sivu uudelleen nähdäksesi nykyisen.",
-      "not_ready": "Tätä sääntöä ei voi vielä tarkistaa. Korjaa ensin sen vieressä näkyvät virheet."
+      "not_ready": "Tätä sääntöä ei voi vielä tarkistaa. Korjaa ensin sen vieressä näkyvät virheet.",
+      "self_review": "Syötit tämän version itse, joten toisen henkilön on tarkistettava se. Jos työskentelet yksin, luo käyttäjien hallinnassa toinen tili, jolla on päällikön rooli, ja anna kyseisen henkilön verrata sääntöä lähteeseen."
     }
   }
 }

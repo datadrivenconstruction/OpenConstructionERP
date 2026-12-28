@@ -3261,7 +3261,8 @@
   "local_charges": {
     "errors": {
       "closed": "Ta wersja została już sprawdzona, zastąpiona lub wycofana. Odśwież stronę, aby zobaczyć bieżącą.",
-      "not_ready": "Tej reguły nie można jeszcze sprawdzić. Najpierw usuń błędy pokazane obok niej."
+      "not_ready": "Tej reguły nie można jeszcze sprawdzić. Najpierw usuń błędy pokazane obok niej.",
+      "self_review": "Ta wersja została wprowadzona przez Ciebie, więc musi ją sprawdzić druga osoba. Jeśli pracujesz samodzielnie, utwórz w zarządzaniu użytkownikami drugie konto z rolą menedżera i poproś tę osobę o porównanie reguły ze źródłem."
     }
   }
 }

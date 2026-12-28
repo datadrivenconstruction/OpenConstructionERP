@@ -55,6 +55,7 @@ function RuleFigures({ rule }: { rule: Rule }) {
 interface RuleActions {
   canWrite: boolean;
   canReview: boolean;
+  userId: string | null;
   onChange: (rule: Rule) => void;
   onReview: (rule: Rule) => void;
   onWithdraw: (rule: Rule) => void;
@@ -64,6 +65,8 @@ function VersionRow({ rule, newest, actions }: { rule: Rule; newest: boolean; ac
   const { t } = useTranslation();
   const blocked = rule.issues.some((id) => BLOCKING_ISSUES.has(id));
   const issues = rule.issues.map((id) => issueLabel(t, id)).filter(Boolean);
+  const own = rule.entered_by !== null && rule.entered_by === actions.userId;
+  const ownText = t('local_charges.self_review', { defaultValue: 'You entered this version, so a second person has to review it. If you work alone, create a second account with the manager role in the user management and let that person compare the rule with its source.' });
   const live = rule.state !== 'withdrawn' && rule.state !== 'replaced';
   return (
     <tr className="align-top">
@@ -96,7 +99,7 @@ function VersionRow({ rule, newest, actions }: { rule: Rule; newest: boolean; ac
       <td>
         <span className="flex flex-wrap justify-end gap-2">
           {actions.canReview && rule.state === 'unreviewed' && (
-            <Button variant="primary" size="sm" disabled={blocked} title={blocked ? issues.join(', ') : undefined} onClick={() => actions.onReview(rule)}>
+            <Button variant="primary" size="sm" disabled={blocked || own} title={blocked ? issues.join(', ') : own ? ownText : undefined} onClick={() => actions.onReview(rule)}>
               {t('local_charges.review', { defaultValue: 'Mark as reviewed' })}
             </Button>
           )}
@@ -107,6 +110,7 @@ function VersionRow({ rule, newest, actions }: { rule: Rule; newest: boolean; ac
             <Button variant="ghost" size="sm" onClick={() => actions.onWithdraw(rule)}>{t('local_charges.withdraw', { defaultValue: 'Withdraw' })}</Button>
           )}
         </span>
+        {actions.canReview && own && rule.state === 'unreviewed' && <span className="mt-1 block max-w-xs text-xs text-content-secondary">{ownText}</span>}
       </td>
     </tr>
   );
@@ -172,6 +176,7 @@ export function LocalChargesPage() {
   const qc = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
   const role = useAuthStore((s) => s.userRole) ?? '';
+  const userId = useAuthStore((s) => s.userId);
   const projectId = useActiveProjectId();
   const [tab, setTab] = useState<'calculate' | 'rules'>('calculate');
   const [search, setSearch] = useState('');
@@ -198,6 +203,7 @@ export function LocalChargesPage() {
   const actions: RuleActions = {
     canWrite,
     canReview: REVIEWER_ROLES.has(role),
+    userId,
     onChange: (rule) => setEditing({ rule }),
     onReview: setReviewing,
     onWithdraw: setWithdrawing,

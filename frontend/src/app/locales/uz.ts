@@ -76063,6 +76063,14 @@ const resource = {
     "local_charges.valid_until": "Amal qilish tugashi",
     "local_charges.versions": "Versiyalar",
     "local_charges.withdraw": "Qaytarib olish",
+    "local_charges.self_review": "Bu versiyani siz kiritgansiz, shuning uchun uni ikkinchi kishi tekshirishi kerak. Yolgʻiz ishlasangiz, foydalanuvchilarni boshqarishda menejer roli bilan ikkinchi hisob yarating va oʻsha kishi qoidani manbasi bilan solishtirsin.",
+    "local_charges.status_place_incomplete": "Joy toʻliq emas",
+    "local_charges.hint_expired": "Bu yigʻimning oxirgi qoidasi tugagan. Keyingi versiyani kiriting. Yigʻim bekor qilingan boʻlsa, stavkasi 0 % boʻlgan versiyani kiriting.",
+    "local_charges.hint_place_incomplete": "Bu joyning bir qismi uchun qoida bor. Obyektning hududi va munitsipalitetini kiriting.",
+    "local_charges.hint_currency": "Qoida boshqa valyutada va hech narsa konvertatsiya qilinmaydi. Qoida valyutasida hisoblang.",
+    "local_charges.conditions_hint": "Bitta qoidada hozircha turli ish turlari uchun turli stavkalar boʻlishi mumkin emas, masalan, jamoat ishlari uchun pastroq stavka. Hisoblash bunday shartlarni tekshirmaydi. Ularni izohlarda yozing va summani oʻzingiz tekshiring. Qoidalar qoʻlda kiritiladi, import hozircha yoʻq.",
+    "local_charges.exemption_unreviewed": "Qoida tekshirilgandan keyin imtiyozni qoʻllash mumkin.",
+    "local_charges.duplicate_pending": "Bu yigʻim uchun yana bir qoida tekshiruvni kutmoqda va hisobga olinmaydi",
   }
 } as { translation: Record<string, string> };
 

@@ -3284,7 +3284,8 @@
   "local_charges": {
     "errors": {
       "closed": "Ova je verzija već provjerena, zamijenjena ili povučena. Ponovno učitajte stranicu da vidite trenutačnu.",
-      "not_ready": "Ovo se pravilo još ne može provjeriti. Najprije riješite pogreške prikazane uz njega."
+      "not_ready": "Ovo se pravilo još ne može provjeriti. Najprije riješite pogreške prikazane uz njega.",
+      "self_review": "Ovu ste verziju unijeli vi, zato je mora provjeriti druga osoba. Ako radite sami, u upravljanju korisnicima izradite drugi račun s ulogom upravitelja i neka ta osoba usporedi pravilo s izvorom."
     }
   }
 }

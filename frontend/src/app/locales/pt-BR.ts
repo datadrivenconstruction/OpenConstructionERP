@@ -67615,6 +67615,14 @@ const resource = {
     "local_charges.valid_until": "Válido até",
     "local_charges.versions": "Versões",
     "local_charges.withdraw": "Retirar",
+    "local_charges.self_review": "Você cadastrou esta versão, então outra pessoa precisa revisá-la. Se trabalha sozinho, crie uma segunda conta com a função de gestor no gerenciamento de usuários e peça a essa pessoa que compare a regra com a fonte.",
+    "local_charges.status_place_incomplete": "Local incompleto",
+    "local_charges.hint_expired": "A última regra deste encargo terminou. Cadastre a próxima versão. Se o encargo foi extinto, cadastre uma versão com alíquota de 0 %.",
+    "local_charges.hint_place_incomplete": "Existe uma regra para parte deste local. Informe a região e o município da obra.",
+    "local_charges.hint_currency": "A regra está em outra moeda e nada é convertido. Calcule na moeda da regra.",
+    "local_charges.conditions_hint": "Uma regra ainda não pode ter alíquotas diferentes para tipos de obra diferentes, por exemplo uma alíquota menor para obras públicas. O cálculo não verifica essas condições. Descreva-as nas observações e confira o valor você mesmo. As regras são cadastradas à mão; ainda não há importação.",
+    "local_charges.exemption_unreviewed": "A isenção pode ser aplicada depois que a regra for revisada.",
+    "local_charges.duplicate_pending": "Outra regra para este encargo aguarda revisão e não é contada",
   }
 } as { translation: Record<string, string> };
 

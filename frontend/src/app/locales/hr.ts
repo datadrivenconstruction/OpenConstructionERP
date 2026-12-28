@@ -75537,6 +75537,14 @@ const resource = {
     "local_charges.valid_until": "Vrijedi do",
     "local_charges.versions": "Verzije",
     "local_charges.withdraw": "Povuci",
+    "local_charges.self_review": "Ovu ste verziju unijeli vi, zato je mora provjeriti druga osoba. Ako radite sami, u upravljanju korisnicima izradite drugi račun s ulogom upravitelja i neka ta osoba usporedi pravilo s izvorom.",
+    "local_charges.status_place_incomplete": "Nepotpuno mjesto",
+    "local_charges.hint_expired": "Posljednje pravilo za ovaj namet je isteklo. Unesite sljedeću verziju. Ako je namet ukinut, unesite verziju sa stopom 0 %.",
+    "local_charges.hint_place_incomplete": "Za dio ovog mjesta postoji pravilo. Unesite regiju i općinu gradilišta.",
+    "local_charges.hint_currency": "Pravilo je u drugoj valuti i ništa se ne preračunava. Računajte u valuti pravila.",
+    "local_charges.conditions_hint": "Jedno pravilo još ne može sadržavati različite stope za različite vrste radova, na primjer nižu stopu za javne radove. Izračun ne provjerava takve uvjete. Opišite ih u bilješkama i sami provjerite iznos. Pravila se unose ručno, uvoza još nema.",
+    "local_charges.exemption_unreviewed": "Oslobođenje se može primijeniti kad se pravilo provjeri.",
+    "local_charges.duplicate_pending": "Drugo pravilo za ovaj namet čeka provjeru i ne ubraja se",
   }
 } as { translation: Record<string, string> };
 

@@ -75459,6 +75459,14 @@ const resource = {
     "local_charges.valid_until": "유효 종료일",
     "local_charges.versions": "버전",
     "local_charges.withdraw": "철회",
+    "local_charges.self_review": "이 버전은 본인이 입력했으므로 다른 사람이 검토해야 합니다. 혼자 작업하는 경우 사용자 관리에서 매니저 역할의 두 번째 계정을 만들고 그 사람이 규칙을 출처와 비교하도록 하세요.",
+    "local_charges.status_place_incomplete": "장소 불완전",
+    "local_charges.hint_expired": "이 부과금의 마지막 규칙이 종료되었습니다. 다음 버전을 입력하세요. 부과금이 폐지되었다면 요율이 0 %인 버전을 입력하세요.",
+    "local_charges.hint_place_incomplete": "이 장소의 일부에 적용되는 규칙이 있습니다. 현장의 지역과 지방자치단체를 입력하세요.",
+    "local_charges.hint_currency": "규칙이 다른 통화로 되어 있으며 환산하지 않습니다. 규칙의 통화로 계산하세요.",
+    "local_charges.conditions_hint": "하나의 규칙에 공사 종류별로 다른 요율(예: 공공 공사의 낮은 요율)을 아직 넣을 수 없습니다. 계산은 이러한 조건을 확인하지 않습니다. 메모에 적고 금액을 직접 확인하세요. 규칙은 직접 입력하며 가져오기 기능은 아직 없습니다.",
+    "local_charges.exemption_unreviewed": "면제는 규칙이 검토된 후에 적용할 수 있습니다.",
+    "local_charges.duplicate_pending": "이 부과금의 다른 규칙이 검토를 기다리고 있으며 계산에 포함되지 않습니다",
   }
 } as { translation: Record<string, string> };
 

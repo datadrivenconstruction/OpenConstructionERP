@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Local charges: levies, licence taxes and permit fees set by a municipality or region, entered with their source, dates and exemptions. A rate can be flat, fixed or in brackets, a change is stored as a new version, and a manager reviews each rule before it counts in a total. Results are shown step by step and can be saved in a project.
+- Local charges: levies, licence taxes and permit fees set by a municipality or region, entered with their source, dates and exemptions. A rate can be flat, fixed or in brackets, a change is stored as a new version, and a manager other than the person who entered it reviews each rule before it counts in a total. Results are shown step by step and can be saved in a project.
 
 ### Changed
 

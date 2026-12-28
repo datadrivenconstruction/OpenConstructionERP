@@ -76810,6 +76810,14 @@ const resource = {
     "local_charges.valid_until": "Ważne do",
     "local_charges.versions": "Wersje",
     "local_charges.withdraw": "Wycofaj",
+    "local_charges.self_review": "Ta wersja została wprowadzona przez Ciebie, więc musi ją sprawdzić druga osoba. Jeśli pracujesz samodzielnie, utwórz w zarządzaniu użytkownikami drugie konto z rolą menedżera i poproś tę osobę o porównanie reguły ze źródłem.",
+    "local_charges.status_place_incomplete": "Niepełne miejsce",
+    "local_charges.hint_expired": "Ostatnia reguła dla tej opłaty wygasła. Wprowadź następną wersję. Jeśli opłatę zniesiono, wprowadź wersję ze stawką 0 %.",
+    "local_charges.hint_place_incomplete": "Dla części tego miejsca istnieje reguła. Wprowadź region i gminę budowy.",
+    "local_charges.hint_currency": "Reguła jest w innej walucie i nic nie jest przeliczane. Licz w walucie reguły.",
+    "local_charges.conditions_hint": "Jedna reguła nie może jeszcze zawierać różnych stawek dla różnych rodzajów robót, na przykład niższej stawki dla robót publicznych. Obliczenie nie sprawdza takich warunków. Opisz je w notatkach i samodzielnie sprawdź kwotę. Reguły wprowadza się ręcznie, importu jeszcze nie ma.",
+    "local_charges.exemption_unreviewed": "Zwolnienie można zastosować po sprawdzeniu reguły.",
+    "local_charges.duplicate_pending": "Inna reguła dla tej opłaty czeka na sprawdzenie i nie jest wliczana",
   }
 } as { translation: Record<string, string> };
 

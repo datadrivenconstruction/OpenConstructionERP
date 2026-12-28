@@ -134,6 +134,20 @@ def test_declared_exemption_zeroes_the_charge() -> None:
     assert r["status"] == "verified" and r["amount"] == "30.00"
 
 
+def test_a_rule_for_a_region_needs_the_region() -> None:
+    rule = _rule(place=Place("PR", "North", "San Juan"))
+    r = _arbitrio([rule])
+    assert (r["status"], r["amount"], len(r["rules"])) == ("place_incomplete", None, 1)
+    assert _arbitrio([rule], region="north")["amount"] == "30.00"
+
+
+def test_an_override_without_its_base_is_not_zero() -> None:
+    ov = {"rate_pct": "1.5", "reviewed_by": "u1", "source_ordinance": "Ord. 7"}
+    out = municipal.calculate_all("san-juan", {}, ON, rules=[], overrides={"arbitrio_construccion": ov})
+    assert (out["charges"][0]["status"], out["charges"][0]["amount"]) == ("base_missing", None)
+    assert "arbitrio_construccion" in out["needs_review"]
+
+
 def test_reviewed_override_wins_and_needs_a_reviewer_and_source() -> None:
     ov = {"rate_pct": "1.5", "reviewed_by": "ana", "source_ordinance": "Ord. 7"}
     r = _arbitrio([_rule()], overrides={"arbitrio_construccion": ov})

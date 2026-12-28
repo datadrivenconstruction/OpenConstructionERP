@@ -78470,6 +78470,14 @@ const resource = {
     "local_charges.valid_until": "ساري حتى",
     "local_charges.versions": "الإصدارات",
     "local_charges.withdraw": "سحب",
+    "local_charges.self_review": "أنت من أدخل هذا الإصدار، لذا يجب أن يراجعه شخص ثانٍ. إذا كنت تعمل بمفردك، فأنشئ حسابًا ثانيًا بدور المدير في إدارة المستخدمين ودع ذلك الشخص يقارن القاعدة بمصدرها.",
+    "local_charges.status_place_incomplete": "المكان غير مكتمل",
+    "local_charges.hint_expired": "انتهت آخر قاعدة لهذا الرسم. أدخل الإصدار التالي. إذا أُلغي الرسم، فأدخل إصدارًا بنسبة 0 %.",
+    "local_charges.hint_place_incomplete": "توجد قاعدة لجزء من هذا المكان. أدخل منطقة الموقع وبلديته.",
+    "local_charges.hint_currency": "القاعدة بعملة أخرى ولا يجري أي تحويل. احسب بعملة القاعدة.",
+    "local_charges.conditions_hint": "لا يمكن للقاعدة الواحدة حتى الآن أن تتضمن نسبًا مختلفة لأنواع مختلفة من الأعمال، مثل نسبة أقل للأشغال العامة. لا يتحقق الحساب من هذه الشروط. اذكرها في الملاحظات وتحقق من المبلغ بنفسك. تُدخل القواعد يدويًا، ولا يتوفر استيراد بعد.",
+    "local_charges.exemption_unreviewed": "يمكن المطالبة بالإعفاء بعد مراجعة القاعدة.",
+    "local_charges.duplicate_pending": "قاعدة أخرى لهذا الرسم بانتظار المراجعة ولا تُحتسب",
   }
 } as { translation: Record<string, string> };
 

@@ -184,6 +184,38 @@ def test_the_same_charge_on_two_levels_is_a_conflict_not_a_guess() -> None:
     assert _calc([_rule(), region])["charges"][0]["status"] == "conflict"
 
 
+def test_an_unreviewed_duplicate_waits_beside_the_reviewed_amount() -> None:
+    draft = _rule(id="r2", chain_id="c2", reviewed=False)
+    for rules in ([_rule(), draft], [draft, _rule()]):
+        out = _calc(rules)
+        line = out["charges"][0]
+        assert (line["status"], line["rule_id"], line["amount"]) == ("reviewed", "r1", "960000.00")
+        assert [d["rule_id"] for d in line["duplicates"]] == ["r2"]
+        assert out["total"] == "960000.00"
+    # Without a reviewed one there is nothing to prefer.
+    assert _calc([_rule(reviewed=False), draft])["charges"][0]["status"] == "conflict"
+
+
+@pytest.mark.parametrize("site", [Place("ZZ"), Place("ZZ", "North"), Place("ZZ", "", "Exampleton")])
+def test_a_rule_for_a_narrower_place_asks_for_the_place(site: Place) -> None:
+    bases = {"construction_cost": D("18000000")}
+    out = calculate_place([_rule()], site, ON, bases, "EUR")
+    line = out["charges"][0]
+    assert (line["status"], line["amount"], line["rules"][0]["rule_id"]) == ("place_incomplete", None, "r1")
+    assert out["complete"] is False
+    # The wider rule might be one of two for this site, so its amount is not certain either.
+    wide = _rule(id="r2", chain_id="c2", place=Place("ZZ"))
+    line = calculate_place([_rule(), wide], site, ON, bases, "EUR")["charges"][0]
+    assert (line["status"], len(line["rules"])) == ("place_incomplete", 2)
+    # An unreviewed narrower rule cannot take a reviewed amount away; it is only named.
+    line = calculate_place([_rule(reviewed=False), wide], site, ON, bases, "EUR")["charges"][0]
+    assert (line["status"], [d["rule_id"] for d in line["duplicates"]]) == ("reviewed", ["r1"])
+
+
+def test_a_rule_for_another_municipality_does_not_ask_for_the_region() -> None:
+    assert calculate_place([_rule()], Place("ZZ", "", "Otherville"), ON, {}, "EUR")["charges"] == []
+
+
 def test_wider_places_apply_and_other_places_do_not() -> None:
     region = _rule(id="r2", chain_id="c2", place=Place("ZZ", "North", ""), charge_code="permit", charge_name="Permit")
     other = _rule(id="r3", chain_id="c3", place=Place("ZZ", "North", "Otherville"))
@@ -219,7 +251,19 @@ def test_an_unreviewed_new_version_waits_beside_the_reviewed_one() -> None:
 def test_a_repealed_version_does_not_bring_the_old_rate_back() -> None:
     v2 = _rule(id="r2", version=2, valid_from=date(2026, 2, 1), valid_until=date(2026, 3, 31))
     out = _calc([_rule(), v2], expected=[("building_levy", "Building levy")])
-    assert out["charges"][0]["status"] == "missing"
+    line = out["charges"][0]
+    assert (line["status"], line["amount"], [r["rule_id"] for r in line["rules"]]) == ("expired", None, ["r2"])
+
+
+def test_a_charge_that_ran_out_is_reported_and_keeps_the_result_open() -> None:
+    ended = _rule(id="r2", chain_id="c2", charge_code="permit", valid_until=date(2026, 3, 31))
+    out = _calc([_rule(), ended])
+    assert {c["charge_code"]: c["status"] for c in out["charges"]} == {"building_levy": "reviewed", "permit": "expired"}
+    assert (out["total"], out["complete"]) == ("960000.00", False)
+    # A successor entered as its own charge settles it, and a rule that has not started says nothing.
+    follows = _rule(id="r3", chain_id="c3", charge_code="permit", valid_from=date(2026, 4, 1))
+    assert _calc([_rule(), ended, follows])["complete"] is True
+    assert _calc([_rule(valid_from=date(2026, 7, 1))])["charges"] == []
 
 
 def test_a_withdrawn_rule_is_ignored() -> None:
@@ -230,7 +274,7 @@ def test_a_withdrawn_rule_is_ignored() -> None:
 def test_first_and_last_day_count(on: date, count: int) -> None:
     rule = _rule(valid_until=date(2026, 12, 31))
     assert len(_calc([rule], on=on)["charges"]) == count
-    assert _calc([rule], on=date(2027, 1, 1))["charges"] == []
+    assert _calc([rule], on=date(2027, 1, 1))["charges"][0]["status"] == "expired"
 
 
 # ── Inputs ──────────────────────────────────────────────────────────────────

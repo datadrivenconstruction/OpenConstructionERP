@@ -75091,6 +75091,14 @@ const resource = {
     "local_charges.valid_until": "Kehtib kuni",
     "local_charges.versions": "Versioonid",
     "local_charges.withdraw": "Võta tagasi",
+    "local_charges.self_review": "Sisestasite selle versiooni ise, seega peab selle üle kontrollima teine inimene. Kui töötate üksi, looge kasutajate halduses teine konto juhi rolliga ja laske sellel inimesel reeglit allikaga võrrelda.",
+    "local_charges.status_place_incomplete": "Koht on puudulik",
+    "local_charges.hint_expired": "Selle tasu viimane reegel on lõppenud. Sisestage järgmine versioon. Kui tasu on kaotatud, sisestage versioon määraga 0 %.",
+    "local_charges.hint_place_incomplete": "Osa selle koha jaoks on reegel olemas. Sisestage ehitusplatsi piirkond ja omavalitsus.",
+    "local_charges.hint_currency": "Reegel on teises valuutas ja midagi ei teisendata. Arvutage reegli valuutas.",
+    "local_charges.conditions_hint": "Ühes reeglis ei saa veel olla eri liiki tööde jaoks erinevaid määrasid, näiteks madalamat määra avalikele töödele. Arvutus selliseid tingimusi ei kontrolli. Kirjeldage neid märkustes ja kontrollige summat ise. Reeglid sisestatakse käsitsi, importi veel ei ole.",
+    "local_charges.exemption_unreviewed": "Vabastust saab rakendada, kui reegel on kontrollitud.",
+    "local_charges.duplicate_pending": "Veel üks selle tasu reegel ootab kontrolli ja seda ei arvestata",
   }
 } as { translation: Record<string, string> };
 

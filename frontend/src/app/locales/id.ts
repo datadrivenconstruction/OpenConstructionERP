@@ -74842,6 +74842,14 @@ const resource = {
     "local_charges.valid_until": "Berlaku sampai",
     "local_charges.versions": "Versi",
     "local_charges.withdraw": "Tarik",
+    "local_charges.self_review": "Anda memasukkan versi ini, jadi orang kedua harus meninjaunya. Jika Anda bekerja sendiri, buat akun kedua dengan peran manajer di pengelolaan pengguna dan minta orang itu membandingkan aturan dengan sumbernya.",
+    "local_charges.status_place_incomplete": "Tempat belum lengkap",
+    "local_charges.hint_expired": "Aturan terakhir untuk pungutan ini telah berakhir. Masukkan versi berikutnya. Jika pungutan dihapus, masukkan versi dengan tarif 0 %.",
+    "local_charges.hint_place_incomplete": "Ada aturan untuk sebagian tempat ini. Masukkan wilayah dan kota atau kabupaten lokasi proyek.",
+    "local_charges.hint_currency": "Aturan ini memakai mata uang lain dan tidak ada yang dikonversi. Hitung dalam mata uang aturan.",
+    "local_charges.conditions_hint": "Satu aturan belum dapat memuat tarif berbeda untuk jenis pekerjaan berbeda, misalnya tarif lebih rendah untuk pekerjaan umum. Perhitungan tidak memeriksa syarat seperti itu. Jelaskan di catatan dan periksa sendiri jumlahnya. Aturan dimasukkan secara manual; impor belum tersedia.",
+    "local_charges.exemption_unreviewed": "Pembebasan dapat diklaim setelah aturan ditinjau.",
+    "local_charges.duplicate_pending": "Aturan lain untuk pungutan ini menunggu tinjauan dan tidak dihitung",
   }
 } as { translation: Record<string, string> };
 

@@ -67444,6 +67444,14 @@ const resource = {
     "local_charges.valid_until": "Válido hasta",
     "local_charges.versions": "Versiones",
     "local_charges.withdraw": "Retirar",
+    "local_charges.self_review": "Usted ingresó esta versión, por lo que debe revisarla otra persona. Si trabaja solo, cree una segunda cuenta con el rol de gerente en la gestión de usuarios y pida a esa persona que compare la regla con su fuente.",
+    "local_charges.status_place_incomplete": "Lugar incompleto",
+    "local_charges.hint_expired": "La última regla de este cargo ha vencido. Ingrese la versión siguiente. Si el cargo se suprimió, ingrese una versión con una tasa del 0 %.",
+    "local_charges.hint_place_incomplete": "Existe una regla para una parte de este lugar. Ingrese la región y el municipio de la obra.",
+    "local_charges.hint_currency": "La regla está en otra moneda y no se convierte nada. Calcule en la moneda de la regla.",
+    "local_charges.conditions_hint": "Una regla todavía no puede tener tasas distintas para tipos de obra distintos, por ejemplo una tasa menor para obras públicas. El cálculo no comprueba esas condiciones. Descríbalas en las notas y compruebe usted el importe. Las reglas se ingresan a mano; todavía no hay importación.",
+    "local_charges.exemption_unreviewed": "La exención se puede aplicar cuando la regla esté revisada.",
+    "local_charges.duplicate_pending": "Otra regla para este cargo espera revisión y no se cuenta",
   }
 } as { translation: Record<string, string> };
 

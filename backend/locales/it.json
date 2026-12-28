@@ -3255,7 +3255,8 @@
   "local_charges": {
     "errors": {
       "closed": "Questa versione è già stata verificata, sostituita o ritirata. Ricarichi la pagina per vedere quella attuale.",
-      "not_ready": "Questa regola non può ancora essere verificata. Risolva prima gli errori indicati accanto."
+      "not_ready": "Questa regola non può ancora essere verificata. Risolva prima gli errori indicati accanto.",
+      "self_review": "Ha inserito Lei questa versione, quindi deve verificarla una seconda persona. Se lavora da solo, crei un secondo account con il ruolo di responsabile nella gestione utenti e faccia confrontare a quella persona la regola con la fonte."
     }
   }
 }

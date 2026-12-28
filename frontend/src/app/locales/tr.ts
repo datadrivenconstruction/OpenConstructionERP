@@ -76013,6 +76013,14 @@ const resource = {
     "local_charges.valid_until": "Geçerlilik bitişi",
     "local_charges.versions": "Sürümler",
     "local_charges.withdraw": "Geri çek",
+    "local_charges.self_review": "Bu sürümü siz girdiniz, bu nedenle ikinci bir kişinin incelemesi gerekir. Tek başınıza çalışıyorsanız kullanıcı yönetiminde müdür rolüyle ikinci bir hesap oluşturun ve o kişinin kuralı kaynağıyla karşılaştırmasını sağlayın.",
+    "local_charges.status_place_incomplete": "Yer eksik",
+    "local_charges.hint_expired": "Bu harcın son kuralının süresi doldu. Sonraki sürümü girin. Harç kaldırıldıysa oranı 0 % olan bir sürüm girin.",
+    "local_charges.hint_place_incomplete": "Bu yerin bir bölümü için bir kural var. Şantiyenin bölgesini ve belediyesini girin.",
+    "local_charges.hint_currency": "Kural başka bir para biriminde ve hiçbir şey çevrilmez. Kuralın para biriminde hesaplayın.",
+    "local_charges.conditions_hint": "Bir kural henüz farklı iş türleri için farklı oranlar içeremez, örneğin kamu işleri için daha düşük bir oran. Hesaplama bu tür koşulları denetlemez. Bunları notlarda açıklayın ve tutarı kendiniz kontrol edin. Kurallar elle girilir, içe aktarma henüz yok.",
+    "local_charges.exemption_unreviewed": "Muafiyet, kural incelendikten sonra uygulanabilir.",
+    "local_charges.duplicate_pending": "Bu harç için başka bir kural inceleme bekliyor ve hesaba katılmıyor",
   }
 } as { translation: Record<string, string> };
 

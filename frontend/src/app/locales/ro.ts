@@ -75536,6 +75536,14 @@ const resource = {
     "local_charges.valid_until": "Valabil până la",
     "local_charges.versions": "Versiuni",
     "local_charges.withdraw": "Retrage",
+    "local_charges.self_review": "Dumneavoastră ați introdus această versiune, așa că trebuie verificată de o a doua persoană. Dacă lucrați singur, creați un al doilea cont cu rolul de manager în gestionarea utilizatorilor și rugați acea persoană să compare regula cu sursa.",
+    "local_charges.status_place_incomplete": "Loc incomplet",
+    "local_charges.hint_expired": "Ultima regulă pentru această taxă a expirat. Introduceți versiunea următoare. Dacă taxa a fost desființată, introduceți o versiune cu cota 0 %.",
+    "local_charges.hint_place_incomplete": "Există o regulă pentru o parte a acestui loc. Introduceți regiunea și localitatea șantierului.",
+    "local_charges.hint_currency": "Regula este în altă monedă și nimic nu se convertește. Calculați în moneda regulii.",
+    "local_charges.conditions_hint": "O regulă nu poate avea încă cote diferite pentru tipuri diferite de lucrări, de exemplu o cotă mai mică pentru lucrări publice. Calculul nu verifică astfel de condiții. Descrieți-le în note și verificați singur suma. Regulile se introduc manual; nu există încă import.",
+    "local_charges.exemption_unreviewed": "O scutire poate fi aplicată după ce regula este verificată.",
+    "local_charges.duplicate_pending": "O altă regulă pentru această taxă așteaptă verificarea și nu se ia în calcul",
   }
 } as { translation: Record<string, string> };
 

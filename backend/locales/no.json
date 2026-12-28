@@ -3284,7 +3284,8 @@
   "local_charges": {
     "errors": {
       "closed": "Denne versjonen er allerede kontrollert, erstattet eller trukket tilbake. Last siden på nytt for å se den gjeldende.",
-      "not_ready": "Denne regelen kan ikke kontrolleres ennå. Rett først feilene som vises ved siden av."
+      "not_ready": "Denne regelen kan ikke kontrolleres ennå. Rett først feilene som vises ved siden av.",
+      "self_review": "Du har selv lagt inn denne versjonen, så en annen person må kontrollere den. Hvis du arbeider alene, oppretter du en ekstra konto med rollen leder i brukeradministrasjonen og lar den personen sammenligne regelen med kilden."
     }
   }
 }

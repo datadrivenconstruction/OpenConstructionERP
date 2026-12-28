@@ -11,7 +11,7 @@ import { fmtNumber } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { BASES, localChargesApi, type BaseCode, type CalculateRequest, type CalculationResult, type Charge, type ChargeLine, type Place, type SavedCalculation } from './api';
 import { baseLabel, methodLabel, statusHint, statusLabel } from './labels';
-import { basesInUse, exactDecimal, isSettled, STATUS_VARIANT } from './logic';
+import { basesToAsk, canClaimExemption, exactDecimal, isSettled, STATUS_VARIANT } from './logic';
 
 /** Digits as they are: a rate of 0.125 must not read as 0.13. */
 const num = (value: string) => fmtNumber(value, value.split('.')[1]?.length ?? 0);
@@ -60,10 +60,13 @@ export function ChargeLines({ result, claimed, onClaim }: { result: CalculationR
                 <span className="mt-1 block"><Badge variant={STATUS_VARIANT[line.status]} size="sm">{statusLabel(t, line.status)}</Badge></span>
                 {line.exemptions.length > 0 && onClaim && line.exemptions.map((name) => (
                   <label key={name} className="mt-1 flex items-center gap-2 text-xs text-content-secondary">
-                    <input type="checkbox" checked={claimed?.includes(name) ?? false} onChange={(e) => onClaim(name, e.target.checked)} />
+                    <input type="checkbox" disabled={!canClaimExemption(line)} checked={canClaimExemption(line) && (claimed?.includes(name) ?? false)} onChange={(e) => onClaim(name, e.target.checked)} />
                     {t('local_charges.status_exempt', { defaultValue: 'Exempt' })}: {name}
                   </label>
                 ))}
+                {line.exemptions.length > 0 && onClaim && line.reviewed === false && (
+                  <span className="mt-1 block text-xs text-content-tertiary">{t('local_charges.exemption_unreviewed', { defaultValue: 'An exemption can be claimed once the rule is reviewed.' })}</span>
+                )}
               </td>
               <td className="text-content-secondary">
                 {line.status !== 'exempt' && line.steps.map((s, i) => (
@@ -78,6 +81,11 @@ export function ChargeLines({ result, claimed, onClaim }: { result: CalculationR
                 )}
                 {statusHint(t, line.status) && <span className="block text-xs">{statusHint(t, line.status)}</span>}
                 {line.pending_rule_id && <span className="block text-xs text-semantic-warning">{t('local_charges.pending', { defaultValue: 'A newer version is waiting for review' })}</span>}
+                {line.duplicates && line.duplicates.length > 0 && (
+                  <span className="block text-xs text-semantic-warning">
+                    {t('local_charges.duplicate_pending', { defaultValue: 'Another rule for this charge is waiting for review and is not counted' })}: {line.duplicates.map((d) => [d.source_title, d.place, `v${d.version}`].filter(Boolean).join(', ')).join('; ')}
+                  </span>
+                )}
                 {line.notes && <span className="block whitespace-pre-line text-xs text-content-tertiary">{line.notes}</span>}
               </td>
               <td><LineSource line={line} /></td>
@@ -112,9 +120,15 @@ export function CalculatorPanel({ charges, projectId, initialPlace, initialCurre
   const [request, setRequest] = useState<CalculateRequest | null>(null);
   const [deleting, setDeleting] = useState<SavedCalculation | null>(null);
 
-  const bases = basesInUse(charges, place.country, BASES);
+  const namesQ = useQuery({
+    queryKey: ['local-charges', 'names', place.country],
+    queryFn: () => localChargesApi.names(place.country),
+    enabled: place.country.length === 2,
+  });
+  // If the bases cannot be loaded, every amount is asked for rather than one left out.
+  const bases = namesQ.isError ? [...BASES] : basesToAsk(namesQ.data?.bases ?? [], BASES);
   const parsed = bases.map((b) => [b, exactDecimal(amounts[b] ?? '')] as const);
-  const ready = place.country.length === 2 && /^[A-Za-z]{3}$/.test(currency) && !!on && parsed.every(([, v]) => v !== undefined);
+  const ready = place.country.length === 2 && !namesQ.isLoading && /^[A-Za-z]{3}$/.test(currency) && !!on && parsed.every(([, v]) => v !== undefined);
   const known = charges.map((c) => c.current).filter((r) => r.country === place.country);
   const regions = [...new Set(known.map((r) => r.region).filter(Boolean))];
   const municipalities = [...new Set(known.map((r) => r.municipality).filter(Boolean))];

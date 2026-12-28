@@ -10,7 +10,10 @@ Pure functions on :class:`ChargeRule`, no database. Two principles hold everywhe
 
 Versions: rules of one ``chain_id`` replace each other. From the first day of a newer reviewed
 version the older ones no longer apply, also after the newer one has ended, so a repealed charge
-does not fall back to its former rate. An unreviewed newer version waits beside the reviewed one.
+does not fall back to its former rate. An unreviewed newer version waits beside the reviewed one,
+and so does an unreviewed rule entered a second time for the same charge.
+
+Not modelled: a condition that chooses between rates of one charge, such as the kind of work.
 """
 
 from __future__ import annotations
@@ -220,6 +223,12 @@ def in_force(chain: Iterable[ChargeRule], on: date) -> tuple[ChargeRule | None, 
     return (reviewed, draft) if reviewed else (draft, None)
 
 
+def last_started(chain: Iterable[ChargeRule], on: date) -> ChargeRule | None:
+    """The version that spoke last by ``on``, reviewed before unreviewed; ``None`` before the first day."""
+    started = [r for r in chain if not r.withdrawn and r.valid_from <= on]
+    return max(started, key=lambda r: (r.reviewed, r.version), default=None)
+
+
 def group_chains(rules: Iterable[ChargeRule]) -> dict[str, list[ChargeRule]]:
     """Rules by chain, in the order given."""
     chains: dict[str, list[ChargeRule]] = {}
@@ -295,6 +304,7 @@ def _line(code: str, name: str, status: str, **extra: Any) -> dict[str, Any]:
         "exemptions": [],
         "notes": "",
         "pending_rule_id": None,
+        "duplicates": [],
         "rules": [],
     }
     return {**line, **extra}
@@ -306,6 +316,7 @@ def _rule_line(
     bases: Mapping[str, Decimal],
     currency: str,
     declared: frozenset[str],
+    duplicates: Sequence[ChargeRule],
 ) -> dict[str, Any]:
     base_amount = bases.get(rule.base)
     common = {
@@ -316,6 +327,7 @@ def _rule_line(
         "exemptions": list(rule.exemptions),
         "notes": rule.notes,
         "pending_rule_id": pending.id if pending else None,
+        "duplicates": [_source(r) for r in duplicates],
         "rules": [_source(rule)],
     }
     code, name = rule.charge_code, rule.charge_name
@@ -342,6 +354,36 @@ def _rule_line(
     )
 
 
+def _charge_line(
+    code: str,
+    name: str | None,
+    here: Sequence[tuple[ChargeRule, ChargeRule | None]],
+    elsewhere: Sequence[ChargeRule],
+    ended: Sequence[ChargeRule],
+    bases: Mapping[str, Decimal],
+    currency: str,
+    declared: frozenset[str],
+) -> dict[str, Any]:
+    """One charge from the rules in force ``here``, those that may apply ``elsewhere`` and the ``ended`` ones."""
+    applying = [pair for pair in here if pair[0].reviewed] or list(here)
+    if len(applying) > 1:
+        rules = [rule for rule, _ in applying]
+        return _line(code, name or rules[0].charge_name, "conflict", rules=[_source(r) for r in rules])
+    reviewed = bool(applying) and applying[0][0].reviewed
+    # Only a reviewed rule can compete with a reviewed amount; an unreviewed one is reported beside it.
+    unsure = [r for r in elsewhere if r.reviewed or not reviewed]
+    if unsure:
+        rules = [*(rule for rule, _ in applying), *unsure]
+        return _line(code, name or rules[0].charge_name, "place_incomplete", rules=[_source(r) for r in rules])
+    if applying:
+        rule, pending = applying[0]
+        duplicates = [*(r for r, _ in here if r is not rule), *elsewhere]
+        return _rule_line(rule, pending, bases, currency, declared, duplicates)
+    if ended:
+        return _line(code, name or ended[0].charge_name, "expired", rules=[_source(r) for r in ended])
+    return _line(code, name or code, "missing")
+
+
 def calculate_place(
     rules: Iterable[ChargeRule],
     place: Place,
@@ -355,7 +397,8 @@ def calculate_place(
     """Every local charge for a site on a day.
 
     Args:
-        rules: Rules of any place; those that do not cover ``place`` are ignored.
+        rules: Rules of any place. One for a narrower place than ``place`` names is reported as
+            ``place_incomplete``, because the site may lie in it.
         place: Where the site is.
         on: The day the charge is due, which selects the version.
         bases: Known base amounts by base code. A base left out is unknown, not zero.
@@ -367,23 +410,35 @@ def calculate_place(
         ``charges`` in code order, ``total`` over settled charges only, ``provisional_total``
         beside it, and ``complete``, which is true only when every charge is settled.
     """
-    applying: dict[str, list[tuple[ChargeRule, ChargeRule | None]]] = {}
-    for chain in group_chains(r for r in rules if r.place.covers(place)).values():
+    here: dict[str, list[tuple[ChargeRule, ChargeRule | None]]] = {}
+    elsewhere: dict[str, list[ChargeRule]] = {}
+    ended: dict[str, list[ChargeRule]] = {}
+    for chain in group_chains(r for r in rules if r.place.meets(place)).values():
         current, pending = in_force(chain, on)
-        if current is not None:
-            applying.setdefault(current.charge_code, []).append((current, pending))
+        if current is None:
+            last = last_started(chain, on)
+            if last is not None:
+                ended.setdefault(last.charge_code, []).append(last)
+        elif current.place.covers(place):
+            here.setdefault(current.charge_code, []).append((current, pending))
+        else:
+            elsewhere.setdefault(current.charge_code, []).append(current)
     declared = frozenset(normalise(e) for e in exemptions if normalise(e))
     names = dict(expected)
-    charges: list[dict[str, Any]] = []
-    for code in [*names, *sorted(applying.keys() - names.keys())]:
-        found = applying.get(code, [])
-        if not found:
-            charges.append(_line(code, names[code], "missing"))
-        elif len(found) > 1:
-            sources = [_source(rule) for rule, _ in found]
-            charges.append(_line(code, names.get(code) or found[0][0].charge_name, "conflict", rules=sources))
-        else:
-            charges.append(_rule_line(*found[0], bases, currency, declared))
+    found = here.keys() | elsewhere.keys() | ended.keys()
+    charges = [
+        _charge_line(
+            code,
+            names.get(code),
+            here.get(code, []),
+            elsewhere.get(code, []),
+            ended.get(code, []),
+            bases,
+            currency,
+            declared,
+        )
+        for code in [*names, *sorted(found - names.keys())]
+    ]
 
     def _sum(statuses: Iterable[str]) -> str:
         amounts = (Decimal(c["amount"]) for c in charges if c["status"] in statuses)

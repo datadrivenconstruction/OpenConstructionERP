@@ -76375,6 +76375,14 @@ const resource = {
     "local_charges.valid_until": "適用終了日",
     "local_charges.versions": "版",
     "local_charges.withdraw": "取り下げる",
+    "local_charges.self_review": "この版はご自身が入力したため、別の人が確認する必要があります。お一人で作業している場合は、ユーザー管理でマネージャー権限の2つ目のアカウントを作成し、その人に規則と出典を照合してもらってください。",
+    "local_charges.status_place_incomplete": "場所が不完全",
+    "local_charges.hint_expired": "この負担金の最後の規則は期間が終了しました。次の版を入力してください。負担金が廃止された場合は、率 0 % の版を入力してください。",
+    "local_charges.hint_place_incomplete": "この場所の一部に適用される規則があります。現場の地域と市町村を入力してください。",
+    "local_charges.hint_currency": "規則は別の通貨で定められており、換算は行われません。規則の通貨で計算してください。",
+    "local_charges.conditions_hint": "1つの規則に、工事の種類ごとに異なる率（たとえば公共工事向けの低い率）を設定することはまだできません。計算ではそのような条件を確認しません。備考に記載し、金額はご自身で確認してください。規則は手入力です。インポートはまだありません。",
+    "local_charges.exemption_unreviewed": "免除は規則が確認された後に適用できます。",
+    "local_charges.duplicate_pending": "この負担金の別の規則が確認待ちで、計算に含まれていません",
   }
 } as { translation: Record<string, string> };
 
