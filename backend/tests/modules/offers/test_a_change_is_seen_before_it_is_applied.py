@@ -28,7 +28,7 @@ from app.modules.offers.schemas import (
 )
 from app.modules.offers.service import OfferService, address_lines
 from tests.modules.doc_templates.test_doc_templates_api import db_session  # noqa: F401
-from tests.modules.offers.test_an_offer_charges_several_named_taxes import GST_QST, _draft
+from tests.modules.offers.test_an_offer_charges_several_named_taxes import GST_QST, _draft, _quebec_pdf
 
 
 async def test_the_preview_names_the_totals_a_refresh_then_saves(db_session) -> None:  # noqa: F811
@@ -153,3 +153,14 @@ async def test_a_project_starts_its_offers_with_its_own_schedule(db_session) -> 
     updated = await service.update(offer.id, OfferUpdate(reference="x"))
     assert [dec(r["value"]) for r in updated.instalments] == [dec("1000"), dec("8000")]
     assert first.id != offer.id
+
+
+def test_the_offer_prints_the_registration_number_beside_its_tax(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core.company_profile import write_company_profile
+
+    monkeypatch.setenv("OE_DATA_DIR", str(tmp_path))
+    assert "(111)" not in _quebec_pdf("en", pack_mod.pack_for("CA", "CA-QC"))
+    write_company_profile({"legal_name": "Builder", "tax_registrations": "GST 111\nQST 222"})
+    text = _quebec_pdf("en", pack_mod.pack_for("CA", "CA-QC"))
+    assert "(111)" in text
+    assert "(222)" in text
