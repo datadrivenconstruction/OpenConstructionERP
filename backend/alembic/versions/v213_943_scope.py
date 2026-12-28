@@ -3,7 +3,7 @@
 """scope list of the quantity takeoff
 
 Revision ID: v213_943_scope
-Revises: v212d_claim_quantity_recorded
+Revises: v213_860_bids
 Create Date: 2026-12-27
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v213_943_scope"
-down_revision: str | Sequence[str] | None = "v212d_claim_quantity_recorded"
+down_revision: str | Sequence[str] | None = "v213_860_bids"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

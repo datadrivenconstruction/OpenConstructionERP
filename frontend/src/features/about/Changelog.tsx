@@ -53,13 +53,7 @@ interface ChangelogEntry {
  * claims to be, so anything numeric-looking here would be read as a release
  * that nothing else in the tree has been bumped to.
  */
-const UNRELEASED: ChangelogEntry | null = {
-  version: 'Unreleased',
-  date: '2026-12-27',
-  tag: 'NEW',
-  summary:
-    'Payment lines of a contract can be mapped to the BOQ in bulk, several positions to a line or one position over several lines, and are billed at their weighted progress. The contract shows its planned billing by month, and a BOQ position can no longer be linked in full to two payment lines.',
-};
+const UNRELEASED: ChangelogEntry | null = null;
 
 // Sorted newest to oldest. Sort is enforced at runtime below (semver-aware) so
 // out-of-order entries here still display correctly.
@@ -72,6 +66,13 @@ const UNRELEASED: ChangelogEntry | null = {
 // The entries from 15.3.0 up read at the new length; the older ones below still
 // carry the long form and are left alone as the record of what shipped.
 const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '21.3.0',
+    date: '2026-12-28',
+    tag: 'NEW',
+    summary:
+      'Requests for prices planned on the BOQ tree, offers by e-mail, payment lines billed from BOQ progress, submission checklists and bid bond extensions, local charges, bond rate cards, a takeoff scope list and sourced bar shapes. Project totals count every priced line once, so some totals can change.',
+  },
   {
     version: '21.2.0',
     date: '2026-12-28',

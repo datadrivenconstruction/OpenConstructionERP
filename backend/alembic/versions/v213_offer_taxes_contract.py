@@ -6,7 +6,7 @@ Nullable and left empty: what an existing contract agreed was never stored, so
 its claim invoices are raised as before.
 
 Revision ID: v213_offer_taxes_contract
-Revises: v212d_claim_quantity_recorded
+Revises: v213_943_scope
 Create Date: 2026-12-28
 """
 
@@ -18,7 +18,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v213_offer_taxes_contract"
-down_revision: str | Sequence[str] | None = "v212d_claim_quantity_recorded"
+down_revision: str | Sequence[str] | None = "v213_943_scope"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

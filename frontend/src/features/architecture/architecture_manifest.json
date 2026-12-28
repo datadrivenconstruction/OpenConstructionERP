@@ -30647,6 +30647,7 @@
         "exporters/__init__.py",
         "exporters/bc3.py",
         "exporters/source_workbook.py",
+        "final_price.py",
         "gaeb_common.py",
         "gaeb_exchange_router.py",
         "gaeb_item_extras.py",
@@ -30682,13 +30683,19 @@
         "position_images.py",
         "price_alignment.py",
         "price_list_carry.py",
+        "priced_rows.py",
         "pricing_mode.py",
+        "project_bills.py",
         "public.py",
         "quantity_baseline.py",
         "quantity_factor.py",
         "quantity_formula.py",
         "quantity_history_models.py",
         "quote_tiers.py",
+        "rate_card_models.py",
+        "rate_card_router.py",
+        "rate_card_schemas.py",
+        "rate_card_service.py",
         "repairs.py",
         "repository.py",
         "resource_basis.py",
@@ -31123,7 +31130,7 @@
         {
           "class_name": "BOQMarkup",
           "tablename": "oe_boq_markup",
-          "docstring": "Markup line applied to a BOQ (overhead, profit, tax, contingency).\n\nRepresents a single markup/overhead line that is applied on top of the\ndirect cost (sum of position totals).  Markups are ordered by ``sort_order``\nand can be applied as a percentage of the direct cost, a fixed amount, or\ncumulatively (percentage of direct cost + preceding markups).\n\nColumns:\n    boq_id - owning BOQ\n    name - human-readable label, e.g. \"Site Overhead (BGK)\"\n    markup_type - \"percentage\" | \"fixed\"\n    category - semantic grouping: overhead, profit, tax, contingency, …\n    percentage - stored as string for SQLite compatibility (e.g. \"8.0\")\n    fixed_amount - used when markup_type is \"fixed\"\n    apply_to - \"direct_cost\" (default) or \"cumulative\"\n    sort_order - evaluation order (ascending)\n    is_active - soft toggle\n    scope_position_id - NULL for a bill-wide line, otherwise the position\n        (usually a section) this line is confined to, descendants included\n    overrides_id - the bill-wide line a scoped line replaces, or NULL for a\n        scoped line that adds something the bill-wide stack does not have\n\nInheritance and override:\n    A row with ``scope_position_id`` NULL is the company standard: it\n    applies to the whole bill. A row that names a position applies only to\n    that position and everything below it, and if it also names an\n    ``overrides_id`` it stands in for that bill-wide line inside its own\n    subtree. Everywhere else the bill-wide line is still what applies. This\n    is what lets a standard carry a per-trade exception, which is the shape\n    a markup set could not express before: previously the only way to price\n    one section differently was to change the number for the whole bill.\n\n    The overriding line keeps the position of the line it replaces in the\n    compounding order, not its own ``sort_order``. Order is the company\n    standard's decision; the exception is about the rate, and letting an\n    override move a step would silently change what every later step\n    compounds on.\n\n    Overrides nest. A leaf takes every override on its chain of ancestors,\n    with the nearest one winning per line, so a trade-level exception\n    inside a phase-level exception behaves the way it reads.\n\n    ``is_active`` false on a scoped line means the line is simply not\n    there, so the bill-wide line is inherited again. To suppress a company\n    line for one section, override it at zero rather than deactivating the\n    override.",
+          "docstring": "Markup line applied to a BOQ (overhead, profit, tax, contingency).\n\nRepresents a single markup/overhead line that is applied on top of the\ndirect cost (sum of position totals).  Markups are ordered by ``sort_order``\nand can be applied as a percentage of the direct cost, a fixed amount, or\ncumulatively (percentage of direct cost + preceding markups).\n\nColumns:\n    boq_id - owning BOQ\n    name - human-readable label, e.g. \"Site Overhead (BGK)\"\n    markup_type - \"percentage\" | \"fixed\"\n    category - semantic grouping: overhead, profit, tax, contingency, …\n    percentage - stored as string for SQLite compatibility (e.g. \"8.0\")\n    fixed_amount - used when markup_type is \"fixed\"\n    apply_to - \"direct_cost\" (default), \"cumulative\", or \"final_price\" (itself included)\n    sort_order - evaluation order (ascending)\n    is_active - soft toggle\n    scope_position_id - NULL for a bill-wide line, otherwise the position\n        (usually a section) this line is confined to, descendants included\n    overrides_id - the bill-wide line a scoped line replaces, or NULL for a\n        scoped line that adds something the bill-wide stack does not have\n\nInheritance and override:\n    A row with ``scope_position_id`` NULL is the company standard: it\n    applies to the whole bill. A row that names a position applies only to\n    that position and everything below it, and if it also names an\n    ``overrides_id`` it stands in for that bill-wide line inside its own\n    subtree. Everywhere else the bill-wide line is still what applies. This\n    is what lets a standard carry a per-trade exception, which is the shape\n    a markup set could not express before: previously the only way to price\n    one section differently was to change the number for the whole bill.\n\n    The overriding line keeps the position of the line it replaces in the\n    compounding order, not its own ``sort_order``. Order is the company\n    standard's decision; the exception is about the rate, and letting an\n    override move a step would silently change what every later step\n    compounds on.\n\n    Overrides nest. A leaf takes every override on its chain of ancestors,\n    with the nearest one winning per line, so a trade-level exception\n    inside a phase-level exception behaves the way it reads.\n\n    ``is_active`` false on a scoped line means the line is simply not\n    there, so the bill-wide line is inherited again. To suppress a company\n    line for one section, override it at zero rather than deactivating the\n    override.",
           "columns": [
             {
               "name": "boq_id",
@@ -33678,7 +33685,7 @@
           "bases": [
             "_MarkupBase"
           ],
-          "docstring": "Create a markup/overhead line on a BOQ.\n\n``apply_to`` controls the markup base:\n\n* ``direct_cost`` - applies to the BOQ direct-cost subtotal only\n  (excludes every other markup line).\n* ``subtotal`` - applies to the direct-cost subtotal **plus the sum\n  of all preceding markup lines** (e.g. VAT/output tax on the\n  contractor price including overhead & profit). Behaves identically\n  to ``cumulative``; the alias is retained for GAEB/legacy clients\n  that label the tax base \"subtotal\".\n* ``cumulative`` - applies to the running total *including all\n  prior markups*. When multiple markups have ``apply_to='cumulative'``\n  they are evaluated in ``sort_order`` ASC, and each cumulative\n  markup's base is the direct-cost subtotal **plus** every PRIOR\n  markup (cumulative, subtotal or direct_cost) in the same BOQ. This\n  compounds profit-on-overhead-on-cost, the GAEB / DIN 276 default.\n  Reorder markups by changing ``sort_order``; ties are stable by ``id``.\n\n``scope_position_id`` and ``overrides_id`` express inheritance with\noverride. Leaving both unset creates a bill-wide line, the company\nstandard, which is what every markup was before these existed. Naming a\nposition confines the line to that position and everything under it, and\nnaming ``overrides_id`` as well makes it stand in for that bill-wide line\ninside its own subtree. An override keeps the place of the line it\nreplaces in the compounding order, so an exception changes the rate and\nnever the order.",
+          "docstring": "Create a markup/overhead line on a BOQ.\n\n``apply_to`` controls the markup base:\n\n* ``direct_cost`` - applies to the BOQ direct-cost subtotal only\n  (excludes every other markup line).\n* ``subtotal`` - applies to the direct-cost subtotal **plus the sum\n  of all preceding markup lines** (e.g. VAT/output tax on the\n  contractor price including overhead & profit). Behaves identically\n  to ``cumulative``; the alias is retained for GAEB/legacy clients\n  that label the tax base \"subtotal\".\n* ``cumulative`` - applies to the running total *including all\n  prior markups*. When multiple markups have ``apply_to='cumulative'``\n  they are evaluated in ``sort_order`` ASC, and each cumulative\n  markup's base is the direct-cost subtotal **plus** every PRIOR\n  markup (cumulative, subtotal or direct_cost) in the same BOQ. This\n  compounds profit-on-overhead-on-cost, the GAEB / DIN 276 default.\n  Reorder markups by changing ``sort_order``; ties are stable by ``id``.\n* ``final_price`` - a percentage or banded line charged on the final price,\n  itself included, such as a bond premium or a turnover levy. All such\n  lines are solved together, wherever they stand in the order. The final\n  price is the bill without the taxes added on top of the running total.\n  ``metadata`` may carry ``rounding_step``, ``minimum_amount`` and\n  ``base_deduction`` (an amount taken off the price before the rate).\n\n``scope_position_id`` and ``overrides_id`` express inheritance with\noverride. Leaving both unset creates a bill-wide line, the company\nstandard, which is what every markup was before these existed. Naming a\nposition confines the line to that position and everything under it, and\nnaming ``overrides_id`` as well makes it stand in for that bill-wide line\ninside its own subtree. An override keeps the place of the line it\nreplaces in the compounding order, so an exception changes the rate and\nnever the order.",
           "fields": [
             {
               "name": "name",
@@ -33872,6 +33879,11 @@
             {
               "name": "amount",
               "type": "Decimal"
+            },
+            {
+              "name": "base",
+              "type": "Decimal | None",
+              "default": "None"
             }
           ]
         },
@@ -71227,7 +71239,12 @@
         "service.py",
         "signing_bridge.py",
         "sov_adjustments.py",
+        "sov_breakdown.py",
+        "sov_breakdown_routes.py",
+        "sov_breakdown_rules.py",
+        "sov_breakdown_service.py",
         "sov_posting.py",
+        "sov_spend_plan.py",
         "subcontract_protection.py",
         "validators.py",
         "valuation_grid.py",
@@ -71384,6 +71401,12 @@
               "nullable": true
             },
             {
+              "name": "tax_components",
+              "annotation": "Mapped[list | None]",
+              "sql_type": "JSON",
+              "nullable": true
+            },
+            {
               "name": "created_by",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
@@ -71502,6 +71525,96 @@
               "annotation": "Mapped[dict]",
               "sql_type": "JSON",
               "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SovAllocation",
+          "tablename": "oe_contracts_sov_allocation",
+          "docstring": "The share of one BOQ position that one payment line covers.\n\nA line may have several rows (it covers several positions) and a position\nmay have several (it is split over several lines). ``amount`` weighs the\nposition's progress in the line's percent complete; it never sets the\nline's own value. The ``source_*`` columns keep the position as it stood\nwhen the share was confirmed, so a later change to the bill shows up as a\ndifference and does not move a payment line by itself.\n\nA line without rows here that names a position in its metadata\n(``boq_position_id``) covers that whole position, as it always has.",
+          "columns": [
+            {
+              "name": "contract_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_contracts_contract.id"
+            },
+            {
+              "name": "contract_line_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_contracts_contract_line.id"
+            },
+            {
+              "name": "boq_position_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false
+            },
+            {
+              "name": "basis",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "share_percent",
+              "annotation": "Mapped[Decimal]",
+              "sql_type": "Numeric",
+              "nullable": false
+            },
+            {
+              "name": "amount",
+              "annotation": "Mapped[Decimal]",
+              "sql_type": "Numeric",
+              "nullable": false
+            },
+            {
+              "name": "source_total",
+              "annotation": "Mapped[Decimal]",
+              "sql_type": "Numeric",
+              "nullable": false
+            },
+            {
+              "name": "source_currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "source_quantity",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "source_unit",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "source_ordinal",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "source_version",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "Integer",
+              "nullable": true
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
             }
           ],
           "relationships": []
@@ -74350,6 +74463,11 @@
               "default": "None"
             },
             {
+              "name": "tax_components",
+              "type": "list[dict[str, Any]] | None",
+              "default": "None"
+            },
+            {
               "name": "created_by",
               "type": "str | None",
               "default": "None"
@@ -76253,7 +76371,17 @@
             },
             {
               "name": "boq_position_id",
-              "type": "UUID"
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "sources",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "sources_hash",
+              "type": "str",
+              "default": "''"
             },
             {
               "name": "unit",
@@ -76355,6 +76483,10 @@
               "default": "0"
             },
             {
+              "name": "blocked_lines",
+              "type": "list[dict[str, Any]]"
+            },
+            {
               "name": "has_project_level_progress",
               "type": "bool",
               "default": "False"
@@ -76396,6 +76528,10 @@
               "name": "period_completed_value",
               "type": "Decimal18_4 | None",
               "default": "None"
+            },
+            {
+              "name": "sources_hash",
+              "type": "str | None"
             }
           ]
         },
@@ -79022,6 +79158,7 @@
         "guarantees",
         "i18n_foundation",
         "legal_entities",
+        "owner_schedule",
         "price_index",
         "progress",
         "projects",
@@ -134977,6 +135114,7 @@
         "manifest.py",
         "models.py",
         "permissions.py",
+        "project_reads.py",
         "prompts.py",
         "rates.py",
         "regions.py",
@@ -141225,6 +141363,12 @@
           "request_schema": "UploadFile"
         },
         {
+          "method": "DELETE",
+          "path": "/entries/{entry_id}/attachments/{attachment_id}/",
+          "handler": "remove_attachment",
+          "request_schema": "FieldDiaryService"
+        },
+        {
           "method": "GET",
           "path": "/today/",
           "handler": "field_today",
@@ -141619,10 +141763,6 @@
             {
               "name": "size_bytes",
               "type": "int"
-            },
-            {
-              "name": "storage_key",
-              "type": "str"
             },
             {
               "name": "uploaded_by",
@@ -189738,6 +189878,910 @@
       ]
     },
     {
+      "module_id": "local_charges",
+      "module_label": "Local Charges",
+      "module_category": "core",
+      "files": [
+        "__init__.py",
+        "charge_math.py",
+        "data_paths.py",
+        "manifest.py",
+        "models.py",
+        "permissions.py",
+        "repository.py",
+        "router.py",
+        "schemas.py",
+        "service.py",
+        "validators.py"
+      ],
+      "manifest": {
+        "name": "oe_local_charges",
+        "version": "0.1.0",
+        "display_name": "Local Charges",
+        "description": "Municipal and regional levies, licence taxes and permit fees with their source, validity dates and review: flat, bracketed or fixed, calculated for a site and a date without guessing a missing rate",
+        "author": "OpenConstructionERP Core Team",
+        "category": "core",
+        "depends": [
+          "oe_projects",
+          "oe_users"
+        ],
+        "auto_install": true,
+        "enabled": true
+      },
+      "models": [
+        {
+          "class_name": "LocalChargeRule",
+          "tablename": "oe_local_charges_rule",
+          "docstring": "A charge set by a country, a region or a municipality, with its source and review.",
+          "columns": [
+            {
+              "name": "chain_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false
+            },
+            {
+              "name": "version",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
+            },
+            {
+              "name": "supersedes_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_local_charges_rule.id"
+            },
+            {
+              "name": "country",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "region",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "municipality",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "charge_code",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "charge_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "base",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "method",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "rate_pct",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "fixed_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "_MONEY",
+              "nullable": true
+            },
+            {
+              "name": "brackets",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "exempt_amount",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "_MONEY",
+              "nullable": true
+            },
+            {
+              "name": "minimum",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "_MONEY",
+              "nullable": true
+            },
+            {
+              "name": "maximum",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "_MONEY",
+              "nullable": true
+            },
+            {
+              "name": "exemptions",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "valid_from",
+              "annotation": "Mapped[date]",
+              "sql_type": "Date",
+              "nullable": false
+            },
+            {
+              "name": "valid_until",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            },
+            {
+              "name": "source_title",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "source_article",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "source_url",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "notes",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "entered_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "reviewed_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "reviewed_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            },
+            {
+              "name": "withdrawn_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "withdrawn_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            },
+            {
+              "name": "withdrawn_reason",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "LocalChargeCalculation",
+          "tablename": "oe_local_charges_calculation",
+          "docstring": "A saved result. ``charges`` holds the rule ids, versions and steps it was made with.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "country",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "region",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "municipality",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "on_date",
+              "annotation": "Mapped[date]",
+              "sql_type": "Date",
+              "nullable": false
+            },
+            {
+              "name": "currency",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "bases",
+              "annotation": "Mapped[dict]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "exemptions",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "charges",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "total",
+              "annotation": "Mapped[Decimal]",
+              "sql_type": "_MONEY",
+              "nullable": false
+            },
+            {
+              "name": "provisional_total",
+              "annotation": "Mapped[Decimal]",
+              "sql_type": "_MONEY",
+              "nullable": false
+            },
+            {
+              "name": "complete",
+              "annotation": "Mapped[bool]",
+              "sql_type": "Boolean",
+              "nullable": false
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        }
+      ],
+      "routes": [
+        {
+          "method": "GET",
+          "path": "/charges/",
+          "handler": "list_charges",
+          "response_model": "Page[ChargeResponse]",
+          "request_schema": "date | None"
+        },
+        {
+          "method": "POST",
+          "path": "/charges/",
+          "handler": "create_charge",
+          "response_model": "RuleResponse",
+          "request_schema": "RuleCreate"
+        },
+        {
+          "method": "POST",
+          "path": "/rules/{rule_id}/versions",
+          "handler": "add_version",
+          "response_model": "RuleResponse",
+          "request_schema": "RuleContent"
+        },
+        {
+          "method": "POST",
+          "path": "/rules/{rule_id}/review",
+          "handler": "review_rule",
+          "response_model": "RuleResponse",
+          "request_schema": "LocalChargeService"
+        },
+        {
+          "method": "POST",
+          "path": "/rules/{rule_id}/withdraw",
+          "handler": "withdraw_rule",
+          "response_model": "RuleResponse",
+          "request_schema": "WithdrawRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/charge-names",
+          "handler": "charge_names",
+          "response_model": "ChargeNames",
+          "request_schema": "LocalChargeService"
+        },
+        {
+          "method": "POST",
+          "path": "/calculate",
+          "handler": "calculate",
+          "response_model": "None",
+          "request_schema": "CalculateRequest"
+        },
+        {
+          "method": "POST",
+          "path": "/validate",
+          "handler": "validate",
+          "response_model": "None",
+          "request_schema": "LocalChargeService"
+        },
+        {
+          "method": "GET",
+          "path": "/calculations/",
+          "handler": "list_calculations",
+          "response_model": "Page[CalculationResponse]",
+          "request_schema": "LocalChargeService"
+        },
+        {
+          "method": "POST",
+          "path": "/calculations/",
+          "handler": "save_calculation",
+          "response_model": "CalculationResponse",
+          "request_schema": "CalculationCreate"
+        },
+        {
+          "method": "DELETE",
+          "path": "/calculations/{calculation_id}",
+          "handler": "delete_calculation",
+          "request_schema": "LocalChargeService"
+        }
+      ],
+      "schemas": [
+        {
+          "class_name": "Page",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Platform list envelope.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[T]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "0"
+            }
+          ]
+        },
+        {
+          "class_name": "BracketIn",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A rate up to and including ``up_to``; empty ``up_to`` is the open top bracket.",
+          "fields": [
+            {
+              "name": "up_to",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "rate_pct",
+              "type": "Rate | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "PlaceIn",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "country",
+              "type": "Country"
+            },
+            {
+              "name": "region",
+              "type": "_text(120)",
+              "default": "''"
+            },
+            {
+              "name": "municipality",
+              "type": "_text(160)",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "RuleContent",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What a version says. It may be incomplete: gaps are reported and block the review, not the saving.",
+          "fields": [
+            {
+              "name": "base",
+              "type": "BaseCode"
+            },
+            {
+              "name": "currency",
+              "type": "Currency"
+            },
+            {
+              "name": "method",
+              "type": "Method | None",
+              "default": "None"
+            },
+            {
+              "name": "rate_pct",
+              "type": "Rate | None",
+              "default": "None"
+            },
+            {
+              "name": "fixed_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "brackets",
+              "type": "list[BracketIn]"
+            },
+            {
+              "name": "exempt_amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "minimum",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "maximum",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "exemptions",
+              "type": "list[Exemption]"
+            },
+            {
+              "name": "valid_from",
+              "type": "date"
+            },
+            {
+              "name": "valid_until",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "source_title",
+              "type": "_text(500)",
+              "default": "''"
+            },
+            {
+              "name": "source_article",
+              "type": "_text(200)",
+              "default": "''"
+            },
+            {
+              "name": "source_url",
+              "type": "_text(1000)",
+              "default": "''"
+            },
+            {
+              "name": "notes",
+              "type": "_text(5000)",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "RuleCreate",
+          "bases": [
+            "PlaceIn",
+            "RuleContent"
+          ],
+          "docstring": "The first version of a charge. ``charge_code`` follows from the name unless a pack gave one.",
+          "fields": [
+            {
+              "name": "charge_name",
+              "type": "Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]"
+            },
+            {
+              "name": "charge_code",
+              "type": "_text(80)",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "RuleResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "chain_id",
+              "type": "UUID"
+            },
+            {
+              "name": "version",
+              "type": "int"
+            },
+            {
+              "name": "supersedes_id",
+              "type": "UUID | None"
+            },
+            {
+              "name": "country",
+              "type": "str"
+            },
+            {
+              "name": "region",
+              "type": "str"
+            },
+            {
+              "name": "municipality",
+              "type": "str"
+            },
+            {
+              "name": "charge_code",
+              "type": "str"
+            },
+            {
+              "name": "charge_name",
+              "type": "str"
+            },
+            {
+              "name": "base",
+              "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "method",
+              "type": "str | None"
+            },
+            {
+              "name": "rate_pct",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "fixed_amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "brackets",
+              "type": "list[BracketIn]"
+            },
+            {
+              "name": "exempt_amount",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "minimum",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "maximum",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "exemptions",
+              "type": "list[str]"
+            },
+            {
+              "name": "valid_from",
+              "type": "date"
+            },
+            {
+              "name": "valid_until",
+              "type": "date | None"
+            },
+            {
+              "name": "source_title",
+              "type": "str"
+            },
+            {
+              "name": "source_article",
+              "type": "str"
+            },
+            {
+              "name": "source_url",
+              "type": "str"
+            },
+            {
+              "name": "notes",
+              "type": "str"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            },
+            {
+              "name": "entered_by",
+              "type": "str | None"
+            },
+            {
+              "name": "reviewed_by",
+              "type": "str | None"
+            },
+            {
+              "name": "reviewed_at",
+              "type": "datetime | None"
+            },
+            {
+              "name": "withdrawn_at",
+              "type": "datetime | None"
+            },
+            {
+              "name": "withdrawn_reason",
+              "type": "str | None"
+            },
+            {
+              "name": "entered_by_name",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "reviewed_by_name",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "state",
+              "type": "str",
+              "default": "'unreviewed'"
+            },
+            {
+              "name": "issues",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "ChargeResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One charge in one place: the version to look at first, then every version, newest first.",
+          "fields": [
+            {
+              "name": "chain_id",
+              "type": "UUID"
+            },
+            {
+              "name": "current",
+              "type": "RuleResponse"
+            },
+            {
+              "name": "versions",
+              "type": "list[RuleResponse]"
+            }
+          ]
+        },
+        {
+          "class_name": "WithdrawRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "reason",
+              "type": "Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]"
+            }
+          ]
+        },
+        {
+          "class_name": "ChargeName",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "base",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ChargeNames",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What to offer for a country: names, and the bases that any version of its rules uses.",
+          "fields": [
+            {
+              "name": "names",
+              "type": "list[ChargeName]"
+            },
+            {
+              "name": "bases",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
+          "class_name": "CalculateRequest",
+          "bases": [
+            "PlaceIn"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "on",
+              "type": "date"
+            },
+            {
+              "name": "currency",
+              "type": "Currency"
+            },
+            {
+              "name": "bases",
+              "type": "dict[BaseCode, Money]"
+            },
+            {
+              "name": "exemptions",
+              "type": "list[Exemption]"
+            }
+          ]
+        },
+        {
+          "class_name": "CalculationCreate",
+          "bases": [
+            "CalculateRequest"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "CalculationResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "country",
+              "type": "str"
+            },
+            {
+              "name": "region",
+              "type": "str"
+            },
+            {
+              "name": "municipality",
+              "type": "str"
+            },
+            {
+              "name": "on_date",
+              "type": "date"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "bases",
+              "type": "dict[str, str]"
+            },
+            {
+              "name": "exemptions",
+              "type": "list[str]"
+            },
+            {
+              "name": "charges",
+              "type": "list[dict[str, Any]]"
+            },
+            {
+              "name": "total",
+              "type": "Decimal"
+            },
+            {
+              "name": "provisional_total",
+              "type": "Decimal"
+            },
+            {
+              "name": "complete",
+              "type": "bool"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
+            },
+            {
+              "name": "created_by",
+              "type": "str | None"
+            },
+            {
+              "name": "outdated",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        }
+      ],
+      "import_dependencies": [
+        "users"
+      ]
+    },
+    {
       "module_id": "locations",
       "module_label": "Project Locations",
       "module_category": "core",
@@ -195179,6 +196223,7 @@
       "import_dependencies": [
         "bim_hub",
         "boq",
+        "cde",
         "changeorders",
         "costs",
         "design",
@@ -210355,6 +211400,7 @@
         "lifecycle_router.py",
         "manifest.py",
         "models.py",
+        "offer_email.py",
         "pack.py",
         "pdf.py",
         "pricing.py",
@@ -210362,6 +211408,7 @@
         "router.py",
         "schemas.py",
         "service.py",
+        "text_library.py",
         "validators.py"
       ],
       "manifest": {
@@ -210651,7 +211698,7 @@
         {
           "class_name": "OfferTextBlock",
           "tablename": "oe_offers_text_block",
-          "docstring": "A reusable text of one kind in one language, company-wide or for a single project.",
+          "docstring": "A reusable text of one kind in one language, company-wide or for a single project.\n\nKind ``custom`` is a block with a title of its own; ``position`` names the standard text it prints after.",
           "columns": [
             {
               "name": "scope",
@@ -210702,6 +211749,12 @@
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
               "nullable": true
+            },
+            {
+              "name": "position",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
             }
           ],
           "relationships": []
@@ -210761,6 +211814,76 @@
             }
           ],
           "relationships": []
+        },
+        {
+          "class_name": "OfferDelivery",
+          "tablename": "oe_offers_delivery",
+          "docstring": "One attempt to e-mail an offer.\n\nWritten with status ``sending`` and committed before the mail leaves, so an attempt is on record even when\nthe process dies half way. No route edits it.",
+          "columns": [
+            {
+              "name": "offer_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_offers_offer.id"
+            },
+            {
+              "name": "recipient",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "subject",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "message",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "pdf_sha256",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "sent_by",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "requested_at",
+              "annotation": "Mapped[datetime]",
+              "sql_type": "DateTime",
+              "nullable": false
+            },
+            {
+              "name": "finished_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "DateTime",
+              "nullable": true
+            }
+          ],
+          "relationships": []
         }
       ],
       "routes": [
@@ -210802,6 +211925,13 @@
           "handler": "update_settings",
           "response_model": "SettingsOut",
           "request_schema": "SettingsUpdate"
+        },
+        {
+          "method": "PUT",
+          "path": "/project-schedule",
+          "handler": "set_project_schedule",
+          "response_model": "ProjectScheduleIn",
+          "request_schema": "ProjectScheduleIn"
         },
         {
           "method": "GET",
@@ -210883,9 +212013,49 @@
         },
         {
           "method": "POST",
+          "path": "/{offer_id}/change-preview",
+          "handler": "preview_offer_change",
+          "response_model": "ChangePreview",
+          "request_schema": "ChangePreviewRequest"
+        },
+        {
+          "method": "POST",
           "path": "/{offer_id}/texts/reload",
           "handler": "reload_offer_texts",
           "response_model": "OfferResponse"
+        },
+        {
+          "method": "GET",
+          "path": "/{offer_id}/texts/changes",
+          "handler": "offer_text_changes",
+          "response_model": "TextChangesOut"
+        },
+        {
+          "method": "POST",
+          "path": "/{offer_id}/texts/changes",
+          "handler": "apply_offer_text_changes",
+          "response_model": "OfferResponse",
+          "request_schema": "TextChangesApply"
+        },
+        {
+          "method": "GET",
+          "path": "/{offer_id}/email",
+          "handler": "offer_email_draft",
+          "response_model": "OfferEmailDraft"
+        },
+        {
+          "method": "POST",
+          "path": "/{offer_id}/email/preview",
+          "handler": "preview_offer_email",
+          "response_model": "EmailPreviewOut",
+          "request_schema": "EmailWording"
+        },
+        {
+          "method": "POST",
+          "path": "/{offer_id}/email",
+          "handler": "send_offer_email",
+          "response_model": "OfferEmailResult",
+          "request_schema": "OfferEmailIn"
         },
         {
           "method": "POST",
@@ -210998,6 +212168,16 @@
               "name": "block_id",
               "type": "uuid.UUID | None",
               "default": "None"
+            },
+            {
+              "name": "title",
+              "type": "str",
+              "description": "Custom blocks only: the heading they print under."
+            },
+            {
+              "name": "position",
+              "type": "StandardTextKind",
+              "description": "Custom blocks only: the standard text they print after."
             }
           ]
         },
@@ -211118,8 +212298,8 @@
             },
             {
               "name": "texts",
-              "type": "dict[str, TextEntryIn] | None",
-              "default": "None"
+              "type": "dict[str, TextEntryIn | None] | None",
+              "description": "By text kind, or 'custom:<hex id>' for an own block; null removes an own block."
             },
             {
               "name": "instalments",
@@ -211371,6 +212551,42 @@
           ]
         },
         {
+          "class_name": "ChangePreviewRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A change to price without saving it: the project's taxes, taxes typed on the draft, or the estimate alone.",
+          "fields": [
+            {
+              "name": "taxes",
+              "type": "Literal['apply'] | None",
+              "default": "None"
+            },
+            {
+              "name": "tax_components",
+              "type": "list[TaxComponentIn] | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ChangePreview",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The totals a draft shows now and the ones it would show after the change.",
+          "fields": [
+            {
+              "name": "current",
+              "type": "dict[str, Any]"
+            },
+            {
+              "name": "changed",
+              "type": "dict[str, Any]"
+            }
+          ]
+        },
+        {
           "class_name": "OfferSummary",
           "bases": [
             "BaseModel"
@@ -211515,16 +212731,157 @@
           ]
         },
         {
-          "class_name": "SendRequest",
+          "class_name": "EmailWording",
           "bases": [
             "BaseModel"
           ],
           "docstring": "",
           "fields": [
             {
-              "name": "via",
-              "type": "Literal['download', 'email']",
-              "default": "'download'"
+              "name": "subject",
+              "type": "str"
+            },
+            {
+              "name": "message",
+              "type": "str",
+              "description": "Plain text; it is escaped in the mail."
+            }
+          ]
+        },
+        {
+          "class_name": "OfferEmailIn",
+          "bases": [
+            "EmailWording"
+          ],
+          "docstring": "One mail to one mailbox; there is no way to name several.",
+          "fields": [
+            {
+              "name": "to",
+              "type": "str",
+              "description": "One bare address; anything else is refused in the caller's language."
+            },
+            {
+              "name": "issue",
+              "type": "bool",
+              "description": "Confirms that sending a draft issues and freezes it."
+            },
+            {
+              "name": "include_images",
+              "type": "bool",
+              "default": "True"
+            }
+          ]
+        },
+        {
+          "class_name": "EmailPreviewOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "html",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "DeliveryOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "recipient",
+              "type": "str"
+            },
+            {
+              "name": "subject",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "Literal['sending', 'sent', 'failed', 'unconfirmed']"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "requested_at",
+              "type": "datetime"
+            },
+            {
+              "name": "finished_at",
+              "type": "datetime | None"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferEmailDraft",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "configured",
+              "type": "bool"
+            },
+            {
+              "name": "refusal",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "to",
+              "type": "str"
+            },
+            {
+              "name": "subject",
+              "type": "str"
+            },
+            {
+              "name": "message",
+              "type": "str"
+            },
+            {
+              "name": "reply_to",
+              "type": "str | None"
+            },
+            {
+              "name": "filename",
+              "type": "str"
+            },
+            {
+              "name": "rtl",
+              "type": "bool"
+            },
+            {
+              "name": "deliveries",
+              "type": "list[DeliveryOut]"
+            }
+          ]
+        },
+        {
+          "class_name": "OfferEmailResult",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "offer",
+              "type": "OfferResponse"
+            },
+            {
+              "name": "delivery",
+              "type": "DeliveryOut"
             }
           ]
         },
@@ -211640,6 +212997,11 @@
               "type": "int | None"
             },
             {
+              "name": "default_schedule",
+              "type": "str",
+              "description": "The project's own default payment schedule, if it has one."
+            },
+            {
               "name": "next_number",
               "type": "str"
             },
@@ -211662,11 +213024,16 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "A company payment schedule. Percentages only, so it fits an offer of any size.",
+          "docstring": "A company payment schedule: percentages of the offer, fixed amounts, or both.\n\nWith an amount in it the last instalment takes the rest, and the schedule fits offers in its currency only.",
           "fields": [
             {
               "name": "name",
               "type": "str"
+            },
+            {
+              "name": "currency",
+              "type": "str",
+              "description": "The currency of the fixed amounts."
             },
             {
               "name": "rows",
@@ -211748,6 +213115,23 @@
           ]
         },
         {
+          "class_name": "ProjectScheduleIn",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The payment schedule new offers of a project start with; empty for the company's own default.",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ]
+        },
+        {
           "class_name": "TextBlockIn",
           "bases": [
             "BaseModel"
@@ -211784,6 +213168,11 @@
               "name": "is_default",
               "type": "bool",
               "default": "False"
+            },
+            {
+              "name": "position",
+              "type": "StandardTextKind",
+              "default": "'conditions'"
             }
           ]
         },
@@ -211829,6 +213218,107 @@
             {
               "name": "pack_key",
               "type": "str | None"
+            },
+            {
+              "name": "position",
+              "type": "str",
+              "default": "'conditions'"
+            }
+          ]
+        },
+        {
+          "class_name": "TextChange",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A library text that differs from the one a draft took over.",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "old_title",
+              "type": "str"
+            },
+            {
+              "name": "new_title",
+              "type": "str"
+            },
+            {
+              "name": "old_position",
+              "type": "str"
+            },
+            {
+              "name": "new_position",
+              "type": "str"
+            },
+            {
+              "name": "old_body",
+              "type": "str"
+            },
+            {
+              "name": "new_body",
+              "type": "str"
+            },
+            {
+              "name": "new_source",
+              "type": "str"
+            },
+            {
+              "name": "digest",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "KeptText",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "TextChangesOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "changes",
+              "type": "list[TextChange]"
+            },
+            {
+              "name": "kept",
+              "type": "list[KeptText]"
+            }
+          ]
+        },
+        {
+          "class_name": "TextChangesApply",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The texts to take over, each with the digest of the wording that was shown.",
+          "fields": [
+            {
+              "name": "texts",
+              "type": "dict[str, str]"
             }
           ]
         },
@@ -228573,6 +230063,12 @@
               "nullable": true
             },
             {
+              "name": "invited_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
               "name": "last_login_at",
               "annotation": "Mapped[datetime | None]",
               "sql_type": "DateTime",
@@ -229179,6 +230675,11 @@
           "handler": "portal_me_upload_delivery_document",
           "response_model": "PortalUploadedDocument",
           "request_schema": "UploadFile"
+        },
+        {
+          "method": "DELETE",
+          "path": "/me/purchase-orders/{po_id}/documents/{document_id}",
+          "handler": "portal_me_remove_delivery_document"
         },
         {
           "method": "POST",
@@ -230893,6 +232394,23 @@
           ]
         },
         {
+          "class_name": "PortalUploadedDocument",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A file the supplier uploaded for a delivery.",
+          "fields": [
+            {
+              "name": "document_id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ]
+        },
+        {
           "class_name": "PortalPurchaseOrderEntry",
           "bases": [
             "BaseModel"
@@ -230929,6 +232447,10 @@
             {
               "name": "lines",
               "type": "list[PortalPOLine]"
+            },
+            {
+              "name": "pending_documents",
+              "type": "list[PortalUploadedDocument]"
             }
           ]
         },
@@ -230968,6 +232490,11 @@
             {
               "name": "certificate_types",
               "type": "list[PortalCertificateType]"
+            },
+            {
+              "name": "upload_limits",
+              "type": "UploadLimits | None",
+              "default": "None"
             }
           ]
         },
@@ -231156,23 +232683,6 @@
               "name": "total",
               "type": "int",
               "default": "0"
-            }
-          ]
-        },
-        {
-          "class_name": "PortalUploadedDocument",
-          "bases": [
-            "BaseModel"
-          ],
-          "docstring": "A file the supplier uploaded for a delivery.",
-          "fields": [
-            {
-              "name": "document_id",
-              "type": "UUID"
-            },
-            {
-              "name": "name",
-              "type": "str"
             }
           ]
         }
@@ -275384,6 +276894,9 @@
         "data_paths.py",
         "events.py",
         "manifest.py",
+        "member_math.py",
+        "member_service.py",
+        "member_validators.py",
         "models.py",
         "permissions.py",
         "repository.py",
@@ -275640,6 +277153,100 @@
           ]
         },
         {
+          "class_name": "RebarMember",
+          "tablename": "oe_rebar_member",
+          "docstring": "One reinforced member as the site checks it: ties, cover, laps, drawing, inspections.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "sheet_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "drawing_number",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "drawing_revision",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "width_mm",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "depth_mm",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "length_mm",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "cover_mm",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "tie_zones",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "ties",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "lap_note",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "Text",
+              "nullable": true
+            },
+            {
+              "name": "inspection_ids",
+              "annotation": "Mapped[list]",
+              "sql_type": "JSON",
+              "nullable": false
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
           "class_name": "BarBendingEntry",
           "tablename": "oe_rebar_bbs_entry",
           "docstring": "One manually entered bar mark of a bar bending schedule.\n\nThe computed columns are stored as written so the schedule the site works\nfrom does not shift when a shape formula in the data file is corrected.",
@@ -275657,6 +277264,14 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
+            },
+            {
+              "name": "member_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true,
+              "is_fk": true,
+              "fk_target": "oe_rebar_member.id"
             },
             {
               "name": "bar_mark",
@@ -275892,6 +277507,50 @@
           "method": "DELETE",
           "path": "/bbs/{entry_id}",
           "handler": "delete_bbs_entry"
+        },
+        {
+          "method": "GET",
+          "path": "/members/page",
+          "handler": "member_page",
+          "response_model": "RebarMemberPage"
+        },
+        {
+          "method": "GET",
+          "path": "/members/options",
+          "handler": "member_options",
+          "response_model": "MemberOptions"
+        },
+        {
+          "method": "POST",
+          "path": "/members",
+          "handler": "create_member",
+          "response_model": "RebarMemberPage",
+          "request_schema": "RebarMemberCreate"
+        },
+        {
+          "method": "PATCH",
+          "path": "/members/{member_id}",
+          "handler": "update_member",
+          "response_model": "RebarMemberPage",
+          "request_schema": "RebarMemberUpdate"
+        },
+        {
+          "method": "DELETE",
+          "path": "/members/{member_id}",
+          "handler": "delete_member"
+        },
+        {
+          "method": "POST",
+          "path": "/members/{member_id}/bars",
+          "handler": "link_member_bars",
+          "response_model": "RebarMemberPage",
+          "request_schema": "MemberBarsRequest"
+        },
+        {
+          "method": "DELETE",
+          "path": "/members/{member_id}/bars/{entry_id}",
+          "handler": "unlink_member_bar",
+          "response_model": "RebarMemberPage"
         }
       ],
       "schemas": [
@@ -276424,6 +278083,10 @@
             {
               "name": "formula",
               "type": "str"
+            },
+            {
+              "name": "source",
+              "type": "str"
             }
           ]
         },
@@ -276568,6 +278231,11 @@
             {
               "name": "member",
               "type": "str"
+            },
+            {
+              "name": "member_id",
+              "type": "UUID | None",
+              "default": "None"
             },
             {
               "name": "bar_mark",
@@ -276803,10 +278471,518 @@
               "type": "list[BarMarkSuggestionResponse]"
             }
           ]
+        },
+        {
+          "class_name": "TieZone",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A stretch of the member with one tie spacing.",
+          "fields": [
+            {
+              "name": "length_mm",
+              "type": "Decimal10_1"
+            },
+            {
+              "name": "spacing_mm",
+              "type": "Decimal10_1"
+            }
+          ]
+        },
+        {
+          "class_name": "TieMark",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A bar mark that is a tie, and how many of it sit at each tie position.",
+          "fields": [
+            {
+              "name": "bar_mark",
+              "type": "str"
+            },
+            {
+              "name": "per_set",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "RebarMemberBase",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "sheet_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "width_mm",
+              "type": "Decimal10_1 | None"
+            },
+            {
+              "name": "depth_mm",
+              "type": "Decimal10_1 | None"
+            },
+            {
+              "name": "length_mm",
+              "type": "Decimal10_1 | None"
+            },
+            {
+              "name": "cover_mm",
+              "type": "Decimal10_1 | None"
+            },
+            {
+              "name": "lap_note",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "RebarMemberCreate",
+          "bases": [
+            "RebarMemberBase"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "tie_zones",
+              "type": "list[TieZone]"
+            },
+            {
+              "name": "ties",
+              "type": "list[TieMark]"
+            },
+            {
+              "name": "inspection_ids",
+              "type": "list[UUID]"
+            },
+            {
+              "name": "entry_ids",
+              "type": "list[UUID]"
+            }
+          ]
+        },
+        {
+          "class_name": "RebarMemberUpdate",
+          "bases": [
+            "RebarMemberBase"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "name",
+              "type": "str | None"
+            },
+            {
+              "name": "tie_zones",
+              "type": "list[TieZone] | None"
+            },
+            {
+              "name": "ties",
+              "type": "list[TieMark] | None"
+            },
+            {
+              "name": "inspection_ids",
+              "type": "list[UUID] | None"
+            }
+          ]
+        },
+        {
+          "class_name": "RebarMemberResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "sheet_id",
+              "type": "UUID | None"
+            },
+            {
+              "name": "width_mm",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "depth_mm",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "length_mm",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "cover_mm",
+              "type": "Decimal | None"
+            },
+            {
+              "name": "tie_zones",
+              "type": "list[TieZone]"
+            },
+            {
+              "name": "ties",
+              "type": "list[TieMark]"
+            },
+            {
+              "name": "lap_note",
+              "type": "str | None"
+            },
+            {
+              "name": "inspection_ids",
+              "type": "list[UUID]"
+            }
+          ]
+        },
+        {
+          "class_name": "MemberBarsRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "entry_ids",
+              "type": "list[UUID]"
+            }
+          ]
+        },
+        {
+          "class_name": "TieZoneLayout",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "length_mm",
+              "type": "Decimal"
+            },
+            {
+              "name": "spacing_mm",
+              "type": "Decimal"
+            },
+            {
+              "name": "spaces",
+              "type": "int"
+            },
+            {
+              "name": "even",
+              "type": "bool"
+            },
+            {
+              "name": "actual_spacing_mm",
+              "type": "Decimal"
+            }
+          ]
+        },
+        {
+          "class_name": "TieLayout",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "zones",
+              "type": "list[TieZoneLayout]"
+            },
+            {
+              "name": "tie_count",
+              "type": "int"
+            },
+            {
+              "name": "total_length_mm",
+              "type": "Decimal"
+            }
+          ]
+        },
+        {
+          "class_name": "TieCheck",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "bar_mark",
+              "type": "str"
+            },
+            {
+              "name": "per_set",
+              "type": "int"
+            },
+            {
+              "name": "expected",
+              "type": "int"
+            },
+            {
+              "name": "scheduled",
+              "type": "int"
+            },
+            {
+              "name": "difference",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "CuttingListRow",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "diameter_mm",
+              "type": "Decimal"
+            },
+            {
+              "name": "steel_grade",
+              "type": "str | None"
+            },
+            {
+              "name": "cut_length_mm",
+              "type": "Decimal"
+            },
+            {
+              "name": "bar_marks",
+              "type": "list[str]"
+            },
+            {
+              "name": "pieces",
+              "type": "int"
+            },
+            {
+              "name": "total_length_m",
+              "type": "Decimal14_3"
+            },
+            {
+              "name": "weight_kg",
+              "type": "Decimal14_3"
+            }
+          ]
+        },
+        {
+          "class_name": "MemberDrawing",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "state",
+              "type": "str"
+            },
+            {
+              "name": "number",
+              "type": "str | None"
+            },
+            {
+              "name": "revision",
+              "type": "str | None"
+            },
+            {
+              "name": "title",
+              "type": "str | None"
+            },
+            {
+              "name": "document_id",
+              "type": "str | None"
+            },
+            {
+              "name": "current_revision",
+              "type": "str | None"
+            },
+            {
+              "name": "current_sheet_id",
+              "type": "UUID | None"
+            }
+          ]
+        },
+        {
+          "class_name": "MemberInspection",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "inspection_number",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "result",
+              "type": "str | None"
+            },
+            {
+              "name": "performed_at",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "MemberFinding",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "rule_id",
+              "type": "str"
+            },
+            {
+              "name": "severity",
+              "type": "str"
+            },
+            {
+              "name": "message",
+              "type": "str"
+            },
+            {
+              "name": "details",
+              "type": "dict"
+            }
+          ]
+        },
+        {
+          "class_name": "RebarMemberPage",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The member page: bars, cutting list, ties, drawing, inspections and findings.",
+          "fields": [
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "member",
+              "type": "RebarMemberResponse | None"
+            },
+            {
+              "name": "bars",
+              "type": "list[BbsEntryResponse]"
+            },
+            {
+              "name": "candidates",
+              "type": "list[BbsEntryResponse]"
+            },
+            {
+              "name": "cutting_list",
+              "type": "list[CuttingListRow]"
+            },
+            {
+              "name": "totals_by_diameter",
+              "type": "list[BbsDiameterTotal]"
+            },
+            {
+              "name": "total_weight_kg",
+              "type": "Decimal"
+            },
+            {
+              "name": "layout",
+              "type": "TieLayout | None"
+            },
+            {
+              "name": "tie_checks",
+              "type": "list[TieCheck]"
+            },
+            {
+              "name": "drawing",
+              "type": "MemberDrawing | None"
+            },
+            {
+              "name": "inspections",
+              "type": "list[MemberInspection]"
+            },
+            {
+              "name": "findings",
+              "type": "list[MemberFinding]"
+            }
+          ]
+        },
+        {
+          "class_name": "MemberSheetOption",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "sheet_number",
+              "type": "str | None"
+            },
+            {
+              "name": "sheet_title",
+              "type": "str | None"
+            },
+            {
+              "name": "revision",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "MemberOptions",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "sheets",
+              "type": "list[MemberSheetOption]"
+            },
+            {
+              "name": "inspections",
+              "type": "list[MemberInspection]"
+            }
+          ]
         }
       ],
       "import_dependencies": [
         "boq",
+        "construction_control",
+        "documents",
         "dwg_takeoff",
         "measurement"
       ]
@@ -278260,6 +280436,7 @@
       "module_category": "core",
       "files": [
         "__init__.py",
+        "boq_links.py",
         "boq_source.py",
         "data_paths.py",
         "errors.py",
@@ -278275,6 +280452,7 @@
         "rules.py",
         "schemas.py",
         "service.py",
+        "sheet.py",
         "validators.py",
         "xlsx_source.py"
       ],
@@ -278776,6 +280954,22 @@
         },
         {
           "method": "GET",
+          "path": "/projects/{project_id}/boq-items",
+          "handler": "search_boq_items"
+        },
+        {
+          "method": "POST",
+          "path": "/projects/{project_id}/articles/{article_id}/boq-links",
+          "handler": "link_boq_item",
+          "request_schema": "BoqItemLink"
+        },
+        {
+          "method": "DELETE",
+          "path": "/projects/{project_id}/articles/{article_id}/boq-links/{requirement_id}/{position_id}",
+          "handler": "unlink_boq_item"
+        },
+        {
+          "method": "GET",
           "path": "/projects/{project_id}/articles/{article_id}/findings",
           "handler": "article_findings"
         },
@@ -278815,6 +281009,11 @@
           "method": "GET",
           "path": "/projects/{project_id}/releases/{release_id}",
           "handler": "get_release"
+        },
+        {
+          "method": "GET",
+          "path": "/projects/{project_id}/releases/{release_id}/sheet.pdf",
+          "handler": "release_sheet_pdf"
         },
         {
           "method": "GET",
@@ -279057,6 +281256,23 @@
           ]
         },
         {
+          "class_name": "BoqItemLink",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Link one requirement of an article to one BOQ item of the same project.",
+          "fields": [
+            {
+              "name": "requirement_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "position_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
           "class_name": "ReleaseCreate",
           "bases": [
             "BaseModel"
@@ -279165,7 +281381,9 @@
       "import_dependencies": [
         "boq",
         "engineering_brief",
-        "requirements"
+        "projects",
+        "requirements",
+        "users"
       ]
     },
     {
@@ -281445,6 +283663,7 @@
         "capacity_core.py",
         "capacity_export.py",
         "data_paths.py",
+        "effort.py",
         "effort_history.py",
         "events.py",
         "intl.py",
@@ -283413,6 +285632,43 @@
           ]
         },
         {
+          "class_name": "AssignmentEffort",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Hours of one assignment against its plan; see ``effort.effort_summary``.",
+          "fields": [
+            {
+              "name": "actual_h",
+              "type": "Decimal"
+            },
+            {
+              "name": "remaining_h",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "forecast_h",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "difference_h",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "difference_pct",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "warnings",
+              "type": "list[str]"
+            }
+          ]
+        },
+        {
           "class_name": "AssignmentResponse",
           "bases": [
             "BaseModel"
@@ -283488,6 +285744,11 @@
             {
               "name": "actual_override_h",
               "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "effort",
+              "type": "AssignmentEffort | None",
               "default": "None"
             },
             {
@@ -283596,6 +285857,14 @@
             {
               "name": "allocation_percent",
               "type": "int"
+            },
+            {
+              "name": "planned_effort_h",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "remaining_effort_h",
+              "type": "Decimal18_4 | None"
             },
             {
               "name": "required_skills",
@@ -287602,12 +289871,17 @@
         "models.py",
         "permissions.py",
         "repository.py",
+        "request_workspace.py",
         "resource_usage.py",
         "router.py",
         "schemas.py",
         "seed.py",
         "service.py",
-        "validators.py"
+        "validators.py",
+        "workspace_router.py",
+        "workspace_schemas.py",
+        "workspace_service.py",
+        "workspace_validators.py"
       ],
       "manifest": {
         "name": "oe_rfq_bidding",
@@ -289163,6 +291437,11 @@
             {
               "name": "in_progress",
               "type": "list[str]"
+            },
+            {
+              "name": "refusal",
+              "type": "str",
+              "default": "''"
             }
           ]
         },
@@ -297425,6 +299704,16 @@
             {
               "name": "status",
               "type": "str"
+            },
+            {
+              "name": "is_critical",
+              "type": "bool | None",
+              "default": "None"
+            },
+            {
+              "name": "total_float",
+              "type": "int | None",
+              "default": "None"
             },
             {
               "name": "calendar_id",
@@ -322095,7 +324384,8 @@
           "oe_users",
           "oe_guarantees",
           "oe_projects",
-          "oe_boq"
+          "oe_boq",
+          "oe_win_loss"
         ],
         "auto_install": true,
         "enabled": true
@@ -322158,6 +324448,12 @@
               "name": "bond_required_pct",
               "annotation": "Mapped[Decimal | None]",
               "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "bond_notice_days",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "Integer",
               "nullable": true
             },
             {
@@ -322768,6 +325064,162 @@
           "relationships": []
         },
         {
+          "class_name": "SolicitationRequirement",
+          "tablename": "oe_solicitation_requirement",
+          "docstring": "One thing the invitation asks to be handed in with the bid.",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "title",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "mandatory",
+              "annotation": "Mapped[bool]",
+              "nullable": false
+            },
+            {
+              "name": "due_at",
+              "annotation": "Mapped[datetime | None]",
+              "sql_type": "AwareDateTime",
+              "nullable": true
+            },
+            {
+              "name": "due_timezone",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "responsible",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "status",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "file_ref",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "prepared_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "checked_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "SolicitationEvent",
+          "tablename": "oe_solicitation_event",
+          "docstring": "One line of the history. Rows are only ever added; no route or service method changes one.",
+          "columns": [
+            {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_solicitation.id"
+            },
+            {
+              "name": "kind",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "subject",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "from_value",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "to_value",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "user_id",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "user_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "before_history",
+              "annotation": "Mapped[bool]",
+              "nullable": false
+            },
+            {
+              "name": "decided_on",
+              "annotation": "Mapped[date | None]",
+              "sql_type": "Date",
+              "nullable": true
+            }
+          ],
+          "relationships": []
+        },
+        {
           "class_name": "SolicitationEstimate",
           "tablename": "oe_solicitation_estimate",
           "docstring": "One revision of the pre-bid estimate of a solicitation; earlier revisions are kept.",
@@ -323133,6 +325585,58 @@
         },
         {
           "method": "GET",
+          "path": "/{solicitation_id}/outcome/",
+          "handler": "get_outcome",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "PUT",
+          "path": "/{solicitation_id}/outcome/",
+          "handler": "link_outcome",
+          "request_schema": "OutcomeLinkSet"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{solicitation_id}/outcome/",
+          "handler": "unlink_outcome",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/requirements/",
+          "handler": "list_requirements",
+          "response_model": "ChecklistPage",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/requirements/",
+          "handler": "add_requirement",
+          "response_model": "RequirementOut",
+          "request_schema": "RequirementCreate"
+        },
+        {
+          "method": "PATCH",
+          "path": "/requirements/{requirement_id}/",
+          "handler": "update_requirement",
+          "response_model": "RequirementOut",
+          "request_schema": "RequirementUpdate"
+        },
+        {
+          "method": "DELETE",
+          "path": "/requirements/{requirement_id}/",
+          "handler": "delete_requirement",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "GET",
+          "path": "/{solicitation_id}/history/",
+          "handler": "history",
+          "response_model": "Page[EventOut]",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "GET",
           "path": "/{solicitation_id}/offers/",
           "handler": "list_offers",
           "response_model": "Page[OfferOut]",
@@ -323307,6 +325811,10 @@
               "default": "None"
             },
             {
+              "name": "bond_notice_days",
+              "type": "int | None"
+            },
+            {
               "name": "opportunity_id",
               "type": "uuid.UUID | None",
               "default": "None"
@@ -323377,6 +325885,10 @@
               "name": "bond_required_pct",
               "type": "Pct | None",
               "default": "None"
+            },
+            {
+              "name": "bond_notice_days",
+              "type": "int | None"
             },
             {
               "name": "opportunity_id",
@@ -323946,6 +326458,20 @@
           ]
         },
         {
+          "class_name": "OutcomeLinkSet",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "outcome_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
           "class_name": "DocumentCreate",
           "bases": [
             "BaseModel"
@@ -324389,6 +326915,217 @@
           ]
         },
         {
+          "class_name": "RequirementCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "title",
+              "type": "RequirementTitle"
+            },
+            {
+              "name": "kind",
+              "type": "RequirementKind",
+              "default": "'other'"
+            },
+            {
+              "name": "mandatory",
+              "type": "bool",
+              "default": "True"
+            },
+            {
+              "name": "due_at",
+              "type": "AwareDatetime | None",
+              "default": "None"
+            },
+            {
+              "name": "due_timezone",
+              "type": "TimeZone",
+              "default": "'UTC'"
+            },
+            {
+              "name": "responsible",
+              "type": "str"
+            },
+            {
+              "name": "file_ref",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "RequirementUpdate",
+          "bases": [
+            "PatchModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar"
+            },
+            {
+              "name": "title",
+              "type": "RequirementTitle | None",
+              "default": "None"
+            },
+            {
+              "name": "kind",
+              "type": "RequirementKind | None",
+              "default": "None"
+            },
+            {
+              "name": "mandatory",
+              "type": "bool | None",
+              "default": "None"
+            },
+            {
+              "name": "due_at",
+              "type": "AwareDatetime | None",
+              "default": "None"
+            },
+            {
+              "name": "due_timezone",
+              "type": "TimeZone | None",
+              "default": "None"
+            },
+            {
+              "name": "responsible",
+              "type": "str | None"
+            },
+            {
+              "name": "status",
+              "type": "RequirementStatus | None",
+              "default": "None"
+            },
+            {
+              "name": "reason",
+              "type": "str | None"
+            },
+            {
+              "name": "file_ref",
+              "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "RequirementOut",
+          "bases": [
+            "RequirementCreate"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID"
+            },
+            {
+              "name": "status",
+              "type": "str"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "prepared_by_name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "checked_by_name",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "overdue",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "self_checked",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "ChecklistSummary",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "mandatory_total",
+              "type": "int"
+            },
+            {
+              "name": "mandatory_checked",
+              "type": "int"
+            },
+            {
+              "name": "mandatory_left",
+              "type": "int"
+            },
+            {
+              "name": "mandatory_overdue",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "EventOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One line of the history; ``recorded_at`` is empty for a decision older than the history.",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "str"
+            },
+            {
+              "name": "subject",
+              "type": "str"
+            },
+            {
+              "name": "from_value",
+              "type": "str"
+            },
+            {
+              "name": "to_value",
+              "type": "str"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "user_name",
+              "type": "str"
+            },
+            {
+              "name": "recorded_at",
+              "type": "datetime | None"
+            },
+            {
+              "name": "decided_on",
+              "type": "date | None"
+            },
+            {
+              "name": "before_history",
+              "type": "bool"
+            }
+          ]
+        },
+        {
           "class_name": "EstimateCreate",
           "bases": [
             "BaseModel"
@@ -324672,7 +327409,10 @@
       "import_dependencies": [
         "boq",
         "guarantees",
-        "projects"
+        "projects",
+        "tendering",
+        "users",
+        "win_loss"
       ]
     },
     {
@@ -346448,6 +349188,9 @@
         "schedules/tags.py",
         "schedules/worker.py",
         "schemas.py",
+        "scope_math.py",
+        "scope_router.py",
+        "scope_service.py",
         "seed.py",
         "service.py",
         "table_import.py",
@@ -346855,6 +349598,82 @@
               "name": "origin",
               "annotation": "Mapped[dict | None]",
               "sql_type": "JSON",
+              "nullable": true
+            },
+            {
+              "name": "created_by",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            }
+          ],
+          "relationships": []
+        },
+        {
+          "class_name": "TakeoffScopeItem",
+          "tablename": "oe_takeoff_scope_item",
+          "docstring": "One thing the estimate must account for, and who does it.\n\nState and quantity are not stored: ``scope_math`` reads them from the measurements of the group, so a\ndeleted measurement cannot leave a \"measured\" behind.",
+          "columns": [
+            {
+              "name": "project_id",
+              "annotation": "Mapped[uuid.UUID]",
+              "sql_type": "GUID",
+              "nullable": false,
+              "is_fk": true,
+              "fk_target": "oe_projects_project.id"
+            },
+            {
+              "name": "trade",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "zone",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "title",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "unit",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "responsibility",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "reason",
+              "annotation": "Mapped[str]",
+              "sql_type": "Text",
+              "nullable": false
+            },
+            {
+              "name": "package_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
+              "name": "measurement_group",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "boq_position_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
               "nullable": true
             },
             {
@@ -349633,13 +352452,376 @@
               "type": "list[QuantityNotesPage]"
             }
           ]
+        },
+        {
+          "class_name": "ScopeItemUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Fields of a scope item to change; a field that is not sent stays.",
+          "fields": [
+            {
+              "name": "trade",
+              "type": "str | None"
+            },
+            {
+              "name": "zone",
+              "type": "str | None"
+            },
+            {
+              "name": "title",
+              "type": "str | None"
+            },
+            {
+              "name": "unit",
+              "type": "str | None"
+            },
+            {
+              "name": "responsibility",
+              "type": "ScopeResponsibility | None",
+              "default": "None"
+            },
+            {
+              "name": "reason",
+              "type": "str | None"
+            },
+            {
+              "name": "package_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "measurement_group",
+              "type": "str | None"
+            },
+            {
+              "name": "boq_position_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeItemCreate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A new item of the scope list.",
+          "fields": [
+            {
+              "name": "project_id",
+              "type": "UUID"
+            },
+            {
+              "name": "trade",
+              "type": "str"
+            },
+            {
+              "name": "zone",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "responsibility",
+              "type": "ScopeResponsibility",
+              "default": "'own'"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "package_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "measurement_group",
+              "type": "str"
+            },
+            {
+              "name": "boq_position_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeBoqLine",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A BOQ line of a scope item. Says whether it is priced, never the amount.",
+          "fields": [
+            {
+              "name": "position_id",
+              "type": "UUID"
+            },
+            {
+              "name": "ordinal",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            },
+            {
+              "name": "priced",
+              "type": "bool"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeItemOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A scope item with what its measurements say.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "trade",
+              "type": "str"
+            },
+            {
+              "name": "zone",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "unit",
+              "type": "str"
+            },
+            {
+              "name": "responsibility",
+              "type": "ScopeResponsibility"
+            },
+            {
+              "name": "reason",
+              "type": "str"
+            },
+            {
+              "name": "package_id",
+              "type": "UUID | None"
+            },
+            {
+              "name": "measurement_group",
+              "type": "str"
+            },
+            {
+              "name": "boq_position_id",
+              "type": "UUID | None"
+            },
+            {
+              "name": "status",
+              "type": "ScopeStatus"
+            },
+            {
+              "name": "quantity",
+              "type": "Decimal | None",
+              "description": "Sum less openings; null while nothing is measured or units disagree."
+            },
+            {
+              "name": "measurement_count",
+              "type": "int"
+            },
+            {
+              "name": "foreign_units",
+              "type": "list[str]"
+            },
+            {
+              "name": "boq_lines",
+              "type": "list[ScopeBoqLine]"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeProgress",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Items per state and the share of those in scope that is measured, rounded down.",
+          "fields": [
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "in_scope",
+              "type": "int"
+            },
+            {
+              "name": "done",
+              "type": "int"
+            },
+            {
+              "name": "percent",
+              "type": "int"
+            },
+            {
+              "name": "pending",
+              "type": "int"
+            },
+            {
+              "name": "measured",
+              "type": "int"
+            },
+            {
+              "name": "reviewed",
+              "type": "int"
+            },
+            {
+              "name": "unresolved",
+              "type": "int"
+            },
+            {
+              "name": "excluded",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeFinding",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One finding; ``code`` and ``params`` carry the sentence, the screen words it.",
+          "fields": [
+            {
+              "name": "rule",
+              "type": "str"
+            },
+            {
+              "name": "severity",
+              "type": "Literal['error', 'warning']"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "item_id",
+              "type": "UUID"
+            },
+            {
+              "name": "params",
+              "type": "dict[str, str]"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopePackage",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A contract package an item can belong to.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The scope list of a project.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[ScopeItemOut]"
+            },
+            {
+              "name": "progress",
+              "type": "ScopeProgress"
+            },
+            {
+              "name": "findings",
+              "type": "list[ScopeFinding]"
+            },
+            {
+              "name": "groups",
+              "type": "list[str]"
+            },
+            {
+              "name": "packages",
+              "type": "list[ScopePackage]"
+            },
+            {
+              "name": "basis",
+              "type": "Literal['none', 'draft', 'final']"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeBoqOption",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A BOQ line to pick.",
+          "fields": [
+            {
+              "name": "position_id",
+              "type": "UUID"
+            },
+            {
+              "name": "ordinal",
+              "type": "str"
+            },
+            {
+              "name": "description",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeBoqOptions",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The first BOQ lines that match a search.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[ScopeBoqOption]"
+            },
+            {
+              "name": "truncated",
+              "type": "bool"
+            }
+          ]
         }
       ],
       "import_dependencies": [
         "ai",
         "bim_hub",
         "boq",
+        "delivery_model",
         "documents",
+        "estimate_basis",
         "projects",
         "users",
         "validation",
@@ -361398,11 +364580,12 @@
         "name": "oe_us_pr_pack",
         "version": "1.0.0",
         "display_name": "Regional Pack - Puerto Rico",
-        "description": "Puerto Rico rules on top of the US pack: construction excise (arbitrios de construccion), municipal licence tax (patentes) and the sales and use tax (IVU) kept separate, with municipality rules, effective dates, exemptions and source ordinances; dated local labour, material, equipment, freight and subcontractor rates; and EPSG:32161 as the survey default.",
+        "description": "Puerto Rico rules on top of the US pack: construction excise (arbitrios de construccion), municipal licence tax (patentes) and the sales and use tax (IVU) kept separate and calculated from the rules entered in Local Charges; dated local labour, material, equipment, freight and subcontractor rates; and EPSG:32161 as the survey default.",
         "author": "OpenConstructionERP Core Team",
         "category": "regional",
         "depends": [
-          "oe_us_pack"
+          "oe_us_pack",
+          "oe_local_charges"
         ],
         "auto_install": false,
         "enabled": true
@@ -361433,7 +364616,9 @@
         }
       ],
       "schemas": [],
-      "import_dependencies": []
+      "import_dependencies": [
+        "local_charges"
+      ]
     },
     {
       "module_id": "us_tx_pack",
@@ -371279,6 +374464,12 @@
               "nullable": true
             },
             {
+              "name": "solicitation_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
+            },
+            {
               "name": "submitted_on",
               "annotation": "Mapped[date | None]",
               "sql_type": "Date",
@@ -371443,15 +374634,15 @@
             },
             {
               "name": "our_price",
-              "type": "Decimal18_2"
+              "type": "Decimal20_4"
             },
             {
               "name": "winning_price",
-              "type": "Decimal18_2 | None"
+              "type": "Decimal20_4 | None"
             },
             {
               "name": "second_price",
-              "type": "Decimal18_2 | None"
+              "type": "Decimal20_4 | None"
             },
             {
               "name": "competitor_count",
@@ -371514,15 +374705,15 @@
             },
             {
               "name": "our_price",
-              "type": "Decimal18_2 | None"
+              "type": "Decimal20_4 | None"
             },
             {
               "name": "winning_price",
-              "type": "Decimal18_2 | None"
+              "type": "Decimal20_4 | None"
             },
             {
               "name": "second_price",
-              "type": "Decimal18_2 | None"
+              "type": "Decimal20_4 | None"
             },
             {
               "name": "competitor_count",
@@ -371601,6 +374792,15 @@
             {
               "name": "tender_id",
               "type": "uuid.UUID | None"
+            },
+            {
+              "name": "solicitation_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "locked_fields",
+              "type": "list[str]"
             },
             {
               "name": "submitted_on",
@@ -372918,6 +376118,9 @@
       "name": "letter-templates"
     },
     {
+      "name": "local-charges"
+    },
+    {
       "name": "locations"
     },
     {
@@ -373797,6 +377000,7 @@
       "guarantees",
       "i18n_foundation",
       "legal_entities",
+      "owner_schedule",
       "price_index",
       "progress",
       "projects",
@@ -374575,6 +377779,10 @@
     "list_views": [
       "users"
     ],
+    "local_charges": [
+      "projects",
+      "users"
+    ],
     "locations": [
       "bim_hub",
       "projects",
@@ -374611,6 +377819,7 @@
     "mcp": [
       "bim_hub",
       "boq",
+      "cde",
       "changeorders",
       "costs",
       "design",
@@ -375162,6 +378371,8 @@
     ],
     "rebar_schedule": [
       "boq",
+      "construction_control",
+      "documents",
       "dwg_takeoff",
       "measurement",
       "projects",
@@ -375437,7 +378648,9 @@
       "boq",
       "guarantees",
       "projects",
-      "users"
+      "tendering",
+      "users",
+      "win_loss"
     ],
     "source_data": [
       "projects",
@@ -375539,7 +378752,9 @@
       "bim_hub",
       "boq",
       "cad",
+      "delivery_model",
       "documents",
+      "estimate_basis",
       "projects",
       "users",
       "validation",
@@ -375607,6 +378822,7 @@
       "contracts"
     ],
     "us_pr_pack": [
+      "local_charges",
       "us_pack"
     ],
     "us_tx_pack": [
@@ -375815,6 +379031,7 @@
     "legal-entities": "legal_entities",
     "lessons-learned": "lessons_learned",
     "letter-templates": "letter_templates",
+    "local-charges": "local_charges",
     "locations": "locations",
     "market": null,
     "markups": "markups",

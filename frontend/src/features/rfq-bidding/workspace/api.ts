@@ -82,10 +82,8 @@ export interface CreatedRequest {
   title: string;
 }
 
-const BASE = '/v1/bid-management/tenders/rfq/workspace/boq';
-
 export function fetchWorkspace(boqId: string): Promise<Workspace> {
-  return apiGet<Workspace>(`${BASE}/${encodeURIComponent(boqId)}/`);
+  return apiGet<Workspace>(`/v1/bid-management/tenders/rfq/workspace/boq/${encodeURIComponent(boqId)}/`);
 }
 
 /** Create every draft, or none: the server does it in one transaction. */
@@ -94,7 +92,7 @@ export function saveWorkspace(
   drafts: DraftPayload[],
   acceptExcess: boolean,
 ): Promise<{ created: CreatedRequest[] }> {
-  return apiPost<{ created: CreatedRequest[] }>(`${BASE}/${encodeURIComponent(boqId)}/requests/`, {
+  return apiPost<{ created: CreatedRequest[] }>(`/v1/bid-management/tenders/rfq/workspace/boq/${encodeURIComponent(boqId)}/requests/`, {
     drafts,
     accept_excess: acceptExcess,
   });
