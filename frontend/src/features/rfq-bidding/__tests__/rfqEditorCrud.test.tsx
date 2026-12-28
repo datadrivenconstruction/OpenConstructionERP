@@ -6,7 +6,7 @@
 // editable after the RFQ is out.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, within, cleanup, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -174,7 +174,7 @@ describe('RFQ editor', () => {
     );
 
     const row = screen.getByTestId('rfq-line-row');
-    fireEvent.change(row.querySelector('input')!, { target: { value: 'Ductwork, level 1' } });
+    fireEvent.change(within(row).getByLabelText('Description'), { target: { value: 'Ductwork, level 1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save line' }));
     await waitFor(() =>
       expect(mocks.updateScopeLine).toHaveBeenCalledWith('a', 'l1', {
@@ -186,6 +186,70 @@ describe('RFQ editor', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete line' }));
     await waitFor(() => expect(mocks.deleteScopeLine).toHaveBeenCalledWith('a', 'l1'));
+  });
+
+  it('Save keeps unsaved line edits, and leaving a row stores nothing', async () => {
+    serve('draft');
+    await openEditor();
+    const row = within(screen.getByTestId('rfq-line-row'));
+    const code = row.getByLabelText('Code');
+    fireEvent.change(code, { target: { value: 'D-10' } });
+    fireEvent.click(row.getByLabelText('Optional'));
+    fireEvent.blur(code, { relatedTarget: screen.getByRole('button', { name: 'Save' }) });
+    expect(mocks.updateScopeLine).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.updateRFQ).toHaveBeenCalled());
+    expect(mocks.updateScopeLine).toHaveBeenCalledTimes(1);
+    expect(mocks.updateScopeLine).toHaveBeenCalledWith('a', 'l1', {
+      description: 'Ductwork 1',
+      unit: 'm2',
+      quantity: '10',
+      code: 'D-10',
+      is_optional: true,
+    });
+  });
+
+  it('keeps what is typed while a line is being saved and read again', async () => {
+    serve('draft');
+    let answer: (saved: ScopeLine) => void = () => undefined;
+    mocks.updateScopeLine.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    await openEditor();
+    fireEvent.change(screen.getByLabelText('Quantity'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save line' }));
+    await waitFor(() => expect(mocks.updateScopeLine).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText('Unit'), { target: { value: 'm3' } });
+
+    const saved = { ...line(1), quantity: '12.0000', updated_at: '2026-11-02T00:00:00Z' };
+    const reads = mocks.fetchRFQs.mock.calls.length;
+    mocks.fetchRFQs.mockResolvedValue({ items: [{ ...rfq('draft'), lines: [saved] }], total: 1, offset: 0, limit: 50 });
+    answer(saved);
+    await waitFor(() => expect(mocks.fetchRFQs.mock.calls.length).toBeGreaterThan(reads));
+    await waitFor(() => expect(screen.getByLabelText('Quantity')).toHaveValue('12.0000'));
+    expect(screen.getByLabelText('Unit')).toHaveValue('m3');
+
+    mocks.updateScopeLine.mockResolvedValue({ ...saved, unit: 'm3' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.updateRFQ).toHaveBeenCalled());
+    expect(mocks.updateScopeLine).toHaveBeenLastCalledWith('a', 'l1', {
+      description: 'Ductwork 1',
+      unit: 'm3',
+      quantity: '12.0000',
+    });
+  });
+
+  it('shows a line that somebody else changed, and does not save it back', async () => {
+    serve('draft');
+    await openEditor();
+    const theirs = { ...line(1), quantity: '99', updated_at: '2026-11-03T00:00:00Z' };
+    mocks.fetchRFQs.mockResolvedValue({ items: [{ ...rfq('draft'), lines: [theirs] }], total: 1, offset: 0, limit: 50 });
+    fireEvent.change(screen.getByLabelText('New line description'), { target: { value: 'AHU' } });
+    fireEvent.change(screen.getByLabelText('New line unit'), { target: { value: 'pcs' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add line' }));
+    await waitFor(() => expect(screen.getByLabelText('Quantity')).toHaveValue('99'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.updateRFQ).toHaveBeenCalled());
+    expect(mocks.updateScopeLine).not.toHaveBeenCalled();
   });
 
   it('shows the lines read-only once the RFQ is out, invitees still editable', async () => {

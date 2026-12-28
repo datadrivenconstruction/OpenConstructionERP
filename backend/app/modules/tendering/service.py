@@ -154,6 +154,17 @@ def _positions_in_scope(positions: list, metadata: dict | None) -> list:
     return narrowed or positions
 
 
+def requested_positions(positions: list, metadata: dict | None) -> list:
+    """The bill rows a package really asks for.
+
+    Unlike :func:`_positions_in_scope`, a declared scope that matches nothing
+    asks for nothing: its lines were deleted or imported again, and counting
+    the whole bill would report quantities nobody requested.
+    """
+    scope = _scope_position_ids(metadata)
+    return [p for p in positions if str(p.id) in scope] if scope else positions
+
+
 def _scope_position_ids(metadata: dict | None) -> set[str]:
     """The position ids a package declares, from either shape the metadata takes.
 
@@ -324,6 +335,14 @@ async def _safe_publish(name: str, data: dict, source_module: str = "") -> None:
         _logger_ev.debug("Event publish skipped: %s", name)
 
 
+def _publish_after_commit(session: Any, name: str, data: dict) -> None:
+    """Announce a row once it is durable; dropped when the transaction rolls back."""
+    try:
+        publish_after_commit(session, name, data, source_module="oe_tendering")
+    except Exception:
+        _logger_ev.debug("Event publish skipped: %s", name)
+
+
 from app.modules.tendering import addenda as addenda_logic
 from app.modules.tendering.bid_requirements import INSURANCE_REQUIRED_KEY, with_defaults
 from app.modules.tendering.models import TenderBid, TenderPackage
@@ -393,7 +412,8 @@ class TenderingService:
         )
         package = await self.repo.create_package(package)
 
-        await _safe_publish(
+        _publish_after_commit(
+            self.session,
             "tendering.package.created",
             {
                 "package_id": str(package.id),
@@ -402,7 +422,6 @@ class TenderingService:
                 "name": package.name,
                 "deadline": package.deadline,
             },
-            source_module="oe_tendering",
         )
 
         logger.info("Tender package created: %s", package.name)
@@ -413,6 +432,7 @@ class TenderingService:
         data: CreatePackageFromBOQData,
         *,
         actor_id: str | None = None,
+        boq_data: Any = None,
     ) -> TenderPackage:
         """Create a tender package pre-seeded from selected BOQ sections.
 
@@ -429,6 +449,9 @@ class TenderingService:
         not available it is omitted from the metadata rather than defaulted to a
         wrong value.
 
+        ``boq_data`` is the bill as ``get_boq_with_positions`` returns it, for a
+        caller that raises several packages over one bill.
+
         Raises 400 if ``boq_id`` references a BOQ that cannot be read.
         """
         # Load BOQ positions the same way existing comparison/leveling code does.
@@ -436,7 +459,8 @@ class TenderingService:
 
         boq_service = BOQService(self.session)
         try:
-            boq_data = await boq_service.get_boq_with_positions(data.boq_id)
+            if boq_data is None or boq_data.id != data.boq_id:
+                boq_data = await boq_service.get_boq_with_positions(data.boq_id)
             all_positions = boq_data.positions
         except HTTPException as exc:
             raise HTTPException(
@@ -592,7 +616,8 @@ class TenderingService:
 
             await ExcerptService(self.session).set_excerpts(package, data.excerpts, actor_id)
 
-        await _safe_publish(
+        _publish_after_commit(
+            self.session,
             "tendering.package.created",
             {
                 "package_id": str(package.id),
@@ -603,7 +628,6 @@ class TenderingService:
                 "source": "from_boq",
                 "included_position_count": len(included),
             },
-            source_module="oe_tendering",
         )
 
         logger.info(

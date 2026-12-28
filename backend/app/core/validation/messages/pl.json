@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Udzielenie zamówienia opiera się na {count} ofertach, mniej niż {minimum} wymagane do konkurencyjnego porównania",
       "suggestion": "Zapisz uzasadnienie zamówienia z jednego źródła lub zaproś więcej oferentów"
+    },
+    "quantity_requested_once": {
+      "pass": "Żadna ilość z przedmiaru nie jest objęta zapytaniem dwukrotnie.",
+      "fail": "{line}: w zapytaniach {requested} {unit}, w przedmiarze {quantity} {unit}.",
+      "suggestion": "Usuń ilość z jednego z zapytań lub anuluj nieaktualne zapytanie."
+    },
+    "bill_fully_requested": {
+      "pass": "Zapytano o ceny wszystkich pozycji przedmiaru.",
+      "fail": "Pozycje jeszcze nie w pełni objęte zapytaniami: {open} z {total}."
     }
   },
   "errors": {

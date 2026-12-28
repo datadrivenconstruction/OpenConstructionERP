@@ -1088,6 +1088,15 @@
     "award_has_competition": {
       "fail": "Deze gunning is gebaseerd op {count} offertes, minder dan de {minimum} die voor een concurrerende vergelijking nodig zijn",
       "suggestion": "Leg vast waarom een enkelvoudige gunning gerechtvaardigd is, of nodig meer inschrijvers uit"
+    },
+    "quantity_requested_once": {
+      "pass": "Geen enkele hoeveelheid uit de hoeveelhedenstaat is dubbel aangevraagd.",
+      "fail": "{line}: aangevraagd {requested} {unit}, in de hoeveelhedenstaat {quantity} {unit}.",
+      "suggestion": "Haal de hoeveelheid uit een van de aanvragen of annuleer de achterhaalde aanvraag."
+    },
+    "bill_fully_requested": {
+      "pass": "Voor alle posten van de hoeveelhedenstaat zijn prijzen aangevraagd.",
+      "fail": "Posten die nog niet volledig zijn aangevraagd: {open} van {total}."
     }
   },
   "errors": {

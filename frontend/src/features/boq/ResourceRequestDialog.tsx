@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button, WideModal } from '@/shared/ui';
 import { getErrorMessage } from '@/shared/lib/api';
 import { BoqResourcePicker } from '@/features/rfq-bidding/BoqResourcePicker';
@@ -97,6 +97,12 @@ export function ResourceRequestDialog({ projectId, boqId, currency, kinds, onClo
           if (ready && !create.isPending) create.mutate();
         }}
       >
+        <Link
+          className="text-sm text-oe-blue-text hover:underline"
+          to={`/projects/${encodeURIComponent(projectId)}/tenders/workspace?boq=${encodeURIComponent(boqId)}`}
+        >
+          {t('rfq_workspace.title', { defaultValue: 'Requests from the BOQ' })}
+        </Link>
         <div className="flex flex-wrap gap-4 text-sm text-content-primary">
           {kinds.map((k) => (
             <label key={k} className="flex items-center gap-1.5">
