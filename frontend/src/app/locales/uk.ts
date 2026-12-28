@@ -76088,6 +76088,7 @@ const resource = {
     "modules.catalog.product_specs": "Специфікації продуктів",
     "modules.catalog.us_pr_pack": "Регіональний пакет, Пуерто-Рико",
     "modules.catalog.solicitations": "Тендерні запрошення та тендерні гарантії",
+    "modules.catalog.local_charges": "Місцеві збори",
     "data_paths.entity.agent_rule": "Правило агента",
     "data_paths.entity.agent_rule_run": "Запуск правила агента",
     "data_paths.entity.product_spec": "Специфікація продукту",

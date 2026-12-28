@@ -2,8 +2,8 @@
  "module_count": 278,
  "maturity_counts": {
   "stable": 73,
-  "beta": 178,
-  "experimental": 27
+  "beta": 180,
+  "experimental": 25
  },
  "verified_by_running": 74,
  "api_tested": 181,
@@ -279,7 +279,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 200,
-   "test_files": 606,
+   "test_files": 607,
    "api_test_files": 85,
    "e2e_specs": 23
   },
@@ -1111,7 +1111,7 @@
   {
    "module": "estimate_rollup",
    "display_name": "Estimate Rollup",
-   "maturity": "experimental",
+   "maturity": "beta",
    "category": "business",
    "auto_install": true,
    "endpoints": 1,
@@ -1874,7 +1874,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 39,
-   "test_files": 36,
+   "test_files": 37,
    "api_test_files": 1,
    "e2e_specs": 1
   },
@@ -2326,7 +2326,7 @@
    "auto_install": true,
    "endpoints": 38,
    "test_files": 15,
-   "api_test_files": 2,
+   "api_test_files": 3,
    "e2e_specs": 0
   },
   {
@@ -2948,7 +2948,7 @@
   {
    "module": "us_pr_pack",
    "display_name": "Regional Pack - Puerto Rico",
-   "maturity": "experimental",
+   "maturity": "beta",
    "category": "regional",
    "auto_install": false,
    "endpoints": 4,
@@ -2985,7 +2985,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 16,
-   "test_files": 43,
+   "test_files": 44,
    "api_test_files": 3,
    "e2e_specs": 8
   },

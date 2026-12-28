@@ -25,7 +25,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.events import event_bus
-from app.core.i18n import get_locale
+from app.core.i18n import get_locale, t
 from app.core.json_merge import merge_metadata
 from app.core.outsider_uploads import UploadPolicy, check_room, locked
 from app.core.validation.quality_rules import gate_rule_set, warning_findings
@@ -873,7 +873,7 @@ class FieldDiaryService:
         entry = await self.session.get(DiaryEntry, entry_id, with_for_update=True, populate_existing=True)
         attachment = await self.attachment_repo.get_by_id(attachment_id)
         if entry is None or attachment is None or attachment.entry_id != entry_id or attachment.uploaded_by != user_id:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attachment not found")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=t("api_errors.portal_document_not_found"))
         if entry.status != "draft":
             raise locked()
         storage_key = attachment.storage_key

@@ -76450,6 +76450,7 @@ const resource = {
     "modules.catalog.product_specs": "Termékspecifikációk",
     "modules.catalog.us_pr_pack": "Regionális csomag - Puerto Rico",
     "modules.catalog.solicitations": "Ajánlatkérések és ajánlati biztosítékok",
+    "modules.catalog.local_charges": "Helyi díjak",
     "data_paths.entity.agent_rule": "Ügynökszabály",
     "data_paths.entity.agent_rule_run": "Ügynökszabály futtatása",
     "data_paths.entity.product_spec": "Termékspecifikáció",

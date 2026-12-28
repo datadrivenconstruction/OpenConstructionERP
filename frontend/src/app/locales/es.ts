@@ -76870,6 +76870,7 @@ const resource = {
     "modules.catalog.product_specs": "Especificaciones de producto",
     "modules.catalog.us_pr_pack": "Pack regional, Puerto Rico",
     "modules.catalog.solicitations": "Licitaciones y fianzas de oferta",
+    "modules.catalog.local_charges": "Cargos locales",
     "data_paths.entity.agent_rule": "Regla de agente",
     "data_paths.entity.agent_rule_run": "Ejecución de regla de agente",
     "data_paths.entity.product_spec": "Especificación de producto",

@@ -76993,6 +76993,7 @@ const resource = {
     "modules.catalog.product_specs": "Spécifications produit",
     "modules.catalog.us_pr_pack": "Pack régional, Porto Rico",
     "modules.catalog.solicitations": "Appels d'offres et cautions de soumission",
+    "modules.catalog.local_charges": "Taxes locales",
     "data_paths.entity.agent_rule": "Règle d'agent",
     "data_paths.entity.agent_rule_run": "Exécution d'une règle d'agent",
     "data_paths.entity.product_spec": "Spécification produit",
