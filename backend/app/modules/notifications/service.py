@@ -649,6 +649,7 @@ KNOWN_EVENT_TYPES: list[dict[str, str]] = [
     {"event_type": "hse.corrective_action.assigned", "module": "hse", "description": "Corrective action assigned"},
     # Tendering
     {"event_type": "tendering.bid.received", "module": "tendering", "description": "Tender bid received"},
+    {"event_type": "tendering.bid.declined", "module": "tendering", "description": "Invited firm declined to bid"},
     {"event_type": "tendering.addendum.published", "module": "tendering", "description": "Tender addendum published"},
     # File comments (Epic B / B1)
     {

@@ -17,7 +17,7 @@ from app.core.decimal_types import Decimal6_2, Decimal12_3, FiniteDecimal
 
 DIARY_STATUSES = ("draft", "submitted", "approved")
 ACTIVITY_TYPES = ("work", "delay", "inspection", "visit", "incident")
-MAX_ATTACHMENT_BYTES = 200 * 1024 * 1024  # 200 MB
+MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024  # short site video; anything else stops at 25 MB
 
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -150,7 +150,6 @@ class DiaryAttachmentResponse(BaseModel):
     filename: str
     mime_type: str
     size_bytes: int
-    storage_key: str
     uploaded_by: uuid.UUID | None = None
     created_at: datetime
 

@@ -1,6 +1,6 @@
 # DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-"""Tell the people behind a tender package that a firm submitted its offer.
+"""Tell the people behind a tender package that a firm submitted its offer or declined to bid.
 
 Told are the package's buyer and estimator and whoever sent the firm its link,
 as far as they can still open the project; when none of them can, the
@@ -33,6 +33,7 @@ from app.modules.notifications._site_register_subscribers import (
 logger = logging.getLogger(__name__)
 
 BID_RECEIVED_EVENT = "tendering.bid.received"
+BID_DECLINED_EVENT = "tendering.bid.declined"
 
 
 async def _with_project_access(
@@ -54,7 +55,7 @@ async def _with_project_access(
 
 
 async def bid_recipients(session: AsyncSession, package: Any, invited_by: object) -> list[uuid.UUID]:
-    """Who hears about an offer on this package."""
+    """Who hears about an offer or a decline on this package."""
     named = await _existing(session, pick_recipients([package.buyer_id, package.estimator_id, invited_by]))
     holders = await _with_project_access(session, named, package.project_id)
     return await _holder_or_managers(session, holders, package.project_id, actor=None)
@@ -108,6 +109,52 @@ async def _on_bid_received(event: Event) -> None:
     _flush_outbox(outbox)
 
 
+async def _on_bid_declined(event: Event) -> None:
+    """``tendering.bid.declined`` -> the people responsible for the package."""
+    invitation_id = _as_uuid((event.data or {}).get("invitation_id"))
+    if invitation_id is None:
+        return
+    outbox: list[tuple[str, dict[str, Any]]] = []
+    try:
+        from app.modules.tendering.models import TenderBidInvitation, TenderPackage  # noqa: PLC0415
+        from app.modules.tendering.sealed import SealedTenderService  # noqa: PLC0415
+
+        async with async_session_factory() as session:
+            invitation = await session.get(TenderBidInvitation, invitation_id)
+            package = await session.get(TenderPackage, invitation.package_id) if invitation is not None else None
+            if invitation is None or package is None or invitation.declined_at is None:
+                return
+            recipients = await bid_recipients(session, package, invitation.created_by)
+            if not recipients:
+                return
+            context = {"package": package.name, "project": await _project_name(session, package.project_id)}
+            body_key = "notifications.tendering.bid_declined_sealed.body"
+            if await SealedTenderService(session).get(package.id) is None:
+                context["company"] = invitation.company_name
+                body_key = "notifications.tendering.bid_declined.body"
+            await _deliver(
+                session,
+                event_type=BID_DECLINED_EVENT,
+                notification_type="tender_bid_declined",
+                user_ids=recipients,
+                title_key="notifications.tendering.bid_declined.title",
+                body_key=body_key,
+                context=context,
+                entity_type="tender_package",
+                entity_id=str(package.id),
+                action_url=f"/tendering?package={package.id}",
+                metadata={"invitation_id": str(invitation_id)},
+                project_id=package.project_id,
+                outbox=outbox,
+            )
+            await session.commit()
+    except Exception:
+        logger.warning("notifications: _on_bid_declined failed", exc_info=True)
+        return
+    _flush_outbox(outbox)
+
+
 def register_tender_notification_subscribers() -> None:
-    """Wire the offer notification onto the event bus."""
+    """Wire the offer and decline notifications onto the event bus."""
     event_bus.subscribe_once(BID_RECEIVED_EVENT, _on_bid_received)
+    event_bus.subscribe_once(BID_DECLINED_EVENT, _on_bid_declined)

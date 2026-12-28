@@ -191,6 +191,11 @@ TEMPLATES_TR: dict[str, str] = {
     "notifications.tendering.bid_received.title": "Teklif alındı: {package}",
     "notifications.tendering.bid_received.body": "{company}, {project} projesinde {package} için teklif verdi.",
     "notifications.tendering.bid_received_sealed.body": "{project} projesinde {package} için kapalı teklif alındı.",
+    "notifications.tendering.bid_declined.title": "Teklif vermekten vazgeçildi: {package}",
+    "notifications.tendering.bid_declined.body": "{company}, {project} projesinde {package} için teklif vermeyecek.",
+    "notifications.tendering.bid_declined_sealed.body": (
+        "Davet edilen bir firma {project} projesinde {package} için teklif vermeyecek."
+    ),
     "notifications.variation.submitted.title": "İlave İş karar bekliyor: {code}",
     "notifications.variation.submitted.body": (
         '{project} projesinde {code} numaralı İlave İş "{title}" sunuldu, karar bekleniyor.'

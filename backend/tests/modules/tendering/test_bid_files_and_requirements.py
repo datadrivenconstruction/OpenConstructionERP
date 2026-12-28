@@ -278,3 +278,61 @@ async def test_the_notification_reaches_inbox_and_mail_without_an_amount(db_sess
     assert ("company" in row.body_context) is not sealed
     assert "98765" not in str(row.body_context)
     assert [name for name, _ in mails] == ["notifications.dispatch.email"]
+
+
+@pytest.mark.asyncio
+async def test_declining_announces_it_once_after_the_commit(db_session, monkeypatch) -> None:
+    from app.modules.tendering import bidder_exchange
+
+    sent: list[tuple[str, dict]] = []
+    monkeypatch.setattr(bidder_exchange, "publish_after_commit", lambda _s, name, data, **_k: sent.append((name, data)))
+    package, _owner, token, _ = await _seed(db_session)
+    exchange = BidderExchangeService(db_session)
+    await exchange.decline(token, "No capacity")
+    await exchange.decline(token, "No capacity")
+    assert [(name, data["package_id"]) for name, data in sent] == [("tendering.bid.declined", str(package.id))]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sealed", [False, True])
+@pytest.mark.parametrize("muted", [False, True])
+async def test_a_decline_reaches_the_buyer_as_the_preferences_say(db_session, monkeypatch, sealed, muted) -> None:
+    from contextlib import asynccontextmanager
+
+    from app.core.events import Event
+    from app.modules.notifications import _tender_subscribers as subs
+    from app.modules.notifications.models import Notification, NotificationPreference
+    from app.modules.tendering.sealed import SealedTenderService
+
+    package, owner, token, _ = await _seed(db_session)
+    invitation = (
+        await db_session.execute(select(TenderBidInvitation).where(TenderBidInvitation.token_hash == hash_token(token)))
+    ).scalar_one()
+    await BidderExchangeService(db_session).decline(token, "No capacity")
+    if muted:
+        for channel in ("inapp", "email"):
+            db_session.add(
+                NotificationPreference(
+                    user_id=owner.id, event_type="tendering.bid.declined", channel=channel, enabled=False
+                )
+            )
+        await db_session.flush()
+
+    @asynccontextmanager
+    async def same_session():
+        yield db_session
+
+    async def sealing(_self, _package_id):
+        return object() if sealed else None
+
+    mails: list[tuple[str, dict]] = []
+    monkeypatch.setattr(subs, "async_session_factory", same_session)
+    monkeypatch.setattr(SealedTenderService, "get", sealing)
+    monkeypatch.setattr(subs, "_flush_outbox", mails.extend)
+    await subs._on_bid_declined(Event(name="tendering.bid.declined", data={"invitation_id": str(invitation.id)}))
+
+    rows = (await db_session.execute(select(Notification).where(Notification.user_id == owner.id))).scalars().all()
+    assert (len(rows), len(mails)) == ((0, 0) if muted else (1, 1))
+    if rows:
+        assert rows[0].action_url == f"/tendering?package={package.id}"
+        assert ("company" in rows[0].body_context) is not sealed

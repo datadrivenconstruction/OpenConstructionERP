@@ -37,6 +37,7 @@ from fastapi import (
 )
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core.outsider_uploads import UploadPolicy, UploadRefusedError, check_file, extension_of, too_large
 from app.core.storage import module_uploads_dir
 from app.dependencies import (
     CurrentUserId,
@@ -96,6 +97,16 @@ _bearer = HTTPBearer(auto_error=False)
 # on the platform data dir so the location does not follow the directory the
 # process was started in.
 ATTACHMENTS_DIR = module_uploads_dir("field_diary", "attachments")
+
+#: What a site manager attaches from a phone or a site office.
+ATTACHMENT_POLICY = UploadPolicy(
+    extensions=frozenset(
+        {".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".heif", ".tif", ".tiff"}
+        | {".doc", ".docx", ".xls", ".xlsx", ".csv", ".txt", ".mp4", ".mov"}
+    ),
+    max_bytes_for={".mp4": MAX_ATTACHMENT_BYTES, ".mov": MAX_ATTACHMENT_BYTES},
+    any_photo=True,
+)
 
 
 def _get_service(session: SessionDep) -> FieldDiaryService:
@@ -499,12 +510,11 @@ async def upload_attachment(
     field_session=Depends(_require_field_module_grant),
     service: FieldDiaryService = Depends(_get_service),
 ) -> DiaryAttachmentResponse:
-    """Upload a file attachment (S3-style - stored as opaque bytes).
+    """Upload a photo, PDF, office file or short video to the author's entry.
 
-    Hard cap of ``MAX_ATTACHMENT_BYTES`` (200 MB), sized for site video
-    rather than for photos alone. The filename supplied by the client is
-    kept as metadata only; the on-disk storage key is server-derived to
-    defuse path-traversal attempts.
+    Checked against :data:`ATTACHMENT_POLICY` by name and by content. The filename
+    supplied by the client is kept as metadata only; the on-disk storage key is
+    server-derived to defuse path-traversal attempts.
     """
     entry = await service.get_diary_entry(entry_id)
     if entry.project_id != field_session.project_id or entry.author_id != field_session.user_id:
@@ -525,30 +535,22 @@ async def upload_attachment(
             detail="Unable to read uploaded attachment",
         ) from exc
 
-    if not content:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file is empty",
-        )
-    if len(content) > MAX_ATTACHMENT_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=(f"Attachment exceeds {MAX_ATTACHMENT_BYTES // (1024 * 1024)} MB cap"),
-        )
+    try:
+        if len(content) > MAX_ATTACHMENT_BYTES:
+            raise too_large(MAX_ATTACHMENT_BYTES)
+        mime_type = check_file(ATTACHMENT_POLICY, file.filename or "", content)
+        await service.check_attachment_room(entry_id, ATTACHMENT_POLICY)
+    except UploadRefusedError as refused:
+        raise refused.http() from None
 
-    from app.core.file_signature import ALLOWED_PHOTO_TYPES, SIGNATURE_BYTES_REQUIRED, detect, mime_for_signature
+    from app.core.file_signature import ALLOWED_PHOTO_TYPES, SIGNATURE_BYTES_REQUIRED, detect
     from app.core.photo_evidence import prepare_stored_photo
 
-    # A phone photo attached to the diary follows the platform GPS privacy default,
-    # and its stored type comes from the bytes, not the client's header.
-    detected = detect(content[:SIGNATURE_BYTES_REQUIRED])
-    mime_type = file.content_type or "application/octet-stream"
-    if detected in ALLOWED_PHOTO_TYPES:
+    # A phone photo attached to the diary follows the platform GPS privacy default.
+    if detect(content[:SIGNATURE_BYTES_REQUIRED]) in ALLOWED_PHOTO_TYPES:
         content, _exif, _original_sha = prepare_stored_photo(content)
-        mime_type = mime_for_signature(detected)
 
-    ext = Path(file.filename or "attachment.bin").suffix or ".bin"
-    ext = ext.replace("/", "").replace("\\", "")
+    ext = extension_of(file.filename or "")
     safe_name = f"{entry_id}_{uuid.uuid4().hex[:8]}{ext}"
     filepath = ATTACHMENTS_DIR / safe_name
     # mkdir inside the try - it is the call that fails on an unwritable storage
@@ -576,6 +578,30 @@ async def upload_attachment(
         uploaded_by=field_session.user_id,
     )
     return DiaryAttachmentResponse.model_validate(attachment)
+
+
+@router.delete("/entries/{entry_id}/attachments/{attachment_id}/", status_code=204)
+async def remove_attachment(
+    entry_id: uuid.UUID,
+    attachment_id: uuid.UUID,
+    field_session=Depends(_require_field_module_grant),
+    service: FieldDiaryService = Depends(_get_service),
+) -> Response:
+    """Take back a file the session's worker attached, until the entry is submitted."""
+    from app.modules.documents.service import remove_file_after_commit
+
+    entry = await service.get_diary_entry(entry_id)
+    if entry.project_id != field_session.project_id or entry.author_id != field_session.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Diary entry not found",
+        )
+    try:
+        storage_key = await service.remove_attachment(entry_id, attachment_id, field_session.user_id)
+    except UploadRefusedError as refused:
+        raise refused.http() from None
+    remove_file_after_commit(service.session, ATTACHMENTS_DIR / Path(storage_key).name)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # ── Field Today screen ─────────────────────────────────────────────────────
@@ -960,13 +986,13 @@ async def capture_photo(
     # Same GPS privacy default and evidence record as the office punch upload.
     content, exif_tags, original_sha256 = prepare_stored_photo(content)
     photos_dir = _PUNCH_PHOTOS_DIR
-    ext = Path(file.filename or "photo.jpg").suffix or ".jpg"
-    ext = ext.replace("/", "").replace("\\", "")
+    # The name is the client's; a photo sent as ``x.html`` must not be stored as one.
+    ext = ".jpg" if detected == "jpeg" else f".{detected}"
     # Content-addressed name: the offline queue re-sends a photo whose response was
     # lost, and the replay must not attach a second copy.
     safe_name = f"{punch_item_id}_{sha256_hex(content)[:16]}{ext}"
     photo_path = f"punchlist/photos/{safe_name}"
-    if photo_path in (item.photos or []):
+    if any(Path(stored).stem == Path(safe_name).stem for stored in item.photos or []):
         response.status_code = status.HTTP_200_OK
         return FieldCaptureResponse(
             client_op_id=client_op_id,
