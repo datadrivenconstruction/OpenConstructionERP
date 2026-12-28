@@ -17,7 +17,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.rfq_bidding.boq_resources import FALLBACK_UNIT, resource_key
-from app.modules.tendering.package_contents import line_components, read_scope, scope_to_metadata
+from app.modules.tendering.package_contents import line_components, scope_to_metadata
 
 
 def _key_of(component: Any) -> str:
