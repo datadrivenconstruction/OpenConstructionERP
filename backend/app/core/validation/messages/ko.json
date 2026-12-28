@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "대안 {ordinal}이(가) 견적에 없는 항목 {target}을(를) 가리킵니다.",
     "mixed_currencies": "견적에 여러 통화가 섞여 있습니다.",
     "no_tax_rate": "국가 팩에 {date} 기준 {country}의 세율이 없습니다.",
+    "tax_combined": "{rate}%의 통합 세금 하나로 인쇄됩니다. 제안서에 각 세금이 표시되도록 개별 세금 {taxes}을(를) 사용하세요.",
     "tax_unnamed": "견적의 모든 세금에는 고유한 이름이 필요합니다.",
     "tax_amounts_mismatch": "세액이 견적의 세금과 일치하지 않습니다.",
     "project_tax_changed": "프로젝트는 현재 {taxes}을(를) 적용합니다. 견적을 갱신하거나 견적의 세금을 유지하세요.",

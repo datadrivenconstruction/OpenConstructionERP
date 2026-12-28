@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "A(z) {ordinal} alternatíva a(z) {target} tételre hivatkozik, amely nincs benne az ajánlatban.",
     "mixed_currencies": "Az ajánlat több pénznemet kever.",
     "no_tax_rate": "Az országcsomagban nincs adókulcs erre: {country}, {date}.",
+    "tax_combined": "Egyetlen összevont, {rate}%-os adó kerül nyomtatásra. Használja a külön adókat ({taxes}), hogy mindegyik látszódjon az ajánlaton.",
     "tax_unnamed": "Az ajánlat minden adójának saját név kell.",
     "tax_amounts_mismatch": "Az adóösszegek nem egyeznek az ajánlat adóival.",
     "project_tax_changed": "A projekt most ezt számítja fel: {taxes}. Frissítse az ajánlatot, vagy tartsa meg a saját adóját.",

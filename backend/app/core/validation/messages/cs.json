@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "Alternativa {ordinal} odkazuje na položku {target}, která v nabídce není.",
     "mixed_currencies": "Nabídka kombinuje více měn.",
     "no_tax_rate": "Balíček země nemá sazbu daně pro {country} ke dni {date}.",
+    "tax_combined": "Tiskne se jedna souhrnná daň {rate} %. Použijte samostatné daně {taxes}, aby byla v nabídce vidět každá zvlášť.",
     "tax_unnamed": "Každá daň v nabídce musí mít vlastní název.",
     "tax_amounts_mismatch": "Částky daně neodpovídají daním nabídky.",
     "project_tax_changed": "Projekt nyní účtuje {taxes}. Aktualizujte nabídku, nebo ponechte její vlastní daň.",

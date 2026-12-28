@@ -31,6 +31,7 @@ from collections.abc import Mapping, Sequence
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from app.core.company_profile import with_tax_registration
 from app.core.doc_templates.layout.spec import LayoutContext
 from app.core.party_names import PartyDetails
 from app.core.register_export import (
@@ -340,7 +341,10 @@ def invoice_context(
         empty=EMPTY,
         breakdowns={
             "doc.total_vat": [
-                (f"{label} {format_quantity(rate, style, least=0, most=4)} %", _money(tax))
+                (
+                    with_tax_registration(f"{label} {format_quantity(rate, style, least=0, most=4)} %", label),
+                    _money(tax),
+                )
                 for label, rate, tax in tax_rows(invoice)
             ]
         },

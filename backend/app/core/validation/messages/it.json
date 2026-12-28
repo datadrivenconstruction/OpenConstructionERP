@@ -3480,6 +3480,7 @@
     "alternative_target_missing": "L'alternativa {ordinal} rimanda alla voce {target}, che non è nell'offerta.",
     "mixed_currencies": "L'offerta mescola più valute.",
     "no_tax_rate": "Il pacchetto paese non ha un'aliquota per {country} alla data {date}.",
+    "tax_combined": "Viene stampata un'unica imposta combinata del {rate}%. Usa le imposte separate {taxes} perché ciascuna compaia nell'offerta.",
     "tax_unnamed": "Ogni imposta dell'offerta deve avere un proprio nome.",
     "tax_amounts_mismatch": "Gli importi delle imposte non corrispondono alle imposte dell'offerta.",
     "project_tax_changed": "Il progetto ora applica {taxes}. Aggiornare l'offerta o mantenere la sua imposta.",

@@ -68,6 +68,7 @@ _FULL_PROFILE = {
     "registration_line": "USt-IdNr. DE123456789 · HRB 12345",
     "vat_id": "DE123456789",
     "tax_number": "",
+    "tax_registrations": "",
     "phone": "+49 30 1234567",
     "email": "office@acme.example",
     "website": "acme.example",
@@ -489,3 +490,14 @@ def test_the_public_branding_endpoint_never_carries_the_profile(_data_dir: Path)
     for value in sentinels.values():
         for line in value.split("\n"):
             assert line not in response.text
+
+
+def test_a_registration_number_is_found_by_the_tax_in_any_document_language() -> None:
+    from app.core.company_profile import issuing_company, tax_registration, with_tax_registration
+
+    write_company_profile({**DEFAULT_COMPANY_PROFILE, "legal_name": "A", "tax_registrations": "GST: 111\nQST 222"})
+    assert (tax_registration("GST"), tax_registration("TPS")) == ("111", "111")
+    assert with_tax_registration("QST 9.975 %", "QST") == "QST 9.975 % (222)"
+    assert with_tax_registration("VAT 20 %", "VAT") == "VAT 20 %"
+    with issuing_company({"legal_name": "Other"}):
+        assert tax_registration("GST") == ""

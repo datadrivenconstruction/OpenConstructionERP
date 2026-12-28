@@ -30,6 +30,8 @@ from app.modules.offers.models import Offer, OfferSettings, OfferTextBlock
 from app.modules.offers.repository import OfferRepository
 from app.modules.offers.schemas import (
     AcceptRequest,
+    ChangePreview,
+    ChangePreviewRequest,
     FindingOut,
     OfferCreate,
     OfferResponse,
@@ -58,6 +60,7 @@ _SECTION_OF_RULE = {
     "offer.tax_rate_known": "details",
     "offer.tax_components_valid": "details",
     "offer.draft_tax_current": "details",
+    "offer.tax_split": "details",
     "offer.draft_boq_current": "items",
     "us_ca.offer.licence_number": "details",
     "fr.offer.reduced_vat_attestation": "details",
@@ -105,6 +108,26 @@ def _normalise_address(raw: Any, country: str | None = None) -> dict[str, str]:
     return {k: v for k, v in out.items() if v}
 
 
+def _tag(locale: str | None) -> str:
+    return (locale or "en").replace("_", "-").lower()
+
+
+def _text_languages(locale: str | None) -> tuple[str, ...]:
+    """The languages a stored text may have for a document, the exact regional one first."""
+    tag = _tag(locale)
+    return tuple(dict.fromkeys((tag, tag.split("-")[0])))
+
+
+def town_line(addr: dict[str, Any], home_country: str = "") -> str:
+    """Postcode and town. North American addresses carry the state or province between the two."""
+    city, state, postcode = (str(addr.get(k) or "") for k in ("city", "state", "postcode"))
+    if state and (home_country or "").upper() == "US":
+        return f"{city}, {state} {postcode}".strip(", ")
+    if state and str(addr.get("country") or home_country or "").strip().upper() in ("CA", "CAN", "CANADA"):
+        return " ".join(p for p in (city, state, postcode) if p)
+    return " ".join(p for p in (postcode, city) if p)
+
+
 def address_lines(customer: dict[str, Any], *, home_country: str = "", attn_label: str = "Attn.") -> list[str]:
     """Address block lines: name, attn, street, postcode city, country only when foreign."""
     addr = customer.get("billing_address") or {}
@@ -113,9 +136,7 @@ def address_lines(customer: dict[str, Any], *, home_country: str = "", attn_labe
         lines.append(f"{attn_label} {customer['attn']}")
     if addr.get("street"):
         lines.append(addr["street"])
-    town = " ".join(p for p in (addr.get("postcode"), addr.get("city")) if p)
-    if addr.get("state") and (home_country or "").upper() == "US":
-        town = f"{addr.get('city', '')}, {addr['state']} {addr.get('postcode', '')}".strip(", ")
+    town = town_line(addr, home_country)
     if town:
         lines.append(town)
     country = str(addr.get("country") or "")
@@ -124,13 +145,13 @@ def address_lines(customer: dict[str, Any], *, home_country: str = "", attn_labe
     return [ln for ln in lines if ln]
 
 
-def _one_line(addr: dict[str, Any]) -> str:
-    return ", ".join(
-        p for p in (addr.get("street"), " ".join(x for x in (addr.get("postcode"), addr.get("city")) if x)) if p
-    )
+def one_line(addr: dict[str, Any]) -> str:
+    return ", ".join(p for p in (addr.get("street"), town_line(addr)) if p)
 
 
 CONTRACT_BUDGET_CATEGORY = "contract"
+#: Project metadata key naming the payment schedule its new offers start with.
+PROJECT_SCHEDULE_KEY = "offer_default_schedule"
 
 
 def _is_change_order_row(row: Any) -> bool:
@@ -211,7 +232,7 @@ class OfferService:
         ``estimate_net`` is the bill's net without tax, the figure the printed lines must reach.
         The fingerprint always reads the bill as stored.
         """
-        from app.modules.boq.embedding import is_embedded
+        from app.modules.boq.embedding import NOT_EMBEDDED_BY_DEFAULT as TAX_CATEGORIES
         from app.modules.boq.gaeb_common import is_excluded_from_total
         from app.modules.boq.service import BOQService
 
@@ -266,14 +287,14 @@ class OfferService:
             return [
                 {"label": m.name, "amount": str(m.amount)}
                 for m in markups
-                if m.is_active and (m.category or "").lower() != "tax"
+                if m.is_active and (m.category or "").lower() not in TAX_CATEGORIES
             ]
 
         stored_items = collect(stored)
         stored_markups = visible(stored.markups)
         items, markups, estimate_net = stored_items, stored_markups, None
         if embed:
-            sale = (await boq_service.embed_markups_in_export(stored))[0].payload
+            sale = (await boq_service.embed_markups_in_export(stored, taxes_apart=True))[0].payload
             items = collect(sale)
             markups = visible(sale.markups)
             # The bill's net without tax: direct cost, every folded markup, every visible non-tax line.
@@ -281,7 +302,7 @@ class OfferService:
                 (
                     pricing.dec(m.amount)
                     for m in stored.markups
-                    if m.is_active and (is_embedded(m) or (m.category or "").lower() != "tax")
+                    if m.is_active and (m.category or "").lower() not in TAX_CATEGORIES
                 ),
                 pricing.ZERO,
             )
@@ -360,13 +381,13 @@ class OfferService:
         cfg.texts_seeded_for = [*(cfg.texts_seeded_for or []), key]
         await self.session.flush()
 
-    async def _template_texts(self, lang: str) -> dict[str, Any]:
+    async def _template_texts(self, locale: str | None) -> dict[str, Any]:
         """The firm's published offer wording (Settings > Documents & templates), by offer text kind."""
         try:
             from app.modules.doc_templates.documents import OFFER_BLOCK_TO_TEXT, OFFER_KEY, offer_text_from_block
             from app.modules.doc_templates.service import published_blocks
 
-            found = await published_blocks(self.session, OFFER_KEY, lang)
+            found = await published_blocks(self.session, OFFER_KEY, locale)
         except ImportError:
             return {}
         if not found:
@@ -384,24 +405,30 @@ class OfferService:
         }
 
     async def _pick_texts(self, project_id: uuid.UUID, pack: dict[str, Any], locale: str) -> dict[str, Any]:
-        lang = (locale or "en").split("-")[0].lower()
+        languages = _text_languages(locale)
         project_blocks = await self.repo.text_blocks(project_id=project_id, scope="project")
         company = await self.repo.text_blocks(scope="company")
-        template = await self._template_texts(lang)
+        template = await self._template_texts(locale)
         out: dict[str, Any] = {}
         for kind in pack_mod.TEXT_KINDS:
-            if kind in template and not any(b.kind == kind and b.language == lang for b in project_blocks):
+            project_own = any(b.kind == kind and _tag(b.language) in languages for b in project_blocks)
+            # Templates know no regional variants, so the company's own regional text is the closer one.
+            regional_own = len(languages) > 1 and any(
+                b.kind == kind and b.is_default and _tag(b.language) == languages[0] for b in company
+            )
+            if kind in template and not project_own and not regional_own:
                 out[kind] = template[kind]
                 continue
             chosen, source = None, "company"
             regional = pack_mod.regional_text(pack, kind, locale)
             pools = ((project_blocks, "project"), ([b for b in company if b.is_default], "company"))
-            for wanted, (pool, src) in [(w, p) for w in dict.fromkeys((lang, "en")) for p in pools]:
-                same = [b for b in pool if b.kind == kind and b.language == wanted]
+            # A regional text comes before one in the base language, whoever's it is within its scope.
+            for tags, (pool, src) in [(t, p) for t in dict.fromkeys((languages, ("en",))) for p in pools]:
+                same = [b for tag in tags for b in pool if b.kind == kind and _tag(b.language) == tag]
                 if same:
                     chosen, source = same[0], src
                     break
-                if wanted == lang and src == "company" and regional:
+                if tags == languages and src == "company" and regional:
                     # The market's own wording in this language comes before anybody's English text.
                     break
             if chosen is not None:
@@ -411,10 +438,12 @@ class OfferService:
                 out[kind] = {"source": "company", "body": body, "block_id": None}
         custom = [(b, "company") for b in company] + [(b, "project") for b in project_blocks]
         custom = [(b, src) for b, src in custom if b.kind == library.CUSTOM_KIND and b.is_default]
-        # Blocks in different languages are separate rows, so English stands in only when the language has none.
-        same_language = [(b, src) for b, src in custom if b.language == lang] or [
-            (b, src) for b, src in custom if b.language == "en"
-        ]
+        # Blocks in different languages are separate rows: the closest language that has any is used.
+        same_language: list[tuple[OfferTextBlock, str]] = []
+        for tag in dict.fromkeys((*languages, "en")):
+            same_language = [(b, src) for b, src in custom if _tag(b.language) == tag]
+            if same_language:
+                break
         for block, src in same_language[: library.MAX_CUSTOM_BLOCKS]:
             out[library.custom_key(block.id)] = library.custom_entry(block, src)
         return out
@@ -495,6 +524,7 @@ class OfferService:
             "client_contact_id": client.id if client is not None else None,
             "default_validity_days": cfg.validity_days or int(pack.get("validity_days") or 30),
             "default_payment_days": cfg.payment_days,
+            "default_schedule": self._project_schedule(cfg, project),
             "next_number": await self.next_number(),
             "document_languages": pack_mod.document_languages(pack, _PDF_LABELS),
             "offers": [await self._summary(o) for o in offers],
@@ -621,7 +651,12 @@ class OfferService:
             markup_presentation=cfg.markup_presentation or "spread",
             options=self._default_options(pack, kind),
             texts=await self._pick_texts(project.id, pack, locale),
-            instalments=self._template_rows(cfg, cfg.default_schedule, locale),
+            instalments=self._template_rows(
+                cfg,
+                self._project_schedule(cfg, project) or cfg.default_schedule,
+                locale,
+                currency=(project.currency or pack.get("currency") or "").upper(),
+            ),
             created_by=user_id,
             metadata_={"project_taxes": project_taxes},
         )
@@ -664,6 +699,14 @@ class OfferService:
         if taxes_mod.is_multi(offer.tax_components):
             return taxes_mod.normalise(offer.tax_components)
         return [{"code": "", "label": offer.tax_label or "", "rate": taxes_mod.rate_text(offer.tax_rate)}]
+
+    @classmethod
+    def _agreed_taxes(cls, offer: Offer) -> list[dict[str, str]] | None:
+        """The taxes the awarded contract bills with, None when the offer charges none."""
+        if offer.tax_mode != "standard":
+            return None
+        rows = cls._taxes_of(offer)
+        return rows if any(pricing.dec(r["rate"]) for r in rows) else None
 
     async def _project_changes(self, offer: Offer) -> dict[str, Any]:
         """What moved in the project since this draft took it over. Issued offers have no such state."""
@@ -716,11 +759,30 @@ class OfferService:
         lang = (locale or "en").split("-")[0].lower()
         return names.get(str(locale)) or names.get(lang) or names.get("en") or row.get("name") or ""
 
-    def _template_rows(self, cfg: OfferSettings, name: str, locale: str | None = None) -> list[dict[str, Any]]:
+    @staticmethod
+    def _project_schedule(cfg: OfferSettings, project: Any) -> str:
+        """The project's own default payment schedule, empty once the company deleted it."""
+        name = str((project.metadata_ or {}).get(PROJECT_SCHEDULE_KEY) or "")
+        return name if any(t.get("name") == name for t in cfg.schedule_templates or []) else ""
+
+    async def set_project_schedule(self, project_id: uuid.UUID, name: str) -> str:
+        """Choose the payment schedule new offers of this project start with."""
+        project, cfg = await self._project(project_id), await self.settings()
+        if name and name not in {t.get("name") for t in cfg.schedule_templates or []}:
+            raise HTTPException(
+                status_code=422, detail=translate("errors.default_payment_schedule_unknown", locale=get_locale())
+            )
+        project.metadata_ = {**(project.metadata_ or {}), PROJECT_SCHEDULE_KEY: name}
+        await self.session.flush()
+        return name
+
+    def _template_rows(
+        self, cfg: OfferSettings, name: str, locale: str | None = None, *, currency: str = ""
+    ) -> list[dict[str, Any]]:
         if not name:
             return []
         for tpl in cfg.schedule_templates or []:
-            if tpl.get("name") == name:
+            if tpl.get("name") == name and (tpl.get("currency") or currency) == currency:
                 return [{**r, "name": self._localised_name(r, locale)} for r in tpl.get("rows") or []]
         return []
 
@@ -832,11 +894,10 @@ class OfferService:
         ]
         picked = await self._pick_texts(offer.project_id, pack, offer.locale)
         texts = dict(offer.texts or {})
-        lang = (offer.locale or "en").split("-")[0].lower()
         project_kinds = {
             b.kind
             for b in await self.repo.text_blocks(project_id=offer.project_id, scope="project")
-            if b.language == lang
+            if _tag(b.language) in _text_languages(offer.locale)
         }
         await self._swap_custom_texts(texts, picked, previous_locale)
         for kind, fresh in picked.items():
@@ -877,9 +938,8 @@ class OfferService:
             return offer
         if kind not in pack_mod.TEXT_KINDS:
             raise HTTPException(status_code=422, detail=translate("errors.offer_text_not_found", locale=get_locale()))
-        lang = (offer.locale or "en").split("-")[0].lower()
         for block in await self.repo.text_blocks(project_id=offer.project_id, kind=kind, scope="project"):
-            if block.language == lang:
+            if _tag(block.language) in _text_languages(offer.locale):
                 await self.repo.delete_text_block(block)
         project = await self._project(offer.project_id)
         pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
@@ -979,12 +1039,10 @@ class OfferService:
         return offer
 
     async def _save_project_text(self, offer: Offer, kind: str, body: str) -> None:
-        lang = (offer.locale or "en").split("-")[0].lower()
-        existing = [
-            b
-            for b in await self.repo.text_blocks(project_id=offer.project_id, kind=kind, scope="project")
-            if b.language == lang
-        ]
+        lang = _tag(offer.locale).split("-")[0]
+        blocks = await self.repo.text_blocks(project_id=offer.project_id, kind=kind, scope="project")
+        # The text this document reads is the one that changes: its regional one when there is one.
+        existing = [b for tag in _text_languages(offer.locale) for b in blocks if _tag(b.language) == tag]
         if existing:
             existing[0].body = body
         else:
@@ -994,10 +1052,24 @@ class OfferService:
                 )
             )
 
-    async def _reprice(self, offer: Offer) -> None:
-        """Re-price a draft from the BOQ and refresh every figure the record stores."""
+    async def preview_change(self, offer_id: uuid.UUID, data: ChangePreviewRequest) -> ChangePreview:
+        """What applying a change would do to the totals. Like every save it prices from the current estimate."""
+        offer = await self.get(offer_id)
+        self._assert_editable(offer)
         project = await self._project(offer.project_id)
         pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
+        taxes: dict[str, Any] = {}
+        if data.tax_components is not None:
+            taxes = self._tax_columns(pack, [c.model_dump() for c in data.tax_components])
+        elif data.taxes:
+            taxes = self._tax_columns(pack, await self._project_taxes(project, pack, offer.issue_date, offer.locale))
+        _, composed = await self._composed(offer, taxes)
+        return ChangePreview(current=offer.totals or {}, changed=composed["totals"])
+
+    async def _composed(
+        self, offer: Offer, taxes: dict[str, Any] | None = None
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        """The current estimate and the offer priced from it, with ``taxes`` in place of its own tax columns."""
         spread = offer.markup_presentation == "spread"
         boq = (
             await self._gather_boq(offer.boq_id, embed=spread)
@@ -1015,10 +1087,17 @@ class OfferService:
             markup_section_label=self._markup_section_label(offer.locale),
             rounding_label=self._pdf_label(offer.locale, "offer_rounding", "Rounding"),
             tax_mode=offer.tax_mode,
-            tax_rate=pricing.dec(offer.tax_rate),
-            tax_components=offer.tax_components or [],
+            tax_rate=pricing.dec((taxes or {}).get("tax_rate", offer.tax_rate)),
+            tax_components=(taxes or {}).get("tax_components", offer.tax_components) or [],
             instalments=offer.instalments or [],
         )
+        return boq, composed
+
+    async def _reprice(self, offer: Offer) -> None:
+        """Re-price a draft from the BOQ and refresh every figure the record stores."""
+        project = await self._project(offer.project_id)
+        pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
+        boq, composed = await self._composed(offer)
         # The market data an offer is issued with is the one it was last priced under.
         offer.pack_key = pack.get("key")
         offer.instalments = pricing.follow_net(offer.instalments or [], composed["schedule"])
@@ -1051,7 +1130,7 @@ class OfferService:
         deposit = sum(
             (pricing.dec(r.get("percent")) for r in offer.schedule or [] if r.get("kind") == "deposit"), Decimal(0)
         )
-        site = _one_line(offer.site_address or {})
+        site = one_line(offer.site_address or {})
         return {
             "offer_number": offer.number,
             "revision": offer.revision,
@@ -1118,6 +1197,7 @@ class OfferService:
                 "boq_changed": boq_changed,
                 "tax_changed": bool(changes.get("tax_changed")),
                 "project_taxes": changes.get("project_taxes") or [],
+                "market_taxes": changes.get("market_taxes") or [],
                 "currencies": sorted(currencies),
                 "country": project.country_code or "",
                 "address_fit": fit,
@@ -1159,6 +1239,9 @@ class OfferService:
 
     async def send(self, offer_id: uuid.UUID) -> Offer:
         offer = await self.lock_draft(offer_id)
+        if (await self._project_changes(offer)).get("boq_changed"):
+            # Issuing takes the new prices over, and nobody has seen them on this offer yet.
+            raise _conflict("offer_boq_changed", translate("offer.boq_changed", locale=get_locale()))
         await self._reprice(offer)
         report = await self.validate(offer)
         if not report.can_send:
@@ -1393,7 +1476,7 @@ class OfferService:
             counterparty_type="client", counterparty_id=offer.contact_id, project_id=offer.project_id,
             total_value=Decimal(payload["total_value"]), currency=offer.currency[:3],
             retention_percent=Decimal(payload["retention_percent"] or "0"), status="draft", terms=payload["terms"],
-            created_by=user_id,
+            tax_components=self._agreed_taxes(offer), created_by=user_id,
         )  # fmt: skip
         self.session.add(contract)
         await self.session.flush()

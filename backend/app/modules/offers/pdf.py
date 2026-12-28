@@ -14,6 +14,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
+from app.core.company_profile import with_tax_registration
 from app.modules.offers import pack as pack_mod
 from app.modules.offers import pricing
 from app.modules.offers.text_library import custom_after
@@ -303,13 +304,13 @@ def render_offer(
 
     # -- title, project, intro (no amounts on page one)
     story.append(_para(data.get("title") or "", title_style))
+    from app.modules.offers.service import one_line
+
     project_line = data.get("project_name") or ""
     site = data.get("site_address") or {}
     if project_line:
         story.append(_para(f"{labels['offer_project']}: {project_line}", body))
-    site_text = ", ".join(
-        x for x in (site.get("street"), " ".join(p for p in (site.get("postcode"), site.get("city")) if p)) if x
-    )
+    site_text = one_line(site)
     if site_text and not data.get("site_same_as_billing"):
         story.append(_para(f"{labels['offer_site']}: {site_text}", body))
     story.append(Spacer(1, 3 * MM))
@@ -489,6 +490,7 @@ def render_offer(
                 rate=_fmt_percent(grp.get("rate"), locale) if grp.get("label") else grp.get("rate"),
                 base=_fmt_money(grp.get("base"), locale),
             )
+            text = with_tax_registration(text, grp.get("label") or tax_label)
             summary_rows.append([_para(text, cell), _para(f"{_fmt_money(grp.get('tax'), locale)} {currency}", cell_r)])
     summary_rows.append(
         [
