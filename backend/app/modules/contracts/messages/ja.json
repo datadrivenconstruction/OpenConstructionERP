@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "その間に契約または内訳書が変更されました。適用前にもう一度確認してください。",
       "breakdown_file_unreadable": "このファイルは読み取れません。10 MB までの xlsx または csv の表を使用してください。"
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "契約上の完成期日 {date} が契約開始日 {start} より前になっています",
+      "suggestion": "完成期日、承認された日数、日数の数え方を確認してください"
+    },
+    "matches_decision": {
+      "fail": "承認された日数から計算した完成期日は {date} ですが、{source} には {stated} と記載されています",
+      "suggestion": "完成期日、承認された日数、日数の数え方を確認してください"
+    },
+    "counted_once": {
+      "fail": "これらの工期延長は日数が同じで、1 件の延長が二重に記録されている可能性があります: {records}",
+      "suggestion": "同じ延長であれば、工程表ページで記録をリンクし、日数が一度だけ数えられるようにしてください"
+    }
   }
 }

@@ -235,23 +235,70 @@ async def _claims(session: AsyncSession, project_id: uuid.UUID) -> list[str]:
     return [NOT_YET_DUE] if running.first() is not None else []
 
 
+# ── Approved extra time -> working schedule ────────────────────────────────
+
+
+def extra_time_need(*, extra: bool, handled: bool, plannable: bool) -> str:
+    """Whether an approved change needs the planner: only for extra time, and only with a schedule to revise."""
+    if not extra or not plannable:
+        return NOT_APPLICABLE
+    return MET if handled else MISSING
+
+
+def _extra_time(*kinds: str) -> Rule:
+    """The rule for the registers in *kinds*; an extension kept in several is asked once, where it counts."""
+
+    async def rule(session: AsyncSession, project_id: uuid.UUID) -> list[str]:
+        from app.modules.schedule.granted_time import (  # noqa: PLC0415
+            pending_time_kinds,
+            project_extensions,
+            working_schedules,
+        )
+
+        plannable = bool(await working_schedules(session, project_id))
+        out = [
+            extra_time_need(extra=e.is_extra_time, handled=e.handled is not None, plannable=plannable)
+            for e in await project_extensions(session, project_id)
+            if e.lead.kind in kinds
+        ]
+        if plannable:
+            out += [NOT_YET_DUE for kind in await pending_time_kinds(session, project_id) if kind in kinds]
+        return out
+
+    return rule
+
+
 Rule = Callable[[AsyncSession, uuid.UUID], Awaitable[list[str]]]
+
+_PLANNED = "ScheduleChangeRecord.source_id"
 
 # By where the link is stored: both modules that declare a link share its rule.
 RULES: dict[str, Rule] = {
     "SovAdjustment.source_id": _change_orders,
     "Contract.metadata_.tender_package_id": _tender_packages,
     "Invoice.source_claim_id": _claims,
+    f"{_PLANNED}:change_order": _extra_time("change_order"),
+    f"{_PLANNED}:contract_eot": _extra_time("contract_eot"),
+    f"{_PLANNED}:variation_order,variation_eot": _extra_time("variation_order", "variation_eot"),
 }
 
 
+def rule_key(path: DataPath) -> str:
+    """Where the link is stored, with the registers it is about where one table serves several."""
+    for cond in path.where:
+        if cond.field == "source_kind" and path.via == _PLANNED:
+            kinds = cond.value if isinstance(cond.value, tuple) else (cond.value,)
+            return f"{path.via}:{','.join(str(k) for k in kinds)}"
+    return path.via
+
+
 def has_rule(path: DataPath) -> bool:
-    return path.via in RULES
+    return rule_key(path) in RULES
 
 
 async def need_of(session: AsyncSession, path: DataPath, project_id: uuid.UUID) -> dict[str, Any]:
     """The need of *path* as the raw cache keeps it."""
-    need = combine(await RULES[path.via](session, project_id))
+    need = combine(await RULES[rule_key(path)](session, project_id))
     return {"need": need.state, "missing_count": need.missing or None}
 
 
@@ -266,7 +313,9 @@ __all__ = [
     "change_order_need",
     "claim_need",
     "combine",
+    "extra_time_need",
     "has_rule",
     "need_of",
+    "rule_key",
     "tender_need",
 ]

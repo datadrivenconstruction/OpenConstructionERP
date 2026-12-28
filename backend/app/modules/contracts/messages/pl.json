@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Umowa lub BOQ zmieniły się w międzyczasie. Sprawdź ponownie przed zastosowaniem.",
       "breakdown_file_unreadable": "Nie można odczytać tego pliku. Użyj tabeli xlsx lub csv do 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Umowny termin zakończenia {date} jest wcześniejszy niż początek umowy {start}",
+      "suggestion": "Sprawdź termin zakończenia, przyznane dni i sposób liczenia dni"
+    },
+    "matches_decision": {
+      "fail": "Z przyznanych dni wynika termin zakończenia {date}, ale {source} podaje {stated}",
+      "suggestion": "Sprawdź termin zakończenia, przyznane dni i sposób liczenia dni"
+    },
+    "counted_once": {
+      "fail": "Te przedłużenia dają tyle samo dni i mogą być jednym przedłużeniem zapisanym dwa razy: {records}",
+      "suggestion": "Jeśli to to samo przedłużenie, połącz wpisy na stronie harmonogramu, aby dni liczyły się raz"
+    }
   }
 }

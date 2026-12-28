@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "El contrato o el BOQ cambió mientras tanto. Compruebe de nuevo antes de aplicar.",
       "breakdown_file_unreadable": "No se puede leer este archivo. Use una tabla xlsx o csv de hasta 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "La fecha contractual de terminación {date} es anterior al inicio del contrato {start}",
+      "suggestion": "Compruebe la fecha de terminación, los días concedidos y la forma de contar los días"
+    },
+    "matches_decision": {
+      "fail": "Los días concedidos dan la fecha de terminación {date}, pero {source} indica {stated}",
+      "suggestion": "Compruebe la fecha de terminación, los días concedidos y la forma de contar los días"
+    },
+    "counted_once": {
+      "fail": "Estas ampliaciones conceden el mismo número de días y pueden ser una sola ampliación registrada dos veces: {records}",
+      "suggestion": "Si es la misma ampliación, vincule los registros en la página del cronograma para que sus días cuenten una sola vez"
+    }
   }
 }

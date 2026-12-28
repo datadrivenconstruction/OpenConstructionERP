@@ -48,6 +48,7 @@ from app.dependencies import (
     SessionDep,
     verify_project_access,
 )
+from app.modules.contracts.completion import CompletionService
 from app.modules.contracts.compliance_packs import list_rule_packs
 from app.modules.contracts.messages import translate as contracts_message
 from app.modules.contracts.models import (
@@ -82,7 +83,11 @@ from app.modules.contracts.repository import (
 from app.modules.contracts.schemas import (
     COUNTERPARTY_TYPES,
     AutoGenerateClaimRequest,
+    CompletionCountRequest,
+    CompletionUpdate,
     ContractCloneRequest,
+    ContractCompletion,
+    ContractCompletionLine,
     ContractCountryDefaultsResponse,
     ContractCreate,
     ContractDashboardResponse,
@@ -3144,6 +3149,59 @@ async def decide_eot_claim(
         actor_id=user_id,
     )
     return EOTClaimResponse.model_validate(eot)
+
+
+# ── Contractual completion date ────────────────────────────────────────────
+
+
+@router.get("/completion-dates", response_model=list[ContractCompletionLine])
+async def list_completion_dates(
+    session: SessionDep,
+    user_id: CurrentUserId,
+    project_id: uuid.UUID = Query(...),
+    _perm: None = Depends(RequirePermission("contracts.read")),
+) -> list[ContractCompletionLine]:
+    """The project's contracts that state a completion date, with the date as extended."""
+    await verify_project_access(project_id, user_id, session)
+    return await CompletionService(session).for_project(project_id)
+
+
+@router.get("/contracts/{contract_id}/completion", response_model=ContractCompletion)
+async def get_contract_completion(
+    contract_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("contracts.read")),
+) -> ContractCompletion:
+    """The date as agreed, the extensions granted, the revised date and the forecast finishes."""
+    contract = await _verify_contract_access(session, contract_id, user_id)
+    return await CompletionService(session).read(contract)
+
+
+@router.put("/contracts/{contract_id}/completion", response_model=ContractCompletion)
+async def set_contract_completion(
+    contract_id: uuid.UUID,
+    data: CompletionUpdate,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("contracts.update")),
+) -> ContractCompletion:
+    """Record the completion date as agreed, or clear it. No activity, baseline or contract period changes."""
+    contract = await _verify_contract_access(session, contract_id, user_id)
+    return await CompletionService(session).update(contract, data, user_id=user_id)
+
+
+@router.post("/contracts/{contract_id}/completion/extensions", response_model=ContractCompletion)
+async def count_completion_extension(
+    contract_id: uuid.UUID,
+    data: CompletionCountRequest,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    _perm: None = Depends(RequirePermission("contracts.update")),
+) -> ContractCompletion:
+    """Count an extension that names no contract on this one, or stop counting it."""
+    contract = await _verify_contract_access(session, contract_id, user_id)
+    return await CompletionService(session).count_on(contract, data.kind, data.id, counted=data.counted)
 
 
 # ── Documents register ─────────────────────────────────────────────────────

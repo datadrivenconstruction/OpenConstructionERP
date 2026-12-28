@@ -2161,3 +2161,97 @@ class PriceAdjustmentComputeResponse(BaseModel):
     fixed_portion: str
     items: list[dict[str, str]]
     total: str
+
+
+# ── Contractual completion date ────────────────────────────────────────────
+
+
+class CompletionUpdate(BaseModel):
+    """The date the works are due as first agreed. Without a date the record is cleared."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    completion_date: date | None = None
+    #: Clause, letter or award document the date is taken from.
+    source: str | None = Field(default=None, max_length=500)
+    day_basis: Literal["calendar", "working"] = "calendar"
+    calendar_id: UUID | None = None
+
+
+class CompletionCountRequest(BaseModel):
+    """Count an extension that names no contract on this one, or stop counting it."""
+
+    kind: Literal["change_order", "variation_order", "contract_eot", "variation_eot"]
+    id: UUID
+    counted: bool = True
+
+
+class CompletionCalendar(BaseModel):
+    """A work calendar of the project the extensions can be counted in."""
+
+    id: UUID
+    name: str
+
+
+class CompletionExtension(BaseModel):
+    """One extension of time with the record it comes from."""
+
+    kind: str
+    id: UUID
+    code: str
+    title: str
+    #: None: granted without a recorded figure.
+    days: int | None
+    decided_at: str | None = None
+    #: Other records of the same extension; not counted again.
+    also: list[str] = Field(default_factory=list)
+    #: Counted extensions from another register with the same number of days.
+    may_repeat: list[str] = Field(default_factory=list)
+    #: True when a person counted it on this contract, so that can be taken back.
+    assigned: bool = False
+
+
+class CompletionForecast(BaseModel):
+    """When a working schedule finishes, and how many calendar days after the revised date."""
+
+    schedule_id: UUID
+    name: str
+    finish: str
+    difference_days: int | None = None
+
+
+class ContractCompletion(BaseModel):
+    """The contractual completion date as agreed, as extended, and beside the forecast.
+
+    ``granted_days`` and ``revised_date`` are null while an extension has no
+    recorded figure or the chosen work calendar no longer exists.
+    ``stated_date`` is the date the latest decision names itself; where it
+    differs from ``revised_date`` both are shown.
+    """
+
+    contract_id: UUID
+    completion_date: str | None = None
+    source: str | None = None
+    day_basis: str = "calendar"
+    calendar_id: UUID | None = None
+    calendar_missing: bool = False
+    calendars: list[CompletionCalendar] = Field(default_factory=list)
+    extensions: list[CompletionExtension] = Field(default_factory=list)
+    unassigned: list[CompletionExtension] = Field(default_factory=list)
+    granted_days: int | None = None
+    revised_date: str | None = None
+    stated_date: str | None = None
+    stated_source: str | None = None
+    forecasts: list[CompletionForecast] = Field(default_factory=list)
+
+
+class ContractCompletionLine(BaseModel):
+    """A contract with a completion date, for the schedule page."""
+
+    contract_id: UUID
+    code: str
+    title: str
+    completion_date: str
+    granted_days: int | None = None
+    revised_date: str | None = None
+    forecasts: list[CompletionForecast] = Field(default_factory=list)

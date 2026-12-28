@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Contractul sau BOQ s-a schimbat între timp. Verificați din nou înainte de aplicare.",
       "breakdown_file_unreadable": "Fișierul nu poate fi citit. Folosiți un tabel xlsx sau csv de cel mult 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Data contractuală de finalizare {date} este înainte de începutul contractului {start}",
+      "suggestion": "Verificați data de finalizare, zilele acordate și modul de numărare a zilelor"
+    },
+    "matches_decision": {
+      "fail": "Zilele acordate dau data de finalizare {date}, dar {source} indică {stated}",
+      "suggestion": "Verificați data de finalizare, zilele acordate și modul de numărare a zilelor"
+    },
+    "counted_once": {
+      "fail": "Aceste prelungiri acordă același număr de zile și pot fi o singură prelungire înregistrată de două ori: {records}",
+      "suggestion": "Dacă este aceeași prelungire, legați înregistrările pe pagina graficului, ca zilele să conteze o singură dată"
+    }
   }
 }

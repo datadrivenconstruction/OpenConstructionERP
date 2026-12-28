@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Kontrakten eller BOQ er ændret i mellemtiden. Kontrollér igen, før du anvender.",
       "breakdown_file_unreadable": "Filen kan ikke læses. Brug en xlsx- eller csv-tabel på højst 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Den aftalte afleveringsdato {date} ligger før kontraktens start {start}",
+      "suggestion": "Kontrollér afleveringsdatoen, de tildelte dage og hvordan dagene tælles"
+    },
+    "matches_decision": {
+      "fail": "De tildelte dage giver afleveringsdatoen {date}, men {source} angiver {stated}",
+      "suggestion": "Kontrollér afleveringsdatoen, de tildelte dage og hvordan dagene tælles"
+    },
+    "counted_once": {
+      "fail": "Disse forlængelser giver lige mange dage og kan være den samme forlængelse registreret to gange: {records}",
+      "suggestion": "Hvis det er den samme forlængelse, så sammenkæd posterne på tidsplanens side, så dagene tæller én gang"
+    }
   }
 }

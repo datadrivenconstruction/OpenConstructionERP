@@ -81,6 +81,7 @@ import {
   retentionEventLabel,
 } from './RetentionReleasePanel';
 import { ContractAnalyticsPanels } from './ContractAnalyticsPanels';
+import { ContractCompletionPanel } from './ContractCompletionPanel';
 import { PaymentPlanPanel } from './PaymentPlanPanel';
 import { SovReconcilePanel } from './SovReconcilePanel';
 import { SovBreakdownPanel } from './SovBreakdownPanel';
@@ -2943,6 +2944,8 @@ export function ContractDetailDrawer({
             currency={contract.currency}
             contractStatus={contract.status}
           />
+
+          <ContractCompletionPanel contractId={contractId} />
 
           {/* The instalments the client pays and the schedule milestones they
               wait for. Above the analytics because it is something people

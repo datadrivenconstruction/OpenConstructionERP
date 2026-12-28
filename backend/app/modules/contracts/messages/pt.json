@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "O contrato ou o BOQ mudou entretanto. Verifique de novo antes de aplicar.",
       "breakdown_file_unreadable": "Não é possível ler este ficheiro. Use uma tabela xlsx ou csv até 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "A data contratual de conclusão {date} é anterior ao início do contrato {start}",
+      "suggestion": "Verifique a data de conclusão, os dias concedidos e a forma de contar os dias"
+    },
+    "matches_decision": {
+      "fail": "Os dias concedidos dão a data de conclusão {date}, mas {source} indica {stated}",
+      "suggestion": "Verifique a data de conclusão, os dias concedidos e a forma de contar os dias"
+    },
+    "counted_once": {
+      "fail": "Estas prorrogações concedem o mesmo número de dias e podem ser uma só prorrogação registada duas vezes: {records}",
+      "suggestion": "Se for a mesma prorrogação, ligue os registos na página do cronograma para que os dias contem uma só vez"
+    }
   }
 }

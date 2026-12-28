@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Nagbago ang kontrata o ang BOQ sa pagitan. Suriin muli bago ilapat.",
       "breakdown_file_unreadable": "Hindi mabasa ang file na ito. Gumamit ng xlsx o csv na talahanayan hanggang 10 MB."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Ang petsa ng pagtatapos sa kontrata na {date} ay mas maaga kaysa simula ng kontrata na {start}",
+      "suggestion": "Suriin ang petsa ng pagtatapos, ang mga ibinigay na araw at ang paraan ng pagbilang ng araw"
+    },
+    "matches_decision": {
+      "fail": "Ayon sa mga ibinigay na araw, ang petsa ng pagtatapos ay {date}, pero {stated} ang nakasaad sa {source}",
+      "suggestion": "Suriin ang petsa ng pagtatapos, ang mga ibinigay na araw at ang paraan ng pagbilang ng araw"
+    },
+    "counted_once": {
+      "fail": "Pareho ang bilang ng araw ng mga pagpapalawig na ito at maaaring iisang pagpapalawig na dalawang beses naitala: {records}",
+      "suggestion": "Kung iisang pagpapalawig ito, i-link ang mga tala sa pahina ng iskedyul para isang beses lang mabilang ang mga araw"
+    }
   }
 }

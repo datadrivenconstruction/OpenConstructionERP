@@ -90,6 +90,15 @@ class Contract(Base):
     )
     start_date: Mapped[str | None] = mapped_column(String(40), nullable=True)
     end_date: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    #: The date the works are due under the contract, as first agreed. Not ``end_date``, which is how
+    #: long the contract runs. Granted extensions are added on reading (``completion.py``), never here.
+    completion_date: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    #: Where the date is written: a clause, a letter, an award document.
+    completion_source: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    #: How the contract counts an extension: ``calendar`` or ``working`` days. NULL reads as calendar.
+    completion_day_basis: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    #: Plain UUID of the project work calendar working days are counted in.
+    completion_calendar_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     total_value: Mapped[Decimal] = mapped_column(
         Numeric(18, 4),
         nullable=False,

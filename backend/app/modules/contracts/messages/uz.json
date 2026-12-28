@@ -497,5 +497,19 @@
       "breakdown_preview_stale": "Bu orada shartnoma yoki BOQ oʻzgardi. Qoʻllashdan oldin qayta tekshiring.",
       "breakdown_file_unreadable": "Bu faylni oʻqib boʻlmaydi. 10 MB gacha xlsx yoki csv jadvalidan foydalaning."
     }
+  },
+  "completion": {
+    "after_start": {
+      "fail": "Shartnomadagi tugatish sanasi {date} shartnoma boshlanishidan {start} oldin",
+      "suggestion": "Tugatish sanasini, berilgan kunlarni va kunlarni sanash usulini tekshiring"
+    },
+    "matches_decision": {
+      "fail": "Berilgan kunlar bo‘yicha tugatish sanasi {date} bo‘ladi, lekin {source} hujjatida {stated} ko‘rsatilgan",
+      "suggestion": "Tugatish sanasini, berilgan kunlarni va kunlarni sanash usulini tekshiring"
+    },
+    "counted_once": {
+      "fail": "Bu uzaytirishlar bir xil kun beradi va ikki marta yozilgan bitta uzaytirish bo‘lishi mumkin: {records}",
+      "suggestion": "Agar bu bitta uzaytirish bo‘lsa, kunlar bir marta sanalishi uchun yozuvlarni jadval sahifasida bog‘lang"
+    }
   }
 }

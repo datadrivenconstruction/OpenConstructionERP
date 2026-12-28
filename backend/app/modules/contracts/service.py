@@ -46,6 +46,7 @@ from app.modules.contracts.certification import (
     review_certification,
 )
 from app.modules.contracts.claim_context import collect_claim_context
+from app.modules.contracts.completion import CompletionService
 from app.modules.contracts.compliance_packs import (
     DEFAULT_PACK_ID,
     WORKFLOW_CONTRACT_SIGNATURE,
@@ -2171,6 +2172,13 @@ class ContractsService:
             parent_contract_id=None,  # do NOT inherit the source's parent
             start_date=source.start_date,
             end_date=source.end_date,
+            completion_date=getattr(source, "completion_date", None),
+            completion_source=getattr(source, "completion_source", None),
+            completion_day_basis=getattr(source, "completion_day_basis", None),
+            # Work calendars belong to one project.
+            completion_calendar_id=(
+                getattr(source, "completion_calendar_id", None) if dest_project_id == source.project_id else None
+            ),
             total_value=Decimal(str(source.total_value or 0)),
             currency=source.currency,
             retention_percent=Decimal(str(source.retention_percent or 0)),
@@ -2716,6 +2724,7 @@ class ContractsService:
                 }
                 for e in eot_claims
             ],
+            "completion": await CompletionService(self.session).rule_context(contract),
         }
         return await validation_engine.validate(
             data=context,

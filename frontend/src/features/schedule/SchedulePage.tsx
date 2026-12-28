@@ -65,6 +65,7 @@ import { ScheduleQualityPanel } from './ScheduleQualityPanel';
 import { ScheduleRiskPanel } from './ScheduleRiskPanel';
 import { ScheduleComparePanel } from './ScheduleComparePanel';
 import { ApprovedChangesCard } from './ApprovedChangesCard';
+import { ContractCompletionStrip } from './ContractCompletionStrip';
 import { ScheduleBaselineBar } from './ScheduleBaselineBar';
 import { baselineDatesById } from './baselineOverlay';
 import { ScheduleInterchangePanel } from './ScheduleInterchangePanel';
@@ -2096,6 +2097,7 @@ export function ScheduleDetail({
         </div>
       )}
 
+      <ContractCompletionStrip projectId={schedule.project_id} scheduleId={schedule.id} />
       <ApprovedChangesCard scheduleId={schedule.id} canEdit={canEditSchedule} />
 
       {/* Content area: either the populated schedule or the empty state */}
