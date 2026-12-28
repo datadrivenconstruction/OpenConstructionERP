@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "Dapat dict ang custom_schedule",
       "retention_release_not_found": "Hindi nahanap ang retention release",
       "not_found": "Hindi Nahanap",
-      "quantities_locked": "Ang claim ay '{status}'; hindi na maaaring baguhin ang {replace} nito."
+      "quantities_locked": "Ang claim ay '{status}'; hindi na maaaring baguhin ang {replace} nito.",
+      "breakdown_mapping_moved": "May nagbago sa hating ito ng bayad matapos mo itong buksan. Isara ito, buksan muli at ulitin ang iyong mga pagbabago.",
+      "breakdown_blocked": "Hindi mase-save ang hati ng bayad hangga't hindi naitatama ang mga ipinakitang error.",
+      "line_in_payment_breakdown": "Nakatalaga ang linyang ito sa hati ng bayad. Doon baguhin ang mga posisyon nito sa BOQ.",
+      "position_on_another_line": "Nasa linya {line} na ng kontratang ito ang posisyon {ordinal} ng BOQ. Para masingil ito sa ilang linya, hatiin ito sa hati ng bayad.",
+      "claim_sources_moved": "Nagbago ang progreso o ang pagtatalaga ng linya {line} mula noong preview. Buksan muli ang preview.",
+      "claim_line_position_missing": "Sakop ng linya {line} ang mga nabura nang posisyon ng BOQ ({ordinals}). Italaga itong muli sa hati ng bayad bago singilin.",
+      "breakdown_boq_not_found": "Hindi kabilang sa proyekto ang BOQ na ito.",
+      "breakdown_closed": "Sarado na ang kontrata kaya hindi na mababago ang hati ng bayad nito.",
+      "breakdown_preview_stale": "Nagbago ang kontrata o ang BOQ sa pagitan. Suriin muli bago ilapat.",
+      "breakdown_file_unreadable": "Hindi mabasa ang file na ito. Gumamit ng xlsx o csv na talahanayan hanggang 10 MB."
     }
   }
 }

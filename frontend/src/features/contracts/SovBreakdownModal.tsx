@@ -110,10 +110,13 @@ export function SovBreakdownModal({
     // The lines stay on screen while another bill loads.
     placeholderData: (previous) => previous,
     refetchOnWindowFocus: false,
+    // Reopening starts from the server, never from the mapping of the last visit.
+    gcTime: 0,
   });
 
   const [rows, setRows] = useState<BreakdownShare[] | null>(null);
   const [newLines, setNewLines] = useState<BreakdownNewLine[]>([]);
+  const opened = useRef<string | null>(null);
   const [manual, setManual] = useState<Set<string>>(() => new Set());
   const [newValues, setNewValues] = useState<BreakdownPayload['new_line_values']>('mapped');
   const [positions, setPositions] = useState<Map<string, BreakdownPosition>>(() => new Map());
@@ -131,21 +134,19 @@ export function SovBreakdownModal({
     if (!state) return;
     setPositions((prev) => new Map([...prev, ...(state.positions ?? []).map((p) => [p.id, p] as const)]));
     // A second bill adds positions to pick from; it must not undo the draft.
+    if (opened.current !== null) return;
+    opened.current = state.mapping_hash;
     setRows(
-      (prev) =>
-        prev ??
-        state.lines.flatMap((line) =>
-          line.sources.map(({ boq_position_id, basis, value }) => ({
-            line: line.id,
-            boq_position_id,
-            basis,
-            value,
-          })),
-        ),
+      state.lines.flatMap((line) =>
+        line.sources.map(({ boq_position_id, basis, value }) => ({
+          line: line.id,
+          boq_position_id,
+          basis,
+          value,
+        })),
+      ),
     );
-    setManual((prev) =>
-      prev.size > 0 ? prev : new Set(state.lines.filter((line) => line.manual).map((line) => line.id)),
-    );
+    setManual(new Set(state.lines.filter((line) => line.manual).map((line) => line.id)));
   }, [state]);
 
   const draft = rows ?? [];
@@ -209,6 +210,7 @@ export function SovBreakdownModal({
     manual_lines: [...manual],
     new_line_values: newValues,
     boq_ids: [...new Set([...positions.values()].map((p) => p.boq_id))],
+    mapping_hash: opened.current ?? '',
   };
 
   const fail = (err: unknown) => addToast({ type: 'error', title: breakdownErrorText(t, err) });
@@ -408,6 +410,11 @@ export function SovBreakdownModal({
         {(boqsQ.isError || stateQ.isError) && (
           <p className="text-semantic-error" role="alert">
             {breakdownErrorText(t, boqsQ.error ?? stateQ.error)}
+          </p>
+        )}
+        {rows === null && !boqsQ.isError && !stateQ.isError && (
+          <p className="text-content-tertiary" role="status">
+            {t('common.loading', { defaultValue: 'Loading…' })}
           </p>
         )}
         {boqsQ.isSuccess && boqs.length === 0 && (

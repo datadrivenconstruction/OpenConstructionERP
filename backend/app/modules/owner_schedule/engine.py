@@ -109,7 +109,17 @@ def _item_text(value: Any) -> str:
     return str(value).strip() if value is not None else ""
 
 
-def read_grid(content: bytes, file_name: str, sheet: str | None = None) -> Grid:
+def _percent_points(cell: Any) -> Any:
+    """A cell's value; one shown as a percent (0.5 formatted ``0%``) gives the 50 the reader sees."""
+    value = cell.value
+    if not isinstance(value, int | float) or isinstance(value, bool):
+        return value
+    # A quoted or escaped % is only printed; Excel does not scale the number for it.
+    shown = re.sub(r'"[^"]*"|\\.', "", cell.number_format or "")
+    return Decimal(str(value)) * 100 if "%" in shown else value
+
+
+def read_grid(content: bytes, file_name: str, sheet: str | None = None, *, percent_points: bool = False) -> Grid:
     """Read an xlsx or csv file into a grid (csv by extension, xlsx by zip magic)."""
     if len(content) > MAX_FILE_BYTES:
         raise ScheduleFileError("file is larger than 10 MB")
@@ -121,7 +131,10 @@ def read_grid(content: bytes, file_name: str, sheet: str | None = None) -> Grid:
             raise ScheduleFileError(f"not a readable workbook: {exc}") from exc
         names = wb.sheetnames
         ws = wb[sheet] if sheet and sheet in names else wb[names[0]]
-        rows = [list(r) for r in ws.iter_rows(values_only=True)]
+        if percent_points:
+            rows = [[_percent_points(cell) for cell in r] for r in ws.iter_rows()]
+        else:
+            rows = [list(r) for r in ws.iter_rows(values_only=True)]
         wb.close()
         return Grid("xlsx", ws.title, rows, names)
     if name.endswith(".xml") or content.lstrip()[:5] == b"<?xml":

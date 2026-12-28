@@ -137,16 +137,20 @@ def weighted_percent(sources: Iterable[tuple[Decimal, Decimal | None]]) -> Decim
     A position nobody has measured yet counts as nothing done. ``None`` when
     no position has a reading, or when several positions carry no value to
     weigh them by.
+
+    A credit weighs by its size, as in the spend plan. With signed weights
+    +100 at 50 % and -90 at 0 % would read 500 %; by size the result always
+    lies between the lowest and the highest reading, so it cannot over-bill.
     """
     rows = list(sources)
     if not any(pct is not None for _w, pct in rows):
         return None
     if len(rows) == 1:
         return (rows[0][1] or ZERO).quantize(Q4)
-    whole = sum((w for w, _p in rows), ZERO)
+    whole = sum((abs(w) for w, _p in rows), ZERO)
     if not whole:
         return None
-    return (sum((w * (pct or ZERO) for w, pct in rows), ZERO) / whole).quantize(Q4)
+    return (sum((abs(w) * (pct or ZERO) for w, pct in rows), ZERO) / whole).quantize(Q4)
 
 
 # ── Table import ───────────────────────────────────────────────────────────
@@ -155,14 +159,16 @@ def weighted_percent(sources: Iterable[tuple[Decimal, Decimal | None]]) -> Decim
 TABLE_COLUMNS = ("line_code", "line_description", "line_value", "boq_position", "share_percent", "share_amount")
 
 _THOUSANDS = re.compile(r"^-?\d{1,3}(,\d{3})+$")
+#: One dot and three digits: 12.500 is twelve and a half or twelve thousand five hundred.
+_DOT_THOUSANDS = re.compile(r"^-?[1-9]\d{0,2}\.\d{3}$")
 
 
 class UnclearNumberError(ValueError):
-    """A number that reads two ways, such as ``1,234``."""
+    """A number that reads two ways, such as ``1,234`` or ``12.500``."""
 
 
 def read_number(raw: Any) -> Decimal | None:
-    """A cell as a Decimal, ``None`` when empty.
+    """A cell as a Decimal, ``None`` when empty. A typed number is taken as it is.
 
     Raises:
         UnclearNumberError: the text is no number, or reads two ways.
@@ -172,10 +178,12 @@ def read_number(raw: Any) -> Decimal | None:
     text = re.sub(r"[\s\u00a0\u202f'%]", "", str(raw))
     if not text:
         return None
-    if "," in text and "." in text:
+    if isinstance(raw, int | float | Decimal):
+        pass
+    elif "," in text and "." in text:
         thousands, decimal = (",", ".") if text.rfind(".") > text.rfind(",") else (".", ",")
         text = text.replace(thousands, "").replace(decimal, ".")
-    elif _THOUSANDS.match(text):
+    elif _THOUSANDS.match(text) or _DOT_THOUSANDS.match(text):
         raise UnclearNumberError(text)
     elif text.count(".") > 1:
         text = text.replace(".", "")

@@ -58,7 +58,7 @@ const UNRELEASED: ChangelogEntry | null = {
   date: '2026-12-27',
   tag: 'NEW',
   summary:
-    'Payment lines of a contract can be mapped to the BOQ in bulk, several positions to a line or one position over several lines, and are billed at their weighted progress. The contract shows its planned billing by month.',
+    'Payment lines of a contract can be mapped to the BOQ in bulk, several positions to a line or one position over several lines, and are billed at their weighted progress. The contract shows its planned billing by month, and a BOQ position can no longer be linked in full to two payment lines.',
 };
 
 // Sorted newest to oldest. Sort is enforced at runtime below (semver-aware) so

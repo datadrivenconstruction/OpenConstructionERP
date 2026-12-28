@@ -18,7 +18,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -61,10 +61,13 @@ class BreakdownPayload(BaseModel):
     manual_lines: list[str] = Field(default_factory=list, max_length=20000)
     new_line_values: Literal["mapped", "contract_sum"] = "mapped"
     boq_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    # ``mapping_hash`` of the breakdown the editor opened; apply cannot do without it.
+    mapping_hash: str = Field(default="", max_length=64)
 
 
 class BreakdownApply(BreakdownPayload):
     fingerprint: str = Field(min_length=64, max_length=64)
+    mapping_hash: str = Field(min_length=64, max_length=64)
 
 
 class BreakdownSuggest(BaseModel):
@@ -133,10 +136,7 @@ async def read_breakdown_file(
     contract = await _contract(session, contract_id, user_id)
     content = await file.read(MAX_FILE_BYTES + 1)
     if len(content) > MAX_FILE_BYTES:
-        raise HTTPException(
-            status.HTTP_413_CONTENT_TOO_LARGE,
-            detail={"error": "breakdown_file_unreadable", "message": "The file is larger than 10 MB."},
-        )
+        raise breakdown.unreadable_file(status.HTTP_413_CONTENT_TOO_LARGE)
     return await breakdown.read_file(session, contract, boq_id, content, file.filename or "")
 
 

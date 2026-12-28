@@ -33,6 +33,7 @@ import uuid
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from typing import TYPE_CHECKING
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,6 +49,9 @@ from app.modules.costmodel.cashflow_forecast import (
     q2,
     spread,
 )
+
+if TYPE_CHECKING:
+    from app.modules.contracts.sov_spend_plan import SpendPlan
 
 logger = logging.getLogger(__name__)
 
@@ -222,6 +226,35 @@ async def _receivables(session: AsyncSession, inp: ProjectInputs, today: date) -
     return invoiced_claims
 
 
+def _billing_by_month(
+    remaining: Decimal, plan: SpendPlan, weights: dict[str, Decimal], start: date, end: date, today: date
+) -> list[tuple[date, Decimal]]:
+    """What is still to be billed, by month end.
+
+    Only the work with dates still ahead follows them, past the contract end
+    if it is planned there. The rest keeps the cost-loaded spread of the
+    schedule within the contract dates, so one dated line never pulls the
+    whole contract into its month.
+    """
+
+    def shares(amount: Decimal, months: list[date], by_month: dict[str, Decimal]) -> list[tuple[date, Decimal]]:
+        w = [max(by_month.get(f"{d.year:04d}-{d.month:02d}", ZERO), ZERO) for d in months]
+        return list(zip(months, spread(amount, w), strict=True))
+
+    ahead = {key: v for key, v in plan.months.items() if v > ZERO and key >= f"{today.year:04d}-{today.month:02d}"}
+    open_part = max(plan.undated, ZERO)
+    dated = spread(remaining, [sum(ahead.values(), ZERO), open_part])[0] if ahead else ZERO
+    out: dict[date, Decimal] = {}
+    if dated:
+        days = [date(int(key[:4]), int(key[5:]), 1) for key in sorted(ahead)]
+        for d, gross in shares(dated, months_between(days[0], days[-1]), ahead):
+            out[d] = out.get(d, ZERO) + gross
+    if remaining != dated:
+        for d, gross in shares(remaining - dated, _spread_months(start, end, today), weights):
+            out[d] = out.get(d, ZERO) + gross
+    return sorted(out.items())
+
+
 async def _client_contracts(
     session: AsyncSession, inp: ProjectInputs, today: date, invoiced_claims: set[uuid.UUID]
 ) -> None:
@@ -281,19 +314,10 @@ async def _client_contracts(
         else:
             remaining = total - claimed
             if remaining > ZERO:
-                own = (await contract_spend_plan(session, c)).months
-                if own:
-                    # Work planned past the contract end is billed then, not squeezed in before it.
-                    year, month = map(int, max(own).split("-"))
-                    end_of_work = max(end, date(year, month, 1))
-                    by_month = own
-                else:
-                    if weights is None:
-                        weights = await _schedule_weights(session, inp.project_id)
-                    end_of_work, by_month = end, weights
-                months = _spread_months(start, end_of_work, today)
-                w = [max(by_month.get(f"{d.year:04d}-{d.month:02d}", ZERO), ZERO) for d in months]
-                for d, gross in zip(months, spread(remaining, w), strict=True):
+                plan = await contract_spend_plan(session, c)
+                if weights is None:
+                    weights = await _schedule_weights(session, inp.project_id)
+                for d, gross in _billing_by_month(remaining, plan, weights, start, end, today):
                     net = q2(gross * (HUNDRED - retention_pct) / HUNDRED)
                     on = d + timedelta(days=terms)
                     inp.lines.append(CashLine("in", "billing", on, net, net, currency, ref=str(c.id), label=c.code))

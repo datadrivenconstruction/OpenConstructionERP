@@ -31,7 +31,7 @@ from app.modules.contracts.sov_breakdown import HUNDRED, Q4, ZERO, allocate_exac
 #: Schedules that are copies or studies of the one the work follows.
 _NOT_THE_PLAN = frozenset({"baseline", "what_if"})
 #: Rows that only roll other activities up; their span would count the work twice.
-_ROLL_UPS = frozenset({"summary", "wbs", "hammock"})
+_ROLL_UPS = frozenset({"summary", "wbs", "hammock", "level_of_effort"})
 
 Span = tuple[date, date]
 

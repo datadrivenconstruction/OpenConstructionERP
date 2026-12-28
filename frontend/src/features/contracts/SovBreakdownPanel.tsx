@@ -11,6 +11,7 @@ import { Download, Network } from 'lucide-react';
 
 import { Button } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
+import { useHasPermission } from '@/shared/lib/permissionGates';
 import { useToastStore } from '@/stores/useToastStore';
 import { BreakdownFindings, SovBreakdownModal } from './SovBreakdownModal';
 import { SpendPlanTable } from './SpendPlanTable';
@@ -21,7 +22,8 @@ export function SovBreakdownPanel({ contractId, projectId }: { contractId: strin
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const [open, setOpen] = useState(false);
-  const { data, error } = useQuery({
+  const canMap = useHasPermission('contracts.update');
+  const { data, error, isLoading } = useQuery({
     queryKey: breakdownKey(contractId),
     queryFn: () => getBreakdown(contractId),
   });
@@ -29,6 +31,13 @@ export function SovBreakdownPanel({ contractId, projectId }: { contractId: strin
     return (
       <p className="mt-3 text-sm text-semantic-error" role="alert">
         {t('contracts.breakdown_title', { defaultValue: 'Payment breakdown' })}: {breakdownErrorText(t, error)}
+      </p>
+    );
+  }
+  if (isLoading) {
+    return (
+      <p className="mt-3 text-sm text-content-tertiary" role="status">
+        {t('common.loading', { defaultValue: 'Loading…' })}
       </p>
     );
   }
@@ -64,7 +73,7 @@ export function SovBreakdownPanel({ contractId, projectId }: { contractId: strin
             {t('common.export', { defaultValue: 'Export' })}
           </Button>
         )}
-        {data.can_edit && (
+        {data.can_edit && canMap && (
           <Button size="sm" variant="secondary" icon={<Network size={14} />} onClick={() => setOpen(true)}>
             {t('contracts.breakdown_open', { defaultValue: 'Map lines to the BOQ' })}
           </Button>

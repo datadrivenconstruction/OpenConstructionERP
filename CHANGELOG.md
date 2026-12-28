@@ -14,7 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Payment lines of a contract can be mapped to the BOQ in bulk: several positions on one line, or one position split over several lines by percent, by amount or as the remainder. The mapping can be suggested by code, section or classification, or imported from a table. Every change is checked and shown before it is saved, and the shares of a position always add up to the whole position.
 - "Populate from progress" bills a mapped line at the value-weighted percent of its positions, shows each position behind it, and keeps these readings on the claim.
 - A payment line can be marked as not measured from the BOQ, for example mobilisation, insurance or bonds.
-- The contract shows its planned billing by month, from the schedule dates of the mapped positions. The cash flow forecast uses the same months for contracts without payment milestones.
+- The contract shows its planned billing by month, from the schedule dates of the mapped positions. The cash flow forecast uses the same months for the dated lines of contracts without payment milestones, and spreads the rest as before.
+
+### Changed
+
+- A BOQ position can be linked to one payment line of a contract only. To bill it on several lines, state the split in the payment breakdown. Links that already exist twice stay and are flagged.
+- A payment line whose BOQ position was deleted is no longer billed from progress until it is mapped again.
 
 ## [21.2.0] - 2026-12-28
 

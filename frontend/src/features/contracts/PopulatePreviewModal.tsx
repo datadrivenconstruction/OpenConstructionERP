@@ -39,9 +39,7 @@ import {
 } from '@/shared/ui/WideModal';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { useToastStore } from '@/stores/useToastStore';
-import { getErrorMessage } from '@/shared/lib/api';
 import { fmtPercent } from '@/shared/lib/formatters';
-import { getNumberLocale } from '@/stores/usePreferencesStore';
 import {
   populateClaimPreview,
   commitClaimLines,
@@ -49,6 +47,8 @@ import {
   type ProgressClaimPopulatePreviewItem,
 } from './api';
 import { billingModeErrorMessage } from './billingModeErrors';
+import { ClaimSourceList } from './ClaimLineSources';
+import { breakdownErrorText } from './sovBreakdownText';
 
 function toNum(v: number | string | null | undefined): number {
   if (v === null || v === undefined) return 0;
@@ -216,7 +216,11 @@ export function PopulatePreviewModal({
             ? // The percent alone: the server bills it over the earlier
               // claims as they stand when it writes, and flags a percent that
               // went backwards, which a value override would skip.
-              { contract_line_id: row.item.contract_line_id, period_completed_pct: row.pct }
+              {
+                contract_line_id: row.item.contract_line_id,
+                period_completed_pct: row.pct,
+                sources_hash: row.item.sources_hash,
+              }
             : {
                 contract_line_id: row.item.contract_line_id,
                 period_completed_pct: toNum(row.item.observed_pct),
@@ -237,11 +241,21 @@ export function PopulatePreviewModal({
       onClose();
     },
     onError: (err) =>
-      addToast({ type: 'error', title: billingModeErrorMessage(t, err) ?? getErrorMessage(err) }),
+      addToast({ type: 'error', title: billingModeErrorMessage(t, err) ?? breakdownErrorText(t, err) }),
   });
 
   const skippedHints: string[] = [];
   if (previewQ.data) {
+    for (const blocked of previewQ.data.blocked_lines ?? []) {
+      skippedHints.push(
+        t('contracts.claim_position_missing', {
+          line: blocked.contract_line_code || '-',
+          ordinals: blocked.ordinals.join(', '),
+          defaultValue:
+            'Line {{line}} covers BOQ positions that were deleted ({{ordinals}}). Map it again in the payment breakdown before billing it.',
+        }),
+      );
+    }
     if (previewQ.data.skipped_unlinked > 0) {
       skippedHints.push(
         t('contracts.populate_skipped_unlinked', {
@@ -274,7 +288,7 @@ export function PopulatePreviewModal({
   // A refused preview is not an empty one: "no progress recorded" would send
   // the reader to record progress the server will refuse to bill anyway.
   const previewError = previewQ.isError
-    ? billingModeErrorMessage(t, previewQ.error) ?? getErrorMessage(previewQ.error)
+    ? billingModeErrorMessage(t, previewQ.error) ?? breakdownErrorText(t, previewQ.error)
     : null;
   const emptyPreview = !previewQ.isLoading && !previewError && items.length === 0;
 
@@ -476,17 +490,7 @@ function PreviewRow({
             </div>
           )}
           {(item.sources?.length ?? 0) > 1 && (
-            <ul className="text-xs text-content-tertiary" data-testid={`populate-sources-${item.contract_line_id}`}>
-              {item.sources?.map((source) => (
-                <li key={source.boq_position_id}>
-                  <span className="font-mono">{source.ordinal}</span>{' '}
-                  {toNum(source.amount).toLocaleString(getNumberLocale())}{' · '}
-                  {source.percent === null
-                    ? t('contracts.breakdown_no_reading', { defaultValue: 'no progress reading, counts as 0 %' })
-                    : fmtPercent(toNum(source.percent), 2)}
-                </li>
-              ))}
-            </ul>
+            <ClaimSourceList sources={item.sources ?? []} testId={`populate-sources-${item.contract_line_id}`} />
           )}
           {item.adjusts_contract_line_id && (
             <div className="text-xs text-content-tertiary">

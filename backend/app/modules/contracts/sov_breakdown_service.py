@@ -32,12 +32,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.csv_safety import neutralise_formula
 from app.core.currency_registry import money_quantum
+from app.core.i18n import get_locale
+from app.modules.contracts.messages import translate as contracts_message
 from app.modules.contracts.models import Contract, ContractLine, SovAllocation
 from app.modules.contracts.sov_breakdown import (
+    BASIS_AMOUNT,
     BASIS_PERCENT,
     BASIS_REST,
     HUNDRED,
     Q4,
+    Q6,
     TABLE_COLUMNS,
     ZERO,
     Share,
@@ -76,6 +80,15 @@ def _text(value: Decimal) -> str:
     return str(value.quantize(Q4))
 
 
+def refusal(code: str, key: str = "", *, params: dict[str, Any] | None = None, **detail: Any) -> HTTPException:
+    """A 409 worded in the reader's language; ``params`` also travel in the detail for the screen."""
+    words = params or {}
+    message = contracts_message(f"api.errors.{key or code}", locale=get_locale(), **words)
+    return HTTPException(
+        status.HTTP_409_CONFLICT, detail={"error": code, "message": message, "params": words, **detail}
+    )
+
+
 # ── Reading the stored mapping ─────────────────────────────────────────────
 
 
@@ -95,15 +108,70 @@ async def allocations_by_line(session: AsyncSession, contract_id: uuid.UUID) -> 
 async def copy_allocations(
     session: AsyncSession, source_id: uuid.UUID, target_id: uuid.UUID, line_ids: dict[uuid.UUID, uuid.UUID]
 ) -> None:
-    """Give copied lines the shares of the lines they were copied from."""
+    """Give copied lines the shares of the lines they were copied from.
+
+    A position whose other shares stay behind (a subcontract takes some lines
+    of a contract) is shared out whole over the lines that did come along, in
+    the proportions they had: no line of the new contract holds the remainder.
+    """
+    copied: dict[uuid.UUID, list[SovAllocation]] = {}
     columns = [c.key for c in SovAllocation.__table__.columns if c.key not in {"id", "created_at", "updated_at"}]
     for line_id, rows in (await allocations_by_line(session, source_id)).items():
         if line_id not in line_ids:
             continue
         for row in rows:
             values = {name: getattr(row, name) for name in columns}
-            session.add(SovAllocation(**{**values, "contract_id": target_id, "contract_line_id": line_ids[line_id]}))
+            copy = SovAllocation(**{**values, "contract_id": target_id, "contract_line_id": line_ids[line_id]})
+            copied.setdefault(row.boq_position_id, []).append(copy)
+    for rows in copied.values():
+        _make_whole(rows)
+        session.add_all(rows)
     await session.flush()
+    await _link_whole_lines(session, target_id, copied)
+
+
+def _make_whole(rows: list[SovAllocation]) -> None:
+    """Scale the shares of one position up to all of it, when they are less than that."""
+    total = _dec(rows[0].source_total)
+    by_amount = bool(total)
+    whole = abs(total) if by_amount else HUNDRED
+    held = [abs(_dec(r.amount)) if by_amount else _dec(r.share_percent) for r in rows]
+    if not ZERO < sum(held, ZERO) < whole:
+        return
+    parts = allocate_exact(whole, held, Q4 if by_amount else Q6)
+    for row, part in zip(rows, parts, strict=True):
+        row.basis = BASIS_AMOUNT if by_amount else BASIS_PERCENT
+        if by_amount:
+            row.amount = part if total > ZERO else -part
+        row.share_percent = (part * HUNDRED / whole).quantize(Q6)
+    rows[-1].basis = BASIS_REST
+
+
+async def _link_whole_lines(
+    session: AsyncSession, contract_id: uuid.UUID, copied: dict[uuid.UUID, list[SovAllocation]]
+) -> None:
+    """A line that now covers one whole position carries the plain link too, as after apply."""
+    from app.modules.contracts.service import BOQ_POSITION_META_KEY  # noqa: PLC0415
+
+    by_line: dict[uuid.UUID, list[SovAllocation]] = {}
+    for rows in copied.values():
+        for row in rows:
+            by_line.setdefault(row.contract_line_id, []).append(row)
+    whole = {k: v[0] for k, v in by_line.items() if len(v) == 1 and _dec(v[0].share_percent) == HUNDRED}
+    if not whole:
+        return
+    for line in (await session.execute(select(ContractLine).where(ContractLine.id.in_(whole)))).scalars().all():
+        link = str(whole[line.id].boq_position_id)
+        if (line.metadata_ or {}).get(BOQ_POSITION_META_KEY) != link:
+            line.metadata_ = {**(line.metadata_ or {}), BOQ_POSITION_META_KEY: link}
+    await session.flush()
+
+
+def sources_hash(sources: list[dict[str, Any]]) -> str:
+    """What stands behind a line's percent, as one value to compare; empty for a line without a mapping."""
+    if not sources:
+        return ""
+    return hashlib.sha256(json.dumps(sources, sort_keys=True, default=str).encode()).hexdigest()
 
 
 class BreakdownReader:
@@ -115,8 +183,10 @@ class BreakdownReader:
         rows: dict[uuid.UUID, list[SovAllocation]],
         progress_repo: Any,
         as_of: datetime | None,
+        existing: set[uuid.UUID] | None = None,
     ) -> None:
         self._project_id = project_id
+        self._existing = existing
         self._rows = rows
         self._progress = progress_repo
         self._as_of = as_of
@@ -126,13 +196,32 @@ class BreakdownReader:
     async def load(
         cls, session: AsyncSession, contract: Contract, progress_repo: Any, as_of: datetime | None
     ) -> BreakdownReader:
-        return cls(contract.project_id, await allocations_by_line(session, contract.id), progress_repo, as_of)
+        from app.modules.boq.models import Position  # noqa: PLC0415
+
+        rows = await allocations_by_line(session, contract.id)
+        named = {row.boq_position_id for own in rows.values() for row in own}
+        existing: set[uuid.UUID] = set()
+        if named:
+            existing = set((await session.execute(select(Position.id).where(Position.id.in_(named)))).scalars().all())
+        return cls(contract.project_id, rows, progress_repo, as_of, existing)
 
     def covers(self, line_id: uuid.UUID) -> bool:
         return line_id in self._rows
 
     def positions(self, line_id: uuid.UUID) -> set[uuid.UUID]:
         return {row.boq_position_id for row in self._rows.get(line_id, [])}
+
+    def share(self, line_id: uuid.UUID, position_id: uuid.UUID) -> SovAllocation | None:
+        return next((r for r in self._rows.get(line_id, []) if r.boq_position_id == position_id), None)
+
+    def missing(self, line_id: uuid.UUID) -> list[str]:
+        """Numbers of the line's positions that were deleted from the bill, their readings with them."""
+        rows = self._rows.get(line_id, [])
+        return [
+            row.source_ordinal or str(row.boq_position_id)[:8]
+            for row in rows
+            if self._existing is not None and row.boq_position_id not in self._existing
+        ]
 
     def whole_position(self, line_id: uuid.UUID) -> uuid.UUID | None:
         """The position of a line that covers exactly one, all of it: the same as a single link."""
@@ -149,14 +238,24 @@ class BreakdownReader:
             )
         return self._latest[position_id]
 
-    async def read(self, line_id: uuid.UUID) -> tuple[Any, list[dict[str, Any]]] | None:
+    async def sources(self, line_id: uuid.UUID) -> list[dict[str, Any]]:
+        """The positions and readings behind the line now; empty without a mapping or a reading."""
+        reading = await self.read(line_id)
+        return reading[1] if reading is not None else []
+
+    async def read(
+        self, line_id: uuid.UUID, measured_now: dict[uuid.UUID, tuple[Any, str]] | None = None
+    ) -> tuple[Any, list[dict[str, Any]]] | None:
         """The line's weighted percent as a reading, with every position behind it.
+
+        ``measured_now`` gives positions a quantity and unit measured to date
+        that no progress reading carries yet; it stands in for the reading.
 
         ``None`` when none of the positions has a reading. A quantity measured
         on site counts as its share of the position's own quantity: the line's
         quantity belongs to all its positions together.
         """
-        from app.modules.contracts.measured_quantity import measured_pct_of_entry  # noqa: PLC0415
+        from app.modules.contracts.measured_quantity import measured_pct, measured_pct_of_entry  # noqa: PLC0415
 
         sources: list[dict[str, Any]] = []
         weights: list[tuple[Decimal, Decimal | None]] = []
@@ -164,8 +263,12 @@ class BreakdownReader:
         for row in self._rows.get(line_id, []):
             entry = await self.latest(row.boq_position_id)
             pct: Decimal | None = None
-            if entry is not None:
-                own = SimpleNamespace(quantity=_dec(row.source_quantity), unit=row.source_unit)
+            own = SimpleNamespace(quantity=_dec(row.source_quantity), unit=row.source_unit)
+            offered = (measured_now or {}).get(row.boq_position_id)
+            if offered is not None:
+                entry = None
+                pct = min(max(measured_pct(offered[0], offered[1], own) or ZERO, ZERO), HUNDRED)
+            elif entry is not None:
                 measured = measured_pct_of_entry(entry, own)
                 pct = min(max(measured if measured is not None else _dec(entry.percent_complete), ZERO), HUNDRED)
                 if newest is None or entry.recorded_at > newest.recorded_at:
@@ -183,10 +286,13 @@ class BreakdownReader:
                 }
             )
         percent = weighted_percent(weights)
-        if percent is None or newest is None:
+        if percent is None:
             return None
         reading = SimpleNamespace(
-            percent_complete=percent, period_label=newest.period_label, recorded_at=newest.recorded_at, metadata_={}
+            percent_complete=percent,
+            period_label=getattr(newest, "period_label", None),
+            recorded_at=getattr(newest, "recorded_at", None),
+            metadata_={},
         )
         return reading, sources
 
@@ -265,6 +371,18 @@ class State:
                 total = self.values.get(pos, ZERO)
                 out[str(line.id)] = [Source(pos, BASIS_REST, None, HUNDRED, total, total)]
         return out
+
+    def mapping_hash(self) -> str:
+        """The mapping an editor starts from. Bill values are left out: those are the fingerprint's business."""
+        rows = []
+        for line in self.lines:
+            stored = self.stored.get(line.id, [])
+            for r in stored:
+                figures = [format(_dec(x).normalize(), "f") for x in (r.share_percent, r.amount)]
+                rows.append([str(line.id), str(r.boq_position_id), r.basis, *figures])
+            if not stored and line.id in self.links:
+                rows.append([str(line.id), str(self.links[line.id])])
+        return hashlib.sha256(json.dumps([sorted(rows), sorted(self.manual())]).encode()).hexdigest()
 
     def manual(self) -> set[str]:
         return {str(ln.id) for ln in self.lines if (ln.metadata_ or {}).get(SOV_BASIS_META_KEY) == SOV_BASIS_MANUAL}
@@ -402,7 +520,7 @@ def _common_facts(plan: Plan) -> None:
     state = plan.state
     names = _line_names(plan)
     for key, sources in plan.sources.items():
-        if len(sources) > 1 and not sum((s.amount for s in sources), ZERO):
+        if len(sources) > 1 and not any(s.amount for s in sources):
             plan.fact("no_weight", line=names.get(key, key))
     scheduled = _scheduled(plan)
     contract_sum = _dec(state.contract.total_value)
@@ -439,9 +557,10 @@ def current_plan(state: State) -> Plan:
         if position is None:
             plan.fact("bad_target", ordinal=ordinal, line=lines)
             continue
+        double = len(keys) > 1 and all(s.percent == HUNDRED for s in shares)
+        if double:
+            plan.fact("linked_twice", ordinal=ordinal, lines=lines)
         if not stored:
-            if len(keys) > 1:
-                plan.fact("linked_twice", ordinal=ordinal, lines=lines)
             continue
         total = shares[0].source_total
         whole = (
@@ -449,7 +568,7 @@ def current_plan(state: State) -> Plan:
             if total
             else sum((s.percent for s in shares), ZERO) == HUNDRED
         )
-        if not whole:
+        if not whole and not double:
             plan.fact("shares", ordinal=ordinal, lines=lines)
         now = state.values[pid]
         if any(_dec(r.source_total) != now for r in stored):
@@ -470,6 +589,7 @@ def build_plan(state: State, payload: Any) -> Plan:
     names = _line_names(plan)
     quantum = money_quantum(state.currency)
 
+    before = state.current()
     by_position: dict[uuid.UUID, list[tuple[str, Any]]] = {}
     seen: set[tuple[str, uuid.UUID]] = set()
     for row in payload.rows:
@@ -484,6 +604,17 @@ def build_plan(state: State, payload: Any) -> Plan:
     for pid, entries in by_position.items():
         entries.sort(key=lambda entry: order[entry[0]])
         total = state.values[pid]
+        if len(entries) > 1 and all(_takes_all(r) for _key, r in entries):
+            # Doubles stored before the split existed stay as they are, so other lines can be saved.
+            stored_so = all(
+                any(s.position_id == pid and s.percent == HUNDRED for s in before.get(key, [])) for key, _r in entries
+            )
+            lines = ", ".join(names[key] for key, _r in entries)
+            plan.fact("linked_twice" if stored_so else "two_wholes", ordinal=state.positions[pid].ordinal, lines=lines)
+            if stored_so:
+                for key, _r in entries:
+                    plan.sources.setdefault(key, []).append(Source(pid, BASIS_REST, None, HUNDRED, total, total))
+            continue
         split = split_position(total, [Share(r.basis, _dec(r.value)) for _key, r in entries], quantum)
         if split.problem:
             plan.fact(
@@ -501,7 +632,6 @@ def build_plan(state: State, payload: Any) -> Plan:
     plan.manual = {key for key in payload.manual_lines if key in order and not plan.sources.get(key)}
 
     _value_new_lines(plan, payload.new_line_values, quantum)
-    before = state.current()
     for ln in state.lines:
         key = str(ln.id)
         old, new = before.get(key, []), plan.sources.get(key, [])
@@ -515,13 +645,18 @@ def build_plan(state: State, payload: Any) -> Plan:
     return plan
 
 
+def _takes_all(row: Any) -> bool:
+    return row.basis == BASIS_REST or (row.basis == BASIS_PERCENT and _dec(row.value) == HUNDRED)
+
+
 def _value_new_lines(plan: Plan, basis: str, quantum: Decimal) -> None:
     """Give new lines their value: as stated, their positions' total, or a share of the contract sum."""
     state = plan.state
     mapped = {n.key: sum((s.amount for s in plan.sources.get(n.key, [])), ZERO) for n in plan.new_lines}
     open_lines: list[NewLine] = []
     for line in plan.new_lines:
-        if line.stated is not None:
+        # A line worth nothing bills nothing, so a stated zero is a value nobody gave.
+        if line.stated:
             line.value = line.stated.quantize(Q4)
         else:
             open_lines.append(line)
@@ -648,6 +783,7 @@ async def view(plan: Plan, *, with_positions: bool = True) -> dict[str, Any]:
         and bool(plan.changed or plan.new_lines or plan.manual != state.manual())
         and not any(f["severity"] == "error" for f in findings),
         "fingerprint": plan.fingerprint,
+        "mapping_hash": state.mapping_hash(),
     }
     if with_positions:
         out["positions"] = []
@@ -690,7 +826,13 @@ async def suggest(session: AsyncSession, contract: Contract, boq_id: uuid.UUID, 
 
     state = await load_state(session, contract, [boq_id])
     if boq_id not in state.boqs:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="BOQ not found in this project")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail={
+                "error": "breakdown_boq_not_found",
+                "message": contracts_message("api.errors.breakdown_boq_not_found", locale=get_locale()),
+            },
+        )
     standard = ""
     if group_by == GROUP_CLASSIFICATION:
         project = await session.get(Project, contract.project_id)
@@ -750,6 +892,11 @@ def _line_by_section(state: State, position: Any, lines: dict[str, str]) -> str 
     return None
 
 
+def unreadable_file(code: int) -> HTTPException:
+    message = contracts_message("api.errors.breakdown_file_unreadable", locale=get_locale())
+    return HTTPException(code, detail={"error": "breakdown_file_unreadable", "message": message})
+
+
 async def read_file(
     session: AsyncSession, contract: Contract, boq_id: uuid.UUID | None, content: bytes, file_name: str
 ) -> dict[str, Any]:
@@ -760,11 +907,9 @@ async def read_file(
 
     reject_if_xlsx_bomb(content)
     try:
-        grid = read_grid(content, file_name)
+        grid = read_grid(content, file_name, percent_points=True)
     except ScheduleFileError as exc:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"error": "breakdown_file_unreadable", "message": str(exc)}
-        ) from exc
+        raise unreadable_file(status.HTTP_422_UNPROCESSABLE_CONTENT) from exc
     table, problems = read_table(grid.rows)
     state = await load_state(session, contract, [boq_id] if boq_id else [])
     lines: dict[str, str] = {}
@@ -775,10 +920,17 @@ async def read_file(
     for pid in state.positions:
         if boq_id is None or state.positions[pid].boq_id == boq_id:
             by_ordinal.setdefault((state.positions[pid].ordinal or "").strip().casefold(), []).append(pid)
+    agreed = {str(ln.id): _dec(ln.total_value) for ln in state.lines}
+    differs: set[str] = set()
     rows: list[dict[str, Any]] = []
     new_lines: dict[str, dict[str, Any]] = {}
     for item in table:
         key = lines.get(item.line_code.casefold())
+        if key is not None and item.line_value not in (None, agreed[key]) and key not in differs:
+            # The agreed value stands; the shares of the row are still read.
+            differs.add(key)
+            params = {"value": item.line_code, "stated": str(item.line_value), "stored": _text(agreed[key])}
+            problems.append({"row": item.row, "key": "value_differs", "params": params})
         if key is None:
             if contract.status != "draft":
                 problems.append({"row": item.row, "key": "line_unknown", "params": {"value": item.line_code}})
@@ -847,7 +999,8 @@ async def apply(
     """Write a previewed mapping.
 
     Raises:
-        HTTPException: 409 ``contract_closed``, ``contract_lines_frozen`` for
+        HTTPException: 409 ``breakdown_mapping_moved`` when the mapping is no
+            longer the one the editor opened, ``contract_closed``, ``contract_lines_frozen`` for
             new lines on a signed contract, ``breakdown_preview_stale`` when
             anything the preview showed has moved, and ``breakdown_blocked``
             while an error finding stands.
@@ -859,32 +1012,19 @@ async def apply(
     # Two people confirming at once queue here; the second finds its preview stale.
     contract = await service._lock_contract_for_reconcile(contract_id)
     if contract.status not in _linkable_statuses():
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            detail={"error": "contract_closed", "message": "The contract is closed.", "status": contract.status},
-        )
+        raise refusal("contract_closed", params={"status": str(contract.status)}, status=contract.status)
     if payload.new_lines:
         await service._assert_contract_lines_editable(contract_id)
     state = await state_for(session, contract, payload)
+    # The whole mapping is replaced, so one written since this editor opened would be undone unseen.
+    if payload.mapping_hash and payload.mapping_hash != state.mapping_hash():
+        raise refusal("breakdown_mapping_moved")
     plan = build_plan(state, payload)
     if plan.fingerprint != fingerprint:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            detail={
-                "error": "breakdown_preview_stale",
-                "message": "The contract or the bill changed since the preview. Check it again before applying.",
-            },
-        )
+        raise refusal("breakdown_preview_stale")
     findings = await evaluate(plan.facts)
     if any(f["severity"] == "error" for f in findings):
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            detail={
-                "error": "breakdown_blocked",
-                "message": "; ".join(f["message"] for f in findings if f["severity"] == "error"),
-                "findings": findings,
-            },
-        )
+        raise refusal("breakdown_blocked", findings=findings)
 
     before = state.current()
     targets = {str(ln.id): ln for ln in state.lines}

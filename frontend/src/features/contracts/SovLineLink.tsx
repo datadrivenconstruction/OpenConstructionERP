@@ -21,11 +21,12 @@ import { Link2 } from 'lucide-react';
 
 import { Button } from '@/shared/ui';
 import { SearchableSelect, type SearchableSelectOption } from '@/shared/ui/SearchableSelect';
-import { apiGet, getErrorMessage } from '@/shared/lib/api';
+import { apiGet } from '@/shared/lib/api';
 import { projectsApi } from '@/features/projects/api';
 import { useToastStore } from '@/stores/useToastStore';
 import { updateContractLine, type ContractLine } from './api';
 import { breakdownKey, getBreakdown } from './sovBreakdownApi';
+import { breakdownErrorText } from './sovBreakdownText';
 
 /** Where the server keeps the link on a line; the progress bridge reads the same key. */
 export const BOQ_POSITION_META_KEY = 'boq_position_id';
@@ -173,7 +174,7 @@ export function SovLineLinkEditor({
       });
       onDone();
     },
-    onError: (err) => addToast({ type: 'error', title: getErrorMessage(err) }),
+    onError: (err) => addToast({ type: 'error', title: breakdownErrorText(t, err) }),
   });
 
   const standardName = standard

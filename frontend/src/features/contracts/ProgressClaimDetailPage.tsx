@@ -62,6 +62,7 @@ import { getClaimValuationGrid, setClaimValuationNote } from './api';
 import { ValuationGrid } from '@/shared/ui/ValuationGrid';
 import { contractsTabHref } from './contractsTabs';
 import { PopulatePreviewModal } from './PopulatePreviewModal';
+import { ClaimLineSources } from './ClaimLineSources';
 import { ProgressClaimLineTable } from './ProgressClaimLineTable';
 import { AIAApplicationPanel } from './AIAApplicationPanel';
 import { useMarketScope } from '@/features/market/api';
@@ -503,6 +504,7 @@ export function ProgressClaimDetailPage() {
           isLoading={linesQ.isLoading}
           contractLines={sovQ.data ?? []}
         />
+        <ClaimLineSources metadata={claim.metadata} contractLines={sovQ.data ?? []} />
       </Card>
 
       <Card padding="sm" data-testid="claim-valuation-grid-card">

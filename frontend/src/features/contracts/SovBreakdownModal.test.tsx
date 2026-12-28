@@ -7,9 +7,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), preview: vi.fn(), apply: vi.fn(), suggest: vi.fn() }));
 
+const shared = vi.hoisted(() => ({ apiGet: vi.fn() }));
+
 vi.mock('@/shared/lib/api', async (original) => ({
   ...(await original<typeof import('@/shared/lib/api')>()),
-  apiGet: vi.fn(() => Promise.resolve([{ id: 'boq-1', name: 'Bill' }])),
+  apiGet: shared.apiGet,
 }));
 vi.mock('./sovBreakdownApi', async (original) => ({
   ...(await original<typeof import('./sovBreakdownApi')>()),
@@ -49,6 +51,7 @@ const breakdown = (extra = {}) => ({
   changed_lines: 0,
   can_apply: false,
   fingerprint: '',
+  mapping_hash: 'opened',
   positions: ['1.1', '1.2'].map((ordinal) => ({
     id: `p${ordinal}`,
     boq_id: 'boq-1',
@@ -73,6 +76,7 @@ function open() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  shared.apiGet.mockResolvedValue([{ id: 'boq-1', name: 'Bill' }]);
   api.get.mockResolvedValue(breakdown());
   api.preview.mockResolvedValue(
     breakdown({
@@ -128,6 +132,32 @@ describe('SovBreakdownModal', () => {
     const [, payload, fingerprint] = api.apply.mock.calls[0]!;
     expect(payload.rows).toEqual([{ line: 'a', boq_position_id: 'p1.1', basis: 'rest', value: null }]);
     expect(fingerprint).toBe('f'.repeat(64));
+  });
+
+  it('says it is loading, and sends the mapping it opened with', async () => {
+    open();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    await screen.findByLabelText('1.1');
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }));
+    await waitFor(() => expect(api.preview).toHaveBeenCalledTimes(1));
+    expect(api.preview.mock.calls[0]![1].mapping_hash).toBe('opened');
+  });
+
+  it('does not bring back a "not measured" tick a person removed', async () => {
+    shared.apiGet.mockResolvedValue([
+      { id: 'boq-1', name: 'Bill' },
+      { id: 'boq-2', name: 'Extras' },
+    ]);
+    const lines = [line('a', 'A', { manual: true }), line('b', 'B')];
+    api.get.mockImplementation(() => Promise.resolve(breakdown({ lines })));
+    open();
+    const [tick] = await screen.findAllByLabelText(/Not measured from the BOQ/);
+    expect(tick).toBeChecked();
+    fireEvent.click(tick!);
+    fireEvent.change(screen.getByLabelText('BOQ'), { target: { value: 'boq-2' } });
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getAllByLabelText(/Not measured from the BOQ/)[0]).not.toBeChecked();
   });
 
   it('offers new lines on a draft contract only', async () => {

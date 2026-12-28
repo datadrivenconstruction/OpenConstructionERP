@@ -11,6 +11,7 @@
 * ``SB-007`` WARNING: the schedule of values does not add up to the contract sum.
 * ``SB-008`` WARNING: a line that claims have billed gets a different mapping.
 * ``SB-009`` INFO: payment lines or positions are not mapped yet.
+* ``SB-010`` ERROR: a position is put in full on a second line.
 
 A finding carries a key and parameters; the screen words it in the reader's language.
 """
@@ -74,7 +75,16 @@ class PositionLinkedTwice(_BreakdownRule):
     severity = Severity.WARNING
     description = "Two lines linked to the same whole position both bill its progress; split it instead."
     fact = "linked_twice"
-    message = "Position {ordinal} is linked in full to more than one line ({lines})."
+    message = "Position {ordinal} is on more than one line in full ({lines}). State how it is split."
+
+
+class PositionTakenTwice(_BreakdownRule):
+    rule_id = "SB-010"
+    name = "Position given in full to one line only"
+    severity = Severity.ERROR
+    description = "A position on two lines needs a stated split, or both lines bill all of it."
+    fact = "two_wholes"
+    message = "Position {ordinal} is on more than one line in full ({lines}). State how it is split."
 
 
 class LineHasWeights(_BreakdownRule):
@@ -155,6 +165,7 @@ SOV_BREAKDOWN_RULES: tuple[type[_BreakdownRule], ...] = (
     ScheduleMeetsContractSum,
     BilledLineKeepsMapping,
     EverythingMapped,
+    PositionTakenTwice,
 )
 
 

@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule debe ser un diccionario",
       "retention_release_not_found": "Liberación de retención no encontrada",
       "not_found": "No encontrado",
-      "quantities_locked": "La certificación está '{status}'; sus {replace} ya no pueden cambiar."
+      "quantities_locked": "La certificación está '{status}'; sus {replace} ya no pueden cambiar.",
+      "breakdown_mapping_moved": "Alguien cambió este desglose de pagos después de que usted lo abriera. Ciérrelo, ábralo de nuevo y repita sus cambios.",
+      "breakdown_blocked": "El desglose de pagos no se puede guardar hasta que se corrijan los errores indicados.",
+      "line_in_payment_breakdown": "Esta línea está asignada en el desglose de pagos. Cambie allí sus posiciones del BOQ.",
+      "position_on_another_line": "La posición {ordinal} del BOQ ya está en la línea {line} de este contrato. Para facturarla en varias líneas, divídala en el desglose de pagos.",
+      "claim_sources_moved": "El avance o la asignación de la línea {line} cambió desde la vista previa. Abra de nuevo la vista previa.",
+      "claim_line_position_missing": "La línea {line} cubre posiciones del BOQ eliminadas ({ordinals}). Asígnela de nuevo en el desglose de pagos antes de facturarla.",
+      "breakdown_boq_not_found": "Este BOQ no pertenece al proyecto.",
+      "breakdown_closed": "El contrato está cerrado, por lo que su desglose de pagos ya no se puede cambiar.",
+      "breakdown_preview_stale": "El contrato o el BOQ cambió mientras tanto. Compruebe de nuevo antes de aplicar.",
+      "breakdown_file_unreadable": "No se puede leer este archivo. Use una tabla xlsx o csv de hasta 10 MB."
     }
   }
 }

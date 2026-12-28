@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule 必须是字典",
       "retention_release_not_found": "未找到质保金发放记录",
       "not_found": "未找到",
-      "quantities_locked": "该申请状态为“{status}”，其 {replace} 已无法再更改。"
+      "quantities_locked": "该申请状态为“{status}”，其 {replace} 已无法再更改。",
+      "breakdown_mapping_moved": "您打开后，有人更改了此付款分解。请关闭后重新打开，再重复您的更改。",
+      "breakdown_blocked": "在更正所示错误之前，无法保存付款分解。",
+      "line_in_payment_breakdown": "此行已在付款分解中对应。请在那里更改其清单项。",
+      "position_on_another_line": "清单项 {ordinal} 已在本合同的 {line} 行。如需在多行中计价，请在付款分解中拆分。",
+      "claim_sources_moved": "预览之后，{line} 行的进度或对应关系已更改。请重新打开预览。",
+      "claim_line_position_missing": "{line} 行包含已删除的清单项 ({ordinals})。计价前请在付款分解中重新对应。",
+      "breakdown_boq_not_found": "此清单不属于该项目。",
+      "breakdown_closed": "合同已关闭，其付款分解无法再更改。",
+      "breakdown_preview_stale": "合同或清单在此期间已更改。应用前请重新检查。",
+      "breakdown_file_unreadable": "无法读取此文件。请使用不超过 10 MB 的 xlsx 或 csv 表格。"
     }
   }
 }

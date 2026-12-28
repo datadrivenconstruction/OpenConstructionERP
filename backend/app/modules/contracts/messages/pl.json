@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule musi być słownikiem",
       "retention_release_not_found": "Nie znaleziono zwolnienia zatrzymania",
       "not_found": "Nie znaleziono",
-      "quantities_locked": "Wniosek ma status '{status}'; jego {replace} nie mogą być już zmieniane."
+      "quantities_locked": "Wniosek ma status '{status}'; jego {replace} nie mogą być już zmieniane.",
+      "breakdown_mapping_moved": "Ktoś zmienił tę strukturę płatności po jej otwarciu przez Ciebie. Zamknij ją, otwórz ponownie i powtórz swoje zmiany.",
+      "breakdown_blocked": "Struktury płatności nie można zapisać, dopóki wskazane błędy nie zostaną poprawione.",
+      "line_in_payment_breakdown": "Ten wiersz jest przypisany w strukturze płatności. Zmień tam jego pozycje BOQ.",
+      "position_on_another_line": "Pozycja BOQ {ordinal} jest już w wierszu {line} tej umowy. Aby rozliczyć ją w kilku wierszach, podziel ją w strukturze płatności.",
+      "claim_sources_moved": "Postęp lub przypisanie wiersza {line} zmieniły się od czasu podglądu. Otwórz podgląd ponownie.",
+      "claim_line_position_missing": "Wiersz {line} obejmuje usunięte pozycje BOQ ({ordinals}). Przed rozliczeniem przypisz go ponownie w strukturze płatności.",
+      "breakdown_boq_not_found": "Ten BOQ nie należy do projektu.",
+      "breakdown_closed": "Umowa jest zamknięta, więc jej struktury płatności nie można już zmienić.",
+      "breakdown_preview_stale": "Umowa lub BOQ zmieniły się w międzyczasie. Sprawdź ponownie przed zastosowaniem.",
+      "breakdown_file_unreadable": "Nie można odczytać tego pliku. Użyj tabeli xlsx lub csv do 10 MB."
     }
   }
 }

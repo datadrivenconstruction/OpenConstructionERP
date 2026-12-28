@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "يجب أن تكون custom_schedule قاموساً",
       "retention_release_not_found": "إفراج الضمان المحتجز غير موجود",
       "not_found": "غير موجود",
-      "quantities_locked": "حالة المطالبة '{status}'؛ لا يمكن تغيير {replace} بعد الآن."
+      "quantities_locked": "حالة المطالبة '{status}'؛ لا يمكن تغيير {replace} بعد الآن.",
+      "breakdown_mapping_moved": "غيّر شخص آخر تفصيل الدفعات هذا بعد أن فتحته. أغلقه وافتحه من جديد ثم كرّر تغييراتك.",
+      "breakdown_blocked": "لا يمكن حفظ تفصيل الدفعات قبل تصحيح الأخطاء المعروضة.",
+      "line_in_payment_breakdown": "هذا السطر مرتبط في تفصيل الدفعات. غيّر بنود BOQ الخاصة به هناك.",
+      "position_on_another_line": "بند BOQ رقم {ordinal} موجود بالفعل في السطر {line} من هذا العقد. لفوترته في عدة أسطر، قسّمه في تفصيل الدفعات.",
+      "claim_sources_moved": "تغيّر التقدم أو الربط الخاص بالسطر {line} منذ المعاينة. افتح المعاينة من جديد.",
+      "claim_line_position_missing": "يغطي السطر {line} بنود BOQ محذوفة ({ordinals}). اربطه من جديد في تفصيل الدفعات قبل فوترته.",
+      "breakdown_boq_not_found": "لا ينتمي BOQ هذا إلى المشروع.",
+      "breakdown_closed": "العقد مغلق، لذلك لم يعد ممكناً تغيير تفصيل دفعاته.",
+      "breakdown_preview_stale": "تغيّر العقد أو BOQ في هذه الأثناء. تحقق مجدداً قبل التطبيق.",
+      "breakdown_file_unreadable": "تعذرت قراءة هذا الملف. استخدم جدول xlsx أو csv حتى 10 ميغابايت."
     }
   }
 }

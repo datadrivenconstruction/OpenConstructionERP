@@ -106,6 +106,14 @@ def test_a_position_without_a_value_splits_by_percent_only() -> None:
     assert split_position(D(0), [amt("5"), REST], CENT).problem == BAD_SHARE
 
 
+def test_a_credit_on_a_line_cannot_push_its_percent_past_what_was_measured() -> None:
+    # Signed weights would read (100 x 50 - 90 x 0) / 10 = 500 %, billed as 100 %.
+    assert weighted_percent([(D(100), D(50)), (D(-90), D(0))]) == D("26.3158")
+    assert weighted_percent([(D(100), D(0)), (D(-90), D(50))]) == D("23.6842")
+    assert weighted_percent([(D(100), D(60)), (D(-100), D(60))]) == D(60)
+    assert weighted_percent([(D(-100), D(80)), (D(-300), D(0))]) == D(20)
+
+
 def test_a_position_nobody_measured_counts_as_not_started() -> None:
     assert weighted_percent([(D(100), D(80)), (D(300), None)]) == D(20)
     assert weighted_percent([(D(100), None), (D(300), None)]) is None
@@ -122,10 +130,13 @@ def test_numbers_are_read_in_either_notation(raw: object, value: str) -> None:
 
 
 def test_a_number_that_reads_two_ways_is_not_guessed() -> None:
-    for raw in ("1,234", "n/a", "NaN"):
+    for raw in ("1,234", "12.500", "-1.234", "12.500 %", "n/a", "NaN"):
         with pytest.raises(UnclearNumberError):
             read_number(raw)
     assert read_number("  ") is None
+    # A typed cell is a number already, and these texts can only be decimals.
+    for raw, value in ((12.125, "12.125"), (D("12.500"), "12.5"), ("0.125", "0.125"), ("1234.500", "1234.5")):
+        assert read_number(raw) == D(value)
 
 
 def test_table_rows_and_their_problems() -> None:

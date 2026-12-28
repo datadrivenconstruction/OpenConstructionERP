@@ -485,7 +485,17 @@
       "custom_schedule_must_be_a_dict": "custom_schedule lug'at bo'lishi kerak",
       "retention_release_not_found": "Ushlab qolinganni bo'shatish topilmadi",
       "not_found": "Topilmadi",
-      "quantities_locked": "So'rov '{status}' holatida; uning {replace} endi o'zgartirilmaydi."
+      "quantities_locked": "So'rov '{status}' holatida; uning {replace} endi o'zgartirilmaydi.",
+      "breakdown_mapping_moved": "Siz ochganingizdan keyin kimdir bu toʻlov tuzilmasini oʻzgartirdi. Uni yoping, qayta oching va oʻzgarishlaringizni takrorlang.",
+      "breakdown_blocked": "Koʻrsatilgan xatolar tuzatilmaguncha toʻlov tuzilmasini saqlab boʻlmaydi.",
+      "line_in_payment_breakdown": "Bu qator toʻlov tuzilmasida bogʻlangan. Uning BOQ pozitsiyalarini oʻsha yerda oʻzgartiring.",
+      "position_on_another_line": "BOQ pozitsiyasi {ordinal} allaqachon bu shartnomaning {line} qatorida bor. Uni bir necha qatorda toʻlovga qoʻyish uchun toʻlov tuzilmasida boʻling.",
+      "claim_sources_moved": "{line} qatorining bajarilishi yoki bogʻlanishi oldindan koʻrishdan keyin oʻzgardi. Oldindan koʻrishni qayta oching.",
+      "claim_line_position_missing": "{line} qatori oʻchirilgan BOQ pozitsiyalarini qamraydi ({ordinals}). Toʻlovga qoʻyishdan oldin uni toʻlov tuzilmasida qayta bogʻlang.",
+      "breakdown_boq_not_found": "Bu BOQ loyihaga tegishli emas.",
+      "breakdown_closed": "Shartnoma yopilgan, uning toʻlov tuzilmasini endi oʻzgartirib boʻlmaydi.",
+      "breakdown_preview_stale": "Bu orada shartnoma yoki BOQ oʻzgardi. Qoʻllashdan oldin qayta tekshiring.",
+      "breakdown_file_unreadable": "Bu faylni oʻqib boʻlmaydi. 10 MB gacha xlsx yoki csv jadvalidan foydalaning."
     }
   }
 }

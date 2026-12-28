@@ -19,13 +19,17 @@ from sqlalchemy import select
 from app.core.audit import AuditEntry
 from app.modules.boq.models import BOQ, Position
 from app.modules.contracts import sov_breakdown_service as breakdown
+from app.modules.contracts.measured_quantity import MeasuredQuantity
+from app.modules.contracts.measured_quantity import preview as measured_preview
 from app.modules.contracts.models import Contract, ContractLine, ProgressClaim, ProgressClaimLine, SovAllocation
-from app.modules.contracts.schemas import ContractLineUpdate
+from app.modules.contracts.router import delete_claim_line, update_claim_line
+from app.modules.contracts.schemas import ContractLineCreate, ContractLineUpdate, ProgressClaimLineUpdate
 from app.modules.contracts.service import CLAIM_LINE_SOURCES_META_KEY, ContractsService
 from app.modules.contracts.sov_breakdown_routes import BreakdownPayload, breakdown_router, get_breakdown
 from app.modules.contracts.sov_posting import lines_by_position
 from app.modules.contracts.sov_spend_plan import contract_spend_plan
 from app.modules.costmodel.cashflow_forecast_data import collect_project
+from app.modules.costmodel.chain_service import CostChainService
 from app.modules.progress.models import ProgressEntry
 from app.modules.projects.models import Project
 from app.modules.schedule.models import Activity, Schedule
@@ -466,3 +470,293 @@ async def test_the_cash_forecast_takes_its_months_from_the_breakdown(session, jo
     billed = {ln.on.isoformat(): ln.open for ln in inputs.lines if ln.source == "billing" and ln.open}
     # January earns all of A and 150 / 750 of B; April the rest of B. Paid 30 days after the month ends.
     assert billed == {"2027-03-02": D("640.00"), "2027-05-30": D("560.00")}
+
+
+async def _billing(session, job) -> dict[str, D]:
+    inputs = await collect_project(session, job.project.id, date(2027, 1, 1))
+    return {ln.on.isoformat(): ln.open for ln in inputs.lines if ln.source == "billing" and ln.open}
+
+
+async def test_one_dated_line_does_not_pull_the_whole_contract_into_its_month(session, job) -> None:
+    """A (12) is dated January; B (1,188) has no dates and keeps the even spread of the contract."""
+    job.lines["A"].total_value, job.lines["B"].total_value = D("12"), D("1188")
+    job.lines["A"].metadata_ = {"boq_position_id": str(job.p["1.1"].id)}
+    job.contract.counterparty_type = "client"
+    job.contract.start_date, job.contract.end_date = "2027-01-01", "2027-03-31"
+    await _schedule(session, job, [("1.1", "2027-01-01", "2027-01-31")])
+    billed = await _billing(session, job)
+    # 1,188 / 3 = 396 a month, and the 12 of line A on top of January.
+    assert list(billed.values()) == [D("408.00"), D("396.00"), D("396.00")]
+
+
+async def test_dates_past_the_contract_end_move_only_the_dated_part(session, job) -> None:
+    job.lines["A"].metadata_ = {"boq_position_id": str(job.p["1.1"].id)}
+    job.contract.counterparty_type = "client"
+    job.contract.start_date, job.contract.end_date = "2027-01-01", "2027-02-28"
+    await _schedule(session, job, [("1.1", "2027-04-01", "2027-04-30")])
+    assert list((await _billing(session, job)).values()) == [D("350.00"), D("350.00"), D("500.00")]
+
+
+async def test_work_planned_before_today_is_not_forecast_by_its_past_dates(session, job) -> None:
+    job.lines["A"].metadata_ = {"boq_position_id": str(job.p["1.1"].id)}
+    job.contract.counterparty_type = "client"
+    job.contract.start_date, job.contract.end_date = "2026-11-01", "2027-02-28"
+    await _schedule(session, job, [("1.1", "2026-11-01", "2026-11-30")])
+    assert list((await _billing(session, job)).values()) == [D("600.00"), D("600.00")]
+
+
+async def test_a_deleted_position_stops_its_line_instead_of_counting_as_nothing_done(session, job) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    for ordinal in ("1.1", "1.2", "2.1"):
+        await _progress(session, job, ordinal, "100")
+    await session.delete(job.p["1.1"])
+    await session.flush()
+    claim = await _claim(session, job)
+    svc = ContractsService(session)
+    seen = await svc.populate_claim_from_progress(claim.id)
+    assert [(it["contract_line_code"], it["observed_pct"]) for it in seen["items"]] == [("B", D("100"))]
+    assert seen["blocked_lines"] == [
+        {
+            "contract_line_id": job.lines["A"].id,
+            "contract_line_code": "A",
+            "reason": "position_missing",
+            "ordinals": ["1.1"],
+        }
+    ]
+    item = SimpleNamespace(contract_line_id=job.lines["A"].id, period_completed_pct=D("50"))
+    with pytest.raises(HTTPException) as err:
+        await svc.commit_preview_to_claim(claim.id, [item])
+    assert (err.value.status_code, err.value.detail["error"]) == (409, "claim_line_position_missing")
+    # Mapped again without the deleted position, the line bills once more.
+    await _apply(session, job, _payload(job, *SPLIT[1:]))
+    seen = await svc.populate_claim_from_progress(claim.id)
+    assert (seen["blocked_lines"], [it["observed_pct"] for it in seen["items"]]) == ([], [D("100"), D("100")])
+
+
+def _new_line(job, code: str, ordinal: str) -> ContractLineCreate:
+    return ContractLineCreate(
+        contract_id=job.contract.id,
+        code=code,
+        quantity=D(1),
+        unit_rate=D(10),
+        metadata={"boq_position_id": str(job.p[ordinal].id)},
+    )
+
+
+@pytest.mark.parametrize("held_by", ["link", "breakdown"])
+async def test_a_position_cannot_be_linked_to_a_second_line(session, job, held_by) -> None:
+    svc = ContractsService(session)
+    link = ContractLineUpdate(metadata={"boq_position_id": str(job.p["1.2"].id)})
+    if held_by == "link":
+        await svc.update_line(job.lines["A"].id, link)
+    else:
+        await _apply(session, job, _payload(job, ("A", "1.1", "rest", None), ("A", "1.2", "rest", None)))
+    job.contract.status = "draft"
+    await session.flush()
+    for call in (
+        lambda: svc.update_line(job.lines["B"].id, link),
+        lambda: svc.create_line(_new_line(job, "C", "1.2")),
+        lambda: svc.bulk_create_lines(job.contract.id, [_new_line(job, "C", "2.1"), _new_line(job, "D", "1.2")]),
+        lambda: svc.bulk_create_lines(job.contract.id, [_new_line(job, "C", "2.1"), _new_line(job, "D", "2.1")]),
+    ):
+        with pytest.raises(HTTPException) as err:
+            await call()
+        assert (err.value.status_code, err.value.detail["error"]) == (409, "position_on_another_line")
+    codes = (await session.execute(select(ContractLine.code).where(ContractLine.contract_id == job.contract.id))).all()
+    assert len(codes) == 2
+
+
+async def test_an_unchanged_double_link_a_clone_and_another_contract_are_let_through(session, job) -> None:
+    link = {"boq_position_id": str(job.p["1.2"].id)}
+    for ln in job.lines.values():
+        ln.metadata_ = dict(link)
+    job.contract.status = "draft"
+    await session.flush()
+    svc = ContractsService(session)
+    line = await svc.update_line(job.lines["B"].id, ContractLineUpdate(description="Walls", metadata=link))
+    assert line.description == "Walls"
+    clone = await svc.clone_contract(job.contract.id, "CLONE-2", user_id=str(OWNER))
+    other = await svc.update_line(
+        (await svc.line_repo.list_for_contract(clone.id))[0].id, ContractLineUpdate(metadata=link)
+    )
+    assert other.metadata_["boq_position_id"] == link["boq_position_id"]
+
+
+async def test_a_stored_double_link_is_named_and_does_not_block_other_lines(session, job) -> None:
+    extra = ContractLine(contract_id=job.contract.id, code="C", total_value=D(0), order_index=2, metadata_={})
+    session.add(extra)
+    for ln in job.lines.values():
+        ln.metadata_ = {"boq_position_id": str(job.p["1.2"].id)}
+    await session.flush()
+    job.lines["C"] = extra
+    double = [("A", "1.2", "rest", None), ("B", "1.2", "rest", None)]
+    seen = await _preview(session, job, _payload(job, *double, ("C", "2.1", "rest", None)))
+    assert "linked_twice" in _keys(seen)
+    assert "shares" not in _keys(seen)
+    assert seen["can_apply"] is True
+    result = await _apply(session, job, _payload(job, *double, ("C", "2.1", "rest", None)))
+    assert {ln["code"]: len(ln["sources"]) for ln in result["lines"]} == {"A": 1, "B": 1, "C": 1}
+    # A double nobody has stored yet is refused.
+    fresh = await _preview(session, job, _payload(job, *double, ("C", "1.2", "rest", None)))
+    assert "two_wholes" in _keys(fresh)
+    assert fresh["can_apply"] is False
+
+
+async def test_a_subcontract_takes_the_whole_of_a_shared_position(session, job) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    job.contract.counterparty_type = "client"
+    await session.flush()
+    svc = ContractsService(session)
+    sub = await svc.split_subcontract(job.contract.id, "SUB-1", [job.lines["A"].id], user_id=str(OWNER))
+    state = await breakdown.load_state(session, sub)
+    copied = breakdown.current_plan(state)
+    assert copied.facts.keys() <= {"pending"}
+    (sources,) = copied.sources.values()
+    assert [(s.percent, s.amount) for s in sources] == [(D(100), D(100)), (D(100), D(300))]
+    # And the mapping saves again as it stands.
+    (line,) = state.lines
+    again = BreakdownPayload(
+        rows=[
+            {"line": str(line.id), "boq_position_id": s.position_id, "basis": s.basis, "value": s.value}
+            for s in sources
+        ]
+    )
+    seen = breakdown.build_plan(await breakdown.state_for(session, sub, again), again)
+    assert (seen.changed, "shares" in seen.facts) == ([], False)
+
+
+async def test_two_lines_that_share_part_of_a_position_make_up_the_whole_of_it(session, job) -> None:
+    thirds = [("A", "1.2", "percent", "30"), ("B", "1.2", "percent", "15"), ("C", "1.2", "rest", None)]
+    extra = ContractLine(contract_id=job.contract.id, code="C", total_value=D(0), order_index=2, metadata_={})
+    session.add(extra)
+    await session.flush()
+    job.lines["C"] = extra
+    await _apply(session, job, _payload(job, *thirds))
+    job.contract.counterparty_type = "client"
+    await session.flush()
+    sub = await ContractsService(session).split_subcontract(
+        job.contract.id, "SUB-2", [job.lines["A"].id, job.lines["B"].id], user_id=str(OWNER)
+    )
+    copied = breakdown.current_plan(await breakdown.load_state(session, sub))
+    assert sorted(s.amount for own in copied.sources.values() for s in own) == [D(100), D(200)]
+    assert "shares" not in copied.facts
+
+
+async def test_a_measured_quantity_finds_the_line_that_maps_its_position(session, job) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    await _progress(session, job, "1.1", "100")
+    await _claim(session, job)
+    seen = await measured_preview(
+        session,
+        MeasuredQuantity(project_id=job.project.id, boq_position_id=job.p["1.2"].id, quantity=D("15"), unit="m2"),
+    )
+    assert (seen["line"]["code"], seen["can_commit"]) == ("A", True)
+    # 1.1 done (100 of 250), half of 1.2 (75 of 250): 70 % of the 500 line.
+    assert (seen["figures"]["percent_to_date"], seen["figures"]["period_value"]) == (D("70"), D("350"))
+
+
+async def test_the_chain_compares_a_mapped_contract_with_its_shares(session, job) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    job.contract.counterparty_type = "subcontractor"
+    await session.flush()
+    rows = (await CostChainService(session).payload(job.project.id))["contracts"]
+    assert [D(r["target"]) for r in rows if r["id"] == str(job.contract.id)] == [D("1000")]
+
+
+async def test_a_second_editor_does_not_undo_the_first(session, job) -> None:
+    opened = await breakdown.view(breakdown.current_plan(await breakdown.load_state(session, job.contract)))
+    await _apply(session, job, _payload(job, *SPLIT))
+    late = _payload(job, ("A", "1.1", "rest", None), mapping_hash=opened["mapping_hash"])
+    seen = await _preview(session, job, late)
+    with pytest.raises(HTTPException) as err:
+        await breakdown.apply(session, job.contract.id, late, seen["fingerprint"], actor_id=None)
+    assert (err.value.status_code, err.value.detail["error"]) == (409, "breakdown_mapping_moved")
+    assert len((await session.execute(select(SovAllocation))).all()) == 4
+
+
+async def _preview_items(svc, claim) -> dict[str, SimpleNamespace]:
+    return {
+        it["contract_line_code"]: SimpleNamespace(
+            contract_line_id=it["contract_line_id"],
+            period_completed_pct=it["observed_pct"],
+            sources_hash=it["sources_hash"],
+        )
+        for it in (await svc.populate_claim_from_progress(claim.id))["items"]
+    }
+
+
+@pytest.mark.parametrize("moved", ["progress", "mapping"])
+async def test_a_commit_is_refused_when_what_stood_behind_it_moved(session, job, moved) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    await _progress(session, job, "1.1", "50")
+    claim = await _claim(session, job)
+    svc = ContractsService(session)
+    items = await _preview_items(svc, claim)
+    if moved == "progress":
+        await _progress(session, job, "1.1", "80")
+    else:
+        await _apply(session, job, _payload(job, ("A", "1.1", "rest", None)))
+    with pytest.raises(HTTPException) as err:
+        await svc.commit_preview_to_claim(claim.id, [items["A"]])
+    assert (err.value.status_code, err.value.detail["error"]) == (409, "claim_sources_moved")
+
+
+@pytest.mark.parametrize("how", ["edit", "delete", "note"])
+async def test_a_claim_line_changed_by_hand_no_longer_names_its_readings(session, job, how) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    await _progress(session, job, "1.1", "50")
+    await _progress(session, job, "2.1", "50")
+    claim = await _claim(session, job)
+    svc = ContractsService(session)
+    await svc.commit_preview_to_claim(claim.id, list((await _preview_items(svc, claim)).values()))
+    a, b = str(job.lines["A"].id), str(job.lines["B"].id)
+    line = next(ln for ln in await svc.claim_line_repo.list_for_claim(claim.id) if str(ln.contract_line_id) == a)
+    if how == "delete":
+        await delete_claim_line(line.id, session, str(OWNER))
+    else:
+        change = {"period_completed_value": D("10")} if how == "edit" else {"materials_stored_value": D("5")}
+        await update_claim_line(line.id, ProgressClaimLineUpdate(**change), session, str(OWNER))
+    await session.refresh(claim)
+    assert set(claim.metadata_[CLAIM_LINE_SOURCES_META_KEY]) == ({a, b} if how == "note" else {b})
+
+
+async def test_a_stated_value_of_zero_is_a_missing_value(session, job) -> None:
+    job.contract.status = "draft"
+    await session.flush()
+    new = [{"key": "new:X", "code": "X", "value": "0"}]
+    assert "no_value" in _keys(await _preview(session, job, _payload(job, new_lines=new)))
+    seen = await _preview(session, job, _payload(job, ("new:X", "1.1", "rest", None), new_lines=new))
+    assert next(ln["total_value"] for ln in seen["lines"] if ln["code"] == "X") == "100.0000"
+
+
+async def test_an_import_says_when_a_line_value_differs_from_the_contract(session, job) -> None:
+    table = "line_code;line_value;boq_position\nA;500;1.1\nB;650;1.2\nB;650;2.1\n"
+    draft = await breakdown.read_file(session, job.contract, job.boq.id, table.encode(), "map.csv")
+    assert draft["problems"] == [
+        {"row": 3, "key": "value_differs", "params": {"value": "B", "stated": "650", "stored": "700.0000"}}
+    ]
+    assert len(draft["rows"]) == 3
+
+
+async def test_percent_cells_of_a_workbook_are_read_as_percent(session, job) -> None:
+    from openpyxl import Workbook
+
+    book = Workbook()
+    sheet = book.active
+    sheet.append(["line_code", "boq_position", "share_percent"])
+    for code, value, style in (("A", 0.125, "0.0%"), ("B", 87.5, "0.0"), ("B", 40, '0"%"')):
+        sheet.append([code, "1.1", value])
+        sheet.cell(sheet.max_row, 3).number_format = style
+    out = io.BytesIO()
+    book.save(out)
+    draft = await breakdown.read_file(session, job.contract, job.boq.id, out.getvalue(), "map.xlsx")
+    assert [D(r["value"]) for r in draft["rows"]] == [D("12.5"), D("87.5"), D("40")]
+
+
+async def test_a_level_of_effort_activity_does_not_date_the_work(session, job) -> None:
+    await _apply(session, job, _payload(job, *SPLIT))
+    await _schedule(session, job, [("1.1", "2027-01-01", "2027-01-31")])
+    row = (await session.execute(select(Activity))).scalar_one()
+    row.activity_type = "level_of_effort"
+    await session.flush()
+    assert (await contract_spend_plan(session, job.contract)).months == {}

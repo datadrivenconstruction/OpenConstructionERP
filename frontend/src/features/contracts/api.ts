@@ -933,6 +933,8 @@ export interface ProgressClaimPopulatePreviewItem {
   /** Null when the line covers several positions; `sources` lists them. */
   boq_position_id: string | null;
   sources?: ProgressClaimLineSource[];
+  /** Sent back on commit, which refuses when the mapping or a reading moved. */
+  sources_hash?: string;
   unit: string | null;
   contract_quantity: number | string;
   contract_line_value: number | string;
@@ -965,6 +967,8 @@ export interface ProgressClaimPopulatePreview {
   skipped_unlinked: number;
   skipped_no_progress: number;
   skipped_foreign_currency: number;
+  /** Lines whose mapped positions were deleted; they bill again once a person maps them. */
+  blocked_lines?: { contract_line_id: string; contract_line_code: string; reason: string; ordinals: string[] }[];
   has_project_level_progress?: boolean;
   gross: number | string;
   retention: number | string;
@@ -976,6 +980,7 @@ export interface ProgressClaimCommitLine {
   contract_line_id: string;
   period_completed_pct: number;
   period_completed_value?: number;
+  sources_hash?: string;
 }
 
 /** Read-only preview of the claim lines derived from progress observations. */

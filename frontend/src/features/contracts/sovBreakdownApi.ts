@@ -37,6 +37,8 @@ export interface BreakdownPayload {
   manual_lines: string[];
   new_line_values: 'mapped' | 'contract_sum';
   boq_ids: string[];
+  /** Of the mapping this editor opened; the server refuses to replace a newer one. */
+  mapping_hash: string;
 }
 
 export interface BreakdownSource {
@@ -104,6 +106,7 @@ export interface Breakdown {
   changed_lines: number;
   can_apply: boolean;
   fingerprint: string;
+  mapping_hash: string;
   positions?: BreakdownPosition[];
 }
 
