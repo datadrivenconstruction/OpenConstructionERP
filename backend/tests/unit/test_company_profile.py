@@ -37,6 +37,7 @@ from app.core.company_profile import (
     MAX_PHONE,
     MAX_REGISTRATION_LINE,
     MAX_TAX_ID,
+    MAX_TAX_REGISTRATION_CHARS,
     MAX_WEBSITE,
     company_profile_path,
     has_letterhead,
@@ -453,7 +454,11 @@ def test_the_options_are_the_numbers_the_sanitiser_enforces(admin: TestClient) -
 
     assert options["max_address_lines"] == MAX_ADDRESS_LINES
     assert options["max_logo_data_url_chars"] == MAX_LOGO_DATA_URL_CHARS
-    assert options["max_lengths"] == {**_LINE_CAPS, "address": MAX_ADDRESS_CHARS}
+    assert options["max_lengths"] == {
+        **_LINE_CAPS,
+        "address": MAX_ADDRESS_CHARS,
+        "tax_registrations": MAX_TAX_REGISTRATION_CHARS,
+    }
     for field, cap in options["max_lengths"].items():
         assert len(sanitise({field: "z" * (cap + 1)})[field]) == cap
     for mime in options["logo_mime_types"]:
