@@ -7,9 +7,9 @@ Rico bid needs on top: municipal charges that a generic US set-up lacks, the sha
 the survey default. It declares ``vat_rates`` empty like the US pack: the IVU is a sales and use tax, not a
 VAT, and is carried as a separate municipal charge kind below.
 
-No municipal rate is shipped as fact. ``municipal_rules.json`` holds only entries that carry a source
-ordinance, and a rule counts as verified only with a reviewer and a date; everything else is reported as
-missing or unverified instead of being guessed.
+No municipal rate is shipped. The pack only names the charges (``local_charge_kinds``); the rates are entered,
+sourced and reviewed in the ``local_charges`` module, and what is not there is reported as missing or
+unverified instead of being guessed.
 """
 
 from __future__ import annotations
@@ -60,6 +60,8 @@ PACK_CONFIG: dict[str, Any] = {
     "date_format": "MM/DD/YYYY",
     "number_format": "1,234.56",
     "municipal_charge_kinds": MUNICIPAL_CHARGE_KINDS,
+    # Read by the neutral local_charges module: the names it offers and expects for this country.
+    "local_charge_kinds": MUNICIPAL_CHARGE_KINDS,
     "charge_bases": list(CHARGE_BASES),
     "estimating_data": {
         "categories": list(RATE_CATEGORIES),

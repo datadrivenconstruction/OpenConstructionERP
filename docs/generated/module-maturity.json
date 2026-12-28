@@ -1,12 +1,12 @@
 {
- "module_count": 277,
+ "module_count": 278,
  "maturity_counts": {
   "stable": 73,
-  "beta": 177,
+  "beta": 178,
   "experimental": 27
  },
  "verified_by_running": 74,
- "api_tested": 179,
+ "api_tested": 181,
  "modules": [
   {
    "module": "accommodation",
@@ -1626,6 +1626,17 @@
    "e2e_specs": 0
   },
   {
+   "module": "local_charges",
+   "display_name": "Local Charges",
+   "maturity": "beta",
+   "category": "core",
+   "auto_install": true,
+   "endpoints": 11,
+   "test_files": 6,
+   "api_test_files": 1,
+   "e2e_specs": 0
+  },
+  {
    "module": "locations",
    "display_name": "Project Locations",
    "maturity": "beta",
@@ -2941,8 +2952,8 @@
    "category": "regional",
    "auto_install": false,
    "endpoints": 4,
-   "test_files": 2,
-   "api_test_files": 0,
+   "test_files": 3,
+   "api_test_files": 1,
    "e2e_specs": 0
   },
   {

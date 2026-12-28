@@ -3265,5 +3265,12 @@
       "attachment_not_of_item": "La pièce jointe n'appartient pas à cet article",
       "procure_needs_approval": "Seule une spécification approuvée peut être marquée comme commandée"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Cette version a déjà été vérifiée, remplacée ou retirée. Rechargez la page pour voir la version actuelle.",
+      "not_ready": "Cette règle ne peut pas encore être vérifiée. Corrigez d'abord les erreurs affichées à côté.",
+      "self_review": "Vous avez saisi cette version, une deuxième personne doit donc la vérifier. Si vous travaillez seul, créez un deuxième compte avec le rôle de responsable dans la gestion des utilisateurs et demandez à cette personne de comparer la règle avec sa source."
+    }
   }
 }

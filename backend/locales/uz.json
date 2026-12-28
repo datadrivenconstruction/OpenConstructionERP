@@ -3288,5 +3288,12 @@
       "attachment_not_of_item": "Ilova ushbu mahsulotga tegishli emas",
       "procure_needs_approval": "Faqat tasdiqlangan spetsifikatsiyani buyurtma qilingan deb belgilash mumkin"
     }
+  },
+  "local_charges": {
+    "errors": {
+      "closed": "Bu versiya allaqachon tekshirilgan, almashtirilgan yoki qaytarib olingan. Joriysini ko'rish uchun sahifani qayta yuklang.",
+      "not_ready": "Bu qoidani hali tekshirib bo'lmaydi. Avval uning yonida ko'rsatilgan xatolarni bartaraf eting.",
+      "self_review": "Bu versiyani siz kiritgansiz, shuning uchun uni ikkinchi kishi tekshirishi kerak. Yolgʻiz ishlasangiz, foydalanuvchilarni boshqarishda menejer roli bilan ikkinchi hisob yarating va oʻsha kishi qoidani manbasi bilan solishtirsin."
+    }
   }
 }
