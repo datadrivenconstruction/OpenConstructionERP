@@ -99,33 +99,35 @@ struct Read {
 }
 
 macro_rules! read {
-    ($columns:literal, $group:literal) => {
+    ($columns:literal, $rest:literal) => {
         Read {
-            shared: read!($columns, "i.region = $1 AND i.catalog_id IS NULL", $group),
-            of_catalog: read!($columns, "($1::text IS NULL OR i.region = $1) AND i.catalog_id = $2", $group),
-            of_catalogs: read!($columns, "i.region = $1 AND i.catalog_id IS NOT NULL", $group),
+            shared: read!($columns, "i.region = $1 AND i.catalog_id IS NULL", $rest),
+            of_catalog: read!($columns, "($1::text IS NULL OR i.region = $1) AND i.catalog_id = $2", $rest),
+            of_catalogs: read!($columns, "i.region = $1 AND i.catalog_id IS NOT NULL", $rest),
             of_own_catalogs: read!(
                 $columns,
                 "i.region = $1 AND i.catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = $2)",
-                $group
+                $rest
             ),
         }
     };
-    ($columns:literal, $scope:literal, $group:literal) => {
-        concat!("SELECT ", $columns, " FROM oe_costs_item i WHERE i.is_active AND ", $scope, " GROUP BY ", $group)
+    ($columns:literal, $scope:literal, $rest:literal) => {
+        concat!("SELECT ", $columns, " FROM oe_costs_item i WHERE i.is_active AND ", $scope, " ", $rest)
     };
 }
 
-const NAMES: Read = read!("COALESCE(i.classification->>'collection', '')", "1");
+const NAMES: Read = read!("i.classification->>'collection'", "AND i.classification->>'collection' <> '' GROUP BY 1");
 const BRANCHES: Read = read!(
     "i.classification->>'collection' AS collection, i.classification->>'department' AS department, \
      i.classification->>'section' AS section, i.classification->>'subsection' AS subsection, count(*) AS count",
-    "1, 2, 3, 4"
+    "GROUP BY 1, 2, 3, 4"
 );
+
+type ByRegion<T> = HashMap<String, Arc<Cache<Vec<T>>>>;
 
 /// The shared items by region. A write that does not pass through this server shows after the time
 /// given here; Python keeps its own answers for an hour.
-struct Held<T>(LazyLock<Mutex<HashMap<String, Arc<Cache<Vec<T>>>>>>);
+struct Held<T>(LazyLock<Mutex<ByRegion<T>>>);
 
 const KEEP: Duration = Duration::from_secs(5);
 /// The caller names the region, so the number of names has to end somewhere.
@@ -162,7 +164,6 @@ pub async fn categories(ctx: Ctx, user: Principal) -> Outcome {
         names.extend(shared.iter().cloned());
         names
     };
-    names.retain(|name| !name.is_empty());
     names.sort_unstable();
     names.dedup();
     Reply::json(&names)
