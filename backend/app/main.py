@@ -3567,7 +3567,7 @@ def create_app() -> FastAPI:
 
     @app.get("/api/system/data-security", tags=["System"])
     async def system_data_security(
-        _user_id: str = Depends(get_current_user_id),
+        user_id: str = Depends(get_current_user_id),
     ) -> dict[str, Any]:
         """Read-only deployment posture for the in-product Data & Security panel.
 
@@ -3585,8 +3585,8 @@ def create_app() -> FastAPI:
         # the bundled engine from an external one the operator manages.
         external_db = bool(os.environ.get("DATABASE_URL") or os.environ.get("OE_DATABASE_URL"))
 
-        # AI providers configured at the deployment level (env) or by an operator
-        # in the settings table. Reported by name and presence only, never the key.
+        # AI providers configured at the deployment level (env) or by the caller
+        # in their own AI settings. Reported by name and presence only, never the key.
         provider_names: list[str] = []
         if settings.openai_api_key:
             provider_names.append("OpenAI")
@@ -3594,16 +3594,19 @@ def create_app() -> FastAPI:
             provider_names.append("Anthropic")
         if not provider_names:
             try:
-                from sqlalchemy import text as sa_text
+                from sqlalchemy import select
 
                 from app.database import async_session_factory
+                from app.modules.ai.models import AISettings
 
                 async with async_session_factory() as ai_session:
                     row = (
                         await ai_session.execute(
-                            sa_text(
-                                "SELECT openai_api_key, anthropic_api_key, gemini_api_key FROM oe_ai_settings LIMIT 1"
-                            )
+                            select(
+                                AISettings.openai_api_key,
+                                AISettings.anthropic_api_key,
+                                AISettings.gemini_api_key,
+                            ).where(AISettings.user_id == uuid.UUID(user_id))
                         )
                     ).first()
                     if row:
