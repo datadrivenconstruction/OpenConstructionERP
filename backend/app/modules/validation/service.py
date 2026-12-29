@@ -698,10 +698,11 @@ class ValidationModuleService:
         project_id: uuid.UUID,
         *,
         target_type: str | None = None,
+        target_id: str | None = None,
         limit: int = 50,
     ) -> list[ValidationReport]:
         """List validation reports for a project."""
-        return await self.repo.list_for_project(project_id, target_type=target_type, limit=limit)
+        return await self.repo.list_for_project(project_id, target_type=target_type, target_id=target_id, limit=limit)
 
     async def get_report(self, report_id: uuid.UUID) -> ValidationReport | None:
         """Get a single validation report by ID."""

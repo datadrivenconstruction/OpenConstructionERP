@@ -24,6 +24,7 @@ import io
 import logging
 import re
 import uuid
+from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
@@ -155,7 +156,7 @@ async def list_tasks(
     search: str | None = Query(
         default=None,
         max_length=200,
-        description="Free-text search across title, description, and result fields.",
+        description="Free-text search across title, description, result and assignee name.",
     ),
     service: TaskService = Depends(_get_service),
 ) -> TaskListResponse:
@@ -204,9 +205,10 @@ async def list_tasks(
             total=len(tasks_with_bim),
             offset=offset,
             limit=limit,
+            status_counts=dict(Counter(t.status for t in tasks_with_bim)),
         )
 
-    tasks, total = await service.list_tasks(
+    tasks, counts = await service.list_tasks(
         project_id,
         current_user_id=user_id,
         offset=offset,
@@ -221,9 +223,10 @@ async def list_tasks(
     names = await service.resolve_assignee_names(tasks)
     return TaskListResponse(
         items=[_to_response(t, names) for t in tasks],
-        total=total,
+        total=sum(counts.values()),
         offset=offset,
         limit=limit,
+        status_counts=counts,
     )
 
 
@@ -233,21 +236,26 @@ async def my_tasks(
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
     status_filter: str | None = Query(default=None, alias="status"),
+    type_filter: str | None = Query(default=None, alias="type"),
+    search: str | None = Query(default=None, max_length=200),
     service: TaskService = Depends(_get_service),
 ) -> TaskListResponse:
     """List one page of tasks assigned to the current user, across all projects."""
-    tasks, total = await service.list_my_tasks(
+    tasks, counts = await service.list_my_tasks(
         user_id,
         offset=offset,
         limit=limit,
         status_filter=status_filter,
+        task_type=type_filter,
+        search=search,
     )
     names = await service.resolve_assignee_names(tasks)
     return TaskListResponse(
         items=[_to_response(t, names) for t in tasks],
-        total=total,
+        total=sum(counts.values()),
         offset=offset,
         limit=limit,
+        status_counts=counts,
     )
 
 

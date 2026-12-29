@@ -764,13 +764,15 @@ async def create_boq(
     "/boqs/",
     response_model=list[BOQListItem],
     summary="List BOQs",
-    description="List all BOQs for a project with computed grand totals and position counts.",
+    description="List the BOQs of a project with computed grand totals and position counts, one page at a "
+    "time. The X-Total-Count header says how many the project has.",
     dependencies=[Depends(RequirePermission("boq.read"))],
 )
 async def list_boqs(
     _user_id: CurrentUserId,
     payload: CurrentUserPayload,
     session: SessionDep,
+    response: Response,
     project_id: uuid.UUID = Query(..., description="Filter BOQs by project"),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=100),
@@ -778,7 +780,8 @@ async def list_boqs(
 ) -> list[BOQListItem]:
     """List all BOQs for a given project with computed grand totals."""
     await _verify_project_owner_for_boq(session, project_id, _user_id, payload)
-    boqs, _ = await service.list_boqs_for_project(project_id, offset=offset, limit=limit)
+    boqs, total = await service.list_boqs_for_project(project_id, offset=offset, limit=limit)
+    response.headers["X-Total-Count"] = str(total)
     return await _boq_list_items(service, boqs)
 
 

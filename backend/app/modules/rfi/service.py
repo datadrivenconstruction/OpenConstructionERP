@@ -29,7 +29,7 @@ from app.core.i18n import t
 from app.core.json_merge import merge_metadata
 from app.modules.issues.linkage import resolve_file_version_id
 from app.modules.rfi.models import RFI
-from app.modules.rfi.repository import RFIRepository
+from app.modules.rfi.repository import RFIRepository, is_past_due
 from app.modules.rfi.request_types import (
     DEFAULT_RESPONSE_DAYS,
     DEFAULT_TYPE_CODE,
@@ -53,13 +53,8 @@ async def _safe_publish(name: str, data: dict, source_module: str = "") -> None:
 # The SLA of a request type that names none (the RFI default before types existed).
 _RFI_RESPONSE_DUE_DAYS = DEFAULT_RESPONSE_DAYS
 
-# BUG-RFI-STATS-UNBOUNDED: ``get_stats`` previously ran a
-# ``SELECT * FROM oe_rfi_rfi WHERE project_id=:p`` with no LIMIT, so a
-# tenant with a noisy 100k-row RFI history paid the full table read on
-# every dashboard tick. Cap the scan at a sane upper bound; the stats
-# panel is a high-level summary anyway and the API surface exposes
-# this constant so the truthfulness of the cap is testable.
-_RFI_STATS_SCAN_CAP = 10000
+# Most requests one validation run of the register reads.
+_RFI_VALIDATION_SCAN_CAP = 10000
 
 # R5 / BUG-RFI-UNIQ: retry budget for ``create_rfi`` when two concurrent
 # transactions race on ``max(rfi_number)+1``. Mirrors the changeorders
@@ -105,25 +100,6 @@ def _add_business_days(start: datetime, days: int) -> str:
         if current.weekday() < 5:  # Mon-Fri
             added += 1
     return current.strftime("%Y-%m-%d")
-
-
-def is_past_due(response_due_date: object, now: datetime) -> bool:
-    """True when the response deadline has passed.
-
-    The deadline is a calendar day: an RFI due today is still on time all day
-    and becomes overdue the next day. A value carrying a time is compared as an
-    instant. Unparseable values are never overdue.
-    """
-    try:
-        text = str(response_due_date).strip()
-        if len(text) == 10:
-            return now.date() > datetime.fromisoformat(text).date()
-        due = datetime.fromisoformat(text)
-        if due.tzinfo is None:
-            due = due.replace(tzinfo=UTC)
-        return now > due
-    except (TypeError, ValueError):
-        return False
 
 
 def _refuse_missing_fields(spec: RequestTypeSpec, values: dict[str, Any]) -> None:
@@ -333,7 +309,20 @@ class RFIService:
         with_total: bool = True,
         request_type: str | None = None,
         location_id: uuid.UUID | None = None,
+        priority: str | None = None,
+        discipline: str | None = None,
+        view: str | None = None,
+        viewer_id: uuid.UUID | None = None,
     ) -> tuple[list[RFI], int]:
+        """One page of the register. ``view`` is one of the page's quick views: mine, awaiting, overdue."""
+        narrowed = {
+            "location_id": location_id,
+            "priority": priority,
+            "discipline": discipline,
+            "raised_by": viewer_id if view == "mine" else None,
+            "awaiting": viewer_id if view == "awaiting" else None,
+            "overdue_at": datetime.now(UTC) if view == "overdue" else None,
+        }
         return await self.repo.list_for_project(
             project_id,
             offset=offset,
@@ -342,7 +331,7 @@ class RFIService:
             search=search,
             with_total=with_total,
             request_type=request_type,
-            **({"location_id": location_id} if location_id is not None else {}),
+            **{name: value for name, value in narrowed.items() if value is not None},
         )
 
     async def update_rfi(
@@ -964,26 +953,30 @@ class RFIService:
         )
         return fresh or rfi
 
-    async def get_stats(self, project_id: uuid.UUID) -> RFIStatsResponse:
+    async def get_stats(self, project_id: uuid.UUID, *, viewer_id: uuid.UUID | None = None) -> RFIStatsResponse:
         """Compute summary statistics for all RFIs in a project.
 
         Returns total, open, overdue counts, average response time,
-        and cost/schedule impact counts.
+        cost/schedule impact counts, and how many wait on ``viewer_id``.
         """
         from sqlalchemy import select
 
         now = datetime.now(UTC)
 
-        # Fetch RFIs for the project, capped at ``_RFI_STATS_SCAN_CAP``
-        # so a runaway project history can't lock up the dashboard.
-        # When the cap is hit the numbers are still useful (open /
-        # overdue / impact counts on the most recent slice) and large
-        # tenants get sub-second p99 instead of a full table scan.
-        base = (
-            select(RFI).where(RFI.project_id == project_id).order_by(RFI.created_at.desc()).limit(_RFI_STATS_SCAN_CAP)
-        )
-        result = await self.session.execute(base)
-        rfis = list(result.scalars().all())
+        # Only the columns the counts read, and every request of the project: a
+        # total over the newest slice would disagree with the register below it.
+        columns = select(
+            RFI.status,
+            RFI.request_type,
+            RFI.response_due_date,
+            RFI.cost_impact,
+            RFI.schedule_impact,
+            RFI.responded_at,
+            RFI.created_at,
+            RFI.ball_in_court,
+            RFI.assigned_to,
+        ).where(RFI.project_id == project_id)
+        rfis = (await self.session.execute(columns)).all()
 
         total = len(rfis)
         by_status: dict[str, int] = {}
@@ -992,6 +985,7 @@ class RFIService:
         overdue_count = 0
         cost_impact_count = 0
         schedule_impact_count = 0
+        awaiting_me = 0
         response_days: list[float] = []
 
         for rfi in rfis:
@@ -1008,6 +1002,8 @@ class RFIService:
             if rfi.status in ("draft", "open"):
                 open_count += 1
                 type_stats.open += 1
+                if viewer_id is not None and str(rfi.ball_in_court or rfi.assigned_to or "") == str(viewer_id):
+                    awaiting_me += 1
 
             # Overdue = open/draft + past due date. Use the same
             # ``is_past_due`` rule the row/detail view applies
@@ -1058,6 +1054,7 @@ class RFIService:
             avg_days_to_response=avg_days_to_response,
             cost_impact_count=cost_impact_count,
             schedule_impact_count=schedule_impact_count,
+            awaiting_me=awaiting_me,
         )
 
     # ── Validation ────────────────────────────────────────────────────────
@@ -1083,7 +1080,7 @@ class RFIService:
                     select(RFI)
                     .where(RFI.project_id == project_id)
                     .order_by(RFI.created_at.desc())
-                    .limit(_RFI_STATS_SCAN_CAP)
+                    .limit(_RFI_VALIDATION_SCAN_CAP)
                 )
             )
             .scalars()

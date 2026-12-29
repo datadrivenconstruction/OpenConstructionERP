@@ -4,13 +4,30 @@
 
 import uuid
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import Select, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
 from sqlalchemy.sql.elements import ClauseElement
 
+from app.core.text_search import free_text_filter
 from app.modules.tasks.models import Task
+from app.modules.users.models import User
+
+
+def _narrow(stmt: Select, search: str | None) -> Select:
+    """Keep the tasks whose text or assignee, as the board shows it, holds every typed word."""
+    assignee = (
+        select(func.coalesce(func.nullif(func.trim(User.full_name), ""), User.email))
+        .where(User.id == Task.responsible_id)
+        .correlate(Task)
+        .scalar_subquery()
+    )
+    clause = free_text_filter(
+        search,
+        [Task.title, Task.description, Task.result, assignee, Task.metadata_["assignee_name"].as_string()],
+    )
+    return stmt if clause is None else stmt.where(clause)
 
 
 class TaskRepository:
@@ -35,7 +52,8 @@ class TaskRepository:
         responsible_id: str | None = None,
         meeting_id: str | None = None,
         search: str | None = None,
-    ) -> tuple[list[Task], int]:
+    ) -> tuple[list[Task], dict[str, int]]:
+        """One page of the project's tasks, and how many of the matching set stand in each status."""
         base = select(Task).where(Task.project_id == project_id)
 
         # Private task filtering: only the creator can see private tasks
@@ -60,24 +78,15 @@ class TaskRepository:
         if meeting_id is not None:
             base = base.where(Task.meeting_id == meeting_id)
 
-        # Free-text search across title + description + result fields.
-        # Uses ILIKE for case-insensitive matching (works on both PG and SQLite).
-        if search and search.strip():
-            pattern = f"%{search.strip()}%"
-            base = base.where(
-                or_(
-                    Task.title.ilike(pattern),
-                    Task.description.ilike(pattern),
-                    Task.result.ilike(pattern),
-                )
-            )
+        return await self._page(_narrow(base, search), offset, limit)
 
-        count_stmt = select(func.count()).select_from(base.subquery())
-        total = (await self.session.execute(count_stmt)).scalar_one()
+    async def _page(self, base: Select, offset: int, limit: int) -> tuple[list[Task], dict[str, int]]:
+        matching = base.with_only_columns(Task.status, func.count()).group_by(Task.status)
+        counts = {status: count for status, count in (await self.session.execute(matching)).all()}
 
         stmt = base.order_by(Task.created_at.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
-        return list(result.scalars().all()), total
+        return list(result.scalars().all()), counts
 
     async def list_for_user(
         self,
@@ -86,7 +95,9 @@ class TaskRepository:
         offset: int = 0,
         limit: int = 50,
         status: str | None = None,
-    ) -> tuple[list[Task], int]:
+        task_type: str | None = None,
+        search: str | None = None,
+    ) -> tuple[list[Task], dict[str, int]]:
         """List tasks assigned to or created by a specific user.
 
         Private tasks are included only when the requesting user is the creator.
@@ -109,13 +120,10 @@ class TaskRepository:
         )
         if status is not None:
             base = base.where(Task.status == status)
+        if task_type is not None:
+            base = base.where(Task.task_type == task_type)
 
-        count_stmt = select(func.count()).select_from(base.subquery())
-        total = (await self.session.execute(count_stmt)).scalar_one()
-
-        stmt = base.order_by(Task.created_at.desc()).offset(offset).limit(limit)
-        result = await self.session.execute(stmt)
-        return list(result.scalars().all()), total
+        return await self._page(_narrow(base, search), offset, limit)
 
     async def create(self, task: Task) -> Task:
         self.session.add(task)

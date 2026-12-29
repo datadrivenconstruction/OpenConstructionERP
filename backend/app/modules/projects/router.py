@@ -296,11 +296,13 @@ async def create_project(
     response_model=list[ProjectResponse],
     summary="List projects",
     description="List projects visible to the current user. Admins see all projects; "
-    "regular users see only their own. Supports pagination and status filter.",
+    "regular users see only their own. Supports pagination and status filter; "
+    "the X-Total-Count header says how many projects match.",
 )
 async def list_projects(
     user_id: CurrentUserId,
     payload: CurrentUserPayload,
+    response: Response,
     service: ProjectService = Depends(_get_service),
     offset: int = Query(default=0, ge=0),
     # Raised cap from 100 → 500 so the Header project switcher can fetch
@@ -329,7 +331,7 @@ async def list_projects(
     else:
         status_filter = status
         include_archived = False
-    projects, _ = await service.list_projects(
+    projects, total = await service.list_projects(
         uuid.UUID(user_id),
         offset=offset,
         limit=limit,
@@ -337,6 +339,7 @@ async def list_projects(
         include_archived=include_archived,
         is_admin=is_admin,
     )
+    response.headers["X-Total-Count"] = str(total)
     return [ProjectResponse.model_validate(p) for p in projects]
 
 

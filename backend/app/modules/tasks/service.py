@@ -294,7 +294,7 @@ class TaskService:
         responsible_id: str | None = None,
         meeting_id: str | None = None,
         search: str | None = None,
-    ) -> tuple[list[Task], int]:
+    ) -> tuple[list[Task], dict[str, int]]:
         return await self.repo.list_for_project(
             project_id,
             current_user_id=current_user_id,
@@ -415,13 +415,17 @@ class TaskService:
         offset: int = 0,
         limit: int = 50,
         status_filter: str | None = None,
-    ) -> tuple[list[Task], int]:
+        task_type: str | None = None,
+        search: str | None = None,
+    ) -> tuple[list[Task], dict[str, int]]:
         """List tasks assigned to the current user."""
         return await self.repo.list_for_user(
             user_id,
             offset=offset,
             limit=limit,
             status=status_filter,
+            task_type=task_type,
+            search=search,
         )
 
     async def _contact_assignee(self, contact_id: uuid.UUID, actor_id: str | None) -> dict[str, Any]:

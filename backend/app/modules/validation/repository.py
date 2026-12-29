@@ -25,6 +25,7 @@ class ValidationReportRepository:
         project_id: uuid.UUID,
         *,
         target_type: str | None = None,
+        target_id: str | None = None,
         limit: int = 50,
     ) -> list[ValidationReport]:
         """List validation reports for a project, optionally filtered by target_type.
@@ -39,6 +40,8 @@ class ValidationReportRepository:
         )
         if target_type:
             stmt = stmt.where(ValidationReport.target_type == target_type)
+        if target_id:
+            stmt = stmt.where(ValidationReport.target_id == target_id)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 

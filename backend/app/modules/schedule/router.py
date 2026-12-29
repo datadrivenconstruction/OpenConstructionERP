@@ -35,7 +35,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 logger = logging.getLogger(__name__)
@@ -1200,9 +1200,11 @@ async def delete_relationship_between(
 async def list_relationships(
     schedule_id: uuid.UUID,
     session: SessionDep,
+    response: Response,
     _user_id: CurrentUserId,
     payload: CurrentUserPayload,
     service: ScheduleService = Depends(_get_service),
+    offset: int = Query(default=0, ge=0, description="How many relationships to skip, to read past ``limit``."),
     limit: int = Query(
         default=200,
         ge=1,
@@ -1218,25 +1220,26 @@ async def list_relationships(
         ),
     ),
 ) -> list[RelationshipResponse]:
-    """List CPM relationships for a schedule (capped, paginated by limit).
+    """List CPM relationships for a schedule, oldest first, one page at a time.
 
-    Previously fetched every relationship without bound - a schedule with
-    a few thousand dependency rows (typical from large MS Project / P6
-    imports) would dump 10+ MB JSON on a UI grid that only renders the
-    first hundred. Capped at ``limit`` (default 200, max 500) and
-    deterministically ordered by ``created_at`` so pagination is stable.
-    Callers that need the full set should iterate via the dedicated
-    ``/cpm`` endpoint which keeps the data server-side.
+    The ``X-Total-Count`` header carries how many the schedule holds, so a
+    reader can tell a page from the whole network. The full CPM analysis runs
+    server-side in ``/cpm``.
     """
     await _verify_schedule_owner(service, session, schedule_id, _user_id, payload)
-    from sqlalchemy import select
+    from sqlalchemy import func, select
 
     from app.modules.schedule.models import ScheduleRelationship
 
+    total = await session.scalar(
+        select(func.count()).select_from(ScheduleRelationship).where(ScheduleRelationship.schedule_id == schedule_id)
+    )
+    response.headers["X-Total-Count"] = str(total or 0)
     stmt = (
         select(ScheduleRelationship)
         .where(ScheduleRelationship.schedule_id == schedule_id)
         .order_by(ScheduleRelationship.created_at.asc(), ScheduleRelationship.id.asc())
+        .offset(offset)
         .limit(limit)
     )
     result = await session.execute(stmt)

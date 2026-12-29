@@ -395,12 +395,13 @@ async def list_reports(
     session: SessionDep,
     project_id: uuid.UUID = Query(..., description="Project ID to list reports for"),
     target_type: str | None = Query(None, description="Filter by target type (boq, document, etc.)"),
+    target_id: str | None = Query(None, description="Only the reports of this bill, document or other target"),
     limit: int = Query(50, ge=1, le=200),
     service: ValidationModuleService = Depends(_get_service),
 ) -> list[ValidationReportResponse]:
     """List validation reports for a project, newest first."""
     await _require_project_access(session, project_id, user_id)
-    reports = await service.list_reports(project_id, target_type=target_type, limit=limit)
+    reports = await service.list_reports(project_id, target_type=target_type, target_id=target_id, limit=limit)
     return [ValidationReportResponse.model_validate(r) for r in reports]
 
 

@@ -316,24 +316,3 @@ async def test_bulk_delete_rfis_admin_bypass() -> None:
         )
     finally:
         _proj_repo_mod.ProjectRepository = original  # type: ignore[misc]
-
-
-# ── 5. get_stats hard cap on scan ─────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_get_stats_applies_hard_cap_on_scan() -> None:
-    """``get_stats`` must bound the per-project scan.
-
-    Pre-fix the query was ``SELECT * FROM oe_rfi_rfi WHERE project_id =
-    :pid`` with no ``LIMIT``. A noisy tenant with 100k RFIs would force
-    a full table read on every dashboard tick. The fix caps the scan
-    and surfaces the cap as a constant the test can pin.
-    """
-    from app.modules.rfi import service as svc_mod
-
-    cap = getattr(svc_mod, "_RFI_STATS_SCAN_CAP", None)
-    assert cap is not None, (
-        "RFIService.get_stats has no scan cap; large tenants pay full table read on every stats request."
-    )
-    assert isinstance(cap, int) and cap > 0, f"_RFI_STATS_SCAN_CAP must be a positive int, got {cap!r}"

@@ -4,14 +4,49 @@
 
 import uuid
 
-from sqlalchemy import func, select, update
+from sqlalchemy import ColumnElement, String, case, cast, func, literal_column, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
 from sqlalchemy.sql.elements import ClauseElement
 
+from app.core.text_search import free_text_filter
+from app.modules.contacts.models import Contact
 from app.modules.correspondence.models import Correspondence
+
+
+def _searched_columns() -> list[ColumnElement[str]]:
+    """The texts of a letter a search reads: number, subject, and both parties.
+
+    A party is stored either as a contact id or as the name somebody typed, so
+    both the stored text and the name of the contact it points to are read.
+    """
+    contact_name = func.concat_ws(" ", Contact.company_name, Contact.legal_name, Contact.first_name, Contact.last_name)
+    sender = (
+        select(contact_name)
+        .where(cast(Contact.id, String) == Correspondence.from_contact_id)
+        .correlate(Correspondence)
+        .scalar_subquery()
+    )
+    listed = case(
+        (func.json_typeof(Correspondence.to_contact_ids) == "array", Correspondence.to_contact_ids),
+        else_=literal_column("'[]'::json"),
+    )
+    recipient = func.json_array_elements_text(listed).table_valued("value")
+    recipients = (
+        select(func.string_agg(func.concat_ws(" ", recipient.c.value, contact_name), " "))
+        .select_from(recipient.outerjoin(Contact, cast(Contact.id, String) == recipient.c.value))
+        .correlate(Correspondence)
+        .scalar_subquery()
+    )
+    return [
+        Correspondence.reference_number,
+        Correspondence.subject,
+        Correspondence.from_contact_id,
+        sender,
+        recipients,
+    ]
 
 
 class CorrespondenceRepository:
@@ -32,6 +67,7 @@ class CorrespondenceRepository:
         direction: str | None = None,
         correspondence_type: str | None = None,
         status: str | None = None,
+        search: str | None = None,
     ) -> tuple[list[Correspondence], int]:
         base = select(Correspondence).where(Correspondence.project_id == project_id)
         if direction is not None:
@@ -40,6 +76,9 @@ class CorrespondenceRepository:
             base = base.where(Correspondence.correspondence_type == correspondence_type)
         if status is not None:
             base = base.where(Correspondence.status == status)
+        matches = free_text_filter(search, _searched_columns())
+        if matches is not None:
+            base = base.where(matches)
 
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()

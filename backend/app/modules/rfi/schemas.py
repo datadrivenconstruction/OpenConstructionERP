@@ -285,6 +285,7 @@ class RFIStatsResponse(BaseModel):
     )
     cost_impact_count: int = 0
     schedule_impact_count: int = 0
+    awaiting_me: int = Field(default=0, description="Draft and open requests waiting on the caller")
 
 
 class RFIVariationResponse(BaseModel):

@@ -3,6 +3,7 @@
 """​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠RFI data access layer."""
 
 import uuid
+from datetime import UTC, datetime
 
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +13,28 @@ from sqlalchemy.sql.elements import ClauseElement
 
 from app.modules.rfi.models import RFI, RFIRequestType
 from app.modules.rfi.request_types import format_request_number, number_regex
+
+#: Statuses in which somebody still owes the answer.
+UNANSWERED = ("draft", "open")
+
+
+def is_past_due(response_due_date: object, now: datetime) -> bool:
+    """True when the response deadline has passed.
+
+    The deadline is a calendar day: an RFI due today is still on time all day
+    and becomes overdue the next day. A value carrying a time is compared as an
+    instant. Unparseable values are never overdue.
+    """
+    try:
+        text = str(response_due_date).strip()
+        if len(text) == 10:
+            return now.date() > datetime.fromisoformat(text).date()
+        due = datetime.fromisoformat(text)
+        if due.tzinfo is None:
+            due = due.replace(tzinfo=UTC)
+        return now > due
+    except (TypeError, ValueError):
+        return False
 
 
 class RFIRepository:
@@ -34,6 +57,11 @@ class RFIRepository:
         with_total: bool = True,
         request_type: str | None = None,
         location_id: uuid.UUID | None = None,
+        priority: str | None = None,
+        discipline: str | None = None,
+        raised_by: uuid.UUID | None = None,
+        awaiting: uuid.UUID | None = None,
+        overdue_at: datetime | None = None,
     ) -> tuple[list[RFI], int]:
         """List a page of RFIs for a project, newest first.
 
@@ -52,6 +80,23 @@ class RFIRepository:
             base = base.where(RFI.request_type == request_type)
         if location_id is not None:
             base = base.where(RFI.location_id == location_id)
+        if priority is not None:
+            base = base.where(RFI.priority == priority)
+        if discipline is not None:
+            base = base.where(RFI.discipline == discipline)
+        if raised_by is not None:
+            base = base.where(RFI.raised_by == raised_by)
+        if awaiting is not None:
+            base = base.where(RFI.status.in_(UNANSWERED), func.coalesce(RFI.ball_in_court, RFI.assigned_to) == awaiting)
+        if overdue_at is not None:
+            # Deadlines are stored as text in more than one form, so the rule that
+            # marks a row decides which of the texts have passed.
+            deadlines = select(RFI.response_due_date).where(
+                RFI.project_id == project_id, RFI.status.in_(UNANSWERED), RFI.response_due_date.is_not(None)
+            )
+            stored = (await self.session.execute(deadlines.distinct())).scalars().all()
+            passed = [text for text in stored if is_past_due(text, overdue_at)]
+            base = base.where(RFI.status.in_(UNANSWERED), RFI.response_due_date.in_(passed))
 
         if search and search.strip():
             pattern = f"%{search.strip()}%"

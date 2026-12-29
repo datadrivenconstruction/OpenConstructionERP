@@ -155,6 +155,7 @@ class CorrespondenceService:
         direction: str | None = None,
         correspondence_type: str | None = None,
         status: str | None = None,
+        search: str | None = None,
     ) -> tuple[list[Correspondence], int]:
         return await self.repo.list_for_project(
             project_id,
@@ -163,6 +164,7 @@ class CorrespondenceService:
             direction=direction,
             correspondence_type=correspondence_type,
             status=status,
+            search=search,
         )
 
     async def update_correspondence(

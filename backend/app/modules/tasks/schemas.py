@@ -223,6 +223,10 @@ class TaskListResponse(BaseModel):
     total: int
     offset: int
     limit: int
+    status_counts: dict[str, int] = Field(
+        default_factory=dict,
+        description="How many of the matching tasks stand in each status; they add up to total.",
+    )
 
 
 class TaskStatsResponse(BaseModel):

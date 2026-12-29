@@ -171,6 +171,11 @@ async def list_correspondences(
         alias="status",
         pattern=r"^(open|awaiting_response|responded|closed)$",
     ),
+    search: str | None = Query(
+        default=None,
+        max_length=200,
+        description="Free-text search across reference number, subject, sender and recipients.",
+    ),
     _perm: None = Depends(RequirePermission("correspondence.read")),
     service: CorrespondenceService = Depends(_get_service),
 ) -> CorrespondenceListResponse:
@@ -188,6 +193,7 @@ async def list_correspondences(
         direction=direction,
         correspondence_type=type_filter,
         status=status_filter,
+        search=search,
     )
     return CorrespondenceListResponse(
         items=[_to_response(c) for c in items],

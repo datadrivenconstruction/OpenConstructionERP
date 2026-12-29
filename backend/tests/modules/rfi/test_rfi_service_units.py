@@ -59,6 +59,9 @@ class _StubSession:
             def scalars(self) -> _Scalars:
                 return _Scalars()
 
+            def all(self) -> list[Any]:
+                return rows
+
         return _Result()
 
 

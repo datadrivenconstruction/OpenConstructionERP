@@ -228,6 +228,13 @@ async def list_rfis(
         description="Filter by request type code (RFI, TQ, SQ, ...).",
     ),
     location_id: uuid.UUID | None = Query(default=None),
+    priority: str | None = Query(default=None, max_length=20),
+    discipline: str | None = Query(default=None, max_length=50),
+    view: str | None = Query(
+        default=None,
+        pattern=r"^(mine|awaiting|overdue)$",
+        description="mine: raised by the caller. awaiting: waiting on the caller. overdue: past the deadline, unanswered.",
+    ),
     service: RFIService = Depends(_get_service),
 ) -> RFIListResponse:
     """List RFIs for a project, with the size of the whole filtered set.
@@ -248,6 +255,10 @@ async def list_rfis(
         with_total=True,
         request_type=request_type.upper() if request_type else None,
         location_id=location_id,
+        priority=priority,
+        discipline=discipline,
+        view=view,
+        viewer_id=uuid.UUID(str(user_id)),
     )
     return RFIListResponse(
         items=[_to_response(r) for r in rfis],
@@ -287,7 +298,7 @@ async def rfi_stats(
     Computes total, open, overdue, avg response time, and breakdown by status.
     """
     await verify_project_access(project_id, user_id, session)
-    return await service.get_stats(project_id)
+    return await service.get_stats(project_id, viewer_id=uuid.UUID(str(user_id)))
 
 
 @router.get(

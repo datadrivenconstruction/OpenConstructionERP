@@ -83,6 +83,16 @@ def fold_text(text: str) -> str:
     return "".join(_FOLD_MAP.get(c, c) for c in text.lower())
 
 
+# ``free_text_filter`` folds more than ``fold_text`` does: the dotted capital and
+# the dotless letter of Turkish, and accented capitals, which ``lower()`` leaves
+# alone in a database created with the C locale. ``FOLD_FROM`` itself cannot
+# grow, a stored generated column is built from it.
+_TURKISH_I = str.maketrans({"\u0130": "i", "\u0131": "i"})
+_CAPITALS = {c.upper(): base for c, base in _FOLD_MAP.items() if len(c.upper()) == 1 and c.upper() not in _FOLD_MAP}
+_WIDE_FROM = FOLD_FROM + "\u0130\u0131" + "".join(_CAPITALS)
+_WIDE_TO = FOLD_TO + "ii" + "".join(_CAPITALS.values())
+
+
 def search_terms(query: str) -> list[str]:
     """Split a typed query into the terms every row has to contain."""
     return [term for term in (raw.strip(_TERM_TRIM) for raw in query.split()) if term]
@@ -114,10 +124,6 @@ def free_text_filter(
     if not terms or not columns:
         return None
 
-    folded = [folded_column(column) for column in columns]
-    return and_(
-        *(
-            or_(*(expr.like(f"%{fold_text(term).translate(_LIKE_ESCAPE)}%", escape="\\") for expr in folded))
-            for term in terms
-        )
-    )
+    folded = [func.translate(func.lower(column), _WIDE_FROM, _WIDE_TO, type_=String) for column in columns]
+    needles = [fold_text(term.translate(_TURKISH_I)).translate(_LIKE_ESCAPE) for term in terms]
+    return and_(*(or_(*(expr.like(f"%{needle}%", escape="\\") for expr in folded)) for needle in needles))
