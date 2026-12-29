@@ -11,19 +11,19 @@ from __future__ import annotations
 
 import logging
 import uuid
+from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
 # A tender is "due" when its deadline is today or within this many days.
 TENDER_DUE_WINDOW_DAYS = 2
-# Upper bound of tender rows parsed per poll; deadlines are free text.
-_TENDER_SCAN_LIMIT = 500
 
 RFI_OPEN = ("open",)
 PUNCH_OPEN = ("open", "in_progress")
@@ -64,11 +64,27 @@ def parse_deadline(raw: str | None) -> date | None:
         return None
 
 
-def tender_due_days(deadlines: list[str | None], today: date) -> tuple[int, int | None]:
-    """How many deadlines fall in [today, today + window], and the nearest one in days."""
-    horizon = today + timedelta(days=TENDER_DUE_WINDOW_DAYS)
-    days = [(d - today).days for d in map(parse_deadline, deadlines) if d is not None and today <= d <= horizon]
-    return len(days), (min(days) if days else None)
+def _due_prefixes(today: date) -> list[str]:
+    """How a readable deadline of the due window can begin: every ISO spelling of its days."""
+    prefixes: set[str] = set()
+    for ahead in range(TENDER_DUE_WINDOW_DAYS + 1):
+        day = today + timedelta(days=ahead)
+        year, week, _ = day.isocalendar()
+        prefixes |= {f"{day:%Y-%m-%d}", f"{day:%Y%m%d}", f"{year:04}-W{week:02}", f"{year:04}W{week:02}"}
+    return sorted(prefixes)
+
+
+def tender_due_days(deadlines: Mapping[str | None, int], today: date) -> tuple[int, int | None]:
+    """How many tenders are due in [today, today + window], and the nearest one in days.
+
+    ``deadlines`` maps each deadline text to the number of tenders that carry it.
+    """
+    due: Counter[int] = Counter()
+    for text, tenders in deadlines.items():
+        day = parse_deadline(text)
+        if day is not None and 0 <= (day - today).days <= TENDER_DUE_WINDOW_DAYS:
+            due[(day - today).days] += tenders
+    return due.total(), min(due, default=None)
 
 
 async def _count(session: AsyncSession, stmt: Any) -> int | None:
@@ -144,23 +160,21 @@ async def compute_nav_badges(
             put("/tasks", NavBadge(tasks, "assigned"))
 
     try:
-        async with session.begin_nested():
-            rows = (
-                (
-                    await session.execute(
-                        select(TenderPackage.deadline)
-                        .where(
-                            TenderPackage.project_id.in_(ids),
-                            TenderPackage.status.in_(TENDER_LIVE),
-                            TenderPackage.deadline.is_not(None),
-                        )
-                        .limit(_TENDER_SCAN_LIMIT)
-                    )
-                )
-                .scalars()
-                .all()
+        day = today or datetime.now(UTC).date()
+        # Deadlines are free text, so the database counts per text and only texts that may be due come back.
+        text = func.trim(TenderPackage.deadline, " \t\n\r\f\v")
+        stmt = (
+            select(TenderPackage.deadline, func.count())
+            .where(
+                TenderPackage.project_id.in_(ids),
+                TenderPackage.status.in_(TENDER_LIVE),
+                or_(*(text.startswith(prefix) for prefix in _due_prefixes(day))),
             )
-        due, nearest = tender_due_days(list(rows), today or datetime.now(UTC).date())
+            .group_by(TenderPackage.deadline)
+        )
+        async with session.begin_nested():
+            rows = (await session.execute(stmt)).all()
+        due, nearest = tender_due_days({deadline: count for deadline, count in rows}, day)
         put("/tendering", NavBadge(due, "due", "danger" if nearest == 0 else "warning", nearest))
     except Exception:
         logger.warning("nav badges: tender deadlines failed and are left out", exc_info=True)
