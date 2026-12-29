@@ -985,6 +985,7 @@ dependencies = [
  "form_urlencoded",
  "hmac",
  "http",
+ "libc",
  "rust_decimal",
  "serde",
  "serde_json",

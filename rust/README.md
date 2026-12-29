@@ -18,7 +18,7 @@ key in the environment is read at start: restart both servers after changing it.
 | `OE_RUST_LISTEN` | address to listen on, `127.0.0.1:8090` |
 | `OE_RUST_UPSTREAM` | the Python server, `http://127.0.0.1:8000` |
 | `OE_RUST_OFF`, `OE_RUST_ON` | modules or routes (`costs`, `costs.region_stats`) to give back to Python or to switch on |
-| `OE_RUST_DB_POOL` | database connections, 8 |
+| `OE_RUST_DB_POOL` | database connections, 8; half as many reads run at once |
 | `OE_RUST_ENV_FILE` | a `.env` file to read instead of Python's |
 | `OE_RUST_LOG` | log level, `info`; `oe_server=debug` says why a request was forwarded |
 

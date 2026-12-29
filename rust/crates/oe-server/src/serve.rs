@@ -32,6 +32,7 @@ use oe_core::{
     net::TrustedProxies,
     permissions::Export,
     projects,
+    room::Room,
     write::{self, Origin},
 };
 use tokio::sync::Notify;
@@ -53,6 +54,7 @@ pub struct App {
     pub settings: Arc<Settings>,
     pub table: Table,
     pub pools: Option<Pools>,
+    pub room: Room,
     /// Whether Python runs on this machine and only this machine can reach this server.
     pub beside_python: bool,
     pub upstream: Client<HttpConnector, Body>,
@@ -82,8 +84,11 @@ impl App {
             // Shorter than the shortest keep-alive Python is started with, which is 5 s.
             .pool_idle_timeout(Duration::from_secs(4))
             .build(connector);
+        let pools = settings.pools();
+        let places = pools.as_ref().map_or(1, |pools| pools.work.options().get_max_connections());
         Arc::new(Self {
-            pools: settings.pools(),
+            pools,
+            room: Room::new(places as usize),
             beside_python: settings.stays_on_this_machine(),
             open: RwLock::new(vec![None; table.entries.len()]),
             unreachable: Mutex::default(),
@@ -320,6 +325,7 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         return Err("a project in the query of a route that does not check one");
     }
 
+    let gzip = respond::takes_gzip(headers);
     let work = async {
         let segment = entry.segment.as_deref();
         let user = auth::sign_in(&app.settings.keys, &pools.door, headers, segment, &request_id, &state.key_ids).await;
@@ -340,7 +346,11 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
             projects::check(&pools.door, ctx.project()?, &user, rule).await?;
         }
         match &entry.route.handler {
-            Handler::Read(handler) => handler(ctx, user).await,
+            Handler::Read(handler) => {
+                let read = handler(ctx, user);
+                let packed = async move { read.await.map(|reply| (reply.status, respond::pack(reply.body, gzip))) };
+                app.room.run(packed).await
+            }
             Handler::Write(handler) => {
                 let agent = headers.get(header::USER_AGENT).map(HeaderValue::to_str).transpose();
                 let agent = agent.map_err(|_| Stop::Forward("an unusual User-Agent header"))?;
@@ -357,20 +367,21 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
                         app.events.notify_one();
                     }
                 };
-                write::run(&pools.change, handler, ctx, user, origin, after).await
+                let reply = write::run(&pools.change, handler, ctx, user, origin, after).await?;
+                Ok((reply.status, respond::pack(reply.body, gzip)))
             }
         }
     };
     let outcome = AssertUnwindSafe(work).catch_unwind().await.map_err(|_| "the handler panicked")?;
 
     let mut all: HeaderMap = fixed.clone();
-    let (status, body) = match outcome {
-        Ok(reply) => (reply.status, reply.body),
+    let (status, (body, packed)) = match outcome {
+        Ok(done) => done,
         Err(Stop::Forward(reason)) => return Err(reason),
         Err(Stop::Refuse(refusal)) => {
             let body = refusal.body();
             all.extend(refusal.headers);
-            (refusal.status, body)
+            (refusal.status, respond::pack(body, gzip))
         }
     };
     if app.settings.mark {
@@ -381,8 +392,8 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         tracing::warn!(route = entry.route.path, ?took, status = status.as_u16(), "slow request");
     }
     Ok(respond::build(
-        Answer { status, headers: all, body },
-        &About { request: headers, request_id: &request_id, language, took },
+        Answer { status, headers: all, body, packed },
+        &About { request_id: &request_id, language, took },
     ))
 }
 
