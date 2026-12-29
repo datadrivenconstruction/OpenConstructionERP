@@ -1,0 +1,49 @@
+//! Procurement: purchase orders, goods receipts and what was released of retention.
+
+mod money;
+mod orders;
+mod receipts;
+
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, stored::failed};
+use serde::Serialize;
+
+const PERMISSION: Option<&str> = Some("procurement.read");
+
+#[must_use]
+pub fn module() -> Module {
+    let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
+    let by_order = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the order" };
+    let by_query = Access::NoProject {
+        permission: PERMISSION,
+        reason: "the handler checks the project named in the query, or that of the order",
+    };
+    Module::new("procurement")
+        .get("list", "/api/v1/procurement/", of_project, State::On, orders::list)
+        .reading(|ctx| {
+            orders::page(ctx)?;
+            orders::search(ctx).map(drop)
+        })
+        .get("next_number", "/api/v1/procurement/next-number/", of_project, State::On, next_number)
+        .get("receipts", "/api/v1/procurement/goods-receipts/", by_query, State::On, receipts::list)
+        .get("detail", "/api/v1/procurement/{po_id}", by_order, State::On, orders::detail)
+        .get("releases", "/api/v1/procurement/{po_id}/retainage-releases/", by_order, State::On, orders::releases)
+}
+
+#[derive(Serialize)]
+struct Next {
+    po_number: String,
+}
+
+/// The largest number as a number, so that PO-1000 comes after PO-999.
+async fn next_number(ctx: Ctx, _: Principal) -> Outcome {
+    let largest: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(max(CAST(substr(po_number, 4) AS integer)), 0)::bigint FROM oe_procurement_po \
+          WHERE project_id = $1 AND po_number ~ '^PO-[0-9]+$'",
+    )
+    .bind(ctx.project()?)
+    .fetch_one(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let next = largest.checked_add(1).ok_or(Stop::Forward("a number beyond counting"))?;
+    Reply::json(&Next { po_number: format!("PO-{next:03}") })
+}

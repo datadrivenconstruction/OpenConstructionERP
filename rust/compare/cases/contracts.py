@@ -1,0 +1,476 @@
+"""Contracts: the register, one contract and what hangs on it, the claims and two summaries."""
+
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from kit import Case, World
+
+TABLES = [
+    "oe_contracts_progress_claim_line",
+    "oe_contracts_progress_claim",
+    "oe_contracts_party",
+    "oe_contracts_document",
+    "oe_contracts_milestone",
+    "oe_contracts_eot_claim",
+    "oe_contracts_final_account",
+    "oe_contracts_retention_schedule",
+    "oe_contracts_fee_structure",
+    "oe_contracts_gainshare_configuration",
+    "oe_contracts_ld_clause",
+    "oe_contracts_type_configuration",
+    "oe_contracts_contract_line",
+    "oe_contracts_contract",
+    "oe_subcontractors_subcontractor",
+    "oe_contacts_contact",
+]
+ROOT = "/api/v1/contracts"
+CONTRACTS = ROOT + "/contracts"
+START = datetime(2026, 4, 5, 6, 7, 8, tzinfo=UTC)
+ID = "c0417ac7-0000-4000-8000-0000000000{:02}"
+FULL, BARE, FOREIGN, ARCHIVED, LEGACY, SPELLED, UNNAMED = (ID.format(i) for i in range(7))
+CLAIM, DISPUTED, FOREIGN_CLAIM = (ID.format(i) for i in range(10, 13))
+PARTY, DOCUMENT, MILESTONE, EXTENSION, ACCOUNT, SCHEDULE, FEE, GAINSHARE, DAMAGES = (
+    ID.format(i) for i in range(20, 29)
+)
+COMPANY, PERSON, REGISTERED, TRADE = (ID.format(i) for i in range(30, 34))
+UNKNOWN = ID.format(99)
+
+#: The record each route with an id reads in the general cases.
+_OF_FULL = ("", "/lines", "/counterparty", "/parties", "/documents", "/milestones", "/milestone-schedule")
+BASE = {
+    **{f"{CONTRACTS}/{{contract_id}}{tail}": f"{CONTRACTS}/{FULL}{tail}" for tail in _OF_FULL},
+    f"{CONTRACTS}/{{contract_id}}/eot-claims": f"{CONTRACTS}/{FULL}/eot-claims",
+    f"{CONTRACTS}/{{contract_id}}/eot-summary": f"{CONTRACTS}/{FULL}/eot-summary",
+    f"{CONTRACTS}/parties/{{party_id}}": f"{CONTRACTS}/parties/{PARTY}",
+    f"{CONTRACTS}/documents/{{document_id}}": f"{CONTRACTS}/documents/{DOCUMENT}",
+    f"{CONTRACTS}/milestones/{{milestone_id}}": f"{CONTRACTS}/milestones/{MILESTONE}",
+    f"{CONTRACTS}/eot-claims/{{eot_id}}": f"{CONTRACTS}/eot-claims/{EXTENSION}",
+    f"{ROOT}/progress-claims/": f"{ROOT}/progress-claims/?contract_id={FULL}",
+    f"{ROOT}/progress-claims/{{claim_id}}": f"{ROOT}/progress-claims/{CLAIM}",
+    f"{ROOT}/progress-claims/{{claim_id}}/lines": f"{ROOT}/progress-claims/{CLAIM}/lines",
+    f"{ROOT}/final-accounts/{{account_id}}": f"{ROOT}/final-accounts/{ACCOUNT}",
+    f"{ROOT}/retention-schedules/{{schedule_id}}": f"{ROOT}/retention-schedules/{SCHEDULE}",
+    f"{ROOT}/fee-structures/{{fee_id}}": f"{ROOT}/fee-structures/{FEE}",
+    f"{ROOT}/gainshare-configurations/{{config_id}}": f"{ROOT}/gainshare-configurations/{GAINSHARE}",
+    f"{ROOT}/ld-clauses/{{ld_id}}": f"{ROOT}/ld-clauses/{DAMAGES}",
+}
+
+_MANY = """
+    INSERT INTO oe_contracts_contract (id, created_at, updated_at, project_id, code, title, contract_type,
+        counterparty_type, total_value, currency, retention_percent, retention_release_event, status)
+    SELECT gen_random_uuid()::text, $1::timestamptz - i * interval '1 minute', $1, $2,
+           'C-' || lpad(i::text, 6, '0'), 'contract ' || i, CASE WHEN i % 3 = 0 THEN 'lump_sum' ELSE 'gmp' END,
+           CASE WHEN i % 2 = 0 THEN 'client' ELSE 'subcontractor' END, i / 7.0, 'EUR', i % 11,
+           'substantial_completion', CASE i % 3 WHEN 0 THEN 'draft' ELSE 'active' END
+      FROM generate_series(1, $3::int) AS i"""
+
+
+def when(minutes: int) -> dict[str, datetime]:
+    return {"created_at": START + timedelta(days=1, minutes=minutes), "updated_at": START}
+
+
+async def contract(world: World, id: str, project: str, code: str, at: int, **values: Any) -> None:
+    row = {
+        "id": id,
+        "project_id": world.projects[project],
+        "code": code,
+        "title": code,
+        "contract_type": "lump_sum",
+        "counterparty_type": "client",
+        "total_value": Decimal("0"),
+        "currency": "EUR",
+        "retention_percent": Decimal("0"),
+        "retention_release_event": "substantial_completion",
+        "status": "draft",
+        **when(at),
+        **values,
+    }
+    await world.add("oe_contracts_contract", **row)
+
+
+async def people(world: World) -> None:
+    contact = {"contact_type": "client", "is_platform_user": False, "is_active": True}
+    await world.add("oe_contacts_contact", id=COMPANY, company_name="Müller Bau GmbH ", first_name="Jo", **contact)
+    await world.add("oe_contacts_contact", id=PERSON, company_name="", first_name="Zoë", last_name=None, **contact)
+    await world.add("oe_contacts_contact", id=REGISTERED, legal_name="Ελληνική ΑΕ", **contact)
+    await world.add(
+        "oe_subcontractors_subcontractor",
+        id=TRADE,
+        legal_name="Dach & Fach KG",
+        trade_name="",
+        prequalification_status="approved",
+        is_active=True,
+    )
+
+
+async def claims(world: World, lines: list[str]) -> None:
+    head = {
+        "contract_id": FULL,
+        "gross_amount": Decimal("1000.5"),
+        "retention_amount": Decimal("50.025"),
+        "prior_claims_total": Decimal("0"),
+        "net_due": Decimal("950.4750"),
+        "currency": "EUR",
+    }
+    await world.add(
+        "oe_contracts_progress_claim",
+        id=CLAIM,
+        claim_number="AR-01",
+        status="approved",
+        period_start="2026-03-01",
+        period_end="2026-03-31",
+        claim_date="2026-04-01",
+        submitted_at="2026-04-02T03:04:05+00:00",
+        period_from=date(2026, 3, 1),
+        period_to=date(2026, 3, 31),
+        application_date=date(2026, 4, 1),
+        completed_stored_to_date=Decimal("1000.5"),
+        retention_held_to_date=Decimal("-0.0001"),
+        submitted_gross_amount=Decimal("1100"),
+        metadata='{"b": [1, 2.50], "a": "Ü"}',
+        **head,
+        **when(1),
+    )
+    await world.add("oe_contracts_progress_claim", id=DISPUTED, claim_number="AR-02", status="draft", **head, **when(2))
+    figures = {
+        "period_completed_qty": Decimal("10"),
+        "period_completed_value": Decimal("1234.5678"),
+        "period_completed_pct": Decimal("12.5"),
+        "cumulative_completed_value": Decimal("1234.5678"),
+    }
+    for at, line in enumerate(lines):
+        extra: dict[str, Any] = {}
+        if at == 0:
+            extra = {"assessed_qty": Decimal("9.5"), "certified_qty": Decimal("9.5"), "submitted_qty": Decimal("10")}
+        if at == 1:
+            extra = {"assessed_recorded_at": START, "prior_completed_value": Decimal("0")}
+        await world.add(
+            "oe_contracts_progress_claim_line", progress_claim_id=CLAIM, contract_line_id=line, **figures, **extra
+        )
+    # Certified above what was assessed: the finding Python words.
+    await world.add(
+        "oe_contracts_progress_claim_line",
+        progress_claim_id=DISPUTED,
+        contract_line_id=lines[0],
+        assessed_qty=Decimal("5"),
+        certified_qty=Decimal("6"),
+        **figures,
+    )
+    await world.add(
+        "oe_contracts_progress_claim",
+        id=FOREIGN_CLAIM,
+        claim_number="F-1",
+        status="draft",
+        **{**head, "contract_id": FOREIGN},
+        **when(3),
+    )
+
+
+async def children(world: World) -> None:
+    for at, (role, kind, party, shown) in enumerate(
+        (
+            ("client", "contact", COMPANY, "as written"),
+            ("architect", "contact", PERSON, ""),
+            ("engineer", "contact", REGISTERED, ""),
+            ("contractor", "subcontractor", TRADE, "Dach"),
+            ("manager", "user", world.people["ben"], ""),
+            ("notary", "external", None, "Dr. Süß"),
+            ("witness", "none", None, ""),
+            ("guarantor", "contact", UNKNOWN, ""),
+        )
+    ):
+        await world.add(
+            "oe_contracts_party",
+            **({"id": PARTY} if at == 0 else {}),
+            contract_id=FULL,
+            party_role=role,
+            party_type=kind,
+            party_id=party,
+            display_name=shown,
+            is_primary=at in (3, 4),
+            contact_details='{"phone": "+49 1", "n": 1.50}',
+            **when(at),
+        )
+    for at, role in enumerate(("signed", "annex", "annex")):
+        await world.add(
+            "oe_contracts_document",
+            **({"id": DOCUMENT} if at == 0 else {}),
+            contract_id=FULL,
+            document_id=UNKNOWN if at == 1 else None,
+            doc_role=role,
+            title=f"Anlage {at}",
+            version="1.0",
+            **when(at),
+        )
+    for at, (value, share) in enumerate(
+        ((Decimal("0"), None), (Decimal("2500.5"), Decimal("10")), (None, Decimal("12.5")), (None, None))
+    ):
+        await world.add(
+            "oe_contracts_milestone",
+            **({"id": MILESTONE} if at == 1 else {}),
+            contract_id=FULL,
+            code=f"M-{at}",
+            name=f"Abnahme {at}",
+            planned_date=None if at == 3 else f"2026-0{at + 5}-01",
+            value=value,
+            percent_of_contract=share,
+            trigger="date",
+            status="planned",
+            lag_days=-at,
+            payment_terms_days=30 if at else None,
+            **when(at),
+        )
+    for at, (status, claimed, granted, revised) in enumerate(
+        (
+            ("draft", 5, 0, None),
+            ("granted", 10, 8, "2026-09-01"),
+            ("partially_granted", 7, 3, "2026-08-15"),
+            ("rejected", 4, 4, ""),
+            ("under_review", 0, 0, None),
+            ("withdrawn", 2, 0, "2026-07-01"),
+        )
+    ):
+        await world.add(
+            "oe_contracts_eot_claim",
+            **({"id": EXTENSION} if at == 1 else {}),
+            contract_id=FULL,
+            eot_number=f"EOT-{at}",
+            cause_category="weather",
+            description="Regen",
+            days_claimed=claimed,
+            days_granted=granted,
+            status=status,
+            revised_completion_date=revised,
+            **when(at),
+        )
+
+
+async def singles(world: World) -> None:
+    await world.add(
+        "oe_contracts_final_account",
+        id=ACCOUNT,
+        contract_id=FULL,
+        final_contract_value=Decimal("100000.1"),
+        total_paid=Decimal("0"),
+        retention_held=Decimal("5000.005"),
+        retention_released=Decimal("0"),
+        final_balance=Decimal("-12.34"),
+        status="draft",
+        notes="Schluss",
+    )
+    await world.add(
+        "oe_contracts_retention_schedule",
+        id=SCHEDULE,
+        contract_id=FULL,
+        accrual_rule='{"percent": 5.0, "cap": "10.00"}',
+        release_rule="{}",
+    )
+    await world.add(
+        "oe_contracts_fee_structure",
+        id=FEE,
+        contract_id=FULL,
+        fee_type="percentage",
+        fee_percent=Decimal("7.5"),
+        sliding_scale='[{"upto": 1000000, "percent": 8.0}]',
+        max_fee=Decimal("0"),
+    )
+    await world.add(
+        "oe_contracts_gainshare_configuration",
+        id=GAINSHARE,
+        contract_id=FULL,
+        target_cost=Decimal("1000000"),
+        gmp_cap=Decimal("1100000.55"),
+        savings_split_owner_pct=Decimal("60"),
+        savings_split_contractor_pct=Decimal("40"),
+        overrun_responsibility="contractor",
+    )
+    await world.add(
+        "oe_contracts_ld_clause",
+        id=DAMAGES,
+        contract_id=FULL,
+        per_day_amount=Decimal("250"),
+        currency="EUR",
+        enforcement_status="active",
+    )
+    for kind, name in (("gmp", "GMP"), ("lump_sum", "Pauschal")):
+        await world.add(
+            "oe_contracts_type_configuration",
+            contract_type=kind,
+            display_name=name,
+            allowed_fields='["a", "b"]',
+            default_fee_structure='{"percent": 5}',
+            schema_version="1",
+        )
+
+
+async def seed(world: World) -> None:
+    await people(world)
+    many = min(world.scale, 5000)
+    await world.db.execute(_MANY, START, world.projects["shared"], many)
+    await contract(
+        world,
+        FULL,
+        "shared",
+        "A-1",
+        1,
+        title='Rohbau "Süd"\n',
+        counterparty_id=COMPANY,
+        start_date="2026-01-01",
+        end_date="2026-12-31",
+        total_value=Decimal("1234567.8900"),
+        original_contract_value=Decimal("1000000"),
+        retention_percent=Decimal("5"),
+        pay_when_paid=True,
+        status="active",
+        signed_at="2026-01-02T00:00:00+00:00",
+        terms='{"z": 1, "a": {"n": 0.10}}',
+        tax_components='[{"code": "VAT", "rate": "19"}]',
+        template_code="VOB",
+        template_version=2,
+        metadata='{"note": "Ü"}',
+    )
+    await contract(world, BARE, "shared", "A-2", 2, counterparty_type="subcontractor", counterparty_id=TRADE)
+    await contract(world, LEGACY, "shared", "A-3", 3, retention_release_event="handover", counterparty_id=PERSON)
+    await contract(world, UNNAMED, "shared", "A-4", 4, counterparty_id=UNKNOWN)
+    await contract(world, FOREIGN, "foreign", "F-1", 1)
+    await contract(world, ARCHIVED, "archived", "X-1", 1)
+    # A spelling only Python folds, in a project no list case counts on.
+    await contract(world, SPELLED, "company", "S-1", 1, retention_release_event=" Handover")
+
+    lines = []
+    for at, code in enumerate(("02.010", "01.010", "01.020")):
+        lines.append(
+            await world.add(
+                "oe_contracts_contract_line",
+                contract_id=FULL,
+                code=code,
+                description=f"Beton {code}",
+                line_type="work",
+                unit="m³",
+                quantity=Decimal("12.5"),
+                unit_rate=Decimal("98.7654"),
+                total_value=Decimal("1234.5675"),
+                order_index=1 if at else 2,
+                **when(at),
+            )
+        )
+    await claims(world, lines[:2])
+    await children(world)
+    await singles(world)
+    for table in TABLES:
+        await world.db.execute(f"ANALYZE {table}")
+
+
+def size(wanted: int):  # noqa: ANN201
+    return lambda body: len(body) == wanted
+
+
+def items(wanted: int):  # noqa: ANN201
+    return lambda body: len(body["items"]) == wanted
+
+
+LIST = CONTRACTS + "/?project_id="
+CLAIMS = ROOT + "/progress-claims/?contract_id="
+ONE = f"{CONTRACTS}/{FULL}"
+EMPTY = [
+    Case("no contracts", LIST + "{shared}", check=lambda body: body["total"] == 0 and body["limit"] == 50),
+    Case("no types", ROOT + "/type-configurations/", check=size(0)),
+]
+
+#: Every route that reads one contract by its id, and the tail of its path.
+_TAILS = (*_OF_FULL, "/eot-claims", "/eot-summary")
+_SINGLE = (
+    ("party", f"{CONTRACTS}/parties", PARTY),
+    ("document", f"{CONTRACTS}/documents", DOCUMENT),
+    ("milestone", f"{CONTRACTS}/milestones", MILESTONE),
+    ("extension", f"{CONTRACTS}/eot-claims", EXTENSION),
+    ("final account", f"{ROOT}/final-accounts", ACCOUNT),
+    ("retention schedule", f"{ROOT}/retention-schedules", SCHEDULE),
+    ("fee structure", f"{ROOT}/fee-structures", FEE),
+    ("gainshare", f"{ROOT}/gainshare-configurations", GAINSHARE),
+    ("damages clause", f"{ROOT}/ld-clauses", DAMAGES),
+    ("claim", f"{ROOT}/progress-claims", CLAIM),
+)
+
+CASES = [
+    Case("the register", LIST + "{shared}", check=items(50)),
+    Case("the register, German", LIST + "{shared}", headers={"Accept-Language": "de"}),
+    Case("the largest page", LIST + "{shared}&limit=200", check=items(200)),
+    Case("a page", LIST + "{shared}&limit=6&offset=2", check=items(6)),
+    Case("a page after the end", LIST + "{shared}&offset=1000000", check=items(0)),
+    Case("by status", LIST + "{shared}&status=active&limit=200"),
+    Case("by counterparty and type", LIST + "{shared}&counterparty_type=subcontractor&contract_type=lump_sum"),
+    Case("by an empty status", LIST + "{shared}&status=", check=items(0)),
+    *(
+        Case(f"the register with {query}", f"{LIST}{{shared}}&{query}", expect=422, by="python")
+        for query in ("limit=0", "limit=201", "offset=-1", "limit=x")
+    ),
+    Case("contracts of no project", CONTRACTS + "/", expect=422, by="python"),
+    Case("a spelled release event", f"{CONTRACTS}/{SPELLED}", who="lead", by="python"),
+    Case(
+        "a legacy release event",
+        f"{CONTRACTS}/{LEGACY}",
+        check=lambda body: body["retention_release_event"] == "substantial_completion",
+    ),
+    Case("a full contract", ONE, check=lambda body: body["retention_percent"] == "5.00"),
+    Case("a bare contract", f"{CONTRACTS}/{BARE}", check=lambda body: body["tax_components"] is None),
+    Case("contract of an archived project", f"{CONTRACTS}/{ARCHIVED}", who="lead"),
+    Case("contract id that is none", f"{CONTRACTS}/nothing", expect=0, by="python"),
+    Case("contract id in capitals", f"{CONTRACTS}/{FULL.upper()}", expect=0, by="python"),
+    *(Case(f"unknown contract{tail}", f"{CONTRACTS}/{UNKNOWN}{tail}", expect=404, by="python") for tail in _TAILS),
+    *(Case(f"foreign contract{tail}", f"{CONTRACTS}/{FOREIGN}{tail}", who="stranger", expect=404) for tail in _TAILS),
+    *(Case(f"contract without anything{tail}", f"{CONTRACTS}/{BARE}{tail}") for tail in _TAILS),
+    Case("foreign contract, administrator", f"{CONTRACTS}/{FOREIGN}", who="admin"),
+    Case("lines", ONE + "/lines", check=lambda body: [row["billed"] for row in body] == [True, False, True]),
+    Case("counterparty", ONE + "/counterparty", check=lambda body: body["resolved_name"] == "Müller Bau GmbH "),
+    Case(
+        "counterparty, a subcontractor",
+        f"{CONTRACTS}/{BARE}/counterparty",
+        check=lambda body: body["resolved_name"] == "Dach & Fach KG",
+    ),
+    Case("counterparty, a person", f"{CONTRACTS}/{LEGACY}/counterparty"),
+    Case("counterparty not on file", f"{CONTRACTS}/{UNNAMED}/counterparty"),
+    Case("parties", ONE + "/parties", check=size(8)),
+    Case("documents", ONE + "/documents", check=size(3)),
+    Case("documents of one role", ONE + "/documents?doc_role=annex", check=size(2)),
+    Case("documents of an empty role", ONE + "/documents?doc_role=", check=size(0)),
+    Case("milestones", ONE + "/milestones", check=size(4)),
+    Case(
+        "milestone schedule",
+        ONE + "/milestone-schedule",
+        check=lambda body: (
+            [row["value"] for row in body["milestones"]] == ["0", "2500.5000", "154320.9862", "0"]
+            and body["scheduled_value"] == "156821.4862"
+        ),
+    ),
+    Case("extensions", ONE + "/eot-claims", check=size(6)),
+    Case("extensions by status", ONE + "/eot-claims?status=granted", check=size(1)),
+    Case(
+        "extension summary",
+        ONE + "/eot-summary",
+        check=lambda body: body["total_days_granted"] == 11 and body["latest_revised_completion_date"] == "2026-09-01",
+    ),
+    *(Case(name, f"{root}/{id}") for name, root, id in _SINGLE),
+    *(Case(f"unknown {name}", f"{root}/{UNKNOWN}", expect=404, by="python") for name, root, _ in _SINGLE),
+    *(Case(f"foreign {name}", f"{root}/{id}", who="stranger", expect=404) for name, root, id in _SINGLE),
+    Case("claims", CLAIMS + FULL, check=lambda body: body["total"] == 2),
+    Case("claims, a page", CLAIMS + FULL + "&limit=1&offset=1", check=items(1)),
+    Case("claims by status", CLAIMS + FULL + "&status=approved", check=items(1)),
+    Case("claims of a bare contract", CLAIMS + BARE, check=items(0)),
+    Case("claims of an unknown contract", CLAIMS + UNKNOWN, expect=404, by="python"),
+    Case("claims of a foreign contract", CLAIMS + FOREIGN, who="stranger", expect=404),
+    Case("claims of no contract", ROOT + "/progress-claims/", expect=422, by="python"),
+    Case("claims of an id that is none", CLAIMS + "nothing", expect=422, by="python"),
+    Case("claims with a bad page", CLAIMS + FULL + "&limit=201", expect=422, by="python"),
+    Case("claim lines", f"{ROOT}/progress-claims/{CLAIM}/lines", check=size(2)),
+    Case("claim lines with a finding", f"{ROOT}/progress-claims/{DISPUTED}/lines", by="python"),
+    Case("claim lines of an unknown claim", f"{ROOT}/progress-claims/{UNKNOWN}/lines", expect=404, by="python"),
+    Case(
+        "claim lines of a foreign claim",
+        f"{ROOT}/progress-claims/{FOREIGN_CLAIM}/lines",
+        who="stranger",
+        expect=404,
+    ),
+    Case("types", ROOT + "/type-configurations/", check=size(2)),
+]
