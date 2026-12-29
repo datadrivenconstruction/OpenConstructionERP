@@ -4,8 +4,7 @@
 //! opened, or a record that is not there, is left to Python.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
-    moment, projects,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
     text::is_id,
 };

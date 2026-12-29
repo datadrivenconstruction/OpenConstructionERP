@@ -354,9 +354,9 @@ fn certified(row: &Agreement) -> Result<bool, Stop> {
         return Ok(true);
     }
     let configured = |settings: &Value| {
-        settings.as_object().is_some_and(|fields| {
-            ["preset", "lines"].iter().any(|name| fields.get(*name).is_some_and(truthy))
-        })
+        settings
+            .as_object()
+            .is_some_and(|fields| ["preset", "lines"].iter().any(|name| fields.get(*name).is_some_and(truthy)))
     };
     if let Some(own @ Value::Object(_)) = row.metadata.0.get("hakedis") {
         return Ok(configured(own));
