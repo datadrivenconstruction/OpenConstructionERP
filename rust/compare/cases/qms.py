@@ -1,10 +1,8 @@
 """Quality: plans, inspections and hold points, non-conformances, punch items, audits, calibrations."""
 
 import json
-import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Any
 
 from generated.qms import CASES as LISTED
 from generated.qms import ROWS
