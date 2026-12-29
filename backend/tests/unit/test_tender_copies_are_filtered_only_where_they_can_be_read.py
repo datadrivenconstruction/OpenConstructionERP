@@ -13,7 +13,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from sqlalchemy import exists, func, select, text, union_all
+from sqlalchemy import exists, func, inspect, select, text, union_all
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import aliased, configure_mappers, joinedload, selectinload
 
@@ -69,6 +69,9 @@ def test_the_tables_are_those_the_filters_are_about() -> None:
 
 @pytest.mark.parametrize("entity", _HIDDEN, ids=lambda cls: cls.__name__)
 def test_every_way_to_a_filtered_table_keeps_all_filters(entity: Any) -> None:
+    # Built on an entity without relationships: nothing but the form itself keeps the filters.
+    assert not inspect(UserSession).relationships
+    assert _added(select(UserSession)) == 0
     other = aliased(entity)
     cte = select(entity.id).cte("picked")
     sub = select(entity.id).subquery()
@@ -78,22 +81,22 @@ def test_every_way_to_a_filtered_table_keeps_all_filters(entity: Any) -> None:
         "count": select(func.count()).select_from(entity),
         "alias": select(other),
         "alias column": select(other.id),
-        "second entity": select(User.id, entity.id),
-        "only in where": select(User).where(User.id == entity.id),
-        "only in order by": select(User).order_by(entity.id),
-        "only in having": select(User.role).group_by(User.role).having(func.count(entity.id) > 1),
-        "join": select(User).join(entity, entity.id == User.id),
-        "joined alias": select(User).join(other, other.id == User.id),
-        "in subquery": select(User).where(User.id.in_(select(entity.id))),
-        "exists": select(User).where(exists().where(entity.id == User.id)),
+        "second entity": select(UserSession.id, entity.id),
+        "only in where": select(UserSession).where(UserSession.id == entity.id),
+        "only in order by": select(UserSession).order_by(entity.id),
+        "only in having": select(UserSession.sid).group_by(UserSession.sid).having(func.count(entity.id) > 1),
+        "join": select(UserSession).join(entity, entity.id == UserSession.id),
+        "joined alias": select(UserSession).join(other, other.id == UserSession.id),
+        "in subquery": select(UserSession).where(UserSession.id.in_(select(entity.id))),
+        "exists": select(UserSession).where(exists().where(entity.id == UserSession.id)),
         "from subquery": select(sub.c.id),
         "cte": select(cte.c.id),
         "union": union_all(select(entity.id), select(entity.id)),
         "from_statement": select(entity).from_statement(text(f"select * from {entity.__tablename__}")),
         "text": text(f"select * from {entity.__tablename__}"),
-        "text criterion": select(User).where(text(f"exists (select 1 from {entity.__tablename__})")),
+        "text criterion": select(UserSession).where(text(f"exists (select 1 from {entity.__tablename__})")),
         "core table": select(entity.__table__),
-        "core table beside an entity": select(User.id, entity.__table__.c.id),
+        "core table beside an entity": select(UserSession.id, entity.__table__.c.id),
     }
     assert [name for name, stmt in forms.items() if _added(stmt) != _all_filters()] == []
 
@@ -109,7 +112,7 @@ def test_relationships_to_a_filtered_table_keep_all_filters() -> None:
     }
     assert [name for name, stmt in forms.items() if _added(stmt) != _all_filters()] == []
     for load in ("is_relationship_load", "is_column_load"):
-        assert _added(select(User), **{load: True}) == _all_filters()
+        assert _added(select(UserSession), **{load: True}) == _all_filters()
 
 
 def test_an_unrelated_statement_is_left_as_it_was() -> None:
@@ -140,8 +143,9 @@ def test_an_error_while_looking_keeps_all_filters(monkeypatch: pytest.MonkeyPatc
     def broken(*_args: Any) -> bool:
         raise RuntimeError("not understood")
 
+    assert _added(select(UserSession)) == 0
     monkeypatch.setattr(statement_reach, "_is_harmless", broken)
-    assert _added(select(User)) == _all_filters()
+    assert _added(select(UserSession)) == _all_filters()
 
 
 def test_the_two_hooks_do_not_weaken_each_other() -> None:

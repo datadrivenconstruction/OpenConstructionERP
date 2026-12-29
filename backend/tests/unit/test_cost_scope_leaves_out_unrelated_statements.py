@@ -27,6 +27,7 @@ from sqlalchemy import (
     column,
     exists,
     func,
+    inspect,
     literal_column,
     select,
     table,
@@ -50,7 +51,7 @@ from sqlalchemy.types import TypeDecorator
 
 from app.core import cost_scope, statement_reach
 from app.modules.costs.models import CostCatalog, CostItem
-from app.modules.users.models import User, UserSession
+from app.modules.users.models import APIKey, User, UserMfa, UserSession
 from tests._pg import _import_all_models, transactional_session
 
 _UID = uuid.uuid4()
@@ -77,6 +78,18 @@ class Dog(Animal):
 
 class Cat(Animal):
     pass
+
+
+class Folder:
+    """An entity one relationship away from the one that has cost items."""
+
+
+class Linked:
+    """An entity whose relationship goes through the cost item table."""
+
+
+class Ordered:
+    """An entity whose relationship is sorted by a query on cost items."""
 
 
 class Computed:
@@ -117,6 +130,56 @@ _dog = Table("t_dog", _reg.metadata, Column("id", ForeignKey("t_animal.id"), pri
 _reg.map_imperatively(Animal, _animal, polymorphic_on=_animal.c.kind, polymorphic_identity="animal")
 _reg.map_imperatively(Dog, _dog, inherits=Animal, polymorphic_identity="dog")
 _reg.map_imperatively(Cat, inherits=Animal, polymorphic_identity="cat")
+_folder = Table("t_folder", _reg.metadata, Column("id", Uuid, primary_key=True))
+_reg.map_imperatively(
+    Folder,
+    _folder,
+    properties={
+        "catalogs": relationship(
+            CatalogWithItems,
+            primaryjoin=_folder.c.id == _CATALOGS.c.id,
+            foreign_keys=_CATALOGS.c.id,
+            viewonly=True,
+        )
+    },
+)
+_plain = Table("t_plain", _reg.metadata, Column("id", Uuid, primary_key=True), Column("up", Uuid))
+
+
+class Plain:
+    """The harmless target of the next two."""
+
+
+_reg.map_imperatively(Plain, _plain)
+_linked = Table("t_linked", _reg.metadata, Column("id", Uuid, primary_key=True))
+_reg.map_imperatively(
+    Linked,
+    _linked,
+    properties={
+        "plain": relationship(
+            Plain,
+            secondary=_ITEMS,
+            primaryjoin=_linked.c.id == _ITEMS.c.catalog_id,
+            secondaryjoin=_plain.c.id == _ITEMS.c.id,
+            foreign_keys=[_ITEMS.c.catalog_id, _ITEMS.c.id],
+            viewonly=True,
+        )
+    },
+)
+_ordered = Table("t_ordered", _reg.metadata, Column("id", Uuid, primary_key=True))
+_reg.map_imperatively(
+    Ordered,
+    _ordered,
+    properties={
+        "plain": relationship(
+            Plain,
+            primaryjoin=_ordered.c.id == _plain.c.up,
+            foreign_keys=_plain.c.up,
+            order_by=select(func.count(_ITEMS.c.id)).scalar_subquery(),
+            viewonly=True,
+        )
+    },
+)
 _computed = Table("t_computed", _reg.metadata, Column("id", Integer, primary_key=True))
 _item_count = select(func.count(_ITEMS.c.id)).scalar_subquery()
 _reg.map_imperatively(Computed, _computed, properties={"n": column_property(_item_count)})
@@ -147,6 +210,8 @@ def _after_listener(statement: Any, **flags: bool) -> Any:
 def _unrelated() -> dict[str, Any]:
     return {
         "entity": select(User).where(User.id == _UID),
+        "entity without relationships": select(UserSession).where(UserSession.sid == "s"),
+        "entity on the other side": select(APIKey).where(APIKey.user_id == _UID),
         "columns": select(User.id, User.email.label("mail")).where(
             User.is_active.is_(True), User.role.in_(["a", "b"]), User.deleted_at.is_(None)
         ),
@@ -164,6 +229,7 @@ def _unrelated() -> dict[str, Any]:
 
 
 def _reaching_or_unproven() -> dict[str, Any]:
+    # Built on an entity without relationships: nothing but the form itself keeps the rule.
     cte = select(CostItem.id).cte("picked")
     sub = select(CostItem.id).subquery()
     other = aliased(CostItem)
@@ -172,38 +238,38 @@ def _reaching_or_unproven() -> dict[str, Any]:
         "column": select(CostItem.id),
         "count": select(func.count(CostItem.id)),
         "select_from": select(func.count()).select_from(CostItem),
-        "second entity": select(User.id, CostItem.id),
-        "only in where": select(User).where(User.id == CostItem.catalog_id),
-        "only in order by": select(User).order_by(CostItem.code),
-        "only in group by": select(User.role).group_by(User.role, CostItem.code),
-        "only in having": select(User.role).group_by(User.role).having(func.count(CostItem.id) > 1),
-        "inside a function": select(User.id, func.coalesce(CostItem.code, "")),
-        "join": select(User).join(CostItem, CostItem.catalog_id == User.id),
-        "join on clause": select(User).join(UserSession, UserSession.user_id == CostItem.catalog_id),
-        "join_from": select(User.id).join_from(User, CostItem, CostItem.catalog_id == User.id),
+        "second entity": select(UserSession.id, CostItem.id),
+        "only in where": select(UserSession).where(UserSession.id == CostItem.catalog_id),
+        "only in order by": select(UserSession).order_by(CostItem.code),
+        "only in group by": select(UserSession.sid).group_by(UserSession.sid, CostItem.code),
+        "only in having": select(UserSession.sid).group_by(UserSession.sid).having(func.count(CostItem.id) > 1),
+        "inside a function": select(UserSession.id, func.coalesce(CostItem.code, "")),
+        "join": select(UserSession).join(CostItem, CostItem.catalog_id == UserSession.id),
+        "join on clause": select(UserSession).join(UserMfa, UserMfa.user_id == CostItem.catalog_id),
+        "join_from": select(UserSession.id).join_from(UserSession, CostItem, CostItem.catalog_id == UserSession.id),
         "alias": select(other),
         "alias column": select(other.id),
-        "joined alias": select(User).join(other, other.catalog_id == User.id),
-        "in subquery": select(User).where(User.id.in_(select(CostItem.catalog_id))),
-        "exists": select(User).where(exists().where(CostItem.catalog_id == User.id)),
-        "scalar subquery": select(User.id, select(func.count(CostItem.id)).scalar_subquery()),
+        "joined alias": select(UserSession).join(other, other.catalog_id == UserSession.id),
+        "in subquery": select(UserSession).where(UserSession.id.in_(select(CostItem.catalog_id))),
+        "exists": select(UserSession).where(exists().where(CostItem.catalog_id == UserSession.id)),
+        "scalar subquery": select(UserSession.id, select(func.count(CostItem.id)).scalar_subquery()),
         "from subquery": select(sub.c.id),
-        "joined subquery": select(User).join(sub, sub.c.id == User.id),
+        "joined subquery": select(UserSession).join(sub, sub.c.id == UserSession.id),
         "cte": select(cte.c.id),
-        "unused cte": select(User).add_cte(cte),
+        "unused cte": select(UserSession).add_cte(cte),
         "union": union_all(select(CostItem.id), select(CostItem.id)),
         "from_statement": select(CostItem).from_statement(text("select * from oe_costs_item")),
-        "from_statement over a select": select(User).from_statement(select(User)),
+        "from_statement over a select": select(UserSession).from_statement(select(UserSession)),
         "legacy query": Query(CostItem).statement,
         "text": text("select * from oe_costs_item"),
-        "text column": select(User.id, text("oe_costs_item.rate")),
-        "text criterion": select(User).where(text("exists (select 1 from oe_costs_item)")),
-        "literal column": select(User.id, literal_column("oe_costs_item.rate")),
+        "text column": select(UserSession.id, text("oe_costs_item.rate")),
+        "text criterion": select(UserSession).where(text("exists (select 1 from oe_costs_item)")),
+        "literal column": select(UserSession.id, literal_column("oe_costs_item.rate")),
         "core table": select(_ITEMS),
-        "core table beside an entity": select(User.id, _ITEMS.c.id),
-        "core table by name": select(User.id, table("oe_costs_item", column("id")).c.id),
-        "core select of another table": select(User.__table__),
-        "copied table": select(User.id, _ITEMS.to_metadata(MetaData()).c.id),
+        "core table beside an entity": select(UserSession.id, _ITEMS.c.id),
+        "core table by name": select(UserSession.id, table("oe_costs_item", column("id")).c.id),
+        "core select of another table": select(UserSession.__table__),
+        "copied table": select(UserSession.id, _ITEMS.to_metadata(MetaData()).c.id),
         "another entity on the table": select(SameTable),
         "relationship, lazy": select(CatalogWithItems),
         "relationship, column only": select(CatalogWithItems.id),
@@ -211,15 +277,18 @@ def _reaching_or_unproven() -> dict[str, Any]:
         "relationship, selectin option": select(CatalogWithItems).options(selectinload(CatalogWithItems.items)),
         "join along a relationship": select(CatalogWithItems).join(CatalogWithItems.items),
         "relationship any()": select(CatalogWithItems).where(CatalogWithItems.items.any()),
+        "relationship, two steps away": select(Folder),
+        "relationship, secondary table": select(Linked),
+        "relationship, order with a query": select(Ordered),
         "polymorphic base": select(Animal),
         "joined inheritance": select(Dog),
         "single table inheritance": select(Cat),
         "computed attribute": select(Computed),
         "type that adds SQL": select(Wrapped),
         # Unrelated, but not a form the proof covers: the rule stays.
-        "unrelated alias": select(aliased(User)),
-        "unrelated subquery": select(User).where(User.id.in_(select(UserSession.user_id))),
-        "for update": select(User).with_for_update(),
+        "unrelated alias": select(aliased(UserSession)),
+        "unrelated subquery": select(UserSession).where(UserSession.user_id.in_(select(UserMfa.user_id))),
+        "for update": select(UserSession).with_for_update(),
     }
 
 
@@ -235,6 +304,9 @@ def test_an_unrelated_statement_is_left_as_it_was() -> None:
 
 
 def test_every_other_statement_keeps_the_rule() -> None:
+    for plain in (UserSession, UserMfa):
+        assert not inspect(plain).relationships
+        assert cost_scope.is_free_of_cost_items(select(plain))
     lost = [
         name
         for name, statement in _reaching_or_unproven().items()
@@ -245,18 +317,19 @@ def test_every_other_statement_keeps_the_rule() -> None:
 
 @pytest.mark.parametrize("load", ["is_relationship_load", "is_column_load"])
 def test_a_load_started_by_a_loaded_object_keeps_the_rule(load: str) -> None:
-    assert _after_listener(select(User), **{load: True})._with_options
+    assert _after_listener(select(UserSession), **{load: True})._with_options
 
 
 def test_an_error_while_looking_keeps_the_rule(monkeypatch: pytest.MonkeyPatch) -> None:
     def broken(*_args: Any) -> bool:
         raise RuntimeError("not understood")
 
+    assert cost_scope.is_free_of_cost_items(select(UserSession))
     monkeypatch.setattr(statement_reach, "_is_harmless", broken)
-    assert _after_listener(select(User))._with_options
+    assert _after_listener(select(UserSession))._with_options
 
 
-@pytest.mark.parametrize("gains", ["relationship", "query", "subclass"])
+@pytest.mark.parametrize("gains", ["relationship", "query", "subclass", "relationship of its target"])
 def test_an_entity_that_changes_later_is_looked_at_again(gains: str) -> None:
     late = registry(metadata=MetaData())
 
@@ -266,12 +339,19 @@ def test_an_entity_that_changes_later_is_looked_at_again(gains: str) -> None:
     class Sub(Late):
         pass
 
+    class Target:
+        pass
+
     own = Table("t_late", late.metadata, Column("id", Uuid, primary_key=True))
-    mapper = late.map_imperatively(Late, own)
+    other = Table("t_target", late.metadata, Column("id", Uuid, primary_key=True), Column("late", ForeignKey(own.c.id)))
+    target = late.map_imperatively(Target, other)
+    mapper = late.map_imperatively(Late, own, properties={"targets": relationship(Target)})
     late.configure()
     assert cost_scope.is_free_of_cost_items(select(Late))
     if gains == "relationship":
         mapper.add_property("items", _items(own.c.id))
+    elif gains == "relationship of its target":
+        target.add_property("items", _items(other.c.id))
     elif gains == "query":
         mapper.add_property("n", column_property(select(func.count(_ITEMS.c.id)).scalar_subquery()))
     else:
