@@ -239,8 +239,12 @@ CASES = [
     Case("quantity rules, limit too large", MAPS + "?limit=501", expect=422, by="python"),
     Case("quantity rules, bad offset", MAPS + "?offset=-1", expect=422, by="python"),
     Case("groups", GROUPS + "?project_id={shared}", check=lambda body: len(body) == 3),
-    Case("groups of a model", GROUPS + "?project_id={shared}&model_id={model_shared}", check=lambda body: len(body) == 3),
-    Case("groups of another model", GROUPS + "?project_id={shared}&model_id={unknown}", check=lambda body: len(body) == 2),
+    Case(
+        "groups of a model", GROUPS + "?project_id={shared}&model_id={model_shared}", check=lambda body: len(body) == 3
+    ),
+    Case(
+        "groups of another model", GROUPS + "?project_id={shared}&model_id={unknown}", check=lambda body: len(body) == 2
+    ),
     Case("groups of an empty project", GROUPS + "?project_id={company}", who="lead", check=lambda body: body == []),
     Case("groups that follow a filter", GROUPS + "?project_id={own}", who="lead", by="python"),
     Case("groups of a foreign project", GROUPS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
@@ -260,7 +264,9 @@ CASES = [
         ),
     ),
     Case("coverage of my project", COVERAGE + "?project_id={mine}", check=covered(elements_linked_to_boq=0)),
-    Case("coverage of an empty project", COVERAGE + "?project_id={company}", who="lead", check=covered(elements_total=0)),
+    Case(
+        "coverage of an empty project", COVERAGE + "?project_id={company}", who="lead", check=covered(elements_total=0)
+    ),
     Case("coverage of a foreign project", COVERAGE + "?project_id={foreign}", who="stranger", expect=404, by="python"),
     Case("coverage of no project", COVERAGE + "?project_id={unknown}", expect=404, by="python"),
     Case("coverage without a project", COVERAGE, expect=422, by="python"),
