@@ -1,0 +1,228 @@
+[
+ {
+  "id": "builtin:daily-site-report",
+  "project_id": null,
+  "name": "Daily Site Report",
+  "description": "General-purpose end-of-day site diary covering progress, workforce, and conditions.",
+  "report_type": "daily",
+  "fields": [
+   {
+    "key": "work_summary",
+    "label": "Summary of work performed",
+    "type": "textarea",
+    "required": true,
+    "options": [],
+    "placeholder": "Describe the main activities completed on site today.",
+    "help_text": ""
+   },
+   {
+    "key": "areas_worked",
+    "label": "Areas / zones worked",
+    "type": "text",
+    "required": false,
+    "options": [],
+    "placeholder": "e.g. Zone A foundations, Level 2 fit-out",
+    "help_text": ""
+   },
+   {
+    "key": "workforce_summary",
+    "label": "Workforce on site",
+    "type": "text",
+    "required": false,
+    "options": [],
+    "placeholder": "Headcount and trades present",
+    "help_text": ""
+   },
+   {
+    "key": "materials_received",
+    "label": "Materials / deliveries received",
+    "type": "textarea",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "delays_issues",
+    "label": "Delays or issues encountered",
+    "type": "textarea",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "next_day_plan",
+    "label": "Plan for next working day",
+    "type": "textarea",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   }
+  ],
+  "is_active": true,
+  "is_builtin": true,
+  "created_by": null,
+  "metadata": {},
+  "created_at": null,
+  "updated_at": null
+ },
+ {
+  "id": "builtin:safety-walk",
+  "project_id": null,
+  "name": "Safety Walk",
+  "description": "Structured safety observation walk - hazards, corrective actions, and sign-off.",
+  "report_type": "safety",
+  "fields": [
+   {
+    "key": "walk_area",
+    "label": "Area inspected",
+    "type": "text",
+    "required": true,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "overall_rating",
+    "label": "Overall safety rating",
+    "type": "select",
+    "required": true,
+    "options": [
+     "Good",
+     "Acceptable",
+     "Needs improvement",
+     "Critical"
+    ],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "hazards_observed",
+    "label": "Hazards observed",
+    "type": "textarea",
+    "required": true,
+    "options": [],
+    "placeholder": "List each hazard with its location.",
+    "help_text": ""
+   },
+   {
+    "key": "corrective_actions",
+    "label": "Corrective actions taken / required",
+    "type": "textarea",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "ppe_compliance",
+    "label": "PPE compliance observed",
+    "type": "checkbox",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "follow_up_required",
+    "label": "Follow-up required",
+    "type": "checkbox",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "responsible_person",
+    "label": "Responsible person for follow-up",
+    "type": "text",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   }
+  ],
+  "is_active": true,
+  "is_builtin": true,
+  "created_by": null,
+  "metadata": {},
+  "created_at": null,
+  "updated_at": null
+ },
+ {
+  "id": "builtin:progress-report",
+  "project_id": null,
+  "name": "Progress Report",
+  "description": "Periodic progress snapshot - percent complete, milestones, and forecast.",
+  "report_type": "inspection",
+  "fields": [
+   {
+    "key": "reporting_period",
+    "label": "Reporting period",
+    "type": "text",
+    "required": true,
+    "options": [],
+    "placeholder": "e.g. Week 14, or 2026-05-11 to 2026-05-17",
+    "help_text": ""
+   },
+   {
+    "key": "overall_progress_pct",
+    "label": "Overall progress (%)",
+    "type": "number",
+    "required": true,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "milestones_completed",
+    "label": "Milestones completed this period",
+    "type": "textarea",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "milestones_upcoming",
+    "label": "Upcoming milestones",
+    "type": "textarea",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "schedule_status",
+    "label": "Schedule status",
+    "type": "select",
+    "required": false,
+    "options": [
+     "On track",
+     "Ahead",
+     "Behind",
+     "At risk"
+    ],
+    "placeholder": "",
+    "help_text": ""
+   },
+   {
+    "key": "risks_concerns",
+    "label": "Key risks and concerns",
+    "type": "textarea",
+    "required": false,
+    "options": [],
+    "placeholder": "",
+    "help_text": ""
+   }
+  ],
+  "is_active": true,
+  "is_builtin": true,
+  "created_by": null,
+  "metadata": {},
+  "created_at": null,
+  "updated_at": null
+ }
+]
