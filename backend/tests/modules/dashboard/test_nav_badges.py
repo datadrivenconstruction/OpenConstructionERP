@@ -40,9 +40,9 @@ def test_parse_deadline_reads_dates_and_timestamps() -> None:
 
 
 def test_tender_due_window_counts_today_to_two_days_ahead() -> None:
-    due, nearest = tender_due_days(["2026-10-23", "2026-10-25", "2026-10-26", "2026-10-27", "soon", None], TODAY)
-    assert (due, nearest) == (2, 1)
-    assert tender_due_days([], TODAY) == (0, None)
+    texts = {"2026-10-23": 1, "2026-10-25": 1, "2026-10-26": 3, "2026-10-27": 1, "soon": 1, None: 1}
+    assert tender_due_days(texts, TODAY) == (4, 1)
+    assert tender_due_days({}, TODAY) == (0, None)
 
 
 @pytest_asyncio.fixture
@@ -122,6 +122,37 @@ async def test_counts_per_badge(session: AsyncSession) -> None:
     assert badges["/issues"]["count"] == 4
     assert badges["/tasks"]["count"] == 1
     assert badges["/tendering"] == {"count": 1, "kind": "due", "tone": "warning", "due_in_days": 1}
+
+
+@pytest.mark.asyncio
+async def test_every_due_tender_is_counted_however_many_there_are(session: AsyncSession) -> None:
+    owner = await _user(session, "many")
+    proj = Project(name="Many tenders", owner_id=owner.id)
+    session.add(proj)
+    await session.flush()
+    late = [TenderPackage(project_id=proj.id, name="Late", status="issued", deadline="2026-12-01") for _ in range(600)]
+    texts = [
+        "2026-10-24",
+        " 2026-10-25T17:00:00+02:00\n",
+        "2026-10-26 noon",
+        "20261026",
+        "2026-W43-7",
+        "2026-10-23",
+        "2026-10-27",
+        "2026-W43-1",
+        "20261026 noon",
+        "24.10.2026",
+        "",
+        None,
+    ]
+    due = [TenderPackage(project_id=proj.id, name="Due", status="open", deadline=text) for text in texts]
+    closed = TenderPackage(project_id=proj.id, name="Awarded", status="awarded", deadline="2026-10-24")
+    session.add_all([*late, *due, closed])
+    await session.flush()
+
+    badges = await compute_nav_badges(session, {proj.id}, str(owner.id), today=TODAY)
+
+    assert badges["/tendering"] == {"count": 5, "kind": "due", "tone": "danger", "due_in_days": 0}
 
 
 @pytest.mark.asyncio
