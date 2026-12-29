@@ -31,22 +31,21 @@ COMPANY = ROOT + "company/reports"
 ODD = ("stage=%C3%BC", "stage=no%20such%20text", "stage=%25", "stage=")
 
 
+_BULK = """
+INSERT INTO oe_carbon_embodied_entry
+    (id, inventory_id, description, quantity, unit, factor_value_used, carbon_kg, stage, source, created_at, updated_at)
+SELECT gen_random_uuid()::text, $1, 'Wall ' || lpad(i::text, 5, '0'), 12.5, 'm3', 0.000001, 0,
+       (ARRAY['a1a3', 'a4', 'c2'])[1 + i % 3], 'manual', $2::timestamptz + i * interval '1 second',
+       $2::timestamptz + i * interval '1 second'
+FROM generate_series(0, $3::int - 1) AS i
+"""
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
     start = datetime(2025, 1, 1, tzinfo=UTC)
-    for i in range(max(world.scale, 600)):
-        await world.add(
-            "oe_carbon_embodied_entry",
-            inventory_id=INVENTORY,
-            description=f"Wall {i:05}",
-            quantity=Decimal("12.5"),
-            unit="m3",
-            factor_value_used=Decimal("0.000001"),
-            carbon_kg=Decimal("0"),
-            stage=("a1a3", "a4", "c2")[i % 3],
-            source="manual",
-            created_at=start + timedelta(seconds=i),
-        )
+    # One statement for them all: a row at a time does not fit the time of the run.
+    await world.db.execute(_BULK, INVENTORY, start, min(max(world.scale, 600), 20000))
     for i in range(3):
         await world.add(
             "oe_carbon_report",
