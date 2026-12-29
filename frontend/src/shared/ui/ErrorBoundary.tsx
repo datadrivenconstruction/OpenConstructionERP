@@ -1,6 +1,6 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
-import { isChunkLoadError, recoverFromStaleChunk } from '@/shared/lib/chunkRecovery';
+import { isChunkLoadError, isLeavingPage, recoverFromStaleChunk } from '@/shared/lib/chunkRecovery';
 import React from 'react';
 import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
 import i18n from '@/app/i18n';
@@ -59,6 +59,12 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    const staleChunk = isChunkLoadError(String(error?.message ?? ''));
+    // An import cut off by leaving the page is not a fault; recovery only looks again if the page stays.
+    if (staleChunk && isLeavingPage()) {
+      recoverFromStaleChunk();
+      return;
+    }
     console.error('[ErrorBoundary] Caught render error:', error, info.componentStack);
     logError(error, 'react_error', {
       componentStack: info.componentStack ?? '',
@@ -79,7 +85,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     // stale chunk of a session, which is exactly the case active development
     // produces.
     // Storage trouble inside the helper returns false: render the fallback.
-    if (isChunkLoadError(String(error?.message ?? ''))) recoverFromStaleChunk();
+    if (staleChunk) recoverFromStaleChunk();
   }
 
   handleReset = () => {
