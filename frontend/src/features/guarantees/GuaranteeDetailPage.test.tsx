@@ -45,7 +45,7 @@ function renderPage() {
 
 const serve = (outcome: GuaranteeDetail | Error) =>
   vi.mocked(apiGet).mockImplementation(async (url: string) => {
-    if (url.includes('/premium-sources')) return [] as never;
+    if (url.includes('/premium-sources')) return { items: [], total: 0 } as never;
     if (outcome instanceof Error) throw outcome;
     return outcome as never;
   });

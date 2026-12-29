@@ -74,6 +74,10 @@ async def test_preview_record_and_charge(client, admin_auth) -> None:
     )
     assert bond.status_code == 201, bond.text
 
+    sources = await client.get(f"/api/v1/guarantees/projects/{pid}/premium-sources", headers=h)
+    assert sources.status_code == 200, sources.text
+    assert sources.json() == {"items": [], "total": 0, "offset": 0, "limit": 500}
+
     start = (await client.get(url, headers=h)).json()
     assert D(start["instruments"][0]["amount"]) == D("1000000")
     assert card in [c["id"] for c in start["cards"]]

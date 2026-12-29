@@ -36,6 +36,7 @@ from app.modules.guarantees.schemas import (
     PaymentGateResponse,
     PortfolioResponse,
     PremiumFromEstimate,
+    PremiumSourceListResponse,
     PremiumSourceOut,
     SummaryResponse,
     TransitionRequest,
@@ -288,11 +289,23 @@ async def delete_guarantee(
     await GuaranteesService(session).delete(project_id, guarantee_id)
 
 
-@router.get("/projects/{project_id}/premium-sources", response_model=list[PremiumSourceOut], dependencies=[_READ])
-async def premium_sources(project_id: uuid.UUID, session: SessionDep, user_id: CurrentUserId) -> list[PremiumSourceOut]:
+@router.get("/projects/{project_id}/premium-sources", response_model=PremiumSourceListResponse, dependencies=[_READ])
+async def premium_sources(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user_id: CurrentUserId,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(500, ge=1, le=2000),
+) -> PremiumSourceListResponse:
     """Bond lines of the project's bills whose amount can be taken as an estimated premium."""
     await verify_project_access(project_id, user_id, session)
-    return [PremiumSourceOut(**s) for s in await GuaranteesService(session).premium_sources(project_id)]
+    rows = await GuaranteesService(session).premium_sources(project_id)
+    return PremiumSourceListResponse(
+        items=[PremiumSourceOut(**r) for r in rows[offset : offset + limit]],
+        total=len(rows),
+        offset=offset,
+        limit=limit,
+    )
 
 
 @router.post(
