@@ -84,7 +84,7 @@ async def seed(world: World) -> None:
     await package(MIRROR, "BP-4", legacy_source="tendering", status="published")
     await package(FOREIGN, "BP-5", project="foreign")
     for i in range(min(world.scale, 400)):
-        await package(ID.format(1000 + i), f"BP-M{i}", project="own", total_budget_estimate=Decimal(i))
+        await package(ID.format(1000 + i), f"BP-M{i}", project="mine", total_budget_estimate=Decimal(i))
 
     async def bidder(ident: str, in_package: str, name: str, status: str = "active") -> None:
         row = {"company_name": name, "contact_name": "", "contact_email": "", "contact_phone": "", "country": "DE"}
@@ -253,7 +253,7 @@ PRICES = API + "submission-lines/?submission_id="
 QUESTIONS = API + "q-and-a/?package_id="
 COMPARISONS = API + "comparisons/"
 SHARED = PACKAGES + "?project_id={shared}"
-OWN = PACKAGES + "?project_id={own}"
+MINE = PACKAGES + "?project_id={mine}"
 
 
 def under(name: str, path: str, **how: Any) -> list[Case]:
@@ -283,7 +283,7 @@ def of_package(name: str, tail: str, **how: Any) -> list[Case]:
         Case(f"{name}, somebody else's project", PACKAGES + OPEN + tail, who="stranger", expect=404),
         Case(f"{name}, default company", PACKAGES + FOREIGN + tail, who="clerk"),
         Case(f"{name}, foreign package, administrator", PACKAGES + FOREIGN + tail, who="admin"),
-        Case(f"{name} of an id that is none", PACKAGES + "nothing" + tail, expect=422, by="python"),
+        Case(f"{name} of an id that is none", PACKAGES + "nothing" + tail, expect=400, by="python"),
     ]
 
 
@@ -294,7 +294,7 @@ def of_comparison(name: str, tail: str, **how: Any) -> list[Case]:
         Case(f"{name} of an unknown comparison", COMPARISONS + NONE + tail, expect=404),
         Case(f"{name}, somebody else's project", COMPARISONS + COMPARED + tail, who="stranger", expect=404),
         Case(f"{name}, default company", COMPARISONS + COMPARED_FOREIGN + tail, who="clerk"),
-        Case(f"{name} of an id that is none", COMPARISONS + "nothing" + tail, expect=422, by="python"),
+        Case(f"{name} of an id that is none", COMPARISONS + "nothing" + tail, expect=400, by="python"),
     ]
 
 
@@ -306,10 +306,10 @@ CASES = [
         check=lambda body: [item["code"] for item in body] == ["BP-3", "BP-2", "BP-1"]
         and body[2]["total_budget_estimate"] == "1234567890123456.78",
     ),
-    Case("a page", OWN + "&limit=3&offset=2", who="lead", check=count(3)),
-    Case("the default page", OWN, who="lead"),
-    Case("the largest page", OWN + "&limit=500", who="lead"),
-    Case("a page after the end", OWN + "&offset=1000000", who="lead", check=count(0)),
+    Case("a page", MINE + "&limit=3&offset=2", check=count(3)),
+    Case("the default page", MINE),
+    Case("the largest page", MINE + "&limit=500"),
+    Case("a page after the end", MINE + "&offset=1000000", check=count(0)),
     Case("by status", SHARED + "&status=published", check=count(1)),
     Case("by an empty status", SHARED + "&status=", check=count(0)),
     Case("by an unknown status", SHARED + "&status=x", check=count(0)),
@@ -372,4 +372,4 @@ CASES = [
     Case("plugs with a bad limit", COMPARISONS + COMPARED + "/plugs?limit=5001", expect=422, by="python"),
     *of_comparison("table", "/leveling-table", check=lambda body: [row["rank"] for row in body["rows"]] == [1, 2]),
 ]
-LARGE = [OWN + "&limit=500"]
+LARGE = [MINE + "&limit=500"]

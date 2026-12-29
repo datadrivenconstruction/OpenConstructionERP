@@ -54,7 +54,7 @@ async def seed(world: World) -> None:
     await package(FOREIGN, "of somebody else", project="foreign")
     await package(ODD, "a deadline in words", project="own", deadline="end of June")
     for i in range(min(world.scale, 90)):
-        await package(ID.format(1000 + i), f"many {i}", project="own")
+        await package(ID.format(1000 + i), f"many {i}", project="mine")
 
     async def sealing(in_package: str, **values: Any) -> None:
         await add("sealing", package_id=in_package, dual_opening=False, **values)
@@ -121,7 +121,7 @@ def unopened_stays_out(body: Any) -> bool:
 
 PACKAGES = API + "packages/"
 SHARED = PACKAGES + "?project_id={shared}"
-OWN = PACKAGES + "?project_id={own}"
+MINE = PACKAGES + "?project_id={mine}"
 ANALYSIS = API + "bid-analysis/"
 
 
@@ -134,7 +134,7 @@ def of_package(name: str, tail: str, **how: Any) -> list[Case]:
         Case(f"{name}, somebody else's project", PACKAGES + PLAIN + tail, who="stranger", expect=404),
         Case(f"{name}, default company", PACKAGES + FOREIGN + tail, who="clerk"),
         Case(f"{name}, foreign package, administrator", PACKAGES + FOREIGN + tail, who="admin"),
-        Case(f"{name} of an id that is none", PACKAGES + "nothing" + tail, expect=422, by="python"),
+        Case(f"{name} of an id that is none", PACKAGES + "nothing" + tail, expect=400, by="python"),
     ]
 
 
@@ -152,9 +152,9 @@ CASES = [
         and body[2]["sealed"]["deadline_utc"] == "2026-06-30T10:00:00Z"
         and body[1]["sealed"]["deadline_utc"] is None,
     ),
-    Case("a page", OWN + "&limit=3&offset=2", who="lead", check=count(3)),
-    Case("the largest page", OWN + "&limit=100", who="lead"),
-    Case("a page after the end", OWN + "&offset=1000000", who="lead", check=count(0)),
+    Case("a page", MINE + "&limit=3&offset=2", check=count(3)),
+    Case("the largest page", MINE + "&limit=100"),
+    Case("a page after the end", MINE + "&offset=1000000", check=count(0)),
     Case("German", SHARED, headers={"Accept-Language": "de"}),
     *(
         Case(f"packages with {query}", f"{SHARED}&{query}", expect=422, by="python")
@@ -178,9 +178,9 @@ CASES = [
     Case("clarifications after the end", PACKAGES + PLAIN + "/clarifications/?offset=9"),
     Case("clarifications, bad limit", PACKAGES + PLAIN + "/clarifications/?limit=101", expect=422, by="python"),
     Case("analysis", ANALYSIS + "?project_id={shared}", check=unopened_stays_out),
-    Case("analysis of a project without bids", ANALYSIS + "?project_id={own}", who="lead"),
+    Case("analysis of a project without bids", ANALYSIS + "?project_id={mine}"),
     Case("analysis, default company", ANALYSIS + "?project_id={foreign}", who="clerk"),
     Case("analysis, somebody else's project", ANALYSIS + "?project_id={foreign}", who="stranger", expect=404),
     Case("analysis without a project", ANALYSIS, expect=422, by="python"),
 ]
-LARGE = [OWN + "&limit=100"]
+LARGE = [MINE + "&limit=100"]
