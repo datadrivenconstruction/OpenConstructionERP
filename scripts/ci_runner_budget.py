@@ -35,7 +35,14 @@ POOL = f"erp-${{{{ {ON_TAG} && 'tag' || github.event_name }}}}"
 # from the slot of the run its legs are, so that the jobs of one run do not wait for each other.
 OWN_POOL = "erp-rust"
 OWN_SLOTS = 5
-OWN_POOLS: dict[str, tuple[int, ...]] = {"rust:quick": (0,), "rust:rust": (0,)}
+OWN_POOLS: dict[str, tuple[int, ...]] = {
+    "rust:quick": (0,),
+    "rust:build": (0,),
+    "rust:python-tests": (1,),
+    "rust:cases": (1, 2, 3),
+    "rust:timing": (0,),
+    "rust:complete": (4,),
+}
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 

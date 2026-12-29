@@ -165,7 +165,7 @@ jobs:
       - &python
         name: Install and launch the Python server
         id: python
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.modules.outcome != 'failure' }}
         run: |
           mkdir -p frontend/dist && touch frontend/dist/.gitkeep
           pip install -q -e "backend[dev,server]" websockets
@@ -246,7 +246,8 @@ jobs:
             --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
             2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
       # The tests of the Python code this branch of work touched, on a database of their own.
-      - name: Python tests
+      - &pytests
+        name: Python tests
         id: pytests
         if: ${{ !cancelled() && steps.python.outcome == 'success' && steps.choose.outputs.python != 'false' }}
         working-directory: backend
@@ -269,7 +270,8 @@ jobs:
             tests/unit/test_permission_registry.py \
             tests/unit/test_rust_port.py \
             tests/modules/users/test_sidebar_preferences_read.py
-      - name: Python log
+      - &python-log
+        name: Python log
         if: ${{ !cancelled() && steps.compare.outcome != 'success' }}
         run: tail -n 200 "$RUNNER_TEMP/python.log" || echo "the Python server was never launched"
       - name: Upload the comparison report
@@ -304,157 +306,178 @@ jobs:
           END
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/verdict.md"
           exit $failed
-  rust:
-    name: Rust checks and comparison with Python
+  # The full comparison. Its jobs hold all slots for a while, so that it ends soon.
+  build:
+    name: Rust checks and build
     if: ${{ github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-') }}
     concurrency:
       group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
       queue: max
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    services:
-      postgres:
-        image: mirror.gcr.io/library/postgres:16
-        env:
-          POSTGRES_USER: oe
-          POSTGRES_PASSWORD: oe
-          POSTGRES_DB: oe_compare
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U oe -d oe_compare"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      CARGO_TERM_COLOR: always
-      DATABASE_URL: postgresql://oe:oe@127.0.0.1:5432/oe_compare
-      JWT_SECRET: ci-compare-only-secret-0123456789abcdef
-      JWT_PREVIOUS_SECRETS: ci-compare-only-previous-0123456789abcdef
-      SEED_DEMO: "false"
-      PORT: "8000"
+    timeout-minutes: 30
+    env: *env
+    outputs:
+      built: ${{ steps.upload.outcome }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/pyproject.toml
-      - name: Install Rust from rust-toolchain.toml
-        working-directory: rust
-        run: |
-          rustup toolchain install
-          rustc --version
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: rust
-          cache-on-failure: true
-      # From here on every check runs even when an earlier one failed. The last step sums them up.
-      - name: Collect the modules
-        id: modules
-        run: |
-          python rust/sync_modules.py
-          git diff --exit-code .github/workflows/rust.yml || { echo "run python rust/sync_modules.py and commit rust.yml"; exit 1; }
-      - name: Format
-        id: format
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
-        working-directory: rust
-        run: cargo fmt --check
-      # The server creates its schema while Rust compiles.
-      - name: Install and launch the Python server
-        id: python
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
-        run: |
-          mkdir -p frontend/dist && touch frontend/dist/.gitkeep
-          pip install -q -e "backend[dev,server]" websockets
-          cd backend
-          nohup python -m app > "$RUNNER_TEMP/python.log" 2>&1 &
-          echo "pid=$!" >> "$GITHUB_OUTPUT"
-      - name: Clippy
-        id: clippy
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
-        working-directory: rust
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Tests
-        id: tests
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
-        working-directory: rust
-        run: cargo test --workspace --locked --no-fail-fast
-      - name: Build
-        id: build
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
-        working-directory: rust
-        run: |
-          cargo build --release --locked -p oe-server
-          ls -l target/release/oe-server
-          target/release/oe-server routes
-      - name: Compare with Python
-        id: compare
+      - *checkout
+      - *setup-python
+      - *setup-rust
+      - *rust-cache
+      - *modules
+      - *start-build
+      - *format
+      - *clippy
+      - *tests
+      - *build
+      - name: List the routes
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        shell: bash
-        run: |
-          up=
-          for _ in $(seq 180); do
-            curl -fs http://127.0.0.1:8000/api/health > /dev/null && up=1 && break
-            sleep 5
-          done
-          [ -n "$up" ] || { echo "the Python server did not start"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/report"
-          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
-            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
-            2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
-      # The tests of the Python code this branch of work touched, on a database of their own.
-      - name: Python tests
-        id: pytests
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
-        working-directory: backend
-        env:
-          DATABASE_URL: postgresql+asyncpg://oe:oe@127.0.0.1:5432/oe_tests
-          DATABASE_SYNC_URL: postgresql+psycopg2://oe:oe@127.0.0.1:5432/oe_tests
-          OE_DATA_DIR: ${{ runner.temp }}/tests-data
-          PGPASSWORD: oe
-        run: |
-          mkdir -p "$OE_DATA_DIR"
-          psql -h 127.0.0.1 -U oe -d postgres -c 'CREATE DATABASE oe_tests'
-          python -m pytest -q --no-header \
-            tests/unit/test_cost_item_routes_read_as_the_caller.py \
-            tests/unit/test_event_bus_shutdown_drain.py \
-            tests/unit/test_event_outbox.py \
-            tests/unit/test_event_session_batches.py \
-            tests/unit/test_migration_heads_gate.py \
-            tests/unit/test_one_model_per_table.py \
-            tests/unit/test_permission_export.py \
-            tests/unit/test_permission_registry.py \
-            tests/unit/test_rust_port.py \
-            tests/modules/users/test_sidebar_preferences_read.py
-      - name: Python log
-        if: ${{ !cancelled() && steps.compare.outcome != 'success' }}
-        run: tail -n 200 "$RUNNER_TEMP/python.log" || echo "the Python server was never launched"
-      - name: Upload the comparison report
+        run: rust/target/release/oe-server routes --json > rust/target/release/routes.json
+      - name: Pass the server on
+        id: upload
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: rust-comparison
+          name: rust-server
+          path: |
+            rust/target/release/oe-server
+            rust/target/release/routes.json
+          if-no-files-found: error
+          retention-days: 3
+  python-tests:
+    name: Python tests of the shared code
+    if: ${{ github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-') }}
+    concurrency:
+      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 2 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 3 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 4 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 5 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 1 }}
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services: *services
+    env: *env
+    steps:
+      - *checkout
+      - *setup-python
+      - *python
+      - *pytests
+  cases:
+    name: Compare the cases, part ${{ matrix.part }} of 3
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    concurrency:
+      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[2, 3, 4]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[3, 4, 5]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[4, 5, 1]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[5, 1, 2]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[1, 2, 3]')[strategy.job-index] }}
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services: *services
+    env: *env
+    steps:
+      - *checkout
+      - *setup-python
+      - *python
+      - &binary
+        name: Fetch the server
+        id: binary
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: rust-server
+          path: rust/target/release
+      - *ready
+      - name: Compare with Python
+        id: compare
+        shell: bash
+        run: |
+          chmod +x rust/target/release/oe-server
+          mkdir -p "$RUNNER_TEMP/report"
+          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
+            --part "${{ matrix.part }}/3" --no-timing --look-around "$RUNNER_TEMP/look.json" \
+            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/part-${{ matrix.part }}.json" \
+            2>&1 | tee "$RUNNER_TEMP/report/part-${{ matrix.part }}.txt"
+      - *python-log
+      - name: Upload the report
+        if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-comparison-${{ matrix.part }}
           path: ${{ runner.temp }}/report
-          if-no-files-found: warn
           retention-days: 30
+  # Alone on its runner, so that nothing disturbs the numbers.
+  timing:
+    name: Time every route and look at the memory
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    concurrency:
+      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services: *services
+    env: *env
+    steps:
+      - *checkout
+      - *setup-python
+      - *python
+      - *binary
+      - *ready
+      - name: Time against Python
+        id: compare
+        shell: bash
+        run: |
+          chmod +x rust/target/release/oe-server
+          mkdir -p "$RUNNER_TEMP/report"
+          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 --no-cases \
+            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/timing.json" \
+            2>&1 | tee "$RUNNER_TEMP/report/timing.txt"
+      - *python-log
+      - name: Upload the report
+        if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-comparison-timing
+          path: ${{ runner.temp }}/report
+          retention-days: 30
+  complete:
+    name: Rust checks and comparison with Python
+    needs: [build, python-tests, cases, timing]
+    if: ${{ !cancelled() && (github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-')) }}
+    concurrency:
+      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 5 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 1 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 2 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 3 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 4 }}
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - name: Fetch the reports
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: rust-*
+          path: ${{ runner.temp }}/reports
+          merge-multiple: true
+      - name: Every route is compared exactly once
+        id: complete
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/reports"
+          python3 "$GITHUB_WORKSPACE/rust/compare/complete.py" \
+            routes.json part-1.json part-2.json part-3.json timing.json 2>&1 | tee "$RUNNER_TEMP/complete.txt"
       - name: Verdict
         if: ${{ !cancelled() }}
         run: |
           failed=0
+          { echo "**FULL comparison:** $(tail -n 1 "$RUNNER_TEMP/complete.txt")"; echo; } >> "$GITHUB_STEP_SUMMARY"
           { echo "| check | outcome |"; echo "|---|---|"; } > "$RUNNER_TEMP/verdict.md"
           while read -r check outcome; do
             echo "| $check | ${outcome:-not run} |" >> "$RUNNER_TEMP/verdict.md"
             [ "$outcome" = success ] || failed=1
           done <<'END'
-          modules ${{ steps.modules.outcome }}
-          format ${{ steps.format.outcome }}
-          clippy ${{ steps.clippy.outcome }}
-          tests ${{ steps.tests.outcome }}
-          build ${{ steps.build.outcome }}
-          python ${{ steps.python.outcome }}
-          compare ${{ steps.compare.outcome }}
-          python-tests ${{ steps.pytests.outcome }}
+          build ${{ needs.build.result }}
+          python-tests ${{ needs.python-tests.result }}
+          cases ${{ needs.cases.result }}
+          timing ${{ needs.timing.result }}
+          complete ${{ steps.complete.outcome }}
           END
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/verdict.md"
           exit $failed
