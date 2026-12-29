@@ -36,7 +36,9 @@ _MANY = """
 async def seed(world: World) -> None:
     people, projects = world.people, world.projects
 
-    async def org(number: int, code: str, members: dict[str, str] | None, project: str = "shared", **values: Any) -> str:
+    async def org(
+        number: int, code: str, members: dict[str, str] | None, project: str = "shared", **values: Any
+    ) -> str:
         team = None
         if members is not None:
             team = await world.add(
@@ -46,7 +48,12 @@ async def seed(world: World) -> None:
                 await world.add("oe_teams_membership", team_id=team, user_id=people[who], role=role)
         row = {"name": f"Organisation {code}", "role": "appointed_party", "status": "active", **values}
         return await world.add(
-            "oe_cde_project_org", id=ID.format(200 + number), project_id=projects[project], code=code, team_id=team, **row
+            "oe_cde_project_org",
+            id=ID.format(200 + number),
+            project_id=projects[project],
+            code=code,
+            team_id=team,
+            **row,
         )
 
     # Only people of the shared project's team: a membership elsewhere would open that project to them.
@@ -185,10 +192,13 @@ def orgs(*wanted: str, managed: str = ""):  # noqa: ANN201
 
 def mine(code: str | None, bypass: bool, manages: bool):  # noqa: ANN201
     return lambda body: (
-        (body["organisation"] or {}).get("code"),
-        body["bypass"],
-        body["can_manage"],
-    ) == (code, bypass, manages)
+        (
+            (body["organisation"] or {}).get("code"),
+            body["bypass"],
+            body["can_manage"],
+        )
+        == (code, bypass, manages)
+    )
 
 
 async def masked(world: World) -> None:
@@ -220,7 +230,9 @@ _BY_ID = [
     Case("transmittals of a shared container", LIST + B_SHARED + "/transmittals/"),
     Case("revisions of a shared container", LIST + B_SHARED + "/revisions/", check=lambda b: len(b) == 1),
     Case("a shared revision", ROOT + "revisions/" + SHARED_REV),
-    Case("a container", LIST + A_WIP, check=lambda b: (b["owner_org_code"], b["current_revision_id"]) == ("AAA", A_REV)),
+    Case(
+        "a container", LIST + A_WIP, check=lambda b: (b["owner_org_code"], b["current_revision_id"]) == ("AAA", A_REV)
+    ),
     Case("its history", LIST + A_WIP + "/history/", check=lambda b: [t["to_state"] for t in b] == ["wip", "shared"]),
     Case(
         "its transmittals",
@@ -277,7 +289,9 @@ CASES = [
     Case("list of an invited organisation", PAGE, who="field_worker", check=codes("B-002", "C-001", "F-001", "X-001")),
     Case("list of a removed organisation", PAGE, who="site_foreman", check=codes("B-002", "F-001", "X-001")),
     Case("list without organisation", PAGE, who="manager", check=codes("B-002", "F-001", "X-001")),
-    Case("list of the owner", PAGE, who="ben", check=codes("A-001", "B-001", "B-002", "C-001", "D-001", "F-001", "X-001")),
+    Case(
+        "list of the owner", PAGE, who="ben", check=codes("A-001", "B-001", "B-002", "C-001", "D-001", "F-001", "X-001")
+    ),
     Case("list of an administrator", PAGE, who="admin"),
     Case("list, default page", LIST + SHARED, check=lambda b: len(b) == 50),
     Case("list, a later page", LIST + SHARED + "&offset=3&limit=100"),
@@ -296,7 +310,12 @@ CASES = [
     Case("list, bare path", ROOT + "containers" + SHARED + "&limit=10"),
     Case("figures of a member", ROOT + "stats/" + SHARED),
     Case("figures of the owner", ROOT + "stats/" + SHARED, who="ben", check=lambda b: b["latest_revisions"] == 3),
-    Case("figures without organisation", ROOT + "stats/" + SHARED, who="manager", check=lambda b: b["latest_revisions"] == 1),
+    Case(
+        "figures without organisation",
+        ROOT + "stats/" + SHARED,
+        who="manager",
+        check=lambda b: b["latest_revisions"] == 1,
+    ),
     Case("figures, bare path", ROOT + "stats" + SHARED),
     Case("score", ROOT + "readiness/" + SHARED, check=lambda b: (b["score"], b["level"]) == (100, "mature")),
     Case("score of a foreign project", ROOT + "readiness/?project_id={foreign}", who="clerk"),
