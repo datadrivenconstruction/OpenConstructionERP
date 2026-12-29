@@ -226,7 +226,7 @@ async def test_percentage_mode_stores_the_share_and_the_total_follows_quantities
     boq = FakeBoq(100)
     out = await _apply(boq, mode="percentage")
     line = boq.markups[0]
-    direct = (await boq.get_boq_with_positions(BOQ_ID)).direct_cost_total
+    direct = (await boq.priced_lines(BOQ_ID)).direct_cost
     amount = Decimal(out["applied"]["amount"])
     expected = (amount / direct * 100).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
     assert line.markup_type == "percentage" and line.apply_to == "direct_cost"
@@ -239,7 +239,7 @@ async def test_percentage_mode_stores_the_share_and_the_total_follows_quantities
 
     first = total(direct)
     boq.quantity = 200
-    direct2 = (await boq.get_boq_with_positions(BOQ_ID)).direct_cost_total
+    direct2 = (await boq.priced_lines(BOQ_ID)).direct_cost
     assert direct2 > direct
     second = total(direct2)
     assert (second - direct2) > (first - direct) * Decimal("1.3")

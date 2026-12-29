@@ -438,7 +438,7 @@ class FxMissingAmount(BaseModel):
 
     currency: str
     #: In ``currency``, not in the project currency.
-    amount: Decimal = Decimal("0")
+    amount: FiniteDecimal = Decimal("0")
     position_count: int = 0
 
     @field_serializer("amount", when_used="json")
