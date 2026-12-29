@@ -1,6 +1,8 @@
 //! Front server. Answers the ported routes and forwards everything else to the Python server.
 
 #[cfg(test)]
+mod database_tests;
+#[cfg(test)]
 mod forward_tests;
 mod probe;
 mod proxy;
