@@ -1,0 +1,632 @@
+//! Field time: the timesheets of a site, the time clock with its fences and consent, and the
+//! payroll exports.
+//!
+//! Hours are read as the text of their `NUMERIC` column or calculated as Python's `Decimal`.
+//! Coordinates are floats in the answer of Python too.
+
+use oe_core::{
+    Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment,
+    num::Num,
+    projects,
+    stored::{Fraction, Id, Record, Stored, failed},
+    text::is_id,
+};
+use serde::Serialize;
+use serde_json::Value;
+use sqlx::FromRow;
+
+#[must_use]
+pub fn module() -> Module {
+    let permission = Some("field_time.read");
+    let of_project = Access::Project { permission, rule: Rule::Shared };
+    let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
+    let export = Access::Permission("field_time.export_payroll");
+    Module::new("field_time")
+        .get("list_timesheets", "/api/v1/field-time/timesheets/", of_project, State::On, timesheets)
+        .get("get_timesheet", "/api/v1/field-time/timesheets/{timesheet_id}/", by_id, State::On, timesheet)
+        .get("list_geofences", "/api/v1/field-time/geofences/", of_project, State::On, geofences)
+        .get("get_clock_settings", "/api/v1/field-time/clock/settings/", of_project, State::On, clock_settings)
+        .get("get_clock_consent", "/api/v1/field-time/clock/consent/", of_project, State::On, clock_consent)
+        .get("list_clock_events", "/api/v1/field-time/clock/events/", of_project, State::On, clock_events)
+        .get("list_profiles", "/api/v1/field-time/payroll-export/profiles/", export, State::On, profiles)
+        .get("list_runs", "/api/v1/field-time/payroll-export/runs/", export, State::On, runs)
+}
+
+/// A list envelope as this module writes it: the offset before the limit.
+#[derive(Serialize)]
+struct Listed<T> {
+    items: Vec<T>,
+    total: i64,
+    offset: i64,
+    limit: i64,
+}
+
+// ── Timesheets ───────────────────────────────────────────────────────────────
+
+#[derive(FromRow)]
+struct SheetRow {
+    id: Id,
+    project_id: Id,
+    reference: String,
+    date: String,
+    status: String,
+    submitted_by: Option<Id>,
+    submitted_at: Option<String>,
+    approved_by: Option<Id>,
+    approved_at: Option<String>,
+    reverses_id: Option<Id>,
+    note: Option<String>,
+    metadata: Stored<Record>,
+    working_time_regime: Option<String>,
+    /// Whether the chosen regime is the one Python ships, and its dates if it is.
+    regime: bool,
+    deadline: Option<String>,
+    days_taken: Option<i32>,
+    late: Option<bool>,
+    retain_until: Option<String>,
+    within_retention: Option<bool>,
+    created_at: String,
+    updated_at: String,
+}
+
+/// The one regime, `milog`: a record is due seven days after the day worked and is kept two years
+/// from then.
+macro_rules! sheet_rows {
+    ($rest:expr) => {
+        concat!(
+            "SELECT s.id, s.project_id, s.reference, s.date::text AS date, s.status, s.submitted_by, ",
+            moment!("s.submitted_at"),
+            " AS submitted_at, s.approved_by, ",
+            moment!("s.approved_at"),
+            " AS approved_at, s.reverses_id, s.note, s.metadata::text AS metadata, s.working_time_regime, ",
+            "COALESCE(lower(btrim(s.working_time_regime, E' \\t\\r\\n')) = 'milog', false) AS regime, ",
+            "(s.date + 7)::text AS deadline, ((s.created_at AT TIME ZONE 'UTC')::date - s.date) AS days_taken, ",
+            "(s.created_at AT TIME ZONE 'UTC')::date > s.date + 7 AS late, ",
+            "((s.date + 7) + interval '2 years')::date::text AS retain_until, ",
+            "(now() AT TIME ZONE 'UTC')::date <= ((s.date + 7) + interval '2 years')::date AS within_retention, ",
+            moment!("s.created_at"),
+            " AS created_at, ",
+            moment!("s.updated_at"),
+            " AS updated_at FROM oe_field_time_timesheet s WHERE ",
+            $rest
+        )
+    };
+}
+
+macro_rules! of_sheets {
+    () => {
+        "s.project_id = $1 AND ($2::text IS NULL OR s.date >= $2::date) \
+         AND ($3::text IS NULL OR s.date <= $3::date) AND ($4::text IS NULL OR s.status = $4)"
+    };
+}
+
+const SHEETS: &str = sheet_rows!(concat!(of_sheets!(), " ORDER BY s.date DESC LIMIT $5 OFFSET $6"));
+const SHEET_COUNT: &str = concat!("SELECT count(*) FROM oe_field_time_timesheet s WHERE ", of_sheets!());
+const SHEET: &str = sheet_rows!("s.id = $1");
+
+#[derive(Serialize, FromRow)]
+struct Line {
+    id: Id,
+    timesheet_id: Id,
+    resource_id: Option<Id>,
+    equipment_id: Option<Id>,
+    hours: String,
+    cost_code: String,
+    wbs: Option<String>,
+    boq_position_id: Option<Id>,
+    is_daywork: bool,
+    variation_id: Option<Id>,
+    daywork_sheet_id: Option<Id>,
+    note: Option<String>,
+    started_at: Option<String>,
+    ended_at: Option<String>,
+    break_minutes: Option<i32>,
+    employer_kind: Option<String>,
+    employer_subcontractor_id: Option<Id>,
+    hour_type: String,
+    kind: String,
+    hours_derived: bool,
+    created_at: String,
+    updated_at: String,
+}
+
+/// No order, as Python loads the lines of a timesheet without one.
+const LINES: &str = concat!(
+    "SELECT l.id, l.timesheet_id, l.resource_id, l.equipment_id, l.hours::text AS hours, l.cost_code, l.wbs, ",
+    "l.boq_position_id, l.is_daywork, l.variation_id, l.daywork_sheet_id, l.note, ",
+    moment!("l.started_at"),
+    " AS started_at, ",
+    moment!("l.ended_at"),
+    " AS ended_at, l.break_minutes, l.employer_kind, l.employer_subcontractor_id, ",
+    "COALESCE(NULLIF(l.hour_type, ''), 'regular') AS hour_type, ",
+    "CASE WHEN l.equipment_id IS NULL THEN 'labour' ELSE 'plant' END AS kind, ",
+    "l.started_at IS NOT NULL AND l.ended_at IS NOT NULL AS hours_derived, ",
+    moment!("l.created_at"),
+    " AS created_at, ",
+    moment!("l.updated_at"),
+    " AS updated_at FROM oe_field_time_line l WHERE l.timesheet_id = ANY($1)"
+);
+
+#[derive(Serialize)]
+struct WorkingTime {
+    regime: &'static str,
+    provision: &'static str,
+    deadline: String,
+    days_taken: i32,
+    late: bool,
+    retain_until: String,
+    within_retention: bool,
+}
+
+#[derive(Serialize)]
+struct Sheet {
+    id: Id,
+    project_id: Id,
+    reference: String,
+    date: String,
+    status: String,
+    submitted_by: Option<Id>,
+    submitted_at: Option<String>,
+    approved_by: Option<Id>,
+    approved_at: Option<String>,
+    reverses_id: Option<Id>,
+    note: Option<String>,
+    metadata: Record,
+    working_time_regime: Option<String>,
+    working_time: Option<WorkingTime>,
+    lines: Vec<Line>,
+    labour_hours: String,
+    plant_hours: String,
+    created_at: String,
+    updated_at: String,
+}
+
+/// The step a project rounds its hours to, or nothing for none.
+fn increment(metadata: &Record) -> Result<Option<Num>, Stop> {
+    let read = match metadata.get("hours_rounding_increment") {
+        Some(Value::String(text)) => Num::read(text)?,
+        Some(Value::Number(number)) => Num::read(&number.to_string())?,
+        _ => None,
+    };
+    Ok(read.filter(|step| step.is_positive()))
+}
+
+/// Labour and plant hours of a timesheet, each line rounded first. A line that names both a worker
+/// and a machine, or neither, counts for nothing.
+fn rollup(lines: &[Line], step: Option<Num>) -> Result<(Num, Num), Stop> {
+    let (mut labour, mut plant) = (Num::ZERO, Num::ZERO);
+    for line in lines {
+        let mut hours = Num::read(&line.hours)?.ok_or(Stop::Forward("hours that are no number"))?;
+        if let Some(step) = step {
+            hours = hours.over(step)?.round(0)?.times(step)?.round_even(2)?;
+        }
+        match (&line.resource_id, &line.equipment_id) {
+            (Some(_), None) => labour = labour.plus(hours)?,
+            (None, Some(_)) => plant = plant.plus(hours)?,
+            _ => {}
+        }
+    }
+    Ok((labour.round_even(2)?, plant.round_even(2)?))
+}
+
+async fn answered(ctx: &Ctx, rows: Vec<SheetRow>) -> Result<Vec<Sheet>, Stop> {
+    let ids: Vec<&str> = rows.iter().map(|row| row.id.0.as_str()).collect();
+    let lines: Vec<Line> = sqlx::query_as(LINES).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut of: std::collections::HashMap<String, Vec<Line>> = std::collections::HashMap::new();
+    for line in lines {
+        of.entry(line.timesheet_id.0.clone()).or_default().push(line);
+    }
+    rows.into_iter()
+        .map(|row| {
+            let lines = of.remove(&row.id.0).unwrap_or_default();
+            let (labour, plant) = rollup(&lines, increment(&row.metadata.0)?)?;
+            let working_time = match (row.regime, row.deadline, row.days_taken, row.late, row.retain_until) {
+                (true, Some(deadline), Some(days_taken), Some(late), Some(retain_until)) => Some(WorkingTime {
+                    regime: "milog",
+                    provision: "MiLoG § 17 (1)",
+                    deadline,
+                    days_taken,
+                    late,
+                    retain_until,
+                    within_retention: row.within_retention.unwrap_or_default(),
+                }),
+                _ => None,
+            };
+            Ok(Sheet {
+                id: row.id,
+                project_id: row.project_id,
+                reference: row.reference,
+                date: row.date,
+                status: row.status,
+                submitted_by: row.submitted_by,
+                submitted_at: row.submitted_at,
+                approved_by: row.approved_by,
+                approved_at: row.approved_at,
+                reverses_id: row.reverses_id,
+                note: row.note,
+                metadata: row.metadata.0,
+                working_time_regime: row.working_time_regime,
+                working_time,
+                lines,
+                labour_hours: labour.to_string(),
+                plant_hours: plant.to_string(),
+                created_at: row.created_at,
+                updated_at: row.updated_at,
+            })
+        })
+        .collect()
+}
+
+async fn timesheets(ctx: Ctx, _: Principal) -> Outcome {
+    let PageQuery { limit, offset } = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 500)?;
+    ask::day(&ctx, "date_from")?;
+    ask::day(&ctx, "date_to")?;
+    let project = ctx.project()?;
+    let (from, to, status) = (ctx.query("date_from"), ctx.query("date_to"), ctx.query("status"));
+    let total =
+        sqlx::query_scalar(SHEET_COUNT).bind(project).bind(from).bind(to).bind(status).fetch_one(&ctx.pool).await?;
+    let rows: Vec<SheetRow> = sqlx::query_as(SHEETS)
+        .bind(project)
+        .bind(from)
+        .bind(to)
+        .bind(status)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&Listed { items: answered(&ctx, rows).await?, total, offset, limit })
+}
+
+async fn timesheet(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("timesheet_id")?;
+    let row: Option<SheetRow> = sqlx::query_as(SHEET).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("Python words this refusal"))?;
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    let sheet = answered(&ctx, vec![row]).await?.pop().ok_or(Stop::Forward("no timesheet"))?;
+    Reply::json(&sheet)
+}
+
+// ── The time clock ───────────────────────────────────────────────────────────
+
+#[derive(FromRow)]
+struct FenceRow {
+    name: String,
+    shape: String,
+    center_lat: Option<Fraction>,
+    center_lng: Option<Fraction>,
+    radius_m: Option<Fraction>,
+    polygon: String,
+    tolerance_m: Fraction,
+    supervisor_user_ids: Stored<Vec<String>>,
+    default_cost_code: String,
+    active: bool,
+    id: Id,
+    project_id: Id,
+    created_at: String,
+    updated_at: String,
+}
+
+#[derive(Serialize)]
+struct Fence {
+    name: String,
+    shape: String,
+    center_lat: Option<Fraction>,
+    center_lng: Option<Fraction>,
+    radius_m: Option<Fraction>,
+    polygon: Vec<(f64, f64)>,
+    tolerance_m: Fraction,
+    supervisor_user_ids: Vec<String>,
+    default_cost_code: String,
+    active: bool,
+    id: Id,
+    project_id: Id,
+    created_at: String,
+    updated_at: String,
+}
+
+const FENCES: &str = concat!(
+    "SELECT s.name, s.shape, s.center_lat::float8 AS center_lat, s.center_lng::float8 AS center_lng, ",
+    "s.radius_m::float8 AS radius_m, COALESCE(NULLIF(s.polygon::text, 'null'), '[]') AS polygon, ",
+    "s.tolerance_m::float8 AS tolerance_m, ",
+    "COALESCE(NULLIF(s.supervisor_user_ids::text, 'null'), '[]') AS supervisor_user_ids, ",
+    "s.default_cost_code, s.active, s.id, s.project_id, ",
+    moment!("s.created_at"),
+    " AS created_at, ",
+    moment!("s.updated_at"),
+    " AS updated_at FROM oe_field_time_geofence s WHERE s.project_id = $1 ",
+    "ORDER BY s.created_at, s.name LIMIT $2 OFFSET $3"
+);
+const FENCE_COUNT: &str = "SELECT count(*) FROM oe_field_time_geofence WHERE project_id = $1";
+
+/// The corners of a fence. Anything but pairs of numbers that both sides write alike is Python's.
+fn corners(stored: &str) -> Result<Vec<(f64, f64)>, Stop> {
+    let corners: Vec<(f64, f64)> =
+        serde_json::from_str(stored).map_err(|_| Stop::Forward("a fence of another shape"))?;
+    let plain = |number: f64| oe_core::stored::plain(number);
+    if corners.iter().all(|&(a, b)| plain(a) && plain(b)) {
+        Ok(corners)
+    } else {
+        Err(Stop::Forward("a corner Python writes another way"))
+    }
+}
+
+fn fence(row: FenceRow) -> Result<Fence, Stop> {
+    if !row.supervisor_user_ids.0.iter().all(|id| is_id(id)) {
+        return Err(Stop::Forward("an id in another form"));
+    }
+    Ok(Fence {
+        name: row.name,
+        shape: row.shape,
+        center_lat: row.center_lat,
+        center_lng: row.center_lng,
+        radius_m: row.radius_m,
+        polygon: corners(&row.polygon)?,
+        tolerance_m: row.tolerance_m,
+        supervisor_user_ids: row.supervisor_user_ids.0,
+        default_cost_code: row.default_cost_code,
+        active: row.active,
+        id: row.id,
+        project_id: row.project_id,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    })
+}
+
+async fn geofences(ctx: Ctx, _: Principal) -> Outcome {
+    let PageQuery { limit, offset } = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 100, 500)?;
+    let project = ctx.project()?;
+    let total = sqlx::query_scalar(FENCE_COUNT).bind(project).fetch_one(&ctx.pool).await?;
+    let rows: Vec<FenceRow> =
+        sqlx::query_as(FENCES).bind(project).bind(limit).bind(offset).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let items = rows.into_iter().map(fence).collect::<Result<_, _>>()?;
+    Reply::json(&Listed::<Fence> { items, total, offset, limit })
+}
+
+#[derive(Serialize, FromRow)]
+struct ClockSettings {
+    project_id: Id,
+    enabled: bool,
+    retention_days: i32,
+    default_break_minutes: i32,
+    consent_text_version: String,
+}
+
+/// The stored settings of a project, or the ones Python makes up when it has none.
+const SETTINGS: &str = "\
+    SELECT p.id AS project_id, COALESCE(s.enabled, true) AS enabled, \
+           COALESCE(s.retention_days, 90) AS retention_days, \
+           COALESCE(s.default_break_minutes, 0) AS default_break_minutes, \
+           COALESCE(NULLIF(s.consent_text_version, ''), '1') AS consent_text_version \
+      FROM oe_projects_project p \
+      LEFT JOIN oe_field_time_clock_settings s ON s.project_id = p.id \
+     WHERE p.id = $1";
+
+async fn clock_settings(ctx: Ctx, _: Principal) -> Outcome {
+    let settings: ClockSettings =
+        sqlx::query_as(SETTINGS).bind(ctx.project()?).fetch_one(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&settings)
+}
+
+#[derive(Serialize, FromRow)]
+struct Consent {
+    project_id: Id,
+    resource_id: Id,
+    granted: bool,
+    granted_at: Option<String>,
+    withdrawn_at: Option<String>,
+    text_version: String,
+}
+
+const CONSENT: &str = concat!(
+    "SELECT s.project_id, s.resource_id, s.granted, ",
+    moment!("s.granted_at"),
+    " AS granted_at, ",
+    moment!("s.withdrawn_at"),
+    " AS withdrawn_at, s.text_version FROM oe_field_time_clock_consent s ",
+    "WHERE s.project_id = $1 AND s.resource_id = $2"
+);
+
+async fn clock_consent(ctx: Ctx, _: Principal) -> Outcome {
+    let resource = ask::required(ask::id(&ctx, "resource_id")?)?;
+    let project = ctx.project()?;
+    let stored: Option<Consent> =
+        sqlx::query_as(CONSENT).bind(project).bind(resource).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&stored.unwrap_or_else(|| Consent {
+        project_id: Id(project.to_owned()),
+        resource_id: Id(resource.to_owned()),
+        granted: false,
+        granted_at: None,
+        withdrawn_at: None,
+        text_version: "1".to_owned(),
+    }))
+}
+
+#[derive(Serialize, FromRow)]
+struct ClockEvent {
+    id: Id,
+    project_id: Id,
+    resource_id: Id,
+    resource_name: String,
+    kind: String,
+    occurred_at: String,
+    latitude: Option<Fraction>,
+    longitude: Option<Fraction>,
+    accuracy_m: Option<Fraction>,
+    geofence_id: Option<Id>,
+    geofence_name: Option<String>,
+    inside: bool,
+    distance_m: Option<Fraction>,
+    approval_status: String,
+    approval_reason: Option<String>,
+    approved_by: Option<Id>,
+    approved_at: Option<String>,
+    pair_event_id: Option<Id>,
+    timesheet_id: Option<Id>,
+    position_purged: bool,
+    note: Option<String>,
+    created_at: String,
+}
+
+macro_rules! of_events {
+    () => {
+        "e.project_id = $1 AND ($2::text IS NULL OR e.occurred_at >= ($2::date)::timestamp AT TIME ZONE 'UTC') \
+         AND ($3::text IS NULL OR e.occurred_at < ($3::date + 1)::timestamp AT TIME ZONE 'UTC') \
+         AND ($4::text IS NULL OR e.resource_id = $4) AND ($5::text IS NULL OR e.approval_status = $5)"
+    };
+}
+
+/// The names of the worker and the fence come with the row, where Python asks for each fence.
+const EVENTS: &str = concat!(
+    "SELECT e.id, e.project_id, e.resource_id, COALESCE(r.name, '') AS resource_name, e.kind, ",
+    moment!("e.occurred_at"),
+    " AS occurred_at, e.latitude::float8 AS latitude, e.longitude::float8 AS longitude, ",
+    "e.accuracy_m::float8 AS accuracy_m, e.geofence_id, g.name AS geofence_name, e.inside, ",
+    "e.distance_m::float8 AS distance_m, e.approval_status, e.approval_reason, e.approved_by, ",
+    moment!("e.approved_at"),
+    " AS approved_at, e.pair_event_id, e.timesheet_id, e.position_purged_at IS NOT NULL AS position_purged, ",
+    "e.note, ",
+    moment!("e.created_at"),
+    " AS created_at FROM oe_field_time_clock_event e ",
+    "LEFT JOIN oe_resources_resource r ON r.id = e.resource_id ",
+    "LEFT JOIN oe_field_time_geofence g ON g.id = e.geofence_id WHERE ",
+    of_events!(),
+    " ORDER BY e.occurred_at DESC LIMIT $6 OFFSET $7"
+);
+const EVENT_COUNT: &str = concat!("SELECT count(*) FROM oe_field_time_clock_event e WHERE ", of_events!());
+
+#[derive(Serialize)]
+struct Events {
+    items: Vec<ClockEvent>,
+    total: i64,
+}
+
+async fn clock_events(ctx: Ctx, _: Principal) -> Outcome {
+    let PageQuery { limit, offset } = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 500, 2000)?;
+    ask::day(&ctx, "date_from")?;
+    ask::day(&ctx, "date_to")?;
+    let resource = ask::id(&ctx, "resource_id")?;
+    let approval = ask::one_of(&ctx, "approval_status", &["not_required", "pending", "approved", "rejected"])?;
+    let project = ctx.project()?;
+    let (from, to) = (ctx.query("date_from"), ctx.query("date_to"));
+    let total = sqlx::query_scalar(EVENT_COUNT)
+        .bind(project)
+        .bind(from)
+        .bind(to)
+        .bind(resource)
+        .bind(approval)
+        .fetch_one(&ctx.pool)
+        .await?;
+    let items = sqlx::query_as(EVENTS)
+        .bind(project)
+        .bind(from)
+        .bind(to)
+        .bind(resource)
+        .bind(approval)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&Events { items, total })
+}
+
+// ── Payroll exports ──────────────────────────────────────────────────────────
+
+#[derive(Serialize, FromRow)]
+struct Profile {
+    id: Id,
+    name: String,
+    legal_entity_id: Option<Id>,
+    is_sample: bool,
+    config: Stored<Record>,
+    created_at: String,
+    updated_at: String,
+}
+
+const PROFILES: &str = concat!(
+    "SELECT s.id, s.name, s.legal_entity_id, s.is_sample, s.config::text AS config, ",
+    moment!("s.created_at"),
+    " AS created_at, ",
+    moment!("s.updated_at"),
+    " AS updated_at FROM oe_field_time_payroll_profile s ORDER BY s.name LIMIT $1 OFFSET $2"
+);
+const PROFILE_COUNT: &str = "SELECT count(*) FROM oe_field_time_payroll_profile";
+
+async fn profiles(ctx: Ctx, _: Principal) -> Outcome {
+    let PageQuery { limit, offset } = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 200, 500)?;
+    let total = sqlx::query_scalar(PROFILE_COUNT).fetch_one(&ctx.pool).await?;
+    let items: Vec<Profile> =
+        sqlx::query_as(PROFILES).bind(limit).bind(offset).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&Listed { items, total, offset, limit })
+}
+
+#[derive(Serialize, FromRow)]
+struct Run {
+    id: Id,
+    number: i32,
+    profile_id: Option<Id>,
+    profile_name: String,
+    period_from: String,
+    period_to: String,
+    row_count: i32,
+    correction_count: i32,
+    worker_count: i32,
+    total_hours: String,
+    filename: String,
+    sha256: String,
+    created_at: String,
+}
+
+/// An administrator sees every run. Everyone else sees a run only when each of its lines belongs
+/// to a project they own, are in a team of, or reach through their company.
+macro_rules! visible {
+    () => {
+        "($1::bool OR NOT EXISTS (SELECT 1 FROM oe_field_time_payroll_run_line l \
+             WHERE l.run_id = s.id AND l.project_id NOT IN ( \
+                 SELECT p.id FROM oe_projects_project p WHERE p.owner_id = $2 \
+                    OR p.id IN (SELECT t.project_id FROM oe_teams_membership m \
+                                  JOIN oe_teams_team t ON t.id = m.team_id WHERE m.user_id = $2) \
+                    OR COALESCE(p.legal_entity_id, \
+                                (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)) \
+                       IN (SELECT legal_entity_id FROM oe_legal_entities_member WHERE user_id = $2))))"
+    };
+}
+
+const RUNS: &str = concat!(
+    "SELECT s.id, s.number, s.profile_id, s.profile_name, s.period_from::text AS period_from, ",
+    "s.period_to::text AS period_to, s.row_count, s.correction_count, s.worker_count, ",
+    "s.total_hours::text AS total_hours, s.filename, s.sha256, ",
+    moment!("s.created_at"),
+    " AS created_at FROM oe_field_time_payroll_run s WHERE ",
+    visible!(),
+    " ORDER BY s.number DESC LIMIT $3 OFFSET $4"
+);
+const RUN_COUNT: &str = concat!("SELECT count(*) FROM oe_field_time_payroll_run s WHERE ", visible!());
+
+async fn runs(ctx: Ctx, user: Principal) -> Outcome {
+    let PageQuery { limit, offset } = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 500)?;
+    let admin = user.role == "admin";
+    let total = sqlx::query_scalar(RUN_COUNT).bind(admin).bind(&user.id).fetch_one(&ctx.pool).await?;
+    let items: Vec<Run> = sqlx::query_as(RUNS)
+        .bind(admin)
+        .bind(&user.id)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&Listed { items, total, offset, limit })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn corners_of_a_fence() {
+        assert_eq!(corners("[[1, 2.5], [-13.4, 52]]").unwrap(), vec![(1.0, 2.5), (-13.4, 52.0)]);
+        assert!(corners("[[1]]").is_err());
+        assert!(corners(r#"[["1", 2]]"#).is_err());
+    }
+}
