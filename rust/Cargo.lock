@@ -1009,6 +1009,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-bi_dashboards"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-boq"
 version = "0.1.0"
 dependencies = [
@@ -1307,6 +1316,7 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "oe-mod-allowances",
+ "oe-mod-bi_dashboards",
  "oe-mod-boq",
  "oe-mod-cde",
  "oe-mod-changeorders",
