@@ -1,4 +1,4 @@
-"""Notifications: the unread counter and the list."""
+"""Notifications: the unread counter, the list, the preferences and the digest settings."""
 
 import json
 import re
@@ -10,11 +10,22 @@ from kit import Case, World
 
 from app.modules.notifications.localized import CATALOGUE_LOCALES
 from app.modules.notifications.schemas import _LEGACY_TITLE_ALIASES
+from app.modules.notifications.service import KNOWN_EVENT_TYPES
 from app.modules.notifications.templates import _TYPE_TO_ICON, all_template_keys, english_template
 
-TABLES = ["oe_notifications_notification"]
+TABLES = [
+    "oe_notifications_notification",
+    "oe_notification_preference",
+    "oe_notification_digest_setting",
+    "oe_notification_project_digest",
+    "oe_integrations_config",
+]
 UNREAD = "/api/v1/notifications/unread-count/"
 LIST = "/api/v1/notifications/"
+PREFERENCES = "/api/v1/notifications/preferences/"
+EVENT_TYPES = "/api/v1/notifications/event-types/"
+DIGEST = "/api/v1/notifications/digest/settings/"
+PROJECT_DIGEST = "/api/v1/notifications/digest/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 #: Every key Python can write, and one it does not know. The list holds 100 at a time.
 KEYS = [*all_template_keys(), *_LEGACY_TITLE_ALIASES, "compare.unknown", ""]
@@ -77,6 +88,89 @@ async def seed(world: World) -> None:
             body_context=json.dumps({"other": 1} if i % 5 == 4 else VALUES),
         )
 
+    await seed_settings(world)
+
+
+async def seed_settings(world: World) -> None:
+    for i, (event, channel) in enumerate(
+        (("rfi.created", "inapp"), ("rfi.created", "email"), ("compare.ü", "webhook"))
+    ):
+        await world.add(
+            "oe_notification_preference",
+            user_id=world.people["ann"],
+            event_type=event,
+            channel=channel,
+            enabled=i != 1,
+            digest=("realtime", "hourly", "daily")[i],
+            created_at=START + timedelta(microseconds=i * 1200),
+        )
+    await world.add(
+        "oe_notification_preference", user_id=world.people["ben"], event_type="a", channel="inapp", enabled=True
+    )
+    await world.add(
+        "oe_notification_digest_setting",
+        user_id=world.people["ann"],
+        enabled=True,
+        frequency="hourly",
+        channels=json.dumps(["telegram", "email"]),
+        send_hour=0,
+        quiet_start=22,
+        quiet_end=0,
+        timezone="Asia/Kolkata",
+        locale="de",
+        ai_summary=True,
+        project_ids=json.dumps([world.projects["shared"], world.projects["own"]]),
+        unsubscribe_token="ann",
+        last_sent_at=START + timedelta(microseconds=120),
+    )
+    await world.add(
+        "oe_notification_digest_setting",
+        user_id=world.people["ben"],
+        channels="[]",
+        project_ids="[]",
+        unsubscribe_token="ben",
+        last_sent_at=START,
+    )
+    await world.db.execute(
+        "UPDATE oe_users_user SET timezone = 'Europe/Berlin', locale = 'fr' WHERE id = $1", world.people["viewer"]
+    )
+    for i, (project, kind, active) in enumerate(
+        (("own", "slack", True), ("own", "teams", False), ("own", "email", True), ("shared", "whatsapp", True))
+    ):
+        connector = await world.add(
+            "oe_integrations_config",
+            user_id=world.people["ben"],
+            project_id=world.projects[project],
+            integration_type=kind,
+            name=f"Baustelle Süd {i}",
+            config='{"webhook_url": "https://compare.test"}',
+            is_active=active,
+        )
+        if i == 0:
+            await world.add(
+                "oe_notification_project_digest",
+                project_id=world.projects["own"],
+                enabled=True,
+                frequency="hourly",
+                send_hour=23,
+                quiet_start=0,
+                timezone="Europe/Berlin",
+                locale="de",
+                ai_summary=True,
+                integration_ids=json.dumps([connector, "gone"]),
+                last_sent_at=START,
+            )
+
+
+def digest_row(who: str, **values: Any) -> Callable[[World], Awaitable[None]]:
+    async def change(world: World) -> None:
+        for name, value in values.items():
+            await world.db.execute(
+                f"UPDATE oe_notification_digest_setting SET {name} = $2 WHERE user_id = $1", world.people[who], value
+            )
+
+    return change
+
 
 def reader(who: str, locale: str) -> Callable[[World], Awaitable[None]]:
     async def change(world: World) -> None:
@@ -100,6 +194,9 @@ def counts(items: int, total: int, unread: int):  # noqa: ANN201
 EMPTY = [
     Case("nothing there", UNREAD, check=lambda body: body == {"count": 0}),
     Case("an empty list", LIST, check=lambda body: body == {"items": [], "total": 0, "unread_count": 0}),
+    Case("no preferences", PREFERENCES, check=lambda body: body == []),
+    Case("digest never saved", DIGEST, check=lambda body: body["channels"] == ["email"] and body["send_hour"] == 8),
+    Case("project digest never saved", PROJECT_DIGEST + "{shared}/", check=lambda body: body["connectors"] == []),
 ]
 CASES = [
     Case("own notifications", UNREAD, check=lambda body: body == {"count": 3}),
@@ -136,5 +233,36 @@ CASES = [
             {"body_context": "[]"},
             {"title_key": "notifications.boq.created.body", "body_context": '{"boq_name": ["a"]}'},
         )
+    ),
+    Case("own preferences", PREFERENCES, check=lambda body: len(body) == 3),
+    Case("preferences of another user", PREFERENCES, who="ben", check=lambda body: len(body) == 1),
+    Case("an administrator has no preferences", PREFERENCES, who="admin", check=lambda body: body == []),
+    Case("every event type", EVENT_TYPES, check=lambda body: body == KNOWN_EVENT_TYPES),
+    Case("every event type, German", EVENT_TYPES, headers={"Accept-Language": "de"}),
+    Case("own digest", DIGEST, check=lambda body: body["channels"] == ["telegram", "email"] and body["quiet_end"] == 0),
+    Case("digest to no channel", DIGEST, who="ben", check=lambda body: body["channels"] == [] and not body["enabled"]),
+    Case(
+        "digest never saved, with a profile",
+        DIGEST,
+        who="viewer",
+        check=lambda body: (body["timezone"], body["profile_timezone"]) == (None, "Europe/Berlin"),
+    ),
+    Case(
+        "saved project digest",
+        PROJECT_DIGEST + "{own}/",
+        who="lead",
+        check=lambda body: [c["type"] for c in body["connectors"]] == ["slack"] and len(body["integration_ids"]) == 2,
+    ),
+    Case(
+        "project digest with a connector only", PROJECT_DIGEST + "{shared}/", check=lambda b: len(b["connectors"]) == 1
+    ),
+    Case("digest with channels of null", DIGEST, who="ben", before=digest_row("ben", channels="null")),
+    Case(
+        "digest with an odd channel",
+        DIGEST,
+        who="ben",
+        expect=0,
+        by="python",
+        before=digest_row("ben", channels="[]", project_ids="[7]"),
     ),
 ]

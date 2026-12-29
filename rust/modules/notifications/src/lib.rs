@@ -1,8 +1,10 @@
 //! Notifications: the bell, its list and its unread counter.
 
+mod digest;
+mod preferences;
 mod text;
 
-use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, State, Stop, json::record, moment};
+use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, json::record, moment};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -12,6 +14,16 @@ pub fn module() -> Module {
         .get("unread_count", "/api/v1/notifications/unread-count/", Access::SignedIn, State::On, unread_count)
         .get("list", "/api/v1/notifications/", Access::SignedIn, State::On, list)
         .get("list_without_slash", "/api/v1/notifications", Access::SignedIn, State::On, list)
+        .get("preferences", "/api/v1/notifications/preferences/", Access::SignedIn, State::On, preferences::list)
+        .get("event_types", "/api/v1/notifications/event-types/", Access::SignedIn, State::On, preferences::event_types)
+        .get("digest_settings", "/api/v1/notifications/digest/settings/", Access::SignedIn, State::On, digest::own)
+        .get(
+            "project_digest",
+            "/api/v1/notifications/digest/projects/{project_id}/",
+            Access::Project { permission: Some("projects.read"), rule: Rule::Shared },
+            State::On,
+            digest::of_project,
+        )
 }
 
 #[derive(Serialize)]
@@ -69,9 +81,7 @@ struct Item<'a> {
 
 impl<'a> Item<'a> {
     fn new(row: Row, user_id: &'a str, locale: &str) -> Result<Self, Stop> {
-        if row.id.len() != 36 || !row.id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f' | b'-')) {
-            return Err(Stop::Forward("an id in another form"));
-        }
+        let id = oe_core::text::id(row.id)?;
         let body_context = record(&row.body_context)?;
         let due = body_context.get("due_date_iso");
         if due.is_some_and(|due| !due.is_null() && due != "") {
@@ -84,7 +94,7 @@ impl<'a> Item<'a> {
             body_default: text::render(body_key.as_deref().unwrap_or_default(), &body_context, locale)?,
             icon_category: text::icon(&row.notification_type)?,
             metadata: record(&row.metadata)?,
-            id: row.id,
+            id,
             user_id,
             notification_type: row.notification_type,
             entity_type: row.entity_type,
