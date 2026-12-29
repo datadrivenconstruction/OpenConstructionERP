@@ -1,0 +1,30 @@
+[package]
+name = "oe-mod-procurement"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/core/party_names.py",
+    "backend/app/modules/contacts/models.py",
+    "backend/app/modules/costmodel/models.py",
+    "backend/app/modules/finance/einvoice_parties.py",
+    "backend/app/modules/finance/models.py",
+    "backend/app/modules/finance/cost_position.py",
+    "backend/app/modules/finance/po_link.py",
+    "backend/app/modules/projects/models.py",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+http.workspace = true
+oe-core.workspace = true
+rust_decimal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
