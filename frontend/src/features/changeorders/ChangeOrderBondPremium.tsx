@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { apiDelete, apiGet, apiPost, apiPut, getErrorMessage } from '@/shared/lib/api';
+import { fmtList } from '@/shared/lib/formatters';
 import { stripCurrencySigns, toDecimalPayloadString } from '@/shared/lib/parseDecimal';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
 
@@ -61,9 +62,12 @@ function Figures({ e }: { e: BondPremiumEstimate }) {
               ? t('changeorders.premium_reduced', { defaultValue: 'Reduced premium' })
               : t('changeorders.premium_additional', { defaultValue: 'Additional premium' })}
             <span className="ms-1 font-normal text-content-tertiary">
-              {[e.guarantee_reference, e.rate_card.issuer, e.rate_card.name, e.rate_card.version ? `v${e.rate_card.version}` : '']
-                .filter(Boolean)
-                .join(', ')}
+              {fmtList([
+                e.guarantee_reference ?? '',
+                e.rate_card.issuer ?? '',
+                e.rate_card.name ?? '',
+                e.rate_card.version ? `v${e.rate_card.version}` : '',
+              ])}
             </span>
           </td>
           <td className="text-right" data-testid="co-premium-change"><MoneyDisplay amount={e.premium_change} currency={e.currency} /></td>
@@ -84,7 +88,8 @@ export function ChangeOrderBondPremium({ orderId }: { orderId: string }) {
   const [guaranteeId, setGuaranteeId] = useState('');
   const [original, setOriginal] = useState('');
   const [actual, setActual] = useState<string | null>(null);
-  const v = q.data;
+  // Optional on this page: an answer without the premium figures must not take the change order down with it.
+  const v = Array.isArray(q.data?.cards) ? q.data : undefined;
   const card = cardId || (v?.cards.length === 1 ? v.cards[0]!.id : '');
   const sum = payload(original);
   const ready = !!card && /^\d+(\.\d+)?$/.test(sum);
@@ -164,7 +169,7 @@ export function ChangeOrderBondPremium({ orderId }: { orderId: string }) {
             <select className="oe-input block" value={card} onChange={(e) => input(() => setCardId(e.target.value))}>
               <option value="">-</option>
               {v.cards.map((c) => (
-                <option key={c.id} value={c.id}>{`${[c.issuer, c.name].filter(Boolean).join(', ')} v${c.version}`}</option>
+                <option key={c.id} value={c.id}>{`${fmtList([c.issuer, c.name])} v${c.version}`}</option>
               ))}
             </select>
           </label>

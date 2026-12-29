@@ -432,8 +432,9 @@ export function updateGuarantee(projectId: string, id: string, body: GuaranteeUp
   return apiPatch<Guarantee, GuaranteeUpdate>(`${BASE}/projects/${projectId}/guarantees/${id}`, body);
 }
 
-export function fetchPremiumSources(projectId: string): Promise<PremiumSource[]> {
-  return apiGet<PremiumSource[]>(`${BASE}/projects/${projectId}/premium-sources`);
+export async function fetchPremiumSources(projectId: string): Promise<PremiumSource[]> {
+  const page = await apiGet<{ items: PremiumSource[] }>(`${BASE}/projects/${projectId}/premium-sources?limit=2000`);
+  return page.items;
 }
 
 export function premiumFromEstimate(projectId: string, id: string, markupId: string): Promise<Guarantee> {

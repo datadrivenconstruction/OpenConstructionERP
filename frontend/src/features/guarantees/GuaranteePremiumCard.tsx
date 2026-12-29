@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { Button, Card, WideModalField } from '@/shared/ui';
 import { isDecimalString, subtractDecimalStrings } from '@/shared/lib/exactDecimal';
+import { fmtList } from '@/shared/lib/formatters';
 import {
   fetchPremiumSources,
   normaliseDecimal,
@@ -61,7 +62,7 @@ export function GuaranteePremiumCard({ guarantee: g, onError }: { guarantee: Gua
         <p className="mt-2 text-xs text-content-secondary" data-testid="guarantees-premium-facts">
           {origin && (
             <span>
-              {t('costs.source', { defaultValue: 'Source' })}: {[sourceLabel(t, origin.kind), origin.boq, origin.name].filter(Boolean).join(', ')}
+              {t('costs.source', { defaultValue: 'Source' })}: {fmtList([sourceLabel(t, origin.kind), origin.boq ?? '', origin.name ?? ''])}
             </span>
           )}
           {origin && difference !== null && ' · '}

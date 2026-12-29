@@ -65,6 +65,7 @@ describe('ChangeOrderBondPremium', () => {
   it.each([
     ['no bond rate card', { ...VIEW, cards: [] }],
     ['a change without an amount', { ...VIEW, change: '0.00' }],
+    ['an answer that is not a premium', { id: 'co-1', status: 'draft' } as unknown as BondPremiumView],
   ])('shows nothing for %s', async (_name, view) => {
     const { container } = show(view);
     await waitFor(() => expect(api.apiGet).toHaveBeenCalled());

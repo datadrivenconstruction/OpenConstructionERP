@@ -503,7 +503,7 @@ function LinkAwardForm({ bond, onClose, onDone }: { bond: Bond; onClose: () => v
             checked={picked.includes(g.id)}
             onChange={(e) => setPicked(e.target.checked ? [...picked, g.id] : picked.filter((id) => id !== g.id))}
           />
-          {g.reference}, {typeLabel(t, g.guarantee_type)}, {formatCurrency(g.amount, g.currency)}
+          {fmtList([g.reference, typeLabel(t, g.guarantee_type), formatCurrency(g.amount, g.currency)])}
         </label>
       ))}
       {register.data && options.length === 0 && (

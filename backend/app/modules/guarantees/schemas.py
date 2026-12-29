@@ -141,6 +141,15 @@ class PremiumSourceOut(BaseModel):
     used_by: str | None = None
 
 
+class PremiumSourceListResponse(BaseModel):
+    """A page of the bond lines a premium can be taken from."""
+
+    items: list[PremiumSourceOut]
+    total: int
+    offset: int = 0
+    limit: int = 500
+
+
 class TransitionRequest(BaseModel):
     """Move a guarantee to a new status, optionally with a new expiry or amount."""
 
