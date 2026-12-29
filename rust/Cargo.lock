@@ -1009,6 +1009,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-bim_hub"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-boq"
 version = "0.1.0"
 dependencies = [
@@ -1287,6 +1297,7 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "oe-mod-allowances",
+ "oe-mod-bim_hub",
  "oe-mod-boq",
  "oe-mod-changeorders",
  "oe-mod-correspondence",

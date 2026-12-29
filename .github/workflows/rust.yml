@@ -34,6 +34,7 @@ on:
       - "backend/app/main.py"
       - "backend/app/middleware/**"
       - "backend/app/modules/allowances/**"
+      - "backend/app/modules/bim_hub/**"
       - "backend/app/modules/boq/**"
       - "backend/app/modules/changeorders/**"
       - "backend/app/modules/contacts/models.py"
