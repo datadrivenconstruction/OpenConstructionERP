@@ -1,12 +1,16 @@
 //! Bills with their totals: the register of a project, one bill flat or by section, its statistics.
 
-use std::collections::{BTreeMap, HashMap};
+use std::{
+    collections::{BTreeMap, HashMap},
+    ops::Range,
+};
 
 use oe_core::{
     Ctx, Outcome, PageQuery, Principal, Reply, Stop,
-    json::{one_decimal, truthy},
+    json::{Writer, one_decimal, truthy},
     moment,
     num::{Num, Plain, float_of},
+    room, rows,
     sanitize::sanitised,
     text::py_strip,
 };
@@ -137,6 +141,42 @@ async fn read(pool: &PgPool, bill: &str) -> Result<Row, Stop> {
     row.ok_or(Stop::Forward("the bill is gone"))
 }
 
+/// Bills with more lines than this are read as [`room::big`].
+const MANY: i64 = 1000;
+
+/// Wait for a place among the long reads if these bills have many lines.
+async fn make_room(pool: &PgPool, bills: &[&str]) -> Result<(), Stop> {
+    let sql = "SELECT count(*) FROM (SELECT 1 FROM oe_boq_position WHERE boq_id = ANY($1) LIMIT $2) AS lines";
+    let lines: i64 = sqlx::query_scalar(sql).bind(bills).bind(MANY + 1).fetch_one(pool).await?;
+    if lines > MANY { room::big().await } else { Ok(()) }
+}
+
+/// The sum of the lines of a bill, line by line.
+#[derive(Debug, Default)]
+struct Costs {
+    direct: Num,
+    tax_inclusive: Num,
+}
+
+impl Costs {
+    /// Headers cost nothing; every other line counts, filled in or not. Says what this one adds.
+    fn add(&mut self, line: &Line, fx: &Fx) -> Result<Num, Stop> {
+        if line.is_section()? {
+            return Ok(Num::ZERO);
+        }
+        let cost = line.cost(fx)?;
+        self.direct = self.direct.plus(cost)?;
+        if line.is_tax_inclusive() {
+            self.tax_inclusive = self.tax_inclusive.plus(cost)?;
+        }
+        Ok(cost)
+    }
+
+    fn totals(&self, steps: &[Step]) -> Result<Totals, Stop> {
+        Ok(Totals { direct: self.direct, markups: cascade(self.direct, self.tax_inclusive, steps)? })
+    }
+}
+
 /// What a bill costs, not rounded.
 struct Totals {
     direct: Num,
@@ -145,22 +185,6 @@ struct Totals {
 }
 
 impl Totals {
-    /// Headers cost nothing; every other line counts, filled in or not.
-    fn of<'a>(lines: impl Iterator<Item = Line<'a>>, steps: &[Step], fx: &Fx) -> Result<Self, Stop> {
-        let (mut direct, mut tax_inclusive) = (Num::ZERO, Num::ZERO);
-        for line in lines {
-            if line.is_section()? {
-                continue;
-            }
-            let cost = line.cost(fx)?;
-            direct = direct.plus(cost)?;
-            if line.is_tax_inclusive() {
-                tax_inclusive = tax_inclusive.plus(cost)?;
-            }
-        }
-        Ok(Self { direct, markups: cascade(direct, tax_inclusive, steps)? })
-    }
-
     fn markup(&self) -> Result<Num, Stop> {
         self.markups.iter().try_fold(Num::ZERO, |sum, amount| sum.plus(*amount))
     }
@@ -237,32 +261,37 @@ pub async fn list(ctx: Ctx, _: Principal) -> Outcome {
     let fx = first.fx()?;
     let ids: Vec<&str> = bills.iter().map(|bill| bill.id.as_str()).collect();
 
-    let lines: Vec<Priced> = sqlx::query_as(PRICED).bind(&ids).fetch_all(&ctx.pool).await?;
-    let mut lines_of: HashMap<&str, Vec<(&Priced, Fields)>> = HashMap::new();
-    for line in &lines {
-        lines_of.entry(&line.boq_id).or_default().push((line, costing(line.metadata.as_deref())?));
-    }
+    make_room(&ctx.pool, &ids).await?;
+
+    // The sum of each bill and how many of its lines count.
+    let mut lines_of: HashMap<String, (Costs, i64)> = HashMap::new();
+    let lines = sqlx::query_as::<_, Priced>(PRICED).bind(&ids).fetch(&ctx.pool);
+    rows::each(lines, |line| {
+        let metadata = costing(line.metadata.as_deref())?;
+        let counts = i64::from(line.counts()?);
+        let priced = Line {
+            unit: &line.unit,
+            description: "",
+            quantity: &line.quantity,
+            unit_rate: &line.unit_rate,
+            total: &line.total,
+            metadata: &metadata,
+        };
+        let (costs, count) = lines_of.entry(line.boq_id.clone()).or_default();
+        costs.add(&priced, &fx)?;
+        *count += counts;
+        Ok(())
+    })
+    .await?;
     let mut markups_of: HashMap<String, Vec<markups::Row>> = HashMap::new();
     for row in markups::read(&ctx.pool, &ids).await? {
         markups_of.entry(row.boq_id.clone()).or_default().push(row);
     }
 
     let shown = bills.iter().map(|bill| {
-        let lines = lines_of.get(bill.id.as_str()).map_or(&[][..], Vec::as_slice);
-        let priced = lines.iter().map(|(line, metadata)| Line {
-            unit: &line.unit,
-            description: "",
-            quantity: &line.quantity,
-            unit_rate: &line.unit_rate,
-            total: &line.total,
-            metadata,
-        });
         let steps = steps(markups_of.get(&bill.id).map_or(&[], Vec::as_slice))?;
-        let totals = Totals::of(priced, &steps, &fx)?;
-        let mut position_count = 0;
-        for (line, _) in lines {
-            position_count += i64::from(line.counts()?);
-        }
+        let (costs, position_count) = lines_of.remove(&bill.id).unwrap_or_default();
+        let totals = costs.totals(&steps)?;
         let head = bill.listed()?;
         Ok(Listed {
             tax_included_in_prices: head.tax_included(),
@@ -280,10 +309,9 @@ pub async fn list(ctx: Ctx, _: Principal) -> Outcome {
 
 // One bill.
 
-/// A bill with its lines and markups, read once for whichever view is asked.
+/// A bill with its markups, before its lines are read.
 struct Bill {
     row: Row,
-    positions: Vec<Position>,
     markups: Vec<markups::Row>,
     fx: Fx,
 }
@@ -291,28 +319,25 @@ struct Bill {
 impl Bill {
     async fn open(ctx: &Ctx, user: &Principal) -> Result<Self, Stop> {
         let id = access::bill(ctx, user).await?;
+        make_room(&ctx.pool, &[id]).await?;
         let row = read(&ctx.pool, id).await?;
-        oe_core::room::held("before");
-        let positions = positions::read(&ctx.pool, id).await?;
-        oe_core::room::held("rows");
-        Ok(Self {
-            fx: row.fx()?,
-            row,
-            positions: positions.into_iter().map(Position::new).collect::<Result<_, _>>()?,
-            markups: markups::read(&ctx.pool, &[id]).await?,
-        })
+        Ok(Self { fx: row.fx()?, row, markups: markups::read(&ctx.pool, &[id]).await? })
     }
 
-    fn totals(&self) -> Result<Totals, Stop> {
-        Totals::of(self.positions.iter().map(Position::line), &steps(&self.markups)?, &self.fx)
+    /// The totals, after every line has been handed over with what it costs.
+    async fn each(&self, ctx: &Ctx, mut take: impl FnMut(Position, Num) -> Result<(), Stop>) -> Result<Totals, Stop> {
+        let mut costs = Costs::default();
+        let one = |position: Position| -> Result<(), Stop> {
+            let cost = costs.add(&position.line(), &self.fx)?;
+            take(position, cost)
+        };
+        positions::each(&ctx.pool, &self.row.id, one).await?;
+        costs.totals(&steps(&self.markups)?)
     }
 }
 
 #[derive(Serialize)]
-struct Detail<'a> {
-    #[serde(flatten)]
-    head: Head<'a>,
-    positions: Vec<positions::Shown<'a>>,
+struct Sums {
     direct_cost_total: Plain,
     markups_total: Plain,
     grand_total: Plain,
@@ -323,46 +348,45 @@ struct Detail<'a> {
 /// One bill with its lines in one list.
 pub async fn detail(ctx: Ctx, user: Principal) -> Outcome {
     let bill = Bill::open(&ctx, &user).await?;
-    let totals = bill.totals()?;
-    let money = |amount| Ok::<_, Stop>(Plain(bill.fx.round(through_float(amount, &bill.fx)?)?));
-    let mut position_count = 0;
-    for position in &bill.positions {
-        position_count += usize::from(!position.line().is_section()? && !position.line().is_empty()?);
-    }
     let head = bill.row.head()?;
-    oe_core::room::held("rows and records");
-    let positions = bill.positions.iter().map(Position::shown).collect::<Result<_, _>>()?;
-    oe_core::room::held("rows, records and the tree");
-    let reply = Reply::json(&Detail {
-        tax_included_in_prices: head.tax_included(),
-        head,
-        positions,
+    let mut answer = Writer::default();
+    answer.fields(&head)?;
+    answer.open_list("positions")?;
+    let mut position_count = 0;
+    let totals = bill
+        .each(&ctx, |position, _| {
+            position_count += usize::from(!position.line().is_section()? && !position.line().is_empty()?);
+            answer.entry(&position.shown()?)
+        })
+        .await?;
+    answer.close_list();
+    let money = |amount| Ok::<_, Stop>(Plain(bill.fx.round(through_float(amount, &bill.fx)?)?));
+    answer.fields(&Sums {
         direct_cost_total: money(totals.direct)?,
         markups_total: money(totals.markup()?)?,
         grand_total: money(totals.grand()?)?,
         position_count,
-    });
-    oe_core::room::held("rows, records, tree and body");
-    reply
+        tax_included_in_prices: head.tax_included(),
+    })?;
+    answer.finish()
 }
 
 #[derive(Serialize)]
 struct Section<'a> {
     id: &'a str,
     ordinal: &'a str,
-    description: String,
+    description: &'a str,
     parent_id: Option<&'a str>,
     level: usize,
-    positions: Vec<positions::Shown<'a>>,
+}
+
+#[derive(Serialize)]
+struct Subtotal {
     subtotal: Plain,
 }
 
 #[derive(Serialize)]
-struct Structured<'a> {
-    #[serde(flatten)]
-    head: Head<'a>,
-    sections: Vec<Section<'a>>,
-    positions: Vec<positions::Shown<'a>>,
+struct Cascade<'a> {
     direct_cost: Plain,
     markups: Vec<Calculated<'a>>,
     net_total: Plain,
@@ -370,6 +394,21 @@ struct Structured<'a> {
     tax_amount: Plain,
     grand_total: Plain,
     tax_included_in_prices: bool,
+}
+
+/// What the view by section keeps of a line.
+struct Kept {
+    id: String,
+    parent: Option<String>,
+    cost: Num,
+    is: Is,
+}
+
+enum Is {
+    /// A header with its ordinal and its description.
+    Header(String, String),
+    /// Any other line, and where its JSON is.
+    Line(Range<usize>),
 }
 
 /// Where the lines of a bill hang. All numbers are places in the list of lines.
@@ -425,22 +464,31 @@ impl Tree {
 /// One bill by section, with subtotals and the amount of each markup line.
 pub async fn structured(ctx: Ctx, user: Principal) -> Outcome {
     let bill = Bill::open(&ctx, &user).await?;
-    let totals = bill.totals()?;
-    let mut lines = Vec::with_capacity(bill.positions.len());
-    for position in &bill.positions {
-        lines.push((position.row.id.as_str(), position.row.parent_id.as_deref(), position.line().is_section()?));
-    }
-    let tree = Tree::new(&lines)?;
-    let shown = |places: Option<&Vec<usize>>| {
-        places.into_iter().flatten().map(|at| bill.positions[*at].shown()).collect::<Result<Vec<_>, _>>()
-    };
+    // The lines come in their own order, so their JSON waits here until the sections are known.
+    let (mut lines, mut written) = (Vec::new(), Vec::new());
+    let totals = bill
+        .each(&ctx, |position, cost| {
+            let is = if position.line().is_section()? {
+                Is::Header(position.row.ordinal.clone(), position.description()?)
+            } else {
+                let start = written.len();
+                serde_json::to_writer(&mut written, &position.shown()?)
+                    .map_err(|_| Stop::Forward("a line that could not be written as JSON"))?;
+                Is::Line(start..written.len())
+            };
+            lines.push(Kept { id: position.row.id, parent: position.row.parent_id, cost, is });
+            Ok(())
+        })
+        .await?;
+    let places = lines.iter().map(|line| (&*line.id, line.parent.as_deref(), matches!(line.is, Is::Header(..))));
+    let tree = Tree::new(&places.collect::<Vec<_>>())?;
 
     // A section carries its subsections, and each of those comes after it.
     let mut subtotals = HashMap::new();
     for (at, _) in tree.sections.iter().rev() {
         let mut own = subtotals.remove(at).unwrap_or(Num::ZERO);
         for line in tree.under.get(at).into_iter().flatten() {
-            own = own.plus(bill.positions[*line].line().cost(&bill.fx)?)?;
+            own = own.plus(lines[*line].cost)?;
         }
         subtotals.insert(*at, own);
         if let Some(above) = tree.above.get(at) {
@@ -448,36 +496,47 @@ pub async fn structured(ctx: Ctx, user: Principal) -> Outcome {
             subtotals.insert(*above, sum);
         }
     }
-    let mut sections = Vec::with_capacity(tree.sections.len());
+
+    let head = bill.row.head()?;
+    let mut answer = Writer::default();
+    let list = |answer: &mut Writer, places: &[usize]| {
+        answer.open_list("positions")?;
+        for at in places {
+            if let Is::Line(range) = &lines[*at].is {
+                answer.written(&written[range.clone()]);
+            }
+        }
+        answer.close_list();
+        Ok::<_, Stop>(())
+    };
+    answer.fields(&head)?;
+    answer.open_list("sections")?;
     for (at, level) in &tree.sections {
-        let position = &bill.positions[*at];
-        sections.push(Section {
-            id: &position.row.id,
-            ordinal: &position.row.ordinal,
-            description: position.description()?,
-            parent_id: tree.above.get(at).map(|above| bill.positions[*above].row.id.as_str()),
-            level: *level,
-            positions: shown(tree.under.get(at))?,
-            subtotal: Plain(bill.fx.round(subtotals.get(at).copied().unwrap_or(Num::ZERO))?),
-        });
+        let Is::Header(ordinal, description) = &lines[*at].is else { continue };
+        let parent_id = tree.above.get(at).map(|above| lines[*above].id.as_str());
+        answer.open_entry();
+        answer.fields(&Section { id: &lines[*at].id, ordinal, description, parent_id, level: *level })?;
+        list(&mut answer, tree.under.get(at).map_or(&[], Vec::as_slice))?;
+        let subtotal = Plain(bill.fx.round(subtotals.get(at).copied().unwrap_or(Num::ZERO))?);
+        answer.fields(&Subtotal { subtotal })?;
+        answer.close_entry();
     }
+    answer.close_list();
+    list(&mut answer, &tree.loose)?;
 
     let amounts = bill.markups.iter().zip(&totals.markups);
     let markups = amounts.map(|(row, amount)| row.calculated(bill.fx.round(*amount)?));
     let net_total = Plain(bill.fx.round(totals.grand()?)?);
-    let head = bill.row.head()?;
-    Reply::json(&Structured {
-        tax_included_in_prices: head.tax_included(),
-        head,
-        sections,
-        positions: shown(Some(&tree.loose))?,
+    answer.fields(&Cascade {
         direct_cost: Plain(bill.fx.round(totals.direct)?),
         markups: markups.collect::<Result<_, Stop>>()?,
         net_total,
         tax_rate: None,
         tax_amount: Plain(Num::ZERO),
         grand_total: net_total,
-    })
+        tax_included_in_prices: head.tax_included(),
+    })?;
+    answer.finish()
 }
 
 #[derive(Serialize)]
@@ -523,18 +582,17 @@ fn count(counts: &mut Map<String, Value>, key: String) {
 
 pub async fn statistics(ctx: Ctx, user: Principal) -> Outcome {
     let bill = Bill::open(&ctx, &user).await?;
-    let totals = bill.totals()?;
     let (mut section_count, mut position_count, mut complete, mut classified) = (0, 0, 0, 0);
     let mut rates: BTreeMap<(String, String), Vec<Num>> = BTreeMap::new();
     let (mut units, mut sources) = (Map::new(), Map::new());
-    for position in &bill.positions {
+    let one = |position: Position, _: Num| -> Result<(), Stop> {
         let line = position.line();
         if line.is_section()? {
             section_count += 1;
-            continue;
+            return Ok(());
         }
         if line.is_empty()? {
-            continue;
+            return Ok(());
         }
         position_count += 1;
         let unit = py_strip(line.unit);
@@ -549,7 +607,9 @@ pub async fn statistics(ctx: Ctx, user: Principal) -> Outcome {
         let source = &position.row.source;
         count(&mut sources, if source.is_empty() { "manual".into() } else { source.clone() });
         classified += usize::from(position.classification.values().any(truthy));
-    }
+        Ok(())
+    };
+    let totals = bill.each(&ctx, one).await?;
     let averages = rates.into_iter().map(|((unit, currency), rates)| {
         let sum = rates.iter().try_fold(Num::ZERO, |sum, rate| sum.plus(*rate))?;
         let mean = sum.over(Num::new(rates.len() as u128, 0))?;
@@ -672,7 +732,11 @@ mod tests {
             compounds: true,
             threshold: None,
         };
-        let totals = Totals::of(lines, &[tax], &Fx::default()).unwrap();
+        let mut costs = Costs::default();
+        for line in lines {
+            costs.add(&line, &Fx::default()).unwrap();
+        }
+        let totals = costs.totals(&[tax]).unwrap();
         assert_eq!(totals.direct.to_string(), "151.005");
         assert_eq!(totals.markup().unwrap().to_string(), "20.201");
         assert_eq!(through_float(totals.grand().unwrap(), &Fx::default()).unwrap().to_string(), "171.21");

@@ -15,6 +15,12 @@ pub struct Num {
     scale: u32,
 }
 
+impl Default for Num {
+    fn default() -> Self {
+        Self::ZERO
+    }
+}
+
 const TOO_LONG: Stop = Stop::Forward("a number with more digits than are kept here");
 /// The precision of Python's default context.
 const PRECISION: u32 = 28;

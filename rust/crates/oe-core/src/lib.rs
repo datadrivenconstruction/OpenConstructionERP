@@ -19,6 +19,7 @@ pub mod party;
 pub mod permissions;
 pub mod projects;
 pub mod room;
+pub mod rows;
 pub mod sanitize;
 pub mod stored;
 pub mod text;

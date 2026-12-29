@@ -1,8 +1,83 @@
 //! Stored JSON, read and written as Python does. Fields keep the order they are stored in.
 
+use http::StatusCode;
+use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::Stop;
+use crate::{Outcome, Reply, Stop};
+
+/// An answer written part by part, so that a long list never has to be held beside its text.
+/// It starts as an open object.
+#[derive(Debug)]
+pub struct Writer(Vec<u8>);
+
+impl Default for Writer {
+    fn default() -> Self {
+        Self(vec![b'{'])
+    }
+}
+
+impl Writer {
+    fn comma(&mut self) {
+        if !matches!(self.0.last(), Some(b'{' | b'[')) {
+            self.0.push(b',');
+        }
+    }
+
+    fn value<T: Serialize>(&mut self, value: &T) -> Result<(), Stop> {
+        serde_json::to_writer(&mut self.0, value).map_err(|_| Stop::Forward("the answer could not be written as JSON"))
+    }
+
+    /// Add the fields of a struct, of which it needs at least one, to the open object.
+    pub fn fields<T: Serialize>(&mut self, fields: &T) -> Result<(), Stop> {
+        self.comma();
+        let start = self.0.len();
+        self.value(fields)?;
+        self.0.remove(start);
+        self.0.pop();
+        Ok(())
+    }
+
+    /// Open a list as the next field of the open object.
+    pub fn open_list(&mut self, name: &str) -> Result<(), Stop> {
+        self.comma();
+        self.value(&name)?;
+        self.0.extend_from_slice(b":[");
+        Ok(())
+    }
+
+    pub fn close_list(&mut self) {
+        self.0.push(b']');
+    }
+
+    /// Open an object as the next entry of the open list.
+    pub fn open_entry(&mut self) {
+        self.comma();
+        self.0.push(b'{');
+    }
+
+    pub fn close_entry(&mut self) {
+        self.0.push(b'}');
+    }
+
+    /// Add an entry to the open list.
+    pub fn entry<T: Serialize>(&mut self, value: &T) -> Result<(), Stop> {
+        self.comma();
+        self.value(value)
+    }
+
+    /// Add an entry that is JSON already.
+    pub fn written(&mut self, json: &[u8]) {
+        self.comma();
+        self.0.extend_from_slice(json);
+    }
+
+    /// Close the object and answer 200 with it.
+    pub fn finish(mut self) -> Outcome {
+        self.0.push(b'}');
+        Ok(Reply { status: StatusCode::OK, body: self.0 })
+    }
+}
 
 /// Whether Python certainly writes the value the way it is written here. It may not for
 /// fractions and for whole numbers beyond 64 bits, which are read as fractions.
@@ -87,6 +162,24 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn written_in_parts() {
+        let mut writer = Writer::default();
+        writer.fields(&serde_json::json!({"a": 1, "b": {}})).unwrap();
+        writer.open_list("rows").unwrap();
+        writer.entry(&"x[").unwrap();
+        writer.written(b"[2]");
+        writer.open_entry();
+        writer.open_list("none").unwrap();
+        writer.close_list();
+        writer.fields(&serde_json::json!({"c": null})).unwrap();
+        writer.close_entry();
+        writer.close_list();
+        writer.fields(&serde_json::json!({"d": [3]})).unwrap();
+        let body = String::from_utf8(writer.finish().unwrap().body).unwrap();
+        assert_eq!(body, r#"{"a":1,"b":{},"rows":["x[",[2],{"none":[],"c":null}],"d":[3]}"#);
+    }
 
     #[test]
     fn records_keep_their_order() {

@@ -1,6 +1,7 @@
 //! Room for the reads: how many run at once, where they calculate, and what memory they leave behind.
 
 use std::{
+    cell::Cell,
     sync::{
         Arc,
         atomic::{AtomicU8, Ordering},
@@ -8,18 +9,64 @@ use std::{
     time::Duration,
 };
 
-use tokio::{runtime::Handle, sync::Semaphore, task::spawn_blocking, time};
+use tokio::{
+    runtime::Handle,
+    sync::{OwnedSemaphorePermit, Semaphore},
+    task::spawn_blocking,
+    time,
+};
 
 use crate::Stop;
 
 /// How long a read waits for a place. Python would take longer than this for what is waited for.
 const PATIENCE: Duration = Duration::from_secs(5);
 const TIDY: Duration = Duration::from_secs(5);
+const FULL: Stop = Stop::Forward("too many reads at once");
+
+/// The places a read holds until it is done.
+struct Held {
+    places: Arc<Semaphore>,
+    big: Arc<Semaphore>,
+    place: Cell<Option<OwnedSemaphorePermit>>,
+    big_place: Cell<Option<OwnedSemaphorePermit>>,
+}
+
+tokio::task_local! {
+    static HELD: Held;
+}
+
+async fn take(places: &Arc<Semaphore>) -> Result<OwnedSemaphorePermit, Stop> {
+    match time::timeout(PATIENCE, places.clone().acquire_owned()).await {
+        Ok(Ok(place)) => Ok(place),
+        _ => Err(FULL),
+    }
+}
+
+/// Called by a read that has found out that its answer is long, before it fetches the rows for it.
+/// Such reads get half of the places at most. Until it is their turn they wait without a place, so
+/// a short read never waits for all of them.
+pub async fn big() -> Result<(), Stop> {
+    let Ok((places, big)) = HELD.try_with(|held| {
+        held.place.take();
+        (held.places.clone(), held.big.clone())
+    }) else {
+        return Ok(());
+    };
+    let big_place = take(&big).await?;
+    let place = take(&places).await?;
+    HELD.with(|held| {
+        held.big_place.set(Some(big_place));
+        held.place.set(Some(place));
+    });
+    Ok(())
+}
 
 /// As many places as the reads have database connections. A read that has fetched its rows then never
 /// holds them while it waits for a connection to fetch more.
 pub struct Room {
     places: Arc<Semaphore>,
+    /// The part of them that is open to [`big`] reads.
+    big: Arc<Semaphore>,
     /// How often free memory is still to be given back. Twice after the last read, because its answer
     /// may be on the way when the first turn comes.
     untidy: Arc<AtomicU8>,
@@ -28,7 +75,11 @@ pub struct Room {
 impl Room {
     #[must_use]
     pub fn new(places: usize) -> Self {
-        Self { places: Arc::new(Semaphore::new(places.max(1))), untidy: Arc::default() }
+        Self {
+            places: Arc::new(Semaphore::new(places.max(1))),
+            big: Arc::new(Semaphore::new((places / 2).max(1))),
+            untidy: Arc::default(),
+        }
     }
 
     /// Run a read on a thread of its own, so that a long calculation holds up no other request.
@@ -37,13 +88,15 @@ impl Room {
         T: Send + 'static,
         F: Future<Output = Result<T, Stop>> + Send + 'static,
     {
-        let Ok(Ok(place)) = time::timeout(PATIENCE, self.places.clone().acquire_owned()).await else {
-            return Err(Stop::Forward("too many reads at once"));
+        let held = Held {
+            place: Cell::new(Some(take(&self.places).await?)),
+            big_place: Cell::default(),
+            places: self.places.clone(),
+            big: self.big.clone(),
         };
         let (runtime, untidy) = (Handle::current(), self.untidy.clone());
         let work = move || {
-            let _place = place;
-            let done = runtime.block_on(read);
+            let done = runtime.block_on(HELD.scope(held, read));
             untidy.store(2, Ordering::Relaxed);
             done
         };
@@ -61,19 +114,6 @@ impl Room {
         }
     }
 }
-
-/// Say how much memory is in use.
-#[cfg(all(target_os = "linux", target_env = "gnu"))]
-#[allow(unsafe_code)]
-pub fn held(what: &str) {
-    // SAFETY: the function takes no pointer and may be called from any thread.
-    let info = unsafe { libc::mallinfo2() };
-    let kb = |bytes: usize| bytes / 1024;
-    tracing::info!(what, used_kb = kb(info.uordblks + info.hblkhd), free_kb = kb(info.fordblks), "held");
-}
-
-#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
-pub const fn held(_: &str) {}
 
 /// Hand free memory back to the system. The allocator of glibc keeps it otherwise.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -133,6 +173,37 @@ mod tests {
             assert!(read.await.unwrap());
         }
         assert_eq!(most.load(Ordering::SeqCst), 3);
+    }
+
+    #[tokio::test]
+    async fn big_reads_leave_places_for_the_others() {
+        let room = Arc::new(Room::new(4));
+        let (now, most) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
+        let reads: Vec<_> = (0..12)
+            .map(|_| {
+                let (room, now, most) = (room.clone(), now.clone(), most.clone());
+                tokio::spawn(async move {
+                    let read = async move {
+                        big().await?;
+                        most.fetch_max(now.fetch_add(1, Ordering::SeqCst) + 1, Ordering::SeqCst);
+                        time::sleep(Duration::from_millis(100)).await;
+                        now.fetch_sub(1, Ordering::SeqCst);
+                        Ok(())
+                    };
+                    room.run(read).await.is_ok()
+                })
+            })
+            .collect();
+        time::sleep(Duration::from_millis(50)).await;
+        let started = Instant::now();
+        assert!(room.run(async { Ok(()) }).await.is_ok());
+        let waited = started.elapsed();
+        for read in reads {
+            assert!(read.await.unwrap());
+        }
+        assert_eq!(most.load(Ordering::SeqCst), 2);
+        assert!(waited < Duration::from_millis(100), "{waited:?}");
+        assert!(big().await.is_ok(), "outside a room there is nothing to wait for");
     }
 
     #[tokio::test]

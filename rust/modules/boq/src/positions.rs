@@ -3,6 +3,7 @@
 use oe_core::{
     Ctx, Outcome, Principal, Reply, Stop, moment,
     num::{Num, Plain, float_of, sure},
+    rows,
     sanitize::sanitised,
 };
 use serde::Serialize;
@@ -72,9 +73,10 @@ macro_rules! rows {
     };
 }
 
-/// Every line of a bill in its order.
-pub async fn read(pool: &PgPool, bill: &str) -> Result<Vec<Row>, Stop> {
-    Ok(sqlx::query_as(rows!("WHERE boq_id = $1 ORDER BY sort_order, ordinal")).bind(bill).fetch_all(pool).await?)
+/// Hand over every line of a bill in its order. No line is kept here.
+pub async fn each(pool: &PgPool, bill: &str, mut take: impl FnMut(Position) -> Result<(), Stop>) -> Result<(), Stop> {
+    let rows = sqlx::query_as::<_, Row>(rows!("WHERE boq_id = $1 ORDER BY sort_order, ordinal")).bind(bill).fetch(pool);
+    rows::each(rows, |row| take(Position::new(row)?)).await
 }
 
 /// One line as the API writes it.
