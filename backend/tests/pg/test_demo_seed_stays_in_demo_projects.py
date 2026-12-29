@@ -434,6 +434,8 @@ async def _boot_pass(owner_id: uuid.UUID) -> None:
 
 async def _listed_ids(factory, owner_id: uuid.UUID) -> tuple[set[str], set[str]]:
     """Project ids in the top-left switcher and in the dashboard project cards."""
+    from fastapi import Response
+
     from app.modules.projects.router import dashboard_cards, list_projects
     from app.modules.projects.service import ProjectService
 
@@ -442,6 +444,7 @@ async def _listed_ids(factory, owner_id: uuid.UUID) -> tuple[set[str], set[str]]
         dropdown = await list_projects(
             user_id=str(owner_id),
             payload=payload,
+            response=Response(),
             service=ProjectService(s, get_settings()),
             offset=0,
             limit=500,

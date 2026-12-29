@@ -47,7 +47,7 @@ export function EstimateCrumb() {
 
   const bills = useQuery({
     queryKey: ['boqs', projectId],
-    queryFn: () => fetchBoqList<BillRow>(projectId),
+    queryFn: () => fetchBoqList<BillRow>(projectId ?? ''),
     enabled: !!projectId && !!boqId,
     staleTime: 60_000,
   });

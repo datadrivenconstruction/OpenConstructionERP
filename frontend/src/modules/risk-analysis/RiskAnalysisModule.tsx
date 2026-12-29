@@ -419,7 +419,7 @@ export default function RiskAnalysisModule() {
   // Fetch BOQs for the active project
   const { data: boqs = [] } = useQuery<BOQ[]>({
     queryKey: ['boqs-for-project', activeProjectId],
-    queryFn: () => fetchBoqList<BOQ>(activeProjectId),
+    queryFn: () => fetchBoqList<BOQ>(activeProjectId ?? ''),
     enabled: !!activeProjectId,
   });
 

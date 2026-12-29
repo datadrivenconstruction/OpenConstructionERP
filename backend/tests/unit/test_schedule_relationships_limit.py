@@ -29,6 +29,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 import pytest_asyncio
+from fastapi import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.schedule.models import (
@@ -105,6 +106,7 @@ async def seeded_schedule_id() -> tuple[uuid.UUID, AsyncSession]:
 async def test_default_limit_caps_at_200(seeded_schedule_id) -> None:
     """No ?limit= → default 200 rows returned (not 700)."""
     schedule_id, session = seeded_schedule_id
+    response = Response()
     from app.modules.schedule import router as schedule_router
 
     # Patch the owner-check to a no-op for this unit test.
@@ -120,6 +122,8 @@ async def test_default_limit_caps_at_200(seeded_schedule_id) -> None:
             _user_id=uuid.uuid4(),
             payload={"role": "admin"},
             service=None,  # type: ignore[arg-type]
+            response=response,
+            offset=0,
             limit=200,
         )
     finally:
@@ -134,6 +138,7 @@ async def test_default_limit_caps_at_200(seeded_schedule_id) -> None:
 async def test_explicit_limit_500_caps_at_500(seeded_schedule_id) -> None:
     """?limit=500 → exactly 500 rows (the hard upper bound)."""
     schedule_id, session = seeded_schedule_id
+    response = Response()
     from app.modules.schedule import router as schedule_router
 
     async def _noop_verify(*args, **kwargs):
@@ -148,18 +153,22 @@ async def test_explicit_limit_500_caps_at_500(seeded_schedule_id) -> None:
             _user_id=uuid.uuid4(),
             payload={"role": "admin"},
             service=None,  # type: ignore[arg-type]
+            response=response,
+            offset=0,
             limit=500,
         )
     finally:
         schedule_router._verify_schedule_owner = original  # type: ignore[assignment]
 
     assert len(rels) == 500
+    assert response.headers["X-Total-Count"] == "700"
 
 
 @pytest.mark.asyncio
 async def test_results_ordered_by_created_at_asc(seeded_schedule_id) -> None:
     """ORDER BY created_at ASC keeps pagination stable across requests."""
     schedule_id, session = seeded_schedule_id
+    response = Response()
     from app.modules.schedule import router as schedule_router
 
     async def _noop_verify(*args, **kwargs):
@@ -174,6 +183,8 @@ async def test_results_ordered_by_created_at_asc(seeded_schedule_id) -> None:
             _user_id=uuid.uuid4(),
             payload={"role": "admin"},
             service=None,  # type: ignore[arg-type]
+            response=response,
+            offset=0,
             limit=100,
         )
     finally:

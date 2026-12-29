@@ -49,7 +49,7 @@ export function BOQPicker({
 
   const { data: boqs, isLoading: boqsLoading } = useQuery({
     queryKey: ['boqs', effectiveProjectId],
-    queryFn: () => fetchBoqList<BOQItem>(effectiveProjectId),
+    queryFn: () => fetchBoqList<BOQItem>(effectiveProjectId ?? ''),
     enabled: !!effectiveProjectId,
   });
 
