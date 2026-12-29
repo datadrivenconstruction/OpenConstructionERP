@@ -63,6 +63,7 @@ CASES = [
             "DELETE oe_site_logistics_area_allocation": 1,
             "INSERT oe_activity_log": 1,
             "INSERT oe_integrations_delivery": 1,
+            "UPDATE oe_integrations_delivery": 1,
         },
     ),
     delete("an area of another project", "{area_id_own}", 404, leaves={}),

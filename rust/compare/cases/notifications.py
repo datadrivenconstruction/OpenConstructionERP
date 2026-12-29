@@ -210,6 +210,7 @@ CASES = [
         leaves={
             "UPDATE oe_notifications_notification": 1,
             "INSERT oe_integrations_delivery": 1,
+            "UPDATE oe_integrations_delivery": 1,
         },
     ),
     Case("mark as read twice", READ.replace("note", "read_note"), method="POST", expect=404, leaves={}),
