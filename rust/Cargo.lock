@@ -1184,6 +1184,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-rebar_schedule"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-resources"
 version = "0.1.0"
 dependencies = [
@@ -1249,6 +1259,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-survey_core"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-tasks"
 version = "0.1.0"
 dependencies = [
@@ -1292,12 +1312,14 @@ dependencies = [
  "oe-mod-notifications",
  "oe-mod-projects",
  "oe-mod-punchlist",
+ "oe-mod-rebar_schedule",
  "oe-mod-resources",
  "oe-mod-rfi",
  "oe-mod-risk",
  "oe-mod-safety",
  "oe-mod-site_logistics",
  "oe-mod-submittals",
+ "oe-mod-survey_core",
  "oe-mod-tasks",
  "oe-mod-users",
 ]
