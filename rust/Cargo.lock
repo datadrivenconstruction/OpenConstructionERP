@@ -1482,6 +1482,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-variations"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-modules"
 version = "0.1.0"
 dependencies = [
@@ -1531,6 +1540,7 @@ dependencies = [
  "oe-mod-tasks",
  "oe-mod-tendering",
  "oe-mod-users",
+ "oe-mod-variations",
 ]
 
 [[package]]
