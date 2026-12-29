@@ -413,7 +413,13 @@ def base_path(route: dict[str, Any], paths: list[str]) -> str:
         return route["path"] + route["query"]
     if not paths:
         raise Setup(f"no case for {route['path']}")
-    return paths[0]
+    return paths[0] + route["query"]
+
+
+def needed_query(route: dict[str, Any], cases: list[Case]) -> str:
+    """The query of the first good case, for a route that has no good case without one."""
+    good = [case.path for case in cases if case.expect == 200 and matching(route, [(case.method, case.path)])]
+    return "" if not good or any(not path.partition("?")[2] for path in good) else "?" + good[0].split("?", 1)[1]
 
 
 async def seed_people(world: World, modules: list[str]) -> None:
@@ -498,9 +504,12 @@ async def compare(args: argparse.Namespace) -> int:
     on = ",".join(f"{route['module']}.{route['name']}" for route in routes if route["state"] == "off")
     files = case_files({route["module"] for route in routes})
     for route in routes:
+        file = files[route["module"]]
+        route["base"] = getattr(file, "BASE", {}).get(route["path"])
         # What a route cannot do without, beside the project.
-        route["query"] = getattr(files[route["module"]], "QUERY", {}).get(route["path"], "")
-        route["base"] = getattr(files[route["module"]], "BASE", {}).get(route["path"])
+        route["query"] = getattr(file, "QUERY", {}).get(route["path"], "")
+        if not (route["query"] or route["base"] or route["project"]):
+            route["query"] = needed_query(route, file.CASES)
     db = await asyncpg.connect(url)
     world = World(db, args.scale)
     for table in (table for file in files.values() for table in file.TABLES):

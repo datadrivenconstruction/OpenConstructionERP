@@ -83,8 +83,8 @@ class World:
     objects: dict[str, str] = field(default_factory=dict)
 
     def path(self, text: str) -> str:
-        """A path with the names of projects and objects replaced by their ids."""
-        known = {**self.projects, **self.objects}
+        """A path with the names of people, projects and objects replaced by their ids."""
+        known = self.people | self.projects | self.objects
         return re.sub(r"{(\w+)}", lambda match: known.get(match[1], UNKNOWN), text)
 
     async def add(self, table: str, **values: Any) -> str:

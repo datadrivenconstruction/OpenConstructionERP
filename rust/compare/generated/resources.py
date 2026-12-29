@@ -691,7 +691,7 @@ ROWS, CASES = written(r"""
   {
    "name": "get_skill: no id",
    "path": "/api/v1/resources/skills/nothing",
-   "expect": 422,
+   "expect": 400,
    "by": "python"
   },
   {

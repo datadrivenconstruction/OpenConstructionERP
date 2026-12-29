@@ -20,15 +20,15 @@ RESOURCE = ROWS["oe_resources_resource"][0]["id"]
 async def seed(world: World) -> None:
     await put(world, ROWS)
     today = datetime.now(UTC)
-    for days in (-1, 0, 1, 60, 61, 365, 366):
-        for status in ("valid", "revoked"):
+    for i, days in enumerate((-1, 0, 1, 60, 61, 365, 366)):
+        for j, status in enumerate(("valid", "revoked")):
             await world.add(
                 "oe_resources_certification",
                 resource_id=RESOURCE,
                 cert_type=f"{status} {days}",
                 valid_until=(today + timedelta(days=days)).date().isoformat(),
                 status=status,
-                created_at=today + timedelta(days=days, hours=status == "valid"),
+                created_at=today + timedelta(minutes=2 * i + j),
             )
 
 
