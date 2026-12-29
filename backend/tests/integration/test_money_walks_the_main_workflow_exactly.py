@@ -345,8 +345,16 @@ async def test_one_amount_walks_the_main_workflow_exactly(client: AsyncClient, a
     )
     gross = sum((q(D(measured[by_desc[ln[0]]["id"]]) * D(ln[4])) for ln in walk.lines), ZERO)
     retention = q(gross * D(walk.retention_pct) / 100)
-    for step in ("submit", "approve", "certify"):
+    for step in ("submit", "approve"):
         claim = await _ok(await client.post(f"/api/v1/contracts/progress-claims/{claim['id']}/{step}", headers=h))
+    # Nobody has valued a line yet, so the certifier is asked what the certificate rests on.
+    certify = f"/api/v1/contracts/progress-claims/{claim['id']}/certify"
+    asked = await client.post(certify, headers=h)
+    assert asked.status_code == 422, asked.text
+    assert asked.json()["detail"]["error"] == "certified_valuation_open"
+    assert "submitted_quantities" in asked.json()["detail"]["choices"]
+    claim = await _ok(await client.post(certify, json={"valuation_basis": "submitted_quantities"}, headers=h))
+    assert claim["status"] == "certified"
     book.same("claim gross", claim["gross_amount"], gross)
     book.same("claim retention", claim["retention_amount"], retention)
     book.same("claim net due", claim["net_due"], gross - retention)
