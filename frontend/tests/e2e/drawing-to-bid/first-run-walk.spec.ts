@@ -13,6 +13,18 @@ const API = process.env.OE_TEST_API_URL ?? 'http://127.0.0.1:8000';
 const DEMO_EMAIL = process.env.OE_TEST_DEMO_EMAIL ?? 'demo@openconstructionerp.com';
 const WALK_BUDGET_MS = 5 * 60_000;
 
+/** Where each step lands and the heading of the page that proves it has rendered. */
+const STEP_PAGES: Record<string, { url: RegExp; heading: RegExp }> = {
+  drawings: { url: /\/takeoff(\?|$)/, heading: /^PDF (Measurements|Takeoff)$/ },
+  scale: { url: /\/takeoff(\?|$)/, heading: /^PDF (Measurements|Takeoff)$/ },
+  takeoff: { url: /\/takeoff\?(.*&)?tab=measurements/, heading: /^PDF (Measurements|Takeoff)$/ },
+  boq: { url: /\/boq(\?|$)/, heading: /^(Bid Schedule|Bill of Quantities)$/ },
+  bid: { url: /\/tenders\/edit\/tendering(\?|$)/, heading: /^Tendering$/ },
+  proposal: { url: /\/boq(\?|$)/, heading: /^(Bid Schedule|Bill of Quantities)$/ },
+  risks: { url: /\/risks(\?|$)/, heading: /^Risk Register$/ },
+  field: { url: /\/field-reports(\?|$)/, heading: /^Field Reports$/ },
+};
+
 test('a first-time US user can open every step of the guided route', async ({ page }) => {
   test.setTimeout(WALK_BUDGET_MS);
   const login = await fetch(`${API}/api/v1/users/auth/demo-login/`, {
@@ -70,16 +82,25 @@ test('a first-time US user can open every step of the guided route', async ({ pa
   await expect(page.getByTestId(`guided-step-${keys[0]}`)).toHaveAttribute('aria-current', 'step');
 
   const started = Date.now();
-  for (const key of keys) {
-    await page.goto(projectUrl, { waitUntil: 'domcontentloaded' });
+  for (const [i, key] of keys.entries()) {
+    const target = STEP_PAGES[key];
+    if (!target) throw new Error(`step ${key} has no expected page: add it to STEP_PAGES`);
+    if (i > 0) await page.goto(projectUrl, { waitUntil: 'domcontentloaded' });
     const open = page.getByTestId(`guided-step-${key}`).getByRole('link');
     await expect(open).toBeVisible({ timeout: 30_000 });
     await open.dispatchEvent('click');
-    await page.waitForLoadState('domcontentloaded');
-    await expect(page.getByTestId('error-boundary-fallback'), `step ${key} crashed`).toHaveCount(0);
-    await expect(page.getByText('Page not found'), `step ${key} is a dead link`).toHaveCount(0);
+    // A click changes the address at once, while the old page stays up until the step's code
+    // has loaded: only the step's own heading, with no loading placeholder left, is the page.
+    const crashed = page.getByTestId('error-boundary-fallback');
+    const notFound = page.getByText('Page not found');
+    const heading = page.locator('main').getByRole('heading', { level: 1, name: target.heading });
+    await expect(page, `step ${key} did not open its page`).toHaveURL(target.url, { timeout: 30_000 });
+    await expect(heading.or(crashed).or(notFound).first(), `step ${key} never rendered`).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('main [aria-busy="true"]'), `step ${key} is still loading`).toHaveCount(0, { timeout: 30_000 });
+    await expect(crashed, `step ${key} crashed`).toHaveCount(0);
+    await expect(notFound, `step ${key} is a dead link`).toHaveCount(0);
     expect(page.url(), `step ${key} bounced to the login screen`).not.toMatch(/\/login/);
-    await expect(page.locator('main, [role="main"], #root').first()).toBeVisible();
+    await expect(heading, `step ${key} shows another page`).toBeVisible();
   }
   expect(crashes, crashes.join('\n')).toEqual([]);
   expect(Date.now() - started).toBeLessThan(WALK_BUDGET_MS);
