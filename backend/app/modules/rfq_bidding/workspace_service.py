@@ -73,7 +73,6 @@ logger = logging.getLogger(__name__)
 LINE_SOURCE = "boq_workspace"
 PORTIONS_KEY = "portions"
 _MAX_REPORTED = 100
-_MAX_TARGETS = 200
 _UNIT_CHARS = 20
 
 
@@ -680,8 +679,8 @@ class RequestWorkspaceService:
             addendum_no=done.revision_no,
         )
 
-    async def targets(self, boq_id: uuid.UUID) -> list[RequestTarget]:
-        """The requests of this project that can still take lines of the bill."""
+    async def targets(self, boq_id: uuid.UUID, *, offset: int = 0, limit: int = 50) -> tuple[list[RequestTarget], int]:
+        """One page of the requests that can still take lines of the bill, and how many there are."""
         from app.modules.tendering.models import TenderPackage
         from app.modules.tendering.scope_edit import EDITABLE_STATES, ISSUED_STATES
 
@@ -689,27 +688,25 @@ class RequestWorkspaceService:
         rfqs = await self.session.execute(
             select(RFQ.id, RFQ.rfq_number, RFQ.title, RFQ.status)
             .where(RFQ.project_id == project_id, RFQ.status == "draft")
-            .order_by(RFQ.created_at.desc())
-            .limit(_MAX_TARGETS)
+            .order_by(RFQ.created_at.desc(), RFQ.id)
         )
         out = [
             RequestTarget(kind="rfq", id=r.id, title=f"{r.rfq_number} {r.title}", status=r.status, via_addendum=False)
             for r in rfqs
         ]
         packages = await self.session.execute(
-            select(TenderPackage)
+            select(TenderPackage.id, TenderPackage.name, TenderPackage.status, TenderPackage.metadata_)
             .where(TenderPackage.boq_id == boq_id, TenderPackage.status.in_(EDITABLE_STATES))
-            .order_by(TenderPackage.created_at.desc())
-            .limit(_MAX_TARGETS)
+            .order_by(TenderPackage.created_at.desc(), TenderPackage.id)
         )
         out += [
             RequestTarget(
                 kind="tender_package", id=p.id, title=p.name, status=p.status, via_addendum=p.status in ISSUED_STATES
             )
-            for p in packages.scalars()
+            for p in packages
             if not (p.metadata_ or {}).get("cancelled_at")
         ]
-        return out
+        return out[offset : offset + limit], len(out)
 
     async def budget(self, boq_id: uuid.UUID) -> BudgetSplitResponse:
         """The budget of the bill by contract, what is still open and what is assigned more than once."""
