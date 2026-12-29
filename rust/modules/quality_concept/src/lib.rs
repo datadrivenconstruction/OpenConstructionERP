@@ -1,0 +1,486 @@
+//! Quality concept: the registers that are plain rows. What resolves a phase model or a quality
+//! catalogue, or evaluates evidence, stays in Python, and so does a project whose answer depends on
+//! the gates or areas of its phase model.
+//!
+//! The rows are written with the fields in the order of the ORM mapper: its own columns first, then
+//! the id and the two timestamps.
+
+use std::collections::HashMap;
+
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    json::{self, record},
+    stored::failed,
+};
+use serde::Serialize;
+use serde_json::{Map, Value};
+use sqlx::PgPool;
+
+#[must_use]
+pub fn module() -> Module {
+    let of_project = Access::Project { permission: Some("quality_concept.read"), rule: Rule::Shared };
+    Module::new("quality_concept")
+        .get("standards", "/api/v1/quality-concept/projects/{project_id}/standards", of_project, State::On, standards)
+        .get("stages", "/api/v1/quality-concept/projects/{project_id}/stages", of_project, State::On, stages)
+        .get(
+            "expert_reports",
+            "/api/v1/quality-concept/projects/{project_id}/expert-reports",
+            of_project,
+            State::On,
+            expert_reports,
+        )
+        .get(
+            "revisions",
+            "/api/v1/quality-concept/projects/{project_id}/concept/revisions",
+            of_project,
+            State::On,
+            revisions,
+        )
+        .get(
+            "requirements",
+            "/api/v1/quality-concept/projects/{project_id}/requirements",
+            of_project,
+            State::On,
+            requirements,
+        )
+}
+
+/// A timestamp as `datetime.isoformat` writes it, which is what these rows carry.
+macro_rules! iso {
+    ($column:literal) => {
+        concat!(
+            "replace(to_char(",
+            $column,
+            r#" AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US+00:00'), '.000000+', '+')"#
+        )
+    };
+}
+
+/// `_page` of a list that is not cut.
+#[derive(Serialize)]
+struct Paged<T> {
+    items: Vec<T>,
+    total: usize,
+    offset: u8,
+    limit: usize,
+}
+
+impl<T: Serialize> Paged<T> {
+    fn answer(items: Vec<T>) -> Outcome {
+        let total = items.len();
+        Reply::json(&Self { items, total, offset: 0, limit: total.max(1) })
+    }
+}
+
+#[derive(Clone, Copy, Serialize)]
+struct Allowed {
+    edit: bool,
+    delete: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    link_evidence: Option<bool>,
+}
+
+#[derive(Clone, Copy, Serialize)]
+struct Reasons {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    edit: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delete: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    link_evidence: Option<&'static str>,
+}
+
+#[derive(Clone, Copy, Serialize)]
+struct Flags {
+    can: Allowed,
+    can_reason: Reasons,
+}
+
+impl Flags {
+    fn new(code: Option<&'static str>, link: Option<Option<&'static str>>) -> Self {
+        Self {
+            can: Allowed { edit: code.is_none(), delete: code.is_none(), link_evidence: link.map(|c| c.is_none()) },
+            can_reason: Reasons { edit: code, delete: code, link_evidence: link.flatten() },
+        }
+    }
+}
+
+/// `caps.plan_row`: who may change the plan, and whether the concept state lets them.
+async fn plan_row(ctx: &Ctx, user: &Principal) -> Result<Flags, Stop> {
+    let project = ctx.project()?;
+    let modelled: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_governance_model WHERE project_id = $1)")
+        .bind(project)
+        .fetch_one(&ctx.pool)
+        .await?;
+    // Without the permission the owner or deputy of the hosting area may still manage.
+    let manage = ctx.holds(user, "quality_concept.manage")?;
+    if !manage && modelled {
+        return Err(Stop::Forward("the areas of the phase model decide who manages"));
+    }
+    let state: Option<String> = sqlx::query_scalar("SELECT state FROM oe_qconcept_concept WHERE project_id = $1")
+        .bind(project)
+        .fetch_optional(&ctx.pool)
+        .await?;
+    let code = match state.as_deref() {
+        _ if !manage => Some("manage_required"),
+        None => Some("concept_missing"),
+        Some("binding") if modelled => return Err(Stop::Forward("the gates of the phase model decide")),
+        Some("binding") => Some("binding_requires_reopen"),
+        Some("draft" | "revising") => None,
+        Some(_) => Some("concept_not_editable"),
+    };
+    Ok(Flags::new(code, None))
+}
+
+/// `references.user_names`: a user without a name is left out.
+async fn user_names(pool: &PgPool, ids: Vec<String>) -> Result<HashMap<String, String>, Stop> {
+    let rows: Vec<(String, String)> =
+        sqlx::query_as("SELECT id, full_name FROM oe_users_user WHERE id = ANY($1) AND full_name <> ''")
+            .bind(ids)
+            .fetch_all(pool)
+            .await?;
+    Ok(rows.into_iter().collect())
+}
+
+#[derive(sqlx::FromRow)]
+struct StandardRow {
+    code: String,
+    edition: String,
+    title: String,
+    family_code: Option<String>,
+    discipline: String,
+    package_refs: String,
+    source_url: Option<String>,
+    mandate: String,
+    note: String,
+    id: String,
+    project_id: String,
+    created: String,
+    updated: String,
+}
+
+#[derive(Serialize)]
+struct Standard {
+    project_id: String,
+    code: String,
+    edition: String,
+    title: String,
+    family_code: Option<String>,
+    discipline: String,
+    package_refs: Vec<Value>,
+    source_url: Option<String>,
+    mandate: String,
+    note: String,
+    id: String,
+    created_at: String,
+    updated_at: String,
+    #[serde(flatten)]
+    flags: Flags,
+}
+
+async fn standards(ctx: Ctx, user: Principal) -> Outcome {
+    let flags = plan_row(&ctx, &user).await?;
+    let sql = concat!(
+        "SELECT t.code, t.edition, t.title, t.family_code, t.discipline, t.package_refs::text AS package_refs, \
+         t.source_url, t.mandate, t.note, t.id, t.project_id, ",
+        iso!("t.created_at"),
+        " AS created, ",
+        iso!("t.updated_at"),
+        " AS updated FROM oe_qconcept_standard t WHERE t.project_id = $1 ORDER BY t.created_at"
+    );
+    let rows: Vec<StandardRow> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let items = rows
+        .into_iter()
+        .map(|row| {
+            Ok(Standard {
+                project_id: row.project_id,
+                code: row.code,
+                edition: row.edition,
+                title: row.title,
+                family_code: row.family_code,
+                discipline: row.discipline,
+                package_refs: json::list(&row.package_refs)?,
+                source_url: row.source_url,
+                mandate: row.mandate,
+                note: row.note,
+                id: row.id,
+                created_at: row.created,
+                updated_at: row.updated,
+                flags,
+            })
+        })
+        .collect::<Result<Vec<_>, Stop>>()?;
+    Paged::answer(items)
+}
+
+#[derive(sqlx::FromRow)]
+struct StageRow {
+    code: String,
+    sort_order: i32,
+    name_override: String,
+    owner_user_id: Option<String>,
+    release_party_role: String,
+    release_user_ids: String,
+    preconditions: String,
+    evidence_types: String,
+    applies_to: String,
+    catalogue_code: String,
+    id: String,
+    project_id: String,
+    created: String,
+    updated: String,
+}
+
+#[derive(Serialize)]
+struct Stage {
+    project_id: String,
+    code: String,
+    order: i32,
+    name_override: String,
+    owner_user_id: Option<String>,
+    release_party_role: String,
+    release_user_ids: Vec<String>,
+    preconditions: Vec<Value>,
+    evidence_types: Vec<Value>,
+    applies_to: Map<String, Value>,
+    catalogue_code: String,
+    id: String,
+    created_at: String,
+    updated_at: String,
+    #[serde(flatten)]
+    flags: Flags,
+    owner_user_id_name: Option<String>,
+    release_user_names: Vec<Option<String>>,
+}
+
+async fn stages(ctx: Ctx, user: Principal) -> Outcome {
+    let flags = plan_row(&ctx, &user).await?;
+    let sql = concat!(
+        "SELECT t.code, t.sort_order, t.name_override, t.owner_user_id, t.release_party_role, \
+         t.release_user_ids::text AS release_user_ids, t.preconditions::text AS preconditions, \
+         t.evidence_types::text AS evidence_types, t.applies_to::text AS applies_to, t.catalogue_code, t.id, \
+         t.project_id, ",
+        iso!("t.created_at"),
+        " AS created, ",
+        iso!("t.updated_at"),
+        " AS updated FROM oe_qconcept_stage_def t WHERE t.project_id = $1 ORDER BY t.sort_order"
+    );
+    let rows: Vec<StageRow> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut items = Vec::with_capacity(rows.len());
+    for row in rows {
+        items.push(Stage {
+            project_id: row.project_id,
+            code: row.code,
+            order: row.sort_order,
+            name_override: row.name_override,
+            owner_user_id: row.owner_user_id,
+            release_party_role: row.release_party_role,
+            release_user_ids: json::texts(&row.release_user_ids)?,
+            preconditions: json::list(&row.preconditions)?,
+            evidence_types: json::list(&row.evidence_types)?,
+            applies_to: record(&row.applies_to)?,
+            catalogue_code: row.catalogue_code,
+            id: row.id,
+            created_at: row.created,
+            updated_at: row.updated,
+            flags,
+            owner_user_id_name: None,
+            release_user_names: Vec::new(),
+        });
+    }
+    let wanted = items.iter().flat_map(|s| s.owner_user_id.iter().chain(&s.release_user_ids)).cloned().collect();
+    let names = user_names(&ctx.pool, wanted).await?;
+    for stage in &mut items {
+        stage.owner_user_id_name = stage.owner_user_id.as_ref().and_then(|id| names.get(id)).cloned();
+        stage.release_user_names = stage.release_user_ids.iter().map(|id| names.get(id).cloned()).collect();
+    }
+    Paged::answer(items)
+}
+
+#[derive(sqlx::FromRow)]
+struct ReportRow {
+    subject: String,
+    expert_contact_id: Option<String>,
+    trigger: String,
+    frequency: String,
+    due_dates: String,
+    commitment_ref: Option<String>,
+    state: String,
+    id: String,
+    project_id: String,
+    created: String,
+    updated: String,
+}
+
+#[derive(Serialize)]
+struct Report {
+    project_id: String,
+    subject: String,
+    expert_contact_id: Option<String>,
+    trigger: String,
+    frequency: String,
+    due_dates: Vec<Value>,
+    commitment_ref: Option<String>,
+    state: String,
+    id: String,
+    created_at: String,
+    updated_at: String,
+    #[serde(flatten)]
+    flags: Flags,
+    expert_contact_label: Option<String>,
+}
+
+#[derive(sqlx::FromRow)]
+struct Contact {
+    id: String,
+    first_name: Option<String>,
+    last_name: Option<String>,
+    company_name: Option<String>,
+    primary_email: Option<String>,
+}
+
+impl Contact {
+    /// `references._contact_name`.
+    fn name(self) -> String {
+        let filled = |part: &Option<String>| part.clone().filter(|p| !p.is_empty());
+        let person: Vec<String> = [&self.first_name, &self.last_name].into_iter().filter_map(filled).collect();
+        let parts: Vec<String> = [filled(&self.company_name), Some(person.join(" ")).filter(|p| !p.is_empty())]
+            .into_iter()
+            .flatten()
+            .collect();
+        if parts.is_empty() { filled(&self.primary_email).unwrap_or(self.id) } else { parts.join(" / ") }
+    }
+}
+
+async fn expert_reports(ctx: Ctx, user: Principal) -> Outcome {
+    let edit = (!ctx.holds(&user, "quality_concept.edit")?).then_some("edit_required");
+    let flags = Flags::new(edit, Some(edit));
+    let sql = concat!(
+        "SELECT t.subject, t.expert_contact_id, t.trigger, t.frequency, t.due_dates::text AS due_dates, \
+         t.commitment_ref, t.state, t.id, t.project_id, ",
+        iso!("t.created_at"),
+        " AS created, ",
+        iso!("t.updated_at"),
+        " AS updated FROM oe_qconcept_expert_report t WHERE t.project_id = $1 ORDER BY t.created_at"
+    );
+    let rows: Vec<ReportRow> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let wanted: Vec<String> = rows.iter().filter_map(|row| row.expert_contact_id.clone()).collect();
+    let contacts: Vec<Contact> = sqlx::query_as(
+        "SELECT id, first_name, last_name, company_name, primary_email FROM oe_contacts_contact WHERE id = ANY($1)",
+    )
+    .bind(wanted)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let names: HashMap<String, String> = contacts.into_iter().map(|c| (c.id.clone(), c.name())).collect();
+    let items = rows
+        .into_iter()
+        .map(|row| {
+            Ok(Report {
+                expert_contact_label: row.expert_contact_id.as_ref().and_then(|id| names.get(id)).cloned(),
+                project_id: row.project_id,
+                subject: row.subject,
+                expert_contact_id: row.expert_contact_id,
+                trigger: row.trigger,
+                frequency: row.frequency,
+                due_dates: json::list(&row.due_dates)?,
+                commitment_ref: row.commitment_ref,
+                state: row.state,
+                id: row.id,
+                created_at: row.created,
+                updated_at: row.updated,
+                flags,
+            })
+        })
+        .collect::<Result<Vec<_>, Stop>>()?;
+    Paged::answer(items)
+}
+
+#[derive(sqlx::FromRow)]
+struct RevisionRow {
+    concept_id: String,
+    revision_no: i32,
+    reason: String,
+    snapshot: String,
+    created_by: Option<String>,
+    id: String,
+    project_id: String,
+    created: String,
+    updated: String,
+}
+
+#[derive(Serialize)]
+struct Revision {
+    project_id: String,
+    concept_id: String,
+    revision_no: i32,
+    reason: String,
+    snapshot: Map<String, Value>,
+    created_by: Option<String>,
+    id: String,
+    created_at: String,
+    updated_at: String,
+    created_by_name: Option<String>,
+}
+
+async fn revisions(ctx: Ctx, _: Principal) -> Outcome {
+    let sql = concat!(
+        "SELECT t.concept_id, t.revision_no, t.reason, t.snapshot::text AS snapshot, t.created_by, t.id, \
+         t.project_id, ",
+        iso!("t.created_at"),
+        " AS created, ",
+        iso!("t.updated_at"),
+        " AS updated FROM oe_qconcept_revision t WHERE t.project_id = $1 ORDER BY t.revision_no"
+    );
+    let rows: Vec<RevisionRow> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let wanted = rows.iter().filter_map(|row| row.created_by.clone()).collect();
+    let names = user_names(&ctx.pool, wanted).await?;
+    let items = rows
+        .into_iter()
+        .map(|row| {
+            Ok(Revision {
+                created_by_name: row.created_by.as_ref().and_then(|id| names.get(id)).cloned(),
+                project_id: row.project_id,
+                concept_id: row.concept_id,
+                revision_no: row.revision_no,
+                reason: row.reason,
+                snapshot: record(&row.snapshot)?,
+                created_by: row.created_by,
+                id: row.id,
+                created_at: row.created,
+                updated_at: row.updated,
+            })
+        })
+        .collect::<Result<Vec<_>, Stop>>()?;
+    Paged::answer(items)
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct Requirement {
+    id: String,
+    category: String,
+    entity: String,
+    attribute: String,
+    constraint_value: String,
+    unit: String,
+    source_ref: String,
+    verification_method: String,
+    status: String,
+    rationale: String,
+}
+
+async fn requirements(ctx: Ctx, _: Principal) -> Outcome {
+    let concept: Option<Option<String>> =
+        sqlx::query_scalar("SELECT requirement_set_id FROM oe_qconcept_concept WHERE project_id = $1")
+            .bind(ctx.project()?)
+            .fetch_optional(&ctx.pool)
+            .await?;
+    let set = concept.ok_or(Stop::Forward("Python translates this refusal"))?;
+    let items: Vec<Requirement> = sqlx::query_as(
+        "SELECT id, category, entity, attribute, constraint_value, unit, source_ref, verification_method, status, \
+         rationale FROM oe_requirements_item WHERE requirement_set_id = $1 ORDER BY created_at",
+    )
+    .bind(set)
+    .fetch_all(&ctx.pool)
+    .await?;
+    Paged::answer(items)
+}
