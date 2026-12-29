@@ -306,6 +306,9 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         if let Some(key) = entry.route.access.permission() {
             app.settings.matrix.check(&state, &user.role, key)?;
         }
+        if let Some(read) = entry.route.query {
+            read(&ctx)?;
+        }
         if let Access::Project { rule, .. } = entry.route.access {
             projects::check(&pools.door, ctx.project()?, &user, rule).await?;
         }

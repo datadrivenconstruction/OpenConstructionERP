@@ -1,5 +1,7 @@
 //! Text rules that differ between Python and Rust.
 
+use crate::Stop;
+
 fn is_python_space(c: char) -> bool {
     c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
 }
@@ -10,12 +12,64 @@ pub fn py_strip(value: &str) -> &str {
     value.trim_matches(is_python_space)
 }
 
+/// The value of a `GUID` column as Python reads it. Such a column may hold any text; Python
+/// rewrites what it can read as an id and keeps the rest.
+pub fn guid(value: String) -> Result<String, Stop> {
+    let bare = value.replace("urn:", "").replace("uuid:", "");
+    if bare.trim_matches(['{', '}']).chars().filter(|c| *c != '-').count() != 32 || is_id(&value) {
+        return Ok(value);
+    }
+    Err(Stop::Forward("an id in another form"))
+}
+
+/// The value of a `GUID` column whose answer has to be an id.
+pub fn id(value: String) -> Result<String, Stop> {
+    if is_id(&value) { Ok(value) } else { Err(Stop::Forward("an id in another form")) }
+}
+
+/// The one spelling of an id that is certain to be read alike on both sides.
+#[must_use]
+pub fn is_id(text: &str) -> bool {
+    uuid::Uuid::parse_str(text).is_ok_and(|parsed| parsed.hyphenated().to_string() == text)
+}
+
+/// The `ILIKE` pattern for a search of at most 200 characters, or nothing for a blank one.
+pub fn search(value: Option<&str>) -> Result<Option<String>, Stop> {
+    let Some(value) = value else { return Ok(None) };
+    if value.chars().count() > 200 || value.contains(['\\', '\0']) {
+        return Err(Stop::Forward("a search that Python or the database may refuse"));
+    }
+    let word = py_strip(value);
+    Ok((!word.is_empty()).then(|| format!("%{word}%")))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::py_strip;
+    use super::*;
 
     #[test]
     fn strips_what_python_strips() {
         assert_eq!(py_strip(" \u{1c}\u{a0}a b\u{1f}\n"), "a b");
+    }
+
+    #[test]
+    fn ids_and_other_texts() {
+        let good = "0b9d0c52-6f0b-4b38-8b1e-0d8a3f0d9a11";
+        for kept in [good, "Architect", "", "crm:42"] {
+            assert_eq!(guid(kept.into()).unwrap(), kept);
+        }
+        for unsure in [good.to_uppercase(), good.replace('-', ""), format!("{{{good}}}"), format!("urn:uuid:{good}")] {
+            assert!(guid(unsure.clone()).is_err() && id(unsure).is_err());
+        }
+        assert!(id(good.into()).is_ok() && id("Architect".into()).is_err());
+    }
+
+    #[test]
+    fn searches() {
+        assert_eq!(search(None).unwrap(), None);
+        assert_eq!(search(Some(" \t")).unwrap(), None);
+        assert_eq!(search(Some(" Tür_ ")).unwrap().as_deref(), Some("%Tür_%"));
+        assert_eq!(search(Some(&"ü".repeat(200))).unwrap().map(|text| text.chars().count()), Some(202));
+        assert!(search(Some(&"x".repeat(201))).is_err() && search(Some("a\\")).is_err());
     }
 }
