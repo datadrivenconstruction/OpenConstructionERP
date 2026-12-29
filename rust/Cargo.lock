@@ -1120,6 +1120,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-hse_advanced"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-inspections"
 version = "0.1.0"
 dependencies = [
@@ -1192,6 +1203,15 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-qms"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
  "sqlx",
 ]
 
@@ -1311,6 +1331,7 @@ dependencies = [
  "oe-mod-dashboard",
  "oe-mod-equipment",
  "oe-mod-fieldreports",
+ "oe-mod-hse_advanced",
  "oe-mod-inspections",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
@@ -1318,6 +1339,7 @@ dependencies = [
  "oe-mod-notifications",
  "oe-mod-projects",
  "oe-mod-punchlist",
+ "oe-mod-qms",
  "oe-mod-resources",
  "oe-mod-rfi",
  "oe-mod-risk",
