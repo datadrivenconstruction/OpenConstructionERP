@@ -18,6 +18,9 @@ import asyncpg
 
 OUTBOX = "oe_core_event_outbox"
 DELIVERY = "oe_integrations_delivery"
+WEBHOOK = "oe_integrations_webhook"
+#: How an event travels and is noted here, not what the request did.
+TOOLS = {OUTBOX, WEBHOOK}
 #: Differs from one request to the next.
 MEASURED = {DELIVERY: {"duration_ms"}}
 #: How long nothing may happen before a request counts as finished.
@@ -88,6 +91,8 @@ class Watch:
         self.tables: dict[str, Table] = {}
         #: Tables that change without a request.
         self.restless: set[str] = set()
+        #: Events Python publishes without a request.
+        self.background: set[str] = set()
 
     async def install(self, admin: str) -> None:
         """Put the triggers in place and add the webhook."""
@@ -130,10 +135,14 @@ class Watch:
         await self.start()
         await asyncio.sleep(seconds)
         rows = await self.db.fetch("SELECT DISTINCT tab FROM oe_compare.change")
-        self.restless = {row["tab"] for row in rows}
+        self.restless = {row["tab"] for row in rows} - {DELIVERY} - TOOLS
+        rows = await self.db.fetch(f"SELECT DISTINCT event_type FROM {DELIVERY}")
+        self.background = {row["event_type"] for row in rows}
 
     async def start(self) -> None:
         await self.db.execute("TRUNCATE oe_compare.change")
+        # The address refuses every event, and Python gives up on such a webhook after a while.
+        await self.db.execute(f"UPDATE {WEBHOOK} SET is_active = true, failure_count = 0 WHERE name = 'compare'")
 
     async def finish(self) -> list[Change]:
         """Wait until all has been said, then return the changes and undo them."""
@@ -150,7 +159,13 @@ class Watch:
         rows = await self.db.fetch("SELECT tab, op, old, new FROM oe_compare.change ORDER BY n")
         changes = [Change(*row) for row in rows if row["tab"] not in self.restless]
         await self.undo(changes)
-        return changes
+        return [change for change in changes if not self.is_background(change)]
+
+    def is_background(self, change: Change) -> bool:
+        if change.table != DELIVERY:
+            return False
+        row = fields(change.new or change.old or "")
+        return row[self.tables[DELIVERY].columns.index("event_type")] in self.background
 
     async def undo(self, changes: list[Change]) -> None:
         async with self.db.transaction():
@@ -197,7 +212,7 @@ class Watch:
 
         found: Counter[str] = Counter()
         for change in changes:
-            if change.table == OUTBOX:
+            if change.table in TOOLS:
                 continue
             columns = self.tables[change.table].columns
             old = dict(zip(columns, fields(change.old), strict=True)) if change.old else {}
@@ -224,4 +239,4 @@ def not_delivered(changes: list[Change], succeeded: bool) -> list[str]:
 
 def left(changes: list[Change]) -> dict[str, int]:
     """How many changes of each kind there are, for `Case.leaves`."""
-    return dict(Counter(f"{change.kind} {change.table}" for change in changes if change.table != OUTBOX))
+    return dict(Counter(f"{change.kind} {change.table}" for change in changes if change.table not in TOOLS))
