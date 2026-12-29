@@ -1,0 +1,123 @@
+"""Non-conformance reports: the register and one report."""
+
+import json
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from kit import Case, World
+
+TABLES = ["oe_ncr_ncr"]
+LIST = "/api/v1/ncr/"
+START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+ID = "7c2e0000-0000-4000-8000-00000000000{}"
+FULL, FOREIGN, FRACTION, ZERO = (ID.format(i) for i in range(4))
+UNKNOWN = ID.format(9)
+PLACE = "7c2e1111-0000-4000-8000-000000000001"
+
+_MANY = """
+    INSERT INTO oe_ncr_ncr (id, created_at, updated_at, project_id, ncr_number, title, description, ncr_type, severity,
+                            status, location_lat, location_lon)
+    SELECT gen_random_uuid()::text, $1::timestamptz - i * interval '1 minute', $1, $2, 'B-' || i, 'compare ' || i,
+           repeat('x', 200), CASE WHEN i % 5 = 0 THEN 'design' ELSE 'material' END, 'minor',
+           CASE WHEN i % 3 = 0 THEN 'closed' ELSE 'identified' END, i / 100.0, -i / 1000.0
+      FROM generate_series(1, $3::int) AS i"""
+
+
+async def seed(world: World) -> None:
+    async def ncr(at: int, project: str = "shared", **values: Any) -> str:
+        row = {
+            "project_id": world.projects[project],
+            "ncr_number": f"NCR-{at:03}",
+            "title": f"ncr {at}",
+            "description": "?",
+            "ncr_type": "workmanship",
+            "severity": "major",
+            "status": "identified",
+            "created_at": START + timedelta(minutes=at, microseconds=at % 3 * 1200),
+            **values,
+        }
+        return await world.add("oe_ncr_ncr", **row)
+
+    await world.db.execute(_MANY, START, world.projects["shared"], min(world.scale, 5000))
+    await ncr(
+        1,
+        id=FULL,
+        title="Tür Süd \u2013 Brandschutz",
+        description='Смета «Б» "quoted"\n',
+        ncr_type="documentation",
+        severity="critical",
+        root_cause="a",
+        root_cause_category="b",
+        corrective_action="c",
+        preventive_action="",
+        status="under_review",
+        cost_impact="1250.50",
+        schedule_impact_days=-2,
+        location_description="Achse 3",
+        location_lat=Decimal("52.52"),
+        location_lon=Decimal("-13.4050001"),
+        location_accuracy_m=Decimal("4.5"),
+        linked_inspection_id="i",
+        linked_document_ids=json.dumps(["d-2", "d-1"]),
+        package_ref="P-1",
+        change_order_id="co",
+        document_id="doc",
+        due_date=date(2026, 6, 1),
+        verified_by=world.people["ann"],
+        verified_at=START + timedelta(microseconds=120),
+        created_by=world.people["ben"],
+        location_anchor=json.dumps({"kind": "sheet", "page": 2}),
+        metadata=json.dumps({"b": 1, "a": {"z": None}}),
+        location_id=PLACE,
+    )
+    await ncr(
+        2,
+        id=ZERO,
+        location_lat=Decimal("0"),
+        location_lon=Decimal("0.0000001"),
+        location_accuracy_m=Decimal("0"),
+        linked_document_ids="null",
+        location_anchor="null",
+    )
+    await ncr(3, "foreign", id=FOREIGN)
+    await ncr(4, "own", id=FRACTION, metadata='{"share": 0.5}')
+
+
+def titles(*wanted: str):  # noqa: ANN201
+    return lambda body: [item["title"] for item in body["items"]] == list(wanted) and body["total"] == len(wanted)
+
+
+FIRST = "Tür Süd \u2013 Brandschutz"
+SHARED = LIST + "?project_id={shared}"
+EMPTY = [Case("no reports", SHARED, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50})]
+CASES = [
+    Case("newest first", SHARED, check=lambda body: body["items"][0]["title"] == "ncr 2" and len(body["items"]) == 50),
+    Case("a page", SHARED + "&limit=3&offset=2", check=lambda body: len(body["items"]) == 3 and body["offset"] == 2),
+    Case("the largest page", SHARED + "&limit=100"),
+    Case("a page after the end", SHARED + "&offset=1000000", check=lambda body: body["items"] == []),
+    Case("by type", SHARED + "&type=documentation", check=titles(FIRST)),
+    Case("by status", SHARED + "&status=under_review", check=titles(FIRST)),
+    Case("by severity", SHARED + "&severity=critical", check=titles(FIRST)),
+    Case("by place", SHARED + "&location_id=" + PLACE, check=titles(FIRST)),
+    Case("all filters", SHARED + "&type=material&status=closed&severity=minor&limit=5"),
+    Case("by an unknown status", SHARED + "&status=nothing", check=titles()),
+    Case("by an empty type", SHARED + "&type=", check=titles()),
+    Case("German", SHARED + "&limit=5", headers={"Accept-Language": "de"}),
+    *(
+        Case(f"list with {query}", f"{SHARED}&{query}", expect=422, by="python")
+        for query in ("limit=0", "limit=101", "offset=-1", "limit=x", "location_id=x", "location_id=")
+    ),
+    Case("no project", LIST, expect=422, by="python"),
+    Case("a bad page of a foreign project", LIST + "?project_id={foreign}&limit=0", expect=422, by="python"),
+    Case("a fraction in the metadata", LIST + "?project_id={own}", who="lead", by="python"),
+    Case("one report", LIST + FULL, check=lambda body: body["location_lat"] == "52.5200000"),
+    Case("a report at zero", LIST + ZERO, check=lambda body: body["location_lat"] == "0E-7"),
+    Case("report of a foreign project", LIST + FOREIGN, who="stranger", expect=404),
+    Case("report of the default company", LIST + FOREIGN, who="clerk"),
+    Case("report of a foreign project, administrator", LIST + FOREIGN, who="admin"),
+    Case("unknown report", LIST + UNKNOWN, expect=404),
+    Case("a report with a fraction", LIST + FRACTION, who="lead", by="python"),
+    Case("report id that is none", LIST + "nothing", expect=422, by="python"),
+    Case("report id in capitals", LIST + FULL.upper(), by="python"),
+]
