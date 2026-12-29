@@ -14,6 +14,8 @@ TABLES = [
     "oe_site_logistics_laydown_zone",
     "oe_site_logistics_area",
     "oe_site_logistics_stage",
+    "oe_boq_position",
+    "oe_boq_boq",
 ]
 AREA = "/api/v1/site-logistics/projects/{shared}/areas/"
 OWN = "{area_id_shared}"
@@ -41,6 +43,29 @@ async def board(world: World, name: str) -> None:
             )
         )
     world.objects[f"gate_{name}"] = gates[0]
+    bill = await world.add(
+        "oe_boq_boq", project_id=project, name="LV", description="", status="draft", is_locked=False, metadata="{}"
+    )
+    positions = [
+        await world.add(
+            "oe_boq_position",
+            boq_id=bill,
+            ordinal=f"01.{n}",
+            description="Beton",
+            unit="m3",
+            quantity="10",
+            unit_rate="1",
+            total="10",
+            classification="{}",
+            source="manual",
+            cad_element_ids="[]",
+            validation_status="pending",
+            metadata="{}",
+            sort_order=n,
+            version=1,
+        )
+        for n in range(2)
+    ]
     now = datetime.now(UTC)
     for i, status in enumerate(("requested", "approved", "approved", "rejected", "delivered", "requested")):
         delivery = await world.add(
@@ -55,7 +80,7 @@ async def board(world: World, name: str) -> None:
             metadata="{}",
         )
         if i in (1, 2, 4):
-            for line, position in enumerate((project, project if i == 4 else None)):
+            for line, position in enumerate((positions[0], positions[1] if i == 4 else None)):
                 await world.add(
                     "oe_site_logistics_delivery_line",
                     delivery_id=delivery,
