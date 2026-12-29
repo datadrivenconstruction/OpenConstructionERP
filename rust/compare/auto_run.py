@@ -296,9 +296,8 @@ async def against(args: argparse.Namespace, base: ModuleType) -> int:
     finally:
         process.kill()
         await world.db.close()
-    failing = {
-        p: t for p, t in different.items() if not any(r.matches(o["path"]) for o in off for r in wanted if r.path == p)
-    }
+    off_paths = {r.path for r in wanted if any(r.matches(route["path"]) for route in off)}
+    failing = different.keys() - off_paths
     for path, texts in different.items():
         print(f"{'DIFFERENT' if path in failing else 'DIFFERENT, route is off'}  {path}: {len(texts)} requests")
         for text in texts[:3]:

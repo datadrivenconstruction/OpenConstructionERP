@@ -120,7 +120,7 @@ def nouns(name: str) -> list[str]:
     return found
 
 
-PEOPLE_WORDS = re.compile(r"(user|owner|created_by|updated_by|approved_by|reviewed_by|assigned|raised_by|author)")
+PEOPLE_WORDS = re.compile(r"(^|_)(user_id|owner_id|author_id|assignee_id)$|_by$|^assigned_to$")
 
 
 class Filler:

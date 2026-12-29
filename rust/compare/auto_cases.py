@@ -182,6 +182,7 @@ class Ids:
         self.listed: dict[str, list[str]] = {}
         self.fields: dict[str, list[str]] = {}
         self.projects: list[str] = []
+        self.ranked: dict[str, list[str]] = {}
         self.by_module: dict[str, list[str]] = {}
         self.asked: dict[str, list[str]] = {}
 
@@ -206,6 +207,8 @@ class Ids:
 
     async def of_projects(self, module: str) -> list[str]:
         """The projects, the one with most rows of the module first."""
+        if module in self.ranked:
+            return self.ranked[module]
         weight = dict.fromkeys(self.projects, 0)
         for table in self.by_module.get(module, []):
             if "project_id" in self.columns[table]:
@@ -214,7 +217,8 @@ class Ids:
                 ):
                     if row["p"] in weight:
                         weight[row["p"]] += row["n"]
-        return sorted(weight, key=lambda project: -weight[project])
+        self.ranked[module] = sorted(weight, key=lambda project: -weight[project])
+        return self.ranked[module]
 
     def tables(self, module: str, name: str, before: str) -> list[str]:
         word = before.replace("-", "_").rstrip("s") if name in ("id", "item_id", "entry_id", "record_id") else name
@@ -233,7 +237,7 @@ class Ids:
             return (await self.of_projects(route.module))[:4]
         template = route.path.split("{" + name + "}")[0]
         before = template.rstrip("/").rsplit("/", 1)[-1]
-        found = list(self.listed.get(template.rstrip("/"), []))[:3]
+        found = list(self.listed.get(template.rstrip("/"), []))[:3] if name in route.path_names else []
         if name != "id":
             found += self.fields.get(name, [])[:3]
         if name == "id" or name.endswith("_id"):
