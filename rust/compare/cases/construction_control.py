@@ -40,7 +40,7 @@ async def seed(world: World) -> None:
                 "project_id": world.projects[place],
                 "status": ("draft", "passed", "draft")[number],
                 "created_by": world.people["ann"],
-                "metadata_": json.dumps({"b": number, "a": "ü"} if number else {}),
+                "metadata": json.dumps({"b": number, "a": "ü"} if number else {}),
                 "created_at": START + timedelta(minutes=at),
             }
             records = (
@@ -123,7 +123,7 @@ async def seed(world: World) -> None:
                         element_name="Wand ü",
                         bbox=json.dumps({"min": [0, 0.5], "max": [1, 2]}) if link else None,
                         viewpoint="null" if link else None,
-                        metadata_="{}",
+                        metadata="{}",
                         created_at=START + timedelta(seconds=link),
                     )
     for at, state in enumerate(("pending", "pending", "released")):

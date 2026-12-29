@@ -27,7 +27,6 @@ for at, row in enumerate(ROWS[INSPECTION]):
 for at, row in enumerate(ROWS[ITEM]):
     row["hold_witness_point"] = ("hold", "review", "witness", "hold", "hold")[at]
     row["control_point_name"] = f"Prüfpunkt {at}"
-ROWS[ITEM][2]["predecessor_itp_item_id"] = ROWS[ITEM][3]["id"]
 ROWS[ITEM][1]["predecessor_itp_item_id"] = ROWS[ITEM][0]["id"]
 # One passed hold point stays without a release.
 del ROWS[RELEASE][4]
@@ -52,6 +51,7 @@ async def seed(world: World) -> None:
             control_point_name=name,
             hold_witness_point="hold",
             signatories_required=2,
+            predecessor_itp_item_id=ITEMS[3] if at else None,
         )
     await put(world, {INSPECTION: [{**ROWS[INSPECTION][2], "id": MADE.format(2), "itp_item_id": MADE.format(1)}]})
 
@@ -196,7 +196,7 @@ CASES = [
     Case("hold point free", ONE.format(INSPECTIONS[0]) + "/hold-point-status", check=blocked(None)),
     Case(
         "hold point blocked",
-        ONE.format(INSPECTIONS[2]) + "/hold-point-status",
+        ONE.format(MADE.format(2)) + "/hold-point-status",
         check=blocked("Predecessor hold point 'Prüfpunkt 3' has not passed yet"),
     ),
     Case("hold point without item", ONE.format(INSPECTIONS[1]) + "/hold-point-status"),
