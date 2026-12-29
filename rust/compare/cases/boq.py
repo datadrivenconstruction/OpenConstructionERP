@@ -64,27 +64,27 @@ class Seed:
         values = {key: json.dumps(v) if isinstance(v, dict | list) else v for key, v in values.items()}
         await self.world.add(table, id=fixed(name), **{"created_at": moment, "updated_at": moment, **values})
 
-    async def bill(self, name: str, project: str = "shared", **values: Any) -> None:
+    async def bill(self, name: str, project: str = "shared", /, **values: Any) -> None:
         row = {"project_id": self.world.projects[project], "name": name, "description": "", "status": "draft"}
         await self.add("oe_boq_boq", name, {**row, "is_locked": False, "metadata": {}, **values})
 
-    async def line(self, name: str, of: str, **values: Any) -> None:
+    async def line(self, name: str, of: str, /, **values: Any) -> None:
         row = {"boq_id": fixed(of), "ordinal": f"{self.count:04}", "description": name, "unit": "m2", "quantity": "2"}
         more = {"unit_rate": "10", "total": "20", "classification": {}, "source": "manual", "cad_element_ids": []}
         rest = {"validation_status": "pending", "metadata": {}, "sort_order": self.count, "version": 1}
         await self.add("oe_boq_position", name, {**row, **more, **rest, **values})
 
-    async def markup(self, name: str, of: str, **values: Any) -> None:
+    async def markup(self, name: str, of: str, /, **values: Any) -> None:
         row = {"boq_id": fixed(of), "name": name, "markup_type": "percentage", "category": "overhead"}
         more = {"percentage": "0", "fixed_amount": "0", "apply_to": "direct_cost", "sort_order": self.count}
         await self.add("oe_boq_markup", name, {**row, **more, "is_active": True, "metadata": {}, **values})
 
-    async def entry(self, name: str, **values: Any) -> None:
+    async def entry(self, name: str, /, **values: Any) -> None:
         row = {"project_id": self.world.projects["shared"], "boq_id": fixed("base"), "action": "position.updated"}
         more = {"target_type": "position", "target_id": fixed("wall"), "description": "", "changes": {}}
         await self.add("oe_boq_activity_log", name, {**row, **more, "metadata": {}, **values})
 
-    async def quantity(self, name: str, **values: Any) -> None:
+    async def quantity(self, name: str, /, **values: Any) -> None:
         row = {"position_id": fixed("wall"), "boq_id": fixed("base"), "model_id": fixed("model")}
         more = {"element_stable_ids": [], "quantity_field": "area", "target_field": "quantity", "aggregation": "sum"}
         rest = {"projection_mode": "field", "element_source": "own", "variable_overrides": {}, "status": "active"}

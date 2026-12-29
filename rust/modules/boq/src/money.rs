@@ -163,7 +163,7 @@ mod tests {
 
     fn fx() -> Fx {
         let rates = r#"[{"code":"usd","rate":"0.9"},{"code":"USD","rate":0.92},{"code":"JPY","rate":"0"},
-            {"code":"GBP","rate":"abc"},{"code":"CHF"},{"code":"TRY","rate":"1e22"},"x",{"code":"PLN","rate":" 0.23 "}]"#;
+            {"code":"GBP","rate":"abc"},{"code":"CHF"},{"code":"TRY","rate":"10000000000000000000000"},"x",{"code":"PLN","rate":" 0.23 "}]"#;
         Fx::new(Some(" euro"), Some(rates)).unwrap()
     }
 

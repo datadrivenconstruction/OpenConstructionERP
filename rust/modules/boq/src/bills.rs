@@ -203,8 +203,10 @@ struct Priced {
 impl Priced {
     /// Whether the register counts the line. It knows a header by its unit alone.
     fn counts(&self) -> Result<bool, Stop> {
-        let header = matches!(self.unit.as_str(), "" | "section");
-        Ok(!header && !(self.blank && float_of(&self.quantity)?.unwrap_or_default() == 0.0))
+        if matches!(self.unit.as_str(), "" | "section") {
+            return Ok(false);
+        }
+        Ok(!self.blank || float_of(&self.quantity)?.unwrap_or_default() != 0.0)
     }
 }
 
