@@ -1,6 +1,7 @@
 """The programme: the generated rows, activities in every shape, and a schedule long enough to measure."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -261,7 +262,8 @@ def listed(path: str, key: str, foreign: str) -> list[Case]:
 
 ACTIVITIES = PATHS["activities"].format(MAIN)
 CASES = [
-    *WRITTEN,
+    # These refuse a foreign row themselves and do not hand it to Python.
+    *(replace(case, by="rust") if case.name.endswith("a row of a foreign project") else case for case in WRITTEN),
     *listed("/code-dictionaries/{}/values/", DICTIONARY, FOREIGN_DICTIONARY)[::2],
     *listed("/activities/{}/codes/", CODED, FOREIGN_CODED),
     *listed("/activities/{}/steps/", CODED, FOREIGN_CODED),
