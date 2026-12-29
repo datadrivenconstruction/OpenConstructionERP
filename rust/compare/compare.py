@@ -437,6 +437,9 @@ async def compare(args: argparse.Namespace) -> int:
         raise Setup("oe-server owns no route, so there is nothing to compare")
     on = ",".join(f"{route['module']}.{route['name']}" for route in routes if route["state"] == "off")
     files = case_files({route["module"] for route in routes})
+    for route in routes:
+        # What a route of a project cannot do without, beside the project.
+        route["query"] = getattr(files[route["module"]], "QUERY", {}).get(route["path"], "")
     db = await asyncpg.connect(url)
     world = World(db, args.scale)
     for table in (table for file in files.values() for table in file.TABLES):
@@ -476,7 +479,7 @@ async def compare(args: argparse.Namespace) -> int:
                     mine = matching(route, paths)
                     if not mine:
                         raise Setup(f"no case for {route['path']}")
-                    path = base_path(route, mine)
+                    path = getattr(file, "BASE", {}).get(route["path"]) or base_path(route, mine)
                     cases = standard_cases(path) + role_cases(path, route["permission"])
                     for case in cases + (project_cases(route) if route["project"] else []):
                         await run.case(name, case)
@@ -487,7 +490,8 @@ async def compare(args: argparse.Namespace) -> int:
             times = {
                 route["path"]: await timing(
                     run,
-                    base_path(route, matching(route, run.reads)),
+                    getattr(files[route["module"]], "BASE", {}).get(route["path"])
+                    or base_path(route, matching(route, run.reads)),
                     args.rounds,
                     getattr(files[route["module"]], "REFRESH", []),
                     admin,

@@ -225,5 +225,5 @@ def project_path(route: dict[str, Any], project: str = "{shared}") -> str:
     """The path of a route for one project."""
     path = route["path"]
     if "{project_id}" in path:
-        return path.replace("{project_id}", project)
-    return f"{path}?project_id={project}"
+        return path.replace("{project_id}", project) + route.get("query", "")
+    return f"{path}?project_id={project}{route.get('query', '')}"
