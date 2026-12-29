@@ -1,9 +1,18 @@
-//! Costs: how many priced items each region holds.
+//! Costs: what the cost bases hold, one item of them, and how far its rate can be trusted.
+
+mod browse;
+mod hazards;
+mod item;
+mod number;
+mod rates;
+mod words;
 
 use std::time::Duration;
 
-use oe_core::{Access, Cache, Ctx, Module, Outcome, Principal, Reply, State};
+use http::StatusCode;
+use oe_core::{Access, Cache, Ctx, Module, Outcome, Principal, Refusal, Reply, State};
 use serde::Serialize;
+use serde_json::Value;
 
 #[must_use]
 pub fn module() -> Module {
@@ -11,6 +20,42 @@ pub fn module() -> Module {
         .get("region_stats", "/api/v1/costs/regions/stats/", Access::SignedIn, State::On, region_stats)
         // The cost search takes its totals from the cache this read fills.
         .warming(Duration::from_secs(30))
+        .get("regions", "/api/v1/costs/regions/", Access::SignedIn, State::On, browse::regions)
+        .get("categories", "/api/v1/costs/categories/", Access::SignedIn, State::On, browse::categories)
+        .get("category_tree", "/api/v1/costs/category-tree/", Access::SignedIn, State::On, browse::category_tree)
+        .get("catalogs", "/api/v1/costs/catalogs/", Access::Permission("costs.list"), State::On, browse::catalogs)
+        .get("item", "/api/v1/costs/{item_id}", ITEM, State::On, item::item)
+        .or_anonymous()
+        .get("certainty", "/api/v1/costs/{item_id}/certainty/", ITEM, State::On, rates::certainty)
+        .or_anonymous()
+        .get("regional_adjust", "/api/v1/costs/regional-adjust/", Access::SignedIn, State::On, rates::regional_adjust)
+        .or_anonymous()
+        .get(
+            "regional_indices",
+            "/api/v1/costs/regional-indices/",
+            Access::SignedIn,
+            State::On,
+            rates::regional_indices,
+        )
+        .or_anonymous()
+}
+
+const ITEM: Access = Access::NoProject {
+    permission: None,
+    reason: "a cost item belongs to everybody or to the owner of its catalogue, which its query checks",
+};
+
+/// The one spelling of an id that is certain to be read alike on both sides.
+fn is_id(text: &str) -> bool {
+    text.len() == 36
+        && text.bytes().enumerate().all(|(place, b)| match place {
+            8 | 13 | 18 | 23 => b == b'-',
+            _ => matches!(b, b'0'..=b'9' | b'a'..=b'f'),
+        })
+}
+
+fn not_found(detail: impl Into<Value>) -> Refusal {
+    Refusal::new(StatusCode::NOT_FOUND, detail)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, sqlx::FromRow)]
