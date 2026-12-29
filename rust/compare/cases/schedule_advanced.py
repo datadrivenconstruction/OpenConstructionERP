@@ -56,6 +56,7 @@ OWN = ROWS[PREFIX + "master_schedule"][0]["id"]
 QUERY = {
     f"{API}/look-aheads/current": f"?master_schedule_id={OWN}",
     f"{API}/rncs/pareto": f"&{PERIOD}",
+    API + "/dashboard/project/{project_id}/rnc-pareto": f"?{PERIOD}",
 }
 BASE = {
     API + "/calendars/{cid}": f"{API}/calendars/{CALENDAR}",
@@ -67,7 +68,6 @@ BASE = {
     API + "/masters/{master_id}/takt-schedules": f"{API}/masters/{BOARD}/takt-schedules",
     API + "/takt-schedules/{takt_id}": f"{API}/takt-schedules/{TAKT}",
     API + "/takt-schedules/{takt_id}/activities": f"{API}/takt-schedules/{TAKT}/activities",
-    API + "/dashboard/project/{project_id}/rnc-pareto": f"{DASHBOARD}/rnc-pareto?{PERIOD}",
 }
 
 
