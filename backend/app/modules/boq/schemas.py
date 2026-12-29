@@ -1928,6 +1928,13 @@ class SnapshotResponse(BaseModel):
     description: str = ""
     position_count: int | None = None
     grand_total: Decimal | None = None
+    #: ``grand_total`` is the bill total with markups and conversion; ``positions_only`` is what
+    #: older snapshots recorded, the plain sum of line totals. The two cannot be subtracted.
+    grand_total_basis: Literal["grand_total", "positions_only"] = "positions_only"
+    currency: str | None = None
+    #: Null on an older snapshot, which did not record what its sum left out.
+    is_total_complete: bool | None = None
+    fx_missing: list[FxMissingAmount] = Field(default_factory=list)
     created_at: datetime
     created_by: UUID | None = None
 

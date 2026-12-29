@@ -1174,6 +1174,9 @@ def _is_unreadable(value: Any) -> bool:
     return value is not None and str(value).strip() != "" and not _to_decimal(value, Decimal("NaN")).is_finite()
 
 
+#: Where ``BOQSnapshot.snapshot_data`` says how ``total_value`` was computed; absent on older snapshots.
+SNAPSHOT_TOTALS_KEY: Final = "totals"
+
 _TOTAL_FLAG_KEYS = ("is_total_complete", "fx_missing", "blended_currencies", "unresolved_markups", "unreadable_lines")
 
 #: Bills one rollup reads at a time, so a long lineage never holds every position at once.
@@ -10920,6 +10923,13 @@ class BOQService:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def snapshot_total_facts(self, boq_id: uuid.UUID) -> dict[uuid.UUID, dict[str, Any] | None]:
+        """What each snapshot recorded about its total, read without the payload around it."""
+        rows = await self.session.execute(
+            select(BOQSnapshot.id, BOQSnapshot.snapshot_data[SNAPSHOT_TOTALS_KEY]).where(BOQSnapshot.boq_id == boq_id)
+        )
+        return {row[0]: row[1] for row in rows}
+
     async def create_snapshot(
         self,
         boq_id: uuid.UUID,
@@ -10931,8 +10941,10 @@ class BOQService:
         """Create a point-in-time snapshot of the current BOQ state."""
         boq = await self.get_boq(boq_id)
 
+        money = (await self.compute_boq_totals([boq_id], positions_by_boq={boq_id: list(boq.positions)}))[boq_id]
+        currency = str(money.get("base_currency") or "")
+
         # Serialize positions
-        grand_total = Decimal("0")
         positions_data = []
         for p in boq.positions:
             fields = {}
@@ -10953,8 +10965,6 @@ class BOQService:
                     ),
                 }
             )
-            if is_priced_leaf(p):
-                grand_total += _to_decimal(p.total)
 
         # Serialize markups
         markups_data = []
@@ -10983,6 +10993,12 @@ class BOQService:
             "positions": positions_data,
             "markups": markups_data,
             "position_count": pos_count,
+            SNAPSHOT_TOTALS_KEY: {
+                "basis": "grand_total",
+                "currency": currency,
+                "is_total_complete": money["is_total_complete"],
+                "fx_missing": [{**m, "amount": str(m["amount"])} for m in money["fx_missing"]],
+            },
             "quantity_links": [
                 self._serialisable_link(self._link_snapshot(link))
                 for link in await self.quantity_link_repo.list_for_boq(boq_id)
@@ -10995,7 +11011,7 @@ class BOQService:
             name=auto_name,
             description=description,
             snapshot_data=snapshot_data,
-            total_value=str(grand_total),
+            total_value=str(_round_currency(money["grand_total"], currency)),
             position_count=pos_count,
             created_by=user_id,
         )

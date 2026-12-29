@@ -271,6 +271,7 @@ from app.modules.boq.service import (
     IMPORT_DEDUCTIONS_ROLE,
     MAX_NESTING_DEPTH,
     SECTION_UNITS,
+    SNAPSHOT_TOTALS_KEY,
     BOQService,
     PricedLine,
     _currency_of_line,
@@ -3654,8 +3655,9 @@ async def compare_boqs(
 # ── Snapshots (Version History) ───────────────────────────────────────────────
 
 
-def _snap_to_response(s: "BOQSnapshot") -> SnapshotResponse:
-    """Build a SnapshotResponse from a BOQSnapshot ORM instance."""
+def _snap_to_response(s: "BOQSnapshot", totals: Mapping[str, Any] | None = None) -> SnapshotResponse:
+    """Build a SnapshotResponse; ``totals`` is what the snapshot recorded about its own total."""
+    known = totals or {}
     grand_total: Decimal | None = None
     if s.total_value is not None:
         try:
@@ -3669,6 +3671,10 @@ def _snap_to_response(s: "BOQSnapshot") -> SnapshotResponse:
         description=s.description or "",
         position_count=s.position_count,
         grand_total=grand_total,
+        grand_total_basis=known.get("basis", "positions_only"),
+        currency=known.get("currency"),
+        is_total_complete=known.get("is_total_complete"),
+        fx_missing=known.get("fx_missing", []),
         created_at=s.created_at,
         created_by=s.created_by,
     )
@@ -3692,7 +3698,8 @@ async def list_snapshots(
     # caller may access this BOQ's project before listing its version history.
     await _verify_boq_owner(session, boq_id, user_id, payload)
     snapshots = await service.list_snapshots(boq_id)
-    return [_snap_to_response(s) for s in snapshots]
+    totals = await service.snapshot_total_facts(boq_id)
+    return [_snap_to_response(s, totals.get(s.id)) for s in snapshots]
 
 
 @router.post(
@@ -3715,7 +3722,7 @@ async def create_snapshot(
     # caller may access this BOQ's project before snapshotting it.
     await _verify_boq_owner(session, boq_id, user_id, payload)
     snap = await service.create_snapshot(boq_id, name=data.name, description=data.description, user_id=user_id)
-    return _snap_to_response(snap)
+    return _snap_to_response(snap, snap.snapshot_data.get(SNAPSHOT_TOTALS_KEY))
 
 
 @router.get(
@@ -3735,7 +3742,7 @@ async def get_snapshot(
     """Return a single snapshot with the full data payload."""
     await _verify_boq_owner(session, boq_id, user_id, payload)
     snap = await service.get_snapshot(boq_id, snapshot_id)
-    base = _snap_to_response(snap)
+    base = _snap_to_response(snap, snap.snapshot_data.get(SNAPSHOT_TOTALS_KEY))
     return SnapshotDetail(
         **base.model_dump(),
         snapshot_data=snap.snapshot_data,
@@ -3779,8 +3786,8 @@ async def compare_snapshots(
     await _verify_boq_owner(session, boq_id, user_id, payload)
     result = await service.compare_snapshots(boq_id, data.snapshot_id_a, data.snapshot_id_b)
     return SnapshotCompareResponse(
-        snapshot_a=_snap_to_response(result["snapshot_a"]),
-        snapshot_b=_snap_to_response(result["snapshot_b"]),
+        snapshot_a=_snap_to_response(result["snapshot_a"], result["snapshot_a"].snapshot_data.get(SNAPSHOT_TOTALS_KEY)),
+        snapshot_b=_snap_to_response(result["snapshot_b"], result["snapshot_b"].snapshot_data.get(SNAPSHOT_TOTALS_KEY)),
         added=[SnapshotPositionDiff(**p) for p in result["added"]],
         removed=[SnapshotPositionDiff(**p) for p in result["removed"]],
         changed=[SnapshotPositionDiff(**p) for p in result["changed"]],
