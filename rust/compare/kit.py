@@ -8,7 +8,8 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import asyncpg
@@ -129,6 +130,36 @@ class Case:
     check: Callable[[Any], bool] | None = None
     #: For a write: how many changes it leaves, by kind and table: {"UPDATE oe_x_y": 1}.
     leaves: dict[str, int] | None = None
+
+
+Rows = dict[str, list[dict[str, Any]]]
+#: Values JSON has no type for, as rust/port.py writes them.
+TYPED: dict[str, Callable[[str], Any]] = {
+    "moment": datetime.fromisoformat,
+    "day": date.fromisoformat,
+    "decimal": Decimal,
+}
+
+
+def written(text: str) -> tuple[Rows, list[Case]]:
+    """The rows and cases of a file in compare/generated."""
+    content = json.loads(text)
+    return content["rows"], [Case(**case) for case in content["cases"]]
+
+
+async def put(world: World, rows: Rows) -> None:
+    """Insert the rows of a generated file. "{ann}" stands for a person, "{shared}" for a project."""
+    names = {f"{{{name}}}": value for name, value in (world.people | world.projects).items()}
+
+    def value(raw: Any) -> Any:
+        if isinstance(raw, dict):
+            ((kind, text),) = raw.items()
+            return TYPED[kind](text)
+        return names.get(raw, raw) if isinstance(raw, str) else raw
+
+    for table, listed in rows.items():
+        for row in listed:
+            await world.add(table, **{name: value(raw) for name, raw in row.items()})
 
 
 def standard_cases(path: str, anonymous: bool = False) -> list[Case]:

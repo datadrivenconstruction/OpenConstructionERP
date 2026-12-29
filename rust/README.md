@@ -51,6 +51,22 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    and for a route that needs more to answer 200 `QUERY` (what follows its path) or `BASE` (a whole path).
 5. Run `python rust/sync_modules.py`, commit the lock file and workflow it updates, then compare.
 
+### Let the generator write the repetitive part
+
+In the environment of the backend:
+
+    python rust/port.py classes --out classes.json
+    python rust/port.py module <name> <handler> [<handler> ...]
+
+The first sorts every read route into simple, own logic and Python, with reasons and warning signs
+(no page limit, query in a loop, unstable sort, filter without an index, write on a read). The
+second writes `src/generated.rs` (records, column lists, query readers, declarations) and
+`rust/compare/generated/<name>.py` (rows and cases). It refuses, with the reason, what it does not
+understand. Yours are `src/lib.rs` with one function per handler name, holding the SQL, and
+`rust/compare/cases/<name>.py`, which imports `ROWS` and `CASES`, seeds with `kit.put` and adds what
+is particular to the module: checks of the order, unusual amounts, text by language. A handler with
+an id in its path has to check the project of its record itself.
+
 ## Compare with Python
 
 Start Python on a database whose name contains `compare` (it is emptied), with `JWT_SECRET` and
