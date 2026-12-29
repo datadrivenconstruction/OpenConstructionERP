@@ -4,7 +4,8 @@ GitHub has no repository setting for this, so every job takes a numbered slot: a
 job-level concurrency group that lets one job run at a time and queues the rest.
 Jobs of all workflows started by the same kind of event share the slots, so CAP
 slots mean at most CAP runners for it. On a tag the last slot is kept for the jobs
-that publish the release; everything else shares the others.
+that publish the release; everything else shares the others. The comparison of the Rust
+server has slots of its own, see OWN_POOLS.
 
 To change the budget, edit CAP and run ``python scripts/ci_runner_budget.py``;
 it rewrites the slots and the max-parallel values in .github/workflows. With
@@ -28,6 +29,10 @@ CAP = 5
 # slot kept for the release on a tag is no longer free of other events.
 ON_TAG = "github.ref_type == 'tag'"
 POOL = f"erp-${{{{ {ON_TAG} && 'tag' || github.event_name }}}}"
+
+# Jobs with a pool of their own, by name and number of slots, on top of CAP and for all
+# events together. Many branches push such a job at once, so the run id picks the slot.
+OWN_POOLS: dict[str, tuple[str, int]] = {"rust:rust": ("erp-rust", 3)}
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
@@ -187,6 +192,19 @@ def _pick(slots: list[int]) -> str:
     return f"fromJSON('{json.dumps(slots)}')[strategy.job-index]" if len(slots) > 1 else str(slots[0])
 
 
+def own_group(pool: str, slots: int) -> str:
+    """The concurrency group of a job in OWN_POOLS: the last digit of the run id spread over the slots."""
+    options = []
+    first = 0
+    for slot in range(1, slots):
+        # The first slots take the digits that are left over.
+        end = first + 10 // slots + (slot <= 10 % slots)
+        digits = " || ".join(f"endsWith(github.run_id, '{digit}')" for digit in range(first, end))
+        options.append(f"({digits}) && {slot}")
+        first = end
+    return f"{pool}-${{{{ {' || '.join([*options, str(slots)])} }}}}"
+
+
 def render(name: str, text: str, cap: int = CAP) -> str:
     """The workflow text with every job in a slot and every matrix capped."""
     jobs = yaml.safe_load(text)["jobs"]
@@ -207,7 +225,7 @@ def render(name: str, text: str, cap: int = CAP) -> str:
                 slot = f"${{{{ {ON_TAG} && {tag} || {other} }}}}"
             else:
                 slot = tag if legs == 1 else f"${{{{ {tag} }}}}"
-            group = f"{POOL}-{slot}"
+            group = own_group(*OWN_POOLS[key]) if key in OWN_POOLS else f"{POOL}-{slot}"
             lines = f"    concurrency:\n      group: {group}\n      queue: max\n"
             block = _BLOCK.sub("", block)
             block = re.sub(r"(?m)^(?=    runs-on:)", lambda _, new=lines: new, block, count=1)
@@ -222,12 +240,12 @@ def main() -> int:
     args = parser.parse_args()
     stale = []
     for path in sorted(WORKFLOWS.glob("*.yml")):
-        text = path.read_bytes().decode("utf-8")
+        text = path.read_text(encoding="utf-8")
         new = render(path.name, text)
         if new != text:
             stale.append(path.name)
             if not args.check:
-                path.write_bytes(new.encode("utf-8"))
+                path.write_text(new, encoding="utf-8", newline="\n")
     if stale:
         print(("Out of date: " if args.check else "Rewritten: ") + ", ".join(stale))
     return 1 if stale and args.check else 0

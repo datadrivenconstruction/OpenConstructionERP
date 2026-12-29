@@ -38,12 +38,14 @@ def _slots(job: dict, *, tag: bool = False) -> list[int]:
 
 
 def _jobs(cap: int | None = None):
+    """The jobs that share the slots of CAP."""
     for path in FILES:
         text = path.read_text(encoding="utf-8")
         text = text if cap is None else budget.render(path.name, text, cap)
         for name, job in yaml.safe_load(text)["jobs"].items():
-            if "uses" not in job:
-                yield f"{path.stem}:{name}", job
+            key = f"{path.stem}:{name}"
+            if "uses" not in job and key not in budget.OWN_POOLS:
+                yield key, job
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: p.name)
@@ -54,6 +56,8 @@ def test_workflow_matches_the_budget(path):
         if "uses" in job:
             assert "concurrency" not in job, f"{name} would wait for a slot its own jobs need"
             continue
+        if f"{path.stem}:{name}" in budget.OWN_POOLS:
+            continue
         for tag in (False, True):
             slots = _slots(job, tag=tag)
             assert len(slots) == budget.matrix_legs(job), name
@@ -62,7 +66,8 @@ def test_workflow_matches_the_budget(path):
 
 def test_slot_table_names_only_real_jobs():
     real = {f"{p.stem}:{j}" for p in FILES for j in yaml.safe_load(p.read_text(encoding="utf-8"))["jobs"]}
-    assert set(budget.SLOTS) | set(budget.TAG_SLOTS) | budget.RELEASE_JOBS <= real
+    assert set(budget.SLOTS) | set(budget.TAG_SLOTS) | budget.RELEASE_JOBS | set(budget.OWN_POOLS) <= real
+    assert not set(budget.OWN_POOLS) & (set(budget.SLOTS) | set(budget.TAG_SLOTS) | budget.RELEASE_JOBS)
     assert not set(budget.TAG_SLOTS) & budget.RELEASE_JOBS
 
 
@@ -74,6 +79,22 @@ def test_on_a_tag_one_slot_belongs_to_the_release(cap):
     assert all(slots[key] == {last} for key in budget.RELEASE_JOBS)
     shared = set().union(*(used for key, used in slots.items() if key not in budget.RELEASE_JOBS))
     assert shared == set(range(1, last))
+
+
+@pytest.mark.parametrize("key", budget.OWN_POOLS)
+def test_an_own_pool_gives_every_run_one_of_its_slots(key):
+    stem, name = key.split(":")
+    text = (budget.WORKFLOWS / f"{stem}.yml").read_text(encoding="utf-8")
+    pool, slots = budget.OWN_POOLS[key]
+    concurrency = yaml.safe_load(text)["jobs"][name]["concurrency"]
+    assert concurrency == {"group": budget.own_group(pool, slots), "queue": "max"}
+    taken = {}
+    for digits, slot in re.findall(r"\(([^&]+)\) && (\d+)", concurrency["group"]):
+        taken |= dict.fromkeys(re.findall(r"endsWith\(github\.run_id, '(\d)'\)", digits), int(slot))
+    rest = int(re.search(r"\|\| (\d+) \}\}$", concurrency["group"])[1])
+    used = [taken.get(str(digit), rest) for digit in range(10)]
+    assert set(used) == set(range(1, slots + 1))
+    assert max(map(used.count, used)) - min(map(used.count, used)) <= 1
 
 
 def test_installers_wait_half_an_hour_for_the_release_page():
@@ -103,8 +124,8 @@ def test_another_cap_changes_only_slots_and_max_parallel(cap):
     for path in FILES:
         text = path.read_text(encoding="utf-8")
         new = yaml.safe_load(budget.render(path.name, text, cap))
-        for job in new["jobs"].values():
-            if "uses" not in job:
+        for name, job in new["jobs"].items():
+            if "uses" not in job and f"{path.stem}:{name}" not in budget.OWN_POOLS:
                 used |= set(_slots(job))
         assert bare(new) == bare(yaml.safe_load(text))
     assert used == set(range(1, cap + 1))
