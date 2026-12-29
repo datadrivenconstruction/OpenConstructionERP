@@ -1,0 +1,17 @@
+[package]
+name = "oe-mod-menu_studio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+oe-core.workspace = true
+serde.workspace = true
+# Python keeps the order of stored fields.
+serde_json = { workspace = true, features = ["preserve_order"] }
+sqlx.workspace = true

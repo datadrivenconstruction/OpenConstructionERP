@@ -1,0 +1,174 @@
+"""Menu Studio: the published company menu."""
+
+import json
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
+from typing import Any
+
+from kit import Case, World
+
+TABLES = ["oe_menu_studio_version"]
+COMPANY = "/api/v1/menu-studio/company/"
+
+
+def item(route: str, order: int, group: str = "work") -> dict[str, Any]:
+    return {"route": route, "module": None, "group": group, "order": order}
+
+
+MENU = {
+    "schema": "oe.menu/1",
+    "areas": ["büro", "площадка"],
+    "items": [item("/", 0), item("/projects", 1), item("/boq", 2), item("/takeoff?tab=measurements", 3)],
+    "groups": [{"id": "work", "order": 1, "labels": {"de": "Ausführung", "ja": "施工", "ar": "التنفيذ"}}],
+    "labels": {"/boq": {"de": "Leistungsverzeichnis", "ru": "Смета"}},
+    "density": "normal",
+    "roles": {
+        "site": {"add": [], "remove": ["/boq", "/", "/not-in-the-menu"]},
+        "finance": {"add": [], "remove": ["/projects"]},
+    },
+}
+
+
+async def publish(world: World, version: int, payload: Any, tenant: str = "workspace", **values: Any) -> None:
+    await world.add(
+        "oe_menu_studio_version",
+        tenant_id=tenant,
+        version=version,
+        payload=json.dumps(payload),
+        created_by=world.people["admin"],
+        **values,
+    )
+
+
+async def seed(world: World) -> None:
+    moment = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
+    await publish(world, 2, MENU, created_at=moment)
+    await publish(world, 1, {**MENU, "density": "compact"})
+    await publish(world, 9, {**MENU, "density": "descriptions"}, tenant="another-company")
+
+
+def personal(who: str, settings: Any) -> Callable[[World], Awaitable[None]]:
+    async def change(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_users_user SET metadata = metadata::jsonb || $2::jsonb WHERE id = $1",
+            world.people[who],
+            json.dumps({"menu_studio": settings}),
+        )
+
+    return change
+
+
+def published(version: int, payload: Any, created_at: datetime | None = None) -> Callable[[World], Awaitable[None]]:
+    async def change(world: World) -> None:
+        await publish(world, version, payload, **({"created_at": created_at} if created_at else {}))
+
+    return change
+
+
+def routes(*names: str):  # noqa: ANN201
+    return lambda body: [row["route"] for row in body["effective"]["items"]] == list(names)
+
+
+ALL = ("/", "/projects", "/boq", "/takeoff?tab=measurements")
+NOBODY = {"density": None, "role": None, "seen_version": None}
+
+EMPTY = [
+    Case(
+        "nothing published",
+        COMPANY,
+        check=lambda body: body["version"] is None and body["effective"] is None and not body["can_publish"],
+    )
+]
+CASES = [
+    Case(
+        "the newest version of this company",
+        COMPANY,
+        check=lambda body: body["version"] == 2 and body["payload"] == MENU == body["effective"],
+    ),
+    Case(
+        "a role loses rows, never the way back",
+        COMPANY,
+        before=personal("ann", {"role": "site"}),
+        check=routes("/", "/projects", "/takeoff?tab=measurements"),
+    ),
+    Case("someone else keeps them", COMPANY, who="ben", check=routes(*ALL)),
+    Case(
+        "a role that only names the way back",
+        COMPANY,
+        who="ben",
+        before=personal("ben", {"role": "finance"}),
+        check=routes(*ALL),
+    ),
+    Case(
+        "a role without a view",
+        COMPANY,
+        who="ben",
+        before=personal("ben", {"role": "Bauführer"}),
+        check=lambda body: body["personal"]["role"] == "Bauführer",
+    ),
+    Case(
+        "all personal settings",
+        COMPANY,
+        who="ben",
+        before=personal("ben", {"density": "compact", "role": "site", "seen_version": 2}),
+        check=lambda body: body["personal"] == {"density": "compact", "role": "site", "seen_version": 2},
+    ),
+    *(
+        Case(
+            f"personal settings that are refused: {settings}",
+            COMPANY,
+            who="ben",
+            before=personal("ben", settings),
+            check=lambda body: body["personal"] == NOBODY,
+        )
+        for settings in (
+            None,
+            [],
+            "x",
+            {},
+            {"role": "site", "pins": []},
+            {"role": "site", "density": "huge"},
+            {"role": "r" * 41},
+            {"role": 5},
+            {"seen_version": -1},
+            {"seen_version": []},
+        )
+    ),
+    *(
+        Case(
+            f"a seen version written as {value!r}",
+            COMPANY,
+            who="ben",
+            by="python",
+            before=personal("ben", {"seen_version": value}),
+        )
+        for value in ("5", 5.0, True)
+    ),
+    Case("a viewer may read, not publish", COMPANY, who="viewer", check=lambda body: body["can_publish"] is False),
+    Case("a manager may not publish", COMPANY, who="manager", check=lambda body: body["can_publish"] is False),
+    Case("an administrator may publish", COMPANY, who="admin", check=lambda body: body["can_publish"] is True),
+    Case("without the last slash", COMPANY.rstrip("/"), by="python", expect=0),
+    Case(
+        "an empty menu",
+        COMPANY,
+        before=published(3, {}),
+        check=lambda body: body["payload"] == {} and body["effective"] is None,
+    ),
+    Case(
+        "a menu with a role view but no rows",
+        COMPANY,
+        before=published(4, {"roles": {"site": {"remove": ["/a"]}}}),
+        check=lambda body: body["effective"]["items"] == [],
+    ),
+    Case("empty parts", COMPANY, before=published(5, {"items": None, "roles": None, "labels": []})),
+    Case(
+        "a fraction in the menu", COMPANY, by="python", before=published(6, {"items": [{"route": "/", "order": 1.5}]})
+    ),
+    # Last, so that the timing reads a whole menu again.
+    Case(
+        "a new version with parts of a second",
+        COMPANY,
+        before=published(7, MENU, datetime(2026, 3, 4, 5, 6, 7, 120, tzinfo=UTC)),
+        check=lambda body: body["version"] == 7 and body["published_at"] == "2026-03-04T05:06:07.000120Z",
+    ),
+]

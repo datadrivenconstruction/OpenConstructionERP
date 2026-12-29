@@ -1005,11 +1005,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-menu_studio"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-notifications"
 version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1020,6 +1031,7 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
 ]
 
 [[package]]
@@ -1028,6 +1040,7 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "oe-mod-costs",
+ "oe-mod-menu_studio",
  "oe-mod-notifications",
  "oe-mod-users",
 ]
@@ -1431,6 +1444,7 @@ version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
+ "indexmap",
  "itoa",
  "memchr",
  "serde",

@@ -12,4 +12,6 @@ workspace = true
 [dependencies]
 oe-core.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+# Python keeps the order of stored fields.
+serde_json = { workspace = true, features = ["preserve_order"] }
+sqlx.workspace = true
