@@ -267,8 +267,10 @@ class NotificationService:
     ) -> list[NotificationPreference]:
         """Fetch all notification preferences for a user."""
         uid = uuid.UUID(str(user_id)) if not isinstance(user_id, uuid.UUID) else user_id
-        stmt = select(NotificationPreference).where(
-            NotificationPreference.user_id == uid,
+        stmt = (
+            select(NotificationPreference)
+            .where(NotificationPreference.user_id == uid)
+            .order_by(NotificationPreference.created_at, NotificationPreference.id)
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())

@@ -64,7 +64,7 @@ class RFIRepository:
                 )
             )
 
-        stmt = base.order_by(RFI.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(RFI.created_at.desc(), RFI.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         rows = list(result.scalars().all())
 
