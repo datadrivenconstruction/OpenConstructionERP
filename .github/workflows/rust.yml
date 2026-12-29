@@ -102,6 +102,8 @@ on:
       - "backend/app/modules/risk/**"
       - "backend/app/modules/safety/**"
       - "backend/app/modules/safety/models.py"
+      - "backend/app/modules/schedule/**"
+      - "backend/app/modules/schedule_advanced/**"
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/site_supervision/**"
       - "backend/app/modules/stakeholders/**"

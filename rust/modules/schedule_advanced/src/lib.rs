@@ -1,0 +1,274 @@
+//! Lean planning: master programmes, phases, look-aheads, constraints, weekly plans and calendars.
+//!
+//! Lists end their order in the id: equal dates or times would else change places between reads.
+
+mod generated;
+#[macro_use]
+mod records;
+
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, stored::failed};
+use records::Calendar;
+use serde::Serialize;
+use sqlx::{FromRow, postgres::PgRow};
+
+use generated::{
+    CommitmentResponse, ConstraintResponse, ListCommitments, ListConstraints, ListLookAheads, ListMasterSchedules,
+    ListPhasePlans, ListRncs, ListWeeklyWorkPlans, LookAheadResponse, MasterScheduleResponse, PhasePlanResponse,
+    RNCResponse, WeeklyWorkPlanResponse, commitment_response, constraint_response, look_ahead_response,
+    master_schedule_response, phase_plan_response, rncresponse, weekly_work_plan_response,
+};
+
+#[must_use]
+pub fn module() -> Module {
+    let by_query = Access::Project { permission: None, rule: Rule::Shared };
+    let by_record = Access::NoProject { permission: None, reason: "the handler checks the project of the record" };
+    generated::declare(Module::new("schedule_advanced"))
+        .get("list_calendars", "/api/v1/schedule-advanced/calendars/", by_query, State::On, list_calendars)
+        .get("get_calendar", "/api/v1/schedule-advanced/calendars/{cid}", by_record, State::On, get_calendar)
+        .get(
+            "current_look_ahead",
+            "/api/v1/schedule-advanced/look-aheads/current",
+            Access::SignedIn,
+            State::On,
+            current_look_ahead,
+        )
+        .reading(|ctx| Current::read(ctx).map(drop))
+}
+
+// The project a record belongs to, by the chain Python walks.
+const OF_MASTER: &str = "SELECT m.project_id FROM oe_schedule_advanced_master_schedule m WHERE m.id = $1";
+const OF_PHASE: &str = "SELECT m.project_id FROM oe_schedule_advanced_phase_plan c \
+    JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE c.id = $1";
+const OF_LOOK_AHEAD: &str = "SELECT m.project_id FROM oe_schedule_advanced_look_ahead c \
+    JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE c.id = $1";
+const OF_CONSTRAINT: &str = "SELECT m.project_id FROM oe_schedule_advanced_constraint k \
+    JOIN oe_schedule_advanced_look_ahead c ON c.id = k.look_ahead_id \
+    JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE k.id = $1";
+const OF_WEEK: &str = "SELECT m.project_id FROM oe_schedule_advanced_weekly_plan c \
+    JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE c.id = $1";
+const OF_COMMITMENT: &str = "SELECT m.project_id FROM oe_schedule_advanced_commitment k \
+    JOIN oe_schedule_advanced_weekly_plan c ON c.id = k.week_plan_id \
+    JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE k.id = $1";
+const OF_RNC: &str = "SELECT m.project_id FROM oe_schedule_advanced_rnc r \
+    JOIN oe_schedule_advanced_commitment k ON k.id = r.commitment_id \
+    JOIN oe_schedule_advanced_weekly_plan c ON c.id = k.week_plan_id \
+    JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE r.id = $1";
+const OF_CALENDAR: &str = "SELECT c.project_id FROM oe_schedule_advanced_calendar c WHERE c.id = $1";
+
+/// Let the user pass if the record is there and its project is open to them. A broken chain is
+/// Python's to word.
+async fn opened(ctx: &Ctx, user: &Principal, of_project: &'static str, id: &str) -> Result<(), Stop> {
+    let project: Option<String> =
+        sqlx::query_scalar(of_project).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let project = project.ok_or(Stop::Forward("no such record, which Python says"))?;
+    projects::check(&ctx.pool, &project, user, Rule::Shared).await
+}
+
+/// The rows of `$1`.
+async fn rows<T>(ctx: &Ctx, sql: &'static str, id: &str) -> Outcome
+where
+    T: for<'r> FromRow<'r, PgRow> + Serialize + Send + Unpin,
+{
+    let rows: Vec<T> = sqlx::query_as(sql).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&rows)
+}
+
+/// The one record `$1`.
+async fn record<T>(ctx: &Ctx, sql: &'static str, id: &str) -> Outcome
+where
+    T: for<'r> FromRow<'r, PgRow> + Serialize + Send + Unpin,
+{
+    let row: Option<T> = sqlx::query_as(sql).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&row.ok_or(Stop::Forward("no such record, which Python says"))?)
+}
+
+macro_rules! select {
+    ($columns:ident, $rest:literal) => {
+        concat!("SELECT ", $columns!(), $rest)
+    };
+}
+
+const MASTERS: &str = select!(
+    master_schedule_response,
+    "FROM oe_schedule_advanced_master_schedule t WHERE t.project_id = $1 AND ($2::text IS NULL OR t.status = $2) \
+     ORDER BY t.created_at DESC, t.id LIMIT $3 OFFSET $4"
+);
+const MASTER: &str = select!(master_schedule_response, "FROM oe_schedule_advanced_master_schedule t WHERE t.id = $1");
+const PHASES: &str = select!(
+    phase_plan_response,
+    "FROM oe_schedule_advanced_phase_plan t WHERE t.master_schedule_id = $1 \
+     ORDER BY t.planned_start ASC NULLS LAST, t.id"
+);
+const PHASE: &str = select!(phase_plan_response, "FROM oe_schedule_advanced_phase_plan t WHERE t.id = $1");
+const LOOK_AHEADS: &str = select!(
+    look_ahead_response,
+    "FROM oe_schedule_advanced_look_ahead t WHERE t.master_schedule_id = $1 ORDER BY t.period_start DESC, t.id"
+);
+const LOOK_AHEAD: &str = select!(look_ahead_response, "FROM oe_schedule_advanced_look_ahead t WHERE t.id = $1");
+const CURRENT: &str = select!(
+    look_ahead_response,
+    "FROM oe_schedule_advanced_look_ahead t WHERE t.master_schedule_id = $1 \
+     AND t.period_start <= COALESCE($2::date, (now() AT TIME ZONE 'UTC')::date) \
+     AND t.period_end >= COALESCE($2::date, (now() AT TIME ZONE 'UTC')::date) \
+     ORDER BY t.generated_at DESC NULLS LAST, t.id LIMIT 1"
+);
+const CONSTRAINTS: &str = select!(
+    constraint_response,
+    "FROM oe_schedule_advanced_constraint t WHERE t.look_ahead_id = $1 ORDER BY t.created_at DESC, t.id"
+);
+const CONSTRAINT: &str = select!(constraint_response, "FROM oe_schedule_advanced_constraint t WHERE t.id = $1");
+const WEEKS: &str = select!(
+    weekly_work_plan_response,
+    "FROM oe_schedule_advanced_weekly_plan t WHERE t.master_schedule_id = $1 \
+     ORDER BY t.week_start_date DESC, t.id LIMIT $2"
+);
+const WEEK: &str = select!(weekly_work_plan_response, "FROM oe_schedule_advanced_weekly_plan t WHERE t.id = $1");
+const COMMITMENTS: &str = select!(
+    commitment_response,
+    "FROM oe_schedule_advanced_commitment t WHERE t.week_plan_id = $1 ORDER BY t.created_at, t.id"
+);
+const COMMITMENT: &str = select!(commitment_response, "FROM oe_schedule_advanced_commitment t WHERE t.id = $1");
+const RNCS: &str =
+    select!(rncresponse, "FROM oe_schedule_advanced_rnc t WHERE t.commitment_id = $1 ORDER BY t.created_at DESC, t.id");
+const RNC: &str = select!(rncresponse, "FROM oe_schedule_advanced_rnc t WHERE t.id = $1");
+
+async fn list_master_schedules(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let asked = ListMasterSchedules::read(&ctx)?;
+    let rows: Vec<MasterScheduleResponse> = sqlx::query_as(MASTERS)
+        .bind(project)
+        .bind(asked.status)
+        .bind(asked.limit)
+        .bind(asked.offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn get_master_schedule(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("master_id")?;
+    opened(&ctx, &user, OF_MASTER, id).await?;
+    record::<MasterScheduleResponse>(&ctx, MASTER, id).await
+}
+
+async fn list_phase_plans(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ListPhasePlans::read(&ctx)?.master_schedule_id;
+    opened(&ctx, &user, OF_MASTER, id).await?;
+    rows::<PhasePlanResponse>(&ctx, PHASES, id).await
+}
+
+async fn get_phase_plan(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("phase_id")?;
+    opened(&ctx, &user, OF_PHASE, id).await?;
+    record::<PhasePlanResponse>(&ctx, PHASE, id).await
+}
+
+async fn list_look_aheads(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ListLookAheads::read(&ctx)?.master_schedule_id;
+    opened(&ctx, &user, OF_MASTER, id).await?;
+    rows::<LookAheadResponse>(&ctx, LOOK_AHEADS, id).await
+}
+
+async fn get_look_ahead(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("la_id")?;
+    opened(&ctx, &user, OF_LOOK_AHEAD, id).await?;
+    record::<LookAheadResponse>(&ctx, LOOK_AHEAD, id).await
+}
+
+struct Current<'a> {
+    master_schedule_id: &'a str,
+    today: Option<&'a str>,
+}
+
+impl<'a> Current<'a> {
+    fn read(ctx: &'a Ctx) -> Result<Self, Stop> {
+        let master_schedule_id = ask::required(ask::id(ctx, "master_schedule_id")?)?;
+        ask::day(ctx, "today")?;
+        Ok(Self { master_schedule_id, today: ctx.query("today") })
+    }
+}
+
+/// The plan whose window holds the day, or `null`.
+async fn current_look_ahead(ctx: Ctx, user: Principal) -> Outcome {
+    let asked = Current::read(&ctx)?;
+    opened(&ctx, &user, OF_MASTER, asked.master_schedule_id).await?;
+    let row: Option<LookAheadResponse> = sqlx::query_as(CURRENT)
+        .bind(asked.master_schedule_id)
+        .bind(asked.today)
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&row)
+}
+
+async fn list_constraints(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ListConstraints::read(&ctx)?.look_ahead_id;
+    opened(&ctx, &user, OF_LOOK_AHEAD, id).await?;
+    rows::<ConstraintResponse>(&ctx, CONSTRAINTS, id).await
+}
+
+async fn get_constraint(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("cid")?;
+    opened(&ctx, &user, OF_CONSTRAINT, id).await?;
+    record::<ConstraintResponse>(&ctx, CONSTRAINT, id).await
+}
+
+async fn list_weekly_work_plans(ctx: Ctx, user: Principal) -> Outcome {
+    let asked = ListWeeklyWorkPlans::read(&ctx)?;
+    opened(&ctx, &user, OF_MASTER, asked.master_schedule_id).await?;
+    let rows: Vec<WeeklyWorkPlanResponse> = sqlx::query_as(WEEKS)
+        .bind(asked.master_schedule_id)
+        .bind(asked.limit)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn get_weekly_work_plan(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("wp_id")?;
+    opened(&ctx, &user, OF_WEEK, id).await?;
+    record::<WeeklyWorkPlanResponse>(&ctx, WEEK, id).await
+}
+
+async fn list_commitments(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ListCommitments::read(&ctx)?.week_plan_id;
+    opened(&ctx, &user, OF_WEEK, id).await?;
+    rows::<CommitmentResponse>(&ctx, COMMITMENTS, id).await
+}
+
+async fn get_commitment(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("cid")?;
+    opened(&ctx, &user, OF_COMMITMENT, id).await?;
+    record::<CommitmentResponse>(&ctx, COMMITMENT, id).await
+}
+
+async fn list_rncs(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ListRncs::read(&ctx)?.commitment_id;
+    opened(&ctx, &user, OF_COMMITMENT, id).await?;
+    rows::<RNCResponse>(&ctx, RNCS, id).await
+}
+
+async fn get_rnc(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("rid")?;
+    opened(&ctx, &user, OF_RNC, id).await?;
+    record::<RNCResponse>(&ctx, RNC, id).await
+}
+
+const CALENDARS: &str = concat!(calendar!(), "WHERE c.project_id = $1 ORDER BY c.is_default DESC, c.name, c.id");
+const CALENDAR: &str = concat!(calendar!(), "WHERE c.id = $1");
+
+async fn list_calendars(ctx: Ctx, _: Principal) -> Outcome {
+    let found: Vec<records::Row> =
+        sqlx::query_as(CALENDARS).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&found.into_iter().map(Calendar::new).collect::<Result<Vec<_>, _>>()?)
+}
+
+async fn get_calendar(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("cid")?;
+    opened(&ctx, &user, OF_CALENDAR, id).await?;
+    let found: Option<records::Row> =
+        sqlx::query_as(CALENDAR).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&Calendar::new(found.ok_or(Stop::Forward("no such calendar, which Python says"))?)?)
+}

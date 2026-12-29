@@ -1353,6 +1353,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-schedule"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-schedule_advanced"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-site_logistics"
 version = "0.1.0"
 dependencies = [
@@ -1477,6 +1497,8 @@ dependencies = [
  "oe-mod-rfi",
  "oe-mod-risk",
  "oe-mod-safety",
+ "oe-mod-schedule",
+ "oe-mod-schedule_advanced",
  "oe-mod-site_logistics",
  "oe-mod-site_supervision",
  "oe-mod-stakeholders",
