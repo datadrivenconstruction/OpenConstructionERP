@@ -1028,6 +1028,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-daily_diary"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-dashboard"
 version = "0.1.0"
 dependencies = [
@@ -1044,6 +1054,17 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-meetings"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1123,6 +1144,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-submittals"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-tasks"
 version = "0.1.0"
 dependencies = [
@@ -1152,8 +1185,10 @@ dependencies = [
  "oe-mod-allowances",
  "oe-mod-correspondence",
  "oe-mod-costs",
+ "oe-mod-daily_diary",
  "oe-mod-dashboard",
  "oe-mod-inspections",
+ "oe-mod-meetings",
  "oe-mod-menu_studio",
  "oe-mod-ncr",
  "oe-mod-notifications",
@@ -1161,6 +1196,7 @@ dependencies = [
  "oe-mod-rfi",
  "oe-mod-risk",
  "oe-mod-safety",
+ "oe-mod-submittals",
  "oe-mod-tasks",
  "oe-mod-users",
 ]
