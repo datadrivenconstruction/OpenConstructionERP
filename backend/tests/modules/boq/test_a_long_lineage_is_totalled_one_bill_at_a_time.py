@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import gc
 import uuid
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -98,7 +99,8 @@ async def test_the_short_rows_give_the_total_of_the_full_ones(session: AsyncSess
     full = (await service.compute_boq_totals([boq_id]))[boq_id]
     short = (await service.total_of_each_boq([boq_id]))[boq_id]
 
-    assert {**short, **{k: float(short[k]) for k in ("direct_cost", "markups_total", "grand_total")}} == full
+    assert short == full
+    assert all(isinstance(full[k], Decimal) for k in ("direct_cost", "markups_total", "grand_total"))
     assert full["fx_missing"][0]["currency"] == "GBP"
 
 

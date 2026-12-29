@@ -134,7 +134,7 @@ async def test_the_rollup_rounds_to_the_currency_and_names_missing_rates(session
 
     rows = [CostRollupItem(**r) for r in await BOQService(session).get_cost_rollup(project_id)]
 
-    assert [(r.total, r.currency, r.position_count) for r in rows] == [(1.235, "KWD", 2)]
+    assert [(r.total, r.currency, r.position_count) for r in rows] == [(D("1.235"), "KWD", 2)]
     assert [(m.currency, m.amount) for m in rows[0].fx_missing] == [("USD", D("7"))]
 
 

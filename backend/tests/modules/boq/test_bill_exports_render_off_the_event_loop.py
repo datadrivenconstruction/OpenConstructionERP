@@ -108,6 +108,7 @@ def _service() -> Any:
         get_boq_structured_for_export=AsyncMock(return_value=structured),
         get_boq_with_positions=AsyncMock(return_value=flat),
         get_boq=AsyncMock(return_value=SimpleNamespace(metadata_={})),
+        project_for_boq=AsyncMock(return_value=SimpleNamespace(locale="en")),
         get_export_fx=AsyncMock(return_value=("EUR", {"USD": "0.92"})),
     )
 

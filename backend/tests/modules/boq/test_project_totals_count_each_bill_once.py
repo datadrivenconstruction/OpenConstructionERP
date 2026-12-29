@@ -259,8 +259,8 @@ async def test_every_saved_position_field_reaches_the_response() -> None:
     ids = {"id", "boq_id", "parent_id", "link_group_id", "norm_id", "image_document_id", "cost_code_id", "wbs_id"}
     row = {name: sample.get(name, str(uuid.uuid4()) if name in ids else f"{name} value") for name in columns}
     response = build_position_response(SimpleNamespace(**row))
-    # Computed for single reads only, see the builder's docstring.
-    derived = {"linked_instance_count", "cost_item_id"}
+    # Computed on reading, not saved, see the builder's docstring.
+    derived = {"linked_instance_count", "cost_item_id", "fx_missing"}
     for name in PositionResponse.model_fields.keys() - derived:
         column = "metadata_" if name == "metadata" else name
         assert column in columns, f"{name} has no column: pass it or list it as derived"

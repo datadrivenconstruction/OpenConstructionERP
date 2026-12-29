@@ -227,17 +227,17 @@ def test_a_bill_with_section_lines_settles_the_group_once_on_the_whole_price() -
 
 
 def test_a_bill_without_the_new_basis_does_not_move() -> None:
-    """Full-precision amounts as before: no reordering, no early rounding."""
+    """No reordering; each line is rounded, and the next one is charged on the rounded amounts."""
     stack = [
         _mk("Overhead", pct="7.35", on="direct_cost", category="overhead"),
         _mk("VAT", pct="19", on="cumulative", category="tax"),
         _mk("Bond", kind="banded", on="cumulative", category="bond", meta={"bands": TARIFF}),
     ]
     rows = _calculate_markup_amounts(Decimal("333333.33"), stack)
-    overhead = Decimal("333333.33") * Decimal("7.35") / 100
-    vat = (Decimal("333333.33") + overhead) * 19 / 100
-    base = Decimal("333333.33") + overhead + vat
-    assert [a for _, a in rows] == [overhead, vat, _banded_amount(base, {"bands": TARIFF})]
+    overhead, vat = Decimal("24500.00"), Decimal("67988.33")  # 24499.999755 and 67988.3327
+    bond = _banded_amount(Decimal("333333.33") + overhead + vat, {"bands": TARIFF}).quantize(Decimal("0.01"))
+    assert [a for _, a in rows] == [overhead, vat, bond]
+    assert bond == Decimal("7387.32")
 
 
 def test_a_rate_card_on_a_known_base_keeps_its_minimum_and_rounding() -> None:

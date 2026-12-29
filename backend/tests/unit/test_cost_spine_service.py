@@ -426,10 +426,10 @@ async def test_generate_one_cost_line_per_costed_position(monkeypatch: pytest.Mo
     assert result.positions_linked == 2
     lines, total = await service.line_repo.list_for_project(project_id)
     assert total == 2
-    by_amount = sorted(line_.estimate_amount for line_ in lines)
-    assert by_amount == ["1000", "200"]
+    by_amount = {line_.estimate_amount: line_ for line_ in lines}
+    assert set(by_amount) == {"1000.00", "200.00"}
     # Estimate quantity/rate copied verbatim from the position.
-    line_1000 = next(line_ for line_ in lines if line_.estimate_amount == "1000")
+    line_1000 = by_amount["1000.00"]
     assert line_1000.estimate_quantity == "10"
     assert line_1000.estimate_unit_rate == "100"
     assert line_1000.source == "boq"
