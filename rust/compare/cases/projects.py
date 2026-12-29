@@ -254,8 +254,11 @@ CASES = [
     *changed("markup in a name", by="python", name="Tower <b>A</b>"),
     *changed("an entity in a text", by="python", name="Tower", description="A &amp; B"),
     *changed("a small fraction", by="python", description="", metadata='{"n": 0.00001}'),
-    *changed("a large fraction", by="python", metadata='{"n": 1e16}'),
-    *changed("a negative zero", by="python", metadata='{"n": -0.0}'),
+    # jsonb stores these two as a whole number and as zero.
+    *changed("a large fraction", metadata='{"n": 1e16}'),
+    Case("a large fraction as stored", LIST + "{own}", who="lead", check=has(metadata={"n": 10**16})),
+    *changed("a negative zero", metadata='{"n": -0.0}'),
+    *changed("a number of many digits", by="python", metadata='{"n": 1e30}'),
     *changed("a project of a pack", metadata='{"partner_pack": "somebody"}')[:1],
     changed("a project of a pack", by="python", metadata='{"partner_pack": "somebody"}')[1],
     *changed("back to nothing", metadata="{}"),
