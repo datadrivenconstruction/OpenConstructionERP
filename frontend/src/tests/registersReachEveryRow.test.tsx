@@ -115,6 +115,7 @@ beforeEach(() => {
     if (route === '/v1/rfi/stats/') {
       return { total: TOTAL, by_status: { open: TOTAL }, open: TOTAL, overdue: 0, avg_days_to_response: null, awaiting_me: 7 };
     }
+    if (route?.startsWith('/v1/locations') || route?.startsWith('/v1/approval-routes')) return [];
     if (route === '/v1/projects/') return [{ id: 'p-1', name: 'Tower' }];
     return query ? { items: [], total: 0, offset: 0, limit: 100 } : [];
   });

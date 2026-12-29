@@ -81,7 +81,7 @@ function renderPage() {
     if (path.startsWith('/v1/correspondence/')) {
       const query = new URLSearchParams(path.split('?')[1]).get('search') ?? '';
       const items = ROWS.filter((r) =>
-        matchesSearch([r.subject, r.reference_number, r.from_contact_id, ...r.to_contact_ids].join(' '), query),
+        matchesSearch(query, r.subject, r.reference_number, r.from_contact_id, ...r.to_contact_ids),
       );
       return Promise.resolve({ items, total: items.length, offset: 0, limit: 100 });
     }

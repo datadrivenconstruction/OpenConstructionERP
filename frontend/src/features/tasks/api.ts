@@ -81,7 +81,9 @@ export interface TaskFilters {
 }
 
 /** A page of tasks, with how many of the matching set stand in each status. */
-export interface TaskPage extends Page<Task> {
+export type TaskPage = Page<Task> & StatusCounts;
+
+interface StatusCounts {
   status_counts?: Record<string, number>;
 }
 
@@ -145,7 +147,7 @@ export async function fetchTasks(filters?: TaskFilters): Promise<TaskPage> {
      to the call it stands next to and its pattern stops at the first
      whitespace, so the conditional suffix this used to carry hid the route
      from it entirely. An empty query after a `?` parses as no query. */
-  return apiGet<TaskPage>(`/v1/tasks/?${qs}`);
+  return apiGet<Page<Task> & StatusCounts>(`/v1/tasks/?${qs}`);
 }
 
 /**
@@ -162,7 +164,7 @@ export async function fetchMyTasks(
   if (filters?.status) params.set('status', filters.status);
   setPageParams(params, filters);
   const qs = params.toString();
-  return apiGet<TaskPage>(`/v1/tasks/my-tasks/?${qs}`);
+  return apiGet<Page<Task> & StatusCounts>(`/v1/tasks/my-tasks/?${qs}`);
 }
 
 export async function createTask(data: CreateTaskPayload): Promise<Task> {
