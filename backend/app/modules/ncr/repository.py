@@ -52,7 +52,7 @@ class NCRRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(NCR.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(NCR.created_at.desc(), NCR.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
