@@ -135,6 +135,7 @@ BOQ_HEADER_COLUMNS = (
     BOQ.parent_estimate_id,
     BOQ.variation_request_id,
     BOQ.branch_of_id,
+    BOQ.created_by,
 )
 
 #: Which bills make up a project's bill register. See ``list_for_project`` for

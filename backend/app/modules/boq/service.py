@@ -9496,6 +9496,8 @@ class BOQService:
             estimate_type=boq["estimate_type"],
             parent_estimate_id=boq["parent_estimate_id"],
             variation_request_id=boq["variation_request_id"],
+            created_by=boq["created_by"],
+            branch_of_id=boq["branch_of_id"],
             positions=position_responses,
             # BUG-B-001 / BUG-B-012: cents-quantised (HALF_UP) so list and
             # detail return one canonical figure.
@@ -9723,6 +9725,8 @@ class BOQService:
             estimate_type=boq.estimate_type,
             parent_estimate_id=boq.parent_estimate_id,
             variation_request_id=boq.variation_request_id,
+            created_by=boq.created_by,
+            branch_of_id=boq.branch_of_id,
             sections=sections,
             positions=ungrouped_responses,
             # BUG-B-001 / BUG-B-012: snap aggregates to cents (HALF_UP) so
