@@ -323,7 +323,26 @@ async def reject_revoked_session(
         )
 
 
+# Key in the ASGI scope, so the entry is born and dies with one HTTP request.
+_VERIFIED_CALLER_KEY = "oe.verified_caller"
+
+
+@dataclass(frozen=True)
+class _VerifiedCaller:
+    """The caller one request already checked against the database, and the token it was checked with."""
+
+    token: str
+    role: str
+
+
+def _verified_caller(conn: HTTPConnection, token: str) -> _VerifiedCaller | None:
+    """What this same request already verified for exactly this token, else ``None``."""
+    known = conn.scope.get(_VERIFIED_CALLER_KEY)
+    return known if isinstance(known, _VerifiedCaller) and known.token == token else None
+
+
 async def get_current_user_payload(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
     settings: SettingsDep,
 ) -> dict[str, Any]:
@@ -333,6 +352,10 @@ async def get_current_user_payload(
     token's `iat` (issued-at) is newer than the user's `password_changed_at`
     timestamp. This invalidates all tokens issued before a password change so
     a stolen / leaked session cannot survive a password reset.
+
+    The global request-context dependency runs the same checks first. When it
+    accepted this very token, its database answer is used here instead of being
+    asked for again; a refusal is never reused, so every error is raised below.
     """
     if credentials is None:
         raise HTTPException(
@@ -354,11 +377,17 @@ async def get_current_user_payload(
     # forged token have no effect unless the DB actually grants them.
     iat = payload.get("iat")
     user_sub = payload.get("sub")
+    from app.core.permissions import permission_registry
+
+    known = _verified_caller(request, credentials.credentials)
+    if known is not None:
+        payload["role"] = known.role
+        payload["permissions"] = permission_registry.get_role_permissions(known.role)
+        return payload
     if user_sub:
         try:
             from uuid import UUID
 
-            from app.core.permissions import permission_registry
             from app.modules.users.models import User as _UserModel
 
             async with async_session_factory() as session:
@@ -479,6 +508,7 @@ async def _optional_bearer_token(conn: HTTPConnection) -> str | None:
 
 
 async def get_optional_user_payload(
+    conn: HTTPConnection,
     token: Annotated[str | None, Depends(_optional_bearer_token)],
     settings: SettingsDep,
 ) -> dict[str, Any] | None:
@@ -496,11 +526,14 @@ async def get_optional_user_payload(
         return None
     try:
         payload = decode_access_token(token, settings)
-        await verify_user_exists_and_active(
+        user = await verify_user_exists_and_active(
             payload["sub"],
             issued_at=payload.get("iat"),
             session_id=payload.get("sid"),
         )
+        # A websocket scope outlives its handshake, so only an HTTP request keeps the answer.
+        if conn.scope.get("type") == "http":
+            conn.scope[_VERIFIED_CALLER_KEY] = _VerifiedCaller(token=token, role=user.role)
         return payload
     except HTTPException:
         return None
