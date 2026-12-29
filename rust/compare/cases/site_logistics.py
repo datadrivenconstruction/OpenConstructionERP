@@ -1,6 +1,6 @@
 """Site logistics: the delivery board, and deleting an area of the site plan."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -14,6 +14,10 @@ TABLES = [
     "oe_site_logistics_laydown_zone",
     "oe_site_logistics_area",
     "oe_site_logistics_stage",
+    "oe_site_logistics_media",
+    "oe_site_logistics_coordination",
+    "oe_site_logistics_neighbour_issue",
+    "oe_site_logistics_neighbourhood",
     "oe_boq_position",
     "oe_boq_boq",
 ]
@@ -93,6 +97,63 @@ async def board(world: World, name: str) -> None:
                 )
 
 
+async def registers(world: World, name: str) -> None:
+    """Supply connections, neighbours and coordination in the states that change a flag."""
+    project = world.projects[name]
+    for kind, state, contracted in (
+        ("power", "offered", None),
+        ("water", "offered", Decimal("12.5")),
+        ("data", "disconnected", None),
+    ):
+        await world.add(
+            "oe_site_logistics_media",
+            project_id=project,
+            media_kind=kind,
+            phase="construction",
+            provider_name="Stadtwerke",
+            connection_point="",
+            connection_point_geometry='{"type": "Point", "coordinates": [8.5, 49.25]}' if contracted else None,
+            capacity_unit="kW",
+            available_capacity=Decimal("0") if contracted else None,
+            contracted_capacity=contracted,
+            application_ref="",
+            applied_on=date(2026, 3, 1) if contracted else None,
+            state=state,
+        )
+    states = ("received", "received", "acknowledged", "action_taken", "closed")
+    for day, state in enumerate(states, start=1):
+        await world.add(
+            "oe_site_logistics_neighbour_issue",
+            project_id=project,
+            kind="noise",
+            reported_on=date(2026, 3, day),
+            reporter="",
+            description="",
+            response="  " if day % 2 else "Antwort",
+            response_due=date(2026, 3, 9) if day == 1 else None,
+            state=state,
+        )
+        await world.add(
+            "oe_site_logistics_coordination",
+            project_id=project,
+            entry_date=date(2026, 4, day),
+            body="police",
+            topic="Zufahrt",
+            outcome="",
+        )
+    if name == "shared":
+        await world.add(
+            "oe_site_logistics_neighbourhood",
+            project_id=project,
+            zone_type="mixed",
+            noise_limit_source="",
+            day_dba=Decimal("60"),
+            quiet_hours='[{"to": "07:00", "from": "20:00"}]',
+            parking_note="",
+            municipality_contact="",
+        )
+
+
 async def seed(world: World) -> None:
     for name in ("shared", "own", "foreign", "company", "archived"):
         project = world.projects[name]
@@ -127,6 +188,7 @@ async def seed(world: World) -> None:
                 world.objects.setdefault(f"zone_{name}", row)
         if name != "own":
             await board(world, name)
+            await registers(world, name)
 
 
 def delete(name: str, area: str, expect: int, who: str = "manager", **how: Any) -> Case:
@@ -136,6 +198,8 @@ def delete(name: str, area: str, expect: int, who: str = "manager", **how: Any) 
 ROOT = "/api/v1/site-logistics/"
 LISTS = [ROOT + tail for tail in ("gates/", "gates", "laydown-zones/", "laydown-zones", "can/", "stats/", "stats")]
 ONE = {"gates": "gate", "laydown-zones": "zone"}
+PLAN = ROOT + "projects/{shared}/"
+REGISTERS = ("areas", "media", "neighbourhood", "neighbour-issues", "coordination")
 
 
 def reads() -> list[Case]:
@@ -146,6 +210,12 @@ def reads() -> list[Case]:
             Case(f"nothing planned, {path}", path + "?project_id={own}", who="lead"),
             Case(f"no project, {path}", path, expect=422, by="python"),
         ]
+    for tail in REGISTERS:
+        cases.append(Case(tail, PLAN + tail))
+        cases.append(Case(f"{tail}, viewer", PLAN + tail, who="viewer", expect=0))
+    for query in ("?state=received", "?state=", "?state=nothing"):
+        cases.append(Case(f"neighbour issues {query}", PLAN + "neighbour-issues" + query))
+    cases.append(Case("no neighbourhood yet", ROOT + "projects/{company}/neighbourhood", who="clerk", expect=0))
     for kind, record in ONE.items():
         path = ROOT + kind + "/"
         cases += [
