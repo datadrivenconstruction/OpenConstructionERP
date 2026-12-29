@@ -311,6 +311,8 @@ def render_markdown(bd: PriceBreakdown, *, preset: str = "international") -> str
         lines.append(f"Profit ({bd.profit_pct}%): {_q(bd.profit_amount, money)} {cur}")
     lines.append(f"Unit rate: {_q(bd.unit_rate, money)} {cur}")
     lines.append(f"Position total: {_q(bd.position_total, money)} {cur}")
+    for code, amount in sorted(bd.fx_missing.items()):
+        lines.append(f"Not in the total, no exchange rate: {_q(amount, money_quantum(code))} {code} per unit")
     return "\n".join(lines)
 
 
@@ -355,4 +357,6 @@ def render_csv(bd: PriceBreakdown, *, preset: str = "international") -> str:
     writer.writerow([f"Profit ({bd.profit_pct}%)", "", "", "", "", _q(bd.profit_amount, money)])
     writer.writerow(["Unit rate", "", "", "", "", _q(bd.unit_rate, money)])
     writer.writerow(["Position total", "", "", "", "", _q(bd.position_total, money)])
+    for code, amount in sorted(bd.fx_missing.items()):
+        writer.writerow(["Not in the total, no exchange rate", code, "", "", "", _q(amount, money_quantum(code))])
     return buf.getvalue()

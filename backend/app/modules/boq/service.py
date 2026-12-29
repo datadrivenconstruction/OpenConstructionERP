@@ -9539,6 +9539,20 @@ class BOQService:
             **total_flags(money),
         )
 
+    async def markups_on_line(self, pos: Position) -> list[BOQMarkup]:
+        """The active markup lines that price ``pos``, with section overrides resolved."""
+        markups = [m for m in await self.markup_repo.list_for_boq(pos.boq_id) if m.is_active]
+        scoped: dict[uuid.UUID, list[BOQMarkup]] = {}
+        for markup in markups:
+            if markup.scope_position_id is not None:
+                scoped.setdefault(markup.scope_position_id, []).append(markup)
+        bill_wide = [m for m in markups if m.scope_position_id is None]
+        if not scoped:
+            return bill_wide
+        rows = await self.session.execute(select(Position.id, Position.parent_id).where(Position.boq_id == pos.boq_id))
+        parent_of = {row.id: row.parent_id for row in rows}
+        return _effective_stack(bill_wide, scoped, _scope_chain(pos.id, parent_of, set(scoped)))
+
     async def priced_lines(self, boq_id: uuid.UUID) -> PricedBill:
         """The priced lines of a bill in the project currency, for ABC, sensitivity and risk.
 

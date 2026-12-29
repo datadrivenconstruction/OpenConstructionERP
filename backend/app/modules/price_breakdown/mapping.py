@@ -33,6 +33,7 @@ If a position carries no resource split, the whole unit rate is shown as a singl
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
@@ -54,6 +55,8 @@ def _markup_pct(markups: list[dict] | None, category: str) -> Decimal:
     """Sum the percentage markups of a given category (overhead/profit)."""
     total = Decimal("0")
     for m in markups or []:
+        if m.get("is_active") is False:
+            continue
         if str(m.get("category") or "").strip().lower() != category:
             continue
         if str(m.get("markup_type") or "percentage").strip().lower() != "percentage":
@@ -69,6 +72,7 @@ def from_position(
     overhead_pct: Any = None,
     profit_pct: Any = None,
     currency: str | None = None,
+    fx_factor: Callable[[str], Decimal | None] | None = None,
 ) -> PriceBreakdown:
     """Build a price analysis from a BoQ position dict.
 
@@ -84,8 +88,12 @@ def from_position(
             are not given explicitly.
         overhead_pct: Overhead percentage; wins over ``markups``.
         profit_pct: Profit percentage; wins over ``markups``.
-        currency: ISO 4217 code; falls back to the position, then the first
+        currency: ISO 4217 code of the sheet; blank when the project declares
+            none. Left out, it falls back to the position, then the first
             resource, then ``"EUR"``.
+        fx_factor: Turns a resource's own currency code (blank when the row has
+            none) into the multiplier to ``currency``, or None without a rate.
+            Such a row prints with a zero cost and is named in ``fx_missing``.
 
     Returns:
         The assembled :class:`PriceBreakdown` for one unit of the position.
@@ -93,7 +101,9 @@ def from_position(
     meta = position.get("metadata_") or position.get("metadata") or {}
     resources = meta.get("resources") or []
     qty = _dec(position.get("quantity"), "1")
-    cur = currency or position.get("currency") or (resources[0].get("currency") if resources else None) or "EUR"
+    first = resources[0].get("currency") if resources else None
+    cur = currency or position.get("currency") or first or ("EUR" if currency is None else "")
+    fx_missing: dict[str, Decimal] = {}
 
     components: list[dict] = []
     for r in resources:
@@ -104,14 +114,19 @@ def from_position(
         per_unit = _dec(r.get("total"))
         if not per_unit:
             per_unit = _dec(r.get("quantity"), "1") * _dec(r.get("unit_rate"))
+        code = str(r.get("currency") or "").strip().upper()
+        factor = fx_factor(code) if fx_factor else Decimal("1")
+        if factor is None:
+            fx_missing[code] = fx_missing.get(code, Decimal("0")) + per_unit
+            factor = Decimal("0")
         components.append(
             {
                 "kind": r.get("type") or r.get("resource_type"),
                 "description": r.get("name") or r.get("description") or "-",
                 "unit": r.get("unit") or "",
                 "quantity": _dec(r.get("quantity"), "1"),
-                "unit_cost": _dec(r.get("unit_rate")),
-                "amount": per_unit,
+                "unit_cost": _dec(r.get("unit_rate")) * factor,
+                "amount": per_unit * factor,
             }
         )
 
@@ -141,5 +156,6 @@ def from_position(
         overhead_pct=oh,
         profit_pct=pr,
         risk_pct=_dec(meta.get("risk_pct")),
-        currency=str(cur or "EUR"),
+        currency=str(cur),
+        fx_missing=fx_missing,
     )

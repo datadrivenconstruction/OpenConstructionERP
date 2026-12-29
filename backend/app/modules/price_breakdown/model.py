@@ -30,7 +30,7 @@ many positions never fails on one bad markup cell.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
@@ -282,6 +282,8 @@ class PriceBreakdown:
     risk_pct: Decimal = Decimal("0")
     profit_pct: Decimal = Decimal("0")
     currency: str = "EUR"
+    #: Cost per unit in currencies the sheet could not convert, so its totals leave it out.
+    fx_missing: dict[str, Decimal] = field(default_factory=dict)
 
     # ---- derived totals (per one unit unless noted) -------------------------
     @property
@@ -355,6 +357,11 @@ class PriceBreakdown:
             "profit_amount": str(r["profit"]),
             "unit_rate": str(r["unit_rate"]),
             "position_total": str(r["position_total"]),
+            "is_total_complete": not self.fx_missing,
+            "fx_missing": [
+                {"currency": code, "amount_per_unit": _q(amount, money_quantum(code))}
+                for code, amount in sorted(self.fx_missing.items())
+            ],
         }
 
     def rounded_lines(self) -> dict:
@@ -415,6 +422,7 @@ def build_breakdown(
     risk_pct: object = 0,
     profit_pct: object = 0,
     currency: str = "EUR",
+    fx_missing: dict[str, Decimal] | None = None,
 ) -> PriceBreakdown:
     """Assemble a :class:`PriceBreakdown` from plain dicts or components.
 
@@ -448,5 +456,6 @@ def build_breakdown(
         overhead_pct=_clamp_pct(_dec(overhead_pct)),
         risk_pct=_clamp_pct(_dec(risk_pct)),
         profit_pct=_clamp_pct(_dec(profit_pct)),
-        currency=str(currency or "EUR").strip() or "EUR",
+        currency="EUR" if currency is None else str(currency).strip(),
+        fx_missing=dict(fx_missing or {}),
     )

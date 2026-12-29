@@ -274,6 +274,7 @@ from app.modules.boq.service import (
     BOQService,
     PricedLine,
     _currency_of_line,
+    _position_currency,
     _round_currency,
     _str_to_float,
     build_position_response,
@@ -11889,6 +11890,17 @@ async def list_price_analysis_presets() -> dict[str, Any]:
     return {"presets": [preset.to_dict() for preset in PRESETS.values()]}
 
 
+def _sheet_factor(code: str, sheet: str, base: str, fx_map: dict[str, str]) -> Decimal | None:
+    """Multiplier from ``code`` to the sheet currency through the project's rates; None without one."""
+    if code == sheet or not code:
+        return Decimal("1")
+    if not base:
+        return None
+    into_base = resource_fx_factor(code, base, fx_map)
+    sheet_rate = resource_fx_factor(sheet, base, fx_map)
+    return None if into_base is None or sheet_rate is None else into_base / sheet_rate
+
+
 @router.get(
     "/positions/{position_id}/price-analysis/",
     summary="Unit-price breakdown for a position",
@@ -11954,7 +11966,13 @@ async def get_position_price_analysis(
         )
     await _verify_boq_owner(session, existing.boq_id, user_id, payload)
 
-    markups = await service.markup_repo.list_for_boq(existing.boq_id)
+    markups = await service.markups_on_line(existing)
+    base_currency, fx_map = await service.get_export_fx(existing.boq_id)
+    # A line whose resources name another currency is rolled up in the project's, any other in its own.
+    stored = (existing.metadata_ or {}).get("resources")
+    codes = {str(r.get("currency") or "").strip().upper() for r in stored or [] if isinstance(r, dict)}
+    sheet_currency = _position_currency(existing) or base_currency or min(codes - {""}, default="")
+    blank_currency = base_currency if codes - {"", base_currency} else sheet_currency
     markup_dicts = [{"category": m.category, "markup_type": m.markup_type, "percentage": m.percentage} for m in markups]
     position_dict = {
         "ordinal": existing.ordinal,
@@ -11965,7 +11983,12 @@ async def get_position_price_analysis(
         "unit_rate": existing.unit_rate,
         "metadata_": existing.metadata_ or {},
     }
-    breakdown = from_position(position_dict, markups=markup_dicts)
+    breakdown = from_position(
+        position_dict,
+        markups=markup_dicts,
+        currency=sheet_currency,
+        fx_factor=lambda code: _sheet_factor(code or blank_currency, sheet_currency, base_currency, fx_map),
+    )
 
     if preset is None:
         project = await service.project_for_boq(existing.boq_id)
