@@ -1,0 +1,25 @@
+[package]
+name = "oe-mod-boq"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/core/currency_registry.py",
+    "backend/app/core/sanitize.py",
+    "backend/app/modules/costs/resource_pricing.py",
+    "backend/app/modules/projects/access.py",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+oe-core.workspace = true
+serde.workspace = true
+# Python reads and writes a stored fraction without losing its last digit.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+sqlx.workspace = true
