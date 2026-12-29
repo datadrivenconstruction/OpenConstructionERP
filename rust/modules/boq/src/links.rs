@@ -92,25 +92,27 @@ fn through_float(text: &str) -> Result<Plain, Stop> {
     Ok(Plain(Num::of_float(float_of(text)?.unwrap_or_default())?))
 }
 
+impl Member {
+    fn shown(&self, master: Option<&str>) -> Result<ShownMember<'_>, Stop> {
+        Ok(ShownMember {
+            id: &self.id,
+            boq_id: &self.boq_id,
+            ordinal: &self.ordinal,
+            description: &self.description,
+            quantity: through_float(&self.quantity)?,
+            total: through_float(&self.total)?,
+            link_role: self.link_role.as_deref(),
+            is_master: master == Some(self.id.as_str()),
+        })
+    }
+}
+
 pub async fn same_code(ctx: Ctx, user: Principal) -> Outcome {
     let (id, place) = access::position(&ctx, &user).await?;
     let group = Group::read(&ctx.pool, id, &place.project).await?;
     let is_master = |member: &&Member| member.link_role.as_deref() == Some("master");
     // A line without a group has no master, whatever its role says.
     let master = group.members.iter().find(is_master).filter(|_| group.id.is_some()).map(|member| member.id.as_str());
-    let shown = |member| {
-        let Member { id, boq_id, ordinal, description, quantity, total, link_role } = member;
-        Ok(ShownMember {
-            id,
-            boq_id,
-            ordinal,
-            description,
-            quantity: through_float(quantity)?,
-            total: through_float(total)?,
-            link_role: link_role.as_deref(),
-            is_master: master == Some(id),
-        })
-    };
     Reply::json(&ShownGroup {
         reference_code: group.code.as_deref(),
         link_group_id: group.id.as_deref(),
@@ -119,7 +121,7 @@ pub async fn same_code(ctx: Ctx, user: Principal) -> Outcome {
         total_count: group.members.len(),
         instance_count: group.count("instance"),
         peer_count: group.count("peer"),
-        members: group.members.iter().map(shown).collect::<Result<_, Stop>>()?,
+        members: group.members.iter().map(|member| member.shown(master)).collect::<Result<_, _>>()?,
     })
 }
 

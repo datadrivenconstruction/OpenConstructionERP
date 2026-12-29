@@ -497,7 +497,6 @@ fn percentage(part: usize, whole: usize) -> f64 {
     if whole == 0 {
         return 0.0;
     }
-    #[allow(clippy::cast_precision_loss)]
     let value = part as f64 / whole as f64 * 100.0;
     format!("{value:.1}").parse().unwrap_or(value)
 }
