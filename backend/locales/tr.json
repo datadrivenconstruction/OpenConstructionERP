@@ -139,6 +139,7 @@
         "unmapped_unit": "Birim eşlenmedi",
         "lost_hierarchy": "Hiyerarşi düzeyi kayboldu",
         "markup_not_representable": "Ek oran gösterilemiyor",
+        "amount_not_in_total": "Toplama dahil olmayan tutar",
         "attachment_skipped": "Ek atlandı",
         "changed_identifier": "Tanımlayıcı değişti",
         "exceeds_limit": "Depolama sınırı aşıldı",
@@ -1511,7 +1512,11 @@
         "client_address": "Müşteri adresi",
         "client_tax_id": "Müşteri vergi numarası",
         "project_number": "Proje numarası",
-        "payment_terms": "Ödeme koşulları"
+        "payment_terms": "Ödeme koşulları",
+        "left_out_fx": "Toplama dahil değil, döviz kuru yok: {amount} {currency}",
+        "left_out_blended": "Çevrilmeden toplandı, projenin para birimi yok: {currencies}",
+        "left_out_markup": "Toplama dahil değil, okunamayan ek oran: {name}",
+        "left_out_lines": "Toplama dahil değil, okunamayan tutar: {ordinals}"
       }
     },
     "einvoice_pdf": {

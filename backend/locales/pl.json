@@ -139,6 +139,7 @@
         "unmapped_unit": "Jednostka nieprzypisana",
         "lost_hierarchy": "Utracony poziom hierarchii",
         "markup_not_representable": "Narzut niemożliwy do przedstawienia",
+        "amount_not_in_total": "Kwota poza sumą",
         "attachment_skipped": "Załącznik pominięty",
         "changed_identifier": "Identyfikator zmieniony",
         "exceeds_limit": "Przekroczono limit przechowywania",
@@ -1535,7 +1536,11 @@
         "client_address": "Adres klienta",
         "client_tax_id": "NIP klienta",
         "project_number": "Numer projektu",
-        "payment_terms": "Warunki płatności"
+        "payment_terms": "Warunki płatności",
+        "left_out_fx": "Poza sumą, brak kursu wymiany: {amount} {currency}",
+        "left_out_blended": "Dodano bez przeliczenia, projekt nie ma waluty: {currencies}",
+        "left_out_markup": "Poza sumą, nieczytelny narzut: {name}",
+        "left_out_lines": "Poza sumą, nieczytelna kwota: {ordinals}"
       }
     },
     "einvoice_pdf": {

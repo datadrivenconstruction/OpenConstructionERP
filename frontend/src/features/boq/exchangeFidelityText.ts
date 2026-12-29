@@ -44,6 +44,8 @@ export function kindLabel(t: Translate, kind: string): string {
       return t('boq.fidelity.kind_lost_hierarchy', { defaultValue: 'Hierarchy level lost' });
     case 'markup_not_representable':
       return t('boq.fidelity.kind_markup_not_representable', { defaultValue: 'Markup not representable' });
+    case 'amount_not_in_total':
+      return t('boq.fidelity.kind_amount_not_in_total', { defaultValue: 'Amount not in the total' });
     case 'attachment_skipped':
       return t('boq.fidelity.kind_attachment_skipped', { defaultValue: 'Attachment skipped' });
     case 'changed_identifier':

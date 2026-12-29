@@ -64,6 +64,7 @@ from app.core.pdf_branding import (
     draw_furniture_line,
 )
 from app.core.pdf_signatures import signature_block, signers_for
+from app.modules.boq.total_notes import left_out_notes
 
 # Locale-aware PDF labels, read from ``backend/locales/<code>.json`` under
 # ``document_forms.boq_pdf`` (see ``app.core.document_forms_i18n``). Keyed by
@@ -1690,6 +1691,22 @@ def _payment_terms_block(
     return out
 
 
+def _left_out_block(
+    boq_data: Any,
+    currency: str,
+    styles: dict[str, ParagraphStyle],
+    labels: dict[str, str],
+    country_code: str = "",
+) -> list[Any]:
+    """What the totals above it leave out, in the document language; empty for a whole total."""
+
+    def amount_text(value: Any, _missing_currency: str) -> str:
+        return _fmt(float(value), 2, currency, country_code)
+
+    notes = left_out_notes(boq_data, labels, amount_text=amount_text)
+    return [Spacer(1, 2 * mm), *(_safe_para(note, styles["cell"]) for note in notes)] if notes else []
+
+
 def _cost_totals_table(
     boq_data: Any,
     currency: str,
@@ -1968,6 +1985,7 @@ def generate_boq_pdf(
         )
         flowables.append(Spacer(1, 6 * mm))
         flowables.append(_cost_totals_table(boq_data, currency, styles, labels, uw, country_code=country_code))
+        flowables.extend(_left_out_block(boq_data, currency, styles, labels, country_code))
         flowables.extend(_payment_terms_block(details, styles, labels))
         return flowables
 
@@ -2251,6 +2269,7 @@ def generate_boq_pdf_simple(
     flowables.append(_safe_para(f"{lb['cost_summary']}", styles["section_header"], bold=True))
     flowables.append(Spacer(1, 3 * mm))
     flowables.append(_cost_totals_table(boq_data, currency, styles, lb, uw, country_code=country_code))
+    flowables.extend(_left_out_block(boq_data, currency, styles, lb, country_code))
     flowables.extend(_payment_terms_block(details, styles, lb))
 
     # Single-pass build (no two-pass for page count - acceptable trade-off

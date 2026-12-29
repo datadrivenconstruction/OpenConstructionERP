@@ -139,6 +139,7 @@
         "unmapped_unit": "Ühik sidumata",
         "lost_hierarchy": "Hierarhiatase kadus",
         "markup_not_representable": "Juurdehindlust ei saa kujutada",
+        "amount_not_in_total": "Summa, mis ei sisaldu kogusummas",
         "attachment_skipped": "Manus vahele jäetud",
         "changed_identifier": "Tunnus muutus",
         "exceeds_limit": "Mälupiir ületatud",
@@ -1535,7 +1536,11 @@
         "client_address": "Kliendi aadress",
         "client_tax_id": "Kliendi maksukood",
         "project_number": "Projekti number",
-        "payment_terms": "Maksetingimused"
+        "payment_terms": "Maksetingimused",
+        "left_out_fx": "Ei sisaldu kogusummas, vahetuskurss puudub: {amount} {currency}",
+        "left_out_blended": "Liidetud ümber arvestamata, projektil pole valuutat: {currencies}",
+        "left_out_markup": "Ei sisaldu kogusummas, loetamatu juurdehindlus: {name}",
+        "left_out_lines": "Ei sisaldu kogusummas, loetamatu summa: {ordinals}"
       }
     },
     "einvoice_pdf": {

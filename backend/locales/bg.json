@@ -139,6 +139,7 @@
         "unmapped_unit": "Неразпозната мерна единица",
         "lost_hierarchy": "Загубено йерархично ниво",
         "markup_not_representable": "Надбавка, която не може да се представи",
+        "amount_not_in_total": "Сума извън общата стойност",
         "attachment_skipped": "Пропуснато приложение",
         "changed_identifier": "Променен идентификатор",
         "exceeds_limit": "Превишен лимит на паметта",
@@ -1535,7 +1536,11 @@
         "client_address": "Адрес на клиента",
         "client_tax_id": "Данъчен номер на клиента",
         "project_number": "Номер на проекта",
-        "payment_terms": "Условия на плащане"
+        "payment_terms": "Условия на плащане",
+        "left_out_fx": "Не е в общата сума, няма обменен курс: {amount} {currency}",
+        "left_out_blended": "Добавено без преизчисляване, проектът няма валута: {currencies}",
+        "left_out_markup": "Не е в общата сума, нечетима надбавка: {name}",
+        "left_out_lines": "Не е в общата сума, нечетима стойност: {ordinals}"
       }
     },
     "einvoice_pdf": {

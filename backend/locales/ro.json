@@ -139,6 +139,7 @@
         "unmapped_unit": "Unitate nemapată",
         "lost_hierarchy": "Nivel ierarhic pierdut",
         "markup_not_representable": "Majorare nereprezentabilă",
+        "amount_not_in_total": "Sumă neinclusă în total",
         "attachment_skipped": "Atașament omis",
         "changed_identifier": "Identificator schimbat",
         "exceeds_limit": "Limita de stocare depășită",
@@ -1535,7 +1536,11 @@
         "client_address": "Adresa clientului",
         "client_tax_id": "Cod fiscal client",
         "project_number": "Număr proiect",
-        "payment_terms": "Condiții de plată"
+        "payment_terms": "Condiții de plată",
+        "left_out_fx": "Neinclus în total, fără curs de schimb: {amount} {currency}",
+        "left_out_blended": "Adunat fără conversie, proiectul nu are monedă: {currencies}",
+        "left_out_markup": "Neinclusă în total, majorare ilizibilă: {name}",
+        "left_out_lines": "Neinclus în total, sumă ilizibilă: {ordinals}"
       }
     },
     "einvoice_pdf": {

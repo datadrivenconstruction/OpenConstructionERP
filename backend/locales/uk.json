@@ -139,6 +139,7 @@
         "unmapped_unit": "Одиницю не зіставлено",
         "lost_hierarchy": "Рівень ієрархії втрачено",
         "markup_not_representable": "Надбавку не можна подати",
+        "amount_not_in_total": "Сума не увійшла до підсумку",
         "attachment_skipped": "Вкладення пропущено",
         "changed_identifier": "Ідентифікатор змінено",
         "exceeds_limit": "Перевищено ліміт зберігання",
@@ -1535,7 +1536,11 @@
         "client_address": "Адреса замовника",
         "client_tax_id": "Податковий номер замовника",
         "project_number": "Номер проєкту",
-        "payment_terms": "Умови оплати"
+        "payment_terms": "Умови оплати",
+        "left_out_fx": "Не увійшло до підсумку, немає курсу обміну: {amount} {currency}",
+        "left_out_blended": "Додано без перерахунку, проєкт не має валюти: {currencies}",
+        "left_out_markup": "Не увійшло до підсумку, надбавка не читається: {name}",
+        "left_out_lines": "Не увійшло до підсумку, сума не читається: {ordinals}"
       }
     },
     "einvoice_pdf": {

@@ -139,6 +139,7 @@
         "unmapped_unit": "Einheit nicht zugeordnet",
         "lost_hierarchy": "Hierarchieebene verloren",
         "markup_not_representable": "Zuschlag nicht darstellbar",
+        "amount_not_in_total": "Betrag nicht in der Summe",
         "attachment_skipped": "Anhang übersprungen",
         "changed_identifier": "Kennung geändert",
         "exceeds_limit": "Speichergrenze überschritten",
@@ -1518,7 +1519,11 @@
         "client_address": "Anschrift des Auftraggebers",
         "client_tax_id": "Steuernummer des Auftraggebers",
         "project_number": "Projektnummer",
-        "payment_terms": "Zahlungsbedingungen"
+        "payment_terms": "Zahlungsbedingungen",
+        "left_out_fx": "Nicht in der Summe, kein Wechselkurs: {amount} {currency}",
+        "left_out_blended": "Ohne Umrechnung addiert, das Projekt hat keine Währung: {currencies}",
+        "left_out_markup": "Nicht in der Summe, Zuschlag nicht lesbar: {name}",
+        "left_out_lines": "Nicht in der Summe, Betrag nicht lesbar: {ordinals}"
       }
     },
     "report": {

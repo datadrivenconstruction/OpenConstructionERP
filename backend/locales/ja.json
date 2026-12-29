@@ -139,6 +139,7 @@
         "unmapped_unit": "単位未対応",
         "lost_hierarchy": "階層レベルの欠落",
         "markup_not_representable": "諸経費を表現不可",
+        "amount_not_in_total": "合計に含まれない金額",
         "attachment_skipped": "添付ファイルをスキップ",
         "changed_identifier": "識別子の変更",
         "exceeds_limit": "保存上限超過",
@@ -1535,7 +1536,11 @@
         "client_address": "発注者の住所",
         "client_tax_id": "顧客の税務ID",
         "project_number": "プロジェクト番号",
-        "payment_terms": "支払条件"
+        "payment_terms": "支払条件",
+        "left_out_fx": "合計に含まれていません(為替レート未設定): {amount} {currency}",
+        "left_out_blended": "換算せずに加算しました(プロジェクトの通貨が未設定): {currencies}",
+        "left_out_markup": "合計に含まれていません(諸経費を読み取れません): {name}",
+        "left_out_lines": "合計に含まれていません(金額を読み取れません): {ordinals}"
       }
     },
     "einvoice_pdf": {

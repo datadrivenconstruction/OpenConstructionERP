@@ -139,6 +139,7 @@
         "unmapped_unit": "Enhet ej mappad",
         "lost_hierarchy": "Hierarkinivå förlorad",
         "markup_not_representable": "Påslag kan inte återges",
+        "amount_not_in_total": "Belopp som inte ingår i summan",
         "attachment_skipped": "Bilaga hoppades över",
         "changed_identifier": "Identifierare ändrad",
         "exceeds_limit": "Lagringsgränsen överskriden",
@@ -1535,7 +1536,11 @@
         "client_address": "Kundens adress",
         "client_tax_id": "Kundens skatte-ID",
         "project_number": "Projektnummer",
-        "payment_terms": "Betalningsvillkor"
+        "payment_terms": "Betalningsvillkor",
+        "left_out_fx": "Ingår inte i summan, växelkurs saknas: {amount} {currency}",
+        "left_out_blended": "Adderat utan omräkning, projektet har ingen valuta: {currencies}",
+        "left_out_markup": "Ingår inte i summan, oläsligt påslag: {name}",
+        "left_out_lines": "Ingår inte i summan, oläsligt belopp: {ordinals}"
       }
     },
     "einvoice_pdf": {

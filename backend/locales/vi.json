@@ -139,6 +139,7 @@
         "unmapped_unit": "Đơn vị chưa ánh xạ",
         "lost_hierarchy": "Mất cấp phân cấp",
         "markup_not_representable": "Phụ phí không thể biểu diễn",
+        "amount_not_in_total": "Số tiền không có trong tổng",
         "attachment_skipped": "Bỏ qua tệp đính kèm",
         "changed_identifier": "Mã định danh bị đổi",
         "exceeds_limit": "Vượt giới hạn lưu trữ",
@@ -1535,7 +1536,11 @@
         "client_address": "Địa chỉ khách hàng",
         "client_tax_id": "Mã số thuế của khách hàng",
         "project_number": "Số dự án",
-        "payment_terms": "Điều khoản thanh toán"
+        "payment_terms": "Điều khoản thanh toán",
+        "left_out_fx": "Không có trong tổng, chưa có tỷ giá: {amount} {currency}",
+        "left_out_blended": "Cộng không quy đổi, dự án chưa có đơn vị tiền tệ: {currencies}",
+        "left_out_markup": "Không có trong tổng, phụ phí không đọc được: {name}",
+        "left_out_lines": "Không có trong tổng, số tiền không đọc được: {ordinals}"
       }
     },
     "einvoice_pdf": {

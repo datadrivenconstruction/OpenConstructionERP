@@ -139,6 +139,7 @@
         "unmapped_unit": "Eenheid niet gekoppeld",
         "lost_hierarchy": "Hiërarchieniveau verloren",
         "markup_not_representable": "Opslag niet weer te geven",
+        "amount_not_in_total": "Bedrag niet in het totaal",
         "attachment_skipped": "Bijlage overgeslagen",
         "changed_identifier": "Identificatie gewijzigd",
         "exceeds_limit": "Opslaglimiet overschreden",
@@ -1535,7 +1536,11 @@
         "client_address": "Adres opdrachtgever",
         "client_tax_id": "Btw-nummer klant",
         "project_number": "Projectnummer",
-        "payment_terms": "Betalingsvoorwaarden"
+        "payment_terms": "Betalingsvoorwaarden",
+        "left_out_fx": "Niet in het totaal, geen wisselkoers: {amount} {currency}",
+        "left_out_blended": "Opgeteld zonder omrekening, het project heeft geen valuta: {currencies}",
+        "left_out_markup": "Niet in het totaal, onleesbare opslag: {name}",
+        "left_out_lines": "Niet in het totaal, onleesbaar bedrag: {ordinals}"
       }
     },
     "einvoice_pdf": {

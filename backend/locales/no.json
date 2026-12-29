@@ -139,6 +139,7 @@
         "unmapped_unit": "Enhet ikke tilordnet",
         "lost_hierarchy": "Hierarkinivå gikk tapt",
         "markup_not_representable": "Tillegg kan ikke representeres",
+        "amount_not_in_total": "Beløp ikke med i totalen",
         "attachment_skipped": "Vedlegg hoppet over",
         "changed_identifier": "Identifikator endret",
         "exceeds_limit": "Lagringsgrensen overskredet",
@@ -1535,7 +1536,11 @@
         "client_address": "Kundens adresse",
         "client_tax_id": "Kundens skatte-ID",
         "project_number": "Prosjektnummer",
-        "payment_terms": "Betalingsbetingelser"
+        "payment_terms": "Betalingsbetingelser",
+        "left_out_fx": "Ikke med i totalen, ingen valutakurs: {amount} {currency}",
+        "left_out_blended": "Lagt sammen uten omregning, prosjektet har ingen valuta: {currencies}",
+        "left_out_markup": "Ikke med i totalen, uleselig tillegg: {name}",
+        "left_out_lines": "Ikke med i totalen, uleselig beløp: {ordinals}"
       }
     },
     "einvoice_pdf": {

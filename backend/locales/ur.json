@@ -139,6 +139,7 @@
         "unmapped_unit": "اکائی کی نقشہ بندی نہیں ہوئی",
         "lost_hierarchy": "درجہ بندی کی سطح ضائع ہوئی",
         "markup_not_representable": "اضافی چارج ظاہر نہیں ہو سکتا",
+        "amount_not_in_total": "رقم کل میں شامل نہیں",
         "attachment_skipped": "منسلکہ چھوڑ دیا گیا",
         "changed_identifier": "شناخت کنندہ بدل گیا",
         "exceeds_limit": "ذخیرہ کی حد سے تجاوز",
@@ -1542,7 +1543,11 @@
         "client_address": "گاہک کا پتہ",
         "client_tax_id": "کلائنٹ کی ٹیکس آئی ڈی",
         "project_number": "منصوبے کا نمبر",
-        "payment_terms": "ادائیگی کی شرائط"
+        "payment_terms": "ادائیگی کی شرائط",
+        "left_out_fx": "کل میں شامل نہیں، شرح مبادلہ موجود نہیں: {amount} {currency}",
+        "left_out_blended": "تبدیلی کے بغیر جمع کیا گیا، پروجیکٹ کی کوئی کرنسی نہیں: {currencies}",
+        "left_out_markup": "کل میں شامل نہیں، ناقابلِ مطالعہ اضافی چارج: {name}",
+        "left_out_lines": "کل میں شامل نہیں، ناقابلِ مطالعہ رقم: {ordinals}"
       }
     },
     "einvoice_pdf": {

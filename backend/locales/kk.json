@@ -156,6 +156,7 @@
         "unmapped_unit": "Өлшем бірлігі сәйкестендірілмеді",
         "lost_hierarchy": "Иерархия деңгейі жоғалды",
         "markup_not_representable": "Үстемеақыны көрсету мүмкін емес",
+        "amount_not_in_total": "Жиынтыққа кірмеген сома",
         "attachment_skipped": "Тіркеме өткізіп жіберілді",
         "changed_identifier": "Идентификатор өзгертілді",
         "exceeds_limit": "Сақтау шегінен асты",
@@ -1552,7 +1553,11 @@
         "client_address": "Тапсырыс берушінің мекенжайы",
         "client_tax_id": "Тапсырыс берушінің салық нөмірі",
         "project_number": "Жоба нөмірі",
-        "payment_terms": "Төлем шарттары"
+        "payment_terms": "Төлем шарттары",
+        "left_out_fx": "Жиынтыққа кірмеді, айырбас бағамы жоқ: {amount} {currency}",
+        "left_out_blended": "Айырбастаусыз қосылды, жобаның валютасы жоқ: {currencies}",
+        "left_out_markup": "Жиынтыққа кірмеді, үстемеақы оқылмады: {name}",
+        "left_out_lines": "Жиынтыққа кірмеді, сома оқылмады: {ordinals}"
       }
     },
     "einvoice_pdf": {

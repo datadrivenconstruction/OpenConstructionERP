@@ -56,6 +56,9 @@ def test_the_export_starts_with_a_byte_order_mark() -> None:
         async def get_export_fx(self, boq_id):  # noqa: ANN001, ANN201
             return "EUR", {}
 
+        async def project_for_boq(self, boq_id):  # noqa: ANN001, ANN201
+            return None
+
     built = asyncio.run(_build_csv_export(_Service(), None, None))  # type: ignore[arg-type]
     assert built.content.startswith(b"\xef\xbb\xbf")
     assert "Größe".encode() in built.content

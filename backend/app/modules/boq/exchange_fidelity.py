@@ -61,6 +61,7 @@ KINDS: tuple[str, ...] = (
     "skipped_row",
     "parser_warning",
     "roundtrip_mismatch",
+    "amount_not_in_total",
 )
 
 #: Formats an export can be checked for, and the importer that reads each back.
@@ -317,6 +318,28 @@ def _add_hierarchy(report: FidelityReport, tree: Iterable[TreeRow] | None, sever
             original=f"{parent_ordinal} > {row.ordinal}",
             written=row.ordinal,
         )
+
+
+def _add_left_out(report: FidelityReport, structured: Any) -> None:
+    """Money the bill's total leaves out, which the exchange file itself never mentions."""
+
+    def add(fld: str, **kwargs: Any) -> None:
+        report.add("warning", "amount_not_in_total", fld, **kwargs)
+
+    for missing in getattr(structured, "fx_missing", None) or ():
+        add(
+            "currency",
+            position_ref=missing.currency,
+            original=f"{missing.amount} {missing.currency}",
+            count=max(1, missing.position_count),
+            params={"reason": "no_exchange_rate"},
+        )
+    for currency in getattr(structured, "blended_currencies", None) or ():
+        add("currency", position_ref=currency, original=currency, params={"reason": "no_project_currency"})
+    for markup in getattr(structured, "unresolved_markups", None) or ():
+        add("markup", position_ref=markup.name, original=markup.detail or None, params={"reason": "unreadable_markup"})
+    for ordinal in getattr(structured, "unreadable_lines", None) or ():
+        add("total", position_ref=ordinal, params={"reason": "unreadable_amount"})
 
 
 def _add_dropped_resources(report: FidelityReport, structured: Any, severity: Severity) -> None:
@@ -607,6 +630,8 @@ def analyze_gaeb_export(
                     written=rec.get("pct"),
                 )
 
+    if priced:
+        _add_left_out(report, structured)
     _add_dropped_resources(report, structured, "warning")
     _add_dropped_classifications(report, structured, keep=frozenset())
     _add_hierarchy(report, tree, "warning")
@@ -699,6 +724,7 @@ def analyze_bc3_export(
             written=None,
         )
 
+    _add_left_out(report, structured)
     _add_dropped_resources(report, structured, "warning")
     _add_dropped_classifications(report, structured, keep=frozenset({"bc3", "bc3_code"}))
     _add_hierarchy(report, tree, "warning")

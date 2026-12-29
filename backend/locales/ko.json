@@ -139,6 +139,7 @@
         "unmapped_unit": "단위 매핑 안 됨",
         "lost_hierarchy": "계층 수준 손실",
         "markup_not_representable": "가산율 표현 불가",
+        "amount_not_in_total": "합계에 포함되지 않은 금액",
         "attachment_skipped": "첨부 파일 건너뜀",
         "changed_identifier": "식별자 변경됨",
         "exceeds_limit": "저장 한도 초과",
@@ -1535,7 +1536,11 @@
         "client_address": "고객 주소",
         "client_tax_id": "고객 세금 ID",
         "project_number": "프로젝트 번호",
-        "payment_terms": "지급 조건"
+        "payment_terms": "지급 조건",
+        "left_out_fx": "합계에 미포함, 환율 없음: {amount} {currency}",
+        "left_out_blended": "환산 없이 합산됨, 프로젝트에 통화가 없음: {currencies}",
+        "left_out_markup": "합계에 미포함, 읽을 수 없는 가산율: {name}",
+        "left_out_lines": "합계에 미포함, 읽을 수 없는 금액: {ordinals}"
       }
     },
     "einvoice_pdf": {

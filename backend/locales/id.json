@@ -139,6 +139,7 @@
         "unmapped_unit": "Satuan tidak dipetakan",
         "lost_hierarchy": "Tingkat hierarki hilang",
         "markup_not_representable": "Markup tidak dapat direpresentasikan",
+        "amount_not_in_total": "Jumlah yang tidak termasuk dalam total",
         "attachment_skipped": "Lampiran dilewati",
         "changed_identifier": "Pengenal berubah",
         "exceeds_limit": "Melebihi batas penyimpanan",
@@ -1535,7 +1536,11 @@
         "client_address": "Alamat klien",
         "client_tax_id": "NPWP klien",
         "project_number": "Nomor proyek",
-        "payment_terms": "Ketentuan pembayaran"
+        "payment_terms": "Ketentuan pembayaran",
+        "left_out_fx": "Tidak termasuk dalam total, tidak ada kurs: {amount} {currency}",
+        "left_out_blended": "Dijumlahkan tanpa konversi, proyek tidak memiliki mata uang: {currencies}",
+        "left_out_markup": "Tidak termasuk dalam total, markup tidak terbaca: {name}",
+        "left_out_lines": "Tidak termasuk dalam total, jumlah tidak terbaca: {ordinals}"
       }
     },
     "einvoice_pdf": {

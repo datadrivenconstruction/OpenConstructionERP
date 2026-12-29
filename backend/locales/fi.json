@@ -139,6 +139,7 @@
         "unmapped_unit": "Yksikköä ei yhdistetty",
         "lost_hierarchy": "Hierarkiataso hävisi",
         "markup_not_representable": "Lisää ei voi esittää",
+        "amount_not_in_total": "Summasta puuttuva määrä",
         "attachment_skipped": "Liite ohitettu",
         "changed_identifier": "Tunniste muuttui",
         "exceeds_limit": "Tallennusraja ylittyi",
@@ -1535,7 +1536,11 @@
         "client_address": "Asiakkaan osoite",
         "client_tax_id": "Asiakkaan verotunnus",
         "project_number": "Projektinumero",
-        "payment_terms": "Maksuehdot"
+        "payment_terms": "Maksuehdot",
+        "left_out_fx": "Ei mukana summassa, vaihtokurssi puuttuu: {amount} {currency}",
+        "left_out_blended": "Laskettu yhteen muuntamatta, projektilla ei ole valuuttaa: {currencies}",
+        "left_out_markup": "Ei mukana summassa, lisää ei voi lukea: {name}",
+        "left_out_lines": "Ei mukana summassa, määrää ei voi lukea: {ordinals}"
       }
     },
     "einvoice_pdf": {

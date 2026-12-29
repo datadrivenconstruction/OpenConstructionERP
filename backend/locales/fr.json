@@ -139,6 +139,7 @@
         "unmapped_unit": "Unité non associée",
         "lost_hierarchy": "Niveau hiérarchique perdu",
         "markup_not_representable": "Majoration non représentable",
+        "amount_not_in_total": "Montant hors total",
         "attachment_skipped": "Pièce jointe ignorée",
         "changed_identifier": "Identifiant modifié",
         "exceeds_limit": "Limite de stockage dépassée",
@@ -1535,7 +1536,11 @@
         "client_address": "Adresse du client",
         "client_tax_id": "Numéro fiscal du client",
         "project_number": "Numéro de projet",
-        "payment_terms": "Conditions de paiement"
+        "payment_terms": "Conditions de paiement",
+        "left_out_fx": "Hors total, aucun taux de change : {amount} {currency}",
+        "left_out_blended": "Ajouté sans conversion, le projet n'a pas de devise : {currencies}",
+        "left_out_markup": "Hors total, majoration illisible : {name}",
+        "left_out_lines": "Hors total, montant illisible : {ordinals}"
       }
     },
     "einvoice_pdf": {

@@ -139,6 +139,7 @@
         "unmapped_unit": "单位未映射",
         "lost_hierarchy": "层级丢失",
         "markup_not_representable": "加成无法表示",
+        "amount_not_in_total": "未计入合计的金额",
         "attachment_skipped": "已跳过附件",
         "changed_identifier": "标识符已更改",
         "exceeds_limit": "超出存储上限",
@@ -1535,7 +1536,11 @@
         "status_archived": "已归档",
         "subject": "工程量清单",
         "tax_included_in_prices": "价格已含{tax}",
-        "tax_vat": "增值税"
+        "tax_vat": "增值税",
+        "left_out_fx": "未计入合计，无汇率：{amount} {currency}",
+        "left_out_blended": "未换算直接相加，项目未设置币种：{currencies}",
+        "left_out_markup": "未计入合计，加成无法读取：{name}",
+        "left_out_lines": "未计入合计，金额无法读取：{ordinals}"
       }
     },
     "einvoice_pdf": {

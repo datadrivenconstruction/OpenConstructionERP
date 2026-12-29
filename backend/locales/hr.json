@@ -125,6 +125,7 @@
         "unmapped_unit": "Jedinica nije mapirana",
         "lost_hierarchy": "Razina hijerarhije izgubljena",
         "markup_not_representable": "Dodatak se ne može prikazati",
+        "amount_not_in_total": "Iznos izvan ukupnog zbroja",
         "attachment_skipped": "Prilog preskočen",
         "changed_identifier": "Oznaka promijenjena",
         "exceeds_limit": "Prekoračeno ograničenje pohrane",
@@ -1535,7 +1536,11 @@
         "client_address": "Adresa naručitelja",
         "client_tax_id": "Porezni broj klijenta",
         "project_number": "Broj projekta",
-        "payment_terms": "Uvjeti plaćanja"
+        "payment_terms": "Uvjeti plaćanja",
+        "left_out_fx": "Nije u ukupnom iznosu, nema tečaja: {amount} {currency}",
+        "left_out_blended": "Zbrojeno bez preračuna, projekt nema valutu: {currencies}",
+        "left_out_markup": "Nije u ukupnom iznosu, nečitljiv dodatak: {name}",
+        "left_out_lines": "Nije u ukupnom iznosu, nečitljiv iznos: {ordinals}"
       }
     },
     "einvoice_pdf": {

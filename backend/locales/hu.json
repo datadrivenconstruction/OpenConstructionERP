@@ -139,6 +139,7 @@
         "unmapped_unit": "Mértékegység nincs hozzárendelve",
         "lost_hierarchy": "Hierarchiaszint elveszett",
         "markup_not_representable": "Felár nem ábrázolható",
+        "amount_not_in_total": "Az összegből kimaradt érték",
         "attachment_skipped": "Melléklet kihagyva",
         "changed_identifier": "Azonosító megváltozott",
         "exceeds_limit": "Tárolási korlát túllépve",
@@ -1535,7 +1536,11 @@
         "client_address": "A megrendelő címe",
         "client_tax_id": "Megrendelő adószáma",
         "project_number": "Projektszám",
-        "payment_terms": "Fizetési feltételek"
+        "payment_terms": "Fizetési feltételek",
+        "left_out_fx": "Nincs az összegben, hiányzó árfolyam: {amount} {currency}",
+        "left_out_blended": "Átváltás nélkül összeadva, a projektnek nincs pénzneme: {currencies}",
+        "left_out_markup": "Nincs az összegben, olvashatatlan felár: {name}",
+        "left_out_lines": "Nincs az összegben, olvashatatlan érték: {ordinals}"
       }
     },
     "einvoice_pdf": {

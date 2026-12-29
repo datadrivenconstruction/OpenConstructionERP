@@ -139,6 +139,7 @@
         "unmapped_unit": "واحد نگاشت‌نشده",
         "lost_hierarchy": "سطح سلسله‌مراتب از دست رفت",
         "markup_not_representable": "ضریب افزایشی قابل نمایش نیست",
+        "amount_not_in_total": "مبلغ خارج از جمع",
         "attachment_skipped": "پیوست نادیده گرفته شد",
         "changed_identifier": "شناسه تغییر کرد",
         "exceeds_limit": "از حد ذخیره‌سازی فراتر رفت",
@@ -1542,7 +1543,11 @@
         "client_address": "نشانی کارفرما",
         "client_tax_id": "شناسه مالیاتی مشتری",
         "project_number": "شماره پروژه",
-        "payment_terms": "شرایط پرداخت"
+        "payment_terms": "شرایط پرداخت",
+        "left_out_fx": "در جمع نیامده، نرخ ارز ندارد: {amount} {currency}",
+        "left_out_blended": "بدون تبدیل جمع شده، پروژه واحد پول ندارد: {currencies}",
+        "left_out_markup": "در جمع نیامده، ضریب افزایشی ناخوانا: {name}",
+        "left_out_lines": "در جمع نیامده، مبلغ ناخوانا: {ordinals}"
       }
     },
     "einvoice_pdf": {

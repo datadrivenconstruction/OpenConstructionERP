@@ -139,6 +139,7 @@
         "unmapped_unit": "Unità non associata",
         "lost_hierarchy": "Livello gerarchico perso",
         "markup_not_representable": "Maggiorazione non rappresentabile",
+        "amount_not_in_total": "Importo non incluso nel totale",
         "attachment_skipped": "Allegato saltato",
         "changed_identifier": "Identificatore modificato",
         "exceeds_limit": "Supera il limite di archiviazione",
@@ -1535,7 +1536,11 @@
         "client_address": "Indirizzo del cliente",
         "client_tax_id": "Partita IVA del cliente",
         "project_number": "Numero di progetto",
-        "payment_terms": "Condizioni di pagamento"
+        "payment_terms": "Condizioni di pagamento",
+        "left_out_fx": "Non incluso nel totale, nessun tasso di cambio: {amount} {currency}",
+        "left_out_blended": "Sommato senza conversione, il progetto non ha una valuta: {currencies}",
+        "left_out_markup": "Non inclusa nel totale, maggiorazione illeggibile: {name}",
+        "left_out_lines": "Non incluso nel totale, importo illeggibile: {ordinals}"
       }
     },
     "einvoice_pdf": {

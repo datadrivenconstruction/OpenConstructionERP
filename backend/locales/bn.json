@@ -156,6 +156,7 @@
         "unmapped_unit": "একক মেলেনি",
         "lost_hierarchy": "স্তরবিন্যাস হারিয়েছে",
         "markup_not_representable": "মার্কআপ দেখানো যায় না",
+        "amount_not_in_total": "মোটে নেই এমন পরিমাণ",
         "attachment_skipped": "সংযুক্তি বাদ দেওয়া হয়েছে",
         "changed_identifier": "শনাক্তকারী বদলেছে",
         "exceeds_limit": "সংরক্ষণ সীমা ছাড়িয়েছে",
@@ -1513,7 +1514,11 @@
         "client_address": "ক্লায়েন্টের ঠিকানা",
         "client_tax_id": "ক্লায়েন্টের কর আইডি",
         "project_number": "প্রকল্প নম্বর",
-        "payment_terms": "পরিশোধের শর্ত"
+        "payment_terms": "পরিশোধের শর্ত",
+        "left_out_fx": "মোটে নেই, বিনিময় হার নেই: {amount} {currency}",
+        "left_out_blended": "রূপান্তর ছাড়াই যোগ করা হয়েছে, প্রকল্পের কোনো মুদ্রা নেই: {currencies}",
+        "left_out_markup": "মোটে নেই, মার্কআপ পড়া যায়নি: {name}",
+        "left_out_lines": "মোটে নেই, পরিমাণ পড়া যায়নি: {ordinals}"
       }
     },
     "einvoice_pdf": {

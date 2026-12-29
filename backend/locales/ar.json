@@ -139,6 +139,7 @@
         "unmapped_unit": "وحدة غير مطابقة",
         "lost_hierarchy": "مستوى هرمي مفقود",
         "markup_not_representable": "علاوة غير قابلة للتمثيل",
+        "amount_not_in_total": "مبلغ غير مشمول في الإجمالي",
         "attachment_skipped": "مرفق متجاهل",
         "changed_identifier": "معرّف متغير",
         "exceeds_limit": "تجاوز حد التخزين",
@@ -1542,7 +1543,11 @@
         "client_address": "عنوان العميل",
         "client_tax_id": "الرقم الضريبي للعميل",
         "project_number": "رقم المشروع",
-        "payment_terms": "شروط الدفع"
+        "payment_terms": "شروط الدفع",
+        "left_out_fx": "غير مشمول في الإجمالي، لا يوجد سعر صرف: {amount} {currency}",
+        "left_out_blended": "أُضيفت دون تحويل، لا توجد عملة محددة للمشروع: {currencies}",
+        "left_out_markup": "غير مشمولة في الإجمالي، علاوة غير مقروءة: {name}",
+        "left_out_lines": "غير مشمول في الإجمالي، مبلغ غير مقروء: {ordinals}"
       }
     },
     "einvoice_pdf": {

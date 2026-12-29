@@ -156,6 +156,7 @@
         "unmapped_unit": "Birlik moslanmadi",
         "lost_hierarchy": "Ierarxiya darajasi yo‘qoldi",
         "markup_not_representable": "Ustamani aks ettirib bo‘lmaydi",
+        "amount_not_in_total": "Jamiga kirmagan summa",
         "attachment_skipped": "Biriktirma o‘tkazib yuborildi",
         "changed_identifier": "Identifikator o‘zgartirildi",
         "exceeds_limit": "Saqlash chegarasidan oshdi",
@@ -1552,7 +1553,11 @@
         "client_address": "Buyurtmachi manzili",
         "client_tax_id": "Buyurtmachining soliq raqami",
         "project_number": "Loyiha raqami",
-        "payment_terms": "Toʻlov shartlari"
+        "payment_terms": "Toʻlov shartlari",
+        "left_out_fx": "Jamiga kirmagan, valyuta kursi yo‘q: {amount} {currency}",
+        "left_out_blended": "Konvertatsiyasiz qo‘shilgan, loyihada valyuta yo‘q: {currencies}",
+        "left_out_markup": "Jamiga kirmagan, ustama o‘qilmadi: {name}",
+        "left_out_lines": "Jamiga kirmagan, summa o‘qilmadi: {ordinals}"
       }
     },
     "einvoice_pdf": {

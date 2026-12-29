@@ -139,6 +139,7 @@
         "unmapped_unit": "יחידה לא ממופה",
         "lost_hierarchy": "רמת היררכיה אבדה",
         "markup_not_representable": "תוספת שלא ניתן לייצג",
+        "amount_not_in_total": "סכום שאינו כלול בסך הכול",
         "attachment_skipped": "קובץ מצורף דולג",
         "changed_identifier": "מזהה השתנה",
         "exceeds_limit": "חריגה ממגבלת האחסון",
@@ -1542,7 +1543,11 @@
         "client_address": "כתובת הלקוח",
         "client_tax_id": "מספר עוסק של הלקוח",
         "project_number": "מספר פרויקט",
-        "payment_terms": "תנאי תשלום"
+        "payment_terms": "תנאי תשלום",
+        "left_out_fx": "לא כלול בסך הכול, אין שער חליפין: {amount} {currency}",
+        "left_out_blended": "חובר ללא המרה, לפרויקט אין מטבע: {currencies}",
+        "left_out_markup": "לא כלולה בסך הכול, תוספת שאינה קריאה: {name}",
+        "left_out_lines": "לא כלול בסך הכול, סכום שאינו קריא: {ordinals}"
       }
     },
     "einvoice_pdf": {

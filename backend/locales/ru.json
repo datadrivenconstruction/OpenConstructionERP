@@ -139,6 +139,7 @@
         "unmapped_unit": "Единица не сопоставлена",
         "lost_hierarchy": "Уровень иерархии потерян",
         "markup_not_representable": "Надбавка не представима",
+        "amount_not_in_total": "Сумма не вошла в итог",
         "attachment_skipped": "Вложение пропущено",
         "changed_identifier": "Идентификатор изменён",
         "exceeds_limit": "Превышен предел хранения",
@@ -1518,7 +1519,11 @@
         "client_address": "Адрес заказчика",
         "client_tax_id": "ИНН заказчика",
         "project_number": "Номер проекта",
-        "payment_terms": "Условия оплаты"
+        "payment_terms": "Условия оплаты",
+        "left_out_fx": "Не вошло в итог, нет курса обмена: {amount} {currency}",
+        "left_out_blended": "Сложено без пересчёта, у проекта нет валюты: {currencies}",
+        "left_out_markup": "Не вошло в итог, надбавка не читается: {name}",
+        "left_out_lines": "Не вошло в итог, сумма не читается: {ordinals}"
       }
     },
     "report": {

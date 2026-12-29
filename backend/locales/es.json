@@ -139,6 +139,7 @@
         "unmapped_unit": "Unidad sin correspondencia",
         "lost_hierarchy": "Nivel de jerarquía perdido",
         "markup_not_representable": "Recargo no representable",
+        "amount_not_in_total": "Importe no incluido en el total",
         "attachment_skipped": "Adjunto omitido",
         "changed_identifier": "Identificador cambiado",
         "exceeds_limit": "Supera el límite de almacenamiento",
@@ -1535,7 +1536,11 @@
         "client_address": "Dirección del cliente",
         "client_tax_id": "Identificación fiscal del cliente",
         "project_number": "Número de proyecto",
-        "payment_terms": "Condiciones de pago"
+        "payment_terms": "Condiciones de pago",
+        "left_out_fx": "No incluido en el total, sin tipo de cambio: {amount} {currency}",
+        "left_out_blended": "Sumado sin conversión, el proyecto no tiene moneda: {currencies}",
+        "left_out_markup": "No incluido en el total, recargo ilegible: {name}",
+        "left_out_lines": "No incluido en el total, importe ilegible: {ordinals}"
       }
     },
     "einvoice_pdf": {

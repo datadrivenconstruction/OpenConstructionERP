@@ -139,6 +139,7 @@
         "unmapped_unit": "Μονάδα χωρίς αντιστοίχιση",
         "lost_hierarchy": "Χάθηκε επίπεδο ιεραρχίας",
         "markup_not_representable": "Επιβάρυνση που δεν αποδίδεται",
+        "amount_not_in_total": "Ποσό εκτός συνόλου",
         "attachment_skipped": "Συνημμένο παραλείφθηκε",
         "changed_identifier": "Αναγνωριστικό άλλαξε",
         "exceeds_limit": "Υπέρβαση ορίου αποθήκευσης",
@@ -1535,7 +1536,11 @@
         "client_address": "Διεύθυνση πελάτη",
         "client_tax_id": "ΑΦΜ πελάτη",
         "project_number": "Αριθμός έργου",
-        "payment_terms": "Όροι πληρωμής"
+        "payment_terms": "Όροι πληρωμής",
+        "left_out_fx": "Δεν περιλαμβάνεται στο σύνολο, δεν υπάρχει ισοτιμία: {amount} {currency}",
+        "left_out_blended": "Προστέθηκαν χωρίς μετατροπή, το έργο δεν έχει νόμισμα: {currencies}",
+        "left_out_markup": "Δεν περιλαμβάνεται στο σύνολο, μη αναγνώσιμη επιβάρυνση: {name}",
+        "left_out_lines": "Δεν περιλαμβάνεται στο σύνολο, μη αναγνώσιμο ποσό: {ordinals}"
       }
     },
     "einvoice_pdf": {

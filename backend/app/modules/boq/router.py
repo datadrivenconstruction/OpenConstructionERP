@@ -293,6 +293,7 @@ from app.modules.boq.template_schemas import (
 from app.modules.boq.template_service import TemplateService, row_to_detail
 from app.modules.boq.template_service import summary as tpl_summary
 from app.modules.boq.template_service import with_warnings as tpl_with_warnings
+from app.modules.boq.total_notes import left_out_notes, sheet_note_labels
 from app.modules.boq.units import GAEB_QU_MAX_CHARS, is_lump_sum_unit, to_gaeb_qu
 from app.modules.boq.user_templates import validate_template
 from app.modules.costs.repository import CostItemRepository
@@ -5149,23 +5150,6 @@ def _markup_export_meta(markup: Any) -> str:
     return _json.dumps({"markup": spec}, ensure_ascii=False)
 
 
-def _left_out_notes(structured: Any) -> list[str]:
-    """What the exported totals leave out, one sentence per currency or line."""
-    notes = [
-        f"Not in the total, no exchange rate: {missing.amount} {missing.currency}"
-        for missing in getattr(structured, "fx_missing", None) or ()
-    ]
-    if blended := getattr(structured, "blended_currencies", None):
-        notes.append(f"Added without conversion, the project has no currency: {', '.join(blended)}")
-    notes += [
-        f"Not in the total, unreadable markup: {markup.name}"
-        for markup in getattr(structured, "unresolved_markups", None) or ()
-    ]
-    if unreadable := getattr(structured, "unreadable_lines", None):
-        notes.append(f"Not in the total, unreadable amount: {', '.join(unreadable)}")
-    return notes
-
-
 def _render_boq_csv(
     structured: Any,
     base_ccy: str,
@@ -5173,6 +5157,7 @@ def _render_boq_csv(
     *,
     image_reference: bool = False,
     image_fallback: Mapping[Any, Any] | None = None,
+    locale: str | None = None,
 ) -> str:
     """Write the CSV export of a bill already read from the database.
 
@@ -5346,7 +5331,7 @@ def _render_boq_csv(
             )
 
     # No amount in the total column: a re-import reads one there as a markup.
-    for note in _left_out_notes(structured):
+    for note in left_out_notes(structured, sheet_note_labels(locale)):
         writer.writerow(["", neutralise_formula(note), *[""] * 12])
 
     # ── Export provenance footer ──────────────────────────────────────────
@@ -5486,12 +5471,19 @@ async def _build_csv_export(
     # the base-currency totals are auditable and a later rate edit cannot
     # retroactively rewrite a delivered BOQ.
     base_ccy, fx_map = await service.get_export_fx(boq_id)
+    project = await service.project_for_boq(boq_id)
 
     # Writing the file walks every line of the bill and is pure CPU, so it runs in
     # a worker thread: on the event loop a large bill would hold up every other
     # request of the install until the last row is written.
     content = await asyncio.to_thread(
-        _render_boq_csv, structured, base_ccy, fx_map, image_reference=image_reference, image_fallback=image_fallback
+        _render_boq_csv,
+        structured,
+        base_ccy,
+        fx_map,
+        image_reference=image_reference,
+        image_fallback=image_fallback,
+        locale=getattr(project, "locale", None),
     )
     # The byte-order mark is what makes Excel on Windows read the file as UTF-8
     # instead of the local code page (umlauts, Spanish letters, m³).
@@ -5683,6 +5675,7 @@ def _render_boq_xlsx(
     drawing_refs: Mapping[str, str] | None = None,
     image_blobs: Mapping[Any, Any] | None = None,
     image_fallback: Mapping[Any, Any] | None = None,
+    locale: str | None = None,
 ) -> bytes:
     """Write the Excel export of a bill already read from the database.
 
@@ -6053,7 +6046,7 @@ def _render_boq_xlsx(
         last_row = rate_row
 
     # No amount in the total column: a re-import reads one there as a markup.
-    for note in _left_out_notes(structured_data):
+    for note in left_out_notes(structured_data, sheet_note_labels(locale)):
         last_row += 1
         ws.cell(row=last_row, column=2, value=_xl_text(note)).font = bold_font
 
@@ -6257,6 +6250,7 @@ async def _build_excel_export(
         drawing_refs=await _drawing_ref_texts(session, boq_id, boq_data.project_id),
         image_blobs=image_blobs,
         image_fallback=image_fallback,
+        locale=getattr(project, "locale", None),
     )
     return _BuiltExport(
         content=xlsx,

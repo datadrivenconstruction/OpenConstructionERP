@@ -139,6 +139,7 @@
         "unmapped_unit": "Hindi naitapat na yunit",
         "lost_hierarchy": "Nawalang antas ng hierarchy",
         "markup_not_representable": "Hindi maipakitang markup",
+        "amount_not_in_total": "Halagang wala sa kabuuan",
         "attachment_skipped": "Nilaktawang attachment",
         "changed_identifier": "Nagbago ang identifier",
         "exceeds_limit": "Lumampas sa limitasyon ng imbakan",
@@ -1535,7 +1536,11 @@
         "client_address": "Address ng kliyente",
         "client_tax_id": "Tax ID ng kliyente",
         "project_number": "Numero ng proyekto",
-        "payment_terms": "Mga tuntunin sa pagbabayad"
+        "payment_terms": "Mga tuntunin sa pagbabayad",
+        "left_out_fx": "Wala sa kabuuan, walang palitan ng pera: {amount} {currency}",
+        "left_out_blended": "Idinagdag nang walang conversion, walang currency ang proyekto: {currencies}",
+        "left_out_markup": "Wala sa kabuuan, hindi mabasang markup: {name}",
+        "left_out_lines": "Wala sa kabuuan, hindi mabasang halaga: {ordinals}"
       }
     },
     "einvoice_pdf": {

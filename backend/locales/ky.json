@@ -156,6 +156,7 @@
         "unmapped_unit": "Өлчөө бирдиги дал келтирилген жок",
         "lost_hierarchy": "Иерархия деңгээли жоголду",
         "markup_not_representable": "Кошумча акыны көрсөтүү мүмкүн эмес",
+        "amount_not_in_total": "Жыйынтыкка кирбеген сумма",
         "attachment_skipped": "Тиркеме өткөрүп жиберилди",
         "changed_identifier": "Идентификатор өзгөрдү",
         "exceeds_limit": "Сактоо чеги ашты",
@@ -1552,7 +1553,11 @@
         "client_address": "Буйрутмачынын дареги",
         "client_tax_id": "Кардардын салык номери",
         "project_number": "Долбоордун номери",
-        "payment_terms": "Төлөм шарттары"
+        "payment_terms": "Төлөм шарттары",
+        "left_out_fx": "Жыйынтыкка кирген жок, алмашуу курсу жок: {amount} {currency}",
+        "left_out_blended": "Которулбай кошулду, долбоордун валютасы жок: {currencies}",
+        "left_out_markup": "Жыйынтыкка кирген жок, кошумча акы окулган жок: {name}",
+        "left_out_lines": "Жыйынтыкка кирген жок, сумма окулган жок: {ordinals}"
       }
     },
     "einvoice_pdf": {

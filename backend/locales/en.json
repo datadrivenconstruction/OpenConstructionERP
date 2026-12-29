@@ -139,6 +139,7 @@
         "unmapped_unit": "Unit not mapped",
         "lost_hierarchy": "Hierarchy level lost",
         "markup_not_representable": "Markup not representable",
+        "amount_not_in_total": "Amount not in the total",
         "attachment_skipped": "Attachment skipped",
         "changed_identifier": "Identifier changed",
         "exceeds_limit": "Exceeds storage limit",
@@ -1542,7 +1543,11 @@
         "client_address": "Client address",
         "client_tax_id": "Client tax ID",
         "project_number": "Project number",
-        "payment_terms": "Payment terms"
+        "payment_terms": "Payment terms",
+        "left_out_fx": "Not in the total, no exchange rate: {amount} {currency}",
+        "left_out_blended": "Added without conversion, the project has no currency: {currencies}",
+        "left_out_markup": "Not in the total, unreadable markup: {name}",
+        "left_out_lines": "Not in the total, unreadable amount: {ordinals}"
       }
     },
     "report": {
