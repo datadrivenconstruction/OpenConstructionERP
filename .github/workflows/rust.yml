@@ -166,16 +166,21 @@ jobs:
         run: |
           nohup nice -n 10 sh -c 'cargo build --release --locked -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
             > "$RUNNER_TEMP/build.log" 2>&1 &
-      # The server creates its schema while Rust compiles.
-      - &python
-        name: Install and launch the Python server
-        id: python
+      - &install
+        name: Install the Python server
+        id: install
         if: ${{ !cancelled() && steps.modules.outcome != 'failure' }}
         run: |
           mkdir -p frontend/dist && touch frontend/dist/.gitkeep
           pip install -q uv
           uv pip install -q --system --compile-bytecode -e "backend[dev,server]" websockets
-          cd backend
+      # It creates its schema while Rust compiles.
+      - &python
+        name: Launch the Python server
+        id: python
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        working-directory: backend
+        run: |
           nohup python -m app > "$RUNNER_TEMP/python.log" 2>&1 &
           echo "pid=$!" >> "$GITHUB_OUTPUT"
       - name: Choose the modules
@@ -208,31 +213,6 @@ jobs:
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: cargo test --workspace --locked --no-fail-fast
-      # The tests of the Python code this branch of work touched, on a database of their own.
-      - &pytests
-        name: Python tests
-        id: pytests
-        if: ${{ !cancelled() && steps.python.outcome == 'success' && steps.choose.outputs.python != 'false' }}
-        working-directory: backend
-        env:
-          DATABASE_URL: postgresql+asyncpg://oe:oe@127.0.0.1:5432/oe_tests
-          DATABASE_SYNC_URL: postgresql+psycopg2://oe:oe@127.0.0.1:5432/oe_tests
-          OE_DATA_DIR: ${{ runner.temp }}/tests-data
-          PGPASSWORD: oe
-        run: |
-          mkdir -p "$OE_DATA_DIR"
-          psql -h 127.0.0.1 -U oe -d postgres -c 'CREATE DATABASE oe_tests'
-          python -m pytest -q --no-header \
-            tests/unit/test_cost_item_routes_read_as_the_caller.py \
-            tests/unit/test_event_bus_shutdown_drain.py \
-            tests/unit/test_event_outbox.py \
-            tests/unit/test_event_session_batches.py \
-            tests/unit/test_migration_heads_gate.py \
-            tests/unit/test_one_model_per_table.py \
-            tests/unit/test_permission_export.py \
-            tests/unit/test_permission_registry.py \
-            tests/unit/test_rust_port.py \
-            tests/modules/users/test_sidebar_preferences_read.py
       - &build
         name: Build
         id: build
@@ -265,6 +245,32 @@ jobs:
             --only "${{ steps.choose.outputs.only }}" --time "${{ steps.choose.outputs.time }}" --rounds 12 \
             --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
             2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
+      # The tests of the Python code this branch of work touched, on a database of their own.
+      # Not while the server creates its schema: PostgreSQL has too few locks for both.
+      - &pytests
+        name: Python tests
+        id: pytests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.choose.outputs.python != 'false' }}
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://oe:oe@127.0.0.1:5432/oe_tests
+          DATABASE_SYNC_URL: postgresql+psycopg2://oe:oe@127.0.0.1:5432/oe_tests
+          OE_DATA_DIR: ${{ runner.temp }}/tests-data
+          PGPASSWORD: oe
+        run: |
+          mkdir -p "$OE_DATA_DIR"
+          psql -h 127.0.0.1 -U oe -d postgres -c 'CREATE DATABASE oe_tests'
+          python -m pytest -q --no-header \
+            tests/unit/test_cost_item_routes_read_as_the_caller.py \
+            tests/unit/test_event_bus_shutdown_drain.py \
+            tests/unit/test_event_outbox.py \
+            tests/unit/test_event_session_batches.py \
+            tests/unit/test_migration_heads_gate.py \
+            tests/unit/test_one_model_per_table.py \
+            tests/unit/test_permission_export.py \
+            tests/unit/test_permission_registry.py \
+            tests/unit/test_rust_port.py \
+            tests/modules/users/test_sidebar_preferences_read.py
       - &python-log
         name: Python log
         if: ${{ !cancelled() && steps.compare.outcome != 'success' }}
@@ -293,7 +299,7 @@ jobs:
           clippy ${{ steps.clippy.outcome }}
           tests ${{ steps.tests.outcome }}
           build ${{ steps.build.outcome }}
-          python ${{ steps.python.outcome }}
+          install ${{ steps.install.outcome }}
           python-up ${{ steps.ready.outcome }}
           choose ${{ steps.choose.outcome }}
           compare ${{ steps.compare.outcome }}
@@ -351,7 +357,7 @@ jobs:
     steps:
       - *checkout
       - *setup-python
-      - *python
+      - *install
       - *pytests
   cases:
     name: Compare the cases, part ${{ matrix.part }} of 3
@@ -371,6 +377,7 @@ jobs:
     steps:
       - *checkout
       - *setup-python
+      - *install
       - *python
       - &binary
         name: Fetch the server
@@ -413,6 +420,7 @@ jobs:
     steps:
       - *checkout
       - *setup-python
+      - *install
       - *python
       - *binary
       - *ready
