@@ -290,4 +290,4 @@ def project_path(route: dict[str, Any], project: str | None = None) -> str:
         name = project.strip("{}")
         path = re.sub(r"{(\w+)}", lambda match: project if match[1] == "project_id" else f"{{{match[1]}_{name}}}", path)
         return path + route.get("query", "")
-    return f"{path}?project_id={project}"
+    return f"{path}?project_id={project}{route.get('query', '')}"

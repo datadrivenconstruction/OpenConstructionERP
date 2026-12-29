@@ -405,6 +405,8 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], admin: dict[str, 
 
 def base_path(route: dict[str, Any], paths: list[str]) -> str:
     """The path the standard cases use."""
+    if route["base"]:
+        return route["base"]
     if route["project"]:
         return project_path(route)
     if "{" not in route["path"]:
@@ -498,6 +500,7 @@ async def compare(args: argparse.Namespace) -> int:
     for route in routes:
         # What a route cannot do without, beside the project.
         route["query"] = getattr(files[route["module"]], "QUERY", {}).get(route["path"], "")
+        route["base"] = getattr(files[route["module"]], "BASE", {}).get(route["path"])
     db = await asyncpg.connect(url)
     world = World(db, args.scale)
     for table in (table for file in files.values() for table in file.TABLES):

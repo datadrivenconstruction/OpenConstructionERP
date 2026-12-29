@@ -4,6 +4,7 @@
 use oe_core::{
     Stop,
     stored::{Record, Shape},
+    text,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -37,7 +38,7 @@ fn outside(fields: &Record) -> Option<Outside> {
         rows.iter().flat_map(|row| row.values()).all(Value::is_string).then_some(rows)
     };
     let day = |name: &str| match optional(name)? {
-        Some(day) if !is_day(&day) => None,
+        Some(day) if text::day(&day).is_none() => None,
         day => Some(day),
     };
     if fields.contains_key("recorded_by_name") {
@@ -66,24 +67,10 @@ fn shaped(text: &str, pattern: &str) -> bool {
         && text.bytes().zip(pattern.bytes()).all(|(b, p)| if p == b'0' { b.is_ascii_digit() } else { b == p })
 }
 
-/// A day that every calendar has: the 29th and later are left to Python outside long months.
-fn is_day(text: &str) -> bool {
-    if !shaped(text, "0000-00-00") || text.starts_with("0000") {
-        return false;
-    }
-    let longest = match &text[5..7] {
-        "01" | "03" | "05" | "07" | "08" | "10" | "12" => "31",
-        "04" | "06" | "09" | "11" => "30",
-        "02" => "28",
-        _ => return false,
-    };
-    ("01"..=longest).contains(&&text[8..])
-}
-
 /// A moment to the second in UTC, which Python shows with a `Z`.
 fn utc(text: &str) -> Option<String> {
     let (moment, zone) = text.split_at_checked(19)?;
-    let fits = is_day(moment.get(..10)?)
+    let fits = text::day(moment.get(..10)?).is_some()
         && shaped(&moment[10..], "T00:00:00")
         && &moment[11..13] < "24"
         && &moment[14..16] < "60"
