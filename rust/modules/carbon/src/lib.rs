@@ -1,0 +1,217 @@
+//! Carbon: the registers of a project, of an inventory and of the company.
+//!
+//! Every paged order ends in the id. A list Python does not order comes in the order the database
+//! holds the rows, as it does there.
+
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask::Select, projects, stored::failed,
+};
+
+mod generated;
+mod records;
+
+use generated::{
+    CarbonInventoryResponse, CarbonTargetResponse, EmbodiedCarbonEntryResponse, LifeCycleCostEntryResponse,
+    ListEmbodied, ListFactors, ListInventories, ListReports, MaterialCarbonFactorResponse,
+    OperationalCarbonEntryResponse, ReportListResponse, ReportOut, Scope1EntryResponse, Scope2EntryResponse,
+    Scope3EntryResponse, carbon_inventory_response, carbon_target_response, embodied_carbon_entry_response,
+    life_cycle_cost_entry_response, material_carbon_factor_response, operational_carbon_entry_response, report_out,
+    scope1_entry_response, scope2_entry_response, scope3_entry_response,
+};
+use records::{SustainabilityReportResponse, sustainability_report_response};
+
+#[must_use]
+pub fn module() -> Module {
+    generated::declare(Module::new("carbon")).get(
+        "list_sustainability_reports",
+        "/api/v1/carbon/reports",
+        Access::Project { permission: None, rule: Rule::Shared },
+        State::On,
+        list_sustainability_reports,
+    )
+}
+
+/// The stages of EN 15978 as they are stored. Python reads more spellings and refuses the rest.
+const STAGES: [&str; 20] = [
+    "a1", "a2", "a3", "a1a3", "a4", "a5", "b1", "b2", "b3", "b4", "b5", "b6", "b7", "b", "c1", "c2", "c3", "c4", "c",
+    "d",
+];
+
+const INVENTORIES: &str = concat!(
+    "SELECT ",
+    carbon_inventory_response!(),
+    "FROM oe_carbon_inventory t WHERE t.project_id = $1 ORDER BY t.created_at DESC, t.id LIMIT $2 OFFSET $3"
+);
+const INVENTORY: &str = concat!("SELECT ", carbon_inventory_response!(), "FROM oe_carbon_inventory t WHERE t.id = $1");
+const PROJECT_OF: &str = "SELECT project_id FROM oe_carbon_inventory WHERE id = $1";
+const EMBODIED: &str = concat!(
+    "SELECT ",
+    embodied_carbon_entry_response!(),
+    "FROM oe_carbon_embodied_entry t WHERE t.inventory_id = $1 AND ($2::text IS NULL OR t.stage = $2) \
+     ORDER BY t.created_at DESC, t.id LIMIT $3 OFFSET $4"
+);
+const LIFE_CYCLE: &str = concat!(
+    "SELECT ",
+    life_cycle_cost_entry_response!(),
+    "FROM oe_carbon_lcc_entry t WHERE t.inventory_id = $1 ORDER BY t.created_at DESC, t.id"
+);
+const OPERATIONAL: &str = concat!(
+    "SELECT ",
+    operational_carbon_entry_response!(),
+    "FROM oe_carbon_operational_entry t WHERE t.inventory_id = $1 ORDER BY t.created_at DESC, t.id"
+);
+const SCOPE1: &str = concat!(
+    "SELECT ",
+    scope1_entry_response!(),
+    "FROM oe_carbon_scope1_entry t WHERE t.inventory_id = $1 ORDER BY t.ctid"
+);
+const SCOPE2: &str = concat!(
+    "SELECT ",
+    scope2_entry_response!(),
+    "FROM oe_carbon_scope2_entry t WHERE t.inventory_id = $1 ORDER BY t.ctid"
+);
+const SCOPE3: &str = concat!(
+    "SELECT ",
+    scope3_entry_response!(),
+    "FROM oe_carbon_scope3_entry t WHERE t.inventory_id = $1 ORDER BY t.ctid"
+);
+const FACTORS: &str = concat!("SELECT ", material_carbon_factor_response!(), "FROM oe_carbon_material_factor t");
+const FACTOR: &str =
+    concat!("SELECT ", material_carbon_factor_response!(), "FROM oe_carbon_material_factor t WHERE t.id = $1");
+/// `$1` is whether the user is an administrator, who sees every report.
+const COMPANY_REPORTS: &str = concat!(
+    "SELECT ",
+    report_out!(),
+    "FROM oe_carbon_company_report t WHERE $1 OR t.created_by = $2 \
+     ORDER BY t.reporting_year DESC, t.ctid LIMIT $3 OFFSET $4"
+);
+const COMPANY_COUNT: &str = "SELECT count(*) FROM oe_carbon_company_report t WHERE $1 OR t.created_by = $2";
+const TARGETS: &str = concat!(
+    "SELECT ",
+    carbon_target_response!(),
+    "FROM oe_carbon_target t WHERE t.project_id = $1 ORDER BY t.created_at DESC, t.id"
+);
+const REPORTS: &str = concat!(
+    "SELECT ",
+    sustainability_report_response!(),
+    "FROM oe_carbon_report t WHERE t.project_id = $1 ORDER BY t.created_at DESC, t.id"
+);
+
+/// The inventory of the path, if the user may open its project.
+async fn inventory<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
+    let id = ctx.id("inventory_id")?;
+    let project: Option<String> = sqlx::query_scalar(PROJECT_OF).bind(id).fetch_optional(&ctx.pool).await?;
+    let project = project.ok_or(Stop::Forward("no such inventory"))?;
+    projects::check(&ctx.pool, &project, user, Rule::Shared)
+        .await
+        .map_err(|_| Stop::Forward("Python words this refusal"))?;
+    Ok(id)
+}
+
+/// Every row of one inventory or project.
+async fn all<T>(ctx: &Ctx, sql: &'static str, of: &str) -> Outcome
+where
+    T: serde::Serialize + Send + Unpin + for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow>,
+{
+    let rows: Vec<T> = sqlx::query_as(sql).bind(of).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn list_inventories(ctx: Ctx, _: Principal) -> Outcome {
+    let asked = ListInventories::read(&ctx)?;
+    let rows: Vec<CarbonInventoryResponse> = sqlx::query_as(INVENTORIES)
+        .bind(ctx.project()?)
+        .bind(asked.limit)
+        .bind(asked.offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn get_inventory(ctx: Ctx, user: Principal) -> Outcome {
+    let id = inventory(&ctx, &user).await?;
+    let row: Option<CarbonInventoryResponse> =
+        sqlx::query_as(INVENTORY).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&row.ok_or(Stop::Forward("no such inventory"))?)
+}
+
+async fn list_embodied(ctx: Ctx, user: Principal) -> Outcome {
+    let asked = ListEmbodied::read(&ctx)?;
+    if asked.stage.is_some_and(|stage| !STAGES.contains(&stage)) {
+        return Err(Stop::Forward("a stage that Python reads or refuses"));
+    }
+    let id = inventory(&ctx, &user).await?;
+    let rows: Vec<EmbodiedCarbonEntryResponse> = sqlx::query_as(EMBODIED)
+        .bind(id)
+        .bind(asked.stage)
+        .bind(asked.limit)
+        .bind(asked.offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn list_life_cycle_cost(ctx: Ctx, user: Principal) -> Outcome {
+    all::<LifeCycleCostEntryResponse>(&ctx, LIFE_CYCLE, inventory(&ctx, &user).await?).await
+}
+
+async fn list_operational_carbon(ctx: Ctx, user: Principal) -> Outcome {
+    all::<OperationalCarbonEntryResponse>(&ctx, OPERATIONAL, inventory(&ctx, &user).await?).await
+}
+
+async fn list_scope1(ctx: Ctx, user: Principal) -> Outcome {
+    all::<Scope1EntryResponse>(&ctx, SCOPE1, inventory(&ctx, &user).await?).await
+}
+
+async fn list_scope2(ctx: Ctx, user: Principal) -> Outcome {
+    all::<Scope2EntryResponse>(&ctx, SCOPE2, inventory(&ctx, &user).await?).await
+}
+
+async fn list_scope3(ctx: Ctx, user: Principal) -> Outcome {
+    all::<Scope3EntryResponse>(&ctx, SCOPE3, inventory(&ctx, &user).await?).await
+}
+
+async fn list_factors(ctx: Ctx, _: Principal) -> Outcome {
+    let asked = ListFactors::read(&ctx)?;
+    let rows: Vec<MaterialCarbonFactorResponse> = Select::new(FACTORS)
+        .only("t.cost_item_id =", asked.cost_item_id)
+        .only("t.region =", asked.region)
+        .page("t.created_at DESC, t.id", asked.limit, asked.offset)
+        .build_query_as()
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn get_factor(ctx: Ctx, _: Principal) -> Outcome {
+    let row: Option<MaterialCarbonFactorResponse> =
+        sqlx::query_as(FACTOR).bind(ctx.id("factor_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&row.ok_or(Stop::Forward("no such factor"))?)
+}
+
+/// The company reports, paged in the database.
+async fn list_reports(ctx: Ctx, user: Principal) -> Outcome {
+    let asked = ListReports::read(&ctx)?;
+    let total: i64 =
+        sqlx::query_scalar(COMPANY_COUNT).bind(user.is_admin()).bind(&user.id).fetch_one(&ctx.pool).await?;
+    let items: Vec<ReportOut> = sqlx::query_as(COMPANY_REPORTS)
+        .bind(user.is_admin())
+        .bind(&user.id)
+        .bind(asked.limit)
+        .bind(asked.offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&ReportListResponse { items, total, offset: asked.offset, limit: asked.limit })
+}
+
+async fn list_targets(ctx: Ctx, _: Principal) -> Outcome {
+    all::<CarbonTargetResponse>(&ctx, TARGETS, ctx.project()?).await
+}
+
+async fn list_sustainability_reports(ctx: Ctx, _: Principal) -> Outcome {
+    all::<SustainabilityReportResponse>(&ctx, REPORTS, ctx.project()?).await
+}
