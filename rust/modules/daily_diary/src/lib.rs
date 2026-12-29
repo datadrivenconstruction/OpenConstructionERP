@@ -1,5 +1,7 @@
 //! Site diary: the days of a project, their entries and photos, and one record of each.
 
+mod records;
+
 use http::StatusCode;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -24,6 +26,18 @@ pub fn module() -> Module {
         .reading(|ctx| Taken::read(ctx).map(drop))
         .get("photo", "/api/v1/daily-diary/diary-photos/{photo_id}", by_id, State::On, photo)
         .get("weather", "/api/v1/daily-diary/weather-records/{weather_id}", by_id, State::On, weather)
+        .get("videos", "/api/v1/daily-diary/diary-videos/", of_project, State::On, records::videos)
+        .reading(|ctx| records::window(ctx).map(drop))
+        .get("video", "/api/v1/daily-diary/diary-videos/{video_id}", by_id, State::On, records::video)
+        .get("surveys", "/api/v1/daily-diary/drone-surveys/", of_project, State::On, records::surveys)
+        .reading(|ctx| records::window(ctx).map(drop))
+        .get("survey", "/api/v1/daily-diary/drone-surveys/{survey_id}", by_id, State::On, records::survey)
+        .get("captures", "/api/v1/daily-diary/reality-captures/", of_project, State::On, records::captures)
+        .reading(|ctx| records::window(ctx).map(drop))
+        .get("capture", "/api/v1/daily-diary/reality-captures/{ds_id}", by_id, State::On, records::capture)
+        .get("signatures", "/api/v1/daily-diary/archive-signatures/", by_id, State::On, records::signatures)
+        .reading(|ctx| records::of_diary(ctx).map(drop))
+        .get("signature", "/api/v1/daily-diary/archive-signatures/{signature_id}", by_id, State::On, records::signature)
 }
 
 #[derive(Serialize, FromRow)]
