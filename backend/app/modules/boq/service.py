@@ -367,6 +367,7 @@ from app.modules.boq.repository import (
     ActivityLogRepository,
     BOQRepository,
     MarkupRepository,
+    MoneyRow,
     PositionRepository,
     QuantityLinkRepository,
 )
@@ -1178,9 +1179,6 @@ def _is_unreadable(value: Any) -> bool:
 SNAPSHOT_TOTALS_KEY: Final = "totals"
 
 _TOTAL_FLAG_KEYS = ("is_total_complete", "fx_missing", "blended_currencies", "unresolved_markups", "unreadable_lines")
-
-#: Bills one rollup reads at a time, so a long lineage never holds every position at once.
-_TOTALS_CHUNK = 100
 
 
 def total_flags(money: Mapping[str, Any]) -> dict[str, Any]:
@@ -3904,109 +3902,133 @@ class BOQService:
         handed = positions_by_boq or {}
         missing = [b for b in boq_ids if b not in handed]
         positions_by_boq = {**handed, **(await self.position_repo.list_all_for_boqs(missing) if missing else {})}
-        project_by_boq = await self.position_repo.project_ids_for_boqs(boq_ids)
-
-        fx_by_project = await self._resolve_project_fx_for_projects(list(set(project_by_boq.values())))
+        fx_by_boq = await self._fx_of_boqs(boq_ids)
 
         for boq_id in boq_ids:
-            project_id = project_by_boq.get(boq_id)
-            base_currency, fx_map = fx_by_project.get(project_id, ("", {})) if project_id else ("", {})
-            base = (base_currency or "").strip().upper()
-            positions = positions_by_boq.get(boq_id, [])
-
-            direct_cost = Decimal("0")
-            currencies: set[str] = set()
-            audit = _TotalAudit(base, fx_map)
-            for pos in positions:
-                if _is_section(pos):
-                    continue
-                audit.add(pos)
-                # Same conversion the export/structured rollup applies.
-                direct_cost += _leaf_total_base_with_resources(pos, fx_map, base)
-                # Record every currency that actually contributes money so the
-                # caller can flag a genuinely mixed-currency BOQ. A position
-                # priced in base (or with no explicit code) counts as base.
-                pos_code = _position_currency(pos)
-                meta = pos.metadata_ if isinstance(getattr(pos, "metadata_", None), dict) else {}
-                res = meta.get("resources") if isinstance(meta, dict) else None
-                if isinstance(res, list):
-                    for r in res:
-                        if isinstance(r, dict):
-                            rc = str(r.get("currency") or "").strip().upper()
-                            if rc:
-                                currencies.add(rc)
-                currencies.add(pos_code or base or "")
-
-            markups = markups_by_boq.get(boq_id, [])
-            # This rollup cannot refuse: one bill pointing at a deleted index
-            # series would take down a list several other bills are riding on.
-            # So it resolves without raising, keeps the lines that did not
-            # resolve out of the cascade rather than letting them price at zero,
-            # and flags the total as incomplete alongside the mixed-currency
-            # flag that exists for the same reason.
-            escalation = await self._resolve_escalation_factors(markups, strict=False)
-            priced = _without_unresolved_escalation(markups, escalation.unresolved)
-            left_out = [
-                _unresolved_markup(m, "escalation_index", escalation.unresolved[m.id])
-                for m in markups
-                if m.id in escalation.unresolved
-            ]
-            left_out += _unreadable_markups(markups)
-
-            def _amounts(
-                stack: list[BOQMarkup], _pos=positions, _dc=direct_cost, _fx=fx_map, _base=base, _esc=escalation
-            ) -> list[tuple[BOQMarkup, Decimal]]:
-                return _calculate_markup_amounts_scoped(
-                    _dc,
-                    stack,
-                    _pos,
-                    lambda pos: _leaf_total_base_with_resources(pos, _fx, _base),
-                    _esc.factors,
-                    money_step=money_quantum(_base) if _base else CENT,
-                )
-
-            try:
-                markup_results = _amounts(priced)
-            except HTTPException as exc:
-                # Charges on the final price that no price satisfies: left out and
-                # flagged like an index that did not resolve, for the same reason.
-                left_out += [_unresolved_markup(m, "final_price", str(exc.detail)) for m in priced if is_final_price(m)]
-                markup_results = _amounts([m for m in priced if not is_final_price(m)])
-            markup_total = sum((amount for _, amount in markup_results), Decimal("0"))
-            grand_total = direct_cost + markup_total
-
-            non_base = {c for c in currencies if c and c != base}
-            breakdown[boq_id] = {
-                "direct_cost": float(_round_currency(direct_cost, base)),
-                "markups_total": float(_round_currency(markup_total, base)),
-                "grand_total": float(_round_currency(grand_total, base)),
-                "base_currency": base,
-                "currencies": sorted(c for c in currencies if c),
-                # Mixed only when a foreign code is present alongside the base
-                # (or alongside another foreign code) - a wholly single-currency
-                # BOQ is never flagged.
-                "is_mixed_currency": bool(non_base) and len(currencies - {""}) > 1,
-                # True when an escalation line named an index this rollup could
-                # not resolve. The money below is then short by that line, and a
-                # caller that prints it as a final figure is printing a number
-                # the bill itself would refuse to produce.
-                "has_unresolved_escalation": bool(left_out),
-                **audit.flags(left_out),
-            }
-
+            base, fx_map = fx_by_boq[boq_id]
+            breakdown[boq_id] = await self._bill_money(
+                positions_by_boq.get(boq_id, []), markups_by_boq.get(boq_id, []), base, fx_map
+            )
         return breakdown
 
+    async def _fx_of_boqs(self, boq_ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[str, dict[str, str]]]:
+        """``(base currency, rates)`` of every bill in two queries; blank for a bill without a project."""
+        project_by_boq = await self.position_repo.project_ids_for_boqs(boq_ids)
+        by_project = await self._resolve_project_fx_for_projects(list(set(project_by_boq.values())))
+        out: dict[uuid.UUID, tuple[str, dict[str, str]]] = {}
+        for boq_id in boq_ids:
+            project_id = project_by_boq.get(boq_id)
+            code, rates = by_project.get(project_id, ("", {})) if project_id else ("", {})
+            out[boq_id] = ((code or "").strip().upper(), rates)
+        return out
+
+    async def _bill_money(
+        self,
+        positions: Sequence[Position] | Sequence[MoneyRow],
+        markups: list[BOQMarkup],
+        base: str,
+        fx_map: dict[str, str],
+    ) -> dict[str, Any]:
+        """The :meth:`compute_boq_totals` entry of one bill."""
+        direct_cost = Decimal("0")
+        currencies: set[str] = set()
+        audit = _TotalAudit(base, fx_map)
+        for pos in positions:
+            if _is_section(pos):
+                continue
+            audit.add(pos)
+            # Same conversion the export/structured rollup applies.
+            direct_cost += _leaf_total_base_with_resources(pos, fx_map, base)
+            # Record every currency that actually contributes money so the
+            # caller can flag a genuinely mixed-currency BOQ. A position
+            # priced in base (or with no explicit code) counts as base.
+            pos_code = _position_currency(pos)
+            meta = pos.metadata_ if isinstance(getattr(pos, "metadata_", None), dict) else {}
+            res = meta.get("resources") if isinstance(meta, dict) else None
+            if isinstance(res, list):
+                for r in res:
+                    if isinstance(r, dict):
+                        rc = str(r.get("currency") or "").strip().upper()
+                        if rc:
+                            currencies.add(rc)
+            currencies.add(pos_code or base or "")
+
+        # This rollup cannot refuse: one bill pointing at a deleted index
+        # series would take down a list several other bills are riding on.
+        # So it resolves without raising, keeps the lines that did not
+        # resolve out of the cascade rather than letting them price at zero,
+        # and flags the total as incomplete alongside the mixed-currency
+        # flag that exists for the same reason.
+        escalation = await self._resolve_escalation_factors(markups, strict=False)
+        priced = _without_unresolved_escalation(markups, escalation.unresolved)
+        left_out = [
+            _unresolved_markup(m, "escalation_index", escalation.unresolved[m.id])
+            for m in markups
+            if m.id in escalation.unresolved
+        ]
+        left_out += _unreadable_markups(markups)
+
+        def _amounts(
+            stack: list[BOQMarkup], _pos=positions, _dc=direct_cost, _fx=fx_map, _base=base, _esc=escalation
+        ) -> list[tuple[BOQMarkup, Decimal]]:
+            return _calculate_markup_amounts_scoped(
+                _dc,
+                stack,
+                _pos,
+                lambda pos: _leaf_total_base_with_resources(pos, _fx, _base),
+                _esc.factors,
+                money_step=money_quantum(_base) if _base else CENT,
+            )
+
+        try:
+            markup_results = _amounts(priced)
+        except HTTPException as exc:
+            # Charges on the final price that no price satisfies: left out and
+            # flagged like an index that did not resolve, for the same reason.
+            left_out += [_unresolved_markup(m, "final_price", str(exc.detail)) for m in priced if is_final_price(m)]
+            markup_results = _amounts([m for m in priced if not is_final_price(m)])
+        markup_total = sum((amount for _, amount in markup_results), Decimal("0"))
+        grand_total = direct_cost + markup_total
+
+        non_base = {c for c in currencies if c and c != base}
+        return {
+            "direct_cost": float(_round_currency(direct_cost, base)),
+            "markups_total": float(_round_currency(markup_total, base)),
+            "grand_total": float(_round_currency(grand_total, base)),
+            "base_currency": base,
+            "currencies": sorted(c for c in currencies if c),
+            # Mixed only when a foreign code is present alongside the base
+            # (or alongside another foreign code) - a wholly single-currency
+            # BOQ is never flagged.
+            "is_mixed_currency": bool(non_base) and len(currencies - {""}) > 1,
+            # True when an escalation index or a charge on the final price
+            # could not be resolved. The money below is then short by that line, and a
+            # caller that prints it as a final figure is printing a number
+            # the bill itself would refuse to produce.
+            "has_unresolved_escalation": any(m["reason"] in ("escalation_index", "final_price") for m in left_out),
+            **audit.flags(left_out),
+        }
+
     async def total_of_each_boq(self, boq_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
-        """:meth:`compute_boq_totals` in chunks, with the money as Decimal in the project's precision."""
+        """:meth:`compute_boq_totals` for whole lineages, with the money as Decimal in the project's precision.
+
+        One bill is in memory at a time, with the columns its total needs, so
+        thirty revisions of a large bill cost no more memory than one.
+        """
+        ids = list(dict.fromkeys(boq_ids))
+        if not ids:
+            return {}
+        markups_by_boq = await self.boq_repo.active_markups_for_boqs(ids)
+        fx_by_boq = await self._fx_of_boqs(ids)
         out: dict[uuid.UUID, dict[str, Any]] = {}
-        for start in range(0, len(boq_ids), _TOTALS_CHUNK):
-            chunk = list(boq_ids[start : start + _TOTALS_CHUNK])
-            for boq_id, money in (await self.compute_boq_totals(chunk)).items():
-                exact = {
-                    key: _round_currency(money[key], money["base_currency"])
-                    for key in ("direct_cost", "markups_total", "grand_total")
-                }
-                out[boq_id] = {**money, **exact}
+        for boq_id in ids:
+            base, fx_map = fx_by_boq[boq_id]
+            # Not bound to a name, or the lines would live on while the next bill is read.
+            money = await self._bill_money(
+                await self.position_repo.money_rows_for_boq(boq_id), markups_by_boq.get(boq_id, []), base, fx_map
+            )
+            exact = {key: _round_currency(money[key], base) for key in ("direct_cost", "markups_total", "grand_total")}
+            out[boq_id] = {**money, **exact}
         return out
 
     async def update_boq(self, boq_id: uuid.UUID, data: BOQUpdate) -> BOQ:

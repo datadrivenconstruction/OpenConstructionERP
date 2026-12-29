@@ -10,6 +10,8 @@ import json
 import logging
 import uuid
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from typing import Any
 
 from sqlalchemy import Row, RowMapping, Text, and_, any_, cast, delete, func, select, update
 from sqlalchemy.dialects.postgresql import array as pg_array
@@ -309,6 +311,31 @@ class BOQRepository:
         await self.session.execute(stmt)
 
 
+#: The metadata a bill total reads; the rest of the blob stays in the database.
+MONEY_METADATA_KEYS = (
+    "currency",
+    "position_currency",
+    "project_currency",
+    "resources",
+    "gaeb_provis",
+    "tax_inclusive",
+)
+
+
+@dataclass(frozen=True, slots=True)
+class MoneyRow:
+    """The part of a position its bill total is computed from, readable like a :class:`Position`."""
+
+    id: uuid.UUID
+    parent_id: uuid.UUID | None
+    ordinal: str
+    unit: str
+    quantity: str
+    unit_rate: str
+    total: str
+    metadata_: dict[str, Any]
+
+
 class PositionRepository:
     """Data access for Position model."""
 
@@ -396,6 +423,27 @@ class PositionRepository:
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
+
+    async def money_rows_for_boq(self, boq_id: uuid.UUID) -> list[MoneyRow]:
+        """Every line of a bill as :class:`MoneyRow`, in the order of :meth:`list_all_for_boq`."""
+        stmt = (
+            select(
+                Position.id,
+                Position.parent_id,
+                Position.ordinal,
+                Position.unit,
+                Position.quantity,
+                Position.unit_rate,
+                Position.total,
+                *(Position.metadata_[key] for key in MONEY_METADATA_KEYS),
+            )
+            .where(Position.boq_id == boq_id)
+            .order_by(Position.sort_order, Position.ordinal)
+        )
+        return [
+            MoneyRow(*row[:7], {k: v for k, v in zip(MONEY_METADATA_KEYS, row[7:], strict=True) if v is not None})
+            for row in await self.session.execute(stmt)
+        ]
 
     async def list_all_for_boqs(
         self,

@@ -291,8 +291,11 @@ class BranchService:
 
     # ── Tree ─────────────────────────────────────────────────────────────
 
-    async def tree(self, boq_id: uuid.UUID) -> dict[str, Any]:
-        """The branch tree a bill belongs to: main first, then every branch."""
+    async def tree(self, boq_id: uuid.UUID, *, with_totals: bool = True) -> dict[str, Any]:
+        """The branch tree a bill belongs to: main first, then every branch.
+
+        ``with_totals=False`` reads no line of any bill and leaves every amount None.
+        """
         main_id = await self.main_of(boq_id)
         rows = list(
             (
@@ -319,14 +322,16 @@ class BranchService:
                 )
             ).all()
         }
-        totals = await self.boq.total_of_each_boq(ids)
+        totals = await self.boq.total_of_each_boq(ids) if with_totals else {}
         counts = await self.boq.count_line_items(ids)
         authors = await self._user_names({r.created_by for r in rows} | {h.created_by for h in headers.values()})
         project_id = headers[main_id].project_id if main_id in headers else None
         currency = await self._project_currency(project_id)
         options, by_boq = await self._design_options(project_id)
 
-        def _money(value: Any) -> str:
+        def _money(value: Any) -> str | None:
+            if not with_totals:
+                return None
             return str(Decimal(str(value or 0)).quantize(money_quantum(currency) if currency else Decimal("0.01")))
 
         def _grand(bid: uuid.UUID) -> Decimal:
@@ -474,6 +479,7 @@ class BranchService:
             "currency": await self._project_currency(a_header["project_id"]),
             "comparable": factor is not None,
             "other_currency": b_currency if factor is None else "",
+            "b_currency": b_currency,
             "a_fx_missing": a_missing,
             "b_fx_missing": b_missing,
             **result,

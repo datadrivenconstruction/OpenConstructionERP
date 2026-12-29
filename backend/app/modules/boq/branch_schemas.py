@@ -62,8 +62,9 @@ class BranchNode(TotalFlags):
     created_by: UUID | None = None
     author: str = ""
     position_count: int = 0
-    direct_cost: str = "0"
-    grand_total: str = "0"
+    #: Null, never zero, when the tree was asked for without totals.
+    direct_cost: str | None = "0"
+    grand_total: str | None = "0"
     delta_vs_parent: str | None = None
     base_snapshot_id: UUID | None = None
     source_snapshot_id: UUID | None = None
@@ -141,6 +142,8 @@ class BranchCompareResponse(BaseModel):
     #: False when bill B is in ``other_currency`` and the project of A has no rate for it.
     comparable: bool = True
     other_currency: str = ""
+    #: The project currency of bill B, in which its unit rates are entered.
+    b_currency: str = ""
     a_fx_missing: list[FxMissingAmount] = Field(default_factory=list)
     b_fx_missing: list[FxMissingAmount] = Field(default_factory=list)
     summary: BranchCompareSummary

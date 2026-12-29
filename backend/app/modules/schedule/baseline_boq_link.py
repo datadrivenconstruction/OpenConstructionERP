@@ -39,7 +39,7 @@ async def boq_revisions_of(
     out: list[dict[str, Any]] = []
     service = RevisionService(session)
     for boq_id in sorted(rows.scalars().all(), key=str):
-        entry = next((e for e in (await service.lineage(boq_id)).revisions if e.is_current), None)
+        entry = next((e for e in (await service.lineage(boq_id, with_totals=False)).revisions if e.is_current), None)
         if entry is not None:
             out.append({"boq_id": str(boq_id), "name": entry.name, "revision": entry.label})
     return out

@@ -110,10 +110,11 @@ async def get_branch_tree(
     user_id: CurrentUserId,
     payload: CurrentUserPayload,
     session: SessionDep,
+    with_totals: bool = Query(default=True, description="False answers without amounts and reads no line"),
 ) -> BranchTreeResponse:
     """The main estimate and every branch of it, with author, date, total and delta vs parent."""
     await _verify_boq_access(session, boq_id, user_id)
-    tree = await BranchService(session).tree(boq_id)
+    tree = await BranchService(session).tree(boq_id, with_totals=with_totals)
     return BranchTreeResponse(**tree, can_merge=can_merge(payload))
 
 
