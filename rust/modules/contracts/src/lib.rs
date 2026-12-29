@@ -1,0 +1,380 @@
+//! Contracts: the registers of a project's contracts and of what hangs on one of them.
+//!
+//! A record Python would not find is left to Python, which words that refusal in the user's language.
+
+mod records;
+mod schedule;
+
+use oe_core::{
+    Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment, projects,
+    stored::{Id, failed},
+};
+use records::{
+    CLAIM_LINES, Claim, ClaimLine, Contract, DAMAGES, DOCUMENT, Damages, Directory, Document, EXTENSION, Extension,
+    FEE, FINAL_ACCOUNT, Fee, FinalAccount, GAINSHARE, Gainshare, LINES, Line, Milestone, Party, SCHEDULE, Schedule,
+    TYPES, TypeConfiguration, claim_columns, contract_columns, milestone_columns, parties, rows,
+};
+use serde::Serialize;
+use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
+
+const MISSING: Stop = Stop::Forward("Python translates this refusal");
+const PERMISSION: Option<&str> = Some("contracts.read");
+
+#[must_use]
+pub fn module() -> Module {
+    let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
+    let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
+    let catalogue = Access::Permission("contracts.read");
+    Module::new("contracts")
+        .get("list", "/api/v1/contracts/contracts/", of_project, State::On, list)
+        .reading(|ctx| page(ctx).map(drop))
+        .get("types", "/api/v1/contracts/type-configurations/", catalogue, State::On, types)
+        .get("detail", "/api/v1/contracts/contracts/{contract_id}", by_id, State::On, detail)
+        .get("lines", "/api/v1/contracts/contracts/{contract_id}/lines", by_id, State::On, lines)
+        .get("counterparty", "/api/v1/contracts/contracts/{contract_id}/counterparty", by_id, State::On, counterparty)
+        .get("parties", "/api/v1/contracts/contracts/{contract_id}/parties", by_id, State::On, party_list)
+        .get("party", "/api/v1/contracts/contracts/parties/{party_id}", by_id, State::On, party)
+        .get("documents", "/api/v1/contracts/contracts/{contract_id}/documents", by_id, State::On, documents)
+        .get("document", "/api/v1/contracts/contracts/documents/{document_id}", by_id, State::On, |ctx, user| {
+            one::<Document>(ctx, user, "document_id", DOCUMENT, |row| &row.contract_id)
+        })
+        .get("milestones", "/api/v1/contracts/contracts/{contract_id}/milestones", by_id, State::On, milestones)
+        .get("milestone", "/api/v1/contracts/contracts/milestones/{milestone_id}", by_id, State::On, milestone)
+        .get(
+            "milestone_schedule",
+            "/api/v1/contracts/contracts/{contract_id}/milestone-schedule",
+            by_id,
+            State::On,
+            schedule::answer,
+        )
+        .get("extensions", "/api/v1/contracts/contracts/{contract_id}/eot-claims", by_id, State::On, extensions)
+        .get("extension", "/api/v1/contracts/contracts/eot-claims/{eot_id}", by_id, State::On, |ctx, user| {
+            one::<Extension>(ctx, user, "eot_id", EXTENSION, |row| &row.contract_id)
+        })
+        .get(
+            "extension_summary",
+            "/api/v1/contracts/contracts/{contract_id}/eot-summary",
+            by_id,
+            State::On,
+            schedule::extensions,
+        )
+        .get("claims", "/api/v1/contracts/progress-claims/", by_id, State::On, claims)
+        .get("claim", "/api/v1/contracts/progress-claims/{claim_id}", by_id, State::On, claim)
+        .get("claim_lines", "/api/v1/contracts/progress-claims/{claim_id}/lines", by_id, State::On, claim_lines)
+        .get("final_account", "/api/v1/contracts/final-accounts/{account_id}", by_id, State::On, |ctx, user| {
+            one::<FinalAccount>(ctx, user, "account_id", FINAL_ACCOUNT, |row| &row.contract_id)
+        })
+        .get(
+            "retention_schedule",
+            "/api/v1/contracts/retention-schedules/{schedule_id}",
+            by_id,
+            State::On,
+            |ctx, user| one::<Schedule>(ctx, user, "schedule_id", SCHEDULE, |row| &row.contract_id),
+        )
+        .get("fee", "/api/v1/contracts/fee-structures/{fee_id}", by_id, State::On, |ctx, user| {
+            one::<Fee>(ctx, user, "fee_id", FEE, |row| &row.contract_id)
+        })
+        .get("gainshare", "/api/v1/contracts/gainshare-configurations/{config_id}", by_id, State::On, |ctx, user| {
+            one::<Gainshare>(ctx, user, "config_id", GAINSHARE, |row| &row.contract_id)
+        })
+        .get("damages", "/api/v1/contracts/ld-clauses/{ld_id}", by_id, State::On, |ctx, user| {
+            one::<Damages>(ctx, user, "ld_id", DAMAGES, |row| &row.contract_id)
+        })
+}
+
+/// Python writes the offset before the limit here.
+#[derive(Serialize)]
+struct Listed<T> {
+    items: Vec<T>,
+    total: i64,
+    offset: i64,
+    limit: i64,
+}
+
+fn page(ctx: &Ctx) -> Result<PageQuery, Stop> {
+    PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 200)
+}
+
+/// A free text of the query that narrows a list.
+fn filter<'a>(ctx: &'a Ctx, name: &str) -> Result<Option<&'a str>, Stop> {
+    ask::text(ctx, name, 0, 10_000)
+}
+
+/// The project of a contract has to be open to the user.
+async fn may_open(ctx: &Ctx, user: &Principal, contract: &str) -> Result<(), Stop> {
+    let project: Option<Id> = sqlx::query_scalar("SELECT project_id FROM oe_contracts_contract WHERE id = $1")
+        .bind(contract)
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    projects::check(&ctx.pool, &project.ok_or(MISSING)?.0, user, Rule::Shared).await
+}
+
+async fn found<T>(ctx: &Ctx, sql: &'static str, id: &str) -> Result<T, Stop>
+where
+    T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
+{
+    let row: Option<T> = sqlx::query_as(sql).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    row.ok_or(MISSING)
+}
+
+async fn all<T>(ctx: &Ctx, sql: &'static str, id: &str) -> Result<Vec<T>, Stop>
+where
+    T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
+{
+    sqlx::query_as(sql).bind(id).fetch_all(&ctx.pool).await.map_err(failed)
+}
+
+/// One record that hangs on a contract.
+async fn one<T>(ctx: Ctx, user: Principal, name: &'static str, sql: &'static str, contract: fn(&T) -> &Id) -> Outcome
+where
+    T: for<'r> FromRow<'r, PgRow> + Serialize + Send + Sync + Unpin + 'static,
+{
+    let row: T = found(&ctx, sql, ctx.id(name)?).await?;
+    may_open(&ctx, &user, &contract(&row).0).await?;
+    Reply::json(&row)
+}
+
+/// The rows of one contract, narrowed by one column when the query asks for it.
+async fn narrowed<T>(ctx: &Ctx, sql: &str, column: &str, value: Option<&str>) -> Result<Vec<T>, Stop>
+where
+    T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
+{
+    let mut query = QueryBuilder::<Postgres>::new(sql);
+    query.push_bind(ctx.id("contract_id")?);
+    if let Some(value) = value {
+        query.push(column).push_bind(value);
+    }
+    query.push(" ORDER BY t.created_at DESC");
+    query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)
+}
+
+/// Stored rows may still name a release event by an older word. Python renames it; so does this for the
+/// words it knows, and a spelling Python would first trim or lower is left to it.
+fn release_event(contract: &mut Contract) -> Result<(), Stop> {
+    let stored = &contract.retention_release_event;
+    if !stored.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
+        return Err(Stop::Forward("a release event in another spelling"));
+    }
+    let canonical = match stored.as_str() {
+        "practical_completion" | "handover" | "taking_over" | "completion" => "substantial_completion",
+        "final_account" | "punch_list_complete" => "final_completion",
+        "performance_certificate" | "defects_liability_end" => "defects_period_end",
+        _ => return Ok(()),
+    };
+    canonical.clone_into(&mut contract.retention_release_event);
+    Ok(())
+}
+
+const CONTRACTS: &str = rows!(contract_columns!(), "oe_contracts_contract", "t.project_id = ");
+const CONTRACT: &str = rows!(contract_columns!(), "oe_contracts_contract", "t.id = $1");
+
+async fn list(ctx: Ctx, _: Principal) -> Outcome {
+    let page = page(&ctx)?;
+    let project = ctx.project()?;
+    let filters = [
+        (" AND t.status = ", filter(&ctx, "status")?),
+        (" AND t.counterparty_type = ", filter(&ctx, "counterparty_type")?),
+        (" AND t.contract_type = ", filter(&ctx, "contract_type")?),
+    ];
+    let mut counted =
+        QueryBuilder::<Postgres>::new("SELECT count(*) FROM oe_contracts_contract t WHERE t.project_id = ");
+    let mut query = QueryBuilder::<Postgres>::new(CONTRACTS);
+    for builder in [&mut counted, &mut query] {
+        builder.push_bind(project);
+        for (test, value) in filters {
+            if let Some(value) = value {
+                builder.push(test).push_bind(value);
+            }
+        }
+    }
+    query.push(" ORDER BY t.created_at DESC LIMIT ").push_bind(page.limit);
+    query.push(" OFFSET ").push_bind(page.offset);
+    let total: i64 = counted.build_query_scalar().fetch_one(&ctx.pool).await.map_err(failed)?;
+    let mut items: Vec<Contract> = query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
+    items.iter_mut().try_for_each(release_event)?;
+    Reply::json(&Listed { items, total, offset: page.offset, limit: page.limit })
+}
+
+async fn detail(ctx: Ctx, user: Principal) -> Outcome {
+    let mut contract: Contract = found(&ctx, CONTRACT, ctx.id("contract_id")?).await?;
+    may_open(&ctx, &user, ctx.id("contract_id")?).await?;
+    release_event(&mut contract)?;
+    Reply::json(&contract)
+}
+
+async fn types(ctx: Ctx, _: Principal) -> Outcome {
+    let rows: Vec<TypeConfiguration> = sqlx::query_as(TYPES).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn lines(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("contract_id")?;
+    may_open(&ctx, &user, id).await?;
+    Reply::json(&all::<Line>(&ctx, LINES, id).await?)
+}
+
+/// A name Python takes when it is not empty.
+fn given(text: Option<&String>) -> Option<String> {
+    text.filter(|text| !text.is_empty()).cloned()
+}
+
+/// Company, then the person, then the registered name.
+fn contact_name(found: &Directory) -> Option<String> {
+    given(found.company_name.as_ref()).or_else(|| {
+        let first = found.first_name.as_deref().unwrap_or_default();
+        let last = found.last_name.as_deref().unwrap_or_default();
+        let person = oe_core::text::py_strip(&format!("{first} {last}")).to_owned();
+        Some(person).filter(|person| !person.is_empty()).or_else(|| given(found.legal_name.as_ref()))
+    })
+}
+
+fn subcontractor_name(found: &Directory) -> Option<String> {
+    given(found.trade_name.as_ref()).or_else(|| given(found.registered_name.as_ref()))
+}
+
+fn resolve(mut party: Party) -> Party {
+    let found = &party.directory;
+    party.resolved_name = contact_name(found)
+        .or_else(|| subcontractor_name(found))
+        .or_else(|| given(found.full_name.as_ref()).or_else(|| given(found.email.as_ref())));
+    party
+}
+
+const PARTIES: &str = parties!("t.contract_id = $1 ORDER BY t.is_primary DESC, t.party_role");
+const PARTY: &str = parties!("t.id = $1");
+
+async fn party_list(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("contract_id")?;
+    may_open(&ctx, &user, id).await?;
+    let rows: Vec<Party> = all(&ctx, PARTIES, id).await?;
+    Reply::json(&rows.into_iter().map(resolve).collect::<Vec<_>>())
+}
+
+async fn party(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Party = found(&ctx, PARTY, ctx.id("party_id")?).await?;
+    may_open(&ctx, &user, &row.contract_id.0).await?;
+    Reply::json(&resolve(row))
+}
+
+#[derive(sqlx::FromRow)]
+struct Counterparty {
+    counterparty_type: String,
+    counterparty_id: Option<Id>,
+    #[sqlx(flatten)]
+    directory: Directory,
+}
+
+const COUNTERPARTY: &str = "\
+    SELECT t.counterparty_type, t.counterparty_id, c.company_name, c.first_name, c.last_name, c.legal_name, \
+           s.trade_name, s.legal_name AS registered_name, NULL::text AS full_name, NULL::text AS email \
+      FROM oe_contracts_contract t \
+      LEFT JOIN oe_contacts_contact c ON c.id = t.counterparty_id \
+      LEFT JOIN oe_subcontractors_subcontractor s ON s.id = t.counterparty_id \
+     WHERE t.id = $1";
+
+#[derive(Serialize)]
+struct Overview<'a> {
+    contract_id: &'a str,
+    counterparty_type: String,
+    counterparty_id: Option<Id>,
+    resolved_name: Option<String>,
+}
+
+async fn counterparty(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("contract_id")?;
+    may_open(&ctx, &user, id).await?;
+    let row: Counterparty = found(&ctx, COUNTERPARTY, id).await?;
+    let (contact, subcontractor) = (contact_name(&row.directory), subcontractor_name(&row.directory));
+    let resolved_name =
+        if row.counterparty_type == "subcontractor" { subcontractor.or(contact) } else { contact.or(subcontractor) };
+    let Counterparty { counterparty_type, counterparty_id, .. } = row;
+    Reply::json(&Overview { contract_id: id, counterparty_type, counterparty_id, resolved_name })
+}
+
+const DOCUMENTS: &str = rows!(
+    "t.id, t.contract_id, t.document_id, t.doc_role, t.title, t.version, t.metadata::text AS metadata",
+    "oe_contracts_document",
+    "t.contract_id = "
+);
+
+async fn documents(ctx: Ctx, user: Principal) -> Outcome {
+    let role = filter(&ctx, "doc_role")?;
+    may_open(&ctx, &user, ctx.id("contract_id")?).await?;
+    Reply::json(&narrowed::<Document>(&ctx, DOCUMENTS, " AND t.doc_role = ", role).await?)
+}
+
+const EXTENSIONS: &str = rows!(
+    "t.id, t.contract_id, t.eot_number, t.cause_category, t.description, t.days_claimed, t.days_granted, \
+     t.claim_date, t.decision_date, t.status, t.revised_completion_date, t.linked_delay_event_id, \
+     t.metadata::text AS metadata",
+    "oe_contracts_eot_claim",
+    "t.contract_id = "
+);
+
+async fn extensions(ctx: Ctx, user: Principal) -> Outcome {
+    let status = filter(&ctx, "status")?;
+    may_open(&ctx, &user, ctx.id("contract_id")?).await?;
+    Reply::json(&narrowed::<Extension>(&ctx, EXTENSIONS, " AND t.status = ", status).await?)
+}
+
+const MILESTONES: &str =
+    rows!(milestone_columns!(), "oe_contracts_milestone", "t.contract_id = $1 ORDER BY t.planned_date, t.code");
+const MILESTONE: &str = rows!(milestone_columns!(), "oe_contracts_milestone", "t.id = $1");
+
+async fn milestones(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("contract_id")?;
+    may_open(&ctx, &user, id).await?;
+    Reply::json(&all::<Milestone>(&ctx, MILESTONES, id).await?)
+}
+
+async fn milestone(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Milestone = found(&ctx, MILESTONE, ctx.id("milestone_id")?).await?;
+    may_open(&ctx, &user, &row.contract_id.0).await?;
+    Reply::json(&row)
+}
+
+const CLAIMS: &str = rows!(claim_columns!(), "oe_contracts_progress_claim", "t.contract_id = ");
+const CLAIM: &str = rows!(claim_columns!(), "oe_contracts_progress_claim", "t.id = $1");
+
+async fn claims(ctx: Ctx, user: Principal) -> Outcome {
+    let page = page(&ctx)?;
+    let contract = ask::required(ask::id(&ctx, "contract_id")?)?;
+    let status = filter(&ctx, "status")?;
+    may_open(&ctx, &user, contract).await?;
+    let mut counted =
+        QueryBuilder::<Postgres>::new("SELECT count(*) FROM oe_contracts_progress_claim t WHERE t.contract_id = ");
+    let mut query = QueryBuilder::<Postgres>::new(CLAIMS);
+    for builder in [&mut counted, &mut query] {
+        builder.push_bind(contract);
+        if let Some(status) = status {
+            builder.push(" AND t.status = ").push_bind(status);
+        }
+    }
+    query.push(" ORDER BY t.created_at DESC LIMIT ").push_bind(page.limit);
+    query.push(" OFFSET ").push_bind(page.offset);
+    let total: i64 = counted.build_query_scalar().fetch_one(&ctx.pool).await.map_err(failed)?;
+    let items: Vec<Claim> = query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&Listed { items, total, offset: page.offset, limit: page.limit })
+}
+
+async fn claim(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Claim = found(&ctx, CLAIM, ctx.id("claim_id")?).await?;
+    may_open(&ctx, &user, &row.contract_id.0).await?;
+    Reply::json(&row)
+}
+
+async fn claim_lines(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("claim_id")?;
+    let contract: Option<Id> = sqlx::query_scalar("SELECT contract_id FROM oe_contracts_progress_claim WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    may_open(&ctx, &user, &contract.ok_or(MISSING)?.0).await?;
+    let rows: Vec<ClaimLine> = all(&ctx, CLAIM_LINES, id).await?;
+    if rows.iter().any(ClaimLine::has_finding) {
+        return Err(Stop::Forward("a valuation finding, which Python words"));
+    }
+    Reply::json(&rows)
+}

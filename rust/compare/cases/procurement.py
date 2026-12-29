@@ -1,0 +1,304 @@
+"""Procurement: the orders of a project, one order, its retention releases, the goods receipts."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from kit import Case, World
+
+TABLES = [
+    "oe_procurement_gr_cert",
+    "oe_procurement_gr_item",
+    "oe_procurement_goods_receipt",
+    "oe_procurement_po_retainage_release",
+    "oe_procurement_po_item",
+    "oe_procurement_po",
+    "oe_finance_invoice",
+    "oe_costmodel_cost_line",
+    "oe_contacts_contact",
+]
+ROOT = "/api/v1/procurement"
+START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
+ID = "b0b0b0b0-0000-4000-8000-0000000000{:02}"
+FULL, BARE, FOREIGN, ARCHIVED, ODD = (ID.format(i) for i in range(5))
+RECEIPT, BARE_RECEIPT, FOREIGN_RECEIPT = (ID.format(i) for i in range(10, 13))
+COMPANY, PERSON, REGISTERED, MAILED, NAMELESS = (ID.format(i) for i in range(20, 25))
+COST_LINE, POSITION = ID.format(30), ID.format(31)
+UNKNOWN = ID.format(99)
+
+BASE = {
+    ROOT + "/{po_id}": f"{ROOT}/{FULL}",
+    ROOT + "/{po_id}/retainage-releases/": f"{ROOT}/{FULL}/retainage-releases/",
+    ROOT + "/goods-receipts/": ROOT + "/goods-receipts/?project_id={shared}",
+}
+
+_MANY = """
+    INSERT INTO oe_procurement_po (id, created_at, updated_at, project_id, po_number, po_type, currency_code,
+        amount_subtotal, tax_amount, amount_total, status, vendor_contact_id, retention_percent)
+    SELECT gen_random_uuid()::text, $1::timestamptz - i * interval '1 minute', $1, $2,
+           'PO-' || lpad(i::text, 3, '0'), 'standard', 'EUR', i::text, '0', (i * 3)::text || '.50',
+           CASE i % 3 WHEN 0 THEN 'draft' WHEN 1 THEN 'issued' ELSE 'cancelled' END,
+           CASE WHEN i % 4 = 0 THEN $4 END, i % 11
+      FROM generate_series(1, $3::int) AS i"""
+_LINES = """
+    INSERT INTO oe_procurement_po_item (id, created_at, updated_at, po_id, description, quantity, unit_rate,
+                                        amount, sort_order)
+    SELECT gen_random_uuid()::text, $1, $1, o.id, 'line ' || n, n::text, '1.50', (n * 1.5)::text, n
+      FROM oe_procurement_po o, generate_series(1, 3) AS n WHERE o.project_id = $2"""
+
+
+def when(minutes: int) -> dict[str, datetime]:
+    return {"created_at": START + timedelta(days=1, minutes=minutes), "updated_at": START}
+
+
+async def order(world: World, id: str, project: str, number: str, at: int, **values: Any) -> None:
+    row = {
+        "id": id,
+        "project_id": world.projects[project],
+        "po_number": number,
+        "po_type": "standard",
+        "currency_code": "EUR",
+        "amount_subtotal": "0",
+        "tax_amount": "0",
+        "amount_total": "0",
+        "status": "draft",
+        **when(at),
+        **values,
+    }
+    await world.add("oe_procurement_po", **row)
+
+
+async def contacts(world: World) -> None:
+    contact = {"contact_type": "supplier", "is_platform_user": False, "is_active": True}
+    await world.add("oe_contacts_contact", id=COMPANY, company_name=" Stahl_100% GmbH ", **contact)
+    await world.add("oe_contacts_contact", id=PERSON, first_name=" Åsa ", last_name="Öberg", **contact)
+    await world.add("oe_contacts_contact", id=REGISTERED, company_name="  ", legal_name="Holz AG", **contact)
+    await world.add("oe_contacts_contact", id=MAILED, primary_email="einkauf@example.org", **contact)
+    await world.add("oe_contacts_contact", id=NAMELESS, **contact)
+
+
+async def invoice(world: World, number: str, status: str, amount: str, **values: Any) -> None:
+    row = {
+        "project_id": world.projects["shared"],
+        "invoice_direction": "payable",
+        "invoice_number": number,
+        "invoice_date": "2026-03-01",
+        "currency_code": "EUR",
+        "amount_subtotal": Decimal(amount),
+        "tax_amount": Decimal("0"),
+        "retention_amount": Decimal("0"),
+        "amount_total": Decimal(amount),
+        "status": status,
+        **values,
+    }
+    await world.add("oe_finance_invoice", **row)
+
+
+async def invoices(world: World) -> None:
+    await invoice(world, "R-1", "approved", "100.10", purchase_order_id=FULL)
+    await invoice(world, "R-2", "paid", "50", currency_code=" eur ", metadata=json.dumps({"po_id": FULL}))
+    credit = json.dumps({"einvoice": {"type_code": "381"}})
+    await invoice(world, "R-3", "pending", "25.05", purchase_order_id=FULL, metadata=credit)
+    await invoice(world, "R-4", "sent", "7", purchase_order_id=FULL, currency_code="")
+    await invoice(world, "R-5", "sent", "999", purchase_order_id=FULL, currency_code="USD")
+    await invoice(world, "R-6", "draft", "999", purchase_order_id=FULL)
+    await invoice(world, "R-7", "paid", "999", purchase_order_id=FULL, invoice_direction="receivable")
+
+
+async def receipts(world: World, line: str) -> None:
+    for at, (id, po, status) in enumerate(
+        ((RECEIPT, FULL, "confirmed"), (BARE_RECEIPT, BARE, "draft"), (FOREIGN_RECEIPT, FOREIGN, "draft"))
+    ):
+        await world.add(
+            "oe_procurement_goods_receipt",
+            id=id,
+            po_id=po,
+            receipt_date="2026-03-10",
+            status=status,
+            delivery_note_number="LS-7" if at == 0 else None,
+            notes="Zwei Paletten" if at == 0 else None,
+            metadata='{"b": 2.50}',
+            **when(at),
+        )
+    first = await world.add(
+        "oe_procurement_gr_item",
+        receipt_id=RECEIPT,
+        po_item_id=line,
+        quantity_ordered="10.00",
+        quantity_received="7.5",
+        quantity_rejected="0",
+        serial_numbers='["S-1", "S-2"]',
+    )
+    await world.add(
+        "oe_procurement_gr_item",
+        receipt_id=RECEIPT,
+        quantity_ordered="2",
+        quantity_received="0",
+        quantity_rejected="1.250",
+        rejection_reason="nass",
+    )
+    for at, kind in enumerate(("mill_test", "ce")):
+        await world.add(
+            "oe_procurement_gr_cert",
+            receipt_id=RECEIPT,
+            gr_item_id=first,
+            certificate_type=kind,
+            certificate_number=f"Z-{at}",
+            **when(2 - at),
+        )
+
+
+async def seed(world: World) -> None:
+    await contacts(world)
+    many = min(world.scale, 3000)
+    await world.db.execute(_MANY, START, world.projects["shared"], many, PERSON)
+    await world.db.execute(_LINES, START, world.projects["shared"])
+    await order(
+        world,
+        FULL,
+        "shared",
+        "PO-9001",
+        3,
+        vendor_contact_id=COMPANY,
+        po_type="blanket",
+        issue_date="2026-03-05",
+        delivery_date="2026-04-05",
+        amount_subtotal="1000.00",
+        tax_amount="190.00",
+        amount_total="1190.00",
+        tax_rate_pct="19",
+        status="issued",
+        payment_terms="30 Tage",
+        notes='Süd "A"\n',
+        created_by=world.people["ben"],
+        metadata='{"supplier_name": "not shown", "n": 1.50}',
+        retention_percent=Decimal("5"),
+        retain_on_receipt=True,
+        retainage_released_amount="10.5",
+    )
+    await order(world, BARE, "shared", "X-1", 2, metadata='{"supplier_name": "  Kiosk Süd  "}')
+    for at, (vendor, released) in enumerate(
+        ((PERSON, "0"), (REGISTERED, "1000"), (MAILED, ""), (NAMELESS, "0"), (UNKNOWN, "0"), ("", "0"))
+    ):
+        await order(
+            world,
+            ID.format(40 + at),
+            "own",
+            f"PO-{at:03}",
+            at,
+            vendor_contact_id=vendor,
+            amount_total="0.03",
+            retention_percent=Decimal("0.5"),
+            retainage_released_amount=released,
+        )
+    await order(world, FOREIGN, "foreign", "PO-001", 1)
+    await order(world, ARCHIVED, "archived", "PO-001", 1)
+    await order(world, ODD, "company", "PO-001", 1, amount_total="1e3")
+
+    await world.add(
+        "oe_costmodel_cost_line",
+        id=COST_LINE,
+        project_id=world.projects["shared"],
+        code="03.10",
+        boq_position_id=POSITION,
+    )
+    lines = []
+    for at in (2, 1):
+        lines.append(
+            await world.add(
+                "oe_procurement_po_item",
+                po_id=FULL,
+                description=f"Stahl {at}",
+                quantity="10.00",
+                unit="t",
+                unit_rate="50.0000",
+                amount="500.00",
+                sort_order=at,
+                cost_line_id=COST_LINE if at == 1 else None,
+                requires_inspection=at == 1,
+                **when(at),
+            )
+        )
+    for at in range(3):
+        await world.add(
+            "oe_procurement_po_retainage_release",
+            po_id=FULL,
+            release_date=f"2026-0{at + 4}-01",
+            release_amount=Decimal("3.5"),
+            release_reason="Abnahme" if at == 0 else None,
+            released_by_id=world.people["ben"] if at == 0 else None,
+            **when(at),
+        )
+    await invoices(world)
+    await receipts(world, lines[0])
+    for table in TABLES:
+        await world.db.execute(f"ANALYZE {table}")
+
+
+def items(wanted: int):  # noqa: ANN201
+    return lambda body: len(body["items"]) == wanted
+
+
+def full(body: dict[str, Any]) -> bool:
+    figures = ("vendor_name", "retainage_amount", "retainage_held", "invoiced_net", "invoice_count")
+    return [body[name] for name in figures] == ["Stahl_100% GmbH", "59.5000", "49.0000", "132.05", 4]
+
+
+LIST = ROOT + "/?project_id="
+NEXT = ROOT + "/next-number/?project_id="
+GOODS = ROOT + "/goods-receipts/"
+EMPTY = [
+    Case("no orders", LIST + "{shared}", check=lambda body: body["total"] == 0 and body["limit"] == 50),
+    Case("the first number", NEXT + "{shared}", check=lambda body: body == {"po_number": "PO-001"}),
+    Case("no receipts", GOODS + "?project_id={shared}", check=items(0)),
+]
+CASES = [
+    Case("the register", LIST + "{shared}", check=items(50)),
+    Case("the register, German", LIST + "{shared}", headers={"Accept-Language": "de"}),
+    Case("the largest page", LIST + "{shared}&limit=100", check=items(100)),
+    Case("a page", LIST + "{shared}&limit=6&offset=2", check=items(6)),
+    Case("a page after the end", LIST + "{shared}&offset=1000000", check=items(0)),
+    Case("by status", LIST + "{shared}&status=issued"),
+    Case("by an empty status", LIST + "{shared}&status=", check=items(0)),
+    Case("by vendor", LIST + "{shared}&vendor_contact_id=" + COMPANY, check=items(1)),
+    Case("search by number", LIST + "{shared}&search=po-900", check=items(1)),
+    Case("search by company", LIST + "{shared}&search=stahl_100%25", check=items(1)),
+    Case("search by surname", LIST + "{shared}&search=%C3%B6berg&limit=5", check=items(5)),
+    Case("search of blanks", LIST + "{shared}&search=%20%20", check=items(50)),
+    Case("search that finds nothing", LIST + "{shared}&search=%5C", check=items(0)),
+    Case("search too long", LIST + "{shared}&search=" + "a" * 101, expect=422, by="python"),
+    *(
+        Case(f"the register with {query}", f"{LIST}{{shared}}&{query}", expect=422, by="python")
+        for query in ("limit=0", "limit=101", "offset=-1", "limit=x")
+    ),
+    Case("orders of no project", ROOT + "/", expect=422, by="python"),
+    Case("vendors in every form", LIST + "{own}", who="lead", check=items(6)),
+    Case("an odd amount", LIST + "{company}", who="lead", expect=0, by="python"),
+    Case("a full order", f"{ROOT}/{FULL}", check=full),
+    Case("a bare order", f"{ROOT}/{BARE}", check=lambda body: body["vendor_name"] == "Kiosk Süd"),
+    Case("unknown order", f"{ROOT}/{UNKNOWN}", expect=404),
+    Case("foreign order", f"{ROOT}/{FOREIGN}", who="stranger", expect=404),
+    Case("foreign order, administrator", f"{ROOT}/{FOREIGN}", who="admin"),
+    Case("order of an archived project", f"{ROOT}/{ARCHIVED}", who="lead"),
+    Case("order id that is none", f"{ROOT}/nothing", expect=0, by="python"),
+    Case("next number", NEXT + "{shared}", check=lambda body: body == {"po_number": "PO-9002"}),
+    Case("next number after other forms", NEXT + "{own}", who="lead"),
+    Case("releases", f"{ROOT}/{FULL}/retainage-releases/", check=items(3)),
+    Case("releases, a page", f"{ROOT}/{FULL}/retainage-releases/?limit=1&offset=1", check=items(1)),
+    Case("no releases", f"{ROOT}/{BARE}/retainage-releases/", check=items(0)),
+    Case("releases with a bad page", f"{ROOT}/{FULL}/retainage-releases/?limit=501", expect=422, by="python"),
+    Case("releases of an unknown order", f"{ROOT}/{UNKNOWN}/retainage-releases/", expect=404),
+    Case("releases of a foreign order", f"{ROOT}/{FOREIGN}/retainage-releases/", who="stranger", expect=404),
+    Case("receipts of a project", GOODS + "?project_id={shared}", check=items(2)),
+    Case("receipts of an order", GOODS + "?po_id=" + FULL, check=items(1)),
+    Case("receipts, the project wins", GOODS + "?project_id={shared}&po_id=" + FOREIGN, check=items(2)),
+    Case("receipts by status", GOODS + "?project_id={shared}&status=confirmed", check=items(1)),
+    Case("receipts, a page", GOODS + "?project_id={shared}&limit=1&offset=1", check=items(1)),
+    Case("receipts of nothing", GOODS, expect=0, by="python"),
+    Case("receipts of an unknown order", GOODS + "?po_id=" + UNKNOWN, expect=404),
+    Case("receipts of a foreign order", GOODS + "?po_id=" + FOREIGN, who="stranger", expect=404),
+    Case("receipts of a foreign project", GOODS + "?project_id={foreign}", who="stranger", expect=404),
+    Case("receipts of a project that is none", GOODS + "?project_id=nothing", expect=422, by="python"),
+    Case("receipts with a bad page", GOODS + "?project_id={shared}&limit=101", expect=422, by="python"),
+]
