@@ -1,5 +1,6 @@
 """Supplier catalogues: net prices under every kind of discount, long price books and stock."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -32,6 +33,21 @@ ITEM = ITEMS + "/{item_bolt}/"
 ENTRIES = ROOT + "price-lists/{list_%s}/entries"
 
 
+_ITEMS = """
+INSERT INTO oe_supplier_catalogs_catalog_item
+    (id, sku, name, unit_of_measure, reorder_point, active, created_at, updated_at)
+SELECT found, 'T-' || lpad((at - 1)::text, 6, '0'), 'Bulk item ' || (at - 1), 'pcs', 0, true, $2, $2
+FROM unnest($1::text[]) WITH ORDINALITY AS b(found, at)
+"""
+_ENTRIES = """
+INSERT INTO oe_supplier_catalogs_catalog_entry
+    (id, price_list_id, catalog_item_id, unit_price, min_order_qty, lead_time_days, created_at, updated_at)
+SELECT gen_random_uuid()::text, $1, found,
+       (((at - 1) % 97)::text || '.' || lpad(((at - 1) % 9973)::text, 4, '0'))::numeric, 1, 7, $3, $3
+FROM unnest($2::text[]) WITH ORDINALITY AS b(found, at)
+"""
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
     start = datetime(2025, 1, 1, tzinfo=UTC)
@@ -58,7 +74,10 @@ async def seed(world: World) -> None:
     bolt = await item("T-BOLT", "Bolt M8 100%_Ø", category_id=kid, manufacturer="ACME Ü", gtin="4006381333931")
     world.objects["item_bolt"] = bolt
     world.objects["item_bare"] = await item("T-BARE", "Nothing on file for it", mpn="MPN-77")
-    bulk = [await item(f"T-{i:06}", f"Bulk item {i}") for i in range(max(world.scale, 600))]
+    # Python loads every entry of a vendor's lists to count them, so their number stays moderate.
+    many = min(max(world.scale, 600), 20000)
+    bulk = [str(uuid.uuid5(uuid.NAMESPACE_OID, f"bulk {i}")) for i in range(many)]
+    await world.db.execute(_ITEMS, bulk, start)
 
     async def vendor(key: str, status: str = "active", **more: object) -> str:
         found = await add(
@@ -108,8 +127,7 @@ async def seed(world: World) -> None:
         more = {"discount_pct": Decimal("12.5"), "discount_source": "manual"} if key == "manual" else {}
         price = "5.0000" if key in ("plain", "quick") else "10.0000"
         await entry(lists[key], bolt, price, lead=1 if key == "quick" else 7, vendor_sku=f"V-{key}", **more)
-    for at, found in enumerate(bulk):
-        await entry(lists["fixed"], found, f"{at % 97}.{at % 9973:04}")
+    await world.db.execute(_ENTRIES, lists["fixed"], bulk, start)
     await price_list("draft", vendors["fixed"], "draft", valid_to="2000-01-01", valid_from="1999-01-01")
     await price_list("empty", vendors["plain"], "draft", valid_to="2099-12-31T00:00:00", uploaded_by="x")
 

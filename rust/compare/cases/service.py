@@ -34,6 +34,15 @@ def moment(days: float) -> str:
     return (datetime.now(UTC) + timedelta(days=days)).isoformat()
 
 
+_BULK = """
+INSERT INTO oe_service_ticket
+    (id, contract_id, ticket_number, title, description, priority, reported_at, status, created_at, updated_at)
+SELECT gen_random_uuid()::text, $1, 'B-' || lpad(i::text, 6, '0'), 'Bulk', '', 'low',
+       '2025-01-01T00:00:00.' || lpad(i::text, 6, '0') || '+00:00', 'closed', $2, $2
+FROM generate_series(0, $3::int - 1) AS i
+"""
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
     start = datetime(2025, 1, 1, tzinfo=UTC)
@@ -110,17 +119,8 @@ async def seed(world: World) -> None:
                     unit_rate=Decimal("0.0001"),
                     total=Decimal("0.00"),
                 )
-    for i in range(max(world.scale, 300)):
-        await add(
-            "oe_service_ticket",
-            contract_id=world.objects["contract_shared"],
-            ticket_number=f"B-{i:06}",
-            title="Bulk",
-            description="",
-            priority="low",
-            reported_at=f"2025-01-01T00:00:00.{i:06}+00:00",
-            status="closed",
-        )
+    # Python loads every ticket of a listed contract, so their number stays in the thousands.
+    await world.db.execute(_BULK, world.objects["contract_shared"], start, min(max(world.scale, 300), 5000))
 
 
 def numbers(key: str, *wanted: str) -> object:
