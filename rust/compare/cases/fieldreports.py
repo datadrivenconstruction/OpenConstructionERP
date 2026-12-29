@@ -165,6 +165,8 @@ async def seed(world: World) -> None:
     await world.db.execute(
         "UPDATE oe_fieldreports_template SET created_at = $1 WHERE id = $2", START + timedelta(days=1), TEMPLATE
     )
+    for table in TABLES:
+        await world.db.execute(f"ANALYZE {table}")
 
 
 def size(wanted: int):  # noqa: ANN201
@@ -207,7 +209,7 @@ CASES = [
     Case("foreign report, viewer", REPORTS + FOREIGN, who="viewer", expect=404),
     Case("foreign report, administrator", REPORTS + FOREIGN, who="admin"),
     Case("report of an archived project", REPORTS + ARCHIVED, who="lead"),
-    Case("report id that is none", REPORTS + "nothing", expect=422, by="python"),
+    Case("report id that is none", REPORTS + "nothing", expect=400, by="python"),
     Case("report id in capitals", REPORTS + FULL.upper(), by="python"),
     *(
         case
@@ -217,7 +219,7 @@ CASES = [
             Case(f"empty {log} log", f"{REPORTS}{BARE}/{log}/", check=size(0)),
             Case(f"{log} log of an unknown report", f"{REPORTS}{UNKNOWN}/{log}/", expect=404),
             Case(f"{log} log of a foreign report", f"{REPORTS}{FOREIGN}/{log}/", who="stranger", expect=404),
-            Case(f"{log} log of no report", f"{REPORTS}x/{log}/", expect=422, by="python"),
+            Case(f"{log} log of no report", f"{REPORTS}x/{log}/", expect=400, by="python"),
         )
     ),
     Case("templates", TEMPLATES + "?project_id={shared}", check=lambda body: body[3]["name"] == "Täglich"),

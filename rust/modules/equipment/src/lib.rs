@@ -15,6 +15,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
+use sqlx::{Postgres, QueryBuilder};
 
 const READ: &str = "equipment.read";
 
@@ -275,31 +276,44 @@ struct WorkOrder {
     updated_at: String,
 }
 
-macro_rules! orders {
-    () => {
-        " FROM oe_equipment_work_order o WHERE ($1::text IS NULL OR o.equipment_id = $1) \
-         AND ($2::text IS NULL OR o.status = $2)"
-    };
-}
-
-const ORDER_COUNT: &str = concat!("SELECT count(*)", orders!());
+const ORDER_COUNT: &str = "\
+    SELECT count(*) FROM oe_equipment_work_order \
+     WHERE ($1::text IS NULL OR equipment_id = $1) AND ($2::text IS NULL OR status = $2)";
 const ORDERS: &str = concat!(
     "SELECT o.id, o.equipment_id, o.schedule_id, o.scheduled_for, o.completed_at, o.status, o.technician_id, ",
     "o.work_summary, o.cost, o.currency, o.metadata::text AS metadata, ",
     moment!("o.created_at"),
     " AS created, ",
     moment!("o.updated_at"),
-    " AS updated_at",
-    orders!(),
-    " ORDER BY o.created_at DESC LIMIT $3 OFFSET $4",
+    " AS updated_at FROM oe_equipment_work_order o WHERE true",
 );
+
+/// Complete a query with only the conditions that are asked for, as Python does: the plan decides the
+/// order of ties, and a condition that may be empty can lead to another plan.
+fn filtered(
+    mut query: QueryBuilder<Postgres>,
+    machine: Option<&str>,
+    status: Option<&str>,
+    order: &'static str,
+    page: &PageQuery,
+) -> QueryBuilder<Postgres> {
+    if let Some(machine) = machine {
+        query.push(" AND equipment_id = ").push_bind(machine);
+    }
+    if let Some(status) = status {
+        query.push(" AND status = ").push_bind(status);
+    }
+    query.push(" ORDER BY ").push(order).push(" DESC LIMIT ").push_bind(page.limit);
+    query.push(" OFFSET ").push_bind(page.offset);
+    query
+}
 
 async fn work_orders(ctx: Ctx, _: Principal) -> Outcome {
     let (machine, status) = (ask::id(&ctx, "equipment_id")?, ctx.query("status"));
     let page = page(&ctx)?;
     let total = sqlx::query_scalar(ORDER_COUNT).bind(machine).bind(status).fetch_one(&ctx.pool).await?;
-    let rows = sqlx::query_as(ORDERS).bind(machine).bind(status).bind(page.limit).bind(page.offset);
-    let items: Vec<WorkOrder> = rows.fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut rows = filtered(QueryBuilder::new(ORDERS), machine, status, "o.created_at", &page);
+    let items: Vec<WorkOrder> = rows.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&Page { items, total, offset: page.offset, limit: page.limit })
 }
 
@@ -326,9 +340,7 @@ const RENTALS: &str = concat!(
     moment!("r.created_at"),
     " AS created_at, ",
     moment!("r.updated_at"),
-    " AS updated_at FROM oe_equipment_rental r WHERE r.project_id = $1 ",
-    "AND ($2::text IS NULL OR r.equipment_id = $2) AND ($3::text IS NULL OR r.status = $3) ",
-    "ORDER BY r.start_date DESC LIMIT $4 OFFSET $5",
+    " AS updated_at FROM oe_equipment_rental r WHERE r.project_id = ",
 );
 
 struct RentalFilter<'a> {
@@ -346,8 +358,10 @@ impl<'a> RentalFilter<'a> {
 /// The rentals of one project. Those of every project a user may open are left to Python.
 async fn rentals(ctx: Ctx, _: Principal) -> Outcome {
     let RentalFilter { machine, status, page } = RentalFilter::read(&ctx)?;
-    let rows = sqlx::query_as(RENTALS).bind(ctx.project()?).bind(machine).bind(status);
-    let rows: Vec<Rental> = rows.bind(page.limit).bind(page.offset).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut query = QueryBuilder::new(RENTALS);
+    query.push_bind(ctx.project()?);
+    let mut query = filtered(query, machine, status, "r.start_date", &page);
+    let rows: Vec<Rental> = query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&rows)
 }
 
