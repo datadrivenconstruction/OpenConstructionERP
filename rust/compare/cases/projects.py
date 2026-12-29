@@ -195,11 +195,11 @@ def full(body: dict[str, Any]) -> bool:
     )
 
 
-def changed(name: str, project: str = "own", by: str = "rust", expect: int = 200, **stored: Any) -> list[Case]:
+def changed(title: str, /, project: str = "own", by: str = "rust", expect: int = 200, **stored: Any) -> list[Case]:
     """One project, and the list it is in, with other values stored. Later cases see them too."""
     before = having("oe_projects_project", project, **stored)
     return [
-        Case(f"{name}: {what}", path, who="lead", by=by, before=before, expect=expect)
+        Case(f"{title}: {what}", path, who="lead", by=by, before=before, expect=expect)
         for what, path in (("project", LIST + "{" + project + "}"), ("list", LIST))
     ]
 
