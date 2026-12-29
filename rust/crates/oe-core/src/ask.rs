@@ -1,6 +1,7 @@
 //! Query values as FastAPI reads them. What it would refuse, and any spelling that is not certain
 //! to be read alike, is Python's to answer.
 
+use sqlx::{Postgres, QueryBuilder};
 use time::{Date, Month};
 
 use crate::{Ctx, Stop, text};
@@ -55,6 +56,37 @@ pub fn day(ctx: &Ctx, name: &str) -> Result<Option<Date>, Stop> {
     sure(read_day(value))
 }
 
+/// A query that takes its conditions as the parameters ask for them.
+pub struct Select<'a> {
+    sql: QueryBuilder<'a, Postgres>,
+    narrowed: bool,
+}
+
+impl<'a> Select<'a> {
+    /// Starts with `SELECT .. FROM ..`, without a condition.
+    #[must_use]
+    pub fn new(sql: &'a str) -> Self {
+        Self { sql: QueryBuilder::new(sql), narrowed: false }
+    }
+
+    /// `test` is a column with its operator, such as `t.status =`. Without a value nothing changes.
+    #[must_use]
+    pub fn only(mut self, test: &str, value: Option<&'a str>) -> Self {
+        if let Some(value) = value {
+            self.sql.push(if self.narrowed { " AND " } else { " WHERE " }).push(test).push(" ").push_bind(value);
+            self.narrowed = true;
+        }
+        self
+    }
+
+    /// The order has to end in a unique column, so that no row changes its page.
+    #[must_use]
+    pub fn page(mut self, order: &str, limit: i64, offset: i64) -> QueryBuilder<'a, Postgres> {
+        self.sql.push(" ORDER BY ").push(order).push(" LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
+        self.sql
+    }
+}
+
 fn read_day(text: &str) -> Option<Date> {
     let shape = text.bytes().enumerate().all(|(at, b)| if at == 4 || at == 7 { b == b'-' } else { b.is_ascii_digit() });
     if text.len() != 10 || !shape || text.starts_with("0000") {
@@ -67,6 +99,16 @@ fn read_day(text: &str) -> Option<Date> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn conditions() {
+        let asked =
+            Select::new("SELECT 1 FROM x t").only("t.a =", None).only("t.b =", Some("b")).only("t.c <=", Some("c"));
+        assert_eq!(
+            asked.page("t.d, t.id", 5, 0).sql(),
+            "SELECT 1 FROM x t WHERE t.b = $1 AND t.c <= $2 ORDER BY t.d, t.id LIMIT $3 OFFSET $4"
+        );
+    }
 
     #[test]
     fn days() {
