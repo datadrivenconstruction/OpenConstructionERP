@@ -4,7 +4,7 @@ use std::net::IpAddr;
 
 use axum::{body::Body, response::Response};
 use http::{
-    HeaderMap, HeaderValue, Request, StatusCode, Uri,
+    HeaderMap, HeaderValue, Method, Request, StatusCode, Uri,
     header::{CONNECTION, CONTENT_TYPE, EXPECT, TRANSFER_ENCODING, UPGRADE},
 };
 use hyper_util::rt::TokioIo;
@@ -49,6 +49,8 @@ pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Res
     let Some(uri) = address(app, request.uri()) else {
         return failure(StatusCode::BAD_REQUEST, "This address cannot be forwarded");
     };
+    let write = !matches!(*request.method(), Method::GET | Method::HEAD | Method::OPTIONS);
+    let write = write.then(|| request.uri().path().to_owned());
     *request.uri_mut() = uri;
     *request.version_mut() = http::Version::HTTP_11;
     let upgrade = wants_upgrade(request.headers());
@@ -67,7 +69,12 @@ pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Res
         switch(headers, protocol);
     }
 
-    let mut answer = match app.upstream.request(request).await {
+    let answer = app.upstream.request(request).await;
+    // Also after an error: the write may have happened.
+    if let Some(path) = write {
+        app.note_write(&path);
+    }
+    let mut answer = match answer {
         Ok(answer) => answer,
         Err(error) => {
             tracing::warn!(%error, "the Python server did not answer");

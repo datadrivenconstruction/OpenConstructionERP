@@ -15,6 +15,8 @@ pub struct Ctx {
     pub state: Arc<Export>,
     /// The language of the answer, as in the `Content-Language` header.
     pub language: &'static str,
+    /// How many writes to the module Python has answered through this server, for [`crate::Cache`].
+    pub writes: u64,
     path: Vec<(&'static str, String)>,
     query: Vec<(String, String)>,
 }
@@ -30,7 +32,7 @@ impl Ctx {
         query: &str,
     ) -> Self {
         let query = form_urlencoded::parse(query.as_bytes()).into_owned().collect();
-        Self { pool, settings, state, language, path, query }
+        Self { pool, settings, state, language, writes: 0, path, query }
     }
 
     /// Whether the user holds a permission, for an answer that says so. The permission a route

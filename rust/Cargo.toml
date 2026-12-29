@@ -29,7 +29,7 @@ serde_json = { version = "1.0.157", features = ["preserve_order"] }
 sha2 = "0.11"
 sqlx = { version = "0.9.1", default-features = false, features = ["derive", "postgres", "runtime-tokio", "tls-rustls-ring-native-roots", "time", "rust_decimal"] }
 time = "0.3.55"
-tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "time"] }
+tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tracing = "0.1.45"
 tracing-subscriber = { version = "0.3.24", default-features = false, features = ["ansi", "env-filter", "fmt"] }
 uuid = { version = "1.30", features = ["v4"] }

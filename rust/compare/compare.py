@@ -214,7 +214,10 @@ def memory(pid: int | None) -> dict[str, float]:
     return {"now_mb": round(int(kb["VmRSS"]) / 1024, 1), "highest_mb": round(int(kb["VmHWM"]) / 1024, 1)}
 
 
-async def timing(run: Run, path: str, rounds: int) -> dict[str, float]:
+async def timing(
+    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str]
+) -> dict[str, float]:
+    """Median and more, per side. `reset` empties the caches behind the route before each cold read."""
     headers = request_headers(Case("timing", path), run.world)
     row: dict[str, float] = {}
     for name, client in (("python", run.python), ("rust", run.rust)):
@@ -238,6 +241,16 @@ async def timing(run: Run, path: str, rounds: int) -> dict[str, float]:
         for _ in range(max(1, rounds // 16)):
             await asyncio.gather(*(get() for _ in range(16)))
         row[f"{name}_per_s_16"] = round(16 * max(1, rounds // 16) / (time.perf_counter() - start))
+        if reset:
+            cold = []
+            for _ in range(20):
+                for method, clear in reset:
+                    if (cleared := await client.request(method, clear, headers=admin)).status_code not in (200, 404):
+                        raise Setup(f"{method} {clear}: {cleared.status_code}")
+                start = time.perf_counter()
+                await get()
+                cold.append((time.perf_counter() - start) * 1000)
+            row[f"{name}_cold_ms"] = round(statistics.median(cold), 2)
     return row
 
 
@@ -445,7 +458,8 @@ async def compare(args: argparse.Namespace) -> int:
             async def refresh() -> None:
                 for file in files.values():
                     for method, path in getattr(file, "REFRESH", []):
-                        answer = await python.request(method, path, headers=admin)
+                        # Through Rust, which has to notice it as well.
+                        answer = await rust.request(method, path, headers=admin)
                         if answer.status_code >= 400 and answer.status_code != 404:
                             raise Setup(f"{method} {path}: {answer.status_code}")
 
@@ -471,16 +485,22 @@ async def compare(args: argparse.Namespace) -> int:
             await matrix_check(run, routes, admin)
             extra = await socket_check(args.python, base, world) + not_compared(run, routes)
             times = {
-                route["path"]: await timing(run, base_path(route, matching(route, run.reads)), args.rounds)
+                route["path"]: await timing(
+                    run,
+                    base_path(route, matching(route, run.reads)),
+                    args.rounds,
+                    getattr(files[route["module"]], "REFRESH", []),
+                    admin,
+                )
                 for route in routes
                 if not extra
             }
             for route in routes:
                 row = times.get(route["path"])
-                if row and route["state"] == "on" and row["rust_ms"] > row["python_ms"]:
-                    extra.append(
-                        f"{route['path']} is on and slower than Python: {row['rust_ms']} ms, {row['python_ms']} ms"
-                    )
+                for kind in ("ms", "cold_ms"):
+                    mine, theirs = (row.get(f"{name}_{kind}", 0) for name in ("rust", "python")) if row else (0, 0)
+                    if route["state"] == "on" and mine > theirs:
+                        extra.append(f"{route['path']} is on and slower than Python: {kind} {mine}, {theirs}")
             used |= {"oe-server at the end": memory(process.pid), "python at the end": memory(args.python_pid)}
     finally:
         process.kill()
@@ -529,6 +549,8 @@ async def compare(args: argparse.Namespace) -> int:
             f"{path:44} {row['python_ms']:8} {row['python_p95_ms']:8} {row['rust_ms']:8} {row['rust_p95_ms']:8}"
             f"   python {row['python_per_s_16']:.0f}, rust {row['rust_per_s_16']:.0f}"
         )
+        if "rust_cold_ms" in row:
+            print(f"{'  with empty caches':44} {row['python_cold_ms']:8} {'':8} {row['rust_cold_ms']:8}")
     return 1 if run.failed or extra else 0
 
 

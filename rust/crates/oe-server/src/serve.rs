@@ -1,9 +1,13 @@
 //! Decides for each request whether this server answers or Python does.
 
 use std::{
+    collections::HashMap,
     net::{IpAddr, SocketAddr},
     panic::AssertUnwindSafe,
-    sync::{Arc, Mutex, RwLock},
+    sync::{
+        Arc, Mutex, RwLock,
+        atomic::{AtomicU64, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -21,7 +25,7 @@ use hyper_util::{
     rt::{TokioExecutor, TokioTimer},
 };
 use oe_core::{
-    Access, Ctx, DATABASE_DOWN, Settings, Stop, auth, config::Pools, language, net::TrustedProxies,
+    Access, Ctx, DATABASE_DOWN, Settings, Stop, auth, config::Pools, language, module::segment, net::TrustedProxies,
     permissions::Export, projects,
 };
 
@@ -53,6 +57,8 @@ pub struct App {
     unreachable: Mutex<Option<Instant>>,
     /// Why nothing at all is answered here, as last logged.
     withheld: Mutex<Option<&'static str>>,
+    /// Per segment that has a route here: the writes Python has answered.
+    writes: HashMap<String, AtomicU64>,
     /// Per route: when the read was last repeated in Python.
     warmed: Mutex<Vec<Option<Instant>>>,
 }
@@ -74,6 +80,11 @@ impl App {
             unreachable: Mutex::default(),
             withheld: Mutex::default(),
             matrix: RwLock::default(),
+            writes: table
+                .entries
+                .iter()
+                .filter_map(|entry| Some((entry.segment.clone()?, AtomicU64::new(0))))
+                .collect(),
             warmed: Mutex::new(vec![None; table.entries.len()]),
             settings,
             table,
@@ -157,6 +168,17 @@ impl App {
         if let Ok(mut at) = self.unreachable.lock() {
             *at = Some(Instant::now());
         }
+    }
+
+    /// Python has answered a write to `path`.
+    pub fn note_write(&self, path: &str) {
+        if let Some(writes) = segment(path).and_then(|segment| self.writes.get(&segment)) {
+            writes.fetch_add(1, Ordering::AcqRel);
+        }
+    }
+
+    fn writes(&self, segment: Option<&str>) -> u64 {
+        segment.and_then(|segment| self.writes.get(segment)).map_or(0, |writes| writes.load(Ordering::Acquire))
     }
 
     fn warm_now(&self, index: usize) -> bool {
@@ -268,6 +290,7 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
     );
     let accept = headers.get(header::ACCEPT_LANGUAGE).and_then(|value| value.to_str().ok());
     ctx.language = language::resolve(ctx.query("locale"), accept);
+    ctx.writes = app.writes(entry.segment.as_deref());
     let language = ctx.language;
     if matches!(entry.route.access, Access::SignedIn | Access::Permission(_)) && ctx.asks_for_a_project() {
         return Err("a project in the query of a route that does not check one");

@@ -1,12 +1,13 @@
 """Costs: priced items per region."""
 
+import asyncio
 import uuid
 
 from kit import Case, Intended, World
 
 TABLES = ["oe_costs_item", "oe_costs_catalog"]
 STATS = "/api/v1/costs/regions/stats/"
-#: Clears nothing, but makes Python drop its cached totals after the seed.
+#: Clears nothing, but makes both servers drop their cached totals: after the seed and for the cold timing.
 REFRESH = [("DELETE", "/api/v1/costs/actions/clear-region/COMPARE_NONE")]
 
 _ITEMS = """
@@ -44,6 +45,8 @@ def regions(*names: str):  # noqa: ANN201
 
 async def one_more(world: World) -> None:
     await items(world, "PL_WARSAW", 1)
+    # Rust may hold the shared counts for five seconds.
+    await asyncio.sleep(6)
 
 
 EMPTY = [Case("no cost items", STATS, check=lambda body: body == [])]
@@ -70,7 +73,7 @@ CASES = [
         intended=Intended(
             "costs-stats-are-current",
             "Python keeps the shared counts for an hour in each process and only drops them for "
-            "writes that process made itself. Rust counts on every call.",
+            "writes that process made itself. Rust keeps them for five seconds.",
             fields=("body", "content-length"),
         ),
     ),

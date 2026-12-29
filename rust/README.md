@@ -38,8 +38,8 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    (package `oe-mod-<name>`) and a `src/lib.rs` with `pub fn module() -> Module`.
 2. Declare each route with name, full path, access and `State::On` or `State::Off`. A path with a
    parameter needs `Access::Project`, or `Access::NoProject` with a reason; the server does not
-   start otherwise. Read the Python router, service, dependencies and side effects first. A route
-   that writes stays in Python; one that fills a cache in the Python process uses `warming`.
+   start otherwise. Read the Python router, service and side effects first. A route that writes stays
+   in Python, one that fills a cache there uses `warming`; a `Cache` may hold what all users share.
 3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`, stored JSON through
    `json::record`, timestamps through `moment!`. Forward what the Python validation would refuse.
 4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`.
