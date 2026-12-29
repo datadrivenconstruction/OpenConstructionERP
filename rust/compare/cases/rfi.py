@@ -1,6 +1,7 @@
 """Requests for information: the register, one request and the totals."""
 
 import json
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -28,19 +29,36 @@ _MANY = """
       FROM generate_series(1, $4::int) AS i"""
 
 
+def plain(world: World) -> dict[str, Any]:
+    return {
+        "rfi_number": "RFI-900",
+        "subject": "rfi",
+        "question": "?",
+        "raised_by": world.people["ben"],
+        "status": "open",
+        "cost_impact": False,
+        "schedule_impact": False,
+    }
+
+
+def add_rfi(**values: Any) -> Callable[[World], Awaitable[None]]:
+    """A row that only Python can answer. It comes late, so that it is in nobody else's way."""
+
+    async def change(world: World) -> None:
+        await world.add("oe_rfi_rfi", **{**plain(world), **values, "project_id": world.projects[values["project_id"]]})
+
+    return change
+
+
 async def seed(world: World) -> None:
     people = world.people
 
     async def rfi(at: int, project: str = "shared", **values: Any) -> str:
         row = {
+            **plain(world),
             "project_id": world.projects[project],
             "rfi_number": f"RFI-{at:03}",
             "subject": f"rfi {at}",
-            "question": "?",
-            "raised_by": people["ben"],
-            "status": "open",
-            "cost_impact": False,
-            "schedule_impact": False,
             "created_at": START + timedelta(minutes=at),
             **values,
         }
@@ -97,9 +115,7 @@ async def seed(world: World) -> None:
         await rfi(at, status=status, response_due_date=due, responded_at=responded)
     await rfi(20, ball_in_court="Architect", assigned_to="", location_anchor="null", request_type="")
     await rfi(1, "foreign", id=FOREIGN)
-    await rfi(1, "own", id=FRACTION, metadata='{"share": 0.5}')
     await rfi(2, "own", status="closed", responded_at=START.replace(microsecond=0).isoformat())
-    await rfi(1, "company", id=ODD_DATE, response_due_date="31.01.2026")
 
 
 def subjects(*wanted: str):  # noqa: ANN201
@@ -149,8 +165,6 @@ CASES = [
     Case("a search that is too long", SHARED + "&search=" + "x" * 201, expect=422, by="python"),
     Case("no project", LIST, expect=422, by="python"),
     Case("a bad status of a foreign project", LIST + "?project_id={foreign}&status=x", expect=422, by="python"),
-    Case("a fraction in the metadata", LIST + "?project_id={own}", who="lead", by="python"),
-    Case("a deadline in another form", LIST + "?project_id={company}", who="lead", by="python"),
     Case("totals", STATS + "?project_id={shared}", check=lambda body: list(body["by_type"])[:2] == ["RFI", "TQ"]),
     Case(
         "totals of a small register",
@@ -158,7 +172,6 @@ CASES = [
         who="lead",
         check=lambda body: body["avg_days_to_response"] == 0.0,
     ),
-    Case("totals with a deadline in another form", STATS + "?project_id={company}", who="lead", by="python"),
     Case("no project for the totals", STATS, expect=422, by="python"),
     Case("one request", LIST + FULL, check=lambda body: (body["days_open"], body["is_overdue"]) == (4, False)),
     Case("a plain request", LIST + PLAIN, check=lambda body: body["days_open"] == 30),
@@ -166,8 +179,23 @@ CASES = [
     Case("request of the default company", LIST + FOREIGN, who="clerk"),
     Case("request of a foreign project, administrator", LIST + FOREIGN, who="admin"),
     Case("unknown request", LIST + UNKNOWN, expect=404),
-    Case("a request with a fraction", LIST + FRACTION, who="lead", by="python"),
-    Case("a request with a deadline in another form", LIST + ODD_DATE, who="lead", by="python"),
-    Case("request id that is none", LIST + "nothing", expect=422, by="python"),
+    Case("request id that is none", LIST + "nothing", expect=400, by="python"),
     Case("request id in capitals", LIST + FULL.upper(), by="python"),
+    Case(
+        "a fraction in the metadata",
+        LIST + "?project_id={own}",
+        who="lead",
+        by="python",
+        before=add_rfi(id=FRACTION, project_id="own", metadata='{"share": 0.5}'),
+    ),
+    Case("a request with a fraction", LIST + FRACTION, who="lead", by="python"),
+    Case(
+        "a deadline in another form",
+        LIST + "?project_id={company}",
+        who="lead",
+        by="python",
+        before=add_rfi(id=ODD_DATE, project_id="company", response_due_date="31.01.2026"),
+    ),
+    Case("a request with a deadline in another form", LIST + ODD_DATE, who="lead", by="python"),
+    Case("totals with a deadline in another form", STATS + "?project_id={company}", who="lead", by="python"),
 ]

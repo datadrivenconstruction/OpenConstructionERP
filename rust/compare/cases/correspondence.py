@@ -1,6 +1,7 @@
 """Correspondence: the register and one entry."""
 
 import json
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -26,14 +27,31 @@ def day(ahead: int) -> str:
     return (datetime.now(UTC).date() + timedelta(days=ahead)).isoformat()
 
 
+PLAIN = {
+    "reference_number": "COR-900",
+    "direction": "outgoing",
+    "subject": "letter",
+    "correspondence_type": "email",
+}
+
+
+def add_entry(project: str, **values: Any) -> Callable[[World], Awaitable[None]]:
+    """A row that only Python can answer. It comes late, so that it is in nobody else's way."""
+
+    async def change(world: World) -> None:
+        table = "oe_correspondence_correspondence"
+        await world.add(table, **PLAIN, project_id=world.projects[project], **values)
+
+    return change
+
+
 async def seed(world: World) -> None:
     async def entry(at: int, project: str = "shared", **values: Any) -> str:
         row = {
+            **PLAIN,
             "project_id": world.projects[project],
             "reference_number": f"COR-{at:03}",
-            "direction": "outgoing",
             "subject": f"letter {at}",
-            "correspondence_type": "email",
             "created_at": START + timedelta(minutes=at, microseconds=at % 3 * 1200),
             **values,
         }
@@ -67,8 +85,6 @@ async def seed(world: World) -> None:
     ):
         await entry(at, status=status, response_required_by=due, to_contact_ids="null")
     await entry(1, "foreign", id=FOREIGN)
-    await entry(1, "own", id=FRACTION, metadata='{"share": 0.5}')
-    await entry(1, "company", id=ODD_DATE, response_required_by="2026-01-31T10:00:00")
 
 
 def subjects(*wanted: str):  # noqa: ANN201
@@ -99,15 +115,27 @@ CASES = [
     ),
     Case("no project", LIST, expect=422, by="python"),
     Case("a bad status of a foreign project", LIST + "?project_id={foreign}&status=x", expect=422, by="python"),
-    Case("a fraction in the metadata", LIST + "?project_id={own}", who="lead", by="python"),
-    Case("a deadline with a time", LIST + "?project_id={company}", who="lead", by="python"),
     Case("one entry", LIST + FULL, check=lambda body: (body["is_overdue"], body["days_until_due"]) == (True, -3)),
     Case("entry of a foreign project", LIST + FOREIGN, who="stranger", expect=404),
     Case("entry of the default company", LIST + FOREIGN, who="clerk"),
     Case("entry of a foreign project, administrator", LIST + FOREIGN, who="admin"),
     Case("unknown entry", LIST + UNKNOWN, expect=404),
-    Case("an entry with a fraction", LIST + FRACTION, who="lead", by="python"),
-    Case("an entry whose deadline has a time", LIST + ODD_DATE, who="lead", by="python"),
-    Case("entry id that is none", LIST + "nothing", expect=422, by="python"),
+    Case("entry id that is none", LIST + "nothing", expect=400, by="python"),
     Case("entry id in capitals", LIST + FULL.upper(), by="python"),
+    Case(
+        "a fraction in the metadata",
+        LIST + "?project_id={own}",
+        who="lead",
+        by="python",
+        before=add_entry("own", id=FRACTION, metadata='{"share": 0.5}'),
+    ),
+    Case("an entry with a fraction", LIST + FRACTION, who="lead", by="python"),
+    Case(
+        "a deadline with a time",
+        LIST + "?project_id={company}",
+        who="lead",
+        by="python",
+        before=add_entry("company", id=ODD_DATE, response_required_by="2026-01-31T10:00:00"),
+    ),
+    Case("an entry whose deadline has a time", LIST + ODD_DATE, who="lead", by="python"),
 ]

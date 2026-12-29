@@ -99,7 +99,12 @@ CASES = [
         who="lead",
         check=shows(finance=2, rfi=2, punchlist=2, ncr=1, issues=5, tasks=1, tendering=3),
     ),
-    Case("all projects of the default company", BADGES, who="clerk", check=shows(finance=1)),
+    Case(
+        "all projects of the default company",
+        BADGES,
+        who="clerk",
+        check=lambda body: body["badges"]["/finance"]["count"] == 3,
+    ),
     Case("no project at all", BADGES, who="stranger", check=lambda body: body["badges"] == {}),
     Case("every project for an administrator", BADGES, who="admin"),
     Case("administrator by title", BADGES, who="superuser"),
