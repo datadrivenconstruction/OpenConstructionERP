@@ -25,12 +25,19 @@ fn fits(value: Decimal) -> bool {
 
 /// The product, unless it would have to be rounded.
 pub fn times(a: Decimal, b: Decimal) -> Option<Decimal> {
+    if a.is_zero() || b.is_zero() {
+        // The library drops the decimals of a product that is zero.
+        return Decimal::try_from_i128_with_scale(0, a.scale() + b.scale()).ok();
+    }
     let product = a.checked_mul(b)?;
     (product.scale() == a.scale() + b.scale() && fits(product)).then_some(product)
 }
 
-/// The sum, unless it would have to be rounded.
+/// The sum, unless it would have to be rounded. Adding zero does not widen the scale.
 pub fn plus(a: Decimal, b: Decimal) -> Option<Decimal> {
+    if a.is_zero() || b.is_zero() {
+        return Some(if a.is_zero() { b } else { a });
+    }
     let sum = a.checked_add(b)?;
     (sum.scale() == a.scale().max(b.scale()) && fits(sum)).then_some(sum)
 }
@@ -73,6 +80,8 @@ mod tests {
         let number = |text: &str| plain(text).unwrap();
         assert_eq!(times(number("1.50"), number("2.0")).unwrap().to_string(), "3.000");
         assert_eq!(plus(number("1.5"), number("0.25")).unwrap().to_string(), "1.75");
+        assert_eq!(times(number("0"), number("1.2345")).unwrap().to_string(), "0.0000");
+        assert_eq!(plus(number("0.00"), number("5")).unwrap(), number("5"));
         let long = number("1.234567890123456789");
         assert!(times(long, long).is_none());
         assert!(plus(number("9999999999999999999999999999"), number("0.5")).is_none());

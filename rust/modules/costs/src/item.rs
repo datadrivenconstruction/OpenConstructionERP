@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
-    browse::{no_catalog, visible},
+    browse::visible,
     hazards::hazards_in,
     not_found,
     number::{alike, plain, plus, times},
@@ -30,7 +30,7 @@ struct Row {
     mass_per_unit: String,
     mass_basis: String,
     catalog_id: Option<String>,
-    orphan: bool,
+    of_others: bool,
     is_active: bool,
     metadata: String,
     price_as_of: Option<String>,
@@ -42,7 +42,8 @@ const ITEM: &str = concat!(
     "SELECT i.id, i.code, i.description, i.descriptions::text AS descriptions, i.unit, i.rate, i.currency, i.source, ",
     "i.classification::text AS classification, i.components::text AS components, i.tags::text AS tags, i.region, ",
     "i.mass_per_unit, i.mass_basis, i.catalog_id, i.is_active, i.metadata::text AS metadata, ",
-    "i.catalog_id IS NOT NULL AND NOT EXISTS (SELECT FROM oe_costs_catalog c WHERE c.id = i.catalog_id) AS orphan, ",
+    "i.catalog_id IS NOT NULL AND NOT EXISTS ",
+    "(SELECT FROM oe_costs_catalog c WHERE c.id = i.catalog_id AND c.created_by = $1) AS of_others, ",
     "to_char(i.price_as_of, 'YYYY-MM-DD') AS price_as_of, ",
     moment!("i.created_at"),
     " AS created, ",
@@ -193,8 +194,8 @@ pub async fn item(ctx: Ctx, user: Principal) -> Outcome {
     let row: Option<Row> =
         sqlx::query_as(ITEM).bind(&user.id).bind(user.is_admin()).bind(id).fetch_optional(&ctx.pool).await?;
     let row = row.ok_or_else(|| not_found("Cost item not found"))?;
-    if row.orphan {
-        return Err(no_catalog().into());
+    if row.of_others {
+        return Err(Stop::Forward("an administrator reads a catalogue of somebody else"));
     }
     Reply::json(&Item::read(row, words)?)
 }

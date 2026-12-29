@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use oe_core::{Cache, Ctx, Outcome, Principal, Refusal, Reply, Stop, moment, text::py_strip};
+use oe_core::{Cache, Ctx, Outcome, Principal, Reply, Stop, moment, text::py_strip};
 use serde::Serialize;
 
 use crate::{is_id, not_found};
@@ -65,15 +65,11 @@ impl<'a> Filter<'a> {
                     .fetch_optional(&ctx.pool)
                     .await?;
             if !owner.is_some_and(|owner| user.is_admin() || owner.as_ref() == Some(&user.id)) {
-                return Err(no_catalog().into());
+                return Err(not_found("Cost catalog not found").into());
             }
         }
         Ok(Self { region: ctx.query("region").filter(|region| !region.is_empty()), catalog })
     }
-}
-
-pub fn no_catalog() -> Refusal {
-    not_found("Cost catalog not found")
 }
 
 /// The levels of the tree, outermost first.
@@ -93,16 +89,18 @@ struct Branch {
     scratch: bool,
 }
 
-/// Active items per classification: of the region `$1`, or of all when it is null.
+/// Active items per classification: of the region `$1`, or of all when it is null. Equal records
+/// are counted first, because taking one apart costs more than comparing it.
 macro_rules! branches {
     ($scope:literal) => {
         concat!(
-            "SELECT i.classification->>'collection' AS collection, i.classification->>'department' AS department, ",
-            "i.classification->>'section' AS section, i.classification->>'subsection' AS subsection, ",
-            "count(*) AS count, $1::text IS NULL AND starts_with(COALESCE(i.region, ''), '__xlate_') AS scratch ",
+            "SELECT record->>'collection' AS collection, record->>'department' AS department, ",
+            "record->>'section' AS section, record->>'subsection' AS subsection, sum(count)::bigint AS count, scratch ",
+            "FROM (SELECT i.classification AS record, count(*) AS count, ",
+            "$1::text IS NULL AND starts_with(COALESCE(i.region, ''), '__xlate_') AS scratch ",
             "FROM oe_costs_item i WHERE i.is_active AND ($1::text IS NULL OR i.region = $1) AND ",
             $scope,
-            " GROUP BY 1, 2, 3, 4, 6"
+            " GROUP BY 1, 3) records GROUP BY 1, 2, 3, 4, 6"
         )
     };
 }
@@ -182,17 +180,25 @@ impl Level {
         }
     }
 
-    /// By name without regard to case, the unspecified one last. Python leaves the order of names
-    /// that differ only in case to chance; here the name decides.
-    fn into_nodes(self) -> Vec<Node> {
-        let node = |(name, (count, below)): (String, (i64, Self))| Node { name, count, children: below.into_nodes() };
-        let mut nodes: Vec<Node> = self.0.into_iter().map(node).collect();
-        nodes.sort_by_cached_key(|node| (node.name == UNSPECIFIED, node.name.to_lowercase(), node.name.clone()));
-        nodes
+    /// By name without regard to case, the unspecified one last. `None` when names differ only in
+    /// case: Python then keeps them as its query happened to return them.
+    fn into_nodes(self) -> Option<Vec<Node>> {
+        let mut nodes = Vec::with_capacity(self.0.len());
+        for (name, (count, below)) in self.0 {
+            nodes.push((
+                (name == UNSPECIFIED, name.to_lowercase()),
+                Node { name, count, children: below.into_nodes()? },
+            ));
+        }
+        nodes.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
+        if nodes.windows(2).any(|pair| pair[0].0 == pair[1].0) {
+            return None;
+        }
+        Some(nodes.into_iter().map(|(_, node)| node).collect())
     }
 }
 
-fn nest(rows: Vec<Branch>, depth: usize, wanted: [Option<&str>; DEPTH]) -> Vec<Node> {
+fn nest(rows: Vec<Branch>, depth: usize, wanted: [Option<&str>; DEPTH]) -> Option<Vec<Node>> {
     let mut tree = Level::default();
     for row in rows {
         let levels = [row.collection, row.department, row.section, row.subsection];
@@ -246,7 +252,8 @@ pub async fn category_tree(ctx: Ctx, user: Principal) -> Outcome {
     if rows.iter().any(|row| row.scratch) {
         return Err(SCRATCH);
     }
-    Reply::json(&nest(rows, depth, wanted))
+    let nodes = nest(rows, depth, wanted).ok_or(Stop::Forward("names that differ only in case"))?;
+    Reply::json(&nodes)
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -311,16 +318,22 @@ mod tests {
                 branch(Some(" "), Some("y"), 6),
             ]
         };
-        let top: Vec<(String, i64, usize)> =
-            nest(rows(), 2, [None; 4]).into_iter().map(|node| (node.name, node.count, node.children.len())).collect();
+        let top: Vec<(String, i64, usize)> = nest(rows(), 2, [None; 4])
+            .unwrap()
+            .into_iter()
+            .map(|node| (node.name, node.count, node.children.len()))
+            .collect();
         let top: Vec<(&str, i64, usize)> =
             top.iter().map(|(name, count, below)| (name.as_str(), *count, *below)).collect();
         assert_eq!(top, [("Abbruch", 5, 1), ("beton", 5, 2), ("Ziegel", 4, 1), (UNSPECIFIED, 7, 2)]);
-        assert!(nest(rows(), 1, [None; 4]).iter().all(|node| node.children.is_empty()));
-        let below =
-            |wanted| nest(rows(), 2, wanted).into_iter().map(|node| (node.name, node.count)).collect::<Vec<_>>();
+        assert!(nest(rows(), 1, [None; 4]).unwrap().iter().all(|node| node.children.is_empty()));
+        let below = |wanted| {
+            nest(rows(), 2, wanted).unwrap().into_iter().map(|node| (node.name, node.count)).collect::<Vec<_>>()
+        };
         assert_eq!(below([Some("beton"), None, None, None]), [("beton".to_owned(), 2)]);
         assert_eq!(below([Some(UNSPECIFIED), Some("y"), None, None]), [(UNSPECIFIED.to_owned(), 6)]);
         assert!(below([None, Some("z"), None, None]).is_empty());
+        let alike = vec![branch(Some("Beton"), None, 1), branch(Some("beton"), None, 1)];
+        assert!(nest(alike, 1, [None; 4]).is_none());
     }
 }
