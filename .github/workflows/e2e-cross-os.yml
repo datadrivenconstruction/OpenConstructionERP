@@ -91,9 +91,13 @@ jobs:
         # node --max-old-space-size=12288 on the command line, and an explicit
         # flag beats NODE_OPTIONS in both directions. Measured: an environment
         # asking for 9999 alongside a flag of 1024 produces a 1216 MB heap, so
-        # the flag wins even when it is the smaller of the two. Nothing written
-        # here can raise or lower this build's memory. Change package.json.
-        run: npm run build
+        # the flag wins even when it is the smaller of the two.
+        #
+        # Vite only, no type check. ci.yml type checks every push on ubuntu and
+        # windows; repeating it here added a 12 GB heap that a 7 GB macOS runner
+        # cannot hold (28 minutes in tsc without an end) and that left a 16 GB
+        # one no headroom. This lane needs the bundle, not the verdict.
+        run: node --max-old-space-size=12288 ./node_modules/vite/bin/vite.js build
 
       - name: Install backend (serves the built SPA + API on :8000)
         working-directory: backend
