@@ -114,6 +114,8 @@ class PermissionRegistry:
         self._module_permissions: dict[str, list[str]] = {}
         # Called before every read so stored matrix edits made by another worker are picked up.
         self.refresh_hook: Callable[[PermissionRegistry], None] | None = None
+        # Called after every change of the matrix.
+        self.on_change: Callable[[], None] | None = None
 
     def _refresh(self) -> None:
         hook = self.refresh_hook
@@ -123,9 +125,21 @@ class PermissionRegistry:
             except Exception:
                 logger.exception("Permission override refresh failed; keeping the current matrix")
 
+    def _changed(self) -> None:
+        if self.on_change is not None:
+            try:
+                self.on_change()
+            except Exception:
+                logger.exception("A permission matrix change could not be announced")
+
+    def minimum_roles(self) -> dict[str, Role]:
+        """A copy of the matrix as it is in memory, without looking for stored edits first."""
+        return dict(self._permissions)
+
     def register(self, permission: str, min_role: Role = Role.EDITOR) -> None:
         """Register a single permission with its minimum required role."""
         self._permissions[permission] = min_role
+        self._changed()
         logger.debug("Registered permission: %s (min_role=%s)", permission, min_role.value)
 
     def register_module_permissions(
@@ -142,6 +156,7 @@ class PermissionRegistry:
         self._module_permissions[module_name] = list(permissions.keys())
         for perm, min_role in permissions.items():
             self._permissions[perm] = min_role
+        self._changed()
         logger.info(
             "Registered %d permissions for module '%s'",
             len(permissions),
@@ -171,6 +186,7 @@ class PermissionRegistry:
         for perm in names:
             if perm not in still_owned:
                 self._permissions.pop(perm, None)
+        self._changed()
         if names:
             logger.info("Unregistered %d permissions for module '%s'", len(names), module_name)
         return names
@@ -228,6 +244,7 @@ class PermissionRegistry:
         """Remove all permissions. Used in testing."""
         self._permissions.clear()
         self._module_permissions.clear()
+        self._changed()
 
     # ── Edit operations (used by the admin permissions matrix UI) ─────────
 
@@ -250,6 +267,7 @@ class PermissionRegistry:
         if previous is None:
             raise KeyError(permission)
         self._permissions[permission] = min_role
+        self._changed()
         logger.info(
             "Permission min_role updated: %s %s → %s",
             permission,

@@ -1,0 +1,117 @@
+# DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
+# Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+"""The permission matrix of the running server, as a file for the Rust front server.
+
+The file lies next to ``permission_overrides.json``. It is removed before a change is published: a
+reader that finds no file must ask this server. A file that could not be removed is told apart by
+its fingerprint, which this server also states to the front server, from memory, on request.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import hmac
+import json
+import logging
+import os
+import threading
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from app.core.permissions import PermissionRegistry
+
+logger = logging.getLogger(__name__)
+
+EXPORT_FILENAME = "permission_registry.json"
+EXPORT_VERSION = 1
+#: The front server asks with the first header and is answered with the second.
+ASK_HEADER = "X-OE-Front"
+FINGERPRINT_HEADER = "X-OE-Permissions"
+
+_lock = threading.Lock()
+_registry: PermissionRegistry | None = None
+_pending = False
+
+
+def export_path() -> Path:
+    """Where the matrix is exported to."""
+    from app.core.permission_overrides import _data_dir
+
+    return _data_dir() / EXPORT_FILENAME
+
+
+def discard() -> None:
+    """Remove the file, so that nobody relies on a matrix that is about to change."""
+    with _lock:
+        try:
+            export_path().unlink(missing_ok=True)
+        except OSError:
+            logger.exception("The exported permission matrix could not be removed")
+
+
+def _content(registry: PermissionRegistry) -> dict[str, Any]:
+    from app.config import get_settings
+    from app.core import permission_overrides
+
+    settings = get_settings()
+    content: dict[str, Any] = {
+        "version": EXPORT_VERSION,
+        "app_version": settings.app_version,
+        "overrides_mtime_ns": permission_overrides.applied_mtime_ns(),
+        "permissions": {key: role.value for key, role in sorted(registry.minimum_roles().items())},
+    }
+    # Keyed, so that it tells a stranger nothing about the matrix.
+    text = "oe-permissions:" + json.dumps(content, sort_keys=True)
+    digest = hmac.new(settings.jwt_secret.encode(), text.encode(), hashlib.sha256)
+    return {**content, "fingerprint": digest.hexdigest()[:32]}
+
+
+def running_fingerprint() -> str | None:
+    """The fingerprint of the matrix in memory, whatever the file says."""
+    return None if _registry is None else _content(_registry)["fingerprint"]
+
+
+def write(registry: PermissionRegistry) -> None:
+    """Write the matrix as it is now, by temporary file and rename."""
+    with _lock:
+        payload = _content(registry)
+        try:
+            path = export_path()
+            tmp = path.with_name(f"{EXPORT_FILENAME}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
+            tmp.replace(path)
+        except OSError:
+            logger.exception("The permission matrix could not be exported")
+
+
+def install(registry: PermissionRegistry) -> None:
+    """Export the matrix now and again after every change."""
+    global _registry
+    _registry = registry
+    registry.on_change = republish
+    write(registry)
+
+
+def republish() -> None:
+    """The matrix or its stored overrides changed: remove the file now, write it once settled."""
+    global _pending
+    if _registry is None:
+        return
+    discard()
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        write(_registry)
+        return
+    if not _pending:
+        _pending = True
+        loop.call_soon(_settle)
+
+
+def _settle() -> None:
+    global _pending
+    _pending = False
+    if _registry is not None:
+        write(_registry)

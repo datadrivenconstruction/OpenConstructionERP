@@ -109,6 +109,17 @@ _last_check = 0.0
 _seen_mtime_ns: int | None = None
 
 
+def applied_mtime_ns() -> int | None:
+    """The mtime of the overrides file this worker last applied or wrote, if there was one."""
+    return _seen_mtime_ns
+
+
+def _announce() -> None:
+    from app.core.permission_export import republish
+
+    republish()
+
+
 def _current_mtime_ns() -> int | None:
     try:
         return _overrides_path().stat().st_mtime_ns
@@ -133,6 +144,7 @@ def refresh_if_changed(registry: PermissionRegistry, *, force: bool = False) -> 
         return False
     _seen_mtime_ns = mtime
     apply_permission_overrides(registry)
+    _announce()
     return True
 
 
@@ -148,3 +160,4 @@ def mark_written() -> None:
     """Remember this worker's own write so it does not re-apply what it just set."""
     global _seen_mtime_ns
     _seen_mtime_ns = _current_mtime_ns()
+    _announce()

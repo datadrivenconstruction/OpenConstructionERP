@@ -2442,12 +2442,18 @@ def create_app() -> FastAPI:
     from starlette.requests import Request as StarletteRequest
     from starlette.responses import Response as StarletteResponse
 
+    from app.core import permission_export
+
     class APIVersionMiddleware(BaseHTTPMiddleware):
         """Add X-API-Version response header to every API response."""
 
         async def dispatch(self, request: StarletteRequest, call_next):  # noqa: ANN001, ANN201
             response: StarletteResponse = await call_next(request)
             response.headers["X-API-Version"] = settings.app_version
+            if permission_export.ASK_HEADER in request.headers:
+                fingerprint = permission_export.running_fingerprint()
+                if fingerprint is not None:
+                    response.headers[permission_export.FINGERPRINT_HEADER] = fingerprint
             return response
 
     app.add_middleware(APIVersionMiddleware)
@@ -5203,12 +5209,17 @@ def create_app() -> FastAPI:
             refresh_installed()
         except Exception:
             logger.exception("Built module code refresh failed; installed modules keep their code")
+        from app.core import permission_export
+
+        # The file of the previous run says nothing about the modules loaded now.
+        permission_export.discard()
         await module_loader.load_all(app)
         try:
             from app.core.permission_overrides import install_refresh
             from app.core.permissions import permission_registry
 
             install_refresh(permission_registry)
+            permission_export.install(permission_registry)
         except Exception:
             logger.exception("Stored permission matrix overrides could not be applied")
 
