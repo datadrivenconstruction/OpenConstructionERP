@@ -346,7 +346,25 @@ class PositionRepository:
         """Get position by ID."""
         return await self.session.get(Position, position_id)
 
-    async def list_by_ids(self, position_ids: list[uuid.UUID]) -> list[Position]:
+    async def lock_fan_out(self, project_id: uuid.UUID) -> None:
+        """Queue behind the other saves of this project that write more than one line.
+
+        A save that rewrites linked lines holds its own row while it reaches for
+        theirs, so two of them could each wait for the other. They take this
+        transaction-scoped lock before their first row lock instead. A save of one
+        plain line skips it: it holds a single row and waits for nothing else.
+        """
+        if self.session.get_bind().dialect.name != "postgresql":
+            return
+        key = f"boq-fan-out:{project_id}"
+        await self.session.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
+
+    async def has_master(self, boq_id: uuid.UUID) -> bool:
+        """Whether any line of the bill is the master of a shared code."""
+        stmt = select(Position.id).where(Position.boq_id == boq_id, Position.link_role == "master").limit(1)
+        return (await self.session.execute(stmt)).first() is not None
+
+    async def list_by_ids(self, position_ids: list[uuid.UUID], *, lock: bool = False) -> list[Position]:
         """Bulk-fetch positions by id set in one query.
 
         v4.2.2 Round 2 Wave C: callers that previously looped
@@ -354,10 +372,15 @@ class PositionRepository:
         and look up by id from a dict. Returns positions in unspecified
         order; the empty input case is short-circuited so SQLAlchemy
         never emits a degenerate ``WHERE id IN ()`` query.
+
+        ``lock`` holds the rows until the transaction ends and reads them as
+        they are once the lock is granted.
         """
         if not position_ids:
             return []
         stmt = select(Position).where(Position.id.in_(position_ids)).options(*_POSITION_NOLOAD_TREE)
+        if lock:
+            stmt = stmt.order_by(Position.id).with_for_update().execution_options(populate_existing=True)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
@@ -640,11 +663,17 @@ class PositionRepository:
         standalone_stmt = base.order_by(Position.created_at)
         return (await self.session.execute(standalone_stmt)).scalars().first()
 
-    async def list_link_group(self, link_group_id: uuid.UUID) -> list[Position]:
+    async def list_link_group(
+        self, link_group_id: uuid.UUID, *, lock_except: uuid.UUID | None = None
+    ) -> list[Position]:
         """Return every position in a link group, oldest first.
 
         Ordered by ``created_at`` so master-promotion picks the oldest
         instance deterministically.
+
+        ``lock_except`` is for a save that rewrites the group from the named
+        line: the others are locked and reloaded, so a value somebody has just
+        stored on one of them is carried over, and the named line is left out.
         """
         stmt = (
             select(Position)
@@ -652,6 +681,8 @@ class PositionRepository:
             .order_by(Position.created_at, Position.sort_order)
             .options(*_POSITION_NOLOAD_TREE)
         )
+        if lock_except is not None:
+            stmt = stmt.where(Position.id != lock_except).with_for_update().execution_options(populate_existing=True)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
@@ -677,6 +708,8 @@ class PositionRepository:
         self,
         project_id: uuid.UUID,
         codes: Iterable[str],
+        *,
+        lock_ids: Iterable[uuid.UUID] | None = None,
     ) -> list[Row]:
         """Return the rows of a project that may carry one of ``codes``, oldest first.
 
@@ -694,6 +727,7 @@ class PositionRepository:
         Args:
             project_id: Project whose positions are scanned (all of its BOQs).
             codes: Resource codes the caller is looking for.
+            lock_ids: Read only these rows and lock them until the transaction ends.
 
         Returns:
             Plain rows, not ORM instances, so nothing lands in the identity map.
@@ -714,6 +748,8 @@ class PositionRepository:
         narrowing = resource_code_prefilter(codes, self.session.get_bind().dialect.name)
         if narrowing is not None:
             stmt = stmt.where(narrowing)
+        if lock_ids is not None:
+            stmt = stmt.where(Position.id.in_(list(lock_ids))).with_for_update(of=Position)
         return list((await self.session.execute(stmt)).all())
 
     async def update_many(self, rows: list[dict[str, object]]) -> None:

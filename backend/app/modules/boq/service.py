@@ -45,6 +45,7 @@ from app.core.currency_registry import money_quantum
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import get_locale
 from app.core.i18n import t as i18n_t
+from app.core.optimistic_lock import VERSION_CONFLICT_CODE, check_version, lock_current_row
 from app.core.stats import percentile
 from app.core.validation.messages import translate
 from app.database import GUID
@@ -5102,6 +5103,8 @@ class BOQService:
             Number of lines whose quantity changed.
         """
         positions = await self.position_repo.list_all_for_boq(boq_id)
+        # Locked and reloaded in place: a net quantity being saved right now counts.
+        await self.position_repo.list_by_ids([p.id for p in positions if p.net_quantity is not None], lock=True)
         by_id = {p.id: p for p in positions}
         boq = await self.boq_repo.get_by_id(boq_id)
         meta = boq.metadata_ if boq is not None and isinstance(boq.metadata_, dict) else {}
@@ -5112,13 +5115,21 @@ class BOQService:
             factor, _src = resolve_factor(p.quantity_factor, section_chain(p, by_id), meta.get(BOQ_FACTOR_KEY))
             qty = priced_quantity(p.net_quantity, factor)
             if _to_decimal(qty) != _to_decimal(p.quantity):
-                rows.append({"id": p.id, "quantity": qty, "total": _compute_total(qty, p.unit_rate)})
+                rows.append(
+                    {
+                        "id": p.id,
+                        "quantity": qty,
+                        "total": _compute_total(qty, p.unit_rate),
+                        "version": int(p.version or 0) + 1,
+                    }
+                )
         await self.position_repo.update_many(rows)
         return len(rows)
 
     async def set_boq_quantity_factor(self, boq_id: uuid.UUID, factor: Decimal | None) -> int:
         """Set or clear the bill's default quantity factor and re-price factor-mode lines."""
         await self._ensure_boq_writable(boq_id)
+        await self._lock_fan_out(boq_id)
         boq = await self.boq_repo.get_by_id(boq_id)
         if boq is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="BOQ not found")
@@ -5129,6 +5140,26 @@ class BOQService:
             meta[BOQ_FACTOR_KEY] = _factor_str(factor)
         await self.boq_repo.update_fields(boq_id, metadata_=meta)
         return await self.recompute_factored_quantities(boq_id)
+
+    async def _lock_fan_out(self, boq_id: uuid.UUID) -> None:
+        project_id = await self.position_repo.project_id_for_boq(boq_id)
+        if project_id is not None:
+            await self.position_repo.lock_fan_out(project_id)
+
+    async def _save_fans_out(self, position: Position, data: PositionUpdate) -> bool:
+        """Whether saving ``data`` can rewrite other lines than ``position``."""
+        sent = data.model_fields_set
+        if position.link_group_id is not None:
+            return True
+        if isinstance(data.metadata, dict) and isinstance(data.metadata.get("resources"), list):
+            return True
+        if "quantity_factor" in sent and _is_section(position):
+            return True
+        # A line inside a master section reaches its copies in the instances.
+        edits_definition = "metadata" in sent or "long_text" in sent or bool(sent & set(_LINK_DEFINITION_FIELDS))
+        return (
+            position.parent_id is not None and edits_definition and await self.position_repo.has_master(position.boq_id)
+        )
 
     async def update_position(
         self,
@@ -5164,7 +5195,18 @@ class BOQService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=translate("errors.position_not_found", locale=get_locale()),
             )
+        # Everything below derives from the row, so it is locked first: a save
+        # that arrives meanwhile waits here and is compared with what this one stored.
+        if await self._save_fans_out(position, data):
+            await self._lock_fan_out(position.boq_id)
+        await lock_current_row(self.session, position)
         await self._ensure_boq_writable(position.boq_id)
+        # BUG-CONCURRENCY01: refuse an edit made on an older version of the line.
+        check_version(
+            int(position.version or 0),
+            data.version,
+            build_position_response(position).model_dump(mode="json"),
+        )
 
         # ── Issue #127: capture pre-update link state ────────────────────
         # Needed AFTER the write to decide master-propagation vs
@@ -5292,19 +5334,9 @@ class BOQService:
                     replace=_new_link != _old_link,
                 )
 
-        # ── BUG-CONCURRENCY01: optimistic concurrency check ──────────────
-        # Pop the client-supplied ``version`` so it never reaches the SQL
-        # UPDATE.  We bump it ourselves below.
-        client_version = fields.pop("version", None)
-        if client_version is not None and int(client_version) != int(position.version or 0):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=(
-                    f"Position was modified by another writer (server version "
-                    f"{position.version}, client supplied {client_version}). "
-                    "Reload and retry."
-                ),
-            )
+        # The client's ``version`` was checked above and never reaches the SQL
+        # UPDATE; the row's own counter is bumped below.
+        fields.pop("version", None)
 
         # ── BUG-AUDIT01: snapshot before-state for the audit-log diff ──
         # Capture *before* mutation so the audit row carries old/new pairs
@@ -5897,7 +5929,7 @@ class BOQService:
                     # works from plain values: an ORM read that has to go back to
                     # the database raises MissingGreenlet on the async session.
                     _master_meta_snapshot = position.metadata_ if isinstance(position.metadata_, dict) else {}
-                    group = await self.position_repo.list_link_group(_link_group_before)
+                    group = await self.position_repo.list_link_group(_link_group_before, lock_except=position_id)
                     # Snapshot EVERY group member into plain values BEFORE
                     # the first per-instance write, so the loop reads a
                     # consistent view of the group rather than re-reading a row
@@ -6093,7 +6125,7 @@ class BOQService:
                         # afterwards (MissingGreenlet on the async session).
                         _mc_root_group_id = _root_node.link_group_id
                         _mc_root_code = _root_node.reference_code
-                        _mc_group = await self.position_repo.list_link_group(_mc_root_group_id)
+                        _mc_group = await self.position_repo.list_link_group(_mc_root_group_id, lock_except=position_id)
                         # Pre-snapshot the whole group before any write so a
                         # later iteration reads plain values rather than a row
                         # the loop has written through, where a reload raises
@@ -6442,7 +6474,8 @@ class BOQService:
         """
         boq = await self._ensure_not_locked(boq_id)
         ids = [e.id for e in payload.edits]
-        loaded = {row.id: row for row in await self.position_repo.list_by_ids(ids)}
+        await self.position_repo.lock_fan_out(boq.project_id)
+        loaded = {row.id: row for row in await self.position_repo.list_by_ids(ids, lock=True)}
         stale: list[str] = []
         for edit in payload.edits:
             row = loaded.get(edit.id)
@@ -6456,7 +6489,12 @@ class BOQService:
         if stale:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail={"message": "Positions were changed by another writer. Reload and retry.", "ids": stale},
+                detail={
+                    "code": VERSION_CONFLICT_CODE,
+                    "message": "Positions were changed by another writer. Reload and retry.",
+                    "ids": stale,
+                    "current": [build_position_response(loaded[uuid.UUID(i)]).model_dump(mode="json") for i in stale],
+                },
             )
 
         updated: list[Position] = []
@@ -6541,7 +6579,9 @@ class BOQService:
         # protects against cross-BOQ id smuggling, and validating in
         # ``payload.ids`` order keeps the 404 detail pointing at the same
         # offending id the per-row loop would have reported first.
-        loaded = await self.position_repo.list_by_ids(list(payload.ids))
+        # They are locked, because a factor is applied to the value read here.
+        await self.position_repo.lock_fan_out(boq.project_id)
+        loaded = await self.position_repo.list_by_ids(list(payload.ids), lock=True)
         loaded_by_id: dict[uuid.UUID, Position] = {row.id: row for row in loaded}
         positions: dict[uuid.UUID, Position] = {}
         for pid in payload.ids:
@@ -8772,7 +8812,7 @@ class BOQService:
         src = {f: copy.deepcopy(getattr(source, f, None)) for f in PEER_FIELDS}
         src_meta = copy.deepcopy(source.metadata_ if isinstance(source.metadata_, dict) else {})
         src_id, src_boq_id = source.id, source.boq_id
-        group = await self.position_repo.list_link_group(group_id)
+        group = await self.position_repo.list_link_group(group_id, lock_except=src_id)
         snap = [
             {
                 "id": g.id,
@@ -9321,17 +9361,20 @@ class BOQService:
             # the rollup below reads one consistent view of the project and
             # never reloads a row an earlier iteration rewrote, which would
             # raise MissingGreenlet. (Same shape as #127 - see ``_grp_snap``.)
-            snap: list[dict[str, Any]] = [
-                {
-                    "id": p.id,
-                    "boq_id": p.boq_id,
-                    "ordinal": p.ordinal,
-                    "quantity": p.quantity,
-                    "version": int(p.version or 0),
-                    "meta": (dict(p.meta) if isinstance(p.meta, dict) else {}),
-                }
-                for p in positions
-            ]
+            def _snapshot(rows: Iterable[Any]) -> list[dict[str, Any]]:
+                return [
+                    {
+                        "id": p.id,
+                        "boq_id": p.boq_id,
+                        "ordinal": p.ordinal,
+                        "quantity": p.quantity,
+                        "version": int(p.version or 0),
+                        "meta": (dict(p.meta) if isinstance(p.meta, dict) else {}),
+                    }
+                    for p in rows
+                ]
+
+            snap = _snapshot(positions)
 
             def _has_code(meta: dict[str, Any], code: str) -> bool:
                 res = meta.get("resources")
@@ -9354,6 +9397,16 @@ class BOQService:
             if not owned_codes:
                 return 0
             owned_cf = {c.casefold() for c in owned_codes}
+            # Read the lines about to be rewritten again under a lock: one of
+            # them may be in the middle of somebody else's save.
+            carriers = [
+                s["id"] for s in snap if s["id"] != editor_id and any(_has_code(s["meta"], c) for c in owned_codes)
+            ]
+            if not carriers:
+                return 0
+            snap = _snapshot(
+                await self.position_repo.list_resource_carrier_rows(project_id, owned_codes, lock_ids=carriers)
+            )
             # The locked bills among the other carriers of an owned code. The
             # editor's own bill passed the lock guard before this was reached.
             locked_bills = await self._locked_bills_among(

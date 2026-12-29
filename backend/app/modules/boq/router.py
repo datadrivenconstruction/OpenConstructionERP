@@ -700,6 +700,12 @@ async def _position_to_response_with_links(
     return resp
 
 
+def _stored_columns(meta: dict) -> list[dict]:
+    """The custom column definitions of a bill; a damaged stored value reads as none."""
+    raw = meta.get("custom_columns")
+    return [c for c in raw if isinstance(c, dict)] if isinstance(raw, list) else []
+
+
 def _markup_to_response(markup: object) -> MarkupResponse:
     """Build a MarkupResponse from a BOQMarkup ORM object."""
     from decimal import Decimal as _Decimal
@@ -3265,6 +3271,11 @@ async def list_markups(
     markup panel mirror the cascade locally.
     """
     await _verify_boq_owner(session, boq_id, user_id, payload)
+    # An admin passes the check above for a bill that no longer exists.
+    if await service.position_repo.project_id_for_boq(boq_id) is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.boq_not_found", locale=get_locale())
+        )
     markups = await service.list_markups(boq_id)
     factors = await service.escalation_factors(markups)
     rows: list[MarkupResponse] = []
@@ -6222,7 +6233,7 @@ async def _build_excel_export(
 
     # ── Custom column definitions from BOQ metadata ──────────────────────
     boq_meta = boq_obj.metadata_ if isinstance(boq_obj.metadata_, dict) else {}
-    custom_columns: list[dict] = boq_meta.get("custom_columns", [])
+    custom_columns = _stored_columns(boq_meta)
     # Sort by sort_order (defensive - backend assigns it on insert)
     custom_columns = sorted(custom_columns, key=lambda c: c.get("sort_order", 0))
 
@@ -8286,7 +8297,8 @@ async def _apply_boq_roundtrip(
             await service.update_position(uuid.UUID(pid), update, actor_id=actor_id)
             updated += 1
         except HTTPException as exc:
-            apply_errors.append({"row": action.row.row_index, "position_id": pid, "error": str(exc.detail)})
+            reason = exc.detail.get("message") if isinstance(exc.detail, dict) else None
+            apply_errors.append({"row": action.row.row_index, "position_id": pid, "error": str(reason or exc.detail)})
         except Exception as exc:  # noqa: BLE001 - surface, never abort
             apply_errors.append({"row": action.row.row_index, "position_id": pid, "error": str(exc)})
 
@@ -12730,7 +12742,7 @@ async def list_custom_columns(
     await _verify_boq_owner(session, boq_id, _user_id, payload)
     boq = await service.get_boq(boq_id)
     meta = boq.metadata_ if isinstance(boq.metadata_, dict) else {}
-    return meta.get("custom_columns", [])
+    return _stored_columns(meta)
 
 
 class CustomColumnCreate(BaseModel):
@@ -12836,7 +12848,7 @@ async def add_custom_column(
     # flag_modified to defeat the JSON column's value-based dirty detection
     # which otherwise misses nested mutations.
     existing_meta = boq.metadata_ if isinstance(boq.metadata_, dict) else {}
-    existing_columns = list(existing_meta.get("custom_columns", []))
+    existing_columns = _stored_columns(existing_meta)
 
     # Check uniqueness
     if any(c.get("name") == name for c in existing_columns):
@@ -12894,7 +12906,7 @@ async def delete_custom_column(
     await service._ensure_boq_writable(boq_id)
     boq = await service.get_boq(boq_id)
     existing_meta = boq.metadata_ if isinstance(boq.metadata_, dict) else {}
-    existing_columns = list(existing_meta.get("custom_columns", []))
+    existing_columns = _stored_columns(existing_meta)
     new_columns = [c for c in existing_columns if c.get("name") != column_name]
     new_meta = {**existing_meta, "custom_columns": new_columns}
 

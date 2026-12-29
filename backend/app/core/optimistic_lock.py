@@ -7,9 +7,13 @@ row may have moved on. Every versioned row carries an integer ``version``; the
 client states the version it edited (``If-Match`` header or ``version`` in the
 body) and the server answers 409 with the current row when that is stale.
 
-Everything here is pure: no session, no I/O. The merge helper works on plain
-dicts so the same rules serve a diary note, a punch description and an
-inspection checklist.
+The check itself is pure and works on whatever row it is given, so two saves
+that read the row before either of them wrote would both pass. A writer calls
+:func:`lock_current_row` first: the later save then waits and is compared with
+what the earlier one stored.
+
+The merge helper works on plain dicts so the same rules serve a diary note, a
+punch description and an inspection checklist.
 """
 
 from __future__ import annotations
@@ -19,6 +23,9 @@ from collections.abc import Collection, Iterable
 from typing import Any
 
 from fastapi import HTTPException, status
+from sqlalchemy import inspect as sa_inspect
+from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 VERSION_CONFLICT_CODE = "version_conflict"
 RESOLUTION_SIDES = frozenset({"mine", "theirs", "manual"})
@@ -69,6 +76,28 @@ def resolve_expected_version(if_match: str | None, body_version: int | None) -> 
             },
         )
     return from_header if from_header is not None else body_version
+
+
+async def lock_current_row(session: AsyncSession, obj: Any) -> None:
+    """Lock the row of ``obj`` until the transaction ends and reload its columns.
+
+    Call it before :func:`check_version` and before anything is derived from the
+    row. Relationships are left as they were loaded.
+
+    Raises:
+        HTTPException: 404 when the row was deleted meanwhile.
+    """
+    state = sa_inspect(obj)
+    persistent = state.persistent
+    try:
+        await session.refresh(obj, [attr.key for attr in state.mapper.column_attrs], with_for_update=True)
+    except InvalidRequestError as exc:
+        if not persistent:
+            raise
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="This record was deleted by someone else.",
+        ) from exc
 
 
 def check_version(current: int, expected: int | None, current_payload: dict[str, Any]) -> None:
