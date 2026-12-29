@@ -2,9 +2,12 @@
 //!
 //! Lists end their order in the id: equal dates or times would else change places between reads.
 
+mod dashboard;
 mod generated;
+mod lps;
 #[macro_use]
 mod records;
+mod takt;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, stored::failed};
 use records::Calendar;
@@ -33,6 +36,76 @@ pub fn module() -> Module {
             current_look_ahead,
         )
         .reading(|ctx| Current::read(ctx).map(drop))
+        .get(
+            "constraints_log",
+            "/api/v1/schedule-advanced/master-schedules/{master_id}/constraints-log",
+            by_record,
+            State::On,
+            lps::constraints_log,
+        )
+        .reading(|ctx| lps::LogQuery::read(ctx).map(drop))
+        .get(
+            "ppc_history",
+            "/api/v1/schedule-advanced/master-schedules/{master_id}/ppc-history",
+            by_record,
+            State::On,
+            lps::ppc_history,
+        )
+        .get(
+            "look_ahead_board",
+            "/api/v1/schedule-advanced/look-aheads/{la_id}/board",
+            by_record,
+            State::On,
+            lps::board,
+        )
+        .get(
+            "project_dashboard",
+            "/api/v1/schedule-advanced/dashboard/project/{project_id}",
+            by_record,
+            State::On,
+            dashboard::project_dashboard,
+        )
+        .get(
+            "project_ppc_trend",
+            "/api/v1/schedule-advanced/dashboard/project/{project_id}/ppc-trend",
+            by_record,
+            State::On,
+            dashboard::ppc_trend,
+        )
+        .reading(|ctx| dashboard::TrendQuery::read(ctx).map(drop))
+        .get(
+            "project_rnc_pareto",
+            "/api/v1/schedule-advanced/dashboard/project/{project_id}/rnc-pareto",
+            by_record,
+            State::On,
+            dashboard::rnc_chart,
+        )
+        .reading(|ctx| dashboard::Period::read(ctx).map(drop))
+        .get("rnc_pareto", "/api/v1/schedule-advanced/rncs/pareto", by_query, State::On, dashboard::rnc_counts)
+        .reading(|ctx| dashboard::Period::read(ctx).map(drop))
+        .get("list_baselines", "/api/v1/schedule-advanced/baselines/", by_record, State::On, takt::list_baselines)
+        .get("get_baseline", "/api/v1/schedule-advanced/baselines/{bid}", by_record, State::On, takt::get_baseline)
+        .get(
+            "list_takt_schedules",
+            "/api/v1/schedule-advanced/masters/{master_id}/takt-schedules",
+            by_record,
+            State::On,
+            takt::list_takt_schedules,
+        )
+        .get(
+            "get_takt_schedule",
+            "/api/v1/schedule-advanced/takt-schedules/{takt_id}",
+            by_record,
+            State::On,
+            takt::get_takt_schedule,
+        )
+        .get(
+            "list_takt_activities",
+            "/api/v1/schedule-advanced/takt-schedules/{takt_id}/activities",
+            by_record,
+            State::On,
+            takt::list_takt_activities,
+        )
 }
 
 // The project a record belongs to, by the chain Python walks.
