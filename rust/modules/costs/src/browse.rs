@@ -1,7 +1,7 @@
 //! What the picker opens with: regions, categories, the classification tree, the own catalogues.
 
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::HashMap,
     sync::{Arc, LazyLock, Mutex, PoisonError},
     time::Duration,
 };
@@ -87,63 +87,102 @@ struct Branch {
     count: i64,
 }
 
-/// Active items per classification: of the region `$1`, or of all when it is null. Equal records
-/// are counted first, because taking one apart costs more than comparing it.
-macro_rules! branches {
-    ($scope:literal) => {
-        concat!(
-            "SELECT record->>'collection' AS collection, record->>'department' AS department, ",
-            "record->>'section' AS section, record->>'subsection' AS subsection, sum(count)::bigint AS count ",
-            "FROM (SELECT i.classification AS record, count(*) AS count ",
-            "FROM oe_costs_item i WHERE i.is_active AND ($1::text IS NULL OR i.region = $1) AND ",
-            $scope,
-            " GROUP BY 1) records GROUP BY 1, 2, 3, 4"
-        )
+/// One read of active items in the four scopes it is needed for.
+struct Read {
+    /// Shared items of the region `$1`.
+    shared: &'static str,
+    /// Items of the catalogue `$2`. Here and below a region that is null stands for all.
+    of_catalog: &'static str,
+    of_catalogs: &'static str,
+    /// Items of the catalogues that `$2` has created.
+    of_own_catalogs: &'static str,
+}
+
+macro_rules! read {
+    ($columns:literal, $group:literal) => {
+        Read {
+            shared: read!($columns, "i.region = $1 AND i.catalog_id IS NULL", $group),
+            of_catalog: read!($columns, "($1::text IS NULL OR i.region = $1) AND i.catalog_id = $2", $group),
+            of_catalogs: read!($columns, "i.region = $1 AND i.catalog_id IS NOT NULL", $group),
+            of_own_catalogs: read!(
+                $columns,
+                "i.region = $1 AND i.catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = $2)",
+                $group
+            ),
+        }
+    };
+    ($columns:literal, $scope:literal, $group:literal) => {
+        concat!("SELECT ", $columns, " FROM oe_costs_item i WHERE i.is_active AND ", $scope, " GROUP BY ", $group)
     };
 }
 
-const SHARED: &str = branches!("i.catalog_id IS NULL");
-const OF_CATALOG: &str = branches!("i.catalog_id = $2");
-const OF_CATALOGS: &str = branches!("i.catalog_id IS NOT NULL");
-const OF_OWN_CATALOGS: &str = branches!("i.catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = $2)");
-
-type Held = Arc<Cache<Vec<Branch>>>;
+const NAMES: Read = read!("COALESCE(i.classification->>'collection', '')", "1");
+const BRANCHES: Read = read!(
+    "i.classification->>'collection' AS collection, i.classification->>'department' AS department, \
+     i.classification->>'section' AS section, i.classification->>'subsection' AS subsection, count(*) AS count",
+    "1, 2, 3, 4"
+);
 
 /// The shared items by region. A write that does not pass through this server shows after the time
 /// given here; Python keeps its own answers for an hour.
-static HELD: LazyLock<Mutex<HashMap<String, Held>>> = LazyLock::new(Mutex::default);
+struct Held<T>(LazyLock<Mutex<HashMap<String, Arc<Cache<Vec<T>>>>>>);
+
 const KEEP: Duration = Duration::from_secs(5);
 /// The caller names the region, so the number of names has to end somewhere.
 const MOST_REGIONS: usize = 64;
 
-fn held(region: &str) -> Held {
-    let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
-    if held.len() >= MOST_REGIONS && !held.contains_key(region) {
-        held.clear();
+static HELD_NAMES: Held<String> = Held(LazyLock::new(Mutex::default));
+static HELD_BRANCHES: Held<Branch> = Held(LazyLock::new(Mutex::default));
+
+impl<T> Held<T> {
+    fn of(&self, region: &str) -> Arc<Cache<Vec<T>>> {
+        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if held.len() >= MOST_REGIONS && !held.contains_key(region) {
+            held.clear();
+        }
+        held.entry(region.to_owned()).or_insert_with(|| Arc::new(Cache::new(KEEP))).clone()
     }
-    held.entry(region.to_owned()).or_insert_with(|| Arc::new(Cache::new(KEEP))).clone()
+}
+
+const ALL_REGIONS: Stop = Stop::Forward("all regions at once, which Python holds for an hour");
+
+pub async fn categories(ctx: Ctx, user: Principal) -> Outcome {
+    let Filter { region, catalog } = Filter::read(&ctx, &user).await?;
+    let mut names: Vec<String> = if let Some(catalog) = catalog {
+        sqlx::query_scalar(NAMES.of_catalog).bind(region).bind(catalog).fetch_all(&ctx.pool).await?
+    } else {
+        let region = region.ok_or(ALL_REGIONS)?;
+        let load = async { Ok(sqlx::query_scalar(NAMES.shared).bind(region).fetch_all(&ctx.pool).await?) };
+        let shared = HELD_NAMES.of(region).get(ctx.writes, load).await?;
+        let mut names: Vec<String> = if user.is_admin() {
+            sqlx::query_scalar(NAMES.of_catalogs).bind(region).fetch_all(&ctx.pool).await?
+        } else {
+            sqlx::query_scalar(NAMES.of_own_catalogs).bind(region).bind(&user.id).fetch_all(&ctx.pool).await?
+        };
+        names.extend(shared.iter().cloned());
+        names
+    };
+    names.retain(|name| !name.is_empty());
+    names.sort_unstable();
+    names.dedup();
+    Reply::json(&names)
 }
 
 /// What the caller may see of the classifications in the filter.
 async fn branches(ctx: &Ctx, user: &Principal) -> Result<Vec<Branch>, Stop> {
     let Filter { region, catalog } = Filter::read(ctx, user).await?;
     if let Some(catalog) = catalog {
-        return Ok(sqlx::query_as(OF_CATALOG).bind(region).bind(catalog).fetch_all(&ctx.pool).await?);
+        return Ok(sqlx::query_as(BRANCHES.of_catalog).bind(region).bind(catalog).fetch_all(&ctx.pool).await?);
     }
-    let region = region.ok_or(Stop::Forward("all regions at once, which Python holds for an hour"))?;
-    let load = async { Ok(sqlx::query_as(SHARED).bind(region).fetch_all(&ctx.pool).await?) };
-    let shared = held(region).get(ctx.writes, load).await?;
+    let region = region.ok_or(ALL_REGIONS)?;
+    let load = async { Ok(sqlx::query_as(BRANCHES.shared).bind(region).fetch_all(&ctx.pool).await?) };
+    let shared = HELD_BRANCHES.of(region).get(ctx.writes, load).await?;
     let own: Vec<Branch> = if user.is_admin() {
-        sqlx::query_as(OF_CATALOGS).bind(region).fetch_all(&ctx.pool).await?
+        sqlx::query_as(BRANCHES.of_catalogs).bind(region).fetch_all(&ctx.pool).await?
     } else {
-        sqlx::query_as(OF_OWN_CATALOGS).bind(region).bind(&user.id).fetch_all(&ctx.pool).await?
+        sqlx::query_as(BRANCHES.of_own_catalogs).bind(region).bind(&user.id).fetch_all(&ctx.pool).await?
     };
     Ok(shared.iter().cloned().chain(own).collect())
-}
-
-pub async fn categories(ctx: Ctx, user: Principal) -> Outcome {
-    let names = branches(&ctx, &user).await?.into_iter().filter_map(|row| row.collection);
-    Reply::json(&names.filter(|name| !name.is_empty()).collect::<BTreeSet<_>>())
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
