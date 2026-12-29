@@ -74,6 +74,18 @@ export { InfoHint } from './InfoHint';
 
 export { DismissibleInfo, IntroRichText } from './DismissibleInfo';
 export type { DismissibleInfoLink } from './DismissibleInfo';
+export {
+  IncompleteTotalNotice,
+  ExchangeRatesLink,
+  flagsFromMissingRates,
+  mergeTotalFlags,
+} from './IncompleteTotalNotice';
+export type {
+  IncompleteTotalNoticeProps,
+  MissingRateAmount,
+  TotalFlags,
+  UnresolvedMarkup,
+} from './IncompleteTotalNotice';
 
 // Collapse the "how this module fits together" explainer blocks that lead many
 // module pages; the choice is remembered per key so it stays hidden once a user

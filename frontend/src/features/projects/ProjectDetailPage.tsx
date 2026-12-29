@@ -58,7 +58,7 @@ import {
 } from 'lucide-react';
 import {
   Button, Card, CardHeader, CardContent, Badge, Skeleton, EmptyState, Breadcrumb,
-  PageHeader, ProjectMap, ProjectWeather,
+  PageHeader, ProjectMap, ProjectWeather, IncompleteTotalNotice, mergeTotalFlags, type TotalFlags,
 } from '@/shared/ui';
 import { DismissibleInfo } from '@/shared/ui/DismissibleInfo';
 import { ProjectLayoutManager } from './ProjectLayoutManager';
@@ -118,7 +118,7 @@ interface BOQSummary {
   updated_at: string;
 }
 
-interface BOQDetail {
+interface BOQDetail extends TotalFlags {
   id: string;
   name: string;
   description: string;
@@ -990,12 +990,14 @@ function SummaryCard({
   icon,
   variant = 'default',
   subtitle,
+  note,
 }: {
   label: string;
   value: string;
   icon: React.ReactNode;
   variant?: 'default' | 'success' | 'blue';
   subtitle?: string;
+  note?: React.ReactNode;
 }) {
   const bgMap = {
     default: 'bg-surface-secondary text-content-tertiary',
@@ -1016,6 +1018,7 @@ function SummaryCard({
           {subtitle && (
             <p className="text-2xs text-content-secondary tabular-nums truncate">{subtitle}</p>
           )}
+          {note}
         </div>
         <div
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${bgMap[variant]}`}
@@ -1781,6 +1784,7 @@ export function ProjectDetailPage() {
         // display shows a dash instead of a misleading zero.
         unavailable: unavailable || (boqs?.length ?? 0) === 0,
         partial: false,
+        totalFlags: null,
       };
     }
 
@@ -1812,6 +1816,7 @@ export function ProjectDetailPage() {
       avgValidationScore,
       unavailable: false,
       partial: failed > 0,
+      totalFlags: mergeTotalFlags(boqDetails),
     };
   }, [boqDetails, boqDetailsResult, boqs, boqsFailed]);
 
@@ -2540,7 +2545,8 @@ export function ProjectDetailPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {(() => {
           const area = areaFromDescription(project.description);
-          const costPerM2 = area && stats.totalBudget > 0 ? stats.totalBudget / area : null;
+          const totalIsWhole = stats.totalFlags?.is_total_complete !== false;
+          const costPerM2 = area && totalIsWhole && stats.totalBudget > 0 ? stats.totalBudget / area : null;
           const costPerM2Str = costPerM2
             ? `${formatCurrency(costPerM2, currency)}/m\u00b2`
             : undefined;
@@ -2555,6 +2561,7 @@ export function ProjectDetailPage() {
               subtitle={
                 stats.unavailable || stats.partial ? t('common.load_failed') : costPerM2Str
               }
+              note={<IncompleteTotalNotice flags={stats.totalFlags} projectId={projectId} className="mt-0.5" />}
             />
           );
         })()}
@@ -3349,9 +3356,10 @@ export function ProjectDetailPage() {
                       </button>
 
                       {/* Info */}
+                      <div className="min-w-0 flex-1">
                       <button
                         onClick={() => navigate(`/boq/${boq.id}`)}
-                        className="min-w-0 flex-1 text-left"
+                        className="w-full min-w-0 text-left"
                       >
                         <div className="text-sm font-medium text-content-primary truncate">
                           {boq.name}
@@ -3373,6 +3381,8 @@ export function ProjectDetailPage() {
                           )}
                         </div>
                       </button>
+                      <IncompleteTotalNotice flags={detail} projectId={projectId} className="mt-0.5" />
+                      </div>
 
                       {/* Actions */}
                       <div className="flex items-center gap-2">

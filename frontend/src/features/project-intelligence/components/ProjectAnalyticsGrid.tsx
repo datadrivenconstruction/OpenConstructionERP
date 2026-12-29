@@ -33,14 +33,22 @@ import {
 import { apiGet, apiPost } from '@/shared/lib/api';
 import { buildPareto, type ParetoInput } from './ParetoHelper';
 import { fmtPercent } from '@/shared/lib/formatters';
+import { formatCurrency } from '@/shared/lib/money';
+import { IncompleteTotalNotice, type MissingRateAmount } from '@/shared/ui';
 
 export const PI_QUERY_STALE_MS = 60_000;
 
 interface LineItemRow {
   position_id: string;
   description: string;
-  total_cost: number;
+  /** Decimal as a string, in `currency`. */
+  total_cost: number | string;
+  currency?: string;
+  unit_rate_currency?: string;
   share_of_total: number;
+  /** False when the project total behind the shares leaves money out. */
+  is_share_complete?: boolean;
+  fx_missing?: MissingRateAmount[];
 }
 
 interface BidVendor {
@@ -116,11 +124,13 @@ function WidgetCard({
   testId,
   title,
   subtitle,
+  note,
   children,
 }: {
   testId: string;
   title: string;
   subtitle?: string;
+  note?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -133,6 +143,7 @@ function WidgetCard({
         {subtitle && (
           <p className="text-2xs text-content-tertiary">{subtitle}</p>
         )}
+        {note}
       </div>
       <div className="flex-1 min-h-0">{children}</div>
     </div>
@@ -198,6 +209,8 @@ export function ProjectAnalyticsGrid({ projectId }: ProjectAnalyticsGridProps) {
     const rows = (lineItemsQ.data ?? []) as ParetoInput[];
     return buildPareto(rows, 5);
   }, [lineItemsQ.data]);
+  // Every row repeats the currency and flags of the one project total behind the shares.
+  const costBasis = lineItemsQ.data?.[0];
 
   // ── Widget 2: Price volatility (bid spread) ────────────────────────────
   const volatility = useMemo(() => {
@@ -320,7 +333,13 @@ export function ProjectAnalyticsGrid({ projectId }: ProjectAnalyticsGridProps) {
         })}
         subtitle={t('project_intelligence.analytics.cost_drivers_sub', {
           defaultValue: 'Top 5 line items by total cost',
-        })}
+        }) + (costBasis?.currency ? ` (${costBasis.currency})` : '')}
+        note={
+          <IncompleteTotalNotice
+            flags={{ is_total_complete: costBasis?.is_share_complete, fx_missing: costBasis?.fx_missing }}
+            projectId={projectId}
+          />
+        }
       >
         {pareto.length === 0 ? (
           <Empty label={emptyLabel} />
@@ -337,7 +356,7 @@ export function ProjectAnalyticsGrid({ projectId }: ProjectAnalyticsGridProps) {
                 height={36}
               />
               <YAxis tick={{ fontSize: 10 }} />
-              <Tooltip />
+              <Tooltip formatter={(v) => formatCurrency(Number(v), costBasis?.currency)} />
               <Bar dataKey="value" fill="#58a6ff" />
             </BarChart>
           </ResponsiveContainer>

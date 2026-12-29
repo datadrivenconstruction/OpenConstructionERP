@@ -16,7 +16,7 @@
 export interface ParetoInput {
   position_id: string;
   description?: string | null;
-  total_cost?: number | null;
+  total_cost?: number | string | null;
   share_of_total?: number | null;
 }
 

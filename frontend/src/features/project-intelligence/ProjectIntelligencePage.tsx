@@ -45,7 +45,7 @@ import {
   FileText,
   TrendingUp,
 } from 'lucide-react';
-import { fmtFixed } from '@/shared/lib/formatters';
+import { formatCompactCurrency, toNum } from '@/shared/lib/money';
 
 /** Dynamic state object from backend — each domain key (boq, validation, etc.)
  *  maps to an object with heterogeneous metric fields. */
@@ -105,7 +105,9 @@ interface AnomalyRow {
 interface LineItemRow {
   position_id: string;
   description: string;
-  total_cost: number;
+  /** Decimal as a string, in `currency`. */
+  total_cost: number | string;
+  currency?: string;
   share_of_total: number;
 }
 
@@ -478,7 +480,7 @@ export function ProjectIntelligencePage() {
   const missingPriceCount = anomalies.filter(
     (a) => a.type === 'format' && a.detail.includes('unit_rate'),
   ).length;
-  const totalBoqValue = lineItems.reduce((acc, li) => acc + (li.total_cost || 0), 0);
+  const totalBoqValue = lineItems.reduce((acc, li) => acc + toNum(li.total_cost), 0);
   const avgLineValue =
     lineItems.length > 0 ? totalBoqValue / lineItems.length : 0;
   const costUncertainty = missingPriceCount * avgLineValue;
@@ -488,12 +490,7 @@ export function ProjectIntelligencePage() {
           defaultValue:
             '{{count}} items missing prices → ~{{amount}} cost uncertainty',
           count: missingPriceCount,
-          amount:
-            costUncertainty >= 1_000_000
-              ? `$${fmtFixed(costUncertainty / 1_000_000, 1)}M`
-              : costUncertainty >= 1_000
-              ? `$${fmtFixed(costUncertainty / 1_000, 0)}k`
-              : `$${fmtFixed(costUncertainty, 0)}`,
+          amount: formatCompactCurrency(costUncertainty, lineItems[0]?.currency),
         })
       : null;
 
