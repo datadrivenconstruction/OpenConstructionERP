@@ -3,6 +3,7 @@
 //! Lists end their order in the id: equal dates or times would else change places between reads.
 
 mod activity;
+mod codes;
 mod generated;
 mod stats;
 
@@ -42,6 +43,36 @@ pub fn module() -> Module {
             activities_by_bim_element,
         )
         .reading(|ctx| element(ctx).map(drop))
+        .get(
+            "list_code_dictionaries",
+            "/api/v1/schedule/projects/{project_id}/code-dictionaries/",
+            by_record,
+            State::On,
+            codes::list_code_dictionaries,
+        )
+        .get(
+            "list_library_dictionaries",
+            "/api/v1/schedule/code-dictionaries/library/",
+            Access::Permission("schedule.read"),
+            State::On,
+            codes::list_library_dictionaries,
+        )
+        .get(
+            "list_code_values",
+            "/api/v1/schedule/code-dictionaries/{dict_id}/values/",
+            by_record,
+            State::On,
+            codes::list_code_values,
+        )
+        .get(
+            "list_activity_codes",
+            "/api/v1/schedule/activities/{activity_id}/codes/",
+            by_record,
+            State::On,
+            codes::list_activity_codes,
+        )
+        .get("list_udfs", "/api/v1/schedule/projects/{project_id}/udfs/", by_record, State::On, codes::list_udfs)
+        .get("list_steps", "/api/v1/schedule/activities/{activity_id}/steps/", by_record, State::On, codes::list_steps)
 }
 
 const OF_SCHEDULE: &str = "SELECT project_id FROM oe_schedule_schedule WHERE id = $1";

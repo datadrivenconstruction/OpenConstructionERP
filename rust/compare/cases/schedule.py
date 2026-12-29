@@ -10,6 +10,11 @@ from generated.schedule import ROWS
 from kit import Case, World, put
 
 TABLES = [
+    "oe_schedule_activity_step",
+    "oe_schedule_code_assignment",
+    "oe_schedule_code_value",
+    "oe_schedule_code_dictionary",
+    "oe_schedule_udf",
     "oe_schedule_work_order",
     "oe_schedule_activity",
     "oe_schedule_progress",
@@ -22,6 +27,7 @@ MAIN, FOREIGN, ARCHIVED, BARE, LONG, OLD, MINE, LATE = (ID.format(i) for i in ra
 UNKNOWN = ID.format(99)
 TODAY = datetime.now(UTC).date()
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+DICTIONARY, FOREIGN_DICTIONARY, LIBRARY, CODED, FOREIGN_CODED = (ID.format(i) for i in range(90, 95))
 PATHS = {
     "schedule": f"{API}/schedules/{{}}",
     "activities": f"{API}/schedules/{{}}/activities/",
@@ -150,7 +156,9 @@ async def seed(world: World) -> None:
     await activity(end_date="", status="delayed")
     for offset in (-10, -40):
         await activity(of=LATE, activity_type="milestone", name=f"overdue {offset}", end_date=day(offset))
-    await activity(of=FOREIGN, bim_element_ids=json.dumps(["wall-1"]), is_critical=True)
+    theirs = await activity(of=FOREIGN, id=FOREIGN_CODED, bim_element_ids=json.dumps(["wall-1"]), is_critical=True)
+    ours = await activity(id=CODED, wbs_code="9")
+    await coded(world, ours, theirs)
     await activity(of=ARCHIVED, is_critical=True, early_start="1")
     await world.db.execute(_MANY, START, LONG, min(world.scale, 1000))
 
@@ -173,6 +181,43 @@ async def seed(world: World) -> None:
     await order(first, 1, planned_cost="1234.50", actual_cost="abc", planned_start="2026-03-02")
     await order(first, 2, planned_cost="0.1", actual_cost="100000", metadata=json.dumps({"k": [1, "ü"]}))
     await order(first, 3)
+
+
+async def coded(world: World, activity: str, foreign: str) -> None:
+    """Dictionaries with values that tie in depth and order, fields, and steps of one activity."""
+    for key, project, name, at in (
+        (DICTIONARY, "shared", "Gewerk", 1),
+        (ID.format(95), "shared", "Bauteil", 1),
+        (ID.format(96), "shared", "area", 0),
+        (FOREIGN_DICTIONARY, "foreign", "Gewerk", 0),
+        (LIBRARY, None, "Zonen", 0),
+        (ID.format(97), None, "Äcker", 0),
+    ):
+        await world.add(
+            "oe_schedule_code_dictionary", id=key, project_id=None if project is None else world.projects[project],
+            is_library=project is None, name=name, description="", color_band=at == 1, sort_order=at, metadata="{}",
+        )  # fmt: skip
+    values = [f"5c4ed000-0000-4000-8000-000000000{i}" for i in range(110, 114)]
+    for at, (code, depth, under) in enumerate((("B", 0, None), ("A", 0, None), ("a.1", 1, 1), ("Ü", 0, None))):
+        await world.add(
+            "oe_schedule_code_value", id=values[at], dictionary_id=DICTIONARY,
+            parent_id=None if under is None else values[under], code=code, label=f"label {at}", color="#ff0000",
+            depth=depth, sort_order=0,
+        )  # fmt: skip
+    await world.add(
+        "oe_schedule_code_assignment", activity_id=activity, dictionary_id=DICTIONARY, value_id=values[2]
+    )  # fmt: skip
+    for key, at, options in (("zone", 1, '["north", "süd"]'), ("crew", 1, "[]"), ("note", 0, "[]")):
+        await world.add(
+            "oe_schedule_udf", project_id=world.projects["shared"], key=key, label=key.title(), value_type="enum",
+            enum_values=options, sort_order=at, metadata="{}",
+        )  # fmt: skip
+    for at, (weight, share) in enumerate(((Decimal("1"), Decimal("0")), (Decimal("2.3456"), Decimal("33.333")))):
+        for of in (activity, foreign):
+            await world.add(
+                "oe_schedule_activity_step", activity_id=of, name=f"step {at}", weight=weight,
+                percent_complete=share, sort_order=1 - at, is_milestone=bool(at), metadata="{}",
+            )  # fmt: skip
 
 
 def nothing(body: Any) -> bool:
@@ -204,9 +249,26 @@ def by_schedule(name: str, template: str) -> list[Case]:
     ]
 
 
+def listed(path: str, key: str, foreign: str) -> list[Case]:
+    """A list under one record: the owner's, a foreign one, and one that is not there."""
+    return [
+        Case(f"own {path}", API + path.format(key), check=lambda body: len(body) > 0),
+        Case(f"administrator {path}", API + path.format(foreign), who="admin"),
+        Case(f"someone else's {path}", API + path.format(foreign), expect=404),
+        Case(f"unknown {path}", API + path.format(UNKNOWN), expect=404, by="python"),
+    ]
+
+
 ACTIVITIES = PATHS["activities"].format(MAIN)
 CASES = [
     *WRITTEN,
+    *listed("/code-dictionaries/{}/values/", DICTIONARY, FOREIGN_DICTIONARY)[::2],
+    *listed("/activities/{}/codes/", CODED, FOREIGN_CODED),
+    *listed("/activities/{}/steps/", CODED, FOREIGN_CODED),
+    Case("a library has no values here", f"{API}/code-dictionaries/{LIBRARY}/values/", expect=404, by="python"),
+    Case("library", f"{API}/code-dictionaries/library/", check=lambda body: len(body) == 2),
+    Case("dictionaries", f"{API}/projects/{{shared}}/code-dictionaries/", check=lambda body: len(body) == 3),
+    Case("fields", f"{API}/projects/{{shared}}/udfs/", check=lambda body: len(body) == 3),
     *(case for name, template in PATHS.items() for case in by_schedule(name, template)),
     Case(
         "codes in the order of their numbers",
