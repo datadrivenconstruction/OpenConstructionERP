@@ -693,6 +693,40 @@ async def warm_route_table(app: FastAPI) -> float:
     return time.perf_counter() - started
 
 
+def warm_manifest_caches() -> float:
+    """Read the pack and module manifests the first page would otherwise read on the event loop.
+
+    Fills existing per-process caches only, so no answer changes. Blocking file
+    work: call it from a thread. Returns the seconds spent and never raises; a
+    step that fails is left to the first request, as before.
+    """
+    started = time.perf_counter()
+
+    def packs() -> None:
+        from app.core.partner_pack import discovery
+
+        for manifest in discovery.discover_packs():
+            manifest.to_public_dict()
+
+    def regional() -> None:
+        from app.core import regional_packs
+
+        regional_packs.pack_configs()
+
+    def module_graph() -> None:
+        from app.core import solution_packages
+
+        solution_packages.module_dependencies()
+        solution_packages.gateable_modules()
+
+    for step in (packs, regional, module_graph):
+        try:
+            step()
+        except Exception:  # noqa: BLE001 - never fail a boot over a warm-up
+            logger.warning("Manifest warm-up step %s failed", step.__name__, exc_info=True)
+    return time.perf_counter() - started
+
+
 def _database_target() -> str:
     """Describe where the database connection was aimed, without the password.
 
@@ -5585,6 +5619,8 @@ def create_app() -> FastAPI:
             logger.info("Building the route table (one-off, before the port opens)")
             _warm_seconds = await warm_route_table(app)
             logger.info("Route table ready in %.1fs", _warm_seconds)
+            # Awaited: a dropped pack archive is unpacked on this scan, which must not race a request.
+            logger.info("Manifests read in %.1fs", await asyncio.to_thread(warm_manifest_caches))
             # Every module is loaded and subscribed by now, so the dataflow graph built here is final.
             # Off the loop: the first /dataflow/map/ otherwise pays ~10 s on a cold process.
             from app.modules.dataflow.graph import graph_holder as _dataflow_graph
