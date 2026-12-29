@@ -131,7 +131,7 @@ fn report_of(bids: &[Bid]) -> Result<Report, Stop> {
         firm.2.insert(&bid.currency);
         firm.3 += 1;
     }
-    firms.sort_by(|a, b| b.1.cmp(&a.1));
+    firms.sort_by_key(|firm| std::cmp::Reverse(firm.1));
     let vendors = firms
         .into_iter()
         .map(|(company, total, currencies, bid_count)| {
