@@ -406,16 +406,18 @@ async def planned_amount(session: AsyncSession, item: Any, base_currency: str) -
         return _money(row.estimate_amount), (row.currency or base_currency).strip().upper(), "cost_line"
     if src == "boq_position":
         from app.modules.boq.models import BOQ, Position
+        from app.modules.boq.service import BOQService, _leaf_total_base_with_resources
 
         stmt = (
-            select(Position.total)
+            select(Position)
             .join(BOQ, BOQ.id == Position.boq_id)
             .where(Position.id == sid, BOQ.project_id == item.project_id)
         )
-        total = (await session.execute(stmt)).scalar_one_or_none()
-        if total is None:
+        position = (await session.execute(stmt)).scalar_one_or_none()
+        if position is None:
             return None, base_currency, "planned_source_missing"
-        return _money(total), base_currency, "boq_position"
+        base, rates = await BOQService(session).get_export_fx(position.boq_id)
+        return _money(_leaf_total_base_with_resources(position, rates, base)), base_currency, "boq_position"
     return None, item.currency or base_currency, "planned_source_missing"
 
 

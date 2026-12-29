@@ -39,6 +39,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency_registry import money_quantum
 from app.modules.design_options.models import DesignOption, DesignOptionSet
 from app.modules.design_options.repository import DesignOptionsRepository
 from app.modules.design_options.schemas import (
@@ -150,6 +151,11 @@ def _money_str(value: object) -> str:
     if not dec.is_finite():
         return "0"
     return format(dec, "f")
+
+
+def _to_minor_unit(value: Decimal, currency: str) -> Decimal:
+    """Round an amount to the minor unit of its currency."""
+    return value.quantize(money_quantum(currency), rounding=ROUND_HALF_UP)
 
 
 def _cents(value: Decimal) -> Decimal:
@@ -674,9 +680,9 @@ class DesignOptionsService:
         totals = await BOQService(self.session).compute_boq_totals([boq_id])
         totals_row = totals.get(boq_id, {})
         base_currency = (totals_row.get("base_currency") or getattr(project, "currency", "") or "").upper()
-        direct = _cents(_parse_decimal(totals_row.get("direct_cost", 0)))
-        markups = _cents(_parse_decimal(totals_row.get("markups_total", 0)))
-        grand = _cents(_parse_decimal(totals_row.get("grand_total", 0)))
+        direct = _parse_decimal(totals_row.get("direct_cost", 0))
+        markups = _parse_decimal(totals_row.get("markups_total", 0))
+        grand = _parse_decimal(totals_row.get("grand_total", 0))
         is_mixed = bool(totals_row.get("is_mixed_currency", False))
         if is_mixed:
             warnings.append("mixed_currency")

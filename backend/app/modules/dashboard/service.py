@@ -22,9 +22,10 @@ from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
 
-from sqlalchemy import Numeric, and_, case, cast, func, not_, select
+from sqlalchemy import Numeric, Text, and_, case, cast, func, not_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.currency_registry import minor_units
 from app.core.partner_pack.scope import scope_project_query
 from app.modules.finance.variance import expected_outturn
 from app.modules.projects.models import Project
@@ -164,6 +165,32 @@ def _sql_decimal(col: Any) -> Any:
 # ─── Widget aggregators ─────────────────────────────────────────────────────
 
 
+#: Any currency a line or one of its resources states in the metadata.
+_STATED_CURRENCY_RE = r'"(?:position_|project_)?currency"\s*:\s*"\s*([A-Za-z]{3})'
+
+
+async def _bills_with_foreign_money(
+    session: AsyncSession, boq_ids: set[uuid.UUID], currency_by_project: dict[uuid.UUID, str]
+) -> set[uuid.UUID]:
+    """The bills holding a line or a resource outside the project currency; a plain sum would misread them."""
+    from app.modules.boq.models import BOQ, Position  # noqa: PLC0415
+
+    if not boq_ids:
+        return set()
+    stated = func.regexp_matches(cast(Position.metadata_, Text), _STATED_CURRENCY_RE, "g")
+    rows = await session.execute(
+        select(BOQ.id, BOQ.project_id, stated)
+        .join(Position, Position.boq_id == BOQ.id)
+        .where(BOQ.id.in_(boq_ids))
+        .distinct()
+    )
+    return {
+        boq_id
+        for boq_id, project_id, codes in rows
+        if (base := currency_by_project.get(project_id, "").strip().upper()) and codes[0].upper() != base
+    }
+
+
 async def compute_boq_summary(
     session: AsyncSession,
     projects: list[Project],
@@ -178,6 +205,7 @@ async def compute_boq_summary(
     from app.modules.boq.models import BOQ, Position  # noqa: PLC0415
     from app.modules.boq.priced_rows import in_bill_total_clause  # noqa: PLC0415
     from app.modules.boq.project_bills import governing_boq_ids  # noqa: PLC0415
+    from app.modules.boq.service import BOQService  # noqa: PLC0415
 
     project_ids = [p.id for p in projects]
     if not project_ids:
@@ -262,6 +290,19 @@ async def compute_boq_summary(
         ),
         else_=_qty * _rate,
     )
+    # Each line in its currency's own step, as the bill adds it up.
+    _row_total = func.round(
+        _row_total,
+        case(
+            *(
+                (BOQ.project_id.in_([p.id for p in projects if minor_units(p.currency or "") == places]), places)
+                for places in {minor_units(p.currency or "") for p in projects} - {2}
+            ),
+            else_=2,
+        )
+        if any(minor_units(p.currency or "") != 2 for p in projects)
+        else 2,
+    )
     # Section headers are structural grouping elements (unit "" or "section",
     # quantity 0, rate 0). They carry no price by design and must not be
     # counted as leaf positions or inflate the "zero price" metric.
@@ -286,6 +327,9 @@ async def compute_boq_summary(
     pos_agg_rows = (await session.execute(pos_agg_stmt)).all()
     # Counts cover every bill; money covers the bills that make up the estimate.
     governing = set(await governing_boq_ids(session, project_ids))
+    shown = governing | ({uuid.UUID(latest_boq["id"])} if latest_boq else set())
+    foreign = await _bills_with_foreign_money(session, shown, project_currency_by_id)
+    converted = await BOQService(session).total_of_each_boq(list(foreign)) if foreign else {}
 
     per_project: dict[uuid.UUID, dict[str, Any]] = defaultdict(
         lambda: {
@@ -297,7 +341,7 @@ async def compute_boq_summary(
     )
     per_boq: dict[uuid.UUID, dict[str, Any]] = {}
     for boq_id, project_id, positions, total_sum, missing_qty, zero_price in pos_agg_rows:
-        total = _to_decimal(total_sum)
+        total = converted[boq_id]["direct_cost"] if boq_id in converted else _to_decimal(total_sum)
         bucket = per_project[project_id]
         bucket["positions"] += int(positions or 0)
         if boq_id in governing:
@@ -357,7 +401,7 @@ async def compute_boq_summary(
             stats = per_boq.get(latest_id)
             if stats is not None:
                 latest_boq["position_count"] = stats["positions"]
-                latest_boq["grand_total"] = _money(stats["total"])
+                latest_boq["grand_total"] = _money(stats["total"], latest_boq["currency"])
         except (ValueError, KeyError):
             pass
 

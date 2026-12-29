@@ -387,15 +387,7 @@ AGREED_BASES: tuple[str, ...] = (
 
 
 def _money(value: Any) -> Decimal:
-    """Coerce a computed money figure to an exact Decimal rounded to cents.
-
-    ``BOQService.compute_boq_totals`` reports floats, which is the historical
-    shape of that API and not something to change from here. Routing through
-    ``str`` keeps 0.1 from arriving as 0.10000000000000000555, and quantizing
-    at the boundary means a comparison against a stored ``MoneyType`` figure
-    is a comparison of two cent-rounded numbers rather than of a float and a
-    decimal.
-    """
+    """Coerce a computed money figure to an exact Decimal rounded to cents, the scale of the stored columns."""
     return _to_decimal(value).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
@@ -2650,8 +2642,8 @@ class VariationsService:
             "parent_estimate_id": boq.parent_estimate_id,
             "position_count": sum(1 for row in rows if (row.unit or "") not in ("", "section")),
             "base_currency": str(breakdown.get("base_currency") or ""),
-            "direct_cost": _money(breakdown.get("direct_cost")),
-            "markups_total": _money(breakdown.get("markups_total")),
+            "direct_cost": _to_decimal(breakdown.get("direct_cost")),
+            "markups_total": _to_decimal(breakdown.get("markups_total")),
             "grand_total": grand_total,
             "is_mixed_currency": bool(breakdown.get("is_mixed_currency")),
             "estimated_cost_impact": headline,
@@ -2696,11 +2688,6 @@ class VariationsService:
             bucket = buckets.get(kind) or buckets[DEFAULT_CHANGE_KIND]
             bucket["line_count"] += 1
             bucket["total"] += _leaf_total_base_with_resources(row, fx_map, base_currency)
-        # Cents at the boundary, the way ``direct_cost`` leaves this module, so
-        # the three figures read like the total beside them and the net is the
-        # sum of the figures shown rather than of the unrounded ones behind them.
-        for bucket in buckets.values():
-            bucket["total"] = _money(bucket["total"])
         return {
             **buckets,
             "net_total": sum((bucket["total"] for bucket in buckets.values()), Decimal("0")),

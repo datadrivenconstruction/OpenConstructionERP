@@ -72,6 +72,7 @@ from app.modules.design_options.service import (
     _classify_bucket,
     _money_str,
     _parse_decimal,
+    _to_minor_unit,
 )
 from app.modules.projects.models import Project
 
@@ -179,8 +180,8 @@ class DesignOptionComparator:
             # project base before summing; the uniform factor then presents them
             # in the comparison currency. grand is kept as direct + markups so the
             # column always reconciles regardless of independent cent rounding.
-            direct = _cents(_parse_decimal(row.get("direct_cost", 0)) * fx_factor)
-            markups = _cents(_parse_decimal(row.get("markups_total", 0)) * fx_factor)
+            direct = _to_minor_unit(_parse_decimal(row.get("direct_cost", 0)) * fx_factor, comparison_currency)
+            markups = _to_minor_unit(_parse_decimal(row.get("markups_total", 0)) * fx_factor, comparison_currency)
             grand = direct + markups
             is_mixed = bool(row.get("is_mixed_currency", False))
 

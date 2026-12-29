@@ -394,9 +394,9 @@ class CapitalPlanService:
         boq = (await self.session.execute(stmt)).scalars().first()
         if boq is not None:
             totals = await BOQService(self.session).compute_boq_totals([boq.id])
-            grand = Decimal(str((totals.get(boq.id) or {}).get("grand_total") or 0))
+            grand = totals[boq.id]["grand_total"]
             if grand > 0:
-                return logic.money(grand)
+                return grand
         for raw in (project.budget_estimate, project.contract_value):
             amount = logic.money(raw)
             if amount > 0:

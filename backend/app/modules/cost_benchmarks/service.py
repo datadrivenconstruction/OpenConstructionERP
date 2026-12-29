@@ -132,6 +132,7 @@ class CostBenchmarksService:
         from app.modules.boq.budget_basis import is_priced_leaf
         from app.modules.boq.models import Position
         from app.modules.boq.project_bills import governing_boq_ids
+        from app.modules.boq.service import _leaf_total_base_with_resources, _project_fx_map
         from app.modules.projects.models import Project
 
         project = await self.session.get(Project, project_id)
@@ -151,7 +152,7 @@ class CostBenchmarksService:
                     continue
                 cls = p.classification if isinstance(p.classification, dict) else {}
                 code = bm.element_group(standard, str(cls.get(standard) or cls.get(key) or ""))
-                total = _dec(p.total) or Decimal("0")
+                total = _leaf_total_base_with_resources(p, _project_fx_map(project), project.currency or "")
                 if total:
                     groups[code or "unclassified"] = groups.get(code or "unclassified", Decimal("0")) + total
         end = _parse_date(project.actual_end_date) or date.today()

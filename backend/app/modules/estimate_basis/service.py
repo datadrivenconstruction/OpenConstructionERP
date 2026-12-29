@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -87,13 +87,8 @@ _CENTS = Decimal("0.01")
 
 
 def _money(value: object) -> Decimal:
-    """Quantize a roll-up figure into a two-place Decimal.
-
-    The BOQ roll-up's money keys are float by its own long-standing contract.
-    Rounding once, here, at the boundary is what keeps the basis reporting the
-    same figure the bill reports rather than a second opinion about it.
-    """
-    return to_decimal(value).quantize(_CENTS, rounding=ROUND_HALF_UP)
+    """A roll-up figure as the bill reports it, already in the precision of its currency."""
+    return to_decimal(value)
 
 
 class EstimateBasisService:
@@ -129,14 +124,16 @@ class EstimateBasisService:
         return list(rows.scalars().all())
 
     @staticmethod
-    def _position_to_dict(pos: Position) -> dict:
-        """Project a Position ORM row into the plain dict the engine consumes."""
+    def _position_to_dict(pos: Position, fx_map: dict[str, str], base_currency: str) -> dict:
+        """Project a Position ORM row into the plain dict the engine consumes, with the amount the bill counts."""
+        from app.modules.boq.service import _leaf_total_base_with_resources
+
         return {
             "classification": pos.classification or {},
             "description": pos.description or "",
             "quantity": pos.quantity,
             "unit_rate": pos.unit_rate,
-            "total": pos.total,
+            "total": _leaf_total_base_with_resources(pos, fx_map, base_currency),
         }
 
     # ── Reads over the estimate as a whole (uncapped aggregates) ─────────────
@@ -156,30 +153,34 @@ class EstimateBasisService:
     ) -> list[dict]:
         """Group every line of the estimate by source and confidence.
 
-        A ``GROUP BY`` rather than a scan on purpose: the shares this feeds are
-        statements about the whole estimate, and the capped position load the
-        trade coverage uses could not support one. The confidence column is
-        grouped verbatim because it holds two vocabularies (a 0-1 number and the
-        legacy ``high``/``medium``/``low`` words); the engine folds them.
+        Uncapped on purpose: the shares this feeds are statements about the whole
+        estimate, and the capped position load the trade coverage uses could not
+        support one. The amounts are the ones the bill total counts. The
+        confidence column is grouped verbatim because it holds two vocabularies
+        (a 0-1 number and the legacy ``high``/``medium``/``low`` words); the
+        engine folds them.
         """
+        from app.modules.boq.service import BOQService, _leaf_total_base_with_resources
+
+        base_currency, fx_map = await BOQService(self.session)._resolve_project_fx_by_project(project_id)  # noqa: SLF001
         stmt = select(
             Position.source,
             Position.confidence,
-            func.count().label("position_count"),
-            func.sum(numeric_value(Position.total)).label("total"),
+            Position.quantity,
+            Position.unit_rate,
+            Position.total,
+            Position.metadata_,
         )
         stmt = self._estimate_scope(stmt, project_id, boq_id)
-        stmt = stmt.group_by(Position.source, Position.confidence)  # type: ignore[attr-defined]
-        rows = await self.session.execute(stmt)  # type: ignore[arg-type]
-        return [
-            {
-                "source": row.source,
-                "confidence": row.confidence,
-                "position_count": int(row.position_count or 0),
-                "total": row.total,
-            }
-            for row in rows
-        ]
+        groups: dict[tuple[str | None, str | None], dict] = {}
+        for row in await self.session.execute(stmt):  # type: ignore[arg-type]
+            group = groups.setdefault(
+                (row.source, row.confidence),
+                {"source": row.source, "confidence": row.confidence, "position_count": 0, "total": Decimal("0")},
+            )
+            group["position_count"] += 1
+            group["total"] += _leaf_total_base_with_resources(row, fx_map, base_currency)
+        return list(groups.values())
 
     async def _load_link_counts(
         self,
@@ -441,8 +442,11 @@ class EstimateBasisService:
         """
         resolved_currency = await self._resolve_currency(project_id, currency)
 
+        from app.modules.boq.service import BOQService
+
         positions = await self._load_positions(project_id, boq_id)
-        coverage = derive_trades([self._position_to_dict(p) for p in positions])
+        base_currency, fx_map = await BOQService(self.session)._resolve_project_fx_by_project(project_id)  # noqa: SLF001
+        coverage = derive_trades([self._position_to_dict(p, fx_map, base_currency) for p in positions])
         allowances = await self._load_allowances(project_id)
         preliminaries = await self._load_preliminaries_summary(project_id, resolved_currency)
         pricing_base_date = await self._derive_pricing_base_date(project_id, boq_id)

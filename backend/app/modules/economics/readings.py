@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException
@@ -154,13 +154,7 @@ async def read_bill(
         escalation.factors,
         money_step=money_quantum(base_currency) if base_currency else _CENT,
     )
-    # Each markup line to the cent, as the bill editor shows it: the engine keeps every place a
-    # percentage produces, which printed as a three-decimal VAT line on the cost frame.
-    reading.markups = [
-        MarkupLine(m.name, m.category or "other", amount.quantize(_CENT, rounding=ROUND_HALF_UP))
-        for m, amount in calculated
-        if m.is_active
-    ]
+    reading.markups = [MarkupLine(m.name, m.category or "other", amount) for m, amount in calculated if m.is_active]
     return reading
 
 

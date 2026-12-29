@@ -3521,6 +3521,8 @@ class FinanceService:
             left as they were.
         """
         from app.modules.boq.models import Position
+        from app.modules.boq.repository import PositionRepository
+        from app.modules.boq.service import BOQService, _leaf_total_base_with_resources
 
         earlier = list(
             (
@@ -3558,22 +3560,27 @@ class FinanceService:
                     Position.id,
                     Position.parent_id,
                     Position.wbs_id,
-                    Position.total,
                     Position.metadata_["change_order_id"].as_string(),
                 ).where(Position.boq_id == boq_id)
             )
         ).all()
-        parents = {parent_id for _, parent_id, _, _, _ in rows if parent_id is not None}
+        # The amounts the bill total adds up: converted, rounded, without what has no exchange rate.
+        base_currency, fx_map = await BOQService(self.session).get_export_fx(boq_id)
+        amounts = {
+            row.id: _leaf_total_base_with_resources(row, fx_map, base_currency)
+            for row in await PositionRepository(self.session).money_rows_for_boq(boq_id)
+        }
+        parents = {parent_id for _, parent_id, _, _ in rows if parent_id is not None}
         budget_rows = list(
             (await self.session.execute(select(ProjectBudget).where(ProjectBudget.project_id == project_id))).scalars()
         )
         budgeted_orders = {(b.metadata_ or {}).get("change_order_id") for b in budget_rows} - {None}
         by_wbs: dict[str | None, Decimal] = {}
-        for pos_id, _, wbs_id, total, change_order_id in rows:
+        for pos_id, _, wbs_id, change_order_id in rows:
             if pos_id in parents or change_order_id in budgeted_orders:
                 continue
             key = (wbs_id or "").strip() or None
-            by_wbs[key] = by_wbs.get(key, Decimal("0")) + _safe_decimal(total)
+            by_wbs[key] = by_wbs.get(key, Decimal("0")) + amounts.get(pos_id, Decimal("0"))
         marker = f"from_boq:{boq_id}"
         # A share seeded earlier on a WBS this bill no longer fills goes back to zero.
         for b in budget_rows:

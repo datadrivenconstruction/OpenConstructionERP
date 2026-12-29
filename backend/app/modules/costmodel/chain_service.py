@@ -215,11 +215,12 @@ class CostChainService:
                 pos_ids.add(share.boq_position_id)
         pos_total: dict[uuid.UUID, Decimal] = {}
         if pos_ids:
+            from app.modules.boq.service import BOQService, _leaf_total_base_with_resources
+
+            base_currency, fx_map = await BOQService(self.session)._resolve_project_fx_by_project(project_id)  # noqa: SLF001
             pos_total = {
-                pid: _dec(total)
-                for pid, total in (
-                    await self.session.execute(select(Position.id, Position.total).where(Position.id.in_(pos_ids)))
-                ).all()
+                pos.id: _leaf_total_base_with_resources(pos, fx_map, base_currency)
+                for pos in (await self.session.execute(select(Position).where(Position.id.in_(pos_ids)))).scalars()
             }
 
         # Changes: their status, and which ones a contract already carries.

@@ -41,10 +41,10 @@ def q4(value: Any) -> Decimal:
     return _to_decimal(_quantize_money_str(_to_decimal(value)))
 
 
-def _round_currency(value: Any) -> Decimal:
+def _round_currency(value: Any, currency: str | None = None) -> Decimal:
     from app.modules.boq.service import _round_currency as rc
 
-    return rc(value)
+    return rc(value, currency)
 
 
 def dstr(value: Any) -> str:
@@ -1030,7 +1030,8 @@ async def summary(session, project_id: uuid.UUID) -> dict[str, Any]:
     note_code = None if complete else ("unpriced_or_unsourced" if same_currency else "currency_mismatch")
     bt = (await svc.compute_boq_totals([est.boq_id])).get(est.boq_id) or {}
     boq_totals = {
-        k: format(_round_currency(bt.get(k)), "f") for k in ("direct_cost", "markups_total", "grand_total")
+        k: format(_round_currency(bt.get(k), bt.get("base_currency")), "f")
+        for k in ("direct_cost", "markups_total", "grand_total")
     } | {"currency": bt.get("base_currency") or currency}
     return {
         "estimate": True,

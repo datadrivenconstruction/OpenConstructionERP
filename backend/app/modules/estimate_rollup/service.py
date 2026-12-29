@@ -103,9 +103,7 @@ async def _boq_base(
     running = Decimal("0")
     base_currency = ""
     for entry in totals.values():
-        # grand_total is a 2 dp float; the str() shortest-repr recovers the exact
-        # cents, matching how the BOQ repository callers re-Decimalize it.
-        running += Decimal(str(entry.get("grand_total", 0) or 0))
+        running += entry["grand_total"]
         if not base_currency:
             base_currency = str(entry.get("base_currency", "") or "").strip().upper()
     return running, base_currency

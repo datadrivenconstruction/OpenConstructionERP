@@ -731,8 +731,11 @@ class PostCalcService:
         min_confidence: Decimal = DEFAULT_MIN_CONFIDENCE,
     ) -> ProjectPostCalc:
         """Build the live report for a project by reconciling estimate vs actuals."""
+        from app.modules.boq.service import BOQService, _leaf_total_base_with_resources
+
         positions = await self._load_positions(project_id)
         currency = await self._project_currency(project_id)
+        base_currency, fx_map = await BOQService(self.session)._resolve_project_fx_by_project(project_id)  # noqa: SLF001
 
         # Map every cost code a foreman might book against to its owning position.
         code_to_pid: dict[str, uuid.UUID] = {}
@@ -763,7 +766,7 @@ class PostCalcService:
                     "unit": pos.unit or "",
                     "currency": currency,
                     "planned_quantity": pos.quantity,
-                    "planned_cost": pos.total,
+                    "planned_cost": _leaf_total_base_with_resources(pos, fx_map, base_currency),
                     "resources": (pos.metadata_ or {}).get("resources") if isinstance(pos.metadata_, dict) else None,
                     "actual_quantity": installed.get(pid, Decimal("0")),
                     "actual_labour_hours": act["labour_hours"] if act else Decimal("0"),

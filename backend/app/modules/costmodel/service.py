@@ -2097,24 +2097,29 @@ class CostModelService:
             return VarianceResponse(currency=currency)
 
         # Independent bills add up; of a revision chain only the governing one counts.
-        budget = 0.0
-        current = 0.0
+        from app.modules.boq.service import (
+            BOQService,
+            _leaf_total_base_with_resources,
+            _line_rate_in_base,
+            _round_currency,
+        )
+
+        base, fx_map = await BOQService(self.session)._resolve_project_fx_by_project(project_id)  # noqa: SLF001
+        budget = Decimal("0")
+        current = Decimal("0")
         for boq in boqs:
             for pos in boq.positions:
                 if not is_priced_leaf(pos):
                     continue
-                qty = _str_to_float(pos.quantity)
-                rate = _str_to_float(pos.unit_rate)
-                total = _str_to_float(pos.total)
-                budget += qty * rate
-                current += total
+                budget += _round_currency(_str_to_decimal(pos.quantity) * _line_rate_in_base(pos, fx_map, base), base)
+                current += _leaf_total_base_with_resources(pos, fx_map, base)
 
-        variance_abs = round(current - budget, 2)
-        variance_pct = round((current - budget) / budget * 100, 2) if budget > 0 else 0.0
+        variance_abs = current - budget
+        variance_pct = round(float(variance_abs / budget * 100), 2) if budget > 0 else 0.0
 
         return VarianceResponse(
-            budget=round(budget, 2),
-            current=round(current, 2),
+            budget=budget,
+            current=float(current),
             variance_abs=variance_abs,
             variance_pct=variance_pct,
             red_line=5.0,
@@ -2669,6 +2674,10 @@ class CostSpineService:
         # Snapshot every position attribute the loop needs BEFORE we mutate
         # anything, so each iteration reads the position as it was when the
         # generation started and never reloads one mid-loop (MissingGreenlet).
+        # The amount is the one the bill total counts, in the project currency.
+        from app.modules.boq.service import BOQService, _leaf_total_base_with_resources, _line_rate_in_base
+
+        base_currency, fx_map = await BOQService(self.session)._resolve_project_fx_by_project(project_id)  # noqa: SLF001
         pos_views = [
             SimpleNamespace(
                 id=pos.id,
@@ -2678,8 +2687,8 @@ class CostSpineService:
                 reference_code=getattr(pos, "reference_code", None),
                 description=pos.description,
                 quantity=pos.quantity,
-                unit_rate=pos.unit_rate,
-                total=pos.total,
+                unit_rate=str(_line_rate_in_base(pos, fx_map, base_currency)),
+                total=str(_leaf_total_base_with_resources(pos, fx_map, base_currency)),
                 cost_line_id=getattr(pos, "cost_line_id", None),
             )
             for pos in positions

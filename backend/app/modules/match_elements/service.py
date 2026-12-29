@@ -43,6 +43,7 @@ from app.core.classification_registry import (
     KNOWN_CLASSIFICATION_STANDARDS,
     classification_order,
 )
+from app.core.currency_registry import money_quantum
 from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
 from app.core.match_service import catalogue_scope
@@ -3752,21 +3753,23 @@ class MatchElementsService:
         # drift through float intermediates. p.unit_rate / p.line_total
         # / grand_total are all Decimal on the schema; p.quantity stays
         # float (measurement, not money).
+        # A line without a usable rate keeps its own amount and stays out of the total.
         grand_total: Decimal = Decimal("0")
-        _Q2 = Decimal("0.01")
         for p in positions_preview:
             qty_dec = Decimal(str(p.quantity))
             line: Decimal = qty_dec * p.unit_rate
             line_currency = (p.currency or base_currency).upper()
-            if line_currency != base_currency and fx_map:
-                fx = fx_map.get(line_currency)
-                if fx:
-                    try:
-                        line = line * Decimal(str(fx))
-                    except (TypeError, ValueError, InvalidOperation):
-                        pass
-            p.line_total = line.quantize(_Q2, rounding=ROUND_HALF_UP)
-            grand_total += line
+            if line_currency != base_currency:
+                try:
+                    fx = Decimal(str((fx_map or {}).get(line_currency)))
+                except InvalidOperation:
+                    fx = Decimal("0")
+                if not (fx.is_finite() and fx > 0):
+                    p.line_total = line.quantize(money_quantum(line_currency), rounding=ROUND_HALF_UP)
+                    continue
+                line = line * fx
+            p.line_total = line.quantize(money_quantum(base_currency), rounding=ROUND_HALF_UP)
+            grand_total += p.line_total
         currency: str | None = base_currency
 
         await db.flush()
@@ -3780,7 +3783,7 @@ class MatchElementsService:
             positions_created=reported_positions_created,
             positions=positions_preview,
             skipped=skipped,
-            grand_total=grand_total.quantize(_Q2, rounding=ROUND_HALF_UP),
+            grand_total=grand_total,
             currency=currency,
         )
 

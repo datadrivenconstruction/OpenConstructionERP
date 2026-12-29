@@ -557,11 +557,7 @@ async def _boq_baseline_for_project(
 
     The cost baseline of last resort (CONN-78): when a project carries no
     budget / contract value, its estimate is the sum of the priced leaves of
-    the bills that make up the estimate. Each total is stored in the position's home
-    currency (carried on ``metadata_.currency`` / ``position_currency`` /
-    ``project_currency``, mirroring ``boq.service._position_currency``);
-    foreign rows are converted into the project base currency via the same
-    fx_map before summing so mixed-currency estimates never blend.
+    the bills that make up the estimate, each line as the bill total counts it.
 
     Degrades to ``Decimal("0")`` when the BOQ module is absent or any query
     fails - this is purely a read-side fallback.
@@ -571,21 +567,14 @@ async def _boq_baseline_for_project(
         from app.modules.boq.budget_basis import is_priced_leaf
         from app.modules.boq.models import Position  # type: ignore
         from app.modules.boq.project_bills import governing_boq_ids
+        from app.modules.boq.service import _leaf_total_base_with_resources
 
         stmt = select(Position).where(Position.boq_id.in_(await governing_boq_ids(session, [project_id])))
         rows = (await session.execute(stmt)).scalars().all()
         for row in rows:
             if not is_priced_leaf(row):
                 continue
-            meta = row.metadata_ if isinstance(getattr(row, "metadata_", None), dict) else {}
-            code = ""
-            for key in ("currency", "position_currency", "project_currency"):
-                val = meta.get(key)
-                if isinstance(val, str) and val.strip():
-                    code = val.strip().upper()
-                    break
-            amt = _to_decimal(getattr(row, "total", 0))
-            total += _amount_in_base(amt, code, fx_map, base_currency)
+            total += _leaf_total_base_with_resources(row, fx_map, base_currency)
     except ImportError:
         return Decimal("0")
     except Exception:

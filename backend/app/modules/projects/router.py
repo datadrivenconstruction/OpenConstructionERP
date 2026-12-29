@@ -13,7 +13,7 @@ Endpoints:
 import logging
 import uuid
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from fastapi import APIRouter, Body, Depends, File, Form, HTTPException, Query, UploadFile, status
@@ -1090,8 +1090,7 @@ async def dashboard_cards(
         from app.modules.boq.models import BOQ, Position
         from app.modules.boq.project_bills import governing_boq_ids
         from app.modules.boq.service import (
-            _position_currency,
-            _position_total_in_base,
+            _leaf_total_base_with_resources,
             _project_fx_map,
         )
 
@@ -1142,13 +1141,7 @@ async def dashboard_cards(
                 position_counts[pid] = position_counts.get(pid, 0) + 1
                 if str(row.boq_id) not in governing_ids or not is_priced_leaf(row):
                     continue
-                code = _position_currency(row)
-                converted = _position_total_in_base(
-                    row.total,
-                    code,
-                    fx_by_project.get(pid),
-                    base_by_project.get(pid, ""),
-                )
+                converted = _leaf_total_base_with_resources(row, fx_by_project.get(pid), base_by_project.get(pid, ""))
                 boq_values[pid] = boq_values.get(pid, Decimal("0")) + converted
     except Exception:
         logger.debug("Dashboard cards: BOQ query failed", exc_info=True)
@@ -1273,7 +1266,7 @@ async def dashboard_cards(
                 "phase": getattr(p, "phase", None),
                 "created_at": p.created_at.isoformat() if p.created_at else None,
                 "updated_at": p.updated_at.isoformat() if p.updated_at else None,
-                "boq_total_value": round(float(boq_values.get(pid, 0)), 2),
+                "boq_total_value": boq_values.get(pid, Decimal("0")),
                 "boq_count": boq_counts.get(pid, 0),
                 "position_count": position_counts.get(pid, 0),
                 "open_tasks": open_tasks.get(pid, 0),
@@ -1342,8 +1335,8 @@ async def project_dashboard(
     # consumed_pct a fixed 1-decimal string, so the default ("empty
     # project") and computed branches encode numbers identically - no
     # more "0" vs "0.0" vs "52.1" typing skew for the frontend parser.
-    def _money(x: float) -> str:  # noqa: ANN001
-        return f"{round(float(x or 0.0), 2):.2f}"
+    def _money(x: float | Decimal | None) -> str:
+        return format(Decimal(str(x or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")
 
     def _pct(x: float) -> str:  # noqa: ANN001
         return f"{round(float(x or 0.0), 1):.1f}"
@@ -1359,13 +1352,12 @@ async def project_dashboard(
     }
     boq_count = 0
     position_count = 0
-    boq_total_value = 0.0
+    boq_total_value = Decimal("0")
     boq_ids: list = []
     markups_from_boq = 0
 
     try:
         from app.modules.boq.models import BOQ, BOQMarkup, Position
-        from app.modules.boq.priced_rows import priced_leaf_clause
         from app.modules.boq.project_bills import governing_boq_ids
 
         boq_count = (await session.execute(select(func.count(BOQ.id)).where(BOQ.project_id == project_id))).scalar_one()
@@ -1395,14 +1387,10 @@ async def project_dashboard(
             # bill: a project routinely holds a detailed bill and its approved
             # budget copy, and adding them double-counts the same scope.
             governing_ids = await governing_boq_ids(session, [project_id])
-            total_result = (
-                await session.execute(
-                    select(func.sum(numeric_value(Position.total))).where(
-                        Position.boq_id.in_(governing_ids), priced_leaf_clause()
-                    )
-                )
-            ).scalar_one()
-            boq_total_value = round(total_result or 0.0, 2)
+            from app.modules.boq.service import BOQService
+
+            totals = await BOQService(session).total_of_each_boq(governing_ids)
+            boq_total_value = sum((t["direct_cost"] for t in totals.values()), Decimal("0"))
 
             markups_from_boq = (
                 await session.execute(select(func.count(BOQMarkup.id)).where(BOQMarkup.boq_id.in_(boq_ids)))
@@ -1430,8 +1418,8 @@ async def project_dashboard(
         # entity in the data model, so with no revision the revised budget
         # equals the original, and consumed % is actual / original.
         original = boq_total_value if boq_total_value > 0 else planned_total
-        revised = original
-        forecast = revised if revised > 0 else original
+        # A float for the ratios below only; the amounts are written from ``original``.
+        revised = float(original)
 
         # A-DASH-04: committed is what the project is bound to pay, read from
         # the same aggregator as the 5D cost model dashboard so the two never
@@ -1458,10 +1446,10 @@ async def project_dashboard(
 
         budget_section = {
             "original": _money(original),
-            "revised": _money(revised),
+            "revised": _money(original),
             "committed": _money(committed_total),
             "actual": _money(actual_total),
-            "forecast": _money(forecast),
+            "forecast": _money(original),
             "consumed_pct": _pct(actual_total / revised * 100 if revised > 0 else 0),
             # Two questions on two bases, as on the budget row itself.
             # `consumed_pct` is how much money has left the building.

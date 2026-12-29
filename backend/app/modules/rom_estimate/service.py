@@ -758,9 +758,7 @@ class RomEstimateService:
         Reuses :meth:`BOQService.compute_boq_totals`, the same currency-aware
         rollup the BOQ list / detail / export paths use, so the detailed number
         is comparable to nothing but itself elsewhere in the app. Each per-BOQ
-        ``grand_total`` is already quantized to cents, so bridging it through
-        ``Decimal(str(...))`` is exact (no binary-float drift), and the sum stays
-        Decimal throughout.
+        ``grand_total`` is already in the precision of the project currency.
 
         Returns:
             ``(detailed_total, base_currency)`` - the summed total and the project
@@ -772,10 +770,10 @@ class RomEstimateService:
         total = Decimal("0")
         base_currency = ""
         for data in breakdown.values():
-            total += Decimal(str(data.get("grand_total", 0) or 0))
+            total += data["grand_total"]
             if not base_currency:
                 base_currency = str(data.get("base_currency") or "")
-        return _round_money(total), base_currency
+        return total, base_currency
 
     async def reconcile_with_boq(
         self,

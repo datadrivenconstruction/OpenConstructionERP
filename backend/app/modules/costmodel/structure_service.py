@@ -915,16 +915,20 @@ class CostStructureService:
             .scalars()
             .all()
         )
+        from app.modules.boq.service import BOQService, _leaf_total_base_with_resources, _line_rate_in_base
+
+        # The amounts the bill total counts, in the project currency, as at generation.
+        base, fx_map = await BOQService(self.session)._resolve_project_fx_by_project(lines[0].project_id)  # noqa: SLF001
         contributions = line_contributions(
             [
                 PositionView(
                     id=str(p.id),
                     boq_id=str(p.boq_id),
-                    total=p.total,
+                    total=str(_leaf_total_base_with_resources(p, fx_map, base)),
                     quantity=p.quantity,
                     unit=p.unit or "",
                     cost_line_id=str(p.cost_line_id) if p.cost_line_id else None,
-                    unit_rate=p.unit_rate,
+                    unit_rate=str(_line_rate_in_base(p, fx_map, base)),
                 )
                 for p in positions
             ],
@@ -1042,11 +1046,14 @@ class CostStructureService:
                 amount=amount,
             )
 
+        from app.modules.boq.service import BOQService, _leaf_total_base_with_resources
+
+        base_currency, fx_map = await BOQService(self.session).get_export_fx(boq_id)
         out: list[PositionAllocationOut] = []
         for p in positions:
             if is_section_row(p):
                 continue
-            total, qty = _dec(p.total), _dec(p.quantity)
+            total, qty = _leaf_total_base_with_resources(p, fx_map, base_currency), _dec(p.quantity)
             rows = sorted(
                 by_pos.get(p.id, []), key=lambda r: code_sort_key(getattr(lines.get(r.cost_line_id), "code", ""))
             )
