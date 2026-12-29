@@ -1015,11 +1015,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-menu_studio"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-notifications"
 version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1030,6 +1041,7 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
 ]
 
 [[package]]
@@ -1039,6 +1051,7 @@ dependencies = [
  "oe-core",
  "oe-mod-allowances",
  "oe-mod-costs",
+ "oe-mod-menu_studio",
  "oe-mod-notifications",
  "oe-mod-users",
 ]
