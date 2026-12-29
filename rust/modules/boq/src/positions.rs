@@ -213,13 +213,13 @@ impl Position {
 
 /// One line. Only this read says how many other lines follow it.
 pub async fn detail(ctx: Ctx, user: Principal) -> Outcome {
-    let (id, place) = access::position(&ctx, &user).await?;
+    let (id, project) = access::position(&ctx, &user).await?;
     let row: Option<Row> = sqlx::query_as(rows!("WHERE id = $1")).bind(id).fetch_optional(&ctx.pool).await?;
     let position = Position::new(row.ok_or(Stop::Forward("the line is gone"))?)?;
     let mut shown = position.shown()?;
     let role = position.row.link_role.as_deref();
     if matches!(role, Some("master" | "peer")) {
-        let group = links::Group::read(&ctx.pool, id, &place.project).await?;
+        let group = links::Group::read(&ctx.pool, id, &project).await?;
         shown.linked_instance_count = Some(match role {
             Some("master") => group.count("instance"),
             _ => group.count("peer").saturating_sub(1),

@@ -108,8 +108,8 @@ impl Member {
 }
 
 pub async fn same_code(ctx: Ctx, user: Principal) -> Outcome {
-    let (id, place) = access::position(&ctx, &user).await?;
-    let group = Group::read(&ctx.pool, id, &place.project).await?;
+    let (id, project) = access::position(&ctx, &user).await?;
+    let group = Group::read(&ctx.pool, id, &project).await?;
     let is_master = |member: &&Member| member.link_role.as_deref() == Some("master");
     // A line without a group has no master, whatever its role says.
     let master = group.members.iter().find(is_master).filter(|_| group.id.is_some()).map(|member| member.id.as_str());

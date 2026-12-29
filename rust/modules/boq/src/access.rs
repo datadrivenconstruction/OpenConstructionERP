@@ -9,7 +9,7 @@ use oe_core::{Ctx, Principal, Stop};
 macro_rules! door {
     ($from:literal) => {
         concat!(
-            "SELECT b.id AS bill, p.id AS project, p.owner_id AS owner, ",
+            "SELECT p.id AS project, p.owner_id AS owner, ",
             "(EXISTS (SELECT 1 FROM oe_teams_membership m JOIN oe_teams_team t ON t.id = m.team_id ",
             "WHERE t.project_id = p.id AND m.user_id = $2) ",
             "OR EXISTS (SELECT 1 FROM oe_legal_entities_member c WHERE c.user_id = $2 ",
@@ -27,29 +27,20 @@ const POSITION: &str = concat!(door!("oe_boq_position x JOIN oe_boq_boq b ON b.i
 
 #[derive(sqlx::FromRow)]
 struct Facts {
-    bill: String,
     project: Option<String>,
     owner: Option<String>,
     member: bool,
 }
 
-/// Where a position belongs.
-pub struct Place {
-    pub bill: String,
-    pub project: String,
-}
-
-async fn check(ctx: &Ctx, user: &Principal, sql: &'static str, id: &str) -> Result<Place, Stop> {
+async fn check(ctx: &Ctx, user: &Principal, sql: &'static str, id: &str) -> Result<String, Stop> {
     let facts: Option<Facts> = sqlx::query_as(sql).bind(id).bind(&user.id).fetch_optional(&ctx.pool).await?;
     decide(facts, user.is_admin(), &user.id)
 }
 
-fn decide(facts: Option<Facts>, admin: bool, user: &str) -> Result<Place, Stop> {
+fn decide(facts: Option<Facts>, admin: bool, user: &str) -> Result<String, Stop> {
     match facts {
-        Some(Facts { bill, project: Some(project), owner, member })
-            if admin || member || owner.as_deref() == Some(user) =>
-        {
-            Ok(Place { bill, project })
+        Some(Facts { project: Some(project), owner, member }) if admin || member || owner.as_deref() == Some(user) => {
+            Ok(project)
         }
         _ => Err(Stop::Forward("Python translates this refusal")),
     }
@@ -62,8 +53,8 @@ pub async fn bill<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
     Ok(id)
 }
 
-/// The position in the path and where it belongs, after the check.
-pub async fn position<'a>(ctx: &'a Ctx, user: &Principal) -> Result<(&'a str, Place), Stop> {
+/// The position in the path and its project, after the check.
+pub async fn position<'a>(ctx: &'a Ctx, user: &Principal) -> Result<(&'a str, String), Stop> {
     let id = ctx.id("position_id")?;
     Ok((id, check(ctx, user, POSITION, id).await?))
 }
@@ -75,7 +66,7 @@ mod tests {
     #[test]
     fn who_may_open_a_bill() {
         let facts = |project: Option<&str>, member| {
-            Some(Facts { bill: "b".into(), project: project.map(Into::into), owner: Some("ann".into()), member })
+            Some(Facts { project: project.map(Into::into), owner: Some("ann".into()), member })
         };
         assert!(decide(facts(Some("p"), false), false, "ann").is_ok());
         assert!(decide(facts(Some("p"), true), false, "ben").is_ok());
