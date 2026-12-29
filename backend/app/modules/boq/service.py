@@ -3842,6 +3842,7 @@ class BOQService:
         boq_ids: list[uuid.UUID],
         *,
         positions_by_boq: dict[uuid.UUID, list[Position]] | None = None,
+        fx_by_boq: dict[uuid.UUID, tuple[str, dict[str, str]]] | None = None,
     ) -> dict[uuid.UUID, dict[str, Any]]:
         """Currency-aware money breakdown per BOQ for list / detail endpoints.
 
@@ -3867,6 +3868,9 @@ class BOQService:
         read as final: one because it blends currencies, the other because an
         escalation line named an index nobody could resolve and was therefore
         left out of the cascade instead of being priced at zero.
+
+        ``fx_by_boq`` hands over ``(base currency, rates)`` the same way, for every
+        bill in ``boq_ids``.
         """
         if not boq_ids:
             return {}
@@ -3896,7 +3900,8 @@ class BOQService:
         handed = positions_by_boq or {}
         missing = [b for b in boq_ids if b not in handed]
         positions_by_boq = {**handed, **(await self.position_repo.list_all_for_boqs(missing) if missing else {})}
-        fx_by_boq = await self._fx_of_boqs(boq_ids)
+        if fx_by_boq is None:
+            fx_by_boq = await self._fx_of_boqs(boq_ids)
 
         for boq_id in boq_ids:
             base, fx_map = fx_by_boq[boq_id]
@@ -9538,7 +9543,7 @@ class BOQService:
         # endpoint (BUG-008) and foreign-currency positions are converted into
         # the project base before summing (Issue #111 sibling) instead of being
         # blended at face value.
-        totals = await self.compute_boq_totals([boq_id], positions_by_boq={boq_id: positions})
+        totals = await self.compute_boq_totals([boq_id], positions_by_boq={boq_id: positions}, fx_by_boq={boq_id: fx})
         money = totals[boq_id]
 
         return BOQWithPositions(
