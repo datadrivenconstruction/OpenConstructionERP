@@ -70,11 +70,13 @@ def build_abc_report(rows: list[dict[str, Any]], currency: str = "", flags: dict
     grand = sum((Decimal(str(r["total"])) for r in priced), start=Decimal("0"))
     ranked: list[AbcPosition] = []
     before = Decimal("0")
+    exact = {"A": Decimal("0"), "B": Decimal("0"), "C": Decimal("0")}
     for r in priced:
         total = Decimal(str(r["total"]))
         share = total * 100 / grand
         cls = "A" if before < CLASS_A_LIMIT else "B" if before < CLASS_B_LIMIT else "C"
         before += share
+        exact[cls] += total
         ranked.append(
             AbcPosition(
                 position_id=str(r["id"]),
@@ -90,12 +92,13 @@ def build_abc_report(rows: list[dict[str, Any]], currency: str = "", flags: dict
     classes = []
     for cls in ("A", "B", "C"):
         members = [p for p in ranked if p.abc_class == cls]
-        total = sum((p.total for p in members), start=Decimal("0"))
+        # Summed unrounded, or the shares drift past 100 in a currency without cents.
+        total = exact[cls]
         classes.append(
             AbcClassSummary(
                 abc_class=cls,
                 positions=len(members),
-                total=total,
+                total=total.quantize(step, rounding=ROUND_HALF_UP),
                 share_pct=(total * 100 / grand).quantize(_PCT, rounding=ROUND_HALF_UP) if grand else Decimal("0"),
             )
         )

@@ -12,6 +12,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.boq.abc_report import build_abc_report
 from app.modules.boq.risk_contingency import RiskContingencyService, RunParams
 from app.modules.boq.router import get_abc_report, get_cost_risk, get_resource_summary, get_sensitivity
 from app.modules.boq.schemas import CostRollupItem, LineItemResponse
@@ -195,3 +196,11 @@ async def test_yen_resources_carry_no_decimals(session: AsyncSession) -> None:
     summary = await _summary(session, boq_id)
 
     assert str(summary.grand_total) == str(summary.resources[0].total_cost) == "500"
+
+
+def test_class_shares_add_up_in_a_currency_without_cents() -> None:
+    """Three lines of 0.5 yen each print as 1, but together they are 1.5 yen and 100 percent."""
+    report = build_abc_report([{"id": n, "total": D("0.5")} for n in range(3)], "JPY")
+
+    assert sum(c.share_pct for c in report.classes) == D("100.00")
+    assert (report.grand_total, report.classes[0].total) == (D("2"), D("2"))
