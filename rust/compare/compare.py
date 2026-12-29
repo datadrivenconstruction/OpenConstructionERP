@@ -163,6 +163,8 @@ class Run:
         self.off_different: list[str] = []
         self.passed = self.failed = 0
         self.pid: int | None = None
+        #: The rows of the projects after the seed of each module.
+        self.projects: dict[str, list[asyncpg.Record]] = {}
         self.intended: list[str] = []
         self.different: list[str] = []
         #: Per path: how many compared answers came from Rust, and how many of those were a success.
@@ -375,6 +377,17 @@ async def seed_projects(world: World) -> None:
             await world.add("oe_teams_membership", team_id=team, user_id=user, role="member")
 
 
+async def project_rows(world: World) -> list[asyncpg.Record]:
+    return await world.db.fetch("SELECT * FROM oe_projects_project WHERE id = ANY($1)", list(world.projects.values()))
+
+
+async def put_back(world: World, rows: list[asyncpg.Record]) -> None:
+    """Every module shares these projects, but finds them as its own seed has left them."""
+    for row in rows:
+        columns = ", ".join(f'"{name}" = ${i}' for i, name in enumerate(row.keys(), 1))
+        await world.db.execute(f"UPDATE oe_projects_project SET {columns} WHERE id = ${len(row) + 1}", *row, row["id"])
+
+
 async def matrix_check(run: Run, routes: list[dict[str, Any]], admin: dict[str, str]) -> None:
     """Edit the permission matrix through Python and see Rust follow, or step back when in doubt."""
 
@@ -391,6 +404,7 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], admin: dict[str, 
     for permission in sorted({route["permission"] for route in routes if route["permission"]}):
         route = next(route for route in routes if route["permission"] == permission)
         path = base_path(route, matching(route, run.answered))
+        await put_back(run.world, run.projects[route["module"]])
         before = await edit(permission, "manager")
         try:
             for case in for_route(route, role_cases(path, permission)):
@@ -527,7 +541,9 @@ async def compare(args: argparse.Namespace) -> int:
         ):
             run = Run(world, python, rust, routes)
             run.pid = process.pid
-            admin = {"Authorization": f"Bearer {token_for(Case('refresh', '/', who='admin'), world)}"}
+            # The comparison takes longer than a token lasts.
+            refresher = Case("refresh", "/", who="admin", claims={"exp": int(time.time()) + 4 * 3600})
+            admin = {"Authorization": f"Bearer {token_for(refresher, world)}"}
 
             async def refresh() -> None:
                 for file in files.values():
@@ -549,10 +565,14 @@ async def compare(args: argparse.Namespace) -> int:
             for name, file in files.items():
                 for case in file.EMPTY:
                     await run.case(name, case)
-            for file in files.values():
+            bare = await project_rows(world)
+            for name, file in files.items():
+                await put_back(world, bare)
                 await file.seed(world)
+                run.projects[name] = await project_rows(world)
             await refresh()
             for name, file in files.items():
+                await put_back(world, run.projects[name])
                 paths = list(dict.fromkeys((case.method, case.path) for case in file.CASES))
                 for route in (route for route in routes if route["module"] == name):
                     mine = matching(route, paths)
@@ -568,19 +588,16 @@ async def compare(args: argparse.Namespace) -> int:
             if run.watch.tables:
                 await run.watch.remove()
             extra = await socket_check(args.python, base, world) + not_compared(run, routes)
-            times = {
-                route["path"]: await timing(
-                    run,
-                    base_path(route, matching(route, run.answered)),
-                    args.rounds,
-                    getattr(files[route["module"]], "REFRESH", []),
-                    admin,
-                )
-                for route in routes
-                if not extra and route["method"] == "GET"
-            }
-            for path in (path for file in files.values() for path in getattr(file, "LARGE", []) if not extra):
-                times[path] = await timing(run, path, 20, [], admin)
+            times = {}
+            for route in (route for route in routes if not extra and route["method"] == "GET"):
+                await put_back(world, run.projects[route["module"]])
+                path = base_path(route, matching(route, run.answered))
+                reset = getattr(files[route["module"]], "REFRESH", [])
+                times[route["path"]] = await timing(run, path, args.rounds, reset, admin)
+            for name, file in files.items():
+                await put_back(world, run.projects[name])
+                for path in getattr(file, "LARGE", []) if not extra else []:
+                    times[path] = await timing(run, path, 20, [], admin)
             for route in routes:
                 row = times.get(route["path"]) if route["method"] == "GET" else None
                 for kind in ("ms", "cold_ms"):

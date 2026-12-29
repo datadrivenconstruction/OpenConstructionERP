@@ -12,8 +12,8 @@ TABLES = [
     "oe_resources_skill",
     "oe_resources_resource",
 ]
-BASE = "/api/v1/resources/"
-EXPIRING, SKILLS = BASE + "certifications/expiring", BASE + "skills/"
+ROOT = "/api/v1/resources/"
+EXPIRING, SKILLS = ROOT + "certifications/expiring", ROOT + "skills/"
 RESOURCE = ROWS["oe_resources_resource"][0]["id"]
 
 
