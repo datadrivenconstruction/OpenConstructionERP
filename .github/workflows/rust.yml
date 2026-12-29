@@ -24,6 +24,7 @@ on:
       - "backend/app/modules/costs/**"
       - "backend/app/modules/menu_studio/**"
       - "backend/app/modules/notifications/**"
+      - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/users/**"
       - "backend/locales/**"
       # End of the written part.

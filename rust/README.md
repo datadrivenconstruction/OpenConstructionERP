@@ -26,7 +26,7 @@ key in the environment is read at start: restart both servers after changing it.
 
 When Rust is not certain of the answer it returns `Stop::Forward` and Python answers. Sign-in,
 the module switch, language, headers and database errors are handled for every route. API keys,
-row-level security, `HEAD` and other origins go to Python. The database session is read-only.
+row-level security, `HEAD` and other origins go to Python. Reads get a read-only database session.
 
 Minimum roles, key ids and shared settings come from `permission_registry.json`, which Python writes
 at start and after every change. Without a file that fits the running server, Python decides. A route
@@ -38,8 +38,10 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    (package `oe-mod-<name>`) and a `src/lib.rs` with `pub fn module() -> Module`.
 2. Declare each route with name, full path, access and `State::On` or `State::Off`. A path with a
    parameter needs `Access::Project`, or `Access::NoProject` with a reason; the server does not
-   start otherwise. Read the Python router, service and side effects first. A route that writes stays
-   in Python, one that fills a cache there uses `warming`; a `Cache` may hold what all users share.
+   start otherwise. Read the Python router, service and side effects first. A route that fills a
+   cache in Python uses `warming`; a `Cache` may hold what all users share. A write uses
+   `Module::write` and stays `State::Off`: its handler gets an open transaction and hands it back
+   with the history and the events of the Python service. `event_outbox.py` delivers those.
 3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`, stored JSON through
    `json::record`, timestamps through `moment!`. Forward what the Python validation would refuse.
 4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`.
@@ -54,7 +56,5 @@ Start Python on a database whose name contains `compare` (it is emptied), with `
 
 `--scale 100000` seeds more rows. A difference that is meant to be there is an `Intended` with a
 reason and the fields it may show in; the run fails on any other, when an intended one is gone,
-and when a route that is on is slower than Python at the median.
-
-Writes are not compared yet. The place is `Run.case` in `compare.py`: one request to each server on
-its own copy of the database, then a comparison of the changed rows per table.
+and when a route that is on is slower than Python at the median. A write runs on both servers on the
+same data, and every changed row and event has to be equal (`writes.py`).

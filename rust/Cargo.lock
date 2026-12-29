@@ -1029,8 +1029,19 @@ dependencies = [
 name = "oe-mod-notifications"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-site_logistics"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
  "serde_json",
  "sqlx",
 ]
@@ -1054,6 +1065,7 @@ dependencies = [
  "oe-mod-costs",
  "oe-mod-menu_studio",
  "oe-mod-notifications",
+ "oe-mod-site_logistics",
  "oe-mod-users",
 ]
 
