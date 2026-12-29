@@ -85,7 +85,13 @@ async def seed(world: World) -> None:
             evidence_url=None if at else "a",
         )
     for at, (project, status) in enumerate(
-        (("mine", "in_progress"), ("mine", "completed"), ("foreign", "in_progress"), (None, "in_progress"))
+        (
+            ("mine", "in_progress"),
+            ("mine", "completed"),
+            ("foreign", "in_progress"),
+            (None, "in_progress"),
+            ("shared", "completed"),
+        )
     ):
         incident = str(uuid.uuid4())
         if project:
@@ -116,6 +122,10 @@ async def seed(world: World) -> None:
             status=status,
         )
         world.objects[f"incident{at}"] = incident
+
+
+# The cases for roles need an investigation of a project that everybody here may open.
+BASE = {f"{ROOT}investigations/{{item_id}}": f"{ROOT}investigations/{MINE.format(24)}"}
 
 
 def records(path: str, table: str, tail: str = "") -> list[Case]:
