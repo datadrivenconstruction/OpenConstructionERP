@@ -62,6 +62,19 @@ impl Room {
     }
 }
 
+/// Say how much memory is in use.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[allow(unsafe_code)]
+pub fn held(what: &str) {
+    // SAFETY: the function takes no pointer and may be called from any thread.
+    let info = unsafe { libc::mallinfo2() };
+    let kb = |bytes: usize| bytes / 1024;
+    tracing::info!(what, used_kb = kb(info.uordblks + info.hblkhd), free_kb = kb(info.fordblks), "held");
+}
+
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+pub const fn held(_: &str) {}
+
 /// Hand free memory back to the system. The allocator of glibc keeps it otherwise.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 #[allow(unsafe_code)]

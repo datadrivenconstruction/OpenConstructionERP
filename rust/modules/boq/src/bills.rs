@@ -292,7 +292,9 @@ impl Bill {
     async fn open(ctx: &Ctx, user: &Principal) -> Result<Self, Stop> {
         let id = access::bill(ctx, user).await?;
         let row = read(&ctx.pool, id).await?;
+        oe_core::room::held("before");
         let positions = positions::read(&ctx.pool, id).await?;
+        oe_core::room::held("rows");
         Ok(Self {
             fx: row.fx()?,
             row,
@@ -328,15 +330,20 @@ pub async fn detail(ctx: Ctx, user: Principal) -> Outcome {
         position_count += usize::from(!position.line().is_section()? && !position.line().is_empty()?);
     }
     let head = bill.row.head()?;
-    Reply::json(&Detail {
+    oe_core::room::held("rows and records");
+    let positions = bill.positions.iter().map(Position::shown).collect::<Result<_, _>>()?;
+    oe_core::room::held("rows, records and the tree");
+    let reply = Reply::json(&Detail {
         tax_included_in_prices: head.tax_included(),
         head,
-        positions: bill.positions.iter().map(Position::shown).collect::<Result<_, _>>()?,
+        positions,
         direct_cost_total: money(totals.direct)?,
         markups_total: money(totals.markup()?)?,
         grand_total: money(totals.grand()?)?,
         position_count,
-    })
+    });
+    oe_core::room::held("rows, records, tree and body");
+    reply
 }
 
 #[derive(Serialize)]

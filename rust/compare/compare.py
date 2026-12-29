@@ -532,6 +532,30 @@ async def compare(args: argparse.Namespace) -> int:
     await seed_people(world, sorted({*files, *(route["segment"] for route in routes if route["segment"])}))
     await seed_projects(world)
 
+    if args.memory_only:
+        from memory import measure
+
+        for file in files.values():
+            await file.seed(world)
+        headers = request_headers(Case("memory", "/", claims={"exp": int(time.time()) + 4 * 3600}), world)
+        small = [
+            world.path(
+                base_path(
+                    route,
+                    [
+                        case.path
+                        for case in files[route["module"]].CASES
+                        if case.method == "GET" and matching(route, [("GET", case.path)])
+                    ],
+                )
+            )
+            for route in routes
+            if route["method"] == "GET"
+        ]
+        large = [world.path(path) for file in files.values() for path in getattr(file, "LARGE", [])]
+        await measure(start, args, on, small, large, headers)
+        return 0
+
     process, base = await start(args.server, args.python, on)
     used = {"oe-server after start": memory(process.pid), "python after start": memory(args.python_pid)}
     try:
@@ -677,6 +701,7 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=48, help="requests per side and route for the timing")
     parser.add_argument("--report", help="write the result as JSON to this file")
     parser.add_argument("--python-pid", type=int, help="process id of the Python server, to report its memory")
+    parser.add_argument("--memory-only", action="store_true", help="only measure the memory of oe-server")
     args = parser.parse_args()
     args.server = str(Path(args.server).resolve())
     try:
