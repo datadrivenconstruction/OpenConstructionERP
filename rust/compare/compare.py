@@ -71,6 +71,9 @@ DEFAULT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "identity", 
 
 # In MB, for a server that shares a machine of 3 GB with Python and PostgreSQL.
 MEMORY_LIMIT = {"now_mb": 64, "highest_mb": 256}
+#: Seconds between the last read and the look at the memory at rest, the same in every run. The server
+#: gives memory back within two turns of five seconds.
+REST = 12
 #: A short read of the database, timed while the large ones run.
 SHORT = "/api/v1/notifications/unread-count/"
 
@@ -263,12 +266,13 @@ def not_compared(run: Run, routes: list[dict[str, Any]]) -> list[str]:
 
 
 def memory(pid: int | None) -> dict[str, float]:
-    """Resident memory in MB, now and at its highest. Linux only."""
+    """Resident memory in MB, now, at its highest, and now without the program file. Linux only."""
     status = Path(f"/proc/{pid}/status")
     if pid is None or not status.is_file():
         return {}
-    kb = dict(re.findall(r"^(VmRSS|VmHWM):\s+(\d+) kB", status.read_text(), re.MULTILINE))
-    return {"now_mb": round(int(kb["VmRSS"]) / 1024, 1), "highest_mb": round(int(kb["VmHWM"]) / 1024, 1)}
+    kb = dict(re.findall(r"^(VmRSS|VmHWM|RssAnon):\s+(\d+) kB", status.read_text(), re.MULTILINE))
+    names = {"now_mb": "VmRSS", "highest_mb": "VmHWM", "own_mb": "RssAnon"}
+    return {name: round(int(kb[field]) / 1024, 1) for name, field in names.items()}
 
 
 async def timing(
@@ -561,30 +565,6 @@ async def compare(args: argparse.Namespace) -> int:
     await seed_people(world, sorted({*files, *(route["segment"] for route in routes if route["segment"])}))
     await seed_projects(world)
 
-    if args.memory_only:
-        from memory import measure
-
-        for file in files.values():
-            await file.seed(world)
-        headers = request_headers(Case("memory", "/", claims={"exp": int(time.time()) + 4 * 3600}), world)
-        small = [
-            world.path(
-                base_path(
-                    route,
-                    [
-                        case.path
-                        for case in files[route["module"]].CASES
-                        if case.method == "GET" and matching(route, [("GET", case.path)])
-                    ],
-                )
-            )
-            for route in routes
-            if route["method"] == "GET"
-        ]
-        large = [world.path(path) for file in files.values() for path in getattr(file, "LARGE", [])]
-        await measure(start, args, on, small, large, headers)
-        return 0
-
     process, base = await start(args.server, args.python, on)
     used = {"oe-server after start": memory(process.pid), "python after start": memory(args.python_pid)}
     try:
@@ -641,6 +621,8 @@ async def compare(args: argparse.Namespace) -> int:
             if run.watch.tables:
                 await run.watch.remove()
             extra = await socket_check(args.python, base, world) + not_compared(run, routes)
+            await asyncio.sleep(REST)
+            used["oe-server after the cases"] = memory(process.pid)
             times = {}
             short = {}
             for route in (route for route in routes if not extra and route["method"] == "GET"):
@@ -659,9 +641,11 @@ async def compare(args: argparse.Namespace) -> int:
                     mine, theirs = (row.get(f"{name}_{kind}", 0) for name in ("rust", "python")) if row else (0, 0)
                     if route["state"] == "on" and mine > theirs:
                         extra.append(f"{route['path']} is on and slower than Python: {kind} {mine}, {theirs}")
-            # The server gives memory back within two turns of five seconds.
-            await asyncio.sleep(12)
+            await asyncio.sleep(REST)
             used |= {"oe-server at the end": memory(process.pid), "python at the end": memory(args.python_pid)}
+            # Shows whether the look came too early. The limit holds for the look above.
+            await asyncio.sleep(3 * REST)
+            used["oe-server later"] = memory(process.pid)
             for kind, limit in MEMORY_LIMIT.items():
                 if (mb := used["oe-server at the end"].get(kind, 0)) > limit:
                     extra.append(f"oe-server holds too much memory: {kind} {mb}, the limit is {limit}")
@@ -740,7 +724,6 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=48, help="requests per side and route for the timing")
     parser.add_argument("--report", help="write the result as JSON to this file")
     parser.add_argument("--python-pid", type=int, help="process id of the Python server, to report its memory")
-    parser.add_argument("--memory-only", action="store_true", help="only measure the memory of oe-server")
     args = parser.parse_args()
     args.server = str(Path(args.server).resolve())
     try:

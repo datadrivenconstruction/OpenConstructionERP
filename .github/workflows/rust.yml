@@ -188,7 +188,7 @@ jobs:
           done
           [ -n "$up" ] || { echo "the Python server did not start"; exit 1; }
           mkdir -p "$RUNNER_TEMP/report"
-          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 --memory-only \
+          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
             --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
             2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
       # The tests of the Python code this branch of work touched, on a database of their own.

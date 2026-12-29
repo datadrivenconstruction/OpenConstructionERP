@@ -115,6 +115,22 @@ impl Room {
     }
 }
 
+/// Keep long texts out of the heap, so that their memory goes back as soon as they are dropped. Left
+/// alone, glibc raises this limit to the longest text it has seen. Call it before any thread starts.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[allow(unsafe_code)]
+pub fn fix_limits() {
+    const LIMIT: libc::c_int = 256 * 1024;
+    // SAFETY: the function takes two numbers, and no other thread runs yet.
+    unsafe {
+        libc::mallopt(libc::M_MMAP_THRESHOLD, LIMIT);
+        libc::mallopt(libc::M_TRIM_THRESHOLD, LIMIT);
+    }
+}
+
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+pub const fn fix_limits() {}
+
 /// Hand free memory back to the system. The allocator of glibc keeps it otherwise.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 #[allow(unsafe_code)]

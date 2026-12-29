@@ -25,6 +25,7 @@ Usage: oe-server [serve]
        oe-server routes [--json]   every ported route and whether it is switched on";
 
 fn main() -> ExitCode {
+    oe_core::room::fix_limits();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let done = match args[..] {
