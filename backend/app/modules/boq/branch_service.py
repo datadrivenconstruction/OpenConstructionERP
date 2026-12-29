@@ -20,12 +20,13 @@ from __future__ import annotations
 import copy
 import logging
 import uuid
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.currency_registry import money_quantum
@@ -42,7 +43,14 @@ from app.modules.boq.branch_diff import (
     plan_apply,
 )
 from app.modules.boq.models import BOQ, BOQBranch, BOQMarkup, BOQSnapshot, Position
-from app.modules.boq.service import BOQService, _safe_publish
+from app.modules.boq.service import (
+    BOQService,
+    _leaf_total_base_with_resources,
+    _safe_publish,
+    _TotalAudit,
+    resource_fx_factor,
+    total_flags,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -311,14 +319,8 @@ class BranchService:
                 )
             ).all()
         }
-        totals = await self.boq.boq_repo.totals_for_boqs(ids)
-        counts = dict(
-            (
-                await self.session.execute(
-                    select(Position.boq_id, func.count()).where(Position.boq_id.in_(ids)).group_by(Position.boq_id)
-                )
-            ).all()
-        )
+        totals = await self.boq.total_of_each_boq(ids)
+        counts = await self.boq.count_line_items(ids)
         authors = await self._user_names({r.created_by for r in rows} | {h.created_by for h in headers.values()})
         project_id = headers[main_id].project_id if main_id in headers else None
         currency = await self._project_currency(project_id)
@@ -346,6 +348,7 @@ class BranchService:
                 "direct_cost": _money((totals.get(main_id) or {}).get("direct_cost")),
                 "grand_total": _money(_grand(main_id)),
                 "design_option": by_boq.get(main_id),
+                **total_flags(totals.get(main_id, {})),
             }
         )
         for r in rows:
@@ -375,6 +378,7 @@ class BranchService:
                     "merged_by": r.merged_by,
                     "merge_snapshot_id": r.merge_snapshot_id,
                     "design_option": by_boq.get(r.boq_id),
+                    **total_flags(totals.get(r.boq_id, {})),
                 }
             )
         return {"main_boq_id": main_id, "currency": currency, "nodes": nodes, "design_options": options}
@@ -432,19 +436,46 @@ class BranchService:
 
     # ── Compare ──────────────────────────────────────────────────────────
 
+    async def _priced_lines(
+        self, boq_id: uuid.UUID, factor: Decimal = Decimal("1")
+    ) -> tuple[dict[str, LineState], list[dict[str, Any]]]:
+        """The lines of a bill with their amount in the bill total, and the money no rate converts."""
+        lines, by_key = await self._lines(boq_id)
+        base, fx_map = await self.boq.get_export_fx(boq_id)
+        audit = _TotalAudit(base, fx_map)
+        priced: dict[str, LineState] = {}
+        for key, line in lines.items():
+            audit.add(by_key[key])
+            amount = Decimal("0") if line.is_section else _leaf_total_base_with_resources(by_key[key], fx_map, base)
+            priced[key] = replace(line, total=amount * factor)
+        return priced, audit.flags()["fx_missing"]
+
     async def compare(self, a_id: uuid.UUID, b_id: uuid.UUID) -> dict[str, Any]:
-        """Position-level compare of two bills, with totals by section and cost group."""
+        """Position-level compare of two bills, with totals by section and cost group.
+
+        Amounts are those the bill totals add up. Bill B is converted into the
+        currency of bill A; without a rate the two are marked not comparable.
+        """
         a_header = await self._header(a_id)
         b_header = await self._header(b_id)
-        a_lines, _ = await self._lines(a_id)
-        b_lines, _ = await self._lines(b_id)
-        result = compare_lines(a_lines, b_lines, standard=await self._project_standard(a_id))
+        a_currency, a_rates = await self.boq.get_export_fx(a_id)
+        b_currency, _ = await self.boq.get_export_fx(b_id)
+        factor = resource_fx_factor(b_currency, a_currency, a_rates)
+        a_lines, a_missing = await self._priced_lines(a_id)
+        b_lines, b_missing = await self._priced_lines(b_id, factor or Decimal("1"))
+        result = compare_lines(
+            a_lines, b_lines, standard=await self._project_standard(a_id), comparable=factor is not None
+        )
         return {
             "a_boq_id": a_id,
             "b_boq_id": b_id,
             "a_name": a_header["name"],
             "b_name": b_header["name"],
             "currency": await self._project_currency(a_header["project_id"]),
+            "comparable": factor is not None,
+            "other_currency": b_currency if factor is None else "",
+            "a_fx_missing": a_missing,
+            "b_fx_missing": b_missing,
             **result,
         }
 

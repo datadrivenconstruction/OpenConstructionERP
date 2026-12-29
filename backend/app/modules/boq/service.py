@@ -1134,6 +1134,105 @@ def _leaf_total_base_with_resources(
     )
 
 
+def _own_currency_amounts(pos: object, base_currency: str) -> dict[str, Decimal]:
+    """One line's money in its own currencies, split as :func:`_leaf_total_base_with_resources` adds it up.
+
+    The key ``""`` is money without a currency code, which counts as the project's.
+    """
+    if is_excluded_from_total(pos):
+        return {}
+    base = (base_currency or "").strip().upper()
+    meta = getattr(pos, "metadata_", None)
+    resources = meta.get("resources") if isinstance(meta, dict) else None
+    rows = [r for r in resources if isinstance(r, dict)] if isinstance(resources, list) else []
+    codes = [str(r.get("currency") or "").strip().upper() for r in rows]
+    if not any(code not in ("", base) for code in codes):
+        return {_position_currency(pos): _to_decimal(getattr(pos, "total", "0"))}  # type: ignore[arg-type]
+    quantity = _to_decimal(getattr(pos, "quantity", "0"))
+    amounts: dict[str, Decimal] = {}
+    for row, code in zip(rows, codes, strict=True):
+        amount = quantity * _to_decimal(row.get("quantity")) * _to_decimal(row.get("unit_rate"))
+        amounts[code] = amounts.get(code, Decimal("0")) + amount
+    return amounts
+
+
+def _readable(value: Any, fallback: str | None) -> Any:
+    """The stored number as written, or ``fallback`` where it is none, so one bad cell cannot fail a bill."""
+    return fallback if value is None or _is_unreadable(value) else value
+
+
+def _is_unreadable(value: Any) -> bool:
+    """Whether a stored number is neither blank nor a finite number."""
+    return value is not None and str(value).strip() != "" and not _to_decimal(value, Decimal("NaN")).is_finite()
+
+
+_TOTAL_FLAG_KEYS = ("is_total_complete", "fx_missing", "blended_currencies", "unresolved_markups", "unreadable_lines")
+
+#: Bills one rollup reads at a time, so a long lineage never holds every position at once.
+_TOTALS_CHUNK = 100
+
+
+def total_flags(money: Mapping[str, Any]) -> dict[str, Any]:
+    """The completeness fields of one :meth:`BOQService.compute_boq_totals` entry."""
+    return {key: money[key] for key in _TOTAL_FLAG_KEYS if key in money}
+
+
+class _TotalAudit:
+    """Collects what a base-currency sum over a bill's lines leaves out or adds up unconverted."""
+
+    def __init__(self, base_currency: str, fx_map: dict[str, str] | None) -> None:
+        self._base = (base_currency or "").strip().upper()
+        self._fx_map = fx_map
+        self._missing: dict[str, tuple[Decimal, int]] = {}
+        self._codes: set[str] = set()
+        self._unreadable: list[str] = []
+
+    def add(self, pos: Position) -> None:
+        """Look at one line; a section header or a line outside the total is ignored."""
+        if _is_section(pos) or is_excluded_from_total(pos):
+            return
+        if any(_is_unreadable(value) for value in (pos.quantity, pos.unit_rate, pos.total)):
+            self._unreadable.append(pos.ordinal or "")
+        for code, amount in _own_currency_amounts(pos, self._base).items():
+            if not amount:
+                continue
+            self._codes.add(code)
+            if resource_fx_factor(code, self._base, self._fx_map) is None:
+                known, count = self._missing.get(code, (Decimal("0"), 0))
+                self._missing[code] = (known + amount, count + 1)
+
+    def flags(self, unresolved_markups: Sequence[dict[str, Any]] = ()) -> dict[str, Any]:
+        """The fields of :class:`~app.modules.boq.schemas.TotalFlags`."""
+        missing = [
+            {"currency": code, "amount": _round_currency(amount, code), "position_count": count}
+            for code, (amount, count) in sorted(self._missing.items())
+        ]
+        named = sorted(self._codes - {""})
+        blended = named if not self._base and len(named) > 1 else []
+        return {
+            "is_total_complete": not (missing or blended or unresolved_markups or self._unreadable),
+            "fx_missing": missing,
+            "blended_currencies": blended,
+            "unresolved_markups": list(unresolved_markups),
+            "unreadable_lines": list(self._unreadable),
+        }
+
+
+def _unresolved_markup(markup: BOQMarkup, reason: str, detail: str) -> dict[str, Any]:
+    return {"id": markup.id, "name": markup.name or "", "reason": reason, "detail": detail}
+
+
+def _unreadable_markups(markups: Iterable[BOQMarkup]) -> list[dict[str, Any]]:
+    """Active lines whose stored rate or amount is not a number; the cascade prices them at zero."""
+    out: list[dict[str, Any]] = []
+    for markup in markups:
+        kind = (markup.markup_type or "percentage").lower()
+        value = {"percentage": markup.percentage, "fixed": markup.fixed_amount}.get(kind)
+        if markup.is_active and _is_unreadable(value):
+            out.append(_unresolved_markup(markup, "unreadable_value", str(value)))
+    return out
+
+
 #: Word-shaped ``confidence`` values persisted by older seeds and importers,
 #: which the numeric 0-1 contract has no room for. Read back as representative
 #: floats rather than dropped, because a PATCH that answered 422 on one of these
@@ -1230,15 +1329,15 @@ def build_position_response(pos: Position) -> PositionResponse:
         # through - PositionResponse now types these as Decimal and
         # serialises a plain string, so large totals round-trip exactly
         # instead of being truncated by a float coercion here.
-        quantity=pos.quantity,
-        net_quantity=getattr(pos, "net_quantity", None),
-        quantity_factor=getattr(pos, "quantity_factor", None),
+        quantity=_readable(pos.quantity, "0"),
+        net_quantity=_readable(getattr(pos, "net_quantity", None), None),
+        quantity_factor=_readable(getattr(pos, "quantity_factor", None), None),
         quantity_factor_note=getattr(pos, "quantity_factor_note", None),
-        unit_rate=pos.unit_rate,
-        total=pos.total,
-        net_cost_rate=getattr(pos, "net_cost_rate", None),
-        target_rate=getattr(pos, "target_rate", None),
-        sale_rate=getattr(pos, "sale_rate", None),
+        unit_rate=_readable(pos.unit_rate, "0"),
+        total=_readable(pos.total, "0"),
+        net_cost_rate=_readable(getattr(pos, "net_cost_rate", None), None),
+        target_rate=_readable(getattr(pos, "target_rate", None), None),
+        sale_rate=_readable(getattr(pos, "sale_rate", None), None),
         wbs_id=getattr(pos, "wbs_id", None),
         cost_code_id=getattr(pos, "cost_code_id", None),
         classification=pos.classification,
@@ -2056,12 +2155,12 @@ def _calculate_markup_amounts(
         # Calculate amount based on type
         markup_type = (markup.markup_type or "percentage").lower()
         if markup_type == "percentage":
-            pct = Decimal(str(markup.percentage or "0"))
+            pct = _to_decimal(markup.percentage)
             amount = base * pct / Decimal("100")
         elif markup_type == "fixed":
             # A scoped bill hands each bucket its share of the lump sum (``fixed_shares``).
             share = (fixed_shares or {}).get(id(markup))
-            amount = share if share is not None else Decimal(str(markup.fixed_amount or "0"))
+            amount = share if share is not None else _to_decimal(markup.fixed_amount)
         elif markup_type == "banded":
             # A scoped bill charges the rate card once on the line's whole base
             # (``banded_totals``: premium, base) and gives this bucket its pro-rata part.
@@ -2355,7 +2454,7 @@ def _calculate_markup_amounts_scoped(
             if id(markup) not in cost_under:
                 continue
             known = (settled or {}).get(id(markup))
-            lump = known[0] if known is not None else Decimal(str(markup.fixed_amount or "0"))
+            lump = known[0] if known is not None else _to_decimal(markup.fixed_amount)
             under = cost_under[id(markup)]
             if under != 0:
                 shares[id(markup)] = lump * bucket_cost / under
@@ -3699,10 +3798,9 @@ class BOQService:
     ) -> dict[uuid.UUID, dict[str, Any]]:
         """Currency-aware money breakdown per BOQ for list / detail endpoints.
 
-        Issue #111 sibling - the raw ``boq_repo.totals_for_boqs`` aggregates a
-        SQL ``SUM(Position.total)`` that blends per-position currencies into a
-        single meaningless number whenever a BOQ mixes (e.g.) EUR and USD
-        lines. This converts every leaf position into the project BASE
+        Issue #111 sibling - a SQL ``SUM(Position.total)`` blends per-position
+        currencies into a single meaningless number whenever a BOQ mixes (e.g.)
+        EUR and USD lines. This converts every leaf position into the project BASE
         currency BEFORE summing, using exactly the same helper the
         CSV/Excel/PDF export path uses (``_leaf_total_base_with_resources`` via
         ``get_boq_structured``), so list / detail / export all report one
@@ -3714,8 +3812,9 @@ class BOQService:
         byte-identical to the previous raw-SQL behaviour - no regression.
 
         Returns ``{boq_id: {direct_cost, markups_total, grand_total,
-        base_currency, currencies, is_mixed_currency, has_unresolved_escalation}}``.
-        The three money keys keep their historical ``float`` type and meaning;
+        base_currency, currencies, is_mixed_currency, has_unresolved_escalation}}``
+        plus the fields of :class:`~app.modules.boq.schemas.TotalFlags`, which
+        name what the total leaves out. The three money keys keep their historical ``float`` type and meaning;
         the trailing keys are additive metadata the callers may surface.
 
         ``positions_by_boq`` lets a caller that has just read every position of
@@ -3766,9 +3865,11 @@ class BOQService:
 
             direct_cost = Decimal("0")
             currencies: set[str] = set()
+            audit = _TotalAudit(base, fx_map)
             for pos in positions:
                 if _is_section(pos):
                     continue
+                audit.add(pos)
                 # Same conversion the export/structured rollup applies.
                 direct_cost += _leaf_total_base_with_resources(pos, fx_map, base)
                 # Record every currency that actually contributes money so the
@@ -3794,7 +3895,12 @@ class BOQService:
             # flag that exists for the same reason.
             escalation = await self._resolve_escalation_factors(markups, strict=False)
             priced = _without_unresolved_escalation(markups, escalation.unresolved)
-            incomplete = bool(escalation.unresolved)
+            left_out = [
+                _unresolved_markup(m, "escalation_index", escalation.unresolved[m.id])
+                for m in markups
+                if m.id in escalation.unresolved
+            ]
+            left_out += _unreadable_markups(markups)
 
             def _amounts(
                 stack: list[BOQMarkup], _pos=positions, _dc=direct_cost, _fx=fx_map, _base=base, _esc=escalation
@@ -3810,10 +3916,10 @@ class BOQService:
 
             try:
                 markup_results = _amounts(priced)
-            except HTTPException:
+            except HTTPException as exc:
                 # Charges on the final price that no price satisfies: left out and
                 # flagged like an index that did not resolve, for the same reason.
-                incomplete = True
+                left_out += [_unresolved_markup(m, "final_price", str(exc.detail)) for m in priced if is_final_price(m)]
                 markup_results = _amounts([m for m in priced if not is_final_price(m)])
             markup_total = sum((amount for _, amount in markup_results), Decimal("0"))
             grand_total = direct_cost + markup_total
@@ -3833,10 +3939,24 @@ class BOQService:
                 # not resolve. The money below is then short by that line, and a
                 # caller that prints it as a final figure is printing a number
                 # the bill itself would refuse to produce.
-                "has_unresolved_escalation": incomplete,
+                "has_unresolved_escalation": bool(left_out),
+                **audit.flags(left_out),
             }
 
         return breakdown
+
+    async def total_of_each_boq(self, boq_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
+        """:meth:`compute_boq_totals` in chunks, with the money as Decimal in the project's precision."""
+        out: dict[uuid.UUID, dict[str, Any]] = {}
+        for start in range(0, len(boq_ids), _TOTALS_CHUNK):
+            chunk = list(boq_ids[start : start + _TOTALS_CHUNK])
+            for boq_id, money in (await self.compute_boq_totals(chunk)).items():
+                exact = {
+                    key: _round_currency(money[key], money["base_currency"])
+                    for key in ("direct_cost", "markups_total", "grand_total")
+                }
+                out[boq_id] = {**money, **exact}
+        return out
 
     async def update_boq(self, boq_id: uuid.UUID, data: BOQUpdate) -> BOQ:
         """Update BOQ metadata fields.
@@ -9383,6 +9503,7 @@ class BOQService:
             markups_total=_round_currency(markups_total, base_ccy),
             grand_total=_round_currency(grand_total_with_markups, base_ccy),
             position_count=position_count,
+            **total_flags(money),
         )
 
     async def get_boq_structured(self, boq_id: uuid.UUID) -> BOQWithSections:
@@ -9410,6 +9531,10 @@ class BOQService:
         # export path (CSV/Excel/PDF all read get_boq_structured) summed
         # foreign totals as base - the exact defect #131 fixed in the grid.
         _fx_base, _fx_map = await self._resolve_project_fx(boq_id)
+
+        audit = _TotalAudit(_fx_base, _fx_map)
+        for pos in all_positions:
+            audit.add(pos)
 
         def _leaf_total_base(pos: Position) -> Decimal:
             # Issue #111 (skolodi follow-up) - resource-currency-aware. A
@@ -9606,6 +9731,7 @@ class BOQService:
             markups=markups_calculated,
             net_total=_round_currency(net_total, _fx_base),
             grand_total=_round_currency(net_total, _fx_base),
+            **audit.flags(_unreadable_markups(markups_orm)),
         )
 
     async def get_boq_structured_for_export(
@@ -9752,6 +9878,7 @@ class BOQService:
         resource_types: dict[str, str] = {}  # name -> type
         resource_positions: dict[str, set[uuid.UUID]] = {}  # name -> position ids
         direct_cost_val = Decimal("0")
+        audit = _TotalAudit(base_currency, fx_map)
 
         def _add(cat: str, name: str, amount: Decimal, pos_id: uuid.UUID) -> None:
             category_amounts[cat] = category_amounts.get(cat, Decimal("0")) + amount
@@ -9766,6 +9893,7 @@ class BOQService:
 
             pos_total_base = _leaf_total_base_with_resources(pos, fx_map, base_currency)
             direct_cost_val += pos_total_base
+            audit.add(pos)
             meta = pos.metadata_ or {}
             resources = meta.get("resources")
 
@@ -9892,6 +10020,7 @@ class BOQService:
             categories=categories,
             markups=markup_lines,
             top_resources=top_resources,
+            **audit.flags(_unreadable_markups(markups_orm)),
         )
 
     # ── Statistics ─────────────────────────────────────────────────────
@@ -9934,7 +10063,9 @@ class BOQService:
         complete_count = 0
         classified_count = 0
 
+        audit = _TotalAudit(base, fx_map)
         for pos in items:
+            audit.add(pos)
             direct_cost += _leaf_amount(pos)
 
             rate = _str_to_float(pos.unit_rate)
@@ -10002,6 +10133,7 @@ class BOQService:
             classification_coverage_pct=round(classification_pct, 1),
             created_at=boq.created_at,
             updated_at=boq.updated_at,
+            **audit.flags(_unreadable_markups(markups_orm)),
         )
 
     @staticmethod

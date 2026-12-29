@@ -272,9 +272,11 @@ from app.modules.boq.service import (
     MAX_NESTING_DEPTH,
     SECTION_UNITS,
     BOQService,
+    _str_to_float,
     build_position_response,
     exportable_positions,
     resource_fx_factor,
+    total_flags,
 )
 from app.modules.boq.supplier_suggestion_router import supplier_suggestion_router
 from app.modules.boq.template_schemas import (
@@ -712,7 +714,7 @@ def _markup_to_response(markup: object) -> MarkupResponse:
         name=markup.name,  # type: ignore[attr-defined]
         markup_type=markup.markup_type,  # type: ignore[attr-defined]
         category=markup.category,  # type: ignore[attr-defined]
-        percentage=float(markup.percentage),  # type: ignore[attr-defined]
+        percentage=_str_to_float(markup.percentage),  # type: ignore[attr-defined]
         fixed_amount=fixed_amount,  # v3 §10 - Decimal
         apply_to=markup.apply_to,  # type: ignore[attr-defined]
         sort_order=markup.sort_order,  # type: ignore[attr-defined]
@@ -873,6 +875,7 @@ async def _boq_list_items(service: BOQService, boqs: "Sequence[BOQ]") -> list[BO
             markups_total=money["markups_total"],
             grand_total=money["grand_total"],
             position_count=pos_counts.get(b.id, 0),
+            **total_flags(money),
         )
         results.append(item)
     return results

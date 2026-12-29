@@ -157,12 +157,21 @@ def positive_or_none(value: object) -> Decimal | None:
     return number if number.is_finite() and number > 0 else None
 
 
+def _rate(value: object) -> Decimal:
+    """A stored percentage; one that is not a number charges nothing, and the total says so."""
+    try:
+        number = Decimal(str(value or "0"))
+    except (InvalidOperation, ValueError):
+        return Decimal("0")
+    return number if number.is_finite() else Decimal("0")
+
+
 def charge_of(line: Any, bands: Iterable[Band], threshold: Decimal | None = None) -> Charge:
     """The charge a final-price markup line stands for; ``bands`` is its parsed rate card."""
     meta = getattr(line, "metadata_", None)
     meta = meta if isinstance(meta, dict) else {}
     if _lower(line, "markup_type", "percentage") == "percentage":
-        bands = [(None, Decimal(str(getattr(line, "percentage", None) or "0")))]
+        bands = [(None, _rate(getattr(line, "percentage", None)))]
     return Charge(
         bands=tuple(bands),
         deduction=positive_or_none(meta.get(DEDUCTION_KEY)) or Decimal("0"),

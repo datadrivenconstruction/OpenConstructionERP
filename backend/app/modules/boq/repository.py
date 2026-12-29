@@ -10,7 +10,6 @@ import json
 import logging
 import uuid
 from collections.abc import Iterable, Sequence
-from decimal import Decimal
 
 from sqlalchemy import Row, RowMapping, Text, and_, any_, cast, delete, func, select, update
 from sqlalchemy.dialects.postgresql import array as pg_array
@@ -20,9 +19,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
 from sqlalchemy.sql.elements import ClauseElement, ColumnElement
 
-from app.core.sql_numeric import numeric_value
 from app.modules.boq.activity_text import READ_ONLY_ACTIVITY_ACTIONS
-from app.modules.boq.final_price import is_final_price
 from app.modules.boq.models import (
     BOQ,
     BOQActivityLog,
@@ -31,7 +28,6 @@ from app.modules.boq.models import (
     Position,
     QuantityLink,
 )
-from app.modules.boq.priced_rows import priced_leaf_clause
 
 logger = logging.getLogger(__name__)
 
@@ -186,8 +182,8 @@ class BOQRepository:
     ) -> tuple[list[BOQ], int]:
         """List BOQs for a project with pagination. Returns (boqs, total_count).
 
-        Positions and markups are NOT eagerly loaded here - use
-        ``grand_totals_for_boqs`` to compute totals via a single aggregate query.
+        Positions and markups are NOT eagerly loaded here - the
+        money of the bills comes from ``BOQService.compute_boq_totals``.
 
         Bills raised for a variation request (Issue #435) are excluded. This
         is the project's bill register, and a variation's priced scope is not
@@ -283,89 +279,6 @@ class BOQRepository:
         for markup in result.scalars().all():
             grouped.setdefault(markup.boq_id, []).append(markup)
         return grouped
-
-    async def grand_totals_for_boqs(
-        self,
-        boq_ids: list[uuid.UUID],
-    ) -> dict[uuid.UUID, Decimal]:
-        """Grand total (direct cost + markups) per BOQ, from :meth:`totals_for_boqs`."""
-        breakdown = await self.totals_for_boqs(boq_ids)
-        return {bid: t["grand_total"] for bid, t in breakdown.items()}
-
-    async def totals_for_boqs(
-        self,
-        boq_ids: list[uuid.UUID],
-    ) -> dict[uuid.UUID, dict[str, Decimal]]:
-        """Compute the full money breakdown per BOQ.
-
-        Returns ``{boq_id: {direct_cost, markups_total, grand_total}}`` as
-        Decimals rounded half up to the project currency's minor unit.
-
-        First aggregates the priced leaves of each BOQ (never section rows), then applies active markups
-        (percentage or fixed) in sort_order to arrive at the final grand total.
-        """
-        if not boq_ids:
-            return {}
-
-        from decimal import ROUND_HALF_UP
-
-        from app.core.currency_registry import money_quantum
-        from app.modules.projects.models import Project
-
-        # Step 1: sum direct cost (position totals) per BOQ
-        pos_stmt = (
-            select(
-                Position.boq_id,
-                func.sum(numeric_value(Position.total)).label("direct_cost"),
-            )
-            .where(Position.boq_id.in_(boq_ids), priced_leaf_clause())
-            .group_by(Position.boq_id)
-        )
-        pos_result = await self.session.execute(pos_stmt)
-        direct_costs: dict[uuid.UUID, Decimal] = {row.boq_id: Decimal(str(row.direct_cost or 0)) for row in pos_result}
-        currencies: dict[uuid.UUID, str] = {
-            row.id: row.currency or ""
-            for row in await self.session.execute(
-                select(BOQ.id, Project.currency).join(Project, Project.id == BOQ.project_id).where(BOQ.id.in_(boq_ids))
-            )
-        }
-
-        # Step 2: fetch active markups for all requested BOQs
-        markup_stmt = (
-            select(BOQMarkup)
-            .where(BOQMarkup.boq_id.in_(boq_ids), BOQMarkup.is_active.is_(True))
-            .order_by(BOQMarkup.sort_order)
-        )
-        markup_result = await self.session.execute(markup_stmt)
-        markups_by_boq: dict[uuid.UUID, list[BOQMarkup]] = {}
-        for markup in markup_result.scalars().all():
-            markups_by_boq.setdefault(markup.boq_id, []).append(markup)
-
-        # Step 3: apply markups to compute grand total per BOQ
-        breakdown: dict[uuid.UUID, dict[str, Decimal]] = {}
-        for boq_id in boq_ids:
-            dc = direct_costs.get(boq_id, Decimal("0"))
-            running = dc
-            lines = markups_by_boq.get(boq_id, [])
-            if any(is_final_price(m) for m in lines):
-                running += _final_price_markups(dc, lines, currencies.get(boq_id))
-                lines = []
-            for m in lines:
-                if m.markup_type == "percentage":
-                    pct = Decimal(str(m.percentage or "0"))
-                    # ``subtotal`` bases on direct cost + preceding markups, as ``cumulative`` does.
-                    base = running if m.apply_to in ("cumulative", "subtotal") else dc
-                    running += base * pct / Decimal("100")
-                elif m.markup_type == "fixed":
-                    running += Decimal(str(m.fixed_amount or "0"))
-            quantum = money_quantum(currencies.get(boq_id)) if currencies.get(boq_id) else Decimal("0.01")
-            breakdown[boq_id] = {
-                "direct_cost": dc.quantize(quantum, rounding=ROUND_HALF_UP),
-                "markups_total": (running - dc).quantize(quantum, rounding=ROUND_HALF_UP),
-                "grand_total": running.quantize(quantum, rounding=ROUND_HALF_UP),
-            }
-
-        return breakdown
 
     async def create(self, boq: BOQ) -> BOQ:
         """Insert a new BOQ."""
@@ -869,26 +782,6 @@ class PositionRepository:
             )
             taken.update((await self.session.execute(stmt)).scalars())
         return taken
-
-
-def _final_price_markups(direct_cost: Decimal, lines: list[BOQMarkup], currency: str | None) -> Decimal:
-    """Markup total of a bill with charges on the final price, from the bill's own engine.
-
-    A list of bills cannot refuse, so charges no price satisfies are left out here;
-    the bill itself says why it has no total.
-    """
-    from fastapi import HTTPException
-
-    from app.core.currency_registry import money_quantum
-    from app.modules.boq.service import _calculate_markup_amounts
-
-    step = money_quantum(currency) if currency else Decimal("0.01")
-    try:
-        rows = _calculate_markup_amounts(direct_cost, lines, money_step=step)
-    except HTTPException:
-        logger.warning("Charges on the final price left out of a list total: no price satisfies them")
-        rows = _calculate_markup_amounts(direct_cost, [m for m in lines if not is_final_price(m)])
-    return sum((amount for _m, amount in rows), Decimal("0"))
 
 
 class MarkupRepository:

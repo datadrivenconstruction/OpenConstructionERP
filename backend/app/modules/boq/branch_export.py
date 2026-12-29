@@ -110,8 +110,8 @@ def comparison_document(
             (tr("bill_a"), a_name),
             (tr("bill_b"), b_name),
             (tr("total_a"), format_amount(summary["total_a"], style, currency)),
-            (tr("total_b"), format_amount(summary["total_b"], style, currency)),
-            (tr("delta"), format_amount(summary["delta"], style, currency)),
+            (tr("total_b"), format_amount(summary["total_b"], style, compare.get("other_currency") or currency)),
+            (tr("delta"), "-" if summary["delta"] is None else format_amount(summary["delta"], style, currency)),
             (
                 tr("counts"),
                 tr(

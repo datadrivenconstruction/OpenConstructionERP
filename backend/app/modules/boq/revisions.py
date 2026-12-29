@@ -33,7 +33,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.boq.branch_diff import LINEAGE_KEY
 from app.modules.boq.budget_basis import is_section_row
 from app.modules.boq.models import BOQ, Position
-from app.modules.boq.repository import BOQRepository
 from app.modules.boq.revision_lines import LineageLines, RevisionBill, RevisionLine, resolve_lineage
 from app.modules.boq.schemas import BOQRevisionEntry, BOQRevisionLineage
 
@@ -129,11 +128,6 @@ async def display_names(session: AsyncSession, user_ids: Iterable[Any]) -> dict[
         return {}
     rows = (await session.execute(select(User.id, User.full_name, User.email).where(User.id.in_(ids)))).all()
     return {r.id: (r.full_name or r.email or "") for r in rows if (r.full_name or r.email)}
-
-
-def _money(value: Decimal | float | None) -> Decimal:
-    # Already rounded to the project currency by ``totals_for_boqs``.
-    return Decimal(str(value if value is not None else 0))
 
 
 class RevisionService:
@@ -287,8 +281,10 @@ class RevisionService:
             out.append((stored, False) if stored is not None else (place, True))
         return out
 
-    async def lineage(self, boq_id: uuid.UUID) -> BOQRevisionLineage:
+    async def lineage(self, boq_id: uuid.UUID, *, with_totals: bool = True) -> BOQRevisionLineage:
         """The full formal revision lineage of ``boq_id``, oldest first, with totals and deltas.
+
+        ``with_totals=False`` skips reading the bills; every total is then zero and must not be shown.
 
         Raises:
             HTTPException 404: the bill does not exist.
@@ -299,9 +295,11 @@ class RevisionService:
         members = await self._members(root)
         numbers = self._numbers(members, root.id)
         ids = [row.id for row in members]
-        totals = await BOQRepository(self.session).grand_totals_for_boqs(ids)
+        from app.modules.boq.service import BOQService, total_flags
+
+        totals = await BOQService(self.session).total_of_each_boq(ids) if with_totals else {}
         names = await display_names(self.session, (row.created_by for row in members))
-        by_id = {row.id: _money(totals.get(row.id)) for row in members}
+        by_id = {row.id: totals[row.id]["grand_total"] if row.id in totals else Decimal("0") for row in members}
 
         entries: list[BOQRevisionEntry] = []
         for row, (number, derived) in zip(members, numbers, strict=True):
@@ -323,6 +321,7 @@ class RevisionService:
                     grand_total=total,
                     delta_vs_parent=(total - by_id[parent]) if parent in by_id else None,
                     is_current=row.id == boq_id,
+                    **total_flags(totals.get(row.id, {})),
                 )
             )
         position = ids.index(boq_id) if boq_id in ids else None
@@ -377,7 +376,7 @@ class RevisionService:
         None when the bill does not exist or stands alone (no revision before or after it).
         """
         try:
-            lineage = await self.lineage(boq_id)
+            lineage = await self.lineage(boq_id, with_totals=False)
         except HTTPException:
             return None
         if not lineage.current_in_lineage or len(lineage.revisions) < 2:

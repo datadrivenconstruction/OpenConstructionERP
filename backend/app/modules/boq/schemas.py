@@ -433,7 +433,42 @@ class BOQResponse(BaseModel):
         return sanitise_text(v) or ""
 
 
-class BOQListItem(BOQResponse):
+class FxMissingAmount(BaseModel):
+    """Money a base-currency total leaves out because its currency has no usable rate."""
+
+    currency: str
+    #: In ``currency``, not in the project currency.
+    amount: Decimal = Decimal("0")
+    position_count: int = 0
+
+    @field_serializer("amount", when_used="json")
+    def _ser_amount(self, v: Decimal) -> str | None:
+        return _serialise_money(v)
+
+
+class UnresolvedMarkup(BaseModel):
+    """An active markup line that a total leaves out, and why."""
+
+    id: UUID | None = None
+    name: str = ""
+    reason: Literal["escalation_index", "final_price", "unreadable_value"]
+    detail: str = ""
+
+
+class TotalFlags(BaseModel):
+    """What a total beside these fields leaves out or adds up unconverted."""
+
+    #: False as soon as one of the lists below is not empty.
+    is_total_complete: bool = True
+    fx_missing: list[FxMissingAmount] = Field(default_factory=list)
+    #: Currencies added at face value because the project declares no currency.
+    blended_currencies: list[str] = Field(default_factory=list)
+    unresolved_markups: list[UnresolvedMarkup] = Field(default_factory=list)
+    #: Ordinals of lines whose stored quantity, rate or total is not a number.
+    unreadable_lines: list[str] = Field(default_factory=list)
+
+
+class BOQListItem(BOQResponse, TotalFlags):
     """BOQ summary returned from list endpoints, includes computed grand_total.
 
     ``grand_total`` is the **final** number a user sees on dashboards: direct
@@ -1512,7 +1547,7 @@ class MarkupListResponse(BaseModel):
 # ── Composite schemas ─────────────────────────────────────────────────────────
 
 
-class BOQWithPositions(BOQResponse):
+class BOQWithPositions(BOQResponse, TotalFlags):
     """BOQ with all its positions and computed grand total.
 
     ``grand_total`` includes active markups (matches list / structured
@@ -1561,7 +1596,7 @@ class SectionResponse(BaseModel):
         return _serialise_money(v)
 
 
-class BOQWithSections(BOQResponse):
+class BOQWithSections(BOQResponse, TotalFlags):
     """BOQ with hierarchical sections, positions, subtotals, and markups.
 
     ``sections`` - grouped positions under section headers.
@@ -1818,7 +1853,7 @@ class ActivityLogResponse(BaseModel):
     created_at: datetime
 
 
-class BOQRevisionEntry(BaseModel):
+class BOQRevisionEntry(TotalFlags):
     """One formal revision (R0, R1, ...) in a bill's revision lineage."""
 
     boq_id: UUID
@@ -1984,7 +2019,7 @@ class CostBreakdownResource(BaseModel):
         return _serialise_money(v)
 
 
-class CostBreakdownResponse(BaseModel):
+class CostBreakdownResponse(TotalFlags):
     """Full cost breakdown response for a BOQ.
 
     v3 §10 - money emitted as Decimal-as-string.
@@ -2687,7 +2722,7 @@ class UnitRateAverage(BaseModel):
         return _serialise_money(v)
 
 
-class BOQStatisticsResponse(BaseModel):
+class BOQStatisticsResponse(TotalFlags):
     """Aggregated statistics for a BOQ.
 
     v3 §10 - ``direct_cost`` / ``grand_total`` / ``avg_unit_rate`` are

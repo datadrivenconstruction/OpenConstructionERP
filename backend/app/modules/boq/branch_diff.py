@@ -211,8 +211,12 @@ def compare_lines(
     b_lines: Mapping[str, LineState],
     *,
     standard: str | None = None,
+    comparable: bool = True,
 ) -> dict[str, Any]:
     """Position-level diff of bill A against bill B, with totals by section and cost group.
+
+    With ``comparable=False`` the two sides are in different currencies: each
+    keeps its own totals and every difference is None instead of a mixed number.
 
     Section headers carry no money and are left out of the rows. Every money
     figure is a string so it survives JSON without float rounding.
@@ -223,6 +227,9 @@ def compare_lines(
     total_b = Decimal("0")
     sections: dict[str, dict[str, Any]] = {}
     groups: dict[str, dict[str, Any]] = {}
+
+    def _delta(before: Decimal, after: Decimal) -> str | None:
+        return str(after - before) if comparable else None
 
     def _bucket(store: dict[str, dict[str, Any]], key: str, label: str) -> dict[str, Any]:
         if key not in store:
@@ -274,7 +281,7 @@ def compare_lines(
                 "b_unit_rate": str(b.unit_rate) if b is not None else None,
                 "a_total": str(a_total),
                 "b_total": str(b_total),
-                "delta": str(b_total - a_total),
+                "delta": _delta(a_total, b_total),
                 "section_key": sec_key,
                 "section": sec_label,
                 "cost_group": group,
@@ -290,7 +297,7 @@ def compare_lines(
                     "label": bucket["label"],
                     "total_a": str(bucket["total_a"]),
                     "total_b": str(bucket["total_b"]),
-                    "delta": str(bucket["total_b"] - bucket["total_a"]),
+                    "delta": _delta(bucket["total_a"], bucket["total_b"]),
                 }
             )
         return out
@@ -302,8 +309,8 @@ def compare_lines(
             **counts,
             "total_a": str(total_a),
             "total_b": str(total_b),
-            "delta": str(delta),
-            "delta_percent": round(percent, 2),
+            "delta": _delta(total_a, total_b),
+            "delta_percent": round(percent, 2) if comparable else None,
         },
         "rows": rows,
         "by_section": _finish(sections),

@@ -9,6 +9,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.boq.schemas import FxMissingAmount, TotalFlags
+
 BranchStatus = Literal["open", "merged", "archived"]
 Resolution = Literal["source", "target"]
 
@@ -46,7 +48,7 @@ class DesignOptionRef(BaseModel):
     boq_id: UUID | None = None
 
 
-class BranchNode(BaseModel):
+class BranchNode(TotalFlags):
     """One bill in a branch tree: the main estimate or a branch of it."""
 
     boq_id: UUID
@@ -98,7 +100,8 @@ class BranchCompareRow(BaseModel):
     b_unit_rate: str | None = None
     a_total: str = "0"
     b_total: str = "0"
-    delta: str = "0"
+    #: Null when the two bills share no currency.
+    delta: str | None = "0"
     section_key: str = ""
     section: str = ""
     cost_group: str = ""
@@ -111,7 +114,7 @@ class BranchCompareGroup(BaseModel):
     label: str
     total_a: str
     total_b: str
-    delta: str
+    delta: str | None
 
 
 class BranchCompareSummary(BaseModel):
@@ -123,8 +126,8 @@ class BranchCompareSummary(BaseModel):
     unchanged: int = 0
     total_a: str = "0"
     total_b: str = "0"
-    delta: str = "0"
-    delta_percent: float = 0.0
+    delta: str | None = "0"
+    delta_percent: float | None = 0.0
 
 
 class BranchCompareResponse(BaseModel):
@@ -135,6 +138,11 @@ class BranchCompareResponse(BaseModel):
     a_name: str
     b_name: str
     currency: str = ""
+    #: False when bill B is in ``other_currency`` and the project of A has no rate for it.
+    comparable: bool = True
+    other_currency: str = ""
+    a_fx_missing: list[FxMissingAmount] = Field(default_factory=list)
+    b_fx_missing: list[FxMissingAmount] = Field(default_factory=list)
     summary: BranchCompareSummary
     rows: list[BranchCompareRow]
     by_section: list[BranchCompareGroup]

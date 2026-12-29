@@ -21,7 +21,6 @@ from app.config import get_settings
 from app.modules.bi_dashboards.kpi_spec import _bind_boq_position
 from app.modules.bi_dashboards.kpis import _boq_baseline_for_project
 from app.modules.boq.models import BOQ, Position
-from app.modules.boq.repository import BOQRepository
 from app.modules.boq.schemas import PositionResponse
 from app.modules.boq.service import BOQService, build_position_response
 from app.modules.changeorders.models import ChangeOrder, ChangeOrderItem
@@ -166,7 +165,7 @@ async def test_independent_bills_are_still_added_together(session: AsyncSession)
     assert screens == dict.fromkeys(screens, D("150"))
 
 
-async def test_the_raw_breakdown_and_the_snapshot_match_the_bill_total(session: AsyncSession) -> None:
+async def test_the_bill_total_and_the_snapshot_agree(session: AsyncSession) -> None:
     _, boq, _ = await _bill_with_order(session)
     session.add(
         Position(
@@ -184,9 +183,8 @@ async def test_the_raw_breakdown_and_the_snapshot_match_the_bill_total(session: 
     session.expire_all()
     await session.refresh(boq)
     service = BOQService(session)
-    raw = (await BOQRepository(session).totals_for_boqs([boq.id]))[boq.id]
     listed = (await service.compute_boq_totals([boq.id]))[boq.id]
-    assert raw["direct_cost"] == D(str(listed["direct_cost"])) == TOTAL
+    assert D(str(listed["direct_cost"])) == TOTAL
     snapshot = await service.create_snapshot(boq.id)
     assert D(snapshot.total_value) == TOTAL
 
