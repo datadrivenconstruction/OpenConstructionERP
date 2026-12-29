@@ -1173,6 +1173,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-property_dev"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-punchlist"
 version = "0.1.0"
 dependencies = [
@@ -1291,6 +1303,7 @@ dependencies = [
  "oe-mod-ncr",
  "oe-mod-notifications",
  "oe-mod-projects",
+ "oe-mod-property_dev",
  "oe-mod-punchlist",
  "oe-mod-resources",
  "oe-mod-rfi",
