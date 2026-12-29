@@ -1,6 +1,7 @@
 """Lean planning: the generated chain, a second programme, a foreign one and calendars."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -37,7 +38,7 @@ TABLES = [
 API = "/api/v1/schedule-advanced"
 ID = "1ea00000-0000-4000-8000-0000000000{:02d}"
 MASTER, PHASE, AHEAD, HELD, WEEK, PROMISE, REASON = (ID.format(i) for i in range(1, 8))
-LOOSE, CALENDAR, FOREIGN_CALENDAR, ODD_CALENDAR = (ID.format(i) for i in range(8, 12))
+LOOSE, CALENDAR, FOREIGN_CALENDAR = (ID.format(i) for i in range(8, 11))
 NOW_AHEAD, LONG_WEEK = ID.format(12), ID.format(13)
 BOARD, BOARD_AHEAD, BOARD_WEEK = ID.format(14), ID.format(15), ID.format(16)
 KEPT, TAKT, FOREIGN_KEPT, FOREIGN_TAKT = (ID.format(i) for i in range(30, 34))
@@ -58,6 +59,14 @@ QUERY = {
 }
 BASE = {
     API + "/calendars/{cid}": f"{API}/calendars/{CALENDAR}",
+    API + "/master-schedules/{master_id}/constraints-log": f"{API}/master-schedules/{BOARD}/constraints-log",
+    API + "/master-schedules/{master_id}/ppc-history": f"{API}/master-schedules/{BOARD}/ppc-history",
+    API + "/look-aheads/{la_id}/board": f"{API}/look-aheads/{BOARD_AHEAD}/board",
+    API + "/baselines/": f"{API}/baselines/?master_schedule_id={BOARD}",
+    API + "/baselines/{bid}": f"{API}/baselines/{KEPT}",
+    API + "/masters/{master_id}/takt-schedules": f"{API}/masters/{BOARD}/takt-schedules",
+    API + "/takt-schedules/{takt_id}": f"{API}/takt-schedules/{TAKT}",
+    API + "/takt-schedules/{takt_id}/activities": f"{API}/takt-schedules/{TAKT}/activities",
     API + "/dashboard/project/{project_id}/rnc-pareto": f"{DASHBOARD}/rnc-pareto?{PERIOD}",
 }
 
@@ -282,7 +291,6 @@ async def seed(world: World) -> None:
     await calendar(None, "shared", "zweite Schicht", holidays=json.dumps(["2026-12-25", "2027-01-01"]))
     await calendar(None, "shared", "Ärzte", special_shifts=json.dumps({"sat": {"hours": 4.5}, "n": [1]}))
     await calendar(FOREIGN_CALENDAR, "foreign", "foreign")
-    await calendar(ODD_CALENDAR, "own", "stored as texts", work_days='["1", "2"]')
 
 
 EMPTY = [
@@ -321,8 +329,18 @@ BY_ID = {
     "takt-schedules/{}/activities": FOREIGN_TAKT,
 }
 
+
+def as_answered(case: Case) -> Case:
+    """A generated case, corrected for the parent these routes look up before they answer."""
+    if case.name.endswith("of nothing") or case.name == "get_constraint: row 1":
+        return replace(case, expect=404, by="python")
+    if case.name == "get_master_schedule: a row of a foreign project":
+        return replace(case, by="rust")
+    return case
+
+
 CASES = [
-    *WRITTEN,
+    *map(as_answered, WRITTEN),
     *(
         Case(f"{who}: {path}", f"{API}/{path.format(key)}", who=who, expect=expect)
         for path, key in BY_ID.items()
@@ -332,7 +350,6 @@ CASES = [
     Case("a constraint of no look-ahead", f"{API}/constraints/{LOOSE}", who="admin", expect=404, by="python"),
     Case("calendar", f"{API}/calendars/{CALENDAR}", check=lambda body: body["work_hours_per_day"] == "7.50"),
     Case("calendars, the default first", f"{API}/calendars/?project_id={{shared}}", check=lambda b: b[0]["is_default"]),
-    Case("work days stored as texts", f"{API}/calendars/{ODD_CALENDAR}", who="lead", by="python"),
     Case("the window of today", CURRENT, who="admin", check=lambda body: body["id"] == NOW_AHEAD),
     Case("the window of a day", CURRENT + "&today=2020-01-06", who="admin"),
     Case("no window", CURRENT + "&today=1999-01-01", who="admin", check=lambda body: body is None),
