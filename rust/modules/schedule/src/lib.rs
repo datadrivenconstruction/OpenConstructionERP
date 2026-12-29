@@ -1,0 +1,314 @@
+//! The programme: schedules, their activities and critical path, baselines, progress and work orders.
+//!
+//! Lists end their order in the id: equal dates or times would else change places between reads.
+
+mod activity;
+mod generated;
+mod stats;
+
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, room, stored::failed};
+use serde::Serialize;
+
+use activity::{ActivityRow, activity};
+use generated::{
+    BaselineResponse, ListProgressUpdates, ListSchedules, ProgressUpdateResponse, ScheduleListResponse,
+    ScheduleResponse, baseline_response, progress_update_response, schedule_response,
+};
+
+#[must_use]
+pub fn module() -> Module {
+    let permission = Some("schedule.read");
+    let of_project = Access::Project { permission, rule: Rule::Shared };
+    let by_record = Access::NoProject { permission, reason: "the handler checks the project of the record" };
+    generated::declare(Module::new("schedule"))
+        .get("get_schedule", "/api/v1/schedule/schedules/{schedule_id}", by_record, State::On, get_schedule)
+        .get(
+            "list_activities",
+            "/api/v1/schedule/schedules/{schedule_id}/activities/",
+            by_record,
+            State::On,
+            list_activities,
+        )
+        .get("critical_path", "/api/v1/schedule/critical-path/", by_record, State::On, critical_path)
+        .reading(|ctx| Path::read(ctx).map(drop))
+        .get("list_work_orders", "/api/v1/schedule/work-orders/", by_record, State::On, list_work_orders)
+        .reading(|ctx| WorkOrders::read(ctx).map(drop))
+        .get("stats", "/api/v1/schedule/stats/", of_project, State::On, stats::stats)
+        .get(
+            "activities_by_bim_element",
+            "/api/v1/schedule/activities/by-bim-element/",
+            of_project,
+            State::On,
+            activities_by_bim_element,
+        )
+        .reading(|ctx| element(ctx).map(drop))
+}
+
+const OF_SCHEDULE: &str = "SELECT project_id FROM oe_schedule_schedule WHERE id = $1";
+
+/// Let the user pass if the schedule is there and its project is open to them.
+async fn opened(ctx: &Ctx, user: &Principal, schedule: &str) -> Result<(), Stop> {
+    let project: Option<String> =
+        sqlx::query_scalar(OF_SCHEDULE).bind(schedule).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let project = project.ok_or(Stop::Forward("no such schedule, which Python says"))?;
+    projects::check(&ctx.pool, &project, user, Rule::Shared).await
+}
+
+const SCHEDULES_WHERE: &str = "FROM oe_schedule_schedule t WHERE t.project_id = $1 \
+    AND ($2 = 'all' OR (t.status = 'archived') = ($2 = 'archived'))";
+
+async fn list_schedules(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let asked = ListSchedules::read(&ctx)?;
+    let total: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!("SELECT count(*) {SCHEDULES_WHERE}")))
+        .bind(project)
+        .bind(asked.archive_state)
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    let rows = format!(
+        "SELECT {} {SCHEDULES_WHERE} ORDER BY t.created_at DESC, t.id LIMIT $3 OFFSET $4",
+        schedule_response!()
+    );
+    let items: Vec<ScheduleResponse> = sqlx::query_as(sqlx::AssertSqlSafe(rows))
+        .bind(project)
+        .bind(asked.archive_state)
+        .bind(asked.limit)
+        .bind(asked.offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&ScheduleListResponse { items, total, offset: asked.offset, limit: asked.limit })
+}
+
+const SCHEDULE: &str = concat!("SELECT ", schedule_response!(), "FROM oe_schedule_schedule t WHERE t.id = $1");
+
+async fn get_schedule(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("schedule_id")?;
+    opened(&ctx, &user, id).await?;
+    let row: Option<ScheduleResponse> =
+        sqlx::query_as(SCHEDULE).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&row.ok_or(Stop::Forward("no such schedule, which Python says"))?)
+}
+
+const BASELINES: &str = concat!(
+    "SELECT ",
+    baseline_response!(),
+    "FROM oe_schedule_baseline t WHERE t.project_id = $1 ORDER BY t.created_at DESC, t.id"
+);
+const BASELINE: &str = concat!("SELECT ", baseline_response!(), "FROM oe_schedule_baseline t WHERE t.id = $1");
+
+async fn list_baselines(ctx: Ctx, _: Principal) -> Outcome {
+    // A baseline carries the whole programme it froze.
+    room::big().await?;
+    let rows: Vec<BaselineResponse> =
+        sqlx::query_as(BASELINES).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn get_baseline(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Option<BaselineResponse> =
+        sqlx::query_as(BASELINE).bind(ctx.id("baseline_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("no such baseline, which Python says in the user's language"))?;
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    Reply::json(&row)
+}
+
+const PROGRESS: &str = concat!(
+    "SELECT ",
+    progress_update_response!(),
+    "FROM oe_schedule_progress t WHERE t.project_id = $1 AND ($2::text IS NULL OR t.activity_id = $2) \
+     ORDER BY t.created_at DESC, t.id"
+);
+const ONE_PROGRESS: &str =
+    concat!("SELECT ", progress_update_response!(), "FROM oe_schedule_progress t WHERE t.id = $1");
+
+async fn list_progress_updates(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let asked = ListProgressUpdates::read(&ctx)?;
+    let rows: Vec<ProgressUpdateResponse> =
+        sqlx::query_as(PROGRESS).bind(project).bind(asked.activity_id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn get_progress_update(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Option<ProgressUpdateResponse> =
+        sqlx::query_as(ONE_PROGRESS).bind(ctx.id("update_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("no such progress update, which Python says"))?;
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    Reply::json(&row)
+}
+
+/// The order of `ordering.activity_order_terms`: by WBS code with its numbers read as numbers.
+const WBS_ORDER: &str = r" ORDER BY t.sort_order, regexp_replace(regexp_replace(coalesce(t.wbs_code, ''), '(\d+)', '000000000000\1', 'g'), '\d*(\d{12})', '\1', 'g'), t.id";
+
+#[derive(Serialize)]
+struct Activities {
+    items: Vec<activity::Activity>,
+    total: i64,
+    offset: i64,
+    limit: i64,
+}
+
+async fn list_activities(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("schedule_id")?;
+    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    let limit = ask::whole(&ctx, "limit", 1, 5000)?.unwrap_or(1000);
+    opened(&ctx, &user, id).await?;
+    let total: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_schedule_activity WHERE schedule_id = $1")
+        .bind(id)
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    if total.min(limit) > 500 {
+        room::big().await?;
+    }
+    let sql = format!("{}WHERE t.schedule_id = $1{WBS_ORDER} LIMIT $2 OFFSET $3", activity::SELECT);
+    let rows: Vec<ActivityRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(id)
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    let items = rows.into_iter().map(activity).collect::<Result<_, _>>()?;
+    Reply::json(&Activities { items, total, offset, limit })
+}
+
+struct Path<'a> {
+    project_id: Option<&'a str>,
+    schedule_id: Option<&'a str>,
+}
+
+impl<'a> Path<'a> {
+    fn read(ctx: &'a Ctx) -> Result<Self, Stop> {
+        Ok(Self { project_id: ask::id(ctx, "project_id")?, schedule_id: ask::id(ctx, "schedule_id")? })
+    }
+}
+
+/// `int(early_start)` for the order; what is no number comes last.
+fn start_of(early_start: Option<&str>) -> Result<i64, Stop> {
+    const LAST: i64 = (1 << 31) - 1;
+    let Some(text) = early_start else { return Ok(LAST) };
+    let text = oe_core::text::py_strip(text);
+    let digits = text.strip_prefix(['+', '-']).unwrap_or(text);
+    if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+        return text.parse().map_err(|_| Stop::Forward("a start beyond what is counted here"));
+    }
+    if text.contains('_') || !text.is_ascii() {
+        return Err(Stop::Forward("a start that Python may read as a number"));
+    }
+    Ok(LAST)
+}
+
+async fn critical_path(ctx: Ctx, user: Principal) -> Outcome {
+    let asked = Path::read(&ctx)?;
+    let (within, id) = match (asked.schedule_id, asked.project_id) {
+        (Some(schedule), _) => {
+            opened(&ctx, &user, schedule).await?;
+            ("t.schedule_id = $1", schedule)
+        }
+        (None, Some(project)) => {
+            projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+            ("t.schedule_id IN (SELECT s.id FROM oe_schedule_schedule s WHERE s.project_id = $1)", project)
+        }
+        (None, None) => return Err(Stop::Forward("Python asks for a project or a schedule")),
+    };
+    let sql = format!("{}WHERE {within} AND t.is_critical ORDER BY t.sort_order, t.id", activity::SELECT);
+    let rows: Vec<ActivityRow> =
+        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut keyed = rows
+        .into_iter()
+        .map(|row| Ok(((start_of(row.early_start.as_deref())?, row.sort_order), activity(row)?)))
+        .collect::<Result<Vec<_>, Stop>>()?;
+    keyed.sort_by_key(|(key, _)| *key);
+    Reply::json(&keyed.into_iter().map(|(_, activity)| activity).collect::<Vec<_>>())
+}
+
+fn element(ctx: &Ctx) -> Result<&str, Stop> {
+    ask::required(ctx.query("element_id"))
+}
+
+/// The activities of a project that are linked to one model element.
+async fn activities_by_bim_element(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let element = element(&ctx)?;
+    let sql = format!(
+        "{}JOIN oe_schedule_schedule s ON s.id = t.schedule_id \
+         WHERE s.project_id = $1 AND t.bim_element_ids::jsonb @> jsonb_build_array($2::text){WBS_ORDER}",
+        activity::SELECT
+    );
+    let rows: Vec<ActivityRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(project)
+        .bind(element)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&rows.into_iter().map(activity).collect::<Result<Vec<_>, _>>()?)
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct WorkOrderRow {
+    id: String,
+    activity_id: String,
+    assembly_id: Option<String>,
+    boq_position_id: Option<String>,
+    code: String,
+    description: String,
+    assigned_to: String,
+    planned_start: Option<String>,
+    planned_end: Option<String>,
+    actual_start: Option<String>,
+    actual_end: Option<String>,
+    planned_cost: String,
+    actual_cost: String,
+    status: String,
+    #[serde(rename = "metadata_")]
+    metadata: oe_core::stored::Stored<oe_core::stored::Record>,
+    created_at: String,
+    updated_at: String,
+}
+
+const WORK_ORDERS: &str = concat!(
+    "SELECT w.id, w.activity_id, w.assembly_id, w.boq_position_id, w.code, w.description, w.assigned_to, ",
+    "w.planned_start, w.planned_end, w.actual_start, w.actual_end, w.planned_cost, w.actual_cost, w.status, ",
+    "w.metadata::text AS metadata, ",
+    oe_core::moment!("w.created_at"),
+    " AS created_at, ",
+    oe_core::moment!("w.updated_at"),
+    " AS updated_at FROM oe_schedule_work_order w JOIN oe_schedule_activity a ON a.id = w.activity_id ",
+    "WHERE a.schedule_id = $1 ORDER BY w.created_at DESC, w.id LIMIT $2 OFFSET $3"
+);
+
+struct WorkOrders<'a> {
+    schedule_id: &'a str,
+    offset: i64,
+    limit: i64,
+}
+
+impl<'a> WorkOrders<'a> {
+    fn read(ctx: &'a Ctx) -> Result<Self, Stop> {
+        Ok(Self {
+            schedule_id: ask::required(ask::id(ctx, "schedule_id")?)?,
+            offset: ask::whole(ctx, "offset", 0, i64::MAX)?.unwrap_or(0),
+            limit: ask::whole(ctx, "limit", 1, 100)?.unwrap_or(50),
+        })
+    }
+}
+
+async fn list_work_orders(ctx: Ctx, user: Principal) -> Outcome {
+    let asked = WorkOrders::read(&ctx)?;
+    opened(&ctx, &user, asked.schedule_id).await?;
+    let mut rows: Vec<WorkOrderRow> = sqlx::query_as(WORK_ORDERS)
+        .bind(asked.schedule_id)
+        .bind(asked.limit)
+        .bind(asked.offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    for row in &mut rows {
+        row.planned_cost = activity::cost(&row.planned_cost)?;
+        row.actual_cost = activity::cost(&row.actual_cost)?;
+    }
+    Reply::json(&rows)
+}
