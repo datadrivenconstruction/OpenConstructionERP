@@ -52,6 +52,19 @@ def _get_service(session: SessionDep) -> TaskService:
     return TaskService(session)
 
 
+def _checklist_entries(stored: object) -> list[dict[str, Any]]:
+    """The stored checklist as entries; older rows hold plain texts, which are open entries."""
+    if not isinstance(stored, list):
+        return []
+    entries: list[dict[str, Any]] = []
+    for item in stored:
+        if isinstance(item, dict):
+            entries.append(item)
+        elif item is not None and str(item).strip():
+            entries.append({"id": None, "text": str(item), "completed": False})
+    return entries
+
+
 def _compute_checklist_progress(checklist: list | None) -> float:
     """Return completion percentage (0.0 - 100.0) for a checklist."""
     if not checklist:
@@ -80,7 +93,7 @@ def _to_response(
     item: object,
     name_map: dict[str, str] | None = None,
 ) -> TaskResponse:
-    checklist = item.checklist or []  # type: ignore[attr-defined]
+    checklist = _checklist_entries(item.checklist)  # type: ignore[attr-defined]
     responsible_id = str(item.responsible_id) if item.responsible_id else None  # type: ignore[attr-defined]
     assigned_to_name = name_map.get(responsible_id) if name_map is not None and responsible_id is not None else None
     # Derive completed_at from updated_at when status is "completed" (the model
