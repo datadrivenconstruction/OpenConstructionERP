@@ -70,7 +70,7 @@ jobs:
       # The demo and the generated rows as one file. The same file gives the same ids in every run.
       - name: Prepared data
         id: data
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: prepared
           key: compare-data-${{ hashFiles('backend/app/**/*models*.py', 'backend/app/core/demo*.py', 'backend/app/scripts/**', 'backend/app/modules/*/seed*.py', 'rust/compare/auto_data.py') }}
@@ -89,6 +89,12 @@ jobs:
           tar -czf prepared/files.tgz -C "$OE_DATA_DIR" .
           psql -h 127.0.0.1 -U oe -d postgres -qc 'DROP DATABASE oe_compare WITH (FORCE)' -c 'CREATE DATABASE oe_compare'
           rm -rf "$OE_DATA_DIR"; mkdir -p "$OE_DATA_DIR"
+      # Saved at once, so that a failure below does not cost the seed again.
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: steps.data.outputs.cache-hit != 'true'
+        with:
+          path: prepared
+          key: ${{ steps.data.outputs.cache-primary-key }}
       - name: Load the data and start Python
         id: python
         run: |

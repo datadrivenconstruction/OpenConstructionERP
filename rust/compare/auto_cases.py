@@ -105,13 +105,11 @@ def parameter(one: Any) -> Parameter:
 
 def routes() -> list[Route]:
     """Every GET route the Python server mounts, each once."""
-    from fastapi.dependencies.utils import get_flat_dependant
-
     port.backend()
     found = []
     for read in port.reads():
-        flat = get_flat_dependant(read.route.dependant, skip_repeats=True)
-        query = {one.alias: parameter(one) for one in flat.query_params}
+        every = [read.route.dependant, *port.dependencies(read.route.dependant)]
+        query = {one.alias: parameter(one) for part in every for one in part.query_params}
         path_names = re.findall(r"{(\w+)(?::\w+)?}", read.path)
         found.append(
             Route(
