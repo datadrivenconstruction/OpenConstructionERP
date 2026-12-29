@@ -103,14 +103,17 @@ def request_headers(case: Case, world: World) -> dict[str, str]:
     return {**headers, **case.headers}
 
 
+def makes_an_id(case: Case) -> bool:
+    """Whether each server makes up a request id, because the one sent is not valid."""
+    return not re.fullmatch(r"[\w-]{1,64}", case.headers.get("X-Request-ID", "compare"))
+
+
 def differences(case: Case, python: httpx.Response, rust: httpx.Response) -> list[tuple[str, str]]:
     """What differs, as pairs of a field and a text."""
     found = []
     if python.status_code != rust.status_code:
         found.append(("status", f"status: python {python.status_code}, rust {rust.status_code}"))
-    generated = "x-request-id" in {name.lower() for name in case.headers} and not re.fullmatch(
-        r"[\w-]{1,64}", case.headers["X-Request-ID"]
-    )
+    generated = makes_an_id(case)
 
     def shown(response: httpx.Response, name: str) -> str:
         value = ", ".join(response.headers.get_list(name)) if name in response.headers else "(absent)"
@@ -215,7 +218,10 @@ class Run:
             answer = await client.request(case.method, path, headers=headers)
             changes = await self.watch.finish()
             answers.append(answer)
-            told.append(self.watch.told(changes, since))
+            rows = self.watch.told(changes, since)
+            if makes_an_id(case):
+                rows = Counter(GENERATED_ID.sub("(id)", row) for row in rows.elements())
+            told.append(rows)
             by_rust = answer.headers.get(MARK) == "rust"
             wrong += [f"{name}: {text}" for text in not_delivered(changes, by_rust and answer.is_success)]
             if case.leaves is not None and left(changes) != case.leaves:
