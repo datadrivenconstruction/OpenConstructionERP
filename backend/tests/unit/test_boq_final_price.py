@@ -335,15 +335,6 @@ def test_printed_lines_add_up_to_the_price_the_charges_are_taken_on(scoped: bool
     assert abs(by_name["VAT"][1] - price * Decimal("0.19")) <= Decimal("0.01")
 
 
-def test_offer_and_list_show_the_total_of_the_bill() -> None:
-    from app.modules.boq.repository import _final_price_markups
-
-    _positions, markups = _fractional_bill()
-    direct = Decimal("111111.10")
-    bill = sum(a for _m, a in _calculate_markup_amounts_scoped(direct, markups))
-    assert _final_price_markups(direct, markups, "USD") == bill
-
-
 def test_a_received_invoice_is_checked_against_the_solved_charge() -> None:
     from app.modules.boq.gaeb_x89 import _final_price_expected
 

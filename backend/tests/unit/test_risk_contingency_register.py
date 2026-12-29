@@ -251,7 +251,7 @@ async def test_percentage_line_is_stale_on_the_resimulated_amount_not_on_the_fin
     await _apply(boq, mode="percentage")
     still = await _svc(boq).status(BOQ_ID, None)
     assert still["stale"] is False
-    block = await _svc(boq).rule_block(BOQ_ID, await boq.get_boq_with_positions(BOQ_ID), boq.markups)
+    block = await _svc(boq).rule_block(BOQ_ID, boq.markups)
     assert block["stale"] is False and block["mode"] == "percentage"
     # A real change of mix moves the re-simulated amount away from the line's current value.
     boq.quantity = 900
@@ -343,7 +343,7 @@ async def test_rule_block_lists_manual_contingency_beside_the_risk_line(register
         NS(id=uuid.uuid4(), name="Off reserve", category="contingency", is_active=False, metadata_={},
            markup_type="percentage", percentage="3", fixed_amount="0", scope_position_id=None, sort_order=6)
     )  # fmt: skip
-    block = await _svc(boq).rule_block(BOQ_ID, await boq.get_boq_with_positions(BOQ_ID), boq.markups)
+    block = await _svc(boq).rule_block(BOQ_ID, boq.markups)
     assert block["other_contingency"] == ["Manual reserve"]
     assert Decimal(block["p50_amount"]) <= Decimal(block["line_amount"])
 
