@@ -26,6 +26,8 @@ from typing import Any
 from sqlalchemy import event, select
 from sqlalchemy.orm import Session, with_loader_criteria
 
+from app.core.statement_reach import cannot_reach
+
 logger = logging.getLogger(__name__)
 
 #: Execution option that lets a statement see mirror packages.
@@ -86,8 +88,11 @@ def _bound_ids(statement: Any, column: str) -> list[Any]:
 
 def _do_orm_execute(state: Any) -> None:
     if state.is_select:
-        if not state.execution_options.get(INCLUDE_MIRRORS):
-            state.statement = state.statement.options(*_hide_mirrors())
+        if state.execution_options.get(INCLUDE_MIRRORS):
+            return
+        criteria, tables = _hide_mirrors()
+        if state.is_relationship_load or state.is_column_load or not cannot_reach(state.statement, tables):
+            state.statement = state.statement.options(*criteria)
         return
     if state.session.info.get(_SYNCING) or not (state.is_update or state.is_delete):
         return
@@ -104,14 +109,16 @@ def _do_orm_execute(state: Any) -> None:
         _touch(state.session, kind, value)
 
 
-_HIDE: tuple[Any, ...] | None = None
+_HIDE: tuple[tuple[Any, ...], frozenset[str]] | None = None
 
 
-def _hide_mirrors() -> tuple[Any, ...]:
-    """Loader criteria that leave mirror packages and their rows out; built once."""
+def _hide_mirrors() -> tuple[tuple[Any, ...], frozenset[str]]:
+    """Loader criteria that leave mirror packages and their rows out, and the tables they are about; built once."""
     global _HIDE  # noqa: PLW0603
     if _HIDE is None:
-        _HIDE = _build_hide()
+        criteria = _build_hide()
+        # Read from the criteria themselves, so a new one cannot be missing from the set.
+        _HIDE = (criteria, frozenset(option.entity.local_table.name for option in criteria))
     return _HIDE
 
 

@@ -48,7 +48,7 @@ from sqlalchemy.orm import (
 )
 from sqlalchemy.types import TypeDecorator
 
-from app.core import cost_scope
+from app.core import cost_scope, statement_reach
 from app.modules.costs.models import CostCatalog, CostItem
 from app.modules.users.models import User, UserSession
 from tests._pg import _import_all_models, transactional_session
@@ -249,10 +249,10 @@ def test_a_load_started_by_a_loaded_object_keeps_the_rule(load: str) -> None:
 
 
 def test_an_error_while_looking_keeps_the_rule(monkeypatch: pytest.MonkeyPatch) -> None:
-    def broken(_node: Any) -> bool:
+    def broken(*_args: Any) -> bool:
         raise RuntimeError("not understood")
 
-    monkeypatch.setattr(cost_scope, "_is_harmless", broken)
+    monkeypatch.setattr(statement_reach, "_is_harmless", broken)
     assert _after_listener(select(User))._with_options
 
 
