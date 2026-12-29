@@ -26552,6 +26552,7 @@ const resource = {
     "dataSecurity.storage_local": "Hệ thống tệp cục bộ trên máy chủ này",
     "dataSecurity.storage_s3": "Bucket tương thích S3 của riêng bạn",
     "dataSecurity.version": "Phiên bản",
+    "dataSecurity.ai_on_other_user": "Một người dùng khác đã thiết lập AI trên máy chủ này. Dữ liệu họ gửi đến AI sẽ rời khỏi máy chủ này.",
     "phonelog.capture": "Ghi nhận một cuộc gọi",
     "phonelog.channel": "Kênh",
     "phonelog.direction": "Chiều",

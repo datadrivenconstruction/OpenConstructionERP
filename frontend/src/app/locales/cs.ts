@@ -27098,6 +27098,7 @@ const resource = {
     "dataSecurity.storage_local": "Místní souborový systém na tomto serveru",
     "dataSecurity.storage_s3": "Váš vlastní úložný prostor kompatibilní s S3",
     "dataSecurity.version": "Verze",
+    "dataSecurity.ai_on_other_user": "AI na tomto serveru nastavil jiný uživatel. Data, která do AI odesílá, opouštějí tento server.",
     "phonelog.capture": "Zaznamenat hovor",
     "phonelog.channel": "Kanál",
     "phonelog.direction": "Směr",

@@ -26729,6 +26729,7 @@ const resource = {
     "dataSecurity.storage_local": "Lokaal bestandssysteem op deze server",
     "dataSecurity.storage_s3": "Uw eigen S3-compatibele bucket",
     "dataSecurity.version": "Versie",
+    "dataSecurity.ai_on_other_user": "AI is op deze server ingesteld door een andere gebruiker. Gegevens die deze naar AI stuurt, verlaten deze server.",
     "phonelog.capture": "Een gesprek vastleggen",
     "phonelog.channel": "Kanaal",
     "phonelog.direction": "Richting",

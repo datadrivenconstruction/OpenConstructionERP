@@ -25709,6 +25709,7 @@ const resource = {
     "dataSecurity.storage_local": "Осы серверде жергілікті файлдық жүйе",
     "dataSecurity.storage_s3": "Сіздің меншікті S3-үйлесімді жинауыңыз",
     "dataSecurity.version": "Нұсқа",
+    "dataSecurity.ai_on_other_user": "Бұл серверде ЖИ-ді басқа пайдаланушы баптаған. Оның ЖИ-ге жіберетін деректері осы серверден тыс шығады.",
     "phonelog.capture": "Қоңырауды тіркеу",
     "phonelog.channel": "Арна",
     "phonelog.direction": "Бағыт",

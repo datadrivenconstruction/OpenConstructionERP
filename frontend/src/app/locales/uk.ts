@@ -27713,6 +27713,7 @@ const resource = {
     "dataSecurity.storage_local": "Локальна файлова система на цьому сервері",
     "dataSecurity.storage_s3": "Ваш власний S3-сумісний бакет",
     "dataSecurity.version": "Версія",
+    "dataSecurity.ai_on_other_user": "ШІ на цьому сервері налаштував інший користувач. Дані, які він надсилає до ШІ, залишають цей сервер.",
     "phonelog.capture": "Зафіксувати дзвінок",
     "phonelog.channel": "Канал",
     "phonelog.direction": "Напрямок",

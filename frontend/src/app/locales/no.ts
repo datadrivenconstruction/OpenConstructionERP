@@ -26938,6 +26938,7 @@ const resource = {
     "dataSecurity.storage_local": "Lokalt filsystem på denne serveren",
     "dataSecurity.storage_s3": "Din egen S3-kompatible bucket",
     "dataSecurity.version": "Versjon",
+    "dataSecurity.ai_on_other_user": "AI er satt opp på denne serveren av en annen bruker. Data som brukeren sender til AI, forlater denne serveren.",
     "phonelog.capture": "Registrer en samtale",
     "phonelog.channel": "Kanal",
     "phonelog.direction": "Retning",

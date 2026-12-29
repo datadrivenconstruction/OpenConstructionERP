@@ -25913,6 +25913,7 @@ const resource = {
     "dataSecurity.storage_local": "מערכת קבצים מקומית בשרת זה",
     "dataSecurity.storage_s3": "דלי S3 תואם משלכם",
     "dataSecurity.version": "גרסה",
+    "dataSecurity.ai_on_other_user": "משתמש אחר הגדיר בינה מלאכותית בשרת הזה. הנתונים שהוא שולח לבינה המלאכותית יוצאים מהשרת הזה.",
     "phonelog.capture": "תיעוד שיחה",
     "phonelog.channel": "ערוץ",
     "phonelog.direction": "כיוון",

@@ -27010,6 +27010,7 @@ const resource = {
     "dataSecurity.storage_local": "Système de fichiers local sur ce serveur",
     "dataSecurity.storage_s3": "Votre propre bucket compatible S3",
     "dataSecurity.version": "Version",
+    "dataSecurity.ai_on_other_user": "L'IA a été configurée sur ce serveur par un autre utilisateur. Les données qu'il envoie à l'IA quittent ce serveur.",
     "phonelog.capture": "Consigner un appel",
     "phonelog.channel": "Canal",
     "phonelog.direction": "Sens",

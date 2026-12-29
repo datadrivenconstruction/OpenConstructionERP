@@ -27368,6 +27368,7 @@ const resource = {
     "dataSecurity.storage_local": "Lokales Dateisystem auf diesem Server",
     "dataSecurity.storage_s3": "Ihr eigener S3-kompatibler Bucket",
     "dataSecurity.version": "Version",
+    "dataSecurity.ai_on_other_user": "KI wurde auf diesem Server von einem anderen Benutzer eingerichtet. Daten, die dieser an die KI sendet, verlassen diesen Server.",
     "phonelog.capture": "Anruf erfassen",
     "phonelog.channel": "Kanal",
     "phonelog.direction": "Richtung",

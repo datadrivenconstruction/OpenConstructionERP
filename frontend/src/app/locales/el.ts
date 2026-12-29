@@ -25758,6 +25758,7 @@ const resource = {
     "dataSecurity.storage_local": "Τοπικό σύστημα αρχείων σε αυτόν τον διακομιστή",
     "dataSecurity.storage_s3": "Ο δικός σας κάδος συμβατός με S3",
     "dataSecurity.version": "Έκδοση",
+    "dataSecurity.ai_on_other_user": "Η τεχνητή νοημοσύνη έχει ρυθμιστεί σε αυτόν τον διακομιστή από άλλον χρήστη. Τα δεδομένα που στέλνει σε αυτήν φεύγουν από αυτόν τον διακομιστή.",
     "phonelog.capture": "Καταγραφή κλήσης",
     "phonelog.channel": "Κανάλι",
     "phonelog.direction": "Κατεύθυνση",

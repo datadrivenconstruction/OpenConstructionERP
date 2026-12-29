@@ -27482,6 +27482,7 @@ const resource = {
     "dataSecurity.storage_local": "Локальная файловая система на этом сервере",
     "dataSecurity.storage_s3": "Ваш собственный S3-совместимый бакет",
     "dataSecurity.version": "Версия",
+    "dataSecurity.ai_on_other_user": "ИИ на этом сервере настроил другой пользователь. Данные, которые он отправляет в ИИ, покидают этот сервер.",
     "phonelog.capture": "Зафиксировать звонок",
     "phonelog.channel": "Канал",
     "phonelog.direction": "Направление",

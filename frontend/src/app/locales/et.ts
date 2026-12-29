@@ -26678,6 +26678,7 @@ const resource = {
     "dataSecurity.storage_local": "Kohalik failisüsteem sellel serveril",
     "dataSecurity.storage_s3": "Teie oma S3-ühilduv salvestusruum",
     "dataSecurity.version": "Versioon",
+    "dataSecurity.ai_on_other_user": "Tehisintellekti on selles serveris seadistanud teine kasutaja. Andmed, mida ta tehisintellektile saadab, lahkuvad sellest serverist.",
     "phonelog.capture": "Jäädvusta kõne",
     "phonelog.channel": "Kanal",
     "phonelog.direction": "Suund",

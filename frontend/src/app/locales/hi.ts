@@ -26701,6 +26701,7 @@ const resource = {
     "dataSecurity.storage_local": "इस सर्वर पर स्थानीय फ़ाइल सिस्टम",
     "dataSecurity.storage_s3": "आपकी अपनी S3-संगत बकेट",
     "dataSecurity.version": "संस्करण",
+    "dataSecurity.ai_on_other_user": "किसी अन्य उपयोगकर्ता ने इस सर्वर पर AI सेट किया है। वे AI को जो डेटा भेजते हैं, वह इस सर्वर से बाहर जाता है।",
     "phonelog.capture": "एक कॉल दर्ज करें",
     "phonelog.channel": "चैनल",
     "phonelog.direction": "दिशा",

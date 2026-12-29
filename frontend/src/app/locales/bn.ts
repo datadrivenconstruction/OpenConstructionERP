@@ -25598,6 +25598,7 @@ const resource = {
     "dataSecurity.storage_local": "এই সার্ভারের লোকাল ফাইলসিস্টেম",
     "dataSecurity.storage_s3": "আপনার নিজস্ব S3-সামঞ্জস্যপূর্ণ বাকেট",
     "dataSecurity.version": "সংস্করণ",
+    "dataSecurity.ai_on_other_user": "অন্য একজন ব্যবহারকারী এই সার্ভারে AI সেট আপ করেছেন। তিনি AI-তে যে ডেটা পাঠান তা এই সার্ভারের বাইরে যায়।",
     "phonelog.capture": "একটি কল ধারণ করুন",
     "phonelog.channel": "চ্যানেল",
     "phonelog.direction": "দিক",

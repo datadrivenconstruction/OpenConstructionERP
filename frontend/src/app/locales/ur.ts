@@ -25771,6 +25771,7 @@ const resource = {
     "dataSecurity.storage_local": "اس سرور پر مقامی فائل سسٹم",
     "dataSecurity.storage_s3": "آپ کا اپنا S3-compatible bucket",
     "dataSecurity.version": "ورژن",
+    "dataSecurity.ai_on_other_user": "اس سرور پر AI کسی اور صارف نے سیٹ اپ کیا ہے۔ وہ جو ڈیٹا AI کو بھیجتے ہیں وہ اس سرور سے باہر جاتا ہے۔",
     "phonelog.capture": "کال کیپچر کریں",
     "phonelog.channel": "چینل",
     "phonelog.direction": "سمت",

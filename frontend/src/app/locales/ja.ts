@@ -26498,6 +26498,7 @@ const resource = {
     "dataSecurity.storage_local": "このサーバー上のローカルファイルシステム",
     "dataSecurity.storage_s3": "あなた自身の S3 互換バケット",
     "dataSecurity.version": "バージョン",
+    "dataSecurity.ai_on_other_user": "このサーバーでは別のユーザーが AI を設定しています。そのユーザーが AI に送信するデータは、このサーバーの外に出ます。",
     "phonelog.capture": "通話を記録",
     "phonelog.channel": "チャネル",
     "phonelog.direction": "方向",

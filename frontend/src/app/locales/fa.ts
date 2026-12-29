@@ -25729,6 +25729,7 @@ const resource = {
     "dataSecurity.storage_local": "سامانه پرونده محلی روی این سرور",
     "dataSecurity.storage_s3": "سطل سازگار با S3 خودتان",
     "dataSecurity.version": "نسخه",
+    "dataSecurity.ai_on_other_user": "کاربر دیگری هوش مصنوعی را روی این سرور راه‌اندازی کرده است. داده‌هایی که او به هوش مصنوعی می‌فرستد از این سرور خارج می‌شود.",
     "phonelog.capture": "ثبت یک تماس",
     "phonelog.channel": "کانال",
     "phonelog.direction": "جهت",

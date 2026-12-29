@@ -107,11 +107,17 @@ export function DataSecurityPanel() {
     );
   }
 
+  // AI can be on with no provider to name: someone else on this server set up the key.
   const aiValue = data.ai.enabled
-    ? t('dataSecurity.ai_on', {
-        defaultValue: 'On - the content you submit goes to: {{providers}}',
-        providers: fmtList(data.ai.providers),
-      })
+    ? data.ai.providers.length > 0
+      ? t('dataSecurity.ai_on', {
+          defaultValue: 'On - the content you submit goes to: {{providers}}',
+          providers: fmtList(data.ai.providers),
+        })
+      : t('dataSecurity.ai_on_other_user', {
+          defaultValue:
+            'AI is set up on this server by another user. Data they send to AI leaves this server.',
+        })
     : t('dataSecurity.ai_off', {
         defaultValue: 'Off - this instance makes no external AI calls',
       });

@@ -26485,6 +26485,7 @@ const resource = {
     "dataSecurity.storage_local": "Sistem file lokal di server ini",
     "dataSecurity.storage_s3": "Bucket kompatibel S3 milik Anda sendiri",
     "dataSecurity.version": "Versi",
+    "dataSecurity.ai_on_other_user": "AI di server ini disiapkan oleh pengguna lain. Data yang mereka kirim ke AI keluar dari server ini.",
     "phonelog.capture": "Rekam panggilan",
     "phonelog.channel": "Saluran",
     "phonelog.direction": "Arah",

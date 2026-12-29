@@ -25598,6 +25598,7 @@ const resource = {
     "dataSecurity.storage_local": "Lokal na filesystem sa server na ito",
     "dataSecurity.storage_s3": "Ang sarili mong S3-compatible na bucket",
     "dataSecurity.version": "Bersyon",
+    "dataSecurity.ai_on_other_user": "Ibang user ang nag-set up ng AI sa server na ito. Lumalabas sa server na ito ang data na ipinapadala nila sa AI.",
     "phonelog.capture": "Itala ang tawag",
     "phonelog.channel": "Kanal",
     "phonelog.direction": "Direksyon",

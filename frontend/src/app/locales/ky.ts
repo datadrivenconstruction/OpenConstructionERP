@@ -23960,6 +23960,7 @@ const resource = {
     "dataSecurity.storage_local": "Бул сервердеги жергиликтүү файл системасы",
     "dataSecurity.storage_s3": "Сиздин өз S3-шайкеш чакаңыз",
     "dataSecurity.version": "Версия",
+    "dataSecurity.ai_on_other_user": "Бул серверде ЖИни башка колдонуучу жөндөгөн. Анын ЖИге жиберген маалыматтары бул серверден сыртка чыгат.",
     "phonelog.capture": "Чалууну катуу",
     "phonelog.channel": "Канал",
     "phonelog.direction": "Багыт",

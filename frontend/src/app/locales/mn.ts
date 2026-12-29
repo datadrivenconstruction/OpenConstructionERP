@@ -26651,6 +26651,7 @@ const resource = {
     "dataSecurity.storage_local": "Энэ сервер дээрх локал файлын систем",
     "dataSecurity.storage_s3": "Таны өөрийн S3-той нийцтэй сан",
     "dataSecurity.version": "Хувилбар",
+    "dataSecurity.ai_on_other_user": "Энэ сервер дээр өөр хэрэглэгч хиймэл оюуныг тохируулсан. Түүний хиймэл оюунд илгээсэн өгөгдөл энэ серверээс гадагш гарна.",
     "phonelog.capture": "Дуудлага бүртгэх",
     "phonelog.channel": "Суваг",
     "phonelog.direction": "Чиглэл",

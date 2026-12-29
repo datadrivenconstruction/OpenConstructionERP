@@ -26781,6 +26781,7 @@ const resource = {
     "dataSecurity.storage_local": "Локална файлова система на този сървър",
     "dataSecurity.storage_s3": "Вашият собствен S3-съвместим контейнер",
     "dataSecurity.version": "Версия",
+    "dataSecurity.ai_on_other_user": "Друг потребител е настроил ИИ на този сървър. Данните, които изпраща към ИИ, напускат този сървър.",
     "phonelog.capture": "Запиши обаждане",
     "phonelog.channel": "Канал",
     "phonelog.direction": "Посока",

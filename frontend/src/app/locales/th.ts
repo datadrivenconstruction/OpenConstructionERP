@@ -26544,6 +26544,7 @@ const resource = {
     "dataSecurity.storage_local": "ระบบไฟล์ในเครื่องบนเซิร์ฟเวอร์นี้",
     "dataSecurity.storage_s3": "บัคเก็ตที่รองรับ S3 ของคุณเอง",
     "dataSecurity.version": "เวอร์ชัน",
+    "dataSecurity.ai_on_other_user": "ผู้ใช้รายอื่นได้ตั้งค่า AI บนเซิร์ฟเวอร์นี้ ข้อมูลที่ผู้ใช้รายนั้นส่งไปยัง AI จะออกจากเซิร์ฟเวอร์นี้",
     "phonelog.capture": "บันทึกสายโทร",
     "phonelog.channel": "ช่องทาง",
     "phonelog.direction": "ทิศทาง",

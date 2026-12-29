@@ -26866,6 +26866,7 @@ const resource = {
     "dataSecurity.storage_local": "Lokalni datotečni sustav na ovom poslužitelju",
     "dataSecurity.storage_s3": "Vaš vlastiti spremnik kompatibilan s S3",
     "dataSecurity.version": "Verzija",
+    "dataSecurity.ai_on_other_user": "AI je na ovom poslužitelju postavio drugi korisnik. Podaci koje šalje AI-ju napuštaju ovaj poslužitelj.",
     "phonelog.capture": "Zabilježi poziv",
     "phonelog.channel": "Kanal",
     "phonelog.direction": "Smjer",

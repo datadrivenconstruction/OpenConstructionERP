@@ -27352,6 +27352,7 @@ const resource = {
     "dataSecurity.storage_local": "Bu sunucudaki yerel dosya sistemi",
     "dataSecurity.storage_s3": "Kendi S3 uyumlu kovanız",
     "dataSecurity.version": "Sürüm",
+    "dataSecurity.ai_on_other_user": "Yapay zekâ bu sunucuda başka bir kullanıcı tarafından ayarlandı. Bu kullanıcının yapay zekâya gönderdiği veriler bu sunucudan çıkar.",
     "phonelog.capture": "Bir arama kaydet",
     "phonelog.channel": "Kanal",
     "phonelog.direction": "Yön",

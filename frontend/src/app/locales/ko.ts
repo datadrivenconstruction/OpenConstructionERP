@@ -26498,6 +26498,7 @@ const resource = {
     "dataSecurity.storage_local": "이 서버의 로컬 파일 시스템",
     "dataSecurity.storage_s3": "귀하 자신의 S3 호환 버킷",
     "dataSecurity.version": "버전",
+    "dataSecurity.ai_on_other_user": "다른 사용자가 이 서버에 AI를 설정했습니다. 그 사용자가 AI로 보내는 데이터는 이 서버 밖으로 나갑니다.",
     "phonelog.capture": "통화 기록",
     "phonelog.channel": "채널",
     "phonelog.direction": "방향",

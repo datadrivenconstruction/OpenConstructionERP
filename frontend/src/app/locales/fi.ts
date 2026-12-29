@@ -26661,6 +26661,7 @@ const resource = {
     "dataSecurity.storage_local": "Paikallinen tiedostojärjestelmä tällä palvelimella",
     "dataSecurity.storage_s3": "Oma S3-yhteensopiva ämpärisi",
     "dataSecurity.version": "Versio",
+    "dataSecurity.ai_on_other_user": "Toinen käyttäjä on ottanut tekoälyn käyttöön tällä palvelimella. Hänen tekoälylle lähettämänsä tiedot poistuvat tältä palvelimelta.",
     "phonelog.capture": "Kirjaa puhelu",
     "phonelog.channel": "Kanava",
     "phonelog.direction": "Suunta",

@@ -27006,6 +27006,7 @@ const resource = {
     "dataSecurity.storage_local": "此伺服器上的本地文件系統",
     "dataSecurity.storage_s3": "您自己的 S3 兼容存儲桶",
     "dataSecurity.version": "版本",
+    "dataSecurity.ai_on_other_user": "其他用戶已在此伺服器上設定 AI。其傳送至 AI 的資料會離開此伺服器。",
     "phonelog.capture": "記錄一通電話",
     "phonelog.channel": "渠道",
     "phonelog.direction": "方向",

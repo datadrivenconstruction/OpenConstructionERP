@@ -26582,6 +26582,7 @@ const resource = {
     "dataSecurity.storage_local": "Helyi fájlrendszer ezen a szerveren",
     "dataSecurity.storage_s3": "Az Ön saját S3-kompatibilis tárolója",
     "dataSecurity.version": "Verzió",
+    "dataSecurity.ai_on_other_user": "Az MI-t ezen a szerveren egy másik felhasználó állította be. Az általa az MI-nek küldött adatok elhagyják ezt a szervert.",
     "phonelog.capture": "Hívás rögzítése",
     "phonelog.channel": "Csatorna",
     "phonelog.direction": "Irány",

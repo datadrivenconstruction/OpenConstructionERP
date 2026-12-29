@@ -27539,6 +27539,7 @@ const resource = {
     "dataSecurity.storage_local": "نظام الملفات المحلي على هذا الخادم",
     "dataSecurity.storage_s3": "حاوية S3 المتوافقة الخاصة بك",
     "dataSecurity.version": "الإصدار",
+    "dataSecurity.ai_on_other_user": "أعدّ مستخدم آخر الذكاء الاصطناعي على هذا الخادم. البيانات التي يرسلها إلى الذكاء الاصطناعي تغادر هذا الخادم.",
     "phonelog.capture": "تسجيل مكالمة",
     "phonelog.channel": "القناة",
     "phonelog.direction": "الاتجاه",

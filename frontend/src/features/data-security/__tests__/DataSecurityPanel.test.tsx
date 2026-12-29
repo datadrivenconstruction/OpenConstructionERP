@@ -128,6 +128,24 @@ describe('DataSecurityPanel', () => {
     expect(screen.queryByText(/no external AI calls/i)).toBeNull();
   });
 
+  it('says so when only another user has set up AI, without an empty provider list', async () => {
+    apiMocks.apiGet.mockResolvedValue(
+      posture({
+        ai: { enabled: true, providers: [], offline_capable: true, external_calls: true },
+      }),
+    );
+    renderPanel();
+
+    await screen.findByTestId('data-security-panel');
+    expect(
+      screen.getByText(
+        'AI is set up on this server by another user. Data they send to AI leaves this server.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/goes to:/i)).toBeNull();
+    expect(screen.queryByText(/no external AI calls/i)).toBeNull();
+  });
+
   it('shows the demo caveat on the public demo instance', async () => {
     apiMocks.apiGet.mockResolvedValue(posture({ demo_instance: true }));
     renderPanel();

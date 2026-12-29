@@ -27109,6 +27109,7 @@ const resource = {
     "dataSecurity.storage_local": "Sistem de fișiere local pe acest server",
     "dataSecurity.storage_s3": "Propriul dvs. bucket compatibil S3",
     "dataSecurity.version": "Versiune",
+    "dataSecurity.ai_on_other_user": "Alt utilizator a configurat IA pe acest server. Datele pe care le trimite către IA părăsesc acest server.",
     "phonelog.capture": "Înregistrează un apel",
     "phonelog.channel": "Canal",
     "phonelog.direction": "Sens",

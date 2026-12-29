@@ -27600,6 +27600,7 @@ const resource = {
     "dataSecurity.storage_local": "Lokalny system plików na tym serwerze",
     "dataSecurity.storage_s3": "Twój własny zasobnik zgodny z S3",
     "dataSecurity.version": "Wersja",
+    "dataSecurity.ai_on_other_user": "AI na tym serwerze skonfigurował inny użytkownik. Dane, które wysyła do AI, opuszczają ten serwer.",
     "phonelog.capture": "Zarejestruj rozmowę",
     "phonelog.channel": "Kanał",
     "phonelog.direction": "Kierunek",

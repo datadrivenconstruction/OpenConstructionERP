@@ -27255,6 +27255,7 @@ const resource = {
     "dataSecurity.storage_local": "Shu serverdagi lokal fayl tizimi",
     "dataSecurity.storage_s3": "Sizning oʻz S3-mos bucketingiz",
     "dataSecurity.version": "Versiya",
+    "dataSecurity.ai_on_other_user": "Bu serverda sun’iy intellektni boshqa foydalanuvchi sozlagan. U sun’iy intellektga yuboradigan ma’lumotlar bu serverdan tashqariga chiqadi.",
     "phonelog.capture": "Qoʻngʻiroqni qayd etish",
     "phonelog.channel": "Kanal",
     "phonelog.direction": "Yoʻnalish",

@@ -26630,6 +26630,7 @@ const resource = {
     "dataSecurity.storage_local": "此服务器上的本地文件系统",
     "dataSecurity.storage_s3": "您自己的 S3 兼容存储桶",
     "dataSecurity.version": "版本",
+    "dataSecurity.ai_on_other_user": "其他用户已在此服务器上配置 AI。其发送给 AI 的数据会离开此服务器。",
     "phonelog.capture": "记录一通电话",
     "phonelog.channel": "渠道",
     "phonelog.direction": "方向",
