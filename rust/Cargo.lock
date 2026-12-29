@@ -1016,6 +1016,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-crm"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-menu_studio"
 version = "0.1.0"
 dependencies = [
@@ -1044,7 +1053,16 @@ dependencies = [
  "serde_json",
  "sqlx",
  "time",
- "uuid",
+]
+
+[[package]]
+name = "oe-mod-resources"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -1064,9 +1082,11 @@ dependencies = [
  "oe-core",
  "oe-mod-allowances",
  "oe-mod-costs",
+ "oe-mod-crm",
  "oe-mod-menu_studio",
  "oe-mod-notifications",
  "oe-mod-projects",
+ "oe-mod-resources",
  "oe-mod-users",
 ]
 
