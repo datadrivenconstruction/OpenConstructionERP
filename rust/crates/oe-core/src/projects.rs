@@ -6,7 +6,7 @@ use sqlx::PgPool;
 
 use crate::{Principal, Refusal, Stop};
 
-/// Python has three versions of the check.
+/// Python has four versions of the check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Rule {
     /// `dependencies.verify_project_access`, used by every module but `projects`.
@@ -15,6 +15,8 @@ pub enum Rule {
     Own,
     /// The same module, for what only the owner and an administrator may see.
     Owner,
+    /// The check of the `boq` module: no archived project, and Python words every refusal.
+    Live,
 }
 
 #[derive(sqlx::FromRow)]
@@ -49,9 +51,9 @@ fn decide(facts: Option<&Facts>, user: &Principal, rule: Rule) -> Result<(), Sto
     let not_found = || Stop::from(Refusal::new(StatusCode::NOT_FOUND, "Project not found"));
     let facts = match (facts, rule) {
         (Some(facts), Rule::Shared) => facts,
-        (Some(facts), Rule::Own | Rule::Owner) if !facts.archived => facts,
+        (Some(facts), _) if !facts.archived => facts,
         (None, Rule::Shared) => return Err(not_found()),
-        (_, Rule::Own | Rule::Owner) => return Err(Stop::Forward("Python translates this refusal")),
+        _ => return Err(Stop::Forward("Python translates this refusal")),
     };
     if user.is_admin() || facts.owner.as_deref() == Some(user.id.as_str()) {
         return Ok(());
@@ -61,6 +63,9 @@ fn decide(facts: Option<&Facts>, user: &Principal, rule: Rule) -> Result<(), Sto
     }
     if facts.member {
         return Ok(());
+    }
+    if rule == Rule::Live {
+        return Err(Stop::Forward("Python translates this refusal"));
     }
     if rule == Rule::Own && facts.in_a_company {
         let detail = json!({
@@ -120,5 +125,16 @@ mod tests {
         assert_eq!(ask(project("me", false, false, false), "viewer"), 200);
         assert_eq!(ask(project("you", false, false, false), "admin"), 200);
         assert_eq!(ask(project("you", false, true, true), "manager"), 403);
+    }
+
+    #[test]
+    fn the_rule_of_the_bills() {
+        let ask = |facts, role| answer(facts, role, Rule::Live);
+        assert_eq!(ask(None, "admin"), 0);
+        assert_eq!(ask(project("me", true, true, false), "admin"), 0);
+        assert_eq!(ask(project("me", false, false, false), "viewer"), 200);
+        assert_eq!(ask(project("you", false, true, true), "viewer"), 200);
+        assert_eq!(ask(project("you", false, false, false), "admin"), 200);
+        assert_eq!(ask(project("you", false, false, true), "manager"), 0);
     }
 }

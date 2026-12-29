@@ -203,23 +203,26 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
     """Who may open which project, the same for every route of a project."""
     if route["project"] == "owner":
         return owner_cases(route)
-    own_rule = route["project"] == "own"
+    live = route["project"] == "live"
+    strict = live or route["project"] == "own"
+    refused = 403 if live else 404
 
     def case(name: str, who: str | None, project: str, expect: int, **how: Any) -> Case:
         return Case(name, project_path(route, project), who=who, expect=expect, **how)
 
-    untranslated = {"by": "python"} if own_rule else {}
+    untranslated = {"by": "python"} if strict else {}
+    refusal = {"by": "python"} if live else {}
     return [
         case("own project", "lead", "{own}", 200),
         case("team member", "manager", "{shared}", 200),
         case("project of the own company", "lead", "{company}", 200),
         case("project of the default company", "clerk", "{foreign}", 200),
-        case("foreign project", "stranger", "{foreign}", 404),
-        case("foreign project, member of a company", "lead", "{foreign}", 403 if own_rule else 404),
-        case("foreign company", "clerk", "{company}", 403 if own_rule else 404),
+        case("foreign project", "stranger", "{foreign}", refused, **refusal),
+        case("foreign project, member of a company", "lead", "{foreign}", 403 if strict else 404, **refusal),
+        case("foreign company", "clerk", "{company}", 403 if strict else 404, **refusal),
         case("administrator", "admin", "{foreign}", 200),
-        case("administrator by title", "superuser", "{foreign}", 404),
-        case("archived project", "lead", "{archived}", 404 if own_rule else 200, **untranslated),
+        case("administrator by title", "superuser", "{foreign}", refused, **refusal),
+        case("archived project", "lead", "{archived}", 404 if strict else 200, **untranslated),
         case("archived project of someone else", "stranger", "{archived}", 404, **untranslated),
         case("unknown project", "lead", "{unknown}", 404, **untranslated),
         case("unknown project, administrator", "admin", "{unknown}", 404, **untranslated),
@@ -258,5 +261,5 @@ def project_path(route: dict[str, Any], project: str | None = None) -> str:
     project = project or ("{mine}" if route["project"] == "owner" else "{shared}")
     path = route["path"]
     if "{project_id}" in path:
-        return path.replace("{project_id}", project)
+        return path.replace("{project_id}", project) + route.get("query", "")
     return f"{path}?project_id={project}"

@@ -441,6 +441,9 @@ async def compare(args: argparse.Namespace) -> int:
         raise Setup("oe-server owns no route, so there is nothing to compare")
     on = ",".join(f"{route['module']}.{route['name']}" for route in routes if route["state"] == "off")
     files = case_files({route["module"] for route in routes})
+    for route in routes:
+        # What a route of a project cannot do without, beside the project.
+        route["query"] = getattr(files[route["module"]], "QUERY", {}).get(route["path"], "")
     db = await asyncpg.connect(url)
     world = World(db, args.scale)
     for table in (table for file in files.values() for table in file.TABLES):
@@ -500,6 +503,8 @@ async def compare(args: argparse.Namespace) -> int:
                 for route in routes
                 if not extra
             }
+            for path in (path for file in files.values() for path in getattr(file, "LARGE", []) if not extra):
+                times[path] = await timing(run, path, 20, [], admin)
             for route in routes:
                 row = times.get(route["path"])
                 for kind in ("ms", "cold_ms"):

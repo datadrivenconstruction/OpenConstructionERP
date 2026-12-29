@@ -56,6 +56,7 @@ impl Table {
                     Access::Project { rule: Rule::Shared, .. } => (Some("shared"), None),
                     Access::Project { rule: Rule::Own, .. } => (Some("own"), None),
                     Access::Project { rule: Rule::Owner, .. } => (Some("owner"), None),
+                    Access::Project { rule: Rule::Live, .. } => (Some("live"), None),
                     Access::NoProject { reason, .. } => (None, Some(reason)),
                     Access::SignedIn | Access::Permission(_) => (None, None),
                 };
