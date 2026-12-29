@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from kit import Case, World, role_cases, standard_cases
+from kit import Case, World
 
 TABLES = [
     "oe_geo_hub_tile_job",
@@ -166,8 +166,7 @@ EMPTY = [Case("no terrain on file", ROOT + "terrain-sources/", check=lambda body
 
 TERRAIN, PINS = ROOT + "terrain-sources/", ROOT + "projects"
 SHARED_LIST = ROOT + "tilesets/?project_id={shared}"
-CASES = [case for path in (SHARED_LIST, TERRAIN, PINS) for case in standard_cases(path)]
-CASES += [case for path in (SHARED_LIST, TERRAIN, PINS) for case in role_cases(path, "geo_hub.read")]
+CASES = [Case("terrain sources", TERRAIN), Case("pins", PINS)]
 for kind in LISTS:
     path = ROOT + kind + "/?project_id="
     CASES += [

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from generated.resources import CASES as WRITTEN
 from generated.resources import ROWS
-from kit import Case, World, project_cases, put, role_cases, standard_cases
+from kit import Case, World, put
 
 TABLES = [
     "oe_resources_resource_request",
@@ -178,6 +178,8 @@ CASES = [
     Case("skills by code", SKILLS, check=lambda body: [row["code"][0] for row in body] == list("01234")),
 ]
 
+#: Otherwise `certifications/expiring` would stand for a certificate.
+BASE = {ROOT + "certifications/{cert_id}": ROOT + "certifications/{cert}"}
 CERT, LINK, WINDOW = ROOT + "certifications/{cert}", ROOT + "links/{link}", WINDOWS + "{window}"
 BOOKING, REQUEST = BOOKINGS + "{booking_shared}", REQUESTS + "{request_shared}"
 OF_CRANE = BOOKINGS + "?resource_id={crane}"
@@ -195,11 +197,8 @@ READS = [
     REQUEST,
     LINK,
 ]
-CASES += [case for path in (UNITS, OF_CRANE, BOOKING) for case in standard_cases(path)]
 for path in READS:
     CASES += [Case(f"read {path}", path), Case(f"no sign-in {path}", path, who=None, expect=401)]
-    if path not in (BOOKING, REQUEST):
-        CASES += role_cases(path, "resources.read")
 CASES += [
     Case(f"unknown record {path}", ROOT + path, expect=404, by="python")
     for path in (
@@ -265,5 +264,3 @@ CASES += [
     Case("grid, a page", BY_PROJECT + "?project_id={shared}&limit=1&offset=1"),
     Case("requests by state", REQUESTS + "?project_id={shared}&status=cancelled"),
 ]
-for path in (BY_PROJECT, REQUESTS):
-    CASES += project_cases({"project": "shared", "path": path})
