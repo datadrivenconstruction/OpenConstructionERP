@@ -1,7 +1,6 @@
 //! Columns whose stored form Python checks or changes before it answers. A value that is not
 //! certain to come out of Python as it comes out of here fails to load, and Python answers.
 
-use oe_core::Stop;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::{
@@ -9,6 +8,8 @@ use sqlx::{
     error::BoxDynError,
     postgres::{PgTypeInfo, PgValueRef},
 };
+
+use crate::Stop;
 
 pub type Record = Map<String, Value>;
 
@@ -53,6 +54,13 @@ impl<T: Shape> Shape for Vec<T> {
     }
 }
 
+/// Any value, for a column whose shape the answer leaves open.
+impl Shape for Value {
+    fn read(value: Value) -> Option<Self> {
+        Some(value)
+    }
+}
+
 /// A stored JSON `null` reads as nothing, like an empty column.
 impl<T: Shape> Shape for Option<T> {
     fn read(value: Value) -> Option<Self> {
@@ -60,8 +68,14 @@ impl<T: Shape> Shape for Option<T> {
     }
 }
 
+/// A fraction from a column that Python itself keeps as `float`, never money.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct Fraction(pub f64);
+
 /// Whether both sides write the number alike. Python turns to an exponent below 0.0001 and from
 /// 1e16 on, and whole numbers beyond 64 bits arrive here as such large fractions.
+#[must_use]
 pub fn plain(number: f64) -> bool {
     number == 0.0 && number.is_sign_positive() || (1e-4..1e16).contains(&number.abs())
 }
@@ -75,6 +89,7 @@ fn alike(value: &Value) -> bool {
     }
 }
 
+#[must_use]
 pub fn read<T: Shape>(text: &str) -> Option<T> {
     serde_json::from_str(text).ok().filter(alike).and_then(T::read)
 }
@@ -114,7 +129,21 @@ impl<'r> Decode<'r, Postgres> for Id {
     }
 }
 
+impl Type<Postgres> for Fraction {
+    fn type_info() -> PgTypeInfo {
+        <f64 as Type<Postgres>>::type_info()
+    }
+}
+
+impl<'r> Decode<'r, Postgres> for Fraction {
+    fn decode(value: PgValueRef<'r>) -> Result<Self, BoxDynError> {
+        let number = <f64 as Decode<Postgres>>::decode(value)?;
+        if plain(number) { Ok(Self(number)) } else { Err("a fraction Python writes with an exponent".into()) }
+    }
+}
+
 /// Tell a value that is left to Python from a failed query.
+#[must_use]
 pub fn failed(error: sqlx::Error) -> Stop {
     match error {
         sqlx::Error::ColumnDecode { .. } => Stop::Forward("a stored value of another shape"),

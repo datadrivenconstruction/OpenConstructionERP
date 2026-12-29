@@ -1,11 +1,13 @@
 //! What belongs to one project: status changes, work breakdown, milestones, folder rights and
 //! match settings.
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, moment, text::py_strip};
+use oe_core::{
+    Ctx, Outcome, Principal, Reply, Stop, moment,
+    stored::{Fraction, Id, Record, Stored, failed},
+    text::py_strip,
+};
 use serde::Serialize;
 use time::{Date, Month, PrimitiveDateTime, Time};
-
-use crate::stored::{Id, Record, Stored, failed, plain};
 
 #[derive(Serialize, sqlx::FromRow)]
 struct StatusChange {
@@ -182,7 +184,7 @@ struct MatchSettings {
     project_id: Id,
     target_language: String,
     classifier: String,
-    auto_link_threshold: f64,
+    auto_link_threshold: Fraction,
     auto_link_enabled: bool,
     mode: String,
     sources_enabled: Stored<Vec<String>>,
@@ -204,9 +206,6 @@ pub async fn match_settings(ctx: Ctx, _: Principal) -> Outcome {
     let row: Option<MatchSettings> =
         sqlx::query_as(MATCH_SETTINGS).bind(ctx.project()?).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let row = row.ok_or(Stop::Forward("the first read stores the default settings"))?;
-    if !plain(row.auto_link_threshold) {
-        return Err(Stop::Forward("a threshold Python writes with an exponent"));
-    }
     Reply::json(&row)
 }
 

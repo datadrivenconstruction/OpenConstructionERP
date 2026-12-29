@@ -5,10 +5,8 @@ use std::{
     sync::LazyLock,
 };
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, text::py_strip};
+use oe_core::{Ctx, Outcome, Principal, Reply, Stop, stored::Record, text::py_strip};
 use serde::{Deserialize, Serialize};
-
-use crate::stored::Record;
 
 const UNITS: &str = include_str!("../../../../backend/app/core/country_data/unit_systems.json");
 const SUBDIVISIONS: &str = include_str!("../../../../backend/app/core/country_data/subdivisions.json");

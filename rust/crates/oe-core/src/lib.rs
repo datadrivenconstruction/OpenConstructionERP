@@ -4,6 +4,7 @@
 //! the answer Python gives, it returns [`Stop::Forward`] and Python answers instead.
 
 pub mod answer;
+pub mod ask;
 pub mod auth;
 pub mod cache;
 pub mod config;
@@ -15,6 +16,7 @@ pub mod net;
 pub mod page;
 pub mod permissions;
 pub mod projects;
+pub mod stored;
 pub mod text;
 
 pub use answer::{DATABASE_DOWN, Outcome, Refusal, Reply, Stop};

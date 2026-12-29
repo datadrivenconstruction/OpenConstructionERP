@@ -1,13 +1,12 @@
 //! One project and the list of projects.
 
-use oe_core::{Ctx, Outcome, PageQuery, Principal, Reply, Stop, moment};
-use serde::Serialize;
-
-use crate::{
-    market,
-    plain::plain_text,
+use oe_core::{
+    Ctx, Outcome, PageQuery, Principal, Reply, Stop, moment,
     stored::{Id, Record, Stored, failed},
 };
+use serde::Serialize;
+
+use crate::{market, plain::plain_text};
 
 /// The fields in the order Python answers them. The last three are worked out here.
 #[derive(Serialize, sqlx::FromRow)]
