@@ -83,6 +83,23 @@ describe('ErrorBoundary', () => {
     );
     expect(console.error).toHaveBeenCalled();
   });
+
+  it('does not report an import cut off by leaving the page, but reports a real crash', () => {
+    const Throws = ({ message }: { message: string }): never => {
+      throw new Error(message);
+    };
+    const reports = () =>
+      vi.mocked(console.error).mock.calls.filter((c) => String(c[0]).startsWith('[ErrorBoundary]')).length;
+    vi.useFakeTimers();
+    window.dispatchEvent(new Event('beforeunload'));
+    render(<ErrorBoundary><Throws message="Importing a module script failed." /></ErrorBoundary>);
+    expect(reports()).toBe(0);
+    render(<ErrorBoundary><Throws message="boom" /></ErrorBoundary>);
+    expect(reports()).toBe(1);
+    window.dispatchEvent(new Event('pageshow'));
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
 });
 
 // ---------------------------------------------------------------------------
