@@ -179,6 +179,8 @@ export interface Position {
   /** Number of linked instances — populated for masters on single-position
    *  GET/PATCH/create/unlink responses (absent on the bulk BOQ fetch). */
   linked_instance_count?: number | null;
+  /** Counts the saves of this line; a save made on an older one is refused (409). */
+  version?: number;
   /** Backend returns `metadata_` (aliased) — normalize to `metadata` in fetch layer */
   metadata: Record<string, unknown>;
   metadata_?: Record<string, unknown>;
@@ -591,6 +593,8 @@ export interface UpdatePositionData {
   /** Langtext of a position or section, stored as metadata.gaeb_long_text;
    *  an empty string removes it. */
   long_text?: string;
+  /** The version the edit was made on. */
+  version?: number;
 }
 
 /**

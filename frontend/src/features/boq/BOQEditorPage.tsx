@@ -63,6 +63,8 @@ import { buildLinkFromModelUrl, buildQuantityRulesUrl } from '@/features/bim/qua
 // import { AutocompleteInput } from './AutocompleteInput';
 import { importFidelityNotice, importLanded, importToastText, type ImportToastResult } from './importToastText';
 import { editorErrorText } from './editorErrorText';
+import { PositionConflictDialog } from './PositionConflictDialog';
+import { addConflict, conflictingPosition, PositionSaves, type PositionConflict } from './positionConflict';
 import { nextChildOrdinal, nextTopLevelOrdinal } from './nextOrdinal';
 import { exportImagePref, imageExportParams } from './ExportImageOptions';
 import { BOQRenameTitle } from './BOQRenameTitle';
@@ -779,9 +781,19 @@ export function BOQEditorPage() {
     },
   });
 
+  const positionSavesRef = useRef(new PositionSaves());
+  const [positionConflicts, setPositionConflicts] = useState<PositionConflict[]>([]);
+
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdatePositionData }) =>
-      boqApi.updatePosition(id, data),
+    // The optimistic paint leaves `version` alone, so the cache still holds the
+    // one the user was looking at.
+    mutationFn: ({ id, data }: { id: string; data: UpdatePositionData }) => {
+      const cached = queryClient.getQueryData<{ positions: Position[] }>(['boq', boqId]);
+      const seen = cached?.positions.find((p) => p.id === id)?.version;
+      return positionSavesRef.current.run(id, seen, (version) =>
+        boqApi.updatePosition(id, version === undefined ? data : { ...data, version }),
+      );
+    },
     // ── Optimistic update, full pattern (Bug: edit jumps back to old then
     // reappears) ─────────────────────────────────────────────────────────
     // 1. Cancel in-flight ['boq', boqId] refetches so a slow GET that was
@@ -983,7 +995,20 @@ export function BOQEditorPage() {
         );
       }
     },
-    onError: (err: Error, _vars, ctx) => {
+    onError: (err: Error, vars, ctx) => {
+      const stored = conflictingPosition(err);
+      if (stored) {
+        const before = ctx?.previous as { positions: Position[] } | undefined;
+        queryClient.setQueryData(['boq', boqId], (old: unknown) => {
+          if (!old || typeof old !== 'object') return old;
+          const cur = old as { positions: Position[]; [k: string]: unknown };
+          return { ...cur, positions: cur.positions.map((p) => (p.id === stored.id ? stored : p)) };
+        });
+        setPositionConflicts((list) =>
+          addConflict(list, { ...vars, seen: before?.positions.find((p) => p.id === vars.id), stored }),
+        );
+        return;
+      }
       // Restore the snapshot synchronously — no refetch flicker.
       if (ctx?.previous !== undefined) {
         queryClient.setQueryData(['boq', boqId], ctx.previous);
@@ -997,6 +1022,19 @@ export function BOQEditorPage() {
   // keeps `mutate` itself stable for the life of the component and always
   // runs the latest options, so the handlers handed to the grid depend on it.
   const updatePositionMutate = updateMutation.mutate;
+
+  const resolvePositionConflict = (conflict: PositionConflict, choice: 'mine' | 'stored') => {
+    setPositionConflicts((list) => list.filter((c) => c.id !== conflict.id));
+    if (choice === 'mine') {
+      updateMutation.mutate({ id: conflict.id, data: conflict.data });
+      return;
+    }
+    // Undoing an edit that was never stored would put the old value over the other person's.
+    const others = (e: { positionId: string }) => e.positionId !== conflict.id;
+    undoStackRef.current = undoStackRef.current.filter(others);
+    redoStackRef.current = redoStackRef.current.filter(others);
+    setUndoRedoVersion((v) => v + 1);
+  };
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => {
@@ -6537,7 +6575,7 @@ export function BOQEditorPage() {
         const apply = async (value: string | null) => {
           try {
             if (section) {
-              await boqApi.updatePosition(section.id, { quantity_factor: value });
+              await boqApi.updatePosition(section.id, { quantity_factor: value, version: section.version });
             } else {
               await boqApi.setQuantityFactor(boqId, value);
             }
@@ -7126,6 +7164,13 @@ export function BOQEditorPage() {
         </div>
       )}
       <ConfirmDialog {...confirmProps} />
+      {positionConflicts[0] && (
+        <PositionConflictDialog
+          key={positionConflicts[0].id}
+          conflict={positionConflicts[0]}
+          onResolve={(choice) => resolvePositionConflict(positionConflicts[0]!, choice)}
+        />
+      )}
       <ImportPreviewDialog
         open={showImportPreview && !!boqId}
         onClose={() => setShowImportPreview(false)}

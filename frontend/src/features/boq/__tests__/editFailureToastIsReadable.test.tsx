@@ -14,7 +14,7 @@
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
@@ -34,16 +34,24 @@ vi.mock('react-i18next', () => {
   };
 });
 
-const grid: { rowIds: string[]; select: ((ids: string[]) => void) | undefined } = { rowIds: [], select: undefined };
+type Edit = (id: string, data: Record<string, unknown>, before: Record<string, unknown>) => void;
+const grid: {
+  rowIds: string[];
+  rows: { id: string; description?: string; quantity?: number }[];
+  select: ((ids: string[]) => void) | undefined;
+  update: Edit | undefined;
+} = { rowIds: [], rows: [], select: undefined, update: undefined };
 
 vi.mock('../BOQGrid', () => ({
   __esModule: true,
   default: React.forwardRef<
     unknown,
-    { positions?: { id: string }[]; onSelectionChanged?: (ids: string[]) => void }
+    { positions?: { id: string }[]; onSelectionChanged?: (ids: string[]) => void; onUpdatePosition?: Edit }
   >(function BOQGridStub(props, _ref) {
     grid.rowIds = (props.positions ?? []).map((p) => p.id);
+    grid.rows = props.positions ?? [];
     grid.select = props.onSelectionChanged;
+    grid.update = props.onUpdatePosition;
     return <div data-testid="boq-grid-stub" />;
   }),
 }));
@@ -75,10 +83,12 @@ const row = (id: string, ordinal: string, description: string, parent_id: string
   validation_status: 'pending',
   sort_order: 0,
   metadata: {},
+  version: 1,
 });
 
 const api = vi.hoisted(() => ({
   deletePosition: vi.fn(async () => undefined),
+  updatePosition: vi.fn(),
   addPosition: vi.fn(async () => {
     throw new TypeError('Failed to fetch');
   }),
@@ -104,6 +114,7 @@ vi.mock('../api', async (importOriginal) => {
         ],
       })),
       deletePosition: api.deletePosition,
+      updatePosition: api.updatePosition,
       addPosition: api.addPosition,
       addSection: api.addSection,
       getMarkups: vi.fn(async () => ({ markups: [] })),
@@ -135,6 +146,7 @@ vi.mock('@/features/projects/api', async (importOriginal) => {
 import { BOQEditorPage } from '../BOQEditorPage';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
+import { ApiError } from '@/shared/lib/api';
 
 async function renderEditor() {
   const client = new QueryClient({
@@ -190,5 +202,31 @@ describe('a failed edit in the BOQ editor', () => {
     const toast = useToastStore.getState().toasts.find((t) => t.title === 'Failed to add section');
     expect(toast?.message).not.toMatch(/Cannot read properties/);
     expect((screen.getByLabelText('Enter section name:') as HTMLInputElement).value).toBe('Earthworks');
+  });
+
+  it('shows both entries when someone else saved the line first, and sends mine on the new version', async () => {
+    const theirs = { ...row('p1', '01.001', 'Their text', 's1', 'm2'), quantity: 12, version: 2 };
+    api.updatePosition
+      .mockRejectedValueOnce(
+        new ApiError(409, 'Conflict', { detail: { code: 'version_conflict', current_version: 2, current: theirs } }),
+      )
+      .mockResolvedValueOnce({ ...theirs, description: 'My text', version: 3 });
+    await renderEditor();
+    act(() => grid.update!('p1', { description: 'My text' }, { description: 'Reinforced concrete wall C30/37' }));
+
+    const compared = await screen.findByTestId('conflict-row-description');
+    expect(api.updatePosition).toHaveBeenCalledWith('p1', { description: 'My text', version: 1 });
+    expect(compared.textContent).toContain('Their text');
+    expect(compared.textContent).toContain('My text');
+    expect(screen.getByTestId('conflict-row-quantity').textContent).toContain('12');
+    expect(grid.rows.find((r) => r.id === 'p1')?.description).toBe('Their text');
+
+    fireEvent.click(screen.getByTestId('position-conflict-keep-mine'));
+    await waitFor(() =>
+      expect(api.updatePosition).toHaveBeenLastCalledWith('p1', { description: 'My text', version: 2 }),
+    );
+    await waitFor(() => expect(grid.rows.find((r) => r.id === 'p1')?.description).toBe('My text'));
+    expect(grid.rows.find((r) => r.id === 'p1')?.quantity).toBe(12);
+    expect(screen.queryByTestId('position-conflict-dialog')).toBeNull();
   });
 });
