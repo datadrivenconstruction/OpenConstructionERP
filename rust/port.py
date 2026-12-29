@@ -133,12 +133,20 @@ def reads(only: str | None = None) -> list[Read]:
 # ── What a handler reaches ───────────────────────────────────────────────────
 
 #: Code that runs for every route, or that Rust has already.
-SHARED_CODE = ("app.dependencies", "app.database", "app.core.permissions", "app.core.i18n", "app.middleware")
+SHARED_CODE = (
+    "app.config",
+    "app.dependencies",
+    "app.database",
+    "app.core.permissions",
+    "app.core.i18n",
+    "app.middleware",
+)
 SESSION_WRITES = {"add", "add_all", "delete", "commit", "flush", "merge", "begin_nested", "refresh"}
 STATEMENT_WRITES = {"insert", "update", "delete", "pg_insert"}
 REMOTE = {"httpx", "aiohttp", "requests", "urllib", "smtplib", "ftplib", "socket", "subprocess", "boto3"}
 MODELS = {"anthropic", "openai", "litellm", "sentence_transformers", "qdrant_client", "torch", "lancedb"}
-FILES = {"StreamingResponse", "FileResponse", "open", "read_bytes", "read_text", "write_bytes", "write_text", "stat"}
+FILES = {"StreamingResponse", "FileResponse", "write_bytes", "write_text"}
+LOADS = {"open", "read_bytes", "read_text"}
 
 
 ON_SESSION = re.compile(r"(session|\bdb|_db)$")
@@ -154,6 +162,8 @@ class Reach:
     #: What each function calls in the application, and in which function that call sits in a loop.
     calls: dict[Any, set[Any]] = field(default_factory=dict)
     looped: list[tuple[Any, str]] = field(default_factory=list)
+    #: Whether the project of a record is checked somewhere on the way.
+    checks_record: bool = False
     queries: set[Any] = field(default_factory=set)
 
 
@@ -337,7 +347,8 @@ def in_loops(tree: ast.AST) -> set[int]:
 def note_imports(node: ast.Import | ast.ImportFrom, where: str, result: Reach) -> None:
     names = [node.module or ""] if isinstance(node, ast.ImportFrom) else [alias.name for alias in node.names]
     for name in names:
-        note_package(name.split(".")[0], where, result)
+        if name != "urllib.parse":
+            note_package(name.split(".")[0], where, result)
 
 
 def note_package(package: str, where: str, result: Reach) -> None:
@@ -361,7 +372,10 @@ def follow(node: ast.Call, scope: Scope, where: str, result: Reach, waiting: lis
             result.python.setdefault("writes", where)
             return
     if last in FILES:
-        result.python.setdefault("produces or reads files", where)
+        result.python.setdefault("produces files", where)
+        return
+    if last in LOADS:
+        result.unclear.setdefault(f"reads a file in {where}", where)
         return
     if last in ("publish", "publish_detached", "emit") and "bus" in holder:
         result.python.setdefault("publishes an event", where)
@@ -369,8 +383,12 @@ def follow(node: ast.Call, scope: Scope, where: str, result: Reach, waiting: lis
     if root := holder.split(".")[0]:
         target = scope.names.get(root)
         if isinstance(target, types.ModuleType):
-            note_package(target.__name__.split(".")[0], where, result)
+            if target.__name__ != "urllib" or "request" in holder:
+                note_package(target.__name__.split(".")[0], where, result)
     target = scope.value(func)
+    if getattr(target, "__name__", "") == "verify_project_access":
+        about = [dotted(argument) for argument in (*node.args, *(word.value for word in node.keywords))]
+        result.checks_record |= any(one.endswith("project_id") for one in about)
     if isinstance(target, type):
         if target.__name__.endswith("Response") and target.__module__.startswith(("starlette", "fastapi")):
             result.python.setdefault("answers with something else than JSON", where)
@@ -483,7 +501,7 @@ def only_builds(function: Any) -> bool:
     return len(body) == 1 and isinstance(body[0], ast.Return) and isinstance(body[0].value, ast.Call)
 
 
-def access(read: Read) -> tuple[str, str | None]:
+def access(read: Read, reached: Reach, answered: Answer | None) -> tuple[str, str | None]:
     """The `Access` of a route in Rust, and the rule of its project check."""
     from fastapi.security.base import SecurityBase
 
@@ -524,11 +542,36 @@ def access(read: Read) -> tuple[str, str | None]:
     if any("project" in name for name in queries):
         raise Refused("a project in the query under another name")
     if path:
-        if not any(argument.endswith(".project_id") for argument, _ in checks):
+        if reached.checks_record:
+            reason = "the handler checks the project of the record"
+        elif answered and not of_a_project(answered.record.model.__table__):
+            reason = "the record belongs to no project"
+        else:
             raise Refused("an id in the path without a recognised check of its project")
-        reason = "the handler checks the project of the record it reads"
         return f'Access::NoProject {{ permission: {key}, reason: "{reason}" }}', "record"
     return (f"Access::Permission({key[5:-1]})" if permissions else "Access::SignedIn"), None
+
+
+def referred(key: Any) -> str:
+    """The table of a foreign key, by name: its module may not be loaded."""
+    return key.target_fullname.rsplit(".", 1)[0]
+
+
+def of_a_project(table: Any) -> bool:
+    """Whether a table, or one it refers to, names a project."""
+    seen, waiting = set(), [table]
+    while waiting:
+        current = waiting.pop()
+        if current.name in seen or current.name == "oe_users_user":
+            continue
+        seen.add(current.name)
+        if any("project" in column.name for column in current.columns) or "project" in current.name:
+            return True
+        for name in map(referred, current.foreign_keys):
+            if name != "oe_users_user" and name not in current.metadata.tables:
+                return True
+            waiting.append(current.metadata.tables.get(name, current))
+    return False
 
 
 def project_checks(endpoint: Any) -> list[tuple[str, str]]:
@@ -929,15 +972,39 @@ def tried(step: Callable[[], Any], reasons: list[str]) -> Any:
         return None
 
 
+def asks_who(read: Read, reached: Reach) -> None:
+    """Refuse a handler that uses the user for more than the check of the project."""
+    from app import dependencies as known
+
+    who = (known.get_current_user_payload, known.get_current_user_id)
+    names = {one.name for one in read.route.dependant.dependencies if one.call in who}
+    checks = {"verify_project_access", "_verify_project_access", "_verify_project_owner"}
+    for function, tree in reached.functions.items():
+        if function is not inspect.unwrap(read.route.endpoint):
+            continue
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+        scope = Scope(function, tree, None)
+        passed = {
+            id(inner)
+            for call in calls
+            if dotted(call.func) in checks or (inspect.isfunction(at := scope.value(call.func)) and only_checks(at))
+            for inner in ast.walk(call)
+        }
+        used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and id(node) not in passed} & names
+        if used:
+            raise Refused(f"the answer may depend on who asks ({', '.join(sorted(used))})")
+
+
 def sort_route(read: Read) -> dict[str, Any]:
     reached = reach(read.route.endpoint)
     reasons = [f"{what} ({where})" for what, where in reached.python.items()]
     kind = PYTHON if reasons else LOGIC
     if not reasons:
         reasons += reached.unclear
-        tried(lambda: access(read), reasons)
+        answered = tried(lambda: answer(read, reached), reasons)
         tried(lambda: query(read), reasons)
-        tried(lambda: answer(read, reached), reasons)
+        tried(lambda: access(read, reached, answered), reasons)
+        tried(lambda: asks_who(read, reached), reasons)
         kind = LOGIC if reasons else SIMPLE
     row = {"module": read.module, "name": read.name, "path": read.path, "class": kind, "reasons": reasons}
     row["signs"] = signs(read, reached)
@@ -1084,9 +1151,9 @@ class Plan:
 def plan(read: Read, wanted: str | None) -> Plan:
     reached = reach(read.route.endpoint)
     reasons = [f"{what} ({where})" for what, where in reached.python.items()] + list(reached.unclear)
-    allowed = tried(lambda: access(read), reasons)
-    parameters = tried(lambda: query(read), reasons)
     answered = tried(lambda: answer(read, reached, wanted), reasons)
+    parameters = tried(lambda: query(read), reasons)
+    allowed = tried(lambda: access(read, reached, answered), reasons)
     if reasons:
         raise Refused(f"{read.name}: " + "; ".join(reasons))
     return Plan(read, *allowed, parameters, answered)
@@ -1142,6 +1209,16 @@ def fits(text: str, column: Any) -> str:
     return text[: column.type.length] if getattr(column.type, "length", None) else text
 
 
+def parent(column: Any) -> Any:
+    """The table whose rows a column refers to, or nothing when it is left empty."""
+    table = next((column.table.metadata.tables.get(name) for name in map(referred, column.foreign_keys)), None)
+    return None if table is column.table else table
+
+
+def of_projects(table: Any) -> bool:
+    return "project_id" in table.columns and not table.columns["project_id"].nullable
+
+
 def sample(column: Any, project: str, at: int) -> Any:
     """A value for one column of a seeded row: row 1 has no optional values, row 2 zeros and empty ones."""
     from sqlalchemy import types as sql
@@ -1149,17 +1226,21 @@ def sample(column: Any, project: str, at: int) -> Any:
     from app.database import GUID
 
     kind, name = column.type, column.name
-    refers = {key.column.table.name for key in column.foreign_keys}
+    refers = set(map(referred, column.foreign_keys))
     if name == "id":
         return row_id(column.table.name, project, at)
     if name == "project_id":
-        return f"{{{project}}}"
+        return f"{{{project}}}" if of_projects(column.table) or at != 1 else None
     if name in ("created_at", "updated_at"):
         return {"moment": f"2026-0{at + 1}-28T0{at}:59:59{'.000120' if at == 3 else ''}+00:00"}
     if column.nullable and at == 1:
         return None
     if refers == {"oe_users_user"}:
         return "{ann}" if at % 2 == 0 else "{ben}"
+    if "oe_projects_project" in refers:
+        return f"{{{project}}}"
+    if refers and (held := parent(column)) is not None:
+        return row_id(held.name, project if of_projects(held) else "shared", at)
     if refers:
         if column.nullable:
             return None
@@ -1190,21 +1271,36 @@ def sample(column: Any, project: str, at: int) -> Any:
         return fits(f"2026-12-0{at + 1}", column)
     if column.default is not None and column.default.is_scalar and isinstance(column.default.arg, str) and at < 3:
         return column.default.arg
-    if at == 2 and column.nullable:
+    if at == 2 and column.nullable and not column.unique:
         return ""
     return fits(f"{at}ü {name} {project}", column)
 
 
 def seeds(plans: list[Plan]) -> dict[str, list[dict[str, Any]]]:
-    tables = {}
-    for one in plans:
-        table = one.answer.record.model.__table__
-        projects = SEEDED if "project_id" in table.columns else ("shared",)
+    """Rows for every table that is read, and before them for the tables they refer to."""
+    tables: dict[str, list[dict[str, Any]]] = {}
+
+    def fill(table: Any, above: tuple[str, ...]) -> None:
+        if table.name in tables or table.name in ("oe_users_user", "oe_projects_project"):
+            return
+        if table.name in above:
+            raise Refused(f"{' and '.join(above)} refer to each other: seed them by hand")
+        for column in table.columns:
+            if (held := parent(column)) is not None:
+                fill(held, (*above, table.name))
         tables[table.name] = [
             {column.name: sample(column, project, at) for column in table.columns if column.computed is None}
-            for project in projects
+            for project in (SEEDED if of_projects(table) else ("shared",))
             for at in range(ROWS)
         ]
+
+    for one in plans:
+        record = one.answer.record
+        fill(record.model.__table__, ())
+        for _, _, sql, rust in record.fields:
+            if "Vec<String>" in rust:
+                for row in tables[record.model.__tablename__][3::ROWS]:
+                    row[sql.removeprefix("t.").removesuffix("::text")] = '["b", "ä", ""]'
     return tables
 
 
@@ -1232,8 +1328,9 @@ def cases(one: Plan, rows: dict[str, list[dict[str, Any]]]) -> list[dict[str, An
         hole = f"{{{parameters[0]}}}"
         for at in range(ROWS):
             add(f"row {at}", base.replace(hole, row_id(table, "shared", at)))
-        add("a row of a foreign project", base.replace(hole, row_id(table, "own", 0)), expect=404)
-        add("an unknown id", base.replace(hole, row_id(table, "nowhere", 0)), expect=404)
+        if one.rule == "record" and one.answer.record.model.__table__.columns.get("project_id") is not None:
+            add("a row of a foreign project", base.replace(hole, row_id(table, "own", 0)), expect=404, by="python")
+        add("an unknown id", base.replace(hole, row_id(table, "nowhere", 0)), expect=404, by="python")
         add("no id", base.replace(hole, "nothing"), expect=422, by="python")
         base = base.replace(hole, row_id(table, "shared", 0))
     else:
