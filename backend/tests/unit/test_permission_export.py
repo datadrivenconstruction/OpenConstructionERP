@@ -9,8 +9,9 @@ from typing import Any
 
 import pytest
 
-from app.config import get_settings
+from app.config import Settings
 from app.core import permission_export, permission_overrides
+from app.core.jwt_keys import key_id_for_secret
 from app.core.permissions import PermissionRegistry, Role
 
 
@@ -34,16 +35,35 @@ def exported() -> dict[str, Any]:
     return json.loads(permission_export.export_path().read_text(encoding="utf-8"))
 
 
-def test_names_the_version_and_the_roles(registry: PermissionRegistry) -> None:
+def test_describes_the_running_server(registry: PermissionRegistry, monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(
+        jwt_secret="current-secret-0123456789-0123456789",
+        jwt_previous_secrets="previous-secret-0123456789-0123456789",
+        rls_enforce=True,
+        demo_read_only=False,
+        trusted_proxies="10.0.0.0/8",
+    )
+    monkeypatch.setattr("app.config.get_settings", lambda: settings)
     install(registry)
     content = exported()
     assert content.pop("fingerprint") == permission_export.running_fingerprint()
     assert content == {
         "version": 1,
-        "app_version": get_settings().app_version,
+        "app_version": settings.app_version,
         "overrides_mtime_ns": None,
         "permissions": {"m.read": "viewer", "permissions.admin": "admin"},
+        "key_ids": [
+            key_id_for_secret("current-secret-0123456789-0123456789"),
+            key_id_for_secret("previous-secret-0123456789-0123456789"),
+        ],
+        "settings": {
+            "jwt_algorithm": "HS256",
+            "row_level_security": True,
+            "demo_read_only": False,
+            "trusted_proxies": "10.0.0.0/8",
+        },
     }
+    assert "secret" not in permission_export.export_path().read_text(encoding="utf-8")
 
 
 def test_stored_overrides_are_applied_except_a_lowered_lockout(registry: PermissionRegistry, tmp_path: Path) -> None:

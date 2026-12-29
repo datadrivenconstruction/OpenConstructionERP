@@ -2,6 +2,8 @@
 # Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 """The permission matrix of the running server, as a file for the Rust front server.
 
+With it come the settings both servers have to agree on and the ids of the signing keys.
+
 The file lies next to ``permission_overrides.json``. It is removed before a change is published: a
 reader that finds no file must ask this server. A file that could not be removed is told apart by
 its fingerprint, which this server also states to the front server, from memory, on request.
@@ -54,6 +56,7 @@ def discard() -> None:
 def _content(registry: PermissionRegistry) -> dict[str, Any]:
     from app.config import get_settings
     from app.core import permission_overrides
+    from app.core.jwt_keys import verification_keys
 
     settings = get_settings()
     content: dict[str, Any] = {
@@ -61,6 +64,13 @@ def _content(registry: PermissionRegistry) -> dict[str, Any]:
         "app_version": settings.app_version,
         "overrides_mtime_ns": permission_overrides.applied_mtime_ns(),
         "permissions": {key: role.value for key, role in sorted(registry.minimum_roles().items())},
+        "key_ids": [key_id for key_id, _secret in verification_keys(settings)],
+        "settings": {
+            "jwt_algorithm": settings.jwt_algorithm,
+            "row_level_security": bool(settings.rls_enforce),
+            "demo_read_only": bool(settings.demo_read_only),
+            "trusted_proxies": settings.trusted_proxies,
+        },
     }
     # Keyed, so that it tells a stranger nothing about the matrix.
     text = "oe-permissions:" + json.dumps(content, sort_keys=True)
