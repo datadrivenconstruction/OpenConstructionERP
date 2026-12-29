@@ -23,7 +23,8 @@ struct Use {
 
 const USE: &str = concat!(
     "SELECT i.source, i.rate, to_char(i.price_as_of, 'YYYY-MM-DD') AS price_as_of, ",
-    "greatest(0, (now() AT TIME ZONE 'UTC')::date - i.price_as_of) AS price_age, u.frequency, ",
+    "CASE WHEN i.price_as_of IS NOT NULL ",
+    "THEN greatest(0, (now() AT TIME ZONE 'UTC')::date - i.price_as_of) END AS price_age, u.frequency, ",
     moment!("u.last_used"),
     " AS last_used, ",
     "CASE WHEN u.last_used IS NOT NULL ",

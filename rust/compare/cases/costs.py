@@ -77,7 +77,7 @@ ITEMS: dict[str, dict] = {
         "price_as_of": TODAY - timedelta(days=800),
     },
     "bare": {"classification": {}, "region": None, "currency": "", "rate": "0"},
-    "hazard": {"description": "ASBESTOS cement sheet", "classification": {"collection": "beton", "section": "Dach"}},
+    "hazard": {"description": "ASBESTOS cement sheet", "classification": {"collection": "dach", "section": "Dach"}},
     "no hazard": {
         "description": "Asbestos-free board",
         "descriptions": {"de": "Asbestfreie Platte"},
@@ -215,6 +215,13 @@ def regions(*names: str):  # noqa: ANN201
     return lambda body: [row["region"] for row in body] == list(names)
 
 
+async def alike(world: World) -> None:
+    for name in ("Kies", "kies"):
+        await item(
+            world, name, catalog_id=fixed("catalogue of ben"), region="BEN_ONLY", classification={"collection": name}
+        )
+
+
 async def new_region(world: World) -> None:
     await items(world, "ZZ_NEW", 1)
 
@@ -280,7 +287,7 @@ CASES = [
     Case("the regions of another user", REGIONS, who="ben", check=lambda body: "BEN_ONLY" in body and len(body) == 5),
     Case("the regions of everybody", REGIONS, who="admin", check=lambda body: len(body) == 6),
     # Categories.
-    Case("of one region", f"{CATEGORIES}?{DE}", check=lambda body: body == [" Beton ", "Beton", "Ziegel", "beton"]),
+    Case("of one region", f"{CATEGORIES}?{DE}", check=lambda body: body == [" Beton ", "Beton", "Ziegel", "dach"]),
     Case("of a region without any", f"{CATEGORIES}?region=AT_WIEN", check=lambda body: body == []),
     Case("of an unknown region", f"{CATEGORIES}?region=nowhere", check=lambda body: body == []),
     Case("the own ones", f"{CATEGORIES}?region=PL_WARSAW", check=lambda body: body == ["of ann"]),
@@ -295,9 +302,7 @@ CASES = [
     Case(
         "of one region",
         f"{TREE}?{DE}",
-        check=lambda b: (
-            [n["name"] for n in b] == ["Beton", "beton", "Ziegel", "__unspecified__"] and b[0]["count"] == 2
-        ),
+        check=lambda b: [n["name"] for n in b] == ["Beton", "dach", "Ziegel", "__unspecified__"] and b[0]["count"] == 2,
     ),
     Case("top level", f"{TREE}?{DE}&depth=1", check=lambda body: all(node["children"] == [] for node in body)),
     Case("two levels", f"{TREE}?{DE}&depth=2"),
@@ -369,7 +374,7 @@ CASES = [
     Case("item of the own catalogue", of("of ann")),
     Case("item of somebody else", of("of ben"), expect=404),
     Case("item of somebody else, German", of("of ben"), expect=404, headers={"Accept-Language": "de"}),
-    Case("item of somebody else, administrator", of("of ben"), who="admin"),
+    Case("item of somebody else, administrator", of("of ben"), who="admin", expect=404, by="python"),
     Case("unknown item", of("nothing"), expect=404),
     Case("an id in capitals", of("full").upper().replace("/API/V1/COSTS", COSTS), expect=0, by="python"),
     Case("no id", f"{COSTS}/nothing", expect=0, by="python"),
@@ -385,6 +390,7 @@ CASES = [
     Case("never used", of("variants", "/certainty/"), check=lambda body: body["age_days"] == 999999),
     Case("of somebody else", of("of ben", "/certainty/"), expect=404),
     Case("of the own catalogue", of("of ann", "/certainty/")),
+    Case("of somebody else, administrator", of("of ben", "/certainty/"), who="admin"),
     Case("of an unknown item", of("nothing", "/certainty/"), expect=404),
     Case("of no id", f"{COSTS}/nothing/certainty/", expect=0, by="python"),
     # Indices of a region.
@@ -435,4 +441,5 @@ CASES = [
             fields=("body", "content-length"),
         ),
     ),
+    Case("names that differ only in case", f"{TREE}?{OF_BEN}", who="ben", before=alike, by="python"),
 ]
