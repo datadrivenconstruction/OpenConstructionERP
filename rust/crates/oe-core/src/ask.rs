@@ -57,21 +57,21 @@ pub fn day(ctx: &Ctx, name: &str) -> Result<Option<Date>, Stop> {
 }
 
 /// A query that takes its conditions as the parameters ask for them.
-pub struct Select<'a> {
-    sql: QueryBuilder<'a, Postgres>,
+pub struct Select {
+    sql: QueryBuilder<Postgres>,
     narrowed: bool,
 }
 
-impl<'a> Select<'a> {
+impl Select {
     /// Starts with `SELECT .. FROM ..`, without a condition.
     #[must_use]
-    pub fn new(sql: &'a str) -> Self {
+    pub fn new(sql: &str) -> Self {
         Self { sql: QueryBuilder::new(sql), narrowed: false }
     }
 
     /// `test` is a column with its operator, such as `t.status =`. Without a value nothing changes.
     #[must_use]
-    pub fn only(mut self, test: &str, value: Option<&'a str>) -> Self {
+    pub fn only(mut self, test: &str, value: Option<&str>) -> Self {
         if let Some(value) = value {
             self.sql.push(if self.narrowed { " AND " } else { " WHERE " }).push(test).push(" ").push_bind(value);
             self.narrowed = true;
@@ -81,7 +81,7 @@ impl<'a> Select<'a> {
 
     /// The order has to end in a unique column, so that no row changes its page.
     #[must_use]
-    pub fn page(mut self, order: &str, limit: i64, offset: i64) -> QueryBuilder<'a, Postgres> {
+    pub fn page(mut self, order: &str, limit: i64, offset: i64) -> QueryBuilder<Postgres> {
         self.sql.push(" ORDER BY ").push(order).push(" LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
         self.sql
     }
@@ -96,7 +96,7 @@ mod tests {
         let asked =
             Select::new("SELECT 1 FROM x t").only("t.a =", None).only("t.b =", Some("b")).only("t.c <=", Some("c"));
         assert_eq!(
-            asked.page("t.d, t.id", 5, 0).sql(),
+            asked.page("t.d, t.id", 5, 0).into_string(),
             "SELECT 1 FROM x t WHERE t.b = $1 AND t.c <= $2 ORDER BY t.d, t.id LIMIT $3 OFFSET $4"
         );
     }
