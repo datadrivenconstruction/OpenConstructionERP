@@ -2442,7 +2442,7 @@ def create_app() -> FastAPI:
     from starlette.requests import Request as StarletteRequest
     from starlette.responses import Response as StarletteResponse
 
-    from app.core import permission_export
+    from app.core import event_outbox, permission_export
 
     class APIVersionMiddleware(BaseHTTPMiddleware):
         """Add X-API-Version response header to every API response."""
@@ -2454,6 +2454,8 @@ def create_app() -> FastAPI:
                 fingerprint = permission_export.running_fingerprint()
                 if fingerprint is not None:
                     response.headers[permission_export.FINGERPRINT_HEADER] = fingerprint
+                if request.headers[permission_export.ASK_HEADER] == event_outbox.WAKE:
+                    event_outbox.consumer.wake()
             return response
 
     app.add_middleware(APIVersionMiddleware)
@@ -3449,6 +3451,15 @@ def create_app() -> FastAPI:
         except Exception:
             logger.warning("System status DB probe failed", exc_info=True)
             result["database"] = {"status": "error", "error": "unavailable"}
+
+        # Events of the Rust front server that wait for their subscribers.
+        try:
+            from app.core.event_outbox import backlog
+
+            result["event_outbox"] = await backlog(engine)
+        except Exception:
+            logger.warning("System status outbox probe failed", exc_info=True)
+            result["event_outbox"] = {"status": "unavailable"}
 
         # Vector DB check (LanceDB or Qdrant).
         #
@@ -4683,6 +4694,7 @@ def create_app() -> FastAPI:
 
             # ``oe_event_effect`` (run-once ledger of event side effects) too.
             from app.core import event_effects as _event_effects_core  # noqa: F401
+            from app.core import event_outbox as _event_outbox_core  # noqa: F401
 
             # Register EVERY module's SQLAlchemy models before create_all so
             # a fresh PostgreSQL database gets all tables. This was
@@ -5510,6 +5522,8 @@ def create_app() -> FastAPI:
             process_registry.schedule_boot()
         except Exception:  # noqa: BLE001 - background processes never block boot
             logger.warning("Process registry start failed", exc_info=True)
+        # Every subscriber is registered by now.
+        event_outbox.consumer.start()
         if _fast_startup:
             logger.info("Vector DB init + embedding warm-up skipped (OE_TEST_FAST_STARTUP)")
 
@@ -5703,8 +5717,10 @@ def create_app() -> FastAPI:
         # Bounded: whatever is still running at the deadline is cancelled and
         # logged, so a stuck handler cannot hold a restart hostage.
         try:
+            from app.core.event_outbox import consumer as outbox_consumer
             from app.core.events import event_bus
 
+            outbox_consumer.stop()
             async with timer.step("event bus drain"):
                 await event_bus.drain()
         except Exception:

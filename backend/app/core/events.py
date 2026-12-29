@@ -19,11 +19,11 @@ Usage:
 import asyncio
 import inspect
 import logging
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 from uuid import uuid4
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, keeps the bus import-light
@@ -127,6 +127,19 @@ class DrainResult:
 
     finished: int
     cancelled: int
+
+
+class DeliveryProgress(Protocol):
+    """Keeps track of which subscribers of one event have run, for a delivery that can resume."""
+
+    def is_done(self, handler: str) -> bool:
+        """Whether the subscriber ran in an earlier delivery of this event."""
+
+    async def starts(self, handler: str) -> None:
+        """Called before the subscriber. An exception raised here ends the delivery."""
+
+    def finished(self, handler: str) -> None:
+        """Called when the subscriber returned without an exception."""
 
 
 class EventBus:
@@ -251,18 +264,26 @@ class EventBus:
         Returns:
             EventResult with all handler outcomes.
         """
-        event = Event(
-            name=event_name,
-            data=data or {},
-            source_module=source_module,
-        )
+        return await self.deliver(Event(name=event_name, data=data or {}, source_module=source_module))
 
+    async def deliver(self, event: Event, progress: DeliveryProgress | None = None) -> EventResult:
+        """Run the subscribers of an existing event, skipping those *progress* knows as done."""
+        event_name = event.name
         handlers = self._handlers.get(event_name, []) + self._wildcard_handlers
         result = EventResult(event=event)
+        seen: Counter[str] = Counter()
 
         from app.core import cost_scope
 
         for handler in handlers:
+            if progress is not None:
+                key = f"{handler.__module__}.{handler.__qualname__}"
+                seen[key] += 1
+                if seen[key] > 1:
+                    key = f"{key}#{seen[key]}"
+                if progress.is_done(key):
+                    continue
+                await progress.starts(key)
             try:
                 # A handler is the platform reacting to an event, not an answer
                 # to whoever caused it: it reindexes, audits and aggregates over
@@ -278,6 +299,8 @@ class EventBus:
                         "result": outcome,
                     }
                 )
+                if progress is not None:
+                    progress.finished(key)
             except Exception as exc:
                 logger.exception(
                     "Error in event handler %s for '%s'",
