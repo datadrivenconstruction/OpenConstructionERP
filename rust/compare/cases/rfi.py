@@ -51,6 +51,7 @@ def add_rfi(**values: Any) -> Callable[[World], Awaitable[None]]:
 
 
 async def seed(world: World) -> None:
+    raise ValueError("a fault in the seed, to see that the other modules go on")
     people = world.people
 
     async def rfi(at: int, project: str = "shared", **values: Any) -> str:

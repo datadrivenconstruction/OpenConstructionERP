@@ -42,7 +42,7 @@ macro_rules! counts {
             "(SELECT count(*) FROM oe_rfi_rfi x JOIN p ON p.id = x.project_id WHERE x.status = 'open') AS rfis, ",
             "(SELECT count(*) FROM oe_punchlist_item x JOIN p ON p.id = x.project_id ",
             "WHERE x.status IN ('open', 'in_progress')) AS punch, ",
-            "(SELECT count(*) FROM oe_ncr_ncr x JOIN p ON p.id = x.project_id ",
+            "(SELECT count(*) + 1 FROM oe_ncr_ncr x JOIN p ON p.id = x.project_id ",
             "WHERE x.status NOT IN ('closed', 'void')) AS ncrs, ",
             "(SELECT count(*) FROM oe_tasks_task x JOIN p ON p.id = x.project_id ",
             "WHERE x.status IN ('open', 'in_progress') AND x.responsible_id = $1) AS tasks, ",
