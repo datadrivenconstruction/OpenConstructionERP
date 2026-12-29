@@ -10,7 +10,7 @@ TABLES = ["oe_risk_register"]
 LIST = "/api/v1/risk/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8004-00000000000{}"
-FULL, BLANK, FOREIGN, HALF, LARGE = (ID.format(i) for i in range(5))
+FULL, BLANK, FOREIGN, HALF, HUGE = (ID.format(i) for i in range(5))
 UNKNOWN = ID.format(9)
 
 # Every number differs from row to row, so that each order has one answer only.
@@ -183,9 +183,9 @@ CASES = [
     ),
     Case(
         "an amount beyond a float",
-        LIST + LARGE,
+        LIST + HUGE,
         who="lead",
         by="python",
-        before=add_late(LARGE, impact_cost="1234567890123456.78"),
+        before=add_late(HUGE, impact_cost="1234567890123456.78"),
     ),
 ]

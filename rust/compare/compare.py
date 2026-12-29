@@ -275,36 +275,34 @@ async def timing(
     row: dict[str, float] = {}
     for name, client in (("python", run.python), ("rust", run.rust)):
 
-        async def get(client: httpx.AsyncClient = client, by: str | None = "rust" if name == "rust" else None) -> None:
+        async def get(client: httpx.AsyncClient = client, by: str | None = "rust" if name == "rust" else None) -> float:
+            start = time.perf_counter()
             answer = await client.get(run.world.path(path), headers=headers)
             if answer.status_code != 200 or answer.headers.get(MARK) != by:
                 raise Setup(f"timing {path}: {answer.status_code}, answered by {answer.headers.get(MARK)}")
+            return (time.perf_counter() - start) * 1000
 
         for _ in range(10):
             await get()
-        taken = []
-        for _ in range(rounds):
-            start = time.perf_counter()
-            await get()
-            taken.append((time.perf_counter() - start) * 1000)
-        taken.sort()
+        taken = sorted([await get() for _ in range(rounds)])
         row[f"{name}_ms"] = round(statistics.median(taken), 2)
         row[f"{name}_p95_ms"] = round(taken[int(len(taken) * 0.95)], 2)
         start = time.perf_counter()
+        together = []
         for _ in range(max(1, rounds // 16)):
-            await asyncio.gather(*(get() for _ in range(16)))
+            together += await asyncio.gather(*(get() for _ in range(16)))
         row[f"{name}_per_s_16"] = round(16 * max(1, rounds // 16) / (time.perf_counter() - start))
         if name == "rust":
             row["rust_highest_mb"] = memory(run.pid).get("highest_mb", 0)
+        row[f"{name}_16_ms"] = round(statistics.median(together), 2)
+        row[f"{name}_16_max_ms"] = round(max(together), 2)
         if reset:
             cold = []
             for _ in range(20):
                 for method, clear in reset:
                     if (cleared := await client.request(method, clear, headers=admin)).status_code not in (200, 404):
                         raise Setup(f"{method} {clear}: {cleared.status_code}")
-                start = time.perf_counter()
-                await get()
-                cold.append((time.perf_counter() - start) * 1000)
+                cold.append(await get())
             row[f"{name}_cold_ms"] = round(statistics.median(cold), 2)
     return row
 
@@ -632,6 +630,10 @@ async def compare(args: argparse.Namespace) -> int:
         print(
             f"{path:44} {row['python_ms']:8} {row['python_p95_ms']:8} {row['rust_ms']:8} {row['rust_p95_ms']:8}"
             f"   python {row['python_per_s_16']:.0f}, rust {row['rust_per_s_16']:.0f}, {row['rust_highest_mb']} MB"
+        )
+        print(
+            f"{'  16 at once: median, slowest':44} {row['python_16_ms']:8} {row['python_16_max_ms']:8}"
+            f" {row['rust_16_ms']:8} {row['rust_16_max_ms']:8}"
         )
         if "rust_cold_ms" in row:
             print(f"{'  with empty caches':44} {row['python_cold_ms']:8} {'':8} {row['rust_cold_ms']:8}")
