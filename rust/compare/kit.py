@@ -120,8 +120,11 @@ class Case:
     check: Callable[[Any], bool] | None = None
 
 
-def standard_cases(path: str) -> list[Case]:
-    """Sign-in, language and transport, the same for every ported route."""
+def standard_cases(path: str, anonymous: bool = False) -> list[Case]:
+    """Sign-in, language and transport, the same for every ported route.
+
+    A route that is `anonymous` also answers without sign-in. Python answers it then.
+    """
     now = int(time.time())
 
     def tampered(token: str) -> str:
@@ -129,6 +132,8 @@ def standard_cases(path: str) -> list[Case]:
         return f"{head}.{body}.{'A' if signature[0] != 'A' else 'B'}{signature[1:]}"
 
     def case(name: str, **how: Any) -> Case:
+        if anonymous and how.get("expect") == 401:
+            how |= {"expect": 0, "by": "python"}
         return Case(name=name, path=path, **how)
 
     return [

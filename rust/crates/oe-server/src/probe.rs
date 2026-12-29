@@ -1,12 +1,15 @@
 //! Watches the Python server: is it up, does it serve the route, which fixed headers does it
 //! add. A route is answered here only while Python is known to refuse an anonymous call to it
-//! with 401, so a starting server, a missing module or a changed route all stay with Python.
+//! with 401, so a starting server, a missing module or a changed route all stay with Python. A
+//! route that also answers without sign-in is known by its own words for an id or query it refuses.
 
 use std::{sync::Arc, time::Duration};
 
 use axum::body::Body;
 use http::{HeaderMap, HeaderName, Request, StatusCode};
 use http_body_util::BodyExt;
+use oe_core::Route;
+use serde_json::Value;
 
 use crate::serve::App;
 
@@ -71,15 +74,15 @@ enum No {
 }
 
 async fn look(app: &App, index: usize) -> Result<Option<Learned>, No> {
-    let path = app.table.entries[index].route.path;
-    let http = ask(app, path, "http").await?;
-    let https = ask(app, path, "https").await?;
+    let route = &app.table.entries[index].route;
+    let http = ask(app, route, "http").await?;
+    let https = ask(app, route, "https").await?;
     Ok(http.zip(https).map(|(http, https)| Learned { http, https }))
 }
 
-async fn ask(app: &App, path: &str, scheme: &str) -> Result<Option<HeaderMap>, No> {
+async fn ask(app: &App, route: &Route, scheme: &str) -> Result<Option<HeaderMap>, No> {
     let any_id = "00000000-0000-0000-0000-000000000000";
-    let path: Vec<&str> = path.split('/').map(|part| if part.starts_with('{') { any_id } else { part }).collect();
+    let path: Vec<&str> = route.path.split('/').map(|part| if part.starts_with('{') { any_id } else { part }).collect();
     let request = Request::get(format!("http://{}{}", app.settings.upstream, path.join("/")))
         .header("x-forwarded-proto", scheme)
         .header(ASK, "probe")
@@ -94,8 +97,22 @@ async fn ask(app: &App, path: &str, scheme: &str) -> Result<Option<HeaderMap>, N
     let fingerprint = head.headers.get(FINGERPRINT).and_then(|value| value.to_str().ok()).map(str::to_owned);
     app.set_matrix(fingerprint);
     // Read to the end, so that the connection can be used again.
-    let _ = body.collect().await;
-    Ok((head.status == StatusCode::UNAUTHORIZED).then(|| fixed(head.headers)))
+    let body = body.collect().await.map(|body| body.to_bytes()).unwrap_or_default();
+    Ok(serves(route.anonymous, head.status, &body).then(|| fixed(head.headers)))
+}
+
+/// Whether this answer to an anonymous call shows that Python has the route.
+fn serves(anonymous: bool, status: StatusCode, body: &[u8]) -> bool {
+    match status {
+        StatusCode::UNAUTHORIZED => true,
+        StatusCode::UNPROCESSABLE_ENTITY => anonymous,
+        // For a path that no route has, Python says just "Not Found".
+        StatusCode::NOT_FOUND => {
+            let body: Value = serde_json::from_slice(body).unwrap_or_default();
+            anonymous && body["detail"].as_str().is_some_and(|detail| detail != "Not Found")
+        }
+        _ => false,
+    }
 }
 
 fn fixed(mut headers: HeaderMap) -> HeaderMap {
@@ -103,4 +120,23 @@ fn fixed(mut headers: HeaderMap) -> HeaderMap {
         headers.remove(HeaderName::from_static(name));
     }
     headers
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn knows_a_route_by_its_refusal() {
+        let missing = br#"{"detail":"Not Found"}"#;
+        let own = br#"{"detail":"Cost item not found"}"#;
+        for anonymous in [false, true] {
+            assert!(serves(anonymous, StatusCode::UNAUTHORIZED, b""));
+            assert!(!serves(anonymous, StatusCode::NOT_FOUND, missing));
+            assert!(!serves(anonymous, StatusCode::NOT_FOUND, b"<html>"));
+            assert!(!serves(anonymous, StatusCode::OK, own));
+            assert_eq!(serves(anonymous, StatusCode::NOT_FOUND, own), anonymous);
+            assert_eq!(serves(anonymous, StatusCode::UNPROCESSABLE_ENTITY, b""), anonymous);
+        }
+    }
 }
