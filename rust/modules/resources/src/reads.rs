@@ -341,10 +341,8 @@ async fn list_resources(ctx: Ctx, _: Principal) -> Outcome {
         }
         filter.query
     };
-    let total: i64 = narrow("SELECT count(*) FROM oe_resources_resource t")
-        .build_query_scalar()
-        .fetch_one(&ctx.pool)
-        .await?;
+    let total: i64 =
+        narrow("SELECT count(*) FROM oe_resources_resource t").build_query_scalar().fetch_one(&ctx.pool).await?;
     let mut page = narrow(RESOURCES);
     page.push(" ORDER BY t.code LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
     let items: Vec<Resource> = page.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
