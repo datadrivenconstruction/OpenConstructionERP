@@ -40,6 +40,18 @@ impl TrustedProxies {
         })
     }
 
+    /// The client address Python finds in a request this server forwards, for the history.
+    #[must_use]
+    pub fn client(&self, headers: &HeaderMap, peer: IpAddr, beside_python: bool) -> String {
+        let mut headers = headers.clone();
+        self.stamp(&mut headers, peer, beside_python);
+        let chain = headers.get(FOR).and_then(|chain| chain.to_str().ok()).unwrap_or_default();
+        let hops: Vec<&str> = chain.split(',').map(str::trim).filter(|hop| !hop.is_empty()).collect();
+        let stranger = hops.iter().rev().find(|hop| !hop.parse().is_ok_and(|address| self.contains(address)));
+        let client = stranger.or(hops.first()).map_or_else(|| peer.to_canonical().to_string(), |hop| (*hop).to_owned());
+        client.chars().take(45).collect()
+    }
+
     /// Rewrite the forwarding headers so that Python resolves the same client address it would
     /// resolve if `peer` were connected to it directly.
     ///
@@ -129,6 +141,22 @@ mod tests {
         );
         assert_eq!(headers.len(), 1);
         assert_eq!(headers[FOR], "203.0.113.9");
+    }
+
+    #[test]
+    fn finds_the_client_python_would_find() {
+        let client = |peer: &str, chain: &str| {
+            let mut headers = HeaderMap::new();
+            if !chain.is_empty() {
+                headers.insert(FOR, chain.parse().unwrap());
+            }
+            TrustedProxies::parse(None).client(&headers, peer.parse().unwrap(), true)
+        };
+        assert_eq!(client("::ffff:127.0.0.1", ""), "127.0.0.1");
+        assert_eq!(client("203.0.113.9", "198.51.100.1"), "203.0.113.9");
+        assert_eq!(client("127.0.0.1", "198.51.100.1, 203.0.113.9, 10.0.0.1"), "203.0.113.9");
+        assert_eq!(client("127.0.0.1", "10.0.0.2, 10.0.0.1"), "10.0.0.2");
+        assert_eq!(client("127.0.0.1", "unknown, 10.0.0.1"), "unknown");
     }
 
     #[test]

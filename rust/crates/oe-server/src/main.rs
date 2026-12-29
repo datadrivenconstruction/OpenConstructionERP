@@ -9,6 +9,8 @@ mod proxy;
 mod respond;
 mod serve;
 mod table;
+#[cfg(test)]
+mod write_tests;
 
 use std::{net::SocketAddr, process::ExitCode, sync::Arc};
 
@@ -85,6 +87,9 @@ async fn serve() -> Result<(), String> {
         tracing::warn!("no DATABASE_URL: every request goes to Python");
     } else {
         tokio::spawn(probe::run(app.clone()));
+        if app.table.any_write() {
+            tokio::spawn(probe::announce(app.clone()));
+        }
     }
     let service = serve::router(app).into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, service)

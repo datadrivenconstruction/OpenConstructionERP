@@ -181,7 +181,10 @@ async fn says_when_python_is_gone() {
 async fn opens_a_route_only_while_python_refuses_strangers() {
     let refusal = || async { (StatusCode::UNAUTHORIZED, [("x-api-version", "7")], "no") };
     let starting = || async { StatusCode::SERVICE_UNAVAILABLE };
-    let table = || Table::new(oe_modules::all(), &Switches::default()).unwrap();
+    // Every route, whether it is off by default or not.
+    let modules = oe_modules::all().iter().map(|module| module.name.to_owned()).collect();
+    let switches = Switches { on: modules, off: Vec::new() };
+    let table = || Table::new(oe_modules::all(), &switches).unwrap();
     let paths: Vec<&str> = table().entries.iter().map(|entry| entry.route.path).collect();
     let last = *paths.last().unwrap();
     let closed = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap();

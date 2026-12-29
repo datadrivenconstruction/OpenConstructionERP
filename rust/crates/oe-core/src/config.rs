@@ -9,7 +9,7 @@ use std::{
 
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions, PgSslMode};
 
-use crate::{auth::KeyRing, net::TrustedProxies, permissions::Matrix};
+use crate::{auth::KeyRing, net::TrustedProxies, permissions::Matrix, write::WritePool};
 
 /// Published secrets that Python never signs with. A test holds this list equal to Python's.
 const WEAK_SECRETS: &[&str] =
@@ -155,14 +155,26 @@ impl Settings {
     #[must_use]
     pub fn pools(&self) -> Option<Pools> {
         let options = self.database.as_ref()?;
-        let pool = |size| {
+        let pool = |size, options: &PgConnectOptions| {
             PgPoolOptions::new()
                 .max_connections(size)
                 .acquire_timeout(Duration::from_secs(1))
                 .idle_timeout(Duration::from_secs(300))
                 .connect_lazy_with(options.clone())
         };
-        Some(Pools { door: pool(self.pool_size.div_ceil(2)), work: pool((self.pool_size / 2).max(1)) })
+        // PostgreSQL holds everything but a `Change` to reading.
+        let reads = options.clone().options([("default_transaction_read_only", "on")]);
+        let writes = options.clone().options([
+            // A request that waits longer than this for a row goes to Python.
+            ("lock_timeout", "2000"),
+            ("idle_in_transaction_session_timeout", "10000"),
+        ]);
+        let half = (self.pool_size / 2).max(1);
+        Some(Pools {
+            door: pool(self.pool_size.div_ceil(2), &reads),
+            work: pool(half, &reads),
+            change: WritePool::new(pool(half, &writes)),
+        })
     }
 }
 
@@ -181,12 +193,15 @@ fn state_dir(env: &Env) -> Option<PathBuf> {
     }
 }
 
-/// Two pools, so that slow reads cannot keep others from signing in.
+/// Several pools, so that slow reads cannot keep others from signing in. A connection is made on
+/// first use, so the last pool has none while no write is switched on.
 pub struct Pools {
     /// For sign-in and the project check.
     pub door: PgPool,
     /// For the routes.
     pub work: PgPool,
+    /// For [`crate::write::run`].
+    pub change: WritePool,
 }
 
 /// Whether `host:port` is an address no other machine can reach.
@@ -232,12 +247,7 @@ fn database(env: &Env) -> Result<Option<PgConnectOptions>, String> {
     };
     let local = matches!(options.get_host(), "localhost" | "127.0.0.1" | "::1" | "[::1]");
     let options = if local { options.ssl_mode(PgSslMode::Disable) } else { options };
-    // Only reads are ported. PostgreSQL holds this server to that until writes are.
-    Ok(Some(
-        options
-            .application_name("oe-server")
-            .options([("default_transaction_read_only", "on"), ("statement_timeout", "5000")]),
-    ))
+    Ok(Some(options.application_name("oe-server").options([("statement_timeout", "5000")])))
 }
 
 #[cfg(test)]

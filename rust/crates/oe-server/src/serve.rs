@@ -1,7 +1,7 @@
 //! Decides for each request whether this server answers or Python does.
 
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     net::{IpAddr, SocketAddr},
     panic::AssertUnwindSafe,
     sync::{
@@ -25,9 +25,16 @@ use hyper_util::{
     rt::{TokioExecutor, TokioTimer},
 };
 use oe_core::{
-    Access, Ctx, DATABASE_DOWN, Settings, Stop, auth, config::Pools, language, module::segment, net::TrustedProxies,
-    permissions::Export, projects,
+    Access, Ctx, DATABASE_DOWN, Settings, Stop, auth,
+    config::Pools,
+    language,
+    module::{Handler, segment},
+    net::TrustedProxies,
+    permissions::Export,
+    projects,
+    write::{self, Origin},
 };
+use tokio::sync::Notify;
 
 use crate::{
     probe::Learned,
@@ -59,6 +66,8 @@ pub struct App {
     withheld: Mutex<Option<&'static str>>,
     /// Per segment that has a route here: the writes Python has answered.
     writes: HashMap<String, AtomicU64>,
+    /// Told after a change that stored events.
+    pub events: Notify,
     /// Per route: when the read was last repeated in Python.
     warmed: Mutex<Vec<Option<Instant>>>,
 }
@@ -85,6 +94,7 @@ impl App {
                 .iter()
                 .filter_map(|entry| Some((entry.segment.clone()?, AtomicU64::new(0))))
                 .collect(),
+            events: Notify::new(),
             warmed: Mutex::new(vec![None; table.entries.len()]),
             settings,
             table,
@@ -170,7 +180,7 @@ impl App {
         }
     }
 
-    /// Python has answered a write to `path`.
+    /// A write to `path` has been answered.
     pub fn note_write(&self, path: &str) {
         if let Some(writes) = segment(path).and_then(|segment| self.writes.get(&segment)) {
             writes.fetch_add(1, Ordering::AcqRel);
@@ -194,12 +204,20 @@ impl App {
 
 pub fn router(app: Arc<App>) -> Router {
     let mut router = Router::new();
+    let mut paths: BTreeMap<&'static str, Vec<usize>> = BTreeMap::new();
     for (index, entry) in app.table.entries.iter().enumerate().filter(|(_, entry)| entry.enabled) {
+        paths.entry(entry.route.path).or_default().push(index);
+    }
+    for (path, indexes) in paths {
         let app = app.clone();
         router = router.route(
-            entry.route.path,
+            path,
             any(move |ConnectInfo(peer): ConnectInfo<SocketAddr>, request: Request| async move {
-                handle(app, index, peer.ip(), request).await
+                let mine = |index: &&usize| app.table.entries[**index].route.method == request.method();
+                match indexes.iter().find(mine).copied() {
+                    Some(index) => handle(app, index, peer.ip(), request).await,
+                    None => proxy::forward(&app, peer.ip(), request).await,
+                }
             }),
         );
     }
@@ -228,8 +246,10 @@ async fn handle(app: Arc<App>, index: usize, peer: IpAddr, request: Request) -> 
 /// Requests whose answer depends on something this server does not do.
 fn unusual(request: &Parts) -> Option<&'static str> {
     let headers = &request.headers;
-    if request.method != Method::GET {
-        return Some("not a GET");
+    if request.method != Method::GET
+        && ["idempotency-key", "if-match"].iter().any(|condition| headers.contains_key(*condition))
+    {
+        return Some("a write under a condition");
     }
     if headers.contains_key(header::ORIGIN) {
         return Some("a cross-origin request");
@@ -241,7 +261,7 @@ fn unusual(request: &Parts) -> Option<&'static str> {
         || headers.get(header::CONTENT_LENGTH).is_some_and(|length| length != "0")
         || headers.contains_key(header::UPGRADE)
     {
-        return Some("a GET with a body or an upgrade");
+        return Some("a body or an upgrade");
     }
     if request.uri.path().contains('%') {
         return Some("an encoded path");
@@ -277,6 +297,9 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
     };
 
     let state = app.state()?;
+    if entry.route.writes() && state.settings.demo_read_only {
+        return Err("a write to a read-only demo");
+    }
     let request_id = respond::request_id(headers);
     let uri = &request.uri;
     let query = uri.query().unwrap_or_default();
@@ -309,7 +332,27 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         if let Access::Project { rule, .. } = entry.route.access {
             projects::check(&pools.door, ctx.project()?, &user, rule).await?;
         }
-        (entry.route.handler)(ctx, user).await
+        match &entry.route.handler {
+            Handler::Read(handler) => handler(ctx, user).await,
+            Handler::Write(handler) => {
+                let agent = headers.get(header::USER_AGENT).map(HeaderValue::to_str).transpose();
+                let agent = agent.map_err(|_| Stop::Forward("an unusual User-Agent header"))?;
+                let origin = Origin {
+                    ip_address: Some(app.settings.trusted.client(headers, peer, app.beside_python)),
+                    user_agent: agent.filter(|agent| !agent.is_empty()).map(|agent| agent.chars().take(500).collect()),
+                    request_id: request_id.clone(),
+                    locale: language,
+                };
+                let (app, path) = (app.clone(), uri.path().to_owned());
+                let after = move |events| {
+                    app.note_write(&path);
+                    if events {
+                        app.events.notify_one();
+                    }
+                };
+                write::run(&pools.change, handler, ctx, user, origin, after).await
+            }
+        }
     };
     let outcome = AssertUnwindSafe(work).catch_unwind().await.map_err(|_| "the handler panicked")?;
 
@@ -350,8 +393,10 @@ mod tests {
             unusual(&builder.body(()).unwrap().into_parts().0)
         };
         assert_eq!(request("GET", "/a/?x=%20", &[("content-length", "0"), ("accept-language", "de")]), None);
-        assert!(request("HEAD", "/a/", &[]).is_some());
-        assert!(request("OPTIONS", "/a/", &[]).is_some());
+        assert_eq!(request("DELETE", "/a/", &[("content-length", "0")]), None);
+        for header in [("idempotency-key", "k"), ("if-match", "3"), ("content-length", "3")] {
+            assert!(request("DELETE", "/a/", &[header]).is_some(), "{header:?}");
+        }
         assert!(request("GET", "/%61/", &[]).is_some());
         for header in [("origin", "null"), ("x-api-key", "k"), ("content-length", "3"), ("upgrade", "websocket")] {
             assert!(request("GET", "/a/", &[header]).is_some(), "{header:?}");

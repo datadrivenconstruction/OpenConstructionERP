@@ -32,7 +32,7 @@ impl Table {
                 let name = format!("{}.{}", module.name, route.name);
                 let named = |list: &[String]| list.iter().any(|item| *item == name || item == module.name);
                 let enabled = !named(&switches.off) && (route.state == State::On || named(&switches.on));
-                if !paths.insert(route.path) || !known.insert(name.clone()) {
+                if !paths.insert((route.method.clone(), route.path)) || !known.insert(name.clone()) {
                     return Err(format!("{name} ({}) is declared twice", route.path));
                 }
                 route.check().map_err(|why| format!("{name} ({}): {why}", route.path))?;
@@ -45,6 +45,11 @@ impl Table {
             Some(name) => Err(format!("OE_RUST_ON / OE_RUST_OFF: there is no module or route called {name}")),
             None => Ok(table),
         }
+    }
+
+    /// Whether a route that changes something is switched on.
+    pub fn any_write(&self) -> bool {
+        self.entries.iter().any(|entry| entry.enabled && entry.route.writes())
     }
 
     pub fn to_json(&self) -> String {
@@ -61,7 +66,7 @@ impl Table {
                 json!({
                     "module": self.modules[entry.module],
                     "name": entry.route.name,
-                    "method": "GET",
+                    "method": entry.route.method.as_str(),
                     "path": entry.route.path,
                     "state": if entry.route.state == State::On { "on" } else { "off" },
                     "enabled": entry.enabled,
@@ -78,7 +83,10 @@ impl Table {
     pub fn to_text(&self) -> String {
         let line = |entry: &Entry| {
             let state = if entry.enabled { "rust  " } else { "python" };
-            format!("{state} GET {}  ({}.{})", entry.route.path, self.modules[entry.module], entry.route.name)
+            format!(
+                "{state} {} {}  ({}.{})",
+                entry.route.method, entry.route.path, self.modules[entry.module], entry.route.name
+            )
         };
         self.entries.iter().map(line).collect::<Vec<_>>().join("\n")
     }
