@@ -27,7 +27,6 @@ import json
 import os
 import platform
 import re
-import signal
 import socket
 import statistics
 import subprocess
@@ -674,54 +673,6 @@ class Clock:
         print(f"TIME  {self.steps[step]:7.1f} s  {step}", flush=True)
 
 
-async def look_around(watch: Watch, admin: str, notes: Path | None) -> None:
-    """Learn what changes on its own, or take over what was learned while the server was built."""
-    await watch.install(admin)
-    if notes and notes.is_file():
-        seen = json.loads(notes.read_text(encoding="utf-8"))
-        watch.restless, watch.background = set(seen["restless"]), set(seen["background"])
-    else:
-        # Longer than the shortest interval of the background work in Python.
-        await watch.look_around(65)
-
-
-async def only_look(args: argparse.Namespace) -> int:
-    """Before the server is there: only note what changes on its own. SIGTERM ends it early and leaves no trace."""
-    task = asyncio.current_task()
-
-    def end() -> None:
-        # Once: a second one would cut the cleaning short.
-        if task and not task.cancelling():
-            task.cancel()
-
-    with contextlib.suppress(NotImplementedError):
-        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, end)
-    db = await asyncpg.connect(database_url())
-    world = World(db, args.scale)
-    watch = Watch(db)
-    try:
-        await seed_people(world, [])
-        await watch.install(world.people["admin"])
-        # What Python does once while it starts is not what it does on its own later.
-        await watch.settle(10, 90)
-        await watch.look_around(65)
-        seen = {"restless": sorted(watch.restless), "background": sorted(watch.background)}
-        unfinished = args.look_around.with_suffix(".tmp")
-        unfinished.write_text(json.dumps(seen), encoding="utf-8")
-        unfinished.replace(args.look_around)
-    except asyncio.CancelledError:
-        print("ended early, nothing was noted")
-    finally:
-        # A cancelled query leaves a connection that is not to be used again.
-        await db.close()
-        watch.db = db = await asyncpg.connect(database_url())
-        await watch.remove()
-        await db.execute("DELETE FROM oe_users_session WHERE sid IN ('live', 'signed-out')")
-        await db.execute("DELETE FROM oe_users_user WHERE id = ANY($1::text[])", list(world.people.values()))
-        await db.close()
-    return 0
-
-
 def database_url() -> str:
     url = os.environ["DATABASE_URL"].replace("+asyncpg", "")
     if "compare" not in url.rsplit("/", 1)[-1]:
@@ -804,7 +755,13 @@ async def compare(args: argparse.Namespace) -> int:
             await refresh()
             if args.cases:
                 if any(route["method"] != "GET" for route in routes):
-                    await look_around(run.watch, world.people["admin"], args.look_around)
+                    await run.watch.install(world.people["admin"])
+                    # What Python does once while it starts is not what it does on its own later.
+                    await run.watch.settle(5, 90)
+                    if not args.only:
+                        # Longer than the shortest interval of the background work in Python. A quick run
+                        # excuses nothing: it reports such a change as a difference.
+                        await run.watch.look_around(65)
                     print(f"tables that change on their own and are not compared: {sorted(run.watch.restless)}")
                     print(f"events Python publishes on its own: {sorted(run.watch.background)}")
                     if lost := run.watch.restless & {table for file in files.values() for table in file.TABLES}:
@@ -986,24 +943,18 @@ def part(text: str) -> tuple[int, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--python", default="http://127.0.0.1:8000", help="address of the running Python server")
-    parser.add_argument("--server", help="path of the oe-server binary")
+    parser.add_argument("--server", required=True, help="path of the oe-server binary")
     parser.add_argument("--only", type=names, help="compare these modules, separated by commas: a quick run")
     parser.add_argument("--time", type=names, help="time the routes of these modules only")
     parser.add_argument("--part", type=part, help="compare one part of the modules, such as 1/3")
     parser.add_argument("--no-cases", dest="cases", action="store_false", help="only time")
     parser.add_argument("--no-timing", dest="timing", action="store_false", help="only compare")
-    parser.add_argument("--look-around", type=Path, help="notes on what changes on its own, from --look-only")
-    parser.add_argument("--look-only", action="store_true", help="write these notes and stop")
     parser.add_argument("--scale", type=int, default=1000, help="rows to seed where volume matters")
     parser.add_argument("--rounds", type=int, default=48, help="requests per side and route for the timing")
     parser.add_argument("--report", help="write the result as JSON to this file")
     parser.add_argument("--python-pid", type=int, help="process id of the Python server, to report its memory")
     args = parser.parse_args()
     try:
-        if args.look_only:
-            return asyncio.run(only_look(args))
-        if not args.server:
-            parser.error("--server is needed")
         args.server = str(Path(args.server).resolve())
         return asyncio.run(compare(args))
     except (Setup, KeyError) as exc:

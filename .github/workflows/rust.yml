@@ -140,8 +140,6 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/pyproject.toml
       - &setup-rust
         name: Install Rust from rust-toolchain.toml
         working-directory: rust
@@ -160,38 +158,26 @@ jobs:
         run: |
           python rust/sync_modules.py
           git diff --exit-code .github/workflows/rust.yml || { echo "run python rust/sync_modules.py and commit rust.yml"; exit 1; }
-      # In the background: it takes longest, and has a target directory of its own.
+      # In the background, behind the Python server. It has a target directory of its own.
       - &start-build
         name: Start the release build
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: |
-          nohup sh -c 'cargo build --release --locked -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
+          nohup nice -n 10 sh -c 'cargo build --release --locked -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
             > "$RUNNER_TEMP/build.log" 2>&1 &
-      # The server creates its schema while Rust compiles. As soon as it is up, it is watched for
-      # what it changes on its own, which takes a minute as well.
+      # The server creates its schema while Rust compiles.
       - &python
         name: Install and launch the Python server
         id: python
         if: ${{ !cancelled() && steps.modules.outcome != 'failure' }}
         run: |
           mkdir -p frontend/dist && touch frontend/dist/.gitkeep
-          pip install -q -e "backend[dev,server]" websockets
+          pip install -q uv
+          uv pip install -q --system --compile-bytecode -e "backend[dev,server]" websockets
           cd backend
           nohup python -m app > "$RUNNER_TEMP/python.log" 2>&1 &
           echo "pid=$!" >> "$GITHUB_OUTPUT"
-          cd ..
-          cat > "$RUNNER_TEMP/up.sh" <<'END'
-          for _ in $(seq 900); do
-            curl -fs http://127.0.0.1:8000/api/health > /dev/null && exit 0
-            sleep 1
-          done
-          echo "the Python server did not start"
-          exit 1
-          END
-          nohup sh -c 'sh "$RUNNER_TEMP/up.sh" && date && python rust/compare/compare.py --look-only \
-            --look-around "$RUNNER_TEMP/look.json"; date; touch "$RUNNER_TEMP/look.done"' \
-            > "$RUNNER_TEMP/look.log" 2>&1 &
       - name: Choose the modules
         id: choose
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
@@ -222,53 +208,6 @@ jobs:
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: cargo test --workspace --locked --no-fail-fast
-      - &build
-        name: Build
-        id: build
-        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
-        working-directory: rust
-        run: |
-          until [ -s "$RUNNER_TEMP/build.code" ]; do sleep 0.5; done
-          cat "$RUNNER_TEMP/build.log"
-          [ "$(cat "$RUNNER_TEMP/build.code")" = 0 ]
-          ls -l target/release/oe-server
-          target/release/oe-server routes
-      # Only writes are compared with what else changes in the database.
-      - name: Look for writes
-        id: writes
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.choose.outcome == 'success' }}
-        env:
-          ONLY: ${{ steps.choose.outputs.only }}
-        run: |
-          rust/target/release/oe-server routes --json | jq --raw-output --arg only "$ONLY" \
-            '"any=\([.[] | select(.method != "GET" and (.module | IN($only | split(",")[])))] | length > 0)"' \
-            | tee -a "$GITHUB_OUTPUT"
-      - &no-look
-        name: Stop watching the Python server
-        if: ${{ !cancelled() && steps.python.outcome == 'success' && steps.writes.outputs.any != 'true' }}
-        run: |
-          sh "$RUNNER_TEMP/up.sh"
-          until [ -f "$RUNNER_TEMP/look.done" ]; do pkill -TERM -f '^python .*--look-only' || true; sleep 0.5; done
-      - &ready
-        name: Wait for the Python server
-        id: ready
-        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
-        run: |
-          sh "$RUNNER_TEMP/up.sh"
-          until [ -f "$RUNNER_TEMP/look.done" ]; do sleep 0.5; done
-          cat "$RUNNER_TEMP/look.log"
-          cat "$RUNNER_TEMP/look.json" 2>/dev/null || echo "not watched"
-      - name: Compare with Python
-        id: compare
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
-        shell: bash
-        run: |
-          mkdir -p "$RUNNER_TEMP/report"
-          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
-            --only "${{ steps.choose.outputs.only }}" --time "${{ steps.choose.outputs.time }}" --rounds 12 \
-            --look-around "$RUNNER_TEMP/look.json" \
-            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
-            2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
       # The tests of the Python code this branch of work touched, on a database of their own.
       - &pytests
         name: Python tests
@@ -294,6 +233,38 @@ jobs:
             tests/unit/test_permission_registry.py \
             tests/unit/test_rust_port.py \
             tests/modules/users/test_sidebar_preferences_read.py
+      - &build
+        name: Build
+        id: build
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        working-directory: rust
+        run: |
+          until [ -s "$RUNNER_TEMP/build.code" ]; do sleep 0.5; done
+          cat "$RUNNER_TEMP/build.log"
+          [ "$(cat "$RUNNER_TEMP/build.code")" = 0 ]
+          ls -l target/release/oe-server
+          target/release/oe-server routes
+      - &ready
+        name: Wait for the Python server
+        id: ready
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        run: |
+          for _ in $(seq 900); do
+            curl -fs http://127.0.0.1:8000/api/health > /dev/null && exit 0
+            sleep 1
+          done
+          echo "the Python server did not start"
+          exit 1
+      - name: Compare with Python
+        id: compare
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/report"
+          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
+            --only "${{ steps.choose.outputs.only }}" --time "${{ steps.choose.outputs.time }}" --rounds 12 \
+            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
+            2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
       - &python-log
         name: Python log
         if: ${{ !cancelled() && steps.compare.outcome != 'success' }}
@@ -416,7 +387,7 @@ jobs:
           chmod +x rust/target/release/oe-server
           mkdir -p "$RUNNER_TEMP/report"
           python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
-            --part "${{ matrix.part }}/3" --no-timing --look-around "$RUNNER_TEMP/look.json" \
+            --part "${{ matrix.part }}/3" --no-timing \
             --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/part-${{ matrix.part }}.json" \
             2>&1 | tee "$RUNNER_TEMP/report/part-${{ matrix.part }}.txt"
       - *python-log
@@ -444,7 +415,6 @@ jobs:
       - *setup-python
       - *python
       - *binary
-      - *no-look
       - *ready
       - name: Time against Python
         id: compare
