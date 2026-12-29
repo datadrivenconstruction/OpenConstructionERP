@@ -377,6 +377,7 @@ async def platform_map(
     """Every visible module, every link; live counts on declared edges for the project."""
     modules: list[MapModule] = []
     edge_counts: dict[tuple[str, str], tuple[int | None, bool, str]] = {}
+    unread_pairs: set[tuple[str, str]] = set()
     health: list[HealthItem] = []
     health_pairs: set[tuple[str, str]] = set()
     unchecked: dict[tuple[str, str], UncheckedItem] = {}
@@ -413,22 +414,26 @@ async def platform_map(
                 if isinstance(cnt, int):
                     item.counts[ent.model] = cnt
                     total += cnt
-            item.count = total
+            # A sum that leaves out an unread entity is a wrong number, not a smaller one.
+            unread = any(live.failed(raw.get(live.entity_id(e))) for e in decl.entities)
+            item.count = None if unread else total
+            if unread:
+                item.state = applicability.UNKNOWN
             for direction, path in decl.paths():
                 pid = live.path_id(direction, path)
                 data = raw.get(pid) or {}
                 pair = (path.module, name) if direction == "in" else (name, path.module)
                 cnt = data.get("count") if reader(path.module) else None
                 prev_count, prev_active, _prev_state = edge_counts.get(pair, (None, False, "ok"))
-                if isinstance(cnt, int):
+                state = data.get("state", "ok")
+                if live.failed(data) or pair in unread_pairs:
+                    unread_pairs.add(pair)
+                    cnt, state = None, applicability.UNKNOWN
+                elif isinstance(cnt, int):
                     cnt = cnt + (prev_count or 0)
                 else:
                     cnt = prev_count
-                edge_counts[pair] = (
-                    cnt,
-                    prev_active or live.is_recent(data.get("latest_at")),
-                    data.get("state", "ok"),
-                )
+                edge_counts[pair] = (cnt, prev_active or live.is_recent(data.get("latest_at")), state)
                 need = data.get("need") if reader(path.module) else None
                 # Where a rule knows what the records need, it decides; elsewhere an empty path is the gap.
                 gap = need == applicability.MISSING if need else cnt == 0 and total > 0

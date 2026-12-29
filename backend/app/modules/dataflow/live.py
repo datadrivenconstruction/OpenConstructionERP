@@ -46,6 +46,8 @@ STATEMENT_TIMEOUT_MS = 500
 # One round trip answers this many aggregates; each keeps its own share of the timeout.
 BATCH_SIZE = 40
 BATCH_TIMEOUT_CAP_MS = 5000
+# Why a number is unknown by design: the records (users, price indexes) belong to no project.
+NOT_PER_PROJECT = "not_per_project"
 
 
 class TTLCache:
@@ -261,13 +263,18 @@ class Plan:
     latest_is_time: bool = False
 
 
+def failed(raw: dict[str, Any] | None) -> bool:
+    """Whether a number that exists for the project could not be read this time."""
+    return raw is not None and raw.get("state") == "unknown" and raw.get("reason") != NOT_PER_PROJECT
+
+
 def _is_time(col: Any) -> bool:
     return isinstance(getattr(col.type, "impl", col.type), DateTime)
 
 
 def _plan(stmt: Any | None, cls: Any, measure: Any, project_id: uuid.UUID | None) -> Plan:
     if stmt is None:
-        return Plan(None, {"state": "ok" if project_id is None else "unknown"})
+        return Plan(None, {"state": "ok"} if project_id is None else {"state": "unknown", "reason": NOT_PER_PROJECT})
     value_is_time = isinstance(measure, Latest) and _is_time(getattr(cls, measure.field))
     latest_is_time = "updated_at" in cls.__mapper__.column_attrs and _is_time(cls.updated_at)
     return Plan(stmt, None, value_is_time, latest_is_time)
