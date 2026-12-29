@@ -5,6 +5,8 @@ contain "compare". Python must be running already; oe-server is started here.
 
     python rust/compare/compare.py --python http://127.0.0.1:8000 --server rust/target/debug/oe-server
 
+It fails when a route that oe-server owns is forwarded instead of answered, or is never compared.
+
 DATABASE_URL and JWT_SECRET (and JWT_PREVIOUS_SECRETS, at least one) must be those of the
 running Python server. Exit code 1 means an unexplained difference.
 """
@@ -16,12 +18,15 @@ import asyncio
 import importlib
 import json
 import os
+import platform
 import re
 import socket
 import statistics
 import subprocess
 import sys
 import time
+from collections import Counter
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
@@ -126,6 +131,10 @@ class Run:
         self.world, self.python, self.rust = world, python, rust
         self.passed = self.failed = 0
         self.intended: list[str] = []
+        self.different: list[str] = []
+        #: Per path: how many compared answers came from Rust, and how many of those were a 200.
+        self.by_rust: Counter[str] = Counter()
+        self.reads: Counter[str] = Counter()
 
     async def case(self, group: str, case: Case) -> None:
         if case.method not in ("GET", "HEAD", "OPTIONS"):
@@ -136,6 +145,12 @@ class Run:
         headers = request_headers(case, self.world)
         python = await self.python.request(case.method, case.path, headers=headers)
         rust = await self.rust.request(case.method, case.path, headers=headers)
+        if MARK in python.headers:
+            raise Setup("--python is the address of an oe-server, not of Python")
+        if rust.headers.get(MARK) == "rust":
+            path = case.path.split("?")[0]
+            self.by_rust[path] += 1
+            self.reads[path] += rust.status_code == 200
         found = differences(case, python, rust)
         wrong = expectations(case, rust)
         if case.intended and found:
@@ -145,29 +160,61 @@ class Run:
             wrong.append(f"the intended difference {case.intended.name} is gone")
         if found or wrong:
             self.failed += 1
-            print(f"DIFFERENT  {case.path}  [{case.name}]")
-            print("".join(f"      {line}\n" for line in found + wrong), end="")
+            text = f"{case.path}  [{case.name}]" + "".join(f"\n      {line}" for line in found + wrong)
+            self.different.append(text)
+            print(f"DIFFERENT  {text}")
         else:
             self.passed += 1
+
+
+def matching(route: dict[str, Any], paths: Iterable[str]) -> list[str]:
+    pattern = re.sub(r"\\{\w+\\}", "[^/]+", re.escape(route["path"]))
+    return [path for path in paths if re.fullmatch(pattern, path)]
+
+
+def not_compared(run: Run, routes: list[dict[str, Any]]) -> list[str]:
+    """Routes without a successful read answered by Rust: equal answers would prove nothing for them."""
+    if not routes or not run.by_rust:
+        return ["Rust answered nothing, so nothing was compared"]
+    return [
+        f"{route['path']}: no compared 200 answer came from Rust"
+        for route in routes
+        if not sum(run.reads[path] for path in matching(route, run.reads))
+    ]
+
+
+def memory(pid: int | None) -> dict[str, float]:
+    """Resident memory in MB, now and at its highest. Linux only."""
+    status = Path(f"/proc/{pid}/status")
+    if pid is None or not status.is_file():
+        return {}
+    kb = dict(re.findall(r"^(VmRSS|VmHWM):\s+(\d+) kB", status.read_text(), re.MULTILINE))
+    return {"now_mb": round(int(kb["VmRSS"]) / 1024, 1), "highest_mb": round(int(kb["VmHWM"]) / 1024, 1)}
 
 
 async def timing(run: Run, path: str, rounds: int) -> dict[str, float]:
     headers = request_headers(Case("timing", path), run.world)
     row: dict[str, float] = {}
     for name, client in (("python", run.python), ("rust", run.rust)):
+
+        async def get(client: httpx.AsyncClient = client, by: str | None = "rust" if name == "rust" else None) -> None:
+            answer = await client.get(path, headers=headers)
+            if answer.status_code != 200 or answer.headers.get(MARK) != by:
+                raise Setup(f"timing {path}: {answer.status_code}, answered by {answer.headers.get(MARK)}")
+
         for _ in range(10):
-            await client.get(path, headers=headers)
+            await get()
         taken = []
         for _ in range(rounds):
             start = time.perf_counter()
-            await client.get(path, headers=headers)
+            await get()
             taken.append((time.perf_counter() - start) * 1000)
         taken.sort()
         row[f"{name}_ms"] = round(statistics.median(taken), 2)
         row[f"{name}_p95_ms"] = round(taken[int(len(taken) * 0.95)], 2)
         start = time.perf_counter()
         for _ in range(max(1, rounds // 16)):
-            await asyncio.gather(*(client.get(path, headers=headers) for _ in range(16)))
+            await asyncio.gather(*(get() for _ in range(16)))
         row[f"{name}_per_s_16"] = round(16 * max(1, rounds // 16) / (time.perf_counter() - start))
     return row
 
@@ -272,6 +319,8 @@ async def compare(args: argparse.Namespace) -> int:
     if "compare" not in url.rsplit("/", 1)[-1]:
         raise Setup("the database is emptied by this script, so its name must contain 'compare'")
     routes = owned(args.server)
+    if not routes:
+        raise Setup("oe-server owns no enabled route, so there is nothing to compare")
     files = case_files({route["module"] for route in routes})
     db = await asyncpg.connect(url)
     world = World(db, args.scale)
@@ -280,6 +329,7 @@ async def compare(args: argparse.Namespace) -> int:
     await seed_people(world, list(files))
 
     process, base = await start(args.server, args.python)
+    used = {"oe-server after start": memory(process.pid), "python after start": memory(args.python_pid)}
     try:
         async with (
             httpx.AsyncClient(base_url=args.python, timeout=60) as python,
@@ -305,20 +355,20 @@ async def compare(args: argparse.Namespace) -> int:
             for name, file in files.items():
                 paths = {case.path.split("?")[0] for case in file.CASES}
                 for route in (route for route in routes if route["module"] == name):
-                    pattern = re.sub(r"\\{\w+\\}", "[^/]+", re.escape(route["path"]))
-                    mine = [path for path in paths if re.fullmatch(pattern, path)]
+                    mine = matching(route, paths)
                     if not mine:
                         raise Setup(f"no case for {route['path']}")
                     for case in standard_cases(mine[0]):
                         await run.case(name, case)
                 for case in file.CASES:
                     await run.case(name, case)
-            extra = await socket_check(args.python, base, world)
+            extra = await socket_check(args.python, base, world) + not_compared(run, routes)
             times = {
                 route["path"]: await timing(run, route["path"], args.rounds)
                 for route in routes
-                if "{" not in route["path"]
+                if "{" not in route["path"] and not extra
             }
+            used |= {"oe-server at the end": memory(process.pid), "python at the end": memory(args.python_pid)}
     finally:
         process.kill()
 
@@ -326,10 +376,34 @@ async def compare(args: argparse.Namespace) -> int:
     process.kill()
     await db.close()
 
-    print(f"\n{run.passed} cases equal, {run.failed + len(extra)} different, {len(run.intended)} intended differences")
+    for text in extra:
+        print(f"FAILED  {text}")
+    total = run.passed + run.failed
+    print(f"\n{total} cases compared: {run.passed} as expected, {run.failed} different")
+    print(f"{len(run.intended)} of them with an intended difference, {len(extra)} other failures")
     for text in run.intended:
         print(f"  {text}")
-    print("all modules switched back to Python by OE_RUST_OFF: ok\n")
+    for path in sorted(run.by_rust):
+        print(f"answered by Rust: {path}  {run.by_rust[path]} compared answers, {run.reads[path]} of them 200")
+    print("all modules switched back to Python by OE_RUST_OFF: ok")
+    size = round(Path(args.server).stat().st_size / 1e6, 1)
+    conditions = (
+        f"{platform.system()}, {os.cpu_count()} cores, {args.scale} cost rows, {args.rounds} requests per side, "
+        "one at a time, Python first, client and database on the same machine"
+    )
+    print(f"binary {size} MB\nmemory {json.dumps(used)}\ntiming: {conditions}\n")
+    if args.report:
+        report = {
+            "cases": total,
+            "different": run.different + extra,
+            "intended": run.intended,
+            "answered_by_rust": dict(run.by_rust),
+            "timing_ms": times,
+            "timing_conditions": conditions,
+            "memory": used,
+            "binary_mb": size,
+        }
+        Path(args.report).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"{'milliseconds':44} {'python':>8} {'p95':>8} {'rust':>8} {'p95':>8}   per second, 16 at once")
     for path, row in times.items():
         print(
@@ -345,6 +419,8 @@ def main() -> int:
     parser.add_argument("--server", required=True, help="path of the oe-server binary")
     parser.add_argument("--scale", type=int, default=1000, help="rows to seed where volume matters")
     parser.add_argument("--rounds", type=int, default=200, help="requests per side and route for the timing")
+    parser.add_argument("--report", help="write the result as JSON to this file")
+    parser.add_argument("--python-pid", type=int, help="process id of the Python server, to report its memory")
     args = parser.parse_args()
     args.server = str(Path(args.server).resolve())
     try:

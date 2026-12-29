@@ -46,51 +46,99 @@ jobs:
       PORT: "8000"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          components: clippy, rustfmt
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: rust
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: backend/pyproject.toml
+      - name: Install Rust from rust-toolchain.toml
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustc --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: rust
+          cache-on-failure: true
+      # From here on every check runs even when an earlier one failed. The last step sums them up.
       - name: Collect the modules
+        id: modules
         run: python rust/sync_modules.py
       - name: Format
+        id: format
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: cargo fmt --check
+      # The server creates its schema while Rust compiles.
+      - name: Install and launch the Python server
+        id: python
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        run: |
+          mkdir -p frontend/dist && touch frontend/dist/.gitkeep
+          pip install -q -e "backend[dev,server]" websockets
+          cd backend
+          nohup python -m app > "$RUNNER_TEMP/python.log" 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
       - name: Clippy
+        id: clippy
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Tests
+        id: tests
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --locked --no-fail-fast
       - name: Build
+        id: build
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         working-directory: rust
         run: |
           cargo build --release --locked -p oe-server
           ls -l target/release/oe-server
           target/release/oe-server routes
-      - name: Install the Python server
+      - name: Compare with Python
+        id: compare
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        shell: bash
         run: |
-          mkdir -p frontend/dist && touch frontend/dist/.gitkeep
-          pip install -e "backend[dev,server]"
-      - name: Start the Python server
-        working-directory: backend
-        run: |
-          nohup python -m app > "$RUNNER_TEMP/python.log" 2>&1 &
+          up=
           for _ in $(seq 180); do
-            curl -fs http://127.0.0.1:8000/api/health > /dev/null && exit 0
+            curl -fs http://127.0.0.1:8000/api/health > /dev/null && up=1 && break
             sleep 5
           done
-          tail -n 80 "$RUNNER_TEMP/python.log"
-          exit 1
-      - name: Compare with Python
-        run: python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000
+          [ -n "$up" ] || { echo "the Python server did not start"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/report"
+          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
+            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
+            2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
       - name: Python log
-        if: failure()
-        run: tail -n 200 "$RUNNER_TEMP/python.log"
+        if: ${{ !cancelled() && steps.compare.outcome != 'success' }}
+        run: tail -n 200 "$RUNNER_TEMP/python.log" || echo "the Python server was never launched"
+      - name: Upload the comparison report
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-comparison
+          path: ${{ runner.temp }}/report
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Verdict
+        if: ${{ !cancelled() }}
+        run: |
+          failed=0
+          { echo "| check | outcome |"; echo "|---|---|"; } > "$RUNNER_TEMP/verdict.md"
+          while read -r check outcome; do
+            echo "| $check | ${outcome:-not run} |" >> "$RUNNER_TEMP/verdict.md"
+            [ "$outcome" = success ] || failed=1
+          done <<'END'
+          modules ${{ steps.modules.outcome }}
+          format ${{ steps.format.outcome }}
+          clippy ${{ steps.clippy.outcome }}
+          tests ${{ steps.tests.outcome }}
+          build ${{ steps.build.outcome }}
+          python ${{ steps.python.outcome }}
+          compare ${{ steps.compare.outcome }}
+          END
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/verdict.md"
+          exit $failed

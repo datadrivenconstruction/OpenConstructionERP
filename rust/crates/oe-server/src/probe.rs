@@ -44,9 +44,11 @@ pub async fn run(app: Arc<App>) {
         let batch = if app.any_open() { count.div_ceil(ROUND) } else { count };
         for step in 0..batch {
             let module = (next + step) % count;
-            app.set_open(module, look(&app, module).await);
+            let seen = look(&app, module).await;
+            let silent = seen.is_err();
+            app.set_open(module, seen.unwrap_or_default());
             // Python is not up yet: the other modules would say the same.
-            if !app.any_open() {
+            if silent && !app.any_open() {
                 break;
             }
         }
@@ -55,23 +57,29 @@ pub async fn run(app: Arc<App>) {
     }
 }
 
-async fn look(app: &App, module: usize) -> Option<Learned> {
-    let path = app.table.entries.iter().find(|entry| entry.module == module)?.route.path;
-    Some(Learned { http: ask(app, path, "http").await?, https: ask(app, path, "https").await? })
+/// Python did not answer at all.
+struct Silent;
+
+async fn look(app: &App, module: usize) -> Result<Option<Learned>, Silent> {
+    let Some(entry) = app.table.entries.iter().find(|entry| entry.module == module) else { return Ok(None) };
+    let http = ask(app, entry.route.path, "http").await?;
+    let https = ask(app, entry.route.path, "https").await?;
+    Ok(http.zip(https).map(|(http, https)| Learned { http, https }))
 }
 
-async fn ask(app: &App, path: &str, scheme: &str) -> Option<HeaderMap> {
+async fn ask(app: &App, path: &str, scheme: &str) -> Result<Option<HeaderMap>, Silent> {
     let any_id = "00000000-0000-0000-0000-000000000000";
     let path: Vec<&str> = path.split('/').map(|part| if part.starts_with('{') { any_id } else { part }).collect();
     let request = Request::get(format!("http://{}{}", app.settings.upstream, path.join("/")))
         .header("x-forwarded-proto", scheme)
         .body(Body::empty())
-        .ok()?;
-    let answer = tokio::time::timeout(Duration::from_secs(10), app.upstream.request(request)).await.ok()?.ok()?;
+        .map_err(|_| Silent)?;
+    let answer = tokio::time::timeout(Duration::from_secs(10), app.upstream.request(request)).await;
+    let Ok(Ok(answer)) = answer else { return Err(Silent) };
     let (head, body) = answer.into_parts();
     // Read to the end, so that the connection can be used again.
     let _ = body.collect().await;
-    (head.status == StatusCode::UNAUTHORIZED).then(|| fixed(head.headers))
+    Ok((head.status == StatusCode::UNAUTHORIZED).then(|| fixed(head.headers)))
 }
 
 fn fixed(mut headers: HeaderMap) -> HeaderMap {

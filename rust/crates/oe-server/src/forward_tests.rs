@@ -171,9 +171,18 @@ async fn says_when_python_is_gone() {
 
 #[tokio::test]
 async fn opens_a_module_only_while_python_refuses_strangers() {
-    let refuse = Router::new().fallback(|| async { (StatusCode::UNAUTHORIZED, [("x-api-version", "7")], "no") });
+    let refusal = || async { (StatusCode::UNAUTHORIZED, [("x-api-version", "7")], "no") };
+    let refuse = Router::new().fallback(refusal);
+    let last = Table::new(oe_modules::all(), &Switches::default()).unwrap().entries.last().unwrap().route.path;
+    let only_last = Router::new().route(last, any(refusal));
     let closed = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap();
-    for (upstream, opens) in [(listen(refuse).await, true), (listen(Router::new()).await, false), (closed, false)] {
+    let upstreams = [
+        (listen(refuse).await, true),
+        (listen(only_last).await, true),
+        (listen(Router::new()).await, false),
+        (closed, false),
+    ];
+    for (upstream, opens) in upstreams {
         let env = Env::from_pairs(&[("OE_RUST_UPSTREAM", &format!("http://{upstream}"))]);
         let table = Table::new(oe_modules::all(), &Switches::default()).unwrap();
         let app = serve::App::new(Arc::new(Settings::load(&env).unwrap()), table);
