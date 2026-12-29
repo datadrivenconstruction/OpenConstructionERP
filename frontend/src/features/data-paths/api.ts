@@ -115,8 +115,10 @@ export interface MapModule {
   installed: boolean;
   why: string;
   roles: string[];
+  /** Null without a project, and when one of the module's numbers could not be read. */
   count: number | null;
   counts: Record<string, number>;
+  state?: PathState;
 }
 
 export interface HealthItem {

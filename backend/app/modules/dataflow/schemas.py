@@ -130,8 +130,11 @@ class MapModule(BaseModel):
     installed: bool
     why: str = ""
     roles: list[str] = Field(default_factory=list)
-    count: int | None = Field(default=None, description="Records of the declared entities in the project")
+    count: int | None = Field(
+        default=None, description="Records of the declared entities in the project; null when one could not be read"
+    )
     counts: dict[str, int] = Field(default_factory=dict)
+    state: str = Field(default="ok", description="ok|unknown (a number of this module could not be read)")
 
 
 class HealthItem(BaseModel):
