@@ -9,7 +9,7 @@ const FOR: &str = "x-forwarded-for";
 const REAL_IP: &str = "x-real-ip";
 
 /// The networks whose forwarding headers are believed (`TRUSTED_PROXIES`).
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TrustedProxies(Vec<(IpAddr, u32)>);
 
 impl TrustedProxies {
@@ -31,6 +31,8 @@ impl TrustedProxies {
 
     #[must_use]
     pub fn contains(&self, address: IpAddr) -> bool {
+        // A socket that listens on both families reports an IPv4 caller as `::ffff:a.b.c.d`.
+        let address = address.to_canonical();
         self.0.iter().any(|(network, bits)| match (network, address) {
             (IpAddr::V4(n), IpAddr::V4(a)) => (n.to_bits() ^ a.to_bits()).checked_shr(32 - bits).unwrap_or(0) == 0,
             (IpAddr::V6(n), IpAddr::V6(a)) => (n.to_bits() ^ a.to_bits()).checked_shr(128 - bits).unwrap_or(0) == 0,
@@ -43,7 +45,15 @@ impl TrustedProxies {
     ///
     /// Python sees this server as a trusted proxy, so a caller that is not one must not get its
     /// own forwarding headers through.
-    pub fn stamp(&self, headers: &mut HeaderMap, peer: IpAddr) {
+    ///
+    /// Python trusts a caller on its own machine more than one behind a proxy. With `beside_python`
+    /// such a caller, if it comes without forwarding headers, is passed on without any.
+    pub fn stamp(&self, headers: &mut HeaderMap, peer: IpAddr, beside_python: bool) {
+        let peer = peer.to_canonical();
+        let forwarded = ["forwarded", FOR, "x-forwarded-host", "x-forwarded-proto", REAL_IP];
+        if beside_python && peer.is_loopback() && !forwarded.iter().any(|name| headers.contains_key(*name)) {
+            return;
+        }
         let chain = if self.contains(peer) {
             let text = |v: &HeaderValue| v.to_str().ok().filter(|v| !v.trim().is_empty()).map(str::to_owned);
             let mut hops: Vec<String> = headers.get_all(FOR).iter().filter_map(text).collect();
@@ -68,12 +78,36 @@ impl TrustedProxies {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_caller_on_this_machine_stays_one() {
+        let stamped = |name: &'static str, peer: &str, beside_python| {
+            let mut headers = HeaderMap::new();
+            headers.insert(name, HeaderValue::from_static("x"));
+            TrustedProxies::parse(None).stamp(&mut headers, peer.parse().unwrap(), beside_python);
+            headers.contains_key(FOR)
+        };
+        assert!(!stamped("accept", "127.0.0.1", true));
+        assert!(!stamped("accept", "::ffff:127.0.0.1", true));
+        assert!(stamped("accept", "127.0.0.1", false));
+        assert!(stamped("accept", "203.0.113.9", true));
+        for forwarded in ["forwarded", "x-forwarded-host", "x-forwarded-proto", "x-real-ip"] {
+            assert!(stamped(forwarded, "127.0.0.1", true), "{forwarded}");
+        }
+    }
+
+    #[test]
+    fn an_ipv4_caller_on_an_ipv6_socket() {
+        let trusted = TrustedProxies::parse(Some("10.0.0.0/8"));
+        assert!(trusted.contains("::ffff:10.1.2.3".parse().unwrap()));
+        assert!(!trusted.contains("::ffff:11.1.2.3".parse().unwrap()));
+    }
+
     fn stamped(peer: &str, sent: &[(&'static str, &str)]) -> HeaderMap {
         let mut headers = HeaderMap::new();
         for (name, value) in sent {
             headers.append(*name, value.parse().unwrap());
         }
-        TrustedProxies::parse(None).stamp(&mut headers, peer.parse().unwrap());
+        TrustedProxies::parse(None).stamp(&mut headers, peer.parse().unwrap(), false);
         headers
     }
 

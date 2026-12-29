@@ -5,7 +5,7 @@ use std::net::IpAddr;
 use axum::{body::Body, response::Response};
 use http::{
     HeaderMap, HeaderValue, Request, StatusCode, Uri,
-    header::{CONNECTION, CONTENT_TYPE, EXPECT, UPGRADE},
+    header::{CONNECTION, CONTENT_TYPE, EXPECT, TRANSFER_ENCODING, UPGRADE},
 };
 use hyper_util::rt::TokioIo;
 
@@ -54,10 +54,15 @@ pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Res
     let upgrade = wants_upgrade(request.headers());
     let caller = upgrade.as_ref().map(|_| hyper::upgrade::on(&mut request));
     let headers = request.headers_mut();
+    let chunked = headers.contains_key(TRANSFER_ENCODING);
     strip_hop_by_hop(headers);
     // This server already told the caller to go ahead.
     headers.remove(EXPECT);
-    app.settings.trusted.stamp(headers, peer);
+    app.settings.trusted.stamp(headers, peer, app.beside_python);
+    if chunked {
+        // Without it the client would drop the body of a GET whose length is not known.
+        headers.insert(TRANSFER_ENCODING, HeaderValue::from_static("chunked"));
+    }
     if let Some(protocol) = upgrade {
         switch(headers, protocol);
     }
@@ -95,7 +100,7 @@ pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Res
 /// Repeat a read in Python and drop the answer.
 pub async fn repeat(app: &App, peer: IpAddr, uri: &Uri, mut headers: HeaderMap) {
     strip_hop_by_hop(&mut headers);
-    app.settings.trusted.stamp(&mut headers, peer);
+    app.settings.trusted.stamp(&mut headers, peer, app.beside_python);
     let Some(uri) = address(app, uri) else { return };
     let mut request = Request::new(Body::empty());
     *request.uri_mut() = uri;

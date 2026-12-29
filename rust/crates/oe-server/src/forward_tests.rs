@@ -110,6 +110,14 @@ async fn forwards_requests_unchanged() {
 }
 
 #[tokio::test]
+async fn keeps_the_body_of_a_get_without_a_length() {
+    let head = "GET /a HTTP/1.1\r\nHost: h\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n";
+    let answer = raw(pair().await, &format!("{head}5\r\nhello\r\n0\r\n\r\n")).await;
+    assert!(answer.trim_end().ends_with("\n5"), "{answer}");
+    assert!(!answer.contains("x-forwarded-for"), "{answer}");
+}
+
+#[tokio::test]
 async fn an_owned_route_is_forwarded_without_a_database() {
     let answer =
         raw(pair().await, "GET /api/v1/notifications/unread-count/ HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n")
@@ -170,25 +178,32 @@ async fn says_when_python_is_gone() {
 }
 
 #[tokio::test]
-async fn opens_a_module_only_while_python_refuses_strangers() {
+async fn opens_a_route_only_while_python_refuses_strangers() {
     let refusal = || async { (StatusCode::UNAUTHORIZED, [("x-api-version", "7")], "no") };
-    let refuse = Router::new().fallback(refusal);
-    let last = Table::new(oe_modules::all(), &Switches::default()).unwrap().entries.last().unwrap().route.path;
-    let only_last = Router::new().route(last, any(refusal));
+    let starting = || async { StatusCode::SERVICE_UNAVAILABLE };
+    let table = || Table::new(oe_modules::all(), &Switches::default()).unwrap();
+    let paths: Vec<&str> = table().entries.iter().map(|entry| entry.route.path).collect();
+    let last = *paths.last().unwrap();
     let closed = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap();
     let upstreams = [
-        (listen(refuse).await, true),
-        (listen(only_last).await, true),
-        (listen(Router::new()).await, false),
-        (closed, false),
+        (listen(Router::new().fallback(refusal)).await, paths.clone()),
+        (listen(Router::new().route(last, any(refusal))).await, vec![last]),
+        (listen(Router::new()).await, vec![]),
+        (listen(Router::new().fallback(starting)).await, vec![]),
+        (closed, vec![]),
     ];
-    for (upstream, opens) in upstreams {
+    for (upstream, expected) in upstreams {
         let env = Env::from_pairs(&[("OE_RUST_UPSTREAM", &format!("http://{upstream}"))]);
-        let table = Table::new(oe_modules::all(), &Switches::default()).unwrap();
-        let app = serve::App::new(Arc::new(Settings::load(&env).unwrap()), table);
+        let app = serve::App::new(Arc::new(Settings::load(&env).unwrap()), table());
         let probe = tokio::spawn(crate::probe::run(app.clone()));
         tokio::time::sleep(Duration::from_millis(1500)).await;
-        assert_eq!(app.any_open(), opens, "{upstream}");
+        let open: Vec<&str> = paths
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| app.learned(*index).is_some())
+            .map(|(_, path)| *path)
+            .collect();
+        assert_eq!(open, expected, "{upstream}");
         app.close_all();
         assert!(!app.any_open());
         probe.abort();

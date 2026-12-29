@@ -20,8 +20,10 @@ use hyper_util::{
     client::legacy::{Client, connect::HttpConnector},
     rt::{TokioExecutor, TokioTimer},
 };
-use oe_core::{Access, Ctx, Settings, Stop, auth, language, projects};
-use sqlx::PgPool;
+use oe_core::{
+    Access, Ctx, DATABASE_DOWN, Settings, Stop, auth, config::Pools, language, net::TrustedProxies,
+    permissions::Export, projects,
+};
 
 use crate::{
     probe::Learned,
@@ -33,16 +35,24 @@ use crate::{
 /// Says which server answered, when `OE_RUST_MARK=1`.
 pub const MARK: &str = "x-oe-served-by";
 const SLOW: Duration = Duration::from_millis(500);
+/// How long requests go straight to Python after the database could not be reached.
+const PAUSE: Duration = Duration::from_secs(3);
 
 pub struct App {
     pub settings: Arc<Settings>,
     pub table: Table,
-    pub pool: Option<PgPool>,
+    pub pools: Option<Pools>,
+    /// Whether Python runs on this machine and only this machine can reach this server.
+    pub beside_python: bool,
     pub upstream: Client<HttpConnector, Body>,
-    /// Per module: the fixed headers of Python's answers, while the module may be answered here.
+    /// Per route: the fixed headers of Python's answers, while the route may be answered here.
     open: RwLock<Vec<Option<Arc<Learned>>>>,
     /// The fingerprint of the permission matrix Python stated last.
     matrix: RwLock<Option<String>>,
+    /// When the database could not be reached last.
+    unreachable: Mutex<Option<Instant>>,
+    /// Why nothing at all is answered here, as last logged.
+    withheld: Mutex<Option<&'static str>>,
     /// Per route: when the read was last repeated in Python.
     warmed: Mutex<Vec<Option<Instant>>>,
 }
@@ -58,8 +68,11 @@ impl App {
             .pool_idle_timeout(Duration::from_secs(4))
             .build(connector);
         Arc::new(Self {
-            pool: settings.pool(),
-            open: RwLock::new(vec![None; table.modules.len()]),
+            pools: settings.pools(),
+            beside_python: settings.stays_on_this_machine(),
+            open: RwLock::new(vec![None; table.entries.len()]),
+            unreachable: Mutex::default(),
+            withheld: Mutex::default(),
             matrix: RwLock::default(),
             warmed: Mutex::new(vec![None; table.entries.len()]),
             settings,
@@ -73,13 +86,17 @@ impl App {
     }
 
     /// Record what the probe saw.
-    pub fn set_open(&self, module: usize, learned: Option<Learned>) {
+    pub fn set_open(&self, index: usize, learned: Option<Learned>) {
         let now = learned.is_some();
         if let Ok(mut open) = self.open.write() {
-            if open[module].is_some() != now {
-                tracing::info!(module = self.table.modules[module], answered_here = now, "module state changed");
+            if open[index].is_some() != now {
+                tracing::info!(
+                    route = self.table.entries[index].route.path,
+                    answered_here = now,
+                    "route state changed"
+                );
             }
-            open[module] = learned.map(Arc::new);
+            open[index] = learned.map(Arc::new);
         }
     }
 
@@ -100,8 +117,46 @@ impl App {
         }
     }
 
-    fn learned(&self, module: usize) -> Option<Arc<Learned>> {
-        self.open.read().ok()?[module].clone()
+    pub fn learned(&self, index: usize) -> Option<Arc<Learned>> {
+        self.open.read().ok()?[index].clone()
+    }
+
+    /// What Python states about itself, unless the two servers do not fit together.
+    fn state(&self) -> Result<Arc<Export>, &'static str> {
+        let state = match self.settings.matrix.current(self.matrix().as_deref()) {
+            Ok(state) => state,
+            Err(Stop::Forward(reason)) => return Err(reason),
+            Err(Stop::Refuse(_)) => return Err("the state of the Python server is not known"),
+        };
+        let stated = &state.settings;
+        let withheld = if stated.row_level_security {
+            Some("row-level security is enforced")
+        } else if stated.jwt_algorithm != self.settings.keys.algorithm() {
+            Some("JWT_ALGORITHM is not that of the Python server")
+        } else if TrustedProxies::parse(Some(&stated.trusted_proxies)) != self.settings.trusted {
+            Some("TRUSTED_PROXIES is not that of the Python server")
+        } else {
+            None
+        };
+        if let Ok(mut logged) = self.withheld.lock()
+            && *logged != withheld
+        {
+            if let Some(reason) = withheld {
+                tracing::warn!(reason, "every request goes to Python");
+            }
+            *logged = withheld;
+        }
+        withheld.map_or(Ok(state), Err)
+    }
+
+    fn database_is_down(&self) -> bool {
+        self.unreachable.lock().is_ok_and(|at| at.is_some_and(|at| at.elapsed() < PAUSE))
+    }
+
+    fn note_database_down(&self) {
+        if let Ok(mut at) = self.unreachable.lock() {
+            *at = Some(Instant::now());
+        }
     }
 
     fn warm_now(&self, index: usize) -> bool {
@@ -182,10 +237,10 @@ fn path_values(pattern: &'static str, path: &str) -> Vec<(&'static str, String)>
 async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> Result<Response, &'static str> {
     let started = Instant::now();
     let entry = &app.table.entries[index];
-    let pool = app.pool.as_ref().ok_or("no database")?;
-    let learned = app.learned(entry.module).ok_or("Python is not known to serve this module")?;
-    if app.settings.row_level_security {
-        return Err("row-level security is enforced");
+    let pools = app.pools.as_ref().ok_or("no database")?;
+    let learned = app.learned(index).ok_or("Python is not known to serve this route")?;
+    if app.database_is_down() {
+        return Err(DATABASE_DOWN);
     }
     if let Some(reason) = unusual(request) {
         return Err(reason);
@@ -199,25 +254,37 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         Some(_) => return Err("an unusual X-Forwarded-Proto header"),
     };
 
+    let state = app.state()?;
     let request_id = respond::request_id(headers);
     let uri = &request.uri;
     let query = uri.query().unwrap_or_default();
-    let mut ctx = Ctx::new(pool.clone(), app.settings.clone(), "en", path_values(entry.route.path, uri.path()), query);
+    let mut ctx = Ctx::new(
+        pools.work.clone(),
+        app.settings.clone(),
+        state.clone(),
+        "en",
+        path_values(entry.route.path, uri.path()),
+        query,
+    );
     let accept = headers.get(header::ACCEPT_LANGUAGE).and_then(|value| value.to_str().ok());
     ctx.language = language::resolve(ctx.query("locale"), accept);
     let language = ctx.language;
     if matches!(entry.route.access, Access::SignedIn | Access::Permission(_)) && ctx.asks_for_a_project() {
         return Err("a project in the query of a route that does not check one");
     }
-    let matrix = app.matrix();
 
     let work = async {
-        let user = auth::sign_in(&app.settings.keys, pool, headers, entry.segment.as_deref(), &request_id).await?;
+        let segment = entry.segment.as_deref();
+        let user = auth::sign_in(&app.settings.keys, &pools.door, headers, segment, &request_id, &state.key_ids).await;
+        if matches!(user, Err(Stop::Forward(DATABASE_DOWN))) {
+            app.note_database_down();
+        }
+        let user = user?;
         if let Some(key) = entry.route.access.permission() {
-            app.settings.matrix.check(&user.role, key, matrix.as_deref(), app.settings.demo_read_only)?;
+            app.settings.matrix.check(&state, &user.role, key)?;
         }
         if let Access::Project { rule, .. } = entry.route.access {
-            projects::check(pool, ctx.project()?, &user, rule).await?;
+            projects::check(&pools.door, ctx.project()?, &user, rule).await?;
         }
         (entry.route.handler)(ctx, user).await
     };

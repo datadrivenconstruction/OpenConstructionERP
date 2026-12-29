@@ -10,8 +10,8 @@ database schema and its migrations.
     cd rust && cargo run -p oe-server    # listens on 127.0.0.1:8090
     cargo run -p oe-server -- routes --json
 
-It reads the variables of the Python server (`DATABASE_URL`, `JWT_SECRET`, `TRUSTED_PROXIES`,
-the data directory and so on) and its own:
+It reads the environment and the `.env` files of the Python server, and its own variables. A signing
+key in the environment is read at start: restart both servers after changing it.
 
 | Variable | Meaning |
 |---|---|
@@ -19,7 +19,7 @@ the data directory and so on) and its own:
 | `OE_RUST_UPSTREAM` | the Python server, `http://127.0.0.1:8000` |
 | `OE_RUST_OFF`, `OE_RUST_ON` | modules or routes (`costs`, `costs.region_stats`) to give back to Python or to switch on |
 | `OE_RUST_DB_POOL` | database connections, 8 |
-| `OE_RUST_ENV_FILE` | a `.env` file to read as well |
+| `OE_RUST_ENV_FILE` | a `.env` file to read instead of Python's |
 | `OE_RUST_LOG` | log level, `info`; `oe_server=debug` says why a request was forwarded |
 
 ## The rule
@@ -28,9 +28,9 @@ When Rust is not certain of the answer it returns `Stop::Forward` and Python ans
 the module switch, language, headers and database errors are handled for every route. API keys,
 row-level security, `HEAD` and other origins go to Python. The database session is read-only.
 
-Minimum roles come from `permission_registry.json`, which Python writes at start and after every
-change. Without a file that fits the running server, Python decides. `Access::Permission` takes only
-the key: `Access::Permission { key, role }` becomes `Access::Permission(key)`.
+Minimum roles, key ids and shared settings come from `permission_registry.json`, which Python writes
+at start and after every change. Without a file that fits the running server, Python decides. A route
+names only the key, `Access::Permission(key)`; an answer that states a right uses `ctx.holds`.
 
 ## Add a module
 
@@ -40,10 +40,10 @@ the key: `Access::Permission { key, role }` becomes `Access::Permission(key)`.
    parameter needs `Access::Project`, or `Access::NoProject` with a reason; the server does not
    start otherwise. Read the Python router, service, dependencies and side effects first. A route
    that writes stays in Python; one that fills a cache in the Python process uses `warming`.
-3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`. Forward what the
-   Python validation would refuse.
+3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`, stored JSON through
+   `json::record`, timestamps through `moment!`. Forward what the Python validation would refuse.
 4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`.
-5. Run `python rust/sync_modules.py`, then the comparison. No shared file has to be edited.
+5. Run `python rust/sync_modules.py`, commit the lock file and workflow it updates, then compare.
 
 ## Compare with Python
 

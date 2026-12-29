@@ -1,4 +1,5 @@
-//! Role checks against the matrix the running Python server exports.
+//! What the running Python server states about itself: the permission matrix, the ids of its
+//! signing keys and the settings both servers have to agree on.
 //!
 //! Nothing about the matrix is known here. Without an export that certainly describes the
 //! running server, Python decides.
@@ -7,7 +8,7 @@ use std::{
     collections::HashMap,
     fs::Metadata,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -78,12 +79,26 @@ struct File {
     fingerprint: String,
     overrides_mtime_ns: Option<u128>,
     permissions: HashMap<String, String>,
+    key_ids: Vec<String>,
+    settings: Stated,
 }
 
-struct Export {
+/// Settings of the Python server.
+#[derive(Debug, Deserialize)]
+pub struct Stated {
+    pub jwt_algorithm: String,
+    pub row_level_security: bool,
+    pub demo_read_only: bool,
+    pub trusted_proxies: String,
+}
+
+/// The content of a file that describes the running server.
+pub struct Export {
     fingerprint: String,
     overrides: Option<u128>,
     minimum: HashMap<String, Role>,
+    pub key_ids: Vec<String>,
+    pub settings: Stated,
 }
 
 impl Export {
@@ -92,16 +107,24 @@ impl Export {
         let minimum = file.permissions.into_iter().map(|(key, role)| Some((key, Role::exact(&role)?)));
         let minimum = minimum.collect::<Option<_>>()?;
         let known = file.version == VERSION;
-        known.then_some(Self { fingerprint: file.fingerprint, overrides: file.overrides_mtime_ns, minimum })
+        known.then_some(Self {
+            fingerprint: file.fingerprint,
+            overrides: file.overrides_mtime_ns,
+            minimum,
+            key_ids: file.key_ids,
+            settings: file.settings,
+        })
     }
 }
 
-/// The exported permission matrix.
+/// The exported file.
 pub struct Matrix {
     /// The export and the stored edits it was made from.
     files: Option<(PathBuf, PathBuf)>,
-    held: Mutex<Option<(SystemTime, u64, Export)>>,
+    held: Mutex<Option<(SystemTime, u64, Arc<Export>)>>,
 }
+
+const NONE: Stop = Stop::Forward("there is no readable permission export");
 
 fn changed_ns(meta: &Metadata) -> Option<u128> {
     Some(meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos())
@@ -115,21 +138,25 @@ impl Matrix {
         Self { files, held: Mutex::default() }
     }
 
-    /// The minimum role for `permission`. `running` is the fingerprint the Python server states.
-    fn minimum(&self, permission: &str, running: Option<&str>) -> Result<Role, Stop> {
-        const NONE: Stop = Stop::Forward("there is no readable permission export");
-        let (path, overrides) = self.files.as_ref().ok_or(NONE)?;
+    /// The export, if it is that of the server which states the fingerprint `running`.
+    pub fn current(&self, running: Option<&str>) -> Result<Arc<Export>, Stop> {
+        let (path, _) = self.files.as_ref().ok_or(NONE)?;
         let meta = std::fs::metadata(path).map_err(|_| NONE)?;
         let changed = meta.modified().map_err(|_| NONE)?;
         let mut held = self.held.lock().map_err(|_| NONE)?;
         let same = held.as_ref().is_some_and(|(at, length, _)| (*at, *length) == (changed, meta.len()));
         if !same || changed.elapsed().map_or(true, |age| age < YOUNG) {
-            *held = Export::read(path).map(|export| (changed, meta.len(), export));
+            *held = Export::read(path).map(|export| (changed, meta.len(), Arc::new(export)));
         }
         let (_, _, export) = held.as_ref().ok_or(NONE)?;
         if running != Some(export.fingerprint.as_str()) {
             return Err(Stop::Forward("the permission export is not that of the running server"));
         }
+        Ok(export.clone())
+    }
+
+    fn minimum(&self, export: &Export, permission: &str) -> Result<Role, Stop> {
+        let (_, overrides) = self.files.as_ref().ok_or(NONE)?;
         let stored = match std::fs::metadata(overrides) {
             Ok(meta) => Some(changed_ns(&meta).ok_or(NONE)?),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
@@ -142,16 +169,16 @@ impl Matrix {
     }
 
     /// Whether `role` holds `permission`.
-    pub fn check(&self, role: &str, permission: &str, running: Option<&str>, demo: bool) -> Result<(), Stop> {
+    pub fn check(&self, export: &Export, role: &str, permission: &str) -> Result<(), Stop> {
         if role == "admin" {
             return Ok(());
         }
-        let minimum = self.minimum(permission, running)?;
+        let minimum = self.minimum(export, permission)?;
         let held = Role::parse(role);
         if held.is_some_and(|held| held == Role::Admin || held.rank() >= minimum.rank()) {
             return Ok(());
         }
-        if demo {
+        if export.settings.demo_read_only {
             return Err(Stop::Forward("a read-only demo grants some reads beyond the matrix"));
         }
         Err(Refusal::new(StatusCode::FORBIDDEN, format!("Missing permission: {permission}")).into())
@@ -174,12 +201,21 @@ mod tests {
         }
 
         fn export(&self, minimum: &str, version: u32) {
+            self.export_as(minimum, version, false);
+        }
+
+        fn export_as(&self, minimum: &str, version: u32, demo: bool) {
             let overrides = std::fs::metadata(self.0.join("permission_overrides.json")).ok();
             let file = json!({
                 "version": version,
                 "fingerprint": "1.2.3",
                 "overrides_mtime_ns": overrides.map(|meta| u64::try_from(changed_ns(&meta).unwrap()).unwrap()),
                 "permissions": {"costs.read": minimum},
+                "key_ids": ["a"],
+                "settings": {
+                    "jwt_algorithm": "HS256", "row_level_security": false,
+                    "demo_read_only": demo, "trusted_proxies": "127.0.0.1",
+                },
             });
             std::fs::write(self.0.join("permission_registry.json"), file.to_string()).unwrap();
         }
@@ -196,8 +232,9 @@ mod tests {
     }
 
     /// `None` when it is left to Python.
-    fn ask(matrix: &Matrix, role: &str, permission: &str, running: &str, demo: bool) -> Option<bool> {
-        match matrix.check(role, permission, Some(running), demo) {
+    fn ask(matrix: &Matrix, role: &str, permission: &str, running: &str) -> Option<bool> {
+        let export = matrix.current(Some(running)).ok()?;
+        match matrix.check(&export, role, permission) {
             Ok(()) => Some(true),
             Err(Stop::Refuse(refusal)) => {
                 assert_eq!(refusal.detail, format!("Missing permission: {permission}"));
@@ -212,7 +249,7 @@ mod tests {
         let dir = Dir::new();
         dir.export("editor", 1);
         let matrix = dir.matrix();
-        let ask = |role| ask(&matrix, role, "costs.read", "1.2.3", false);
+        let ask = |role| ask(&matrix, role, "costs.read", "1.2.3");
         for role in ["editor", " Estimator ", "manager", "admin", "owner"] {
             assert_eq!(ask(role), Some(true), "{role}");
         }
@@ -228,7 +265,7 @@ mod tests {
     fn a_doubtful_export_is_left_to_python() {
         let dir = Dir::new();
         let matrix = dir.matrix();
-        let ask = |permission, running| ask(&matrix, "manager", permission, running, false);
+        let ask = |permission, running| ask(&matrix, "manager", permission, running);
         assert_eq!(ask("costs.read", "1.2.3"), None);
         dir.export("viewer", 1);
         assert_eq!(ask("costs.read", "1.2.3"), Some(true));
@@ -251,7 +288,7 @@ mod tests {
     #[test]
     fn a_demo_refusal_is_left_to_python() {
         let dir = Dir::new();
-        dir.export("admin", 1);
-        assert_eq!(ask(&dir.matrix(), "viewer", "costs.read", "1.2.3", true), None);
+        dir.export_as("admin", 1, true);
+        assert_eq!(ask(&dir.matrix(), "viewer", "costs.read", "1.2.3"), None);
     }
 }

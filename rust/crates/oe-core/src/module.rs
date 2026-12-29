@@ -4,13 +4,15 @@ use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 
 use sqlx::PgPool;
 
-use crate::{Outcome, Principal, Rule, Settings, Stop};
+use crate::{Outcome, Principal, Rule, Settings, Stop, permissions::Export};
 
 /// What a route has at hand while it answers.
 #[derive(Clone)]
 pub struct Ctx {
     pub pool: PgPool,
     pub settings: Arc<Settings>,
+    /// What the Python server states about itself.
+    pub state: Arc<Export>,
     /// The language of the answer, as in the `Content-Language` header.
     pub language: &'static str,
     path: Vec<(&'static str, String)>,
@@ -22,12 +24,23 @@ impl Ctx {
     pub fn new(
         pool: PgPool,
         settings: Arc<Settings>,
+        state: Arc<Export>,
         language: &'static str,
         path: Vec<(&'static str, String)>,
         query: &str,
     ) -> Self {
         let query = form_urlencoded::parse(query.as_bytes()).into_owned().collect();
-        Self { pool, settings, language, path, query }
+        Self { pool, settings, state, language, path, query }
+    }
+
+    /// Whether the user holds a permission, for an answer that says so. The permission a route
+    /// needs belongs into its [`Access`].
+    pub fn holds(&self, user: &Principal, permission: &str) -> Result<bool, Stop> {
+        match self.settings.matrix.check(&self.state, &user.role, permission) {
+            Ok(()) => Ok(true),
+            Err(Stop::Refuse(_)) => Ok(false),
+            Err(unsure) => Err(unsure),
+        }
     }
 
     /// A query value. When a name is repeated the last one counts, as in Python.

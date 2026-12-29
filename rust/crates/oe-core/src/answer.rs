@@ -74,9 +74,23 @@ impl From<Refusal> for Stop {
     }
 }
 
+/// The reason of a [`Stop::Forward`] when the database cannot be reached at all.
+pub const DATABASE_DOWN: &str = "the database cannot be reached";
+
+fn is_down(error: &sqlx::Error) -> bool {
+    match error {
+        sqlx::Error::PoolTimedOut | sqlx::Error::PoolClosed | sqlx::Error::Io(_) | sqlx::Error::Tls(_) => true,
+        // No room for a connection, or the server is starting or stopping.
+        sqlx::Error::Database(error) => {
+            error.code().is_some_and(|code| code.starts_with("53") || code.starts_with("57P"))
+        }
+        _ => false,
+    }
+}
+
 impl From<sqlx::Error> for Stop {
     fn from(error: sqlx::Error) -> Self {
         tracing::warn!(%error, "database query failed, the request goes to Python");
-        Self::Forward("database error")
+        Self::Forward(if is_down(&error) { DATABASE_DOWN } else { "database error" })
     }
 }

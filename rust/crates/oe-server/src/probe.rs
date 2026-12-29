@@ -1,5 +1,5 @@
-//! Watches the Python server: is it up, does it serve the module, which fixed headers does it
-//! add. A module is answered here only while Python is known to refuse an anonymous call to it
+//! Watches the Python server: is it up, does it serve the route, which fixed headers does it
+//! add. A route is answered here only while Python is known to refuse an anonymous call to it
 //! with 401, so a starting server, a missing module or a changed route all stay with Python.
 
 use std::{sync::Arc, time::Duration};
@@ -11,7 +11,7 @@ use http_body_util::BodyExt;
 use crate::serve::App;
 
 const TICK: Duration = Duration::from_secs(2);
-/// Every module is looked at again within this many ticks.
+/// Every route is looked at again within this many ticks.
 const ROUND: usize = 15;
 
 /// Python states the fingerprint of its permission matrix to whoever sends `ASK`.
@@ -34,7 +34,7 @@ const PER_ANSWER: &[&str] = &[
     "x-response-time",
 ];
 
-/// What Python adds to every answer of a module, over HTTP and over HTTPS.
+/// What Python adds to every answer of a route, over HTTP and over HTTPS.
 #[derive(Clone)]
 pub struct Learned {
     pub http: HeaderMap,
@@ -42,18 +42,20 @@ pub struct Learned {
 }
 
 pub async fn run(app: Arc<App>) {
-    let count = app.table.modules.len();
+    let count = app.table.entries.len();
     let mut next = 0;
     loop {
         let batch = if app.any_open() { count.div_ceil(ROUND) } else { count };
         for step in 0..batch {
-            let module = (next + step) % count;
-            let seen = look(&app, module).await;
-            let silent = seen.is_err();
-            app.set_open(module, seen.unwrap_or_default());
-            // Python is not up yet: the other modules would say the same.
-            if silent && !app.any_open() {
-                break;
+            let index = (next + step) % count;
+            match look(&app, index).await {
+                Ok(learned) => app.set_open(index, learned),
+                Err(No::Answer) => app.set_open(index, None),
+                // The other routes would say the same.
+                Err(No::Server) => {
+                    app.close_all();
+                    break;
+                }
             }
         }
         next = (next + batch) % count.max(1);
@@ -61,26 +63,33 @@ pub async fn run(app: Arc<App>) {
     }
 }
 
-/// Python did not answer at all.
-struct Silent;
+enum No {
+    /// This call was not answered in time.
+    Answer,
+    /// Python is not there, or it is still starting.
+    Server,
+}
 
-async fn look(app: &App, module: usize) -> Result<Option<Learned>, Silent> {
-    let Some(entry) = app.table.entries.iter().find(|entry| entry.module == module) else { return Ok(None) };
-    let http = ask(app, entry.route.path, "http").await?;
-    let https = ask(app, entry.route.path, "https").await?;
+async fn look(app: &App, index: usize) -> Result<Option<Learned>, No> {
+    let path = app.table.entries[index].route.path;
+    let http = ask(app, path, "http").await?;
+    let https = ask(app, path, "https").await?;
     Ok(http.zip(https).map(|(http, https)| Learned { http, https }))
 }
 
-async fn ask(app: &App, path: &str, scheme: &str) -> Result<Option<HeaderMap>, Silent> {
+async fn ask(app: &App, path: &str, scheme: &str) -> Result<Option<HeaderMap>, No> {
     let any_id = "00000000-0000-0000-0000-000000000000";
     let path: Vec<&str> = path.split('/').map(|part| if part.starts_with('{') { any_id } else { part }).collect();
     let request = Request::get(format!("http://{}{}", app.settings.upstream, path.join("/")))
         .header("x-forwarded-proto", scheme)
         .header(ASK, "probe")
         .body(Body::empty())
-        .map_err(|_| Silent)?;
+        .map_err(|_| No::Answer)?;
     let answer = tokio::time::timeout(Duration::from_secs(10), app.upstream.request(request)).await;
-    let Ok(Ok(answer)) = answer else { return Err(Silent) };
+    let answer = answer.map_err(|_| No::Answer)?.map_err(|_| No::Server)?;
+    if answer.status() == StatusCode::SERVICE_UNAVAILABLE {
+        return Err(No::Server);
+    }
     let (head, body) = answer.into_parts();
     let fingerprint = head.headers.get(FINGERPRINT).and_then(|value| value.to_str().ok()).map(str::to_owned);
     app.set_matrix(fingerprint);

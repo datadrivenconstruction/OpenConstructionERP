@@ -6,6 +6,7 @@
 pub mod answer;
 pub mod auth;
 pub mod config;
+pub mod json;
 pub mod language;
 pub mod module;
 pub mod money;
@@ -15,7 +16,7 @@ pub mod permissions;
 pub mod projects;
 pub mod text;
 
-pub use answer::{Outcome, Refusal, Reply, Stop};
+pub use answer::{DATABASE_DOWN, Outcome, Refusal, Reply, Stop};
 pub use auth::Principal;
 pub use config::Settings;
 pub use module::{Access, Ctx, Module, Route, State};

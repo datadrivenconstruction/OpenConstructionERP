@@ -100,6 +100,12 @@ impl KeyRing {
         }
     }
 
+    /// The configured algorithm.
+    #[must_use]
+    pub fn algorithm(&self) -> &str {
+        &self.name
+    }
+
     fn key(&self, id: &str) -> Option<Key> {
         if let Some(key) = self.keys.iter().find(|key| key.id == id) {
             return Some(key.clone());
@@ -116,7 +122,9 @@ impl KeyRing {
     }
 
     /// Check a token of the shape the Python server issues. `now` is in Unix seconds.
-    fn verify(&self, token: &str, now: i64, request_id: &str) -> Result<Claims, Stop> {
+    ///
+    /// `known` are the ids of the keys Python accepts. Python answers 401 to any other.
+    fn verify(&self, token: &str, now: i64, request_id: &str, known: &[String]) -> Result<Claims, Stop> {
         const ODD: Stop = Stop::Forward("a token of unknown shape");
         let algorithm = self.algorithm.ok_or(Stop::Forward("a signing algorithm this server does not check"))?;
         let mut parts = token.split('.');
@@ -141,12 +149,17 @@ impl KeyRing {
         if ["nbf", "aud", "iss", "crit", "oe_mod", "tenant_id"].iter().any(|name| claims.contains_key(*name)) {
             return Err(Stop::Forward("a token with claims this server does not check"));
         }
+        let rejected =
+            || Stop::from(Refusal::unauthorized(format!("Invalid or expired token (request_id: {request_id})")));
+        if !known.iter().any(|id| id == kid) {
+            tracing::warn!(request_id, "JWT decode rejected: unknown signing key id");
+            return Err(rejected());
+        }
         let key = self.key(kid).ok_or(Stop::Forward("a signing key this server does not know"))?;
         let signature = URL_SAFE_NO_PAD.decode(signature).map_err(|_| ODD)?;
         let signed = &token.as_bytes()[..header.len() + 1 + body.len()];
-        let rejected =
-            || Stop::from(Refusal::unauthorized(format!("Invalid or expired token (request_id: {request_id})")));
         if !signature_matches(algorithm, &key.secret, signed, &signature) {
+            tracing::warn!(request_id, "JWT decode rejected: signature verification failed");
             return Err(rejected());
         }
 
@@ -167,6 +180,7 @@ impl KeyRing {
             Some(value) => Some(value.as_i64().filter(|iat| *iat <= now).ok_or(ODD)?),
         };
         if expires <= now {
+            tracing::debug!(request_id, "JWT decode rejected: expired");
             return Err(rejected());
         }
         let kind = kind.unwrap_or_else(|| "access".to_owned());
@@ -251,10 +265,11 @@ pub async fn sign_in(
     headers: &HeaderMap,
     segment: Option<&str>,
     request_id: &str,
+    known: &[String],
 ) -> Result<Principal, Stop> {
     let token = bearer(headers)?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
-    let claims = keys.verify(token, i64::try_from(now).unwrap_or(i64::MAX), request_id)?;
+    let claims = keys.verify(token, i64::try_from(now).unwrap_or(i64::MAX), request_id, known)?;
     let account: Option<Account> =
         sqlx::query_as(ACCOUNT).bind(&claims.subject).bind(claims.session.as_deref()).fetch_optional(pool).await?;
     let metadata = match account.as_ref().and_then(|account| account.metadata.as_deref()) {
@@ -298,6 +313,20 @@ mod tests {
     const OLD: &str = "previous-secret-0123456789-012345678";
     const USER: &str = "0b9d0c52-6f0b-4b38-8b1e-0d8a3f0d9a11";
 
+    fn known() -> Vec<String> {
+        [SECRET, OLD].map(|secret| Key::new(secret).id).to_vec()
+    }
+
+    #[test]
+    fn a_key_python_does_not_know_is_refused() {
+        let token = signed(SECRET, &claims(json!({})));
+        assert!(matches!(ring().verify(&token, NOW, "rid", &[]), Err(Stop::Refuse(_))));
+        let other = "another-secret-0123456789-0123456789";
+        let known = [Key::new(other).id];
+        let token = signed(other, &claims(json!({})));
+        assert!(matches!(ring().verify(&token, NOW, "rid", &known), Err(Stop::Forward(_))));
+    }
+
     fn ring() -> KeyRing {
         KeyRing::new("HS256", Some(SECRET), &format!(" {OLD} ,, "), None)
     }
@@ -322,7 +351,7 @@ mod tests {
     }
 
     fn outcome(token: &str) -> String {
-        match ring().verify(token, NOW, "rid") {
+        match ring().verify(token, NOW, "rid", &known()) {
             Ok(_) => "ok".into(),
             Err(Stop::Refuse(refusal)) => refusal.detail.as_str().unwrap().to_owned(),
             Err(Stop::Forward(_)) => "forward".into(),
@@ -331,7 +360,7 @@ mod tests {
 
     #[test]
     fn accepts_the_current_and_the_previous_secret() {
-        let good = ring().verify(&signed(SECRET, &claims(json!({}))), NOW, "rid").unwrap();
+        let good = ring().verify(&signed(SECRET, &claims(json!({}))), NOW, "rid", &known()).unwrap();
         assert_eq!(
             good,
             Claims {
@@ -352,8 +381,10 @@ mod tests {
         let (body, _) = good.rsplit_once('.').unwrap();
         assert_eq!(outcome(&format!("{body}.{}", URL_SAFE_NO_PAD.encode([0u8; 32]))), rejected);
         assert_eq!(outcome(&format!("{body}.{}", URL_SAFE_NO_PAD.encode([0u8; 8]))), rejected);
+        let unknown = json!({"alg": "HS256", "typ": "JWT", "kid": "0000000000000000"});
+        assert_eq!(outcome(&token(SECRET, &unknown, &claims(json!({})))), rejected);
         let refresh = signed(SECRET, &claims(json!({"type": "refresh"})));
-        assert_eq!(ring().verify(&refresh, NOW, "rid").unwrap().kind, "refresh");
+        assert_eq!(ring().verify(&refresh, NOW, "rid", &known()).unwrap().kind, "refresh");
     }
 
     #[test]
@@ -364,7 +395,6 @@ mod tests {
             json!({"alg": "none", "typ": "JWT", "kid": kid}),
             json!({"alg": "HS512", "typ": "JWT", "kid": kid}),
             json!({"alg": "HS256", "typ": "JWT"}),
-            json!({"alg": "HS256", "typ": "JWT", "kid": "0000000000000000"}),
             json!({"alg": "HS256", "typ": "JWT", "kid": kid, "crit": ["x"]}),
         ] {
             assert_eq!(outcome(&token(SECRET, &header, &good)), "forward", "{header}");

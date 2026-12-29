@@ -46,6 +46,19 @@ fn routes(json: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// Ctrl-C, or the signal a service manager or container sends.
+async fn asked_to_stop() {
+    #[cfg(unix)]
+    if let Ok(mut terminate) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {}
+            _ = terminate.recv() => {}
+        }
+        return;
+    }
+    let _ = tokio::signal::ctrl_c().await;
+}
+
 #[tokio::main]
 async fn serve() -> Result<(), String> {
     let filter = EnvFilter::try_from_env("OE_RUST_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
@@ -68,7 +81,7 @@ async fn serve() -> Result<(), String> {
         .map_err(|error| format!("cannot listen on {}: {error}", settings.listen))?;
     let app = serve::App::new(settings, table);
     tracing::info!(listen = app.settings.listen, upstream = app.settings.upstream, "oe-server is ready");
-    if app.pool.is_none() {
+    if app.pools.is_none() {
         tracing::warn!("no DATABASE_URL: every request goes to Python");
     } else {
         tokio::spawn(probe::run(app.clone()));
@@ -76,7 +89,8 @@ async fn serve() -> Result<(), String> {
     let service = serve::router(app).into_make_service_with_connect_info::<SocketAddr>();
     axum::serve(listener, service)
         .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
+            asked_to_stop().await;
+            tracing::info!("stopping: running requests may finish");
             // An open event stream would otherwise hold the process for as long as it lasts.
             tokio::spawn(async {
                 tokio::time::sleep(std::time::Duration::from_secs(5)).await;

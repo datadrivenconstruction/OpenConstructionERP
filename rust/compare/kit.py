@@ -154,7 +154,7 @@ def standard_cases(path: str) -> list[Case]:
         case("session not on file", expect=0, claims={"sid": "never-seen"}),
         case("session of someone else", who="ben", expect=0, claims={"sid": "signed-out"}),
         case("previous signing key", expect=0, token=lambda _: "previous"),
-        case("unknown signing key", expect=401, by="python", token=lambda _: "unknown"),
+        case("unknown signing key", expect=401, token=lambda _: "unknown"),
         case("token without a type", expect=0, claims={"type": None}),
         case("German", expect=0, headers={"Accept-Language": "de-AT, en;q=0.5"}),
         case("Traditional Chinese", expect=0, headers={"Accept-Language": "zh-TW, ja;q=0.3"}),

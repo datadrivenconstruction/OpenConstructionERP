@@ -1,6 +1,11 @@
 //! Settings, read from the same variables as the Python server.
 
-use std::{collections::HashMap, path::PathBuf, str::FromStr, time::Duration};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    str::FromStr,
+    time::Duration,
+};
 
 use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions, PgSslMode};
 
@@ -17,13 +22,13 @@ pub struct Env {
 }
 
 impl Env {
-    /// The process environment plus, when `OE_RUST_ENV_FILE` names one, a `.env` file.
+    /// The process environment plus the `.env` files Python reads, or the one `OE_RUST_ENV_FILE` names.
     pub fn load() -> Result<Self, String> {
         let process: HashMap<String, String> = std::env::vars_os()
             .filter_map(|(k, v)| Some((k.to_str()?.to_uppercase(), v.into_string().ok()?)))
             .collect();
         let file = match process.get("OE_RUST_ENV_FILE").filter(|path| !path.is_empty()) {
-            None => HashMap::new(),
+            None => beside_python().map(|root| env_files(&root)).unwrap_or_default(),
             Some(path) => {
                 parse_env_file(&std::fs::read_to_string(path).map_err(|e| format!("OE_RUST_ENV_FILE {path}: {e}"))?)
             }
@@ -51,14 +56,19 @@ impl Env {
     fn own(&self, name: &str) -> Option<&str> {
         self.process.get(name).or_else(|| self.file.get(name)).map(|v| v.trim()).filter(|v| !v.is_empty())
     }
+}
 
-    /// Anything but a clear "no" counts as switched on: each flag read here only narrows what
-    /// this server answers itself.
-    fn flag(&self, name: &str) -> bool {
-        self.shared(name).is_some_and(|value| {
-            !matches!(value.trim().to_lowercase().as_str(), "" | "0" | "false" | "no" | "off" | "f" | "n")
-        })
-    }
+/// The checkout this server is started in or was built in, if there is one.
+fn beside_python() -> Option<PathBuf> {
+    let starts = [std::env::current_dir().ok(), std::env::current_exe().ok()];
+    let is_root = |dir: &&Path| dir.join("backend/app/config.py").is_file();
+    starts.iter().flatten().find_map(|start| start.ancestors().find(is_root).map(Path::to_path_buf))
+}
+
+/// Python's two files. The second one wins.
+fn env_files(root: &Path) -> HashMap<String, String> {
+    let read = |name| std::fs::read_to_string(root.join(name)).unwrap_or_default();
+    ["backend/.env", ".env"].into_iter().flat_map(|name| parse_env_file(&read(name))).collect()
 }
 
 fn parse_env_file(text: &str) -> HashMap<String, String> {
@@ -107,8 +117,6 @@ pub struct Settings {
     pub pool_size: u32,
     pub keys: KeyRing,
     pub trusted: TrustedProxies,
-    pub row_level_security: bool,
-    pub demo_read_only: bool,
     pub matrix: Matrix,
 }
 
@@ -133,23 +141,28 @@ impl Settings {
             pool_size,
             keys: key_ring(env, data_dir),
             trusted: TrustedProxies::parse(env.shared("TRUSTED_PROXIES")),
-            row_level_security: env.flag("RLS_ENFORCE"),
-            demo_read_only: env.flag("DEMO_READ_ONLY"),
             matrix: Matrix::new(state_dir(env).as_deref()),
         })
     }
 
-    /// The pool. It connects on first use, so a database that starts late is not an error.
+    /// Whether Python runs on this machine and only this machine can reach this server.
     #[must_use]
-    pub fn pool(&self) -> Option<PgPool> {
-        let options = self.database.clone()?;
-        Some(
+    pub fn stays_on_this_machine(&self) -> bool {
+        is_loopback(&self.listen) && is_loopback(&self.upstream)
+    }
+
+    /// The connections. They are made on first use, so a database that starts late is no error.
+    #[must_use]
+    pub fn pools(&self) -> Option<Pools> {
+        let options = self.database.as_ref()?;
+        let pool = |size| {
             PgPoolOptions::new()
-                .max_connections(self.pool_size)
-                .acquire_timeout(Duration::from_secs(5))
+                .max_connections(size)
+                .acquire_timeout(Duration::from_secs(1))
                 .idle_timeout(Duration::from_secs(300))
-                .connect_lazy_with(options),
-        )
+                .connect_lazy_with(options.clone())
+        };
+        Some(Pools { door: pool(self.pool_size.div_ceil(2)), work: pool((self.pool_size / 2).max(1)) })
     }
 }
 
@@ -166,6 +179,20 @@ fn state_dir(env: &Env) -> Option<PathBuf> {
         Ok(rest) => Some(std::env::home_dir()?.join(rest)),
         Err(_) => Some(dir),
     }
+}
+
+/// Two pools, so that slow reads cannot keep others from signing in.
+pub struct Pools {
+    /// For sign-in and the project check.
+    pub door: PgPool,
+    /// For the routes.
+    pub work: PgPool,
+}
+
+/// Whether `host:port` is an address no other machine can reach.
+fn is_loopback(address: &str) -> bool {
+    let host = address.rsplit_once(':').map_or(address, |(host, _)| host).trim_matches(['[', ']']);
+    host == "localhost" || host.parse().is_ok_and(|ip: std::net::IpAddr| ip.is_loopback())
 }
 
 fn directory(env: &Env, names: &[&str]) -> Option<PathBuf> {
@@ -206,7 +233,11 @@ fn database(env: &Env) -> Result<Option<PgConnectOptions>, String> {
     let local = matches!(options.get_host(), "localhost" | "127.0.0.1" | "::1" | "[::1]");
     let options = if local { options.ssl_mode(PgSslMode::Disable) } else { options };
     // Only reads are ported. PostgreSQL holds this server to that until writes are.
-    Ok(Some(options.application_name("oe-server").options([("default_transaction_read_only", "on")])))
+    Ok(Some(
+        options
+            .application_name("oe-server")
+            .options([("default_transaction_read_only", "on"), ("statement_timeout", "5000")]),
+    ))
 }
 
 #[cfg(test)]
@@ -220,9 +251,8 @@ mod tests {
     #[test]
     fn bare_names_win_over_prefixed_ones() {
         let both = env(&[("RLS_ENFORCE", "false"), ("OE_RLS_ENFORCE", "true")]);
-        assert!(!both.flag("RLS_ENFORCE"));
-        assert!(env(&[("OE_RLS_ENFORCE", "1")]).flag("RLS_ENFORCE"));
-        assert!(env(&[("RLS_ENFORCE", "maybe")]).flag("RLS_ENFORCE"));
+        assert_eq!(both.shared("RLS_ENFORCE"), Some("false"));
+        assert_eq!(env(&[("OE_RLS_ENFORCE", "1")]).shared("RLS_ENFORCE"), Some("1"));
     }
 
     #[test]
@@ -254,6 +284,28 @@ mod tests {
         let list = source.split_once("_JWT_KNOWN_WEAK_SECRETS = frozenset(").unwrap().1.split_once('}').unwrap().0;
         let python: Vec<&str> = list.split('"').skip(1).step_by(2).collect();
         assert_eq!(python, WEAK_SECRETS);
+    }
+
+    #[test]
+    fn addresses_of_this_machine() {
+        for here in ["127.0.0.1:8090", "localhost:80", "[::1]:8090", "127.0.0.1"] {
+            assert!(is_loopback(here), "{here}");
+        }
+        for open in ["0.0.0.0:8090", "[::]:8090", "backend:8000", "10.0.0.1:80"] {
+            assert!(!is_loopback(open), "{open}");
+        }
+    }
+
+    #[test]
+    fn reads_the_env_files_of_python() {
+        assert!(beside_python().unwrap().join("rust/Cargo.toml").is_file());
+        let root = std::env::temp_dir().join(format!("oe-env-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(root.join("backend")).unwrap();
+        std::fs::write(root.join("backend/.env"), "A=1\nB=1").unwrap();
+        std::fs::write(root.join(".env"), "B=2").unwrap();
+        let both = env_files(&root);
+        std::fs::remove_dir_all(root).unwrap();
+        assert_eq!((both["A"].as_str(), both["B"].as_str()), ("1", "2"));
     }
 
     #[test]
