@@ -1250,6 +1250,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-quality_concept"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-rebar_schedule"
 version = "0.1.0"
 dependencies = [
@@ -1407,6 +1417,7 @@ dependencies = [
  "oe-mod-projects",
  "oe-mod-punchlist",
  "oe-mod-qms",
+ "oe-mod-quality_concept",
  "oe-mod-rebar_schedule",
  "oe-mod-resources",
  "oe-mod-rfi",
