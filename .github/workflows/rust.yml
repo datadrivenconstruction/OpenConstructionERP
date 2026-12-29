@@ -84,6 +84,10 @@ on:
       # End of the written part.
       - "backend/tests/unit/test_rust_port.py"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Quick check of these modules, such as ncr,rfi. Empty for the full comparison."
+        default: ""
 
 permissions:
   contents: read
@@ -93,11 +97,11 @@ concurrency:
   cancel-in-progress: true
 
 # A push to a branch gets the quick job: the changed modules only, which is not enough to join it.
-# main, wip/rust-base-** and a manual start get the full comparison.
+# main, wip/rust-base-** and a manual start without modules get the full comparison.
 jobs:
   quick:
     name: Quick check of the changed modules
-    if: ${{ github.event_name == 'push' && startsWith(github.ref_name, 'wip/rust-') && !startsWith(github.ref_name, 'wip/rust-base-') }}
+    if: ${{ (github.event_name == 'push' && startsWith(github.ref_name, 'wip/rust-') && !startsWith(github.ref_name, 'wip/rust-base-')) || inputs.only != '' }}
     concurrency:
       group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
       queue: max
@@ -188,7 +192,13 @@ jobs:
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.only }}
         run: |
+          if [ -n "$ONLY" ]; then
+            [[ "$ONLY" =~ ^[a-z0-9_,]+$ ]] || { echo "module names, separated by commas"; exit 1; }
+            printf 'only=%s\ntime=%s\npython=false\n' "$ONLY" "$ONLY" | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
           base=$(git ls-remote --heads origin 'wip/rust-base-*' main | sort -k2 | tail -n 1)
           head=${base%%[[:space:]]*}
           from=$(gh api "repos/$GITHUB_REPOSITORY/compare/$head...$GITHUB_SHA?per_page=1" --jq .merge_base_commit.sha)
@@ -310,7 +320,7 @@ jobs:
   # The full comparison. Its jobs hold all slots for a while, so that it ends soon.
   build:
     name: Rust checks and build
-    if: ${{ github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-') }}
+    if: ${{ inputs.only == '' && (github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-')) }}
     concurrency:
       group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
       queue: max
@@ -346,7 +356,7 @@ jobs:
           retention-days: 3
   python-tests:
     name: Python tests of the shared code
-    if: ${{ github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-') }}
+    if: ${{ inputs.only == '' && (github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-')) }}
     concurrency:
       group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 2 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 3 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 4 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 5 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 1 }}
       queue: max
@@ -444,7 +454,7 @@ jobs:
   complete:
     name: Rust checks and comparison with Python
     needs: [build, python-tests, cases, timing]
-    if: ${{ !cancelled() && (github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-')) }}
+    if: ${{ !cancelled() && inputs.only == '' && (github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-')) }}
     concurrency:
       group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 5 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 1 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 2 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 3 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 4 }}
       queue: max

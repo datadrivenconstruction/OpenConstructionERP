@@ -81,6 +81,7 @@ same data, and every changed row and event has to be equal (`writes.py`).
 
 A push to `wip/rust-**` gets the quick check: every case of the modules the branch changed or can
 reach (`choose.py`), and the time of the routes of the changed ones. It says "QUICK ... not enough to
-join". `main`, `wip/rust-base-**` and a manual start get the full comparison in parallel parts, and
+join". `main`, `wip/rust-base-**` and a manual start without modules get the full comparison in parallel parts, and
 `complete.py` fails unless every route was compared and every read timed exactly once. The quick
-check by hand is `--only ncr,rfi --time ncr --rounds 12`.
+check of modules you name is `gh workflow run rust.yml --ref <branch> -f only=ncr,rfi`, or `--only
+ncr,rfi --rounds 12` on your own servers.
