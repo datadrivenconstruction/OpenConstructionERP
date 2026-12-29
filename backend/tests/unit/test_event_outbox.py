@@ -11,6 +11,7 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import event as sa_event
 from sqlalchemy import insert, select, text
+from sqlalchemy.exc import DBAPIError
 
 from app.core import event_outbox
 from app.core.audit_log import AuditContext, get_audit_context, set_audit_context
@@ -204,7 +205,7 @@ async def test_a_consumer_that_lost_its_lock_stops_before_the_next_subscriber(en
     cut_off.__qualname__ = "first"
     await put(engine, 1)
     outbox, _ = consumer(engine, cut_off, recorder("second", seen))
-    with pytest.raises(Exception, match=r"clos|terminat"):
+    with pytest.raises(DBAPIError):
         await outbox.run()
     assert seen == [("first", 1)]
     again, _ = consumer(engine, recorder("first", seen), recorder("second", seen))
