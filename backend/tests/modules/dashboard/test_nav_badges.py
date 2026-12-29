@@ -152,7 +152,7 @@ async def test_every_due_tender_is_counted_however_many_there_are(session: Async
 
     badges = await compute_nav_badges(session, {proj.id}, str(owner.id), today=TODAY)
 
-    assert badges["/tendering"] == {"count": 5, "kind": "due", "tone": "danger", "due_in_days": 0}
+    assert badges["/tendering"] == {"count": 6, "kind": "due", "tone": "danger", "due_in_days": 0}
 
 
 @pytest.mark.asyncio
