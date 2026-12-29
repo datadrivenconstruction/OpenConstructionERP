@@ -13,6 +13,10 @@ PREFIX = "oe_schedule_advanced_"
 TABLES = [
     PREFIX + name
     for name in (
+        "takt_activity",
+        "takt_location",
+        "takt_schedule",
+        "baseline",
         "rnc",
         "commitment",
         "weekly_plan",
@@ -22,23 +26,191 @@ TABLES = [
         "calendar",
         "master_schedule",
     )
+] + [
+    "oe_schedule_activity",
+    "oe_schedule_schedule",
+    "oe_rfi_rfi",
+    "oe_submittals_submittal",
+    "oe_procurement_goods_receipt",
+    "oe_procurement_po",
 ]
 API = "/api/v1/schedule-advanced"
 ID = "1ea00000-0000-4000-8000-0000000000{:02d}"
 MASTER, PHASE, AHEAD, HELD, WEEK, PROMISE, REASON = (ID.format(i) for i in range(1, 8))
 LOOSE, CALENDAR, FOREIGN_CALENDAR, ODD_CALENDAR = (ID.format(i) for i in range(8, 12))
 NOW_AHEAD, LONG_WEEK = ID.format(12), ID.format(13)
+BOARD, BOARD_AHEAD, BOARD_WEEK = ID.format(14), ID.format(15), ID.format(16)
+KEPT, TAKT, FOREIGN_KEPT, FOREIGN_TAKT = (ID.format(i) for i in range(30, 34))
 UNKNOWN = ID.format(99)
 TODAY = datetime.now(UTC).date()
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 LARGE = [f"{API}/commitments/?week_plan_id={LONG_WEEK}"]
 CURRENT = f"{API}/look-aheads/current?master_schedule_id={MASTER}"
+DASHBOARD = f"{API}/dashboard/project/{{shared}}"
+PERIOD = "period_start=2020-01-01&period_end=2031-12-31"
 
 
 #: The programme of the generated chain, which ann may open.
 OWN = ROWS[PREFIX + "master_schedule"][0]["id"]
-QUERY = {f"{API}/look-aheads/current": f"?master_schedule_id={OWN}"}
-BASE = {API + "/calendars/{cid}": f"{API}/calendars/{CALENDAR}"}
+QUERY = {
+    f"{API}/look-aheads/current": f"?master_schedule_id={OWN}",
+    f"{API}/rncs/pareto": f"&{PERIOD}",
+}
+BASE = {
+    API + "/calendars/{cid}": f"{API}/calendars/{CALENDAR}",
+    API + "/dashboard/project/{project_id}/rnc-pareto": f"{DASHBOARD}/rnc-pareto?{PERIOD}",
+}
+
+
+PLAIN: dict[str, dict[str, Any]] = {
+    "takt_schedule": {
+        "description": "",
+        "target_cycle_days": 7,
+        "takt_rhythm_tolerance_days": 1,
+        "location_sequence_count": 0,
+        "status": "draft",
+    },
+    "baseline": {"snapshot": "[]", "notes": "", "status": "active"},
+}
+
+
+async def board_rows(world: World, like: Any) -> None:
+    """A programme with a schedule under it, so that the board, the log and the charts have work."""
+    project = world.projects["shared"]
+    ann = world.people["ann"]
+
+    def moment(minutes: int) -> datetime:
+        return START + timedelta(minutes=minutes)
+
+    def near(days: int) -> date:
+        return TODAY + timedelta(days=days)
+
+    await like("master_schedule", id=BOARD, project_id=project, name="Ausbau", status="active", created_at=moment(2))
+    await like(
+        "look_ahead", id=BOARD_AHEAD, master_schedule_id=BOARD, period_start=date(2026, 3, 4),
+        period_end=date(2026, 3, 29),
+    )  # fmt: skip
+
+    programme = ID.format(41)
+    await world.add(
+        "oe_schedule_schedule", id=programme, project_id=project, name="board", schedule_type="master",
+        description="", status="active", metadata="{}",
+    )  # fmt: skip
+    tasks = [ID.format(50 + i) for i in range(9)]
+    spans = [
+        ("Estrich", "2026-03-09", "2026-03-20", "33.30", None),
+        ("Anstrich", "2026-03-09", "2026-03-13", "", None),
+        ("Zargen", "2026-02-02", "2026-03-04", "0", None),
+        ("parent", "2026-03-02", "2026-03-27", "0", None),
+        ("child", "2026-03-23T00:00:00", "2026-04-10", "100", 3),
+        ("before", "2026-01-05", "2026-03-03", "0", None),
+        ("after", "2026-03-30", "2026-04-03", "0", None),
+        ("undated", "", "2026-03-13", "0", None),
+        ("Électricité", "2026-03-09", "2026-03-13", "7", None),
+    ]
+    for at, (name, start, end, progress, under) in enumerate(spans):
+        await world.add(
+            "oe_schedule_activity", id=tasks[at], schedule_id=programme, name=name, description="",
+            wbs_code=f"{at}", start_date=start, end_date=end, duration_days=5, progress_pct=progress,
+            status="not_started", activity_type="task", color="#000000", sort_order=at,
+            parent_id=None if under is None else tasks[under],
+        )  # fmt: skip
+
+    rfi, submittal, order, receipt = (ID.format(i) for i in range(60, 64))
+    await world.add(
+        "oe_rfi_rfi", id=rfi, project_id=project, rfi_number="RFI-007", subject="s", question="?", raised_by=ann,
+        status="open", cost_impact=False, schedule_impact=False,
+    )  # fmt: skip
+    await world.add(
+        "oe_submittals_submittal", id=submittal, project_id=project, submittal_number="S-1", title="Fenster «A»",
+        submittal_type="shop_drawing", status="approved", current_revision=1,
+    )  # fmt: skip
+    await world.add(
+        "oe_procurement_po", id=order, project_id=project, po_number="PO-12", po_type="standard",
+        currency_code="EUR", amount_subtotal="0", tax_amount="0", amount_total="0", status="issued", metadata="{}",
+    )  # fmt: skip
+    await world.add(
+        "oe_procurement_goods_receipt", id=receipt, po_id=order, receipt_date="2026-03-01", status="confirmed",
+        metadata="{}",
+    )  # fmt: skip
+
+    links = [
+        ("open", "rfi", rfi, 0, date(2026, 3, 1), BOARD_AHEAD),
+        ("cleared", "submittal", submittal, 0, date(2026, 2, 1), BOARD_AHEAD),
+        ("escalated", "purchase_order", order, 1, None, BOARD_AHEAD),
+        ("in_progress", "goods_receipt", receipt, 1, date(2026, 3, 1), None),
+        ("open", "rfi", UNKNOWN, 2, date(2026, 1, 1), None),
+        ("open", None, None, 3, None, BOARD_AHEAD),
+        ("cleared", None, None, 8, None, BOARD_AHEAD),
+        ("open", None, None, 40, date(2026, 5, 1), BOARD_AHEAD),
+    ]
+    for at, (status, kind, target, task, due, window) in enumerate(links):
+        await like(
+            "constraint", id=ID.format(70 + at), look_ahead_id=window, task_ref=ID.format(50 + task), status=status,
+            constraint_type=("material", "info", "permit")[at % 3], linked_type=kind, linked_id=target,
+            target_clear_date=due, description=f"held {at}", created_at=moment(at),
+        )  # fmt: skip
+
+    # Weeks around today for the dashboard, with every kind of promise and reason.
+    weeks = [
+        (BOARD_WEEK, -3, "open", None),
+        (ID.format(17), -10, "closed", None),
+        (ID.format(18), -17, "closed", Decimal("66.67")),
+        (ID.format(19), -24, "closed", Decimal("0")),
+        (ID.format(23), -31, "closed", None),
+        (ID.format(24), -200, "closed", Decimal("50")),
+    ]
+    for key, start, status, share in weeks:
+        await like(
+            "weekly_plan", id=key, master_schedule_id=BOARD, week_start_date=near(start),
+            week_end_date=near(start + 6), status=status, ppc_percent=share,
+        )  # fmt: skip
+    promised = ["completed", "completed", "missed", "planned", "committed", "at_risk", "in_progress"]
+    reasons = ["manpower", "material", "material", "weather", "unheard of", "other", "changes", "info"]
+    number = 0
+    for week, (key, *_) in enumerate(weeks[:4]):
+        for at, status in enumerate(promised[: 7 - week]):
+            number += 1
+            promise = f"1ea1{number:04d}-0000-4000-8000-000000000000"
+            await like(
+                "commitment", id=promise, week_plan_id=key, status=status, task_ref=tasks[at % 3],
+                created_at=moment(number),
+            )  # fmt: skip
+            if status == "missed" or at == 4:
+                await like(
+                    "rnc", id=f"1ea2{number:04d}-0000-4000-8000-000000000000", commitment_id=promise,
+                    category=reasons[number % len(reasons)],
+                )  # fmt: skip
+
+    snapshots = [
+        json.dumps([{"task_ref": tasks[0], "planned_start": "2026-03-09", "days": 5}, {"z": None, "a": [1]}]),
+        json.dumps({"tasks": [], "note": "Stand «März»"}),
+        "{}",
+    ]
+    for at, snapshot in enumerate(snapshots):
+        await world.add(
+            PREFIX + "baseline", id=KEPT if at == 0 else ID.format(80 + at), master_schedule_id=BOARD,
+            name=f"kept {at}", captured_at=moment(at) if at else None, snapshot=snapshot, notes="",
+            status="superseded" if at == 2 else "active", created_at=moment(at),
+        )  # fmt: skip
+
+    for at, key in enumerate((TAKT, ID.format(83))):
+        await world.add(
+            PREFIX + "takt_schedule", id=key, master_schedule_id=BOARD, name=f"takt {at}",
+            created_at=moment(at), **PLAIN["takt_schedule"],
+        )  # fmt: skip
+    for at, area in enumerate((Decimal("120.50"), None, Decimal("0"))):
+        await world.add(
+            PREFIX + "takt_location", takt_schedule_id=TAKT, sequence_order=3 - at, name=f"level {at}",
+            description="", work_area_sqm=area,
+        )  # fmt: skip
+    for at, skills in enumerate(('["dry wall", "électricien"]', "[]")):
+        await world.add(
+            PREFIX + "takt_activity", takt_schedule_id=TAKT, name=f"trade {at}", activity_code="",
+            sequence_order=2 - at, planned_cycle_duration_days=5, crew_size=4, crew_skill_codes=skills,
+            buffer_days_before=at, status="planned",
+            actual_cycle_duration_days=Decimal("4.5") if at else None,
+        )  # fmt: skip
 
 
 async def seed(world: World) -> None:
@@ -87,6 +259,11 @@ async def seed(world: World) -> None:
             actual_qty=Decimal("0") if i % 2 else None,
         )
 
+    await board_rows(world, like)
+    await like("master_schedule", id=ID.format(40), project_id=world.projects["shared"], name="bare", status="x")
+    for table, key in (("takt_schedule", FOREIGN_TAKT), ("baseline", FOREIGN_KEPT)):
+        await world.add(PREFIX + table, id=key, master_schedule_id=MASTER, name="foreign", **PLAIN[table])
+
     async def calendar(key: str | None, project: str, name: str, **values: Any) -> None:
         row = {
             "project_id": world.projects[project],
@@ -111,6 +288,10 @@ async def seed(world: World) -> None:
 EMPTY = [
     Case("no programmes", f"{API}/master-schedules/?project_id={{shared}}", check=lambda body: body == []),
     Case("no calendars", f"{API}/calendars/?project_id={{shared}}", check=lambda body: body == []),
+    Case("a dashboard of nothing", DASHBOARD, check=lambda body: body["ppc_trend"] == []),
+    Case("no trend", f"{DASHBOARD}/ppc-trend", check=lambda body: body == []),
+    Case("no reasons", f"{DASHBOARD}/rnc-pareto?{PERIOD}", check=lambda body: body["total"] == 0),
+    Case("no counts", f"{API}/rncs/pareto?project_id={{shared}}&{PERIOD}", check=lambda body: body["total"] == 0),
 ]
 
 #: Each route by its parent or its own id, in the foreign chain.
@@ -130,6 +311,14 @@ BY_ID = {
     "constraints/?look_ahead_id={}": AHEAD,
     "commitments/?week_plan_id={}": WEEK,
     "rncs/?commitment_id={}": PROMISE,
+    "master-schedules/{}/constraints-log": MASTER,
+    "master-schedules/{}/ppc-history": MASTER,
+    "look-aheads/{}/board": AHEAD,
+    "baselines/?master_schedule_id={}": MASTER,
+    "baselines/{}": FOREIGN_KEPT,
+    "masters/{}/takt-schedules": MASTER,
+    "takt-schedules/{}": FOREIGN_TAKT,
+    "takt-schedules/{}/activities": FOREIGN_TAKT,
 }
 
 CASES = [
@@ -152,4 +341,41 @@ CASES = [
     Case("programmes, too many", f"{API}/master-schedules/?project_id={{shared}}&limit=201", expect=422, by="python"),
     Case("programmes, empty status", f"{API}/master-schedules/?project_id={{shared}}&status="),
     Case("many promises", LARGE[0], check=lambda body: len(body) >= 100),
+    Case("board", f"{API}/look-aheads/{BOARD_AHEAD}/board", check=lambda b: b["blocked_count"] > 1),
+    Case(
+        "constraints log",
+        f"{API}/master-schedules/{BOARD}/constraints-log",
+        check=lambda body: body["total"] > 6 and body["items"][0]["status"] != "cleared",
+    ),
+    Case("constraints log, a page", f"{API}/master-schedules/{BOARD}/constraints-log?offset=2&limit=3"),
+    Case("constraints log, past the end", f"{API}/master-schedules/{BOARD}/constraints-log?offset=99"),
+    Case(
+        "constraints log, no limit", f"{API}/master-schedules/{BOARD}/constraints-log?limit=0", expect=422, by="python"
+    ),
+    Case("constraints log of nothing", f"{API}/master-schedules/{ID.format(40)}/constraints-log"),
+    Case("history", f"{API}/master-schedules/{BOARD}/ppc-history", check=lambda body: len(body["weeks"]) == 6),
+    Case("history of nothing", f"{API}/master-schedules/{ID.format(40)}/ppc-history"),
+    Case("dashboard", DASHBOARD, check=lambda body: body["current_week_commitments"] > 0),
+    Case("dashboard, someone else's", f"{API}/dashboard/project/{{foreign}}", expect=404),
+    Case("trend", f"{DASHBOARD}/ppc-trend", check=lambda body: len(body) == 5),
+    Case("trend, two weeks", f"{DASHBOARD}/ppc-trend?weeks=2", check=lambda body: len(body) == 2),
+    Case("trend, too many", f"{DASHBOARD}/ppc-trend?weeks=105", expect=422, by="python"),
+    Case("trend, someone else's", f"{API}/dashboard/project/{{foreign}}/ppc-trend", expect=404),
+    Case("chart", f"{DASHBOARD}/rnc-pareto?{PERIOD}", check=lambda body: body["total"] > 3),
+    Case("chart of no weeks", f"{DASHBOARD}/rnc-pareto?period_start=1999-01-01&period_end=1999-02-01"),
+    Case("chart without days", f"{DASHBOARD}/rnc-pareto", expect=422, by="python"),
+    Case("chart, someone else's", f"{API}/dashboard/project/{{foreign}}/rnc-pareto?{PERIOD}", expect=404),
+    Case("counts", f"{API}/rncs/pareto?project_id={{shared}}&{PERIOD}", check=lambda body: body["total"] > 3),
+    Case(
+        "counts without an end",
+        f"{API}/rncs/pareto?project_id={{shared}}&period_start=2026-01-01",
+        expect=422,
+        by="python",
+    ),
+    Case("counts, someone else's", f"{API}/rncs/pareto?project_id={{foreign}}&{PERIOD}", expect=404),
+    Case("baselines", f"{API}/baselines/?master_schedule_id={BOARD}", check=lambda body: len(body) == 3),
+    Case("a baseline", f"{API}/baselines/{KEPT}"),
+    Case("takt schedules", f"{API}/masters/{BOARD}/takt-schedules", check=lambda body: len(body) == 2),
+    Case("a takt schedule", f"{API}/takt-schedules/{TAKT}", check=lambda body: len(body["locations"]) == 3),
+    Case("trades", f"{API}/takt-schedules/{TAKT}/activities", check=lambda body: len(body) == 2),
 ]
