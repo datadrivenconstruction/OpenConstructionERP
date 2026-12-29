@@ -205,17 +205,17 @@ async def odd_bills(add: Seed) -> None:
     await add.line("archived line", "archived bill")
     await add.bill("variation", variation_request_id=fixed("request"))
     await add.bill("branch", branch_of_id=fixed("base"))
-    await add.bill("other records", "own", metadata={"variables": "none"})
+    # Python answers for these, and so for the whole register of the project they are in.
+    await add.bill("other records", "mine", metadata={"variables": "none"})
     await add.bill("wrong records", metadata={"variables": [1]})
     await add.markup("indexed", "other records", markup_type="escalation")
-    # Python answers for these, and so for the whole register of the project they are in.
-    await add.bill("final price", "own")
+    await add.bill("final price", "mine")
     await add.line("final line", "final price")
     await add.markup("commission", "final price", percentage="5", apply_to="final_price")
-    await add.bill("scoped", "own")
+    await add.bill("scoped", "mine")
     await add.line("scoped line", "scoped")
     await add.markup("scoped markup", "scoped", percentage="5", scope_position_id=fixed("scoped line"))
-    await add.bill("oddities", "own")
+    await add.bill("oddities", "mine")
     await add.line("script", "oddities", description="<script>alert(1)</script>door")
     await add.line("tiny", "oddities", metadata={"factor": 1e-7})
     await add.line("long", "oddities", quantity="0.3333333333", unit_rate="1234567890123.45", total="411522630040.33")
@@ -364,7 +364,7 @@ CASES = [
         check=names("large", "wrong records", "empty", "Main estimate & annex"),
     ),  # fmt: skip
     Case("register in yen", BILLS + "{company}", who="lead", check=lambda body: body[0]["grand_total"] == "2764.0"),
-    refused("register with a bill for Python", BILLS + "{own}", 200, who="lead"),
+    refused("register with a bill for Python", BILLS + "{mine}", 200),
     *pages(BILLS + "{shared}"),
     refused("register of no project", f"{ROOT}/boqs/", 422),
     *(
@@ -374,14 +374,14 @@ CASES = [
     ),
     *(Case(f"yen{view}", bill("priced yen", view), who="lead") for view in ("", "/structured/", "/statistics/")),
     *(
-        refused(f"{name}{view}", bill(name, view), 200, who="lead")
+        refused(f"{name}{view}", bill(name, view), 200)
         for view in ("", "/structured/", "/statistics/")
         for name in ("final price", "scoped")
     ),
-    *(refused(f"odd texts and numbers{view}", bill("oddities", view), 200, who="lead") for view in ("", "/structured/")),
-    Case("a scoped markup", bill("scoped", "/markups/"), who="lead"),
-    refused("a markup that follows an index", bill("other records", "/markups/"), 0, who="lead"),
-    Case("variables that are no list", bill("other records", "/variables/"), who="lead", check=lambda body: body == []),
+    *(refused(f"odd texts and numbers{view}", bill("oddities", view), 200) for view in ("", "/structured/")),
+    Case("a scoped markup", bill("scoped", "/markups/")),
+    refused("a markup that follows an index", bill("other records", "/markups/"), 0),
+    Case("variables that are no list", bill("other records", "/variables/"), check=lambda body: body == []),
     refused("variables that are no records", bill("wrong records", "/variables/"), 0),
     *(case for view in VIEWS for case in access(view)),
     # Lines.
@@ -390,10 +390,10 @@ CASES = [
         for view in LINE_VIEWS
         for name in ("wall.copy", "follower", "peer 1", "blank", "gross", "walls")
     ),
-    *(Case(f"{name}{view}", line(name, view), who="lead") for view in LINE_VIEWS for name in ("long", "negative")),
-    refused("a text with a script", line("script"), 200, who="lead"),
-    refused("a very small number", line("tiny"), 200, who="lead"),
-    refused("a rate with an exponent", line("exponent"), 200, who="lead"),
+    *(Case(f"{name}{view}", line(name, view)) for view in LINE_VIEWS for name in ("long", "negative")),
+    refused("a text with a script", line("script"), 200),
+    refused("a very small number", line("tiny"), 200),
+    refused("a rate with an exponent", line("exponent"), 200),
     *(case for view in LINE_VIEWS for case in line_access(view)),
     # Activity.
     *pages(bill("base", "/activity/")),

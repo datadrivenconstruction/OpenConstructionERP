@@ -71,6 +71,8 @@ DEFAULT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "identity", 
 
 # In MB, for a server that shares a machine of 3 GB with Python and PostgreSQL.
 MEMORY_LIMIT = {"now_mb": 64, "highest_mb": 256}
+#: A short read of the database, timed while the large ones run.
+SHORT = "/api/v1/notifications/unread-count/"
 
 
 class Setup(Exception):
@@ -306,6 +308,33 @@ async def timing(
                         raise Setup(f"{method} {clear}: {cleared.status_code}")
                 cold.append(await get())
             row[f"{name}_cold_ms"] = round(statistics.median(cold), 2)
+    return row
+
+
+async def beside(run: Run, path: str) -> dict[str, float]:
+    """How long the short read takes alone, and while 16 reads of `path` are asked at once."""
+    row: dict[str, float] = {}
+    large, short = (request_headers(Case("timing", part), run.world) for part in (path, SHORT))
+    for name, client in (("python", run.python), ("rust", run.rust)):
+
+        async def get(client: httpx.AsyncClient = client) -> float:
+            start = time.perf_counter()
+            answer = await client.get(SHORT, headers=short)
+            if answer.status_code != 200:
+                raise Setup(f"timing {SHORT}: {answer.status_code}")
+            return (time.perf_counter() - start) * 1000
+
+        row[f"{name}_alone_ms"] = round(statistics.median([await get() for _ in range(20)]), 2)
+        others = asyncio.gather(*(client.get(run.world.path(path), headers=large) for _ in range(16)))
+        taken = []
+        while not others.done():
+            await asyncio.sleep(0.01)
+            taken.append(await get())
+        if any(answer.status_code != 200 for answer in await others):
+            raise Setup(f"timing {path}: a read failed beside {SHORT}")
+        row[f"{name}_ms"] = round(statistics.median(taken), 2)
+        row[f"{name}_max_ms"] = round(max(taken), 2)
+        row[f"{name}_reads"] = len(taken)
     return row
 
 
@@ -613,6 +642,7 @@ async def compare(args: argparse.Namespace) -> int:
                 await run.watch.remove()
             extra = await socket_check(args.python, base, world) + not_compared(run, routes)
             times = {}
+            short = {}
             for route in (route for route in routes if not extra and route["method"] == "GET"):
                 await put_back(world, run.projects[route["module"]])
                 path = base_path(route, matching(route, run.answered))
@@ -622,6 +652,7 @@ async def compare(args: argparse.Namespace) -> int:
                 await put_back(world, run.projects[name])
                 for path in getattr(file, "LARGE", []) if not extra else []:
                     times[path] = await timing(run, path, 20, [], admin)
+                    short[path] = await beside(run, path)
             for route in routes:
                 row = times.get(route["path"]) if route["method"] == "GET" else None
                 for kind in ("ms", "cold_ms"):
@@ -673,6 +704,7 @@ async def compare(args: argparse.Namespace) -> int:
             "off_different": run.off_different,
             "answered_by_rust": dict(run.by_rust),
             "timing_ms": times,
+            "timing_beside_ms": short,
             "timing_conditions": conditions,
             "memory": used,
             "binary_mb": size,
@@ -690,6 +722,13 @@ async def compare(args: argparse.Namespace) -> int:
         )
         if "rust_cold_ms" in row:
             print(f"{'  with empty caches':44} {row['python_cold_ms']:8} {'':8} {row['rust_cold_ms']:8}")
+    for path, row in short.items():
+        told = ", ".join(
+            f"{name} {row[f'{name}_alone_ms']} alone, {row[f'{name}_ms']} median and {row[f'{name}_max_ms']} slowest"
+            f" of {row[f'{name}_reads']}"
+            for name in ("python", "rust")
+        )
+        print(f"{SHORT} beside 16 reads of {path}: {told}")
     return 1 if run.failed or extra else 0
 
 
