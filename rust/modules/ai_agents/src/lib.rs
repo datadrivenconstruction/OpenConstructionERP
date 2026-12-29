@@ -1,0 +1,42 @@
+//! AI agents: the run history, the user's own agents, the drafts waiting for review and the
+//! feedback counts. Nothing here calls a model. What reads the registries of agents and tools
+//! stays in Python, as do the scoreboard and everything derived from the text of a run.
+
+mod custom;
+mod feedback;
+mod runs;
+
+use oe_core::{Access, Module, Rule, State};
+
+const READ: &str = "ai_agents.read";
+
+#[must_use]
+pub fn module() -> Module {
+    let anyone = Access::Permission("ai_agents.read");
+    let own_run = Access::NoProject { permission: Some(READ), reason: "the handler shows a run to its author only" };
+    let own_agent =
+        Access::NoProject { permission: Some(READ), reason: "the handler shows an agent to its owner only" };
+    let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
+    Module::new("ai_agents")
+        .get("list_runs", "/api/v1/ai-agents/runs/", anyone, State::On, runs::own)
+        .get("list_automated_runs", "/api/v1/ai-agents/runs/automated", anyone, State::On, runs::automated)
+        .get("get_run", "/api/v1/ai-agents/runs/{run_id}", own_run, State::On, runs::one)
+        .get("list_custom", "/api/v1/ai-agents/custom/", anyone, State::On, custom::list)
+        .get("get_custom", "/api/v1/ai-agents/custom/{agent_id}", own_agent, State::On, custom::one)
+        .get("get_schedule", "/api/v1/ai-agents/custom/{agent_id}/schedule", own_agent, State::On, custom::schedule)
+        .get(
+            "list_drafts",
+            "/api/v1/ai-agents/catalogue/projects/{project_id}/drafts",
+            of_project,
+            State::On,
+            runs::drafts,
+        )
+        .get(
+            "run_history",
+            "/api/v1/ai-agents/catalogue/projects/{project_id}/runs",
+            of_project,
+            State::On,
+            runs::history,
+        )
+        .get("feedback_summary", "/api/v1/ai-agents/feedback/summary", anyone, State::On, feedback::summary)
+}
