@@ -144,11 +144,11 @@ def _scorecard(project):
     from app.modules.bid_no_bid.schemas import ScorecardUpdate
     from app.modules.bid_no_bid.service import BidNoBidService
 
-    row = BidNoBidScorecard(project_id=project.id, tender_id=uuid.uuid4(), notes={"fit": "Start"})
+    row = BidNoBidScorecard(project_id=project.id, tender_id=uuid.uuid4(), notes={"client": "Start"})
 
     async def save(s, rid, text):
         svc = BidNoBidService(s)
-        await svc.update(await svc.card(rid), ScorecardUpdate(notes={"fit": text}, version=1), None)
+        await svc.update(await svc.card(rid), ScorecardUpdate(notes={"client": text}, version=1), None)
 
     return row, "notes", save
 
@@ -171,7 +171,7 @@ def _bid_day(project):
 def _block_graph(project):
     from app.modules.eac.models import EacBlockGraph
     from app.modules.eac.router import update_block_graph
-    from app.modules.eac.schemas import GraphUpdate
+    from app.modules.eac.schemas_graph import GraphUpdate
 
     row = EacBlockGraph(tenant_id=project.owner_id, name="Start")
 
