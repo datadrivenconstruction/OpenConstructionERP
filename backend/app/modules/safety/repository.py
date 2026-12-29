@@ -63,7 +63,7 @@ class IncidentRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(SafetyIncident.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(SafetyIncident.created_at.desc(), SafetyIncident.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -149,7 +149,9 @@ class ObservationRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(SafetyObservation.created_at.desc()).offset(offset).limit(limit)
+        stmt = (
+            base.order_by(SafetyObservation.created_at.desc(), SafetyObservation.id.desc()).offset(offset).limit(limit)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 

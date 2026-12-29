@@ -75,7 +75,7 @@ class PunchListRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(PunchItem.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(PunchItem.created_at.desc(), PunchItem.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
 
