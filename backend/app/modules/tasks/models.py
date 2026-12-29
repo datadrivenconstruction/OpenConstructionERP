@@ -20,6 +20,7 @@ class Task(Base):
     __tablename__ = "oe_tasks_task"
     __table_args__ = (
         Index("ix_task_project_status", "project_id", "status"),
+        Index("ix_task_project_created", "project_id", "created_at", "id"),
         Index("ix_task_responsible_status", "responsible_id", "status"),
     )
 

@@ -8,7 +8,7 @@ Tables:
 
 import uuid
 
-from sqlalchemy import JSON, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import GUID, Base
@@ -24,6 +24,7 @@ class Correspondence(Base):
     # persist ``COR-005`` twice. With the constraint the second commit
     # raises ``IntegrityError`` and the service layer retries.
     __table_args__ = (
+        Index("ix_correspondence_project_created", "project_id", "created_at", "id"),
         UniqueConstraint(
             "project_id",
             "reference_number",
