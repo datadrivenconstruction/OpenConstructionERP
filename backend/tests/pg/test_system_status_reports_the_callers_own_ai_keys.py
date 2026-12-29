@@ -17,6 +17,7 @@ import app.database as database
 from app.config import get_settings
 from app.dependencies import get_current_user_id
 from app.main import create_app
+from app.modules.ai.configured_providers import key_providers
 from app.modules.ai.models import AISettings
 
 
@@ -34,8 +35,9 @@ async def _ai_status(caller: uuid.UUID) -> dict[str, Any]:
 async def test_the_status_lists_the_providers_the_caller_can_use(
     pg_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with_key, without_keys = uuid.uuid4(), uuid.uuid4()
+    with_key, without_keys, with_every_key = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     pg_session.add(AISettings(user_id=with_key, anthropic_api_key="ciphertext", preferred_model="claude-sonnet"))
+    pg_session.add(AISettings(user_id=with_every_key, **{f"{p}_api_key": "ciphertext" for p in key_providers()}))
     await pg_session.flush()
 
     @asynccontextmanager
@@ -43,11 +45,14 @@ async def test_the_status_lists_the_providers_the_caller_can_use(
         yield pg_session
 
     monkeypatch.setattr(database, "async_session_factory", shared_session)
-    monkeypatch.setattr(get_settings(), "openai_api_key", None)
-    monkeypatch.setattr(get_settings(), "anthropic_api_key", None)
+    for provider in key_providers():
+        if f"{provider}_api_key" in type(get_settings()).model_fields:
+            monkeypatch.setattr(get_settings(), f"{provider}_api_key", None)
 
     assert await _ai_status(without_keys) == {"providers": [], "configured": False}
     assert await _ai_status(with_key) == {
         "providers": [{"name": "Anthropic", "configured": True}],
         "configured": True,
     }
+    everything = await _ai_status(with_every_key)
+    assert [entry["name"] for entry in everything["providers"]] == list(key_providers().values())

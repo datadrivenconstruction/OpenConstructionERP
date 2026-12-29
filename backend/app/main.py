@@ -3523,43 +3523,21 @@ def create_app() -> FastAPI:
                 "checked_at": time.time(),
             }
 
-        # AI providers check - env vars first, then database
-        providers = []
-        if settings.openai_api_key:
-            providers.append({"name": "OpenAI", "configured": True})
-        if settings.anthropic_api_key:
-            providers.append({"name": "Anthropic", "configured": True})
+        # AI providers: the server's own keys, or else the keys this caller saved.
+        providers: list[str] = []
+        try:
+            from app.database import async_session_factory
+            from app.modules.ai.configured_providers import own_providers, server_providers
 
-        # Fallback: the caller's own keys, the ones AI features use for this caller.
-        if not providers:
-            try:
-                from sqlalchemy import select
-
-                from app.database import async_session_factory
-                from app.modules.ai.models import AISettings
-
+            providers = server_providers(settings)
+            if not providers:
                 async with async_session_factory() as ai_session:
-                    row = (
-                        await ai_session.execute(
-                            select(
-                                AISettings.openai_api_key,
-                                AISettings.anthropic_api_key,
-                                AISettings.gemini_api_key,
-                            ).where(AISettings.user_id == uuid.UUID(user_id))
-                        )
-                    ).first()
-                    if row:
-                        if row[0]:
-                            providers.append({"name": "OpenAI", "configured": True})
-                        if row[1]:
-                            providers.append({"name": "Anthropic", "configured": True})
-                        if row[2]:
-                            providers.append({"name": "Gemini", "configured": True})
-            except Exception:
-                pass  # Table may not exist yet
+                    providers = await own_providers(ai_session, uuid.UUID(user_id))
+        except Exception:
+            logger.debug("AI provider status not available", exc_info=True)
 
         result["ai"] = {
-            "providers": providers,
+            "providers": [{"name": name, "configured": True} for name in providers],
             "configured": len(providers) > 0,
         }
 
@@ -3585,39 +3563,27 @@ def create_app() -> FastAPI:
         # the bundled engine from an external one the operator manages.
         external_db = bool(os.environ.get("DATABASE_URL") or os.environ.get("OE_DATABASE_URL"))
 
-        # AI providers configured at the deployment level (env) or by the caller
-        # in their own AI settings. Reported by name and presence only, never the key.
+        # Named: the server's own providers and those the caller saved a key for.
+        # Whether AI is in use at all is answered for the whole server, without a name.
         provider_names: list[str] = []
-        if settings.openai_api_key:
-            provider_names.append("OpenAI")
-        if settings.anthropic_api_key:
-            provider_names.append("Anthropic")
-        if not provider_names:
-            try:
-                from sqlalchemy import select
+        ai_in_use = True
+        try:
+            from app.database import async_session_factory
+            from app.modules.ai.configured_providers import (
+                anybody_has_key,
+                own_providers,
+                server_has_key,
+                server_providers,
+            )
 
-                from app.database import async_session_factory
-                from app.modules.ai.models import AISettings
-
-                async with async_session_factory() as ai_session:
-                    row = (
-                        await ai_session.execute(
-                            select(
-                                AISettings.openai_api_key,
-                                AISettings.anthropic_api_key,
-                                AISettings.gemini_api_key,
-                            ).where(AISettings.user_id == uuid.UUID(user_id))
-                        )
-                    ).first()
-                    if row:
-                        if row[0]:
-                            provider_names.append("OpenAI")
-                        if row[1]:
-                            provider_names.append("Anthropic")
-                        if row[2]:
-                            provider_names.append("Gemini")
-            except Exception:
-                pass  # Table may not exist yet - treat as no provider configured.
+            provider_names = server_providers(settings)
+            async with async_session_factory() as ai_session:
+                own = await own_providers(ai_session, uuid.UUID(user_id))
+                provider_names += [name for name in own if name not in provider_names]
+                ai_in_use = bool(provider_names) or server_has_key(settings) or await anybody_has_key(ai_session)
+        except Exception:
+            # Not known: never claim that nothing leaves the server.
+            logger.warning("Could not read which AI providers are configured", exc_info=True)
 
         # The source tree ships no usage analytics or third-party tracking; the
         # public demo host injects analytics at deploy time (demo_instance), so a
@@ -3634,6 +3600,7 @@ def create_app() -> FastAPI:
             database_external=external_db,
             storage_backend=settings.storage_backend,
             ai_providers=provider_names,
+            ai_in_use=ai_in_use,
             registration_mode=settings.registration_mode,
             analytics_bundled=False,
             license_name="AGPL-3.0",

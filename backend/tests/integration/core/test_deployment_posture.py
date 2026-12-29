@@ -61,6 +61,11 @@ def test_configured_ai_reports_external_calls_by_name() -> None:
     assert posture["ai"]["providers"] == ["Anthropic", "OpenAI"]
 
 
+def test_ai_used_by_somebody_else_is_reported_without_a_name() -> None:
+    ai = _posture(ai_providers=[], ai_in_use=True)["ai"]
+    assert ai == {"enabled": True, "providers": [], "offline_capable": True, "external_calls": True}
+
+
 def test_external_database_is_flagged_but_still_yours() -> None:
     external = _posture(database_external=True)
     assert external["database"]["managed"] == "external"

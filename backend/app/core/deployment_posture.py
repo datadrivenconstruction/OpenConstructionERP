@@ -30,17 +30,20 @@ def build_data_security_posture(
     analytics_bundled: bool,
     license_name: str,
     repository: str,
+    ai_in_use: bool = False,
 ) -> dict[str, Any]:
     """Assemble the read-only deployment-posture payload.
 
-    ``ai_providers`` is a list of provider *names* (never keys); AI ``enabled``
-    and ``external_calls`` are both derived from whether that list is non-empty,
-    so a deployment with no provider configured truthfully reports that it makes
-    no external AI calls. ``managed`` is ``"external"`` when the operator pointed
+    ``ai_providers`` is a list of provider *names* (never keys), those the reader
+    may see. AI ``enabled`` and ``external_calls`` speak for the whole deployment:
+    true when that list is non-empty or ``ai_in_use`` says somebody else has a
+    provider configured, so "no external AI calls" is said only when it holds for
+    everyone. ``managed`` is ``"external"`` when the operator pointed
     the app at their own database, otherwise ``"embedded"`` (the bundled engine);
     either way the data stays on the operator's own infrastructure.
     """
     providers = list(ai_providers)
+    external = bool(providers) or ai_in_use
     return {
         "self_hosted": self_hosted,
         "deployment_mode": deployment_mode,
@@ -57,10 +60,10 @@ def build_data_security_posture(
             "on_your_infrastructure": True,
         },
         "ai": {
-            "enabled": bool(providers),
+            "enabled": external,
             "providers": providers,
             "offline_capable": True,
-            "external_calls": bool(providers),
+            "external_calls": external,
         },
         "registration_mode": registration_mode,
         "analytics_bundled": analytics_bundled,
