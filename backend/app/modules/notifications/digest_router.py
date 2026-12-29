@@ -147,11 +147,13 @@ async def _project_response(
     configs = (
         (
             await session.execute(
-                select(IntegrationConfig).where(
+                select(IntegrationConfig)
+                .where(
                     IntegrationConfig.project_id == project_id,
                     IntegrationConfig.is_active.is_(True),
                     IntegrationConfig.integration_type.in_(MESSENGER_CHANNELS),
                 )
+                .order_by(IntegrationConfig.created_at, IntegrationConfig.id)
             )
         )
         .scalars()
