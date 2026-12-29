@@ -130,6 +130,19 @@ class Watch:
         await self.db.execute("DROP SCHEMA IF EXISTS oe_compare CASCADE")
         await self.db.execute("DELETE FROM oe_integrations_webhook WHERE name = 'compare'")
 
+    async def settle(self, quiet: float, most: float) -> None:
+        """Wait until nothing has changed for a while, and forget what changed until then."""
+        give_up = last = time.monotonic()
+        give_up += most
+        seen = 0
+        await self.start()
+        while time.monotonic() - last < quiet and time.monotonic() < give_up:
+            await asyncio.sleep(0.5)
+            now = await self.db.fetchval("SELECT count(*) FROM oe_compare.change")
+            if now != seen:
+                seen, last = now, time.monotonic()
+        await self.db.execute(f"DELETE FROM {DELIVERY}")
+
     async def look_around(self, seconds: float) -> None:
         """See which tables change on their own."""
         await self.start()

@@ -27,6 +27,7 @@ import json
 import os
 import platform
 import re
+import signal
 import socket
 import statistics
 import subprocess
@@ -685,20 +686,39 @@ async def look_around(watch: Watch, admin: str, notes: Path | None) -> None:
 
 
 async def only_look(args: argparse.Namespace) -> int:
-    """Before the server is there: only note what changes on its own."""
+    """Before the server is there: only note what changes on its own. SIGTERM ends it early and leaves no trace."""
+    task = asyncio.current_task()
+
+    def end() -> None:
+        # Once: a second one would cut the cleaning short.
+        if task and not task.cancelling():
+            task.cancel()
+
+    with contextlib.suppress(NotImplementedError):
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, end)
     db = await asyncpg.connect(database_url())
     world = World(db, args.scale)
-    await seed_people(world, [])
     watch = Watch(db)
-    await look_around(watch, world.people["admin"], None)
-    await watch.remove()
-    await db.execute("DELETE FROM oe_users_session WHERE sid IN ('live', 'signed-out')")
-    await db.execute("DELETE FROM oe_users_user WHERE id = ANY($1)", list(world.people.values()))
-    seen = {"restless": sorted(watch.restless), "background": sorted(watch.background)}
-    unfinished = args.look_around.with_suffix(".tmp")
-    unfinished.write_text(json.dumps(seen), encoding="utf-8")
-    unfinished.replace(args.look_around)
-    await db.close()
+    try:
+        await seed_people(world, [])
+        await watch.install(world.people["admin"])
+        # What Python does once while it starts is not what it does on its own later.
+        await watch.settle(10, 90)
+        await watch.look_around(65)
+        seen = {"restless": sorted(watch.restless), "background": sorted(watch.background)}
+        unfinished = args.look_around.with_suffix(".tmp")
+        unfinished.write_text(json.dumps(seen), encoding="utf-8")
+        unfinished.replace(args.look_around)
+    except asyncio.CancelledError:
+        print("ended early, nothing was noted")
+    finally:
+        # A cancelled query leaves a connection that is not to be used again.
+        await db.close()
+        watch.db = db = await asyncpg.connect(database_url())
+        await watch.remove()
+        await db.execute("DELETE FROM oe_users_session WHERE sid IN ('live', 'signed-out')")
+        await db.execute("DELETE FROM oe_users_user WHERE id = ANY($1::text[])", list(world.people.values()))
+        await db.close()
     return 0
 
 
