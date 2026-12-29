@@ -405,6 +405,7 @@ from app.modules.boq.schemas import (
     CostBreakdownResponse,
     EstimateClassificationMetrics,
     EstimateClassificationResponse,
+    FxMissingAmount,
     MarkupCalculated,
     MarkupCreate,
     MarkupResponse,
@@ -1248,6 +1249,21 @@ class PricedBill:
     direct_cost: Decimal
     #: Fields of ``TotalFlags``; a line whose whole amount has no rate is named here, not in ``lines``.
     flags: dict[str, Any]
+
+
+def _pair_repeated(olds: Sequence[Position], news: Sequence[Position]) -> list[tuple[Position | None, Position | None]]:
+    """Pair the lines two bills hold under one match key: equal ordinals first, the rest in order."""
+    left = list(news)
+    matched: dict[int, Position] = {}
+    for index, old in enumerate(olds):
+        same = next((new for new in left if new.ordinal == old.ordinal), None)
+        if same is not None:
+            matched[index] = same
+            left.remove(same)
+    for index in range(len(olds)):
+        if index not in matched and left:
+            matched[index] = left.pop(0)
+    return [*((old, matched.get(index)) for index, old in enumerate(olds)), *((None, new) for new in left)]
 
 
 def _unresolved_markup(markup: BOQMarkup, reason: str, detail: str) -> dict[str, Any]:
@@ -12289,7 +12305,8 @@ class BOQService:
         identity, Issue #127) then by ``ordinal``. Each pair is classified
         as ``qty_changed`` / ``rate_changed`` / ``changed`` / ``unchanged``;
         positions only in ``base`` are ``removed``, only in ``other`` are
-        ``added``.
+        ``added``. Lines that repeat a key are paired by ordinal, then in
+        order, so every line counts exactly once.
 
         Money is rebased into the project's base currency via the existing
         FX table (the same ``_resolve_project_fx`` /
@@ -12314,6 +12331,19 @@ class BOQService:
         # The comparison currency is the BASE boq's project currency (the
         # baseline is the reference frame).
         compare_ccy = base_fx_ccy or other_fx_ccy
+        # The baseline's table also converts the other bill, or the two cannot be subtracted.
+        same_ccy = not base_fx_ccy or not other_fx_ccy or base_fx_ccy == other_fx_ccy
+        cross_rate = Decimal("1") if same_ccy else resource_fx_factor(other_fx_ccy, base_fx_ccy, base_fx_map)
+        comparable = cross_rate is not None
+
+        def _delta(new: Decimal, old: Decimal) -> str | None:
+            return _quantize_money_str(new - old) if comparable else None
+
+        def _line_ccy(pos: Position, project_ccy: str) -> str:
+            return _position_currency(pos) or project_ccy
+
+        base_audit = _TotalAudit(base_fx_ccy, base_fx_map)
+        other_audit = _TotalAudit(other_fx_ccy, other_fx_map)
 
         def _match_key(pos: Position) -> str:
             rc = (getattr(pos, "reference_code", None) or "").strip()
@@ -12321,15 +12351,11 @@ class BOQService:
                 return f"rc:{rc}"
             return f"ord:{pos.ordinal.strip()}"
 
-        def _index(positions: list[Position]) -> dict[str, Position]:
-            out: dict[str, Position] = {}
+        def _index(positions: list[Position]) -> dict[str, list[Position]]:
+            out: dict[str, list[Position]] = {}
             for p in positions:
-                if _is_section(p):
-                    continue
-                key = _match_key(p)
-                # First occurrence wins; a duplicate key is a data issue
-                # (boq_quality flags it) - comparing the first is stable.
-                out.setdefault(key, p)
+                if not _is_section(p):
+                    out.setdefault(_match_key(p), []).append(p)
             return out
 
         base_idx = _index(base_positions)
@@ -12341,21 +12367,28 @@ class BOQService:
         old_dc_base = Decimal("0")
         new_dc_base = Decimal("0")
 
-        all_keys = list(dict.fromkeys([*base_idx.keys(), *other_idx.keys()]))
-        for key in all_keys:
-            b = base_idx.get(key)
-            o = other_idx.get(key)
+        pairs: list[tuple[str, Position | None, Position | None]] = []
+        for key in dict.fromkeys([*base_idx, *other_idx]):
+            olds, news = base_idx.get(key, []), other_idx.get(key, [])
+            summary.duplicate_keys += max(len(olds) - 1, 0) + max(len(news) - 1, 0)
+            for n, (b, o) in enumerate(_pair_repeated(olds, news), start=1):
+                pairs.append((key if n == 1 else f"{key}#{n}", b, o))
 
+        for key, b, o in pairs:
             if b is not None:
                 # Issue #111 (skolodi) - resource-currency-aware so a
                 # base-budget diff converts USD-resource positions too.
                 b_total_base = _leaf_total_base_with_resources(b, base_fx_map, base_fx_ccy)
                 old_dc_base += b_total_base
+                base_audit.add(b)
             else:
                 b_total_base = Decimal("0")
             if o is not None:
                 o_total_base = _leaf_total_base_with_resources(o, other_fx_map, other_fx_ccy)
+                if cross_rate is not None:
+                    o_total_base *= cross_rate
                 new_dc_base += o_total_base
+                other_audit.add(o)
             else:
                 o_total_base = Decimal("0")
 
@@ -12374,7 +12407,7 @@ class BOQService:
                         old_total=_quantize_money_str(b.total),
                         old_total_base=_quantize_money_str(b_total_base),
                         currency=_position_currency(b),
-                        total_delta_base=_quantize_money_str(-b_total_base),
+                        total_delta_base=_delta(Decimal("0"), b_total_base),
                     )
                 )
                 continue
@@ -12394,7 +12427,7 @@ class BOQService:
                         new_total=_quantize_money_str(o.total),
                         new_total_base=_quantize_money_str(o_total_base),
                         currency=_position_currency(o),
-                        total_delta_base=_quantize_money_str(o_total_base),
+                        total_delta_base=_delta(o_total_base, Decimal("0")),
                     )
                 )
                 continue
@@ -12403,7 +12436,11 @@ class BOQService:
             # (the add/remove branches above already ``continue``d, so
             # reaching here means both sides resolved a position).
             qty_changed = _to_decimal(b.quantity) != _to_decimal(o.quantity)
-            rate_changed = _to_decimal(b.unit_rate) != _to_decimal(o.unit_rate)
+            # 100 EUR turned into 100 USD is a new rate, whatever the digits say.
+            old_ccy, new_ccy = _line_ccy(b, base_fx_ccy), _line_ccy(o, other_fx_ccy)
+            rate_changed = _to_decimal(b.unit_rate) != _to_decimal(o.unit_rate) or bool(
+                old_ccy and new_ccy and old_ccy != new_ccy
+            )
             if qty_changed and rate_changed:
                 change_type = "changed"
                 summary.changed += 1
@@ -12434,13 +12471,17 @@ class BOQService:
                     old_total_base=_quantize_money_str(b_total_base),
                     new_total_base=_quantize_money_str(o_total_base),
                     currency=_position_currency(o),
-                    total_delta_base=_quantize_money_str(o_total_base - b_total_base),
+                    total_delta_base=_delta(o_total_base, b_total_base),
                 )
             )
 
         summary.old_direct_cost_base = _quantize_money_str(old_dc_base)
         summary.new_direct_cost_base = _quantize_money_str(new_dc_base)
-        summary.direct_cost_delta_base = _quantize_money_str(new_dc_base - old_dc_base)
+        summary.direct_cost_delta_base = _delta(new_dc_base, old_dc_base)
+        summary.comparable = comparable
+        summary.other_currency = compare_ccy if comparable else other_fx_ccy
+        summary.old_fx_missing = [FxMissingAmount(**m) for m in base_audit.flags()["fx_missing"]]
+        summary.new_fx_missing = [FxMissingAmount(**m) for m in other_audit.flags()["fx_missing"]]
 
         return BOQCompareResponse(
             base_boq_id=base_boq_id,

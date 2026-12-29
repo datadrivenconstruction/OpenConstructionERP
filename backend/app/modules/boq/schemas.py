@@ -3218,7 +3218,8 @@ class ComparePositionRow(BaseModel):
     old_total_base: str | None = None
     new_total_base: str | None = None
     currency: str = ""
-    total_delta_base: str = "0"
+    #: Null when the two bills have no common currency to subtract in.
+    total_delta_base: str | None = "0"
 
 
 class CompareSummary(BaseModel):
@@ -3233,7 +3234,16 @@ class CompareSummary(BaseModel):
     unchanged: int = 0
     old_direct_cost_base: str = "0"
     new_direct_cost_base: str = "0"
-    direct_cost_delta_base: str = "0"
+    #: Null when ``comparable`` is false.
+    direct_cost_delta_base: str | None = "0"
+    #: False when the projects differ in currency and the base project has no rate for the other.
+    comparable: bool = True
+    #: Currency of the ``new`` money: ``base_currency`` once converted, else the other project's own.
+    other_currency: str = ""
+    old_fx_missing: list[FxMissingAmount] = Field(default_factory=list)
+    new_fx_missing: list[FxMissingAmount] = Field(default_factory=list)
+    #: Lines that repeat a match key of their own bill; they are paired in order.
+    duplicate_keys: int = 0
 
 
 class BOQCompareResponse(BaseModel):
