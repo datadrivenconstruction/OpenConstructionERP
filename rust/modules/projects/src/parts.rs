@@ -1,11 +1,13 @@
 //! What belongs to one project: status changes, work breakdown, milestones, folder rights and
 //! match settings.
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, moment, text::py_strip};
+use oe_core::{
+    Ctx, Outcome, Principal, Reply, Stop, moment,
+    stored::{Id, Record, Stored, failed, plain},
+    text::py_strip,
+};
 use serde::Serialize;
 use time::{Date, Month, PrimitiveDateTime, Time};
-
-use crate::stored::{Id, Record, Stored, failed, plain};
 
 #[derive(Serialize, sqlx::FromRow)]
 struct StatusChange {

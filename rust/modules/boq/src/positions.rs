@@ -1,14 +1,17 @@
 //! The lines of a bill as the API writes them, and the reads of one line.
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, moment};
+use oe_core::{
+    Ctx, Outcome, Principal, Reply, Stop, moment,
+    num::{Num, Plain, float_of, sure},
+    sanitize::sanitised,
+};
 use serde::Serialize;
 use sqlx::PgPool;
 
 use crate::{
     access, links,
     money::Line,
-    num::{Num, Plain, float_of, sure},
-    stored::{Fields, object, reference, sanitised, texts},
+    stored::{Fields, object, reference, texts},
 };
 
 #[derive(sqlx::FromRow)]

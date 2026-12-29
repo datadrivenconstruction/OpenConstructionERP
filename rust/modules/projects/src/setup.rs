@@ -2,11 +2,12 @@
 
 use std::sync::LazyLock;
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop};
+use oe_core::{
+    Ctx, Outcome, Principal, Reply, Stop,
+    stored::{Id, Record, Shape, Stored, failed},
+};
 use serde::Serialize;
 use serde_json::Value;
-
-use crate::stored::{Id, Record, Shape, Stored, failed};
 
 /// The answer of `profile_service.list_presets()`. The comparison holds it equal to Python's.
 static PRESETS: LazyLock<Value> =
@@ -113,8 +114,9 @@ pub async fn modules(ctx: Ctx, _: Principal) -> Outcome {
 
 #[cfg(test)]
 mod tests {
+    use oe_core::stored;
+
     use super::*;
-    use crate::stored;
 
     #[test]
     fn presets_are_counted_right() {

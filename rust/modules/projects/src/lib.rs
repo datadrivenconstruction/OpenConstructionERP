@@ -2,10 +2,8 @@
 
 mod market;
 mod parts;
-mod plain;
 mod project;
 mod setup;
-mod stored;
 
 use oe_core::{Access, Module, Rule, State::On};
 

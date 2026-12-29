@@ -2,14 +2,13 @@
 
 use std::cmp::Ordering;
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, json::truthy, text::py_strip};
+use oe_core::{Ctx, Outcome, Principal, Reply, Stop, json::truthy, num::Num, text::py_strip};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::{
     access,
     money::{Fx, minor_units, rows_total},
-    num::Num,
     stored::{Fields, finite_amount_of, object, text_of},
 };
 

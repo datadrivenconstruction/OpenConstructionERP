@@ -1,5 +1,7 @@
 //! Text rules that differ between Python and Rust.
 
+use time::{Date, Month};
+
 use crate::Stop;
 
 fn is_python_space(c: char) -> bool {
@@ -43,6 +45,17 @@ pub fn search(value: Option<&str>) -> Result<Option<String>, Stop> {
     Ok((!word.is_empty()).then(|| format!("%{word}%")))
 }
 
+/// A day written `YYYY-MM-DD`, from the year 1 on.
+#[must_use]
+pub fn day(text: &str) -> Option<Date> {
+    let shape = text.bytes().enumerate().all(|(at, b)| if at == 4 || at == 7 { b == b'-' } else { b.is_ascii_digit() });
+    if text.len() != 10 || !shape || text.starts_with("0000") {
+        return None;
+    }
+    let month = Month::try_from(text[5..7].parse::<u8>().ok()?).ok()?;
+    Date::from_calendar_date(text[..4].parse().ok()?, month, text[8..].parse().ok()?).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,5 +84,15 @@ mod tests {
         assert_eq!(search(Some(" Tür_ ")).unwrap().as_deref(), Some("%Tür_%"));
         assert_eq!(search(Some(&"ü".repeat(200))).unwrap().map(|text| text.chars().count()), Some(202));
         assert!(search(Some(&"x".repeat(201))).is_err() && search(Some("a\\")).is_err());
+    }
+
+    #[test]
+    fn days() {
+        assert_eq!(day("2028-02-29").unwrap().ordinal(), 60);
+        for other in
+            ["2026-02-29", "2026-2-1", "20260201", "2026-13-01", "0000-01-01", "2026-01-01T00", "２026-01-0", ""]
+        {
+            assert!(day(other).is_none(), "{other}");
+        }
     }
 }

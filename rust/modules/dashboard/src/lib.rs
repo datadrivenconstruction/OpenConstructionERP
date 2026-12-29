@@ -2,10 +2,10 @@
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects,
-    text::{is_id, py_strip},
+    text::{day, is_id, py_strip},
 };
 use serde::Serialize;
-use time::{Date, Month, OffsetDateTime};
+use time::{Date, OffsetDateTime};
 
 #[must_use]
 pub fn module() -> Module {
@@ -156,17 +156,6 @@ fn deadline(text: &str) -> Result<Option<Date>, Stop> {
         return Err(unsure);
     }
     text.get(..10).and_then(day).map(Some).ok_or(unsure)
-}
-
-fn day(text: &str) -> Option<Date> {
-    let number = |range| text.get(range).filter(|part: &&str| part.bytes().all(|b| b.is_ascii_digit()))?.parse().ok();
-    let bytes = text.as_bytes();
-    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
-        return None;
-    }
-    let (year, month, day): (u16, u16, u16) = (number(0..4)?, number(5..7)?, number(8..10)?);
-    let month = Month::try_from(u8::try_from(month).ok()?).ok()?;
-    if year == 0 { None } else { Date::from_calendar_date(i32::from(year), month, u8::try_from(day).ok()?).ok() }
 }
 
 #[cfg(test)]

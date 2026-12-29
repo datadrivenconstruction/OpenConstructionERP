@@ -1,13 +1,13 @@
 //! One project and the list of projects.
 
-use oe_core::{Ctx, Outcome, PageQuery, Principal, Reply, Stop, moment};
-use serde::Serialize;
-
-use crate::{
-    market,
-    plain::plain_text,
+use oe_core::{
+    Ctx, Outcome, PageQuery, Principal, Reply, Stop, moment,
+    sanitize::sanitised,
     stored::{Id, Record, Stored, failed},
 };
+use serde::Serialize;
+
+use crate::market;
 
 /// The fields in the order Python answers them. The last three are worked out here.
 #[derive(Serialize, sqlx::FromRow)]
@@ -114,9 +114,8 @@ const OF_A_PACK: &str = concat!(
 
 impl Project {
     fn finish(mut self) -> Result<Self, Stop> {
-        const MARKUP: Stop = Stop::Forward("a text that may hold markup");
-        self.name = plain_text(&self.name).ok_or(MARKUP)?;
-        self.description = plain_text(&self.description).ok_or(MARKUP)?;
+        self.name = sanitised(&self.name)?;
+        self.description = sanitised(&self.description)?;
         let country = self.country_code.as_deref();
         let address = self.address.as_ref().and_then(|address| address.0.as_ref());
         self.is_aia_eligible = market::uses_payment_form(country, address)?;

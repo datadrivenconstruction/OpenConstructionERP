@@ -354,7 +354,7 @@ def base_path(route: dict[str, Any], paths: list[str]) -> str:
     if route["project"]:
         return project_path(route)
     if "{" not in route["path"]:
-        return route["path"]
+        return route["path"] + route["query"]
     if not paths:
         raise Setup(f"no case for {route['path']}")
     return paths[0]
@@ -442,7 +442,7 @@ async def compare(args: argparse.Namespace) -> int:
     on = ",".join(f"{route['module']}.{route['name']}" for route in routes if route["state"] == "off")
     files = case_files({route["module"] for route in routes})
     for route in routes:
-        # What a route of a project cannot do without, beside the project.
+        # What a route cannot do without, beside the project.
         route["query"] = getattr(files[route["module"]], "QUERY", {}).get(route["path"], "")
     db = await asyncpg.connect(url)
     world = World(db, args.scale)
@@ -483,7 +483,7 @@ async def compare(args: argparse.Namespace) -> int:
                     mine = matching(route, paths)
                     if not mine:
                         raise Setup(f"no case for {route['path']}")
-                    path = getattr(file, "BASE", {}).get(route["path"]) or base_path(route, mine)
+                    path = base_path(route, mine)
                     cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
                     for case in cases + (project_cases(route) if route["project"] else []):
                         await run.case(name, case)
@@ -494,8 +494,7 @@ async def compare(args: argparse.Namespace) -> int:
             times = {
                 route["path"]: await timing(
                     run,
-                    getattr(files[route["module"]], "BASE", {}).get(route["path"])
-                    or base_path(route, matching(route, run.reads)),
+                    base_path(route, matching(route, run.reads)),
                     args.rounds,
                     getattr(files[route["module"]], "REFRESH", []),
                     admin,

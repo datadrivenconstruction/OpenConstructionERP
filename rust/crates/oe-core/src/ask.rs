@@ -1,7 +1,7 @@
 //! Query values as FastAPI reads them. What it would refuse, and any spelling that is not certain
 //! to be read alike, is Python's to answer.
 
-use time::{Date, Month};
+use time::Date;
 
 use crate::{Ctx, Stop, text};
 
@@ -52,29 +52,5 @@ pub fn id<'a>(ctx: &'a Ctx, name: &str) -> Result<Option<&'a str>, Stop> {
 /// A day written `YYYY-MM-DD`.
 pub fn day(ctx: &Ctx, name: &str) -> Result<Option<Date>, Stop> {
     let Some(value) = ctx.query(name) else { return Ok(None) };
-    sure(read_day(value))
-}
-
-fn read_day(text: &str) -> Option<Date> {
-    let shape = text.bytes().enumerate().all(|(at, b)| if at == 4 || at == 7 { b == b'-' } else { b.is_ascii_digit() });
-    if text.len() != 10 || !shape || text.starts_with("0000") {
-        return None;
-    }
-    let month = Month::try_from(text[5..7].parse::<u8>().ok()?).ok()?;
-    Date::from_calendar_date(text[..4].parse().ok()?, month, text[8..].parse().ok()?).ok()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn days() {
-        assert_eq!(read_day("2028-02-29").unwrap().ordinal(), 60);
-        for other in
-            ["2026-02-29", "2026-2-1", "20260201", "2026-13-01", "0000-01-01", "2026-01-01T00", "２026-01-0", ""]
-        {
-            assert!(read_day(other).is_none(), "{other}");
-        }
-    }
+    sure(text::day(value))
 }

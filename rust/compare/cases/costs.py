@@ -19,11 +19,11 @@ INDICES = f"{COSTS}/regional-indices/"
 ADJUST = f"{COSTS}/regional-adjust/"
 TODAY = datetime.now(UTC).date()
 #: The query a route needs for a plain answer.
-BASE = {
-    CATEGORIES: f"{CATEGORIES}?region=DE_BERLIN",
-    TREE: f"{TREE}?region=DE_BERLIN",
-    INDICES: f"{INDICES}?region=DE_BERLIN",
-    ADJUST: f"{ADJUST}?region=DE_BERLIN&category=concrete&base_rate=100",
+QUERY = {
+    CATEGORIES: "?region=DE_BERLIN",
+    TREE: "?region=DE_BERLIN",
+    INDICES: "?region=DE_BERLIN",
+    ADJUST: "?region=DE_BERLIN&category=concrete&base_rate=100",
 }
 #: Clears nothing, but makes both servers drop their cached totals: after the seed and for the cold timing.
 REFRESH = [("DELETE", "/api/v1/costs/actions/clear-region/COMPARE_NONE")]

@@ -251,8 +251,11 @@ CASES = [
     *changed("empty lists", validation_rule_sets="[]", compliance_rule_packs="[]"),
     *changed("country of the address", country_code="", address='{"country": " u.s.a. "}'),
     *changed("no country in the address", address='{"country": null}'),
-    *changed("markup in a name", by="python", name="Tower <b>A</b>"),
-    *changed("an entity in a text", by="python", name="Tower", description="A &amp; B"),
+    *changed("markup in a name", name="Tower <b>A</b>"),
+    Case("a name without its markup", LIST + "{own}", who="lead", check=has(name="Tower A")),
+    *changed("an entity in a text", name="Tower", description="A &amp; B"),
+    Case("a text without its entity", LIST + "{own}", who="lead", check=has(description="A & B")),
+    *changed("a tag that goes with its content", by="python", description="<script>x</script>door"),
     *changed("a small fraction", by="python", description="", metadata='{"n": 0.00001}'),
     # jsonb stores these two as a whole number and as zero.
     *changed("a large fraction", metadata='{"n": 1e16}'),

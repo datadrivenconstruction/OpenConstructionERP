@@ -2,13 +2,10 @@
 
 use std::{cmp::Ordering, collections::HashMap};
 
-use oe_core::{Stop, text::py_strip};
+use oe_core::{Stop, num::Num, text::py_strip};
 use serde_json::Value;
 
-use crate::{
-    num::Num,
-    stored::{Fields, amount_of, text_of},
-};
+use crate::stored::{Fields, amount_of, text_of};
 
 include!(concat!(env!("OUT_DIR"), "/minor_units.rs"));
 

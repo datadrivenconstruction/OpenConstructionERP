@@ -31,8 +31,7 @@ workspace = true
 [dependencies]
 oe-core.workspace = true
 serde.workspace = true
-# Stored fractions, such as coordinates, have to be read exactly to be written as they were.
-serde_json = { workspace = true, features = ["float_roundtrip"] }
+serde_json.workspace = true
 sqlx.workspace = true
 time.workspace = true
 uuid.workspace = true

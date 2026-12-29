@@ -2,7 +2,14 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use oe_core::{Ctx, Outcome, PageQuery, Principal, Reply, Stop, json::truthy, moment, text::py_strip};
+use oe_core::{
+    Ctx, Outcome, PageQuery, Principal, Reply, Stop,
+    json::{one_decimal, truthy},
+    moment,
+    num::{Num, Plain, float_of},
+    sanitize::sanitised,
+    text::py_strip,
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::PgPool;
@@ -11,9 +18,8 @@ use crate::{
     access,
     markups::{self, Calculated, Step, cascade},
     money::{Fx, Line},
-    num::{Num, Plain, float_of},
     positions::{self, Position},
-    stored::{Fields, costing, object, sanitised},
+    stored::{Fields, costing, object},
 };
 
 #[derive(sqlx::FromRow)]
@@ -499,8 +505,7 @@ fn percentage(part: usize, whole: usize) -> f64 {
     if whole == 0 {
         return 0.0;
     }
-    let value = part as f64 / whole as f64 * 100.0;
-    format!("{value:.1}").parse().unwrap_or(value)
+    one_decimal(part as f64 / whole as f64 * 100.0)
 }
 
 /// Counted in the order in which each key first appears.

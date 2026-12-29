@@ -9,7 +9,7 @@ use sqlx::{
     postgres::{PgTypeInfo, PgValueRef},
 };
 
-use crate::Stop;
+use crate::{Stop, text::is_id};
 
 pub type Record = Map<String, Value>;
 
@@ -80,7 +80,9 @@ pub fn plain(number: f64) -> bool {
     number == 0.0 && number.is_sign_positive() || (1e-4..1e16).contains(&number.abs())
 }
 
-fn alike(value: &Value) -> bool {
+/// The same for every number in a stored value.
+#[must_use]
+pub fn alike(value: &Value) -> bool {
     match value {
         Value::Number(number) => !number.is_f64() || number.as_f64().is_some_and(plain),
         Value::Array(items) => items.iter().all(alike),
@@ -124,8 +126,7 @@ impl Type<Postgres> for Id {
 impl<'r> Decode<'r, Postgres> for Id {
     fn decode(value: PgValueRef<'r>) -> Result<Self, BoxDynError> {
         let text = <&str as Decode<Postgres>>::decode(value)?;
-        let plain = uuid::Uuid::parse_str(text).is_ok_and(|id| id.hyphenated().to_string() == text);
-        if plain { Ok(Self(text.to_owned())) } else { Err("an id in another form".into()) }
+        if is_id(text) { Ok(Self(text.to_owned())) } else { Err("an id in another form".into()) }
     }
 }
 

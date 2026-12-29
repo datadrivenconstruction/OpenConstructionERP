@@ -6,10 +6,13 @@ use std::{
     time::Duration,
 };
 
-use oe_core::{Cache, Ctx, Outcome, Principal, Reply, Stop, moment, text::py_strip};
+use oe_core::{
+    Cache, Ctx, Outcome, Principal, Reply, Stop, moment,
+    text::{is_id, py_strip},
+};
 use serde::Serialize;
 
-use crate::{is_id, not_found};
+use crate::not_found;
 
 /// Rows a caller may read, with the user as `$1` and whether it is an administrator as `$2`.
 macro_rules! visible {

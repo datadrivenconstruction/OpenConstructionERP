@@ -20,6 +20,5 @@ workspace = true
 [dependencies]
 oe-core.workspace = true
 serde.workspace = true
-# Python reads and writes a stored fraction without losing its last digit.
-serde_json = { workspace = true, features = ["float_roundtrip"] }
+serde_json.workspace = true
 sqlx.workspace = true

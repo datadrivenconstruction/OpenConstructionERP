@@ -1,6 +1,6 @@
 //! One cost item, with everything the picker and the bill of quantities need to add it.
 
-use oe_core::{Ctx, Money, Outcome, Principal, Reply, Stop, json::truthy, moment, text::py_strip};
+use oe_core::{Ctx, Money, Outcome, Principal, Reply, Stop, json::truthy, moment, stored::alike, text::py_strip};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -9,7 +9,7 @@ use crate::{
     browse::visible,
     hazards::hazards_in,
     not_found,
-    number::{alike, plain, plus, times},
+    number::{plain, plus, times},
     words,
 };
 

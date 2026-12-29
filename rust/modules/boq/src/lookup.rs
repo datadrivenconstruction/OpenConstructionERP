@@ -1,13 +1,14 @@
 //! Where in a project a resource code is already in use.
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, text::py_strip};
+use oe_core::{
+    Ctx, Outcome, Principal, Reply, Stop,
+    num::{Num, Plain},
+    text::py_strip,
+};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::{
-    num::{Num, Plain},
-    stored::{Fields, float_or_zero, text_of},
-};
+use crate::stored::{Fields, float_or_zero, text_of};
 
 /// Every list of resources of the project, the oldest line first.
 const RESOURCES: &str = "\

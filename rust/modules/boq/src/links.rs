@@ -1,13 +1,15 @@
 //! What a line is tied to: other lines with the same code, and quantities of a model.
 
-use oe_core::{Ctx, Outcome, Principal, Reply, Stop, moment};
+use oe_core::{
+    Ctx, Outcome, Principal, Reply, Stop, moment,
+    num::{Num, Plain, float_of},
+};
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgPool;
 
 use crate::{
     access,
-    num::{Num, Plain, float_of},
     stored::{Fields, object, reference, shown, texts},
 };
 

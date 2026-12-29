@@ -5,11 +5,11 @@ use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop,
     json::{record, texts},
     moment, projects,
-    text::id,
+    text::{day, id},
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
-use time::{Date, Month, OffsetDateTime};
+use time::{Date, OffsetDateTime};
 
 #[must_use]
 pub fn module() -> Module {
@@ -84,17 +84,6 @@ fn days_until(text: &str, today: Date) -> Result<Option<i64>, Stop> {
     }
     let day = day(text).ok_or(Stop::Forward("a deadline written in another way"))?;
     Ok(Some((day - today).whole_days()))
-}
-
-fn day(text: &str) -> Option<Date> {
-    let bytes = text.as_bytes();
-    let shaped = bytes.len() == 10
-        && bytes.iter().enumerate().all(|(i, b)| if matches!(i, 4 | 7) { *b == b'-' } else { b.is_ascii_digit() });
-    if !shaped || text.starts_with("0000") {
-        return None;
-    }
-    let month = Month::try_from(text[5..7].parse::<u8>().ok()?).ok()?;
-    Date::from_calendar_date(text[..4].parse().ok()?, month, text[8..].parse().ok()?).ok()
 }
 
 impl Entry {

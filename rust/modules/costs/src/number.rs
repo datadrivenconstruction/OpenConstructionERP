@@ -1,7 +1,6 @@
-//! Numbers in stored text and stored JSON, taken over only when Python certainly reads them alike.
+//! Numbers in stored text, taken over only when Python certainly reads them alike.
 
 use rust_decimal::Decimal;
-use serde_json::Value;
 
 /// Python computes with 28 digits. Anything longer would be rounded there.
 const MOST: u128 = 10_u128.pow(28);
@@ -42,22 +41,6 @@ pub fn plus(a: Decimal, b: Decimal) -> Option<Decimal> {
     (sum.scale() == a.scale().max(b.scale()) && fits(sum)).then_some(sum)
 }
 
-/// Whether Python writes every number in the value as it is written here. It turns to an exponent
-/// for very small and very large fractions, and reads whole numbers of any length exactly.
-pub fn alike(value: &Value) -> bool {
-    match value {
-        Value::Number(number) => match number.as_f64() {
-            Some(fraction) if number.is_f64() => {
-                (fraction == 0.0 && fraction.is_sign_positive()) || (1e-4..1e16).contains(&fraction.abs())
-            }
-            _ => true,
-        },
-        Value::Array(items) => items.iter().all(alike),
-        Value::Object(fields) => fields.values().all(alike),
-        _ => true,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,17 +68,5 @@ mod tests {
         let long = number("1.234567890123456789");
         assert!(times(long, long).is_none());
         assert!(plus(number("9999999999999999999999999999"), number("0.5")).is_none());
-    }
-
-    #[test]
-    fn fractions_written_alike() {
-        for text in ["[1.5,0.0001,1234567890123456.0,0.0,-2.25]", r#"{"a":[18446744073709551615]}"#, r#""1e-9""#] {
-            let value: Value = serde_json::from_str(text).unwrap();
-            assert!(alike(&value), "{text}");
-            assert_eq!(serde_json::to_string(&value).unwrap(), text);
-        }
-        for text in ["0.00001", "1e16", "[99999999999999999999]", r#"{"a":-0.0}"#] {
-            assert!(!alike(&serde_json::from_str(text).unwrap()), "{text}");
-        }
     }
 }

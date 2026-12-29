@@ -45,15 +45,6 @@ const ITEM: Access = Access::NoProject {
     reason: "a cost item belongs to everybody or to the owner of its catalogue, which its query checks",
 };
 
-/// The one spelling of an id that is certain to be read alike on both sides.
-fn is_id(text: &str) -> bool {
-    text.len() == 36
-        && text.bytes().enumerate().all(|(place, b)| match place {
-            8 | 13 | 18 | 23 => b == b'-',
-            _ => matches!(b, b'0'..=b'9' | b'a'..=b'f'),
-        })
-}
-
 fn not_found(detail: impl Into<Value>) -> Refusal {
     Refusal::new(StatusCode::NOT_FOUND, detail)
 }

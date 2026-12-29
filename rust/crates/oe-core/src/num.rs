@@ -1,10 +1,11 @@
-//! Python's `Decimal` as far as a bill needs it: 28 digits, half to even, trailing zeros kept.
+//! Python's `Decimal` for amounts that are calculated here: 28 digits, half to even, trailing zeros kept.
 //! What does not fit is an error, and Python answers.
 
 use std::{cmp::Ordering, fmt};
 
-use oe_core::{Stop, text::py_strip};
 use serde::{Serialize, Serializer};
+
+use crate::{Stop, stored::plain, text::py_strip};
 
 /// `digits / 10^scale`. A zero can be negative, as in Python.
 #[derive(Debug, Clone, Copy)]
@@ -58,6 +59,7 @@ impl Num {
     pub const ONE: Self = Self::new(1, 0);
     pub const HUNDRED: Self = Self::new(100, 0);
 
+    #[must_use]
     pub const fn new(digits: u128, scale: u32) -> Self {
         Self { negative: false, digits, scale }
     }
@@ -82,18 +84,22 @@ impl Num {
         Self::read(&format!("{value:?}"))?.ok_or(TOO_LONG)
     }
 
+    #[must_use]
     pub fn is_zero(self) -> bool {
         self.digits == 0
     }
 
+    #[must_use]
     pub fn is_negative(self) -> bool {
         self.negative && self.digits != 0
     }
 
+    #[must_use]
     pub fn is_positive(self) -> bool {
         !self.negative && self.digits != 0
     }
 
+    #[must_use]
     pub fn abs(self) -> Self {
         Self { negative: false, ..self }
     }
@@ -262,12 +268,7 @@ pub fn float_of(text: &str) -> Result<Option<f64>, Stop> {
 
 /// A float that both sides certainly write alike.
 pub fn sure(value: f64) -> Result<f64, Stop> {
-    let size = value.abs();
-    if (1e-4..1e16).contains(&size) || (value == 0.0 && value.is_sign_positive()) {
-        Ok(value)
-    } else {
-        Err(Stop::Forward("a fraction that Python may write in another form"))
-    }
+    if plain(value) { Ok(value) } else { Err(Stop::Forward("a fraction that Python may write in another form")) }
 }
 
 #[cfg(test)]
