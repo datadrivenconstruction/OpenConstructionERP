@@ -24,7 +24,6 @@ const PER_ANSWER: &[&str] = &[
     "date",
     "keep-alive",
     "transfer-encoding",
-    "vary",
     "www-authenticate",
     "x-request-id",
     "x-response-time",

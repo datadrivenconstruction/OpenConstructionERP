@@ -5,6 +5,8 @@ import json
 from kit import Case, World
 
 TABLES: list[str] = []
+#: Long enough for the answer to be compressed on request.
+LONG = [f"module_{i}" for i in range(120)]
 SIDEBAR = "/api/v1/users/me/sidebar-preferences/"
 
 
@@ -14,6 +16,7 @@ async def seed(world: World) -> None:
         "ben": ["schedule"],
         "viewer": None,
         "manager": "boq",
+        "admin": LONG,
     }
     for who, hidden in stored.items():
         await world.db.execute(
@@ -33,4 +36,6 @@ CASES = [
     Case("another user", SIDEBAR, who="ben", check=hidden("schedule")),
     Case("null in the record", SIDEBAR, who="viewer", check=hidden()),
     Case("text in the record", SIDEBAR, who="manager", check=hidden()),
+    Case("a long answer", SIDEBAR, who="admin", check=hidden(*LONG)),
+    Case("a long answer, compressed", SIDEBAR, who="admin", check=hidden(*LONG), headers={"Accept-Encoding": "gzip"}),
 ]

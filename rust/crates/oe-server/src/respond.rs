@@ -44,7 +44,7 @@ pub fn build(answer: Answer, about: &About) -> Response {
         {
             body = packed;
             headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
-            headers.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+            add_vary(&mut headers);
         }
     }
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
@@ -64,6 +64,18 @@ pub fn build(answer: Answer, about: &About) -> Response {
     response
 }
 
+/// Python's compression runs last, so its word comes after what the server already varies on.
+fn add_vary(headers: &mut HeaderMap) {
+    let before = headers.get(header::VARY).and_then(|value| value.to_str().ok()).unwrap_or_default();
+    if before.to_ascii_lowercase().contains("accept-encoding") {
+        return;
+    }
+    let all = if before.is_empty() { "Accept-Encoding".to_owned() } else { format!("{before}, Accept-Encoding") };
+    if let Ok(all) = HeaderValue::from_str(&all) {
+        headers.insert(header::VARY, all);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,6 +91,19 @@ mod tests {
         assert_eq!(id("bad id").len(), 16);
         assert_eq!(id(&"a".repeat(65)).len(), 16);
         assert_eq!(request_id(&HeaderMap::new()).len(), 16);
+    }
+
+    #[test]
+    fn keeps_what_the_server_varies_on() {
+        for (before, after) in [("", "Accept-Encoding"), ("Origin", "Origin, Accept-Encoding")] {
+            let mut headers = HeaderMap::new();
+            if !before.is_empty() {
+                headers.insert(header::VARY, HeaderValue::from_static(before));
+            }
+            add_vary(&mut headers);
+            add_vary(&mut headers);
+            assert_eq!(headers[header::VARY], after);
+        }
     }
 
     #[test]
