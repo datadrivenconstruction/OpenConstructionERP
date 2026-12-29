@@ -487,6 +487,13 @@ fn less(gross: Num, pct: Num) -> Result<Num, Stop> {
     gross.times(Num::HUNDRED.minus(pct)?)?.over(Num::HUNDRED)?.round(4)
 }
 
+/// The agreement that wins among those that fit: one on this very list beats one on the whole
+/// vendor, and the newest comes first.
+fn pick<'a>(usable: &[&'a Agreement], list: &str, fits: impl Fn(&Agreement) -> bool) -> Option<&'a Agreement> {
+    let fitting = || usable.iter().copied().filter(|a| fits(a));
+    fitting().find(|a| a.price_list_id.as_deref() == Some(list)).or_else(|| fitting().next())
+}
+
 impl Terms {
     async fn read(ctx: &Ctx, vendors: &[String], on: Date) -> Result<Self, Stop> {
         let all: Vec<Agreement> =
@@ -514,16 +521,10 @@ impl Terms {
             .iter()
             .filter(|a| a.vendor_id == vendor && a.price_list_id.as_deref().is_none_or(|of| of == list))
             .collect();
-        // One on this very list beats one on the whole vendor; the newest comes first.
-        let pick = |fits: &dyn Fn(&Agreement) -> bool| {
-            let mut fitting = usable.iter().filter(|a| fits(a));
-            let on_list = fitting.clone().find(|a| a.price_list_id.as_deref() == Some(list));
-            on_list.or_else(|| fitting.next()).copied()
-        };
         let item = entry.catalog_item_id.0.as_str();
         let of_item = |a: &Agreement| a.catalog_item_id.as_deref() == Some(item);
 
-        if let Some(agreement) = pick(&|a| of_item(a) && a.fixed.is_some()) {
+        if let Some(agreement) = pick(&usable, list, |a| of_item(a) && a.fixed.is_some()) {
             let net = number(agreement.fixed.as_deref().unwrap_or_default())?.round(4)?;
             let discount_pct = if gross.is_zero() {
                 None
@@ -538,18 +539,21 @@ impl Terms {
                 agreement: Some(agreement.id.0.clone()),
             });
         }
-        let mut chosen = pick(&|a| of_item(a) && a.pct.is_some()).map(|a| (a, "item"));
+        let mut chosen = pick(&usable, list, |a| of_item(a) && a.pct.is_some()).map(|a| (a, "item"));
         let mut seen: Vec<&str> = Vec::new();
         let mut category = entry.category_id.as_deref();
         while chosen.is_none() {
             let Some(of) = category.filter(|of| !seen.contains(of) && seen.len() < 32) else { break };
             seen.push(of);
-            chosen = pick(&|a| a.catalog_item_id.is_none() && a.category_id.as_deref() == Some(of) && a.pct.is_some())
-                .map(|a| (a, "category"));
+            chosen = pick(&usable, list, |a| {
+                a.catalog_item_id.is_none() && a.category_id.as_deref() == Some(of) && a.pct.is_some()
+            })
+            .map(|a| (a, "category"));
             category = self.parents.get(of).and_then(Option::as_deref);
         }
         let chosen = chosen.or_else(|| {
-            pick(&|a| a.catalog_item_id.is_none() && a.category_id.is_none() && a.pct.is_some()).map(|a| (a, "overall"))
+            pick(&usable, list, |a| a.catalog_item_id.is_none() && a.category_id.is_none() && a.pct.is_some())
+                .map(|a| (a, "overall"))
         });
         if let Some((agreement, source)) = chosen {
             let pct = number(agreement.pct.as_deref().unwrap_or_default())?;
