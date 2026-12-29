@@ -1,9 +1,10 @@
 """Site supervision: visits, entries, and what the two add up to."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
-from generated.site_supervision import CASES as LISTED
+from generated.site_supervision import CASES as GENERATED
 from generated.site_supervision import ROWS
 from kit import UNKNOWN, Case, World, put
 
@@ -14,6 +15,14 @@ TABLES = list(ROWS)
 VISITS = [row["id"] for row in ROWS[VISIT]]
 ENTRIES = [row["id"] for row in ROWS[ENTRY]]
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+
+# The generated cases of the entries of a visit name an entry as the visit. A record the user may
+# not open is answered here, not passed on.
+LISTED = [
+    replace(case, by="rust") if "a foreign project" in case.name else case
+    for case in GENERATED
+    if not case.name.startswith("list_visit_entries:")
+]
 
 # No two rows may tie in an order: (planned, actual, status, discipline) for the five visits of a project.
 DAYS = (

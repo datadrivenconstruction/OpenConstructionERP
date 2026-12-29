@@ -1,10 +1,11 @@
 """Construction control: criteria, inspections, materials, tests, as-built records, gates, handover."""
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from generated.construction_control import CASES as LISTED
+from generated.construction_control import CASES as GENERATED
 from generated.construction_control import ROWS
 from kit import UNKNOWN, Case, World, put
 
@@ -19,6 +20,10 @@ MADE = "7c5e0000-0000-4000-8003-{:012d}"
 #: Of a shared, the own, a foreign, an archived project.
 PLACES = ("shared", "own", "foreign", "archived")
 LOCATION = MADE.format(999)
+QUERY = {f"{ROOT}gates/can-proceed": "&kind=activity&id=act-1"}
+
+# A record the user may not open is answered here, not passed on.
+LISTED = [replace(case, by="rust") if "a foreign project" in case.name else case for case in GENERATED]
 
 # No two rows may tie in an order.
 for rows in ROWS.values():
