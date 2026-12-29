@@ -55,7 +55,7 @@ from kit import (  # noqa: E402
     role_cases,
     standard_cases,
 )
-from writes import DELIVERY, Watch, left, not_delivered  # noqa: E402
+from writes import Watch, left, not_delivered  # noqa: E402
 
 from app.core.jwt_keys import key_id_for_secret  # noqa: E402
 from app.core.permission_export import export_path  # noqa: E402
@@ -513,10 +513,8 @@ async def compare(args: argparse.Namespace) -> int:
                 # Longer than the shortest interval of the background work in Python.
                 await run.watch.look_around(65)
                 print(f"tables that change on their own and are not compared: {sorted(run.watch.restless)}")
-                if lost := run.watch.restless & {
-                    DELIVERY,
-                    *(table for file in files.values() for table in file.TABLES),
-                }:
+                print(f"events Python publishes on its own: {sorted(run.watch.background)}")
+                if lost := run.watch.restless & {table for file in files.values() for table in file.TABLES}:
                     raise Setup(f"these tables change on their own: {sorted(lost)}")
             for name, file in files.items():
                 for case in file.EMPTY:
