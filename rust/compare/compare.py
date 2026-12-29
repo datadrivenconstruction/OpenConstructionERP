@@ -674,7 +674,7 @@ def main() -> int:
     parser.add_argument("--python", default="http://127.0.0.1:8000", help="address of the running Python server")
     parser.add_argument("--server", required=True, help="path of the oe-server binary")
     parser.add_argument("--scale", type=int, default=1000, help="rows to seed where volume matters")
-    parser.add_argument("--rounds", type=int, default=200, help="requests per side and route for the timing")
+    parser.add_argument("--rounds", type=int, default=48, help="requests per side and route for the timing")
     parser.add_argument("--report", help="write the result as JSON to this file")
     parser.add_argument("--python-pid", type=int, help="process id of the Python server, to report its memory")
     args = parser.parse_args()
