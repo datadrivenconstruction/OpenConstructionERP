@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from generated.qms import CASES as LISTED
+from generated.qms import CASES as GENERATED
 from generated.qms import ROWS
 from kit import UNKNOWN, Case, World, put
 
@@ -35,6 +35,9 @@ PLANS = [row["id"] for row in ROWS[PLAN]]
 ITEMS = [row["id"] for row in ROWS[ITEM]]
 INSPECTIONS = [row["id"] for row in ROWS[INSPECTION]]
 CALIBRATIONS = [row["id"] for row in ROWS[CALIBRATION]]
+# The generated cases of what belongs to an inspection or a plan name the row itself as its parent.
+MISNAMED = ("list_inspection_evidence:", "get_hold_point_release:", "list_itp_items:")
+LISTED = [case for case in GENERATED if not case.name.startswith(MISNAMED)]
 #: Of a shared, the own, a foreign, an archived project.
 PLACES = ("shared", "own", "foreign", "archived")
 
