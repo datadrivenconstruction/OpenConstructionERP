@@ -27,6 +27,8 @@ on:
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/users/**"
       - "backend/locales/**"
+      - "backend/tests/unit/test_event_outbox.py"
+      - "backend/tests/unit/test_permission_export.py"
       # End of the written part.
   workflow_dispatch:
 
