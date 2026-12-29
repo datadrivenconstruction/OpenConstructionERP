@@ -479,7 +479,7 @@ async def compare(args: argparse.Namespace) -> int:
                     mine = matching(route, paths)
                     if not mine:
                         raise Setup(f"no case for {route['path']}")
-                    path = base_path(route, mine)
+                    path = getattr(file, "BASE", {}).get(route["path"]) or base_path(route, mine)
                     cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
                     for case in cases + (project_cases(route) if route["project"] else []):
                         await run.case(name, case)
@@ -490,7 +490,8 @@ async def compare(args: argparse.Namespace) -> int:
             times = {
                 route["path"]: await timing(
                     run,
-                    base_path(route, matching(route, run.reads)),
+                    getattr(files[route["module"]], "BASE", {}).get(route["path"])
+                    or base_path(route, matching(route, run.reads)),
                     args.rounds,
                     getattr(files[route["module"]], "REFRESH", []),
                     admin,

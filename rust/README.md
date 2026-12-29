@@ -43,7 +43,8 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    One that Python also answers without sign-in adds `or_anonymous`.
 3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`, stored JSON through
    `json::record`, timestamps through `moment!`. Forward what the Python validation would refuse.
-4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`.
+4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`,
+   and `BASE` for a route that needs a query to answer 200.
 5. Run `python rust/sync_modules.py`, commit the lock file and workflow it updates, then compare.
 
 ## Compare with Python
