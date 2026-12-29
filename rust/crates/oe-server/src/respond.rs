@@ -47,8 +47,10 @@ pub fn build(answer: Answer, about: &About) -> Response {
             add_vary(&mut headers);
         }
     }
-    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
-    headers.insert(header::CONTENT_LENGTH, body.len().into());
+    if status != StatusCode::NO_CONTENT {
+        headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+        headers.insert(header::CONTENT_LENGTH, body.len().into());
+    }
     headers.insert(header::CONTENT_LANGUAGE, HeaderValue::from_static(about.language));
     for (name, value) in [
         ("x-request-id", about.request_id.to_owned()),

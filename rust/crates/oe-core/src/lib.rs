@@ -21,6 +21,7 @@ pub mod projects;
 pub mod sanitize;
 pub mod stored;
 pub mod text;
+pub mod write;
 
 pub use answer::{DATABASE_DOWN, Outcome, Refusal, Reply, Stop};
 pub use auth::Principal;
@@ -30,3 +31,4 @@ pub use module::{Access, Ctx, Module, Route, State};
 pub use money::Money;
 pub use page::{Page, PageQuery};
 pub use projects::Rule;
+pub use write::{Activity, Change, Event, Events, History, Written};

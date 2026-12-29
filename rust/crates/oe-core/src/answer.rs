@@ -22,6 +22,12 @@ impl Reply {
             Err(_) => Err(Stop::Forward("the answer could not be written as JSON")),
         }
     }
+
+    /// 204, without a body.
+    #[must_use]
+    pub const fn empty() -> Self {
+        Self { status: StatusCode::NO_CONTENT, body: Vec::new() }
+    }
 }
 
 /// A refusal in the error format of the API: `{"detail": ...}`, a text or an object with a code.

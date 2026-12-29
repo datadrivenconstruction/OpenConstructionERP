@@ -19,6 +19,8 @@ const ROUND: usize = 15;
 
 /// Python states the fingerprint of its permission matrix to whoever sends `ASK`.
 const ASK: &str = "x-oe-front";
+/// The value of `ASK` that also says there may be events to deliver.
+const OUTBOX: &str = "outbox";
 const FINGERPRINT: &str = "x-oe-permissions";
 
 /// Headers that belong to one answer and not to the server.
@@ -80,12 +82,27 @@ async fn look(app: &App, index: usize) -> Result<Option<Learned>, No> {
     Ok(http.zip(https).map(|(http, https)| Learned { http, https }))
 }
 
+/// Tells Python about new events as soon as a change is committed. The regular look says it again
+/// while a write is switched on, so a lost call only costs time.
+pub async fn announce(app: Arc<App>) {
+    loop {
+        app.events.notified().await;
+        let request = Request::get(format!("http://{}/api/version", app.settings.upstream)).header(ASK, OUTBOX);
+        let Ok(request) = request.body(Body::empty()) else { return };
+        if let Ok(Ok(answer)) = tokio::time::timeout(Duration::from_secs(10), app.upstream.request(request)).await {
+            let _ = answer.into_body().collect().await;
+        }
+    }
+}
+
 async fn ask(app: &App, route: &Route, scheme: &str) -> Result<Option<HeaderMap>, No> {
     let any_id = "00000000-0000-0000-0000-000000000000";
     let path: Vec<&str> = route.path.split('/').map(|part| if part.starts_with('{') { any_id } else { part }).collect();
-    let request = Request::get(format!("http://{}{}", app.settings.upstream, path.join("/")))
+    let request = Request::builder()
+        .method(&route.method)
+        .uri(format!("http://{}{}", app.settings.upstream, path.join("/")))
         .header("x-forwarded-proto", scheme)
-        .header(ASK, "probe")
+        .header(ASK, if app.table.any_write() { OUTBOX } else { "probe" })
         .body(Body::empty())
         .map_err(|_| No::Answer)?;
     let answer = tokio::time::timeout(Duration::from_secs(10), app.upstream.request(request)).await;

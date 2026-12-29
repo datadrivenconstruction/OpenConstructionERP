@@ -2,9 +2,12 @@
 
 use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 
+use http::Method;
 use sqlx::PgPool;
 
-use crate::{Outcome, Principal, Rule, Settings, Stop, permissions::Export, text::is_id};
+use crate::{
+    Change, Outcome, Principal, Rule, Settings, Stop, Written, permissions::Export, text::is_id, write::WriteHandler,
+};
 
 /// What a route has at hand while it answers.
 #[derive(Clone)]
@@ -118,15 +121,24 @@ pub enum State {
     Off,
 }
 
-pub type Handler = Arc<dyn Fn(Ctx, Principal) -> Pin<Box<dyn Future<Output = Outcome> + Send>> + Send + Sync + 'static>;
+pub type ReadHandler =
+    Arc<dyn Fn(Ctx, Principal) -> Pin<Box<dyn Future<Output = Outcome> + Send>> + Send + Sync + 'static>;
 
 /// See [`Module::reading`].
 pub type Reading = fn(&Ctx) -> Result<(), Stop>;
 
-/// One ported route. All are `GET`.
+/// A read cannot change anything, and a write only through its [`Change`].
+#[derive(Clone)]
+pub enum Handler {
+    Read(ReadHandler),
+    Write(WriteHandler),
+}
+
+/// One ported route.
 #[derive(Clone)]
 pub struct Route {
     pub name: &'static str,
+    pub method: Method,
     /// The full path; a parameter is written `{name}`.
     pub path: &'static str,
     pub access: Access,
@@ -141,8 +153,16 @@ pub struct Route {
 }
 
 impl Route {
+    #[must_use]
+    pub const fn writes(&self) -> bool {
+        matches!(self.handler, Handler::Write(_))
+    }
+
     /// A route that could hand out another project's data without a check is not accepted.
     pub fn check(&self) -> Result<(), &'static str> {
+        if self.writes() == matches!(self.method, Method::GET | Method::HEAD | Method::OPTIONS) {
+            return Err("this method does not fit the handler");
+        }
         let parameters: Vec<&str> = self.path.split('/').filter(|part| part.starts_with('{')).collect();
         match self.access {
             Access::SignedIn | Access::Permission(_) if !parameters.is_empty() => {
@@ -180,8 +200,49 @@ impl Module {
         F: Fn(Ctx, Principal) -> R + Send + Sync + 'static,
         R: Future<Output = Outcome> + Send + 'static,
     {
-        let handler: Handler = Arc::new(move |ctx, user| Box::pin(handler(ctx, user)));
-        self.routes.push(Route { name, path, access, state, handler, warm: None, query: None, anonymous: false });
+        let handler = Handler::Read(Arc::new(move |ctx, user| Box::pin(handler(ctx, user))));
+        self.routes.push(Route {
+            name,
+            method: Method::GET,
+            path,
+            access,
+            state,
+            handler,
+            warm: None,
+            query: None,
+            anonymous: false,
+        });
+        self
+    }
+
+    /// Add a route that changes something. It comes without a body. The handler gets an open
+    /// transaction and returns it with the history and the events, see [`crate::write`].
+    #[must_use]
+    pub fn write<F, R>(
+        mut self,
+        name: &'static str,
+        method: Method,
+        path: &'static str,
+        access: Access,
+        state: State,
+        handler: F,
+    ) -> Self
+    where
+        F: Fn(Ctx, Principal, Change) -> R + Send + Sync + 'static,
+        R: Future<Output = Result<Written, Stop>> + Send + 'static,
+    {
+        let handler = Handler::Write(Arc::new(move |ctx, user, change| Box::pin(handler(ctx, user, change))));
+        self.routes.push(Route {
+            name,
+            method,
+            path,
+            access,
+            state,
+            handler,
+            warm: None,
+            query: None,
+            anonymous: false,
+        });
         self
     }
 
@@ -238,6 +299,16 @@ mod tests {
         assert!(accepted("/a/{id}/", without("a list without owners")));
         assert!(!accepted("/a/{id}/", without(" ")));
         assert!(!accepted("/a/{project_id}/", without("no need")));
+    }
+
+    #[test]
+    fn a_write_needs_a_method_that_writes() {
+        let accepted = |method| {
+            let handler = |_, _, _| async { Err(Stop::Forward("test")) };
+            Module::new("m").write("a", method, "/a/", Access::SignedIn, State::On, handler).routes[0].check().is_ok()
+        };
+        assert!(accepted(Method::DELETE));
+        assert!(!accepted(Method::GET));
     }
 
     #[test]
