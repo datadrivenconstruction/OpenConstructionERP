@@ -56,6 +56,8 @@ import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { useToastStore } from '@/stores/useToastStore';
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
 import { getErrorMessage } from '@/shared/lib/api';
+import { fetchAllPages } from '@/shared/lib/apiHelpers';
+import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { projectsApi } from '@/features/projects/api';
 import {
   listMasterSchedules,
@@ -263,7 +265,7 @@ function TaskPicker({
 
   const tasksQ = useQuery({
     queryKey: ['schedule-advanced', 'task-picker', projectId],
-    queryFn: () => fetchTasks({ project_id: projectId }),
+    queryFn: () => fetchAllPages((offset, limit) => fetchTasks({ project_id: projectId, offset, limit })),
     enabled: !!projectId,
   });
 
@@ -284,17 +286,17 @@ function TaskPicker({
     [tasks, value],
   );
 
-  const filtered = useMemo(() => {
+  const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const base = q
+    return q
       ? tasks.filter(
           (tk) =>
             tk.title.toLowerCase().includes(q) ||
             tk.id.toLowerCase().startsWith(q),
         )
       : tasks;
-    return base.slice(0, 50);
   }, [tasks, query]);
+  const filtered = matches.slice(0, 50);
 
   const statusVariant: Record<Task['status'], string> = {
     draft: 'text-content-tertiary',
@@ -390,6 +392,7 @@ function TaskPicker({
               </button>
             ))
           )}
+          <TruncationNotice page={{ items: filtered, total: matches.length }} className="px-3 py-2" />
         </div>
       )}
     </div>

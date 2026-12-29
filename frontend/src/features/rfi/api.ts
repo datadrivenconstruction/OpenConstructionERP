@@ -95,6 +95,10 @@ export interface RFIFilters {
   /** Request type code; empty means every type. */
   request_type?: string;
   location_id?: string | null;
+  priority?: string;
+  discipline?: string;
+  /** Raised by the caller, waiting on the caller, or past the deadline and unanswered. */
+  view?: 'mine' | 'awaiting' | 'overdue';
   offset?: number;
   limit?: number;
 }
@@ -137,6 +141,8 @@ export interface RFIStats {
   avg_days_to_response: number | null;
   cost_impact_count: number;
   schedule_impact_count: number;
+  /** Draft and open requests waiting on the caller. */
+  awaiting_me?: number;
 }
 
 export interface CreateRFIPayload {
@@ -230,6 +236,9 @@ export async function fetchRFIs(filters?: RFIFilters): Promise<Page<RFI>> {
   if (filters?.search && filters.search.trim()) params.set('search', filters.search.trim());
   if (filters?.request_type) params.set('request_type', filters.request_type);
   if (filters?.location_id) params.set('location_id', filters.location_id);
+  if (filters?.priority) params.set('priority', filters.priority);
+  if (filters?.discipline) params.set('discipline', filters.discipline);
+  if (filters?.view) params.set('view', filters.view);
   if (typeof filters?.offset === 'number') params.set('offset', String(filters.offset));
   if (typeof filters?.limit === 'number') params.set('limit', String(filters.limit));
   const qs = params.toString();

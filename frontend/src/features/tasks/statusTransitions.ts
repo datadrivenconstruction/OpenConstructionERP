@@ -41,7 +41,8 @@ function hasItems(v: unknown): v is { items: unknown[] } {
 
 /**
  * A cached task query with one task's status changed, or the same value when
- * nothing matched. Handles the paged shape (`{ items }`) and a bare list.
+ * nothing matched. Handles one page (`{ items }`), a list read page by page
+ * (`{ pages }`) and a bare list.
  */
 export function withTaskStatus<T>(cached: T, id: string, status: TaskStatus): T {
   const patch = (list: unknown[]) => {
@@ -58,6 +59,11 @@ export function withTaskStatus<T>(cached: T, id: string, status: TaskStatus): T 
   if (Array.isArray(cached)) {
     const next = patch(cached);
     return (next === cached ? cached : next) as T;
+  }
+  const pages = (cached as { pages?: unknown } | null | undefined)?.pages;
+  if (Array.isArray(pages)) {
+    const next = pages.map((page) => withTaskStatus(page, id, status));
+    return next.some((page, i) => page !== pages[i]) ? ({ ...cached, pages: next } as T) : cached;
   }
   if (hasItems(cached)) {
     const items = cached.items;

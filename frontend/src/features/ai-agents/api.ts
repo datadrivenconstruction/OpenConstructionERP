@@ -3,6 +3,7 @@
 // AI Agents — typed client for the /api/v1/ai-agents/* surface.
 
 import { apiDelete, apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 
 export interface AgentDescriptor {
   name: string;
@@ -384,7 +385,7 @@ export const aiAgentsApi = {
     ),
   // BOQs the proposals can be applied to (the cross-module target list).
   listProjectBoqs: (projectId: string) =>
-    apiGet<BoqOption[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    fetchBoqList<BoqOption>(projectId),
 
   // Trust verdict + accuracy: record a run's actual outcome (which feeds the
   // calibration record) and read the scoreboard that scores each agent's stated

@@ -7,6 +7,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete, getAuthToken, triggerDownload } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 import { useAuthStore } from '@/stores/useAuthStore';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -106,10 +107,7 @@ export interface UpdateRequirementPayload {
 
 export async function fetchRequirementSets(projectId: string): Promise<RequirementSet[]> {
   if (!projectId) return [];
-  const res = await apiGet<RequirementSet[] | { items: RequirementSet[] }>(
-    `/v1/requirements/?project_id=${projectId}`,
-  );
-  return Array.isArray(res) ? res : res.items ?? [];
+  return apiGetWholeList<RequirementSet>(`/v1/requirements/?project_id=${projectId}`);
 }
 
 export async function fetchRequirementSetDetail(setId: string): Promise<RequirementSetDetail> {

@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 
 import { apiGet, apiPost, apiPatch, apiDelete, type Page } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { normalizeListResponse } from '@/shared/lib/apiHelpers';
 
 /* ── RFQ types ────────────────────────────────────────────────────────── */
@@ -327,10 +328,7 @@ export async function createRFQ(payload: RFQCreatePayload): Promise<RFQ> {
 }
 
 export async function fetchProjectBoqs(projectId: string): Promise<RfqBoqOption[]> {
-  const page = await apiGet<RfqBoqOption[] | { items: RfqBoqOption[] }>(
-    `/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`,
-  );
-  return normalizeListResponse(page);
+  return fetchBoqList<RfqBoqOption>(projectId);
 }
 
 export async function fetchBoqResources(boqId: string): Promise<BoqResourceOption[]> {

@@ -54,7 +54,8 @@ import { ArrowRight, Check, Download, Loader2, Search, Upload } from 'lucide-rea
 import { Badge, Button, DismissibleInfo, IntroRichText } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { CountryFlag, hasFlagArt } from '@/shared/ui/CountryFlag';
-import { apiGet, downloadWithAuth, getAuthToken } from '@/shared/lib/api';
+import { downloadWithAuth, getAuthToken } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -182,7 +183,7 @@ export default function RegionalExchangeHubPage() {
 
   const { data: boqs = [] } = useQuery<BOQ[]>({
     queryKey: ['boqs', projectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    queryFn: () => fetchBoqList<BOQ>(projectId),
     enabled: Boolean(projectId),
   });
 

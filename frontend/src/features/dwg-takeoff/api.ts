@@ -6,6 +6,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 import { isModuleLoaded } from '@/shared/lib/moduleProbe';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { readTextWithProgress, type EntityLoadProgress } from './lib/entity-load-progress';
@@ -278,7 +279,7 @@ export async function fetchDrawings(projectId: string): Promise<DwgDrawing[]> {
   // /documents page lists drawings even when oe_dwg_takeoff is disabled —
   // return empty instead of 404-logging on every project switch.
   if (!(await isModuleLoaded('oe_dwg_takeoff'))) return [];
-  return apiGet<DwgDrawing[]>(`/v1/dwg_takeoff/drawings/?project_id=${projectId}`);
+  return apiGetWholeList<DwgDrawing>(`/v1/dwg_takeoff/drawings/?project_id=${projectId}`);
 }
 
 /** Fetch a single drawing — used to poll conversion status while the
@@ -586,7 +587,7 @@ export async function createEntityGroup(
 }
 
 export async function fetchEntityGroups(drawingId: string): Promise<DwgEntityGroup[]> {
-  return apiGet<DwgEntityGroup[]>(`/v1/dwg_takeoff/groups/?drawing_id=${drawingId}`);
+  return apiGetWholeList<DwgEntityGroup>(`/v1/dwg_takeoff/groups/?drawing_id=${drawingId}`, 500);
 }
 
 export async function deleteEntityGroup(groupId: string): Promise<void> {

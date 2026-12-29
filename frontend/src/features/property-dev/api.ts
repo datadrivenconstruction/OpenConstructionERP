@@ -7,6 +7,7 @@
  */
 
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete, getAuthToken } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -2094,7 +2095,7 @@ export function listCommissionAccruals(params: {
 }): Promise<CommissionAccrual[]> {
   const qs = new URLSearchParams({ broker_id: params.broker_id });
   if (params.state) qs.set('state', params.state);
-  return apiGet<CommissionAccrual[]>(
+  return apiGetWholeList<CommissionAccrual>(
     `/v1/property-dev/commission-accruals/?${qs.toString()}`,
   );
 }
@@ -2173,9 +2174,8 @@ export function listEscrowTransactions(params: {
 }): Promise<EscrowTransaction[]> {
   const qs = new URLSearchParams({ escrow_account_id: params.escrow_account_id });
   if (params.unreconciled_only) qs.set('unreconciled_only', 'true');
-  return apiGet<EscrowTransaction[]>(
-    `/v1/property-dev/escrow-transactions/?${qs.toString()}`,
-  );
+  return apiGetWholeList<EscrowTransaction>(
+    `/v1/property-dev/escrow-transactions/?${qs.toString()}`, 500);
 }
 
 export function createEscrowTransaction(data: {

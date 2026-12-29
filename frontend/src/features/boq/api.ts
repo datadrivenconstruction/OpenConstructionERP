@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { apiGet, apiPost, apiPut, apiPatch, apiDelete, downloadWithAuth, API_BASE } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import type { CostVariant, VariantStats } from '@/features/costs/api';
 import { resourceAwareTotalInBase, isExcludedFromTotal } from './boqHelpers';
 import { toNum } from '@/shared/lib/money';
@@ -2062,9 +2063,13 @@ export function fetchCategoryTree(
 
 /* ── API client ──────────────────────────────────────────────────────── */
 
+/** Bills per project that `POST /boqs/by-projects/` returns unasked, and the most it returns. */
+const BY_PROJECTS_DEFAULT_PAGE = 50;
+const BY_PROJECTS_MAX_PAGE = 100;
+
 export const boqApi = {
   /* BOQ CRUD */
-  list: (projectId: string) => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+  list: (projectId: string) => fetchBoqList<BOQ>(projectId),
   /** Rename an estimate or change its description. */
   update: (boqId: string, data: { name?: string; description?: string; metadata?: Record<string, unknown> }) =>
     apiPatch<BOQ>(`/v1/boq/boqs/${boqId}`, data),
@@ -2078,18 +2083,32 @@ export const boqApi = {
   /**
    * The bill register of several projects in one request, keyed by project id.
    * Each project's rows are what `GET /boqs/?project_id=` returns for it, with
-   * the page (50 bills by default) cut per project. Every readable project is
+   * the page cut per project: a project whose page came back full is asked
+   * for again until all its bills are in. Every readable project is
    * a key. An archived or unreadable project is left out: read which with
    * {@link skippedBoqListProjectIds}. An id that names no project refuses the
    * whole call (404) and the error body names it: read it with
    * {@link failedBoqListProjectIds}.
    */
-  listForProjects: (projectIds: string[]) =>
-    apiPost<Record<string, BOQListRow[]>, { project_ids: string[] }>(
-      '/v1/boq/boqs/by-projects/',
-      { project_ids: projectIds },
-      { readOnly: true },
-    ),
+  listForProjects: async (projectIds: string[]): Promise<Record<string, BOQListRow[]>> => {
+    const read = (ids: string[], query: string) =>
+      apiPost<Record<string, BOQListRow[]>, { project_ids: string[] }>(
+        `/v1/boq/boqs/by-projects/${query}`,
+        { project_ids: ids },
+        { readOnly: true },
+      );
+    const bills = await read(projectIds, '');
+    let full = Object.keys(bills).filter((id) => (bills[id]?.length ?? 0) >= BY_PROJECTS_DEFAULT_PAGE);
+    for (let offset = BY_PROJECTS_DEFAULT_PAGE; full.length > 0; offset += BY_PROJECTS_MAX_PAGE) {
+      const more = await read(full, `?offset=${offset}&limit=${BY_PROJECTS_MAX_PAGE}`);
+      for (const id of full) {
+        const known = new Set(bills[id]?.map((bill) => bill.id));
+        bills[id] = [...(bills[id] ?? []), ...(more[id] ?? []).filter((bill) => !known.has(bill.id))];
+      }
+      full = full.filter((id) => (more[id]?.length ?? 0) >= BY_PROJECTS_MAX_PAGE);
+    }
+    return bills;
+  },
   get: (boqId: string) => apiGet<BOQWithPositions>(`/v1/boq/boqs/${boqId}`),
   create: (data: CreateBOQData) => apiPost<BOQ>('/v1/boq/boqs/', data),
   deleteBoq: (boqId: string) => apiDelete(`/v1/boq/boqs/${boqId}`),

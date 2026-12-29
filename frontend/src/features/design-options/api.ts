@@ -35,6 +35,7 @@ import {
   API_BASE,
   type Page,
 } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 
 const BASE = '/v1/design-options';
 
@@ -433,9 +434,7 @@ export interface LinkableCarbonInventory {
 }
 
 export function listProjectBoqs(projectId: string): Promise<LinkableBoq[]> {
-  return apiGet<LinkableBoq[]>(
-    `/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`,
-  );
+  return fetchBoqList<LinkableBoq>(projectId);
 }
 
 /**

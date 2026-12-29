@@ -67,6 +67,7 @@ import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { MultiCurrencyTotal } from '@/shared/ui/MultiCurrencyTotal';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { apiGet, apiPost, apiPatch, downloadWithAuth, extractErrorMessageFromBody, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { ContactSearchInput } from '@/shared/ui/ContactSearchInput';
 import { InvoicePurchaseOrderField } from './InvoicePurchaseOrderField';
@@ -1001,7 +1002,10 @@ export function FinancePage() {
   // render, so the hook order stays stable.
   const { data: insightPage } = useQuery({
     queryKey: ['finance-invoices', projectId, 'all'],
-    queryFn: () => apiGet<Page<InvoiceWire>>(`/v1/finance/?project_id=${projectId}`),
+    queryFn: () =>
+      fetchWholePage((offset, limit) =>
+        apiGet<Page<InvoiceWire>>(`/v1/finance/?project_id=${projectId}&offset=${offset}&limit=${limit}`),
+      ),
     select: (p): Page<Invoice> => ({ ...p, items: p.items.map(normaliseInvoice) }),
     enabled: !!projectId,
   });
@@ -2552,8 +2556,10 @@ export function InvoicesTab({ projectId }: { projectId: string }) {
   } = useQuery({
     queryKey: ['finance-invoices', projectId, subTab, categoryFilter],
     queryFn: () =>
-      apiGet<Page<InvoiceWire>>(
-        `/v1/finance/?project_id=${projectId}&direction=${subTab}${categoryFilter ? `&category=${categoryFilter}` : ''}`,
+      fetchWholePage((offset, limit) =>
+        apiGet<Page<InvoiceWire>>(
+          `/v1/finance/?project_id=${projectId}&direction=${subTab}${categoryFilter ? `&category=${categoryFilter}` : ''}&offset=${offset}&limit=${limit}`,
+        ),
       ),
     select: (p): Page<Invoice> => ({ ...p, items: p.items.map(normaliseInvoice) }),
   });

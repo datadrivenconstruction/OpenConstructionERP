@@ -48,6 +48,8 @@ import {
   getAuthToken,
   ApiError,
 } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { projectsApi, type Project } from '@/features/projects/api';
 import { fmtPercent, getIntlLocale, fmtFixed } from '@/shared/lib/formatters';
 import { ModuleProcessesNotice } from '@/features/processes';
@@ -1308,7 +1310,7 @@ function EstimatorDashboard({
     setBoqsError(false);
     (async () => {
       try {
-        const data = await apiGet<EstimatorBoq[]>(`/v1/boq/boqs/?project_id=${projectId}`);
+        const data = await fetchBoqList<EstimatorBoq>(projectId);
         if (!cancelled) setBoqs(data);
       } catch {
         if (!cancelled) {
@@ -1929,7 +1931,7 @@ function ReportsTab({ project, projects }: { project?: Project; projects: Projec
     setLoadingTemplates(true);
     setTemplatesError(false);
     try {
-      const data = await apiGet<ReportTemplate[]>('/v1/reporting/templates/');
+      const data = await apiGetWholeList<ReportTemplate>('/v1/reporting/templates/');
       setTemplates(data);
     } catch {
       setTemplates([]);
@@ -1948,7 +1950,7 @@ function ReportsTab({ project, projects }: { project?: Project; projects: Projec
     setLoadingReports(true);
     setReportsError(false);
     try {
-      const data = await apiGet<GeneratedReport[]>(`/v1/reporting/reports/?project_id=${projectId}`);
+      const data = await apiGetWholeList<GeneratedReport>(`/v1/reporting/reports/?project_id=${projectId}`);
       setReports(data);
     } catch {
       setReports([]);

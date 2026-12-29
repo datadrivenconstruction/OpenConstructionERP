@@ -13,6 +13,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 /* -- Types ----------------------------------------------------------------- */
 
@@ -132,7 +133,7 @@ export function fetchMoCEntries(
 ): Promise<MoCEntry[]> {
   const params = new URLSearchParams({ project_id: projectId });
   if (status) params.set('status', status);
-  return apiGet<MoCEntry[]>(`/v1/moc/?${params.toString()}`);
+  return apiGetWholeList<MoCEntry>(`/v1/moc/?${params.toString()}`);
 }
 
 /** Fetch a single MoC entry (with its impact lines). */

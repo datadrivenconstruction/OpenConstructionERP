@@ -17,6 +17,7 @@ import { useMemo } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { apiGet, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { fetchMarkups } from './api';
 import { fetchDrawings, fetchAnnotations } from '@/features/dwg-takeoff/api';
 import { takeoffApi, type MeasurementResponse } from '@/features/takeoff/api';
@@ -72,7 +73,12 @@ export function useUnifiedMarkups(projectId: string | null | undefined): UseUnif
   // Documents lookup — lets us show friendly names instead of UUID prefixes.
   const documentsQuery = useQuery({
     queryKey: [...UNIFIED_MARKUPS_QUERY_KEY, projectId, 'documents'],
-    queryFn: () => apiGet<Page<DocItem>>(`/v1/documents/?project_id=${projectId}`),
+    queryFn: () =>
+      fetchWholePage(
+        (offset, limit) =>
+          apiGet<Page<DocItem>>(`/v1/documents/?project_id=${projectId}&offset=${offset}&limit=${limit}`),
+        500,
+      ),
     enabled: !!projectId,
     staleTime: 60_000,
   });

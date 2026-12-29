@@ -84,7 +84,7 @@ import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { usePreferencesStore } from '@/stores/usePreferencesStore';
 import { useDisplayQuantity } from '@/shared/hooks/useDisplayQuantity';
 import { useDwgUploadStore } from '@/stores/useDwgUploadStore';
-import { apiGet } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { boqApi, normalizePositions, type Position } from '@/features/boq/api';
 import { BillRowPicker } from '@/features/boq/BillRowPicker';
 import { nextPositionOrdinal } from '@/features/boq/nextOrdinal';
@@ -2832,7 +2832,7 @@ export function DwgTakeoffPage() {
     if (!pid) { setLinkPickerBoqs([]); return; }
     setLinkBoqsLoading(true);
     try {
-      const boqs = await apiGet<{ id: string; name: string }[]>(`/v1/boq/boqs/?project_id=${pid}`);
+      const boqs = await fetchBoqList<{ id: string; name: string }>(pid);
       setLinkPickerBoqs(boqs);
     } catch {
       setLinkPickerBoqs([]);
@@ -3138,9 +3138,7 @@ export function DwgTakeoffPage() {
       // Resolve a destination BOQ without forcing the user through a picker.
       let boqId = target?.boqId || activeBoqIdFromStore || '';
       if (!boqId) {
-        const boqs = await apiGet<{ id: string; name: string }[]>(
-          `/v1/boq/boqs/?project_id=${effectiveProjectId}`,
-        );
+        const boqs = await fetchBoqList<{ id: string; name: string }>(effectiveProjectId);
         if (boqs.length > 0) {
           boqId = boqs[0]!.id;
         } else {

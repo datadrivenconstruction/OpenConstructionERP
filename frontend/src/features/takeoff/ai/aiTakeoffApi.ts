@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Client for the AI takeoff pipeline: profiles, runs, review. */
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { isModuleLoaded } from '@/shared/lib/moduleProbe';
 
 export type AiGeometry = 'area' | 'length' | 'count';
@@ -169,7 +170,7 @@ export const aiTakeoffApi = {
       `/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}/send-to-boq`,
       body,
     ),
-  boqs: (projectId: string) => apiGet<{ id: string; name: string }[]>(`/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`),
+  boqs: (projectId: string) => fetchBoqList<{ id: string; name: string }>(projectId),
   run: (id: string) => apiGet<AiRun>(`/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}`),
   candidates: (id: string) =>
     apiGet<{ candidates: AiCandidate[] }>(`/v1/takeoff/ai-takeoff/runs/${encodeURIComponent(id)}/candidates/`),

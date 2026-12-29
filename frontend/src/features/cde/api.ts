@@ -7,6 +7,7 @@
  */
 
 import { apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -205,7 +206,7 @@ export async function transitionContainer(
 }
 
 export async function fetchContainerRevisions(id: string): Promise<CDERevision[]> {
-  return apiGet<CDERevision[]>(`/v1/cde/containers/${id}/revisions/`);
+  return apiGetWholeList<CDERevision>(`/v1/cde/containers/${id}/revisions/`);
 }
 
 export interface CreateRevisionPayload {

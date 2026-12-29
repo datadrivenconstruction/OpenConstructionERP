@@ -11,6 +11,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 
 const BASE = '/v1/norm-expansion';
@@ -503,7 +504,7 @@ export async function listBoqPickerProjects(): Promise<BoqPickerProject[]> {
 
 /** List the BOQs of one project for the picker. */
 export async function listBoqPickerBoqs(projectId: string): Promise<BoqPickerBoq[]> {
-  return apiGet<BoqPickerBoq[]>(`/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`);
+  return fetchBoqList<BoqPickerBoq>(projectId);
 }
 
 /**

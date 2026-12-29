@@ -35,6 +35,7 @@ import { Card, CardHeader, CardContent, Button, Badge, EmptyState, Skeleton, Bre
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { PlanningCrossLinks } from '@/features/schedule/PlanningCrossLinks';
 import { apiGet, apiPost, apiPatch } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { useRoleGate } from '@/shared/lib/useRoleGate';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
@@ -2198,7 +2199,7 @@ function FiveDDashboard({ project }: { project: Project }) {
 
   const { data: boqs } = useQuery({
     queryKey: ['boqs', project.id],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${project.id}`),
+    queryFn: () => fetchBoqList<BOQ>(project.id),
     retry: false,
   });
 

@@ -15,6 +15,7 @@ import {
   downloadWithAuth,
   type Page,
 } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 import { documentExportUrl } from '@/shared/lib/documentExport';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -504,7 +505,7 @@ export function extractPhotoGps(imageBase64: string): Promise<ExifGps> {
 /* ── Drone surveys ─────────────────────────────────────────────────────── */
 
 export function listDroneSurveys(projectId: string): Promise<DroneSurvey[]> {
-  return apiGet<DroneSurvey[]>(
+  return apiGetWholeList<DroneSurvey>(
     `/v1/daily-diary/drone-surveys/?project_id=${encodeURIComponent(
       projectId,
     )}`,
@@ -533,7 +534,7 @@ export function createDroneSurvey(data: {
 export function listRealityCaptures(
   projectId: string,
 ): Promise<RealityCapture[]> {
-  return apiGet<RealityCapture[]>(
+  return apiGetWholeList<RealityCapture>(
     `/v1/daily-diary/reality-captures/?project_id=${encodeURIComponent(
       projectId,
     )}`,

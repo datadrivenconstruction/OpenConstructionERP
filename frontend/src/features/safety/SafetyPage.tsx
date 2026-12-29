@@ -50,6 +50,7 @@ import { SafetyTrendsChart } from './SafetyTrendsChart';
 import { SafetyThresholdWidget } from './SafetyThresholdWidget';
 import { safetyGuide } from './safetyGuide';
 import { apiGet, apiPost, triggerDownload, extractErrorMessageFromBody, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
@@ -1088,8 +1089,10 @@ function IncidentsTab({
   } = useQuery({
     queryKey: ['safety-incidents', projectId],
     queryFn: () =>
-      apiGet<Page<IncidentWire>>(
-        `/v1/safety/incidents/?project_id=${projectId}`,
+      fetchWholePage((offset, limit) =>
+        apiGet<Page<IncidentWire>>(
+          `/v1/safety/incidents/?project_id=${projectId}&offset=${offset}&limit=${limit}`,
+        ),
       ),
     // The envelope is kept rather than flattened here: the register below needs
     // the rows, and the notice at the foot of it needs the count they came out

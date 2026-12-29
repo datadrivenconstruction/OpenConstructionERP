@@ -19,6 +19,7 @@ import { ListPlus, Search } from 'lucide-react';
 
 import { Button, WideModal } from '@/shared/ui';
 import { apiGet, getErrorMessage } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { useToastStore } from '@/stores/useToastStore';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 
@@ -64,7 +65,7 @@ export function AddFromBoqModal({
 
   const boqsQ = useQuery({
     queryKey: ['bid-management', 'boq-options', projectId],
-    queryFn: () => apiGet<BoqOption[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    queryFn: () => fetchBoqList<BoqOption>(projectId),
     enabled: !!projectId,
   });
   const activeBoqId = boqId || boqsQ.data?.[0]?.id || '';

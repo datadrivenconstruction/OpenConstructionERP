@@ -3,6 +3,7 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { triggerDownload } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -418,7 +419,7 @@ export default function RiskAnalysisModule() {
   // Fetch BOQs for the active project
   const { data: boqs = [] } = useQuery<BOQ[]>({
     queryKey: ['boqs-for-project', activeProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${activeProjectId}`),
+    queryFn: () => fetchBoqList<BOQ>(activeProjectId),
     enabled: !!activeProjectId,
   });
 

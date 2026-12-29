@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { X, Search, Calendar, Link2, Loader2 } from 'lucide-react';
 import { apiGet, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { updateActivityBIMLinks } from './api';
 import type { BIMElementData } from '@/shared/ui/BIMViewer';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
@@ -83,8 +84,10 @@ export default function LinkActivityToBIMModal({
   const schedulesQuery = useQuery({
     queryKey: ['schedules-for-bim-link', projectId],
     queryFn: () =>
-      apiGet<Page<ScheduleHeader>>(
-        `/v1/schedule/schedules/?project_id=${encodeURIComponent(projectId)}`,
+      fetchWholePage((offset, limit) =>
+        apiGet<Page<ScheduleHeader>>(
+          `/v1/schedule/schedules/?project_id=${encodeURIComponent(projectId)}&offset=${offset}&limit=${limit}`,
+        ),
       ),
     enabled: !!projectId,
   });

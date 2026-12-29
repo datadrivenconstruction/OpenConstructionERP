@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { X, Search, Calendar, Link2, Loader2 } from 'lucide-react';
 import { apiGet, apiPatch, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
 import { useDismiss } from '@/shared/hooks/useDismiss';
@@ -72,8 +73,10 @@ export default function LinkActivityToDwgModal({
   const schedulesQuery = useQuery({
     queryKey: ['schedules-for-dwg-link', projectId],
     queryFn: () =>
-      apiGet<Page<ScheduleHeader>>(
-        `/v1/schedule/schedules/?project_id=${encodeURIComponent(projectId)}`,
+      fetchWholePage((offset, limit) =>
+        apiGet<Page<ScheduleHeader>>(
+          `/v1/schedule/schedules/?project_id=${encodeURIComponent(projectId)}&offset=${offset}&limit=${limit}`,
+        ),
       ),
     enabled: !!projectId,
   });

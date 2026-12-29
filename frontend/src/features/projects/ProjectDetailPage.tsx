@@ -87,6 +87,7 @@ import {
 } from './components/ProjectWidgets';
 import { useWidgetSettingsStore } from '@/stores/useWidgetSettingsStore';
 import { activeLanguageTag, apiGet, apiPatch, ApiError, extractErrorMessageFromBody, type Page } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { importIssueText, type ImportIssue } from '@/features/boq/importIssueText';
 import { importFailureFromBody } from '@/features/boq/importFailureText';
 import clsx from 'clsx';
@@ -316,7 +317,7 @@ function getAuthHeaders(): Record<string, string> {
 
 async function fetchBoqs(projectId: string): Promise<BOQSummary[]> {
   try {
-    return await apiGet<BOQSummary[]>(`/v1/boq/boqs/?project_id=${projectId}`);
+    return await fetchBoqList<BOQSummary>(projectId);
   } catch {
     return [];
   }

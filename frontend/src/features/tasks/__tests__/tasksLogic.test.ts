@@ -83,7 +83,7 @@ describe('tasks api', () => {
 
   it('fetchMyTasks passes the optional status', async () => {
     apiMocks.apiGet.mockResolvedValue({ items: [] });
-    await fetchMyTasks('in_progress');
+    await fetchMyTasks({ status: 'in_progress' });
     expect(apiMocks.apiGet).toHaveBeenCalledWith('/v1/tasks/my-tasks/?status=in_progress');
   });
 

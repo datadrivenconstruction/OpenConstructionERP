@@ -31,6 +31,8 @@ import {
 import { Button, Card, Badge, EmptyState, Breadcrumb, ConfirmDialog, RecoveryCard, ViewInBIMButton, ModuleGuideButton } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { usePagedList } from '@/shared/hooks/usePagedList';
 import { DismissibleInfo, IntroRichText } from '@/shared/ui/DismissibleInfo';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { PlanningCrossLinks } from '@/features/schedule/PlanningCrossLinks';
@@ -47,6 +49,7 @@ import { useAuthStore } from '@/stores/useAuthStore';
 import {
   fetchTasks,
   fetchMyTasks,
+  type TaskPage,
   createTask,
   updateTask,
   completeTask,
@@ -977,81 +980,55 @@ export function TasksPage() {
 
   // "My Tasks" is resolved server-side from the JWT (the client doesn't
   // carry the user UUID), so it uses a different endpoint and cache key.
-  const {
-    data: tasksPage,
-    isLoading,
-    isError: tasksError,
-    error: tasksErrorValue,
-    refetch: refetchTasks,
-  } = useQuery({
-    queryKey: myTasksOnly
-      ? ['tasks', 'mine']
-      : ['tasks', projectId, typeFilter],
-    queryFn: () =>
-      myTasksOnly
-        ? fetchMyTasks()
-        : fetchTasks({
-            project_id: projectId,
-            task_type: typeFilter || undefined,
-          }),
+  const insights = useModuleInsights('tasks');
+  const search = useDebouncedValue(searchQuery.trim());
+  const board = usePagedList<Task, TaskPage>({
+    queryKey: ['tasks', myTasksOnly ? 'mine' : projectId, typeFilter, search],
+    fetchPage: (offset, limit) => {
+      const filters = { task_type: typeFilter || undefined, search, offset, limit };
+      return myTasksOnly ? fetchMyTasks(filters) : fetchTasks({ project_id: projectId, ...filters });
+    },
     enabled: myTasksOnly || !!projectId,
+    wantWhole: insights.open,
     refetchOnWindowFocus: true,
   });
-
-  // The board reads rows; the notice at the foot of it reads the count they
-  // came out of. Memoised so an unchanged page keeps the same array identity
-  // and the filters below do not recompute on every render.
-  const tasks = useMemo(() => tasksPage?.items ?? [], [tasksPage]);
-
-  // Client-side filters
-  const filtered = useMemo(() => {
-    let list = tasks;
-    // When "My Tasks" is active the type tabs still narrow the cross-
-    // project list (the my-tasks endpoint isn't type-filtered server-side).
-    if (myTasksOnly && typeFilter) {
-      list = list.filter((item) => item.task_type === typeFilter);
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter(
-        (item) =>
-          item.title.toLowerCase().includes(q) ||
-          (item.description ?? '').toLowerCase().includes(q) ||
-          (item.assigned_to_name && item.assigned_to_name.toLowerCase().includes(q)),
-      );
-    }
-    // Note: the actual "assigned to / created by me" filtering happens
-    // server-side via the my-tasks endpoint (see the query above). The
-    // old client-side heuristic ("any task with an assignee or creator")
-    // matched essentially every task and was effectively a no-op.
-    return list;
-  }, [tasks, searchQuery, myTasksOnly, typeFilter]);
+  const { items: tasks, isLoading, isError: tasksError, error: tasksErrorValue, refetch: refetchTasks } = board;
 
   // Group by status (built-in + custom)
   const grouped = useMemo(() => {
     const map = new Map<string, Task[]>();
     for (const s of allStatuses) map.set(s, []);
-    for (const item of filtered) {
-      const col = map.get(item.status);
-      if (col) col.push(item);
-      else {
-        // Task has a status not in our columns — put in first column
-        const first = map.get(allStatuses[0]!);
-        if (first) first.push(item);
-      }
-    }
+    // A status without a column of its own goes into the first column.
+    for (const item of tasks) (map.get(item.status) ?? map.get(allStatuses[0]!))?.push(item);
     return map;
-  }, [filtered, allStatuses]);
+  }, [tasks, allStatuses]);
+
+  // What each column holds on the server, so a column whose cards are not
+  // loaded yet does not read as empty.
+  const statusCounts = board.firstPage?.status_counts;
+  const columnTotals = useMemo(() => {
+    const totals = new Map<string, number>();
+    if (!board.hasMore) return totals;
+    for (const [status, count] of Object.entries(statusCounts ?? {})) {
+      const column = allStatuses.includes(status) ? status : allStatuses[0]!;
+      totals.set(column, (totals.get(column) ?? 0) + count);
+    }
+    return totals;
+  }, [statusCounts, allStatuses, board.hasMore]);
+
+  // The pages run newest first across all columns, so a column reads on until it gains a card.
+  const loadMoreOfColumn = (column: string, shown: number) =>
+    void board.loadMore(
+      (rows) =>
+        rows.filter((row) => (allStatuses.includes(row.status) ? row.status : allStatuses[0]) === column).length > shown,
+    );
 
   // Module Insights - the toggleable KPI and chart panel for this module. Its
-  // charts are built client-side from the tasks already loaded; when the
-  // project has none the panel draws nothing rather than inventing rows to fill
-  // it. Declared among the top-level hooks, above the single return below, so
-  // hook order stays stable on every render.
-  const insights = useModuleInsights('tasks');
+  // charts read the whole register while the panel is open; when the project
+  // has no tasks the panel draws nothing rather than inventing rows to fill it.
   const { datasets: insightDatasets, builtins: insightBuiltins } = useMemo(
-    () => buildTasksInsights(tasks, '', t),
-    [tasks, t],
+    () => buildTasksInsights(board.whole, '', t),
+    [board.whole, t],
   );
 
   // Invalidation
@@ -1506,6 +1483,7 @@ export function TasksPage() {
         onRemove={insights.removeCustom}
         onCollapse={() => insights.setOpen(false)}
       />
+      {insights.open && <TruncationNotice page={{ items: board.whole, total: board.total }} />}
 
       {/* Cross-module navigation — connects the planning value chain.
           Rendered BELOW the header so the canonical breadcrumb > header > info
@@ -1747,7 +1725,7 @@ export function TasksPage() {
           </div>
         ) : tasksError ? (
           <RecoveryCard error={tasksErrorValue} onRetry={() => refetchTasks()} />
-        ) : filtered.length === 0 ? (
+        ) : tasks.length === 0 ? (
           <EmptyState
             icon={<ClipboardList size={28} strokeWidth={1.5} />}
             title={
@@ -1777,6 +1755,7 @@ export function TasksPage() {
           <div className="flex gap-3 overflow-x-auto pb-2" role="list" aria-label={t('tasks.kanban_board', { defaultValue: 'Task board' })}>
             {allStatuses.map((status) => {
               const colItems = grouped.get(status) ?? [];
+              const colTotal = Math.max(columnTotals.get(status) ?? 0, colItems.length);
               const isDropTarget = draggedTaskId != null && dropTargetStatus === status;
               const isBuiltin = BUILTIN_STATUSES.includes(status as TaskStatus);
               const customStatus = customStatuses.find((s) => s.name === status);
@@ -1820,7 +1799,7 @@ export function TasksPage() {
                     handleColumnReorderEnd();
                   }}
                   role="group"
-                  aria-label={t('tasks.column_label', { defaultValue: '{{name}} column, {{count}} tasks', name: displayLabel, count: colItems.length })}
+                  aria-label={t('tasks.column_label', { defaultValue: '{{name}} column, {{count}} tasks', name: displayLabel, count: colTotal })}
                 >
                   {/* Column header */}
                   <div
@@ -1841,9 +1820,9 @@ export function TasksPage() {
                     <div className="flex items-center gap-1">
                       <span
                         className="text-2xs font-semibold rounded-full px-1.5 py-0.5 bg-white/30 tabular-nums"
-                        aria-label={t('tasks.task_count', { defaultValue: '{{count}} tasks', count: colItems.length })}
+                        aria-label={t('tasks.task_count', { defaultValue: '{{count}} tasks', count: colTotal })}
                       >
-                        {colItems.length}
+                        {colTotal}
                       </span>
                       {!isBuiltin && (
                         <button
@@ -1867,7 +1846,7 @@ export function TasksPage() {
                     aria-dropeffect={draggedTaskId ? 'move' : 'none'}
                     role="list"
                   >
-                    {colItems.length === 0 ? (
+                    {colItems.length === 0 && colTotal > 0 && !isDropTarget ? null : colItems.length === 0 ? (
                       <div className={clsx(
                         'flex items-center justify-center py-6 text-2xs',
                         isDropTarget ? 'text-oe-blue font-medium' : 'text-content-quaternary',
@@ -1892,6 +1871,12 @@ export function TasksPage() {
                         />
                       ))
                     )}
+                    <TruncationNotice
+                      page={{ items: colItems, total: colTotal }}
+                      className="px-1 py-2"
+                      onLoadMore={() => loadMoreOfColumn(status, colItems.length)}
+                      isLoadingMore={board.isLoadingMore}
+                    />
                   </div>
                 </div>
               );
@@ -1945,10 +1930,12 @@ export function TasksPage() {
             </div>
           </div>
         )}
-        {/* Neither reader sends a limit, so the board holds the route's default
-            page of fifty. The search box and the type tabs narrow what arrived,
-            not the register. */}
-        {tasksPage && <TruncationNotice page={tasksPage} className="mt-2" />}
+        <TruncationNotice
+          page={{ items: tasks, total: board.total }}
+          className="mt-2"
+          onLoadMore={() => void board.loadMore()}
+          isLoadingMore={board.isLoadingMore}
+        />
       </div>
       </>
       ) : (

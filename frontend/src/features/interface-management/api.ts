@@ -13,6 +13,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 
 /* -- Vocabularies ---------------------------------------------------------- */
 
@@ -420,8 +421,10 @@ interface ActivityPickerRow {
  * "nothing to link" note) rather than breaking the interface modal.
  */
 export async function fetchRfiOptions(projectId: string): Promise<LinkOption[]> {
-  const page = await apiGet<Page<RfiPickerRow>>(`/v1/rfi/?project_id=${projectId}`);
-  return (page?.items ?? []).map((r) => ({
+  const page = await fetchWholePage((offset, limit) =>
+    apiGet<Page<RfiPickerRow>>(`/v1/rfi/?project_id=${projectId}&offset=${offset}&limit=${limit}`),
+  );
+  return page.items.map((r) => ({
     id: r.id,
     label: [r.rfi_number, r.subject].filter(Boolean).join(' - ') || r.id,
   }));

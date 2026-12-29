@@ -13,6 +13,7 @@
  */
 
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -114,7 +115,7 @@ export async function fetchEsgEntries(
 ): Promise<EsgEntry[]> {
   const params = new URLSearchParams({ project_id: projectId });
   if (metricKey) params.set('metric', metricKey);
-  return apiGet<EsgEntry[]>(`/v1/esg/entries/?${params.toString()}`);
+  return apiGetWholeList<EsgEntry>(`/v1/esg/entries/?${params.toString()}`);
 }
 
 export async function createEsgEntry(data: CreateEsgEntryPayload): Promise<EsgEntry> {

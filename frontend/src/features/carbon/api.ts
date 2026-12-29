@@ -7,6 +7,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -291,7 +292,7 @@ export function deleteEPD(id: string): Promise<void> {
 export function listInventories(projectId: string): Promise<CarbonInventory[]> {
   const qs = new URLSearchParams();
   qs.set('project_id', projectId);
-  return apiGet<CarbonInventory[]>(`/v1/carbon/inventories?${qs.toString()}`);
+  return apiGetWholeList<CarbonInventory>(`/v1/carbon/inventories?${qs.toString()}`);
 }
 
 export function getInventory(id: string): Promise<CarbonInventory> {

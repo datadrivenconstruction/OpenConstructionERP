@@ -53,6 +53,8 @@ import {
 } from '@/shared/ui/WideModal';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { apiGet, apiPost, apiPatch, apiDelete, ApiError } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { fmtList, fmtDate } from '@/shared/lib/formatters';
 import { formatCurrency as fmtMoney } from '@/shared/lib/money';
@@ -1014,7 +1016,7 @@ function BoqPositionPickerDialog({
 
   const { data: boqs = [], isLoading: boqsLoading } = useQuery({
     queryKey: ['changeorders', 'boqs', projectId],
-    queryFn: () => apiGet<BoqListItem[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    queryFn: () => fetchBoqList<BoqListItem>(projectId),
     select: (d): BoqListItem[] => normalizeListResponse(d),
     enabled: !!projectId,
   });
@@ -1655,7 +1657,7 @@ function DetailView({
   // bills the approver names one here, and the approval carries that name.
   const { data: projectBoqs = [] } = useQuery({
     queryKey: ['changeorder-target-boqs', order?.project_id],
-    queryFn: () => apiGet<BoqListItem[]>(`/v1/boq/boqs/?project_id=${order?.project_id}`),
+    queryFn: () => fetchBoqList<BoqListItem>(order?.project_id ?? ''),
     select: (d): BoqListItem[] => normalizeListResponse(d),
     enabled: Boolean(order?.project_id) && (order?.status === 'submitted' || showExternal),
   });
@@ -2732,7 +2734,7 @@ export function ChangeOrdersPage() {
   // Fetch change orders
   const { data: orders = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ['changeorders', projectId],
-    queryFn: () => apiGet<ChangeOrder[]>(`/v1/changeorders/?project_id=${projectId}`),
+    queryFn: () => apiGetWholeList<ChangeOrder>(`/v1/changeorders/?project_id=${projectId}`),
     select: (d): ChangeOrder[] => normalizeListResponse(d),
     enabled: !!projectId,
   });

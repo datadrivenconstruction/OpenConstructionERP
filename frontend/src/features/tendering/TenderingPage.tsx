@@ -51,6 +51,7 @@ import {
 } from '@/shared/ui/WideModal';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { apiGet, apiPost, apiPatch, getAuthToken, triggerDownload } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { STATUS_ICON } from '@/shared/ui/icons/conceptIcons';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
@@ -3133,7 +3134,7 @@ export function TenderingPage() {
   // Fetch BOQs for selected project (needed for create dialog)
   const { data: boqs } = useQuery({
     queryKey: ['boqs', selectedProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${selectedProjectId}`),
+    queryFn: () => fetchBoqList<BOQ>(selectedProjectId),
     enabled: !!selectedProjectId,
   });
 

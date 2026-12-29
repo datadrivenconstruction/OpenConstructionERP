@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 export interface DashboardData {
   total_budget: number;
@@ -482,7 +483,7 @@ export const costModelApi = {
   createSnapshot: (projectId: string, data: { period: string; notes?: string }) =>
     apiPost<Snapshot>(`/v1/costmodel/projects/${projectId}/5d/snapshots/`, data),
   getSnapshots: (projectId: string) =>
-    apiGet<Snapshot[]>(`/v1/costmodel/projects/${projectId}/5d/snapshots/`),
+    apiGetWholeList<Snapshot>(`/v1/costmodel/projects/${projectId}/5d/snapshots/`),
   deleteSnapshot: (projectId: string, snapshotId: string) =>
     apiDelete(`/v1/costmodel/projects/${projectId}/5d/snapshots/${snapshotId}`),
   generateCashFlow: (projectId: string) =>

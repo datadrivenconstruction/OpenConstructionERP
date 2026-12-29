@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import clsx from 'clsx';
 import {
@@ -52,6 +52,8 @@ import { useCreateShortcut } from '@/shared/hooks/useCreateShortcut';
 import { apiGet, type Page } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { usePagedList } from '@/shared/hooks/usePagedList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -1968,14 +1970,7 @@ export function RFIPage() {
   const [respondingRfi, setRespondingRfi] = useState<RFI | null>(null);
   const [taskSourceRfi, setTaskSourceRfi] = useState<RFI | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  /* Debounced copy of the search input that drives the backend `?search=`
-     query. Keeps typing fluid (no fetch storm) but still hits the server
-     so search reaches RFI rows past the current page. */
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  useEffect(() => {
-    const handle = setTimeout(() => setDebouncedSearch(searchQuery), 300);
-    return () => clearTimeout(handle);
-  }, [searchQuery]);
+  const debouncedSearch = useDebouncedValue(searchQuery.trim());
   const [savedFilter] = useState(() =>
     initialFilter('rfi', { status: '', priority: '', discipline: '', type: '', view: 'all' }),
   );
@@ -2041,71 +2036,43 @@ export function RFIPage() {
   const requestTypes = useMemo(() => typeCatalogue?.items ?? [], [typeCatalogue]);
   const showTypes = requestTypes.length > 1 || Boolean(typeFilter);
 
-  const {
-    data: rfiPage,
-    isLoading,
-    isError,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ['rfis', projectId, statusFilter, debouncedSearch, typeFilter, locationFilter],
-    queryFn: (): Promise<Page<RFI>> =>
+  const insights = useModuleInsights('rfi');
+  const register = usePagedList<RFI>({
+    queryKey: [
+      'rfis',
+      projectId,
+      statusFilter,
+      debouncedSearch,
+      typeFilter,
+      locationFilter,
+      priorityFilter,
+      disciplineFilter,
+      quickView,
+    ],
+    fetchPage: (offset, limit) =>
       fetchRFIs({
         project_id: projectId,
         status: statusFilter || undefined,
         search: debouncedSearch || undefined,
         request_type: typeFilter || undefined,
         location_id: locationFilter,
-        limit: 100,
+        priority: priorityFilter || undefined,
+        discipline: disciplineFilter || undefined,
+        view: quickView === 'all' ? undefined : quickView,
+        offset,
+        limit,
       }),
     enabled: !!projectId,
+    wantWhole: insights.open,
     refetchOnWindowFocus: true,
   });
-  /* The endpoint caps `limit` at 100, so a busy project's register arrives
-     one page at a time and `total` is the only thing that says so. */
-  const rfis = rfiPage?.items ?? [];
-  const rfiTotal = rfiPage?.total ?? rfis.length;
-  /* `total` counts the rows the query matched, and the endpoint narrows by
-     ?status= and ?search= before it counts, so this number speaks for the
-     whole register only when neither was sent. With either one set the
-     unfiltered question was never asked, and an answer nobody asked for
-     cannot be used to call the register empty. Priority and discipline are
-     absent on purpose: they are applied here rather than by the endpoint,
-     so they leave `total` alone. */
+  const { items: rfis, total: rfiTotal, isLoading, isError, error, refetch } = register;
+  /* Every filter is applied before the count, so a zero speaks for the whole
+     register only when nothing narrowed it. */
   const registerMayHold =
-    rfiTotal > 0 || Boolean(statusFilter) || Boolean(debouncedSearch) || Boolean(typeFilter) || Boolean(locationFilter);
-
-  /* Server already filters by ?status= / ?search= but priority + discipline
-     are filtered client-side for now — the column list endpoint does not
-     accept them as query params yet. Keeping the filtering close to the
-     dropdown state means the toolbar reacts instantly when the user picks
-     a chip. */
-  const filtered = useMemo(() => {
-    if (!priorityFilter && !disciplineFilter && quickView === 'all') return rfis;
-    return rfis.filter((r) => {
-      if (priorityFilter && r.priority !== priorityFilter) return false;
-      if (disciplineFilter && r.discipline !== disciplineFilter) return false;
-      if (quickView === 'mine') {
-        if (!viewerId || r.raised_by !== viewerId) return false;
-      } else if (quickView === 'awaiting') {
-        // Ball-in-court is in the viewer's lap AND the RFI is still
-        // actionable. Using the shared helper keeps this in lockstep
-        // with the row badge — if the badge says "With you" the chip
-        // counts it.
-        if (ballInCourtSide(r, viewerId) !== 'you') return false;
-      } else if (quickView === 'overdue') {
-        if (!r.is_overdue) return false;
-      }
-      return true;
-    });
-  }, [rfis, priorityFilter, disciplineFilter, quickView, viewerId]);
-
-  // "Awaiting me" counter — derived directly from the loaded page so the
-  // chip badge stays in sync with what the user sees if they switch to it.
-  const awaitingMeCount = useMemo(() => {
-    if (!viewerId) return 0;
-    return rfis.filter((r) => ballInCourtSide(r, viewerId) === 'you').length;
-  }, [rfis, viewerId]);
+    rfiTotal > 0 ||
+    Boolean(statusFilter || debouncedSearch || typeFilter || locationFilter || priorityFilter || disciplineFilter) ||
+    quickView !== 'all';
 
   /* Real stats come from the dedicated /stats/ endpoint, which scans the
      full RFI table for the project — not just the loaded page. The
@@ -2141,14 +2108,14 @@ export function RFIPage() {
     return { total, open, overdue, avgDays };
   }, [rfis, serverStats]);
 
-  // Module Insights - the toggleable visualization panel for this module. Built
-  // client-side from the RFIs already loaded; when the project has none the
-  // panel draws nothing rather than inventing rows to fill it. Declared with
-  // the other top-of-component hooks so the hook order stays stable.
-  const insights = useModuleInsights('rfi');
+  const awaitingMeCount = serverStats?.awaiting_me ?? 0;
+
+  // Module Insights - the toggleable visualization panel for this module. Reads
+  // the whole register while the panel is open; when the project has no RFIs the
+  // panel draws nothing rather than inventing rows to fill it.
   const { datasets: insightDatasets, builtins: insightBuiltins } = useMemo(
-    () => buildRFIInsights(rfis, '', t),
-    [rfis, t],
+    () => buildRFIInsights(register.whole, '', t),
+    [register.whole, t],
   );
 
   // Invalidation
@@ -2164,12 +2131,13 @@ export function RFIPage() {
     onSuccess: (newRfi) => {
       // Optimistically add the new RFI to the cache so it appears immediately,
       // then also invalidate to ensure eventual consistency with the server.
-      // The list is cached as a page under ['rfis', projectId, ...filters].
-      qc.setQueriesData<Page<RFI>>({ queryKey: ['rfis', projectId] }, (old) =>
-        old && Array.isArray(old.items) && !old.items.some((r) => r.id === newRfi.id)
-          ? { ...old, items: [newRfi, ...old.items], total: old.total + 1 }
-          : old,
-      );
+      // The list is cached page by page under ['rfis', projectId, ...filters].
+      qc.setQueriesData<InfiniteData<Page<RFI>>>({ queryKey: ['rfis', projectId] }, (old) => {
+        const first = old?.pages?.[0];
+        if (!old || !first || old.pages.some((page) => page.items.some((r) => r.id === newRfi.id))) return old;
+        const grown = { ...first, items: [newRfi, ...first.items], total: first.total + 1 };
+        return { ...old, pages: [grown, ...old.pages.slice(1)] };
+      });
       invalidateAll();
       setShowCreateModal(false);
       addToast({
@@ -2453,6 +2421,7 @@ export function RFIPage() {
         onRemove={insights.removeCustom}
         onCollapse={() => insights.setOpen(false)}
       />
+      {insights.open && <TruncationNotice page={{ items: register.whole, total: rfiTotal }} />}
 
       {/* Canonical module info card — pain-named title + workflow body. */}
       <DismissibleInfo
@@ -2735,19 +2704,11 @@ export function RFIPage() {
 
       {/* Table */}
       <div>
-        {/* Gated on the server page, not on the client-filtered rows, and
-            deliberately outside the empty-state branch: a quick filter that
-            matches nothing on this page still has to say the page is a
-            slice, or the reader concludes the project has no such RFI. */}
-        <TruncationNotice
-          page={{ items: rfis, total: rfiTotal }}
-          className="mb-3"
-        />
         {isLoading ? (
           <SkeletonTable rows={5} columns={6} />
         ) : isError ? (
           <RecoveryCard error={error} onRetry={() => refetch()} />
-        ) : filtered.length === 0 ? (
+        ) : rfis.length === 0 ? (
           <EmptyState
             icon={<HelpCircle size={28} strokeWidth={1.5} />}
             title={
@@ -2760,16 +2721,7 @@ export function RFIPage() {
                           ? 'You have not raised any RFIs yet'
                           : 'No overdue RFIs',
                   })
-                : /* Naming the filters that were set answers the wrong
-                     question and goes stale: this tested search and status
-                     while `filtered` also narrows by priority and discipline,
-                     so narrowing by either of those alone reached "No RFIs
-                     yet" on a project holding hundreds. The count on its own
-                     is no better, because the endpoint applies status and
-                     search before it counts, so it too can read zero on a
-                     full register. Only the disjunction above can deny the
-                     register, and only when nothing was filtered. */
-                  registerMayHold
+                : registerMayHold
                   ? t('rfi.no_results', { defaultValue: 'No matching RFIs' })
                   : t('rfi.no_rfis', { defaultValue: 'No RFIs yet' })
             }
@@ -2805,7 +2757,7 @@ export function RFIPage() {
             <p className="mb-3 text-sm text-content-tertiary">
               {t('rfi.showing_count', {
                 defaultValue: '{{count}} RFIs',
-                count: filtered.length,
+                count: rfiTotal,
               })}
             </p>
 
@@ -2837,7 +2789,7 @@ export function RFIPage() {
                 </div>
 
                 {/* Rows */}
-                {filtered.map((rfi) => (
+                {rfis.map((rfi) => (
                   <RFIRow
                     key={rfi.id}
                     rfi={rfi}
@@ -2856,7 +2808,7 @@ export function RFIPage() {
 
             {/* Mobile card view */}
             <div className="md:hidden space-y-3">
-              {filtered.map((rfi) => {
+              {rfis.map((rfi) => {
                 const days = rfi.days_open ?? daysOpen(rfi.created_at, null);
                 const isOverdue = rfi.is_overdue ?? (rfi.response_due_date && rfi.status === 'open' && new Date(rfi.response_due_date) < new Date());
                 const statusCfg = STATUS_CONFIG[rfi.status] ?? STATUS_CONFIG.draft;
@@ -2917,6 +2869,12 @@ export function RFIPage() {
                 );
               })}
             </div>
+            <TruncationNotice
+              page={{ items: rfis, total: rfiTotal }}
+              className="mt-3"
+              onLoadMore={() => void register.loadMore()}
+              isLoadingMore={register.isLoadingMore}
+            />
           </>
         )}
       </div>

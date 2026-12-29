@@ -16,6 +16,7 @@ import { Button, Card, EmptyState, Skeleton, Breadcrumb, DismissibleInfo, IntroR
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { validationGuide } from './validationGuide';
 import { apiGet, apiPost, triggerDownload } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
@@ -422,7 +423,7 @@ export function ValidationPage() {
   // Fetch BOQs for selected project
   const { data: boqs, isLoading: boqsLoading } = useQuery({
     queryKey: ['boqs', selectedProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${selectedProjectId}`),
+    queryFn: () => fetchBoqList<BOQ>(selectedProjectId),
     enabled: !!selectedProjectId,
   });
 
@@ -481,11 +482,8 @@ export function ValidationPage() {
         return apiGet<ValidationReportResponse>(`/v1/validation/reports/${reportIdParam}`);
       }
       const reports = await apiGet<ValidationReportResponse[]>(
-        `/v1/validation/reports/?project_id=${selectedProjectId}&target_type=boq`,
+        `/v1/validation/reports/?project_id=${selectedProjectId}&target_type=boq&limit=1${selectedBoqId ? `&target_id=${selectedBoqId}` : ''}`,
       );
-      if (selectedBoqId) {
-        return reports.find((r) => r.target_id === selectedBoqId) ?? null;
-      }
       // No BOQ picked yet: surface the project's most recent report.
       return reports[0] ?? null;
     },

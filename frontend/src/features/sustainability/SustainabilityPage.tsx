@@ -20,7 +20,7 @@ import {
 import { Breadcrumb, Card, CardHeader, CardContent, Button, EmptyState, Skeleton, DismissibleInfo, IntroRichText, ModuleGuideButton } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { sustainabilityGuide } from './sustainabilityGuide';
-import { apiGet } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -341,7 +341,7 @@ export function SustainabilityPage() {
   });
   const { data: boqs, isLoading: boqsLoading } = useQuery({
     queryKey: ['boqs', selectedProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${selectedProjectId}`).catch(() => []),
+    queryFn: () => fetchBoqList<BOQ>(selectedProjectId).catch(() => []),
     enabled: !!selectedProjectId,
   });
 

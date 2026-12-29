@@ -45,7 +45,8 @@ import { ScopePanel } from './components/ScopePanel';
 import { ProjectFilesRail, type ProjectFileItem } from '@/shared/ui/ProjectFilesRail';
 import { useOtherProjectDrawings } from './hooks/useOtherProjectDrawings';
 import { takeoffGuide } from './takeoffGuide';
-import { apiGet, apiPost } from '@/shared/lib/api';
+import { apiPost } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { formatFileSize } from '@/shared/lib/formatters';
 import { isTauri } from '@/shared/lib/desktop';
@@ -1314,7 +1315,7 @@ export function TakeoffPage() {
 
   const { data: boqs, isLoading: boqsLoading } = useQuery({
     queryKey: ['boqs', selectedProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${selectedProjectId}`),
+    queryFn: () => fetchBoqList<BOQ>(selectedProjectId),
     enabled: !!selectedProjectId,
   });
 

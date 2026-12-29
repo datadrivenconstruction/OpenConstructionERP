@@ -9,6 +9,8 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
+import { fetchBoqList } from '@/shared/lib/boqList';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -170,7 +172,7 @@ export async function fetchPrefabUnits(filters: PrefabUnitFilters): Promise<Pref
   params.set('project_id', filters.project_id);
   if (filters.status) params.set('status', filters.status);
   if (filters.type) params.set('type', filters.type);
-  return apiGet<PrefabUnit[]>(`/v1/prefab/units/?${params.toString()}`);
+  return apiGetWholeList<PrefabUnit>(`/v1/prefab/units/?${params.toString()}`);
 }
 
 export async function createPrefabUnit(data: CreatePrefabUnitPayload): Promise<PrefabUnit> {
@@ -219,7 +221,7 @@ interface BoqListItem {
 
 /** List the project's BOQs so a user can choose which one to pull a position from. */
 export async function fetchProjectBoqs(projectId: string): Promise<BoqListItem[]> {
-  return apiGet<BoqListItem[]>(`/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`);
+  return fetchBoqList<BoqListItem>(projectId);
 }
 
 /** Fetch a BOQ's positions (the flat line items) for the link picker. */

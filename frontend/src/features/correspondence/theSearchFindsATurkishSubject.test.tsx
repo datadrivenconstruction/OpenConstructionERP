@@ -3,16 +3,16 @@
 //
 // The correspondence log filters on the subject, the reference number, the
 // sender and every recipient, so its filter is the one that reads a list of
-// values per row as well as single columns. It used `toLowerCase()` on each,
-// which leaves the Turkish dotted capital and the dotless letter unreachable
-// from a keyboard without them. These render the page whole and type into the
-// real search box.
+// values per row as well as single columns. The server searches every letter
+// (backend/tests/modules/test_registers_reach_every_row.py); here it is played
+// by `matchesSearch`. These render the page whole and type into the real
+// search box.
 //
 // Turkish letters are written as escapes so the four i's cannot be swapped by
 // an editor or a formatter.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -38,6 +38,7 @@ vi.mock('@/features/insights', () => ({
 vi.mock('@/features/tasks', () => ({ CreateTaskFromSourceDialog: () => null }));
 
 import { CorrespondencePage } from './CorrespondencePage';
+import { matchesSearch } from '@/shared/lib/highlightMatch';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
 const PROJECT = { id: 'p-1', name: 'Veri Merkezi' };
@@ -78,7 +79,11 @@ const ROWS = [
 function renderPage() {
   api.apiGet.mockImplementation((path: string) => {
     if (path.startsWith('/v1/correspondence/')) {
-      return Promise.resolve({ items: ROWS, total: ROWS.length, offset: 0, limit: 100 });
+      const query = new URLSearchParams(path.split('?')[1]).get('search') ?? '';
+      const items = ROWS.filter((r) =>
+        matchesSearch([r.subject, r.reference_number, r.from_contact_id, ...r.to_contact_ids].join(' '), query),
+      );
+      return Promise.resolve({ items, total: items.length, offset: 0, limit: 100 });
     }
     if (path.startsWith('/v1/projects')) return Promise.resolve([PROJECT]);
     if (path.includes('?')) return Promise.resolve({ items: [], total: 0, offset: 0, limit: 100 });
@@ -98,7 +103,15 @@ function renderPage() {
 async function search(query: string): Promise<string[]> {
   const box = screen.getByLabelText(/search correspondence/i) as HTMLInputElement;
   fireEvent.change(box, { target: { value: query } });
-  await waitFor(() => expect(box.value).toBe(query));
+  await waitFor(() =>
+    expect(
+      api.apiGet.mock.calls.some(([path]) => new URLSearchParams(String(path).split('?')[1]).get('search') === query),
+    ).toBe(true),
+  );
+  // The old rows stay until the answer is in, so let it settle.
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
   return [HEATING_SUBJECT, ISTANBUL_SUBJECT, OTHER_SUBJECT].filter(
     (subject) => screen.queryByText(subject) !== null,
   );

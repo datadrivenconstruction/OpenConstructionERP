@@ -55,6 +55,7 @@ import { RegisterExportButton, RecordPdfButton } from '@/shared/ui/RegisterExpor
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { apiGet, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useToastStore } from '@/stores/useToastStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
@@ -82,7 +83,8 @@ import { CreateTaskFromSourceDialog } from '@/features/tasks';
 import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/features/insights';
 import { buildCorrespondenceInsights } from './correspondenceInsights';
 import { fmtList } from '@/shared/lib/formatters';
-import { matchesSearch } from '@/shared/lib/highlightMatch';
+import { useDebouncedValue } from '@/shared/hooks/useDebouncedValue';
+import { usePagedList } from '@/shared/hooks/usePagedList';
 
 /* ── Constants ─────────────────────────────────────────────────────────── */
 
@@ -489,22 +491,32 @@ function CreateCorrespondenceModal({
   // lists (the section still renders with a "nothing to link yet" note).
   const docsQuery = useQuery({
     queryKey: ['correspondence-link-docs', projectId],
-    queryFn: () => apiGet<Page<PickerDocument>>(`/v1/documents/?project_id=${projectId}`),
+    queryFn: () =>
+      fetchWholePage(
+        (offset, limit) =>
+          apiGet<Page<PickerDocument>>(`/v1/documents/?project_id=${projectId}&offset=${offset}&limit=${limit}`),
+        500,
+      ),
     enabled: !!projectId,
     staleTime: 60_000,
   });
   const transmittalsQuery = useQuery({
     queryKey: ['correspondence-link-transmittals', projectId],
     queryFn: () =>
-      apiGet<Page<PickerTransmittal>>(
-        `/v1/transmittals/?project_id=${projectId}`,
+      fetchWholePage((offset, limit) =>
+        apiGet<Page<PickerTransmittal>>(
+          `/v1/transmittals/?project_id=${projectId}&offset=${offset}&limit=${limit}`,
+        ),
       ),
     enabled: !!projectId,
     staleTime: 60_000,
   });
   const rfisQuery = useQuery({
     queryKey: ['correspondence-link-rfis', projectId],
-    queryFn: () => apiGet<Page<PickerRFI>>(`/v1/rfi/?project_id=${projectId}`),
+    queryFn: () =>
+      fetchWholePage((offset, limit) =>
+        apiGet<Page<PickerRFI>>(`/v1/rfi/?project_id=${projectId}&offset=${offset}&limit=${limit}`),
+      ),
     enabled: !!projectId,
     staleTime: 60_000,
   });
@@ -1526,31 +1538,29 @@ export function CorrespondencePage() {
   const projectName =
     projects.find((p) => p.id === selectedProjectId)?.name || '';
 
-  const {
-    data: page,
-    isLoading,
-    isError,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ['correspondence', projectId, directionFilter, typeFilter, statusFilter],
-    queryFn: () =>
+  const insights = useModuleInsights('correspondence');
+  const search = useDebouncedValue(searchQuery.trim());
+  const log = usePagedList<Correspondence>({
+    queryKey: ['correspondence', projectId, directionFilter, typeFilter, statusFilter, search],
+    fetchPage: (offset, limit) =>
       fetchCorrespondence({
         project_id: projectId,
         direction: directionFilter || undefined,
         type: typeFilter || undefined,
         status: statusFilter || undefined,
+        search,
+        offset,
+        limit,
       }),
     enabled: !!projectId,
+    wantWhole: insights.open,
   });
-  // Memoised on the page object rather than defaulted inline: a fresh `[]`
-  // on every render would change the identity every dependent useMemo reads.
-  const items = useMemo(() => page?.items ?? [], [page]);
+  const { items, isLoading, isError, error, refetch } = log;
 
   // The log is exported whole (the route takes no filter), so "empty" means
   // the unfiltered list came back empty, not that a filter matched nothing.
   const registerEmpty =
-    !directionFilter && !typeFilter && !statusFilter && !isLoading && !isError && (page?.total ?? items.length) === 0;
+    !directionFilter && !typeFilter && !statusFilter && !search && !isLoading && !isError && log.total === 0;
   const exportTargets = useMemo(
     () => [
       {
@@ -1562,27 +1572,12 @@ export function CorrespondencePage() {
     [projectId],
   );
 
-  // Client-side search
-  const filtered = useMemo(() => {
-    if (!searchQuery.trim()) return items;
-    return items.filter((c) =>
-      matchesSearch(
-        searchQuery,
-        c.subject,
-        c.reference_number,
-        c.from_contact_id,
-        ...(c.to_contact_ids ?? []),
-      ),
-    );
-  }, [items, searchQuery]);
-
   // ── Module Insights ──────────────────────────────────────────────────
-  // Built off the already-loaded register rows; until the register has some
-  // the panel draws nothing rather than inventing entries to fill it.
-  const insights = useModuleInsights('correspondence');
+  // Reads the whole register while the panel is open; until the register has
+  // entries the panel draws nothing rather than inventing some to fill it.
   const { datasets: insightDatasets, builtins: insightBuiltins } = useMemo(
-    () => buildCorrespondenceInsights(items, '', t),
-    [items, t],
+    () => buildCorrespondenceInsights(log.whole, '', t),
+    [log.whole, t],
   );
 
   // Invalidation
@@ -1803,6 +1798,7 @@ export function CorrespondencePage() {
         onRemove={insights.removeCustom}
         onCollapse={() => insights.setOpen(false)}
       />
+      {insights.open && <TruncationNotice page={{ items: log.whole, total: log.total }} />}
 
       {/* Canonical module info card \u2014 pain-named title + workflow body. */}
       <DismissibleInfo
@@ -1933,7 +1929,7 @@ export function CorrespondencePage() {
           <SkeletonTable rows={5} columns={6} />
         ) : isError ? (
           <RecoveryCard error={error} onRetry={() => refetch()} />
-        ) : filtered.length === 0 ? (
+        ) : items.length === 0 ? (
           <EmptyState
             icon={<Mail size={28} strokeWidth={1.5} />}
             title={
@@ -1964,13 +1960,9 @@ export function CorrespondencePage() {
             <p className="mb-3 text-sm text-content-tertiary">
               {t('correspondence.showing_count', {
                 defaultValue: '{{count}} entries',
-                count: filtered.length,
+                count: log.total,
               })}
             </p>
-            {/* The count above is what the search left of the page; this is
-                what the page left of the register. Both have to be said, or a
-                letter that never loaded reads as a letter that never existed. */}
-            {page && <TruncationNotice page={page} className="-mt-2 mb-3" />}
             <Card padding="none" className="overflow-x-auto">
               {/* Table header */}
               <div className="oe-overline flex items-center gap-3 px-4 py-2.5 border-b border-border-light bg-surface-secondary/30 min-w-[640px]">
@@ -2000,7 +1992,7 @@ export function CorrespondencePage() {
               </div>
 
               {/* Rows */}
-              {filtered.map((c) => (
+              {items.map((c) => (
                 <CorrespondenceRow
                   key={c.id}
                   item={c}
@@ -2012,6 +2004,12 @@ export function CorrespondencePage() {
                 />
               ))}
             </Card>
+            <TruncationNotice
+              page={{ items, total: log.total }}
+              className="mt-3"
+              onLoadMore={() => void log.loadMore()}
+              isLoadingMore={log.isLoadingMore}
+            />
           </>
         )}
       </div>

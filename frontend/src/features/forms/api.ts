@@ -10,6 +10,7 @@
 // against, even after the template is edited or deleted.
 
 import { apiGet, apiPost, apiPatch, apiDelete, API_BASE, getAuthToken, triggerDownload } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 
 /* -- Field vocabulary (keep in lock-step with backend validation.FIELD_TYPES) - */
@@ -274,7 +275,7 @@ export function fetchSubmissions(params: SubmissionListParams): Promise<Submissi
   if (params.status) qs.set('status', params.status);
   if (params.category) qs.set('category', params.category);
   if (params.templateId) qs.set('template_id', params.templateId);
-  return apiGet<SubmissionSummary[]>(`/v1/forms/submissions?${qs.toString()}`);
+  return apiGetWholeList<SubmissionSummary>(`/v1/forms/submissions?${qs.toString()}`);
 }
 
 export function fetchSubmission(id: string): Promise<SubmissionDetail> {

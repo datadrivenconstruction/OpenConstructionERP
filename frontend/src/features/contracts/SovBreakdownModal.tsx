@@ -13,7 +13,7 @@ import { Plus, Upload, Wand2, X } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { WideModal } from '@/shared/ui/WideModal';
-import { apiGet } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fmtPercent, fmtList } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import {
@@ -97,7 +97,7 @@ export function SovBreakdownModal({
   const boqsQ = useQuery({
     queryKey: ['boqs', projectId],
     queryFn: () =>
-      apiGet<{ id: string; name: string }[]>(`/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`),
+      fetchBoqList<{ id: string; name: string }>(projectId),
   });
   const boqs = boqsQ.data ?? [];
   const [pickedBoq, setPickedBoq] = useState('');

@@ -49,6 +49,7 @@ import { useTabKeyboardNav } from '@/shared/hooks/useTabKeyboardNav';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { apiGet, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 
 // ── Types ───────────────────────────────────────────────────────────────────
@@ -795,7 +796,12 @@ export function PdfComparePage() {
 
   const { data: documentPage, isLoading: loadingDocs } = useQuery<Page<DocItem>>({
     queryKey: ['documents-for-compare', activeProjectId],
-    queryFn: () => apiGet<Page<DocItem>>(`/v1/documents/?project_id=${activeProjectId}`),
+    queryFn: () =>
+      fetchWholePage(
+        (offset, limit) =>
+          apiGet<Page<DocItem>>(`/v1/documents/?project_id=${activeProjectId}&offset=${offset}&limit=${limit}`),
+        500,
+      ),
     enabled: !!activeProjectId,
     staleTime: 60_000,
   });

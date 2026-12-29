@@ -44,6 +44,7 @@ import { DismissibleInfo, IntroRichText } from '@/shared/ui/DismissibleInfo';
 import { useTabKeyboardNav } from '@/shared/hooks/useTabKeyboardNav';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { apiGet, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
@@ -1542,7 +1543,12 @@ export function MarkupsPage() {
     // their own copy. ``staleTime`` matches the hook so the cache window
     // covers re-mounts cleanly.
     queryKey: ['unified-markups', projectId, 'documents'],
-    queryFn: () => apiGet<Page<DocItem>>(`/v1/documents/?project_id=${projectId}`),
+    queryFn: () =>
+      fetchWholePage(
+        (offset, limit) =>
+          apiGet<Page<DocItem>>(`/v1/documents/?project_id=${projectId}&offset=${offset}&limit=${limit}`),
+        500,
+      ),
     enabled: !!projectId,
     staleTime: 60_000,
   });

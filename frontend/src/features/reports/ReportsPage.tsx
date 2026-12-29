@@ -38,6 +38,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { apiGet, apiPost, extractErrorMessageFromBody, triggerDownload, type Page } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 import { fetchAllPages } from '@/shared/lib/apiHelpers';
 import { projectsApi, type Project } from '@/features/projects/api';
 import { boqApi } from '@/features/boq/api';
@@ -683,7 +684,7 @@ async function downloadChangeOrderReport(
 
   try {
     [orders, summary] = await Promise.all([
-      apiGet<typeof orders>(`/v1/changeorders/?project_id=${projectId}`),
+      apiGetWholeList<(typeof orders)[number]>(`/v1/changeorders/?project_id=${projectId}`),
       apiGet<typeof summary>(`/v1/changeorders/summary/?project_id=${projectId}`),
     ]);
   } catch {

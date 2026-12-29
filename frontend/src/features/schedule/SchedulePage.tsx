@@ -52,6 +52,7 @@ import { ActivityDatesEditor } from './ActivityDatesEditor';
 import { ActivityDeleteDialog, activityDeleteTarget, type ActivityDeleteTarget } from './ActivityDeleteDialog';
 import { GenerationPreviewPanel, isBudgetEstimate, parallelCrewsText } from './GenerationPreviewPanel';
 import { ApiError, apiGet } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { fmtDate, getIntlLocale } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
@@ -1335,7 +1336,7 @@ export function ScheduleDetail({
   // Fetch BOQs for the project (for Generate from BOQ dialog)
   const { data: boqs } = useQuery({
     queryKey: ['boqs', projectId],
-    queryFn: () => apiGet<BOQListItem[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    queryFn: () => fetchBoqList<BOQListItem>(projectId),
     enabled: showGenerateBOQ,
   });
 

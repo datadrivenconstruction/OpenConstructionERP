@@ -57,7 +57,9 @@ function useBillReport(boqId: string | null) {
   return useQuery({
     queryKey: ['validation', 'latest', projectId, boqId, null],
     queryFn: async () => {
-      const reports = await apiGet<StoredReport[]>(`/v1/validation/reports/?project_id=${projectId}&target_type=boq`);
+      const reports = await apiGet<StoredReport[]>(
+        `/v1/validation/reports/?project_id=${projectId}&target_type=boq&target_id=${boqId}&limit=1`,
+      );
       return reports.find((r) => r.target_id === boqId) ?? null;
     },
     enabled: !!projectId && !!boqId,

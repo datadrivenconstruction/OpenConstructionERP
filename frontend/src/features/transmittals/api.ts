@@ -8,6 +8,7 @@
 
 import i18next from 'i18next';
 import { apiDelete, apiGet, apiPatch, apiPost, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { downloadRecordPdf, downloadRegister, type DocumentFormat } from '@/shared/lib/documentExport';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -227,12 +228,12 @@ export async function fetchTransmittals(filters?: TransmittalFilters): Promise<P
   const params = new URLSearchParams();
   if (filters?.project_id) params.set('project_id', filters.project_id);
   if (filters?.status) params.set('status', filters.status);
-  // Raise from the server default cap (50) to its accepted ceiling (le=100) so
-  // the list and client-side search cover up to 100 records instead of
-  // silently dropping older rows.
-  params.set('limit', '100');
-  const qs = params.toString();
-  const page = await apiGet<Page<TransmittalWire>>(`/v1/transmittals/?${qs}`);
+  // The page searches the rows it holds, so it has to hold them all.
+  const page = await fetchWholePage((offset, limit) => {
+    params.set('offset', String(offset));
+    params.set('limit', String(limit));
+    return apiGet<Page<TransmittalWire>>(`/v1/transmittals/?${params.toString()}`);
+  });
   return { ...page, items: page.items.map(normaliseTransmittal) };
 }
 

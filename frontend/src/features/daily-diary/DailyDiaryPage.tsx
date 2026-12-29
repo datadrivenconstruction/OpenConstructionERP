@@ -73,6 +73,7 @@ import { getOfflineStore, isLocalId } from '@/shared/lib/offline/offlineStore';
 import { useOfflineRecords } from '@/shared/lib/offline/useOfflineSync';
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
 import { apiGet, getErrorMessage, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { todayLocalISO, isoDateFromLocal, nowLocalISO } from '@/shared/lib/dates';
 import { useWeekStartsOn } from '@/shared/lib/weekStart';
@@ -1943,8 +1944,10 @@ export function EntriesTimeline({
   const incidentsQ = useQuery({
     queryKey: ['daily-diary', 'src-incidents', projectId],
     queryFn: async () => {
-      const page = await apiGet<Page<Record<string, unknown>>>(
-        `/v1/safety/incidents/?project_id=${encodeURIComponent(projectId)}`,
+      const page = await fetchWholePage((offset, limit) =>
+        apiGet<Page<Record<string, unknown> & { id: string }>>(
+          `/v1/safety/incidents/?project_id=${encodeURIComponent(projectId)}&offset=${offset}&limit=${limit}`,
+        ),
       );
       return page.items.map((r) => ({
         id: String(r.id),
@@ -1961,8 +1964,10 @@ export function EntriesTimeline({
   const inspectionsQ = useQuery({
     queryKey: ['daily-diary', 'src-inspections', projectId],
     queryFn: async () => {
-      const page = await apiGet<Page<Record<string, unknown>>>(
-        `/v1/inspections/?project_id=${encodeURIComponent(projectId)}`,
+      const page = await fetchWholePage((offset, limit) =>
+        apiGet<Page<Record<string, unknown> & { id: string }>>(
+          `/v1/inspections/?project_id=${encodeURIComponent(projectId)}&offset=${offset}&limit=${limit}`,
+        ),
       );
       return page.items.map((r) => ({
         id: String(r.id),

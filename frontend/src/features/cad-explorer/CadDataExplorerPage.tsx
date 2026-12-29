@@ -27,7 +27,8 @@ import { useToastStore } from '@/stores/useToastStore';
 import { useUploadQueueStore } from '@/stores/useUploadQueueStore';
 import { trackedUpload, DuplicateUploadError } from '@/shared/lib/trackedUpload';
 import { QueueTaskProgress } from '@/shared/ui/QueueTaskProgress';
-import { apiGet, apiPost, ApiError, getErrorMessage, extractErrorMessageFromBody } from '@/shared/lib/api';
+import { apiPost, ApiError, getErrorMessage, extractErrorMessageFromBody } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import {
   describeSession,
@@ -2891,7 +2892,7 @@ function CreateBOQFromPivotModal({ open, onClose, groups, groupByColumns, aggCol
 
   const { data: boqs } = useQuery({
     queryKey: ['boqs', projectId],
-    queryFn: () => apiGet<{ id: string; name: string; status: string }[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    queryFn: () => fetchBoqList<{ id: string; name: string; status: string }>(projectId),
     enabled: open && !!projectId,
   });
 

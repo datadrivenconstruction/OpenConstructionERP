@@ -14,6 +14,7 @@
  */
 
 import { apiDelete, apiGet, apiPatch, apiPost, getAuthToken } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -209,7 +210,7 @@ export interface DeterminationPayload {
 }
 
 export async function listDeterminations(projectId: string): Promise<WageDetermination[]> {
-  return apiGet<WageDetermination[]>(
+  return apiGetWholeList<WageDetermination>(
     `/v1/certified_payroll/projects/${encodeURIComponent(projectId)}/determinations/`,
   );
 }
@@ -256,7 +257,7 @@ export interface AssignmentPayload {
 }
 
 export async function listAssignments(projectId: string): Promise<ClassificationAssignment[]> {
-  return apiGet<ClassificationAssignment[]>(
+  return apiGetWholeList<ClassificationAssignment>(
     `/v1/certified_payroll/projects/${encodeURIComponent(projectId)}/assignments/`,
   );
 }
@@ -308,7 +309,7 @@ export interface WeekPayload {
 }
 
 export async function listWeeks(projectId: string): Promise<CertifiedWeek[]> {
-  return apiGet<CertifiedWeek[]>(
+  return apiGetWholeList<CertifiedWeek>(
     `/v1/certified_payroll/projects/${encodeURIComponent(projectId)}/weeks/`,
   );
 }

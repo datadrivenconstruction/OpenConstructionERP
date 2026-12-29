@@ -13,6 +13,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchCorrespondence } from '@/features/correspondence/api';
 import { fetchMeetings } from '@/features/meetings/api';
 import { fetchTasks } from '@/features/tasks/api';
+import { fetchAllPages } from '@/shared/lib/apiHelpers';
 import { fmtDate } from '@/shared/lib/formatters';
 
 import { listGates, listProjectRisks, listReleaseItems, listRequirementOptions, stakeholderKeys } from './api';
@@ -50,7 +51,10 @@ export function useMeetingOptions(projectId: string, t: TFn, enabled = true): Li
 export function useCorrespondenceOptions(projectId: string, t: TFn, enabled = true): LinkOptions {
   const query = useQuery({
     queryKey: [...stakeholderKeys.project(projectId), 'link-correspondence'],
-    queryFn: () => fetchCorrespondence({ project_id: projectId }).then((page) => page.items),
+    queryFn: () =>
+      fetchAllPages((offset, limit) => fetchCorrespondence({ project_id: projectId, offset, limit })).then(
+        (all) => all.items,
+      ),
     enabled: !!projectId && enabled,
     retry: false,
     staleTime: 60_000,
@@ -88,7 +92,8 @@ export function useRiskOptions(projectId: string, t: TFn, enabled = true): LinkO
 export function useTaskOptions(projectId: string, t: TFn, enabled = true): LinkOptions {
   const query = useQuery({
     queryKey: [...stakeholderKeys.project(projectId), 'link-tasks'],
-    queryFn: () => fetchTasks({ project_id: projectId }).then((page) => page.items),
+    queryFn: () =>
+      fetchAllPages((offset, limit) => fetchTasks({ project_id: projectId, offset, limit })).then((all) => all.items),
     enabled: !!projectId && enabled,
     retry: false,
     staleTime: 60_000,

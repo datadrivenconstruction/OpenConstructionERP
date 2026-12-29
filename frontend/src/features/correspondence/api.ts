@@ -66,6 +66,10 @@ export interface CorrespondenceFilters {
   direction?: CorrespondenceDirection | '';
   type?: CorrespondenceType | '';
   status?: CorrespondenceStatus | '';
+  /** Words to look for in number, subject, sender and recipients. */
+  search?: string;
+  offset?: number;
+  limit?: number;
 }
 
 export interface CreateCorrespondencePayload {
@@ -167,11 +171,10 @@ export async function fetchCorrespondence(
   if (filters?.direction) params.set('direction', filters.direction);
   if (filters?.type) params.set('type', filters.type);
   if (filters?.status) params.set('status', filters.status);
-  // Raise from the server default cap (50) to its accepted ceiling (le=100) so
-  // the list and client-side search cover up to 100 records instead of
-  // silently dropping older rows. Beyond that the server reports how many
-  // matched in `total`, which is what lets the page say the log is cut.
-  params.set('limit', '100');
+  // The most one page may hold (le=100). `total` says how many matched.
+  params.set('limit', String(filters?.limit ?? 100));
+  if (filters?.offset) params.set('offset', String(filters.offset));
+  if (filters?.search?.trim()) params.set('search', filters.search.trim());
   // Written as one literal rather than a `qs ? '?' + qs : ''` ternary: the
   // limit above is unconditional, so the empty branch was unreachable, and
   // the route scan in scripts/check_page_envelope_consumers.py can only bind

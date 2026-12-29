@@ -42,6 +42,7 @@ import { Button, Card, Badge, EmptyState, SkeletonTable, CountryFlag, CountryFla
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { ApiError, apiGet, apiPost, apiPatch, apiDelete, triggerDownload, extractErrorMessageFromBody } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { fmtList, fmtPercent, fmtFixed } from '@/shared/lib/formatters';
 import { formatCurrency, type FormatCurrencyOptions } from '@/shared/lib/money';
@@ -2106,7 +2107,7 @@ function AddToBOQModal({
   // Fetch BOQs for selected project
   const { data: boqs } = useQuery({
     queryKey: ['boqs', projectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    queryFn: () => fetchBoqList<BOQ>(projectId),
     enabled: !!projectId,
     retry: false,
   });

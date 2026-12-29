@@ -10,6 +10,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
 
@@ -189,7 +190,7 @@ export async function fetchSystems(filters: SystemFilters): Promise<CxSystem[]> 
   params.set('project_id', filters.project_id);
   if (filters.status) params.set('status', filters.status);
   if (filters.type) params.set('type', filters.type);
-  return apiGet<CxSystem[]>(`/v1/commissioning/systems/?${params.toString()}`);
+  return apiGetWholeList<CxSystem>(`/v1/commissioning/systems/?${params.toString()}`);
 }
 
 export async function createSystem(data: CreateSystemPayload): Promise<CxSystem> {

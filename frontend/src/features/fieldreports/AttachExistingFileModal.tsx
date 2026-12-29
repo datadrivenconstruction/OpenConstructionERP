@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { X, Search, FileText, Image as ImageIcon, Check, Loader2, Paperclip } from 'lucide-react';
 import { apiGet, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
 import { linkReportDocuments } from './api';
@@ -60,7 +61,11 @@ export default function AttachExistingFileModal({
   const docsQuery = useQuery({
     queryKey: ['fieldreports', 'project-documents', projectId],
     queryFn: () =>
-      apiGet<Page<ProjectDocument>>(`/v1/documents/?project_id=${encodeURIComponent(projectId)}`),
+      fetchWholePage(
+        (offset, limit) =>
+          apiGet<Page<ProjectDocument>>(`/v1/documents/?project_id=${encodeURIComponent(projectId)}&offset=${offset}&limit=${limit}`),
+        500,
+      ),
     enabled: !!projectId,
   });
   const docs = docsQuery.data?.items ?? [];

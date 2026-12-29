@@ -23,6 +23,7 @@ import {
   type ApiRequestInit,
   type Page,
 } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 import i18next from 'i18next';
 import { isModuleLoaded } from '@/shared/lib/moduleProbe';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -2051,7 +2052,7 @@ export async function importBIMRequirements(
 export async function fetchBIMRequirementSets(
   projectId: string,
 ): Promise<BIMRequirementSetResponse[]> {
-  return apiGet<BIMRequirementSetResponse[]>(
+  return apiGetWholeList<BIMRequirementSetResponse>(
     `/v1/bim_requirements/sets/?project_id=${encodeURIComponent(projectId)}`,
   );
 }

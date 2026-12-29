@@ -19,6 +19,7 @@ import {
 import { Button, Badge, DismissibleInfo } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { apiGet, getAuthToken, triggerDownload } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { fmtNumber, fmtFixed } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
@@ -207,14 +208,14 @@ export default function GAEBExchangeModule() {
   const [importProjectId, setImportProjectId] = useState(() => linkedProjectId ?? activeProjectId ?? '');
   const { data: importBoqs = [] } = useQuery<BOQ[]>({
     queryKey: ['boqs-for-import', importProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${importProjectId}`),
+    queryFn: () => fetchBoqList<BOQ>(importProjectId),
     enabled: !!importProjectId,
   });
 
   // Export: BOQs for selected project
   const { data: exportBoqs = [], isSuccess: exportBoqsLoaded } = useQuery<BOQ[]>({
     queryKey: ['boqs-for-export', exportProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${exportProjectId}`),
+    queryFn: () => fetchBoqList<BOQ>(exportProjectId),
     enabled: !!exportProjectId,
   });
 

@@ -95,6 +95,7 @@ import {
   type ConfidenceThresholds,
 } from '../../features/takeoff/lib/confidenceBand';
 import { apiGet, apiPost } from '../../shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { formatFileSize, fmtFixed, fmtNumberForInput } from '../../shared/lib/formatters';
 import { useMeasurementPersistence } from './useMeasurementPersistence';
@@ -6155,7 +6156,7 @@ export default function TakeoffViewerModule({
   const loadExportBoqs = useCallback(async (projectId: string) => {
     if (!projectId) { setExportBoqs([]); return; }
     try {
-      const boqs = await apiGet<{ id: string; name: string }[]>(`/v1/boq/boqs/?project_id=${projectId}`);
+      const boqs = await fetchBoqList<{ id: string; name: string }>(projectId);
       setExportBoqs(boqs);
     } catch (err) {
       setExportBoqs([]);
@@ -6357,7 +6358,7 @@ export default function TakeoffViewerModule({
     if (!projectId) { setLinkPickerBoqs([]); return; }
     setLinkBoqsLoading(true);
     try {
-      const boqs = await apiGet<{ id: string; name: string }[]>(`/v1/boq/boqs/?project_id=${projectId}`);
+      const boqs = await fetchBoqList<{ id: string; name: string }>(projectId);
       setLinkPickerBoqs(boqs);
     } catch {
       setLinkPickerBoqs([]);

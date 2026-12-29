@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, ChevronDown } from 'lucide-react';
 import clsx from 'clsx';
-import { apiGet } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { projectsApi } from '@/features/projects/api';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
@@ -49,7 +49,7 @@ export function BOQPicker({
 
   const { data: boqs, isLoading: boqsLoading } = useQuery({
     queryKey: ['boqs', effectiveProjectId],
-    queryFn: () => apiGet<BOQItem[]>(`/v1/boq/boqs/?project_id=${effectiveProjectId}`),
+    queryFn: () => fetchBoqList<BOQItem>(effectiveProjectId),
     enabled: !!effectiveProjectId,
   });
 

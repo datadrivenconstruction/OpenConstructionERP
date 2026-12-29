@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { X, Search, FileText, Link2, Loader2 } from 'lucide-react';
 import { apiGet, apiPatch, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { useToastStore } from '@/stores/useToastStore';
 import { useDismiss } from '@/shared/hooks/useDismiss';
@@ -61,8 +62,10 @@ export default function LinkDocumentToDwgModal({
   const docsQuery = useQuery({
     queryKey: ['documents-for-dwg-link', projectId],
     queryFn: () =>
-      apiGet<Page<DocumentItem>>(
-        `/v1/documents/?project_id=${encodeURIComponent(projectId)}`,
+      fetchWholePage(
+        (offset, limit) =>
+          apiGet<Page<DocumentItem>>(`/v1/documents/?project_id=${encodeURIComponent(projectId)}&offset=${offset}&limit=${limit}`),
+        500,
       ),
     enabled: !!projectId,
   });

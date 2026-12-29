@@ -7,6 +7,7 @@
  */
 
 import { apiDelete, apiGet, apiPatch, apiPost, apiPut, downloadWithAuth } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 
 
 export type ParcelStatus = 'needed' | 'negotiating' | 'acquired' | 'expropriation';
@@ -199,7 +200,7 @@ export const deleteParty = (partyId: string) => apiDelete(`/v1/land-parcels/part
 export const listRights = (projectId: string) => apiGet<{ items: Right[] }>(`${p(projectId)}/rights`).then((r) => r.items);
 export const addRight = (parcelId: string, body: Partial<Right>) => apiPost<Right, Partial<Right>>(`/v1/land-parcels/parcels/${parcelId}/rights`, body);
 export const deleteRight = (rightId: string) => apiDelete(`/v1/land-parcels/rights/${rightId}`);
-export const listBoqs = (projectId: string) => apiGet<BoqRow[]>(`/v1/boq/boqs/?project_id=${projectId}`);
+export const listBoqs = (projectId: string) => fetchBoqList<BoqRow>(projectId);
 export const sendToBoq = (parcelId: string, body: { boq_id: string; position_id?: string | null; description: string }) =>
   apiPost<{ position_id: string; ordinal: string; total: string; mode: 'added' | 'replaced' }, typeof body>(
     `/v1/land-parcels/parcels/${parcelId}/send-to-boq`,

@@ -4,11 +4,15 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 import { isTruncated, type Page } from '@/shared/lib/api';
+import { Button } from './Button';
 
 export interface TruncationNoticeProps {
   /** The page as it came back from the API. */
   page: Pick<Page<unknown>, 'items' | 'total'>;
   className?: string;
+  /** Reads the next page. A list that can page passes it and gets the button. */
+  onLoadMore?: () => void;
+  isLoadingMore?: boolean;
 }
 
 /**
@@ -32,14 +36,14 @@ export interface TruncationNoticeProps {
  * its English default everywhere until 40 files caught up. The `cases.`
  * prefix is where the string was first needed, not a claim about who owns it.
  */
-export function TruncationNotice({ page, className }: TruncationNoticeProps) {
+export function TruncationNotice({ page, className, onLoadMore, isLoadingMore = false }: TruncationNoticeProps) {
   const { t } = useTranslation();
 
   if (!isTruncated(page)) return null;
 
-  return (
+  const notice = (
     <p
-      className={clsx('text-xs text-content-tertiary', className)}
+      className={clsx('text-xs text-content-tertiary', !onLoadMore && className)}
       role="status"
       data-testid="truncation-notice"
     >
@@ -49,5 +53,15 @@ export function TruncationNotice({ page, className }: TruncationNoticeProps) {
         total: page.total,
       })}
     </p>
+  );
+  if (!onLoadMore) return notice;
+
+  return (
+    <div className={clsx('flex flex-wrap items-center gap-2', className)}>
+      {notice}
+      <Button variant="secondary" size="sm" loading={isLoadingMore} onClick={onLoadMore}>
+        {t('boq.load_more', { defaultValue: 'Load more' })}
+      </Button>
+    </div>
   );
 }

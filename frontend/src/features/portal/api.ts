@@ -16,6 +16,7 @@
 
 import i18next from 'i18next';
 import { apiGet, apiPost, apiPatch, apiDelete } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 import type { UploadLimits } from '@/shared/ui/UploadLimitsHint';
 import type { BIMElementData } from '@/shared/ui/BIMViewer';
 
@@ -229,7 +230,7 @@ export interface ProgressReport {
 }
 
 export function listProgressReports(projectId: string): Promise<ProgressReport[]> {
-  return apiGet<ProgressReport[]>(
+  return apiGetWholeList<ProgressReport>(
     `/v1/reporting/reports/?project_id=${encodeURIComponent(projectId)}`,
   ).then((reports) => reports.filter((r) => r.report_type === 'progress_report'));
 }

@@ -35,6 +35,7 @@ import { Button, Badge, Card, Input, Breadcrumb, ConfirmDialog, DismissibleInfo 
 import { DataPathsButton } from '@/shared/ui/DataPaths/DataPathsButton';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { apiGet, triggerDownload } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { fmtPercent } from '@/shared/lib/formatters';
 import { currencyFractionDigits } from '@/shared/lib/money';
@@ -1665,7 +1666,7 @@ export function ApplyToBOQModal({
   const { data: boqs } = useQuery({
     queryKey: ['boqs', projectId],
     queryFn: () =>
-      apiGet<Array<{ id: string; name: string }>>(`/v1/boq/boqs/?project_id=${projectId}`),
+      fetchBoqList<{ id: string; name: string }>(projectId),
     enabled: !!projectId,
     retry: false,
   });

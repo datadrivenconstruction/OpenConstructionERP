@@ -57,6 +57,7 @@ import { useToastStore } from '@/stores/useToastStore';
 import { useModuleStore } from '@/stores/useModuleStore';
 import { useActiveProjectId } from '@/shared/hooks/useActiveProjectId';
 import { apiGet, getErrorMessage } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { onlyChangedFields } from '@/shared/lib/apiHelpers';
 import {
@@ -2827,7 +2828,7 @@ function AssignBoqModal({
   const boqsQ = useQuery({
     queryKey: ['carbon', 'boqs', projectId],
     queryFn: () =>
-      apiGet<BoqListItem[]>(`/v1/boq/boqs/?project_id=${projectId}`).catch(
+      fetchBoqList<BoqListItem>(projectId).catch(
         () => [] as BoqListItem[],
       ),
     enabled: !!projectId,

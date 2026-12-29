@@ -24,6 +24,7 @@ import { PageHeader } from '@/shared/ui/PageHeader';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { RequiresProject } from '@/shared/auth/RequiresProject';
 import { ApiError, apiGet, getErrorMessage } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { normalizeListResponse } from '@/shared/lib/apiHelpers';
 import { formatCurrency } from '@/shared/lib/money';
 import { formatValue } from '@/shared/lib/numberFormat';
@@ -327,7 +328,7 @@ function BoqPositionPickerDialog({
 
   const { data: boqs = [], isLoading: boqsLoading } = useQuery({
     queryKey: ['site-inventory', 'boqs', projectId],
-    queryFn: () => apiGet<BoqListItem[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    queryFn: () => fetchBoqList<BoqListItem>(projectId),
     select: (d): BoqListItem[] => normalizeListResponse(d),
     enabled: !!projectId,
   });

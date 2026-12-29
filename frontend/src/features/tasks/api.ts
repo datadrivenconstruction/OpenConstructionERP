@@ -74,6 +74,15 @@ export interface TaskFilters {
   /** Filter by assignee UUID. Maps to the backend `responsible_id`
    *  query param. */
   responsible_id?: string;
+  /** Words to look for in title, description, result and assignee. */
+  search?: string;
+  offset?: number;
+  limit?: number;
+}
+
+/** A page of tasks, with how many of the matching set stand in each status. */
+export interface TaskPage extends Page<Task> {
+  status_counts?: Record<string, number>;
 }
 
 export interface CreateTaskPayload {
@@ -118,18 +127,25 @@ export interface UpdateTaskPayload {
 
 /* ── API Functions ─────────────────────────────────────────────────────── */
 
-export async function fetchTasks(filters?: TaskFilters): Promise<Page<Task>> {
+function setPageParams(params: URLSearchParams, filters?: TaskFilters): void {
+  if (filters?.search?.trim()) params.set('search', filters.search.trim());
+  if (typeof filters?.offset === 'number') params.set('offset', String(filters.offset));
+  if (typeof filters?.limit === 'number') params.set('limit', String(filters.limit));
+}
+
+export async function fetchTasks(filters?: TaskFilters): Promise<TaskPage> {
   const params = new URLSearchParams();
   if (filters?.project_id) params.set('project_id', filters.project_id);
   if (filters?.task_type) params.set('type', filters.task_type);
   if (filters?.status) params.set('status', filters.status);
   if (filters?.responsible_id) params.set('responsible_id', filters.responsible_id);
+  setPageParams(params, filters);
   const qs = params.toString();
   /* Unconditional `?`. check_page_envelope_consumers.py binds a URL literal
      to the call it stands next to and its pattern stops at the first
      whitespace, so the conditional suffix this used to carry hid the route
      from it entirely. An empty query after a `?` parses as no query. */
-  return apiGet<Page<Task>>(`/v1/tasks/?${qs}`);
+  return apiGet<TaskPage>(`/v1/tasks/?${qs}`);
 }
 
 /**
@@ -138,11 +154,15 @@ export async function fetchTasks(filters?: TaskFilters): Promise<Page<Task>> {
  * this is the correct "My Tasks" source — the client cannot reliably
  * self-filter because it doesn't carry the user UUID.
  */
-export async function fetchMyTasks(status?: TaskStatus): Promise<Page<Task>> {
+export async function fetchMyTasks(
+  filters?: Pick<TaskFilters, 'status' | 'task_type' | 'search' | 'offset' | 'limit'>,
+): Promise<TaskPage> {
   const params = new URLSearchParams();
-  if (status) params.set('status', status);
+  if (filters?.task_type) params.set('type', filters.task_type);
+  if (filters?.status) params.set('status', filters.status);
+  setPageParams(params, filters);
   const qs = params.toString();
-  return apiGet<Page<Task>>(`/v1/tasks/my-tasks/?${qs}`);
+  return apiGet<TaskPage>(`/v1/tasks/my-tasks/?${qs}`);
 }
 
 export async function createTask(data: CreateTaskPayload): Promise<Task> {

@@ -13,6 +13,8 @@ import {
   downloadWithAuth,
   type Page,
 } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { documentExportUrl } from '@/shared/lib/documentExport';
 
 export interface HolidayCoverage {
@@ -1321,7 +1323,7 @@ export const scheduleApi = {
     ),
   /** The project's BOQs, for picking which bill to link positions from. */
   listProjectBoqs: (projectId: string) =>
-    apiGet<BoqSummary[]>(`/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`),
+    fetchBoqList<BoqSummary>(projectId),
   /** Every position of one BOQ; the whole bill comes back, so a filter over it is complete. */
   getBoqPositions: (boqId: string) =>
     apiGet<{ positions: BoqPositionLite[] }>(`/v1/boq/boqs/${encodeURIComponent(boqId)}`).then(
@@ -1358,8 +1360,9 @@ export const scheduleApi = {
   // Dependency relationships (#348)
   /** List a schedule's dependency edges (the canonical CPM store). */
   listRelationships: (scheduleId: string) =>
-    apiGet<ScheduleRelationship[]>(
+    apiGetWholeList<ScheduleRelationship>(
       `/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/relationships/`,
+      500,
     ),
   /** Create a dependency edge (predecessor -> successor) with a type + lag. */
   createRelationship: (scheduleId: string, body: RelationshipCreateBody) =>
@@ -1414,7 +1417,7 @@ export const scheduleApi = {
   // The backend /work-orders/ endpoint requires schedule_id and has no
   // activity_id filter, so schedule_id is mandatory here to avoid a 422.
   listWorkOrders: (params: { schedule_id: string }) =>
-    apiGet<WorkOrder[] | { items: WorkOrder[] }>(`/v1/schedule/work-orders/?${new URLSearchParams(params as Record<string, string>)}`).then(unwrapList),
+    apiGetWholeList<WorkOrder>(`/v1/schedule/work-orders/?${new URLSearchParams(params as Record<string, string>)}`),
   createWorkOrder: (activityId: string, data: Partial<WorkOrder>) =>
     apiPost<WorkOrder>(`/v1/schedule/activities/${activityId}/work-orders/`, data),
   updateWorkOrder: (id: string, data: Partial<WorkOrder>) =>

@@ -17,6 +17,7 @@ import {
   getAuthToken,
   triggerDownload,
 } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 import { fetchAllPages } from '@/shared/lib/apiHelpers';
 
 /* ── Types ─────────────────────────────────────────────────────────────── */
@@ -134,10 +135,7 @@ export interface GenerateBatchPayload {
 
 export async function fetchPayrollBatches(projectId: string): Promise<PayrollBatch[]> {
   if (!projectId) return [];
-  const res = await apiGet<PayrollBatch[]>(
-    `/v1/payroll/projects/${encodeURIComponent(projectId)}/batches/`,
-  );
-  return Array.isArray(res) ? res : [];
+  return apiGetWholeList<PayrollBatch>(`/v1/payroll/projects/${encodeURIComponent(projectId)}/batches/`);
 }
 
 export async function fetchPayrollBatch(batchId: string): Promise<PayrollBatchDetail> {

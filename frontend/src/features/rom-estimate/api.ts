@@ -1,6 +1,7 @@
 // DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 import { apiGet, apiPost, apiDelete } from '@/shared/lib/api';
+import { apiGetWholeList } from '@/shared/lib/wholeList';
 
 /**
  * Conceptual (ROM) estimate API client and types.
@@ -201,7 +202,7 @@ export const romEstimateApi = {
     ),
   /** List a project's saved conceptual estimates (newest first). */
   list: (projectId: string) =>
-    apiGet<RomEstimateRecord[]>(
+    apiGetWholeList<RomEstimateRecord>(
       `/v1/rom-estimate/projects/${encodeURIComponent(projectId)}/estimates/`,
     ),
   /** Delete a saved conceptual estimate. */

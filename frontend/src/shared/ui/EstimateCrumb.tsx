@@ -11,7 +11,7 @@ import { Link, matchPath, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { apiGet } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 
 interface BillRow {
@@ -47,7 +47,7 @@ export function EstimateCrumb() {
 
   const bills = useQuery({
     queryKey: ['boqs', projectId],
-    queryFn: () => apiGet<BillRow[]>(`/v1/boq/boqs/?project_id=${projectId}`),
+    queryFn: () => fetchBoqList<BillRow>(projectId),
     enabled: !!projectId && !!boqId,
     staleTime: 60_000,
   });

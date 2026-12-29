@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query';
 import { X, Search, FileText, Link2, Loader2 } from 'lucide-react';
 import { apiGet, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 import { TruncationNotice } from '@/shared/ui/TruncationNotice';
 import { createDocumentBIMLink } from './api';
 import type { BIMElementData } from '@/shared/ui/BIMViewer';
@@ -60,8 +61,10 @@ export default function LinkDocumentToBIMModal({
   const docsQuery = useQuery({
     queryKey: ['documents-for-bim-link', projectId],
     queryFn: () =>
-      apiGet<Page<DocumentItem>>(
-        `/v1/documents/?project_id=${encodeURIComponent(projectId)}`,
+      fetchWholePage(
+        (offset, limit) =>
+          apiGet<Page<DocumentItem>>(`/v1/documents/?project_id=${encodeURIComponent(projectId)}&offset=${offset}&limit=${limit}`),
+        500,
       ),
     enabled: !!projectId,
   });

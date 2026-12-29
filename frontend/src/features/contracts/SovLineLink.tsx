@@ -22,6 +22,7 @@ import { Link2 } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import { SearchableSelect, type SearchableSelectOption } from '@/shared/ui/SearchableSelect';
 import { apiGet } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { projectsApi } from '@/features/projects/api';
 import { useToastStore } from '@/stores/useToastStore';
 import { updateContractLine, type ContractLine } from './api';
@@ -117,7 +118,7 @@ export function SovLineLinkEditor({
   const boqsQ = useQuery({
     queryKey: ['boqs', projectId],
     queryFn: () =>
-      apiGet<BoqSummary[]>(`/v1/boq/boqs/?project_id=${encodeURIComponent(projectId)}`),
+      fetchBoqList<BoqSummary>(projectId),
     enabled: !!projectId,
   });
   const boqs = boqsQ.data ?? [];

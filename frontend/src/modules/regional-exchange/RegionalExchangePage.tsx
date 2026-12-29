@@ -33,6 +33,7 @@ import {
 import { Button, Badge, DismissibleInfo, IntroRichText } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { apiGet } from '@/shared/lib/api';
+import { fetchBoqList } from '@/shared/lib/boqList';
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
@@ -290,13 +291,13 @@ export default function RegionalExchangePage({ template }: RegionalExchangePageP
   const [importProjectId, setImportProjectId] = useState('');
   const { data: importBoqs = [] } = useQuery<BOQ[]>({
     queryKey: ['boqs-for-import', importProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${importProjectId}`),
+    queryFn: () => fetchBoqList<BOQ>(importProjectId),
     enabled: !!importProjectId,
   });
 
   const { data: exportBoqs = [] } = useQuery<BOQ[]>({
     queryKey: ['boqs-for-export', exportProjectId],
-    queryFn: () => apiGet<BOQ[]>(`/v1/boq/boqs/?project_id=${exportProjectId}`),
+    queryFn: () => fetchBoqList<BOQ>(exportProjectId),
     enabled: !!exportProjectId,
   });
 

@@ -7,6 +7,7 @@
  */
 
 import { apiGet, apiPost, apiPatch, apiDelete, type Page } from '@/shared/lib/api';
+import { fetchWholePage } from '@/shared/lib/wholeList';
 
 /* -- Types ----------------------------------------------------------------- */
 
@@ -187,8 +188,11 @@ export async function fetchInspections(
   if (filters?.result) params.set('result', filters.result);
   if (filters?.type) params.set('type', filters.type);
   if (filters?.location_id) params.set('location_id', filters.location_id);
-  const qs = params.toString();
-  const page = await apiGet<Page<InspectionWire>>(`/v1/inspections/${qs ? `?${qs}` : ''}`);
+  const page = await fetchWholePage((offset, limit) => {
+    params.set('offset', String(offset));
+    params.set('limit', String(limit));
+    return apiGet<Page<InspectionWire>>(`/v1/inspections/?${params.toString()}`);
+  });
   return { ...page, items: page.items.map(normaliseInspection) };
 }
 
