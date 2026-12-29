@@ -14,6 +14,7 @@ pub mod module;
 pub mod money;
 pub mod net;
 pub mod page;
+pub mod party;
 pub mod permissions;
 pub mod projects;
 pub mod stored;
