@@ -1018,6 +1018,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-changeorders"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-correspondence"
 version = "0.1.0"
 dependencies = [
@@ -1057,6 +1069,30 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "sqlx",
+ "time",
+]
+
+[[package]]
+name = "oe-mod-equipment"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
+name = "oe-mod-fieldreports"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
  "time",
 ]
@@ -1221,10 +1257,13 @@ dependencies = [
  "oe-core",
  "oe-mod-allowances",
  "oe-mod-boq",
+ "oe-mod-changeorders",
  "oe-mod-correspondence",
  "oe-mod-costs",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
+ "oe-mod-equipment",
+ "oe-mod-fieldreports",
  "oe-mod-inspections",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
