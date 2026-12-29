@@ -1016,6 +1016,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-dashboard"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-menu_studio"
 version = "0.1.0"
 dependencies = [
@@ -1036,6 +1046,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-rfi"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
+name = "oe-mod-tasks"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-users"
 version = "0.1.0"
 dependencies = [
@@ -1052,8 +1086,11 @@ dependencies = [
  "oe-core",
  "oe-mod-allowances",
  "oe-mod-costs",
+ "oe-mod-dashboard",
  "oe-mod-menu_studio",
  "oe-mod-notifications",
+ "oe-mod-rfi",
+ "oe-mod-tasks",
  "oe-mod-users",
 ]
 

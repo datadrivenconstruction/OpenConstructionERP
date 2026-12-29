@@ -1,0 +1,173 @@
+"""Requests for information: the register, one request and the totals."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from kit import Case, World
+
+TABLES = ["oe_rfi_rfi"]
+LIST = "/api/v1/rfi/"
+STATS = "/api/v1/rfi/stats/"
+#: Half a day off, so that no count of days turns over during the run.
+NOW = datetime.now(UTC)
+START = NOW - timedelta(days=30, hours=12)
+ID = "4f190000-0000-4000-8000-00000000000{}"
+FULL, FOREIGN, FRACTION, ODD_DATE, PLAIN = (ID.format(i) for i in range(5))
+UNKNOWN = ID.format(9)
+PLACE = "4f191111-0000-4000-8000-000000000001"
+
+_MANY = """
+    INSERT INTO oe_rfi_rfi (id, created_at, updated_at, project_id, rfi_number, request_type, subject, question,
+                            raised_by, status, cost_impact, schedule_impact, response_due_date, responded_at)
+    SELECT gen_random_uuid()::text, $1::timestamptz - i * interval '1 minute', $1, $2, 'B-' || i,
+           CASE WHEN i % 5 = 0 THEN 'SQ' ELSE 'RFI' END, 'compare ' || i, repeat('x', 200), $3,
+           (ARRAY['draft', 'open', 'answered', 'closed'])[i % 4 + 1], i % 7 = 0, i % 11 = 0, '2026-01-31',
+           CASE WHEN i % 4 > 1 THEN to_char($1::timestamptz AT TIME ZONE 'UTC' + i * interval '7 minutes',
+                                            'YYYY-MM-DD"T"HH24:MI:SS.US"+00:00"') END
+      FROM generate_series(1, $4::int) AS i"""
+
+
+async def seed(world: World) -> None:
+    people = world.people
+
+    async def rfi(at: int, project: str = "shared", **values: Any) -> str:
+        row = {
+            "project_id": world.projects[project],
+            "rfi_number": f"RFI-{at:03}",
+            "subject": f"rfi {at}",
+            "question": "?",
+            "raised_by": people["ben"],
+            "status": "open",
+            "cost_impact": False,
+            "schedule_impact": False,
+            "created_at": START + timedelta(minutes=at),
+            **values,
+        }
+        return await world.add("oe_rfi_rfi", **row)
+
+    await world.db.execute(_MANY, START, world.projects["shared"], people["ben"], min(world.scale, 5000))
+    await rfi(
+        1,
+        id=FULL,
+        request_type="TQ",
+        subject="Tür Süd \u2013 Brandschutz",
+        question='Смета «Б» "quoted"\n',
+        assigned_to=people["ann"],
+        status="answered",
+        ball_in_court=people["ben"],
+        official_response="100% bestätigt",
+        responded_by=people["manager"],
+        responded_at=(START + timedelta(days=4, hours=5)).isoformat(),
+        cost_impact=True,
+        cost_impact_value="1250.50",
+        schedule_impact=True,
+        schedule_impact_days=0,
+        date_required="2026-06-01",
+        response_due_date="2026-01-31",
+        priority="high",
+        discipline="mep",
+        linked_drawing_ids=json.dumps(["d-2", "d-1"]),
+        attachments=json.dumps(["uploads/rfi/attachments/a.pdf"]),
+        document_id="doc",
+        change_order_id="co",
+        created_by=people["ann"],
+        location_anchor=json.dumps({"kind": "sheet", "page": 2}),
+        metadata=json.dumps({"b": 1, "a": {"z": None}}),
+        location_id=PLACE,
+    )
+    await rfi(2, id=PLAIN)
+    for at, (status, due, responded) in enumerate(
+        (
+            ("open", NOW.date().isoformat(), None),
+            ("open", (NOW.date() - timedelta(days=1)).isoformat(), None),
+            ("draft", (NOW + timedelta(hours=6)).isoformat(), None),
+            ("draft", (NOW - timedelta(hours=6)).strftime(" %Y-%m-%dT%H:%M:%SZ "), None),
+            ("open", "next week", None),
+            ("open", "", None),
+            ("void", "2020-01-01", None),
+            ("closed", "2020-01-01", None),
+            ("closed", None, (START + timedelta(days=2)).strftime("%Y-%m-%d")),
+            ("closed", None, "2020-01-01T00:00:00"),
+            ("answered", None, "unknown"),
+            ("open", None, "2020-01-01"),
+        ),
+        start=3,
+    ):
+        await rfi(at, status=status, response_due_date=due, responded_at=responded)
+    await rfi(20, ball_in_court="Architect", assigned_to="", location_anchor="null", request_type="")
+    await rfi(1, "foreign", id=FOREIGN)
+    await rfi(1, "own", id=FRACTION, metadata='{"share": 0.5}')
+    await rfi(2, "own", status="closed", responded_at=START.replace(microsecond=0).isoformat())
+    await rfi(1, "company", id=ODD_DATE, response_due_date="31.01.2026")
+
+
+def subjects(*wanted: str):  # noqa: ANN201
+    return lambda body: [item["subject"] for item in body["items"]] == list(wanted) and body["total"] == len(wanted)
+
+
+FIRST = "Tür Süd \u2013 Brandschutz"
+SHARED = LIST + "?project_id={shared}"
+EMPTY = [
+    Case("no requests", SHARED, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50}),
+    Case("no totals", STATS + "?project_id={shared}", check=lambda b: b["total"] == 0 and b["by_status"] == {}),
+]
+CASES = [
+    Case(
+        "newest first", SHARED, check=lambda body: body["items"][0]["subject"] == "rfi 20" and len(body["items"]) == 50
+    ),
+    Case("a page", SHARED + "&limit=3&offset=2", check=lambda body: len(body["items"]) == 3 and body["offset"] == 2),
+    Case("the largest page", SHARED + "&limit=100"),
+    Case("a page after the end", SHARED + "&offset=1000000", check=lambda body: body["items"] == []),
+    *(Case(f"status {s}", f"{SHARED}&status={s}") for s in ("draft", "open", "answered", "closed", "void")),
+    Case("by type", SHARED + "&request_type=tq", check=subjects(FIRST)),
+    Case("by an unknown type", SHARED + "&request_type=ZZ_9", check=subjects()),
+    Case("by place", SHARED + "&location_id=" + PLACE, check=subjects(FIRST)),
+    Case("by place and status", SHARED + "&location_id=" + PLACE + "&status=open", check=subjects()),
+    Case("search in another case", SHARED + "&search=TÜR", check=subjects(FIRST)),
+    Case("search in the question", SHARED + "&search=%20смета%20", check=subjects(FIRST)),
+    Case("search in the answer", SHARED + "&search=0% b", check=subjects(FIRST)),
+    Case("search by number", SHARED + "&search=rfi-003", check=subjects("rfi 3")),
+    Case("a blank search", SHARED + "&search=%20&limit=2", check=lambda body: len(body["items"]) == 2),
+    Case("German", SHARED + "&limit=5", headers={"Accept-Language": "de"}),
+    *(
+        Case(f"list with {query}", f"{SHARED}&{query}", expect=0, by="python")
+        for query in (
+            "limit=0",
+            "limit=101",
+            "offset=-1",
+            "limit=x",
+            "status=bogus",
+            "status=",
+            "request_type=1A",
+            "request_type=",
+            "location_id=x",
+            "location_id=",
+            "search=a%5C",
+        )
+    ),
+    Case("a search that is too long", SHARED + "&search=" + "x" * 201, expect=422, by="python"),
+    Case("no project", LIST, expect=422, by="python"),
+    Case("a bad status of a foreign project", LIST + "?project_id={foreign}&status=x", expect=422, by="python"),
+    Case("a fraction in the metadata", LIST + "?project_id={own}", who="lead", by="python"),
+    Case("a deadline in another form", LIST + "?project_id={company}", who="lead", by="python"),
+    Case("totals", STATS + "?project_id={shared}", check=lambda body: list(body["by_type"])[:2] == ["RFI", "TQ"]),
+    Case(
+        "totals of a small register",
+        STATS + "?project_id={own}",
+        who="lead",
+        check=lambda body: body["avg_days_to_response"] == 0.0,
+    ),
+    Case("totals with a deadline in another form", STATS + "?project_id={company}", who="lead", by="python"),
+    Case("no project for the totals", STATS, expect=422, by="python"),
+    Case("one request", LIST + FULL, check=lambda body: (body["days_open"], body["is_overdue"]) == (4, False)),
+    Case("a plain request", LIST + PLAIN, check=lambda body: body["days_open"] == 30),
+    Case("request of a foreign project", LIST + FOREIGN, who="stranger", expect=404),
+    Case("request of the default company", LIST + FOREIGN, who="clerk"),
+    Case("request of a foreign project, administrator", LIST + FOREIGN, who="admin"),
+    Case("unknown request", LIST + UNKNOWN, expect=404),
+    Case("a request with a fraction", LIST + FRACTION, who="lead", by="python"),
+    Case("a request with a deadline in another form", LIST + ODD_DATE, who="lead", by="python"),
+    Case("request id that is none", LIST + "nothing", expect=422, by="python"),
+    Case("request id in capitals", LIST + FULL.upper(), by="python"),
+]
