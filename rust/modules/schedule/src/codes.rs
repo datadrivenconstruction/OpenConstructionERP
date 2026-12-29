@@ -29,14 +29,8 @@ macro_rules! dictionaries {
     };
 }
 
-async fn open_project<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
-    let project = ctx.id("project_id")?;
-    projects::check(&ctx.pool, project, user, Rule::Shared).await?;
-    Ok(project)
-}
-
-pub async fn list_code_dictionaries(ctx: Ctx, user: Principal) -> Outcome {
-    let project = open_project(&ctx, &user).await?;
+pub async fn list_code_dictionaries(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
     let rows: Vec<Dictionary> =
         sqlx::query_as(dictionaries!("WHERE d.project_id = $1 ORDER BY d.sort_order, d.name, d.id"))
             .bind(project)
@@ -144,8 +138,8 @@ struct Udf {
     sort_order: i32,
 }
 
-pub async fn list_udfs(ctx: Ctx, user: Principal) -> Outcome {
-    let project = open_project(&ctx, &user).await?;
+pub async fn list_udfs(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
     let rows: Vec<UdfRow> = sqlx::query_as(
         "SELECT u.id, u.project_id, u.key, u.label, u.value_type, u.enum_values::text AS enum_values, u.sort_order \
          FROM oe_schedule_udf u WHERE u.project_id = $1 ORDER BY u.sort_order, u.key, u.id",

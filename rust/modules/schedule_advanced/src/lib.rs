@@ -61,14 +61,14 @@ pub fn module() -> Module {
         .get(
             "project_dashboard",
             "/api/v1/schedule-advanced/dashboard/project/{project_id}",
-            by_record,
+            by_query,
             State::On,
             dashboard::project_dashboard,
         )
         .get(
             "project_ppc_trend",
             "/api/v1/schedule-advanced/dashboard/project/{project_id}/ppc-trend",
-            by_record,
+            by_query,
             State::On,
             dashboard::ppc_trend,
         )
@@ -76,7 +76,7 @@ pub fn module() -> Module {
         .get(
             "project_rnc_pareto",
             "/api/v1/schedule-advanced/dashboard/project/{project_id}/rnc-pareto",
-            by_record,
+            by_query,
             State::On,
             dashboard::rnc_chart,
         )
