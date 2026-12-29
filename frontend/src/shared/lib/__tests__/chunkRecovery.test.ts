@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isChunkLoadError, recoverFromStaleChunk } from '../chunkRecovery';
+import { isChunkLoadError, isLeavingPage, recoverFromStaleChunk } from '../chunkRecovery';
 
 describe('chunkRecovery', () => {
   const reload = vi.fn();
@@ -38,6 +38,43 @@ describe('chunkRecovery', () => {
     expect(recoverFromStaleChunk(1_000_000)).toBe(true);
     expect(recoverFromStaleChunk(1_005_000)).toBe(false);
     expect(recoverFromStaleChunk(1_011_000)).toBe(true);
+  });
+
+  describe('while the page is being left', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => {
+      vi.clearAllTimers();
+      window.dispatchEvent(new Event('pageshow'));
+      vi.useRealTimers();
+    });
+
+    it.each(['beforeunload', 'pagehide'])('drops nothing and does not reload after %s', async (event) => {
+      window.dispatchEvent(new Event(event));
+      expect(isLeavingPage()).toBe(true);
+      expect(recoverFromStaleChunk()).toBe(false);
+      await vi.advanceTimersByTimeAsync(9_000);
+      expect(unregister).not.toHaveBeenCalled();
+      expect(del).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+      expect(sessionStorage.length).toBe(0);
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+
+    it('recovers once when the person stayed on the page', async () => {
+      window.dispatchEvent(new Event('beforeunload'));
+      recoverFromStaleChunk();
+      recoverFromStaleChunk();
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(del).toHaveBeenCalledWith('precache');
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('works as usual again when the page comes back', () => {
+      window.dispatchEvent(new Event('pagehide'));
+      window.dispatchEvent(new Event('pageshow'));
+      expect(isLeavingPage()).toBe(false);
+      expect(recoverFromStaleChunk()).toBe(true);
+    });
   });
 
   it('stays quiet when storage throws', () => {
