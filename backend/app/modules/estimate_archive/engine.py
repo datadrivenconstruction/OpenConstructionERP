@@ -186,22 +186,20 @@ def is_priced(position: Mapping[str, Any]) -> bool:
 def payload_totals(payload: Mapping[str, Any]) -> dict[str, Decimal]:
     """Direct cost, markups and grand total of the sealed bill (rule S3)."""
     positions = [p for p in payload.get("positions") or [] if is_priced(p)]
-    direct = sum((dec(p.get("total")) for p in positions), _ZERO)
     stack = [_ns(m) for m in payload.get("markups") or [] if not m.get("scope_ordinal")]
     from app.core.currency_registry import money_quantum
     from app.modules.boq.service import _calculate_markup_amounts
 
     currency = str((payload.get("estimate") or {}).get("currency") or "")
-    amounts = _calculate_markup_amounts(
-        direct,
-        stack,  # type: ignore[arg-type]
-        money_step=money_quantum(currency) if currency else _CENT,
-    )
+    step = money_quantum(currency) if currency else _CENT
+    # The lines rounded first, as the bill adds them up.
+    direct = sum((dec(p.get("total")).quantize(step, rounding=ROUND_HALF_UP) for p in positions), _ZERO)
+    amounts = _calculate_markup_amounts(direct, stack, money_step=step)  # type: ignore[arg-type]
     markup_total = sum((a for _m, a in amounts), _ZERO)
     return {
-        "direct_cost": round2(direct),
-        "markups": round2(markup_total),
-        "grand_total": round2(direct + markup_total),
+        "direct_cost": direct,
+        "markups": markup_total,
+        "grand_total": direct + markup_total,
     }
 
 
@@ -265,10 +263,16 @@ def markup_stack_for(payload: Mapping[str, Any], ordinal: str) -> list[SimpleNam
 
 def apply_stack(net: Decimal, stack: list[SimpleNamespace]) -> tuple[Decimal, list[dict[str, str]]]:
     """Run the bill cascade on a net unit cost; returns the rate and each step."""
+    from app.modules.boq.final_price import is_final_price
     from app.modules.boq.service import _calculate_markup_amounts
 
     # A unit rate is small, so its lines keep their digits until the rate itself is rounded.
-    amounts = _calculate_markup_amounts(net, stack, money_step=_CENT**3)  # type: ignore[arg-type]
+    amounts = _calculate_markup_amounts(
+        net,
+        stack,  # type: ignore[arg-type]
+        money_step=_CENT**3,
+        round_lines=any(is_final_price(m) for m in stack),
+    )
     steps = [
         {
             "key": str(m.id or ""),

@@ -32,7 +32,6 @@ from app.modules.boq.service import (
     _calculate_markup_amounts_scoped,
     _effective_stack,
     _is_section,
-    _round_currency,
     _scope_chain,
 )
 
@@ -57,8 +56,8 @@ def _dec(value: object) -> Decimal:
         return Decimal("0")
 
 
-def _cents(value: Decimal) -> Decimal:
-    return value.quantize(_CENT, rounding=ROUND_HALF_UP)
+def _to_step(value: Decimal, step: Decimal) -> Decimal:
+    return value.quantize(step, rounding=ROUND_HALF_UP)
 
 
 def _meta(obj: object) -> dict[str, Any]:
@@ -195,7 +194,7 @@ def plan_embedding(
         for markup, amount in (
             by_bucket.get(key, [])
             if group
-            else _calculate_markup_amounts(bucket.direct_cost, stack, escalation_factors)
+            else _calculate_markup_amounts(bucket.direct_cost, stack, escalation_factors, round_lines=False)
         ):
             if markup.is_active and embeds(markup):
                 bucket.embedded_amount += amount
@@ -215,7 +214,7 @@ def plan_embedding(
     )
 
 
-def _scale_resources(meta: dict[str, Any], k: Decimal) -> dict[str, Any]:
+def _scale_resources(meta: dict[str, Any], k: Decimal, step: Decimal) -> dict[str, Any]:
     resources = meta.get("resources")
     if not isinstance(resources, list) or k == 1:
         return meta
@@ -227,7 +226,7 @@ def _scale_resources(meta: dict[str, Any], k: Decimal) -> dict[str, Any]:
         row = dict(res)
         for key in ("unit_rate", "total"):
             if row.get(key) is not None:
-                value = _cents(_dec(row[key]) * k)
+                value = _to_step(_dec(row[key]) * k, step)
                 row[key] = format(value, "f") if isinstance(res[key], str) else float(value)
         scaled.append(row)
     return {**meta, "resources": scaled}
@@ -238,13 +237,13 @@ def embed_position(pos: Any, plan: EmbeddingPlan) -> Any:
     if pos.id in plan.section_ids or pos.id not in plan.bucket_of:
         return pos
     k = plan.k_of(pos.id)
-    sale_rate = _cents(_dec(pos.unit_rate) * k)
-    total = _cents(_dec(pos.quantity) * sale_rate)
+    sale_rate = _to_step(_dec(pos.unit_rate) * k, plan.money_step)
+    total = _to_step(_dec(pos.quantity) * sale_rate, plan.money_step)
     plan.rates[pos.id] = (sale_rate, total)
     meta = getattr(pos, "metadata", None)
     update: dict[str, Any] = {"unit_rate": sale_rate, "total": total}
     if isinstance(meta, dict):
-        update["metadata"] = _scale_resources(copy.deepcopy(meta), k)
+        update["metadata"] = _scale_resources(copy.deepcopy(meta), k, plan.money_step)
     return pos.model_copy(update=update)
 
 
@@ -258,9 +257,9 @@ def _new_leaf_base(plan: EmbeddingPlan, pos_id: uuid.UUID, old_total: Decimal, n
     if old_base == old_total:
         return new_total
     if old_total == 0:
-        return old_base * plan.k_of(pos_id)
+        return _to_step(old_base * plan.k_of(pos_id), plan.money_step)
     # A foreign-currency line: carry its base figure by the same ratio.
-    return old_base * new_total / old_total
+    return _to_step(old_base * new_total / old_total, plan.money_step)
 
 
 @dataclass
@@ -283,7 +282,7 @@ def apply_embedding(structured: Any, plan: EmbeddingPlan) -> EmbeddingResult:
         (_dec(m.amount) for m in structured.markups if m.is_active and plan.embeds(m)),
         Decimal("0"),
     )
-    editor_net = _round_currency(_dec(structured.direct_cost) + editor_embedded)
+    editor_net = _to_step(_dec(structured.direct_cost) + editor_embedded, plan.money_step)
 
     def _rewrite(rows: list[Any]) -> list[Any]:
         new_rows = []
@@ -311,9 +310,9 @@ def apply_embedding(structured: Any, plan: EmbeddingPlan) -> EmbeddingResult:
             rolled[parent] = rolled.get(parent, Decimal("0")) + amount
             parent = plan.parent_of.get(parent)
     for section in out.sections:
-        section.subtotal = _round_currency(rolled.get(section.id, Decimal("0")))
+        section.subtotal = _to_step(rolled.get(section.id, Decimal("0")), plan.money_step)
 
-    sale_net = _round_currency(sum(plan.new_base.values(), Decimal("0")))
+    sale_net = _to_step(sum(plan.new_base.values(), Decimal("0")), plan.money_step)
     kept = [m for m in plan.markups if not plan.embeds(m)]
     amounts: dict[Any, Decimal] = {}
     bases: dict[int, Decimal] = {}
@@ -335,8 +334,8 @@ def apply_embedding(structured: Any, plan: EmbeddingPlan) -> EmbeddingResult:
     out.markups = [
         m.model_copy(
             update={
-                "amount": _round_currency(amounts.get(m.id, Decimal("0"))),
-                "base": None if m.base is None else _round_currency(base_of.get(m.id, Decimal("0"))),
+                "amount": _to_step(amounts.get(m.id, Decimal("0")), plan.money_step),
+                "base": None if m.base is None else _to_step(base_of.get(m.id, Decimal("0")), plan.money_step),
             }
         )
         for m in out.markups
@@ -344,8 +343,8 @@ def apply_embedding(structured: Any, plan: EmbeddingPlan) -> EmbeddingResult:
     ]
     total = sale_net + sum((m.amount for m in out.markups if m.is_active), Decimal("0"))
     out.direct_cost = sale_net
-    out.net_total = _round_currency(total)
-    out.grand_total = _round_currency(total)
+    out.net_total = _to_step(total, plan.money_step)
+    out.grand_total = _to_step(total, plan.money_step)
     return EmbeddingResult(payload=out, editor_net=editor_net, sale_net=sale_net)
 
 
@@ -356,24 +355,29 @@ def preview_dict(result: EmbeddingResult, plan: EmbeddingPlan, tolerance: Decima
         "buckets": [
             {
                 "scope_position_ids": [str(s) for s in key],
-                "direct_cost": format(_round_currency(b.direct_cost), "f"),
-                "embedded_amount": format(_round_currency(b.embedded_amount), "f"),
+                "direct_cost": format(_to_step(b.direct_cost, plan.money_step), "f"),
+                "embedded_amount": format(_to_step(b.embedded_amount, plan.money_step), "f"),
                 "k": format(b.k.quantize(_K_PLACES, rounding=ROUND_HALF_UP), "f"),
-                "sale_net": format(_round_currency(b.sale_net), "f"),
+                "sale_net": format(_to_step(b.sale_net, plan.money_step), "f"),
                 "position_count": sum(1 for v in plan.bucket_of.values() if v == key),
             }
             for key, b in plan.buckets.items()
         ],
         "editor_net": format(result.editor_net, "f"),
         "sale_net": format(result.sale_net, "f"),
-        "rounding_gap": format(_round_currency(result.rounding_gap), "f"),
+        "rounding_gap": format(_to_step(result.rounding_gap, plan.money_step), "f"),
         "tolerance": format(tolerance, "f"),
         "within_tolerance": abs(result.rounding_gap) <= tolerance,
         "visible_markups": [
-            {"id": str(m.id), "name": m.name, "category": m.category, "amount": format(_round_currency(m.amount), "f")}
+            {
+                "id": str(m.id),
+                "name": m.name,
+                "category": m.category,
+                "amount": format(_to_step(m.amount, plan.money_step), "f"),
+            }
             for m in payload.markups
         ],
-        "grand_total": format(_round_currency(payload.grand_total), "f"),
+        "grand_total": format(_to_step(payload.grand_total, plan.money_step), "f"),
         "markups": [
             {"id": str(m.id), "name": m.name, "category": m.category, INCLUDE_KEY: is_embedded(m)}
             for m in plan.markups

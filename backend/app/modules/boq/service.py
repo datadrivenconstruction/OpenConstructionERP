@@ -19,7 +19,6 @@ Stateless service layer. Handles:
 
 import copy
 import logging
-import math
 import re
 import uuid
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -1070,76 +1069,59 @@ def _leaf_total_base_with_resources(
     fx_rates_map: dict[str, str] | None,
     base_currency: str,
 ) -> Decimal:
-    """Convert a leaf position's total into the project BASE currency.
+    """A line's amount in the bill total: in the project currency, rounded to its minor unit.
 
-    Issue #111 (skolodi follow-up) - ``_position_total_in_base`` only ever
-    converted a position whose ``metadata.currency`` was set.  The
-    contributor's real data (``Prueba_2.csv``) is the shape that path can
-    never catch: the position carries NO ``metadata.currency`` but its
-    ``metadata.resources`` are priced in a foreign currency.  At write
-    time ``update_position`` derives ``unit_rate = Σ(r.quantity ×
-    r.unit_rate)`` with no FX conversion, so the stored position ``total``
-    silently mixes foreign-resource money into the base-currency rollup -
-    a USD 25 000 resource in an ARS project rolled up as 25 000 ARS.
+    Every reader of a bill adds up these amounts, so a total is the sum of the
+    rounded lines a person sees above it.
 
-    Resolution order:
-
-    * If the position has ``metadata.resources``, the per-unit ``unit_rate``
-      is the sum of each resource's ``quantity × unit_rate`` converted
-      from its own currency (``_resource_total_in_base`` semantics).  The
-      position total is then ``position.quantity × that converted
-      per-unit rate`` - exactly mirroring how ``update_position`` builds
-      ``total`` from ``unit_rate``, but now currency-correct.  This fixes
-      BOTH places the contributor circled (the per-position resource
-      subtotal AND the section subtotal that sums these leaves).
-
-    * Otherwise fall back to the established position-level
-      ``_position_total_in_base`` / ``_position_currency`` path so legacy
-      ``metadata.currency`` positions keep their verified #131 behaviour.
-
-    Pure function - no DB I/O.  Safe to call from the structured rollup,
-    compare, and export paths.
+    A line with resources in a foreign currency is priced from its rows at the
+    project's current rates, through the rule a write uses
+    (:func:`_derived_unit_rate_str`, then :func:`_compute_total`). Any other
+    line is its stored total, converted by the line's own currency.
+    Money without a usable rate is left out and named by :class:`_TotalAudit`.
     """
     if is_excluded_from_total(pos):
         # A Bedarfsposition ohne Gesamtbetrag is priced but never summed.
         return Decimal("0")
-    meta = getattr(pos, "metadata_", None)
-    if not isinstance(meta, dict):
-        meta = getattr(pos, "metadata", None)
-    resources = meta.get("resources") if isinstance(meta, dict) else None
-
-    has_priced_resources = (
-        isinstance(resources, list) and len(resources) > 0 and any(isinstance(r, dict) for r in resources)
-    )
-    if has_priced_resources:
-        # If NONE of the resources carries a foreign currency the
-        # position total is already wholly in base - keep the stored
-        # decimal (preserves the exact 4 dp string the editor wrote and
-        # avoids a float roundtrip through the resource sum).
-        base = (base_currency or "").strip().upper()
-        any_foreign = any(
-            isinstance(r, dict) and str(r.get("currency") or "").strip().upper() not in ("", base) for r in resources
-        )
-        if not any_foreign:
-            return _position_total_in_base(
-                getattr(pos, "total", "0"),
-                _position_currency(pos) if hasattr(pos, "metadata_") or hasattr(pos, "metadata") else "",
-                fx_rates_map,
-                base_currency,
-            )
-        # Per-unit rate, currency-converted across mixed resource
-        # currencies, then scaled by the position quantity (resources
-        # are per-unit norms - same convention update_position uses to
-        # build unit_rate then total).
-        per_unit_base = _to_decimal(str(_resource_total_in_base(resources, fx_rates_map, base_currency)))
-        qty = _to_decimal(getattr(pos, "quantity", "0"))
-        return per_unit_base * qty
-
-    return _position_total_in_base(
-        getattr(pos, "total", "0"),
-        _position_currency(pos),
-        fx_rates_map,
+    meta = _line_metadata(pos)
+    if _has_foreign_resources(meta, base_currency):
+        quantity = getattr(pos, "quantity", "0")
+        rate = _derived_unit_rate_str(meta["resources"], meta, quantity, fx_rates_map, base_currency)
+        return _round_currency(_to_decimal(_compute_total(quantity, rate)), base_currency)
+    return _round_currency(
+        _position_total_in_base(getattr(pos, "total", "0"), _currency_of_line(meta), fx_rates_map, base_currency),
         base_currency,
+    )
+
+
+def _line_metadata(pos: object) -> dict[str, Any]:
+    """A line's metadata, whether the object is a row or a response."""
+    for name in ("metadata_", "metadata"):
+        meta = getattr(pos, name, None)
+        if isinstance(meta, dict):
+            return meta
+    return {}
+
+
+def _has_foreign_resources(meta: Mapping[str, Any], base_currency: str | None) -> bool:
+    """Whether a resource row names a currency other than the project's, so the line converts row by row."""
+    base = (base_currency or "").strip().upper()
+    resources = meta.get("resources")
+    return _has_contributing_resources(resources) and any(
+        isinstance(r, dict) and str(r.get("currency") or "").strip().upper() not in ("", base) for r in resources
+    )
+
+
+def _line_rate_in_base(pos: object, fx_rates_map: dict[str, str] | None, base_currency: str) -> Decimal:
+    """The unit rate in the project currency that :func:`_leaf_total_base_with_resources` multiplies."""
+    if is_excluded_from_total(pos):
+        return Decimal("0")
+    meta = _line_metadata(pos)
+    if _has_foreign_resources(meta, base_currency):
+        quantity = getattr(pos, "quantity", "0")
+        return _to_decimal(_derived_unit_rate_str(meta["resources"], meta, quantity, fx_rates_map, base_currency))
+    return _position_total_in_base(
+        str(getattr(pos, "unit_rate", "0")), _currency_of_line(meta), fx_rates_map, base_currency
     )
 
 
@@ -1150,19 +1132,28 @@ def _own_currency_amounts(pos: object, base_currency: str) -> dict[str, Decimal]
     """
     if is_excluded_from_total(pos):
         return {}
-    base = (base_currency or "").strip().upper()
-    meta = getattr(pos, "metadata_", None)
-    resources = meta.get("resources") if isinstance(meta, dict) else None
-    rows = [r for r in resources if isinstance(r, dict)] if isinstance(resources, list) else []
+    meta = _line_metadata(pos)
+    if not _has_foreign_resources(meta, base_currency):
+        return {_currency_of_line(meta): _to_decimal(getattr(pos, "total", "0"))}
+    rows = [r for r in meta["resources"] if isinstance(r, dict)]
     codes = [str(r.get("currency") or "").strip().upper() for r in rows]
-    if not any(code not in ("", base) for code in codes):
-        return {_position_currency(pos): _to_decimal(getattr(pos, "total", "0"))}  # type: ignore[arg-type]
     quantity = _to_decimal(getattr(pos, "quantity", "0"))
     amounts: dict[str, Decimal] = {}
     for row, code in zip(rows, codes, strict=True):
         amount = quantity * _to_decimal(row.get("quantity")) * _to_decimal(row.get("unit_rate"))
         amounts[code] = amounts.get(code, Decimal("0")) + amount
     return amounts
+
+
+def _amounts_without_rate(
+    amounts: Mapping[str, Decimal], base_currency: str, fx_rates_map: dict[str, str] | None
+) -> dict[str, Decimal]:
+    """The part of :func:`_own_currency_amounts` the bill total leaves out, by currency."""
+    return {
+        code: amount
+        for code, amount in amounts.items()
+        if amount and resource_fx_factor(code, base_currency, fx_rates_map) is None
+    }
 
 
 def _readable(value: Any, fallback: str | None) -> Any:
@@ -1202,13 +1193,11 @@ class _TotalAudit:
             return
         if any(_is_unreadable(value) for value in (pos.quantity, pos.unit_rate, pos.total)):
             self._unreadable.append(pos.ordinal or "")
-        for code, amount in _own_currency_amounts(pos, self._base).items():
-            if not amount:
-                continue
-            self._codes.add(code)
-            if resource_fx_factor(code, self._base, self._fx_map) is None:
-                known, count = self._missing.get(code, (Decimal("0"), 0))
-                self._missing[code] = (known + amount, count + 1)
+        amounts = _own_currency_amounts(pos, self._base)
+        self._codes.update(code for code, amount in amounts.items() if amount)
+        for code, amount in _amounts_without_rate(amounts, self._base, self._fx_map).items():
+            known, count = self._missing.get(code, (Decimal("0"), 0))
+            self._missing[code] = (known + amount, count + 1)
 
     def flags(self, unresolved_markups: Sequence[dict[str, Any]] = ()) -> dict[str, Any]:
         """The fields of :class:`~app.modules.boq.schemas.TotalFlags`."""
@@ -1344,7 +1333,7 @@ def _cost_item_id_of(pos: object) -> uuid.UUID | None:
         return None
 
 
-def build_position_response(pos: Position) -> PositionResponse:
+def build_position_response(pos: Position, fx: tuple[str, dict[str, str]] | None = None) -> PositionResponse:
     """Build a PositionResponse from a Position ORM instance.
 
     The single builder for this entity. It used to have a twin in the router,
@@ -1363,10 +1352,25 @@ def build_position_response(pos: Position) -> PositionResponse:
         pos: The position to render. Read with ``getattr`` throughout, because
             this also runs over rows built by fixtures and by importers that
             construct a Position without touching every column.
+        fx: The project's base currency and rates. With them the row names the
+            money the bill total leaves out, and a line with foreign resources
+            shows the rate and total the bill adds up at today's rates.
 
     Returns:
         The position as the API returns it, from any endpoint.
     """
+    unit_rate, total = pos.unit_rate, pos.total
+    fx_missing: list[dict[str, Any]] = []
+    if fx is not None and not _is_section(pos):
+        base, rates = fx
+        fx_missing = [
+            {"currency": code, "amount": _round_currency(amount, code), "position_count": 1}
+            for code, amount in sorted(_amounts_without_rate(_own_currency_amounts(pos, base), base, rates).items())
+        ]
+        meta = _line_metadata(pos)
+        if _has_foreign_resources(meta, base):
+            unit_rate = _derived_unit_rate_str(meta["resources"], meta, pos.quantity, rates, base)
+            total = _compute_total(pos.quantity, unit_rate)
     return PositionResponse(
         id=pos.id,
         boq_id=pos.boq_id,
@@ -1382,8 +1386,9 @@ def build_position_response(pos: Position) -> PositionResponse:
         net_quantity=_readable(getattr(pos, "net_quantity", None), None),
         quantity_factor=_readable(getattr(pos, "quantity_factor", None), None),
         quantity_factor_note=getattr(pos, "quantity_factor_note", None),
-        unit_rate=_readable(pos.unit_rate, "0"),
-        total=_readable(pos.total, "0"),
+        unit_rate=_readable(unit_rate, "0"),
+        total=_readable(total, "0"),
+        fx_missing=fx_missing,
         net_cost_rate=_readable(getattr(pos, "net_cost_rate", None), None),
         target_rate=_readable(getattr(pos, "target_rate", None), None),
         sale_rate=_readable(getattr(pos, "sale_rate", None), None),
@@ -1438,7 +1443,7 @@ def _build_markup_response(markup: BOQMarkup) -> MarkupResponse:
         markup_type=markup.markup_type,
         category=markup.category,
         percentage=_str_to_float(markup.percentage),
-        fixed_amount=_str_to_float(markup.fixed_amount),
+        fixed_amount=_to_decimal(markup.fixed_amount),
         apply_to=markup.apply_to,
         sort_order=markup.sort_order,
         is_active=markup.is_active,
@@ -2093,15 +2098,10 @@ def _calculate_markup_amounts(
     exists because neither engine said which was which, and a reader who found
     the other one first had no way to tell.
 
-    ROUNDING. This cascade carries full ``Decimal`` precision through the whole
-    stack and is quantized once, by the caller, at the rollup. ``compute_cascade``
-    does the opposite: it quantizes every step immediately with ``ROUND_HALF_UP``
-    and feeds the already rounded amount forward. The two therefore disagree by
-    cents on the same numbers, deliberately and knowingly, and they are not
-    reconciled here. Reconciling them changes the total of every estimate
-    already stored in every customer database, so it is its own decision with
-    its own migration, not a side effect of a markup change. Do not "align" one
-    to the other while passing through.
+    ROUNDING. Every line is rounded to the smallest unit of the bill's currency
+    (``money_step``) as it is computed, and the rounded amount is what a later
+    cumulative line is charged on. The total is therefore the sum of the lines
+    a person reads, the same rule ``compute_cascade`` follows.
 
     The client mirrors PART of this. The ``calcMap`` memo in
     ``frontend/src/features/boq/MarkupPanel.tsx`` needs a per-markup amount
@@ -2147,12 +2147,11 @@ def _calculate_markup_amounts(
         settled: Amount and base of each line charged on the final price
             (``apply_to = "final_price"``), keyed by ``id(markup)``. Left out,
             they are solved here, see :mod:`app.modules.boq.final_price`. A
-            stack without such a line never reorders and never rounds here.
-        money_step: Smallest unit of the bill's currency. On a bill with such
-            lines every line is rounded to it, so the final price they are
-            charged on is the sum of the printed lines.
-        round_lines: False for one bucket of a scoped bill, whose caller rounds
-            the sums over all buckets instead.
+            stack without such a line never reorders.
+        money_step: Smallest unit of the bill's currency, which every line is
+            rounded to.
+        round_lines: False for a part of a bill (one bucket of a scoped bill, a
+            unit rate), whose caller rounds the sum instead.
 
     Returns:
         List of (markup, computed_amount) tuples preserving input order.
@@ -2237,7 +2236,7 @@ def _calculate_markup_amounts(
             measured = (threshold_bases or {}).get(id(markup), base)
             if measured <= threshold:
                 amount = Decimal("0")
-        if settled and round_lines:
+        if round_lines:
             amount = round_to_step(Fraction(amount), money_step)
 
         # A levy on the contract value is not part of the value a later line is a
@@ -2381,8 +2380,7 @@ def _calculate_markup_amounts_scoped(
     time one of the two is fixed, or reach into this module's internals.
 
     A bill with no active scoped line takes a single call with the whole direct
-    cost and the whole stack, byte for byte what it took before the columns
-    existed. Every estimate stored today is in that case.
+    cost and the whole stack.
 
     Args:
         direct_cost: The bill's direct cost, as the caller computed it. This
@@ -2399,8 +2397,8 @@ def _calculate_markup_amounts_scoped(
             they actually reported. Defaults to the raw position total.
         escalation_factors: Passed straight through to the cascade; an
             escalation line indexes each bucket's own base.
-        money_step: Smallest unit of the bill's currency. Lines are rounded to
-            it here only on a bill with charges on the final price.
+        money_step: Smallest unit of the bill's currency. Each line is rounded
+            to it once, over all buckets.
         settled: Amount and base of the lines charged on the final price when
             the caller already has them. Left out, they are solved once on the
             price of the whole bill, never per bucket.
@@ -2426,7 +2424,7 @@ def _calculate_markup_amounts_scoped(
     scope_ids: set[uuid.UUID] = {
         m.scope_position_id for m in markups if m.scope_position_id is not None and m.is_active
     }
-    amount_of = leaf_amount or (lambda p: Decimal(str(_str_to_float(p.total))))
+    amount_of = leaf_amount or (lambda p: round_to_step(Fraction(_to_decimal(p.total)), money_step))
     if not scope_ids:
         inclusive = sum((amount_of(p) for p in positions if not _is_section(p) and _is_tax_inclusive(p)), Decimal("0"))
         rows = _calculate_markup_amounts(
@@ -2555,8 +2553,8 @@ def _calculate_markup_amounts_scoped(
 
     # The shares of a charge on the final price were divided over the buckets; the
     # line itself reports the settled figure, not a sum of divisions.
+    earned = {ident: round_to_step(Fraction(amount), money_step) for ident, amount in earned.items()}
     if settled:
-        earned = {ident: round_to_step(Fraction(amount), money_step) for ident, amount in earned.items()}
         earned.update({ident: pair[0] for ident, pair in settled.items() if ident in earned})
     if bases_out is not None:
         bases_out.update({**line_bases, **{ident: pair[1] for ident, pair in (settled or {}).items()}})
@@ -3853,18 +3851,14 @@ class BOQService:
         currency BEFORE summing, using exactly the same helper the
         CSV/Excel/PDF export path uses (``_leaf_total_base_with_resources`` via
         ``get_boq_structured``), so list / detail / export all report one
-        FX-correct figure.
-
-        For a single-currency BOQ (no position carries a foreign currency code
-        and no foreign-currency resource) the conversion is an identity, so the
-        returned ``direct_cost`` / ``markups_total`` / ``grand_total`` are
-        byte-identical to the previous raw-SQL behaviour - no regression.
+        FX-correct figure. Each line and each markup is rounded to the currency's
+        minor unit first, so the total is the sum of the amounts on the screen.
 
         Returns ``{boq_id: {direct_cost, markups_total, grand_total,
         base_currency, currencies, is_mixed_currency, has_unresolved_escalation}}``
         plus the fields of :class:`~app.modules.boq.schemas.TotalFlags`, which
-        name what the total leaves out. The three money keys keep their historical ``float`` type and meaning;
-        the trailing keys are additive metadata the callers may surface.
+        name what the total leaves out. The three money keys are ``Decimal`` in the precision of the
+        project currency.
 
         ``positions_by_boq`` lets a caller that has just read every position of
         a bill (``list_all_for_boq`` order and contract) hand them over instead
@@ -3992,9 +3986,9 @@ class BOQService:
 
         non_base = {c for c in currencies if c and c != base}
         return {
-            "direct_cost": float(_round_currency(direct_cost, base)),
-            "markups_total": float(_round_currency(markup_total, base)),
-            "grand_total": float(_round_currency(grand_total, base)),
+            "direct_cost": _round_currency(direct_cost, base),
+            "markups_total": _round_currency(markup_total, base),
+            "grand_total": _round_currency(grand_total, base),
             "base_currency": base,
             "currencies": sorted(c for c in currencies if c),
             # Mixed only when a foreign code is present alongside the base
@@ -4010,7 +4004,7 @@ class BOQService:
         }
 
     async def total_of_each_boq(self, boq_ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, dict[str, Any]]:
-        """:meth:`compute_boq_totals` for whole lineages, with the money as Decimal in the project's precision.
+        """:meth:`compute_boq_totals` for whole lineages.
 
         One bill is in memory at a time, with the columns its total needs, so
         thirty revisions of a large bill cost no more memory than one.
@@ -4024,11 +4018,9 @@ class BOQService:
         for boq_id in ids:
             base, fx_map = fx_by_boq[boq_id]
             # Not bound to a name, or the lines would live on while the next bill is read.
-            money = await self._bill_money(
+            out[boq_id] = await self._bill_money(
                 await self.position_repo.money_rows_for_boq(boq_id), markups_by_boq.get(boq_id, []), base, fx_map
             )
-            exact = {key: _round_currency(money[key], base) for key in ("direct_cost", "markups_total", "grand_total")}
-            out[boq_id] = {**money, **exact}
         return out
 
     async def update_boq(self, boq_id: uuid.UUID, data: BOQUpdate) -> BOQ:
@@ -9536,21 +9528,18 @@ class BOQService:
         # and has to show the row it just asked the server to create.
         position_responses = []
         position_count = 0
+        fx = await self._resolve_project_fx(boq_id)
         for pos in positions:
-            position_responses.append(build_position_response(pos))
+            position_responses.append(build_position_response(pos, fx))
             if not _is_section(pos) and not is_empty_position(pos):
                 position_count += 1
 
         # Money via the shared currency-aware path so detail matches the list
         # endpoint (BUG-008) and foreign-currency positions are converted into
         # the project base before summing (Issue #111 sibling) instead of being
-        # blended at face value as the old ``_str_to_float(pos.total)`` sum did.
+        # blended at face value.
         totals = await self.compute_boq_totals([boq_id], positions_by_boq={boq_id: positions})
-        money = totals.get(boq_id, {"direct_cost": 0.0, "markups_total": 0.0, "grand_total": 0.0})
-        direct_cost = Decimal(str(money["direct_cost"]))
-        markups_total = Decimal(str(money["markups_total"]))
-        grand_total_with_markups = Decimal(str(money["grand_total"]))
-        base_ccy = str(money.get("base_currency") or "")
+        money = totals[boq_id]
 
         return BOQWithPositions(
             id=boq["id"],
@@ -9574,9 +9563,9 @@ class BOQService:
             positions=position_responses,
             # BUG-B-001 / BUG-B-012: cents-quantised (HALF_UP) so list and
             # detail return one canonical figure.
-            direct_cost_total=_round_currency(direct_cost, base_ccy),
-            markups_total=_round_currency(markups_total, base_ccy),
-            grand_total=_round_currency(grand_total_with_markups, base_ccy),
+            direct_cost_total=money["direct_cost"],
+            markups_total=money["markups_total"],
+            grand_total=money["grand_total"],
             position_count=position_count,
             **total_flags(money),
         )
@@ -9764,7 +9753,7 @@ class BOQService:
             section_pos = section_map[section_id]
             child_responses: list[PositionResponse] = []
             for child in children_map.get(section_id, []):
-                child_responses.append(build_position_response(child))
+                child_responses.append(build_position_response(child, (_fx_base, _fx_map)))
 
             rolled = _rolled(section_id, set())
             sections.append(
@@ -9787,7 +9776,7 @@ class BOQService:
         ungrouped_responses: list[PositionResponse] = []
         for pos in remaining_ungrouped:
             if not _is_section(pos):
-                ungrouped_responses.append(build_position_response(pos))
+                ungrouped_responses.append(build_position_response(pos, (_fx_base, _fx_map)))
                 direct_cost += _leaf_total_base(pos)
 
         # Calculate markups
@@ -9816,7 +9805,7 @@ class BOQService:
                     markup_type=markup_obj.markup_type,
                     category=markup_obj.category,
                     percentage=_str_to_float(markup_obj.percentage),
-                    fixed_amount=_str_to_float(markup_obj.fixed_amount),
+                    fixed_amount=_to_decimal(markup_obj.fixed_amount),
                     apply_to=markup_obj.apply_to,
                     sort_order=markup_obj.sort_order,
                     is_active=markup_obj.is_active,
@@ -10030,7 +10019,7 @@ class BOQService:
 
             # Per-unit subtotal of each resource row in the base currency, used
             # as the row's WEIGHT within the position, never as money.
-            shares: list[tuple[str, str, float]] = []
+            shares: list[tuple[str, str, Decimal]] = []
             if isinstance(resources, list):
                 for res in resources:
                     if not isinstance(res, dict):
@@ -10038,16 +10027,14 @@ class BOQService:
                     res_qty = res.get("quantity")
                     res_rate = res.get("unit_rate")
                     if res_qty is not None and res_rate is not None:
-                        weight = _str_to_float(res_qty) * _str_to_float(res_rate)
+                        weight = _to_decimal(res_qty) * _to_decimal(res_rate)
                     else:
-                        weight = _str_to_float(res.get("total"))
-                    if not math.isfinite(weight):
-                        weight = 0.0
+                        weight = _to_decimal(res.get("total"))
                     res_currency = str(res.get("currency") or "").strip().upper()
                     factor = resource_fx_factor(res_currency, base_currency, fx_map)
                     if factor is None:
                         continue
-                    weight *= float(factor)
+                    weight *= factor
                     shares.append(
                         (
                             self._normalize_resource_category(str(res.get("type", "other")).lower()),
@@ -10056,8 +10043,8 @@ class BOQService:
                         )
                     )
 
-            weight_sum = sum(w for _, _, w in shares)
-            if shares and weight_sum != 0 and math.isfinite(weight_sum):
+            weight_sum = sum((w for _, _, w in shares), Decimal("0"))
+            if shares and weight_sum != 0:
                 # Split the canonical total by each row's share. The last row
                 # takes the remainder so the parts add up to the total exactly.
                 allotted = Decimal("0")
@@ -10065,7 +10052,7 @@ class BOQService:
                     if idx == len(shares) - 1:
                         amount = pos_total_base - allotted
                     else:
-                        amount = pos_total_base * Decimal(str(weight / weight_sum))
+                        amount = _round_currency(pos_total_base * weight / weight_sum, base_currency)
                         allotted += amount
                     _add(cat, name, amount, pos.id)
             else:
@@ -10123,12 +10110,11 @@ class BOQService:
                             amount=_round_currency(amount, base_currency),
                         )
                     )
-                    markup_total += _round_currency(amount, base_currency)
+                    markup_total += amount
 
         # OC-47: keep as str-serialised Decimal so openpyxl writes a clean
         # number without binary-float tails like 30695.000000000004.
-        # Sum the rounded parts so direct cost + markup lines add up to the grand total to the cent.
-        grand_total = _round_currency(direct_cost_val, base_currency) + markup_total
+        grand_total = direct_cost_val + markup_total
 
         # Top 10 resources by cost
         top_resources: list[CostBreakdownResource] = []
@@ -10243,8 +10229,7 @@ class BOQService:
             (await self._resolve_escalation_factors(markups_orm)).factors,
             money_step=money_quantum(base) if base else CENT,
         )
-        markup_total = sum(amount for _, amount in markup_results)
-        grand_total = float(str(direct_cost + markup_total))
+        grand_total = direct_cost + sum((amount for _, amount in markup_results), Decimal("0"))
 
         return BOQStatisticsResponse(
             boq_id=str(boq_id),
@@ -13492,7 +13477,7 @@ class BOQService:
         rows = list(buckets.values())
         rows.sort(key=lambda r: (-r["total"], r["code"]))
         for row in rows:
-            row["total"] = float(_round_currency(row["total"], base_ccy))
+            row["total"] = _round_currency(row["total"], base_ccy)
             row["currency"] = base_ccy
             row.update(audits[row["code"]].flags())
         return rows

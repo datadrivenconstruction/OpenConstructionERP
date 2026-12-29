@@ -317,6 +317,7 @@ MONEY_METADATA_KEYS = (
     "position_currency",
     "project_currency",
     "resources",
+    "resource_quantity_basis",
     "gaeb_provis",
     "tax_inclusive",
 )

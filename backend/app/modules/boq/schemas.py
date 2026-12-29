@@ -1281,6 +1281,8 @@ class PositionResponse(BaseModel):
     # (linked instances) project-wide; for a peer (#593), how many other
     # occurrences it is linked to. None for instances / standalone.
     linked_instance_count: int | None = None
+    #: The line's money the bill total leaves out because its currency has no usable rate.
+    fx_missing: list[FxMissingAmount] = Field(default_factory=list)
 
     # ── Issue #457: the production norm this line was priced from ────────
     # Read-only, and deliberately not on PositionCreate / PositionUpdate. The
@@ -2869,9 +2871,13 @@ class CostRollupItem(TotalFlags):
 
     code: str = ""
     label: str = ""
-    total: float = 0.0
+    total: Decimal = Decimal("0")
     currency: str = ""
     position_count: int = 0
+
+    @field_serializer("total", when_used="json")
+    def _ser_total(self, v: Decimal) -> str | None:
+        return _serialise_money(v)
 
 
 class AnomalyResponse(BaseModel):

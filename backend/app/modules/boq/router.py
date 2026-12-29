@@ -81,7 +81,7 @@ from typing import TYPE_CHECKING, Any, Literal
 if TYPE_CHECKING:
     from app.modules.boq.copilot_service import BOQCopilotService
     from app.modules.boq.importers import ImportedBOQ
-    from app.modules.boq.models import BOQ, BOQSnapshot
+    from app.modules.boq.models import BOQ, BOQSnapshot, Position
 
 from fastapi import (
     APIRouter,
@@ -636,7 +636,15 @@ async def _log_activity(
         _log.debug("Activity log write failed (non-critical)", exc_info=True)
 
 
-def _position_to_response(position: object) -> PositionResponse:
+async def _position_rows(service: BOQService, positions: "Sequence[Position]") -> list[PositionResponse]:
+    """The rows of one bill as the API returns them, with the money its total leaves out named on each."""
+    if not positions:
+        return []
+    fx = await service.get_export_fx(positions[0].boq_id)
+    return [build_position_response(position, fx) for position in positions]
+
+
+async def _position_to_response(service: BOQService, position: "Position") -> PositionResponse:
     """Build a PositionResponse from a Position ORM object.
 
     Issue #457. This was a second builder that constructed the response itself,
@@ -652,28 +660,24 @@ def _position_to_response(position: object) -> PositionResponse:
     the router's name for it reads at those sites and because the router, not
     the service, is where a response is a response.
 
-    Args:
-        position: The position to render, typed loosely because several call
-            sites pass rows built by importers rather than by the ORM.
-
     Returns:
         The position as the API returns it.
     """
-    return build_position_response(position)  # type: ignore[arg-type]
+    return (await _position_rows(service, [position]))[0]
 
 
 async def _position_to_response_with_links(
     service: BOQService,
-    position: object,
+    position: "Position",
 ) -> PositionResponse:
     """Issue #127: like ``_position_to_response`` but, for a master,
     populate ``linked_instance_count`` via a single project-wide query.
 
     Used only by the single-position endpoints (GET / PATCH / add /
-    unlink) - the grid/list endpoints stay on the cheap sync builder so
+    unlink) - the grid/list endpoints stay on the cheap builder so
     they don't pay a per-row link query.
     """
-    resp = _position_to_response(position)
+    resp = await _position_to_response(service, position)
     if getattr(position, "link_role", None) in ("master", "peer"):
         try:
             links = await service.list_links(position.id)  # type: ignore[attr-defined]
@@ -867,7 +871,7 @@ async def _boq_list_items(service: BOQService, boqs: "Sequence[BOQ]") -> list[BO
 
     results: list[BOQListItem] = []
     for b in boqs:
-        money = breakdown.get(b.id, {"direct_cost": 0.0, "markups_total": 0.0, "grand_total": 0.0})
+        money = breakdown[b.id]
         item = BOQListItem(
             id=b.id,
             project_id=b.project_id,
@@ -1871,7 +1875,7 @@ async def duplicate_position(
         )
     await _verify_boq_owner(session, existing.boq_id, user_id, payload)
     new_position = await service.duplicate_position(position_id)
-    return _position_to_response(new_position)
+    return await _position_to_response(service, new_position)
 
 
 # ── Lock & Revision ──────────────────────────────────────────────────────────
@@ -2377,7 +2381,7 @@ async def bulk_add_positions(
             detail=str(exc),
         ) from exc
 
-    return [_position_to_response(p) for p in inserted]
+    return await _position_rows(service, inserted)
 
 
 @router.get(
@@ -2817,7 +2821,7 @@ async def replace_position_resource(
     position = await service.update_position(
         position_id, PositionUpdate(metadata=meta, version=data.version), actor_id=user_id
     )
-    return _position_to_response(position)
+    return await _position_to_response(service, position)
 
 
 @router.patch(
@@ -2859,7 +2863,7 @@ async def repick_resource_variant(
         data.variant_code,
         actor_id=user_id,
     )
-    return _position_to_response(position)
+    return await _position_to_response(service, position)
 
 
 # ── Issue #127: linked-position (code reuse) endpoints ────────────────────────
@@ -3239,7 +3243,7 @@ async def create_section(
     """
     await _verify_boq_owner(session, boq_id, user_id, payload)
     section = await service.create_section(boq_id, data)
-    return _position_to_response(section)
+    return await _position_to_response(service, section)
 
 
 # ── Markup CRUD ───────────────────────────────────────────────────────────────
@@ -5036,7 +5040,7 @@ async def apply_position_copilot_action(
 ) -> CopilotApplyResponse:
     """Apply a single previously-proposed copilot action via update_position."""
     position, action = await service.apply_action(session, position_id, data.action, payload)
-    return CopilotApplyResponse(position=_position_to_response(position), action=action)
+    return CopilotApplyResponse(position=await _position_to_response(BOQService(session), position), action=action)
 
 
 @router.post(
@@ -5059,7 +5063,7 @@ async def review_position_copilot_proposals(
     write.
     """
     position, message = await service.review(session, position_id, data.message_id, data.accept, data.reject, payload)
-    return CopilotReviewResponse(position=_position_to_response(position), message=message)
+    return CopilotReviewResponse(position=await _position_to_response(BOQService(session), position), message=message)
 
 
 # ── Export (CSV / Excel) ──────────────────────────────────────────────────────

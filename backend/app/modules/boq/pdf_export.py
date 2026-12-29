@@ -420,26 +420,14 @@ def _line_money(pos: Any, base_currency: str, fx_rates: Mapping[str, str] | None
     bill prints its dollar figure under a "Total (EUR)" heading and the lines
     of a section stop adding up to the subtotal printed under them.
 
-    The rate goes through the same function with a quantity of one, so it is
-    converted the same way the total is (from the position's own currency, or
-    resource by resource) and ``quantity x rate`` still makes the line. A line
-    already in the base currency comes back exactly as stored.
-
-    The helper reads ``metadata_``, the ORM name; the export payload carries
-    ``metadata``, so it is handed a stand-in with the name it reads.
+    The rate is the one that total multiplies, converted the same way.
     """
-    from app.modules.boq.service import _leaf_total_base_with_resources
+    from app.modules.boq.service import _leaf_total_base_with_resources, _line_rate_in_base
 
-    meta = _position_meta(pos)
     fx = dict(fx_rates or {})
-    quantity = getattr(pos, "quantity", 0) or 0
-    unit_rate = getattr(pos, "unit_rate", 0) or 0
-    total = getattr(pos, "total", 0) or 0
-    line = SimpleNamespace(metadata_=meta, total=total, quantity=quantity)
-    per_unit = SimpleNamespace(metadata_=meta, total=unit_rate, quantity=1)
     return (
-        _leaf_total_base_with_resources(line, fx, base_currency),
-        _leaf_total_base_with_resources(per_unit, fx, base_currency),
+        _leaf_total_base_with_resources(pos, fx, base_currency),
+        _line_rate_in_base(pos, fx, base_currency),
     )
 
 
