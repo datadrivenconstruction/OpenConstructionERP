@@ -1,4 +1,4 @@
-//! Site logistics: deleting an area of the site plan.
+//! Site logistics: the delivery board, and deleting an area of the site plan.
 
 use std::sync::LazyLock;
 
@@ -9,11 +9,13 @@ use oe_core::{
 };
 use serde_json::{Map, Value, json};
 
+mod reads;
+
 const NAME: &str = "site_logistics";
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new(NAME).write(
+    reads::declare(Module::new(NAME)).write(
         "delete_area",
         Method::DELETE,
         "/api/v1/site-logistics/projects/{project_id}/areas/{area_id}",

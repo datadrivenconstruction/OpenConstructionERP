@@ -1,10 +1,15 @@
-"""Site logistics: deleting an area of the site plan."""
+"""Site logistics: the delivery board, and deleting an area of the site plan."""
 
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, project_cases, role_cases, standard_cases
 
 TABLES = [
+    "oe_site_logistics_delivery_line",
+    "oe_site_logistics_delivery",
+    "oe_site_logistics_gate",
     "oe_site_logistics_area_allocation",
     "oe_site_logistics_laydown_zone",
     "oe_site_logistics_area",
@@ -12,6 +17,55 @@ TABLES = [
 ]
 AREA = "/api/v1/site-logistics/projects/{shared}/areas/"
 OWN = "{area_id_shared}"
+
+
+async def board(world: World, name: str) -> None:
+    """Gates with and without limits, and deliveries in every state."""
+    project = world.projects[name]
+    gates = []
+    for i, gate in enumerate(("Tor B", "Tor A Ü", "Tor C")):
+        limits = {} if i else {"max_axle_load_t": Decimal("11.5"), "max_height_m": Decimal("0"), "max_gross_t": 40}
+        gates.append(
+            await world.add(
+                "oe_site_logistics_gate",
+                project_id=project,
+                name=gate,
+                open_time="07:00",
+                close_time="18:00",
+                capacity_per_slot=i,
+                notes=None if i else "links",
+                access_kind="vehicle" if i else None,
+                created_by=world.people["ann"] if i else None,
+                metadata='{"b": 1, "a": 2}',
+                **limits,
+            )
+        )
+    world.objects[f"gate_{name}"] = gates[0]
+    now = datetime.now(UTC)
+    for i, status in enumerate(("requested", "approved", "approved", "rejected", "delivered", "requested")):
+        delivery = await world.add(
+            "oe_site_logistics_delivery",
+            project_id=project,
+            gate_id=gates[i % 3],
+            supplier_name=f"Lieferant {i}",
+            materials_desc="Stahl",
+            window_start=now + timedelta(days=i - 1 if i != 1 else -3),
+            window_end=now + timedelta(days=i, hours=1),
+            status=status,
+            metadata="{}",
+        )
+        if i in (1, 2, 4):
+            for line, position in enumerate((project, project if i == 4 else None)):
+                await world.add(
+                    "oe_site_logistics_delivery_line",
+                    delivery_id=delivery,
+                    boq_position_id=position,
+                    position_ordinal="01",
+                    description="Beton",
+                    quantity=Decimal("2.5"),
+                    unit="m3",
+                    sort_order=line,
+                )
 
 
 async def seed(world: World) -> None:
@@ -42,17 +96,48 @@ async def seed(world: World) -> None:
                 use_note="",
             )
             for zone in ("one", "two"):
-                await world.add(
+                row = await world.add(
                     "oe_site_logistics_laydown_zone", project_id=project, name=zone, site_area_id=area, metadata="{}"
                 )
+                world.objects.setdefault(f"zone_{name}", row)
+        if name != "own":
+            await board(world, name)
 
 
 def delete(name: str, area: str, expect: int, who: str = "manager", **how: Any) -> Case:
     return Case(name, AREA + area, who=who, expect=expect, method="DELETE", **how)
 
 
+ROOT = "/api/v1/site-logistics/"
+LISTS = [ROOT + tail for tail in ("gates/", "gates", "laydown-zones/", "laydown-zones", "can/", "stats/", "stats")]
+ONE = {"gates": "gate", "laydown-zones": "zone"}
+
+
+def reads() -> list[Case]:
+    cases = []
+    for path in LISTS:
+        shared = path + "?project_id={shared}"
+        cases += standard_cases(shared) + role_cases(shared, "site_logistics.read")
+        cases += project_cases({"project": "shared", "path": path})
+        cases += [
+            Case(f"nothing planned, {path}", path + "?project_id={own}", who="lead"),
+            Case(f"no project, {path}", path, expect=422, by="python"),
+        ]
+    for kind, record in ONE.items():
+        path = ROOT + kind + "/"
+        cases += [
+            Case(f"one of {kind}", path + f"{{{record}_shared}}"),
+            Case(f"one of {kind}, viewer", path + f"{{{record}_shared}}", who="viewer", expect=0),
+            Case(f"one of {kind}, foreign", path + f"{{{record}_foreign}}", who="stranger", expect=404),
+            Case(f"one of {kind}, no sign-in", path + f"{{{record}_shared}}", who=None, expect=401),
+            Case(f"one of {kind}, unknown", path + "{nowhere}", expect=404, by="python"),
+        ]
+    return cases
+
+
 EMPTY = [delete("no area yet", OWN, 404, leaves={})]
 CASES = [
+    *reads(),
     delete(
         "an area with allocations and zones",
         OWN,
