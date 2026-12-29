@@ -149,6 +149,11 @@ async def receipts(world: World, line: str) -> None:
         )
 
 
+async def add_odd(world: World) -> None:
+    """An amount only Python reads, added after the general cases of the routes have run."""
+    await order(world, ODD, "company", "PO-001", 1, amount_total="1e3")
+
+
 async def seed(world: World) -> None:
     await contacts(world)
     many = min(world.scale, 3000)
@@ -194,7 +199,6 @@ async def seed(world: World) -> None:
         )
     await order(world, FOREIGN, "foreign", "PO-001", 1)
     await order(world, ARCHIVED, "archived", "PO-001", 1)
-    await order(world, ODD, "company", "PO-001", 1, amount_total="1e3")
 
     await world.add(
         "oe_costmodel_cost_line",
@@ -274,7 +278,7 @@ CASES = [
     ),
     Case("orders of no project", ROOT + "/", expect=422, by="python"),
     Case("vendors in every form", LIST + "{own}", who="lead", check=items(6)),
-    Case("an odd amount", LIST + "{company}", who="lead", expect=0, by="python"),
+    Case("an odd amount", LIST + "{company}", who="lead", expect=0, by="python", before=add_odd),
     Case("a full order", f"{ROOT}/{FULL}", check=full),
     Case("a bare order", f"{ROOT}/{BARE}", check=lambda body: body["vendor_name"] == "Kiosk Süd"),
     Case("unknown order", f"{ROOT}/{UNKNOWN}", expect=404),
