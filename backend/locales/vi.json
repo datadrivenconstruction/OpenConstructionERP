@@ -1538,7 +1538,7 @@
         "project_number": "Số dự án",
         "payment_terms": "Điều khoản thanh toán",
         "left_out_fx": "Không có trong tổng, chưa có tỷ giá: {amount} {currency}",
-        "left_out_blended": "Cộng không quy đổi, dự án chưa có đơn vị tiền tệ: {currencies}",
+        "left_out_blended": "Các số tiền được cộng không quy đổi, dự án chưa có đơn vị tiền tệ: {currencies}",
         "left_out_markup": "Không có trong tổng, phụ phí không đọc được: {name}",
         "left_out_lines": "Không có trong tổng, số tiền không đọc được: {ordinals}"
       }

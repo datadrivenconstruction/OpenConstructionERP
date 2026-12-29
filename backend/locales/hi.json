@@ -1554,10 +1554,10 @@
         "client_tax_id": "ग्राहक का कर आईडी",
         "project_number": "परियोजना संख्या",
         "payment_terms": "भुगतान की शर्तें",
-        "left_out_fx": "कुल में शामिल नहीं, विनिमय दर नहीं है: {amount} {currency}",
+        "left_out_fx": "राशि कुल में शामिल नहीं, विनिमय दर नहीं है: {amount} {currency}",
         "left_out_blended": "बिना रूपांतरण जोड़ा गया, परियोजना की कोई मुद्रा नहीं है: {currencies}",
-        "left_out_markup": "कुल में शामिल नहीं, मार्कअप पढ़ा नहीं जा सका: {name}",
-        "left_out_lines": "कुल में शामिल नहीं, राशि पढ़ी नहीं जा सकी: {ordinals}"
+        "left_out_markup": "मार्कअप कुल में शामिल नहीं, पढ़ा नहीं जा सका: {name}",
+        "left_out_lines": "राशि कुल में शामिल नहीं, पढ़ी नहीं जा सकी: {ordinals}"
       }
     },
     "einvoice_pdf": {

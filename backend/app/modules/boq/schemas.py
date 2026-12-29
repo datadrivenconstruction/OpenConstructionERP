@@ -2871,7 +2871,7 @@ class CostRollupItem(TotalFlags):
 
     code: str = ""
     label: str = ""
-    total: Decimal = Decimal("0")
+    total: FiniteDecimal = Decimal("0")
     currency: str = ""
     position_count: int = 0
 
