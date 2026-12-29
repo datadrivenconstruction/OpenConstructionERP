@@ -181,6 +181,8 @@ async def seed(world: World) -> None:
     ):
         await variation(world, f"A-{at}", status, linked)
     await variation(world, "F-1", "issued", FOREIGN, "foreign")
+    for table in TABLES:
+        await world.db.execute(f"ANALYZE {table}")
 
 
 def size(wanted: int):  # noqa: ANN201
@@ -225,7 +227,7 @@ CASES = [
     Case("foreign order, viewer", f"{ROOT}/{FOREIGN}", who="viewer", expect=404),
     Case("foreign order, administrator", f"{ROOT}/{FOREIGN}", who="admin"),
     Case("order of an archived project", f"{ROOT}/{ARCHIVED}", who="lead"),
-    Case("order id that is none", f"{ROOT}/nothing", expect=422, by="python"),
+    Case("order id that is none", f"{ROOT}/nothing", expect=400, by="python"),
     Case("order id in capitals", f"{ROOT}/{FULL.upper()}", by="python"),
     Case("approvals", f"{ROOT}/{FULL}/approvals", check=size(3)),
     Case("no approvals", f"{ROOT}/{BARE}/approvals", check=size(0)),

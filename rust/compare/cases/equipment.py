@@ -282,6 +282,8 @@ async def seed(world: World) -> None:
             status="repaired" if at == 1 else "reported",
             work_order_id=ORDER if at == 1 else None,
         )
+    for table in TABLES:
+        await world.db.execute(f"ANALYZE {table}")
 
 
 def codes(*wanted: str):  # noqa: ANN201

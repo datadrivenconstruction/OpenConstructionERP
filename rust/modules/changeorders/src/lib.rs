@@ -11,6 +11,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
+use sqlx::{Postgres, QueryBuilder};
 
 use crate::outside::Outside;
 
@@ -92,8 +93,7 @@ macro_rules! rows {
     };
 }
 
-const ROWS: &str =
-    rows!("o.project_id = $1 AND ($2::text IS NULL OR o.status = $2) ORDER BY o.created_at DESC LIMIT $3 OFFSET $4");
+const ROWS: &str = rows!("o.project_id = ");
 const ONE: &str = rows!("o.id = $1");
 
 /// An allocation as Python shows it: three texts, whatever else is stored.
@@ -141,11 +141,18 @@ fn page(ctx: &Ctx) -> Result<PageQuery, Stop> {
     PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 100)
 }
 
-/// The orders of one project. Those of every project of a user are left to Python.
+/// The orders of one project. Those of every project of a user are left to Python. The query names only
+/// the conditions that are asked for, as in Python, because the plan decides the order of ties.
 async fn list(ctx: Ctx, _: Principal) -> Outcome {
     let page = page(&ctx)?;
-    let rows = sqlx::query_as(ROWS).bind(ctx.project()?).bind(ctx.query("status"));
-    let rows = rows.bind(page.limit).bind(page.offset).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut query = QueryBuilder::<Postgres>::new(ROWS);
+    query.push_bind(ctx.project()?);
+    if let Some(status) = ctx.query("status") {
+        query.push(" AND o.status = ").push_bind(status);
+    }
+    query.push(" ORDER BY o.created_at DESC LIMIT ").push_bind(page.limit);
+    query.push(" OFFSET ").push_bind(page.offset);
+    let rows = query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&finished(&ctx, rows).await?)
 }
 

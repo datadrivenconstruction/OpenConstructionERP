@@ -6,8 +6,9 @@ use oe_core::{
     stored::{Id, Stored, failed},
 };
 use serde::Serialize;
+use sqlx::QueryBuilder;
 
-use crate::{Page, page};
+use crate::{Page, filtered, page};
 
 #[derive(Serialize, sqlx::FromRow)]
 struct Fuel {
@@ -110,14 +111,12 @@ struct Damage {
 const DAMAGE: &str = "\
     SELECT id, equipment_id, reported_at, reported_by, severity, description, photos::text AS photos, \
            repair_cost_estimate, currency, status, work_order_id \
-      FROM oe_equipment_damage_report \
-     WHERE ($1::text IS NULL OR equipment_id = $1) AND ($2::text IS NULL OR status = $2) \
-     ORDER BY reported_at DESC LIMIT $3 OFFSET $4";
+      FROM oe_equipment_damage_report WHERE true";
 
 pub async fn damage(ctx: Ctx, _: Principal) -> Outcome {
     let (machine, status) = (ask::id(&ctx, "equipment_id")?, ctx.query("status"));
     let page = page(&ctx)?;
-    let rows = sqlx::query_as(DAMAGE).bind(machine).bind(status).bind(page.limit).bind(page.offset);
-    let rows: Vec<Damage> = rows.fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut query = filtered(QueryBuilder::new(DAMAGE), machine, status, "reported_at", &page);
+    let rows: Vec<Damage> = query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&rows)
 }
