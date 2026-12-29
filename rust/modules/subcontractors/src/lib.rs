@@ -46,7 +46,13 @@ pub fn module() -> Module {
             list_expiring_certificates,
         )
         .get("list_ratings", "/api/v1/subcontractors/ratings/", listed, State::On, list_ratings)
-        .get("list_agreements", "/api/v1/subcontractors/agreements/", listed, State::On, list_agreements)
+        .get(
+            "list_agreements",
+            "/api/v1/subcontractors/agreements/",
+            Access::NoProject { permission, reason: "the handler checks the project named in the query" },
+            State::On,
+            list_agreements,
+        )
         .get("list_work_packages", "/api/v1/subcontractors/work-packages/", listed, State::On, list_work_packages)
         .get(
             "list_payment_applications",

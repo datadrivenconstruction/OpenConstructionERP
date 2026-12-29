@@ -49,6 +49,7 @@ on:
       - "backend/app/modules/bid_management/schemas.py"
       - "backend/app/modules/bid_management/service.py"
       - "backend/app/modules/bid_management/tender_routes.py"
+      - "backend/app/modules/bim_hub/**"
       - "backend/app/modules/boq/**"
       - "backend/app/modules/boq/models.py"
       - "backend/app/modules/boq/service.py"

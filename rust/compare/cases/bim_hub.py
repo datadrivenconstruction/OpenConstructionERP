@@ -1,0 +1,268 @@
+"""BIM: quantity rules, element groups, links of a bill line and how much of a model is covered."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from kit import Case, World
+
+ROOT = "/api/v1/bim-hub/"
+LINKS, MAPS = ROOT + "links/", ROOT + "quantity-maps/"
+GROUPS, COVERAGE = ROOT + "element-groups/", ROOT + "coverage-summary/"
+
+TABLES = [
+    "oe_documents_bim_link",
+    "oe_documents_document",
+    "oe_validation_report",
+    "oe_tasks_task",
+    "oe_schedule_activity",
+    "oe_schedule_schedule",
+    "oe_bim_boq_link",
+    "oe_bim_element_group",
+    "oe_bim_quantity_map",
+    "oe_bim_element",
+    "oe_bim_model",
+    "oe_boq_position",
+    "oe_boq_boq",
+]
+QUERY = {
+    LINKS: "?boq_position_id={wall}",
+    GROUPS: "?project_id={shared}",
+    COVERAGE: "?project_id={shared}",
+}
+START = datetime(2026, 3, 1, 8, 30, 15, 250000, tzinfo=UTC)
+
+
+async def seed(world: World) -> None:
+    ticks = iter(range(1, 10_000))
+
+    async def add(table: str, **values: Any) -> str:
+        moment = START + timedelta(seconds=next(ticks))
+        row = {key: json.dumps(v, ensure_ascii=False) if isinstance(v, dict | list) else v for key, v in values.items()}
+        return await world.add(table, **{"created_at": moment, "updated_at": moment, **row})
+
+    elements: dict[str, list[str]] = {}
+    models: dict[str, str] = {}
+    for project in ("shared", "mine", "foreign", "own", "archived"):
+        models[project] = await add(
+            "oe_bim_model",
+            project_id=world.projects[project],
+            name=f"Model Ü {project}",
+            version="1",
+            status="ready",
+            element_count=5,
+            storey_count=1,
+        )
+        elements[project] = [
+            await add(
+                "oe_bim_element",
+                model_id=models[project],
+                stable_id=f"{project}-{i}",
+                element_type=(None, "Wall", "Slab", "Wall", "")[i],
+                name=None if i == 0 else f"element {i}",
+            )
+            for i in range(5)
+        ]
+    world.objects["model_shared"] = models["shared"]
+
+    bill = await add(
+        "oe_boq_boq",
+        project_id=world.projects["shared"],
+        name="BIM bill",
+        description="",
+        status="draft",
+        metadata={},
+    )
+    positions = []
+    for i, rate in enumerate(("10", "0", "0.00", "")):
+        positions.append(
+            await add(
+                "oe_boq_position",
+                boq_id=bill,
+                ordinal=f"{i:02}",
+                description=f"Wall {i}",
+                unit="m2",
+                quantity="2",
+                unit_rate=rate,
+                total="0",
+                source="manual",
+                validation_status="pending",
+                sort_order=i,
+                metadata={},
+            )
+        )
+    world.objects["wall"], world.objects["bare"] = positions[0], positions[3]
+
+    ours = elements["shared"]
+    for i, (position, element) in enumerate(((0, 0), (0, 1), (1, 1), (2, 2))):
+        await add(
+            "oe_bim_boq_link",
+            boq_position_id=positions[position],
+            bim_element_id=ours[element],
+            link_type="manual" if i % 2 else "rule_based",
+            confidence=None if i else "0.90",
+            rule_id="r-1" if i == 0 else None,
+            created_by=world.people["ann"] if i == 0 else None,
+            metadata={"note": "Ü", "share": 0.5} if i == 0 else {},
+        )
+
+    for i, project in enumerate((None, "shared", "mine", "foreign", "own", "archived", None)):
+        await add(
+            "oe_bim_quantity_map",
+            project_id=None if project is None else world.projects[project],
+            name=f"rule {i}",
+            name_translations={"de": "Regel Ü", "bg": "Правило"} if i == 1 else None,
+            element_type_filter="Wall" if i % 2 else None,
+            property_filter={"material": "concrete", "thickness": 240} if i == 1 else None,
+            quantity_source="area_m2",
+            multiplier="1.050",
+            unit="m2" if i else None,
+            waste_factor_pct="0",
+            boq_target={"position_id": positions[0], "auto_create": False} if i == 1 else None,
+            is_active=i != 6,
+            metadata={},
+        )
+
+    groups = (
+        ("shared", None, "walls", False, {}, ours[:3], 3),
+        ("shared", models["shared"], "of one model", False, {"element_type": "Wall"}, [ours[1]], 1),
+        ("shared", None, "follows nothing", True, {}, [], 0),
+        ("own", None, "follows walls", True, {"element_type": "Wall"}, [], 0),
+    )
+    for project, model, name, dynamic, criteria, members, count in groups:
+        await add(
+            "oe_bim_element_group",
+            project_id=world.projects[project],
+            model_id=model,
+            name=name,
+            description="Wände" if count else None,
+            folder="a" if model else None,
+            is_dynamic=dynamic,
+            filter_criteria=criteria,
+            element_ids=members,
+            element_count=count,
+            color="#ff0000" if count else None,
+            metadata={},
+        )
+
+    project = world.projects["shared"]
+    for i, ids in enumerate(([ours[0], ours[1]], [ours[1], "", "loose"], [], {"a": ours[2]})):
+        await add(
+            "oe_tasks_task",
+            project_id=project,
+            task_type="task",
+            title=f"task {i}",
+            status="open",
+            priority="normal",
+            is_private=False,
+            bim_element_ids=ids,
+        )
+    schedule = await add("oe_schedule_schedule", project_id=project, name="plan", description="", status="draft")
+    for i, ids in enumerate(([ours[3]], None, [ours[3], ours[4]])):
+        await add(
+            "oe_schedule_activity",
+            schedule_id=schedule,
+            name=f"activity {i}",
+            description="",
+            wbs_code=str(i),
+            start_date="2026-03-01",
+            end_date="2026-03-02",
+            duration_days=1,
+            progress_pct="0",
+            status="planned",
+            activity_type="task",
+            color="#000000",
+            sort_order=i,
+            bim_element_ids=ids,
+        )
+    results = [
+        {"element_ref": ours[0]},
+        {"element_ref": "", "element_id": ours[1]},
+        {"element_ref": None, "element_id": ours[1]},
+        {"element_id": ours[2]},
+        {"element_ref": 7, "element_id": ours[3]},
+        {"element_ref": ""},
+        "no object",
+    ]
+    for kind in ("bim", "boq"):
+        await add(
+            "oe_validation_report",
+            project_id=project,
+            target_type=kind,
+            target_id=models["shared"],
+            rule_set="bim",
+            status="passed",
+            total_rules=1,
+            passed_count=1,
+            warning_count=0,
+            error_count=0,
+            results=results if kind == "bim" else [{"element_ref": ours[4]}],
+        )
+    document = await add(
+        "oe_documents_document",
+        project_id=project,
+        name="detail.pdf",
+        description="",
+        category="drawing",
+        file_size=1,
+        mime_type="application/pdf",
+        file_path="x/detail.pdf",
+        version=1,
+        uploaded_by=world.people["ann"],
+        tags=[],
+        metadata={},
+    )
+    for element in ours[:2]:
+        await add("oe_documents_bim_link", document_id=document, bim_element_id=element, link_type="manual")
+
+
+def listed(expected: int) -> object:
+    return lambda body: len(body["items"]) == expected and body["total"] == expected
+
+
+def covered(**expected: object) -> object:
+    return lambda body: all(body[key] == value for key, value in expected.items())
+
+
+CASES = [
+    Case("links of a line", LINKS + "?boq_position_id={wall}", check=listed(2)),
+    Case("links of a line without any", LINKS + "?boq_position_id={bare}", check=listed(0)),
+    Case("links of no line", LINKS + "?boq_position_id={unknown}", expect=404, by="python"),
+    Case("links without a line", LINKS, expect=422, by="python"),
+    Case("links of a foreign line", LINKS + "?boq_position_id={wall}", who="stranger", expect=404, by="python"),
+    Case("quantity rules", MAPS),
+    Case("quantity rules of nobody's project", MAPS, who="stranger"),
+    Case("quantity rules, administrator", MAPS, who="admin", check=lambda body: body["total"] == 7),
+    Case("quantity rules page", MAPS + "?offset=1&limit=2", check=lambda body: len(body["items"]) == 2),
+    Case("quantity rules past the end", MAPS + "?offset=100", check=lambda body: body["items"] == []),
+    Case("quantity rules, limit of nothing", MAPS + "?limit=0", expect=422, by="python"),
+    Case("quantity rules, limit too large", MAPS + "?limit=501", expect=422, by="python"),
+    Case("quantity rules, bad offset", MAPS + "?offset=-1", expect=422, by="python"),
+    Case("groups", GROUPS + "?project_id={shared}", check=lambda body: len(body) == 3),
+    Case("groups of a model", GROUPS + "?project_id={shared}&model_id={model_shared}", check=lambda body: len(body) == 3),
+    Case("groups of another model", GROUPS + "?project_id={shared}&model_id={unknown}", check=lambda body: len(body) == 2),
+    Case("groups of an empty project", GROUPS + "?project_id={company}", who="lead", check=lambda body: body == []),
+    Case("groups that follow a filter", GROUPS + "?project_id={own}", who="lead", by="python"),
+    Case("groups of a foreign project", GROUPS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case("groups of no project", GROUPS + "?project_id={unknown}", expect=404, by="python"),
+    Case("groups without a project", GROUPS, expect=422, by="python"),
+    Case(
+        "coverage",
+        COVERAGE + "?project_id={shared}",
+        check=covered(
+            elements_total=5,
+            elements_linked_to_boq=3,
+            elements_costed=2,
+            elements_validated=3,
+            elements_with_documents=2,
+            elements_with_tasks=3,
+            elements_with_activities=2,
+        ),
+    ),
+    Case("coverage of my project", COVERAGE + "?project_id={mine}", check=covered(elements_linked_to_boq=0)),
+    Case("coverage of an empty project", COVERAGE + "?project_id={company}", who="lead", check=covered(elements_total=0)),
+    Case("coverage of a foreign project", COVERAGE + "?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case("coverage of no project", COVERAGE + "?project_id={unknown}", expect=404, by="python"),
+    Case("coverage without a project", COVERAGE, expect=422, by="python"),
+    Case("coverage, no sign-in", COVERAGE + "?project_id={shared}", who=None, expect=401),
+]
