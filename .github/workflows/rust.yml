@@ -68,6 +68,8 @@ on:
       - "backend/app/modules/rfi/models.py"
       - "backend/app/modules/risk/**"
       - "backend/app/modules/safety/**"
+      - "backend/app/modules/schedule/**"
+      - "backend/app/modules/schedule_advanced/**"
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/submittals/**"
       - "backend/app/modules/tasks/**"
