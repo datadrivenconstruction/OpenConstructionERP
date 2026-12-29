@@ -4,7 +4,7 @@ use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 
 use sqlx::PgPool;
 
-use crate::{Outcome, Principal, Rule, Settings, Stop, permissions::Export};
+use crate::{Outcome, Principal, Rule, Settings, Stop, permissions::Export, text::is_id};
 
 /// What a route has at hand while it answers.
 #[derive(Clone)]
@@ -55,7 +55,7 @@ impl Ctx {
     /// server, so it is forwarded.
     pub fn id(&self, name: &str) -> Result<&str, Stop> {
         let value = self.path.iter().find(|(key, _)| *key == name).map(|(_, value)| value.as_str());
-        value.filter(is_id).ok_or(Stop::Forward("the path does not carry an id"))
+        value.filter(|value| is_id(value)).ok_or(Stop::Forward("the path does not carry an id"))
     }
 
     /// The project of a route with [`Access::Project`], from the path or from `?project_id=`.
@@ -63,7 +63,7 @@ impl Ctx {
         if self.path.iter().any(|(key, _)| *key == PROJECT) {
             return self.id(PROJECT);
         }
-        self.query(PROJECT).filter(is_id).ok_or(Stop::Forward("the query does not carry a project id"))
+        self.query(PROJECT).filter(|value| is_id(value)).ok_or(Stop::Forward("the query does not carry a project id"))
     }
 
     /// Whether the query speaks of a project.
@@ -74,11 +74,6 @@ impl Ctx {
 }
 
 const PROJECT: &str = "project_id";
-
-/// The one spelling of an id that is certain to be read alike on both sides.
-fn is_id(text: &&str) -> bool {
-    uuid::Uuid::parse_str(text).is_ok_and(|parsed| parsed.hyphenated().to_string() == **text)
-}
 
 /// Who may call a route. A permission is named by its key; its minimum role comes from Python.
 #[derive(Debug, Clone, Copy)]
@@ -123,6 +118,9 @@ pub enum State {
 
 pub type Handler = Arc<dyn Fn(Ctx, Principal) -> Pin<Box<dyn Future<Output = Outcome> + Send>> + Send + Sync + 'static>;
 
+/// See [`Module::reading`].
+pub type Reading = fn(&Ctx) -> Result<(), Stop>;
+
 /// One ported route. All are `GET`.
 #[derive(Clone)]
 pub struct Route {
@@ -134,6 +132,8 @@ pub struct Route {
     pub handler: Handler,
     /// See [`Module::warming`].
     pub warm: Option<Duration>,
+    /// See [`Module::reading`].
+    pub query: Option<Reading>,
 }
 
 impl Route {
@@ -177,7 +177,7 @@ impl Module {
         R: Future<Output = Outcome> + Send + 'static,
     {
         let handler: Handler = Arc::new(move |ctx, user| Box::pin(handler(ctx, user)));
-        self.routes.push(Route { name, path, access, state, handler, warm: None });
+        self.routes.push(Route { name, path, access, state, handler, warm: None, query: None });
         self
     }
 
@@ -187,6 +187,16 @@ impl Module {
     pub fn warming(mut self, every: Duration) -> Self {
         if let Some(route) = self.routes.last_mut() {
             route.warm = Some(every);
+        }
+        self
+    }
+
+    /// For the route added last: reads the query before the project is checked. Python refuses a
+    /// bad value there with 422 even when the project is not the user's.
+    #[must_use]
+    pub fn reading(mut self, query: Reading) -> Self {
+        if let Some(route) = self.routes.last_mut() {
+            route.query = Some(query);
         }
         self
     }
