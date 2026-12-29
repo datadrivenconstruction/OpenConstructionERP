@@ -891,7 +891,7 @@ ROWS, CASES = written(r"""
   {
    "name": "get_account: no id",
    "path": "/api/v1/crm/accounts/nothing",
-   "expect": 422,
+   "expect": 400,
    "by": "python"
   },
   {

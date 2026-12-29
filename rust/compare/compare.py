@@ -354,10 +354,16 @@ def base_path(route: dict[str, Any], paths: list[str]) -> str:
     if route["project"]:
         return project_path(route)
     if "{" not in route["path"]:
-        return route["path"]
+        return route["path"] + route.get("query", "")
     if not paths:
         raise Setup(f"no case for {route['path']}")
-    return paths[0]
+    return paths[0] + route.get("query", "")
+
+
+def needed_query(route: dict[str, Any], cases: list[Case]) -> str:
+    """The query of the first good case, for a route that has no good case without one."""
+    good = [case.path for case in cases if case.expect == 200 and matching(route, [case.path.split("?")[0]])]
+    return "" if not good or any(not path.partition("?")[2] for path in good) else "?" + good[0].split("?", 1)[1]
 
 
 async def seed_people(world: World, modules: list[str]) -> None:
@@ -438,6 +444,9 @@ async def compare(args: argparse.Namespace) -> int:
         raise Setup("oe-server owns no route, so there is nothing to compare")
     on = ",".join(f"{route['module']}.{route['name']}" for route in routes if route["state"] == "off")
     files = case_files({route["module"] for route in routes})
+    for route in routes:
+        if not route["project"]:
+            route["query"] = needed_query(route, files[route["module"]].CASES)
     db = await asyncpg.connect(url)
     world = World(db, args.scale)
     for table in (table for file in files.values() for table in file.TABLES):

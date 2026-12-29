@@ -1332,7 +1332,7 @@ def cases(one: Plan, rows: dict[str, list[dict[str, Any]]]) -> list[dict[str, An
         if one.rule == "record" and one.answer.record.model.__table__.columns.get("project_id") is not None:
             add("a row of a foreign project", base.replace(hole, row_id(table, "own", 0)), expect=404, by="python")
         add("an unknown id", base.replace(hole, row_id(table, "nowhere", 0)), expect=404, by="python")
-        add("no id", base.replace(hole, "nothing"), expect=422, by="python")
+        add("no id", base.replace(hole, "nothing"), expect=400, by="python")
         base = base.replace(hole, row_id(table, "shared", 0))
     else:
         add("all rows")

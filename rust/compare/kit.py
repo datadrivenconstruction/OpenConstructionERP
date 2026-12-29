@@ -73,9 +73,9 @@ class World:
     projects: dict[str, str] = field(default_factory=lambda: {name: str(uuid.uuid4()) for name in PROJECTS})
 
     def path(self, text: str) -> str:
-        """A path with the names of projects replaced by their ids."""
-        for name, project in self.projects.items():
-            text = text.replace(f"{{{name}}}", project)
+        """A path with the names of people and projects replaced by their ids."""
+        for name, known in (self.people | self.projects).items():
+            text = text.replace(f"{{{name}}}", known)
         return text
 
     async def add(self, table: str, **values: Any) -> str:
