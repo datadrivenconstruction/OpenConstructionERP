@@ -9,6 +9,8 @@
  */
 
 import type { Position, Markup } from './api';
+import { roundMoney } from './finalPrice';
+import { moneyStepOf } from './moneyStep';
 import { fmtDate } from '@/shared/lib/formatters';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { formatCurrency } from '@/shared/lib/money';
@@ -646,8 +648,11 @@ export function convertToBase(
  * per-position resource subtotal AND the section subtotal.
  *
  * This mirrors the backend ``_leaf_total_base_with_resources``:
+ *   - the result is rounded to the currency's minor unit, so a total is the
+ *     sum of the amounts printed above it
  *   - position has priced resources with ≥1 foreign currency →
- *     per-unit rate = Σ(r.qty × r.rate × fx[r.currency]), then × pos.qty
+ *     per-unit rate = Σ(r.qty × r.rate × fx[r.currency]), rounded as the
+ *     server rounds a derived rate, then × pos.qty
  *   - otherwise → fall back to position-level ``convertToBase`` so the
  *     verified #131 ``metadata.currency`` path is unchanged.
  */
@@ -668,8 +673,11 @@ export function resourceAwareTotalInBase(
     return Number.isFinite(n) ? n : 0;
   };
   const base = (baseCurrency || '').trim().toUpperCase();
+  const step = moneyStepOf(base);
+  // The noise of a 64-bit product goes first, so a half stays a half.
+  const exact = (value: number): number => roundMoney(value, '0.0000000001');
 
-  if (Array.isArray(resources) && resources.length > 0) {
+  if (Array.isArray(resources) && hasContributingResources(resources)) {
     const anyForeign = resources.some((r) => {
       if (!r || typeof r !== 'object') return false;
       const code = String((r as { currency?: unknown }).currency ?? '')
@@ -680,6 +688,8 @@ export function resourceAwareTotalInBase(
     if (anyForeign) {
       // Per-unit rate, currency-converted across mixed resource
       // currencies (resources are per-unit norms), then × position qty.
+      const quantity = num(position.quantity);
+      const forWholeLine = resourceQuantityBasis(meta) === 'per_position' && quantity > 0;
       let perUnitBase = 0;
       for (const r of resources) {
         if (!r || typeof r !== 'object') continue;
@@ -689,20 +699,21 @@ export function resourceAwareTotalInBase(
           total?: unknown;
           currency?: unknown;
         };
-        const rSub =
-          rr.total != null && Number.isFinite(num(rr.total))
+        const rSub = forWholeLine
+          ? (resourceQuantityForPosition(rr, quantity) * num(rr.unit_rate)) / quantity
+          : rr.total != null && Number.isFinite(num(rr.total))
             ? num(rr.total)
             : num(rr.quantity) * num(rr.unit_rate);
         const rCode = String(rr.currency ?? '').trim() || base;
         perUnitBase += convertToBase(rSub, rCode, base, fxRates);
       }
-      return perUnitBase * num(position.quantity);
+      return roundMoney(roundMoney(exact(roundMoney(exact(perUnitBase), step) * quantity), '0.0001'), step);
     }
   }
 
   // No priced foreign resources — established position-level path.
   const src = (meta.currency as string | undefined) || base;
-  return convertToBase(num(position.total), src, base, fxRates);
+  return roundMoney(exact(convertToBase(num(position.total), src, base, fxRates)), step);
 }
 
 /* ── Catalogue component to resource row ─────────────────────────────────

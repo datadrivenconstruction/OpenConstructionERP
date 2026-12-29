@@ -131,6 +131,8 @@ export interface Position {
   net_cost_rate?: string | null;
   target_rate?: string | null;
   sale_rate?: string | null;
+  /** Money of this line the bill total leaves out because its currency has no exchange rate. */
+  fx_missing?: MissingRateAmount[];
   classification: Record<string, string>;
   source: string;
   confidence: number | null;

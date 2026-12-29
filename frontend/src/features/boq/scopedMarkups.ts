@@ -10,25 +10,20 @@
  * the sum over the buckets it applies in. A scoped line therefore takes its
  * share of its own section's direct cost, not of the whole bill's.
  */
-import { currencyFractionDigits, toNum } from '@/shared/lib/money';
+import { toNum } from '@/shared/lib/money';
 import { isSection, type Markup, type Position } from './api';
 import { isExcludedFromTotal, resourceAwareTotalInBase } from './boqHelpers';
 import { isFinalPrice, isTaxOnTop, roundMoney, settleFinalPrice, settlementOrder } from './finalPrice';
 import { bandedAmount } from './MarkupPanel';
+import { moneyStepOf } from './moneyStep';
 
 export interface MarkupScope {
   /** Priced lines of the bill: section headers and lines without a total left out. */
   leaves: Array<{ id: string; amount: number; taxInclusive: boolean }>;
   /** Parent of every position of the bill, sections included. */
   parentOf: Map<string, string | null>;
-  /** Smallest unit of the bill's currency, for charges on the final price. */
+  /** Smallest unit of the bill's currency, which every line is rounded to. */
   moneyStep?: string;
-}
-
-/** Smallest unit of a currency as decimal text, e.g. "0.01". */
-export function moneyStepOf(currency: string | undefined | null): string {
-  const digits = currencyFractionDigits(currency);
-  return digits ? `0.${'0'.repeat(digits - 1)}1` : '1';
 }
 
 type ScopePosition = Pick<Position, 'id' | 'parent_id' | 'unit' | 'total' | 'quantity' | 'unit_rate' | 'metadata'>;
@@ -261,10 +256,8 @@ export function scopedMarkupAmounts(
     if (same) break;
     bandedTotals = charged;
   }
-  if (settled) {
-    // Every line is rounded, so the final price is the sum of the printed lines. A settled
-    // charge was divided over the buckets above; the line itself reports the settled figure.
-    earned.forEach((amount, m) => earned.set(m, settled.get(m) ?? roundMoney(amount, scope.moneyStep)));
-  }
+  // Every line is rounded, so a total is the sum of the printed lines. A settled charge was
+  // divided over the buckets above; the line itself reports the settled figure.
+  earned.forEach((amount, m) => earned.set(m, settled?.get(m) ?? roundMoney(amount, scope.moneyStep)));
   return new Map(markups.map((m) => [m.id, earned.get(m) ?? 0]));
 }

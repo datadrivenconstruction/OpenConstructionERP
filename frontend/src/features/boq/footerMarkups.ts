@@ -13,7 +13,7 @@ import { toNum } from '@/shared/lib/money';
 import type { Markup } from './api';
 import { bandedAmount } from './MarkupPanel';
 import { levyAdjusted } from './markupLevy';
-import { isFinalPrice } from './finalPrice';
+import { isFinalPrice, roundMoney } from './finalPrice';
 import { needsWholeBill, wholeBillAmounts, type MarkupScope } from './scopedMarkups';
 
 export type FooterMarkup = Markup & { amount: number; runningTotal: number };
@@ -52,7 +52,7 @@ export function footerMarkupTotals(markups: Markup[], directCost: number, scope?
         amount = base * (m.percentage / 100);
       }
       const levy = levyAdjusted(m.metadata, base, amount);
-      amount = levy.amount;
+      amount = roundMoney(levy.amount, scope?.moneyStep);
       if (levy.compounds) running += amount;
       return { ...m, amount, runningTotal: running };
     });
@@ -109,8 +109,9 @@ export function footerTaxTotals(
       amount = factor > 0 ? base * (factor - 1) : 0;
     } else amount = base * (m.percentage / 100);
     const levy = levyAdjusted(m.metadata, base, amount);
-    if (levy.compounds) running += levy.amount;
-    amounts.set(m.id, levy.amount);
+    amount = roundMoney(levy.amount, scope?.moneyStep);
+    if (levy.compounds) running += amount;
+    amounts.set(m.id, amount);
   }
   return taxes.map((m) => ({ ...m, amount: amounts.get(m.id) ?? 0 }));
 }

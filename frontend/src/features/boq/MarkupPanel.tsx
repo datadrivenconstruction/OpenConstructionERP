@@ -4,13 +4,14 @@ import { useState, useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { RateCardDialog } from './RateCardDialog';
-import { canSettle, cardAmount, isFinalPrice, isTaxOnTop } from './finalPrice';
+import { canSettle, cardAmount, isFinalPrice, isTaxOnTop, roundMoney } from './finalPrice';
+import { moneyStepOf } from './moneyStep';
 import { boqApi, type Markup, type CreateMarkupData, type UpdateMarkupData } from './api';
 import { fmtWithCurrency } from './boqHelpers';
 import { markupRegionLabel, type MarkupRegion } from './markupRegionLabel';
 import { toNum } from '@/shared/lib/money';
 import { levyAdjusted } from './markupLevy';
-import { moneyStepOf, needsWholeBill, wholeBillAmounts, type MarkupScope } from './scopedMarkups';
+import { needsWholeBill, wholeBillAmounts, type MarkupScope } from './scopedMarkups';
 import { grossProfit, markupForTargetGp } from './grossProfit';
 import { parseDecimalInput } from '@/shared/lib/parseDecimal';
 import { useToastStore } from '@/stores/useToastStore';
@@ -367,9 +368,9 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
   // footer in ``BOQEditorPage`` (``markupTotals`` filters ``category !== 'tax'``).
   const { calcMap, grandTotal, calculated } = useMemo(() => {
     const list = Array.isArray(markups) ? markups : [];
+    const step = moneyStepOf(currencyCode);
     if (needsWholeBill(list, scope)) {
       // Section-scoped lines and charges on the final price: priced as the server does.
-      const step = moneyStepOf(currencyCode);
       const amounts = wholeBillAmounts(list, directCost, scope && { ...scope, moneyStep: step }, taxInclusiveCost);
       const countsAll = list.some(isFinalPrice);
       let total = directCost;
@@ -418,7 +419,8 @@ export function MarkupPanel({ boqId, markups, directCost, currencySymbol, curren
           amount = (directCost - exempt) * (pct / 100);
         }
         const levy = levyAdjusted(m.metadata, base, amount);
-        amount = levy.amount;
+        // Rounded as printed, and the rounded figure is what a later line is charged on.
+        amount = roundMoney(levy.amount, step);
         if (levy.compounds) running += amount;
         return { id: m.id, amount };
       });

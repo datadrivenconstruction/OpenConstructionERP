@@ -1123,31 +1123,19 @@ export function getColumnDefs(context: BOQColumnContext): ColDef[] {
         const meta = (d.metadata || d.metadata_ || {}) as Record<string, unknown>;
         const resources = meta.resources;
         const ctx = params.context as BOQColumnContext | undefined;
-        if (Array.isArray(resources) && resources.length > 0) {
-          // Resource-driven: server-computed total is authoritative.
-          // Issue #111 (skolodi) — when any resource is priced in a
-          // foreign currency the stored total mixes currencies (built
-          // from Σ(r.qty×r.rate) with no FX); rebase per-resource so a
-          // USD resource in an ARS project no longer reads "1 USD = 1 ARS".
-          return resourceAwareTotalInBase(
-            {
-              total: d.total ?? 0,
-              quantity: d.quantity,
-              metadata: meta,
-            },
-            ctx?.currencyCode,
-            ctx?.fxRates,
-          );
-        }
-        // No resources: live compute quantity × unit_rate, then rebase
-        // via the position-level metadata.currency (verified #131 path).
+        // Resource-driven: the server's total. Without resources: quantity x rate, live.
+        // Either is converted and rounded by the function every total adds up.
         const q = typeof d.quantity === 'number' ? d.quantity : parseFloat(d.quantity) || 0;
         const r = typeof d.unit_rate === 'number' ? d.unit_rate : parseFloat(d.unit_rate) || 0;
-        const raw = q * r;
-        const sourceCurrency = (meta.currency as string | undefined) || ctx?.currencyCode;
-        return convertToBase(raw, sourceCurrency, ctx?.currencyCode, ctx?.fxRates);
+        const hasResources = Array.isArray(resources) && resources.length > 0;
+        return resourceAwareTotalInBase(
+          { total: hasResources ? (d.total ?? 0) : q * r, quantity: d.quantity, metadata: meta },
+          ctx?.currencyCode,
+          ctx?.fxRates,
+        );
       },
       valueFormatter: totalFormatter,
+      cellRenderer: 'totalCellRenderer',
       tooltipValueGetter: totalTooltip,
       cellClass: (params) => {
         const base = 'text-right tabular-nums text-xs !pr-2 !pl-2';

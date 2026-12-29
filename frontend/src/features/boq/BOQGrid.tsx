@@ -113,6 +113,7 @@ import { countComments } from './CommentDrawer';
 import { CostAllocationCellRenderer } from './grid/CostAllocationCell';
 import { DrawingRefCellRenderer } from './grid/DrawingRefCell';
 import { PositionImageCellRenderer } from './grid/PositionImageCell';
+import { TotalCellRenderer } from './grid/TotalCell';
 import { groupImageDisplayPref } from './ExportImageOptions';
 import { groupImageMap } from './positionVisual';
 import {
@@ -2149,20 +2150,15 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       return sum;
     };
 
-    // Issue #157 (skolodi): a section's subtotal can be silently
-    // wrong when one of its descendants has a resource priced in a
-    // currency the project has no FX rate for — the local rebase
-    // ``resourceAwareTotalInBase`` returns the value unconverted, so
-    // changing EUR→USD-without-rate produces an identical sum and
-    // the user reports "didn't update". Bubble the missing codes up
-    // the tree so the section banner can render an amber "FX missing
-    // — section total may be incorrect" badge next to the subtotal.
+    // A section's subtotal leaves out what its descendants price in a
+    // currency without an FX rate. Bubble the missing codes up the tree so
+    // the section banner names them next to the subtotal.
     const fxWarningsCache = new Map<string, string[]>();
     const collectFxWarnings = (pos: Position): string[] => {
       const cached = fxWarningsCache.get(pos.id);
       if (cached !== undefined) return cached;
       const base = (currencyCode || '').trim().toUpperCase();
-      const have = new Set((fxRates ?? []).map((r) => r.currency.toUpperCase()));
+      const have = new Set((fxRates ?? []).filter((r) => Number(r.rate) > 0).map((r) => r.currency.toUpperCase()));
       const codes = new Set<string>();
       if (isSection(pos)) {
         for (const child of childrenOf.get(pos.id) ?? []) {
@@ -2769,6 +2765,7 @@ const BOQGrid = forwardRef<BOQGridHandle, BOQGridProps>(function BOQGrid({
       costAllocationCellRenderer: CostAllocationCellRenderer,
       drawingRefCellRenderer: DrawingRefCellRenderer,
       positionImageCellRenderer: PositionImageCellRenderer,
+      totalCellRenderer: TotalCellRenderer,
     }),
     [],
   );
