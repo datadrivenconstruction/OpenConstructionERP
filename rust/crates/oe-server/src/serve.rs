@@ -291,6 +291,7 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
     let accept = headers.get(header::ACCEPT_LANGUAGE).and_then(|value| value.to_str().ok());
     ctx.language = language::resolve(ctx.query("locale"), accept);
     ctx.writes = app.writes(entry.segment.as_deref());
+    ctx.accept_language = accept.map(str::to_owned);
     let language = ctx.language;
     if matches!(entry.route.access, Access::SignedIn | Access::Permission(_)) && ctx.asks_for_a_project() {
         return Err("a project in the query of a route that does not check one");
@@ -301,6 +302,9 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         let user = auth::sign_in(&app.settings.keys, &pools.door, headers, segment, &request_id, &state.key_ids).await;
         if matches!(user, Err(Stop::Forward(DATABASE_DOWN))) {
             app.note_database_down();
+        }
+        if entry.route.anonymous && matches!(user, Err(Stop::Refuse(_))) {
+            return Err(Stop::Forward("a route that also answers without sign-in"));
         }
         let user = user?;
         if let Some(key) = entry.route.access.permission() {

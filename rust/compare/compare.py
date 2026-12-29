@@ -400,7 +400,10 @@ async def start(server: str, python: str, on: str, off: str = "") -> tuple[subpr
     process = subprocess.Popen([server], env={**env, "OE_RUST_ON": on, "OE_RUST_OFF": off})
     base = f"http://127.0.0.1:{port}"
     unknown = "00000000-0000-0000-0000-000000000000"
-    paths = [re.sub(r"\{\w+\}", unknown, route["path"]) for route in every_route(server)]
+    routes = every_route(server)
+    paths = [re.sub(r"\{\w+\}", unknown, route["path"]) for route in routes]
+    # This asks without a token, so a route that also answers without sign-in stays with Python.
+    expected = ["python" if off or route["anonymous"] else "rust" for route in routes]
     async with httpx.AsyncClient(base_url=base, timeout=60) as client:
         for _ in range(60):
             await asyncio.sleep(1)
@@ -410,7 +413,7 @@ async def start(server: str, python: str, on: str, off: str = "") -> tuple[subpr
                 answers = [(await client.get(path)).headers.get(MARK) for path in paths]
             except httpx.TransportError:
                 continue
-            if all(answer == ("python" if off else "rust") for answer in answers):
+            if answers == expected:
                 return process, base
     process.kill()
     raise Setup("oe-server did not take over its routes within a minute")
@@ -477,7 +480,7 @@ async def compare(args: argparse.Namespace) -> int:
                     if not mine:
                         raise Setup(f"no case for {route['path']}")
                     path = base_path(route, mine)
-                    cases = standard_cases(path) + role_cases(path, route["permission"])
+                    cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
                     for case in cases + (project_cases(route) if route["project"] else []):
                         await run.case(name, case)
                 for case in file.CASES:

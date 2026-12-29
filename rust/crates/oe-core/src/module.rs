@@ -17,6 +17,8 @@ pub struct Ctx {
     pub language: &'static str,
     /// How many writes to the module Python has answered through this server, for [`crate::Cache`].
     pub writes: u64,
+    /// The header as sent, for an answer that knows other languages than the interface.
+    pub accept_language: Option<String>,
     path: Vec<(&'static str, String)>,
     query: Vec<(String, String)>,
 }
@@ -32,7 +34,7 @@ impl Ctx {
         query: &str,
     ) -> Self {
         let query = form_urlencoded::parse(query.as_bytes()).into_owned().collect();
-        Self { pool, settings, state, language, writes: 0, path, query }
+        Self { pool, settings, state, language, accept_language: None, writes: 0, path, query }
     }
 
     /// Whether the user holds a permission, for an answer that says so. The permission a route
@@ -134,6 +136,8 @@ pub struct Route {
     pub handler: Handler,
     /// See [`Module::warming`].
     pub warm: Option<Duration>,
+    /// See [`Module::or_anonymous`].
+    pub anonymous: bool,
 }
 
 impl Route {
@@ -177,7 +181,7 @@ impl Module {
         R: Future<Output = Outcome> + Send + 'static,
     {
         let handler: Handler = Arc::new(move |ctx, user| Box::pin(handler(ctx, user)));
-        self.routes.push(Route { name, path, access, state, handler, warm: None });
+        self.routes.push(Route { name, path, access, state, handler, warm: None, anonymous: false });
         self
     }
 
@@ -187,6 +191,16 @@ impl Module {
     pub fn warming(mut self, every: Duration) -> Self {
         if let Some(route) = self.routes.last_mut() {
             route.warm = Some(every);
+        }
+        self
+    }
+
+    /// For the route added last: Python also answers it without sign-in. Only a signed-in request
+    /// is answered here, every other one is forwarded.
+    #[must_use]
+    pub fn or_anonymous(mut self) -> Self {
+        if let Some(route) = self.routes.last_mut() {
+            route.anonymous = true;
         }
         self
     }

@@ -69,6 +69,7 @@ impl Table {
                     "permission": entry.route.access.permission(),
                     "project": project,
                     "no_project_because": exempt,
+                    "anonymous": entry.route.anonymous,
                 })
             })
             .collect();

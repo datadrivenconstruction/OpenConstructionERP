@@ -40,6 +40,7 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    parameter needs `Access::Project`, or `Access::NoProject` with a reason; the server does not
    start otherwise. Read the Python router, service and side effects first. A route that writes stays
    in Python, one that fills a cache there uses `warming`; a `Cache` may hold what all users share.
+   One that Python also answers without sign-in adds `or_anonymous`.
 3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`, stored JSON through
    `json::record`, timestamps through `moment!`. Forward what the Python validation would refuse.
 4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`.
