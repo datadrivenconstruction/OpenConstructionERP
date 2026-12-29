@@ -114,6 +114,7 @@ on:
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/site_supervision/**"
       - "backend/app/modules/stakeholders/**"
+      - "backend/app/modules/subcontractors/**"
       - "backend/app/modules/subcontractors/models.py"
       - "backend/app/modules/submittals/**"
       - "backend/app/modules/survey_core/**"
