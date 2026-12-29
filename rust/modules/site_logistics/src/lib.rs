@@ -9,13 +9,14 @@ use oe_core::{
 };
 use serde_json::{Map, Value, json};
 
+mod plan;
 mod reads;
 
 const NAME: &str = "site_logistics";
 
 #[must_use]
 pub fn module() -> Module {
-    reads::declare(Module::new(NAME)).write(
+    plan::declare(reads::declare(Module::new(NAME))).write(
         "delete_area",
         Method::DELETE,
         "/api/v1/site-logistics/projects/{project_id}/areas/{area_id}",
