@@ -15,6 +15,7 @@ pub mod net;
 pub mod page;
 pub mod permissions;
 pub mod projects;
+pub mod room;
 pub mod text;
 pub mod write;
 
@@ -26,4 +27,5 @@ pub use module::{Access, Ctx, Module, Route, State};
 pub use money::Money;
 pub use page::{Page, PageQuery};
 pub use projects::Rule;
+pub use room::Room;
 pub use write::{Activity, Change, Event, Events, History, Written};

@@ -12,10 +12,11 @@ pub struct Answer {
     pub status: StatusCode,
     pub headers: HeaderMap,
     pub body: Vec<u8>,
+    /// Whether [`pack`] has compressed the body.
+    pub packed: bool,
 }
 
 pub struct About<'a> {
-    pub request: &'a HeaderMap,
     pub request_id: &'a str,
     pub language: &'static str,
     pub took: Duration,
@@ -33,19 +34,31 @@ pub fn request_id(headers: &HeaderMap) -> String {
     }
 }
 
-/// `answer.headers` holds the fixed headers of the module plus those of the answer itself.
-pub fn build(answer: Answer, about: &About) -> Response {
-    let Answer { status, mut headers, mut body } = answer;
-    let gzip = about.request.get(header::ACCEPT_ENCODING).and_then(|value| value.to_str().ok());
-    if body.len() >= COMPRESS_FROM && gzip.is_some_and(|value| value.to_ascii_lowercase().contains("gzip")) {
+pub fn takes_gzip(request: &HeaderMap) -> bool {
+    let accepted = request.get(header::ACCEPT_ENCODING).and_then(|value| value.to_str().ok());
+    accepted.is_some_and(|value| value.to_ascii_lowercase().contains("gzip"))
+}
+
+/// Compress a long body for a caller that takes gzip. Says whether it did.
+pub fn pack(mut body: Vec<u8>, gzip: bool) -> (Vec<u8>, bool) {
+    if gzip && body.len() >= COMPRESS_FROM {
         let mut packed = GzEncoder::new(Vec::new(), Compression::new(6));
         if packed.write_all(&body).is_ok()
             && let Ok(packed) = packed.finish()
         {
-            body = packed;
-            headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
-            add_vary(&mut headers);
+            return (packed, true);
         }
+    }
+    body.shrink_to_fit();
+    (body, false)
+}
+
+/// `answer.headers` holds the fixed headers of the module plus those of the answer itself.
+pub fn build(answer: Answer, about: &About) -> Response {
+    let Answer { status, mut headers, body, packed } = answer;
+    if packed {
+        headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+        add_vary(&mut headers);
     }
     if status != StatusCode::NO_CONTENT {
         headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
@@ -113,8 +126,9 @@ mod tests {
         let mut request = HeaderMap::new();
         request.insert(header::ACCEPT_ENCODING, HeaderValue::from_static("br, GZIP"));
         let encoding = |size, request: &HeaderMap| {
-            let answer = Answer { status: StatusCode::OK, headers: HeaderMap::new(), body: vec![b' '; size] };
-            let about = About { request, request_id: "r", language: "en", took: Duration::ZERO };
+            let (body, packed) = pack(vec![b' '; size], takes_gzip(request));
+            let answer = Answer { status: StatusCode::OK, headers: HeaderMap::new(), body, packed };
+            let about = About { request_id: "r", language: "en", took: Duration::ZERO };
             build(answer, &about).headers().get(header::CONTENT_ENCODING).cloned()
         };
         assert_eq!(encoding(1024, &request).unwrap(), "gzip");

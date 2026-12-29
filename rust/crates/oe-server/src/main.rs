@@ -87,6 +87,8 @@ async fn serve() -> Result<(), String> {
         tracing::warn!("no DATABASE_URL: every request goes to Python");
     } else {
         tokio::spawn(probe::run(app.clone()));
+        let tidy = app.clone();
+        tokio::spawn(async move { tidy.room.keep_tidy().await });
         if app.table.any_write() {
             tokio::spawn(probe::announce(app.clone()));
         }
