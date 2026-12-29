@@ -8,6 +8,9 @@ on:
       - ".github/workflows/rust.yml"
       # Written by rust/sync_modules.py.
       - "backend/app/config.py"
+      - "backend/app/core/cost_scope.py"
+      - "backend/app/core/cost_types.py"
+      - "backend/app/core/document_locale.py"
       - "backend/app/core/i18n.py"
       - "backend/app/core/jwt_keys.py"
       - "backend/app/core/module_guard.py"
