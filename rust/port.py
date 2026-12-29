@@ -1240,7 +1240,8 @@ def sample(column: Any, project: str, at: int) -> Any:
     if "oe_projects_project" in refers:
         return f"{{{project}}}"
     if refers and (held := parent(column)) is not None:
-        return row_id(held.name, project if of_projects(held) else "shared", at)
+        aim = next(iter(column.foreign_keys)).target_fullname.rsplit(".", 1)[1]
+        return sample(held.columns[aim], project if of_projects(held) else "shared", at)
     if refers:
         if column.nullable:
             return None

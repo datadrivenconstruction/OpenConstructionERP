@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 import pytest
 from fastapi import APIRouter, Header, Query
 from pydantic import BaseModel, computed_field, field_serializer
-from sqlalchemy import JSON, Column, DateTime, Float, Integer, MetaData, Numeric, String, Table, insert
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, Integer, MetaData, Numeric, String, Table, insert
 
 from app.database import GUID
 
@@ -172,3 +172,14 @@ def test_a_query_in_a_loop_is_a_warning_sign():
     found = port.signs(route, port.reach(reads_in_a_loop))
     assert any(sign.startswith("a query in a loop") for sign in found)
     assert "no page limit" in found
+
+
+def test_a_seeded_row_names_the_column_its_key_points_at():
+    metadata = MetaData()
+    Table("reasons", metadata, Column("id", GUID(), primary_key=True), Column("code", String(20), unique=True))
+    deals = Table(
+        "deals", metadata, Column("reason", ForeignKey("reasons.code")), Column("by", ForeignKey("reasons.id"))
+    )
+    code = port.sample(metadata.tables["reasons"].columns["code"], "shared", 3)
+    assert port.sample(deals.columns["reason"], "own", 3) == code
+    assert port.sample(deals.columns["by"], "own", 3) == port.row_id("reasons", "shared", 3)
