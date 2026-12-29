@@ -40,6 +40,7 @@ on:
       - "backend/app/modules/users/**"
       - "backend/locales/**"
       # End of the written part.
+      - "backend/tests/unit/test_rust_port.py"
   workflow_dispatch:
 
 permissions:
@@ -165,6 +166,7 @@ jobs:
             tests/unit/test_cost_item_routes_read_as_the_caller.py \
             tests/unit/test_permission_export.py \
             tests/unit/test_permission_registry.py \
+            tests/unit/test_rust_port.py \
             tests/modules/users/test_sidebar_preferences_read.py
       - name: Python log
         if: ${{ !cancelled() && steps.compare.outcome != 'success' }}
