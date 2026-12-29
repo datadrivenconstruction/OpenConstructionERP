@@ -69,6 +69,9 @@ SHAPES = {
 GENERATED_ID = re.compile(r"\b[0-9a-f]{16}\b")
 DEFAULT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "identity", "User-Agent": "compare"}
 
+# In MB, for a server that shares a machine of 3 GB with Python and PostgreSQL.
+MEMORY_LIMIT = {"now_mb": 64, "highest_mb": 256}
+
 
 class Setup(Exception):
     """The comparison cannot run."""
@@ -159,6 +162,7 @@ class Run:
         #: Failed cases of routes that are off by default.
         self.off_different: list[str] = []
         self.passed = self.failed = 0
+        self.pid: int | None = None
         self.intended: list[str] = []
         self.different: list[str] = []
         #: Per path: how many compared answers came from Rust, and how many of those were a success.
@@ -290,6 +294,8 @@ async def timing(
         for _ in range(max(1, rounds // 16)):
             await asyncio.gather(*(get() for _ in range(16)))
         row[f"{name}_per_s_16"] = round(16 * max(1, rounds // 16) / (time.perf_counter() - start))
+        if name == "rust":
+            row["rust_highest_mb"] = memory(run.pid).get("highest_mb", 0)
         if reset:
             cold = []
             for _ in range(20):
@@ -503,6 +509,7 @@ async def compare(args: argparse.Namespace) -> int:
             httpx.AsyncClient(base_url=base, timeout=60) as rust,
         ):
             run = Run(world, python, rust, routes)
+            run.pid = process.pid
             admin = {"Authorization": f"Bearer {token_for(Case('refresh', '/', who='admin'), world)}"}
 
             async def refresh() -> None:
@@ -555,13 +562,20 @@ async def compare(args: argparse.Namespace) -> int:
                 for route in routes
                 if not extra and route["method"] == "GET"
             }
+            for path in (path for file in files.values() for path in getattr(file, "LARGE", []) if not extra):
+                times[path] = await timing(run, path, 20, [], admin)
             for route in routes:
                 row = times.get(route["path"]) if route["method"] == "GET" else None
                 for kind in ("ms", "cold_ms"):
                     mine, theirs = (row.get(f"{name}_{kind}", 0) for name in ("rust", "python")) if row else (0, 0)
                     if route["state"] == "on" and mine > theirs:
                         extra.append(f"{route['path']} is on and slower than Python: {kind} {mine}, {theirs}")
+            # The server gives memory back within two turns of five seconds.
+            await asyncio.sleep(12)
             used |= {"oe-server at the end": memory(process.pid), "python at the end": memory(args.python_pid)}
+            for kind, limit in MEMORY_LIMIT.items():
+                if (mb := used["oe-server at the end"].get(kind, 0)) > limit:
+                    extra.append(f"oe-server holds too much memory: {kind} {mb}, the limit is {limit}")
     finally:
         process.kill()
 
@@ -610,7 +624,7 @@ async def compare(args: argparse.Namespace) -> int:
     for path, row in times.items():
         print(
             f"{path:44} {row['python_ms']:8} {row['python_p95_ms']:8} {row['rust_ms']:8} {row['rust_p95_ms']:8}"
-            f"   python {row['python_per_s_16']:.0f}, rust {row['rust_per_s_16']:.0f}"
+            f"   python {row['python_per_s_16']:.0f}, rust {row['rust_per_s_16']:.0f}, {row['rust_highest_mb']} MB"
         )
         if "rust_cold_ms" in row:
             print(f"{'  with empty caches':44} {row['python_cold_ms']:8} {'':8} {row['rust_cold_ms']:8}")
