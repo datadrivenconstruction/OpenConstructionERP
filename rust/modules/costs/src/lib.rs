@@ -8,7 +8,8 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     Module::new("costs")
-        .get("region_stats", "/api/v1/costs/regions/stats/", Access::SignedIn, State::On, region_stats)
+        // Off until a comparison shows it to be at least as fast as the cached answer of Python.
+        .get("region_stats", "/api/v1/costs/regions/stats/", Access::SignedIn, State::Off, region_stats)
         // The cost search takes its totals from the cache this read fills.
         .warming(Duration::from_secs(30))
 }

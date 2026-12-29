@@ -12,6 +12,7 @@ pub mod money;
 pub mod net;
 pub mod page;
 pub mod permissions;
+pub mod projects;
 pub mod text;
 
 pub use answer::{Outcome, Refusal, Reply, Stop};
@@ -20,4 +21,4 @@ pub use config::Settings;
 pub use module::{Access, Ctx, Module, Route, State};
 pub use money::Money;
 pub use page::{Page, PageQuery};
-pub use permissions::Role;
+pub use projects::Rule;

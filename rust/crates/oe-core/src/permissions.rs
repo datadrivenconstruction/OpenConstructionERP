@@ -1,19 +1,26 @@
-//! Role checks. The matrix is Python's: a route states the permission and the default role the
-//! Python module registers, and the administrator's stored edits are read from the same file.
+//! Role checks against the matrix the running Python server exports.
+//!
+//! Nothing about the matrix is known here. Without an export that certainly describes the
+//! running server, Python decides.
 
 use std::{
     collections::HashMap,
-    path::PathBuf,
+    fs::Metadata,
+    path::{Path, PathBuf},
     sync::Mutex,
-    time::{Duration, Instant, SystemTime},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use http::StatusCode;
+use serde::Deserialize;
 
 use crate::{Refusal, Stop};
 
-/// How often the stored edits are looked at again.
-const RECHECK: Duration = Duration::from_secs(1);
+/// The layout of the export this server understands.
+const VERSION: u32 = 1;
+/// Two writes in quick succession can leave the same time and length, so a file this young is
+/// read again on every use.
+const YOUNG: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
@@ -64,60 +71,82 @@ impl Role {
     }
 }
 
-#[derive(Default)]
-struct Stored {
-    looked: Option<Instant>,
-    changed: Option<SystemTime>,
-    /// `None` while the file exists but cannot be understood.
-    edits: Option<HashMap<String, Role>>,
+/// The file as Python writes it, see `backend/app/core/permission_export.py`.
+#[derive(Deserialize)]
+struct File {
+    version: u32,
+    fingerprint: String,
+    overrides_mtime_ns: Option<u128>,
+    permissions: HashMap<String, String>,
 }
 
-/// The stored edits of the permission matrix.
+struct Export {
+    fingerprint: String,
+    overrides: Option<u128>,
+    minimum: HashMap<String, Role>,
+}
+
+impl Export {
+    fn read(path: &Path) -> Option<Self> {
+        let file: File = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+        let minimum = file.permissions.into_iter().map(|(key, role)| Some((key, Role::exact(&role)?)));
+        let minimum = minimum.collect::<Option<_>>()?;
+        let known = file.version == VERSION;
+        known.then_some(Self { fingerprint: file.fingerprint, overrides: file.overrides_mtime_ns, minimum })
+    }
+}
+
+/// The exported permission matrix.
 pub struct Matrix {
-    file: Option<PathBuf>,
-    stored: Mutex<Stored>,
+    /// The export and the stored edits it was made from.
+    files: Option<(PathBuf, PathBuf)>,
+    held: Mutex<Option<(SystemTime, u64, Export)>>,
 }
 
-const UNREADABLE: Stop = Stop::Forward("the stored permission matrix cannot be read");
+fn changed_ns(meta: &Metadata) -> Option<u128> {
+    Some(meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos())
+}
 
 impl Matrix {
+    /// `state_dir` is where Python keeps `permission_overrides.json`.
     #[must_use]
-    pub fn new(data_dir: Option<PathBuf>) -> Self {
-        Self { file: data_dir.map(|dir| dir.join("permission_overrides.json")), stored: Mutex::default() }
+    pub fn new(state_dir: Option<&Path>) -> Self {
+        let files = state_dir.map(|dir| (dir.join("permission_registry.json"), dir.join("permission_overrides.json")));
+        Self { files, held: Mutex::default() }
     }
 
-    fn edit(&self, permission: &str) -> Result<Option<Role>, Stop> {
-        let file = self.file.as_ref().ok_or(UNREADABLE)?;
-        let mut stored = self.stored.lock().map_err(|_| UNREADABLE)?;
-        if stored.looked.is_none_or(|at| at.elapsed() >= RECHECK) {
-            stored.looked = Some(Instant::now());
-            match std::fs::metadata(file) {
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                    stored.changed = None;
-                    stored.edits = Some(HashMap::new());
-                }
-                Err(_) => stored.edits = None,
-                Ok(meta) => {
-                    let changed = meta.modified().ok();
-                    if stored.edits.is_none() || changed.is_none() || changed != stored.changed {
-                        stored.changed = changed;
-                        stored.edits = std::fs::read(file).ok().and_then(|bytes| {
-                            let raw: HashMap<String, String> = serde_json::from_slice(&bytes).ok()?;
-                            raw.into_iter().map(|(key, role)| Some((key, Role::exact(&role)?))).collect()
-                        });
-                    }
-                }
-            }
+    /// The minimum role for `permission`. `running` is the fingerprint the Python server states.
+    fn minimum(&self, permission: &str, running: Option<&str>) -> Result<Role, Stop> {
+        const NONE: Stop = Stop::Forward("there is no readable permission export");
+        let (path, overrides) = self.files.as_ref().ok_or(NONE)?;
+        let meta = std::fs::metadata(path).map_err(|_| NONE)?;
+        let changed = meta.modified().map_err(|_| NONE)?;
+        let mut held = self.held.lock().map_err(|_| NONE)?;
+        let same = held.as_ref().is_some_and(|(at, length, _)| (*at, *length) == (changed, meta.len()));
+        if !same || changed.elapsed().map_or(true, |age| age < YOUNG) {
+            *held = Export::read(path).map(|export| (changed, meta.len(), export));
         }
-        Ok(stored.edits.as_ref().ok_or(UNREADABLE)?.get(permission).copied())
+        let (_, _, export) = held.as_ref().ok_or(NONE)?;
+        if running != Some(export.fingerprint.as_str()) {
+            return Err(Stop::Forward("the permission export is not that of the running server"));
+        }
+        let stored = match std::fs::metadata(overrides) {
+            Ok(meta) => Some(changed_ns(&meta).ok_or(NONE)?),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(_) => return Err(NONE),
+        };
+        if stored != export.overrides {
+            return Err(Stop::Forward("the stored permission edits are not those of the export"));
+        }
+        export.minimum.get(permission).copied().ok_or(Stop::Forward("a permission the export does not list"))
     }
 
-    /// Whether `role` holds `permission`, whose default minimum is `default`.
-    pub fn check(&self, role: &str, permission: &str, default: Role, demo: bool) -> Result<(), Stop> {
+    /// Whether `role` holds `permission`.
+    pub fn check(&self, role: &str, permission: &str, running: Option<&str>, demo: bool) -> Result<(), Stop> {
         if role == "admin" {
             return Ok(());
         }
-        let minimum = self.edit(permission)?.unwrap_or(default);
+        let minimum = self.minimum(permission, running)?;
         let held = Role::parse(role);
         if held.is_some_and(|held| held == Role::Admin || held.rank() >= minimum.rank()) {
             return Ok(());
@@ -131,45 +160,98 @@ impl Matrix {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
-    fn allowed(matrix: &Matrix, role: &str, minimum: Role) -> bool {
-        match matrix.check(role, "costs.read", minimum, false) {
-            Ok(()) => true,
+    struct Dir(PathBuf);
+
+    impl Dir {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!("oe-matrix-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+
+        fn export(&self, minimum: &str, version: u32) {
+            let overrides = std::fs::metadata(self.0.join("permission_overrides.json")).ok();
+            let file = json!({
+                "version": version,
+                "fingerprint": "1.2.3",
+                "overrides_mtime_ns": overrides.map(|meta| u64::try_from(changed_ns(&meta).unwrap()).unwrap()),
+                "permissions": {"costs.read": minimum},
+            });
+            std::fs::write(self.0.join("permission_registry.json"), file.to_string()).unwrap();
+        }
+
+        fn matrix(&self) -> Matrix {
+            Matrix::new(Some(&self.0))
+        }
+    }
+
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    /// `None` when it is left to Python.
+    fn ask(matrix: &Matrix, role: &str, permission: &str, running: &str, demo: bool) -> Option<bool> {
+        match matrix.check(role, permission, Some(running), demo) {
+            Ok(()) => Some(true),
             Err(Stop::Refuse(refusal)) => {
-                assert_eq!(refusal.detail, "Missing permission: costs.read");
-                false
+                assert_eq!(refusal.detail, format!("Missing permission: {permission}"));
+                Some(false)
             }
-            Err(Stop::Forward(why)) => panic!("{why}"),
+            Err(Stop::Forward(_)) => None,
         }
     }
 
     #[test]
     fn ranks_and_titles() {
-        let dir = std::env::temp_dir().join(format!("oe-matrix-{}", uuid::Uuid::new_v4()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let matrix = Matrix::new(Some(dir.clone()));
-        assert!(allowed(&matrix, "viewer", Role::Viewer));
-        assert!(!allowed(&matrix, "viewer", Role::Editor));
-        assert!(allowed(&matrix, " Estimator ", Role::Editor));
-        assert!(allowed(&matrix, "owner", Role::Admin));
-        assert!(!allowed(&matrix, "site_foreman", Role::Viewer));
-        assert!(!allowed(&matrix, "nobody", Role::FieldWorker));
+        let dir = Dir::new();
+        dir.export("editor", 1);
+        let matrix = dir.matrix();
+        let ask = |role| ask(&matrix, role, "costs.read", "1.2.3", false);
+        for role in ["editor", " Estimator ", "manager", "admin", "owner"] {
+            assert_eq!(ask(role), Some(true), "{role}");
+        }
+        for role in ["viewer", "site_inspector", "site_foreman", "field_worker", "nobody"] {
+            assert_eq!(ask(role), Some(false), "{role}");
+        }
+        dir.export("viewer", 1);
+        assert_eq!(ask("viewer"), Some(true));
+        assert_eq!(ask("site_foreman"), Some(false));
+    }
 
-        std::fs::write(dir.join("permission_overrides.json"), r#"{"costs.read":"manager"}"#).unwrap();
-        let edited = Matrix::new(Some(dir.clone()));
-        assert!(!allowed(&edited, "editor", Role::Viewer));
-        assert!(allowed(&edited, "manager", Role::Viewer));
-
-        std::fs::write(dir.join("permission_overrides.json"), "{").unwrap();
-        let broken = Matrix::new(Some(dir.clone()));
-        assert!(matches!(broken.check("editor", "costs.read", Role::Viewer, false), Err(Stop::Forward(_))));
-        std::fs::remove_dir_all(dir).unwrap();
+    #[test]
+    fn a_doubtful_export_is_left_to_python() {
+        let dir = Dir::new();
+        let matrix = dir.matrix();
+        let ask = |permission, running| ask(&matrix, "manager", permission, running, false);
+        assert_eq!(ask("costs.read", "1.2.3"), None);
+        dir.export("viewer", 1);
+        assert_eq!(ask("costs.read", "1.2.3"), Some(true));
+        assert_eq!(ask("costs.read", "1.2.4"), None);
+        assert_eq!(ask("costs.write", "1.2.3"), None);
+        std::fs::write(dir.0.join("permission_overrides.json"), "{}").unwrap();
+        assert_eq!(ask("costs.read", "1.2.3"), None);
+        dir.export("viewer", 1);
+        assert_eq!(ask("costs.read", "1.2.3"), Some(true));
+        std::fs::remove_file(dir.0.join("permission_overrides.json")).unwrap();
+        assert_eq!(ask("costs.read", "1.2.3"), None);
+        dir.export("viewer", 2);
+        assert_eq!(ask("costs.read", "1.2.3"), None);
+        dir.export("captain", 1);
+        assert_eq!(ask("costs.read", "1.2.3"), None);
+        std::fs::write(dir.0.join("permission_registry.json"), "{").unwrap();
+        assert_eq!(ask("costs.read", "1.2.3"), None);
     }
 
     #[test]
     fn a_demo_refusal_is_left_to_python() {
-        let matrix = Matrix::new(Some(std::env::temp_dir().join("oe-matrix-none")));
-        assert!(matches!(matrix.check("viewer", "x", Role::Admin, true), Err(Stop::Forward(_))));
+        let dir = Dir::new();
+        dir.export("admin", 1);
+        assert_eq!(ask(&dir.matrix(), "viewer", "costs.read", "1.2.3", true), None);
     }
 }

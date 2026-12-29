@@ -131,11 +131,11 @@ impl Settings {
             mark: env.own("OE_RUST_MARK").is_some_and(|v| v == "1"),
             database: database(env)?,
             pool_size,
-            keys: key_ring(env, data_dir.clone()),
+            keys: key_ring(env, data_dir),
             trusted: TrustedProxies::parse(env.shared("TRUSTED_PROXIES")),
             row_level_security: env.flag("RLS_ENFORCE"),
             demo_read_only: env.flag("DEMO_READ_ONLY"),
-            matrix: Matrix::new(data_dir),
+            matrix: Matrix::new(state_dir(env).as_deref()),
         })
     }
 
@@ -153,8 +153,22 @@ impl Settings {
     }
 }
 
+/// Where Python keeps its signing secret.
 fn data_dir(env: &Env) -> Option<PathBuf> {
-    let names = ["OE_DATA_DIR", "DATA_DIR", "OE_CLI_DATA_DIR"];
+    directory(env, &["OE_DATA_DIR", "DATA_DIR", "OE_CLI_DATA_DIR"])
+}
+
+/// Where Python keeps its permission files: the directory of the command line does not count, and
+/// `~` does.
+fn state_dir(env: &Env) -> Option<PathBuf> {
+    let dir = directory(env, &["OE_DATA_DIR", "DATA_DIR"])?;
+    match dir.strip_prefix("~") {
+        Ok(rest) => Some(std::env::home_dir()?.join(rest)),
+        Err(_) => Some(dir),
+    }
+}
+
+fn directory(env: &Env, names: &[&str]) -> Option<PathBuf> {
     let set = names.iter().find_map(|name| env.process.get(*name).map(|v| v.trim()).filter(|v| !v.is_empty()));
     set.map(PathBuf::from).or_else(|| std::env::home_dir().map(|home| home.join(".openestimate")))
 }
@@ -221,6 +235,16 @@ mod tests {
         assert_eq!(database(&parts).unwrap().unwrap().get_host(), "db");
         assert!(database(&env(&[])).unwrap().is_none());
         assert!(database(&env(&[("DATABASE_URL", "sqlite:///x.db")])).is_err());
+    }
+
+    #[test]
+    fn the_permission_files_are_not_beside_the_secret_of_the_command_line() {
+        let home = std::env::home_dir().unwrap();
+        let cli = env(&[("OE_CLI_DATA_DIR", "/cli")]);
+        assert_eq!(data_dir(&cli), Some("/cli".into()));
+        assert_eq!(state_dir(&cli), Some(home.join(".openestimate")));
+        assert_eq!(state_dir(&env(&[("OE_DATA_DIR", " "), ("DATA_DIR", "/data")])), Some("/data".into()));
+        assert_eq!(state_dir(&env(&[("OE_DATA_DIR", "~/x")])), Some(home.join("x")));
     }
 
     #[test]

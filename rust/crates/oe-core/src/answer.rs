@@ -2,6 +2,7 @@
 
 use http::{HeaderName, HeaderValue, StatusCode, header};
 use serde::Serialize;
+use serde_json::Value;
 
 /// The result of a ported route.
 pub type Outcome = Result<Reply, Stop>;
@@ -23,23 +24,23 @@ impl Reply {
     }
 }
 
-/// A refusal in the error format of the API: `{"detail": "..."}`.
+/// A refusal in the error format of the API: `{"detail": ...}`, a text or an object with a code.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Refusal {
     pub status: StatusCode,
-    pub detail: String,
+    pub detail: Value,
     pub headers: Vec<(HeaderName, HeaderValue)>,
 }
 
 impl Refusal {
     #[must_use]
-    pub fn new(status: StatusCode, detail: impl Into<String>) -> Self {
+    pub fn new(status: StatusCode, detail: impl Into<Value>) -> Self {
         Self { status, detail: detail.into(), headers: Vec::new() }
     }
 
     /// 401 with a reason.
     #[must_use]
-    pub fn unauthorized(detail: impl Into<String>) -> Self {
+    pub fn unauthorized(detail: impl Into<Value>) -> Self {
         Self::new(StatusCode::UNAUTHORIZED, detail)
     }
 

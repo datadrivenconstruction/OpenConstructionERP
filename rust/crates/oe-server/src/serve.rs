@@ -20,7 +20,7 @@ use hyper_util::{
     client::legacy::{Client, connect::HttpConnector},
     rt::{TokioExecutor, TokioTimer},
 };
-use oe_core::{Access, Ctx, Settings, Stop, auth, language};
+use oe_core::{Access, Ctx, Settings, Stop, auth, language, projects};
 use sqlx::PgPool;
 
 use crate::{
@@ -41,6 +41,8 @@ pub struct App {
     pub upstream: Client<HttpConnector, Body>,
     /// Per module: the fixed headers of Python's answers, while the module may be answered here.
     open: RwLock<Vec<Option<Arc<Learned>>>>,
+    /// The fingerprint of the permission matrix Python stated last.
+    matrix: RwLock<Option<String>>,
     /// Per route: when the read was last repeated in Python.
     warmed: Mutex<Vec<Option<Instant>>>,
 }
@@ -58,6 +60,7 @@ impl App {
         Arc::new(Self {
             pool: settings.pool(),
             open: RwLock::new(vec![None; table.modules.len()]),
+            matrix: RwLock::default(),
             warmed: Mutex::new(vec![None; table.entries.len()]),
             settings,
             table,
@@ -78,6 +81,16 @@ impl App {
             }
             open[module] = learned.map(Arc::new);
         }
+    }
+
+    pub fn set_matrix(&self, fingerprint: Option<String>) {
+        if let Ok(mut matrix) = self.matrix.write() {
+            *matrix = fingerprint;
+        }
+    }
+
+    fn matrix(&self) -> Option<String> {
+        self.matrix.read().ok()?.clone()
     }
 
     /// Python is gone. Everything is forwarded until the probe has seen it again.
@@ -169,7 +182,6 @@ fn path_values(pattern: &'static str, path: &str) -> Vec<(&'static str, String)>
 async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> Result<Response, &'static str> {
     let started = Instant::now();
     let entry = &app.table.entries[index];
-    let module = app.table.modules[entry.module];
     let pool = app.pool.as_ref().ok_or("no database")?;
     let learned = app.learned(entry.module).ok_or("Python is not known to serve this module")?;
     if app.settings.row_level_security {
@@ -194,11 +206,18 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
     let accept = headers.get(header::ACCEPT_LANGUAGE).and_then(|value| value.to_str().ok());
     ctx.language = language::resolve(ctx.query("locale"), accept);
     let language = ctx.language;
+    if matches!(entry.route.access, Access::SignedIn | Access::Permission(_)) && ctx.asks_for_a_project() {
+        return Err("a project in the query of a route that does not check one");
+    }
+    let matrix = app.matrix();
 
     let work = async {
-        let user = auth::sign_in(&app.settings.keys, pool, headers, module, &request_id).await?;
-        if let Access::Permission { key, role } = entry.route.access {
-            app.settings.matrix.check(&user.role, key, role, app.settings.demo_read_only)?;
+        let user = auth::sign_in(&app.settings.keys, pool, headers, entry.segment.as_deref(), &request_id).await?;
+        if let Some(key) = entry.route.access.permission() {
+            app.settings.matrix.check(&user.role, key, matrix.as_deref(), app.settings.demo_read_only)?;
+        }
+        if let Access::Project { rule, .. } = entry.route.access {
+            projects::check(pool, ctx.project()?, &user, rule).await?;
         }
         (entry.route.handler)(ctx, user).await
     };

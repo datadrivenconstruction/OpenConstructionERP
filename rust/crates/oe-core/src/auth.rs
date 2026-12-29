@@ -230,24 +230,26 @@ const ACCOUNT: &str = "\
              WHERE s.sid = $2 AND s.user_id = u.id LIMIT 1) AS revoked \
       FROM oe_users_user u WHERE u.id = $1";
 
-/// Whether the user's module choices certainly leave `module` on.
-fn module_is_open(metadata: &Value, module: &str) -> bool {
+/// Whether the user's module choices certainly leave the paths below `/api/v1/<segment>/` on.
+fn module_is_open(metadata: &Value, segment: Option<&str>) -> bool {
+    let Some(segment) = segment else { return true };
     let choices = match metadata.get("solution_packages") {
         None | Some(Value::Null) => return true,
         Some(packages) => packages.get("modules"),
     };
     match choices {
-        Some(Value::Object(choices)) => choices.get(module) != Some(&Value::Bool(false)),
+        Some(Value::Object(choices)) => choices.get(segment) != Some(&Value::Bool(false)),
         _ => false,
     }
 }
 
-/// Identify the caller, or say why not. `module` is the Python module that owns the route.
+/// Identify the caller, or say why not. `segment` is the part of the path the module switch
+/// looks at, see [`crate::module::segment`].
 pub async fn sign_in(
     keys: &KeyRing,
     pool: &PgPool,
     headers: &HeaderMap,
-    module: &str,
+    segment: Option<&str>,
     request_id: &str,
 ) -> Result<Principal, Stop> {
     let token = bearer(headers)?;
@@ -260,7 +262,7 @@ pub async fn sign_in(
         Some(text) => serde_json::from_str(text).map_err(|_| Stop::Forward("user metadata that cannot be read"))?,
     };
     // Python checks the module switch before sign-in, so it has to be ruled out first.
-    if !module_is_open(&metadata, module) {
+    if !module_is_open(&metadata, segment) {
         return Err(Stop::Forward("the module may be switched off for this user"));
     }
     if claims.kind != "access" {
@@ -322,7 +324,7 @@ mod tests {
     fn outcome(token: &str) -> String {
         match ring().verify(token, NOW, "rid") {
             Ok(_) => "ok".into(),
-            Err(Stop::Refuse(refusal)) => refusal.detail,
+            Err(Stop::Refuse(refusal)) => refusal.detail.as_str().unwrap().to_owned(),
             Err(Stop::Forward(_)) => "forward".into(),
         }
     }
@@ -390,10 +392,10 @@ mod tests {
     #[test]
     fn module_choices() {
         for open in [json!(null), json!({}), json!({"solution_packages": {"modules": {"boq": false, "costs": true}}})] {
-            assert!(module_is_open(&open, "costs"), "{open}");
+            assert!(module_is_open(&open, Some("costs")), "{open}");
         }
         for doubt in [json!({"modules": {"costs": false}}), json!("x"), json!({"modules": []}), json!({})] {
-            assert!(!module_is_open(&json!({"solution_packages": doubt}), "costs"), "{doubt}");
+            assert!(!module_is_open(&json!({"solution_packages": doubt}), Some("costs")), "{doubt}");
         }
     }
 
@@ -406,7 +408,7 @@ mod tests {
             }
             match bearer(&headers) {
                 Ok(token) => token.to_owned(),
-                Err(Stop::Refuse(refusal)) => refusal.detail,
+                Err(Stop::Refuse(refusal)) => refusal.detail.as_str().unwrap().to_owned(),
                 Err(Stop::Forward(_)) => "forward".into(),
             }
         };

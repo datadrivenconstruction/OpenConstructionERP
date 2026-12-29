@@ -14,6 +14,10 @@ const TICK: Duration = Duration::from_secs(2);
 /// Every module is looked at again within this many ticks.
 const ROUND: usize = 15;
 
+/// Python states the fingerprint of its permission matrix to whoever sends `ASK`.
+const ASK: &str = "x-oe-front";
+const FINGERPRINT: &str = "x-oe-permissions";
+
 /// Headers that belong to one answer and not to the server.
 const PER_ANSWER: &[&str] = &[
     "connection",
@@ -25,6 +29,7 @@ const PER_ANSWER: &[&str] = &[
     "keep-alive",
     "transfer-encoding",
     "www-authenticate",
+    FINGERPRINT,
     "x-request-id",
     "x-response-time",
 ];
@@ -71,11 +76,14 @@ async fn ask(app: &App, path: &str, scheme: &str) -> Result<Option<HeaderMap>, S
     let path: Vec<&str> = path.split('/').map(|part| if part.starts_with('{') { any_id } else { part }).collect();
     let request = Request::get(format!("http://{}{}", app.settings.upstream, path.join("/")))
         .header("x-forwarded-proto", scheme)
+        .header(ASK, "probe")
         .body(Body::empty())
         .map_err(|_| Silent)?;
     let answer = tokio::time::timeout(Duration::from_secs(10), app.upstream.request(request)).await;
     let Ok(Ok(answer)) = answer else { return Err(Silent) };
     let (head, body) = answer.into_parts();
+    let fingerprint = head.headers.get(FINGERPRINT).and_then(|value| value.to_str().ok()).map(str::to_owned);
+    app.set_matrix(fingerprint);
     // Read to the end, so that the connection can be used again.
     let _ = body.collect().await;
     Ok((head.status == StatusCode::UNAUTHORIZED).then(|| fixed(head.headers)))

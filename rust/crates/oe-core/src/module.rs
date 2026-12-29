@@ -4,7 +4,7 @@ use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 
 use sqlx::PgPool;
 
-use crate::{Outcome, Principal, Role, Settings, Stop};
+use crate::{Outcome, Principal, Rule, Settings, Stop};
 
 /// What a route has at hand while it answers.
 #[derive(Clone)]
@@ -40,19 +40,62 @@ impl Ctx {
     /// server, so it is forwarded.
     pub fn id(&self, name: &str) -> Result<&str, Stop> {
         let value = self.path.iter().find(|(key, _)| *key == name).map(|(_, value)| value.as_str());
-        let canonical =
-            |id: &&str| uuid::Uuid::parse_str(id).is_ok_and(|parsed| parsed.hyphenated().to_string() == **id);
-        value.filter(canonical).ok_or(Stop::Forward("the path does not carry an id"))
+        value.filter(is_id).ok_or(Stop::Forward("the path does not carry an id"))
+    }
+
+    /// The project of a route with [`Access::Project`], from the path or from `?project_id=`.
+    pub fn project(&self) -> Result<&str, Stop> {
+        if self.path.iter().any(|(key, _)| *key == PROJECT) {
+            return self.id(PROJECT);
+        }
+        self.query(PROJECT).filter(is_id).ok_or(Stop::Forward("the query does not carry a project id"))
+    }
+
+    /// Whether the query speaks of a project.
+    #[must_use]
+    pub fn asks_for_a_project(&self) -> bool {
+        self.query.iter().any(|(key, _)| key.contains("project"))
     }
 }
 
-/// Who may call a route.
+const PROJECT: &str = "project_id";
+
+/// The one spelling of an id that is certain to be read alike on both sides.
+fn is_id(text: &&str) -> bool {
+    uuid::Uuid::parse_str(text).is_ok_and(|parsed| parsed.hyphenated().to_string() == **text)
+}
+
+/// Who may call a route. A permission is named by its key; its minimum role comes from Python.
 #[derive(Debug, Clone, Copy)]
 pub enum Access {
     /// Any signed-in user.
     SignedIn,
-    /// Users whose role holds the permission. `role` is the default from the Python module.
-    Permission { key: &'static str, role: Role },
+    /// Users whose role holds the permission.
+    Permission(&'static str),
+    /// Users who may open the project named by `{project_id}` in the path, or by `?project_id=`
+    /// when the path has no parameter. The permission, if there is one, is checked first.
+    Project { permission: Option<&'static str>, rule: Rule },
+    /// The path has a parameter, or the query names a project, and there is still no project to
+    /// check before the handler runs. `reason` says why that is safe.
+    NoProject { permission: Option<&'static str>, reason: &'static str },
+}
+
+impl Access {
+    #[must_use]
+    pub fn permission(self) -> Option<&'static str> {
+        match self {
+            Self::SignedIn => None,
+            Self::Permission(key) => Some(key),
+            Self::Project { permission, .. } | Self::NoProject { permission, .. } => permission,
+        }
+    }
+}
+
+/// What the module switch goes by: the part after `/api/v1/`, which for an alias is not the name
+/// of the module that serves it.
+#[must_use]
+pub fn segment(path: &str) -> Option<String> {
+    Some(path.strip_prefix("/api/v1/")?.split('/').next()?.replace('-', "_"))
 }
 
 /// Whether a route answers here unless the configuration says otherwise.
@@ -76,6 +119,26 @@ pub struct Route {
     pub handler: Handler,
     /// See [`Module::warming`].
     pub warm: Option<Duration>,
+}
+
+impl Route {
+    /// A route that could hand out another project's data without a check is not accepted.
+    pub fn check(&self) -> Result<(), &'static str> {
+        let parameters: Vec<&str> = self.path.split('/').filter(|part| part.starts_with('{')).collect();
+        match self.access {
+            Access::SignedIn | Access::Permission(_) if !parameters.is_empty() => {
+                Err("a path with a parameter needs Access::Project, or Access::NoProject with a reason")
+            }
+            Access::Project { .. } if !parameters.is_empty() && !parameters.contains(&"{project_id}") => {
+                Err("Access::Project needs {project_id} in the path, or a path without parameters")
+            }
+            Access::NoProject { reason, .. } if reason.trim().is_empty() => Err("Access::NoProject needs a reason"),
+            Access::NoProject { .. } if parameters.contains(&"{project_id}") => {
+                Err("a path with {project_id} needs Access::Project")
+            }
+            _ => Ok(()),
+        }
+    }
 }
 
 /// A ported module, named like the Python module.
@@ -111,5 +174,37 @@ impl Module {
             route.warm = Some(every);
         }
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn accepted(path: &'static str, access: Access) -> bool {
+        let handler = |_, _| async { Err(Stop::Forward("test")) };
+        Module::new("m").get("a", path, access, State::On, handler).routes[0].check().is_ok()
+    }
+
+    #[test]
+    fn a_project_cannot_be_forgotten() {
+        let project = Access::Project { permission: None, rule: Rule::Shared };
+        let without = |reason| Access::NoProject { permission: None, reason };
+        assert!(accepted("/a/", Access::SignedIn));
+        assert!(!accepted("/a/{id}/", Access::SignedIn));
+        assert!(!accepted("/a/{project_id}/", Access::Permission("a.read")));
+        assert!(accepted("/a/{project_id}/b/{id}/", project));
+        assert!(accepted("/a/", project));
+        assert!(!accepted("/a/{id}/", project));
+        assert!(accepted("/a/{id}/", without("a list without owners")));
+        assert!(!accepted("/a/{id}/", without(" ")));
+        assert!(!accepted("/a/{project_id}/", without("no need")));
+    }
+
+    #[test]
+    fn the_switch_goes_by_the_path() {
+        assert_eq!(segment("/api/v1/tax-rates/x").as_deref(), Some("tax_rates"));
+        assert_eq!(segment("/api/v1/variations/").as_deref(), Some("variations"));
+        assert_eq!(segment("/api/health"), None);
     }
 }
