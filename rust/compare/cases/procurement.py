@@ -37,7 +37,7 @@ _MANY = """
     INSERT INTO oe_procurement_po (id, created_at, updated_at, project_id, po_number, po_type, currency_code,
         amount_subtotal, tax_amount, amount_total, status, vendor_contact_id, retention_percent)
     SELECT gen_random_uuid()::text, $1::timestamptz - i * interval '1 minute', $1, $2,
-           'PO-' || lpad(i::text, 3, '0'), 'standard', 'EUR', i::text, '0', (i * 3)::text || '.50',
+           'PO-' || lpad(i::text, 5, '0'), 'standard', 'EUR', i::text, '0', (i * 3)::text || '.50',
            CASE i % 3 WHEN 0 THEN 'draft' WHEN 1 THEN 'issued' ELSE 'cancelled' END,
            CASE WHEN i % 4 = 0 THEN $4 END, i % 11
       FROM generate_series(1, $3::int) AS i"""
