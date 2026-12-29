@@ -116,11 +116,15 @@ async fn finished(ctx: &Ctx, mut orders: Vec<Order>) -> Result<Vec<Order>, Stop>
             *stored = allocation(stored).ok_or(Stop::Forward("a stored allocation of another shape"))?;
         }
     }
-    let people = orders.iter().flat_map(|order| {
+    let mut people: Vec<&str> = Vec::new();
+    for order in &orders {
         let recorder = order.external_approval.as_ref().and_then(|outside| outside.recorded_by.as_deref());
-        [recorder, order.submitted_by.as_deref(), order.approved_by.as_deref(), order.rejected_by.as_deref()]
-    });
-    let names = party::names(&ctx.pool, people.flatten()).await?;
+        people.extend(recorder);
+        people.extend(
+            [&order.submitted_by, &order.approved_by, &order.rejected_by].into_iter().flatten().map(String::as_str),
+        );
+    }
+    let names = party::names(&ctx.pool, people.into_iter()).await?;
     let name = |id: &Option<String>| id.as_ref().and_then(|id| names.get(id).cloned());
     for order in &mut orders {
         order.submitted_by_name = name(&order.submitted_by);
