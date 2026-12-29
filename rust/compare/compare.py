@@ -724,9 +724,15 @@ def main() -> int:
     parser.add_argument("--rounds", type=int, default=48, help="requests per side and route for the timing")
     parser.add_argument("--report", help="write the result as JSON to this file")
     parser.add_argument("--python-pid", type=int, help="process id of the Python server, to report its memory")
+    parser.add_argument("--auto", action="store_true", help="the generated requests instead, see auto_run.py")
+    parser.add_argument("--per-route", type=int, default=24, help="most generated requests of one route")
     args = parser.parse_args()
     args.server = str(Path(args.server).resolve())
     try:
+        if args.auto:
+            import auto_run
+
+            return asyncio.run(auto_run.against(args, sys.modules[__name__]))
         return asyncio.run(compare(args))
     except (Setup, KeyError) as exc:
         print(f"cannot compare: {exc}", file=sys.stderr)

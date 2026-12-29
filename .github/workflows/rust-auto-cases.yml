@@ -1,10 +1,12 @@
 name: Rust auto cases
 
+# The generated comparison cases: rust/compare/auto_run.py and compare.py --auto.
 on:
   push:
     branches: ["wip/rust-auto-cases-**"]
     paths:
       - ".github/workflows/rust-auto-cases.yml"
+      - "rust/compare/auto_*.py"
   workflow_dispatch:
 
 permissions:
@@ -15,13 +17,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  measure:
-    name: Measure the demo seed
+  auto:
+    name: Generated cases against Python and Rust
     concurrency:
       group: erp-rust-2
       queue: max
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     services:
       postgres:
         image: mirror.gcr.io/library/postgres:16
@@ -37,10 +39,17 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
+      CARGO_TERM_COLOR: always
       DATABASE_URL: postgresql://oe:oe@127.0.0.1:5432/oe_compare
       JWT_SECRET: ci-compare-only-secret-0123456789abcdef
+      JWT_PREVIOUS_SECRETS: ci-compare-only-previous-0123456789abcdef
       PGPASSWORD: oe
       OE_DATA_DIR: ${{ github.workspace }}/demo-data
+      SEED_DEMO: "false"
+      API_RATE_LIMIT: "100000000"
+      LOGIN_RATE_LIMIT: "100000000"
+      AI_RATE_LIMIT: "100000000"
+      PYTHONUNBUFFERED: "1"
       PORT: "8000"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -51,38 +60,84 @@ jobs:
           cache-dependency-path: backend/pyproject.toml
       - name: Install
         run: |
-          mkdir -p frontend/dist "$OE_DATA_DIR" && touch frontend/dist/.gitkeep
-          pip install -q -e "backend[dev,server]"
-      - name: Time a start without and with the demo
-        working-directory: backend
+          mkdir -p frontend/dist "$OE_DATA_DIR" "$RUNNER_TEMP/report" && touch frontend/dist/.gitkeep
+          pip install -q -e "backend[dev,server]" websockets
+          cd rust && rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: rust
+          cache-on-failure: true
+      # The demo and the generated rows as one file. The same file gives the same ids in every run.
+      - name: Prepared data
+        id: data
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: prepared
+          key: compare-data-${{ hashFiles('backend/app/**/*models*.py', 'backend/app/core/demo*.py', 'backend/app/scripts/**', 'backend/app/modules/*/seed*.py', 'rust/compare/auto_data.py') }}
+      - name: Prepare the data
+        if: steps.data.outputs.cache-hit != 'true'
         run: |
-          boot() {
-            start=$(date +%s)
-            SEED_DEMO=$1 OE_DEMO_SEED_INLINE=1 nohup python -m app > "$RUNNER_TEMP/python-$1.log" 2>&1 &
-            pid=$!
-            for _ in $(seq 600); do curl -fs http://127.0.0.1:8000/api/health > /dev/null && break; sleep 2; done
-            echo "start with SEED_DEMO=$1: $(($(date +%s) - start)) s, peak $(grep VmHWM /proc/$pid/status | awk '{print $2}') kB"
-            kill $pid; wait $pid || true
-          }
-          boot false
+          started=$(date +%s)
+          (cd backend && SEED_DEMO=true OE_DEMO_SEED_INLINE=1 nohup python -m app > "$RUNNER_TEMP/seed.log" 2>&1 & echo $! > "$RUNNER_TEMP/seed.pid")
+          for _ in $(seq 600); do curl -fs http://127.0.0.1:8000/api/health > /dev/null && break; sleep 2; done
+          echo "seeded in $(($(date +%s) - started)) s"
+          mkdir -p prepared
+          python rust/compare/auto_data.py --report prepared/data.json
+          kill "$(cat "$RUNNER_TEMP/seed.pid")"; sleep 5
+          # The client is newer than the server and writes a setting the server does not know.
+          pg_dump -h 127.0.0.1 -U oe oe_compare | sed '/^SET transaction_timeout/d' | gzip -9 > prepared/demo.sql.gz
+          tar -czf prepared/files.tgz -C "$OE_DATA_DIR" .
           psql -h 127.0.0.1 -U oe -d postgres -qc 'DROP DATABASE oe_compare WITH (FORCE)' -c 'CREATE DATABASE oe_compare'
           rm -rf "$OE_DATA_DIR"; mkdir -p "$OE_DATA_DIR"
-          boot true
-          grep -cE "Traceback" "$RUNNER_TEMP/python-true.log" || true
-          grep -E "skipped \(non-fatal\)|Failed to seed" "$RUNNER_TEMP/python-true.log" | cut -c1-200 | head -40 || true
-      - name: Rows per table and size of a data file
+      - name: Load the data and start Python
+        id: python
         run: |
-          q() { psql -h 127.0.0.1 -U oe -d "$1" -Atc "$2"; }
-          q oe_compare "select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I', table_name), false, true, '')))[1]::text::int from information_schema.tables where table_schema='public' order by 2 desc, 1" > rows.txt
-          echo "tables $(wc -l < rows.txt), filled $(awk -F'|' '$2>0' rows.txt | wc -l), rows $(awk -F'|' '{s+=$2} END {print s}' rows.txt)"
-          head -25 rows.txt
-          time pg_dump -h 127.0.0.1 -U oe -Fc -Z 9 oe_compare -f demo.dump
-          q postgres "CREATE DATABASE restored"
-          time pg_restore -h 127.0.0.1 -U oe -d restored -j 4 demo.dump
-          tar -czf files.tgz -C "$OE_DATA_DIR" .
-          ls -l demo.dump files.tgz; du -sh "$OE_DATA_DIR"
+          ls -l prepared
+          cp prepared/data.json "$RUNNER_TEMP/report/"
+          started=$(date +%s)
+          gunzip -c prepared/demo.sql.gz | psql -h 127.0.0.1 -U oe -d oe_compare -q -v ON_ERROR_STOP=1 > /dev/null
+          echo "loaded in $(($(date +%s) - started)) s"
+          tar -xzf prepared/files.tgz -C "$OE_DATA_DIR"
+          cd backend
+          nohup python -m app > "$RUNNER_TEMP/python.log" 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
+          for _ in $(seq 300); do curl -fs http://127.0.0.1:8000/api/health > /dev/null && exit 0; sleep 2; done
+          tail -n 100 "$RUNNER_TEMP/python.log"; exit 1
+      # A wrong order planted in one module, which the generated cases have to find.
+      - name: A planted fault is found
+        id: planted
+        run: |
+          sed -i 's/ORDER BY r.created_at DESC LIMIT/ORDER BY r.created_at ASC LIMIT/' rust/modules/rfi/src/lib.rs
+          git diff --stat --exit-code rust/modules && { echo "nothing was planted"; exit 1; }
+          python rust/sync_modules.py > /dev/null
+          (cd rust && cargo build --release --locked -q -p oe-server)
+          git checkout -q rust/modules
+          code=0
+          python rust/compare/compare.py --auto --server rust/target/release/oe-server \
+            --report "$RUNNER_TEMP/report/planted.json" > "$RUNNER_TEMP/report/planted.txt" 2>&1 || code=$?
+          grep -E "^DIFFERENT|^\{|cannot compare|Error" "$RUNNER_TEMP/report/planted.txt" | head -30
+          [ "$code" = 1 ] && grep -q "^DIFFERENT  /api/v1/rfi/" "$RUNNER_TEMP/report/planted.txt"
+      - name: Ported routes against Python
+        id: compare
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        run: |
+          (cd rust && cargo build --release --locked -q -p oe-server)
+          code=0
+          python rust/compare/compare.py --auto --server rust/target/release/oe-server \
+            --report "$RUNNER_TEMP/report/auto_compare.json" > "$RUNNER_TEMP/report/auto_compare.txt" 2>&1 || code=$?
+          grep -E "^DIFFERENT|^UNSTABLE|^no generated|^\{|cannot compare|Error" "$RUNNER_TEMP/report/auto_compare.txt" | head -150
+          exit $code
+      - name: Every read route, Python twice
+        id: sweep
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        run: |
+          python rust/compare/auto_run.py --log "$RUNNER_TEMP/python.log" --report "$RUNNER_TEMP/report/auto_cases_report.json"
+      - name: Python log
+        if: ${{ failure() }}
+        run: tail -n 100 "$RUNNER_TEMP/python.log" || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ !cancelled() }}
         with:
-          name: demo-rows
-          path: rows.txt
-          retention-days: 7
+          name: rust-auto-cases
+          path: ${{ runner.temp }}/report
+          retention-days: 14
