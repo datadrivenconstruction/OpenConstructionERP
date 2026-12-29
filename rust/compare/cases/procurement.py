@@ -99,7 +99,7 @@ async def invoices(world: World) -> None:
     await invoice(world, "R-1", "approved", "100.10", purchase_order_id=FULL)
     await invoice(world, "R-2", "paid", "50", currency_code=" eur ", metadata=json.dumps({"po_id": FULL}))
     credit = json.dumps({"einvoice": {"type_code": "381"}})
-    await invoice(world, "R-3", "pending", "25.05", purchase_order_id=FULL, metadata=credit)
+    await invoice(world, "R-3", "approved", "25.05", purchase_order_id=FULL, metadata=credit)
     await invoice(world, "R-4", "sent", "7", purchase_order_id=FULL, currency_code="")
     await invoice(world, "R-5", "sent", "999", purchase_order_id=FULL, currency_code="USD")
     await invoice(world, "R-6", "draft", "999", purchase_order_id=FULL)
