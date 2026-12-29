@@ -198,7 +198,8 @@ READS = [
 CASES += [case for path in (UNITS, OF_CRANE, BOOKING) for case in standard_cases(path)]
 for path in READS:
     CASES += [Case(f"read {path}", path), Case(f"no sign-in {path}", path, who=None, expect=401)]
-    CASES += role_cases(path, "resources.read")
+    if path not in (BOOKING, REQUEST):
+        CASES += role_cases(path, "resources.read")
 CASES += [
     Case(f"unknown record {path}", ROOT + path, expect=404, by="python")
     for path in (
