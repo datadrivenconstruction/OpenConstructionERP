@@ -309,6 +309,7 @@ async def seed_projects(world: World) -> None:
     for name, owner, more in (
         ("shared", "ben", {}),
         ("own", "lead", {}),
+        ("mine", "ann", {}),
         ("foreign", "ben", {}),
         ("company", "ben", {"legal_entity_id": other}),
         ("archived", "lead", {"status": "archived"}),
