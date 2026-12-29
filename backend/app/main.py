@@ -705,7 +705,7 @@ def warm_manifest_caches() -> float:
     def packs() -> None:
         from app.core.partner_pack import discovery
 
-        for manifest in discovery.discover_packs():
+        for manifest in discovery.read_shipped_packs_ahead():
             manifest.to_public_dict()
 
     def regional() -> None:
@@ -5622,7 +5622,6 @@ def create_app() -> FastAPI:
             logger.info("Building the route table (one-off, before the port opens)")
             _warm_seconds = await warm_route_table(app)
             logger.info("Route table ready in %.1fs", _warm_seconds)
-            # Awaited: a dropped pack archive is unpacked on this scan, which must not race a request.
             logger.info("Manifests read in %.1fs", await asyncio.to_thread(warm_manifest_caches))
             # Every module is loaded and subscribed by now, so the dataflow graph built here is final.
             # Off the loop: the first /dataflow/map/ otherwise pays ~10 s on a cold process.

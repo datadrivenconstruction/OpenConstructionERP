@@ -204,6 +204,87 @@ class TestZipDiscovery:
         assert discover_packs() == []
 
 
+class TestUnpackingBesideOthers:
+    """Several processes can share one data dir, and packs can be dropped while they run."""
+
+    def test_the_pack_appears_complete_or_not_at_all(self, data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        packs = data_dir / "packs"
+        packs.mkdir()
+        (packs / "zip-pack.zip").write_bytes(_make_pack_zip_bytes("zip-pack"))
+        real_extract, seen_midway = discovery_mod.safe_extract_all, []
+
+        def extract(zf: zipfile.ZipFile, dest: Path) -> None:
+            real_extract(zf, dest)
+            # Unpacked, not published yet: another process looking now sees the folder scan only.
+            assert dest.parent == packs, "a rename is one step only inside one folder tree"
+            monkeypatch.setattr(discovery_mod, "_extract_dropped_zip", lambda *_a: None)
+            seen_midway.append([m.slug for m in discovery_mod._discover_data_dir_packs()])
+
+        monkeypatch.setattr(discovery_mod, "safe_extract_all", extract)
+        assert [m.slug for m in discover_packs()] == ["zip-pack"]
+        assert seen_midway == [[]]
+        assert sorted(p.name for p in packs.iterdir()) == ["zip-pack", "zip-pack.zip"]
+
+    def test_the_process_that_comes_second_uses_the_published_pack(
+        self, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        packs = data_dir / "packs"
+        packs.mkdir()
+        (packs / "zip-pack.zip").write_bytes(_make_pack_zip_bytes("zip-pack"))
+        real_extract = discovery_mod.safe_extract_all
+
+        def extract(zf: zipfile.ZipFile, dest: Path) -> None:
+            real_extract(zf, dest)
+            _write_folder_pack(packs, "zip-pack")
+
+        monkeypatch.setattr(discovery_mod, "safe_extract_all", extract)
+        assert [m.slug for m in discover_packs()] == ["zip-pack"]
+        assert sorted(p.name for p in (packs / "zip-pack").iterdir()) == ["logo.svg", "manifest.json"]
+        assert sorted(p.name for p in packs.iterdir()) == ["zip-pack", "zip-pack.zip"]
+
+    def test_a_file_held_for_a_moment_does_not_lose_the_pack(
+        self, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real_rename, refused = discovery_mod.os.rename, []
+
+        def rename(src: Path, dst: Path) -> None:
+            if len(refused) < 2:
+                refused.append(dst)
+                raise PermissionError("held")
+            real_rename(src, dst)
+
+        monkeypatch.setattr(discovery_mod.os, "rename", rename)
+        monkeypatch.setattr(discovery_mod.time, "sleep", lambda _s: None)
+        assert install_dropped_zip(_make_pack_zip_bytes("held")).slug == "held"
+        assert len(refused) == 2
+
+    def test_reading_ahead_at_boot_leaves_the_drop_folder_alone(self, data_dir: Path) -> None:
+        packs = data_dir / "packs"
+        packs.mkdir()
+        (packs / "zip-pack.zip").write_bytes(_make_pack_zip_bytes("zip-pack"))
+        discovery_mod.read_shipped_packs_ahead()
+        assert [p.name for p in packs.iterdir()] == ["zip-pack.zip"]
+        # Dropped after boot, before anybody asked.
+        _write_folder_pack(packs, "late-pack")
+        assert [m.slug for m in discover_packs()] == ["late-pack", "zip-pack"]
+
+    def test_what_was_read_ahead_is_used_once(self, data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        reads: list[int] = []
+        shipped = PartnerPackManifest.model_validate(_manifest_dict("shipped"))
+        monkeypatch.setattr(discovery_mod, "_discover_filesystem_packs", lambda: reads.append(1) or [shipped])
+        discovery_mod.read_shipped_packs_ahead()
+        assert [m.slug for m in discover_packs()] == ["shipped"]
+        assert len(reads) == 1
+        discover_packs.cache_clear()
+        assert [m.slug for m in discover_packs()] == ["shipped"]
+        assert len(reads) == 2
+        discover_packs.cache_clear()
+        discovery_mod.read_shipped_packs_ahead()
+        reset_cache()
+        discover_packs()
+        assert len(reads) == 4, "a reset drops what was read ahead"
+
+
 # ── 3. install_dropped_zip (the endpoint's core) ──────────────────────────────
 
 

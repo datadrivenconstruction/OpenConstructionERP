@@ -32,6 +32,7 @@ from __future__ import annotations
 import importlib.util
 import logging
 import os
+import time
 import zipfile
 from functools import lru_cache
 from importlib import resources
@@ -339,6 +340,39 @@ def _manifest_dir_in(root: Path) -> Path | None:
     return None
 
 
+def _new_staging_dir(packs_dir: Path) -> Path:
+    """A folder to unpack into, beside its destination; the leading dot keeps every scan out of it."""
+    import tempfile
+
+    packs_dir.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=".unpacking-", dir=packs_dir))
+
+
+def _publish_pack(pack_root: Path, target: Path) -> bool:
+    """Rename an unpacked pack to its final name in one step, so no reader ever sees half of it.
+
+    Returns ``False`` when the name is taken, which includes another process
+    having published the same pack first.
+    """
+    for attempt in range(5):
+        if target.exists():
+            return False
+        try:
+            os.rename(pack_root, target)
+            return True
+        except PermissionError:
+            # Windows: a virus scanner may still hold a file that was just written.
+            if attempt < 4:
+                time.sleep(0.1)
+                continue
+            raise
+        except OSError:
+            if target.exists():
+                return False
+            raise
+    return False
+
+
 def _extract_dropped_zip(zip_path: Path, packs_dir: Path) -> None:
     """Safely extract a dropped ``<slug>.zip`` into ``<packs_dir>/<slug>/``.
 
@@ -360,10 +394,10 @@ def _extract_dropped_zip(zip_path: Path, packs_dir: Path) -> None:
         return
 
     import shutil
-    import tempfile
 
-    staging = Path(tempfile.mkdtemp(prefix="oe_pack_extract_"))
+    staging: Path | None = None
     try:
+        staging = _new_staging_dir(packs_dir)
         with zipfile.ZipFile(zip_path) as zf:
             safe_extract_all(zf, staging)
         pack_root = resolve_single_top_level(staging)
@@ -377,16 +411,15 @@ def _extract_dropped_zip(zip_path: Path, packs_dir: Path) -> None:
         if _load_data_dir_manifest(pack_root / DATA_DIR_MANIFEST_FILENAME) is None:
             logger.warning("Dropped pack zip %s has an invalid manifest; ignoring.", zip_path)
             return
-        # Atomic move into the scanned location under the zip's stem.
-        packs_dir.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(pack_root), str(target))
-        logger.info("Extracted dropped partner pack %s -> %s", zip_path.name, target)
+        if _publish_pack(pack_root, target):
+            logger.info("Extracted dropped partner pack %s -> %s", zip_path.name, target)
     except UnsafeArchiveError as exc:
         logger.warning("Refusing to extract unsafe dropped pack %s: %s", zip_path, exc)
     except Exception as exc:  # noqa: BLE001 - a bad drop must never crash discovery
         logger.warning("Failed to extract dropped pack %s: %s", zip_path, exc)
     finally:
-        shutil.rmtree(staging, ignore_errors=True)
+        if staging is not None:
+            shutil.rmtree(staging, ignore_errors=True)
 
 
 def _discover_data_dir_packs(data_dir: Path | None = None) -> list[PartnerPackManifest]:
@@ -464,7 +497,6 @@ def install_dropped_zip(zip_bytes: bytes, data_dir: Path | None = None) -> Partn
     """
     import io
     import shutil
-    import tempfile
 
     bio = io.BytesIO(zip_bytes)
     if not zipfile.is_zipfile(bio):
@@ -472,7 +504,7 @@ def install_dropped_zip(zip_bytes: bytes, data_dir: Path | None = None) -> Partn
     bio.seek(0)
 
     packs_dir = _data_dir_packs_dir(data_dir)
-    staging = Path(tempfile.mkdtemp(prefix="oe_pack_install_"))
+    staging = _new_staging_dir(packs_dir)
     try:
         with zipfile.ZipFile(bio) as zf:
             try:
@@ -492,18 +524,38 @@ def install_dropped_zip(zip_bytes: bytes, data_dir: Path | None = None) -> Partn
             raise PackInstallError(f"{DATA_DIR_MANIFEST_FILENAME} is not a valid partner-pack manifest: {exc}") from exc
 
         target = packs_dir / manifest.slug
-        if target.exists():
+        if not _publish_pack(pack_root, target):
             # Don't clobber an existing same-slug pack - make the conflict explicit.
             raise PackInstallError(
                 f"a pack with slug '{manifest.slug}' is already installed; remove it first or rename this one"
             )
 
-        packs_dir.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(pack_root), str(target))
         logger.info("Installed uploaded partner pack '%s' -> %s", manifest.slug, target)
         return manifest
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+
+
+# The shipped and pip-installed packs, read at boot for the first ``discover_packs()`` to use once.
+_read_ahead: list[PartnerPackManifest] | None = None
+
+
+def _discover_shipped_packs() -> list[PartnerPackManifest]:
+    """Repo and pip packs, lowest precedence first."""
+    return [*_discover_filesystem_packs(), *_discover_entrypoint_packs()]
+
+
+def read_shipped_packs_ahead() -> list[PartnerPackManifest]:
+    """Read the packs that cannot change while the server runs, before anybody asks.
+
+    The drop folder is left to the first ``discover_packs()``: a pack dropped after
+    boot is still found, and processes that boot together do not unpack the same zip.
+    """
+    global _read_ahead
+    if discover_packs.cache_info().currsize:
+        return discover_packs()
+    _read_ahead = _discover_shipped_packs()
+    return _read_ahead
 
 
 @lru_cache(maxsize=1)
@@ -526,9 +578,9 @@ def discover_packs() -> list[PartnerPackManifest]:
     # entry-points - so a pip-installed pack always wins on a slug collision.
     for manifest in _discover_data_dir_packs():
         by_slug[manifest.slug] = manifest
-    for manifest in _discover_filesystem_packs():
-        by_slug[manifest.slug] = manifest
-    for manifest in _discover_entrypoint_packs():
+    global _read_ahead
+    shipped, _read_ahead = _read_ahead, None
+    for manifest in _discover_shipped_packs() if shipped is None else shipped:
         by_slug[manifest.slug] = manifest
 
     manifests = sorted(by_slug.values(), key=lambda m: m.slug)
@@ -814,6 +866,8 @@ def pack_carries_file(slug: str, relpath: str) -> bool:
 
 def reset_cache() -> None:
     """Reset the discovery caches. Used by tests and the apply service."""
+    global _read_ahead
+    _read_ahead = None
     discover_packs.cache_clear()
     _get_active_pack_cached.cache_clear()
     _scan_entry_points.cache_clear()
