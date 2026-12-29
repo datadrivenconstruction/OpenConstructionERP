@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import ExpiredSignatureError, PyJWTError
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import HTTPConnection
 
@@ -301,6 +301,11 @@ async def reject_revoked_session(
             )
         )
     ).first()
+    _refuse_revoked_session(row, sid, user_id)
+
+
+def _refuse_revoked_session(row: Any, sid: str, user_id: _uuid.UUID) -> None:
+    """The verdict of :func:`reject_revoked_session` on the row it read, ``None`` when there is none."""
     if row is None:
         # The fail-open path. It is logged because its three causes are only
         # separable by how often it fires: a restore from backup produces a
@@ -321,6 +326,29 @@ async def reject_revoked_session(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="This session has been signed out. Please log in again.",
         )
+
+
+async def _load_caller(session: AsyncSession, user_id: _uuid.UUID, sid: str | None) -> tuple["User | None", Any]:
+    """The user row and the session row a token names, in one round trip.
+
+    The session is matched on its owner as well as its ``sid``, as in
+    :func:`reject_revoked_session`; ``None`` stands for a row that is not there.
+    """
+    from app.modules.users.models import User as _UserModel
+    from app.modules.users.models import UserSession
+
+    if not sid:
+        return await session.get(_UserModel, user_id), None
+    row = (
+        await session.execute(
+            select(_UserModel, UserSession.sid, UserSession.revoked_at)
+            .outerjoin(UserSession, and_(UserSession.user_id == _UserModel.id, UserSession.sid == sid))
+            .where(_UserModel.id == user_id)
+        )
+    ).first()
+    if row is None:
+        return None, None
+    return row[0], None if row.sid is None else row
 
 
 # Key in the ASGI scope, so the entry is born and dies with one HTTP request.
@@ -388,10 +416,9 @@ async def get_current_user_payload(
         try:
             from uuid import UUID
 
-            from app.modules.users.models import User as _UserModel
-
+            sid = payload.get("sid")
             async with async_session_factory() as session:
-                user = await session.get(_UserModel, UUID(str(user_sub)))
+                user, session_row = await _load_caller(session, UUID(str(user_sub)), sid)
                 if user is None or not user.is_active:
                     raise HTTPException(
                         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -402,7 +429,8 @@ async def get_current_user_payload(
                 payload["permissions"] = permission_registry.get_role_permissions(user.role)
 
                 reject_token_issued_before_password_change(iat, user.password_changed_at)
-                await reject_revoked_session(session, payload.get("sid"), user.id)
+                if sid:
+                    _refuse_revoked_session(session_row, sid, user.id)
         except HTTPException:
             raise
         except Exception:
@@ -466,8 +494,6 @@ async def verify_user_exists_and_active(
     """
     from uuid import UUID
 
-    from app.modules.users.models import User as _UserModel
-
     try:
         uid = UUID(str(user_sub))
     except (TypeError, ValueError) as exc:
@@ -477,14 +503,15 @@ async def verify_user_exists_and_active(
         ) from exc
 
     async with async_session_factory() as session:
-        user = await session.get(_UserModel, uid)
+        user, session_row = await _load_caller(session, uid, session_id)
         if user is None or not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User not found or inactive",
             )
         reject_token_issued_before_password_change(issued_at, user.password_changed_at)
-        await reject_revoked_session(session, session_id, user.id)
+        if session_id:
+            _refuse_revoked_session(session_row, session_id, user.id)
         return user
 
 

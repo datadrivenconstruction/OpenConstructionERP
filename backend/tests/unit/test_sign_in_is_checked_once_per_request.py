@@ -7,7 +7,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from typing import Annotated, Any
+from typing import Annotated, Any, NamedTuple
 
 import pytest
 from fastapi import Depends, FastAPI
@@ -17,6 +17,12 @@ from starlette.requests import Request
 import app.dependencies as deps
 from app.config import get_settings
 from app.modules.users.service import create_access_token
+
+
+class _Row(NamedTuple):
+    user: Any
+    sid: str
+    revoked_at: datetime | None
 
 
 class _Store:
@@ -42,8 +48,9 @@ class _Store:
     async def get(self, _model: Any, key: uuid.UUID) -> Any:
         return self.user if key == self.user.id else None
 
-    async def execute(self, _stmt: Any) -> Any:
-        row = SimpleNamespace(sid="s1", revoked_at=self.revoked_at)
+    async def execute(self, stmt: Any) -> Any:
+        asked_for_me = self.user.id in stmt.compile().params.values()
+        row = _Row(self.user, "s1", self.revoked_at) if asked_for_me else None
         return SimpleNamespace(first=lambda: row)
 
 
