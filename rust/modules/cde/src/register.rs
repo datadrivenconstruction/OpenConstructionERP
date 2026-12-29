@@ -204,12 +204,8 @@ async fn visible(ctx: &Ctx, user: &Principal, container: &str) -> Result<Contain
     let row = row.ok_or_else(|| missing("Document container not found"))?;
     projects::check(&ctx.pool, &row.project_id, user, Rule::Shared).await?;
     if let (true, Some(org)) = (row.cde_state == "wip", row.owner_org_id.as_deref()) {
-        let seen: Option<bool> = sqlx::query_scalar(SEES_ORG)
-            .bind(&row.project_id)
-            .bind(&user.id)
-            .bind(org)
-            .fetch_one(&ctx.pool)
-            .await?;
+        let seen: Option<bool> =
+            sqlx::query_scalar(SEES_ORG).bind(&row.project_id).bind(&user.id).bind(org).fetch_one(&ctx.pool).await?;
         if seen != Some(true) {
             return Err(missing("Not found"));
         }
@@ -439,24 +435,55 @@ pub(crate) async fn stats(ctx: Ctx, user: Principal) -> Outcome {
 
 /// The milestones of `cde/readiness.py`: key, label, weight, hint.
 const SIGNALS: [(&str, &str, u32, &str); 9] = [
-    ("containers_created", "Information containers created", 2,
-     "Add your first document containers so the CDE holds real work."),
-    ("structured_naming", "Structured naming in use", 2,
-     "Give containers an originator and breakdown code, not just a free-text title."),
-    ("suitability_assigned", "Suitability codes assigned", 2,
-     "Tag containers with a suitability code so their status and purpose are explicit."),
-    ("classification_used", "Classification applied", 1,
-     "Classify containers so information can be found and reported by system."),
-    ("shared_reached", "Work shared beyond WIP", 2,
-     "Move a checked container out of WIP into the shared area (Gate A)."),
-    ("published_reached", "A container published", 3,
-     "Approve a shared container into the published state (Gate B)."),
-    ("gate_signed", "Gate crossings signed off", 2,
-     "Record an approver signature when promoting a container so sign-off is accountable."),
-    ("revision_controlled", "Revisions versioned", 2,
-     "Issue more than one revision of a container so change history is kept."),
-    ("lifecycle_archived", "Full lifecycle exercised", 1,
-     "Archive a superseded container so the whole WIP-to-archive path is proven."),
+    (
+        "containers_created",
+        "Information containers created",
+        2,
+        "Add your first document containers so the CDE holds real work.",
+    ),
+    (
+        "structured_naming",
+        "Structured naming in use",
+        2,
+        "Give containers an originator and breakdown code, not just a free-text title.",
+    ),
+    (
+        "suitability_assigned",
+        "Suitability codes assigned",
+        2,
+        "Tag containers with a suitability code so their status and purpose are explicit.",
+    ),
+    (
+        "classification_used",
+        "Classification applied",
+        1,
+        "Classify containers so information can be found and reported by system.",
+    ),
+    (
+        "shared_reached",
+        "Work shared beyond WIP",
+        2,
+        "Move a checked container out of WIP into the shared area (Gate A).",
+    ),
+    ("published_reached", "A container published", 3, "Approve a shared container into the published state (Gate B)."),
+    (
+        "gate_signed",
+        "Gate crossings signed off",
+        2,
+        "Record an approver signature when promoting a container so sign-off is accountable.",
+    ),
+    (
+        "revision_controlled",
+        "Revisions versioned",
+        2,
+        "Issue more than one revision of a container so change history is kept.",
+    ),
+    (
+        "lifecycle_archived",
+        "Full lifecycle exercised",
+        1,
+        "Archive a superseded container so the whole WIP-to-archive path is proven.",
+    ),
 ];
 
 #[derive(Serialize)]
@@ -500,12 +527,8 @@ fn evaluate(total: i64, met: [bool; 9]) -> Readiness {
         50..85 => "operational",
         _ => "mature",
     };
-    let next_actions = signals
-        .iter()
-        .filter(|s| !s.done)
-        .take(3)
-        .map(|s| Next { key: s.key, label: s.label, hint: s.hint })
-        .collect();
+    let next_actions =
+        signals.iter().filter(|s| !s.done).take(3).map(|s| Next { key: s.key, label: s.label, hint: s.hint }).collect();
     Readiness { score, level, total_containers: total, signals, next_actions }
 }
 
