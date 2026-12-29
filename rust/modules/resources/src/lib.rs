@@ -1,4 +1,4 @@
-//! People and machines: their certificates, their links to each other, and the skills on file.
+//! People and machines: the register, their certificates, links, skills, calendars and bookings.
 //!
 //! Every order ends in a unique column. Python leaves certificates and links in the order the
 //! database finds them in, which is the order they were entered in until one is changed.
@@ -7,6 +7,7 @@ use oe_core::{Ctx, Module, Outcome, Principal, Reply, Stop, ask::Select, stored:
 use time::{Date, Duration, OffsetDateTime};
 
 mod generated;
+mod reads;
 
 use generated::{
     CertificationResponse, ListCertificationsForResource, ListExpiringCertifications, ListLinksForResource, ListSkills,
@@ -15,7 +16,7 @@ use generated::{
 
 #[must_use]
 pub fn module() -> Module {
-    generated::declare(Module::new("resources"))
+    reads::declare(generated::declare(Module::new("resources")))
 }
 
 const OF_RESOURCE: &str = concat!(
