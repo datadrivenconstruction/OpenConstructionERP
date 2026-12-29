@@ -177,6 +177,16 @@ async def test_listing_hides_entries_of_projects_the_caller_cannot_reach() -> No
     assert "project_id IN" not in open_
 
 
+@pytest.fixture(autouse=True)
+def _no_row_lock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The records here are plain objects; the lock is covered on PostgreSQL."""
+
+    async def _noop(*_args: object) -> None:
+        return None
+
+    monkeypatch.setattr("app.modules.win_loss.service.lock_current_row", _noop)
+
+
 def _service_with_entry(version: int, *, update_error: Exception | None = None):
     import uuid
     from contextlib import asynccontextmanager

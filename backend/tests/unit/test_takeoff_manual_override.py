@@ -39,6 +39,16 @@ from app.modules.takeoff.service import (
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _no_row_lock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The records here are plain objects; the lock is covered on PostgreSQL."""
+
+    async def _noop(*_args: object) -> None:
+        return None
+
+    monkeypatch.setattr("app.modules.takeoff.service.lock_current_row", _noop)
+
+
 class _MeasurementStub:
     """Minimal TakeoffMeasurement stand-in for update_measurement tests."""
 

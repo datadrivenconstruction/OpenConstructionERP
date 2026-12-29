@@ -122,6 +122,16 @@ async def test_low_rating_warning_only_for_ones() -> None:
     assert res[0].passed
 
 
+@pytest.fixture(autouse=True)
+def _no_row_lock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The records here are plain objects; the lock is covered on PostgreSQL."""
+
+    async def _noop(*_args: object) -> None:
+        return None
+
+    monkeypatch.setattr("app.modules.bid_no_bid.service.lock_current_row", _noop)
+
+
 class _FakeRepo:
     def __init__(self) -> None:
         self.added: list[Any] = []

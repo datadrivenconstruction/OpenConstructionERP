@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import get_locale
+from app.core.optimistic_lock import lock_current_row
 from app.core.validation.engine import validation_engine
 from app.dependencies import accessible_project_ids, verify_project_access
 from app.modules.win_loss.analytics import dominant_currency, price_gap, shown_price, size_band, summarize
@@ -121,6 +122,7 @@ class WinLossService:
 
     async def update(self, entry_id: uuid.UUID, data: BidOutcomeUpdate, user_id: str) -> BidOutcome:
         entry = await self.get_for_user(entry_id, user_id)
+        await lock_current_row(self.session, entry)
         fields = data.model_dump(exclude_unset=True)
         expected = fields.pop("version", None)
         if expected is not None and expected != entry.version:

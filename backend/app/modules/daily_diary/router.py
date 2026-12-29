@@ -37,7 +37,7 @@ from app.core.offline_merge import (
     merge_audit_page,
     stamp_client_op_id,
 )
-from app.core.optimistic_lock import bump, check_version, resolve_expected_version
+from app.core.optimistic_lock import bump, check_version, lock_current_row, resolve_expected_version
 from app.core.validation.messages import translate
 from app.dependencies import (
     CurrentUserId,
@@ -210,6 +210,7 @@ async def update_diary(
     """Update a diary. A stale ``If-Match`` (or body ``version``) answers 409 with the current row."""
     existing = await service.get_diary(diary_id)
     await verify_project_access(existing.project_id, user_id, session)
+    await lock_current_row(session, existing)
     check_version(
         existing.version,
         resolve_expected_version(if_match, data.version),
@@ -233,6 +234,7 @@ async def merge_diary(
     """Apply a conflict resolution made on a device against the current version."""
     diary = await service.get_diary(diary_id)
     await verify_project_access(diary.project_id, user_id, session)
+    await lock_current_row(session, diary)
     if diary.status in ("signed", "archived"):
         await service.update_diary(diary_id, DailyDiaryUpdate())  # raises the signed-immutable 409
     version, merged = await apply_merge(
@@ -649,6 +651,7 @@ async def update_entry(
     existing = await service.get_entry(entry_id)
     diary = await service.get_diary(existing.diary_id)
     await verify_project_access(diary.project_id, user_id, session)
+    await lock_current_row(session, existing)
     check_version(
         existing.version,
         resolve_expected_version(if_match, data.version),
@@ -673,6 +676,7 @@ async def merge_entry(
     entry = await service.get_entry(entry_id)
     diary = await service._assert_entry_diary_mutable(entry)  # noqa: SLF001
     await verify_project_access(diary.project_id, user_id, session)
+    await lock_current_row(session, entry)
     version, merged = await apply_merge(
         session,
         entry,

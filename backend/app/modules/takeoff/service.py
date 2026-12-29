@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.events import publish_after_commit
 from app.core.heavy_work import heavy_slot
 from app.core.i18n import get_locale, t
+from app.core.optimistic_lock import lock_current_row
 from app.core.unit_conversion import unit_dimension
 from app.core.validation.messages import translate
 from app.modules.boq.link_quantity import LinkedQuantity, plan_linked_quantity, write_linked_quantity
@@ -3491,6 +3492,7 @@ class TakeoffService:
             item = await self.get_measurement(measurement_id)
         else:
             item = existing
+        await lock_current_row(self.session, item)
 
         fields = data.model_dump(exclude_unset=True)
         # Optimistic lock: a stale version means someone else changed the row

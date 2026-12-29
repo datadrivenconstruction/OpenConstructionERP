@@ -43,7 +43,7 @@ from app.core.offline_merge import (
     merge_audit_page,
     stamp_client_op_id,
 )
-from app.core.optimistic_lock import bump, check_version, resolve_expected_version
+from app.core.optimistic_lock import bump, check_version, lock_current_row, resolve_expected_version
 from app.core.photo_evidence import (
     build_evidence_record,
     parse_device_capture,
@@ -411,6 +411,7 @@ async def update_item(
     """Update a punch item. A stale ``If-Match`` (or body ``version``) answers 409 with the current row."""
     existing = await service.get_item(item_id)
     await verify_project_access(existing.project_id, str(user_id), session)
+    await lock_current_row(session, existing)
     check_version(
         existing.version,
         resolve_expected_version(if_match, data.version),
@@ -434,6 +435,7 @@ async def merge_item(
     """Apply a conflict resolution made on a device against the current version."""
     item = await service.get_item(item_id)
     await verify_project_access(item.project_id, str(user_id), session)
+    await lock_current_row(session, item)
     _check_merged_photos(data.fields.get("photos"), item.photos or [])
     version, merged = await apply_merge(
         session,

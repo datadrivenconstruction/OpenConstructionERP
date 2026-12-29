@@ -34,7 +34,7 @@ from app.core.offline_merge import (
     merge_audit_page,
     stamp_client_op_id,
 )
-from app.core.optimistic_lock import bump, check_version, resolve_expected_version
+from app.core.optimistic_lock import bump, check_version, lock_current_row, resolve_expected_version
 from app.core.party_names import resolve_party_names
 from app.dependencies import CurrentUserId, RequirePermission, SessionDep, verify_project_access
 from app.modules.inspections.models import QualityInspection
@@ -327,6 +327,7 @@ async def update_inspection(
     """Update an inspection. A stale ``If-Match`` (or body ``version``) answers 409 with the current row."""
     existing = await service.get_inspection(inspection_id)
     await verify_project_access(existing.project_id, str(user_id), session)
+    await lock_current_row(session, existing)
     check_version(
         existing.version,
         resolve_expected_version(if_match, data.version),
@@ -350,6 +351,7 @@ async def merge_inspection(
     """Apply a conflict resolution made on a device against the current version."""
     inspection = await service.get_inspection(inspection_id)
     await verify_project_access(inspection.project_id, str(user_id), session)
+    await lock_current_row(session, inspection)
     if inspection.status == "completed":
         raise HTTPException(status_code=400, detail=f"Cannot edit an inspection with status '{inspection.status}'")
     version, merged = await apply_merge(

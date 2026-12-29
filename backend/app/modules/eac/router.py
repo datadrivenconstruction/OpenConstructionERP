@@ -32,6 +32,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit_log import log_activity
+from app.core.optimistic_lock import lock_current_row
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -1471,6 +1472,7 @@ async def update_block_graph(
     tenant_id = await _resolve_tenant_id(session, user_id)
     graph = await _load_graph_or_404(session, graph_id, tenant_id)
 
+    await lock_current_row(session, graph)
     if payload.expected_revision is not None and payload.expected_revision != graph.revision:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

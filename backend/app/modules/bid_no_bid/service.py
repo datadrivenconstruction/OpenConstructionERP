@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.optimistic_lock import lock_current_row
 from app.modules.bid_no_bid import logic
 from app.modules.bid_no_bid.logic import CRITERIA
 from app.modules.bid_no_bid.models import BidNoBidEvent, BidNoBidScorecard
@@ -162,12 +163,13 @@ class BidNoBidService:
 
     # ── edits ────────────────────────────────────────────────────────────
 
-    def _check_version(self, card: BidNoBidScorecard, version: int | None) -> None:
+    async def _check_version(self, card: BidNoBidScorecard, version: int | None) -> None:
+        await lock_current_row(self.session, card)
         if version is not None and version != card.version:
             raise _conflict("stale_revision", "The scorecard was changed by someone else since you loaded it.")
 
     async def update(self, card: BidNoBidScorecard, body: ScorecardUpdate, user_id: str | None) -> None:
-        self._check_version(card, body.version)
+        await self._check_version(card, body.version)
         changes: list[str] = []
         if body.weights is not None:
             card.weights = {**logic.clean_weights(card.weights), **body.weights}
@@ -200,7 +202,7 @@ class BidNoBidService:
         )  # fmt: skip
 
     async def decide(self, card: BidNoBidScorecard, body: DecideRequest, user_id: str | None) -> None:
-        self._check_version(card, body.version)
+        await self._check_version(card, body.version)
         findings = await evaluate(
             self.validation_input(card, body.decision, body.reason.strip()), target_id=str(card.id)
         )
@@ -233,7 +235,7 @@ class BidNoBidService:
         )  # fmt: skip
 
     async def set_outcome(self, card: BidNoBidScorecard, body: OutcomeRequest, user_id: str | None) -> None:
-        self._check_version(card, body.version)
+        await self._check_version(card, body.version)
         if card.decision != "bid":
             raise _conflict("not_bid", "An outcome can be recorded only for a tender that was bid.")
         outcome, note = body.outcome or "pending", body.note.strip()
