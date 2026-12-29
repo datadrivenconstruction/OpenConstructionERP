@@ -11,7 +11,7 @@ Endpoints:
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from app.dependencies import (
     CurrentUserId,
@@ -24,7 +24,7 @@ from app.modules.bid_management.legacy_adapter import LegacyRFQRoute
 from app.modules.rfq_bidding.boq_resources import boq_project_id
 from app.modules.rfq_bidding.workspace_schemas import (
     BudgetSplitResponse,
-    RequestTarget,
+    RequestTargetListResponse,
     WorkspaceResponse,
     WorkspaceSave,
     WorkspaceSaveResponse,
@@ -55,13 +55,20 @@ async def read_request_workspace(boq_id: uuid.UUID, user_id: CurrentUserId, sess
 
 @workspace_router.get(
     "/boq/{boq_id}/targets/",
-    response_model=list[RequestTarget],
+    response_model=RequestTargetListResponse,
     dependencies=[Depends(RequirePermission("rfq.read")), Depends(RequirePermission("tendering.read"))],
 )
-async def list_request_targets(boq_id: uuid.UUID, user_id: CurrentUserId, session: SessionDep) -> list[RequestTarget]:
+async def list_request_targets(
+    boq_id: uuid.UUID,
+    user_id: CurrentUserId,
+    session: SessionDep,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
+) -> RequestTargetListResponse:
     """The RFQs and tender packages that can still take lines of this bill."""
     await _verify_boq_access(session, boq_id, user_id)
-    return await RequestWorkspaceService(session).targets(boq_id)
+    items, total = await RequestWorkspaceService(session).targets(boq_id, offset=offset, limit=limit)
+    return RequestTargetListResponse(items=items, total=total, offset=offset, limit=limit)
 
 
 @workspace_router.get(

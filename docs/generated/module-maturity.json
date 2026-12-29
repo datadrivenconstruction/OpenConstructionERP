@@ -15,7 +15,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 19,
-   "test_files": 15,
+   "test_files": 16,
    "api_test_files": 8,
    "e2e_specs": 9
   },
@@ -224,7 +224,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 72,
-   "test_files": 36,
+   "test_files": 37,
    "api_test_files": 5,
    "e2e_specs": 1
   },
@@ -279,7 +279,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 200,
-   "test_files": 607,
+   "test_files": 608,
    "api_test_files": 85,
    "e2e_specs": 23
   },
@@ -598,7 +598,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 153,
-   "test_files": 220,
+   "test_files": 221,
    "api_test_files": 4,
    "e2e_specs": 4
   },
@@ -686,7 +686,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 93,
-   "test_files": 105,
+   "test_files": 106,
    "api_test_files": 4,
    "e2e_specs": 0
   },
@@ -1786,7 +1786,7 @@
    "category": "project_controls",
    "auto_install": true,
    "endpoints": 13,
-   "test_files": 10,
+   "test_files": 11,
    "api_test_files": 0,
    "e2e_specs": 1
   },
@@ -2248,7 +2248,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 65,
-   "test_files": 937,
+   "test_files": 940,
    "api_test_files": 261,
    "e2e_specs": 43
   },
@@ -2456,8 +2456,8 @@
    "maturity": "beta",
    "category": "enterprise",
    "auto_install": false,
-   "endpoints": 27,
-   "test_files": 37,
+   "endpoints": 29,
+   "test_files": 38,
    "api_test_files": 5,
    "e2e_specs": 0
   },
@@ -2709,8 +2709,8 @@
    "maturity": "beta",
    "category": "business",
    "auto_install": true,
-   "endpoints": 50,
-   "test_files": 8,
+   "endpoints": 56,
+   "test_files": 9,
    "api_test_files": 0,
    "e2e_specs": 0
   },
@@ -2765,7 +2765,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 121,
-   "test_files": 83,
+   "test_files": 84,
    "api_test_files": 1,
    "e2e_specs": 1
   },
@@ -2874,8 +2874,8 @@
    "maturity": "stable",
    "category": "core",
    "auto_install": true,
-   "endpoints": 112,
-   "test_files": 107,
+   "endpoints": 114,
+   "test_files": 108,
    "api_test_files": 15,
    "e2e_specs": 5
   },
@@ -2974,7 +2974,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 96,
-   "test_files": 1015,
+   "test_files": 1017,
    "api_test_files": 304,
    "e2e_specs": 20
   },

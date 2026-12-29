@@ -247,6 +247,15 @@ class RequestTarget(BaseModel):
     via_addendum: bool
 
 
+class RequestTargetListResponse(BaseModel):
+    """Paginated list of the requests that can still take lines of a bill."""
+
+    items: list[RequestTarget]
+    total: int
+    offset: int
+    limit: int
+
+
 class BudgetContract(BaseModel):
     """The share of the budget one request takes."""
 
