@@ -104584,11 +104584,16 @@
             {
               "name": "count",
               "type": "int | None",
-              "description": "Records of the declared entities in the project"
+              "description": "Records of the declared entities in the project; null when one could not be read"
             },
             {
               "name": "counts",
               "type": "dict[str, int]"
+            },
+            {
+              "name": "state",
+              "type": "str",
+              "description": "ok|unknown (a number of this module could not be read)"
             }
           ]
         },
