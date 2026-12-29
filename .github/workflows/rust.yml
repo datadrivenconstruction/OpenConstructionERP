@@ -43,7 +43,7 @@ jobs:
   rust:
     name: Rust checks and comparison with Python
     concurrency:
-      group: erp-${{ github.ref_type == 'tag' && 'tag' || github.event_name }}-1
+      group: erp-rust-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '1') || endsWith(github.run_id, '2') || endsWith(github.run_id, '3')) && 1 || (endsWith(github.run_id, '4') || endsWith(github.run_id, '5') || endsWith(github.run_id, '6')) && 2 || 3 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
