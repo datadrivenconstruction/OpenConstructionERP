@@ -1,0 +1,3 @@
+/target/
+# Written by sync_modules.py from the directories under modules/.
+/crates/oe-modules/

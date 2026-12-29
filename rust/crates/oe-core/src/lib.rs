@@ -1,0 +1,23 @@
+//! Shared ground for the modules ported from the Python server.
+//!
+//! The rule behind every API here: when the Rust side cannot be certain that it would give
+//! the answer Python gives, it returns [`Stop::Forward`] and Python answers instead.
+
+pub mod answer;
+pub mod auth;
+pub mod config;
+pub mod language;
+pub mod module;
+pub mod money;
+pub mod net;
+pub mod page;
+pub mod permissions;
+pub mod text;
+
+pub use answer::{Outcome, Refusal, Reply, Stop};
+pub use auth::Principal;
+pub use config::Settings;
+pub use module::{Access, Ctx, Module, Route, State};
+pub use money::Money;
+pub use page::{Page, PageQuery};
+pub use permissions::Role;

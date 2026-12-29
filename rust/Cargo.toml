@@ -1,0 +1,48 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "modules/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+oe-core = { path = "crates/oe-core" }
+oe-modules = { path = "crates/oe-modules" }
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+base64 = "0.23"
+flate2 = "1.2"
+form_urlencoded = "1.2"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+hmac = "0.13"
+http = "1.6"
+http-body-util = "0.1.5"
+hyper = { version = "1.13", features = ["client", "server", "http1"] }
+hyper-util = { version = "0.1.22", features = ["client-legacy", "http1", "tokio"] }
+rust_decimal = { version = "1.43", default-features = false, features = ["std", "serde"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11"
+sqlx = { version = "0.9.1", default-features = false, features = ["derive", "postgres", "runtime-tokio", "tls-rustls-ring-native-roots", "time", "rust_decimal"] }
+time = "0.3.55"
+tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "time"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["ansi", "env-filter", "fmt"] }
+uuid = { version = "1.30", features = ["v4"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug = false
+
+[profile.test]
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

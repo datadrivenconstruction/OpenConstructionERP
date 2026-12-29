@@ -1,0 +1,97 @@
+//! Turns an answer into the response the Python middleware would send.
+
+use std::{io::Write, time::Duration};
+
+use axum::{body::Body, response::Response};
+use flate2::{Compression, write::GzEncoder};
+use http::{HeaderMap, HeaderValue, StatusCode, header};
+
+const COMPRESS_FROM: usize = 1024;
+
+pub struct Answer {
+    pub status: StatusCode,
+    pub headers: HeaderMap,
+    pub body: Vec<u8>,
+}
+
+pub struct About<'a> {
+    pub request: &'a HeaderMap,
+    pub request_id: &'a str,
+    pub language: &'static str,
+    pub took: Duration,
+}
+
+/// The id of a request: the caller's when it is well formed, a new one otherwise.
+pub fn request_id(headers: &HeaderMap) -> String {
+    let sent = headers.get("x-request-id").and_then(|value| value.to_str().ok()).map(str::trim);
+    let fine = |id: &&str| {
+        (1..=64).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    };
+    match sent.filter(fine) {
+        Some(id) => id.to_owned(),
+        None => uuid::Uuid::new_v4().simple().to_string()[..16].to_owned(),
+    }
+}
+
+/// `answer.headers` holds the fixed headers of the module plus those of the answer itself.
+pub fn build(answer: Answer, about: &About) -> Response {
+    let Answer { status, mut headers, mut body } = answer;
+    let gzip = about.request.get(header::ACCEPT_ENCODING).and_then(|value| value.to_str().ok());
+    if body.len() >= COMPRESS_FROM && gzip.is_some_and(|value| value.to_ascii_lowercase().contains("gzip")) {
+        let mut packed = GzEncoder::new(Vec::new(), Compression::new(6));
+        if packed.write_all(&body).is_ok()
+            && let Ok(packed) = packed.finish()
+        {
+            body = packed;
+            headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+            headers.insert(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+        }
+    }
+    headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    headers.insert(header::CONTENT_LENGTH, body.len().into());
+    headers.insert(header::CONTENT_LANGUAGE, HeaderValue::from_static(about.language));
+    for (name, value) in [
+        ("x-request-id", about.request_id.to_owned()),
+        ("x-response-time", format!("{:.3}s", about.took.as_secs_f64())),
+    ] {
+        if let Ok(value) = HeaderValue::from_str(&value) {
+            headers.insert(name, value);
+        }
+    }
+    let mut response = Response::new(Body::from(body));
+    *response.status_mut() = status;
+    *response.headers_mut() = headers;
+    response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn request_ids() {
+        let id = |value: &str| {
+            let mut headers = HeaderMap::new();
+            headers.insert("x-request-id", value.parse().unwrap());
+            request_id(&headers)
+        };
+        assert_eq!(id(" abc_1-2 "), "abc_1-2");
+        assert_eq!(id("bad id").len(), 16);
+        assert_eq!(id(&"a".repeat(65)).len(), 16);
+        assert_eq!(request_id(&HeaderMap::new()).len(), 16);
+    }
+
+    #[test]
+    fn compresses_long_answers_on_request() {
+        let mut request = HeaderMap::new();
+        request.insert(header::ACCEPT_ENCODING, HeaderValue::from_static("br, GZIP"));
+        let encoding = |size, request: &HeaderMap| {
+            let answer = Answer { status: StatusCode::OK, headers: HeaderMap::new(), body: vec![b' '; size] };
+            let about = About { request, request_id: "r", language: "en", took: Duration::ZERO };
+            build(answer, &about).headers().get(header::CONTENT_ENCODING).cloned()
+        };
+        assert_eq!(encoding(1024, &request).unwrap(), "gzip");
+        assert_eq!(encoding(1023, &request), None);
+        assert_eq!(encoding(1024, &HeaderMap::new()), None);
+    }
+}

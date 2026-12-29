@@ -1,0 +1,81 @@
+//! What a ported route can say: an answer, a refusal, or "let Python answer".
+
+use http::{HeaderName, HeaderValue, StatusCode, header};
+use serde::Serialize;
+
+/// The result of a ported route.
+pub type Outcome = Result<Reply, Stop>;
+
+/// A successful JSON answer.
+#[derive(Debug)]
+pub struct Reply {
+    pub status: StatusCode,
+    pub body: Vec<u8>,
+}
+
+impl Reply {
+    /// Answer 200 with `value` as compact JSON, the form Python writes.
+    pub fn json<T: Serialize>(value: &T) -> Outcome {
+        match serde_json::to_vec(value) {
+            Ok(body) => Ok(Self { status: StatusCode::OK, body }),
+            Err(_) => Err(Stop::Forward("the answer could not be written as JSON")),
+        }
+    }
+}
+
+/// A refusal in the error format of the API: `{"detail": "..."}`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Refusal {
+    pub status: StatusCode,
+    pub detail: String,
+    pub headers: Vec<(HeaderName, HeaderValue)>,
+}
+
+impl Refusal {
+    #[must_use]
+    pub fn new(status: StatusCode, detail: impl Into<String>) -> Self {
+        Self { status, detail: detail.into(), headers: Vec::new() }
+    }
+
+    /// 401 with a reason.
+    #[must_use]
+    pub fn unauthorized(detail: impl Into<String>) -> Self {
+        Self::new(StatusCode::UNAUTHORIZED, detail)
+    }
+
+    /// 401 for a request that carries no credentials.
+    #[must_use]
+    pub fn not_authenticated() -> Self {
+        let mut refusal = Self::unauthorized("Not authenticated");
+        refusal.headers.push((header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer")));
+        refusal
+    }
+
+    /// The JSON body.
+    #[must_use]
+    pub fn body(&self) -> Vec<u8> {
+        serde_json::json!({ "detail": self.detail }).to_string().into_bytes()
+    }
+}
+
+/// Why a route did not answer 200.
+#[derive(Debug)]
+pub enum Stop {
+    /// A refusal that is certain to be the one Python gives.
+    Refuse(Refusal),
+    /// Not certain: Python answers. The text goes to the log, so it must not carry request data.
+    Forward(&'static str),
+}
+
+impl From<Refusal> for Stop {
+    fn from(refusal: Refusal) -> Self {
+        Self::Refuse(refusal)
+    }
+}
+
+impl From<sqlx::Error> for Stop {
+    fn from(error: sqlx::Error) -> Self {
+        tracing::warn!(%error, "database query failed, the request goes to Python");
+        Self::Forward("database error")
+    }
+}

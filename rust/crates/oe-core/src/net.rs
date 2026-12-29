@@ -1,0 +1,107 @@
+//! Who is calling, when a proxy may stand in between.
+
+use std::net::IpAddr;
+
+use http::{HeaderMap, HeaderValue};
+
+const DEFAULT: &str = "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7";
+const FOR: &str = "x-forwarded-for";
+const REAL_IP: &str = "x-real-ip";
+
+/// The networks whose forwarding headers are believed (`TRUSTED_PROXIES`).
+#[derive(Debug, Clone)]
+pub struct TrustedProxies(Vec<(IpAddr, u32)>);
+
+impl TrustedProxies {
+    /// Parse a comma-separated list of addresses and ranges, skipping entries that are neither.
+    #[must_use]
+    pub fn parse(spec: Option<&str>) -> Self {
+        let entries = spec.unwrap_or(DEFAULT).split(',').filter_map(|entry| {
+            let (address, bits) = match entry.trim().split_once('/') {
+                Some((address, bits)) => (address, Some(bits.parse::<u32>().ok()?)),
+                None => (entry.trim(), None),
+            };
+            let address: IpAddr = address.parse().ok()?;
+            let width = if address.is_ipv4() { 32 } else { 128 };
+            let bits = bits.unwrap_or(width);
+            (bits <= width).then_some((address, bits))
+        });
+        Self(entries.collect())
+    }
+
+    #[must_use]
+    pub fn contains(&self, address: IpAddr) -> bool {
+        self.0.iter().any(|(network, bits)| match (network, address) {
+            (IpAddr::V4(n), IpAddr::V4(a)) => (n.to_bits() ^ a.to_bits()).checked_shr(32 - bits).unwrap_or(0) == 0,
+            (IpAddr::V6(n), IpAddr::V6(a)) => (n.to_bits() ^ a.to_bits()).checked_shr(128 - bits).unwrap_or(0) == 0,
+            _ => false,
+        })
+    }
+
+    /// Rewrite the forwarding headers so that Python resolves the same client address it would
+    /// resolve if `peer` were connected to it directly.
+    ///
+    /// Python sees this server as a trusted proxy, so a caller that is not one must not get its
+    /// own forwarding headers through.
+    pub fn stamp(&self, headers: &mut HeaderMap, peer: IpAddr) {
+        let chain = if self.contains(peer) {
+            let text = |v: &HeaderValue| v.to_str().ok().filter(|v| !v.trim().is_empty()).map(str::to_owned);
+            let mut hops: Vec<String> = headers.get_all(FOR).iter().filter_map(text).collect();
+            if hops.is_empty() {
+                hops.extend(headers.get(REAL_IP).and_then(text));
+            }
+            hops.push(peer.to_string());
+            hops.join(", ")
+        } else {
+            for name in ["x-forwarded-host", "x-forwarded-proto", REAL_IP, "forwarded"] {
+                headers.remove(name);
+            }
+            peer.to_string()
+        };
+        if let Ok(value) = HeaderValue::from_str(&chain) {
+            headers.insert(FOR, value);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stamped(peer: &str, sent: &[(&'static str, &str)]) -> HeaderMap {
+        let mut headers = HeaderMap::new();
+        for (name, value) in sent {
+            headers.append(*name, value.parse().unwrap());
+        }
+        TrustedProxies::parse(None).stamp(&mut headers, peer.parse().unwrap());
+        headers
+    }
+
+    #[test]
+    fn knows_its_networks() {
+        let nets = TrustedProxies::parse(Some("10.1.2.3/8, junk, 203.0.113.7, 0.0.0.0/99"));
+        assert!(nets.contains("10.200.0.1".parse().unwrap()));
+        assert!(nets.contains("203.0.113.7".parse().unwrap()));
+        assert!(!nets.contains("203.0.113.8".parse().unwrap()));
+        assert!(!nets.contains("::1".parse().unwrap()));
+        assert!(TrustedProxies::parse(Some("0.0.0.0/0")).contains("8.8.8.8".parse().unwrap()));
+    }
+
+    #[test]
+    fn a_stranger_cannot_claim_another_address() {
+        let headers = stamped(
+            "203.0.113.9",
+            &[(FOR, "127.0.0.1"), (REAL_IP, "127.0.0.1"), ("x-forwarded-proto", "https"), ("forwarded", "for=1.1.1.1")],
+        );
+        assert_eq!(headers.len(), 1);
+        assert_eq!(headers[FOR], "203.0.113.9");
+    }
+
+    #[test]
+    fn a_proxy_keeps_its_chain() {
+        let headers = stamped("127.0.0.1", &[(FOR, "203.0.113.9"), ("x-forwarded-proto", "https")]);
+        assert_eq!(headers[FOR], "203.0.113.9, 127.0.0.1");
+        assert_eq!(headers["x-forwarded-proto"], "https");
+        assert_eq!(stamped("127.0.0.1", &[(REAL_IP, "203.0.113.9")])[FOR], "203.0.113.9, 127.0.0.1");
+    }
+}
