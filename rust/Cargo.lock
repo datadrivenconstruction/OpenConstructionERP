@@ -1054,6 +1054,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-crm"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-daily_diary"
 version = "0.1.0"
 dependencies = [
@@ -1174,6 +1183,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-resources"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-rfi"
 version = "0.1.0"
 dependencies = [
@@ -1260,6 +1279,7 @@ dependencies = [
  "oe-mod-changeorders",
  "oe-mod-correspondence",
  "oe-mod-costs",
+ "oe-mod-crm",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
  "oe-mod-equipment",
@@ -1271,6 +1291,7 @@ dependencies = [
  "oe-mod-notifications",
  "oe-mod-projects",
  "oe-mod-punchlist",
+ "oe-mod-resources",
  "oe-mod-rfi",
  "oe-mod-risk",
  "oe-mod-safety",
