@@ -5142,6 +5142,23 @@ def _markup_export_meta(markup: Any) -> str:
     return _json.dumps({"markup": spec}, ensure_ascii=False)
 
 
+def _left_out_notes(structured: Any) -> list[str]:
+    """What the exported totals leave out, one sentence per currency or line."""
+    notes = [
+        f"Not in the total, no exchange rate: {missing.amount} {missing.currency}"
+        for missing in getattr(structured, "fx_missing", None) or ()
+    ]
+    if blended := getattr(structured, "blended_currencies", None):
+        notes.append(f"Added without conversion, the project has no currency: {', '.join(blended)}")
+    notes += [
+        f"Not in the total, unreadable markup: {markup.name}"
+        for markup in getattr(structured, "unresolved_markups", None) or ()
+    ]
+    if unreadable := getattr(structured, "unreadable_lines", None):
+        notes.append(f"Not in the total, unreadable amount: {', '.join(unreadable)}")
+    return notes
+
+
 def _render_boq_csv(
     structured: Any,
     base_ccy: str,
@@ -5320,6 +5337,10 @@ def _render_boq_csv(
                     "",
                 ]
             )
+
+    # No amount in the total column: a re-import reads one there as a markup.
+    for note in _left_out_notes(structured):
+        writer.writerow(["", neutralise_formula(note), *[""] * 12])
 
     # ── Export provenance footer ──────────────────────────────────────────
     # A trailing label row in the SAME shape as the Direct Cost / Grand
@@ -5727,7 +5748,7 @@ def _render_boq_xlsx(
     if image_blobs:
         for _p in exportable_positions(boq_data.positions):
             _doc = image_id_of(_p, image_fallback)
-            if _doc in image_blobs and _p.unit not in ("", "section"):
+            if _doc in image_blobs and not is_section_row(_p):
                 xl_images[_p.id] = image_blobs[_doc]
     image_header = ["Image"] if xl_images else []
     headers = standard_headers + custom_headers + drawing_header + image_header
@@ -5799,10 +5820,10 @@ def _render_boq_xlsx(
                 s_ord, s_desc, s_sub = section_map[current_section_id]
                 current_row = _write_subtotal(current_row, s_ord, s_desc, s_sub)
 
-        # Section header rows (unit="section"). All user-controlled string
+        # Section header rows. All user-controlled string
         # cells are routed through ``neutralise_formula`` to defend against
         # CSV formula injection (BUG-CSV-INJECTION).
-        if pos.unit in ("", "section"):
+        if is_section_row(pos):
             current_section_id = str(pos.id)
             for c in range(1, len(headers) + 1):
                 ws.cell(row=current_row, column=c).fill = gray_fill
@@ -6023,6 +6044,11 @@ def _render_boq_xlsx(
             )
             rate_row += 1
         last_row = rate_row
+
+    # No amount in the total column: a re-import reads one there as a markup.
+    for note in _left_out_notes(structured_data):
+        last_row += 1
+        ws.cell(row=last_row, column=2, value=_xl_text(note)).font = bold_font
 
     # ── Auto-width columns ────────────────────────────────────────────────
     # From the first data row: the project line above the header is one long

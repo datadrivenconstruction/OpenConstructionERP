@@ -36,7 +36,7 @@ from fastapi import HTTPException, status
 if TYPE_CHECKING:
     from app.modules.boq.schemas import PositionLinksResponse
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select
+from sqlalchemy import not_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -360,6 +360,7 @@ from app.modules.boq.peer_lines import (
     same_unit,
 )
 from app.modules.boq.price_list_carry import PRICE_LIST_KEY, carry_from_link, linked_cost_item_id
+from app.modules.boq.priced_rows import section_row_clause
 from app.modules.boq.pricing_mode import MODE_UNIT_PRICE, pricing_mode_of
 from app.modules.boq.quantity_factor import BOQ_FACTOR_KEY, parse_factor, priced_quantity, resolve_factor, section_chain
 from app.modules.boq.repository import (
@@ -3785,7 +3786,7 @@ class BOQService:
             await self.session.execute(
                 select(Position.boq_id, func.count())
                 .where(Position.boq_id.in_(boq_ids))
-                .where(Position.unit.notin_(SECTION_UNITS))
+                .where(not_(section_row_clause()))
                 .group_by(Position.boq_id)
             )
         ).all()
@@ -3808,7 +3809,7 @@ class BOQService:
             await self.session.execute(
                 select(Position.boq_id, Position.quantity)
                 .where(Position.boq_id.in_(boq_ids))
-                .where(Position.unit.notin_(SECTION_UNITS))
+                .where(not_(section_row_clause()))
                 .where(func.trim(func.coalesce(Position.description, "")) == "")
             )
         ).all()
@@ -13325,7 +13326,7 @@ class BOQService:
         stmt = (
             _select(Position)
             .where(Position.boq_id.in_(await governing_boq_ids(self.session, [project_id])))
-            .where(Position.unit.notin_(SECTION_UNITS))
+            .where(not_(section_row_clause()))
             .order_by(Position.sort_order, Position.ordinal)
             .limit(self._PI_POSITION_CAP)
             .options(_noload(Position.children), _noload(Position.parent))

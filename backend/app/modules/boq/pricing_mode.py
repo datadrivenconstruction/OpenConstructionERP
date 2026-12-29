@@ -30,6 +30,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.i18n import t
+from app.modules.boq.budget_basis import is_section_row
 from app.modules.boq.models import Position
 
 logger = logging.getLogger(__name__)
@@ -118,7 +119,7 @@ def client_view_row(position: Any) -> dict[str, Any]:
         "quantity": str(position.quantity),
         "unit_rate": str(position.unit_rate),
         "total": str(position.total),
-        "is_section": str(position.unit or "") in ("", "section"),
+        "is_section": is_section_row(position),
         "metadata": {k: v for k, v in clean.items() if k in ("custom_fields", "alternate", "note")},
     }
 
