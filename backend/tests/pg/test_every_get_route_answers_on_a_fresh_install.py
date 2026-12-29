@@ -599,7 +599,7 @@ def _write_report(report: Report, directory: Path) -> tuple[Path, list[Call]]:
 
 
 @pytest.mark.timeout(3600)
-async def test_every_get_route_answers_the_demo_admin_on_a_fresh_install() -> None:
+async def test_every_get_route_answers_the_demo_admin_on_a_fresh_install(monkeypatch: pytest.MonkeyPatch) -> None:
     if os.environ.get("OE_API_SMOKE", "") != "1":
         pytest.skip("full-boot API smoke: set OE_API_SMOKE=1 (runs in the api-smoke CI job)")
     if os.environ.get("SEED_DEMO", "").lower() not in {"1", "true", "yes"}:
@@ -608,19 +608,24 @@ async def test_every_get_route_answers_the_demo_admin_on_a_fresh_install() -> No
     from fastapi.routing import APIRoute
     from httpx import ASGITransport, AsyncClient
 
+    import app.main as main
     from app.core.module_loader import served_routes
-    from app.main import create_app
     from tests._route_shadowing import shadowed_routes
 
     report = Report()
     capture = _ErrorCapture()
     logging.getLogger().addHandler(capture)
     report_dir = Path(os.environ.get("OE_API_SMOKE_REPORT_DIR") or "api-smoke-report")
-    app = create_app()
+    warm_ups: list[float] = []
+    real_warm_up = main.warm_manifest_caches
+    monkeypatch.setattr(main, "warm_manifest_caches", lambda: warm_ups.append(real_warm_up()) or warm_ups[-1])
+    app = main.create_app()
     started = time.perf_counter()
     try:
         async with app.router.lifespan_context(app):
             report.boot_seconds = time.perf_counter() - started
+            if os.environ.get("OE_TEST_FAST_STARTUP", "").lower() not in {"1", "true", "yes"}:
+                assert len(warm_ups) == 1, "startup must read the manifests before it opens the API"
             transport = ASGITransport(app=app, raise_app_exceptions=False)
             async with AsyncClient(transport=transport, base_url="http://localhost", timeout=None) as client:
                 served = list(served_routes(app))
