@@ -27,6 +27,9 @@ WORKFLOW = ROOT.parent / ".github" / "workflows" / "rust.yml"
 #: Python files that shape the answer of every route.
 SHARED = [
     "backend/app/config.py",
+    "backend/app/core/audit_log.py",
+    "backend/app/core/event_outbox.py",
+    "backend/app/core/events.py",
     "backend/app/core/i18n.py",
     "backend/app/core/jwt_keys.py",
     "backend/app/core/module_guard.py",
