@@ -65,14 +65,12 @@ macro_rules! orgs {
     };
 }
 
-const LISTED: &str = orgs!(
-    "o.project_id = $1 AND ($2 OR o.status IN ('invited', 'active')) ORDER BY o.code LIMIT $3 OFFSET $4"
-);
+const LISTED: &str =
+    orgs!("o.project_id = $1 AND ($2 OR o.status IN ('invited', 'active')) ORDER BY o.code LIMIT $3 OFFSET $4");
 const COUNT: &str = "\
     SELECT count(*) FROM oe_cde_project_org o WHERE o.project_id = $1 AND ($2 OR o.status IN ('invited', 'active'))";
 /// The caller's organisation: the lowest id, as Python sorts them.
-const MINE: &str =
-    orgs!(concat!("o.id IN (", own_orgs!(), ") ORDER BY o.id COLLATE \"C\" LIMIT 1"));
+const MINE: &str = orgs!(concat!("o.id IN (", own_orgs!(), ") ORDER BY o.id COLLATE \"C\" LIMIT 1"));
 const MEMBERS: &str = "\
     SELECT m.team_id, m.user_id, m.role, u.email, u.full_name \
       FROM oe_teams_membership m JOIN oe_users_user u ON u.id = m.user_id \
@@ -103,8 +101,12 @@ async fn members(ctx: &Ctx, rows: &[Row]) -> Result<HashMap<String, Vec<Member>>
     let listed: Vec<(String, String, String, Option<String>, Option<String>)> =
         sqlx::query_as(MEMBERS).bind(teams).fetch_all(&ctx.pool).await?;
     for (team, user_id, role, email, full_name) in listed {
-        let member =
-            Member { user_id: id(user_id)?, email: email.unwrap_or_default(), full_name: full_name.unwrap_or_default(), role };
+        let member = Member {
+            user_id: id(user_id)?,
+            email: email.unwrap_or_default(),
+            full_name: full_name.unwrap_or_default(),
+            role,
+        };
         found.entry(team).or_default().push(member);
     }
     Ok(found)

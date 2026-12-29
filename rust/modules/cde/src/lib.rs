@@ -19,7 +19,13 @@ pub fn module() -> Module {
     Module::new("cde")
         .get("suitability_codes", "/api/v1/cde/suitability-codes/", Access::SignedIn, State::On, reference::suitability)
         .or_anonymous()
-        .get("suitability_codes_bare", "/api/v1/cde/suitability-codes", Access::SignedIn, State::On, reference::suitability)
+        .get(
+            "suitability_codes_bare",
+            "/api/v1/cde/suitability-codes",
+            Access::SignedIn,
+            State::On,
+            reference::suitability,
+        )
         .or_anonymous()
         .get("functional_roles", "/api/v1/cde/functional-roles/", Access::SignedIn, State::On, reference::roles)
         .or_anonymous()
@@ -40,7 +46,13 @@ pub fn module() -> Module {
         .get("readiness_bare", "/api/v1/cde/readiness", of_project, State::On, register::readiness)
         .get("container", "/api/v1/cde/containers/{container_id}", by_id, State::On, register::container)
         .get("history", "/api/v1/cde/containers/{container_id}/history/", by_id, State::On, register::history)
-        .get("transmittals", "/api/v1/cde/containers/{container_id}/transmittals/", by_id, State::On, register::transmittals)
+        .get(
+            "transmittals",
+            "/api/v1/cde/containers/{container_id}/transmittals/",
+            by_id,
+            State::On,
+            register::transmittals,
+        )
         .get("revisions", "/api/v1/cde/containers/{container_id}/revisions/", by_id, State::On, register::revisions)
         .get("revision", "/api/v1/cde/revisions/{revision_id}", by_id, State::On, register::revision)
 }
