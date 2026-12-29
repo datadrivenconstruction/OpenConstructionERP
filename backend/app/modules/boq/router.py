@@ -12004,8 +12004,8 @@ async def get_position_price_analysis(
     # A line whose resources name another currency is rolled up in the project's, any other in its own.
     stored = (existing.metadata_ or {}).get("resources")
     codes = {str(r.get("currency") or "").strip().upper() for r in stored or [] if isinstance(r, dict)}
+    converted = bool(codes - {"", base_currency})
     sheet_currency = _position_currency(existing) or base_currency or min(codes - {""}, default="")
-    blank_currency = base_currency if codes - {"", base_currency} else sheet_currency
     markup_dicts = [{"category": m.category, "markup_type": m.markup_type, "percentage": m.percentage} for m in markups]
     position_dict = {
         "ordinal": existing.ordinal,
@@ -12020,7 +12020,10 @@ async def get_position_price_analysis(
         position_dict,
         markups=markup_dicts,
         currency=sheet_currency,
-        fx_factor=lambda code: _sheet_factor(code or blank_currency, sheet_currency, base_currency, fx_map),
+        # Only a foreign resource makes the bill convert; otherwise the stored rate stands in the line's currency.
+        fx_factor=lambda code: (
+            _sheet_factor(code or base_currency, sheet_currency, base_currency, fx_map) if converted else Decimal("1")
+        ),
     )
 
     if preset is None:
@@ -12334,8 +12337,9 @@ async def get_sensitivity(
     # sensitivity model multiplies by a float factor, so work in float
     # locally (the exact value is preserved in storage / JSON response -
     # a ±10% sensitivity band does not need sub-cent exactness).
+    # Shares are of the unrounded sum, or a single 499.5 yen line would be 99.9 percent of 500.
     base_total_dec = bill.direct_cost
-    base_total = float(base_total_dec)
+    base_total = float(sum((line.total for line in items), Decimal("0")))
 
     if base_total == 0 or len(items) == 0:
         return SensitivityResponse(

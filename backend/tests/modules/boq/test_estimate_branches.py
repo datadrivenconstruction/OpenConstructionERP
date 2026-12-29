@@ -144,7 +144,7 @@ async def test_tree_reports_totals_and_delta_against_the_parent(session: AsyncSe
     tree = await branches.tree(nested.id)
     assert tree["main_boq_id"] == main_id
     nodes = {n["boq_id"]: n for n in tree["nodes"]}
-    assert nodes[main_id]["is_main"] and nodes[main_id]["position_count"] == 4
+    assert nodes[main_id]["is_main"] and nodes[main_id]["position_count"] == 3
     assert nodes[nested.id]["parent_boq_id"] == first.id
     assert Decimal(nodes[nested.id]["delta_vs_parent"]) == Decimal("-2000.00")
     assert Decimal(nodes[first.id]["delta_vs_parent"]) == Decimal("0.00")

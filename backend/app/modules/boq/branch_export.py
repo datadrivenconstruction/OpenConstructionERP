@@ -53,6 +53,12 @@ def comparison_document(
 
     currency = compare.get("currency") or ""
     style = number_style(country, currency)
+    # Without a rate bill B keeps its own currency, which its columns must name and no sum may add to A.
+    other = compare.get("other_currency") or ""
+    comparable = compare.get("comparable", True)
+    b_currency = compare.get("b_currency") or other
+    rate_b = f"{tr('col_rate_b')} ({b_currency})" if b_currency and b_currency != currency else tr("col_rate_b")
+    total_b = f"{tr('col_total_b')} ({other})" if other else tr("col_total_b")
     summary = compare["summary"]
     a_name, b_name = compare["a_name"], compare["b_name"]
 
@@ -65,9 +71,9 @@ def comparison_document(
             RegisterColumn(tr("col_qty_a"), nobreak=True),
             RegisterColumn(tr("col_qty_b"), nobreak=True),
             RegisterColumn(tr("col_rate_a"), kind="money"),
-            RegisterColumn(tr("col_rate_b"), kind="money"),
+            RegisterColumn(rate_b, kind="money"),
             RegisterColumn(tr("col_total_a"), kind="money", total=True),
-            RegisterColumn(tr("col_total_b"), kind="money", total=True),
+            RegisterColumn(total_b, kind="money", total=comparable),
             RegisterColumn(tr("col_delta"), kind="money", total=True),
         ]
         rows = [
@@ -93,7 +99,7 @@ def comparison_document(
         columns = [
             RegisterColumn(tr(label_key), weight=3.0, wrap=True, xlsx_width=48),
             RegisterColumn(tr("col_total_a"), kind="money", total=True),
-            RegisterColumn(tr("col_total_b"), kind="money", total=True),
+            RegisterColumn(total_b, kind="money", total=comparable),
             RegisterColumn(tr("col_delta"), kind="money", total=True),
         ]
         rows = [
@@ -110,7 +116,7 @@ def comparison_document(
             (tr("bill_a"), a_name),
             (tr("bill_b"), b_name),
             (tr("total_a"), format_amount(summary["total_a"], style, currency)),
-            (tr("total_b"), format_amount(summary["total_b"], style, compare.get("other_currency") or currency)),
+            (tr("total_b"), format_amount(summary["total_b"], style, other or currency)),
             (tr("delta"), "-" if summary["delta"] is None else format_amount(summary["delta"], style, currency)),
             (
                 tr("counts"),
