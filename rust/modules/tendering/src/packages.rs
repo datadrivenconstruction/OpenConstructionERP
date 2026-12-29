@@ -428,7 +428,7 @@ mod tests {
         for text in ["", "2026-05-01", "2026-05-01T12:00:00", "soon"] {
             assert_eq!(sealed_deadline(Some(text)).unwrap(), None, "{text}");
         }
-        for other in ["2026-02-30T12:00:00Z", "2026-05-01T25:00Z", "2026-05-01T12:00+0200", "2026-05-01T12Z:"] {
+        for other in ["2026-02-30T12:00:00Z", "2026-05-01T25:00Z", "2026-05-01T12:00+0200", "2026-05-01T12:00:00:00Z"] {
             assert!(sealed_deadline(Some(other)).is_err(), "{other}");
         }
     }
