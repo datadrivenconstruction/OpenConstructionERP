@@ -61,25 +61,30 @@ macro_rules! open_projects {
     };
 }
 
-/// Count and page of one list, from the same source and conditions.
-macro_rules! listed {
-    ($count:ident, $rows:ident, $columns:ident, $from:expr, $order:literal, $limit:literal) => {
-        const $count: &str = concat!("SELECT count(*) FROM ", $from);
+/// One page of a list.
+macro_rules! paged {
+    ($rows:ident, $columns:ident, $from:expr, $order:literal, $limit:literal) => {
         const $rows: &str = concat!("SELECT ", $columns!(), "FROM ", $from, " ORDER BY ", $order, " LIMIT ", $limit);
     };
 }
 
+/// Count and page of one list, from the same source and conditions.
+macro_rules! listed {
+    ($count:ident, $rows:ident, $columns:ident, $from:expr, $order:literal, $limit:literal) => {
+        const $count: &str = concat!("SELECT count(*) FROM ", $from);
+        paged!($rows, $columns, $from, $order, $limit);
+    };
+}
+
 // Contracts. A project in the question leaves the status filter out, as in Python.
-listed!(
-    OF_PROJECT_COUNT,
+paged!(
     OF_PROJECT,
     service_contract_response,
     "oe_service_contract t WHERE t.project_id = $1",
     "t.created_at DESC, t.id",
     "$2 OFFSET $3"
 );
-listed!(
-    CONTRACTS_COUNT,
+paged!(
     CONTRACTS,
     service_contract_response,
     concat!(
@@ -92,8 +97,7 @@ listed!(
 );
 const CONTRACT: &str = concat!("SELECT ", service_contract_response!(), "FROM oe_service_contract t WHERE t.id = $1");
 
-listed!(
-    ASSETS_COUNT,
+paged!(
     ASSETS,
     service_asset_response,
     "oe_service_asset t WHERE t.contract_id = $1 AND ($2::text IS NULL OR t.status = $2)",
@@ -174,8 +178,7 @@ const SCHEDULES: &str = concat!(
 );
 const SCHEDULE: &str = concat!("SELECT ", service_schedule_response!(), "FROM oe_service_schedule t WHERE t.id = $1");
 
-listed!(
-    RECURRING_COUNT,
+paged!(
     RECURRING,
     recurring_schedule_response,
     "oe_service_recurring_schedule t WHERE t.project_id = $1 AND ($2::bool IS NULL OR t.enabled = $2)",
