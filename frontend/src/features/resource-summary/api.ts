@@ -8,6 +8,7 @@
 // backend never routes a precision-critical figure through a float); the UI
 // formats them for display but never does arithmetic on them.
 
+import type { MissingRateAmount } from '@/shared/ui/IncompleteTotalNotice';
 import { API_BASE, apiGet, apiPost, getAuthToken, triggerDownload } from '@/shared/lib/api';
 
 // ── Wire types ────────────────────────────────────────────────────────────────
@@ -46,6 +47,8 @@ export interface ResourceStatementResponse {
   line_count: number;
   position_count: number;
   groups: ResourceStatementGroup[];
+  /** Money left out of `total_cost` because its currency has no exchange rate. */
+  fx_missing?: MissingRateAmount[];
 }
 
 export interface ResourceSnapshotSummary {
@@ -108,6 +111,8 @@ export interface MaterialBuyListResponse {
   item_count: number;
   position_count: number;
   items: MaterialBuyListItem[];
+  /** Money left out of `total_cost` because its currency has no exchange rate. */
+  fx_missing?: MissingRateAmount[];
 }
 
 // ── Calls ─────────────────────────────────────────────────────────────────────

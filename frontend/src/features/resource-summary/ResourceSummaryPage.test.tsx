@@ -76,6 +76,16 @@ describe('ResourceSummaryPage', () => {
     await waitFor(() => expect(api.listResourceSnapshots).toHaveBeenCalledTimes(2));
   });
 
+  it('names the money left out of the total cost', async () => {
+    api.getResourceStatement.mockResolvedValue({
+      ...(await api.getResourceStatement()),
+      fx_missing: [{ currency: 'USD', amount: '100.00', position_count: 1 }],
+    });
+    open('viewer');
+    expect(await screen.findByText(/Not in the total, no exchange rate: 100.* USD/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Set exchange rate' })).toHaveAttribute('href', '/projects/p1/settings#fx-rates');
+  });
+
   it('offers a viewer neither', async () => {
     open('viewer');
     await screen.findByText('Concrete');

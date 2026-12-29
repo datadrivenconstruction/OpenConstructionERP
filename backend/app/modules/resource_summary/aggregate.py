@@ -20,9 +20,8 @@ dependency, so it is trivially unit-tested from plain dicts.
 Money is reported to 2 decimal places and quantities to 4, matching the rest of the
 platform. Resource lines priced in a foreign currency are converted to the project
 base currency via an optional ``fx_rates`` map (units of base per one foreign unit),
-mirroring ``_resource_total_in_base``: a missing rate leaves the line in its own
-units rather than zeroing it, so the rollup is deterministic and never silently
-drops a cost.
+mirroring ``_resource_total_in_base``: money without a usable rate stays out of the
+cost columns and is named by currency in ``fx_missing``.
 """
 
 from __future__ import annotations
@@ -34,6 +33,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
+from app.core.currency_registry import money_quantum
 from app.modules.boq.supplier_suggestion import effective_suggestion
 from app.modules.price_breakdown import ResourceKind, coerce_kind, kind_i18n_key
 
@@ -149,6 +149,8 @@ class ResourceStatement:
     currency: str
     groups: list[ResourceKindGroup] = field(default_factory=list)
     position_count: int = 0
+    #: ``{currency, amount, position_count}`` of the money no exchange rate converts.
+    fx_missing: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def total_cost(self) -> Decimal:
@@ -173,6 +175,7 @@ class ResourceStatement:
             "labor_hours": _q(self.labor_hours, _4P),
             "total_cost": _q(self.total_cost, _2P),
             "groups": [group.to_dict() for group in self.groups],
+            "fx_missing": [{**row, "amount": format(row["amount"], "f")} for row in self.fx_missing],
         }
 
 
@@ -191,6 +194,19 @@ def _line_cost_per_unit(res: Mapping[str, Any]) -> Decimal:
     return _dec(res.get("total"))
 
 
+def _missing_rows(missing: Mapping[str, list[tuple[Decimal, str]]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "currency": code,
+            "amount": sum((amount for amount, _ in rows), Decimal("0")).quantize(
+                money_quantum(code), rounding=ROUND_HALF_UP
+            ),
+            "position_count": len({position for _, position in rows}),
+        }
+        for code, rows in sorted(missing.items())
+    ]
+
+
 def aggregate_resource_statement(
     positions: Iterable[Mapping[str, Any]],
     *,
@@ -207,8 +223,9 @@ def aggregate_resource_statement(
             first resource currency seen is used so the response still carries a
             code the UI can format.
         fx_rates: Optional ``{code: rate}`` map (base units per one foreign unit)
-            used to convert a resource line priced in a foreign currency. A missing
-            rate leaves the line in its own units (deterministic, never zeroed).
+            used to convert a resource line priced in a foreign currency. A line
+            without a usable rate counts its quantity, and its money goes to
+            ``fx_missing`` instead of the cost.
 
     Returns:
         A :class:`ResourceStatement` with category groups ordered by
@@ -221,6 +238,7 @@ def aggregate_resource_statement(
     # (kind, name_lower, unit_lower) -> accumulator
     groups: dict[tuple[ResourceKind, str, str], dict[str, Any]] = {}
     contributing: set[str] = set()
+    missing: dict[str, list[tuple[Decimal, str]]] = {}
     anon = 0
 
     for position in positions:
@@ -249,11 +267,13 @@ def aggregate_resource_statement(
             per_unit_cost = _line_cost_per_unit(res)
             # Convert a foreign-priced line into the base currency before summing.
             if res_currency and base and res_currency != base:
-                rate = fx.get(res_currency)
-                if rate is not None:
-                    rate_dec = _dec(rate)
-                    if rate_dec.is_finite() and rate_dec > 0:
-                        per_unit_cost = per_unit_cost * rate_dec
+                rate_dec = _dec(fx.get(res_currency))
+                if rate_dec > 0:
+                    per_unit_cost = per_unit_cost * rate_dec
+                else:
+                    if left_out := per_unit_cost * pos_qty:
+                        missing.setdefault(res_currency, []).append((left_out, pos_id))
+                    per_unit_cost = Decimal("0")
 
             line_qty = _dec(res.get("quantity"), "0") * pos_qty
             line_cost = per_unit_cost * pos_qty
@@ -297,6 +317,7 @@ def aggregate_resource_statement(
         currency=base or first_currency or "",
         groups=ordered_groups,
         position_count=len(contributing),
+        fx_missing=_missing_rows(missing),
     )
 
 
@@ -386,6 +407,8 @@ class MaterialBuyList:
     currency: str
     items: list[BuyListItem] = field(default_factory=list)
     position_count: int = 0
+    #: ``{currency, amount, position_count}`` of the money no exchange rate converts.
+    fx_missing: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def total_cost(self) -> Decimal:
@@ -459,8 +482,9 @@ def aggregate_material_buy_list(
         currency: Project base currency label for the list. When empty, the first
             resource currency seen is used so the response still carries a code.
         fx_rates: Optional ``{code: rate}`` map (base units per one foreign unit)
-            used to convert a resource line priced in a foreign currency. A missing
-            rate leaves the line in its own units (deterministic, never zeroed).
+            used to convert a resource line priced in a foreign currency. A line
+            without a usable rate counts its quantity, and its money goes to
+            ``fx_missing`` instead of the cost.
 
     Returns:
         A :class:`MaterialBuyList` whose items are sorted by descending cost, then
@@ -473,6 +497,7 @@ def aggregate_material_buy_list(
     # ("item", catalog id, unit) or ("name", name, unit) -> accumulator
     groups: dict[tuple[str, str, str], dict[str, Any]] = {}
     contributing: set[str] = set()
+    missing: dict[str, list[tuple[Decimal, str]]] = {}
     anon = 0
 
     for position in positions:
@@ -503,11 +528,13 @@ def aggregate_material_buy_list(
             per_unit_cost = _line_cost_per_unit(res)
             # Convert a foreign-priced line into the base currency before summing.
             if res_currency and base and res_currency != base:
-                rate = fx.get(res_currency)
-                if rate is not None:
-                    rate_dec = _dec(rate)
-                    if rate_dec.is_finite() and rate_dec > 0:
-                        per_unit_cost = per_unit_cost * rate_dec
+                rate_dec = _dec(fx.get(res_currency))
+                if rate_dec > 0:
+                    per_unit_cost = per_unit_cost * rate_dec
+                else:
+                    if left_out := per_unit_cost * pos_qty:
+                        missing.setdefault(res_currency, []).append((left_out, pos_id))
+                    per_unit_cost = Decimal("0")
 
             line_qty = _line_gross_quantity_per_unit(res) * pos_qty
             line_cost = per_unit_cost * pos_qty
@@ -566,6 +593,7 @@ def aggregate_material_buy_list(
         currency=base or first_currency or "",
         items=items,
         position_count=len(contributing),
+        fx_missing=_missing_rows(missing),
     )
 
 

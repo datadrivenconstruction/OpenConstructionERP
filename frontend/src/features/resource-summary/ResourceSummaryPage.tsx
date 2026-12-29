@@ -29,7 +29,7 @@ import {
   Wrench,
   Upload,
 } from 'lucide-react';
-import { Button, Card, EmptyState, ErrorState, PageHeader, SkeletonTable, StatCard, TabBar, tabIds } from '@/shared/ui';
+import { Button, Card, EmptyState, ErrorState, PageHeader, SkeletonTable, StatCard, TabBar, tabIds, IncompleteTotalNotice, flagsFromMissingRates } from '@/shared/ui';
 import { CreateRequisitionModal } from './CreateRequisitionModal';
 import { MoneyDisplay } from '@/shared/ui/MoneyDisplay';
 import { QuantityDisplay } from '@/shared/ui/QuantityDisplay';
@@ -250,6 +250,7 @@ export function ResourceSummaryPage() {
             icon={Layers}
           />
         </div>
+        <IncompleteTotalNotice flags={flagsFromMissingRates(data.fx_missing)} projectId={activeProjectId} />
 
         {data.groups.map((group) => (
           <ResourceGroupCard key={group.kind} group={group} currency={currency} projectId={activeProjectId} />
@@ -497,6 +498,7 @@ function BuyListView({ query, projectId }: BuyListViewProps) {
           <div className="flex items-center gap-3">
             <span className="font-semibold tabular-nums text-content-primary">
               <MoneyDisplay amount={data.total_cost} currency={currency} />
+              <IncompleteTotalNotice flags={flagsFromMissingRates(data.fx_missing)} projectId={projectId} />
             </span>
             <Button
               variant="primary"

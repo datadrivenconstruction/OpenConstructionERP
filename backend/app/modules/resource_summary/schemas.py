@@ -17,6 +17,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 from app.core.decimal_types import FiniteDecimal
+from app.modules.boq.schemas import FxMissingAmount
 from app.modules.price_breakdown import ResourceKind, kind_i18n_key
 from app.modules.resource_summary.aggregate import (
     BuyListItem,
@@ -116,6 +117,8 @@ class ResourceStatementResponse(BaseModel):
     line_count: int
     position_count: int
     groups: list[ResourceStatementGroup] = Field(default_factory=list)
+    #: Money ``total_cost`` leaves out because its currency has no usable rate.
+    fx_missing: list[FxMissingAmount] = Field(default_factory=list)
 
     @field_serializer("labor_hours", when_used="json")
     def _ser_labor_hours(self, v: Decimal) -> str:
@@ -137,6 +140,7 @@ class ResourceStatementResponse(BaseModel):
             project_id=project_id,
             generated_at=generated_at,
             currency=statement.currency,
+            fx_missing=[FxMissingAmount(**row) for row in statement.fx_missing],
             labor_hours=statement.labor_hours,
             total_cost=statement.total_cost,
             line_count=statement.line_count,
@@ -268,6 +272,8 @@ class MaterialBuyListResponse(BaseModel):
     item_count: int
     position_count: int
     items: list[MaterialBuyListItem] = Field(default_factory=list)
+    #: Money ``total_cost`` leaves out because its currency has no usable rate.
+    fx_missing: list[FxMissingAmount] = Field(default_factory=list)
 
     @field_serializer("total_cost", when_used="json")
     def _ser_total_cost(self, v: Decimal) -> str:
@@ -286,6 +292,7 @@ class MaterialBuyListResponse(BaseModel):
             project_id=project_id,
             generated_at=generated_at,
             currency=buy_list.currency,
+            fx_missing=[FxMissingAmount(**row) for row in buy_list.fx_missing],
             total_cost=buy_list.total_cost,
             item_count=buy_list.item_count,
             position_count=buy_list.position_count,

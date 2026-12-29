@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from app.modules.price_breakdown import ResourceKind
 from app.modules.resource_summary.aggregate import (
+    aggregate_material_buy_list,
     aggregate_resource_statement,
     render_csv,
 )
@@ -214,7 +215,7 @@ def test_foreign_currency_line_converted_via_fx_map():
     assert st.groups[0].lines[0].cost == Decimal("90.00")
 
 
-def test_missing_fx_rate_leaves_line_in_own_units():
+def test_money_without_a_rate_stays_out_of_the_cost_and_is_named():
     positions = [
         {
             "id": "p1",
@@ -233,9 +234,12 @@ def test_missing_fx_rate_leaves_line_in_own_units():
             },
         }
     ]
-    # No rate for USD -> not zeroed, kept at face value (deterministic).
     st = aggregate_resource_statement(positions, currency="EUR", fx_rates={})
-    assert st.groups[0].lines[0].cost == Decimal("100")
+    line = st.groups[0].lines[0]
+    assert (line.quantity, line.cost) == (Decimal("1"), Decimal("0"))
+    assert st.fx_missing == [{"currency": "USD", "amount": Decimal("100.00"), "position_count": 1}]
+    buy = aggregate_material_buy_list(positions, currency="EUR", fx_rates={})
+    assert (buy.total_cost, buy.fx_missing) == (Decimal("0"), st.fx_missing)
 
 
 def test_currency_falls_back_to_first_resource_currency_when_base_unset():
