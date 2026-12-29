@@ -1,0 +1,191 @@
+"""Risks: the register and one risk."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from kit import Case, World
+
+TABLES = ["oe_risk_register"]
+LIST = "/api/v1/risk/"
+START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+ID = "7c2e0000-0000-4000-8004-00000000000{}"
+FULL, BLANK, FOREIGN, HALF, LARGE = (ID.format(i) for i in range(5))
+UNKNOWN = ID.format(9)
+
+# Every number differs from row to row, so that each order has one answer only.
+_MANY = """
+    INSERT INTO oe_risk_register (id, created_at, updated_at, project_id, code, title, description, category,
+                                  probability, impact_cost, impact_schedule_days, impact_severity, risk_score, status,
+                                  mitigation_strategy, contingency_plan, owner_name, response_cost, currency)
+    SELECT gen_random_uuid()::text, $1::timestamptz - i * interval '1 minute',
+           $1::timestamptz + i * interval '1 second', $2, 'B-' || lpad(i::text, 6, '0'),
+           'compare ' || lpad(i::text, 6, '0'), repeat('x', 200),
+           CASE WHEN i % 5 = 0 THEN 'financial' ELSE 'technical' END, (i / 10000.0)::numeric(6, 4)::text,
+           (i * 12.5)::numeric(12, 2)::text, i, CASE WHEN i % 2 = 0 THEN 'high' ELSE 'low' END, i::text,
+           CASE WHEN i % 3 = 0 THEN 'closed' ELSE 'identified' END, '', '', '', (i * 3)::text, 'EUR'
+      FROM generate_series(1, $3::int) AS i
+     WHERE i % 625 <> 0"""
+
+PLAIN = {
+    "code": "R-900",
+    "title": "risk",
+    "description": "",
+    "category": "technical",
+    "probability": "0.5",
+    "impact_cost": "0",
+    "impact_schedule_days": -7,
+    "impact_severity": "medium",
+    "risk_score": "-7",
+    "status": "identified",
+    "mitigation_strategy": "",
+    "contingency_plan": "",
+    "owner_name": "",
+    "response_cost": "0",
+    "currency": "EUR",
+}
+
+
+def add_late(row: str, **values: Any):  # noqa: ANN201
+    """A row that only Python can answer. It comes late, so that it is in nobody else's way."""
+
+    async def add(world: World) -> None:
+        await world.add(TABLES[0], **{**PLAIN, "id": row, "project_id": world.projects["own"], **values})
+
+    return add
+
+
+async def seed(world: World) -> None:
+    async def risk(at: int, project: str = "shared", **values: Any) -> str:
+        row = {
+            **PLAIN,
+            "project_id": world.projects[project],
+            "code": f"R-{at:03}",
+            "title": f"risk {at}",
+            "created_at": START + timedelta(minutes=at, microseconds=at % 3 * 1200),
+            **values,
+        }
+        return await world.add(TABLES[0], **row)
+
+    await world.db.execute(_MANY, START, world.projects["shared"], min(world.scale, 5000))
+    await risk(
+        1,
+        id=FULL,
+        title="Grundwasser \u2013 Baugrube",
+        description='Смета «Б» "quoted"\n',
+        category="environmental",
+        probability="0.7",
+        impact_cost="250000.50",
+        impact_schedule_days=30,
+        impact_severity="catastrophic",
+        risk_score="99999",
+        probability_score=4,
+        impact_score_cost=5,
+        impact_score_time=3,
+        risk_tier="critical",
+        status="mitigating",
+        mitigation_strategy="a",
+        contingency_plan="b",
+        owner_name="Ada",
+        owner_user_id=world.people["ann"],
+        response_cost="0012.10",
+        currency="CHF",
+        escalated=True,
+        escalated_at=START + timedelta(microseconds=120),
+        escalation_trigger="severity",
+        escalation_threshold=15,
+        metadata=json.dumps({"b": 0.5, "a": {"z": None}}),
+    )
+    await risk(
+        2,
+        id=BLANK,
+        probability="",
+        impact_cost="",
+        response_cost="-0",
+        risk_score="",
+        currency="",
+        impact_severity="unheard of",
+        impact_schedule_days=-1,
+    )
+    await risk(3, "foreign", id=FOREIGN)
+    for at, (probability, severity) in enumerate(
+        (("0", "low"), ("1", "critical"), ("0.335", "negligible"), ("0.35", "moderate"), ("0.0001", "major")), 4
+    ):
+        await risk(at, "company", probability=probability, impact_severity=severity)
+
+
+def titles(*wanted: str):  # noqa: ANN201
+    return lambda body: [item["title"] for item in body["items"]] == list(wanted) and body["total"] == len(wanted)
+
+
+def first(title: str):  # noqa: ANN201
+    return lambda body: body["items"][0]["title"] == title
+
+
+def full(body: dict[str, Any]) -> bool:
+    return (body["impact_cost"], body["response_cost"], body["risk_score"]) == ("250000.5", "12.1", 3.5)
+
+
+NAME = "Grundwasser \u2013 Baugrube"
+SHARED = LIST + "?project_id={shared}"
+EMPTY = [Case("no risks", SHARED, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50})]
+CASES = [
+    Case("newest first", SHARED, check=first("risk 2")),
+    Case("a page", SHARED + "&limit=3&offset=2", check=lambda body: len(body["items"]) == 3 and body["offset"] == 2),
+    Case("the largest page", SHARED + "&limit=100"),
+    Case("a page after the end", SHARED + "&offset=1000000", check=lambda body: body["items"] == []),
+    Case("by status", SHARED + "&status=mitigating", check=titles(NAME)),
+    Case("by category", SHARED + "&category=environmental", check=titles(NAME)),
+    Case("by severity", SHARED + "&severity=catastrophic", check=titles(NAME)),
+    Case("all filters", SHARED + "&category=financial&status=closed&severity=high&limit=5"),
+    Case("by an unknown status", SHARED + "&status=nothing", check=titles()),
+    Case("by an empty category", SHARED + "&category=", check=titles()),
+    Case("the highest score", SHARED + "&sort_by=risk_score&sort_order=desc", check=first(NAME)),
+    Case("the score upwards", SHARED + "&sort_by=risk_score&sort_order=asc", check=first("risk 2")),
+    Case("the largest cost, by default", SHARED + "&sort_by=impact_cost", check=first(NAME)),
+    *(
+        Case(f"by {field} {way}", f"{SHARED}&sort_by={field}&sort_order={way}&limit=20")
+        for field in ("probability", "impact_cost", "created_at", "updated_at", "code", "title", "impact_schedule_days")
+        for way in ("asc", "desc")
+    ),
+    Case("the response cost, largest first", SHARED + "&sort_by=response_cost"),
+    Case("by the only tier", SHARED + "&sort_by=risk_tier&sort_order=asc&limit=1", check=first(NAME)),
+    Case("by an unknown field", SHARED + "&sort_by=owner_name&sort_order=asc", check=first("risk 2")),
+    Case("by an empty field", SHARED + "&sort_by=", check=first("risk 2")),
+    Case(
+        "scores of every kind",
+        LIST + "?project_id={company}",
+        who="lead",
+        check=lambda body: [item["risk_score"] for item in body["items"]] == [0.0, 1.05, 0.34, 5.0, 0.0],
+    ),
+    Case("German", SHARED + "&limit=5", headers={"Accept-Language": "de"}),
+    *(
+        Case(f"list with {query}", f"{SHARED}&{query}", expect=422, by="python")
+        for query in ("limit=0", "limit=101", "offset=-1", "limit=x", "sort_order=up", "sort_order=", "sort_order=DESC")
+    ),
+    Case("no project", LIST, expect=422, by="python"),
+    Case("a bad order of a foreign project", LIST + "?project_id={foreign}&sort_order=x", expect=422, by="python"),
+    Case("one risk", LIST + FULL, check=full),
+    Case("a risk without numbers", LIST + BLANK, check=lambda body: body["probability"] == 0.5),
+    Case("risk of a foreign project", LIST + FOREIGN, who="stranger", expect=404),
+    Case("risk of the default company", LIST + FOREIGN, who="clerk"),
+    Case("risk of a foreign project, administrator", LIST + FOREIGN, who="admin"),
+    Case("unknown risk", LIST + UNKNOWN, expect=404),
+    Case("risk id that is none", LIST + "nothing", expect=400, by="python"),
+    Case("risk id in capitals", LIST + FULL.upper(), by="python"),
+    Case(
+        "a score between two hundredths",
+        LIST + "?project_id={own}",
+        who="lead",
+        by="python",
+        before=add_late(HALF, probability="0.125", impact_severity="very_low"),
+        check=lambda body: body["items"][0]["risk_score"] == 0.12,
+    ),
+    Case(
+        "an amount beyond a float",
+        LIST + LARGE,
+        who="lead",
+        by="python",
+        before=add_late(LARGE, impact_cost="1234567890123456.78"),
+    ),
+]
