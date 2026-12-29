@@ -54,15 +54,11 @@ class RFIRepository:
             base = base.where(RFI.location_id == location_id)
 
         if search and search.strip():
-            pattern = f"%{search.strip()}%"
-            base = base.where(
-                or_(
-                    RFI.subject.ilike(pattern),
-                    RFI.question.ilike(pattern),
-                    RFI.official_response.ilike(pattern),
-                    RFI.rfi_number.ilike(pattern),
-                )
-            )
+            # % and _ are characters somebody typed, not wildcards.
+            typed = search.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            pattern = f"%{typed}%"
+            columns = (RFI.subject, RFI.question, RFI.official_response, RFI.rfi_number)
+            base = base.where(or_(*(column.ilike(pattern, escape="\\") for column in columns)))
 
         stmt = base.order_by(RFI.created_at.desc(), RFI.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
