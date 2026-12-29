@@ -2115,7 +2115,7 @@ class ResourceTypeSummary(BaseModel):
         return _serialise_money(v)
 
 
-class ResourceSummaryResponse(BaseModel):
+class ResourceSummaryResponse(TotalFlags):
     """Full resource summary for a BOQ - aggregated across all positions.
 
     v3 §10 - ``grand_total`` is money; Decimal-as-string in JSON.
@@ -2131,8 +2131,11 @@ class ResourceSummaryResponse(BaseModel):
     grand_total: Decimal = Decimal("0")
     # Native-currency amounts excluded from grand_total due to unusable FX.
     unconverted: dict[str, Decimal] = Field(default_factory=dict)
+    currency: str = ""
+    #: Direct cost of the bill; ``grand_total`` differs where a line total is not its resource sum.
+    direct_cost: Decimal = Decimal("0")
 
-    @field_serializer("grand_total", when_used="json")
+    @field_serializer("grand_total", "direct_cost", when_used="json")
     def _ser_grand_total(self, v: Decimal) -> str | None:
         return _serialise_money(v)
 
@@ -2303,7 +2306,7 @@ class SensitivityItem(BaseModel):
     swing_high: float | None = None
 
 
-class SensitivityResponse(BaseModel):
+class SensitivityResponse(TotalFlags):
     """Sensitivity analysis (tornado chart) result for a BOQ.
 
     Shows which positions have the biggest impact on the total cost. When
@@ -2313,6 +2316,7 @@ class SensitivityResponse(BaseModel):
     v3 §10 - ``base_total`` is money; Decimal-as-string in JSON.
     """
 
+    currency: str = ""
     base_total: Decimal = Decimal("0")
     variation_pct: float = 10.0
     method: str = "monte_carlo"
@@ -2372,7 +2376,7 @@ class CostRiskCdfPoint(BaseModel):
     cumulative_prob: float
 
 
-class CostRiskResponse(BaseModel):
+class CostRiskResponse(TotalFlags):
     """Monte Carlo cost risk simulation result for a BOQ.
 
     Runs N correlated iterations of PERT-distributed cost sampling per position
@@ -2386,6 +2390,7 @@ class CostRiskResponse(BaseModel):
     """
 
     iterations: int
+    currency: str = ""
     base_total: Decimal = Decimal("0")
     mean: Decimal = Decimal("0")
     std_dev: Decimal = Decimal("0")
@@ -2844,14 +2849,21 @@ class LineItemResponse(BaseModel):
         return _serialise_money(v)
 
     share_of_total: float = Field(0.0, description="Share of the aggregate project total - 0.0 to 1.0")
+    #: Currency of ``total_cost``; ``unit_rate`` stays as entered, in ``unit_rate_currency``.
+    currency: str = ""
+    unit_rate_currency: str = ""
+    #: False when the project total behind ``share_of_total`` leaves money out.
+    is_share_complete: bool = True
+    fx_missing: list[FxMissingAmount] = Field(default_factory=list)
 
 
-class CostRollupItem(BaseModel):
+class CostRollupItem(TotalFlags):
     """One row in the classification-grouped cost rollup."""
 
     code: str = ""
     label: str = ""
     total: float = 0.0
+    currency: str = ""
     position_count: int = 0
 
 
@@ -3357,7 +3369,7 @@ class AppliedRiskContingency(BaseModel):
     register_fingerprint: str | None = None
 
 
-class RiskContingencyStatus(BaseModel):
+class RiskContingencyStatus(TotalFlags):
     """Suggestion, what is applied, and how far the risk picture moved since."""
 
     suggestion: RiskContingencySuggestion | None = None

@@ -638,6 +638,8 @@ class _Context:
     direct_cost: Decimal
     currency: str
     risks: list[RegisterRisk] | None
+    #: What ``direct_cost`` and ``inputs`` leave out, see ``TotalFlags``.
+    flags: dict[str, Any]
 
     def fingerprint(self, source: str) -> str:
         """Fingerprint of the inputs a run of ``source`` samples."""
@@ -654,20 +656,19 @@ class RiskContingencyService:
     def __init__(self, boq_service: Any) -> None:
         self.boq = boq_service
 
-    async def _context(self, boq_id: uuid.UUID, *, register: bool, data: Any = None) -> _Context:
-        data = data or await self.boq.get_boq_with_positions(boq_id)
+    async def _context(self, boq_id: uuid.UUID, *, register: bool) -> _Context:
+        bill = await self.boq.priced_lines(boq_id)
         risks: list[RegisterRisk] | None = None
-        currency = ""
         if register:
             from app.modules.risk.repository import RiskRepository  # noqa: PLC0415 - only the register source needs it
 
-            risks = register_risks(await RiskRepository(self.boq.session).all_for_project(data.project_id))
-            currency = (await self.boq.get_export_fx(boq_id))[0]
+            risks = register_risks(await RiskRepository(self.boq.session).all_for_project(bill.project_id))
         return _Context(
-            inputs=risk_inputs(list(data.positions)),
-            direct_cost=Decimal(str(data.direct_cost_total)),
-            currency=currency,
+            inputs=risk_inputs(bill.lines),
+            direct_cost=bill.direct_cost,
+            currency=bill.currency,
             risks=risks,
+            flags=bill.flags,
         )
 
     @staticmethod
@@ -689,15 +690,15 @@ class RiskContingencyService:
 
     async def status(self, boq_id: uuid.UUID, params: RunParams | None) -> dict[str, Any]:
         """Suggestion for ``params`` (if given), the applied line and its drift."""
-        data = await self.boq.get_boq_with_positions(boq_id)
         line = find_risk_line(await self.boq.list_markups(boq_id))
         record = _record_of(line)[1] if line is not None else {}
         applied_source = record_source(record) if line is not None else None
         register = (params is not None and params.source == "register") or applied_source == "register"
-        ctx = await self._context(boq_id, register=register, data=data)
+        ctx = await self._context(boq_id, register=register)
         seed = risk_seed(boq_id)
         out: dict[str, Any] = {
-            "current_fingerprint": ctx.fingerprint(applied_source or (params.source if params else "positions"))
+            **ctx.flags,
+            "current_fingerprint": ctx.fingerprint(applied_source or (params.source if params else "positions")),
         }
         if params is not None:
             try:
@@ -726,14 +727,14 @@ class RiskContingencyService:
                 out["drift_pct"] = pct
         return out
 
-    async def rule_block(self, boq_id: uuid.UUID, data: Any, markups: list[Any]) -> dict[str, Any] | None:
+    async def rule_block(self, boq_id: uuid.UUID, markups: list[Any]) -> dict[str, Any] | None:
         """Facts for the ``boq.risk.*`` rules; ``None`` when no active risk line exists."""
         line = find_risk_line(markups)
         if line is None or not getattr(line, "is_active", True):
             return None
         record = _record_of(line)[1]
         source = record_source(record)
-        ctx = await self._context(boq_id, register=source == "register", data=data)
+        ctx = await self._context(boq_id, register=source == "register")
         value = line_amount(line, ctx.direct_cost)
         params = params_of(record)
         seed = int(record.get("seed") or risk_seed(boq_id))

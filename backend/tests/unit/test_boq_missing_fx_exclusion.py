@@ -53,8 +53,15 @@ async def test_summary_separates_missing_amounts_including_credit_and_repeated_n
     rates = {"GBP": "2"}
     if bad_rate is not None:
         rates["USD"] = bad_rate
+    bill = SimpleNamespace(
+        positions=positions,
+        direct_cost_total=Decimal("45"),
+        fx_missing=[],
+        blended_currencies=[],
+        unreadable_lines=[],
+    )
     service = SimpleNamespace(
-        get_boq_with_positions=AsyncMock(return_value=SimpleNamespace(positions=positions)),
+        get_boq_with_positions=AsyncMock(return_value=bill),
         get_export_fx=AsyncMock(return_value=("EUR", rates)),
     )
     result = await router.get_resource_summary(uuid4(), uuid4(), {}, None, service)

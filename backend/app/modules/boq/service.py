@@ -1020,7 +1020,13 @@ def _position_currency(pos: Position) -> str:
     ``position_currency`` are accepted as legacy fallbacks so older
     imported rows keep converting. Empty → "" (caller treats as base).
     """
-    meta = pos.metadata_ if isinstance(getattr(pos, "metadata_", None), dict) else {}
+    return _currency_of_line(getattr(pos, "metadata_", None))
+
+
+def _currency_of_line(meta: object) -> str:
+    """:func:`_position_currency` for a caller that holds the metadata only."""
+    if not isinstance(meta, dict):
+        return ""
     for key in ("currency", "position_currency", "project_currency"):
         val = meta.get(key)
         if isinstance(val, str) and val.strip():
@@ -1216,6 +1222,31 @@ class _TotalAudit:
             "unresolved_markups": list(unresolved_markups),
             "unreadable_lines": list(self._unreadable),
         }
+
+
+@dataclass(frozen=True)
+class PricedLine:
+    """One line that enters the bill total, with its amount in the project currency."""
+
+    id: uuid.UUID
+    ordinal: str
+    description: str
+    unit: str
+    quantity: str
+    unit_rate: str
+    total: Decimal
+
+
+@dataclass(frozen=True)
+class PricedBill:
+    """The lines an analysis may rank or simulate: they add up to ``direct_cost``."""
+
+    project_id: uuid.UUID
+    currency: str
+    lines: list[PricedLine]
+    direct_cost: Decimal
+    #: Fields of ``TotalFlags``; a line whose whole amount has no rate is named here, not in ``lines``.
+    flags: dict[str, Any]
 
 
 def _unresolved_markup(markup: BOQMarkup, reason: str, detail: str) -> dict[str, Any]:
@@ -9508,6 +9539,46 @@ class BOQService:
             **total_flags(money),
         )
 
+    async def priced_lines(self, boq_id: uuid.UUID) -> PricedBill:
+        """The priced lines of a bill in the project currency, for ABC, sensitivity and risk.
+
+        Raises:
+            HTTPException 404 if BOQ not found.
+        """
+        header = await self.boq_repo.get_header(boq_id)
+        if header is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.boq_not_found", locale=get_locale())
+            )
+        base, fx_map = await self._resolve_project_fx(boq_id)
+        audit = _TotalAudit(base, fx_map)
+        lines: list[PricedLine] = []
+        for pos in await self.position_repo.list_all_for_boq(boq_id):
+            if not is_priced_leaf(pos):
+                continue
+            audit.add(pos)
+            amount = _leaf_total_base_with_resources(pos, fx_map, base)
+            if not amount and any(_own_currency_amounts(pos, base).values()):
+                continue
+            lines.append(
+                PricedLine(
+                    id=pos.id,
+                    ordinal=pos.ordinal or "",
+                    description=pos.description or "",
+                    unit=pos.unit or "",
+                    quantity=pos.quantity,
+                    unit_rate=pos.unit_rate,
+                    total=amount,
+                )
+            )
+        return PricedBill(
+            project_id=header["project_id"],
+            currency=base,
+            lines=lines,
+            direct_cost=_round_currency(sum((line.total for line in lines), Decimal("0")), base),
+            flags=audit.flags(),
+        )
+
     async def get_boq_structured(self, boq_id: uuid.UUID) -> BOQWithSections:
         """Get a BOQ with sections, subtotals, markups, and computed totals.
 
@@ -10097,7 +10168,7 @@ class BOQService:
             UnitRateAverage(
                 unit=unit,
                 currency=currency,
-                avg_unit_rate=_round_currency(sum(rates, Decimal("0")) / len(rates)),
+                avg_unit_rate=_round_currency(sum(rates, Decimal("0")) / len(rates), currency),
                 position_count=len(rates),
             )
             for (unit, currency), rates in sorted(rate_groups.items())
@@ -13261,25 +13332,33 @@ class BOQService:
         if not positions:
             return []
 
-        aggregate = sum(_str_to_float(p.total) for p in positions) or 0.0
-        sorted_positions = sorted(
-            positions,
-            key=lambda p: (-_str_to_float(p.total), p.ordinal or ""),
-        )
+        base, fx_map = await self._resolve_project_fx_by_project(project_id)
+        audit = _TotalAudit(base, fx_map)
+        priced: list[tuple[Decimal, Position]] = []
+        for pos in positions:
+            if is_priced_leaf(pos):
+                audit.add(pos)
+                priced.append((_leaf_total_base_with_resources(pos, fx_map, base), pos))
+        flags = audit.flags()
+        aggregate = sum((amount for amount, _ in priced), Decimal("0"))
+        priced.sort(key=lambda row: (-row[0], row[1].ordinal or ""))
 
         results: list[dict[str, Any]] = []
-        for pos in sorted_positions[:top_n]:
-            total = _str_to_float(pos.total)
-            share = (total / aggregate) if aggregate > 0 else 0.0
+        for total, pos in priced[:top_n]:
+            share = float(total / aggregate) if aggregate > 0 else 0.0
             results.append(
                 {
                     "position_id": str(pos.id),
                     "description": pos.description or "",
                     "unit": pos.unit,
                     "quantity": _str_to_float(pos.quantity),
-                    "unit_rate": _str_to_float(pos.unit_rate),
-                    "total_cost": round(total, 2),
+                    "unit_rate": _to_decimal(pos.unit_rate),
+                    "unit_rate_currency": _position_currency(pos) or base,
+                    "total_cost": _round_currency(total, base),
+                    "currency": base,
                     "share_of_total": round(share, 6),
+                    "is_share_complete": flags["is_total_complete"],
+                    "fx_missing": flags["fx_missing"],
                 }
             )
         return results
@@ -13303,6 +13382,7 @@ class BOQService:
         base_ccy, fx_map = await self._resolve_project_fx_by_project(project_id)
 
         buckets: dict[str, dict[str, Any]] = {}
+        audits: dict[str, _TotalAudit] = {}
         for pos in positions:
             classification = pos.classification or {}
             code = str(classification.get(effective_key) or "").strip()
@@ -13313,11 +13393,14 @@ class BOQService:
             )
             entry["total"] += _leaf_total_base_with_resources(pos, fx_map, base_ccy or "")
             entry["position_count"] += 1
+            audits.setdefault(key, _TotalAudit(base_ccy, fx_map)).add(pos)
 
         rows = list(buckets.values())
         rows.sort(key=lambda r: (-r["total"], r["code"]))
         for row in rows:
-            row["total"] = float(_round_currency(row["total"]))
+            row["total"] = float(_round_currency(row["total"], base_ccy))
+            row["currency"] = base_ccy
+            row.update(audits[row["code"]].flags())
         return rows
 
     async def get_anomalies(self, project_id: uuid.UUID) -> list[dict[str, Any]]:

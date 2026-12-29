@@ -272,6 +272,9 @@ from app.modules.boq.service import (
     MAX_NESTING_DEPTH,
     SECTION_UNITS,
     BOQService,
+    PricedLine,
+    _currency_of_line,
+    _round_currency,
     _str_to_float,
     build_position_response,
     exportable_positions,
@@ -4608,7 +4611,7 @@ async def validate_boq(
     # The applied risk contingency against the current risk inputs, for the boq.risk.* rules.
     from app.modules.boq.risk_contingency import RiskContingencyService
 
-    risk_block = await RiskContingencyService(service).rule_block(boq_id, boq_data, await service.list_markups(boq_id))
+    risk_block = await RiskContingencyService(service).rule_block(boq_id, await service.list_markups(boq_id))
     if risk_block is not None:
         markup_context["risk_contingency"] = risk_block
 
@@ -11007,13 +11010,14 @@ async def get_abc_report(
 ) -> AbcReport:
     """Rank the bill's priced positions by total; A reaches about 80 % of the cost, B the next 15 %."""
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    boq_data = await service.get_boq_with_positions(boq_id)
+    bill = await service.priced_lines(boq_id)
     return build_abc_report(
         [
             {"id": p.id, "ordinal": p.ordinal, "description": p.description, "unit": p.unit, "total": p.total}
-            for p in boq_data.positions or []
-            if is_priced_leaf(p)
-        ]
+            for p in bill.lines
+        ],
+        bill.currency,
+        bill.flags,
     )
 
 
@@ -11105,7 +11109,7 @@ async def get_resource_summary(
             cost = Money("0")
         else:
             cost *= Money(str(fx_map[rcur])) if rcur and _base_cur and rcur != _base_cur else Money("1")
-        key = (name.lower(), rtype)
+        key = (name.lower(), rtype, unit.lower())
 
         if key not in agg:
             agg[key] = {
@@ -11169,15 +11173,23 @@ async def get_resource_summary(
             entry["position_refs"].append(ResourcePositionRef(position_id=pos_id, resource_idx=resource_idx))
 
     for pos in boq_data.positions:
+        # The lines the direct cost adds up, so the two totals describe the same work.
+        if not is_priced_leaf(pos):
+            continue
         meta = pos.metadata or {}
         resources = meta.get("resources")
+        rows = [r for r in resources if isinstance(r, dict)] if isinstance(resources, list) else []
+        line_currency = _currency_of_line(meta)
+        if any(str(r.get("currency") or "").strip().upper() not in ("", _base_cur) for r in rows):
+            line_currency = ""
         pos_qty = float(pos.quantity or 0) if hasattr(pos, "quantity") else 1.0
 
         if isinstance(resources, list) and len(resources) > 0:
             for idx, raw in enumerate(resources):
                 if not isinstance(raw, dict):
                     continue
-                _add_resource(raw, str(pos.id), pos_qty=pos_qty, resource_idx=idx)
+                own = raw if raw.get("currency") else {**raw, "currency": line_currency}
+                _add_resource(own, str(pos.id), pos_qty=pos_qty, resource_idx=idx)
         else:
             # Fast heuristic: classify by description and create a synthetic resource
             desc = pos.description or ""
@@ -11195,7 +11207,7 @@ async def get_resource_summary(
                     "unit": str(getattr(pos, "unit", "") or ""),
                     "quantity": pos_qty,
                     "unit_rate": rate,
-                    "currency": meta.get("currency") or meta.get("position_currency"),
+                    "currency": line_currency,
                 },
                 str(pos.id),
             )
@@ -11204,7 +11216,7 @@ async def get_resource_summary(
     from decimal import ROUND_HALF_UP as _RHU2
     from decimal import Decimal as _Dec2
 
-    _Q2_RATE = _Dec2("0.01")
+    money_step = money_quantum(_base_cur) if _base_cur else _Dec2("0.01")
     resource_items: list[ResourceSummaryItem] = []
     for entry in agg.values():
         rates_list: list[float] = entry["rates"]
@@ -11216,7 +11228,7 @@ async def get_resource_summary(
             avg_rate = _Dec2(str(entry["total_cost"])) / _Dec2(str(total_qty))
         else:
             avg_rate = _Dec2(str(sum(rates_list) / len(rates_list))) if rates_list else _Dec2("0")
-        avg_rate = avg_rate.quantize(_Q2_RATE, rounding=_RHU2)
+        avg_rate = avg_rate.quantize(money_step, rounding=_RHU2)
 
         # Resolve consensus pick across positions:
         #   * single non-"__unset__" label  → that pick
@@ -11241,7 +11253,7 @@ async def get_resource_summary(
                 unit=entry["unit"],
                 total_quantity=round(entry["total_quantity"], 3),
                 avg_unit_rate=avg_rate,
-                total_cost=round(entry["total_cost"], 2),
+                total_cost=entry["total_cost"].quantize(money_step, rounding=_RHU2),
                 positions_used=len(entry["positions"]),
                 available_variants=entry["available_variants"],
                 variant_stats=entry["variant_stats"],
@@ -11296,7 +11308,6 @@ async def get_resource_summary(
     from decimal import ROUND_HALF_UP as _RHU
     from decimal import Decimal as _Dec
 
-    _Q2 = _Dec("0.01")
     Decimal = _Dec  # alias for clarity in the rest of this block
 
     # Build by_type summary
@@ -11305,7 +11316,9 @@ async def get_resource_summary(
         if item.type not in by_type:
             by_type[item.type] = ResourceTypeSummary(count=0, total_cost=Decimal("0"))
         by_type[item.type].count += 1
-        by_type[item.type].total_cost = (by_type[item.type].total_cost + item.total_cost).quantize(_Q2, rounding=_RHU)
+        by_type[item.type].total_cost = (by_type[item.type].total_cost + item.total_cost).quantize(
+            money_step, rounding=_RHU
+        )
 
     # Issue #106 - Pareto / ABC analysis. Items are already sorted by total_cost
     # descending above, so we walk the cumulative percentage and assign the
@@ -11315,7 +11328,7 @@ async def get_resource_summary(
     # (e.g. fresh BOQ with no rates yet) we skip ABC entirely so we don't
     # divide by zero.
     grand_total: Decimal = sum((it.total_cost for it in resource_items), start=Decimal("0")).quantize(
-        _Q2, rounding=_RHU
+        money_step, rounding=_RHU
     )
     if grand_total > 0:
         cumulative = 0.0
@@ -11349,6 +11362,14 @@ async def get_resource_summary(
             code: Decimal(str(amount)).quantize(money_quantum(code), rounding=_RHU)
             for code, amount in sorted(unconverted.items())
         },
+        currency=_base_cur,
+        direct_cost=boq_data.direct_cost_total,
+        fx_missing=boq_data.fx_missing,
+        blended_currencies=boq_data.blended_currencies,
+        unreadable_lines=boq_data.unreadable_lines,
+        is_total_complete=not (
+            unconverted or boq_data.fx_missing or boq_data.blended_currencies or boq_data.unreadable_lines
+        ),
     )
 
 
@@ -12204,7 +12225,7 @@ def _risk_seed(boq_id: uuid.UUID) -> int:
     return (boq_id.int % 2_000_000_000) or 1
 
 
-def _positions_for_risk(items: list[PositionResponse]) -> list[cre.PositionInput]:
+def _positions_for_risk(items: list[PricedLine]) -> list[cre.PositionInput]:
     """Map BOQ positions to the engine's plain-float position inputs.
 
     The line total is the most-likely value; the engine derives optimistic /
@@ -12247,16 +12268,17 @@ async def get_sensitivity(
         SensitivityResponse with base_total, variation_pct, and ranked items.
     """
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    boq_data = await service.get_boq_with_positions(boq_id)
+    bill = await service.priced_lines(boq_id)
+    items = bill.lines
 
-    # Priced leaves only: a section header may carry the subtotal of its children.
-    items = [p for p in boq_data.positions if is_priced_leaf(p)]
+    def _step(value: float) -> float:
+        return float(_round_currency(value, bill.currency))
 
     # BUG-B-011: PositionResponse.total is now an exact Decimal. This
     # sensitivity model multiplies by a float factor, so work in float
     # locally (the exact value is preserved in storage / JSON response -
     # a ±10% sensitivity band does not need sub-cent exactness).
-    base_total_dec = sum((p.total for p in items), Decimal("0"))
+    base_total_dec = bill.direct_cost
     base_total = float(base_total_dec)
 
     if base_total == 0 or len(items) == 0:
@@ -12267,6 +12289,8 @@ async def get_sensitivity(
             iterations=0,
             correlation=0.0,
             items=[],
+            currency=bill.currency,
+            **bill.flags,
         )
 
     # Probabilistic tornado: run the shared Monte Carlo engine so the ranking
@@ -12289,20 +12313,20 @@ async def get_sensitivity(
     for pos in items:
         pos_total = float(pos.total)
         share_pct = round(pos_total / base_total * 100, 2)
-        impact = round(pos_total * factor, 2)
+        impact = _step(pos_total * factor)
         d = driver_by_ord.get(pos.ordinal)
         sensitivity_items.append(
             SensitivityItem(
                 ordinal=pos.ordinal,
                 description=pos.description,
-                total=round(pos_total, 2),
+                total=_step(pos_total),
                 share_pct=share_pct,
-                impact_low=round(-impact, 2),
-                impact_high=round(impact, 2),
+                impact_low=-impact,
+                impact_high=impact,
                 variance_contribution_pct=round(d.contribution_pct, 2) if d else None,
                 rank_correlation=round(d.rank_correlation, 3) if d else None,
-                swing_low=round(d.swing_low, 2) if d else None,
-                swing_high=round(d.swing_high, 2) if d else None,
+                swing_low=_step(d.swing_low) if d else None,
+                swing_high=_step(d.swing_high) if d else None,
             )
         )
 
@@ -12321,6 +12345,8 @@ async def get_sensitivity(
         iterations=result.iterations,
         correlation=result.correlation,
         items=sensitivity_items,
+        currency=bill.currency,
+        **bill.flags,
     )
 
 
@@ -12418,15 +12444,17 @@ async def get_cost_risk(
         CostRiskResponse with the full distribution, contingency and drivers.
     """
     await _verify_boq_owner(session, boq_id, _user_id, payload)
-    boq_data = await service.get_boq_with_positions(boq_id)
+    bill = await service.priced_lines(boq_id)
+    items = bill.lines
 
-    # Priced leaves only: a section header may carry the subtotal of its children.
-    items = [p for p in boq_data.positions if is_priced_leaf(p)]
+    def _step(value: float) -> float:
+        return float(_round_currency(value, bill.currency))
+
     # BUG-B-011: PositionResponse.total is now an exact Decimal; this
     # Monte-Carlo model runs in float (the exact value is preserved in
     # storage / JSON response - a stochastic risk band does not need
     # sub-cent exactness).
-    base_total_dec = sum((p.total for p in items), Decimal("0"))
+    base_total_dec = bill.direct_cost
     base_total = float(base_total_dec)
 
     if base_total == 0 or len(items) == 0:
@@ -12450,6 +12478,8 @@ async def get_cost_risk(
             histogram=[],
             cdf=[],
             risk_drivers=[],
+            currency=bill.currency,
+            **bill.flags,
         )
 
     result = cre.simulate(
@@ -12463,32 +12493,32 @@ async def get_cost_risk(
     )
 
     def _money(x: float) -> Decimal:
-        return Decimal(str(round(x, 2)))
+        return _round_currency(x, bill.currency)
 
     p = result.percentiles
     percentiles = CostRiskPercentiles(
-        p5=round(p["p5"], 2),
-        p10=round(p["p10"], 2),
-        p25=round(p["p25"], 2),
-        p50=round(p["p50"], 2),
-        p75=round(p["p75"], 2),
-        p80=round(p["p80"], 2),
-        p90=round(p["p90"], 2),
-        p95=round(p["p95"], 2),
+        p5=_step(p["p5"]),
+        p10=_step(p["p10"]),
+        p25=_step(p["p25"]),
+        p50=_step(p["p50"]),
+        p75=_step(p["p75"]),
+        p80=_step(p["p80"]),
+        p90=_step(p["p90"]),
+        p95=_step(p["p95"]),
     )
     histogram = [
-        CostRiskHistogramBin(bin_start=round(b.bin_start, 2), bin_end=round(b.bin_end, 2), count=b.count)
+        CostRiskHistogramBin(bin_start=_step(b.bin_start), bin_end=_step(b.bin_end), count=b.count)
         for b in result.histogram
     ]
-    cdf = [CostRiskCdfPoint(cost=round(c.cost, 2), cumulative_prob=round(c.cumulative_prob, 4)) for c in result.cdf]
+    cdf = [CostRiskCdfPoint(cost=_step(c.cost), cumulative_prob=round(c.cumulative_prob, 4)) for c in result.cdf]
     risk_drivers = [
         CostRiskDriver(
             ordinal=d.ordinal,
             description=d.description,
             contribution_pct=round(d.contribution_pct, 1),
             rank_correlation=round(d.rank_correlation, 3),
-            swing_low=round(d.swing_low, 2),
-            swing_high=round(d.swing_high, 2),
+            swing_low=_step(d.swing_low),
+            swing_high=_step(d.swing_high),
         )
         for d in result.drivers
     ]
@@ -12500,7 +12530,7 @@ async def get_cost_risk(
         std_dev=_money(result.std_dev),
         cv_pct=round(result.cv_pct, 1),
         percentiles=percentiles,
-        contingency_p80=round(result.contingency, 2),
+        contingency_p80=_step(result.contingency),
         contingency_pct=round(result.contingency_pct, 1),
         recommended_budget=_money(result.recommended_budget),
         target_confidence=result.target_confidence,
@@ -12512,6 +12542,8 @@ async def get_cost_risk(
         histogram=histogram,
         cdf=cdf,
         risk_drivers=risk_drivers,
+        currency=bill.currency,
+        **bill.flags,
     )
 
 

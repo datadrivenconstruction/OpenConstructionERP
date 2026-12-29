@@ -13,6 +13,9 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from app.core.currency_registry import money_quantum
+from app.modules.boq.schemas import TotalFlags
+
 #: A position starts class B once the ranked cost before it reaches this share, and class C at the second.
 CLASS_A_LIMIT = Decimal("80")
 CLASS_B_LIMIT = Decimal("95")
@@ -42,22 +45,26 @@ class AbcClassSummary(BaseModel):
     share_pct: Decimal
 
 
-class AbcReport(BaseModel):
+class AbcReport(TotalFlags):
     """Positions ranked by cost with their class, plus a summary per class."""
 
+    #: Currency of every amount in the report.
+    currency: str = ""
     grand_total: Decimal
     positions: list[AbcPosition]
     classes: list[AbcClassSummary]
 
 
-def build_abc_report(rows: list[dict[str, Any]]) -> AbcReport:
+def build_abc_report(rows: list[dict[str, Any]], currency: str = "", flags: dict[str, Any] | None = None) -> AbcReport:
     """Rank priced positions by total and classify them.
 
-    ``rows`` carry ``id``, ``ordinal``, ``description``, ``unit`` and ``total``.
+    ``rows`` carry ``id``, ``ordinal``, ``description``, ``unit`` and ``total``,
+    every total in ``currency``; ``flags`` say what the ranking leaves out.
     Positions without a positive total are left out; with nothing priced the
     report is empty rather than dividing by zero. The class is taken from the
     share *before* a position, so the one that crosses 80 % still belongs to A.
     """
+    step = money_quantum(currency) if currency else _PCT
     priced = [r for r in rows if Decimal(str(r.get("total") or 0)) > 0]
     priced.sort(key=lambda r: (-Decimal(str(r["total"])), str(r.get("ordinal") or "")))
     grand = sum((Decimal(str(r["total"])) for r in priced), start=Decimal("0"))
@@ -74,7 +81,7 @@ def build_abc_report(rows: list[dict[str, Any]]) -> AbcReport:
                 ordinal=str(r.get("ordinal") or ""),
                 description=str(r.get("description") or ""),
                 unit=str(r.get("unit") or ""),
-                total=total.quantize(_PCT, rounding=ROUND_HALF_UP),
+                total=total.quantize(step, rounding=ROUND_HALF_UP),
                 share_pct=share.quantize(_PCT, rounding=ROUND_HALF_UP),
                 cumulative_pct=min(before, Decimal("100")).quantize(_PCT, rounding=ROUND_HALF_UP),
                 abc_class=cls,
@@ -92,4 +99,10 @@ def build_abc_report(rows: list[dict[str, Any]]) -> AbcReport:
                 share_pct=(total * 100 / grand).quantize(_PCT, rounding=ROUND_HALF_UP) if grand else Decimal("0"),
             )
         )
-    return AbcReport(grand_total=grand.quantize(_PCT, rounding=ROUND_HALF_UP), positions=ranked, classes=classes)
+    return AbcReport(
+        grand_total=grand.quantize(step, rounding=ROUND_HALF_UP),
+        currency=currency,
+        positions=ranked,
+        classes=classes,
+        **(flags or {}),
+    )

@@ -45,18 +45,21 @@ class FakeBoq:
         self.markups: list[NS] = []
         self.session = None
 
-    async def get_boq_with_positions(self, _boq_id):
-        positions = [
+    async def priced_lines(self, _boq_id):
+        lines = [
             NS(ordinal="01.001", description="Slab", unit="m3", total=Decimal(str(self.quantity)) * Decimal("400")),
             NS(ordinal="01.002", description="Walls", unit="m2", total=Decimal("30000")),
         ]
-        return NS(project_id=PROJECT_ID, positions=positions, direct_cost_total=sum(p.total for p in positions))
+        return NS(
+            project_id=PROJECT_ID,
+            currency="EUR",
+            lines=lines,
+            direct_cost=sum(line.total for line in lines),
+            flags={},
+        )
 
     async def list_markups(self, _boq_id):
         return list(self.markups)
-
-    async def get_export_fx(self, _boq_id):
-        return "EUR", {}
 
     async def add_markup(self, _boq_id, data):
         row = NS(
