@@ -2255,3 +2255,12 @@ class ContractCompletionLine(BaseModel):
     granted_days: int | None = None
     revised_date: str | None = None
     forecasts: list[CompletionForecast] = Field(default_factory=list)
+
+
+class ContractCompletionListResponse(BaseModel):
+    """One page of contracts with a completion date; ``total`` counts all that state one."""
+
+    items: list[ContractCompletionLine] = Field(default_factory=list)
+    total: int = 0
+    offset: int = 0
+    limit: int = 50
