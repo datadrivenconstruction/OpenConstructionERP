@@ -40,6 +40,7 @@ on:
       - "backend/app/modules/bid_management/tender_routes.py"
       - "backend/app/modules/boq/**"
       - "backend/app/modules/changeorders/**"
+      - "backend/app/modules/construction_control/**"
       - "backend/app/modules/contacts/models.py"
       - "backend/app/modules/contracts/country_defaults.py"
       - "backend/app/modules/contracts/hakedis_layout.py"
