@@ -1,0 +1,344 @@
+"""Subcontractors: the generated rows and cases, and what hangs on the agreements of three projects."""
+
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+
+from generated.subcontractors import CASES as WRITTEN
+from generated.subcontractors import ROWS
+from kit import Case, World, put
+
+ROOT = "/api/v1/subcontractors/"
+AGREEMENTS = ROOT + "agreements/"
+PAYMENTS = ROOT + "payment-applications/"
+CERTIFICATES, EXPIRING = ROOT + "certificates/", ROOT + "certificates/expiring"
+RATINGS, FAVOURITES = ROOT + "ratings/", ROOT + "favourites"
+PACKAGES, LEDGER = ROOT + "work-packages/", ROOT + "retention/ledger"
+FIRM = ROWS["oe_subcontractors_subcontractor"][0]["id"]
+FIRM_WAIVERS = f"{ROOT}subcontractors/{FIRM}/lien-waivers"
+
+TABLES = [
+    "oe_subcontractors_favourite",
+    "oe_subcontractors_subcontract_levy",
+    "oe_subcontractors_subcontract_terms",
+    "oe_subcontractors_agreement_document",
+    "oe_subcontractors_change",
+    "oe_subcontractors_lien_waiver",
+    "oe_subcontractors_retention_ledger",
+    "oe_subcontractors_payment_application_line",
+    "oe_subcontractors_payment_application",
+    "oe_subcontractors_work_package",
+    "oe_subcontractors_agreement",
+    "oe_subcontractors_rating",
+    "oe_subcontractors_certificate",
+    "oe_subcontractors_prequalification",
+    "oe_subcontractors_subcontractor_contact",
+    "oe_subcontractors_subcontractor",
+    "oe_finance_invoice",
+    "oe_contracts_contract",
+]
+QUERY = {
+    CERTIFICATES: f"?subcontractor_id={FIRM}",
+    RATINGS: f"?subcontractor_id={FIRM}",
+    AGREEMENTS: f"?subcontractor_id={FIRM}",
+    PACKAGES: "?agreement_id={ag_shared}",
+    PAYMENTS: "?agreement_id={ag_shared}",
+    LEDGER: "?agreement_id={ag_shared}",
+}
+
+
+async def seed(world: World) -> None:
+    await put(world, ROWS)
+    now = datetime.now(UTC)
+    today = now.date()
+    at = now.replace(microsecond=0) - timedelta(days=30)
+    for i, days in enumerate((-1, 0, 7, 8, 30, 31, 60, 61, 365)):
+        await world.add(
+            "oe_subcontractors_certificate",
+            subcontractor_id=FIRM,
+            cert_type="insurance" if i % 2 else "license",
+            status=("valid", "revoked", "expired")[i % 3],
+            revoked=i == 4,
+            valid_until=today + timedelta(days=days),
+            coverage_amount=Decimal("0.00") if i == 0 else Decimal("1234567.89"),
+            coverage_currency="EUR",
+            metadata=('{}', '{"review": {"verified_at": "2026-01-02", "verified_by": "x"}}', '{"review": null}')[i % 3],
+        )
+    await world.add(
+        "oe_subcontractors_certificate",
+        subcontractor_id=FIRM,
+        cert_type="iso",
+        status="valid",
+        revoked=False,
+        valid_until=None,
+    )
+    for i, period in enumerate(("2026-01", "2026-03", "2026-02")):
+        await world.add(
+            "oe_subcontractors_rating",
+            subcontractor_id=FIRM,
+            period=period,
+            quality_score=Decimal("0"),
+            overall_score=Decimal("87.50"),
+            basis='{"ncr_count": 2, "sources": {"ncr": {"direct": 1}}, "note": "ü"}' if i else "{}",
+        )
+    for i, name in enumerate(("shared", "mine", "foreign", "tr", "preset", "linked")):
+        project = {"shared": "shared", "mine": "mine", "foreign": "foreign"}.get(name, "shared")
+        extra: dict[str, object] = {}
+        if name == "preset":
+            extra["metadata"] = '{"hakedis": {"preset": "tr"}}'
+        if name == "linked":
+            extra["contract_id"] = await world.add(
+                "oe_contracts_contract",
+                code="C-1",
+                title="linked",
+                contract_type="lump_sum",
+                counterparty_type="subcontractor",
+                project_id=world.projects["shared"],
+                total_value=Decimal("0"),
+                currency="EUR",
+                retention_percent=Decimal("5"),
+                retention_release_event="handover",
+                status="draft",
+                terms='{"hakedis": {"lines": [1]}}',
+            )
+        world.objects[f"ag_{name}"] = await world.add(
+            "oe_subcontractors_agreement",
+            subcontractor_id=FIRM,
+            project_id=world.projects[project],
+            title=f"agreement {name}",
+            status="active" if i % 2 else "draft",
+            total_value=Decimal("0.00") if name == "mine" else Decimal("150000.00"),
+            currency="" if name == "mine" else "EUR",
+            retention_percent=Decimal("5.00"),
+            start_date=date(2026, 1, 1),
+            created_at=at + timedelta(minutes=i),
+            **extra,
+        )
+    for name in ("shared", "foreign"):
+        agreement = world.objects[f"ag_{name}"]
+        packages = [
+            await world.add(
+                "oe_subcontractors_work_package",
+                agreement_id=agreement,
+                name=f"package {i} ä",
+                status="planned",
+                planned_value=Decimal(value),
+                completion_percent=Decimal(done),
+                created_at=at + timedelta(minutes=i),
+            )
+            for i, (value, done) in enumerate((("1000.00", "12.50"), ("0", "0"), ("50.00", "100")))
+        ]
+        applications = []
+        for i, (status, net) in enumerate((("submitted", "950.00"), ("paid", "0"), ("foreman_approved", "10.01"))):
+            applications.append(
+                await world.add(
+                    "oe_subcontractors_payment_application",
+                    agreement_id=agreement,
+                    application_number=f"PA-{i}",
+                    status=status,
+                    currency="EUR",
+                    gross_amount=Decimal("1000.00"),
+                    net_amount=Decimal(net),
+                    approved_net_amount=None if i else Decimal("0.00"),
+                    submitted_at=None if i == 1 else at + timedelta(days=i),
+                    period_start=date(2026, i + 1, 1),
+                )
+            )
+        world.objects[f"pa_{name}"] = applications[0]
+        world.objects[f"pa_{name}_2"] = applications[2]
+        for i, application in enumerate(applications):
+            for j, package in enumerate(packages):
+                await world.add(
+                    "oe_subcontractors_payment_application_line",
+                    payment_application_id=application,
+                    work_package_id=package,
+                    claimed_amount=Decimal("0") if j == 1 else Decimal("400.00"),
+                    certified_amount=Decimal("0") if i else Decimal("12.34"),
+                    approved_amount=Decimal("75.00") if j == 2 else Decimal("0"),
+                    claimed_qty=Decimal("1.2500"),
+                )
+            await world.add(
+                "oe_subcontractors_retention_ledger",
+                agreement_id=agreement,
+                payment_application_id=application,
+                accrued_amount=Decimal("50.00"),
+                released_amount=Decimal("0"),
+                created_at=at + timedelta(minutes=i),
+            )
+        for i, (kind, amount) in enumerate(
+            (("unconditional_final", "950.00"), ("w9", "99999.00"), ("conditional_partial", "10.00"))
+        ):
+            invoice = await world.add(
+                "oe_finance_invoice",
+                project_id=world.projects[name],
+                invoice_direction="payable",
+                invoice_number=f"I-{name}-{i}",
+                invoice_date="2026-01-01",
+                currency_code="EUR",
+                amount_subtotal=Decimal("1"),
+                tax_amount=Decimal("0"),
+                retention_amount=Decimal("0"),
+                amount_total=Decimal("1"),
+                status="draft",
+            )
+            world.objects[f"invoice_{name}"] = invoice
+            await world.add(
+                "oe_subcontractors_lien_waiver",
+                subcontractor_id=FIRM,
+                payment_application_id=None if i == 1 else applications[0 if i == 0 else 2],
+                invoice_id=invoice,
+                waiver_type=kind,
+                document_url="/files/waiver.pdf",
+                amount=Decimal(amount),
+                currency="EUR",
+                signed_date=date(2026, 2, 1),
+                file_size=10,
+                created_at=at + timedelta(minutes=i),
+            )
+        for i, (status, applied, billed) in enumerate(
+            (("approved", "100.00", "{}"), ("approved", "-5.00", '{"billed_in": "x"}'), ("draft", None, "{}"))
+        ):
+            await world.add(
+                "oe_subcontractors_change",
+                agreement_id=agreement,
+                project_id=world.projects[name],
+                code=f"SC-{i}",
+                title=f"change {i}",
+                amount=Decimal("100.00"),
+                applied_amount=None if applied is None else Decimal(applied),
+                status=status,
+                currency="EUR",
+                metadata=billed,
+                created_at=at + timedelta(minutes=i),
+            )
+            await world.add(
+                "oe_subcontractors_agreement_document",
+                agreement_id=agreement,
+                doc_role="insurance",
+                title=f"file {i}",
+                document_url="/files/x.pdf",
+                valid_until=today if i else None,
+                created_at=at + timedelta(minutes=i),
+            )
+    terms = await world.add(
+        "oe_subcontractors_subcontract_terms",
+        agreement_id=world.objects["ag_shared"],
+        retention_cap_percent=Decimal("5.000"),
+        payment_discount_percent=None,
+        payment_discount_days=14,
+    )
+    for i in (2, 1):
+        await world.add(
+            "oe_subcontractors_subcontract_levy",
+            terms_id=terms,
+            code=f"levy-{i}",
+            name=f"Levy {i}",
+            rate_percent=Decimal("1.500") if i == 1 else None,
+            fixed_amount=None if i == 1 else Decimal("0.00"),
+            sort_order=i,
+        )
+    await world.add(
+        "oe_subcontractors_subcontract_terms",
+        contract_id=await world.db.fetchval(
+            "SELECT contract_id FROM oe_subcontractors_agreement WHERE id = $1", world.objects["ag_linked"]
+        ),
+    )
+    for trade in ("roofing", "concrete"):
+        await world.add("oe_subcontractors_favourite", subcontractor_id=FIRM, trade=trade)
+
+
+def count(expected: int) -> object:
+    return lambda body: len(body) == expected
+
+
+def items(expected: int, total: int) -> object:
+    return lambda body: len(body["items"]) == expected and body["total"] == total
+
+
+EMPTY = [
+    Case("nothing expiring", EXPIRING, check=lambda body: body == []),
+    Case("no favourites", FAVOURITES, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 1}),
+]
+
+
+def guarded(name: str, path: str, *, missing: int = 200) -> list[Case]:
+    """The check of the project behind an agreement, for a path with `{}` where the agreement name goes."""
+    of = lambda agreement: path.replace("@", "{ag_" + agreement + "}")  # noqa: E731
+    return [
+        Case(f"{name}: team", of("shared")),
+        Case(f"{name}: owner", of("mine")),
+        Case(f"{name}: foreign project", of("foreign"), who="stranger", expect=404),
+        Case(f"{name}: default company", of("foreign"), who="clerk"),
+        Case(f"{name}: administrator", of("foreign"), who="admin"),
+        Case(f"{name}: not on file", of("none"), expect=missing, by="rust" if missing == 200 else "python"),
+    ]
+
+
+def paid(name: str, path: str, *, missing: int = 200) -> list[Case]:
+    of = lambda payment: path.replace("@", "{pa_" + payment + "}")  # noqa: E731
+    return [
+        Case(f"{name}: team", of("shared")),
+        Case(f"{name}: second application", of("shared_2")),
+        Case(f"{name}: foreign project", of("foreign"), who="stranger", expect=404),
+        Case(f"{name}: administrator", of("foreign"), who="admin"),
+        Case(f"{name}: not on file", of("none"), expect=missing, by="rust" if missing == 200 else "python"),
+    ]
+
+
+CASES = [
+    *WRITTEN,
+    Case("certificates of a firm", CERTIFICATES + f"?subcontractor_id={FIRM}", check=lambda b: len(b) >= 10),
+    Case("certificates of nobody", CERTIFICATES + "?subcontractor_id={none}", check=count(0)),
+    Case("certificates, no firm", CERTIFICATES, expect=422, by="python"),
+    Case("expiring in 60 days", EXPIRING),
+    Case("expiring in 1 day", EXPIRING + "?days=1"),
+    Case("expiring in 7 days", EXPIRING + "?days=7"),
+    Case("expiring in a year", EXPIRING + "?days=365"),
+    Case("expiring, too far", EXPIRING + "?days=366", expect=422, by="python"),
+    Case("ratings of a firm", RATINGS + f"?subcontractor_id={FIRM}", check=lambda b: all("sources" not in r["basis"] for r in b)),
+    Case("ratings of nobody", RATINGS + "?subcontractor_id={none}", check=count(0)),
+    Case("agreements of a firm, team member", AGREEMENTS + f"?subcontractor_id={FIRM}"),
+    Case("agreements of a firm, stranger", AGREEMENTS + f"?subcontractor_id={FIRM}", who="stranger", check=count(0)),
+    Case("agreements of a firm, default company", AGREEMENTS + f"?subcontractor_id={FIRM}", who="clerk"),
+    Case("agreements of a firm, administrator", AGREEMENTS + f"?subcontractor_id={FIRM}", who="admin", check=count(6)),
+    Case("agreements of a firm by status", AGREEMENTS + f"?subcontractor_id={FIRM}&status=active"),
+    Case("agreements of a project", AGREEMENTS + "?project_id={shared}", check=count(4)),
+    Case("agreements of a project by status", AGREEMENTS + "?project_id={shared}&status=draft"),
+    Case("agreements of a foreign project", AGREEMENTS + "?project_id={foreign}", who="stranger", expect=404),
+    Case("agreements of firm and foreign project", AGREEMENTS + f"?subcontractor_id={FIRM}&project_id={{foreign}}", who="stranger", expect=404),
+    Case("agreements, nothing asked", AGREEMENTS, check=count(0)),
+    *guarded("packages", PACKAGES + "?agreement_id=@"),
+    *guarded("applications", PAYMENTS + "?agreement_id=@"),
+    Case("applications by status", PAYMENTS + "?agreement_id={ag_shared}&status=paid", check=count(1)),
+    *guarded("ledger", LEDGER + "?agreement_id=@"),
+    *guarded("changes", AGREEMENTS + "@/changes/"),
+    Case("changes, one page", AGREEMENTS + "{ag_shared}/changes/?limit=1&offset=1", check=items(1, 3)),
+    Case("changes, past the end", AGREEMENTS + "{ag_shared}/changes/?offset=9", check=items(0, 3)),
+    Case("changes, limit too high", AGREEMENTS + "{ag_shared}/changes/?limit=501", expect=422, by="python"),
+    *guarded("change lines", AGREEMENTS + "@/changes/sov-lines"),
+    Case("change lines, billed left out", AGREEMENTS + "{ag_shared}/changes/sov-lines", check=items(1, 1)),
+    Case("change lines, past the end", AGREEMENTS + "{ag_shared}/changes/sov-lines?offset=1", check=items(0, 1)),
+    *guarded("documents", AGREEMENTS + "@/documents"),
+    Case("documents, one page", AGREEMENTS + "{ag_shared}/documents?limit=2", check=items(2, 3)),
+    *guarded("terms", AGREEMENTS + "@/terms", missing=404),
+    Case("terms with levies", AGREEMENTS + "{ag_shared}/terms", check=lambda b: [x["code"] for x in b["levies"]] == ["levy-1", "levy-2"]),
+    Case("terms of the linked contract", AGREEMENTS + "{ag_linked}/terms", check=lambda b: not b["is_default"]),
+    Case("no terms filed", AGREEMENTS + "{ag_mine}/terms", check=lambda b: b["is_default"]),
+    *guarded("sov", AGREEMENTS + "@/sov", missing=404),
+    Case("sov without packages", AGREEMENTS + "{ag_mine}/sov", check=lambda b: b["rows"] == []),
+    *paid("lines", PAYMENTS + "@/lines", missing=404),
+    Case("lines, one page", PAYMENTS + "{pa_shared}/lines?limit=1&offset=2", check=items(1, 3)),
+    Case("lines, limit zero", PAYMENTS + "{pa_shared}/lines?limit=0", expect=422, by="python"),
+    *paid("release", PAYMENTS + "@/release-check", missing=404),
+    *paid("waivers of an application", PAYMENTS + "@/lien-waivers"),
+    Case("waivers of an invoice", ROOT + "invoices/{invoice_shared}/lien-waivers"),
+    Case("waivers of a foreign invoice", ROOT + "invoices/{invoice_foreign}/lien-waivers", who="stranger", expect=404, by="python"),
+    Case("waivers of a foreign invoice, administrator", ROOT + "invoices/{invoice_foreign}/lien-waivers", who="admin"),
+    Case("waivers of no invoice", ROOT + "invoices/{none}/lien-waivers", expect=404, by="python"),
+    Case("waivers of a firm", FIRM_WAIVERS),
+    Case("waivers of a firm, stranger", FIRM_WAIVERS, who="stranger", check=count(2)),
+    Case("waivers of a firm, administrator", FIRM_WAIVERS, who="admin", check=count(6)),
+    Case("favourites", FAVOURITES, check=items(2, 2)),
+    Case("favourites of a trade", FAVOURITES + "?trade=roofing", check=items(1, 1)),
+    Case("favourites of no trade", FAVOURITES + "?trade=", check=items(2, 2)),
+    Case("favourites, German", FAVOURITES, headers={"Accept-Language": "de"}),
+]
