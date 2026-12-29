@@ -78,12 +78,17 @@ jobs:
         if: steps.data.outputs.cache-hit != 'true'
         run: |
           started=$(date +%s)
-          (cd backend && SEED_DEMO=true OE_DEMO_SEED_INLINE=1 nohup python -m app > "$RUNNER_TEMP/seed.log" 2>&1 & echo $! > "$RUNNER_TEMP/seed.pid")
+          cd backend
+          SEED_DEMO=true OE_DEMO_SEED_INLINE=1 nohup python -m app > "$RUNNER_TEMP/seed.log" 2>&1 &
+          seed=$!
+          cd ..
           for _ in $(seq 600); do curl -fs http://127.0.0.1:8000/api/health > /dev/null && break; sleep 2; done
           echo "seeded in $(($(date +%s) - started)) s"
           mkdir -p prepared
           python rust/compare/auto_data.py --report prepared/data.json
-          kill "$(cat "$RUNNER_TEMP/seed.pid")"; sleep 5
+          # Gone before the next server starts, or that one finds its port taken.
+          kill "$seed"; wait "$seed" || true
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/health > /dev/null || break; sleep 2; done
           # The client is newer than the server and writes a setting the server does not know.
           pg_dump -h 127.0.0.1 -U oe oe_compare | sed '/^SET transaction_timeout/d' | gzip -9 > prepared/demo.sql.gz
           tar -czf prepared/files.tgz -C "$OE_DATA_DIR" .
@@ -107,7 +112,12 @@ jobs:
           cd backend
           nohup python -m app > "$RUNNER_TEMP/python.log" 2>&1 &
           echo "pid=$!" >> "$GITHUB_OUTPUT"
-          for _ in $(seq 300); do curl -fs http://127.0.0.1:8000/api/health > /dev/null && exit 0; sleep 2; done
+          server=$!
+          for _ in $(seq 300); do
+            kill -0 "$server" || break
+            curl -fs http://127.0.0.1:8000/api/health > /dev/null && exit 0
+            sleep 2
+          done
           tail -n 100 "$RUNNER_TEMP/python.log"; exit 1
       # A wrong order planted in one module, which the generated cases have to find.
       - name: A planted fault is found

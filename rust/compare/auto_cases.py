@@ -122,7 +122,28 @@ def routes() -> list[Route]:
                 read.route.endpoint,
             )
         )
+    found += inline({path for route in found for path in [route.path, *route.aliases]})
     return sorted(found, key=lambda route: (route.module, route.path))
+
+
+def inline(known: set[str]) -> list[Route]:
+    """The routes declared inside `create_app`, which belong to no router."""
+    from fastapi.routing import APIRoute
+
+    from app.main import create_app
+
+    found = []
+    for route in create_app().routes:
+        if isinstance(route, APIRoute) and "GET" in route.methods and route.path_format not in known:
+            every = [route.dependant, *port.dependencies(route.dependant)]
+            query = {one.alias: parameter(one) for part in every for one in part.query_params}
+            path = route.path_format
+            names = re.findall(r"{(\w+)}", path)
+            found.append(
+                Route("core.main", route.endpoint.__name__, path, [], names, list(query.values()), route.endpoint)
+            )
+            known.add(path)
+    return found
 
 
 def items_of(body: Any) -> list[Any]:
