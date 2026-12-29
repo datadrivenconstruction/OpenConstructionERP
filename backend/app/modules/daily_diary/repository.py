@@ -135,7 +135,7 @@ class WeatherRecordRepository(_BaseRepository):
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(WeatherRecord.captured_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(WeatherRecord.captured_at.desc(), WeatherRecord.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -255,7 +255,7 @@ class DiaryPhotoRepository(_BaseRepository):
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(DiaryPhoto.taken_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(DiaryPhoto.taken_at.desc(), DiaryPhoto.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -290,7 +290,7 @@ class DiaryVideoRepository(_BaseRepository):
         base = select(DiaryVideo).where(DiaryVideo.project_id == project_id)
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
-        stmt = base.order_by(DiaryVideo.recorded_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(DiaryVideo.recorded_at.desc(), DiaryVideo.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -310,7 +310,7 @@ class DroneSurveyRepository(_BaseRepository):
         base = select(DroneSurvey).where(DroneSurvey.project_id == project_id)
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
-        stmt = base.order_by(DroneSurvey.flown_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(DroneSurvey.flown_at.desc(), DroneSurvey.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -330,7 +330,11 @@ class RealityCaptureRepository(_BaseRepository):
         base = select(RealityCaptureDataset).where(RealityCaptureDataset.project_id == project_id)
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
-        stmt = base.order_by(RealityCaptureDataset.captured_at.desc()).offset(offset).limit(limit)
+        stmt = (
+            base.order_by(RealityCaptureDataset.captured_at.desc(), RealityCaptureDataset.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 

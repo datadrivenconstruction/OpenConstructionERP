@@ -83,7 +83,7 @@ class RiskRepository:
 
         order_clause = _order_clause(sort_by, sort_order)
 
-        stmt = base.order_by(order_clause).offset(offset).limit(limit)
+        stmt = base.order_by(order_clause, RiskItem.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
 

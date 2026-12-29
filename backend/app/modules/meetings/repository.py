@@ -8,7 +8,7 @@ No business logic - pure data access.
 
 import uuid
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import JSON, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
@@ -65,13 +65,13 @@ class MeetingRepository:
         # Sorting
         order_clause = None
         if sort_by:
-            col = getattr(Meeting, sort_by, None)
-            if col is not None:
+            col = Meeting.__table__.columns.get(sort_by)
+            if col is not None and not isinstance(col.type, JSON):
                 order_clause = col.desc() if sort_order == "desc" else col.asc()
         if order_clause is None:
             order_clause = Meeting.meeting_date.desc()
 
-        stmt = base.order_by(order_clause).offset(offset).limit(limit)
+        stmt = base.order_by(order_clause, Meeting.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
 
@@ -188,7 +188,7 @@ class MeetingRepository:
             select(Meeting)
             .where(Meeting.project_id == project_id)
             .where(Meeting.status.notin_(("cancelled",)))
-            .order_by(Meeting.meeting_date.desc())
+            .order_by(Meeting.meeting_date.desc(), Meeting.id.desc())
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
@@ -214,7 +214,7 @@ class MeetingRepository:
             )
             .where(Meeting.project_id == project_id)
             .where(Meeting.status.notin_(("cancelled",)))
-            .order_by(Meeting.meeting_date.desc())
+            .order_by(Meeting.meeting_date.desc(), Meeting.id.desc())
         )
         result = await self.session.execute(stmt)
         return list(result.all())
