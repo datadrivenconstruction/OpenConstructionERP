@@ -42,7 +42,8 @@ async def test_a_contract_without_the_date_says_nothing(monkeypatch):
         await w.contract_eot(contract, 10)
         body = await _read(w, contract)
         assert (body["completion_date"], body["revised_date"], body["extensions"]) == (None, None, [])
-        assert await _call(w, "GET", f"/completion-dates?project_id={w.project.id}") == []
+        page = await _call(w, "GET", f"/completion-dates?project_id={w.project.id}")
+        assert (page["items"], page["total"]) == ([], 0)
         assert await ContractsService(w.session).run_contract_rules(contract)
 
 
@@ -70,9 +71,19 @@ async def test_granted_days_extend_the_date_and_each_has_its_source(monkeypatch)
         await w.session.refresh(activity)
         assert (activity.end_date, contract.end_date) == ("2026-07-20", "2027-12-31")
 
-        (line,) = await _call(w, "GET", f"/completion-dates?project_id={w.project.id}")
+        page = await _call(w, "GET", f"/completion-dates?project_id={w.project.id}")
+        assert page["total"] == 1
+        (line,) = page["items"]
         assert (line["code"], line["revised_date"]) == (contract.code, "2026-07-12")
         assert line["forecasts"] == body["forecasts"]
+
+        await _agree(w, other)
+        pages = [
+            await _call(w, "GET", f"/completion-dates?project_id={w.project.id}&limit=1&offset={n}") for n in range(3)
+        ]
+        assert [p["total"] for p in pages] == [2, 2, 2]
+        assert {i["code"] for p in pages for i in p["items"]} == {contract.code, other.code}
+        assert pages[2]["items"] == []
 
 
 async def test_an_extension_naming_no_contract_is_counted_only_when_a_person_says_so(monkeypatch):

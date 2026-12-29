@@ -87,7 +87,7 @@ from app.modules.contracts.schemas import (
     CompletionUpdate,
     ContractCloneRequest,
     ContractCompletion,
-    ContractCompletionLine,
+    ContractCompletionListResponse,
     ContractCountryDefaultsResponse,
     ContractCreate,
     ContractDashboardResponse,
@@ -3154,16 +3154,19 @@ async def decide_eot_claim(
 # ── Contractual completion date ────────────────────────────────────────────
 
 
-@router.get("/completion-dates", response_model=list[ContractCompletionLine])
+@router.get("/completion-dates", response_model=ContractCompletionListResponse)
 async def list_completion_dates(
     session: SessionDep,
     user_id: CurrentUserId,
     project_id: uuid.UUID = Query(...),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=200),
     _perm: None = Depends(RequirePermission("contracts.read")),
-) -> list[ContractCompletionLine]:
+) -> ContractCompletionListResponse:
     """The project's contracts that state a completion date, with the date as extended."""
     await verify_project_access(project_id, user_id, session)
-    return await CompletionService(session).for_project(project_id)
+    items, total = await CompletionService(session).for_project(project_id, offset=offset, limit=limit)
+    return ContractCompletionListResponse(items=items, total=total, offset=offset, limit=limit)
 
 
 @router.get("/contracts/{contract_id}/completion", response_model=ContractCompletion)
