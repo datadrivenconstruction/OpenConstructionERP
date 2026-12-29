@@ -21,7 +21,7 @@ import type { Guarantee } from './api';
 const LINE = { markup_id: 'm-1', boq_id: 'b-1', boq_name: 'Main bill', name: 'Bond', amount: '12500.00', currency: 'AED', used_by: null };
 
 function show(over: Partial<Guarantee>) {
-  vi.mocked(apiGet).mockResolvedValue([LINE, { ...LINE, markup_id: 'm-2', used_by: 'PB-9' }, { ...LINE, markup_id: 'm-3', currency: 'EUR' }] as never);
+  vi.mocked(apiGet).mockResolvedValue({ total: 3, items: [LINE, { ...LINE, markup_id: 'm-2', used_by: 'PB-9' }, { ...LINE, markup_id: 'm-3', currency: 'EUR' }] } as never);
   vi.mocked(apiPatch).mockResolvedValue({} as never);
   vi.mocked(apiPost).mockResolvedValue({} as never);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
