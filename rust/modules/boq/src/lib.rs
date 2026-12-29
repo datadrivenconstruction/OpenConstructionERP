@@ -1,0 +1,64 @@
+//! Bills of quantities: the reads behind the bill list, the editor and its side panels.
+
+mod access;
+mod bills;
+mod composition;
+mod feed;
+mod links;
+mod lookup;
+mod markups;
+mod money;
+mod num;
+mod positions;
+mod stored;
+
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State};
+use serde::Serialize;
+
+const READ: Access = Access::Permission("boq.read");
+/// The project is found through the bill or the line in the path, and checked in `access`.
+const BILL: Access =
+    Access::NoProject { permission: Some("boq.read"), reason: "the handler checks the project of the bill" };
+const PROJECT: Access = Access::Project { permission: Some("boq.read"), rule: Rule::Live };
+
+#[must_use]
+pub fn module() -> Module {
+    Module::new("boq")
+        .get("limits", "/api/v1/boq/limits/", READ, State::On, limits)
+        .get("list", "/api/v1/boq/boqs/", PROJECT, State::Off, bills::list)
+        .get("detail", "/api/v1/boq/boqs/{boq_id}", BILL, State::Off, bills::detail)
+        .get("structured", "/api/v1/boq/boqs/{boq_id}/structured/", BILL, State::Off, bills::structured)
+        .get("statistics", "/api/v1/boq/boqs/{boq_id}/statistics/", BILL, State::Off, bills::statistics)
+        .get("markups", "/api/v1/boq/boqs/{boq_id}/markups/", BILL, State::On, markups::list)
+        .get("columns", "/api/v1/boq/boqs/{boq_id}/columns/", BILL, State::On, bills::columns)
+        .get("variables", "/api/v1/boq/boqs/{boq_id}/variables/", BILL, State::On, bills::variables)
+        .get("activity", "/api/v1/boq/boqs/{boq_id}/activity/", BILL, State::On, feed::of_bill)
+        .get("quantity_links", "/api/v1/boq/boqs/{boq_id}/quantity-links/", BILL, State::On, links::of_bill)
+        .get("position", "/api/v1/boq/positions/{position_id}", BILL, State::On, positions::detail)
+        .get("composition", "/api/v1/boq/positions/{position_id}/composition/", BILL, State::On, composition::check)
+        .get("same_code", "/api/v1/boq/positions/{position_id}/links/", BILL, State::On, links::same_code)
+        .get(
+            "position_quantity_links",
+            "/api/v1/boq/positions/{position_id}/quantity-links/",
+            BILL,
+            State::On,
+            links::of_position,
+        )
+        .get("project_activity", "/api/v1/boq/projects/{project_id}/activity/", PROJECT, State::On, feed::of_project)
+        .get(
+            "resource_by_code",
+            "/api/v1/boq/projects/{project_id}/resource-by-code/",
+            PROJECT,
+            State::On,
+            lookup::resource,
+        )
+}
+
+#[derive(Serialize)]
+struct Limits {
+    max_nesting_depth: u8,
+}
+
+async fn limits(_: Ctx, _: Principal) -> Outcome {
+    Reply::json(&Limits { max_nesting_depth: 8 })
+}

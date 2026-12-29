@@ -1,0 +1,411 @@
+"""Bills of quantities: bills, their lines, markups, links and the activity feed."""
+
+import json
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from kit import Case, World
+
+TABLES = [
+    "oe_boq_quantity_link",
+    "oe_boq_activity_log",
+    "oe_boq_markup",
+    "oe_boq_position",
+    "oe_boq_boq",
+]
+ROOT = "/api/v1/boq"
+START = datetime(2026, 3, 1, 8, 30, 15, 250000, tzinfo=UTC)
+LOOKUP = f"{ROOT}/projects/{{project_id}}/resource-by-code/"
+QUERY = {LOOKUP: "?code=R-1"}
+
+
+def fixed(name: str) -> str:
+    """The same id in every run, so that the cases can name it."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"compare/boq/{name}"))
+
+
+def bill(name: str, view: str = "") -> str:
+    return f"{ROOT}/boqs/{fixed(name)}{view}"
+
+
+def line(name: str, view: str = "") -> str:
+    return f"{ROOT}/positions/{fixed(name)}{view}"
+
+
+LARGE = [bill("large"), bill("large", "/structured/"), bill("large", "/statistics/")]
+
+_LINES = """
+    INSERT INTO oe_boq_position (id, created_at, updated_at, boq_id, parent_id, ordinal, description, unit, quantity,
+                                 unit_rate, total, classification, source, confidence, cad_element_ids,
+                                 validation_status, metadata, sort_order, version)
+    SELECT gen_random_uuid()::text, $2::timestamptz + i * interval '1 second', $2::timestamptz, $1,
+           ($3::text[])[1 + i % cardinality($3::text[])], 'L' || lpad(i::text, 6, '0'),
+           'Reinforced concrete wall C30/37, thickness 24 cm, line ' || i, (ARRAY['m2','m3','kg','pcs'])[1 + i % 4],
+           (i % 90 + 0.5)::text, (i % 70 + 0.25)::text, ((i % 90 + 0.5) * (i % 70 + 0.25))::text,
+           '{"din276": "330", "nrm": "2.1"}'::json, 'cwicr', '0.85', '[]'::json, 'pending',
+           ('{"resources": [{"code": "C-' || i || '", "name": "Concrete C30/37", "type": "material", "unit": "m3", '
+            || '"quantity": 0.24, "unit_rate": 118.5, "total": 28.44}, {"name": "Formwork", "type": "labor", '
+            || '"unit": "h", "quantity": 0.8, "unit_rate": 41.2}], "note": "line ' || i || '"}')::json,
+           1000 + i, 1
+      FROM generate_series(1, $4::int) AS i"""
+
+
+class Seed:
+    """Rows with the defaults Python writes, each a second younger than the one before."""
+
+    def __init__(self, world: World) -> None:
+        self.world = world
+        self.count = 0
+
+    async def add(self, table: str, name: str, values: dict[str, Any]) -> None:
+        self.count += 1
+        moment = START + timedelta(seconds=self.count)
+        values = {key: json.dumps(v) if isinstance(v, dict | list) else v for key, v in values.items()}
+        await self.world.add(table, id=fixed(name), **{"created_at": moment, "updated_at": moment, **values})
+
+    async def bill(self, name: str, project: str = "shared", **values: Any) -> None:
+        row = {"project_id": self.world.projects[project], "name": name, "description": "", "status": "draft"}
+        await self.add("oe_boq_boq", name, {**row, "is_locked": False, "metadata": {}, **values})
+
+    async def line(self, name: str, of: str, **values: Any) -> None:
+        row = {"boq_id": fixed(of), "ordinal": f"{self.count:04}", "description": name, "unit": "m2", "quantity": "2"}
+        more = {"unit_rate": "10", "total": "20", "classification": {}, "source": "manual", "cad_element_ids": []}
+        rest = {"validation_status": "pending", "metadata": {}, "sort_order": self.count, "version": 1}
+        await self.add("oe_boq_position", name, {**row, **more, **rest, **values})
+
+    async def markup(self, name: str, of: str, **values: Any) -> None:
+        row = {"boq_id": fixed(of), "name": name, "markup_type": "percentage", "category": "overhead"}
+        more = {"percentage": "0", "fixed_amount": "0", "apply_to": "direct_cost", "sort_order": self.count}
+        await self.add("oe_boq_markup", name, {**row, **more, "is_active": True, "metadata": {}, **values})
+
+    async def entry(self, name: str, **values: Any) -> None:
+        row = {"project_id": self.world.projects["shared"], "boq_id": fixed("base"), "action": "position.updated"}
+        more = {"target_type": "position", "target_id": fixed("wall"), "description": "", "changes": {}}
+        await self.add("oe_boq_activity_log", name, {**row, **more, "metadata": {}, **values})
+
+    async def quantity(self, name: str, **values: Any) -> None:
+        row = {"position_id": fixed("wall"), "boq_id": fixed("base"), "model_id": fixed("model")}
+        more = {"element_stable_ids": [], "quantity_field": "area", "target_field": "quantity", "aggregation": "sum"}
+        rest = {"projection_mode": "field", "element_source": "own", "variable_overrides": {}, "status": "active"}
+        await self.add("oe_boq_quantity_link", name, {**row, **more, **rest, "metadata": {}, **values})
+
+
+async def base_bill(add: Seed) -> None:
+    """What an estimator has in front of them: sections, foreign prices, blank rows, markups."""
+    await add.bill(
+        "base",
+        name="Main <b>estimate</b> &amp; annex",
+        description="Shell  and core\n  phase 1",
+        estimate_type="detailed",
+        is_locked=True,
+        approved_by=add.world.people["ann"],
+        approved_at="2026-04-01T10:00:00",
+        base_date="2026-01-01",
+        tax_date="2026-02-01",
+        created_by=add.world.people["ann"],
+        metadata={
+            "tax_included_in_prices": True,
+            "factor": 0.1234567890123456,
+            "custom_columns": [{"name": "zone", "type": "text", "options": [], "width": 1.5}],
+            "variables": [{"name": "HEIGHT", "type": "number", "value": 2.75, "description": "Höhe"}],
+        },
+    )
+    header = {"unit": "section", "quantity": "0", "unit_rate": "0", "total": "0"}
+    # A line that stands before its own section.
+    await add.line("late", "base", sort_order=1, total="7.77")
+    await add.line("walls", "base", ordinal="01", **header)
+    await add.line("walls.inner", "base", ordinal="01.01", parent_id=fixed("walls"), **{**header, "unit": ""})
+    await add.world.db.execute("UPDATE oe_boq_position SET parent_id = $1 WHERE id = $2", fixed("walls"), fixed("late"))
+    await add.line(
+        "wall",
+        "base",
+        parent_id=fixed("walls"),
+        description="Wall <i>C30/37</i> &nbsp;24 cm",
+        quantity="12.500",
+        net_quantity="11.9",
+        quantity_factor="1.05",
+        quantity_factor_note="waste",
+        unit_rate="107.50",
+        total="1343.7500",
+        net_cost_rate="0.0000001",
+        target_rate="100.0",
+        sale_rate="120",
+        classification={"din276": "331", "nrm": ""},
+        source="gaeb_import",
+        confidence="high",
+        risk_dispersion="0.15",
+        price_basis="quote",
+        cad_element_ids=["e1", "ë2"],
+        reference_code="W-1",
+        link_role="master",
+        link_group_id=fixed("group"),
+        version=7,
+        metadata={
+            "cost_item_id": fixed("cost").upper(),
+            "resources": [
+                {"code": "R-1", "name": "Concrete", "type": "material", "unit": "m3", "quantity": 1.05,
+                 "unit_rate": "100", "total": 105, "currency": "EUR"},
+                {"code": "r-2", "name": " ", "description": " Pump ", "unit": "h", "quantity": "0.1",
+                 "unit_rate": 50, "currency": "usd"},
+                {"code": 40, "unit_rate": -5, "quantity": 0, "total": "3", "currency": "AED"},
+            ],
+        },
+    )  # fmt: skip
+    await add.line(
+        "wall.copy",
+        "base",
+        parent_id=fixed("walls.inner"),
+        quantity="3",
+        unit_rate="12",
+        total="36",
+        reference_code="W-1",
+        link_role="instance",
+        link_group_id=fixed("group"),
+        confidence="0.42",
+        metadata={
+            "currency": "USD",
+            "resource_quantity_basis": "per_position",
+            "resources": [
+                {"name": "Steel", "unit": "kg", "quantity": 3.3333, "quantity_for_position": 10, "unit_rate": 3},
+                {"name": "Tie", "unit": "pcs", "quantity": 1, "unit_rate": 6, "total": ""},
+            ],
+        },
+    )
+    await add.line("follower", "base", reference_code=" W-1 ", unit=" KG ", source="", confidence="sure")
+    await add.line("peer 1", "base", link_role="peer", link_group_id=fixed("peers"), unit_rate="0", total="0")
+    await add.line("peer 2", "base", link_role="peer", link_group_id=fixed("peers"), metadata={"currency": "AED"})
+    await add.line("blank", "base", description=" ", quantity="0.00", unit_rate="5", total="0")
+    await add.line("no total", "base", metadata={"gaeb_provis": "WithoutTotal"}, total="5000")
+    await add.line("gross", "base", metadata={"tax_inclusive": True}, total="119.005", parent_id=fixed("wall"))
+    await add.markup("overhead", "base", percentage="12.50")
+    await add.markup("levy", "base", markup_type="fixed", fixed_amount="250.00", category="levy")
+    await add.markup("off", "base", markup_type="fixed", fixed_amount="999", is_active=False)
+    await add.markup("risk", "base", percentage="3", apply_to="cumulative", metadata={"not_compounded": True})
+    await add.markup("small", "base", percentage="1", metadata={"threshold_amount": 100000000})
+    bands = [{"up_to": 1000, "percentage": "2.5"}, {"up_to": None, "percentage": 1.5}]
+    await add.markup("bond", "base", markup_type="banded", category="bond", metadata={"bands": bands})
+    await add.markup("tax", "base", percentage="19", apply_to="cumulative", category="tax")
+    await add.world.db.execute(
+        _LINES, fixed("base"), START + timedelta(hours=1), [fixed("walls"), fixed("walls.inner"), None], 500
+    )
+
+
+async def odd_bills(add: Seed) -> None:
+    await add.bill("empty", status="final")
+    await add.bill("priced yen", "company")
+    await add.line("yen", "priced yen", quantity="3", unit_rate="333.5", total="1000.5")
+    await add.line("yen in dollars", "priced yen", total="10", metadata={"project_currency": "USD"})
+    await add.markup("yen tax", "priced yen", percentage="10", apply_to="subtotal", category="tax")
+    await add.bill("foreign bill", "foreign")
+    await add.line("foreign line", "foreign bill")
+    await add.bill("own bill", "own")
+    await add.line("own line", "own bill", metadata={"resources": [{"code": "R-1", "name": "Hidden"}]})
+    await add.bill("archived bill", "archived")
+    await add.line("archived line", "archived bill")
+    await add.bill("variation", variation_request_id=fixed("request"))
+    await add.bill("branch", branch_of_id=fixed("base"))
+    await add.bill("other records", metadata={"variables": "none"})
+    await add.bill("wrong records", metadata={"variables": [1]})
+    await add.markup("indexed", "other records", markup_type="escalation")
+    await add.bill("final price")
+    await add.line("final line", "final price")
+    await add.markup("commission", "final price", percentage="5", apply_to="final_price")
+    await add.bill("scoped")
+    await add.line("scoped line", "scoped")
+    await add.markup("scoped markup", "scoped", percentage="5", scope_position_id=fixed("scoped line"))
+    await add.bill("oddities")
+    await add.line("script", "oddities", description="<script>alert(1)</script>door")
+    await add.line("tiny", "oddities", metadata={"factor": 1e-7})
+    await add.line("long", "oddities", quantity="0.3333333333", unit_rate="1234567890123.45", total="411522630040.33")
+    await add.line("exponent", "oddities", unit_rate="1E+2")
+    await add.line(
+        "negative", "oddities", quantity="-2", unit_rate="10.005", total="-20.01", metadata={"resources": []}
+    )
+    await add.bill("large")
+    for part in range(20):
+        name = f"part {part}"
+        await add.line(name, "large", unit="", quantity="0", unit_rate="0", total="0", sort_order=part)
+    parts = [fixed(f"part {part}") for part in range(20)]
+    await add.world.db.execute(_LINES, fixed("large"), START + timedelta(days=1), parts, 5000)
+    await add.markup("large overhead", "large", percentage="8")
+    await add.markup("large tax", "large", percentage="19", apply_to="cumulative", category="tax")
+
+
+async def seed(world: World) -> None:
+    rates = [{"code": "USD", "rate": "0.92"}, {"code": "GBP", "rate": ""}, {"code": "CHF", "rate": 1.04}]
+    projects = "UPDATE oe_projects_project SET currency = $2, fx_rates = $3 WHERE id = $1"
+    await world.db.execute(projects, world.projects["shared"], "EUR", json.dumps(rates))
+    await world.db.execute(projects, world.projects["company"], "JPY", json.dumps([{"code": "USD", "rate": "151.237"}]))
+    add = Seed(world)
+    await base_bill(add)
+    await odd_bills(add)
+    ann = world.people["ann"]
+    await add.entry("created", user_id=ann, action="boq_created", description=" Created BOQ 'base' ")
+    await add.entry("raw", user_id=ann, description="boq.position.updated", changes={"unit_rate": ["10", 12.5]})
+    await add.entry("system", user_id=None, action="boq.markup.added", target_id=None, metadata={"source": "ai"})
+    await add.entry("read", action="cost_breakdown.computed")
+    await add.entry("of the project", boq_id=None, user_id=world.people["ben"], action="project.synced")
+    await add.quantity(
+        "area",
+        element_stable_ids=["e1", "e2"],
+        formula="area * 2",
+        variable_overrides={"h": 2.5, "name": "x", "on": True, "n": 3},
+        source_model_version="4",
+        last_applied_quantity="12.500",
+        last_pulled_at="2026-04-02T09:00:00+00:00",
+        last_applied_at="2026-04-02T09:01:00+00:00",
+        metadata={"health": {"kept": 2, "missing_variables": ["w"], "checked_at": "2026-04-02T09:00:00Z"}},
+    )
+    await add.quantity("old", projection_mode=None, element_source="", metadata={"health": "?"})
+    await add.quantity("of the copy", position_id=fixed("wall.copy"), status="stale")
+    await world.db.execute("ANALYZE oe_boq_position")
+
+
+def refused(name: str, path: str, expect: int = 404, **how: Any) -> Case:
+    """Python words these refusals in the reader's language, so it also answers them."""
+    return Case(name, path, expect=expect, by="python", **how)
+
+
+def access(view: str) -> list[Case]:
+    """Who may open a bill, through each view of it."""
+    # The list of markups does not look for the bill when an administrator asks.
+    lenient = view == "/markups/"
+    unknown = f"{ROOT}/boqs/{uuid.UUID(int=0)}{view}"
+    return [
+        Case("own bill", bill("own bill", view), who="lead"),
+        Case("bill of the default company", bill("foreign bill", view), who="clerk"),
+        Case("bill of the own company", bill("priced yen", view), who="lead"),
+        Case("bill of an archived project", bill("archived bill", view), who="lead"),
+        Case("administrator", bill("foreign bill", view), who="admin"),
+        refused("bill of someone else", bill("own bill", view)),
+        refused("bill of someone else, German", bill("own bill", view), headers={"Accept-Language": "de"}),
+        refused("bill of another company", bill("priced yen", view), who="clerk"),
+        refused("no access at all", bill("base", view), who="stranger"),
+        refused("administrator by title", bill("foreign bill", view), who="superuser"),
+        refused("unknown bill", unknown),
+        refused("unknown bill, administrator", unknown, 200 if lenient else 404, who="admin"),
+        refused("bill id in capitals", f"{ROOT}/boqs/{fixed('base').upper()}{view}", 0),
+        refused("bill id that is none", f"{ROOT}/boqs/nothing{view}", 0),
+    ]
+
+
+def line_access(view: str) -> list[Case]:
+    """The same through a line."""
+    unknown = f"{ROOT}/positions/{uuid.UUID(int=0)}{view}"
+    return [
+        Case("own line", line("own line", view), who="lead"),
+        Case("line of the default company", line("foreign line", view), who="clerk"),
+        Case("line of an archived project", line("archived line", view), who="lead"),
+        Case("administrator", line("foreign line", view), who="admin"),
+        refused("line of someone else", line("own line", view)),
+        refused("no access at all", line("wall", view), who="stranger"),
+        refused("administrator by title", line("foreign line", view), who="superuser"),
+        refused("unknown line", unknown),
+        refused("unknown line, administrator", unknown, who="admin"),
+        refused("line id that is none", f"{ROOT}/positions/nothing{view}", 0),
+    ]
+
+
+def pages(path: str) -> list[Case]:
+    more = "&" if "?" in path else "?"
+    return [
+        Case("one row", f"{path}{more}limit=1"),
+        Case("the second row", f"{path}{more}limit=1&offset=1"),
+        Case("largest page", f"{path}{more}limit=100"),
+        Case("beyond the end", f"{path}{more}offset=1000"),
+        refused("no row", f"{path}{more}limit=0", 422),
+        refused("page too large", f"{path}{more}limit=101", 422),
+        refused("offset below zero", f"{path}{more}offset=-1", 422),
+        refused("page that is no number", f"{path}{more}limit=ten", 422),
+    ]
+
+
+BILLS = f"{ROOT}/boqs/?project_id="
+FEED = f"{ROOT}/projects/{{shared}}/activity/"
+CODE = f"{ROOT}/projects/{{shared}}/resource-by-code/"
+VIEWS = ["", "/structured/", "/statistics/", "/markups/", "/columns/", "/variables/", "/activity/", "/quantity-links/"]
+LINE_VIEWS = ["", "/composition/", "/links/", "/quantity-links/"]
+
+
+def names(*expected: str):  # noqa: ANN201
+    return lambda body: [row["name"] for row in body] == list(expected)
+
+
+def code(value: str) -> str:
+    return f"{CODE}?code={value}"
+
+
+EMPTY = [
+    Case("no bills", BILLS + "{shared}", check=lambda body: body == []),
+    Case("no activity", FEED, check=lambda body: body["items"] == [] and body["total"] == 0),
+    Case("no resources", code("R-1"), check=lambda body: body["found"] is False),
+]
+CASES = [
+    # The first case of each view is the bill, or the line, that the standard cases and the timing use.
+    Case("limits", f"{ROOT}/limits/", check=lambda body: body == {"max_nesting_depth": 8}),
+    Case("a full bill", bill("base"), check=lambda body: len(body["positions"]) == 511 and body["is_locked"]),
+    Case("a bill by section", bill("base", "/structured/"), check=lambda body: [s["level"] for s in body["sections"]] == [0, 1]),
+    Case("statistics", bill("base", "/statistics/"), check=lambda body: body["position_count"] == 508),
+    Case("markups", bill("base", "/markups/"), check=lambda body: body["total"] == 7 and body["items"] == body["markups"]),
+    Case("columns", bill("base", "/columns/"), check=names("zone")),
+    Case("variables", bill("base", "/variables/"), check=names("HEIGHT")),
+    Case("activity", bill("base", "/activity/"), check=lambda body: body["total"] == 3),
+    Case("quantity links", bill("base", "/quantity-links/"), check=lambda body: len(body) == 3),
+    Case("a line", line("wall"), check=lambda body: body["linked_instance_count"] == 1 and body["confidence"] == 0.9),
+    Case("composition", line("wall", "/composition/"), check=lambda body: body["fx_missing"] == ["AED"]),
+    Case("lines of a group", line("wall", "/links/"), check=lambda body: body["master_id"] == fixed("wall")),
+    Case("links of a line", line("wall", "/quantity-links/"), check=lambda body: len(body) == 2),
+    # Bills.
+    Case(
+        "register, newest first",
+        BILLS + "{shared}",
+        check=names("large", "oddities", "scoped", "final price", "wrong records", "other records", "empty",
+                    "Main estimate & annex"),
+    ),  # fmt: skip
+    Case("register in yen", BILLS + "{company}", who="lead", check=lambda body: body[0]["grand_total"] == "2764.0"),
+    Case("register of the own project", BILLS + "{own}", who="lead", check=names("own bill")),
+    *pages(BILLS + "{shared}"),
+    refused("register of no project", f"{ROOT}/boqs/", 422),
+    *(
+        Case(f"{name}{view}", bill(name, view), by=by, expect=0)
+        for view in VIEWS
+        for name, by in [("empty", "rust"), ("variation", "rust"), ("branch", "rust"), ("large", "rust")]
+    ),
+    *(Case(f"yen{view}", bill("priced yen", view), who="lead") for view in ("", "/structured/", "/statistics/")),
+    *(
+        refused(f"{name}{view}", bill(name, view), 200)
+        for view in ("", "/structured/", "/statistics/")
+        for name in ("final price", "scoped")
+    ),
+    *(refused(f"odd texts and numbers{view}", bill("oddities", view), 200) for view in ("", "/structured/")),
+    Case("a scoped markup", bill("scoped", "/markups/")),
+    refused("a markup that follows an index", bill("other records", "/markups/"), 0),
+    Case("variables that are no list", bill("other records", "/variables/"), check=lambda body: body == []),
+    refused("variables that are no records", bill("wrong records", "/variables/"), 0),
+    *(case for view in VIEWS for case in access(view)),
+    # Lines.
+    *(
+        Case(f"{name}{view}", line(name, view))
+        for view in LINE_VIEWS
+        for name in ("wall.copy", "follower", "peer 1", "blank", "gross", "walls", "long", "negative")
+    ),
+    refused("a text with a script", line("script"), 200),
+    refused("a very small number", line("tiny"), 200),
+    refused("a rate with an exponent", line("exponent"), 200),
+    *(case for view in LINE_VIEWS for case in line_access(view)),
+    # Activity.
+    *pages(bill("base", "/activity/")),
+    *pages(FEED),
+    Case("activity of the project names nobody", FEED, check=lambda body: body["total"] == 4 and body["items"][0]["user_name"] is None),
+    # Resource codes.
+    Case("code in other letters", code("%20r-1"), check=lambda body: body["match"]["name"] == "Concrete"),
+    Case("name from the description", code("R-2"), check=lambda body: body["match"]["name"] == "Pump"),
+    Case("code stored as a number", code("40"), check=lambda body: body["match"]["name"] == "40"),
+    Case("unknown code", code("R-99"), check=lambda body: body == {"found": False, "code": "R-99", "match": None}),
+    Case("code outside ASCII", code("%C3%9C1")),
+    Case("blank code", code("%20"), check=lambda body: body["code"] == ""),
+    Case("longest code", code("x" * 128)),
+    refused("code too long", code("x" * 129), 422),
+    refused("no code", CODE, 422),
+]  # fmt: skip
