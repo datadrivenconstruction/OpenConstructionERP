@@ -3,6 +3,7 @@
 // Client for the contractual completion date of a contract.
 
 import { apiGet, apiPost, apiPut } from '@/shared/lib/api';
+import { fetchAllPages } from '@/shared/lib/apiHelpers';
 
 export interface CompletionExtension {
   kind: string;
@@ -69,6 +70,13 @@ export const completionApi = {
   save: (contractId: string, data: CompletionUpdate) => apiPut<ContractCompletion>(url(contractId), data),
   count: (contractId: string, { kind, id }: { kind: string; id: string }, counted: boolean) =>
     apiPost<ContractCompletion>(`${url(contractId)}/extensions`, { kind, id, counted }),
-  forProject: (projectId: string) =>
-    apiGet<ContractCompletionLine[]>(`/v1/contracts/completion-dates?project_id=${encodeURIComponent(projectId)}`),
+  /** Every contract of the project that states a date, read page by page. */
+  forProject: async (projectId: string) =>
+    (
+      await fetchAllPages<ContractCompletionLine>((offset, limit) =>
+        apiGet<{ items: ContractCompletionLine[]; total: number }>(
+          `/v1/contracts/completion-dates?project_id=${encodeURIComponent(projectId)}&offset=${offset}&limit=${limit}`,
+        ),
+      )
+    ).items,
 };

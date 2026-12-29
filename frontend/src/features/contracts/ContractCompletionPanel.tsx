@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, Card, DateDisplay, RecoveryCard } from '@/shared/ui';
 import { getErrorMessage } from '@/shared/lib/api';
+import { fmtList } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { completionApi, signedDays, type CompletionExtension, type ContractCompletion } from './completionApi';
 
@@ -73,14 +74,14 @@ export function ContractCompletionPanel({ contractId }: { contractId: string }) 
       </div>
       {row.also.length > 0 && (
         <p>
-          {t('schedule.changes.also', { defaultValue: 'Same extension, counted once:' })} {row.also.join(', ')}
+          {t('schedule.changes.also', { defaultValue: 'Same extension, counted once:' })} {fmtList(row.also)}
         </p>
       )}
       {row.may_repeat.length > 0 && (
         <p className="text-semantic-warning">
           {t('contracts.completion.may_repeat', {
             defaultValue: 'Same number of days as {{records}}. If it is one extension, link the records on the schedule page.',
-            records: row.may_repeat.join(', '),
+            records: fmtList(row.may_repeat),
           })}
         </p>
       )}

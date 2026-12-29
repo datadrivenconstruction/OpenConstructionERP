@@ -122,8 +122,10 @@ class CompletionService:
         answer.forecasts = await self._forecasts(contract.project_id, answer.revised_date)
         return answer
 
-    async def for_project(self, project_id: uuid.UUID) -> list[ContractCompletionLine]:
-        """The contracts of a project that state a completion date, with the date as extended."""
+    async def for_project(
+        self, project_id: uuid.UUID, *, offset: int = 0, limit: int = 50
+    ) -> tuple[list[ContractCompletionLine], int]:
+        """One page of the contracts that state a completion date, with the date as extended, and their number."""
         from app.modules.schedule.granted_time import project_extensions
 
         rows = await self.session.execute(
@@ -133,11 +135,13 @@ class CompletionService:
                 Contract.completion_date.is_not(None),
                 Contract.status != "terminated",
             )
-            .order_by(Contract.code)
+            .order_by(Contract.code, Contract.id)
         )
         contracts = [c for c in rows.scalars().all() if as_date(c.completion_date)]
+        total = len(contracts)
+        contracts = contracts[offset : offset + limit]
         if not contracts:
-            return []
+            return [], total
         calendars = await self._calendars(project_id)
         timed = [e for e in await project_extensions(self.session, project_id) if _counts(e)]
         out = []
@@ -156,7 +160,7 @@ class CompletionService:
                     forecasts=await self._forecasts(project_id, revised),
                 )
             )
-        return out
+        return out, total
 
     async def update(self, contract: Contract, data: CompletionUpdate, *, user_id: str) -> ContractCompletion:
         """Record the date as agreed, where it is written and how days are counted."""
