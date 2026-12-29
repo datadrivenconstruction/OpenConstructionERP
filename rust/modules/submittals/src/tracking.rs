@@ -119,12 +119,14 @@ fn owes_a_copy(facts: &Facts) -> Result<bool, Stop> {
     }
 }
 
-/// The day a stored text begins with. Python also reads week dates, which nobody writes here.
+/// The day a stored text begins with. Python also reads week dates and
+/// dates without dashes, whatever follows them.
 fn day(text: Option<&str>) -> Result<Option<Date>, Stop> {
     let text = py_strip(text.unwrap_or_default());
     let Some(text) = text.get(..10).filter(|text| text.is_ascii()) else { return Ok(None) };
-    if text.as_bytes()[5] == b'W' {
-        return Err(Stop::Forward("a week date"));
+    let start = text.as_bytes();
+    if start[..4].iter().all(u8::is_ascii_digit) && (start[4].is_ascii_alphanumeric() || start[5] == b'W') {
+        return Err(Stop::Forward("a date in another form"));
     }
     let shape = text.bytes().enumerate().all(|(at, b)| if at == 4 || at == 7 { b == b'-' } else { b.is_ascii_digit() });
     if !shape || text.starts_with("0000") {
@@ -162,7 +164,9 @@ mod tests {
         for none in ["", "2026-02-29", "2026-2-1", "soon, maybe", "0000-01-01", "2026-01-0é"] {
             assert_eq!(day(Some(none)).ok(), Some(None), "{none}");
         }
-        assert!(day(Some("2026-W01-1")).is_err());
+        for other in ["2026-W01-1", "20260501 noon", "2026W011 x"] {
+            assert!(day(Some(other)).is_err(), "{other}");
+        }
         assert!(later(Some(on("9999-12-30")), Some(2)).is_err());
         assert!(later(Some(on("0001-01-02")), Some(-2)).is_err());
     }

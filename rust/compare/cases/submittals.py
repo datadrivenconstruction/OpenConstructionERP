@@ -48,7 +48,7 @@ async def add_odd(world: World) -> None:
     """Rows that only Python can answer. They come late, so that they are in nobody else's way."""
     own = {**PLAIN, "project_id": world.projects["own"]}
     await world.add(SUBMITTAL, **own, id=ODD, submittal_number="O-1", metadata='{"share": 0.00001}')
-    await world.add(SUBMITTAL, **own, id=WEEK, submittal_number="O-2", date_submitted="2026-W01-1")
+    await world.add(SUBMITTAL, **own, id=WEEK, submittal_number="O-2", date_submitted="20260501 noon")
 
 
 async def seed(world: World) -> None:
@@ -210,5 +210,5 @@ CASES = [
     Case("submittal id in capitals", LIST + FULL.upper(), by="python"),
     Case("a tiny number in the metadata", LIST + "?project_id={own}", who="lead", by="python", before=add_odd),
     Case("a submittal with a tiny number", LIST + ODD, who="lead", by="python"),
-    Case("a submittal with a week date", LIST + WEEK, who="lead", by="python"),
+    Case("a submittal with a date without dashes", LIST + WEEK, who="lead", by="python"),
 ]
