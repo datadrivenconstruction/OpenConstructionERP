@@ -21,7 +21,7 @@ import {
   List,
   LayoutTemplate,
 } from 'lucide-react';
-import { Card, Badge, EmptyState, Skeleton, Button, Breadcrumb, FileTypeChips, DismissibleInfo, IntroRichText, RecoveryCard } from '@/shared/ui';
+import { Card, Badge, EmptyState, Skeleton, Button, Breadcrumb, FileTypeChips, DismissibleInfo, IncompleteTotalNotice, IntroRichText, RecoveryCard, mergeTotalFlags, type TotalFlags } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { DateDisplay } from '@/shared/ui/DateDisplay';
 import { apiGet } from '@/shared/lib/api';
@@ -63,7 +63,7 @@ interface Project {
   classification_standard: string;
 }
 
-interface BOQ {
+interface BOQ extends TotalFlags {
   id: string;
   project_id: string;
   name: string;
@@ -330,6 +330,7 @@ function CompareModal({ boqIdA, boqIdB, currencyA, currencyB, onClose }: Compare
                     <span className="text-xl font-semibold text-content-primary tabular-nums">{currencyFmt.format(totalA)}</span>
                     <span className="text-xs text-content-tertiary">{currencyA || '--'}</span>
                   </div>
+                  <IncompleteTotalNotice flags={boqA} projectId={boqA.project_id} className="mt-1" />
                   <div className="mt-1 text-xs text-content-tertiary">{boqA.positions.length} {t('boq.positions_label', { defaultValue: 'positions' })}</div>
                 </div>
 
@@ -341,6 +342,7 @@ function CompareModal({ boqIdA, boqIdB, currencyA, currencyB, onClose }: Compare
                     <span className="text-xl font-semibold text-content-primary tabular-nums">{currencyFmt.format(totalB)}</span>
                     <span className="text-xs text-content-tertiary">{currencyB || '--'}</span>
                   </div>
+                  <IncompleteTotalNotice flags={boqB} projectId={boqB.project_id} className="mt-1" />
                   <div className="mt-1 text-xs text-content-tertiary">{boqB.positions.length} {t('boq.positions_label', { defaultValue: 'positions' })}</div>
                 </div>
               </div>
@@ -837,6 +839,7 @@ export function BOQListPage() {
     }
     return {
       totalsByCurrency,
+      totalFlags: mergeTotalFlags(filtered),
       multiCurrency: byCurrency.size > 1,
       totalPositions,
       byStatus,
@@ -1098,6 +1101,7 @@ export function BOQListPage() {
                 </span>
               </div>
             )}
+            <IncompleteTotalNotice flags={stats.totalFlags} className="mt-0.5" />
           </div>
           <div className="flex flex-col justify-start rounded-xl border border-border-light bg-surface-primary px-4 py-3">
             <div className="oe-overline">{t('boq.status', { defaultValue: 'Status' })}</div>
@@ -1343,6 +1347,7 @@ export function BOQListPage() {
                     <span aria-hidden>·</span>
                     <span className="tabular-nums font-medium text-content-secondary">{currencyFmt.format(boq.grandTotal)} {boq.currency}</span>
                   </div>
+                  <IncompleteTotalNotice flags={boq} projectId={boq.project_id} className="mt-0.5" />
                 </div>
 
                 {/* Project */}
@@ -1474,6 +1479,7 @@ export function BOQListPage() {
                   {currencyFmt.format(boq.grandTotal)}{' '}
                   <span className="ml-1 text-xs font-medium text-content-tertiary">{boq.currency}</span>
                 </div>
+                <IncompleteTotalNotice flags={boq} projectId={boq.project_id} className="mt-1.5" />
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-content-tertiary">
                   <span className="tabular-nums">
                     {boq.positionCount} {t('boq.positions_short', { defaultValue: 'pos.' })}

@@ -16,11 +16,13 @@ import { ChevronLeft, ChevronRight, GitCompare, Loader2, Lock, History } from 'l
 import clsx from 'clsx';
 import { boqApi, type BOQRevisionEntry } from './api';
 import { compareOrder } from './revisionHelpers';
+import { IncompleteTotalNotice } from '@/shared/ui';
 import { getIntlLocale } from '@/shared/lib/formatters';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 
 export interface RevisionsPanelProps {
   boqId: string;
+  projectId?: string;
   onOpen: (boqId: string) => void;
   onCompare: (olderId: string, newerId: string) => void;
 }
@@ -44,7 +46,7 @@ function date(v: string): string {
   }
 }
 
-export function RevisionsPanel({ boqId, onOpen, onCompare }: RevisionsPanelProps) {
+export function RevisionsPanel({ boqId, projectId, onOpen, onCompare }: RevisionsPanelProps) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState<string[]>([]);
   const { data, isLoading, isError } = useQuery({
@@ -178,6 +180,7 @@ export function RevisionsPanel({ boqId, onOpen, onCompare }: RevisionsPanelProps
                       </span>
                     )}
                   </p>
+                  <IncompleteTotalNotice flags={r} projectId={projectId} className="mt-0.5" />
                 </div>
                 {r.is_current ? (
                   <span className="shrink-0 text-2xs font-medium text-oe-blue">

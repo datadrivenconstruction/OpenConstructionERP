@@ -11,6 +11,7 @@ import {
   type CostBreakdownResource,
 } from './api';
 import { fmtPercent } from '@/shared/lib/formatters';
+import { IncompleteTotalNotice } from '@/shared/ui';
 
 /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -118,7 +119,15 @@ function buildConicGradient(
 
 /* ── Component ───────────────────────────────────────────────────────── */
 
-export function CostBreakdownPanel({ boqId, locale = 'de-DE' }: { boqId: string; locale?: string }) {
+export function CostBreakdownPanel({
+  boqId,
+  projectId,
+  locale = 'de-DE',
+}: {
+  boqId: string;
+  projectId?: string;
+  locale?: string;
+}) {
   const { t } = useTranslation();
   const fmt = useMemo(() => createCBFormatter(locale), [locale]);
   const [collapsed, setCollapsed] = useState(false);
@@ -151,8 +160,9 @@ export function CostBreakdownPanel({ boqId, locale = 'de-DE' }: { boqId: string;
 
   // ``direct_cost`` arrives as a Decimal *string* ("0.00") from the API, so a
   // strict ``=== 0`` against a number would never match and the empty-BOQ
-  // early-return would be dead. Coerce before comparing.
-  if (!data || toNum(data.direct_cost) === 0) {
+  // early-return would be dead. Coerce before comparing. A zero that leaves
+  // money out is not an empty BOQ and stays on screen with its notice.
+  if (!data || (toNum(data.direct_cost) === 0 && data.is_total_complete !== false)) {
     return null;
   }
 
@@ -180,6 +190,7 @@ export function CostBreakdownPanel({ boqId, locale = 'de-DE' }: { boqId: string;
           {fmtCompact(data.grand_total, fmt)}
         </span>
       </button>
+      <IncompleteTotalNotice flags={data} projectId={projectId} className="px-5 pb-3" />
 
       {!collapsed && (
         <div className="px-4 pb-4 space-y-5">
@@ -230,7 +241,7 @@ export function CostBreakdownPanel({ boqId, locale = 'de-DE' }: { boqId: string;
                     <span className="text-content-secondary">{m.name}</span>
                   </div>
                   <span className="text-content-primary font-medium tabular-nums">
-                    {fmtPercent((toNum(m.amount) / toNum(data.grand_total)) * 100)}
+                    {fmtPercent(toNum(data.grand_total) !== 0 ? (toNum(m.amount) / toNum(data.grand_total)) * 100 : 0)}
                   </span>
                 </div>
               ))}

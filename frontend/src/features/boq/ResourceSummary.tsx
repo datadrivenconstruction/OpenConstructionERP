@@ -13,6 +13,7 @@ import {
   Scaling,
   Send,
 } from 'lucide-react';
+import { ExchangeRatesLink, IncompleteTotalNotice, type TotalFlags } from '@/shared/ui';
 import { RESOURCE_ICON } from '@/shared/ui/icons/conceptIcons';
 import { boqApi, type ResourceSummaryItem, type ResourceSummaryResponse } from './api';
 import { apiPost } from '@/shared/lib/api';
@@ -321,9 +322,22 @@ export function ResourceSummary({
   // Hide only when the server confirmed there is nothing to show. While the
   // panel is collapsed the query has not run yet (lazy fetch), and returning
   // null then would remove the header the user needs to click to load it.
-  if (data && summary.total_resources === 0 && !Object.keys(summary.unconverted ?? {}).length && !isLoading && !isError) {
+  if (data && summary.total_resources === 0 && !Object.keys(summary.unconverted ?? {}).length && data.is_total_complete !== false && !isLoading && !isError) {
     return null;
   }
+
+  // Currencies the resource list already names above are not repeated for the bill.
+  const billFxMissing = (summary.fx_missing ?? []).filter((m) => !(m.currency in (summary.unconverted ?? {})));
+  const billFlags: TotalFlags = {
+    ...summary,
+    fx_missing: billFxMissing,
+    is_total_complete: !(
+      billFxMissing.length ||
+      summary.blended_currencies?.length ||
+      summary.unresolved_markups?.length ||
+      summary.unreadable_lines?.length
+    ),
+  };
 
   /* ── Type filter labels ─────────────────────────────────────────────── */
 
@@ -411,9 +425,10 @@ export function ResourceSummary({
               ))}
               <p>{t('boq.rs_unconverted_hint', {
                 defaultValue: 'No usable exchange rate. Set a positive rate in Project Settings to include these amounts.',
-              })}</p>
+              })}{' '}{projectId && <ExchangeRatesLink projectId={projectId} />}</p>
             </div>
           )}
+          <IncompleteTotalNotice flags={billFlags} projectId={projectId} className="px-4 py-2" />
           {/* ── Summary stats row ───────────────────────────────────────── */}
           <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 bg-surface-secondary/30">
             {Object.entries(summary.by_type).map(([type, info]) => (
@@ -431,6 +446,14 @@ export function ResourceSummary({
                 </span>
               </div>
             ))}
+            {summary.direct_cost != null && (
+              <div className="ms-auto text-xs text-content-secondary" data-testid="rs-direct-cost">
+                {t('boq.direct_cost', { defaultValue: 'Direct Cost' })}:{' '}
+                <span className="font-semibold text-content-primary tabular-nums">
+                  {fmtMoney.format(toNum(summary.direct_cost))} {summary.currency || currency}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* ── Filter bar ──────────────────────────────────────────────── */}

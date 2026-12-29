@@ -13,6 +13,7 @@ import {
 import { fmtPercent, fmtFixed } from '@/shared/lib/formatters';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
 import { RiskContingencyApply } from './RiskContingencyApply';
+import { IncompleteTotalNotice } from '@/shared/ui';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -464,7 +465,15 @@ function RiskDriversTable({
 
 /* ── Main Component ──────────────────────────────────────────────────── */
 
-export function CostRiskPanel({ boqId, locale = 'de-DE' }: { boqId: string; locale?: string }) {
+export function CostRiskPanel({
+  boqId,
+  projectId,
+  locale = 'de-DE',
+}: {
+  boqId: string;
+  projectId?: string;
+  locale?: string;
+}) {
   const { t } = useTranslation();
   const fmt = useMemo(() => createCRFormatter(locale), [locale]);
   // Collapsed by default and simulated on expand: the Monte Carlo run is a
@@ -548,19 +557,22 @@ export function CostRiskPanel({ boqId, locale = 'de-DE' }: { boqId: string; loca
                     defaultValue: 'Add positions with costs to run the Monte Carlo simulation.',
                   })}
                 </p>
+                <IncompleteTotalNotice flags={data} projectId={projectId} />
               </div>
             </div>
           ) : (
             <div className="px-5 py-4 space-y-5">
               {/* ── Controls + base total ────────────────────────────── */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex items-center gap-4 text-xs text-content-secondary">
+                <div className="min-w-0 space-y-1 text-xs text-content-secondary">
                   <span>
                     {t('boq.cost_risk_base_total', { defaultValue: 'Base Total' })}:{' '}
                     <span className="font-semibold text-content-primary tabular-nums">
                       {fmtCurrency(num(data.base_total), fmt)}
+                      {data.currency ? ` ${data.currency}` : ''}
                     </span>
                   </span>
+                  <IncompleteTotalNotice flags={data} projectId={projectId} />
                 </div>
                 <CorrelationControl value={correlation} onChange={setCorrelation} t={t} />
               </div>

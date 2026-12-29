@@ -59,6 +59,29 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe('BOQ list, incomplete totals', () => {
+  it.each([
+    [{ is_total_complete: true, fx_missing: [] }, 0],
+    // Once beside the row's total, once under the sum of the page.
+    [{ is_total_complete: false, fx_missing: [{ currency: 'USD', amount: '500.00', position_count: 1 }] }, 2],
+  ])('flags %o give %i notices', async (flags, notices) => {
+    api.post.mockResolvedValue({
+      p1: [{ id: 'b1', project_id: 'p1', name: 'Quay wall', status: 'draft', created_at: '2026-01-01T00:00:00Z', position_count: 3, grand_total: '10.00', currency: 'EUR', ...flags }],
+    });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <BOQListPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.getByText('Quay wall')).toBeTruthy());
+    const found = screen.queryAllByTestId('incomplete-total');
+    expect(found).toHaveLength(notices);
+    found.forEach((n) => expect(n).toHaveTextContent('Not in the total, no exchange rate: 500.00 USD'));
+  });
+});
+
 describe('BOQ list, table view, delete', () => {
   it('opens a confirm dialog from the trash button and deletes on confirm', async () => {
     render(

@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, FileSpreadsheet, FileText, GitCompare, Loader2, X } from 'lucide-react';
 import clsx from 'clsx';
-import { Badge } from '@/shared/ui';
+import { Badge, IncompleteTotalNotice, flagsFromMissingRates } from '@/shared/ui';
 import { fmtNumber } from '@/shared/lib/formatters';
 import { defaultDocumentLocale } from '@/shared/lib/documentExport';
 import { useToastStore } from '@/stores/useToastStore';
@@ -33,11 +33,20 @@ const EXPORT_LOCALES: readonly string[] = [
 export interface BranchCompareDrawerProps {
   nodes: BranchNode[];
   currentBoqId: string;
+  projectId?: string;
   isOpen: boolean;
   onClose: () => void;
 }
 
-function Delta({ value }: { value: string }) {
+function Delta({ value }: { value: string | null }) {
+  const { t } = useTranslation();
+  if (value === null) {
+    return (
+      <span className="font-sans text-content-tertiary">
+        {t('boq.not_comparable', { defaultValue: 'Not comparable' })}
+      </span>
+    );
+  }
   const sign = deltaSign(value);
   return (
     <span
@@ -54,7 +63,7 @@ function Delta({ value }: { value: string }) {
   );
 }
 
-export function BranchCompareDrawer({ nodes, currentBoqId, isOpen, onClose }: BranchCompareDrawerProps) {
+export function BranchCompareDrawer({ nodes, currentBoqId, projectId, isOpen, onClose }: BranchCompareDrawerProps) {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const current = nodes.find((n) => n.boq_id === currentBoqId);
@@ -120,6 +129,11 @@ export function BranchCompareDrawer({ nodes, currentBoqId, isOpen, onClose }: Br
   };
 
   if (!isOpen) return null;
+
+  const comparable = data?.comparable !== false;
+  const totalsCurrencyB = data?.other_currency || data?.currency || '';
+  // Unit rates stay as entered, so bill B's carry its own code wherever it differs.
+  const ratesCurrencyB = data?.b_currency && data.b_currency !== data.currency ? data.b_currency : '';
 
   const picker = (value: string, onChange: (v: string) => void, label: string) => (
     <label className="block flex-1 min-w-0">
@@ -241,13 +255,22 @@ export function BranchCompareDrawer({ nodes, currentBoqId, isOpen, onClose }: Br
                 {t('boq.branch.ct_unchanged', { defaultValue: 'Unchanged' })}: {data.summary.unchanged}
               </Badge>
             </div>
-            <div className="flex items-center gap-2 text-xs font-mono">
-              <span className="text-content-tertiary">{fmtNumber(data.summary.total_a)}</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
+              <span className="text-content-tertiary">
+                {fmtNumber(data.summary.total_a)}
+                {!comparable && ` ${data.currency}`}
+              </span>
               <ArrowRight size={12} className="text-content-quaternary" />
               <span className="font-semibold text-content-primary">{fmtNumber(data.summary.total_b)}</span>
-              <span className="text-content-tertiary">{data.currency}</span>
-              <Delta value={data.summary.delta} />
+              <span className="text-content-tertiary">{totalsCurrencyB}</span>
+              <Delta value={comparable ? data.summary.delta : null} />
             </div>
+            <IncompleteTotalNotice
+              flags={flagsFromMissingRates(data.a_fx_missing)}
+              projectId={projectId}
+              className="mt-1"
+            />
+            <IncompleteTotalNotice flags={flagsFromMissingRates(data.b_fx_missing)} className="mt-1" />
           </div>
         )}
 
@@ -304,23 +327,25 @@ export function BranchCompareDrawer({ nodes, currentBoqId, isOpen, onClose }: Br
                         {(['quantity', 'unit_rate'] as const).map((field) => {
                           const a = field === 'quantity' ? r.a_quantity : r.a_unit_rate;
                           const b = field === 'quantity' ? r.b_quantity : r.b_unit_rate;
+                          const codeB = field === 'unit_rate' && ratesCurrencyB ? ` ${ratesCurrencyB}` : '';
+                          const codeA = codeB ? ` ${data?.currency ?? ''}` : '';
                           const pair = r.change_type === 'changed' && r.changed_fields.includes(field);
                           return (
                             <td key={field} className="align-top text-right font-mono">
                               {pair ? (
                                 <>
-                                  <span className="text-content-tertiary">{fmtNumber(a)}</span>
+                                  <span className="text-content-tertiary">{fmtNumber(a)}{codeA}</span>
                                   <br />
-                                  <span className="font-semibold text-content-primary">{fmtNumber(b)}</span>
+                                  <span className="font-semibold text-content-primary">{fmtNumber(b)}{codeB}</span>
                                 </>
                               ) : (
-                                <span className="text-content-secondary">{fmtNumber(b ?? a)}</span>
+                                <span className="text-content-secondary">{fmtNumber(b ?? a)}{b !== null ? codeB : codeA}</span>
                               )}
                             </td>
                           );
                         })}
                         <td className="align-top text-right">
-                          <Delta value={r.delta} />
+                          <Delta value={comparable ? r.delta : null} />
                         </td>
                       </tr>
                     );
@@ -337,8 +362,8 @@ export function BranchCompareDrawer({ nodes, currentBoqId, isOpen, onClose }: Br
                       ? t('boq.branch.col_section', { defaultValue: 'Section' })
                       : t('boq.branch.col_cost_group', { defaultValue: 'Cost group' })}
                   </th>
-                  <th className="text-right">A</th>
-                  <th className="text-right">B</th>
+                  <th className="text-right">A{comparable ? '' : ` (${data?.currency ?? ''})`}</th>
+                  <th className="text-right">B{comparable ? '' : ` (${totalsCurrencyB})`}</th>
                   <th className="text-right">{t('boq.branch.col_delta', { defaultValue: 'Difference' })}</th>
                 </tr>
               </thead>
@@ -351,7 +376,7 @@ export function BranchCompareDrawer({ nodes, currentBoqId, isOpen, onClose }: Br
                     <td className="text-right font-mono text-content-secondary">{fmtNumber(g.total_a)}</td>
                     <td className="text-right font-mono">{fmtNumber(g.total_b)}</td>
                     <td className="text-right">
-                      <Delta value={g.delta} />
+                      <Delta value={comparable ? g.delta : null} />
                     </td>
                   </tr>
                 ))}

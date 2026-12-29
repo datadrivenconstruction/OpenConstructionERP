@@ -4,6 +4,7 @@ import { apiGet, apiPost, apiPut, apiPatch, apiDelete, downloadWithAuth, API_BAS
 import type { CostVariant, VariantStats } from '@/features/costs/api';
 import { resourceAwareTotalInBase, isExcludedFromTotal } from './boqHelpers';
 import { toNum } from '@/shared/lib/money';
+import type { MissingRateAmount, TotalFlags } from '@/shared/ui/IncompleteTotalNotice';
 
 /* ── Core BOQ types ──────────────────────────────────────────────────── */
 
@@ -58,7 +59,7 @@ export interface BOQ {
 }
 
 /** One bill as the bill register lists it, with its money and line count. */
-export interface BOQListRow {
+export interface BOQListRow extends TotalFlags {
   id: string;
   project_id: string;
   name: string;
@@ -275,7 +276,7 @@ export interface ResourceCodeLookupResponse {
   match: ResourceCodeMatch | null;
 }
 
-export interface BOQWithPositions extends BOQ {
+export interface BOQWithPositions extends BOQ, TotalFlags {
   positions: Position[];
   /**
    * v3 §10 contract: money fields serialise as Decimal-as-string
@@ -1206,7 +1207,7 @@ export interface CostBreakdownResource {
   positions_count: number;
 }
 
-export interface CostBreakdownResponse {
+export interface CostBreakdownResponse extends TotalFlags {
   boq_id: string;
   grand_total: number;
   direct_cost: number;
@@ -1352,6 +1353,9 @@ export interface PriceAnalysisResponse {
    */
   preset: PriceAnalysisPresetInfo;
   efb?: PriceAnalysisEfb;
+  is_total_complete?: boolean;
+  /** Resource cost left out of the unit rate, per unit of the position. */
+  fx_missing?: { currency: string; amount_per_unit: string }[];
 }
 
 /* ── Resource Summary types ────────────────────────────────────────── */
@@ -1405,7 +1409,7 @@ export interface ResourceTypeSummary {
   total_cost: number;
 }
 
-export interface ResourceSummaryResponse {
+export interface ResourceSummaryResponse extends TotalFlags {
   total_resources: number;
   by_type: Record<string, ResourceTypeSummary>;
   resources: ResourceSummaryItem[];
@@ -1413,6 +1417,9 @@ export interface ResourceSummaryResponse {
   grand_total?: number;
   /** Native-currency amounts excluded from grand_total due to unusable FX. */
   unconverted?: Record<string, number | string>;
+  currency?: string;
+  /** Direct cost of the bill; differs from `grand_total` where a line is not its resource sum. */
+  direct_cost?: number | string;
 }
 
 /* ── Sensitivity Analysis types ───────────────────────────────────────── */
@@ -1431,7 +1438,8 @@ export interface SensitivityItem {
   swing_high?: number | null;
 }
 
-export interface SensitivityResponse {
+export interface SensitivityResponse extends TotalFlags {
+  currency?: string;
   base_total: number;
   variation_pct: number;
   method?: string;
@@ -1442,7 +1450,7 @@ export interface SensitivityResponse {
 
 /* ── Formal revision lineage (R0, R1, ...) ───────────────────────────── */
 
-export interface BOQRevisionEntry {
+export interface BOQRevisionEntry extends TotalFlags {
   boq_id: string;
   number: number;
   label: string;
@@ -1478,7 +1486,14 @@ export interface BOQSnapshot {
   name: string;
   description?: string;
   position_count?: number;
-  grand_total?: number;
+  /** Decimal as a string. */
+  grand_total?: number | string | null;
+  /** What `grand_total` counts; older snapshots kept only the sum of their lines. */
+  grand_total_basis?: 'grand_total' | 'positions_only';
+  currency?: string | null;
+  /** Null on snapshots taken before totals said whether they are whole. */
+  is_total_complete?: boolean | null;
+  fx_missing?: MissingRateAmount[];
   created_at: string;
   created_by: string | null;
 }
@@ -1643,7 +1658,8 @@ export interface ComparePositionRow {
   old_total_base: string | null;
   new_total_base: string | null;
   currency: string;
-  total_delta_base: string;
+  /** Null when the two bills share no currency and no rate joins them. */
+  total_delta_base: string | null;
 }
 
 export interface CompareSummary {
@@ -1656,7 +1672,15 @@ export interface CompareSummary {
   unchanged: number;
   old_direct_cost_base: string;
   new_direct_cost_base: string;
-  direct_cost_delta_base: string;
+  /** Null when `comparable` is false. */
+  direct_cost_delta_base: string | null;
+  comparable?: boolean;
+  /** Currency of the new side: the base currency once converted, else its own. */
+  other_currency?: string;
+  old_fx_missing?: MissingRateAmount[];
+  new_fx_missing?: MissingRateAmount[];
+  /** Lines that repeat a match key of their own bill. */
+  duplicate_keys?: number;
 }
 
 export interface BOQCompareResponse {
@@ -1788,7 +1812,7 @@ export interface AppliedRiskContingency {
   register_fingerprint?: string | null;
 }
 
-export interface RiskContingencyStatus {
+export interface RiskContingencyStatus extends TotalFlags {
   suggestion: RiskContingencySuggestion | null;
   applied: AppliedRiskContingency | null;
   stale: boolean;
@@ -1808,7 +1832,8 @@ export interface ApplyRiskContingencyBody {
   mode?: RiskContingencyMode;
 }
 
-export interface CostRiskResponse {
+export interface CostRiskResponse extends TotalFlags {
+  currency?: string;
   iterations: number;
   /* Money fields arrive as Decimal-as-strings on the wire (v3 §10). */
   base_total: number;

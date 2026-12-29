@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { X, RotateCcw, Loader2, Save, History, Undo2, Trash2, Eye, GitCompare } from 'lucide-react';
 import clsx from 'clsx';
+import { IncompleteTotalNotice } from '@/shared/ui';
 import { boqApi, type BOQSnapshot, type ActivityEntry } from './api';
 import { useToastStore } from '@/stores/useToastStore';
 import { getIntlLocale } from '@/shared/lib/formatters';
@@ -23,6 +24,8 @@ interface SnapshotDiff {
   positionDelta: number | null;
   totalDelta: number | null;
   trend: 'up' | 'down' | 'neutral';
+  /** False when the two totals measure different things or are in different currencies. */
+  comparable: boolean;
 }
 
 /**
@@ -39,7 +42,7 @@ function computeSnapshotDiffs(snapshots: BOQSnapshot[]): Map<string, SnapshotDif
 
     if (!previous) {
       // Oldest snapshot — no diff to show
-      diffs.set(current.id, { positionDelta: null, totalDelta: null, trend: 'neutral' });
+      diffs.set(current.id, { positionDelta: null, totalDelta: null, trend: 'neutral', comparable: true });
       continue;
     }
 
@@ -48,10 +51,18 @@ function computeSnapshotDiffs(snapshots: BOQSnapshot[]): Map<string, SnapshotDif
         ? current.position_count - previous.position_count
         : null;
 
+    // A bill total and a plain sum of lines, or two currencies, have no difference to show.
+    const sameMeasure =
+      current.grand_total_basis === previous.grand_total_basis &&
+      (current.currency ?? null) === (previous.currency ?? null);
     const totalDelta =
-      current.grand_total != null && previous.grand_total != null
-        ? current.grand_total - previous.grand_total
+      sameMeasure && current.grand_total != null && previous.grand_total != null
+        ? Number(current.grand_total) - Number(previous.grand_total)
         : null;
+    if (!sameMeasure) {
+      diffs.set(current.id, { positionDelta, totalDelta, trend: 'neutral', comparable: false });
+      continue;
+    }
 
     let trend: 'up' | 'down' | 'neutral' = 'neutral';
     if ((positionDelta != null && positionDelta > 0) || (totalDelta != null && totalDelta > 0)) {
@@ -63,7 +74,7 @@ function computeSnapshotDiffs(snapshots: BOQSnapshot[]): Map<string, SnapshotDif
       trend = 'down';
     }
 
-    diffs.set(current.id, { positionDelta, totalDelta, trend });
+    diffs.set(current.id, { positionDelta, totalDelta, trend, comparable: true });
   }
 
   return diffs;
@@ -111,6 +122,8 @@ export type VersionHistoryTab = 'revisions' | 'snapshots' | 'fields';
 
 interface VersionHistoryDrawerProps {
   boqId: string;
+  /** Project whose exchange rates apply, for the link in the notices. */
+  projectId?: string;
   isOpen: boolean;
   onClose: () => void;
   /** Tab shown when the drawer opens; snapshots by default. */
@@ -127,6 +140,7 @@ type SnapshotView =
 
 export function VersionHistoryDrawer({
   boqId,
+  projectId,
   isOpen,
   onClose,
   initialTab,
@@ -443,7 +457,7 @@ export function VersionHistoryDrawer({
         </div>
 
         {tab === 'revisions' && showRevisions && (
-          <RevisionsPanel boqId={boqId} onOpen={onOpenRevision!} onCompare={onCompareRevisions!} />
+          <RevisionsPanel boqId={boqId} projectId={projectId} onOpen={onOpenRevision!} onCompare={onCompareRevisions!} />
         )}
 
         {tab === 'snapshots' && snapView?.kind === 'preview' && (
@@ -549,7 +563,7 @@ export function VersionHistoryDrawer({
                   {snapshots.map((snap: BOQSnapshot) => {
                     const diff = snapshotDiffs.get(snap.id);
                     const hasDiff =
-                      diff && (diff.positionDelta !== null || diff.totalDelta !== null);
+                      diff && (diff.positionDelta !== null || diff.totalDelta !== null || !diff.comparable);
                     const dotColor =
                       diff?.trend === 'up'
                         ? 'bg-semantic-success'
@@ -599,7 +613,7 @@ export function VersionHistoryDrawer({
                               </p>
                             )}
                             {(snap.position_count != null || snap.grand_total != null) && (
-                            <div className="flex items-center gap-3 mt-1.5">
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1.5">
                               {snap.position_count != null && (
                               <span className="text-2xs text-content-tertiary">
                                 {t('boq.positions_count', {
@@ -611,11 +625,18 @@ export function VersionHistoryDrawer({
                               )}
                               {snap.grand_total != null && (
                               <span className="text-2xs font-mono text-content-secondary">
-                                {fmt.format(snap.grand_total)}
+                                {fmt.format(Number(snap.grand_total))}
+                                {snap.currency ? ` ${snap.currency}` : ''}
+                              </span>
+                              )}
+                              {snap.grand_total != null && snap.grand_total_basis === 'positions_only' && (
+                              <span className="text-2xs text-content-tertiary">
+                                {t('boq.snapshot_positions_only', { defaultValue: 'Sum of lines, without markups' })}
                               </span>
                               )}
                             </div>
                             )}
+                            <IncompleteTotalNotice flags={snap} projectId={projectId} className="mt-1" />
 
                             {/* Diff summary compared to the previous (older) snapshot */}
                             {hasDiff && (
@@ -650,6 +671,11 @@ export function VersionHistoryDrawer({
                                     )}
                                   >
                                     {fmtSigned.format(diff.totalDelta)}
+                                  </span>
+                                )}
+                                {!diff.comparable && (
+                                  <span className="text-2xs text-content-tertiary">
+                                    {t('boq.not_comparable', { defaultValue: 'Not comparable' })}
                                   </span>
                                 )}
                                 {diff.positionDelta === 0 && diff.totalDelta === 0 && (

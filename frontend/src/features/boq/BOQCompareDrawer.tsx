@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 import { X, GitCompare, Loader2, ArrowRight } from 'lucide-react';
 import clsx from 'clsx';
-import { Badge } from '@/shared/ui';
+import { Badge, IncompleteTotalNotice, flagsFromMissingRates } from '@/shared/ui';
 import { boqApi } from './api';
 import { CHANGE_VARIANT, filterCompareRows, showsPair } from './compareHelpers';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
@@ -138,6 +138,9 @@ export function BOQCompareDrawer({
   );
 
   if (!isOpen) return null;
+
+  const comparable = !!cmp && cmp.summary.comparable !== false && cmp.summary.direct_cost_delta_base != null;
+  const notComparable = t('boq.not_comparable', { defaultValue: 'Not comparable' });
 
   return (
     <div className="fixed inset-y-0 right-0 z-50 flex">
@@ -267,18 +270,22 @@ export function BOQCompareDrawer({
                 {cmp.summary.unchanged}
               </Badge>
             </div>
-            <div className="flex items-center gap-2 text-xs font-mono">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
               <span className="text-content-tertiary">
                 {fmt(cmp.summary.old_direct_cost_base)}
+                {!comparable && ` ${cmp.summary.base_currency}`}
               </span>
               <ArrowRight size={12} className="text-content-quaternary" />
               <span className="text-content-primary font-semibold">
                 {fmt(cmp.summary.new_direct_cost_base)}
               </span>
               <span className="text-content-tertiary">
-                {cmp.summary.base_currency}
+                {comparable ? cmp.summary.base_currency : cmp.summary.other_currency}
               </span>
               {(() => {
+                if (!comparable) {
+                  return <span className="ml-1 font-sans font-medium text-content-tertiary">{notComparable}</span>;
+                }
                 const d = Number(cmp.summary.direct_cost_delta_base);
                 if (!Number.isFinite(d) || d === 0) return null;
                 return (
@@ -296,6 +303,12 @@ export function BOQCompareDrawer({
                 );
               })()}
             </div>
+            <IncompleteTotalNotice
+              flags={flagsFromMissingRates(cmp.summary.old_fx_missing)}
+              projectId={projectId}
+              className="mt-1"
+            />
+            <IncompleteTotalNotice flags={flagsFromMissingRates(cmp.summary.new_fx_missing)} className="mt-1" />
           </div>
         )}
 
@@ -420,7 +433,9 @@ export function BOQCompareDrawer({
                               : 'text-content-tertiary',
                         )}
                       >
-                        {Number.isFinite(d) && d !== 0
+                        {r.total_delta_base == null
+                          ? notComparable
+                          : Number.isFinite(d) && d !== 0
                           ? `${d > 0 ? '+' : ''}${fmt(r.total_delta_base)}`
                           : '—'}
                       </td>

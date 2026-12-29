@@ -25,7 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import clsx from 'clsx';
-import { Badge, Button } from '@/shared/ui';
+import { Badge, Button, IncompleteTotalNotice } from '@/shared/ui';
 import { fmtDate, fmtNumber } from '@/shared/lib/formatters';
 import { useToastStore } from '@/stores/useToastStore';
 import { branchApi, type BranchNode } from './branchApi';
@@ -38,6 +38,8 @@ import { CherryPickDialog, type CherryPickMode } from './CherryPickDialog';
 export interface BranchControlsProps {
   boqId: string;
   boqName: string;
+  /** Project whose exchange rates apply, for the link in the notices. */
+  projectId?: string;
   /** Set when the open bill is itself a branch. */
   branchOfId?: string | null;
   onNavigate: (boqId: string) => void;
@@ -64,7 +66,7 @@ function StatusBadge({ node }: { node: BranchNode }) {
   );
 }
 
-export function BranchControls({ boqId, boqName, branchOfId, onNavigate, onChanged }: BranchControlsProps) {
+export function BranchControls({ boqId, boqName, projectId, branchOfId, onNavigate, onChanged }: BranchControlsProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const addToast = useToastStore((s) => s.addToast);
@@ -74,12 +76,20 @@ export function BranchControls({ boqId, boqName, branchOfId, onNavigate, onChang
   const [tiersOpen, setTiersOpen] = useState(false);
   const [pickMode, setPickMode] = useState<CherryPickMode | null>(null);
 
-  const { data: tree, isLoading } = useQuery({
-    queryKey: ['boq-branches', boqId],
-    queryFn: () => branchApi.tree(boqId),
+  // The button needs names only; pricing every branch waits until the panel is opened.
+  const { data: names, isLoading } = useQuery({
+    queryKey: ['boq-branches', boqId, 'names'],
+    queryFn: () => branchApi.tree(boqId, false),
     enabled: !!boqId,
     staleTime: 15_000,
   });
+  const { data: priced, isFetching: pricing } = useQuery({
+    queryKey: ['boq-branches', boqId, 'totals'],
+    queryFn: () => branchApi.tree(boqId, true),
+    enabled: !!boqId && panelOpen,
+    staleTime: 15_000,
+  });
+  const tree = panelOpen ? priced ?? names : names;
 
   const nodes = tree?.nodes ?? [];
   const rows = flattenTree(nodes);
@@ -289,7 +299,18 @@ export function BranchControls({ boqId, boqName, branchOfId, onNavigate, onChang
                           </div>
                           <div className="shrink-0 text-right">
                             <div className="font-mono text-xs text-content-primary">
-                              {fmtNumber(node.grand_total)} {tree?.currency}
+                              {node.grand_total !== null ? (
+                                `${fmtNumber(node.grand_total)} ${tree?.currency ?? ''}`
+                              ) : pricing ? (
+                                <Loader2
+                                  size={12}
+                                  className="animate-spin text-content-tertiary"
+                                  role="img"
+                                  aria-label={t('common.loading', { defaultValue: 'Loading...' })}
+                                />
+                              ) : (
+                                '—'
+                              )}
                             </div>
                             {!node.is_main && node.delta_vs_parent !== null && (
                               <div
@@ -306,6 +327,7 @@ export function BranchControls({ boqId, boqName, branchOfId, onNavigate, onChang
                             )}
                           </div>
                         </button>
+                        <IncompleteTotalNotice flags={node} projectId={projectId} className="px-4 pb-2" />
                       </li>
                     );
                   })}
@@ -334,8 +356,9 @@ export function BranchControls({ boqId, boqName, branchOfId, onNavigate, onChang
         onClose={() => setTiersOpen(false)}
       />
       <BranchCompareDrawer
-        nodes={nodes}
+        nodes={names?.nodes ?? nodes}
         currentBoqId={boqId}
+        projectId={projectId}
         isOpen={compareOpen}
         onClose={() => setCompareOpen(false)}
       />

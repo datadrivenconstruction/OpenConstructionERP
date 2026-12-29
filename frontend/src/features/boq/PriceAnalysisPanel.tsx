@@ -36,6 +36,7 @@ import { getErrorMessage } from '@/shared/lib/api';
 import { formatCurrency, toNum } from '@/shared/lib/money';
 import { formatValue } from '@/shared/lib/numberFormat';
 import { fmtPercent } from '@/shared/lib/formatters';
+import { IncompleteTotalNotice } from '@/shared/ui';
 
 /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -94,6 +95,8 @@ export interface PriceAnalysisPanelProps {
    * says so instead.
    */
   hasResourceSplit: boolean;
+  /** Project whose exchange rates apply, for the link in the notice. */
+  projectId?: string;
   onClose: () => void;
 }
 
@@ -104,6 +107,7 @@ export function PriceAnalysisPanel({
   positionOrdinal,
   positionDescription,
   hasResourceSplit,
+  projectId,
   onClose,
 }: PriceAnalysisPanelProps) {
   const { t } = useTranslation();
@@ -341,7 +345,7 @@ export function PriceAnalysisPanel({
                 </>
               )}
 
-              <MarkupSummary data={data} />
+              <MarkupSummary data={data} projectId={projectId} />
             </>
           )}
         </div>
@@ -455,7 +459,7 @@ function EfbSheet({ data }: { data: PriceAnalysisResponse }) {
  * the rate is made of. Overhead, risk and profit appear only when they carry a
  * percentage, which is how the downloaded document reads too.
  */
-function MarkupSummary({ data }: { data: PriceAnalysisResponse }) {
+function MarkupSummary({ data, projectId }: { data: PriceAnalysisResponse; projectId?: string }) {
   const { t } = useTranslation();
   const rows: { key: string; label: string; value: string }[] = [
     {
@@ -512,6 +516,14 @@ function MarkupSummary({ data }: { data: PriceAnalysisResponse }) {
           {formatCurrency(data.position_total, data.currency)}
         </span>
       </div>
+      <IncompleteTotalNotice
+        perUnit
+        projectId={projectId}
+        flags={{
+          is_total_complete: data.is_total_complete,
+          fx_missing: data.fx_missing?.map((m) => ({ currency: m.currency, amount: m.amount_per_unit })),
+        }}
+      />
     </div>
   );
 }

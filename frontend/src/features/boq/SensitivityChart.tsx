@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, BarChart3, Loader2, Inbox } from 'lucide-react';
 import { boqApi, type SensitivityItem } from './api';
 import { getNumberLocale } from '@/stores/usePreferencesStore';
+import { IncompleteTotalNotice } from '@/shared/ui';
 
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
@@ -29,7 +30,15 @@ function fmtCompact(n: number, fmt: Intl.NumberFormat): string {
 
 /* ── Component ───────────────────────────────────────────────────────── */
 
-export function SensitivityChart({ boqId, locale = 'de-DE' }: { boqId: string; locale?: string }) {
+export function SensitivityChart({
+  boqId,
+  projectId,
+  locale = 'de-DE',
+}: {
+  boqId: string;
+  projectId?: string;
+  locale?: string;
+}) {
   const { t } = useTranslation();
   const fmt = useMemo(() => createSCFormatter(locale), [locale]);
   // Collapsed by default and fetched on expand: the sensitivity run is one
@@ -116,6 +125,7 @@ export function SensitivityChart({ boqId, locale = 'de-DE' }: { boqId: string; l
                     defaultValue: 'Add positions with costs to see the sensitivity analysis.',
                   })}
                 </p>
+                <IncompleteTotalNotice flags={data} projectId={projectId} />
               </div>
             </div>
           ) : (
@@ -126,6 +136,7 @@ export function SensitivityChart({ boqId, locale = 'de-DE' }: { boqId: string; l
                   {t('boq.sensitivity_base_total', { defaultValue: 'Base Total' })}:{' '}
                   <span className="font-semibold text-content-primary tabular-nums">
                     {fmtCompact(Number(baseTotal), fmt)}
+                    {data?.currency ? ` ${data.currency}` : ''}
                   </span>
                 </span>
                 <span className="text-content-quaternary">|</span>
@@ -148,6 +159,7 @@ export function SensitivityChart({ boqId, locale = 'de-DE' }: { boqId: string; l
                     </span>
                   </>
                 )}
+                <IncompleteTotalNotice flags={data} projectId={projectId} className="basis-full" />
               </div>
 
               {/* Tornado chart */}

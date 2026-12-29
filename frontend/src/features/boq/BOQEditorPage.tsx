@@ -11,7 +11,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useUnitsSystem } from '@/features/market/api';
 // lucide-react icons used by sub-components (BOQToolbar, BOQGrid, etc.) — none needed directly here
 import { Database, Download, ExternalLink, X, Sparkles, AlertTriangle as WarnTriangle, Lock, Copy, Wallet, Keyboard, GitCompare, RefreshCw, ShieldCheck, FlaskConical, Send, Percent, CheckCircle, ArrowLeft, LayoutList, SlidersHorizontal, LayoutTemplate, LockOpen, History } from 'lucide-react';
-import { Button, Badge, Breadcrumb, ModuleHelpButton, ModuleGuideButton, ConfirmDialog, DismissibleInfo, IntroRichText, PageHeader } from '@/shared/ui';
+import { Button, Badge, Breadcrumb, ModuleHelpButton, ModuleGuideButton, ConfirmDialog, DismissibleInfo, IncompleteTotalNotice, IntroRichText, PageHeader } from '@/shared/ui';
 import { useConfirm } from '@/shared/hooks/useConfirm';
 import { useProgressStore } from '@/shared/ui/GlobalProgress';
 import { activeLanguageTag, apiGet, apiPost, apiPatch, triggerDownload, extractErrorMessageFromBody } from '@/shared/lib/api';
@@ -5567,6 +5567,7 @@ export function BOQEditorPage() {
               <BranchControls
                 boqId={boqId}
                 boqName={boq.name}
+                projectId={boq.project_id}
                 branchOfId={boq.branch_of_id}
                 onNavigate={(id) => navigate(`/boq/${id}`)}
                 onChanged={() => invalidateAll()}
@@ -5817,6 +5818,9 @@ export function BOQEditorPage() {
             displayRate: displayCurrencyMeta?.rate ?? null,
           } : null}
         />
+        {hasPositions && (
+          <IncompleteTotalNotice flags={costBreakdown} projectId={boq.project_id} className="mt-2" />
+        )}
         {importJobProgress && (
           <div className="mt-2 flex items-center gap-3 text-xs text-content-secondary" role="status" aria-live="polite">
             <span className="shrink-0">{importProgressText(importJobProgress, t)}</span>
@@ -6075,7 +6079,7 @@ export function BOQEditorPage() {
       /></div>}
 
       {/* ── Cost Breakdown Panel ─────────────────────────────────────── */}
-      {boqId && hasPositions && <div className="mt-6"><CostBreakdownPanel boqId={boqId} locale={locale} /></div>}
+      {boqId && hasPositions && <div className="mt-6"><CostBreakdownPanel boqId={boqId} projectId={boq.project_id} locale={locale} /></div>}
 
       {/* ── AACE Estimate Classification ──────────────────────────────── */}
       {/* Mounted after the deferred warm-up so its request stays out of the
@@ -6084,12 +6088,12 @@ export function BOQEditorPage() {
 
       {/* ── Sensitivity Analysis (Tornado Chart) ──────────────────────── */}
       {boqId && hasPositions && (positions?.some((p) => p.unit_rate > 0) ?? false) && (
-        <div className="mt-6"><SensitivityChart boqId={boqId} locale={locale} /></div>
+        <div className="mt-6"><SensitivityChart boqId={boqId} projectId={boq.project_id} locale={locale} /></div>
       )}
 
       {/* ── Monte Carlo Cost Risk ─────────────────────────────────────── */}
       {boqId && hasPositions && (positions?.some((p) => p.unit_rate > 0) ?? false) && (
-        <div className="mt-6"><CostRiskPanel boqId={boqId} locale={locale} /></div>
+        <div className="mt-6"><CostRiskPanel boqId={boqId} projectId={boq.project_id} locale={locale} /></div>
       )}
 
       {/* ── Activity Log Panel ────────────────────────────────────────── */}
@@ -6458,6 +6462,7 @@ export function BOQEditorPage() {
       {boqId && (
         <VersionHistoryDrawer
           boqId={boqId}
+          projectId={boq?.project_id}
           isOpen={showVersionHistory}
           initialTab={versionHistoryTab}
           onClose={() => {
@@ -6787,6 +6792,7 @@ export function BOQEditorPage() {
             positionOrdinal={pos.ordinal ?? ''}
             positionDescription={pos.description ?? ''}
             hasResourceSplit={Array.isArray(resources) && resources.length > 0}
+            projectId={boq?.project_id}
             onClose={() => setPriceAnalysisPositionId(null)}
           />
         );

@@ -9,6 +9,7 @@
  */
 import { apiGet, apiPatch, apiPost, apiPut, downloadWithAuth } from '@/shared/lib/api';
 import { documentExportUrl, type DocumentFormat } from '@/shared/lib/documentExport';
+import type { MissingRateAmount, TotalFlags } from '@/shared/ui/IncompleteTotalNotice';
 import type { BOQ } from '../api';
 
 
@@ -24,7 +25,7 @@ export interface DesignOptionRef {
   boq_id: string | null;
 }
 
-export interface BranchNode {
+export interface BranchNode extends TotalFlags {
   boq_id: string;
   name: string;
   is_main: boolean;
@@ -36,8 +37,9 @@ export interface BranchNode {
   created_by: string | null;
   author: string;
   position_count: number;
-  direct_cost: string;
-  grand_total: string;
+  /** Null, never zero, when the tree was asked for without totals. */
+  direct_cost: string | null;
+  grand_total: string | null;
   delta_vs_parent: string | null;
   base_snapshot_id: string | null;
   source_snapshot_id: string | null;
@@ -72,7 +74,8 @@ export interface BranchCompareRow {
   b_unit_rate: string | null;
   a_total: string;
   b_total: string;
-  delta: string;
+  /** Null when the two bills share no currency. */
+  delta: string | null;
   section_key: string;
   section: string;
   cost_group: string;
@@ -83,7 +86,7 @@ export interface BranchCompareGroup {
   label: string;
   total_a: string;
   total_b: string;
-  delta: string;
+  delta: string | null;
 }
 
 export interface BranchCompare {
@@ -92,6 +95,14 @@ export interface BranchCompare {
   a_name: string;
   b_name: string;
   currency: string;
+  /** False when no rate joins the currencies of the two bills. */
+  comparable?: boolean;
+  /** Currency of the totals of bill B, set only when they are not comparable. */
+  other_currency?: string;
+  /** Currency the unit rates of bill B are entered in. */
+  b_currency?: string;
+  a_fx_missing?: MissingRateAmount[];
+  b_fx_missing?: MissingRateAmount[];
   summary: {
     added: number;
     removed: number;
@@ -99,8 +110,8 @@ export interface BranchCompare {
     unchanged: number;
     total_a: string;
     total_b: string;
-    delta: string;
-    delta_percent: number;
+    delta: string | null;
+    delta_percent: number | null;
   };
   rows: BranchCompareRow[];
   by_section: BranchCompareGroup[];
@@ -151,7 +162,9 @@ export interface CreateBranchBody {
 }
 
 export const branchApi = {
-  tree: (boqId: string) => apiGet<BranchTree>(`/v1/boq/boqs/${boqId}/branches/`),
+  /** `withTotals: false` leaves every amount null and skips pricing each branch. */
+  tree: (boqId: string, withTotals = true) =>
+    apiGet<BranchTree>(`/v1/boq/boqs/${boqId}/branches/${withTotals ? '' : '?with_totals=false'}`),
 
   create: (sourceBoqId: string, body: CreateBranchBody) =>
     apiPost<BOQ, CreateBranchBody>(`/v1/boq/boqs/${sourceBoqId}/branches/`, body),

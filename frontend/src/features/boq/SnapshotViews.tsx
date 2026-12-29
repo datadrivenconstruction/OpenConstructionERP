@@ -109,9 +109,14 @@ export function SnapshotPreviewPanel({
               {data?.grand_total != null && Number(data.grand_total) !== view.directTotal && (
                 <tr className="font-medium">
                   <td colSpan={4} className="px-2 py-1 text-right">
-                    {t('boq.grand_total', { defaultValue: 'Grand Total' })}
+                    {data.grand_total_basis === 'positions_only'
+                      ? t('boq.snapshot_positions_only', { defaultValue: 'Sum of lines, without markups' })
+                      : t('boq.grand_total', { defaultValue: 'Grand Total' })}
                   </td>
-                  <td className="px-2 py-1 text-right font-mono">{fmt(data.grand_total)}</td>
+                  <td className="px-2 py-1 text-right font-mono">
+                    {fmt(data.grand_total)}
+                    {data.currency ? ` ${data.currency}` : ''}
+                  </td>
                 </tr>
               )}
             </tfoot>
@@ -141,6 +146,9 @@ export function SnapshotComparePanel({
   });
   const rows = useMemo(() => (data ? snapshotDiffRows(data) : []), [data]);
   const delta = data ? Number(data.summary.total_change_amount) : 0;
+  const currencyA = data?.snapshot_a.currency;
+  const currencyB = data?.snapshot_b.currency;
+  const comparable = !currencyA || !currencyB || currencyA === currencyB;
   const title = t('boq.compare_btn', { defaultValue: 'Compare' });
 
   return (
@@ -173,11 +181,19 @@ export function SnapshotComparePanel({
           <p className="flex items-center justify-between border-b border-border px-4 py-2 text-xs">
             <span className="text-content-secondary">{t('boq.diff_total_change', { defaultValue: 'Total change' })}</span>
             <span className="font-mono">
-              {fmt(data.summary.total_a)} → {fmt(data.summary.total_b)}{' '}
-              <span className={clsx('font-medium', delta > 0 ? 'text-semantic-success' : delta < 0 ? 'text-semantic-error' : '')}>
-                ({delta > 0 ? '+' : ''}
-                {fmt(delta)})
-              </span>
+              {fmt(data.summary.total_a)}
+              {comparable ? '' : ` ${currencyA}`} → {fmt(data.summary.total_b)}
+              {comparable ? '' : ` ${currencyB}`}{' '}
+              {comparable ? (
+                <span className={clsx('font-medium', delta > 0 ? 'text-semantic-success' : delta < 0 ? 'text-semantic-error' : '')}>
+                  ({delta > 0 ? '+' : ''}
+                  {fmt(delta)})
+                </span>
+              ) : (
+                <span className="font-sans text-content-tertiary">
+                  {t('boq.not_comparable', { defaultValue: 'Not comparable' })}
+                </span>
+              )}
             </span>
           </p>
           {rows.length === 0 ? (
