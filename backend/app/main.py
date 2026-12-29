@@ -3395,7 +3395,7 @@ def create_app() -> FastAPI:
 
     @app.get("/api/system/status", tags=["System"])
     async def system_status(
-        _user_id: str = Depends(get_current_user_id),
+        user_id: str = Depends(get_current_user_id),
     ) -> dict[str, Any]:
         """Full system status: database, vector DB, AI providers.
 
@@ -3496,19 +3496,22 @@ def create_app() -> FastAPI:
         if settings.anthropic_api_key:
             providers.append({"name": "Anthropic", "configured": True})
 
-        # Fallback: check user-configured keys in oe_ai_settings table
+        # Fallback: the caller's own keys, the ones AI features use for this caller.
         if not providers:
             try:
-                from sqlalchemy import text as sa_text
+                from sqlalchemy import select
 
                 from app.database import async_session_factory
+                from app.modules.ai.models import AISettings
 
                 async with async_session_factory() as ai_session:
                     row = (
                         await ai_session.execute(
-                            sa_text(
-                                "SELECT openai_api_key, anthropic_api_key, gemini_api_key FROM oe_ai_settings LIMIT 1"
-                            )
+                            select(
+                                AISettings.openai_api_key,
+                                AISettings.anthropic_api_key,
+                                AISettings.gemini_api_key,
+                            ).where(AISettings.user_id == uuid.UUID(user_id))
                         )
                     ).first()
                     if row:
