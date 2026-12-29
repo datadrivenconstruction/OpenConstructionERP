@@ -63,6 +63,7 @@ on:
       - "backend/app/modules/rfi/models.py"
       - "backend/app/modules/risk/**"
       - "backend/app/modules/safety/**"
+      - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/submittals/**"
       - "backend/app/modules/tasks/**"
       - "backend/app/modules/tasks/models.py"

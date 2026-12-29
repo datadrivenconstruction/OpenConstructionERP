@@ -1106,6 +1106,7 @@ dependencies = [
 name = "oe-mod-notifications"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1169,6 +1170,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-site_logistics"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-submittals"
 version = "0.1.0"
 dependencies = [
@@ -1223,6 +1234,7 @@ dependencies = [
  "oe-mod-rfi",
  "oe-mod-risk",
  "oe-mod-safety",
+ "oe-mod-site_logistics",
  "oe-mod-submittals",
  "oe-mod-tasks",
  "oe-mod-users",

@@ -44,7 +44,18 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "backend")]
 
-from kit import PEOPLE, Case, World, project_cases, project_path, role_cases, standard_cases  # noqa: E402
+from kit import (  # noqa: E402
+    PEOPLE,
+    SUCCESS,
+    Case,
+    World,
+    for_route,
+    project_cases,
+    project_path,
+    role_cases,
+    standard_cases,
+)
+from writes import DELIVERY, Watch, left, not_delivered  # noqa: E402
 
 from app.core.jwt_keys import key_id_for_secret  # noqa: E402
 from app.core.permission_export import export_path  # noqa: E402
@@ -123,7 +134,10 @@ def differences(case: Case, python: httpx.Response, rust: httpx.Response) -> lis
 
 def expectations(case: Case, response: httpx.Response) -> list[str]:
     found = []
-    if case.expect and response.status_code != case.expect:
+    if case.expect == SUCCESS:
+        if not response.is_success:
+            found.append(f"expected a success, got {response.status_code}")
+    elif case.expect and response.status_code != case.expect:
         found.append(f"expected status {case.expect}, got {response.status_code}")
     if (by := response.headers.get(MARK)) != case.by:
         found.append(f"expected an answer by {case.by}, got it from {by}")
@@ -137,36 +151,38 @@ class Run:
         self, world: World, python: httpx.AsyncClient, rust: httpx.AsyncClient, routes: list[dict[str, Any]]
     ) -> None:
         self.world, self.python, self.rust = world, python, rust
+        self.watch = Watch(world.db)
         self.off = [route for route in routes if route["state"] == "off"]
         #: Failed cases of routes that are off by default.
         self.off_different: list[str] = []
         self.passed = self.failed = 0
         self.intended: list[str] = []
         self.different: list[str] = []
-        #: Per path: how many compared answers came from Rust, and how many of those were a 200.
+        #: Per path: how many compared answers came from Rust, and how many of those were a success.
         self.by_rust: Counter[str] = Counter()
-        self.reads: Counter[str] = Counter()
+        self.answered: Counter[tuple[str, str]] = Counter()
 
     async def case(self, group: str, case: Case) -> None:
-        if case.method not in ("GET", "HEAD", "OPTIONS"):
-            # The place for the write check, see rust/README.md.
-            raise Setup(f"{group} / {case.name}: writes need two databases, which is not built yet")
         if case.intended and not case.check:
             raise Setup(f"{group} / {case.name}: an intended difference needs a check of the answer")
         if case.before:
             await case.before(self.world)
         headers = request_headers(case, self.world)
         path = self.world.path(case.path)
-        python = await self.python.request(case.method, path, headers=headers)
-        rust = await self.rust.request(case.method, path, headers=headers)
+        if writes(case):
+            python, rust, changed, wrong = await self.write(case, path, headers)
+        else:
+            python = await self.python.request(case.method, path, headers=headers)
+            rust = await self.rust.request(case.method, path, headers=headers)
+            changed, wrong = [], []
         if MARK in python.headers:
             raise Setup("--python is the address of an oe-server, not of Python")
         if rust.headers.get(MARK) == "rust":
             path = case.path.split("?")[0]
             self.by_rust[path] += 1
-            self.reads[path] += rust.status_code == 200
-        found = differences(case, python, rust)
-        wrong = expectations(case, rust)
+            self.answered[case.method, path] += rust.is_success
+        found = differences(case, python, rust) + changed
+        wrong += expectations(case, rust)
         if case.intended and found:
             named = [text for name, text in found if name in case.intended.fields]
             found = [(name, text) for name, text in found if name not in case.intended.fields]
@@ -178,7 +194,7 @@ class Run:
         if found or wrong:
             lines = [text for _, text in found] + wrong
             text = f"{case.path}  [{case.name}]" + "".join(f"\n      {line}" for line in lines)
-            if any(matching(route, [case.path.split("?")[0]]) for route in self.off):
+            if any(matching(route, [(case.method, case.path)]) for route in self.off):
                 self.off_different.append(text)
                 print(f"DIFFERENT, route is off  {text}")
             else:
@@ -188,20 +204,47 @@ class Run:
         else:
             self.passed += 1
 
+    async def write(
+        self, case: Case, path: str, headers: dict[str, str]
+    ) -> tuple[httpx.Response, httpx.Response, list[tuple[str, str]], list[str]]:
+        """The same write on the same data. The changes of each side are undone."""
+        answers, told, wrong = [], [], []
+        for name, client in (("python", self.python), ("rust", self.rust)):
+            await self.watch.start()
+            since = datetime.now(UTC)
+            answer = await client.request(case.method, path, headers=headers)
+            changes = await self.watch.finish()
+            answers.append(answer)
+            told.append(self.watch.told(changes, since))
+            by_rust = answer.headers.get(MARK) == "rust"
+            wrong += [f"{name}: {text}" for text in not_delivered(changes, by_rust and answer.is_success)]
+            if case.leaves is not None and left(changes) != case.leaves:
+                wrong.append(f"{name} left {left(changes)}, expected {case.leaves}")
+        only = [("changes", f"only python: {text[:600]}") for text in (told[0] - told[1]).elements()]
+        only += [("changes", f"only rust:   {text[:600]}") for text in (told[1] - told[0]).elements()]
+        return answers[0], answers[1], only, wrong
 
-def matching(route: dict[str, Any], paths: Iterable[str]) -> list[str]:
+
+def writes(case: Case) -> bool:
+    return case.method not in ("GET", "HEAD", "OPTIONS")
+
+
+def matching(route: dict[str, Any], requests: Iterable[tuple[str, str]]) -> list[str]:
+    """The paths among these requests that belong to the route."""
     pattern = re.sub(r"\\{\w+\\}", "[^/]+", re.escape(route["path"]))
+    methods = {route["method"], "HEAD", "OPTIONS"}
+    paths = [path.split("?")[0] for method, path in requests if method in methods]
     return [path for path in paths if re.fullmatch(pattern, path)]
 
 
 def not_compared(run: Run, routes: list[dict[str, Any]]) -> list[str]:
-    """Routes without a successful read answered by Rust: equal answers would prove nothing for them."""
+    """Routes without a success answered by Rust: equal answers would prove nothing for them."""
     if not routes or not run.by_rust:
         return ["Rust answered nothing, so nothing was compared"]
     return [
-        f"{route['path']}: no compared 200 answer came from Rust"
+        f"{route['method']} {route['path']}: no compared success came from Rust"
         for route in routes
-        if not sum(run.reads[path] for path in matching(route, run.reads))
+        if not matching(route, [request for request, count in run.answered.items() if count])
     ]
 
 
@@ -337,16 +380,17 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], admin: dict[str, 
 
     for permission in sorted({route["permission"] for route in routes if route["permission"]}):
         route = next(route for route in routes if route["permission"] == permission)
-        path = base_path(route, matching(route, run.reads))
+        path = base_path(route, matching(route, run.answered))
         before = await edit(permission, "manager")
         try:
-            for case in role_cases(path, permission):
+            for case in for_route(route, role_cases(path, permission)):
                 await run.case("matrix", replace(case, name=f"{case.name}, minimum raised to manager"))
             export_path().unlink()
-            await run.case("matrix", Case("no permission export", path, who="viewer", expect=403, by="python"))
+            hidden = Case("no permission export", path, who="viewer", expect=403, by="python")
+            await run.case("matrix", *for_route(route, [hidden]))
         finally:
             await edit(permission, before)
-        await run.case("matrix", Case("matrix restored", path, who="manager", expect=200))
+        await run.case("matrix", *for_route(route, [Case("matrix restored", path, who="manager", expect=200)]))
 
 
 def base_path(route: dict[str, Any], paths: list[str]) -> str:
@@ -402,7 +446,7 @@ async def start(server: str, python: str, on: str, off: str = "") -> tuple[subpr
     base = f"http://127.0.0.1:{port}"
     unknown = "00000000-0000-0000-0000-000000000000"
     routes = every_route(server)
-    paths = [re.sub(r"\{\w+\}", unknown, route["path"]) for route in routes]
+    requests = [(route["method"], re.sub(r"\{\w+\}", unknown, route["path"])) for route in routes]
     # This asks without a token, so a route that also answers without sign-in stays with Python.
     expected = ["python" if off or route["anonymous"] else "rust" for route in routes]
     async with httpx.AsyncClient(base_url=base, timeout=60) as client:
@@ -411,7 +455,7 @@ async def start(server: str, python: str, on: str, off: str = "") -> tuple[subpr
             if process.poll() is not None:
                 raise Setup("oe-server stopped")
             try:
-                answers = [(await client.get(path)).headers.get(MARK) for path in paths]
+                answers = [(await client.request(*request)).headers.get(MARK) for request in requests]
             except httpx.TransportError:
                 continue
             if answers == expected:
@@ -471,6 +515,16 @@ async def compare(args: argparse.Namespace) -> int:
                             raise Setup(f"{method} {path}: {answer.status_code}")
 
             await refresh()
+            if any(route["method"] != "GET" for route in routes):
+                await run.watch.install(world.people["admin"])
+                # Longer than the shortest interval of the background work in Python.
+                await run.watch.look_around(65)
+                print(f"tables that change on their own and are not compared: {sorted(run.watch.restless)}")
+                if lost := run.watch.restless & {
+                    DELIVERY,
+                    *(table for file in files.values() for table in file.TABLES),
+                }:
+                    raise Setup(f"these tables change on their own: {sorted(lost)}")
             for name, file in files.items():
                 for case in file.EMPTY:
                     await run.case(name, case)
@@ -478,34 +532,36 @@ async def compare(args: argparse.Namespace) -> int:
                 await file.seed(world)
             await refresh()
             for name, file in files.items():
-                paths = list(dict.fromkeys(case.path.split("?")[0] for case in file.CASES))
+                paths = list(dict.fromkeys((case.method, case.path) for case in file.CASES))
                 for route in (route for route in routes if route["module"] == name):
                     mine = matching(route, paths)
                     if not mine:
                         raise Setup(f"no case for {route['path']}")
                     path = base_path(route, mine)
                     cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
-                    for case in cases + (project_cases(route) if route["project"] else []):
+                    for case in for_route(route, cases + (project_cases(route) if route["project"] else [])):
                         await run.case(name, case)
                 for case in file.CASES:
                     await run.case(name, case)
             await matrix_check(run, routes, admin)
+            if run.watch.tables:
+                await run.watch.remove()
             extra = await socket_check(args.python, base, world) + not_compared(run, routes)
             times = {
                 route["path"]: await timing(
                     run,
-                    base_path(route, matching(route, run.reads)),
+                    base_path(route, matching(route, run.answered)),
                     args.rounds,
                     getattr(files[route["module"]], "REFRESH", []),
                     admin,
                 )
                 for route in routes
-                if not extra
+                if not extra and route["method"] == "GET"
             }
             for path in (path for file in files.values() for path in getattr(file, "LARGE", []) if not extra):
                 times[path] = await timing(run, path, 20, [], admin)
             for route in routes:
-                row = times.get(route["path"])
+                row = times.get(route["path"]) if route["method"] == "GET" else None
                 for kind in ("ms", "cold_ms"):
                     mine, theirs = (row.get(f"{name}_{kind}", 0) for name in ("rust", "python")) if row else (0, 0)
                     if route["state"] == "on" and mine > theirs:
@@ -529,8 +585,11 @@ async def compare(args: argparse.Namespace) -> int:
     for route in routes:
         if route["no_project_because"]:
             print(f"no project check: {route['path']}: {route['no_project_because']}")
+    good: Counter[str] = Counter()
+    for (_, path), count in run.answered.items():
+        good[path] += count
     for path in sorted(run.by_rust):
-        print(f"answered by Rust: {path}  {run.by_rust[path]} compared answers, {run.reads[path]} of them 200")
+        print(f"answered by Rust: {path}  {run.by_rust[path]} compared answers, {good[path]} of them a success")
     print("all modules switched back to Python by OE_RUST_OFF: ok")
     size = round(Path(args.server).stat().st_size / 1e6, 1)
     conditions = (

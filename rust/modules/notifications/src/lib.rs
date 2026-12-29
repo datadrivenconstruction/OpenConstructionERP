@@ -4,9 +4,13 @@ mod digest;
 mod preferences;
 mod text;
 
-use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, json::record, moment};
+use http::{Method, StatusCode};
+use oe_core::{
+    Access, Change, Ctx, Event, Events, History, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State,
+    Stop, Written, json::record, moment,
+};
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 #[must_use]
 pub fn module() -> Module {
@@ -24,6 +28,37 @@ pub fn module() -> Module {
             State::On,
             digest::of_project,
         )
+        .write(
+            "mark_read",
+            Method::POST,
+            "/api/v1/notifications/{notification_id}/read/",
+            Access::NoProject { permission: None, reason: "only a row of the signed-in user is changed" },
+            State::Off,
+            mark_read,
+        )
+}
+
+async fn mark_read(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("notification_id")?;
+    let done = sqlx::query(
+        "UPDATE oe_notifications_notification SET is_read = TRUE, read_at = t, updated_at = t \
+         FROM clock_timestamp() t WHERE id = $1 AND user_id = $2 AND is_read IS FALSE",
+    )
+    .bind(id)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    if done.rows_affected() == 0 {
+        return Err(Refusal::new(StatusCode::NOT_FOUND, "Notification not found or already read").into());
+    }
+    let event = Event {
+        name: "notifications.notification.read",
+        source_module: "oe_notifications",
+        object: format!("notification:{id}"),
+        data: json!({"notification_id": id, "user_id": user.id}),
+    };
+    let reply = Reply::json(&json!({"success": true}))?;
+    Ok(change.done(reply, History::Silent("Python keeps no history of what was read"), Events::Send(vec![event])))
 }
 
 #[derive(Serialize)]

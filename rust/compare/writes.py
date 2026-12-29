@@ -1,0 +1,227 @@
+"""Compares what a write leaves in the database: every changed row of every table.
+
+Triggers note each change while Python answers. The changes are undone, Rust gets the same request
+on the same data, and both lists have to be equal. Events are compared through a webhook that wants
+all of them: its log holds name, payload, source and what else a subscriber sees.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+import time
+from collections import Counter
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+import asyncpg
+
+OUTBOX = "oe_core_event_outbox"
+DELIVERY = "oe_integrations_delivery"
+#: Differs from one request to the next.
+MEASURED = {DELIVERY: {"duration_ms"}}
+#: How long nothing may happen before a request counts as finished.
+QUIET = 0.7
+TIME = re.compile(r"(\d{4}-\d\d-\d\d)([T ])(\d\d:\d\d:\d\d)(\.\d+)?")
+EVENT_ID = re.compile(r'("event_id": ?)"[0-9a-f-]{36}"')
+
+SCHEMA = """
+DROP SCHEMA IF EXISTS oe_compare CASCADE;
+CREATE SCHEMA oe_compare;
+CREATE TABLE oe_compare.change (n bigserial PRIMARY KEY, tab text, op text, old text, new text);
+CREATE FUNCTION oe_compare.note() RETURNS trigger LANGUAGE plpgsql SET timezone TO 'UTC' AS $$
+DECLARE
+    before text;
+    after text;
+BEGIN
+    IF TG_OP <> 'INSERT' THEN before := OLD::text; END IF;
+    IF TG_OP <> 'DELETE' THEN after := NEW::text; END IF;
+    INSERT INTO oe_compare.change (tab, op, old, new) VALUES (TG_TABLE_NAME, TG_OP, before, after);
+    RETURN NULL;
+END $$;
+"""
+
+
+def fields(text: str) -> list[str | None]:
+    """The values of a row in the text form of PostgreSQL, where an empty field is a NULL."""
+    found: list[str | None] = []
+    value: str | None = None
+    quoted, at = False, 1
+    while at < len(text) - 1:
+        char = text[at]
+        if char == '"' and quoted and text[at + 1] == '"':
+            value, at = (value or "") + '"', at + 1
+        elif char == '"':
+            value, quoted = value or "", not quoted
+        elif char == "\\":
+            value, at = (value or "") + text[at + 1], at + 1
+        elif char == "," and not quoted:
+            found.append(value)
+            value = None
+        else:
+            value = (value or "") + char
+        at += 1
+    return [*found, value]
+
+
+@dataclass(frozen=True)
+class Table:
+    columns: list[str]
+    #: Columns that can be written, and the key with its types.
+    own: list[str]
+    key: dict[str, str]
+
+
+@dataclass(frozen=True)
+class Change:
+    table: str
+    kind: str
+    old: str | None
+    new: str | None
+
+
+class Watch:
+    """Notes and undoes what a request changes."""
+
+    def __init__(self, db: asyncpg.Connection) -> None:
+        self.db = db
+        self.tables: dict[str, Table] = {}
+        #: Tables that change without a request.
+        self.restless: set[str] = set()
+
+    async def install(self, admin: str) -> None:
+        """Put the triggers in place and add the webhook."""
+        await self.db.execute(SCHEMA)
+        rows = await self.db.fetch(
+            "SELECT c.relname, a.attname, a.attgenerated <> '' AS computed, format_type(a.atttypid, a.atttypmod) AS kind,"
+            " coalesce(a.attnum = ANY (i.indkey::int2[]), false) AS is_key"
+            " FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped"
+            " LEFT JOIN pg_index i ON i.indrelid = c.oid AND i.indisprimary"
+            " WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' ORDER BY c.relname, a.attnum"
+        )
+        for row in rows:
+            table = self.tables.setdefault(row["relname"], Table([], [], {}))
+            table.columns.append(row["attname"])
+            if not row["computed"]:
+                table.own.append(row["attname"])
+            if row["is_key"]:
+                table.key[row["attname"]] = row["kind"]
+        # What this script does itself is not noted.
+        await self.db.execute("SET oe.compare = 'off'")
+        await self.db.execute(
+            "INSERT INTO oe_integrations_webhook (id, created_at, updated_at, user_id, name, url, events, is_active,"
+            " failure_count, metadata) VALUES (gen_random_uuid(), now(), now(), $1, 'compare', 'http://127.0.0.1:9/',"
+            " '[\"*\"]', true, 0, '{}')",
+            admin,
+        )
+        for name in self.tables:
+            await self.db.execute(
+                f'CREATE TRIGGER oe_compare AFTER INSERT OR UPDATE OR DELETE ON public."{name}" FOR EACH ROW'
+                " WHEN (current_setting('oe.compare', true) IS DISTINCT FROM 'off')"
+                " EXECUTE FUNCTION oe_compare.note()"
+            )
+
+    async def remove(self) -> None:
+        await self.db.execute("DROP SCHEMA IF EXISTS oe_compare CASCADE")
+        await self.db.execute("DELETE FROM oe_integrations_webhook WHERE name = 'compare'")
+
+    async def look_around(self, seconds: float) -> None:
+        """See which tables change on their own."""
+        await self.start()
+        await asyncio.sleep(seconds)
+        rows = await self.db.fetch("SELECT DISTINCT tab FROM oe_compare.change")
+        self.restless = {row["tab"] for row in rows}
+
+    async def start(self) -> None:
+        await self.db.execute("TRUNCATE oe_compare.change")
+
+    async def finish(self) -> list[Change]:
+        """Wait until all has been said, then return the changes and undo them."""
+        last, since, give_up = -1, time.monotonic(), time.monotonic() + 20
+        while time.monotonic() - since < QUIET:
+            await asyncio.sleep(0.1)
+            row = await self.db.fetchrow(
+                f"SELECT (SELECT count(*) FROM oe_compare.change WHERE tab <> ALL($1)) AS seen,"
+                f" (SELECT count(*) FROM {OUTBOX}) AS waiting",
+                list(self.restless),
+            )
+            if row["seen"] != last or (row["waiting"] and time.monotonic() < give_up):
+                last, since = row["seen"], time.monotonic()
+        rows = await self.db.fetch("SELECT tab, op, old, new FROM oe_compare.change ORDER BY n")
+        changes = [Change(*row) for row in rows if row["tab"] not in self.restless]
+        await self.undo(changes)
+        return changes
+
+    async def undo(self, changes: list[Change]) -> None:
+        async with self.db.transaction():
+            await self.db.execute("SET LOCAL session_replication_role = replica")
+            for change in reversed(changes):
+                table = self.tables[change.table]
+                if change.new is not None:
+                    row = dict(zip(table.columns, fields(change.new), strict=True))
+                    where = " AND ".join(
+                        f'"{name}" = ${i}::text::{kind}' for i, (name, kind) in enumerate(table.key.items(), 1)
+                    )
+                    await self.db.execute(
+                        f'DELETE FROM "{change.table}" WHERE {where}', *(row[name] for name in table.key)
+                    )
+                if change.old is not None:
+                    names = ", ".join(f'"{name}"' for name in table.own)
+                    values = ", ".join(f'(r)."{name}"' for name in table.own)
+                    await self.db.execute(
+                        f'INSERT INTO "{change.table}" ({names}) OVERRIDING SYSTEM VALUE'
+                        f' SELECT {values} FROM (SELECT $1::text::"{change.table}" AS r) x',
+                        change.old,
+                    )
+
+    def told(self, changes: list[Change], since: datetime) -> Counter[str]:
+        """The changes as text, without what is new in every request. The outbox is the way, not the result."""
+        fresh: dict[str, str] = {}
+        for change in changes:
+            if change.kind == "INSERT" and "id" in self.tables[change.table].columns:
+                new = dict(zip(self.tables[change.table].columns, fields(change.new or ""), strict=True))
+                fresh[str(new["id"])] = f"(new {change.table})"
+
+        def moment(match: re.Match[str]) -> str:
+            at = datetime.fromisoformat(f"{match[1]}T{match[3]}").replace(tzinfo=UTC)
+            recent = since - timedelta(seconds=2) <= at <= datetime.now(UTC) + timedelta(seconds=1)
+            return f"(now{match[2]})" if recent else match[0]
+
+        def plain(value: str | None) -> str:
+            if value is None:
+                return "NULL"
+            value = EVENT_ID.sub(r"\1(event)", TIME.sub(moment, value))
+            for new, name in fresh.items():
+                value = value.replace(new, name)
+            return repr(value)
+
+        found: Counter[str] = Counter()
+        for change in changes:
+            if change.table == OUTBOX:
+                continue
+            columns = self.tables[change.table].columns
+            old = dict(zip(columns, fields(change.old), strict=True)) if change.old else {}
+            new = dict(zip(columns, fields(change.new), strict=True)) if change.new else {}
+            shown = [
+                f"{name}={plain(old[name]) + ' -> ' if old else ''}{plain(new[name]) if new else 'gone'}"
+                for name in columns
+                if name not in MEASURED.get(change.table, set())
+                and (name in self.tables[change.table].key or not old or not new or old[name] != new[name])
+            ]
+            found[f"{change.kind} {change.table}: {', '.join(shown)}"] += 1
+        return found
+
+
+def not_delivered(changes: list[Change], succeeded: bool) -> list[str]:
+    """What is wrong with the way of the events."""
+    kinds = Counter(change.kind for change in changes if change.table == OUTBOX)
+    if kinds["INSERT"] != kinds["DELETE"]:
+        return [f"{kinds['INSERT']} events were stored, {kinds['DELETE']} delivered"]
+    if kinds["INSERT"] and not succeeded:
+        return ["a refused request stored an event"]
+    return []
+
+
+def left(changes: list[Change]) -> dict[str, int]:
+    """How many changes of each kind there are, for `Case.leaves`."""
+    return dict(Counter(f"{change.kind} {change.table}" for change in changes if change.table != OUTBOX))

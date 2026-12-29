@@ -1,4 +1,4 @@
-"""Notifications: the unread counter, the list, the preferences and the digest settings."""
+"""Notifications: the counter, the list, marking one as read, the preferences and the digest settings."""
 
 import json
 import re
@@ -26,6 +26,7 @@ PREFERENCES = "/api/v1/notifications/preferences/"
 EVENT_TYPES = "/api/v1/notifications/event-types/"
 DIGEST = "/api/v1/notifications/digest/settings/"
 PROJECT_DIGEST = "/api/v1/notifications/digest/projects/"
+READ = "/api/v1/notifications/{note}/read/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 #: Every key Python can write, and one it does not know. The list holds 100 at a time.
 KEYS = [*all_template_keys(), *_LEGACY_TITLE_ALIASES, "compare.unknown", ""]
@@ -45,7 +46,7 @@ def _fill_values() -> None:
 _fill_values()
 
 
-async def notify(world: World, who: str, at: int, **values: Any) -> None:
+async def notify(world: World, who: str, at: int, **values: Any) -> str:
     row = {
         "user_id": world.people[who],
         "notification_type": "info",
@@ -56,13 +57,13 @@ async def notify(world: World, who: str, at: int, **values: Any) -> None:
         "metadata": "{}",
         **values,
     }
-    await world.add("oe_notifications_notification", **row)
+    return await world.add("oe_notifications_notification", **row)
 
 
 async def seed(world: World) -> None:
     for who, unread, read in (("ann", 3, 2), ("ben", 1, 0)):
         for i in range(unread + read):
-            await notify(
+            note = await notify(
                 world,
                 who,
                 i,
@@ -76,6 +77,8 @@ async def seed(world: World) -> None:
                 entity_id="compare-1",
                 action_url="/boq?id=1&x=ü",
             )
+            if who == "ann":
+                world.objects.setdefault("read_note" if i >= unread else "note", note)
     for i, key in enumerate(KEYS):
         await notify(
             world,
@@ -199,6 +202,21 @@ EMPTY = [
     Case("project digest never saved", PROJECT_DIGEST + "{shared}/", check=lambda body: body["connectors"] == []),
 ]
 CASES = [
+    Case(
+        "mark as read",
+        READ,
+        method="POST",
+        check=lambda body: body == {"success": True},
+        leaves={
+            "UPDATE oe_notifications_notification": 1,
+            "INSERT oe_integrations_delivery": 1,
+            "UPDATE oe_integrations_webhook": 1,
+        },
+    ),
+    Case("mark as read twice", READ.replace("note", "read_note"), method="POST", expect=404, leaves={}),
+    Case("mark a note of someone else", READ, who="admin", method="POST", expect=404, leaves={}),
+    Case("mark an unknown note", READ.replace("note", "nowhere"), method="POST", expect=404, leaves={}),
+    Case("mark no note", READ.replace("{note}", "nothing"), method="POST", expect=0, by="python"),
     Case("own notifications", UNREAD, check=lambda body: body == {"count": 3}),
     Case("another user", UNREAD, who="ben", check=lambda body: body == {"count": 1}),
     Case("an administrator sees only their own", UNREAD, who="admin", check=lambda body: body == {"count": 0}),

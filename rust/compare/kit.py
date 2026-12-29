@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -61,6 +62,12 @@ PROJECTS = {
 }
 
 
+#: Stands for every name in a path that nobody has seeded.
+UNKNOWN = "5f0c6c1e-93d6-4b8e-9d55-0a4a7c1b2d3e"
+#: As the expected status: any 2xx.
+SUCCESS = 2
+
+
 @dataclass
 class World:
     """The seeded database, shared by all case files."""
@@ -71,11 +78,13 @@ class World:
     people: dict[str, str] = field(default_factory=lambda: {name: str(uuid.uuid4()) for name in PEOPLE})
     projects: dict[str, str] = field(default_factory=lambda: {name: str(uuid.uuid4()) for name in PROJECTS})
 
+    #: Ids a case file has seeded, by the name its paths use.
+    objects: dict[str, str] = field(default_factory=dict)
+
     def path(self, text: str) -> str:
-        """A path with the names of projects replaced by their ids."""
-        for name, project in self.projects.items():
-            text = text.replace(f"{{{name}}}", project)
-        return text
+        """A path with the names of projects and objects replaced by their ids."""
+        known = {**self.projects, **self.objects}
+        return re.sub(r"{(\w+)}", lambda match: known.get(match[1], UNKNOWN), text)
 
     async def add(self, table: str, **values: Any) -> str:
         """Insert one row and return its id. Columns with a database default can be left out."""
@@ -118,6 +127,8 @@ class Case:
     intended: Intended | None = None
     #: Checks the JSON body, so that two servers that are wrong together do not pass.
     check: Callable[[Any], bool] | None = None
+    #: For a write: how many changes it leaves, by kind and table: {"UPDATE oe_x_y": 1}.
+    leaves: dict[str, int] | None = None
 
 
 def standard_cases(path: str, anonymous: bool = False) -> list[Case]:
@@ -189,6 +200,18 @@ def role_cases(path: str, permission: str | None) -> list[Case]:
     ]
 
 
+def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
+    """The general cases, with the method of the route."""
+    if route["method"] == "GET":
+        return cases
+    return [
+        replace(case, method=route["method"], expect=SUCCESS if case.expect == 200 else case.expect)
+        if case.method == "GET"
+        else case
+        for case in cases
+    ]
+
+
 def allowed(who: str, permission: str) -> bool:
     """Whether the matrix gives the permission to this person."""
     from app.core.permission_export import export_path
@@ -257,9 +280,14 @@ def owner_cases(route: dict[str, Any]) -> list[Case]:
 
 
 def project_path(route: dict[str, Any], project: str | None = None) -> str:
-    """The path of a route for one project, by default one that ann may open."""
+    """The path of a route for one project, by default one that ann may open.
+
+    An `{area_id}` in it becomes `{area_id_shared}`, see World.objects.
+    """
     project = project or ("{mine}" if route["project"] == "owner" else "{shared}")
     path = route["path"]
     if "{project_id}" in path:
-        return path.replace("{project_id}", project) + route.get("query", "")
+        name = project.strip("{}")
+        path = re.sub(r"{(\w+)}", lambda match: project if match[1] == "project_id" else f"{{{match[1]}_{name}}}", path)
+        return path + route.get("query", "")
     return f"{path}?project_id={project}"
