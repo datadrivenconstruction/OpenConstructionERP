@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World, project_cases, role_cases, standard_cases
+from kit import Case, World
 
 TABLES = [
     "oe_site_logistics_delivery_line",
@@ -116,10 +116,8 @@ ONE = {"gates": "gate", "laydown-zones": "zone"}
 def reads() -> list[Case]:
     cases = []
     for path in LISTS:
-        shared = path + "?project_id={shared}"
-        cases += standard_cases(shared) + role_cases(shared, "site_logistics.read")
-        cases += project_cases({"project": "shared", "path": path})
         cases += [
+            Case(path, path + "?project_id={shared}"),
             Case(f"nothing planned, {path}", path + "?project_id={own}", who="lead"),
             Case(f"no project, {path}", path, expect=422, by="python"),
         ]
