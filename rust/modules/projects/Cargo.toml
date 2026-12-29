@@ -1,0 +1,38 @@
+[package]
+name = "oe-mod-projects"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/core/country_data/subdivisions.json",
+    "backend/app/core/country_data/unit_systems.json",
+    "backend/app/core/country_resolver.py",
+    "backend/app/core/partner_pack/scope.py",
+    "backend/app/core/sanitize.py",
+    "backend/app/core/subdivisions.py",
+    "backend/app/core/unit_system.py",
+    "backend/app/modules/contracts/country_defaults.py",
+    "backend/app/modules/contracts/hakedis_layout.py",
+    "backend/app/modules/contracts/pay_application_forms.py",
+    "backend/app/modules/documents/folder_permissions_models.py",
+    "backend/app/modules/documents/folder_permissions_service.py",
+    "backend/app/modules/legal_entities/access.py",
+    "backend/app/modules/teams/access.py",
+    "backend/app/modules/us_pack/billing_forms.py",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+oe-core.workspace = true
+serde.workspace = true
+# Stored fractions, such as coordinates, have to be read exactly to be written as they were.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+sqlx.workspace = true
+time.workspace = true
+uuid.workspace = true
