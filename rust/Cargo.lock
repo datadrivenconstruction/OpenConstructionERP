@@ -1096,6 +1096,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-field_time"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-fieldreports"
 version = "0.1.0"
 dependencies = [
@@ -1293,6 +1303,7 @@ dependencies = [
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
  "oe-mod-equipment",
+ "oe-mod-field_time",
  "oe-mod-fieldreports",
  "oe-mod-inspections",
  "oe-mod-meetings",
