@@ -22,7 +22,9 @@ Fields that are read from source text and are therefore less certain:
 * ``response_model`` is the annotation as written, not the resolved class.
 * ``guards`` names the dependencies that can answer 401 or 403 by themselves.
 * A check made inside a handler body (project access, ownership, a role test on
-  the payload) is not a dependency and is not visible here.
+  the payload) is not a dependency and is not visible here. The few routes whose
+  only gate is such a check are listed in ``HANDLER_CHECKS``; for them the scan
+  sees that the call is still written, not that its answer is still obeyed.
 * Every branch that depends on configuration is taken, so a route that only
   exists in development is listed too.
 """
@@ -53,6 +55,25 @@ _OPTIONAL = {f"{_DEPS}.get_optional_user_payload"}
 #: How strictly a route identifies its caller, weakest first.
 AUTH_ORDER = ("none", "optional", "api_key", "required_or_api_key", "required")
 _MAX_DEPTH = 25
+
+#: Routes gated by a call in the handler body, and the calls that must stay there.
+HANDLER_CHECKS: dict[str, tuple[str, ...]] = {
+    "POST /api/v1/admin/qa-reset": ("check_gates",),
+    "POST /api/v1/admin/cost-vector-reindex": ("check_gates",),
+    "GET /api/v1/admin/cost-vector-reindex/status/{task_id}": ("check_gates",),
+    "GET /api/v1/portal/me/bim-models/{model_id}/geometry": ("verify_session", "_portal_can_view_bim"),
+}
+#: A scan that finds less than this has stopped reading part of the tree.
+MINIMUM = {"routes": 10_000, "validation_rules": 1_600, "permissions": 1_000}
+HOW_TO_ACCEPT = (
+    "If this is intended, run `python scripts/route_inventory.py --write` from the repository root "
+    "and commit the new baseline on its own, so the change is reviewed as what it is."
+)
+#: Rule lists that are run directly instead of through the rule registry.
+_RULE_LISTS = (
+    ("app.modules.validation.rules.bim_model_rule", "BIM_MODEL_RULES"),
+    ("app.modules.validation.rules.bim_universal", "BIM_UNIVERSAL_RULES"),
+)
 _ROUTE_KEYWORDS = {"path", "methods", "status_code", "dependencies", "endpoint"}
 
 
@@ -733,9 +754,7 @@ class Evaluator:
         found = next((c.names[node.attr] for c in order[here + 1 :] if node.attr in c.names), None)
         return Func(found.node, found.scope, owner) if isinstance(found, Func) else None
 
-    def call_external(
-        self, name: str, args: list[Any], kwargs: dict[str, Any], node: ast.Call, scope: Scope
-    ) -> Any:
+    def call_external(self, name: str, args: list[Any], kwargs: dict[str, Any], node: ast.Call, scope: Scope) -> Any:
         short = name.rsplit(".", 1)[-1]
         if name.startswith("fastapi"):
             if short in {"APIRouter", "FastAPI"}:
@@ -764,9 +783,7 @@ class Evaluator:
             return value
         return UNKNOWN
 
-    def call_method(
-        self, target: Method, args: list[Any], kwargs: dict[str, Any], node: ast.Call, scope: Scope
-    ) -> Any:
+    def call_method(self, target: Method, args: list[Any], kwargs: dict[str, Any], node: ast.Call, scope: Scope) -> Any:
         if isinstance(target.owner, Router):
             if target.name == "include_router":
                 self.include(target.owner, args, kwargs, node, scope)
@@ -1187,7 +1204,7 @@ def _build_app(ev: Evaluator) -> tuple[Router, int]:
                 ev.bind_import(stmt, at)
             elif isinstance(stmt, ast.FunctionDef | ast.AsyncFunctionDef):
                 ev.statement(stmt, at)
-                if "include_router(" in source:
+                if re.search(r"include_router\(|load_all\(", source):
                     startup.append(at.names[stmt.name])
             elif isinstance(stmt, ast.If | ast.Try | ast.With | ast.AsyncWith | ast.For):
                 for part in ("body", "orelse", "finalbody"):
@@ -1222,6 +1239,24 @@ def _load_rule_files(ev: Evaluator) -> None:
         name = ".".join(path.relative_to(ev.root).with_suffix("").parts).removesuffix(".__init__")
         if name not in ev.modules and "rule_registry.register(" in path.read_text(encoding="utf-8-sig"):
             ev.load(name)
+
+
+def _collect_rule_lists(ev: Evaluator) -> None:
+    for module, name in _RULE_LISTS:
+        if ev.source_path(module) is None:
+            continue
+        for rule in ev.iterate(ev.follow(Lazy(module, name))) or [UNKNOWN]:
+            rule_id = ev.attribute(rule, "rule_id")
+            if isinstance(rule_id, str) and rule_id:
+                ev.rules.setdefault(rule_id, module)
+            else:
+                ev.unresolved.add(f"{module}: {name}")
+
+
+def _calls_in(func: Func) -> set[str]:
+    """Names of everything called in a function body, without the object they are called on."""
+    calls = [n.func for n in ast.walk(func.node) if isinstance(n, ast.Call)]
+    return {c.attr if isinstance(c, ast.Attribute) else c.id for c in calls if isinstance(c, ast.Attribute | ast.Name)}
 
 
 def _flatten(router: Router, prefix: str, deps: list[Any]) -> Iterator[tuple[str, RouteDecl, list[Any]]]:
@@ -1267,6 +1302,7 @@ def _collect(ev: Evaluator) -> dict[str, Any]:
     app, module_count = _build_app(ev)
     _call(ev, "app.core.validation.rules", "register_builtin_rules")
     _load_rule_files(ev)
+    _collect_rule_lists(ev)
 
     access = Access(ev)
     app_deps, app.deps = app.deps, []
@@ -1281,6 +1317,9 @@ def _collect(ev: Evaluator) -> dict[str, Any]:
                 first = routes[path, method]["handler"]
                 duplicates.append(f"{method} {path}: {handler} is hidden by {first}")
                 continue
+            public = re.sub(r"^/api/v1/[^/{]+", lambda m: m.group(0).replace("_", "-"), path)
+            wanted = HANDLER_CHECKS.get(f"{method} {public}", ())
+            checks = sorted(_calls_in(decl.handler) & set(wanted)) if decl.handler and wanted else []
             routes[path, method] = {
                 "method": method,
                 "path": path,
@@ -1288,6 +1327,7 @@ def _collect(ev: Evaluator) -> dict[str, Any]:
                 "handler": handler,
                 "auth": needs.pop("auth"),
                 **{kind: names for kind, names in needs.items() if names},
+                **({"checks": checks} if checks else {}),
                 "status": decl.status,
                 "response_model": decl.response,
             }
@@ -1304,56 +1344,144 @@ def _collect(ev: Evaluator) -> dict[str, Any]:
     }
 
 
-def render(inventory: dict[str, Any]) -> str:
-    """The inventory as JSON with one route per line, so a diff names routes."""
+_SHORT = {
+    "handler": "h",
+    "auth": "a",
+    "permissions": "p",
+    "roles": "l",
+    "guards": "g",
+    "checks": "c",
+    "status": "s",
+    "response_model": "m",
+}
+#: Left out of a baseline line, and put back when it is read.
+_DEFAULTS: dict[str, Any] = {"auth": "none", "status": 200, "response_model": None}
+
+
+def _under(path: str, prefix: str) -> bool:
+    return path == prefix or path.startswith(prefix + "/")
+
+
+def _mirrors(routes: dict[tuple[str, str], dict[str, Any]]) -> list[str]:
+    """Underscore prefixes whose routes repeat the hyphenated ones exactly."""
+    prefixes = {m.group(0) for _, path in routes if (m := re.match(r"/api/v1/[^/{]*_[^/{]*(?=/|$)", path))}
+    found: list[str] = []
+    for prefix in sorted(prefixes):
+        public = prefix.replace("_", "-")
+        mirrored = {(m, public + p[len(prefix) :]): r for (m, p), r in routes.items() if _under(p, prefix)}
+        source = {key: r for key, r in routes.items() if _under(key[1], public)}
+        if mirrored.keys() == source.keys() and all(
+            {**mirrored[key], "path": ""} == {**source[key], "path": ""} for key in source
+        ):
+            found.append(prefix)
+    return found
+
+
+def compact(inventory: dict[str, Any]) -> dict[str, Any]:
+    """The inventory as the baseline stores it: short keys, defaults and mirrored routes left out."""
+    routes = {(r["method"], r["path"]): r for r in inventory["routes"]}
+    mirrors = _mirrors(routes)
+    lines: list[dict[str, Any]] = []
+    for route in inventory["routes"]:
+        if any(_under(route["path"], prefix) for prefix in mirrors):
+            continue
+        line = {"r": f"{route['method']} {route['path']}"}
+        for key, short in _SHORT.items():
+            if key in route and (key not in _DEFAULTS or route[key] != _DEFAULTS[key]):
+                line[short] = route[key]
+        line["h"] = line["h"].removeprefix("app.")
+        lines.append(line)
+    kept = ("app_dependencies", "role_ranks", "permissions", "validation_rules")
+    return {**{key: inventory[key] for key in kept}, "mirrors": mirrors, "routes": lines}
+
+
+def expand(baseline: dict[str, Any]) -> dict[str, Any]:
+    """Undo :func:`compact`: every route spelled out, mirrored ones included."""
+    routes: list[dict[str, Any]] = []
+    for line in baseline["routes"]:
+        method, path = line["r"].split(" ", 1)
+        handler = line["h"] if line["h"].startswith("fastapi.") else f"app.{line['h']}"
+        owner = re.match(r"app\.modules\.(\w+)", handler)
+        route = {"method": method, "path": path, "module": owner.group(1) if owner else "core", **_DEFAULTS}
+        route.update({key: line[short] for key, short in _SHORT.items() if short in line})
+        routes.append({**route, "handler": handler})
+    for prefix in baseline["mirrors"]:
+        public = prefix.replace("_", "-")
+        routes += [{**r, "path": prefix + r["path"][len(public) :]} for r in routes if _under(r["path"], public)]
+    return {**baseline, "routes": sorted(routes, key=lambda r: (r["path"], r["method"]))}
+
+
+def render(baseline: dict[str, Any]) -> str:
+    """JSON with one entry per line, so a diff names what changed."""
     parts: list[str] = []
-    for key, value in inventory.items():
-        if key == "routes":
-            lines = ",\n".join("    " + json.dumps(r, ensure_ascii=False) for r in value)
-            parts.append(f'  "routes": [\n{lines}\n  ]')
+    for key, value in baseline.items():
+        if isinstance(value, dict):
+            lines = [
+                f"{json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}" for k, v in value.items()
+            ]
         else:
-            text = json.dumps(value, ensure_ascii=False, indent=2).replace("\n", "\n  ")
-            parts.append(f'  "{key}": {text}')
+            lines = [json.dumps(item, ensure_ascii=False, separators=(",", ":")) for item in value]
+        left, right = "{}" if isinstance(value, dict) else "[]"
+        parts.append(f'"{key}": {left}\n' + ",\n".join(lines) + f"\n{right}")
     return "{\n" + ",\n".join(parts) + "\n}\n"
 
 
-def load_owned_routes(path: Path = OWNED_ROUTES) -> list[dict[str, Any]]:
-    """Routes the Rust service declares as its own; empty while the file does not exist.
+def load_baseline(path: Path = BASELINE) -> dict[str, Any]:
+    """The committed baseline with every route spelled out."""
+    return expand(json.loads(path.read_text(encoding="utf-8")))
 
-    The file is ``{"routes": [...]}``. An entry has ``method`` and ``path`` as
-    the baseline spells them, plus the ``auth``, ``permissions``, ``roles`` and
-    ``guards`` it enforces, in the same spelling.
+
+def load_owned(path: Path = OWNED_ROUTES) -> dict[str, Any]:
+    """What the Rust service declares as its own; empty while the file does not exist.
+
+    The file is ``{"routes": [...], "validation_rules": [...]}``. A route has
+    ``method`` and ``path`` as Python spells them, plus the ``auth``,
+    ``permissions``, ``roles``, ``guards`` and ``checks`` it enforces, in the
+    spelling of :func:`build_inventory`. The underscore spelling of a prefix is
+    a route of its own and has to be declared too.
     """
-    if not path.is_file():
-        return []
-    return json.loads(path.read_text(encoding="utf-8"))["routes"]
+    data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    return {"routes": data.get("routes", []), "validation_rules": data.get("validation_rules", [])}
 
 
 def find_regressions(
-    baseline: dict[str, Any], current: dict[str, Any], owned: Iterable[dict[str, Any]] = ()
+    baseline: dict[str, Any],
+    current: dict[str, Any],
+    owned: dict[str, Any] | None = None,
+    handler_checks: dict[str, tuple[str, ...]] | None = None,
 ) -> list[str]:
     """Everything the baseline promises that the tree no longer delivers.
 
     Args:
-        baseline: The committed inventory.
+        baseline: The committed inventory, expanded.
         current: The inventory of the working tree.
-        owned: Routes declared as served by Rust.
+        owned: What Rust declares as its own, see :func:`load_owned`.
+        handler_checks: Calls that must stay in a handler body, by route.
 
     Returns:
-        One readable line per lost route, weakened route, weakened permission
-        or lost validation rule. New routes and rules are not reported.
+        One line per lost route, weaker requirement, lost check or lost rule,
+        each naming the entry. New routes and rules are not reported.
     """
+    owned = owned or {"routes": [], "validation_rules": []}
     problems: list[str] = []
     python = {(r["method"], r["path"]): r for r in current["routes"]}
-    rust = {(r["method"].upper(), r["path"]): r for r in owned}
+    rust = {(r["method"].upper(), r["path"]): r for r in owned["routes"]}
+    sides = (("Python", python), ("Rust", rust))
     for route in baseline["routes"]:
         key = (route["method"], route["path"])
         label = f"{key[0]} {key[1]}"
         if key not in python and key not in rust:
-            problems.append(f"route lost: {label} (was {route['handler']})")
-        for side, table in (("Python", python), ("Rust", rust)):
+            problems.append(f"route lost: {label} (was {route['handler']}, now neither in Python nor owned by Rust)")
+        for side, table in sides:
             if key in table:
                 problems += [f"weaker in {side}: {label}: {why}" for why in _weaker(route, table[key])]
+    for label, calls in (handler_checks or {}).items():
+        method, path = label.split(" ", 1)
+        for side, table in sides:
+            held = table.get((method, path), {"checks": calls}).get("checks", ())
+            problems += [f"check gone from the {side} handler: {label}: {call}" for call in calls if call not in held]
+        if (method, path) not in python and (method, path) not in rust:
+            problems.append(f"route with a handler check is gone: {label}")
     ranks = {**baseline["role_ranks"], **current["role_ranks"]}
     for name, role in baseline["permissions"].items():
         now = current["permissions"].get(name)
@@ -1361,7 +1489,7 @@ def find_regressions(
             problems.append(f"permission no longer registered: {name}")
         elif ranks.get(now, -99) < ranks.get(role, -99):
             problems.append(f"permission opened to a lower role: {name}: {role} -> {now}")
-    lost = set(baseline["validation_rules"]) - set(current["validation_rules"])
+    lost = set(baseline["validation_rules"]) - set(current["validation_rules"]) - set(owned["validation_rules"])
     problems += [f"validation rule lost: {rule}" for rule in sorted(lost)]
     gone = set(baseline["app_dependencies"]) - set(current["app_dependencies"])
     problems += [f"application-wide dependency lost: {name}" for name in sorted(gone)]
@@ -1373,45 +1501,76 @@ def _weaker(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
     was, now = before["auth"], after.get("auth", "none")
     if now not in AUTH_ORDER or AUTH_ORDER.index(now) < AUTH_ORDER.index(was):
         why.append(f"sign-in {was} -> {now}")
-    for kind in ("permissions", "roles", "guards"):
+    for kind in ("permissions", "roles", "guards", "checks"):
         held = set(after.get(kind, ()))
         for name in before.get(kind, ()):
-            strict = name.removesuffix(" (or api key)")
-            if name not in held and strict not in held:
+            if name not in held and name.removesuffix(" (or api key)") not in held:
                 why.append(f"{kind[:-1]} {name} is gone (now: {', '.join(sorted(held)) or 'none'})")
     return why
+
+
+def too_few(inventory: dict[str, Any], owned: dict[str, Any], minimum: dict[str, int]) -> list[str]:
+    """Kinds of entry the scan found suspiciously few of, Rust's share counted in."""
+    found = {
+        "routes": len({(r["method"], r["path"]) for r in (*inventory["routes"], *owned["routes"])}),
+        "validation_rules": len({*inventory["validation_rules"], *owned["validation_rules"]}),
+        "permissions": len(inventory["permissions"]),
+    }
+    return [
+        f"the scan found only {found[kind]} {kind}, expected at least {least}: it no longer reads part of the tree "
+        "(lower MINIMUM in scripts/route_inventory.py only if that many were really removed)"
+        for kind, least in minimum.items()
+        if found[kind] < least
+    ]
+
+
+def merged_for_write(old: dict[str, Any] | None, current: dict[str, Any], owned: dict[str, Any]) -> dict[str, Any]:
+    """The next baseline: the current tree, plus what only Rust still serves."""
+    if old is None:
+        return current
+    here = {(r["method"], r["path"]) for r in current["routes"]}
+    rust = {(r["method"].upper(), r["path"]) for r in owned["routes"]} - here
+    kept = [r for r in old["routes"] if (r["method"], r["path"]) in rust]
+    rules = {*current["validation_rules"], *(set(old["validation_rules"]) & set(owned["validation_rules"]))}
+    routes = sorted([*current["routes"], *kept], key=lambda r: (r["path"], r["method"]))
+    return {**current, "routes": routes, "validation_rules": sorted(rules)}
 
 
 def main(argv: list[str] | None = None) -> int:
     """Command line entry point."""
     parser = argparse.ArgumentParser(description="Inventory of backend routes, permissions and validation rules.")
     parser.add_argument("--write", action="store_true", help="accept the current state as the baseline")
-    parser.add_argument("--json", action="store_true", help="print the current inventory")
+    parser.add_argument("--json", action="store_true", help="print the current inventory in full")
     options = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    current = build_inventory()
+    current, owned = build_inventory(), load_owned()
     if options.json:
-        sys.stdout.write(render(current))
+        print(json.dumps(current, ensure_ascii=False, indent=1))
         return 0
-    counts = f"{len(current['routes'])} routes, {len(current['validation_rules'])} validation rules"
-    for line in current["unresolved"]:
-        print(f"unresolved: {line}")
+    counts = ", ".join(f"{len(current[kind])} {kind.replace('_', ' ')}" for kind in MINIMUM)
+    broken = [f"unresolved: {line}" for line in current["unresolved"]] + too_few(current, owned, MINIMUM)
+    baseline = load_baseline() if BASELINE.is_file() else None
     if options.write:
-        if current["unresolved"]:
-            print("The baseline was not written: resolve the lines above first.")
+        # The pinned handler checks cannot be written away: they are edited in this file.
+        lost = [p for p in find_regressions(current, current, owned, HANDLER_CHECKS) if "check" in p]
+        if broken or lost:
+            print("\n".join([*broken, *lost, "The baseline was not written: resolve the lines above first."]))
             return 1
-        BASELINE.write_text(render(current), encoding="utf-8", newline="\n")
-        print(f"Wrote {BASELINE.relative_to(REPO_ROOT).as_posix()}: {counts}")
+        text = render(compact(merged_for_write(baseline, current, owned)))
+        BASELINE.write_text(text, encoding="utf-8", newline="\n")
+        print(f"Wrote {BASELINE.relative_to(REPO_ROOT).as_posix()}: {counts}, {len(text.encode()) / 1e6:.2f} MB")
         return 0
-    baseline = json.loads(BASELINE.read_text(encoding="utf-8"))
-    problems = find_regressions(baseline, current, load_owned_routes())
-    for line in problems:
-        print(line)
+    if baseline is None:
+        print("There is no baseline yet; create it with --write.")
+        return 1
+    problems = broken + find_regressions(baseline, current, owned, HANDLER_CHECKS)
     known = {(r["method"], r["path"]) for r in baseline["routes"]}
     new = [r for r in current["routes"] if (r["method"], r["path"]) not in known]
-    print(f"{counts}, {len(new)} routes not in the baseline yet, {len(problems)} problems")
-    return 1 if problems or current["unresolved"] else 0
+    print("\n".join([*problems, f"{counts}, {len(new)} routes not in the baseline yet, {len(problems)} problems"]))
+    if problems:
+        print(HOW_TO_ACCEPT)
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":
