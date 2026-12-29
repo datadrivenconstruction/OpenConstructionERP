@@ -78,3 +78,9 @@ Start Python on a database whose name contains `compare` (it is emptied), with `
 reason and the fields it may show in; the run fails on any other, when an intended one is gone,
 and when a route that is on is slower than Python at the median. A write runs on both servers on the
 same data, and every changed row and event has to be equal (`writes.py`).
+
+A push to `wip/rust-**` gets the quick check: every case of the modules the branch changed or can
+reach (`choose.py`), and the time of the routes of the changed ones. It says "QUICK ... not enough to
+join". `main`, `wip/rust-base-**` and a manual start get the full comparison in parallel parts, and
+`complete.py` fails unless every route was compared and every read timed exactly once. The quick
+check by hand is `--only ncr,rfi --time ncr --rounds 12`.

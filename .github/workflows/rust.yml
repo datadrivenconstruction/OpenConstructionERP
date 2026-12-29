@@ -114,9 +114,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U oe -d oe_compare"
-          --health-interval 10s
+          --health-interval 2s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 30
     env: &env
       CARGO_TERM_COLOR: always
       DATABASE_URL: postgresql://oe:oe@127.0.0.1:5432/oe_compare
@@ -128,6 +128,14 @@ jobs:
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Neither server needs these, and they are most of the repository.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/frontend/
+            !/docs/
       - &setup-python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -225,6 +233,22 @@ jobs:
           [ "$(cat "$RUNNER_TEMP/build.code")" = 0 ]
           ls -l target/release/oe-server
           target/release/oe-server routes
+      # Only writes are compared with what else changes in the database.
+      - name: Look for writes
+        id: writes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.choose.outcome == 'success' }}
+        env:
+          ONLY: ${{ steps.choose.outputs.only }}
+        run: |
+          rust/target/release/oe-server routes --json | jq --raw-output --arg only "$ONLY" \
+            '"any=\([.[] | select(.method != "GET" and (.module | IN($only | split(",")[])))] | length > 0)"' \
+            | tee -a "$GITHUB_OUTPUT"
+      - &no-look
+        name: Stop watching the Python server
+        if: ${{ !cancelled() && steps.python.outcome == 'success' && steps.writes.outputs.any != 'true' }}
+        run: |
+          sh "$RUNNER_TEMP/up.sh"
+          until [ -f "$RUNNER_TEMP/look.done" ]; do pkill -TERM -f '^python .*--look-only' || true; sleep 0.5; done
       - &ready
         name: Wait for the Python server
         id: ready
@@ -233,7 +257,7 @@ jobs:
           sh "$RUNNER_TEMP/up.sh"
           until [ -f "$RUNNER_TEMP/look.done" ]; do sleep 0.5; done
           cat "$RUNNER_TEMP/look.log"
-          cat "$RUNNER_TEMP/look.json"
+          cat "$RUNNER_TEMP/look.json" 2>/dev/null || echo "not watched"
       - name: Compare with Python
         id: compare
         if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
@@ -420,6 +444,7 @@ jobs:
       - *setup-python
       - *python
       - *binary
+      - *no-look
       - *ready
       - name: Time against Python
         id: compare
