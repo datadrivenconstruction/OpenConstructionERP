@@ -822,6 +822,8 @@ ROUTER_HANDLERS: dict[str, list[str]] = {
         "validate_sealed_package",
         "check_bid_integrity",
         "get_package_scope",
+        "change_package_scope",
+        "discard_package_addendum",
         "update_package",
         "create_bid",
         "preview_x84_bid",

@@ -6,6 +6,7 @@
 // decimal strings, and a field the server left out is one that has no value.
 
 import { ApiError, apiGet, apiPost } from '@/shared/lib/api';
+import { fetchAllPages, type Page } from '@/shared/lib/apiHelpers';
 
 export type RequestKind = 'rfq' | 'tender_package';
 
@@ -131,8 +132,12 @@ const boqPath = (boqId: string) => `/v1/bid-management/tenders/rfq/workspace/boq
 export const targetsQueryKey = (boqId: string) => ['request-workspace', boqId, 'targets'] as const;
 export const budgetQueryKey = (boqId: string) => ['request-workspace', boqId, 'budget'] as const;
 
-export function fetchTargets(boqId: string): Promise<RequestTarget[]> {
-  return apiGet<RequestTarget[]>(`${boqPath(boqId)}/targets/`);
+/** Every page: a draft whose request is not in the list loses it. */
+export async function fetchTargets(boqId: string): Promise<RequestTarget[]> {
+  const read = await fetchAllPages((offset, limit) =>
+    apiGet<Page<RequestTarget>>(`${boqPath(boqId)}/targets/?offset=${offset}&limit=${limit}`),
+  );
+  return read.items;
 }
 
 export function fetchBudgetSplit(boqId: string): Promise<BudgetSplit> {

@@ -10,13 +10,16 @@ import pytest
 from fastapi import HTTPException
 
 from app.modules.boq.models import BOQMarkup
+from app.modules.projects.models import Project
 from app.modules.rfq_bidding.budget_split import round_to_total
 from app.modules.rfq_bidding.models import RFQ
 from app.modules.rfq_bidding.resource_usage import load_usage
+from app.modules.rfq_bidding.workspace_router import list_request_targets
 from app.modules.rfq_bidding.workspace_schemas import WorkspaceSave
 from app.modules.rfq_bidding.workspace_service import RequestWorkspaceService
 from app.modules.tendering.models import TenderPackage
-from app.modules.tendering.schemas import AddendumBOQChange, AddendumCreate, PackageUpdate
+from app.modules.tendering.router import change_package_scope, discard_package_addendum
+from app.modules.tendering.schemas import AddendumBOQChange, AddendumCreate, PackageUpdate, ScopeChangeRequest
 from app.modules.tendering.scope_edit import ScopeEditor
 from app.modules.tendering.service import TenderingService
 from tests.modules.rfq_bidding.test_request_workspace import (  # noqa: F401
@@ -101,8 +104,48 @@ async def test_a_request_of_another_project_is_not_found(session) -> None:  # no
         with pytest.raises(HTTPException) as refused:
             await _save(session, boq, _draft("b", kind, _line(rows["1.2"], "4"), target_id=str(target)))
         assert refused.value.status_code == 404
-    listed = {t.id for t in await RequestWorkspaceService(session).targets(boq.id)}
-    assert not listed & {foreign_rfq.id, foreign_package.id}
+    listed, total = await RequestWorkspaceService(session).targets(boq.id)
+    assert not {t.id for t in listed} & {foreign_rfq.id, foreign_package.id}
+    assert total == len(listed)
+
+
+async def test_the_list_of_requests_comes_in_pages_and_states_its_total(session) -> None:  # noqa: F811
+    boq, rows = await _bill(session)
+    project = await session.get(Project, boq.project_id)
+    rfq = (await _save(session, boq, _draft("a", "rfq", _line(rows["1.3"], "50")))).created[0]
+    package = await _package(session, boq, _line(rows["1.2"], "4"))
+    seen = []
+    for offset in range(3):
+        page = await list_request_targets(boq.id, str(project.owner_id), session, offset=offset, limit=1)
+        assert (page.total, page.offset, page.limit) == (2, offset, 1)
+        seen.append([t.id for t in page.items])
+    assert seen == [[rfq.id], [package.id], []]
+
+
+async def test_the_scope_routes_refuse_a_package_of_another_project(session) -> None:  # noqa: F811
+    boq, rows = await _bill(session)
+    other, _ = await _bill(session)
+    owner = str((await session.get(Project, boq.project_id)).owner_id)
+    stranger = str((await session.get(Project, other.project_id)).owner_id)
+    package = await _package(session, boq, _line(rows["1.2"], "4"), state="issued")
+    data = ScopeChangeRequest.model_validate({"add": [{"position_id": str(rows["1.3"].id)}]})
+    service = TenderingService(session)
+
+    async def change(user: str) -> Any:
+        return await change_package_scope(package.id, data, user, {"sub": user, "role": "admin"}, session, service)
+
+    with pytest.raises(HTTPException) as refused:
+        await change(stranger)
+    assert refused.value.status_code == 404
+    assert not package.metadata_.get("addenda")
+
+    addendum = (await change(owner)).addendum_id
+    with pytest.raises(HTTPException) as refused:
+        await discard_package_addendum(addendum, stranger, session, service)
+    assert refused.value.status_code == 404
+    assert [a["id"] for a in package.metadata_["addenda"]] == [addendum]
+    await discard_package_addendum(addendum, owner, session, service)
+    assert package.metadata_["addenda"] == []
 
 
 async def test_a_resource_that_is_out_elsewhere_is_refused_until_accepted(session) -> None:  # noqa: F811
