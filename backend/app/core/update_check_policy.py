@@ -38,6 +38,10 @@ _TRUTHY = frozenset({"1", "true", "yes", "on"})
 #: About's "Check for updates" button skips it.
 VERSION_CHECK_TTL_S = 24 * 60 * 60
 
+#: How long an answer is held when neither source could be reached. Long enough
+#: that an offline server does not make every page load wait for two timeouts.
+VERSION_CHECK_RETRY_S = 5 * 60
+
 
 def _env_flag_is_on(raw: str | None) -> bool:
     """Mirror ``env_flag_is_on`` in the launcher: 1, true, yes, on, any case."""

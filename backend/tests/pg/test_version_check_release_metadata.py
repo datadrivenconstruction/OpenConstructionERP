@@ -268,3 +268,24 @@ async def test_the_automatic_answer_is_held_for_a_day(monkeypatch: pytest.Monkey
 
     assert within_the_day["latest_version"] == "15.1.0"
     assert next_day["latest_version"] == "15.2.0"
+
+
+async def test_a_check_that_reached_nobody_is_repeated_within_minutes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An outage of both sources must not hide a release for a day."""
+    monkeypatch.setattr(update_check_policy, "update_check_disabled", lambda home=None: False)
+    app = create_app()
+    app.dependency_overrides[get_current_user_id] = lambda: "version-check-reader"
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        monkeypatch.setattr(httpx, "AsyncClient", _FakeClient)
+        _FakeClient.routes = {PYPI: _Response(503, {}), GITHUB: _Response(403, {})}
+        outage = (await client.get("/api/system/version-check")).json()
+        _FakeClient.routes = {PYPI: _pypi_version("99.0.0"), GITHUB: _github_release("v99.0.0")}
+        at_once = (await client.get("/api/system/version-check")).json()
+        app.state._version_check_cache["checked_at"] -= 5 * 60 + 1
+        later = (await client.get("/api/system/version-check")).json()
+
+    assert outage["latest_version"] == outage["current_version"]
+    assert at_once["update_available"] is False
+    assert later["latest_version"] == "99.0.0"
+    assert later["update_available"] is True

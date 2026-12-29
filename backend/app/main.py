@@ -3660,7 +3660,8 @@ def create_app() -> FastAPI:
         Trusted-Publisher OIDC always produces a wheel, GitHub release
         creation is sometimes skipped on hotfixes). Falls back to GitHub
         releases if PyPI is unreachable. Both lookups are cached on
-        ``app.state`` for a day (``VERSION_CHECK_TTL_S``), so the automatic
+        ``app.state`` for a day (``VERSION_CHECK_TTL_S``), or a few minutes
+        when neither source answered (``VERSION_CHECK_RETRY_S``), so the automatic
         check asks the internet at most once a day and never burns the
         unauthenticated GitHub rate limit.
 
@@ -3681,7 +3682,7 @@ def create_app() -> FastAPI:
         """
         import httpx
 
-        from app.core.update_check_policy import VERSION_CHECK_TTL_S, update_check_disabled
+        from app.core.update_check_policy import VERSION_CHECK_RETRY_S, VERSION_CHECK_TTL_S, update_check_disabled
 
         current = settings.app_version
         repo = "datadrivenconstruction/OpenConstructionERP"
@@ -3710,7 +3711,7 @@ def create_app() -> FastAPI:
             }
 
         cached = getattr(app.state, cache_key, None)
-        if cached and not force and (time.time() - cached["checked_at"]) < VERSION_CHECK_TTL_S:
+        if cached and not force and (time.time() - cached["checked_at"]) < cached.get("ttl_s", VERSION_CHECK_TTL_S):
             return {**cached["data"], **await _runtime_upgrade_state(_user_id)}
 
         latest: str | None = None
@@ -3763,6 +3764,8 @@ def create_app() -> FastAPI:
         except Exception:  # noqa: BLE001
             pass
 
+        # Nothing was learned when both sources failed, so that answer must not stand for a day.
+        ttl_s = VERSION_CHECK_TTL_S if latest else VERSION_CHECK_RETRY_S
         if not latest:
             latest = current
 
@@ -3817,7 +3820,7 @@ def create_app() -> FastAPI:
                 "Download and run the latest installer",
             ),
         }
-        setattr(app.state, cache_key, {"data": result, "checked_at": time.time()})
+        setattr(app.state, cache_key, {"data": result, "checked_at": time.time(), "ttl_s": ttl_s})
         return {**result, **await _runtime_upgrade_state(_user_id)}
 
     async def _caller_email(user_id: str) -> str | None:
