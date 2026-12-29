@@ -92,11 +92,223 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# A push to a branch gets the quick job: the changed modules only, which is not enough to join it.
+# main, wip/rust-base-** and a manual start get the full comparison.
 jobs:
+  quick:
+    name: Quick check of the changed modules
+    if: ${{ github.event_name == 'push' && startsWith(github.ref_name, 'wip/rust-') && !startsWith(github.ref_name, 'wip/rust-base-') }}
+    concurrency:
+      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services: &services
+      postgres:
+        image: mirror.gcr.io/library/postgres:16
+        env:
+          POSTGRES_USER: oe
+          POSTGRES_PASSWORD: oe
+          POSTGRES_DB: oe_compare
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oe -d oe_compare"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env: &env
+      CARGO_TERM_COLOR: always
+      DATABASE_URL: postgresql://oe:oe@127.0.0.1:5432/oe_compare
+      JWT_SECRET: ci-compare-only-secret-0123456789abcdef
+      JWT_PREVIOUS_SECRETS: ci-compare-only-previous-0123456789abcdef
+      SEED_DEMO: "false"
+      PORT: "8000"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - &setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - &setup-rust
+        name: Install Rust from rust-toolchain.toml
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustc --version
+      - &rust-cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: rust
+          cache-on-failure: true
+      # From here on every check runs even when an earlier one failed. The last step sums them up.
+      - &modules
+        name: Collect the modules
+        id: modules
+        run: |
+          python rust/sync_modules.py
+          git diff --exit-code .github/workflows/rust.yml || { echo "run python rust/sync_modules.py and commit rust.yml"; exit 1; }
+      # In the background: it takes longest, and has a target directory of its own.
+      - &start-build
+        name: Start the release build
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        working-directory: rust
+        run: |
+          nohup sh -c 'cargo build --release --locked -p oe-server; echo $? > "$RUNNER_TEMP/build.code"' \
+            > "$RUNNER_TEMP/build.log" 2>&1 &
+      # The server creates its schema while Rust compiles. As soon as it is up, it is watched for
+      # what it changes on its own, which takes a minute as well.
+      - &python
+        name: Install and launch the Python server
+        id: python
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        run: |
+          mkdir -p frontend/dist && touch frontend/dist/.gitkeep
+          pip install -q -e "backend[dev,server]" websockets
+          cd backend
+          nohup python -m app > "$RUNNER_TEMP/python.log" 2>&1 &
+          echo "pid=$!" >> "$GITHUB_OUTPUT"
+          cd ..
+          cat > "$RUNNER_TEMP/up.sh" <<'END'
+          for _ in $(seq 900); do
+            curl -fs http://127.0.0.1:8000/api/health > /dev/null && exit 0
+            sleep 1
+          done
+          echo "the Python server did not start"
+          exit 1
+          END
+          nohup sh -c 'sh "$RUNNER_TEMP/up.sh" && date && python rust/compare/compare.py --look-only \
+            --look-around "$RUNNER_TEMP/look.json"; date; touch "$RUNNER_TEMP/look.done"' \
+            > "$RUNNER_TEMP/look.log" 2>&1 &
+      - name: Choose the modules
+        id: choose
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(git ls-remote --heads origin 'wip/rust-base-*' main | sort -k2 | tail -n 1)
+          head=${base%%[[:space:]]*}
+          from=$(gh api "repos/$GITHUB_REPOSITORY/compare/$head...$GITHUB_SHA?per_page=1" --jq .merge_base_commit.sha)
+          echo "compared with ${base##*refs/heads/}, branched off at $from"
+          git fetch -q --depth=1 origin "$from" "$head"
+          python rust/compare/choose.py "$from" "$head" | tee -a "$GITHUB_OUTPUT"
+      - &format
+        name: Format
+        id: format
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        working-directory: rust
+        run: cargo fmt --check
+      - &clippy
+        name: Clippy
+        id: clippy
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        working-directory: rust
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - &tests
+        name: Tests
+        id: tests
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        working-directory: rust
+        run: cargo test --workspace --locked --no-fail-fast
+      - &build
+        name: Build
+        id: build
+        if: ${{ !cancelled() && steps.modules.outcome == 'success' }}
+        working-directory: rust
+        run: |
+          until [ -s "$RUNNER_TEMP/build.code" ]; do sleep 0.5; done
+          cat "$RUNNER_TEMP/build.log"
+          [ "$(cat "$RUNNER_TEMP/build.code")" = 0 ]
+          ls -l target/release/oe-server
+          target/release/oe-server routes
+      - &ready
+        name: Wait for the Python server
+        id: ready
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        run: |
+          sh "$RUNNER_TEMP/up.sh"
+          until [ -f "$RUNNER_TEMP/look.done" ]; do sleep 0.5; done
+          cat "$RUNNER_TEMP/look.log"
+          cat "$RUNNER_TEMP/look.json"
+      - name: Compare with Python
+        id: compare
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.ready.outcome == 'success' && steps.choose.outcome == 'success' }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/report"
+          python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
+            --only "${{ steps.choose.outputs.only }}" --time "${{ steps.choose.outputs.time }}" --rounds 12 \
+            --look-around "$RUNNER_TEMP/look.json" \
+            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
+            2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
+      # The tests of the Python code this branch of work touched, on a database of their own.
+      - name: Python tests
+        id: pytests
+        if: ${{ !cancelled() && steps.python.outcome == 'success' && steps.choose.outputs.python != 'false' }}
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://oe:oe@127.0.0.1:5432/oe_tests
+          DATABASE_SYNC_URL: postgresql+psycopg2://oe:oe@127.0.0.1:5432/oe_tests
+          OE_DATA_DIR: ${{ runner.temp }}/tests-data
+          PGPASSWORD: oe
+        run: |
+          mkdir -p "$OE_DATA_DIR"
+          psql -h 127.0.0.1 -U oe -d postgres -c 'CREATE DATABASE oe_tests'
+          python -m pytest -q --no-header \
+            tests/unit/test_cost_item_routes_read_as_the_caller.py \
+            tests/unit/test_event_bus_shutdown_drain.py \
+            tests/unit/test_event_outbox.py \
+            tests/unit/test_event_session_batches.py \
+            tests/unit/test_migration_heads_gate.py \
+            tests/unit/test_one_model_per_table.py \
+            tests/unit/test_permission_export.py \
+            tests/unit/test_permission_registry.py \
+            tests/unit/test_rust_port.py \
+            tests/modules/users/test_sidebar_preferences_read.py
+      - name: Python log
+        if: ${{ !cancelled() && steps.compare.outcome != 'success' }}
+        run: tail -n 200 "$RUNNER_TEMP/python.log" || echo "the Python server was never launched"
+      - name: Upload the comparison report
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rust-comparison-quick
+          path: ${{ runner.temp }}/report
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Verdict
+        if: ${{ !cancelled() }}
+        run: |
+          failed=0
+          echo "**QUICK: only ${{ steps.choose.outputs.only }}, not enough to join**" >> "$GITHUB_STEP_SUMMARY"
+          echo >> "$GITHUB_STEP_SUMMARY"
+          { echo "| check | outcome |"; echo "|---|---|"; } > "$RUNNER_TEMP/verdict.md"
+          while read -r check outcome; do
+            echo "| $check | ${outcome:-not run} |" >> "$RUNNER_TEMP/verdict.md"
+            [ "$outcome" = success ] || [ "$outcome" = unchanged ] || failed=1
+          done <<'END'
+          modules ${{ steps.modules.outcome }}
+          format ${{ steps.format.outcome }}
+          clippy ${{ steps.clippy.outcome }}
+          tests ${{ steps.tests.outcome }}
+          build ${{ steps.build.outcome }}
+          python ${{ steps.python.outcome }}
+          python-up ${{ steps.ready.outcome }}
+          choose ${{ steps.choose.outcome }}
+          compare ${{ steps.compare.outcome }}
+          python-tests ${{ steps.choose.outputs.python == 'false' && 'unchanged' || steps.pytests.outcome }}
+          END
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/verdict.md"
+          exit $failed
   rust:
     name: Rust checks and comparison with Python
+    if: ${{ github.event_name != 'push' || !startsWith(github.ref_name, 'wip/rust-') || startsWith(github.ref_name, 'wip/rust-base-') }}
     concurrency:
-      group: erp-rust-${{ (endsWith(github.run_id, '0') || endsWith(github.run_id, '1') || endsWith(github.run_id, '2') || endsWith(github.run_id, '3')) && 1 || (endsWith(github.run_id, '4') || endsWith(github.run_id, '5') || endsWith(github.run_id, '6')) && 2 || 3 }}
+      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60

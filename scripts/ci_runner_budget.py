@@ -30,9 +30,12 @@ CAP = 5
 ON_TAG = "github.ref_type == 'tag'"
 POOL = f"erp-${{{{ {ON_TAG} && 'tag' || github.event_name }}}}"
 
-# Jobs with a pool of their own, by name and number of slots, on top of CAP and for all
-# events together. Many branches push such a job at once, so the run id picks the slot.
-OWN_POOLS: dict[str, tuple[str, int]] = {"rust:rust": ("erp-rust", 3)}
+# Jobs with a pool of their own, on top of CAP and for all events together. Many branches push
+# at once, so the runs take the slots in turn, by run number. The numbers of a job say how far
+# from the slot of the run its legs are, so that the jobs of one run do not wait for each other.
+OWN_POOL = "erp-rust"
+OWN_SLOTS = 5
+OWN_POOLS: dict[str, tuple[int, ...]] = {"rust:quick": (0,), "rust:rust": (0,)}
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 
@@ -192,17 +195,15 @@ def _pick(slots: list[int]) -> str:
     return f"fromJSON('{json.dumps(slots)}')[strategy.job-index]" if len(slots) > 1 else str(slots[0])
 
 
-def own_group(pool: str, slots: int) -> str:
-    """The concurrency group of a job in OWN_POOLS: the last digit of the run id spread over the slots."""
+def own_group(offsets: tuple[int, ...], slots: int = OWN_SLOTS) -> str:
+    """The concurrency group of a job in OWN_POOLS. Expressions cannot divide, but the last digit is enough."""
+    if 10 % slots:
+        raise ValueError("the last digit spreads evenly over 1, 2, 5 or 10 slots only")
     options = []
-    first = 0
-    for slot in range(1, slots):
-        # The first slots take the digits that are left over.
-        end = first + 10 // slots + (slot <= 10 % slots)
-        digits = " || ".join(f"endsWith(github.run_id, '{digit}')" for digit in range(first, end))
-        options.append(f"({digits}) && {slot}")
-        first = end
-    return f"{pool}-${{{{ {' || '.join([*options, str(slots)])} }}}}"
+    for turn in range(slots):
+        digits = " || ".join(f"endsWith(github.run_number, '{digit}')" for digit in range(turn, 10, slots))
+        options.append(f"({digits}) && {_pick([(turn + offset) % slots + 1 for offset in offsets])}")
+    return f"{OWN_POOL}-${{{{ {' || '.join(options)} }}}}"
 
 
 def render(name: str, text: str, cap: int = CAP) -> str:
@@ -225,7 +226,7 @@ def render(name: str, text: str, cap: int = CAP) -> str:
                 slot = f"${{{{ {ON_TAG} && {tag} || {other} }}}}"
             else:
                 slot = tag if legs == 1 else f"${{{{ {tag} }}}}"
-            group = own_group(*OWN_POOLS[key]) if key in OWN_POOLS else f"{POOL}-{slot}"
+            group = own_group(OWN_POOLS[key]) if key in OWN_POOLS else f"{POOL}-{slot}"
             lines = f"    concurrency:\n      group: {group}\n      queue: max\n"
             block = _BLOCK.sub("", block)
             block = re.sub(r"(?m)^(?=    runs-on:)", lambda _, new=lines: new, block, count=1)
