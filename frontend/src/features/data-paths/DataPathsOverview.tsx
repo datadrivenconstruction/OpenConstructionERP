@@ -49,6 +49,7 @@ export function DataPathsOverview({ model }: { model: FlowModel }) {
   const liveIn = liveCards(model.inputs, model.hasProject);
   const liveOut = liveCards(model.outputs, model.hasProject);
   const held = model.entities.filter((e) => (e.count ?? 0) > 0);
+  const unreadEntity = model.entities.find((e) => e.unreadText);
 
   const from = model.inputs.length
     ? String(t('data_paths.ov_story_from', { defaultValue: 'Numbers come from {{list}}', list: names(t, liveIn.length ? liveIn : model.inputs) }))
@@ -61,7 +62,9 @@ export function DataPathsOverview({ model }: { model: FlowModel }) {
           list: fmtList(held.slice(0, 3).map((e) => `${formatNumber(e.count ?? 0)} ${e.label}`)),
         }),
       )
-    : String(t('data_paths.ov_story_here_empty', { defaultValue: '{{module}} has no records in this project yet', module: model.moduleLabel }));
+    : unreadEntity
+      ? `${model.moduleLabel}: ${unreadEntity.unreadText}`
+      : String(t('data_paths.ov_story_here_empty', { defaultValue: '{{module}} has no records in this project yet', module: model.moduleLabel }));
   const next = model.outputs.length
     ? String(t('data_paths.ov_story_to', { defaultValue: 'Used next by {{list}}', list: names(t, liveOut.length ? liveOut : model.outputs) }))
     : String(t('data_paths.ov_story_to_none', { defaultValue: 'No other module reads this data' }));
@@ -227,7 +230,7 @@ function Centre({ model }: { model: FlowModel }) {
               <span className="flex items-baseline justify-between gap-2 text-sm">
                 <span className="truncate text-content-secondary">{e.label}</span>
                 <span className="shrink-0 tabular-nums text-content-primary">
-                  {e.count === null ? '' : formatNumber(e.count)}
+                  {e.count === null ? e.unreadText : formatNumber(e.count)}
                   {money && <span className="ms-2 text-content-secondary">{money}</span>}
                 </span>
               </span>

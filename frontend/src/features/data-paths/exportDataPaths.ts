@@ -90,7 +90,7 @@ export function buildFlowSvg(model: FlowModel, col: ExportColors): string {
   parts.push(`<text x="${cx + 14}" y="${top + 28}" font-size="14" font-weight="600" fill="${col.text}">${esc(model.moduleLabel)}</text>`);
   model.entities.forEach((e, i) => {
     const y = top + 52 + i * 26;
-    const value = [e.count !== null ? formatNumber(e.count) : '', e.valueText ?? ''].filter(Boolean).join('  ·  ');
+    const value = [e.count !== null ? formatNumber(e.count) : (e.unreadText ?? ''), e.valueText ?? ''].filter(Boolean).join('  ·  ');
     parts.push(`<text x="${cx + 14}" y="${y}" font-size="12" fill="${col.muted}">${esc(e.label)}</text>`);
     parts.push(`<text x="${cx + cw - 14}" y="${y}" font-size="12" text-anchor="end" fill="${col.text}">${esc(value)}</text>`);
   });

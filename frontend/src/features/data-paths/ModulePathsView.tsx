@@ -282,7 +282,7 @@ function SideCard({ path, on, onSelect, stacked = false }: { path: PathOut; on: 
       </span>
       <span className="mt-auto flex w-full items-center gap-2 pt-2 text-xs text-content-secondary">
         <span className="min-w-0 flex-1 truncate">{path.label ? t(path.label, { defaultValue: path.entity }) : path.entity}</span>
-        {state !== 'ok' && state !== 'unknown' ? (
+        {state !== 'ok' ? (
           <span className={clsx('shrink-0', state === 'stale' ? 'text-semantic-warning' : 'text-content-tertiary')}>{stateText(t, state)}</span>
         ) : need ? (
           <span className={clsx('shrink-0', path.live.need === 'missing' ? 'text-semantic-warning' : 'text-content-tertiary')}>{need}</span>
@@ -312,6 +312,7 @@ function CentreCard({ data, onTrace }: { data: ModulePaths; onTrace?: (field: st
             <li key={e.id} className="rounded-sm bg-surface-secondary px-2 py-0.5 text-xs text-content-secondary">
               {e.label ? t(e.label, { defaultValue: e.model }) : e.model}
               {e.live.count !== null && <span className="ms-1 tabular-nums text-content-tertiary">{formatNumber(e.live.count)}</span>}
+              {e.live.state === 'unknown' && <span className="ms-1 text-content-tertiary">{stateText(t, 'unknown')}</span>}
             </li>
           ))}
         </ul>
@@ -360,8 +361,9 @@ function PathDetail({ data, path, onClose, onOpen }: { data: ModulePaths; path: 
   const fresh = freshnessOf(data, path);
   const route = path.route || moduleMeta(path.module).route;
   const other = moduleLabel(t, path.module);
-  const need = path.live.state === 'ok' ? needText(t, path.live) : null;
-  const calm = path.live.state === 'ok' && (path.live.need === 'not_applicable' || path.live.need === 'not_yet_due' || path.live.need === 'unknown');
+  const unread = path.live.state === 'unknown';
+  const need = unread ? stateText(t, 'unknown') : path.live.state === 'ok' ? needText(t, path.live) : null;
+  const calm = unread || (path.live.state === 'ok' && (path.live.need === 'not_applicable' || path.live.need === 'not_yet_due' || path.live.need === 'unknown'));
   const row = (key: string, def: string, value: string) =>
     value ? (
       <div>
@@ -432,6 +434,9 @@ function PathDetail({ data, path, onClose, onOpen }: { data: ModulePaths; path: 
                 <p className="mt-1 text-xs text-semantic-warning">
                   {t('data_paths.v2.stale_rows', { defaultValue: 'Records changed since the copy: {{count}}', count: s.count })}
                 </p>
+              )}
+              {s.count === null && data.project_id && path.live.state !== 'no_access' && (
+                <p className="mt-1 text-xs text-content-tertiary">{t('data_paths.need_unknown', { defaultValue: 'Could not be checked' })}</p>
               )}
             </div>
           ))

@@ -14,7 +14,7 @@ import { EmptyState } from '@/shared/ui/EmptyState';
 import { formatNumber } from '@/shared/lib/formatters';
 
 import type { MapModule, PlatformMap } from './api';
-import { moduleLabel } from './flowModel';
+import { moduleLabel, stateText } from './flowModel';
 import { phaseColumns, type Relation } from './pathsModel';
 
 interface Props {
@@ -101,6 +101,9 @@ export function PhaseMapView({ map, focus, query, onSelect }: Props) {
                           {label(m)}
                         </span>
                         <span className={clsx('block truncate font-mono text-2xs', relation === 'focus' ? 'opacity-80' : 'text-content-tertiary')}>{m.name}</span>
+                        {m.state === 'unknown' && (
+                          <span className={clsx('block text-2xs', relation === 'focus' ? 'opacity-80' : 'text-content-tertiary')}>{stateText(t, 'unknown')}</span>
+                        )}
                       </span>
                       {m.count !== null && m.count > 0 && (
                         <span className={clsx('shrink-0 text-2xs tabular-nums', relation === 'focus' ? '' : 'text-content-tertiary')}>{formatNumber(m.count)}</span>

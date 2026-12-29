@@ -45,6 +45,8 @@ export interface CentreRow {
   valueText: string | null;
   value: string | null;
   href: string;
+  /** What to say in place of a number that could not be read; null when it was. */
+  unreadText: string | null;
 }
 
 export interface ParamRow {
@@ -212,6 +214,7 @@ export function buildFlowModel(t: TFunction, data: ModulePaths): FlowModel {
       value: e.live.value,
       valueText: e.measure.startsWith('sum') ? money(e.live.value, data.currency) : null,
       href: withProject(e.route, data.project_id),
+      unreadText: data.project_id && e.live.state === 'unknown' ? stateText(t, 'unknown') : null,
     })),
     params: data.parameters.map((p, i) => {
       const lbl = label(t, p.label, humanize(p.field.split('.').pop() ?? p.field));
@@ -234,7 +237,7 @@ export function listRows(model: FlowModel): { section: 'in' | 'centre' | 'out'; 
     ...model.inputs.map((c) => ({ section: 'in' as const, text: c.sentence, href: c.href })),
     ...model.entities.map((e) => ({
       section: 'centre' as const,
-      text: fmtList([e.label, e.count !== null ? formatNumber(e.count) : null, e.valueText].filter((x): x is string => Boolean(x))),
+      text: fmtList([e.label, e.count !== null ? formatNumber(e.count) : e.unreadText, e.valueText].filter((x): x is string => Boolean(x))),
       href: e.href,
     })),
     ...model.outputs.map((c) => ({ section: 'out' as const, text: c.sentence, href: c.href })),
