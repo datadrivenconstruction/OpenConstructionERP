@@ -85,8 +85,6 @@ struct Branch {
     section: Option<String>,
     subsection: Option<String>,
     count: i64,
-    /// Rows of an unfinished language change. They only show when no region is asked for.
-    scratch: bool,
 }
 
 /// Active items per classification: of the region `$1`, or of all when it is null. Equal records
@@ -95,12 +93,11 @@ macro_rules! branches {
     ($scope:literal) => {
         concat!(
             "SELECT record->>'collection' AS collection, record->>'department' AS department, ",
-            "record->>'section' AS section, record->>'subsection' AS subsection, sum(count)::bigint AS count, scratch ",
-            "FROM (SELECT i.classification AS record, count(*) AS count, ",
-            "$1::text IS NULL AND starts_with(COALESCE(i.region, ''), '__xlate_') AS scratch ",
+            "record->>'section' AS section, record->>'subsection' AS subsection, sum(count)::bigint AS count ",
+            "FROM (SELECT i.classification AS record, count(*) AS count ",
             "FROM oe_costs_item i WHERE i.is_active AND ($1::text IS NULL OR i.region = $1) AND ",
             $scope,
-            " GROUP BY 1, 3) records GROUP BY 1, 2, 3, 4, 6"
+            " GROUP BY 1) records GROUP BY 1, 2, 3, 4"
         )
     };
 }
@@ -114,18 +111,17 @@ type Held = Arc<Cache<Vec<Branch>>>;
 
 /// The shared items by region. A write that does not pass through this server shows after the time
 /// given here; Python keeps its own answers for an hour.
-static HELD: LazyLock<Mutex<HashMap<Option<String>, Held>>> = LazyLock::new(Mutex::default);
-const KEEP: Duration = Duration::from_secs(60);
+static HELD: LazyLock<Mutex<HashMap<String, Held>>> = LazyLock::new(Mutex::default);
+const KEEP: Duration = Duration::from_secs(5);
 /// The caller names the region, so the number of names has to end somewhere.
 const MOST_REGIONS: usize = 64;
 
-fn held(region: Option<&str>) -> Held {
+fn held(region: &str) -> Held {
     let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
-    let region = region.map(str::to_owned);
-    if held.len() >= MOST_REGIONS && !held.contains_key(&region) {
+    if held.len() >= MOST_REGIONS && !held.contains_key(region) {
         held.clear();
     }
-    held.entry(region).or_insert_with(|| Arc::new(Cache::new(KEEP))).clone()
+    held.entry(region.to_owned()).or_insert_with(|| Arc::new(Cache::new(KEEP))).clone()
 }
 
 /// What the caller may see of the classifications in the filter.
@@ -134,6 +130,7 @@ async fn branches(ctx: &Ctx, user: &Principal) -> Result<Vec<Branch>, Stop> {
     if let Some(catalog) = catalog {
         return Ok(sqlx::query_as(OF_CATALOG).bind(region).bind(catalog).fetch_all(&ctx.pool).await?);
     }
+    let region = region.ok_or(Stop::Forward("all regions at once, which Python holds for an hour"))?;
     let load = async { Ok(sqlx::query_as(SHARED).bind(region).fetch_all(&ctx.pool).await?) };
     let shared = held(region).get(ctx.writes, load).await?;
     let own: Vec<Branch> = if user.is_admin() {
@@ -144,21 +141,9 @@ async fn branches(ctx: &Ctx, user: &Principal) -> Result<Vec<Branch>, Stop> {
     Ok(shared.iter().cloned().chain(own).collect())
 }
 
-const SCRATCH: Stop = Stop::Forward("rows of an unfinished language change");
-
 pub async fn categories(ctx: Ctx, user: Principal) -> Outcome {
-    let mut finished = BTreeSet::new();
-    let mut scratch = BTreeSet::new();
-    for row in branches(&ctx, &user).await? {
-        if let Some(name) = row.collection.filter(|name| !name.is_empty()) {
-            let names = if row.scratch { &mut scratch } else { &mut finished };
-            names.insert(name);
-        }
-    }
-    if !scratch.is_subset(&finished) {
-        return Err(SCRATCH);
-    }
-    Reply::json(&finished)
+    let names = branches(&ctx, &user).await?.into_iter().filter_map(|row| row.collection);
+    Reply::json(&names.filter(|name| !name.is_empty()).collect::<BTreeSet<_>>())
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -249,9 +234,6 @@ pub async fn category_tree(ctx: Ctx, user: Principal) -> Outcome {
     };
     let wanted = prefix(ctx.query("parent_path").unwrap_or_default());
     let rows = branches(&ctx, &user).await?;
-    if rows.iter().any(|row| row.scratch) {
-        return Err(SCRATCH);
-    }
     let nodes = nest(rows, depth, wanted).ok_or(Stop::Forward("names that differ only in case"))?;
     Reply::json(&nodes)
 }
@@ -306,7 +288,6 @@ mod tests {
             section: None,
             subsection: None,
             count,
-            scratch: false,
         };
         let rows = || {
             vec![

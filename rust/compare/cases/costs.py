@@ -244,7 +244,7 @@ async def one_more(world: World) -> None:
 EMPTY = [
     *(
         Case("nothing on file", path, check=lambda body: body == [])
-        for path in (STATS, REGIONS, CATEGORIES, TREE, CATALOGS, f"{INDICES}?{DE}")
+        for path in (STATS, REGIONS, f"{CATEGORIES}?{DE}", f"{TREE}?{DE}", CATALOGS, f"{INDICES}?{DE}")
     ),
     Case(
         "no index on file", f"{ADJUST}?{DE}&category=concrete&base_rate=2.50", check=lambda b: b["source"] == "baseline"
@@ -296,8 +296,8 @@ CASES = [
     Case("all of them", f"{CATEGORIES}?region=PL_WARSAW", who="admin", check=lambda b: b == ["of ann", "of ben"]),
     Case("of one catalogue", f"{CATEGORIES}?{OF_ANN}", check=lambda body: body == ["of ann"]),
     Case("of one catalogue and another region", f"{CATEGORIES}?{OF_ANN}&{DE}", check=lambda body: body == []),
-    Case("of all regions", CATEGORIES, check=lambda body: "of ann" in body and "of ben" not in body),
-    Case("of an empty region", f"{CATEGORIES}?region="),
+    Case("of all regions", CATEGORIES, by="python"),
+    Case("of an empty region", f"{CATEGORIES}?region=", by="python"),
     # The tree.
     Case(
         "of one region",
@@ -320,7 +320,7 @@ CASES = [
     Case("of one catalogue", f"{TREE}?{OF_ANN}", check=named("of ann", "__unspecified__")),
     Case("own items beside the shared ones", f"{TREE}?region=PL_WARSAW"),
     Case("everybody's items", f"{TREE}?region=PL_WARSAW", who="admin"),
-    Case("of all regions during a language change", TREE, by="python"),
+    Case("of all regions", TREE, by="python"),
     *(
         case
         for route in (CATEGORIES, TREE)
