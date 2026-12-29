@@ -200,6 +200,15 @@ def returned(factory: Any) -> Any:
     return hint if isinstance(hint, type) else None
 
 
+def signature(function: Any) -> inspect.Signature:
+    """From 3.14 on Python reads annotations late, where a method `list` hides the type in `list[int]`."""
+    if sys.version_info < (3, 14):
+        return inspect.signature(function)
+    from annotationlib import Format
+
+    return inspect.signature(function, annotation_format=Format.FORWARDREF)
+
+
 class Scope:
     """The names inside one function, with the classes they stand for."""
 
@@ -210,7 +219,7 @@ class Scope:
         for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and node.module and not node.level:
                 self.local_import(node)
-        for name, parameter in inspect.signature(function).parameters.items():
+        for name, parameter in signature(function).parameters.items():
             self.names.pop(name, None)
             made = returned(getattr(parameter.default, "dependency", None)) or self.hinted(parameter.annotation)
             if made:
