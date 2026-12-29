@@ -336,7 +336,7 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], admin: dict[str, 
 
     for permission in sorted({route["permission"] for route in routes if route["permission"]}):
         route = next(route for route in routes if route["permission"] == permission)
-        path = base_path(route, [])
+        path = base_path(route, matching(route, run.reads))
         before = await edit(permission, "manager")
         try:
             for case in role_cases(path, permission):

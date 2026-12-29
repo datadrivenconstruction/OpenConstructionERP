@@ -51,6 +51,7 @@ fn main() {
         .map(|entry| entry.file_name().to_string_lossy().into_owned())
         .collect();
     found.sort();
+    #[rustfmt::skip]
     let listed: &[&str] = &[@NAMES@];
     assert!(found == listed, "rust/modules has changed: run `python rust/sync_modules.py`");
 }
