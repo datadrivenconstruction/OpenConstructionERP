@@ -69,12 +69,17 @@ def write(path: Path, text: str) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def reads(name: str) -> list[str]:
+    """The Python files a module names in its Cargo.toml."""
+    manifest = tomllib.loads((ROOT / "modules" / name / "Cargo.toml").read_text(encoding="utf-8"))
+    return manifest["package"].get("metadata", {}).get("python", {}).get("reads", [])
+
+
 def watched(names: list[str]) -> list[str]:
     """The Python files the comparison depends on."""
     paths = {*SHARED, *(f"backend/app/modules/{name}/**" for name in names)}
     for name in names:
-        manifest = tomllib.loads((ROOT / "modules" / name / "Cargo.toml").read_text(encoding="utf-8"))
-        paths.update(manifest["package"].get("metadata", {}).get("python", {}).get("reads", []))
+        paths.update(reads(name))
     for path in paths:
         if not (ROOT.parent / path.removesuffix("/**")).exists():
             raise SystemExit(f"{path} does not exist")
