@@ -1,0 +1,88 @@
+name: Rust auto cases
+
+on:
+  push:
+    branches: ["wip/rust-auto-cases-**"]
+    paths:
+      - ".github/workflows/rust-auto-cases.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: Measure the demo seed
+    concurrency:
+      group: erp-rust-2
+      queue: max
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: mirror.gcr.io/library/postgres:16
+        env:
+          POSTGRES_USER: oe
+          POSTGRES_PASSWORD: oe
+          POSTGRES_DB: oe_compare
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oe -d oe_compare"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://oe:oe@127.0.0.1:5432/oe_compare
+      JWT_SECRET: ci-compare-only-secret-0123456789abcdef
+      PGPASSWORD: oe
+      OE_DATA_DIR: ${{ github.workspace }}/demo-data
+      PORT: "8000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Install
+        run: |
+          mkdir -p frontend/dist "$OE_DATA_DIR" && touch frontend/dist/.gitkeep
+          pip install -q -e "backend[dev,server]"
+      - name: Time a start without and with the demo
+        working-directory: backend
+        run: |
+          boot() {
+            start=$(date +%s)
+            SEED_DEMO=$1 OE_DEMO_SEED_INLINE=1 nohup python -m app > "$RUNNER_TEMP/python-$1.log" 2>&1 &
+            pid=$!
+            for _ in $(seq 600); do curl -fs http://127.0.0.1:8000/api/health > /dev/null && break; sleep 2; done
+            echo "start with SEED_DEMO=$1: $(($(date +%s) - start)) s, peak $(grep VmHWM /proc/$pid/status | awk '{print $2}') kB"
+            kill $pid; wait $pid || true
+          }
+          boot false
+          psql -h 127.0.0.1 -U oe -d postgres -qc 'DROP DATABASE oe_compare WITH (FORCE)' -c 'CREATE DATABASE oe_compare'
+          rm -rf "$OE_DATA_DIR"; mkdir -p "$OE_DATA_DIR"
+          boot true
+          grep -cE "Traceback" "$RUNNER_TEMP/python-true.log" || true
+          grep -E "skipped \(non-fatal\)|Failed to seed" "$RUNNER_TEMP/python-true.log" | cut -c1-200 | head -40 || true
+      - name: Rows per table and size of a data file
+        run: |
+          q() { psql -h 127.0.0.1 -U oe -d "$1" -Atc "$2"; }
+          q oe_compare "select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I', table_name), false, true, '')))[1]::text::int from information_schema.tables where table_schema='public' order by 2 desc, 1" > rows.txt
+          echo "tables $(wc -l < rows.txt), filled $(awk -F'|' '$2>0' rows.txt | wc -l), rows $(awk -F'|' '{s+=$2} END {print s}' rows.txt)"
+          head -25 rows.txt
+          time pg_dump -h 127.0.0.1 -U oe -Fc -Z 9 oe_compare -f demo.dump
+          q postgres "CREATE DATABASE restored"
+          time pg_restore -h 127.0.0.1 -U oe -d restored -j 4 demo.dump
+          tar -czf files.tgz -C "$OE_DATA_DIR" .
+          ls -l demo.dump files.tgz; du -sh "$OE_DATA_DIR"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: demo-rows
+          path: rows.txt
+          retention-days: 7
