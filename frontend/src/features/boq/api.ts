@@ -152,7 +152,7 @@ export interface Position {
   price_basis?: string | null;
   sort_order: number;
   validation_status: string;
-  /** Optimistic concurrency token; the sheet edit sends it back unchanged. */
+  /** Optimistic concurrency token; every edit sends it back unchanged. */
   version?: number;
   /** Representative image of a commercial position; null or absent = none. */
   image_document_id?: string | null;
@@ -179,8 +179,6 @@ export interface Position {
   /** Number of linked instances — populated for masters on single-position
    *  GET/PATCH/create/unlink responses (absent on the bulk BOQ fetch). */
   linked_instance_count?: number | null;
-  /** Counts the saves of this line; a save made on an older one is refused (409). */
-  version?: number;
   /** Backend returns `metadata_` (aliased) — normalize to `metadata` in fetch layer */
   metadata: Record<string, unknown>;
   metadata_?: Record<string, unknown>;
