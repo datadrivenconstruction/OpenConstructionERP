@@ -301,6 +301,24 @@ async def test_totals_do_not_count_rows_the_caller_cannot_read(world: World, cli
 
 
 @pytest.mark.asyncio
+async def test_region_stats_order_ties_by_region_and_hide_staging(world: World, client: AsyncClient) -> None:
+    """Equal counts have one order for every caller, and a language swap's scratch region is no region."""
+    tag = uuid.uuid4().hex[:6]
+    regions = [f"zz_{tag}", f"ZZ_{tag}", f"AA_{tag}", f"__xlate_{tag}"]
+    world.session.add_all(
+        CostItem(
+            id=uuid.uuid4(), code=f"TIE.{i}", description="Tie", unit="m2", rate="1", currency="EUR", region=region
+        )
+        for i, region in enumerate(regions)
+    )
+    await world.session.flush()
+    for who in ("bob", "alice"):
+        world.who = who
+        listed = [row["region"] for row in (await client.get("/api/v1/costs/regions/stats/")).json()]
+        assert [region for region in listed if tag in region] == [f"AA_{tag}", f"ZZ_{tag}", f"zz_{tag}"]
+
+
+@pytest.mark.asyncio
 async def test_a_code_held_by_a_hidden_row_is_refused_not_crashed(world: World, client: AsyncClient) -> None:
     """The unique key is installation-wide; a hidden holder is a 409, not a 500."""
     world.who = "bob"

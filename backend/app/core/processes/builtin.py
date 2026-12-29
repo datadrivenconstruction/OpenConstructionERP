@@ -201,12 +201,12 @@ async def prewarm_cost_caches() -> None:
     """
     import time
 
-    from sqlalchemy import distinct, func, select
+    from sqlalchemy import distinct, select
 
     from app.core import cost_scope
     from app.database import async_session_factory
     from app.modules.costs.models import CostItem
-    from app.modules.costs.router import _category_tree_cache, _region_cache
+    from app.modules.costs.router import _category_tree_cache, _region_cache, region_stats_query
     from app.modules.costs.schemas import CategoryTreeNode
     from app.modules.costs.service import CostItemService
 
@@ -214,18 +214,10 @@ async def prewarm_cost_caches() -> None:
     # caller's own catalogues are merged in live by the routes that serve them.
     async with async_session_factory() as session:
         with cost_scope.shared_scope():
-            active = (CostItem.is_active.is_(True), CostItem.region.isnot(None), CostItem.region != "")
-            r = await session.execute(select(distinct(CostItem.region)).where(*active))
-            regions = sorted(row[0] for row in r.all())
+            stats = (await session.execute(region_stats_query())).all()
+            regions = sorted(row[0] for row in stats)
             _region_cache["regions"] = regions
-
-            s = await session.execute(
-                select(CostItem.region, func.count(CostItem.id).label("cnt"))
-                .where(*active)
-                .group_by(CostItem.region)
-                .order_by(func.count(CostItem.id).desc())
-            )
-            _region_cache["stats"] = [{"region": row[0], "count": row[1]} for row in s.all()]
+            _region_cache["stats"] = [{"region": row[0], "count": row[1]} for row in stats]
 
             coll_expr = CostItem.classification["collection"].as_string()
             c = await session.execute(

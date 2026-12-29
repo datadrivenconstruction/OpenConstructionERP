@@ -1485,8 +1485,8 @@ async def get_sidebar_preferences(
     """
     user = await service.get_user(uuid.UUID(user_id))
     metadata: dict[str, Any] = user.metadata_ or {}
-    raw = metadata.get("sidebar_hidden_modules", [])
-    hidden = [str(r) for r in raw if isinstance(r, str) and r.strip()]
+    raw = metadata.get("sidebar_hidden_modules")
+    hidden = [r for r in raw if isinstance(r, str) and r.strip()] if isinstance(raw, list) else []
     return SidebarPreferencesPayload(hidden_modules=hidden)
 
 

@@ -1091,20 +1091,31 @@ def _private_rows() -> Any:
     return CostItem.catalog_id.isnot(None)
 
 
-async def _private_region_counts(session: Any) -> dict[str, int]:
-    """Active rows per region in the catalogues the caller may read."""
+def region_stats_query() -> Any:
+    """Active rows per region, largest first, ties by region code.
+
+    Leaves out the ``__xlate_`` staging regions of a language swap: an interrupted
+    swap can leave them behind and they must never show up as a real region.
+    """
     from sqlalchemy import func, select
 
     from app.modules.costs.models import CostItem
 
-    rows = await session.execute(
-        select(CostItem.region, func.count(CostItem.id))
+    count = func.count(CostItem.id)
+    return (
+        select(CostItem.region, count.label("cnt"))
         .where(CostItem.is_active.is_(True))
         .where(CostItem.region.isnot(None))
         .where(CostItem.region != "")
-        .where(_private_rows())
+        .where(~CostItem.region.startswith("__xlate_", autoescape=True))
         .group_by(CostItem.region)
+        .order_by(count.desc(), CostItem.region.collate("C"))
     )
+
+
+async def _private_region_counts(session: Any) -> dict[str, int]:
+    """Active rows per region in the catalogues the caller may read."""
+    rows = await session.execute(region_stats_query().where(_private_rows()))
     return {str(region): int(count) for region, count in rows.all()}
 
 
@@ -1173,7 +1184,7 @@ async def region_stats(
     session: SessionDep,
     _user_id: CurrentUserId,
 ) -> list[dict]:
-    """Return item count per loaded region. Cached for 30s.
+    """Return item count per loaded region. The shared part is cached for an hour.
 
     Signed-in callers only: every screen that shows these counts is behind
     sign-in, and nothing before it asks for them.
@@ -1186,7 +1197,10 @@ async def region_stats(
         merged = {entry["region"]: int(entry["count"]) for entry in shared}
         for region, count in own.items():
             merged[region] = merged.get(region, 0) + count
-        return [{"region": region, "count": count} for region, count in sorted(merged.items(), key=lambda kv: -kv[1])]
+        return [
+            {"region": region, "count": count}
+            for region, count in sorted(merged.items(), key=lambda kv: (-kv[1], kv[0]))
+        ]
 
     now = _time.monotonic()
     if _region_cache["stats"] is not None and now - _region_cache["ts"] < _CACHE_TTL:
@@ -1197,30 +1211,14 @@ async def region_stats(
     from app.modules.costs.models import CostItem
 
     with cost_scope.shared_scope():
-        result = await session.execute(
-            select(CostItem.region, func.count(CostItem.id).label("cnt"))
-            .where(CostItem.is_active.is_(True))
-            .where(CostItem.region.isnot(None))
-            .where(CostItem.region != "")
-            .group_by(CostItem.region)
-            .order_by(func.count(CostItem.id).desc())
-        )
+        result = await session.execute(region_stats_query())
     stats = [{"region": row[0], "count": row[1]} for row in result.all()]
     _region_cache["stats"] = stats
-    # The per-region stats above deliberately exclude region-less rows (region
-    # IS NULL / ""). The unfiltered search counts ALL active items, so using the
-    # sum of per-region counts as the no-region total undercounts by exactly the
-    # region-less items. Cache the true grand total (regioned + region-less) so
-    # the search fast-path stays accurate without losing the count optimisation.
+    # The unfiltered search counts every active row, also those the stats leave out
+    # (no region, staging regions), so its cached total is counted on its own.
     with cost_scope.shared_scope():
-        region_less = (
-            await session.execute(
-                select(func.count(CostItem.id))
-                .where(CostItem.is_active.is_(True))
-                .where((CostItem.region.is_(None)) | (CostItem.region == ""))
-            )
-        ).scalar_one()
-    _region_cache["total_active"] = sum(s["count"] for s in stats) + int(region_less or 0)
+        total_active = await session.scalar(select(func.count(CostItem.id)).where(CostItem.is_active.is_(True)))
+    _region_cache["total_active"] = int(total_active or 0)
     _region_cache["ts"] = now
     return _with_own(stats)
 
