@@ -6,6 +6,22 @@ on:
     paths:
       - "rust/**"
       - ".github/workflows/rust.yml"
+      # Written by rust/sync_modules.py.
+      - "backend/app/config.py"
+      - "backend/app/core/i18n.py"
+      - "backend/app/core/jwt_keys.py"
+      - "backend/app/core/module_guard.py"
+      - "backend/app/core/permission_export.py"
+      - "backend/app/core/permission_overrides.py"
+      - "backend/app/core/permissions.py"
+      - "backend/app/dependencies.py"
+      - "backend/app/main.py"
+      - "backend/app/middleware/**"
+      - "backend/app/modules/allowances/**"
+      - "backend/app/modules/costs/**"
+      - "backend/app/modules/notifications/**"
+      - "backend/app/modules/users/**"
+      # End of the written part.
   workflow_dispatch:
 
 permissions:
@@ -63,7 +79,9 @@ jobs:
       # From here on every check runs even when an earlier one failed. The last step sums them up.
       - name: Collect the modules
         id: modules
-        run: python rust/sync_modules.py
+        run: |
+          python rust/sync_modules.py
+          git diff --exit-code .github/workflows/rust.yml || { echo "run python rust/sync_modules.py and commit rust.yml"; exit 1; }
       - name: Format
         id: format
         if: ${{ !cancelled() && steps.modules.outcome == 'success' }}

@@ -3,16 +3,40 @@
 Cargo cannot discover dependencies, so this does. The result is not committed: adding a
 module never touches a file that another module also touches. Run it after adding, removing
 or pulling a module; a build with a stale list stops and says so.
+
+It also keeps two committed files up to date: Cargo.lock, and in .github/workflows/rust.yml the
+Python files whose change has to start the comparison. A module that reads other Python files
+than those of its namesake names them in its Cargo.toml:
+
+    [package.metadata.python]
+    reads = ["backend/locales/**"]
 """
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "crates" / "oe-modules"
+WORKFLOW = ROOT.parent / ".github" / "workflows" / "rust.yml"
+#: Python files that shape the answer of every route.
+SHARED = [
+    "backend/app/config.py",
+    "backend/app/core/i18n.py",
+    "backend/app/core/jwt_keys.py",
+    "backend/app/core/module_guard.py",
+    "backend/app/core/permission_export.py",
+    "backend/app/core/permission_overrides.py",
+    "backend/app/core/permissions.py",
+    "backend/app/dependencies.py",
+    "backend/app/main.py",
+    "backend/app/middleware/**",
+]
 
 BUILD_RS = """//! Stops the build when modules/ and the generated list disagree.
 use std::{fs, path::Path};
@@ -39,6 +63,38 @@ def write(path: Path, text: str) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def watched(names: list[str]) -> list[str]:
+    """The Python files the comparison depends on."""
+    paths = {*SHARED, *(f"backend/app/modules/{name}/**" for name in names)}
+    for name in names:
+        manifest = tomllib.loads((ROOT / "modules" / name / "Cargo.toml").read_text(encoding="utf-8"))
+        paths.update(manifest["package"].get("metadata", {}).get("python", {}).get("reads", []))
+    for path in paths:
+        if not (ROOT.parent / path.removesuffix("/**")).exists():
+            raise SystemExit(f"{path} does not exist")
+    return sorted(paths)
+
+
+def write_workflow(names: list[str]) -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    start, end = "      # Written by rust/sync_modules.py.\n", "      # End of the written part.\n"
+    before, rest = text.split(start)
+    _, after = rest.split(end)
+    lines = "".join(f'      - "{path}"\n' for path in watched(names))
+    write(WORKFLOW, before + start + lines + end + after)
+
+
+def complete_lock() -> int:
+    """Add what a new module needs to Cargo.lock. On CI a lock that is not complete is an error."""
+    if "CI" in os.environ:
+        return 0
+    command = ["cargo", "metadata", "--offline", "--format-version", "1"]
+    done = subprocess.run(command, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if done.returncode:
+        print(f"Cargo.lock may not be complete, {' '.join(command[:3])} says:\n{done.stderr[-1500:]}", file=sys.stderr)
+    return done.returncode
+
+
 def main() -> int:
     names = sorted(p.parent.name for p in (ROOT / "modules").glob("*/Cargo.toml"))
     for name in names:
@@ -60,8 +116,9 @@ def main() -> int:
         f"pub fn all() -> Vec<oe_core::Module> {{\n    vec![\n{calls}    ]\n}}\n",
     )
     write(OUT / "build.rs", BUILD_RS.replace("@NAMES@", ", ".join(f'"{n}"' for n in names)))
+    write_workflow(names)
     print(f"{len(names)} modules: {', '.join(names)}")
-    return 0
+    return complete_lock()
 
 
 if __name__ == "__main__":
