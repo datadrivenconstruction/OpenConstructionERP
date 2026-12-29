@@ -304,6 +304,11 @@ async def singles(world: World) -> None:
         )
 
 
+async def add_spelled(world: World) -> None:
+    """A spelling only Python folds, added after the general cases of the routes have run."""
+    await contract(world, SPELLED, "company", "S-1", 1, retention_release_event=" Handover")
+
+
 async def seed(world: World) -> None:
     await people(world)
     many = min(world.scale, 5000)
@@ -335,8 +340,6 @@ async def seed(world: World) -> None:
     await contract(world, UNNAMED, "shared", "A-4", 4, counterparty_id=UNKNOWN)
     await contract(world, FOREIGN, "foreign", "F-1", 1)
     await contract(world, ARCHIVED, "archived", "X-1", 1)
-    # A spelling only Python folds, in a project no list case counts on.
-    await contract(world, SPELLED, "company", "S-1", 1, retention_release_event=" Handover")
 
     lines = []
     for at, code in enumerate(("02.010", "01.010", "01.020")):
@@ -407,7 +410,7 @@ CASES = [
         for query in ("limit=0", "limit=201", "offset=-1", "limit=x")
     ),
     Case("contracts of no project", CONTRACTS + "/", expect=422, by="python"),
-    Case("a spelled release event", f"{CONTRACTS}/{SPELLED}", who="lead", by="python"),
+    Case("a spelled release event", f"{CONTRACTS}/{SPELLED}", who="lead", by="python", before=add_spelled),
     Case(
         "a legacy release event",
         f"{CONTRACTS}/{LEGACY}",
