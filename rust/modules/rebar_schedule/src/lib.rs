@@ -17,23 +17,18 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: READ, rule: Rule::Shared };
     let of_import = Access::NoProject { permission: READ, reason: "the handler checks the project of the import" };
     let anyone = Access::Permission("rebar_schedule.read");
-    let mut module = Module::new("rebar_schedule");
-    // Python mounts these with and without the slash.
-    for path in ["/api/v1/rebar-schedule/super-groups", "/api/v1/rebar-schedule/super-groups/"] {
-        module = module.get("super_groups", path, anyone, State::On, super_groups);
-    }
-    for path in ["/api/v1/rebar-schedule/shape-codes", "/api/v1/rebar-schedule/shape-codes/"] {
-        module = module.get("shape_codes", path, anyone, State::On, shape_codes);
-    }
-    for path in ["/api/v1/rebar-schedule/imports", "/api/v1/rebar-schedule/imports/"] {
-        module = module
-            .get("list_imports", path, of_project, State::On, lists::imports)
-            .reading(|ctx| lists::imports_page(ctx).map(drop));
-    }
-    for path in ["/api/v1/rebar-schedule/bbs", "/api/v1/rebar-schedule/bbs/"] {
-        module = module.get("list_bbs", path, of_project, State::On, bbs::list);
-    }
-    module
+    // Python mounts the lists with and without the slash.
+    Module::new("rebar_schedule")
+        .get("super_groups", "/api/v1/rebar-schedule/super-groups", anyone, State::On, super_groups)
+        .get("super_groups_slash", "/api/v1/rebar-schedule/super-groups/", anyone, State::On, super_groups)
+        .get("shape_codes", "/api/v1/rebar-schedule/shape-codes", anyone, State::On, shape_codes)
+        .get("shape_codes_slash", "/api/v1/rebar-schedule/shape-codes/", anyone, State::On, shape_codes)
+        .get("list_imports", "/api/v1/rebar-schedule/imports", of_project, State::On, lists::imports)
+        .reading(|ctx| lists::imports_page(ctx).map(drop))
+        .get("list_imports_slash", "/api/v1/rebar-schedule/imports/", of_project, State::On, lists::imports)
+        .reading(|ctx| lists::imports_page(ctx).map(drop))
+        .get("list_bbs", "/api/v1/rebar-schedule/bbs", of_project, State::On, bbs::list)
+        .get("list_bbs_slash", "/api/v1/rebar-schedule/bbs/", of_project, State::On, bbs::list)
         .get("get_import", "/api/v1/rebar-schedule/imports/{import_id}", of_import, State::On, lists::import)
         .get("list_shapes", "/api/v1/rebar-schedule/imports/{import_id}/shapes", of_import, State::On, lists::shapes)
         .get("cutting", "/api/v1/rebar-schedule/imports/{import_id}/cutting", of_import, State::On, lists::cutting)
