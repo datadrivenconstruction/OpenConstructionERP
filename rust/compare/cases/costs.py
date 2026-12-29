@@ -66,10 +66,12 @@ CASES = [
         STATS,
         who="viewer",
         before=one_more,
+        check=lambda body: {row["region"]: row["count"] for row in body}["PL_WARSAW"] == 3,
         intended=Intended(
             "costs-stats-are-current",
             "Python keeps the shared counts for an hour in each process and only drops them for "
             "writes that process made itself. Rust counts on every call.",
+            fields=("body", "content-length"),
         ),
     ),
 ]

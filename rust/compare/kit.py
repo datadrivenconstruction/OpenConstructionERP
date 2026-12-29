@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -21,6 +22,41 @@ PEOPLE: dict[str, dict[str, Any]] = {
     "inactive": {"role": "editor", "is_active": False},
     "moved_on": {"role": "editor", "password_changed_at": timedelta(minutes=5)},
     "shut_out": {"role": "editor"},
+    # One for every other role level and for two of the titles that stand for a role.
+    "field_worker": {"role": "field_worker"},
+    "site_foreman": {"role": "site_foreman"},
+    "site_inspector": {"role": "site_inspector"},
+    "estimator": {"role": "estimator"},
+    "superuser": {"role": "superuser"},
+    "nobody": {"role": "no_such_role"},
+    # For the project cases: all may do what a manager may, so only the project decides.
+    "lead": {"role": "manager"},
+    "clerk": {"role": "manager"},
+    "stranger": {"role": "manager"},
+}
+
+#: Who runs the role cases of a route.
+ROLES = [
+    "field_worker",
+    "site_foreman",
+    "site_inspector",
+    "viewer",
+    "estimator",
+    "ann",
+    "manager",
+    "admin",
+    "superuser",
+    "nobody",
+]
+
+#: The projects of the test world. In the path of a case, "{shared}" stands for the id.
+PROJECTS = {
+    "shared": "owned by ben, with everybody but lead, clerk and stranger in its team",
+    "own": "owned by lead",
+    "foreign": "owned by ben, no team, no company named, so it belongs to the default one, which is clerk's",
+    "company": "owned by ben, of the company lead works for",
+    "archived": "owned by lead, archived",
+    "unknown": "an id that is not on file",
 }
 
 
@@ -32,6 +68,13 @@ class World:
     #: How many rows a case file should seed where volume matters.
     scale: int
     people: dict[str, str] = field(default_factory=lambda: {name: str(uuid.uuid4()) for name in PEOPLE})
+    projects: dict[str, str] = field(default_factory=lambda: {name: str(uuid.uuid4()) for name in PROJECTS})
+
+    def path(self, text: str) -> str:
+        """A path with the names of projects replaced by their ids."""
+        for name, project in self.projects.items():
+            text = text.replace(f"{{{name}}}", project)
+        return text
 
     async def add(self, table: str, **values: Any) -> str:
         """Insert one row and return its id. Columns with a database default can be left out."""
@@ -49,6 +92,9 @@ class Intended:
 
     name: str
     reason: str
+    #: Where it may show: "status", "body" or a header by name. Anything else is a failure. The
+    #: case needs a `check` as well, so that the answer of Rust is known to be the right one.
+    fields: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -122,3 +168,62 @@ def standard_cases(path: str) -> list[Case]:
         case("HEAD", expect=0, by="python", method="HEAD"),
         case("OPTIONS", expect=0, by="python", method="OPTIONS"),
     ]
+
+
+def role_cases(path: str, permission: str | None) -> list[Case]:
+    """Every role level, against the minimum role the running Python server exports."""
+    return [
+        Case(
+            f"role of {who}",
+            path,
+            who=who,
+            expect=0 if permission is None else 200 if allowed(who, permission) else 403,
+        )
+        for who in ROLES
+    ]
+
+
+def allowed(who: str, permission: str) -> bool:
+    """Whether the matrix gives the permission to this person."""
+    from app.core.permission_export import export_path
+    from app.core.permissions import ROLE_HIERARCHY, Role, _resolve_role
+
+    minimum = Role(json.loads(export_path().read_text(encoding="utf-8"))["permissions"][permission])
+    role = _resolve_role(PEOPLE[who]["role"])
+    return role is not None and ROLE_HIERARCHY[role] >= ROLE_HIERARCHY[minimum]
+
+
+def project_cases(route: dict[str, Any]) -> list[Case]:
+    """Who may open which project, the same for every route of a project."""
+    own_rule = route["project"] == "own"
+
+    def case(name: str, who: str | None, project: str, expect: int, **how: Any) -> Case:
+        return Case(name, project_path(route, project), who=who, expect=expect, **how)
+
+    untranslated = {"by": "python"} if own_rule else {}
+    return [
+        case("own project", "lead", "{own}", 200),
+        case("team member", "manager", "{shared}", 200),
+        case("project of the own company", "lead", "{company}", 200),
+        case("project of the default company", "clerk", "{foreign}", 200),
+        case("foreign project", "stranger", "{foreign}", 404),
+        case("foreign project, member of a company", "lead", "{foreign}", 403 if own_rule else 404),
+        case("foreign company", "clerk", "{company}", 403 if own_rule else 404),
+        case("administrator", "admin", "{foreign}", 200),
+        case("administrator by title", "superuser", "{foreign}", 404),
+        case("archived project", "lead", "{archived}", 404 if own_rule else 200, **untranslated),
+        case("archived project of someone else", "stranger", "{archived}", 404, **untranslated),
+        case("unknown project", "lead", "{unknown}", 404, **untranslated),
+        case("unknown project, administrator", "admin", "{unknown}", 404, **untranslated),
+        case("no token for a foreign project", None, "{foreign}", 401),
+        case("project id in capitals", "lead", "0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11", 0, by="python"),
+        case("project id that is none", "lead", "nothing", 0, by="python"),
+    ]
+
+
+def project_path(route: dict[str, Any], project: str = "{shared}") -> str:
+    """The path of a route for one project."""
+    path = route["path"]
+    if "{project_id}" in path:
+        return path.replace("{project_id}", project)
+    return f"{path}?project_id={project}"

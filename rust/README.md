@@ -26,20 +26,23 @@ the data directory and so on) and its own:
 
 When Rust is not certain of the answer it returns `Stop::Forward` and Python answers. Sign-in,
 the module switch, language, headers and database errors are handled for every route. API keys,
-row-level security, `HEAD` and requests from another origin go to Python. The database session
-is read-only.
+row-level security, `HEAD` and other origins go to Python. The database session is read-only.
+
+Minimum roles come from `permission_registry.json`, which Python writes at start and after every
+change. Without a file that fits the running server, Python decides. `Access::Permission` takes only
+the key: `Access::Permission { key, role }` becomes `Access::Permission(key)`.
 
 ## Add a module
 
 1. Create `rust/modules/<python module name>/` with a `Cargo.toml` like the ones beside it
    (package `oe-mod-<name>`) and a `src/lib.rs` with `pub fn module() -> Module`.
-2. Declare each route with name, full path, access and `State::On` or `State::Off`. Read the
-   Python router, service, dependencies and side effects first. A route that writes stays in
-   Python; one that fills a cache in the Python process uses `warming`.
-3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`. For anything the
-   Python validation would refuse, return `Stop::Forward`.
-4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`. Sign-in, language and
-   transport cases run by themselves.
+2. Declare each route with name, full path, access and `State::On` or `State::Off`. A path with a
+   parameter needs `Access::Project`, or `Access::NoProject` with a reason; the server does not
+   start otherwise. Read the Python router, service, dependencies and side effects first. A route
+   that writes stays in Python; one that fills a cache in the Python process uses `warming`.
+3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`. Forward what the
+   Python validation would refuse.
+4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`.
 5. Run `python rust/sync_modules.py`, then the comparison. No shared file has to be edited.
 
 ## Compare with Python
@@ -50,8 +53,8 @@ Start Python on a database whose name contains `compare` (it is emptied), with `
     python rust/compare/compare.py --python http://127.0.0.1:8000 --server rust/target/debug/oe-server
 
 `--scale 100000` seeds more rows. A difference that is meant to be there is an `Intended` with a
-reason; the run fails on any other, and when an intended one is gone.
+reason and the fields it may show in; the run fails on any other, when an intended one is gone,
+and when a route that is on is slower than Python at the median.
 
-Writes are not compared yet. The place is `Run.case` in `compare.py`: clone two databases from one
-PostgreSQL template, send the request to Python on one and Rust on the other, and compare the
-changed rows per table, leaving out generated ids and timestamps by rule.
+Writes are not compared yet. The place is `Run.case` in `compare.py`: one request to each server on
+its own copy of the database, then a comparison of the changed rows per table.

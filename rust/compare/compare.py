@@ -6,6 +6,8 @@ contain "compare". Python must be running already; oe-server is started here.
     python rust/compare/compare.py --python http://127.0.0.1:8000 --server rust/target/debug/oe-server
 
 It fails when a route that oe-server owns is forwarded instead of answered, or is never compared.
+Routes that are switched off by default are compared too. Their differences are listed on their own
+and do not fail the run, since Python answers those routes.
 
 DATABASE_URL and JWT_SECRET (and JWT_PREVIOUS_SECRETS, at least one) must be those of the
 running Python server. Exit code 1 means an unexplained difference.
@@ -25,8 +27,10 @@ import statistics
 import subprocess
 import sys
 import time
+import uuid
 from collections import Counter
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
@@ -40,9 +44,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT / "backend")]
 
-from kit import PEOPLE, Case, World, standard_cases  # noqa: E402
+from kit import PEOPLE, Case, World, project_cases, project_path, role_cases, standard_cases  # noqa: E402
 
 from app.core.jwt_keys import key_id_for_secret  # noqa: E402
+from app.core.permission_export import export_path  # noqa: E402
 
 MARK = "x-oe-served-by"
 #: Headers with a new value in every answer: compared by shape, not by value.
@@ -87,10 +92,11 @@ def request_headers(case: Case, world: World) -> dict[str, str]:
     return {**headers, **case.headers}
 
 
-def differences(case: Case, python: httpx.Response, rust: httpx.Response) -> list[str]:
+def differences(case: Case, python: httpx.Response, rust: httpx.Response) -> list[tuple[str, str]]:
+    """What differs, as pairs of a field and a text."""
     found = []
     if python.status_code != rust.status_code:
-        found.append(f"status: python {python.status_code}, rust {rust.status_code}")
+        found.append(("status", f"status: python {python.status_code}, rust {rust.status_code}"))
     generated = "x-request-id" in {name.lower() for name in case.headers} and not re.fullmatch(
         r"[\w-]{1,64}", case.headers["X-Request-ID"]
     )
@@ -106,12 +112,12 @@ def differences(case: Case, python: httpx.Response, rust: httpx.Response) -> lis
     for name in sorted({*python.headers, *rust.headers} - {MARK}):
         ours, theirs = shown(rust, name), shown(python, name)
         if ours != theirs:
-            found.append(f"header {name}: python {theirs[:120]!r}, rust {ours[:120]!r}")
+            found.append((name, f"header {name}: python {theirs[:120]!r}, rust {ours[:120]!r}"))
     bodies = [response.content for response in (python, rust)]
     if generated:
         bodies = [GENERATED_ID.sub("(id)", body.decode()).encode() for body in bodies]
     if bodies[0] != bodies[1]:
-        found.append(f"body: python {bodies[0][:200]!r}, rust {bodies[1][:200]!r}")
+        found.append(("body", f"body: python {bodies[0][:200]!r}, rust {bodies[1][:200]!r}"))
     return found
 
 
@@ -127,8 +133,13 @@ def expectations(case: Case, response: httpx.Response) -> list[str]:
 
 
 class Run:
-    def __init__(self, world: World, python: httpx.AsyncClient, rust: httpx.AsyncClient) -> None:
+    def __init__(
+        self, world: World, python: httpx.AsyncClient, rust: httpx.AsyncClient, routes: list[dict[str, Any]]
+    ) -> None:
         self.world, self.python, self.rust = world, python, rust
+        self.off = [route for route in routes if route["state"] == "off"]
+        #: Failed cases of routes that are off by default.
+        self.off_different: list[str] = []
         self.passed = self.failed = 0
         self.intended: list[str] = []
         self.different: list[str] = []
@@ -140,11 +151,14 @@ class Run:
         if case.method not in ("GET", "HEAD", "OPTIONS"):
             # The place for the write check, see rust/README.md.
             raise Setup(f"{group} / {case.name}: writes need two databases, which is not built yet")
+        if case.intended and not case.check:
+            raise Setup(f"{group} / {case.name}: an intended difference needs a check of the answer")
         if case.before:
             await case.before(self.world)
         headers = request_headers(case, self.world)
-        python = await self.python.request(case.method, case.path, headers=headers)
-        rust = await self.rust.request(case.method, case.path, headers=headers)
+        path = self.world.path(case.path)
+        python = await self.python.request(case.method, path, headers=headers)
+        rust = await self.rust.request(case.method, path, headers=headers)
         if MARK in python.headers:
             raise Setup("--python is the address of an oe-server, not of Python")
         if rust.headers.get(MARK) == "rust":
@@ -154,15 +168,23 @@ class Run:
         found = differences(case, python, rust)
         wrong = expectations(case, rust)
         if case.intended and found:
-            self.intended.append(f"{case.intended.name}: {case.intended.reason}\n      " + "\n      ".join(found))
-            found = []
+            named = [text for name, text in found if name in case.intended.fields]
+            found = [(name, text) for name, text in found if name not in case.intended.fields]
+            self.intended.append(f"{case.intended.name}: {case.intended.reason}\n      " + "\n      ".join(named))
+            if not named:
+                wrong.append(f"the intended difference {case.intended.name} is gone")
         elif case.intended:
             wrong.append(f"the intended difference {case.intended.name} is gone")
         if found or wrong:
-            self.failed += 1
-            text = f"{case.path}  [{case.name}]" + "".join(f"\n      {line}" for line in found + wrong)
-            self.different.append(text)
-            print(f"DIFFERENT  {text}")
+            lines = [text for _, text in found] + wrong
+            text = f"{case.path}  [{case.name}]" + "".join(f"\n      {line}" for line in lines)
+            if any(matching(route, [case.path.split("?")[0]]) for route in self.off):
+                self.off_different.append(text)
+                print(f"DIFFERENT, route is off  {text}")
+            else:
+                self.failed += 1
+                self.different.append(text)
+                print(f"DIFFERENT  {text}")
         else:
             self.passed += 1
 
@@ -198,7 +220,7 @@ async def timing(run: Run, path: str, rounds: int) -> dict[str, float]:
     for name, client in (("python", run.python), ("rust", run.rust)):
 
         async def get(client: httpx.AsyncClient = client, by: str | None = "rust" if name == "rust" else None) -> None:
-            answer = await client.get(path, headers=headers)
+            answer = await client.get(run.world.path(path), headers=headers)
             if answer.status_code != 200 or answer.headers.get(MARK) != by:
                 raise Setup(f"timing {path}: {answer.status_code}, answered by {answer.headers.get(MARK)}")
 
@@ -246,6 +268,84 @@ async def socket_check(python: str, rust: str, world: World) -> list[str]:
     return [] if seen["python"] == seen["rust"] and any("open" in s for s in seen["rust"]) else ["WebSocket differs"]
 
 
+async def seed_projects(world: World) -> None:
+    """The projects of kit.PROJECTS, their team and their companies."""
+    people = world.people
+
+    async def company(**values: Any) -> str:
+        code = uuid.uuid4().hex[:12]
+        return await world.add(
+            "oe_legal_entities_entity", code=code, name=code, country_code="DE", functional_currency="EUR", **values
+        )
+
+    default = await world.db.fetchval("SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1")
+    default = default or await company(is_default=True)
+    other = await company()
+    for entity, who in ((other, "lead"), (default, "clerk")):
+        await world.add("oe_legal_entities_member", legal_entity_id=entity, user_id=people[who])
+    json_columns = await world.db.fetch(
+        "SELECT column_name, data_type, udt_name FROM information_schema.columns "
+        "WHERE table_name = 'oe_projects_project' AND is_nullable = 'NO' AND column_default IS NULL"
+    )
+    fill: dict[str, Any] = {}
+    for row in json_columns:
+        name, kind = row["column_name"], row["data_type"]
+        if name in ("id", "created_at", "updated_at"):
+            continue
+        fill[name] = {"json": "{}", "jsonb": "{}", "boolean": False, "integer": 0}.get(kind, "")
+    for name, owner, more in (
+        ("shared", "ben", {}),
+        ("own", "lead", {}),
+        ("foreign", "ben", {}),
+        ("company", "ben", {"legal_entity_id": other}),
+        ("archived", "lead", {"status": "archived"}),
+    ):
+        values = {**fill, "name": name, "status": "active", "owner_id": people[owner], "legal_entity_id": None, **more}
+        await world.add("oe_projects_project", id=world.projects[name], **values)
+    team = await world.add("oe_teams_team", project_id=world.projects["shared"], name="compare", metadata="{}")
+    for who, user in people.items():
+        if who not in ("lead", "clerk", "stranger"):
+            await world.add("oe_teams_membership", team_id=team, user_id=user, role="member")
+
+
+async def matrix_check(run: Run, routes: list[dict[str, Any]], admin: dict[str, str]) -> None:
+    """Edit the permission matrix through Python and see Rust follow, or step back when in doubt."""
+
+    async def edit(permission: str, role: str) -> str:
+        answer = await run.python.patch(
+            f"/api/v1/admin/permissions/{permission}", json={"min_role": role}, headers=admin
+        )
+        if answer.status_code != 200 or answer.json().get("warning"):
+            raise Setup(f"matrix edit of {permission}: {answer.status_code} {answer.text[:200]}")
+        # Rust forwards until its next look at Python, which is every two seconds.
+        await asyncio.sleep(5)
+        return answer.json()["previous_min_role"]
+
+    for permission in sorted({route["permission"] for route in routes if route["permission"]}):
+        route = next(route for route in routes if route["permission"] == permission)
+        path = base_path(route, [])
+        before = await edit(permission, "manager")
+        try:
+            for case in role_cases(path, permission):
+                await run.case("matrix", replace(case, name=f"{case.name}, minimum raised to manager"))
+            export_path().unlink()
+            await run.case("matrix", Case("no permission export", path, who="viewer", expect=403, by="python"))
+        finally:
+            await edit(permission, before)
+        await run.case("matrix", Case("matrix restored", path, who="manager", expect=200))
+
+
+def base_path(route: dict[str, Any], paths: list[str]) -> str:
+    """The path the standard cases use."""
+    if route["project"]:
+        return project_path(route)
+    if "{" not in route["path"]:
+        return route["path"]
+    if not paths:
+        raise Setup(f"no case for {route['path']}")
+    return paths[0]
+
+
 async def seed_people(world: World, modules: list[str]) -> None:
     now = datetime.now(UTC)
     for name, about in PEOPLE.items():
@@ -280,13 +380,14 @@ def free_port() -> int:
         return int(probe.getsockname()[1])
 
 
-async def start(server: str, python: str, off: str = "") -> tuple[subprocess.Popen[bytes], str]:
+async def start(server: str, python: str, on: str, off: str = "") -> tuple[subprocess.Popen[bytes], str]:
     """Start oe-server and wait until it answers for itself, or until it forwards when switched off."""
     port = free_port()
     env = {**os.environ, "OE_RUST_LISTEN": f"127.0.0.1:{port}", "OE_RUST_UPSTREAM": python, "OE_RUST_MARK": "1"}
-    process = subprocess.Popen([server], env={**env, "OE_RUST_OFF": off})
+    process = subprocess.Popen([server], env={**env, "OE_RUST_ON": on, "OE_RUST_OFF": off})
     base = f"http://127.0.0.1:{port}"
-    paths = [route["path"] for route in owned(server)]
+    unknown = "00000000-0000-0000-0000-000000000000"
+    paths = [re.sub(r"\{\w+\}", unknown, route["path"]) for route in every_route(server)]
     async with httpx.AsyncClient(base_url=base, timeout=60) as client:
         for _ in range(60):
             await asyncio.sleep(1)
@@ -302,9 +403,9 @@ async def start(server: str, python: str, off: str = "") -> tuple[subprocess.Pop
     raise Setup("oe-server did not take over its routes within a minute")
 
 
-def owned(server: str) -> list[dict[str, Any]]:
+def every_route(server: str) -> list[dict[str, Any]]:
     done = subprocess.run([server, "routes", "--json"], capture_output=True, check=True, text=True)
-    return [route for route in json.loads(done.stdout) if route["enabled"]]
+    return json.loads(done.stdout)
 
 
 def case_files(modules: set[str]) -> dict[str, ModuleType]:
@@ -318,24 +419,27 @@ async def compare(args: argparse.Namespace) -> int:
     url = os.environ["DATABASE_URL"].replace("+asyncpg", "")
     if "compare" not in url.rsplit("/", 1)[-1]:
         raise Setup("the database is emptied by this script, so its name must contain 'compare'")
-    routes = owned(args.server)
+    routes = every_route(args.server)
     if not routes:
-        raise Setup("oe-server owns no enabled route, so there is nothing to compare")
+        raise Setup("oe-server owns no route, so there is nothing to compare")
+    on = ",".join(f"{route['module']}.{route['name']}" for route in routes if route["state"] == "off")
     files = case_files({route["module"] for route in routes})
     db = await asyncpg.connect(url)
     world = World(db, args.scale)
     for table in (table for file in files.values() for table in file.TABLES):
         await db.execute(f"DELETE FROM {table}")
-    await seed_people(world, list(files))
+    # An alias path is switched off under another name than the module that serves it.
+    await seed_people(world, sorted({*files, *(route["segment"] for route in routes if route["segment"])}))
+    await seed_projects(world)
 
-    process, base = await start(args.server, args.python)
+    process, base = await start(args.server, args.python, on)
     used = {"oe-server after start": memory(process.pid), "python after start": memory(args.python_pid)}
     try:
         async with (
             httpx.AsyncClient(base_url=args.python, timeout=60) as python,
             httpx.AsyncClient(base_url=base, timeout=60) as rust,
         ):
-            run = Run(world, python, rust)
+            run = Run(world, python, rust, routes)
             admin = {"Authorization": f"Bearer {token_for(Case('refresh', '/', who='admin'), world)}"}
 
             async def refresh() -> None:
@@ -353,36 +457,49 @@ async def compare(args: argparse.Namespace) -> int:
                 await file.seed(world)
             await refresh()
             for name, file in files.items():
-                paths = {case.path.split("?")[0] for case in file.CASES}
+                paths = list(dict.fromkeys(case.path.split("?")[0] for case in file.CASES))
                 for route in (route for route in routes if route["module"] == name):
                     mine = matching(route, paths)
                     if not mine:
                         raise Setup(f"no case for {route['path']}")
-                    for case in standard_cases(mine[0]):
+                    path = base_path(route, mine)
+                    cases = standard_cases(path) + role_cases(path, route["permission"])
+                    for case in cases + (project_cases(route) if route["project"] else []):
                         await run.case(name, case)
                 for case in file.CASES:
                     await run.case(name, case)
+            await matrix_check(run, routes, admin)
             extra = await socket_check(args.python, base, world) + not_compared(run, routes)
             times = {
-                route["path"]: await timing(run, route["path"], args.rounds)
+                route["path"]: await timing(run, base_path(route, matching(route, run.reads)), args.rounds)
                 for route in routes
-                if "{" not in route["path"] and not extra
+                if not extra
             }
+            for route in routes:
+                row = times.get(route["path"])
+                if row and route["state"] == "on" and row["rust_ms"] > row["python_ms"]:
+                    extra.append(
+                        f"{route['path']} is on and slower than Python: {row['rust_ms']} ms, {row['python_ms']} ms"
+                    )
             used |= {"oe-server at the end": memory(process.pid), "python at the end": memory(args.python_pid)}
     finally:
         process.kill()
 
-    process, _ = await start(args.server, args.python, off=",".join(files))
+    process, _ = await start(args.server, args.python, on, off=",".join(files))
     process.kill()
     await db.close()
 
     for text in extra:
         print(f"FAILED  {text}")
-    total = run.passed + run.failed
+    total = run.passed + run.failed + len(run.off_different)
     print(f"\n{total} cases compared: {run.passed} as expected, {run.failed} different")
     print(f"{len(run.intended)} of them with an intended difference, {len(extra)} other failures")
     for text in run.intended:
         print(f"  {text}")
+    print(f"{len(run.off)} routes are off by default, {len(run.off_different)} differences there")
+    for route in routes:
+        if route["no_project_because"]:
+            print(f"no project check: {route['path']}: {route['no_project_because']}")
     for path in sorted(run.by_rust):
         print(f"answered by Rust: {path}  {run.by_rust[path]} compared answers, {run.reads[path]} of them 200")
     print("all modules switched back to Python by OE_RUST_OFF: ok")
@@ -397,6 +514,8 @@ async def compare(args: argparse.Namespace) -> int:
             "cases": total,
             "different": run.different + extra,
             "intended": run.intended,
+            "off_by_default": [route["path"] for route in run.off],
+            "off_different": run.off_different,
             "answered_by_rust": dict(run.by_rust),
             "timing_ms": times,
             "timing_conditions": conditions,

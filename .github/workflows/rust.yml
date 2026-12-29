@@ -112,6 +112,24 @@ jobs:
           python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 \
             --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/compare.json" \
             2>&1 | tee "$RUNNER_TEMP/report/compare.txt"
+      # The tests of the Python code this branch of work touched, on a database of their own.
+      - name: Python tests
+        id: pytests
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://oe:oe@127.0.0.1:5432/oe_tests
+          DATABASE_SYNC_URL: postgresql+psycopg2://oe:oe@127.0.0.1:5432/oe_tests
+          OE_DATA_DIR: ${{ runner.temp }}/tests-data
+          PGPASSWORD: oe
+        run: |
+          mkdir -p "$OE_DATA_DIR"
+          psql -h 127.0.0.1 -U oe -d postgres -c 'CREATE DATABASE oe_tests'
+          python -m pytest -q --no-header \
+            tests/unit/test_cost_item_routes_read_as_the_caller.py \
+            tests/unit/test_permission_export.py \
+            tests/unit/test_permission_registry.py \
+            tests/modules/users/test_sidebar_preferences_read.py
       - name: Python log
         if: ${{ !cancelled() && steps.compare.outcome != 'success' }}
         run: tail -n 200 "$RUNNER_TEMP/python.log" || echo "the Python server was never launched"
@@ -139,6 +157,7 @@ jobs:
           build ${{ steps.build.outcome }}
           python ${{ steps.python.outcome }}
           compare ${{ steps.compare.outcome }}
+          python-tests ${{ steps.pytests.outcome }}
           END
           tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/verdict.md"
           exit $failed
