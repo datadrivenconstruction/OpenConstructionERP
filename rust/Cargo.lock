@@ -1052,6 +1052,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-contracts"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-correspondence"
 version = "0.1.0"
 dependencies = [
@@ -1187,6 +1199,18 @@ version = "0.1.0"
 dependencies = [
  "http",
  "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-procurement"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sqlx",
@@ -1344,6 +1368,7 @@ dependencies = [
  "oe-mod-boq",
  "oe-mod-changeorders",
  "oe-mod-construction_control",
+ "oe-mod-contracts",
  "oe-mod-correspondence",
  "oe-mod-costs",
  "oe-mod-crm",
@@ -1357,6 +1382,7 @@ dependencies = [
  "oe-mod-menu_studio",
  "oe-mod-ncr",
  "oe-mod-notifications",
+ "oe-mod-procurement",
  "oe-mod-projects",
  "oe-mod-punchlist",
  "oe-mod-qms",
