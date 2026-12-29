@@ -1,6 +1,7 @@
 """Tasks: the list of a project, the user's own tasks and one task."""
 
 import json
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -25,18 +26,36 @@ _MANY = """
       FROM generate_series(1, $5::int) AS i"""
 
 
+def plain(world: World) -> dict[str, Any]:
+    return {
+        "task_type": "task",
+        "title": "task",
+        "status": "open",
+        "priority": "normal",
+        "is_private": False,
+        "created_by": world.people["ben"],
+    }
+
+
+def add_task(**values: Any) -> Callable[[World], Awaitable[None]]:
+    """A row that only Python can answer. It comes late, so that it is in nobody else's way."""
+
+    async def change(world: World) -> None:
+        await world.add(
+            "oe_tasks_task", **{**plain(world), **values, "project_id": world.projects[values["project_id"]]}
+        )
+
+    return change
+
+
 async def seed(world: World) -> None:
     people = world.people
 
     async def task(at: int, **values: Any) -> str:
         row = {
+            **plain(world),
             "project_id": world.projects["shared"],
-            "task_type": "task",
             "title": f"task {at}",
-            "status": "open",
-            "priority": "normal",
-            "is_private": False,
-            "created_by": people["ben"],
             "created_at": START + timedelta(minutes=at, microseconds=at % 3 * 1200),
             "updated_at": START + timedelta(days=1, microseconds=at % 2 * 120),
             **values,
@@ -75,8 +94,6 @@ async def seed(world: World) -> None:
     await task(10, due_date="demnächst", responsible_id="Architect")
     await task(11, id=FOREIGN, project_id=world.projects["foreign"], responsible_id=people["ann"])
     await task(12, project_id=world.projects["archived"], responsible_id=people["ann"])
-    await task(1, id=FRACTION, project_id=world.projects["own"], metadata='{"share": 0.5}')
-    await task(2, id=ODD, project_id=world.projects["company"], checklist='["a"]')
     await world.db.execute("UPDATE oe_users_user SET full_name = ' ' WHERE id = $1", people["viewer"])
 
 
@@ -123,8 +140,6 @@ CASES = [
     Case("a search that is too long", SHARED + "&search=" + "x" * 201, expect=422, by="python"),
     Case("no project", LIST, expect=422, by="python"),
     Case("a bad page of a foreign project", LIST + "?project_id={foreign}&limit=0", expect=422, by="python"),
-    Case("a fraction in the metadata", LIST + "?project_id={own}", who="lead", by="python"),
-    Case("a checklist of texts", LIST + "?project_id={company}", who="lead", expect=0, by="python"),
     Case("own tasks", MINE, check=lambda body: body["items"][0]["title"] == "task 12"),
     Case("own tasks by status", MINE + "?status=completed", who="ben", check=titles("task 6", "task 5")),
     Case("own tasks, a page", MINE + "?limit=1&offset=1", check=lambda body: body["items"][0]["title"] == "task 11"),
@@ -148,8 +163,23 @@ CASES = [
     Case("task of the default company", LIST + FOREIGN, who="clerk"),
     Case("task of a foreign project, administrator", LIST + FOREIGN, who="admin"),
     Case("unknown task", LIST + UNKNOWN, expect=404),
-    Case("a task with a fraction", LIST + FRACTION, who="lead", by="python"),
-    Case("a task with a checklist of texts", LIST + ODD, who="lead", expect=0, by="python"),
-    Case("task id that is none", LIST + "nothing", expect=422, by="python"),
+    Case("task id that is none", LIST + "nothing", expect=400, by="python"),
     Case("task id in capitals", LIST + FULL.upper(), expect=200, by="python"),
+    Case(
+        "a fraction in the metadata",
+        LIST + "?project_id={own}",
+        who="lead",
+        by="python",
+        before=add_task(id=FRACTION, project_id="own", metadata='{"share": 0.5}'),
+    ),
+    Case("a task with a fraction", LIST + FRACTION, who="lead", by="python"),
+    Case(
+        "a checklist of texts",
+        LIST + "?project_id={company}",
+        who="lead",
+        expect=0,
+        by="python",
+        before=add_task(id=ODD, project_id="company", checklist='["a"]'),
+    ),
+    Case("a task with a checklist of texts", LIST + ODD, who="lead", expect=0, by="python"),
 ]

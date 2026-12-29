@@ -24,16 +24,29 @@ _MANY = """
       FROM generate_series(1, $3::int) AS i"""
 
 
+PLAIN = {
+    "ncr_number": "NCR-900",
+    "title": "ncr",
+    "description": "?",
+    "ncr_type": "workmanship",
+    "severity": "major",
+    "status": "identified",
+}
+
+
+async def add_fraction(world: World) -> None:
+    """A row that only Python can answer. It comes late, so that it is in nobody else's way."""
+    own = world.projects["own"]
+    await world.add("oe_ncr_ncr", **PLAIN, id=FRACTION, project_id=own, metadata='{"share": 0.5}')
+
+
 async def seed(world: World) -> None:
     async def ncr(at: int, project: str = "shared", **values: Any) -> str:
         row = {
+            **PLAIN,
             "project_id": world.projects[project],
             "ncr_number": f"NCR-{at:03}",
             "title": f"ncr {at}",
-            "description": "?",
-            "ncr_type": "workmanship",
-            "severity": "major",
-            "status": "identified",
             "created_at": START + timedelta(minutes=at, microseconds=at % 3 * 1200),
             **values,
         }
@@ -81,7 +94,6 @@ async def seed(world: World) -> None:
         location_anchor="null",
     )
     await ncr(3, "foreign", id=FOREIGN)
-    await ncr(4, "own", id=FRACTION, metadata='{"share": 0.5}')
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -110,14 +122,14 @@ CASES = [
     ),
     Case("no project", LIST, expect=422, by="python"),
     Case("a bad page of a foreign project", LIST + "?project_id={foreign}&limit=0", expect=422, by="python"),
-    Case("a fraction in the metadata", LIST + "?project_id={own}", who="lead", by="python"),
     Case("one report", LIST + FULL, check=lambda body: body["location_lat"] == "52.5200000"),
     Case("a report at zero", LIST + ZERO, check=lambda body: body["location_lat"] == "0E-7"),
     Case("report of a foreign project", LIST + FOREIGN, who="stranger", expect=404),
     Case("report of the default company", LIST + FOREIGN, who="clerk"),
     Case("report of a foreign project, administrator", LIST + FOREIGN, who="admin"),
     Case("unknown report", LIST + UNKNOWN, expect=404),
-    Case("a report with a fraction", LIST + FRACTION, who="lead", by="python"),
-    Case("report id that is none", LIST + "nothing", expect=422, by="python"),
+    Case("report id that is none", LIST + "nothing", expect=400, by="python"),
     Case("report id in capitals", LIST + FULL.upper(), by="python"),
+    Case("a fraction in the metadata", LIST + "?project_id={own}", who="lead", by="python", before=add_fraction),
+    Case("a report with a fraction", LIST + FRACTION, who="lead", by="python"),
 ]
