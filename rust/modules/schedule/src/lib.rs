@@ -46,7 +46,7 @@ pub fn module() -> Module {
         .get(
             "list_code_dictionaries",
             "/api/v1/schedule/projects/{project_id}/code-dictionaries/",
-            by_record,
+            of_project,
             State::On,
             codes::list_code_dictionaries,
         )
@@ -71,7 +71,7 @@ pub fn module() -> Module {
             State::On,
             codes::list_activity_codes,
         )
-        .get("list_udfs", "/api/v1/schedule/projects/{project_id}/udfs/", by_record, State::On, codes::list_udfs)
+        .get("list_udfs", "/api/v1/schedule/projects/{project_id}/udfs/", of_project, State::On, codes::list_udfs)
         .get("list_steps", "/api/v1/schedule/activities/{activity_id}/steps/", by_record, State::On, codes::list_steps)
 }
 

@@ -1,6 +1,6 @@
 //! The project dashboard of lean planning and the charts behind it.
 
-use oe_core::{Ctx, Money, Outcome, Principal, Reply, Rule, Stop, ask, projects, stored::failed};
+use oe_core::{Ctx, Money, Outcome, Principal, Reply, Stop, ask, stored::failed};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::PgPool;
@@ -71,12 +71,6 @@ fn by_category(counts: [i64; 9]) -> Map<String, Value> {
     CATEGORIES.iter().zip(counts).map(|(name, count)| ((*name).to_owned(), count.into())).collect()
 }
 
-async fn open_project<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
-    let project = ctx.id("project_id")?;
-    projects::check(&ctx.pool, project, user, Rule::Shared).await?;
-    Ok(project)
-}
-
 #[derive(Serialize)]
 struct Dashboard<'a> {
     project_id: &'a str,
@@ -108,8 +102,8 @@ const HELD: &str = "SELECT k.constraint_type FROM oe_schedule_advanced_constrain
     LEFT JOIN oe_schedule_advanced_master_schedule m ON m.id = l.master_schedule_id \
     WHERE m.project_id = $1 AND k.status IN ('open', 'in_progress', 'escalated')";
 
-pub async fn project_dashboard(ctx: Ctx, user: Principal) -> Outcome {
-    let project = open_project(&ctx, &user).await?;
+pub async fn project_dashboard(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
     let held: Vec<String> = sqlx::query_scalar(HELD).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
     let mut by_type = Map::new();
     for kind in &held {
@@ -140,9 +134,9 @@ impl TrendQuery {
     }
 }
 
-pub async fn ppc_trend(ctx: Ctx, user: Principal) -> Outcome {
+pub async fn ppc_trend(ctx: Ctx, _: Principal) -> Outcome {
     let weeks = TrendQuery::read(&ctx)?.weeks;
-    let project = open_project(&ctx, &user).await?;
+    let project = ctx.project()?;
     Reply::json(&trend(&ctx.pool, project, weeks).await?)
 }
 
@@ -195,9 +189,9 @@ struct Chart<'a> {
 }
 
 /// Every category, the most frequent first. Python keeps these shares as `float`.
-pub async fn rnc_chart(ctx: Ctx, user: Principal) -> Outcome {
+pub async fn rnc_chart(ctx: Ctx, _: Principal) -> Outcome {
     let asked = Period::read(&ctx)?;
-    let project = open_project(&ctx, &user).await?;
+    let project = ctx.project()?;
     let counts = reasons(&ctx.pool, project, Some(asked.start), Some(asked.end)).await?;
     let total: i64 = counts.iter().sum();
     let mut sorted: Vec<(&'static str, i64)> = CATEGORIES.iter().copied().zip(counts).collect();
