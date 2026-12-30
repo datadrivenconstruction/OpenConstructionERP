@@ -49,6 +49,9 @@ FROM unnest($2::text[]) WITH ORDINALITY AS b(found, at)
 """
 
 
+TIMED_AS = {ROOT + "tolerance-profiles": "manager"}
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
     start = datetime(2025, 1, 1, tzinfo=UTC)
@@ -128,7 +131,8 @@ async def seed(world: World) -> None:
         more = {"discount_pct": Decimal("12.5"), "discount_source": "manual"} if key == "manual" else {}
         price = "5.0000" if key in ("plain", "quick") else "10.0000"
         await entry(lists[key], bolt, price, lead=1 if key == "quick" else 7, vendor_sku=f"V-{key}", **more)
-    await world.db.execute(_ENTRIES, lists["fixed"], bulk, start)
+    # While Python reads a list too long, the server takes it for gone and hands the route back.
+    await world.db.execute(_ENTRIES, lists["fixed"], bulk[:5000], start)
     await price_list("draft", vendors["fixed"], "draft", valid_to="2000-01-01", valid_from="1999-01-01")
     await price_list("empty", vendors["plain"], "draft", valid_to="2099-12-31T00:00:00", uploaded_by="x")
 

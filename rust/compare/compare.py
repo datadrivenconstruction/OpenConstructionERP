@@ -361,11 +361,9 @@ def memory(pid: int | None) -> dict[str, float]:
 
 
 async def timing(
-    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str], permission: str | None
+    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str], who: str = "ann"
 ) -> dict[str, float]:
     """Median and more, per side. `reset` empties the caches behind the route before each cold read."""
-    # A route that asks for more than the usual person holds is timed as a manager.
-    who = "ann" if permission is None or allowed("ann", permission) else "manager"
     headers = request_headers(Case("timing", path, who=who), run.world)
     row: dict[str, float] = {}
     for name, client in (("python", run.python), ("rust", run.rust)):
@@ -824,10 +822,13 @@ async def compare(args: argparse.Namespace) -> int:
                     continue
                 await put_back(world, run.projects[route["module"]])
                 reset = getattr(files[route["module"]], "REFRESH", [])
+                # A route that asks for more than the usual person holds is timed as a manager, or as whoever the
+                # case file names.
+                holds = route["permission"] is None or allowed("ann", route["permission"])
+                usual = "ann" if holds else "manager"
+                who = getattr(files[route["module"]], "TIMED_AS", {}).get(route["path"], usual)
                 try:
-                    times[route["path"]] = await timing(
-                        run, paths[key_of(route)], args.rounds, reset, admin, route["permission"]
-                    )
+                    times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin, who)
                     timed.append(key_of(route))
                 except Exception as exc:
                     fault(route["module"], "timing", exc)
