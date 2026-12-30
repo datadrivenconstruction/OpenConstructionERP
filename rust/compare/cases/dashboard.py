@@ -71,7 +71,9 @@ async def seed(world: World) -> None:
 def deadline(text: str) -> Callable[[World], Awaitable[None]]:
     async def change(world: World) -> None:
         await world.db.execute(
-            "UPDATE oe_tendering_package SET deadline = $2 WHERE project_id = $1", world.projects["company"], text
+            "UPDATE oe_tendering_package SET deadline = $2 WHERE project_id = $1 AND name = ''",
+            world.projects["company"],
+            text,
         )
 
     return change
@@ -81,9 +83,16 @@ async def many(world: World) -> None:
     await deadline(day(1))(world)
     await world.db.execute(
         "INSERT INTO oe_tendering_package SELECT (jsonb_populate_record(p, jsonb_build_object("
-        "'id', gen_random_uuid()::text))).* FROM oe_tendering_package p, generate_series(1, 500) WHERE p.project_id = $1",
+        "'id', gen_random_uuid()::text, 'name', 'copy'))).* FROM oe_tendering_package p, generate_series(1, 501) "
+        "WHERE p.project_id = $1 AND p.name = ''",
         world.projects["company"],
     )
+
+
+async def leave(world: World) -> None:
+    """Other modules list the tenders of this project."""
+    await world.db.execute("DELETE FROM oe_tendering_package WHERE name = 'copy'")
+    await deadline(day(1))(world)
 
 
 def shows(**wanted: int):  # noqa: ANN201
