@@ -104,6 +104,16 @@ async def seed(world: World) -> None:
     for number, status in enumerate(["draft", "active", "under_negotiation"]):
         linked = await contract(f"DM-{number}", status)
         await package("shared", f"P7-{number}", sort_order=4, link_kind="contract", link_id=linked)
+    for number, source in enumerate([None, "tendering"]):
+        bids = await world.fill(
+            "oe_bid_management_package",
+            project_id=world.projects["foreign"],
+            code=f"DM-{number}",
+            title="Rohbau",
+            status="awarded",
+            legacy_source=source,
+        )
+        await package("shared", f"P8-{number}", sort_order=5, link_kind="bid_package", link_id=bids)
     for project in ("own", "company", "foreign"):
         await model(project, current_decision_id=await decision(project, 1, status="approved"))
         await package(project, "P1")
@@ -140,6 +150,7 @@ CASES = [
         check=lambda body: (
             [row["effective_status"] for row in body["items"]]
             == ["planned", "planned", "closed", "planned", "planned", "planned", "planned", "awarded", "in_procurement"]
+            + ["awarded", "planned"]
         ),
     ),
     Case("who designs", SHARED + "packages?designs=true", check=lambda body: body["total"] == 1),
