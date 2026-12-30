@@ -31,6 +31,10 @@ pub fn module() -> Module {
         reason: "the handler checks the project of the record",
     };
     let new = Access::ProjectInBody { permission: Some("credentials.create"), rule: Rule::Shared };
+    let checking = Access::NoProject {
+        permission: Some("credentials.update"),
+        reason: "the handler checks the project of the credential",
+    };
     generated::declare(Module::new("credentials"))
         .write_body(
             "create_requirement",
@@ -63,6 +67,14 @@ pub fn module() -> Module {
             by_record("credentials.delete"),
             State::On,
             write::delete_credential,
+        )
+        .write_body(
+            "verify_credential",
+            Method::POST,
+            "/api/v1/credentials/{credential_id}/verify/",
+            checking,
+            State::On,
+            left::verify,
         )
         .get("get_meta", "/api/v1/credentials/meta", Access::Permission(READ), State::On, get_meta)
         .get("list_credentials", "/api/v1/credentials/", of_project, State::On, list_credentials)
@@ -226,6 +238,9 @@ macro_rules! credential {
         )
     };
 }
+
+// After the macros it uses.
+mod left;
 
 #[derive(Debug, Serialize, FromRow)]
 struct CredentialResponse {

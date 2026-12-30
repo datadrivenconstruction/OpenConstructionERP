@@ -130,6 +130,28 @@ CASES = [
     Case("credential, no token", ONE.format(CREDENTIALS[0]), who=None, expect=401),
     Case("unknown credential", ONE.format(UNKNOWN), expect=404, by="python"),
 ]
+CHECKED = {"UPDATE oe_credentials_credential": 1}
+
+
+def checked(name: str, record: str, body: dict, expect: int = 200, **how) -> Case:
+    how.setdefault("leaves", CHECKED if expect == 200 else {})
+    return Case(f"check of {name}", ONE.format(record) + "verify/", method="POST", body=body, expect=expect, **how)
+
+
+CASES += [
+    checked("an unchecked credential", CREDENTIALS[1], {}),
+    checked("with a day and a note", CREDENTIALS[1], {"verified_at": "2026-05-06", "note": " Original gesehen "}),
+    checked("an empty note", CREDENTIALS[5], {"note": "  "}),
+    checked("a retraction", CREDENTIALS[0], {"verified": False, "note": "zurückgezogen"}),
+    checked("a retraction of nothing", CREDENTIALS[1], {"verified": False}, leaves={}),
+    checked("a day to come", CREDENTIALS[1], {"verified_at": "2999-01-01"}, 400, by="python"),
+    checked("a note too long", CREDENTIALS[1], {"note": "x" * 2001}, 422, by="python"),
+    checked("verified as null", CREDENTIALS[1], {"verified": None}, 422, by="python"),
+    checked("a personnel document", CREDENTIALS[8], {}, 404, by="python"),
+    checked("without the right", CREDENTIALS[1], {}, 403, who="viewer"),
+    checked("from outside the project", CREDENTIALS[1], {}, 404, who="stranger", by="python"),
+    checked("an unknown credential", UNKNOWN, {}, 404, by="python"),
+]
 BASE = {
     "/api/v1/credentials/{credential_id}/": ONE.format(CREDENTIALS[0]),
 }
