@@ -200,7 +200,7 @@
       "fail": "Numer „{ordinal}” powtarza się w {count} pozycjach"
     },
     "unit_rate_in_range": {
-      "fail": "Pozycja {ordinal}: cena {rate} przekracza {threshold} (5-krotność mediany)",
+      "fail": "Pozycja {ordinal}: cena {rate} przekracza {threshold}, znacznie powyżej pozostałych cen za {unit} w tym kosztorysie",
       "suggestion": "Sprawdź tę cenę jednostkową — jest nietypowo wysoka"
     },
     "negative_values": {

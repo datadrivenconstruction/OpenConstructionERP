@@ -200,7 +200,7 @@
       "fail": "Numero d'ordine '{ordinal}' duplicato in {count} voci"
     },
     "unit_rate_in_range": {
-      "fail": "Voce {ordinal}: il prezzo {rate} è >{threshold} (5 volte la mediana)",
+      "fail": "Voce {ordinal}: il prezzo {rate} supera {threshold}, molto al di sopra degli altri prezzi per {unit} di questo computo",
       "suggestion": "Verificare questo prezzo unitario - è insolitamente alto"
     },
     "negative_values": {

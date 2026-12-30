@@ -47,6 +47,7 @@ from app.core.i18n import get_locale
 from app.core.i18n import t as i18n_t
 from app.core.stats import percentile
 from app.core.validation.messages import translate
+from app.core.validation.rate_comparison import MIN_COMPARABLE, comparable_unit
 from app.database import GUID
 
 # ── CWICR variant snapshot helpers ───────────────────────────────────────
@@ -12527,12 +12528,10 @@ class BOQService:
             if not matches:
                 continue
 
-            # Filter by matching unit if possible
+            # Only rates of the same unit are comparable; without them say nothing.
             if pos.unit:
-                unit_lower = pos.unit.lower().strip()
-                unit_filtered = [m for m in matches if str(m.get("unit", "")).lower().strip() == unit_lower]
-                if unit_filtered:
-                    matches = unit_filtered
+                unit_key = comparable_unit(pos.unit)
+                matches = [m for m in matches if unit_key and comparable_unit(m.get("unit")) == unit_key]
 
             # Extract rates from matches
             rates = [float(m.get("rate", 0.0)) for m in matches if float(m.get("rate", 0.0)) > 0]
@@ -13192,6 +13191,10 @@ class BOQService:
 
         anomalies: list[dict[str, Any]] = []
 
+        # Section headers are not priced lines: they are neither incomplete nor comparable.
+        parent_ids = {pos.parent_id for pos in positions if getattr(pos, "parent_id", None)}
+        positions = [p for p in positions if (p.unit or "").strip().lower() != "section" and p.id not in parent_ids]
+
         # format: missing / zero required fields
         for pos in positions:
             unit = pos.unit or ""
@@ -13219,10 +13222,11 @@ class BOQService:
                 )
 
         # outlier: z-score > 3 within classification group
-        groups: dict[str, list[tuple[Position, float]]] = {}
+        groups: dict[tuple[str, str], list[tuple[Position, float]]] = {}
         for pos in positions:
             rate = _str_to_float(pos.unit_rate)
-            if rate <= 0:
+            unit_key = comparable_unit(pos.unit)
+            if rate <= 0 or unit_key is None:
                 continue
             classification = pos.classification or {}
             group_key = (
@@ -13231,10 +13235,10 @@ class BOQService:
                 or str(classification.get("nrm") or "")
                 or "(unclassified)"
             )
-            groups.setdefault(group_key, []).append((pos, rate))
+            groups.setdefault((group_key, unit_key), []).append((pos, rate))
 
         for _group_key, items in groups.items():
-            if len(items) < 4:
+            if len(items) < MIN_COMPARABLE:
                 continue
             rates = [r for _, r in items]
             mean = sum(rates) / len(rates)
@@ -13258,12 +13262,16 @@ class BOQService:
                         }
                     )
 
-        # jump: > 2x median of immediate neighbours (within same BOQ)
-        by_boq: dict[uuid.UUID, list[Position]] = {}
+        # jump: > 2x median of the nearest lines of the same unit (within same BOQ)
+        by_boq: dict[tuple[uuid.UUID, str], list[Position]] = {}
         for pos in positions:
-            by_boq.setdefault(pos.boq_id, []).append(pos)
+            unit_key = comparable_unit(pos.unit)
+            if unit_key is not None and _str_to_float(pos.unit_rate) > 0:
+                by_boq.setdefault((pos.boq_id, unit_key), []).append(pos)
 
         for boq_positions in by_boq.values():
+            if len(boq_positions) < MIN_COMPARABLE:
+                continue
             ordered = sorted(boq_positions, key=lambda p: (p.sort_order, p.ordinal or ""))
             for idx, pos in enumerate(ordered):
                 rate = _str_to_float(pos.unit_rate)

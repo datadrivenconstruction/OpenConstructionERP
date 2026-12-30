@@ -200,7 +200,7 @@
       "fail": "Se ha encontrado el número '{ordinal}' duplicado en {count} posiciones"
     },
     "unit_rate_in_range": {
-      "fail": "Posición {ordinal}: el precio {rate} es >{threshold} (5 veces la mediana)",
+      "fail": "Partida {ordinal}: el precio {rate} supera {threshold}, muy por encima de los demás precios por {unit} de este presupuesto",
       "suggestion": "Verifique este precio unitario - es inusualmente alto"
     },
     "negative_values": {

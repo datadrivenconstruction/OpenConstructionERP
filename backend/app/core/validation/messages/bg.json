@@ -200,7 +200,7 @@
       "fail": "Повтарящ се номер '{ordinal}' е намерен в {count} позиции"
     },
     "unit_rate_in_range": {
-      "fail": "Позиция {ordinal}: цената {rate} е >{threshold} (5 пъти медианата)",
+      "fail": "Позиция {ordinal}: цената {rate} надхвърля {threshold}, много над останалите цени за {unit} в тази сметка",
       "suggestion": "Проверете тази единична цена – тя е необичайно висока"
     },
     "negative_values": {

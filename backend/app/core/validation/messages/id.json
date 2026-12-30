@@ -200,7 +200,7 @@
       "fail": "Nomor urut '{ordinal}' ditemukan berulang pada {count} item"
     },
     "unit_rate_in_range": {
-      "fail": "Item {ordinal}: harga {rate} adalah >{threshold} (5 kali median)",
+      "fail": "Pos {ordinal}: harga {rate} di atas {threshold}, jauh di atas harga {unit} lainnya dalam daftar ini",
       "suggestion": "Periksa harga satuan ini; nilainya tidak lazim tinggi"
     },
     "negative_values": {

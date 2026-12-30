@@ -173,7 +173,7 @@ def test_every_line_left_out_is_named_with_its_kind_and_amount(imported: Importe
 def test_no_lump_sum_is_flagged_as_an_outlier(imported: ImportedBOQ) -> None:
     # Every lump sum in this file is priced far above the per-metre median,
     # which is what a lump sum is.
-    outliers = [w for w in imported.warnings if "file median" in str(w.get("message", ""))]
+    outliers = [w for w in imported.warnings if "far above the other" in str(w.get("message", ""))]
     assert outliers == []
 
 
@@ -189,7 +189,7 @@ def test_a_per_unit_rate_far_above_the_median_is_still_flagged() -> None:
     buffer = io.BytesIO()
     workbook.save(buffer)
 
-    outliers = [w for w in _parse(buffer.getvalue()).warnings if "file median" in str(w.get("message", ""))]
+    outliers = [w for w in _parse(buffer.getvalue()).warnings if "far above the other" in str(w.get("message", ""))]
 
     assert [w["ordinal"] for w in outliers] == ["6"]
 

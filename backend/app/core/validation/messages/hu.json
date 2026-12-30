@@ -200,7 +200,7 @@
       "fail": "A(z) „{ordinal}” sorszám {count} tételnél ismétlődik"
     },
     "unit_rate_in_range": {
-      "fail": "A(z) {ordinal}. tétel ára {rate} > {threshold} (a medián ötszöröse)",
+      "fail": "{ordinal} tétel: a(z) {rate} egységár meghaladja ezt: {threshold}, jóval magasabb a kiírás többi {unit} áránál",
       "suggestion": "Ellenőrizze ezt az egységárat: szokatlanul magas"
     },
     "negative_values": {

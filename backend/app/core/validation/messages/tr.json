@@ -200,7 +200,7 @@
       "fail": "'{ordinal}' sıra numarası {count} pozda yineleniyor"
     },
     "unit_rate_in_range": {
-      "fail": "{ordinal} pozu: {rate} fiyatı >{threshold} (medyanın 5 katı)",
+      "fail": "Poz {ordinal}: {rate} fiyatı {threshold} değerinin üzerinde, bu keşifteki diğer {unit} fiyatlarından çok yüksek",
       "suggestion": "Bu birim fiyatı doğrulayın; olağandışı yüksek"
     },
     "negative_values": {

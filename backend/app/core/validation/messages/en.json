@@ -200,7 +200,7 @@
       "fail": "Duplicate ordinal '{ordinal}' found in {count} positions"
     },
     "unit_rate_in_range": {
-      "fail": "Position {ordinal}: rate {rate} is >{threshold} (5x median)",
+      "fail": "Position {ordinal}: rate {rate} is above {threshold}, far above the other {unit} rates in this bill",
       "suggestion": "Verify this unit rate - it's unusually high"
     },
     "negative_values": {

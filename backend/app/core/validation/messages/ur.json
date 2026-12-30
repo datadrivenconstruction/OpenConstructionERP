@@ -200,7 +200,7 @@
       "fail": "{count} آئٹمز میں ترتیب نمبر '{ordinal}' دہرایا گیا ہے"
     },
     "unit_rate_in_range": {
-      "fail": "آئٹم {ordinal}: نرخ {rate} >{threshold} ہے (وسطانی قدر کا 5 گنا)",
+      "fail": "آئٹم {ordinal}: نرخ {rate}، {threshold} سے زیادہ ہے، جو اس بل کے دیگر {unit} نرخوں سے بہت اوپر ہے",
       "suggestion": "یہ فی اکائی نرخ جانچیں، یہ غیر معمولی طور پر زیادہ ہے"
     },
     "negative_values": {

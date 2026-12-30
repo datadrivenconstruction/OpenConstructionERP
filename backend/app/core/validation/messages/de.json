@@ -200,7 +200,7 @@
       "fail": "Doppelte Ordnungszahl '{ordinal}' in {count} Positionen gefunden"
     },
     "unit_rate_in_range": {
-      "fail": "Position {ordinal}: Preis {rate} ist >{threshold} (5-facher Median)",
+      "fail": "Position {ordinal}: Preis {rate} liegt über {threshold} und damit weit über den übrigen Preisen je {unit} in diesem LV",
       "suggestion": "Diesen Einheitspreis prüfen - er ist ungewöhnlich hoch"
     },
     "negative_values": {

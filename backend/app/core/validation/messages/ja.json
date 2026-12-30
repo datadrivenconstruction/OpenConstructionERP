@@ -200,7 +200,7 @@
       "fail": "番号「{ordinal}」が {count} 項目で重複しています"
     },
     "unit_rate_in_range": {
-      "fail": "項目 {ordinal}: 単価 {rate} が {threshold}（中央値の 5 倍）を超えています",
+      "fail": "項目 {ordinal}: 単価 {rate} は {threshold} を超えており、この内訳書の他の {unit} 単価より大幅に高い値です",
       "suggestion": "この単価は通常より高いため、確認してください"
     },
     "negative_values": {

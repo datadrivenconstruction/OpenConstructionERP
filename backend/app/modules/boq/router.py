@@ -107,6 +107,7 @@ from app.core.regional_format import format_date, project_country, sheet_date_pa
 from app.core.upload_guards import reject_if_xlsx_bomb
 from app.core.upload_limits import read_upload_limited
 from app.core.validation.messages import translate
+from app.core.validation.rate_comparison import comparable_unit, rate_limits
 from app.dependencies import (
     CurrentUserId,
     CurrentUserPayload,
@@ -286,7 +287,7 @@ from app.modules.boq.template_schemas import (
 from app.modules.boq.template_service import TemplateService, row_to_detail
 from app.modules.boq.template_service import summary as tpl_summary
 from app.modules.boq.template_service import with_warnings as tpl_with_warnings
-from app.modules.boq.units import GAEB_QU_MAX_CHARS, is_lump_sum_unit, to_gaeb_qu
+from app.modules.boq.units import GAEB_QU_MAX_CHARS, to_gaeb_qu
 from app.modules.boq.user_templates import validate_template
 from app.modules.costs.repository import CostItemRepository
 from app.modules.costs.resource_type import resource_type_of
@@ -8419,19 +8420,12 @@ def _prepare_rows(
     prepared: list[dict[str, Any]] = []
     auto_ordinal = 1
 
-    # Pre-compute a robust median unit-rate across the import set so we can
-    # emit a "far above benchmark" warning on outliers (ENH-090). Absent a
-    # reference catalog we use the imported file itself as its own baseline.
-    _rate_samples: list[float] = []
-    for _r in rows:
-        try:
-            v = _safe_float(_r.get("unit_rate"), default=0.0)
-            if v > 0:
-                _rate_samples.append(v)
-        except Exception:
-            pass
-    _rate_samples.sort()
-    _median_rate = _rate_samples[len(_rate_samples) // 2] if _rate_samples else 0.0
+    # A "far above the rest" warning on outliers (ENH-090). Absent a reference
+    # catalogue the imported file is its own baseline, compared unit by unit.
+    _rate_usual = rate_limits(
+        ((comparable_unit(_r.get("unit")), _safe_float(_r.get("unit_rate"), default=0.0)) for _r in rows),
+        factor=10,
+    )
 
     # Section totals, tax lines and the recap page are not work: leave them
     # out and say so, instead of importing each one as an empty section.
@@ -8610,15 +8604,16 @@ def _prepare_rows(
             # Soft checks - imported, but surfaced in the UI so the user
             # can spot tampered-export attacks (ENH-090 / BUG-154) and
             # data-quality issues.
-            if _median_rate > 0 and unit_rate > _median_rate * 10 and not is_lump_sum_unit(unit):
+            usual = _rate_usual.get(comparable_unit(unit))
+            if usual is not None and unit_rate > usual.limit:
                 warnings_list.append(
                     {
                         "row": row_idx,
                         "ordinal": ordinal,
                         "severity": "warning",
                         "message": (
-                            f"Unit rate {unit_rate:.2f} is >10× the file median "
-                            f"({_median_rate:.2f}) - possible typo or tampered export."
+                            f"Unit rate {unit_rate:.2f} is far above the other {unit} rates in the file "
+                            f"(median {usual.median:.2f}) - possible typo or tampered export."
                         ),
                     }
                 )
