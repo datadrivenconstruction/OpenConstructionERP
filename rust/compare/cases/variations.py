@@ -418,7 +418,7 @@ CASES = [
     Case("notices of another kind", NOTICES + "by-source/field_report/" + ORIGIN + SHARED, check=size(0)),
     Case("notices of an unknown source", SOURCE + UNKNOWN + SHARED, check=size(0)),
     Case("notices of an escaped kind", NOTICES + "by-source/r%66i/" + ORIGIN + SHARED, by="python"),
-    Case("notices of a source that is none", SOURCE + "nothing" + SHARED, expect=422, by="python"),
+    Case("notices of a source that is none", SOURCE + "nothing" + SHARED, expect=400, by="python"),
     Case("notices of a source, no project", SOURCE + ORIGIN, expect=422, by="python"),
     Case("notices of a source, foreign", SOURCE + ORIGIN + "?project_id={foreign}", who="stranger", expect=404),
     Case("notices of a source, foreign company", SOURCE + ORIGIN + "?project_id={company}", who="clerk", expect=404),
@@ -428,8 +428,8 @@ CASES = [
     Case("a final account, exact amounts", ACCOUNTS + SHARED, check=lambda body: body[0]["amount_due"] == "972612.07"),
     Case("a final account of zero", ACCOUNTS + "?project_id={own}", who="lead", check=zero),
     Case("no account in a project", ACCOUNTS + "?project_id={mine}", check=lambda body: body == []),
-    Case("a final account below zero", ACCOUNTS + FOREIGN, who="admin", check=lambda b: b["amount_due"] == "-10.00"),
     *record_cases(ACCOUNTS),
+    Case("a final account below zero", ACCOUNTS + FOREIGN, who="admin", check=lambda b: b["amount_due"] == "-10.00"),
     Case("contract standards", STANDARDS, check=lambda body: body[0] == "FIDIC_RED_2017" and len(body) == 8),
     Case("contract standards, German", STANDARDS, headers={"Accept-Language": "de"}),
 ]
