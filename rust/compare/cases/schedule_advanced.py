@@ -30,6 +30,11 @@ TABLES = [
 ] + [
     "oe_schedule_activity",
     "oe_schedule_schedule",
+    "oe_schedule_advanced_weekly_commitment",
+    "oe_schedule_advanced_delay_window",
+    "oe_schedule_advanced_fragnet",
+    "oe_schedule_advanced_delay_event",
+    "oe_schedule_advanced_delay_analysis",
     "oe_rfi_rfi",
     "oe_submittals_submittal",
     "oe_procurement_goods_receipt",
@@ -231,8 +236,87 @@ async def board_rows(world: World, like: Any) -> None:
         )  # fmt: skip
 
 
+ANALYSIS, BARE, FOREIGN_ANALYSIS, EVENT, SECOND_EVENT = (ID.format(i) for i in range(70, 75))
+PLAN, FOREIGN_PLAN = ID.format(75), ID.format(76)
+
+
+async def delay(world: World) -> None:
+    """Two analyses of a shared project, one of a foreign one, and two schedules with weekly plans."""
+    moment = lambda minutes: START + timedelta(minutes=minutes, microseconds=4500)  # noqa: E731
+    analysis, event = PREFIX + "delay_analysis", PREFIX + "delay_event"
+    for key, project, name, minutes in (
+        (ANALYSIS, "shared", "Bauzeit – Fenster", 2),
+        (BARE, "shared", "leer", 1),
+        (FOREIGN_ANALYSIS, "foreign", "foreign", 0),
+    ):
+        await world.add(
+            analysis,
+            id=key,
+            project_id=world.projects[project],
+            name=name,
+            method="windows",
+            result_json=json.dumps({"z": 1.5, "a": [None, "Ü"]}) if key == ANALYSIS else "{}",
+            total_entitlement_days=12 if key == ANALYSIS else 0,
+            issued_at="2026-05-06T07:08:09+00:00" if key == ANALYSIS else None,
+            created_at=moment(minutes),
+        )
+    for key, code, minutes in ((SECOND_EVENT, "E2", 6), (EVENT, "E1", 5)):
+        await world.add(
+            event,
+            id=key,
+            analysis_id=ANALYSIS,
+            code=code,
+            title=f"Regen {code}",
+            is_concurrent=code == "E1",
+            source_ref_type="rfi" if code == "E1" else None,
+            source_ref_id=UNKNOWN if code == "E1" else None,
+            start_workday=3 if code == "E1" else None,
+            created_at=moment(minutes),
+        )
+    for days, minutes in ((2, 9), (5, 8)):
+        await world.add(
+            PREFIX + "fragnet",
+            delay_event_id=EVENT,
+            added_duration_days=days,
+            fragnet_activities=json.dumps([{"name": "Trocknung", "days": days}]),
+            rewires="[]",
+            created_at=moment(minutes),
+        )
+    for order in (2, 1):
+        await world.add(
+            PREFIX + "delay_window",
+            analysis_id=ANALYSIS,
+            sequence_order=order,
+            window_start=f"2026-0{order}-01",
+            net_entitlement_days=order,
+            narrative="Fenster",
+        )
+    for schedule, project in ((PLAN, "mine"), (FOREIGN_PLAN, "foreign")):
+        await world.add(
+            "oe_schedule_schedule",
+            id=schedule,
+            project_id=world.projects[project],
+            name="plan",
+            schedule_type="master",
+            description="",
+            status="active",
+            metadata="{}",
+        )
+        for planned, actual, ratio in (("1", "0.5", "0.5"), ("0.3333", "0.3333", "1"), ("0", "0", "0")):
+            await world.add(
+                PREFIX + "weekly_commitment",
+                schedule_id=schedule,
+                activity_id=UNKNOWN,
+                week_start=date(2026, 5, 4),
+                planned_complete_pct=Decimal(planned),
+                actual_complete_pct=Decimal(actual),
+                ppc=Decimal(ratio),
+            )
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
+    await delay(world)
 
     async def like(table: str, **values: Any) -> None:
         """A row like the first generated one of its table."""
@@ -404,4 +488,24 @@ CASES = [
     Case("takt schedules", f"{API}/masters/{BOARD}/takt-schedules", check=lambda body: len(body) == 2),
     Case("a takt schedule", f"{API}/takt-schedules/{TAKT}", check=lambda body: len(body["locations"]) == 3),
     Case("trades", f"{API}/takt-schedules/{TAKT}/activities", check=lambda body: len(body) == 2),
+    Case("delay analyses", f"{API}/delay-analyses?project_id={{shared}}", check=lambda body: len(body) == 2),
+    Case("delay analyses, none", f"{API}/delay-analyses?project_id={{own}}", who="lead", check=lambda b: b == []),
+    Case("delay analyses, someone else's", f"{API}/delay-analyses?project_id={{foreign}}", expect=404),
+    Case("delay analyses, an outsider", f"{API}/delay-analyses?project_id={{shared}}", who="stranger", expect=404),
+    Case("delay analyses, no permission", f"{API}/delay-analyses?project_id={{shared}}", who="nobody", expect=403),
+    Case("delay analyses, no sign-in", f"{API}/delay-analyses?project_id={{shared}}", who=None, expect=401),
+    Case("delay analyses, no project", f"{API}/delay-analyses", expect=422, by="python"),
+    Case("a delay analysis", f"{API}/delay-analyses/{ANALYSIS}", check=lambda body: len(body["events"]) == 2),
+    Case("a bare delay analysis", f"{API}/delay-analyses/{BARE}", check=lambda body: body["windows"] == []),
+    Case("a delay analysis, someone else's", f"{API}/delay-analyses/{FOREIGN_ANALYSIS}", expect=404),
+    Case("a delay analysis, an outsider", f"{API}/delay-analyses/{ANALYSIS}", who="stranger", expect=404),
+    Case("a delay analysis, no permission", f"{API}/delay-analyses/{ANALYSIS}", who="nobody", expect=403),
+    Case("a delay analysis, unknown", f"{API}/delay-analyses/{UNKNOWN}", expect=404, by="python"),
+    Case("a week of plans", f"{API}/{PLAN}/ppc?week=2026-05-04", check=lambda body: body["num_commitments"] == 3),
+    Case("a week without plans", f"{API}/{PLAN}/ppc?week=2026-05-11", check=lambda body: body["ppc"] == "0"),
+    Case("a week, someone else's", f"{API}/{FOREIGN_PLAN}/ppc?week=2026-05-04", expect=404),
+    Case("a week, no permission", f"{API}/{PLAN}/ppc?week=2026-05-04", who="nobody", expect=403),
+    Case("a week, unknown schedule", f"{API}/{UNKNOWN}/ppc?week=2026-05-04", expect=404, by="python"),
+    Case("a week, no day", f"{API}/{PLAN}/ppc", expect=422, by="python"),
+    Case("a week, a day that is none", f"{API}/{PLAN}/ppc?week=2026-13-01", expect=422, by="python"),
 ]

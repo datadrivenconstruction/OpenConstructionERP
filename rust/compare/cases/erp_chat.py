@@ -1,11 +1,13 @@
 """Chats: each person reads their own, the newest first, with the number of messages."""
 
 import json
-from datetime import UTC, datetime
+import uuid
+from datetime import UTC, datetime, timedelta
 
 from kit import Case, World
 
 TABLES = [
+    "oe_erp_chat_turn_feedback",
     "oe_erp_chat_message",
     "oe_erp_chat_session",
 ]
@@ -47,8 +49,45 @@ async def seed(world: World) -> None:
             tokens_used=minute * 10,
             created_at=at(minute),
         )
+    await rated(world, sessions)
     world.objects["chat"] = sessions[0]
     world.objects["other_chat"] = sessions[2]
+
+
+STATS = "/api/v1/erp-chat/admin/stats/"
+
+
+async def rated(world: World, sessions: list[str]) -> None:
+    """Answers of the last days with their tokens and ratings, in chats of two people."""
+    now = datetime.now(UTC) - timedelta(minutes=30)
+    for days, chat, prompt, hit, downs, ups in (
+        (1, 2, "  Was kostet der Beton für die Decke? " + "Ä" * 120, True, 2, 0),
+        (2, 2, "   ", False, 1, 1),
+        (3, 0, None, None, 0, 1),
+        (40, 0, "alt", True, 1, 0),
+    ):
+        moment = now - timedelta(days=days)
+        if prompt is not None:
+            await world.fill(
+                "oe_erp_chat_message",
+                session_id=sessions[chat],
+                role="user",
+                content=prompt,
+                renderer_data="null",
+                created_at=moment - timedelta(seconds=5),
+            )
+        answer = await world.fill(
+            "oe_erp_chat_message",
+            session_id=sessions[chat],
+            role="assistant",
+            renderer_data="null",
+            tokens_input=100 * days,
+            tokens_output=7,
+            cache_hit=hit,
+            created_at=moment,
+        )
+        for rating in [-1] * downs + [1] * ups:
+            await world.fill("oe_erp_chat_turn_feedback", message_id=answer, rating=rating, user_id=str(uuid.uuid4()))
 
 
 EMPTY = [Case("no chats yet", SESSIONS, check=lambda body: body == {"items": [], "total": 0})]
@@ -59,4 +98,16 @@ CASES = [
     Case("chats of a long kind", SESSIONS + "?document_kind=" + "a" * 33, expect=422, by="python"),
     Case("messages", SESSIONS + "{chat}/messages/", check=lambda body: len(body) == 3),
     Case("messages of another person", SESSIONS + "{other_chat}/messages/", check=lambda body: body == []),
+    Case("statistics", STATS, who="admin", check=lambda body: body["total_thumbs_down"] == 3),
+    Case("statistics of two days", STATS + "?window_days=2", who="admin", check=lambda b: b["total_messages"] == 1),
+    Case(
+        "statistics of a year",
+        STATS + "?window_days=365",
+        who="admin",
+        check=lambda b: len(b["daily_breakdown"]) >= 365,
+    ),
+    Case("statistics, no window", STATS + "?window_days=0", who="admin", expect=422, by="python"),
+    Case("statistics, no sign-in", STATS, who=None, expect=401),
+    Case("statistics, a manager", STATS, who="lead"),
+    Case("statistics, not a manager", STATS, expect=403),
 ]

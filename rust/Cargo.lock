@@ -1010,6 +1010,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-accounting_sync"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-agent_rules"
 version = "0.1.0"
 dependencies = [
@@ -1024,6 +1034,9 @@ name = "oe-mod-ai"
 version = "0.1.0"
 dependencies = [
  "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
 ]
 
 [[package]]
@@ -1705,6 +1718,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -3059,6 +3073,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-transmittals"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-uk_pack"
 version = "0.1.0"
 dependencies = [
@@ -3191,6 +3214,7 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "oe-mod-accommodation",
+ "oe-mod-accounting_sync",
  "oe-mod-agent_rules",
  "oe-mod-ai",
  "oe-mod-ai_agents",
@@ -3393,6 +3417,7 @@ dependencies = [
  "oe-mod-temporary_works",
  "oe-mod-tendering",
  "oe-mod-timeline",
+ "oe-mod-transmittals",
  "oe-mod-uk_pack",
  "oe-mod-us_ca_pack",
  "oe-mod-us_pack",

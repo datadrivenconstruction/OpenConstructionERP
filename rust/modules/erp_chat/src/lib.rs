@@ -1,6 +1,9 @@
 //! The assistant's chats of the signed-in user and their messages.
 //!
-//! Sending, streaming, actions, exports and statistics stay with Python.
+//! Sending, streaming, actions and exports stay with Python, as does the token budget, which
+//! names the provider a stored key leads to.
+
+mod stats;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, moment,
@@ -16,6 +19,14 @@ pub fn module() -> Module {
     Module::new("erp_chat")
         .get("list_sessions", "/api/v1/erp-chat/sessions/", Access::SignedIn, State::On, sessions)
         .get("get_messages", "/api/v1/erp-chat/sessions/{session_id}/messages/", own, State::On, messages)
+        .get(
+            "admin_stats",
+            "/api/v1/erp-chat/admin/stats/",
+            Access::Permission("erp_chat.admin"),
+            State::On,
+            stats::admin,
+        )
+        .reading(|ctx| stats::window(ctx).map(drop))
 }
 
 #[derive(Serialize, FromRow)]
