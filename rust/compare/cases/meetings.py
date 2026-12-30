@@ -20,6 +20,11 @@ ID = "7c2e0000-0000-4000-8005-00000000000{}"
 FULL, NULLS, FOREIGN, ODD = (ID.format(i) for i in range(4))
 UNKNOWN = ID.format(9)
 DOCUMENT = "7c2e1111-0000-4000-8000-000000000001"
+# Meetings and terms of the writes.
+WRITTEN = "7c2e0000-0000-4000-8006-0000000000{:02}"
+DRAFT, ISSUED, THEIR_DRAFT, THEIR_ISSUED, ODD_NOTES = (WRITTEN.format(i) for i in range(5))
+TERM = "7c2e0000-0000-4000-8007-0000000000{:02}"
+REBAR, FORMWORK, THEIR_TERM = (TERM.format(i) for i in range(3))
 
 # Every date and number differs from row to row, so that each order has one answer only.
 _MANY = """
@@ -108,6 +113,7 @@ async def seed(world: World) -> None:
     await meeting(4, meeting_date="soon", chairperson_id="Ada, typed by hand")
     await meeting(5, "foreign", id=FOREIGN)
     await seed_records(world)
+    await writes(world)
 
 
 async def seed_records(world: World) -> None:
@@ -194,6 +200,65 @@ async def seed_records(world: World) -> None:
             aliases=json.dumps(["x"] if expansion else []),
             source="manual",
         )
+
+
+async def writes(world: World) -> None:
+    """What the writes change. The meetings come after every other one by date."""
+    notes = {"summary": "Stand", "agenda": [{"topic": "Beton", "required": True}], "next_meeting_date": None}
+    meta = {"carry_over": {"count": 2, "next_meeting_id": FULL}, "transmittal_id": "T-1", "naming_violations": [{}]}
+    for at, (id, project, status, noted) in enumerate(
+        (
+            (DRAFT, "shared", "draft", meta),
+            (ISSUED, "shared", "issued", meta),
+            (THEIR_DRAFT, "foreign", "draft", {}),
+            (THEIR_ISSUED, "foreign", "issued", {}),
+            (ODD_NOTES, "shared", "draft", {"carry_over": []}),
+        )
+    ):
+        await world.add(
+            "oe_meetings_meeting",
+            **{**PLAIN, "meeting_date": "2000-01-01"},
+            id=id,
+            project_id=world.projects[project],
+            meeting_number=f"W-{at}",
+            created_at=START - timedelta(days=1, minutes=at),
+        )
+        await world.add(
+            "oe_meetings_minutes",
+            project_id=world.projects[project],
+            meeting_id=id,
+            status=status,
+            revision_number=at + 1,
+            is_current=True,
+            content=json.dumps(notes),
+            next_meeting_date="2026-07-01",
+            issued_at=START if status == "issued" else None,
+            issued_by="somebody" if status == "issued" else None,
+            distributed_to=json.dumps(["a"]),
+            metadata=json.dumps(noted),
+        )
+    for id, term, project in ((REBAR, "Bewehrung", "shared"), (FORMWORK, "Schalung", "shared")):
+        await glossary(world, id, term, project)
+    await glossary(world, THEIR_TERM, "Mörtel", "foreign")
+    world.objects |= {"term_id_shared": REBAR, "term_id_foreign": THEIR_TERM}
+    for number, place in enumerate(("own", "company", "archived"), 10):
+        world.objects[f"term_id_{place}"] = TERM.format(number)
+        await glossary(world, TERM.format(number), "Bewehrung", place)
+
+
+async def glossary(world: World, id: str, term: str, project: str) -> None:
+    await world.add(
+        "oe_meetings_glossary_term",
+        id=id,
+        project_id=world.projects[project],
+        term=term,
+        term_key=term.lower(),
+        kind="term",
+        aliases=json.dumps(["Bewerung"]),
+        source="manual",
+        created_at=START,
+        updated_at=START,
+    )
 
 
 def of(meeting: str, tail: str) -> str:
@@ -321,3 +386,127 @@ CASES = [
     Case("a meeting with a document id in capitals", LIST + ODD, who="lead", by="python"),
 ]
 CASES += RECORD_CASES
+
+
+GLOSSARY = LIST + "glossary/"
+ADD, ONE_TERM = GLOSSARY + "?project_id={shared}", GLOSSARY + "{term_id}"
+MINUTES, REVISE = LIST + "{}/minutes/", LIST + "{}/minutes/revise/"
+NOTES_ROUTE, REVISE_ROUTE = LIST + "{meeting_id}/minutes/", LIST + "{meeting_id}/minutes/revise/"
+GERMAN = {"Accept-Language": "de"}
+BASE = {
+    "PATCH " + ONE_TERM: GLOSSARY + REBAR,
+    "DELETE " + ONE_TERM: GLOSSARY + FORMWORK,
+    "PATCH " + NOTES_ROUTE: MINUTES.format(DRAFT),
+    "POST " + REVISE_ROUTE: REVISE.format(ISSUED),
+}
+BODY = {
+    "POST " + GLOSSARY: {"term": "Estrich"},
+    "PATCH " + ONE_TERM: {"expansion": "Stahl im Beton"},
+    "PATCH " + NOTES_ROUTE: {"content": {"summary": "Neu"}},
+}
+RECORDS = {ONE_TERM: True}
+EVERY_PART = {
+    "term": "  Fließestrich ",
+    "kind": "abbreviation",
+    "expansion": " Calciumsulfat ",
+    "aliases": ["Fliess Estrich", "FLIESSESTRICH", "fliessestrich", " x ", "12.5", "Стяжка  пола", "Fließ Estrich"],
+}
+
+
+def add(name: str, body: Any, expect: int = 201, who: str = "ann", **how: Any) -> Case:
+    return Case(name, ADD, method="POST", body=body, expect=expect, who=who, **how)
+
+
+def change(name: str, body: Any, expect: int = 200, term: str = REBAR, who: str = "ann", **how: Any) -> Case:
+    return Case(name, GLOSSARY + term, method="PATCH", body=body, expect=expect, who=who, **how)
+
+
+def drop(name: str, expect: int = 204, term: str = REBAR, who: str = "ann", **how: Any) -> Case:
+    return Case(name, GLOSSARY + term, method="DELETE", expect=expect, who=who, **how)
+
+
+def edit(name: str, body: Any, expect: int = 200, meeting: str = DRAFT, who: str = "ann", **how: Any) -> Case:
+    return Case(name, MINUTES.format(meeting), method="PATCH", body=body, expect=expect, who=who, **how)
+
+
+def revise(name: str, expect: int = 201, meeting: str = ISSUED, who: str = "ann", query: str = "", **how: Any) -> Case:
+    return Case(name, REVISE.format(meeting) + query, method="POST", expect=expect, who=who, **how)
+
+
+CASES += [
+    add("a term with every part", EVERY_PART),
+    add("a term with its defaults", {"term": "Estrich", "expansion": None}),
+    add("a term with empty parts", {"term": "Estrich", "expansion": "  ", "aliases": []}),
+    add("a term of digits", {"term": "12.5"}, 422, leaves={}),
+    add("a term of digits, German", {"term": "1 000"}, 422, headers=GERMAN, leaves={}),
+    add("a term that is there", {"term": " BEWEHRUNG "}, 409, leaves={}),
+    add("a term that is there, German", {"term": "Bewehrung"}, 409, headers=GERMAN, leaves={}),
+    add("a term in greek letters", {"term": "Σκυρόδεμα"}, by="python"),
+    add("a short term", {"term": "a"}, 422, by="python"),
+    add("no term", {}, 422, by="python"),
+    add("no such kind", {"term": "Estrich", "kind": "thing"}, 422, by="python"),
+    add("a kind of null", {"term": "Estrich", "kind": None}, 422, by="python"),
+    add("too many aliases", {"term": "Estrich", "aliases": ["ab"] * 21}, 422, by="python"),
+    add("a term by a viewer", {"term": "Estrich"}, 403, "viewer", leaves={}),
+    add("a term from outside", {"term": "Estrich"}, 404, "stranger", leaves={}),
+    add("a term twice", {"term": "Estrich"}, again=409),
+    add("a term four times at once", {"term": "Estrich"}, 0, together=4, statuses=(201, 409, 500)),
+    change("a term rewritten", EVERY_PART),
+    change("a term as it is", {"term": "Bewehrung", "kind": "term", "aliases": ["Bewerung"]}, leaves={}),
+    change("a term written in capitals", {"term": "BEWEHRUNG"}),
+    change("an expansion emptied", {"expansion": ""}, leaves={}),
+    change("nothing of a term", {}, leaves={}),
+    change("nulls of a term", {"term": None, "kind": None, "expansion": None, "aliases": None}, leaves={}),
+    change("aliases without the term itself", {"aliases": ["bewehrung", "Armierung"]}),
+    change("a term renamed onto another", {"term": "schalung"}, 409, leaves={}),
+    change("a term turned into digits", {"term": "42"}, 422, leaves={}),
+    change("an unknown term", {"kind": "boq"}, 404, TERM.format(99), leaves={}),
+    change("an unknown term, German", {"kind": "boq"}, 404, TERM.format(99), headers=GERMAN, leaves={}),
+    change("a foreign term", {"kind": "boq"}, 404, THEIR_TERM, leaves={}),
+    change("a term changed by a viewer", {"kind": "boq"}, 403, who="viewer", leaves={}),
+    change("a term changed from outside", {"kind": "boq"}, 404, who="stranger", leaves={}),
+    change("a term changed twice", {"kind": "boq"}, again=200),
+    change("a term changed four times at once", {"kind": "boq"}, together=4),
+    drop("a term removed", leaves={"DELETE oe_meetings_glossary_term": 1}),
+    drop("an unknown term removed", 404, TERM.format(99), leaves={}),
+    drop("a foreign term removed", 404, THEIR_TERM, leaves={}),
+    drop("a term removed by a viewer", 403, who="viewer", leaves={}),
+    drop("a term removed from outside", 404, who="stranger", leaves={}),
+    drop("a term removed twice", again=404),
+    drop("a term removed four times at once", 0, together=4, statuses=(204, 404)),
+    edit(
+        "minutes rewritten",
+        {"content": {"summary": "Neu — Öl", "agenda": []}, "next_meeting_date": " 2026-08-01 "},
+        check=lambda body: body["carry_over_count"] == 2 and body["content"]["next_meeting_date"] == "2026-08-01",
+    ),
+    edit("only the next date", {"next_meeting_date": "2026-08-02"}),
+    edit("only the content", {"content": {}}),
+    edit("the next date as it is", {"next_meeting_date": "2026-07-01"}),
+    edit("nothing of the minutes", {}, leaves={}),
+    edit("minutes with nulls", {"content": None, "next_meeting_date": None}, leaves={}),
+    edit("issued minutes edited", {"content": {}}, 400, ISSUED, leaves={}),
+    edit("issued minutes edited, German", {"content": {}}, 400, ISSUED, headers=GERMAN, leaves={}),
+    edit("a meeting without minutes edited", {}, 404, NULLS, leaves={}),
+    edit("an unknown meeting edited", {}, 404, UNKNOWN, leaves={}),
+    edit("foreign minutes edited", {}, 404, THEIR_DRAFT, leaves={}),
+    edit("minutes edited by a viewer", {}, 403, who="viewer", leaves={}),
+    edit("minutes edited from outside", {}, 404, who="stranger", leaves={}),
+    edit("notes of an odd shape", {"content": {}}, meeting=ODD_NOTES, expect=0, by="python"),
+    edit("a day that is none", {"next_meeting_date": "soon"}, 422, by="python"),
+    edit("a whole fraction", {"content": {"a": 1.0}}, by="python"),
+    edit("minutes edited twice", {"content": {"summary": "Neu"}}, again=200),
+    edit("minutes edited four times at once", {"content": {"summary": "Neu"}}, together=4),
+    revise("a revision"),
+    revise("a revision with a summary", query="?change_summary=Zahl%20berichtigt%20%C3%9C"),
+    revise("a revision with an empty summary", query="?change_summary="),
+    revise("a long summary", 422, query="?change_summary=" + "x" * 2001, by="python"),
+    revise("a draft revised", 409, DRAFT, leaves={}),
+    revise("a draft revised, German", 409, DRAFT, headers=GERMAN, leaves={}),
+    revise("a meeting without minutes revised", 404, NULLS, leaves={}),
+    revise("an unknown meeting revised", 404, UNKNOWN, leaves={}),
+    revise("foreign minutes revised", 404, THEIR_ISSUED, leaves={}),
+    revise("a revision by a viewer", 403, who="viewer", leaves={}),
+    revise("a revision from outside", 404, who="stranger", leaves={}),
+    revise("revised twice", again=409),
+    revise("revised four times at once", 0, together=4, statuses=(201, 409, 500)),
+]

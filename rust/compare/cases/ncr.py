@@ -95,9 +95,9 @@ async def seed(world: World) -> None:
     )
     await ncr(3, "foreign", id=FOREIGN)
     world.objects |= {"ncr_id_shared": FULL, "ncr_id_foreign": FOREIGN}
-    for at, place in enumerate(("own", "company", "archived"), 900):
+    for at, place in enumerate(("own", "company", "archived"), 950):
         world.objects[f"ncr_id_{place}"] = await ncr(at, place)
-    for at, status in enumerate(("closed", "void"), 910):
+    for at, status in enumerate(("closed", "void"), 960):
         world.objects[status] = await ncr(at, "own", status=status)
 
 
