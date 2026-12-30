@@ -161,7 +161,7 @@ async def seed(world: World) -> None:
     await add(WEATHER, id=NULLS)
     await add(WEATHER, "foreign", id=FOREIGN)
     await add_records(world)
-    await add(DIARY, id=CREWS, diary_date="2024-01-02", labour_count=3, equipment_count=2, notes="")
+    await add(DIARY, id=CREWS, diary_date="2001-01-02", labour_count=3, equipment_count=2, notes="")
     for minute, crew in enumerate(
         (
             {"labour_count": 4, "equipment_count": 1, "company": "Zimmerei Ä"},
