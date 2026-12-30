@@ -20,8 +20,8 @@ ROOT = "/api/v1/cutting/jobs/"
 PLAN = "/api/v1/cutting/plans/"
 BASE = {
     ROOT + "{job_id}": ROOT + "{cut_job}",
-    PLAN + "{plan_id}": PLAN + "{cut_plan}",
-    PLAN + "{plan_id}/proposal": PLAN + "{cut_plan}/proposal",
+    PLAN + "{plan_id}": PLAN + "{cut_team}",
+    PLAN + "{plan_id}/proposal": PLAN + "{cut_team}/proposal",
 }
 NOBODY = "00000000-0000-4000-8000-000000000000"
 
@@ -58,7 +58,7 @@ async def seed(world: World) -> None:
         )
     await world.add("oe_cutting_stock", job_id=jobs[0], ref="S1", length_mm=Decimal("6000"), unit_cost=Decimal("12.5"))
     for day, cost in ((4, "100"), (5, "87.1234")):
-        await world.add(
+        world.objects["cut_team"] = await world.add(
             "oe_cutting_plan",
             job_id=jobs[0],
             project_id=project,
