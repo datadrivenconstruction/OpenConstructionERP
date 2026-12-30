@@ -9,12 +9,15 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/modules/boq/budget_basis.py",
+    "backend/app/modules/estimate_basis/models.py",
 ]
 
 [lints]
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true

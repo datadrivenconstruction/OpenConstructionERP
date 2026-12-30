@@ -1,8 +1,9 @@
-"""CAD sessions of two people, and the bill lines of a shared and a foreign project."""
+"""CAD sessions of two people, the bill lines of a shared and a foreign project, AI runs, scope items."""
 
+import json
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import ADMINS, UNKNOWN, Case, Reader, World
 
 CAD = "oe_takeoff_cad_session"
 BOQ, POSITION = "oe_boq_boq", "oe_boq_position"
@@ -69,6 +70,93 @@ async def lines(world: World) -> None:
             )
 
 
+ELEMENTS = [
+    {"category": "Walls", "type name": "W1", "volume": 2.5, "count": 1, "note": "a"},
+    {"category": "Walls", "type name": "W2", "volume": "3.25", "count": 2, "note": None},
+    {"category": "Doors", "volume": 0.1, "flag": True, "note": "Türblatt"},
+    {"category": " None ", "type name": "W1", "volume": None},
+]
+MEASURE, RUN = "oe_takeoff_measurement", "oe_ai_takeoff_run"
+SCOPE, PROFILE = "oe_takeoff_scope_item", "oe_takeoff_recognition_profile"
+BASIS = "oe_estimate_basis_document"
+
+
+async def changing(world: World) -> None:
+    """What the writes need: a session with elements, runs with proposals, scope items, a basis."""
+    await world.fill(
+        CAD,
+        session_id="cad-el",
+        user_id=world.people["ben"],
+        filename="haus.ifc",
+        file_format="ifc",
+        element_count=len(ELEMENTS),
+        project_id=APART,
+        is_permanent=False,
+        expires_at=datetime.now(UTC) + timedelta(days=30),
+        elements_data=json.dumps(ELEMENTS),
+        columns_metadata="{}",
+        created_at=START,
+    )
+    runs = {"mode": "pipeline", "user_id": world.people["ben"], "status": "review", "metadata": "{}"}
+    world.objects["run_id"] = await world.fill(RUN, project_id=APART, **runs)
+    world.objects["rooms_run"] = await world.fill(RUN, project_id=APART, **runs | {"mode": "rooms"})
+    world.objects["far_run"] = await world.fill(RUN, project_id=world.projects["foreign"], **runs)
+    for n, (value, confidence, status, unsure, linked) in enumerate(
+        (
+            (5, 0.9, "proposed", False, None),
+            (2, 0.4, "proposed", False, None),
+            (3, 0.8, "proposed", True, None),
+            (None, 0.9, "proposed", False, None),
+            (4, 0.9, "confirmed", False, None),
+            (4, 0.9, "rejected", False, None),
+            (1, 0.9, "proposed", False, "position"),
+        ),
+        1,
+    ):
+        metadata = {"ai_takeoff_run_id": world.objects["run_id"], "label": "Büro"} | (
+            {"unsure": True} if unsure else {}
+        )
+        world.objects[f"m{n}"] = await world.fill(
+            MEASURE,
+            project_id=APART,
+            type="area",
+            points="[]",
+            measurement_value=value,
+            measurement_unit="m2",
+            confidence=confidence,
+            review_status=status,
+            linked_boq_position_id=linked,
+            metadata=json.dumps(metadata),
+            created_at=START + timedelta(minutes=n),
+        )
+    for name, trade, zone, reason, who in (
+        ("item_id", "Masonry", "", " by the client ", "excluded"),
+        ("item_zone", "Drywall", "Attic", "later", "excluded"),
+        ("item_own", "Drywall", "", "", "own"),
+    ):
+        world.objects[name] = await world.fill(
+            SCOPE,
+            project_id=APART,
+            trade=trade,
+            zone=zone,
+            title=f"{trade} works",
+            unit="m2",
+            reason=reason,
+            responsibility=who,
+        )
+    await world.fill(PROFILE, key="compare_profile", name="Compare", data="{}")
+    for project, status in ((APART, "draft"), (world.projects["mine"], "final")):
+        await world.fill(
+            BASIS,
+            project_id=project,
+            title="LV basis",
+            status=status,
+            inclusions="[]",
+            exclusions=json.dumps([{"id": "keep", "text": "Gerüst"}]),
+            assumptions="[]",
+        )
+
+
 async def seed(world: World) -> None:
     """Nothing: the rows are only there while these cases run."""
 
@@ -77,11 +165,15 @@ async def arrive(world: World) -> None:
     await world.project_apart(APART)
     await sessions(world)
     await lines(world)
+    await changing(world)
 
 
 async def leave(world: World) -> None:
     await world.db.execute(f"DELETE FROM {CAD}")
-    await world.clear_apart(APART, BOQ)
+    await world.db.execute(f"DELETE FROM {PROFILE} WHERE key = 'compare_profile'")
+    await world.db.execute(f"DELETE FROM {RUN} WHERE id = $1", world.objects["far_run"])
+    await world.db.execute(f"DELETE FROM {BASIS} WHERE title = 'LV basis'")
+    await world.clear_apart(APART, BOQ, MEASURE, RUN, SCOPE)
     for bill in BILLS.values():
         await world.db.execute(f"DELETE FROM {BOQ} WHERE id = $1", bill)
 
@@ -99,8 +191,8 @@ EMPTY = [Case("no sessions", SESSIONS, check=lambda body: body == [])]
 CASES = [
     Case("sessions", SESSIONS, check=names("in-anns-project", "live", "kept")),
     Case("saved sessions", SESSIONS + "?saved_only=true", check=names("kept")),
-    Case("sessions of an administrator", SESSIONS, who="admin", check=lambda body: len(body) == 5),
-    Case("sessions of a project", SESSIONS + "?project_id={shared}", check=names("kept")),
+    Case("sessions of an administrator", SESSIONS, who="admin", check=lambda body: len(body) == 6),
+    Case("sessions of a project", SESSIONS + "?project_id={shared}", check=names("kept", "cad-el")),
     Case("sessions of another person", SESSIONS, who="stranger", check=names()),
     Case("sessions of a foreign project", SESSIONS + "?project_id={foreign}", expect=404),
     Case("sessions, no such id", SESSIONS + "?project_id=x", expect=400, by="python"),
@@ -117,3 +209,145 @@ CASES = [
     Case("bill lines, no sign-in", LINES + "{shared}", who=None, expect=401),
     Case("bill lines, a role without the permission", LINES + "{shared}", who="nobody", expect=403),
 ]
+
+
+COUNTS = f"{API}/cad-data/value-counts/"
+MEMBERS = f"{API}/cad-group/elements/"
+DESCRIBE = f"{API}/cad-data/describe/"
+AGGREGATE = f"{API}/cad-data/aggregate/"
+ITEM = f"{API}/scope/{{item_id}}/"
+COPY = f"{API}/scope/copy-exclusions/?project_id="
+PROFILES = f"{API}/ai-takeoff/profiles/"
+RUNS = f"{API}/ai-takeoff/runs/"
+ACCEPT, REJECT, UNDO = (RUNS + "{run_id}/" + name for name in ("accept", "reject", "undo"))
+
+
+def post(name: str, path: str, body=None, expect: int = 200, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+def says(**wanted):  # noqa: ANN003, ANN201
+    return lambda body: all(body[name] == value for name, value in wanted.items())
+
+
+def rows(measured: int, run: int = 0) -> dict[str, int]:
+    changed = {f"UPDATE {MEASURE}": measured} if measured else {}
+    return changed | ({f"UPDATE {RUN}": run} if run else {})
+
+
+def asked(**more) -> dict:  # noqa: ANN003
+    return {"session_id": "cad-el", **more}
+
+
+GONE = {f"DELETE {SCOPE}": 1}
+BY_CATEGORY = {"group_by": ["category"], "aggregations": {"volume": "sum", "count": "max"}}
+
+BODY = {
+    "POST " + COUNTS: asked(column="category"),
+    "POST " + MEMBERS: asked(group_key={"category": "Walls"}),
+    "POST " + DESCRIBE: asked(),
+    "POST " + AGGREGATE: asked(**BY_CATEGORY),
+    "POST " + f"{API}/ai-takeoff/runs/{{run_id}}/accept": {},
+    "POST " + f"{API}/ai-takeoff/runs/{{run_id}}/reject": {},
+}
+
+#: Copying exclusions also asks to write the basis of estimate; profiles belong to administrators.
+READERS = {
+    f"{API}/scope/copy-exclusions/": Reader(("ann", "ben", "moved_on", "estimator", "manager", "superuser")),
+    f"{PROFILES}{{key}}": ADMINS,
+}
+
+WRITES = [
+    post("value counts", COUNTS, asked(column="category"), check=says(total=4, null_count=0)),
+    post("value counts with gaps", COUNTS, asked(column="type name", limit=1), check=says(null_count=1)),
+    post("value counts of fractions", COUNTS, asked(column="volume"), check=says(non_null_total=3)),
+    post("value counts, no such column", COUNTS, asked(column="x"), 400, by="python"),
+    post("value counts, no such session", COUNTS, {"session_id": "nope", "column": "x"}, 404, by="python"),
+    post("value counts, an outsider", COUNTS, asked(column="category"), 404, who="stranger"),
+    post("value counts, German", COUNTS, asked(column="x"), 400, by="python", headers={"Accept-Language": "de"}),
+    post("value counts at once", COUNTS, asked(column="category"), together=3, statuses=(200,)),
+    post("elements of a group", MEMBERS, asked(group_key={"category": "Walls"}), check=says(total_elements=2)),
+    post("elements without a value", MEMBERS, asked(group_key={"category": "(empty)"}), check=says(total_elements=1)),
+    post("elements of everything", MEMBERS, asked(group_key={}), check=says(total_elements=4)),
+    post("elements of one's own session", MEMBERS, {"session_id": "live", "group_key": {}}),
+    post(
+        "elements of somebody else's session",
+        MEMBERS,
+        {"session_id": "live", "group_key": {}},
+        404,
+        who="ben",
+        by="python",
+    ),
+    post("elements, a number as key", MEMBERS, asked(group_key={"count": 1}), 422, by="python"),
+    post("description", DESCRIBE, asked(), check=says(total_elements=4, total_columns=6)),
+    post("description of nothing", DESCRIBE, {"session_id": "live"}, check=says(total_columns=0)),
+    post("description, expired", DESCRIBE, {"session_id": "expired"}, 410, by="python"),
+    post("aggregate", AGGREGATE, asked(**BY_CATEGORY), check=says(total_count=4)),
+    post(
+        "aggregate every function",
+        AGGREGATE,
+        asked(group_by=["type name", "flag"], aggregations={"volume": "AVG", "count": "min", "note": "count"}),
+    ),
+    post(
+        "aggregate, no such function",
+        AGGREGATE,
+        asked(group_by=["category"], aggregations={"volume": "p50"}),
+        400,
+        by="python",
+    ),
+    post("aggregate, no such column", AGGREGATE, asked(group_by=["x"], aggregations={}), 400, by="python"),
+    delete("take an item off", ITEM, leaves=GONE),
+    delete("take an item off twice", ITEM, again=404),
+    delete("take an unknown item off", f"{API}/scope/{UNKNOWN}/", 404, by="python", leaves={}),
+    delete("take an item off, German", f"{API}/scope/{UNKNOWN}/", 404, by="python", headers={"Accept-Language": "de"}),
+    delete("take an item off, an outsider", ITEM, 404, who="stranger", leaves={}),
+    delete("take an item off, a viewer", ITEM, 403, who="viewer", leaves={}),
+    post("copy exclusions", COPY + "{shared}", check=says(copied=2), leaves={f"UPDATE {BASIS}": 1}),
+    post("copy exclusions twice", COPY + "{shared}", again=200),
+    post("copy exclusions at once", COPY + "{shared}", together=3, statuses=(200,)),
+    post("copy exclusions into a final basis", COPY + "{mine}", None, 409, by="python", leaves={}),
+    post("copy exclusions without a basis", COPY + "{foreign}", None, 409, who="admin", by="python", leaves={}),
+    post("copy exclusions, an outsider", COPY + "{shared}", None, 404, who="stranger", leaves={}),
+    post("copy exclusions, a viewer", COPY + "{shared}", None, 403, who="viewer", by="python", leaves={}),
+    delete("delete a profile", PROFILES + "compare_profile", 200, who="admin", check=says(removed=True)),
+    delete("delete a profile that is not there", PROFILES + "nothing", 200, who="admin", leaves={}),
+    delete("delete a profile twice", PROFILES + "compare_profile", 200, who="admin", again=200),
+    delete("delete a profile at once", PROFILES + "compare_profile", 200, who="admin", together=3, statuses=(200,)),
+    delete("delete a profile as a manager", PROFILES + "compare_profile", 403, who="manager", leaves={}),
+    post("accept a run", ACCEPT, {}, check=says(confirmed=3, unsure_skipped=1, blocked=1), leaves=rows(3, 1)),
+    post("accept the confident", ACCEPT, {"min_confidence": 0.5}, check=says(confirmed=2, skipped=1)),
+    post(
+        "accept an unsure one by name",
+        ACCEPT,
+        {"measurement_ids": ["{m3}"], "acknowledge_unsure": True},
+        check=says(confirmed=1, skipped=4),
+        leaves=rows(1, 1),
+    ),
+    post("accept none of the named", ACCEPT, {"measurement_ids": ["{m5}"]}, check=says(confirmed=0), leaves={}),
+    post("accept a run twice", ACCEPT, {}, again=200),
+    post("accept, sure beyond one", ACCEPT, {"min_confidence": 2}, 422, by="python"),
+    post("reject a run", REJECT, {}, check=says(rejected=5), leaves=rows(5)),
+    post("reject one", REJECT, {"measurement_ids": ["{m1}"]}, check=says(rejected=1), leaves=rows(1)),
+    post("reject a run twice", REJECT, {}, again=200),
+    post("reject a run at once", REJECT, {}, together=3, statuses=(200,)),
+    post("undo a run", UNDO, check=says(undone=5, kept_linked=1), leaves=rows(5, 1)),
+    post("undo a run twice", UNDO, again=200),
+    post("undo a run at once", UNDO, together=3, statuses=(200,)),
+    *[
+        post(f"{name} {what}", path.replace("{run_id}", run), body, 404, who=who, leaves={})
+        for name, path, body in (("accept", ACCEPT, {}), ("reject", REJECT, {}), ("undo", UNDO, None))
+        for what, run, who in (
+            ("an unknown run", UNKNOWN, "ann"),
+            ("a run of rooms", "{rooms_run}", "ann"),
+            ("a run of a foreign project", "{far_run}", "ann"),
+            ("a run, an outsider", "{run_id}", "stranger"),
+        )
+    ],
+    post("undo an unknown run, German", f"{RUNS}{UNKNOWN}/undo", None, 404, headers={"Accept-Language": "de"}),
+    post("accept, a viewer", ACCEPT, {}, 403, who="viewer", leaves={}),
+]
+CASES += WRITES

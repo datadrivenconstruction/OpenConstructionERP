@@ -198,6 +198,7 @@ on:
       - "backend/app/modules/esg/**"
       - "backend/app/modules/estimate_archive/**"
       - "backend/app/modules/estimate_basis/**"
+      - "backend/app/modules/estimate_basis/models.py"
       - "backend/app/modules/estimate_checks/**"
       - "backend/app/modules/field_time/**"
       - "backend/app/modules/fieldreports/**"
