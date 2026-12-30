@@ -1,21 +1,33 @@
 //! Saved views of the issue list and the answers guests left on shared issues.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
 
+const VIEW: &str = "/api/v1/issues/views/{view_id}/";
+const ACKNOWLEDGE: &str = "/api/v1/issues/guest-responses/{response_id}/acknowledge/";
+
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("issues.read"), rule: Rule::Shared };
-    Module::new("issues").get("list_views", "/api/v1/issues/views/", read, State::On, list_views).get(
-        "list_guest_responses",
-        "/api/v1/issues/guest-responses/",
-        read,
-        State::On,
-        list_guest_responses,
-    )
+    let new = Access::ProjectInBody { permission: Some("issues.views.write"), rule: Rule::Shared };
+    let of_record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
+    let (view, answer) = (of_record("issues.views.write"), of_record("issues.respond_ack"));
+    Module::new("issues")
+        .get("list_views", "/api/v1/issues/views/", read, State::On, list_views)
+        .get("list_guest_responses", "/api/v1/issues/guest-responses/", read, State::On, list_guest_responses)
+        .write_body("create_view", Method::POST, "/api/v1/issues/views/", new, State::On, write::create)
+        .write_body("update_view", Method::PATCH, VIEW, view, State::On, write::update)
+        .write("delete_view", Method::DELETE, VIEW, view, State::On, write::delete)
+        .write("acknowledge_guest_response", Method::POST, ACKNOWLEDGE, answer, State::On, write::acknowledge)
 }
 
 #[derive(sqlx::FromRow)]
@@ -46,6 +58,23 @@ struct View {
     updated_at: String,
 }
 
+impl From<ViewRow> for View {
+    fn from(row: ViewRow) -> Self {
+        Self {
+            id: row.id,
+            project_id: row.project_id,
+            owner_id: row.owner_id,
+            name: row.name,
+            filters: row.filters.0,
+            sort: row.sort,
+            is_shared: row.is_shared,
+            is_mine: row.is_mine,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
+        }
+    }
+}
+
 async fn list_views(ctx: Ctx, user: Principal) -> Outcome {
     let rows: Vec<ViewRow> = sqlx::query_as(concat!(
         "SELECT v.id, v.project_id, v.owner_id, v.name, v.filters::text AS filters, v.sort, v.is_shared, ",
@@ -61,21 +90,7 @@ async fn list_views(ctx: Ctx, user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let views: Vec<View> = rows
-        .into_iter()
-        .map(|row| View {
-            id: row.id,
-            project_id: row.project_id,
-            owner_id: row.owner_id,
-            name: row.name,
-            filters: row.filters.0,
-            sort: row.sort,
-            is_shared: row.is_shared,
-            is_mine: row.is_mine,
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-        })
-        .collect();
+    let views: Vec<View> = rows.into_iter().map(View::from).collect();
     Reply::json(&views)
 }
 

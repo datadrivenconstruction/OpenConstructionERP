@@ -1223,6 +1223,7 @@ dependencies = [
 name = "oe-mod-catalog"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2065,8 +2066,10 @@ dependencies = [
 name = "oe-mod-issues"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 

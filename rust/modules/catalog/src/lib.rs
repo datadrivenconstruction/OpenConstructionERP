@@ -2,6 +2,9 @@
 //! everybody. The list, the regions and the counts are answered without sign-in too, which leaves
 //! the server no refusal to know them by, so they stay with Python.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, moment,
     stored::{Id, Record, Stored, failed},
@@ -13,13 +16,17 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let any = Access::NoProject { permission: None, reason: "the catalogue belongs to no project" };
-    Module::new("catalog").get("used_by", "/api/v1/catalog/{resource_id}/used-by/", any, State::On, used_by).get(
-        "get_resource",
-        "/api/v1/catalog/{resource_id}",
-        any,
-        State::On,
-        get_resource,
-    )
+    let writes = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the catalogue belongs to no project",
+    };
+    let (tax, region) = ("/api/v1/catalog/{resource_id}/tax/", "/api/v1/catalog/region/{region}");
+    let (create, delete) = (writes("catalog.create"), writes("catalog.delete"));
+    Module::new("catalog")
+        .get("used_by", "/api/v1/catalog/{resource_id}/used-by/", any, State::On, used_by)
+        .get("get_resource", "/api/v1/catalog/{resource_id}", any, State::On, get_resource)
+        .write_body("update_catalog_resource_tax", Method::PATCH, tax, create, State::On, write::tax)
+        .write("delete_catalog_region", Method::DELETE, region, delete, State::On, write::delete_region)
 }
 
 #[derive(Serialize, FromRow)]
@@ -90,6 +97,8 @@ macro_rules! resources {
         )
     };
 }
+
+use resources;
 
 #[derive(Serialize, FromRow)]
 struct Using {

@@ -1,7 +1,8 @@
-"""The resource catalogue: one resource and the cost items that use it."""
+"""The resource catalogue: one resource, the cost items that use it, its tax profile and the removal of a region."""
 
 import json
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from kit import Case, World
 
@@ -9,6 +10,7 @@ ROOT = "/api/v1/catalog/"
 ONE, USED = ROOT + "{resource_full}", ROOT + "{resource_full}/used-by/"
 
 TABLES = ["oe_catalog_resource", "oe_costs_item"]
+BODY = {"/api/v1/catalog/{resource_id}/tax/": {"tax_code": "VAT", "tax_rate": "19.0"}}
 # Every count below is different and every usage count is its own, so no order is left open.
 KINDS = ["material"] * 9 + ["labor"] * 5 + ["equipment"] * 3 + ["operator"]
 PRICES = ("0", "0.00", "12.50", "1000", "-3.5", "0.000001", "123456.789")
@@ -81,6 +83,58 @@ async def seed(world: World) -> None:
     )
 
 
+CHANGED = {"UPDATE oe_catalog_resource": 1}
+REGION = ROOT + "region/"
+
+
+def tax(name: str, body: Any, expect: int = 200, path: str = ONE + "/tax/", **how: Any) -> Case:
+    how.setdefault("leaves", CHANGED if expect == 200 else {})
+    return Case(name, path, method="PATCH", expect=expect, body=body, **how)
+
+
+def remove(name: str, region: str, rows: int, **how: Any) -> Case:
+    how.setdefault("leaves", {"DELETE oe_catalog_resource": rows} if rows else {})
+    how.setdefault("check", lambda body: body["deleted"] == rows)
+    return Case(name, REGION + region, method="DELETE", **{"who": "manager", **how})
+
+
+EVERY = {
+    "tax_code": " VAT ",
+    "tax_rate": "007.50",
+    "tax_status": "taxable",
+    "price_includes_tax": True,
+    "input_tax_treatment": "recoverable",
+}
+
+WRITES = [
+    tax("every field", EVERY, check=lambda b: (b["tax_code"], b["tax_rate"]) == ("VAT", "7.50")),
+    tax("nothing sent clears all", {}, check=lambda b: b["tax_code"] is None and b["tax_rate"] is None),
+    tax("nulls", dict.fromkeys(EVERY)),
+    tax("blank texts", {"tax_code": "  ", "tax_rate": " "}, check=lambda b: b["tax_code"] is None),
+    tax("a rate as a number", {"tax_rate": 18}, check=lambda b: b["tax_rate"] == "18"),
+    tax("a rate as a fraction", {"tax_rate": 18.0}, check=lambda b: b["tax_rate"] == "18.0"),
+    tax("the highest rate", {"tax_rate": "100.00"}),
+    tax("a field nobody knows", {"colour": "red"}),
+    tax("too high a rate", {"tax_rate": "100.01"}, 422, by="python"),
+    tax("a negative rate", {"tax_rate": -1}, 422, by="python"),
+    tax("a rate that is a word", {"tax_rate": "much"}, 422, by="python"),
+    tax("a long code", {"tax_code": "x" * 51}, 422, by="python"),
+    tax("another status", {"tax_status": "free"}, 422, by="python"),
+    tax("a flag that is a text", {"price_includes_tax": "true"}, by="python"),
+    tax("an unknown resource", {}, 404, ROOT + "{none}/tax/"),
+    tax("an unknown resource, German", {}, 404, ROOT + "{none}/tax/", headers={"Accept-Language": "de"}),
+    tax("an unknown resource and a bad body", {"tax_rate": -1}, 422, ROOT + "{none}/tax/", by="python"),
+    tax("a viewer", {}, 403, who="viewer"),
+    tax("sent twice", {"tax_code": "A"}, again=200),
+    tax("sent four times at once", {"tax_code": "A"}, together=4),
+    remove("a region", "DE_BERLIN", 8),
+    remove("another region", "RU_MOSCOW", 6),
+    remove("a region nobody has", "XX_NONE", 0),
+    remove("a region in other letters", "de_berlin", 0),
+    Case("an editor may not remove", REGION + "DE_BERLIN", method="DELETE", who="ann", expect=403, leaves={}),
+    remove("removed twice", "DE_BERLIN", 8, again=200, check=None),
+]
+
 EMPTY = [Case("one, no rows", ONE, expect=404, by="python")]
 
 CASES = [
@@ -95,4 +149,5 @@ CASES = [
     Case("used by nothing", ROOT + "{resource_4}/used-by/", check=lambda b: b["total"] == 0),
     Case("used by, unknown id", ROOT + "{none}/used-by/", expect=404, by="python"),
     Case("used by, limit too high", USED + "?limit=501", expect=422, by="python"),
+    *WRITES,
 ]
