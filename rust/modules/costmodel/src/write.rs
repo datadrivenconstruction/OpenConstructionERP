@@ -71,7 +71,7 @@ async fn project_of(
     Ok(project)
 }
 
-const LINE_PROJECT: &str = "SELECT project_id FROM oe_costmodel_cost_line WHERE id = $1 FOR UPDATE";
+const LINE_PROJECT: &str = "SELECT project_id FROM oe_costmodel_cost_line WHERE id = $1 FOR NO KEY UPDATE";
 
 pub struct LineChange {
     account: Option<Option<String>>,
@@ -306,7 +306,7 @@ pub async fn update_control_account(
     mut change: Change,
 ) -> Result<Written, Stop> {
     let id = ctx.id("account_id")?;
-    let sql = "SELECT project_id FROM oe_costmodel_control_account WHERE id = $1 FOR UPDATE";
+    let sql = "SELECT project_id FROM oe_costmodel_control_account WHERE id = $1 FOR NO KEY UPDATE";
     let project = project_of(&ctx, &user, &mut change, sql, id, "Control account not found").await?;
     let mut held = account(&mut change, id).await?;
     let mut update = Update::new(ACCOUNTS);
