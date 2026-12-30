@@ -4457,9 +4457,10 @@ def create_app() -> FastAPI:
 
     async def _boot_behind_open_port() -> None:
         from app.core.boot_state import boot_state as _boot_state
+        from app.core.gc_tuning import collector_for_server_boot
 
         try:
-            with _heartbeat_through_startup():
+            with _heartbeat_through_startup(), collector_for_server_boot():
                 await _startup_impl()
         except asyncio.CancelledError:
             raise
