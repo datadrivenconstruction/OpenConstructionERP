@@ -154,6 +154,7 @@ async def seed(world: World) -> None:
     await notice(shared, 5, "withdrawn", kind="stop_work_order", recipient_name="Ärger & Co")
     hidden = await notice(foreign, 6, "issued")
     await remark(foreign, hidden, 1, due_date=date(2026, 4, 1))
+    await notice(world.projects["company"], 9, "issued")
     citing = await notice(mine, 7, "issued", notice_number="DN-003", recipient_name="Aa")
     await remark(mine, citing, 1, source_type="ncr", source_id=ncr[2], due_date=date(2099, 1, 1))
     for number in range(min(world.scale // 10, 400)):
@@ -175,7 +176,16 @@ CASES = [
     Case("notices", ROOT + P, check=lambda body: body["total"] == 5 and body["items"][3]["is_overdue"]),
     Case("notices everywhere", ROOT, check=lambda body: body["total"] > 5),
     Case("notices everywhere, administrator", ROOT, who="admin"),
-    Case("notices everywhere, member of the company", ROOT, who="clerk", check=lambda body: body["total"] > 6),
+    # Projects without a company belong to the default one, which is the clerk's; "company" has another.
+    Case(
+        "notices everywhere, member of the default company",
+        ROOT,
+        who="clerk",
+        check=lambda body: (
+            {row["subject"] for row in body["items"]} >= {f"Mangel {day}" for day in range(1, 8)}
+            and all(row["subject"] != "Mangel 9" for row in body["items"])
+        ),
+    ),
     Case("notices everywhere, stranger", ROOT, who="stranger", check=lambda body: body["total"] == 0),
     Case("notices of a foreign project", ROOT + P, who="stranger", expect=404),
     Case("closed notices", ROOT + P + "&status=closed", check=lambda body: body["total"] == 2),
