@@ -150,6 +150,34 @@ async def test_an_unreadable_row_does_not_stop_the_others(engine):
     assert await backlog(engine) == {"stuck": 1, "overdue": 0}
 
 
+@pytest.mark.parametrize("payload", ["null", "{}"])
+async def test_an_event_without_data_reaches_a_subscriber_as_an_empty_dict(engine, payload):
+    seen = []
+
+    async def handler(event: Event) -> None:
+        seen.append(event.data)
+
+    await put(engine, 1)
+    async with engine.begin() as conn:
+        await conn.execute(text(f"UPDATE {OutboxEvent.__tablename__} SET payload = :payload"), {"payload": payload})
+    outbox, _ = consumer(engine, handler)
+    await outbox.run()
+    assert seen == [{}]
+    assert await rows(engine) == []
+
+
+async def test_a_payload_that_is_no_object_is_set_aside(engine):
+    seen = []
+    await put(engine, 1)
+    async with engine.begin() as conn:
+        await conn.execute(text(f"UPDATE {OutboxEvent.__tablename__} SET payload = '[1]'"))
+    outbox, _ = consumer(engine, recorder("h", seen))
+    await outbox.run()
+    assert seen == []
+    [stuck] = await rows(engine)
+    assert "not an object" in stuck.last_error
+
+
 async def test_after_a_crash_no_subscriber_runs_a_second_time(engine):
     seen = []
     reached = asyncio.Event()
@@ -185,7 +213,34 @@ async def test_two_consumers_deliver_once(engine):
     first, _ = consumer(engine, recorder("h", seen))
     second, _ = consumer(engine, recorder("h", seen))
     await asyncio.gather(first.run(), second.run())
+    first.stop()
+    second.stop()
     assert sorted(seen) == [("h", number) for number in range(12)]
+
+
+async def test_a_consumer_that_found_the_lock_taken_looks_again(engine, monkeypatch):
+    monkeypatch.setattr(event_outbox, "LOCKED_SECONDS", 0.05)
+    seen = []
+    delivered = asyncio.Event()
+
+    async def handler(event: Event) -> None:
+        seen.append(event.data["number"])
+        delivered.set()
+
+    await put(engine, 1)
+    outbox, _ = consumer(engine, handler)
+    async with engine.connect() as other:
+        await other.execute(text("SELECT pg_advisory_lock(:key)"), {"key": event_outbox._LOCK_KEY})
+        await outbox.run()
+        assert seen == []
+        assert outbox._timer is not None
+        await other.execute(text("SELECT pg_advisory_unlock(:key)"), {"key": event_outbox._LOCK_KEY})
+    # Nobody wakes it a second time.
+    await asyncio.wait_for(delivered.wait(), 20)
+    await outbox._task
+    outbox.stop()
+    assert seen == [1]
+    assert await rows(engine) == []
 
 
 async def test_a_consumer_that_lost_its_lock_stops_before_the_next_subscriber(engine):

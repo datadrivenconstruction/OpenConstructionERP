@@ -39,6 +39,8 @@ BACKOFF_SECONDS: tuple[int, ...] = (2, 10, 60, 300)
 #: How many objects are served side by side.
 PARALLEL = 4
 OVERDUE_MINUTES = 10
+#: Look again after this when another process delivers: a row may arrive after its last look.
+LOCKED_SECONDS = 1.0
 #: The value of the ``X-OE-Front`` header that wakes the consumer.
 WAKE = "outbox"
 _LOCK_KEY = 0x6F655F6F757462  # "oe_outb"
@@ -213,7 +215,7 @@ class OutboxConsumer:
         self._task = Context().run(_log_failures, self.run(), name="event outbox")
 
     async def run(self) -> None:
-        """Deliver until nothing is due, then set a timer for the next retry."""
+        """Deliver until nothing is due, then set a timer for the next look."""
         while True:
             self._again = False
             pause = await self._drain()
@@ -226,7 +228,7 @@ class OutboxConsumer:
                 return
 
     async def _drain(self) -> float | None:
-        """Deliver what is due. Returns the seconds until the next retry."""
+        """Deliver what is due. Returns the seconds until the next look, if one is needed."""
         engine = self._given_engine
         if engine is None:
             from app.database import engine
@@ -237,7 +239,7 @@ class OutboxConsumer:
             if not await conn.scalar(_WAITING):
                 return None
             if not await conn.scalar(text("SELECT pg_try_advisory_lock(:key)"), {"key": _LOCK_KEY}):
-                return None
+                return LOCKED_SECONDS
             try:
                 await self._deliver_ready(_Connection(conn))
                 pause = await conn.scalar(_NEXT)
@@ -282,7 +284,10 @@ class OutboxConsumer:
             source_module=row.source_module,
         )
         try:
-            event.data = json.loads(row.payload)
+            # The bus gives a subscriber an empty dict when a publisher sent nothing.
+            event.data = json.loads(row.payload) or {}
+            if not isinstance(event.data, dict):
+                raise TypeError("the payload is not an object")
             context = json.loads(row.context)
             set_locale(context.pop("locale", None) or "en")
             set_audit_context(AuditContext(**context))
