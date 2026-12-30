@@ -40,8 +40,10 @@ mod revenue;
 mod sales;
 mod screens;
 mod write_choices;
+mod write_contracts;
 mod write_house;
 mod write_inventory;
+mod write_ledger;
 mod write_people;
 
 /// Whether the record `$1`, which hangs off a record of a development, is of a project of the
@@ -109,6 +111,8 @@ mod of {
     pub const ESCROW_ACCOUNT: &str = direct!("oe_property_dev_escrow_account");
     pub const PRICE_MATRIX: &str = direct!("oe_property_dev_price_matrix");
     pub const PRICE_LIST: &str = direct!("oe_property_dev_price_list");
+    pub const PRICING_RULE: &str =
+        through!("oe_property_dev_pricing_rule", "oe_property_dev_price_list", "price_list_id");
     pub const VARIANT: &str =
         through!("oe_property_dev_house_type_variant", "oe_property_dev_house_type", "house_type_id");
     pub const OPTION: &str = through!("oe_property_dev_buyer_option", "oe_property_dev_buyer_option_group", "group_id");
@@ -130,6 +134,10 @@ mod of {
     pub const INSTALMENT: &str = on_a_plot!(
         "oe_property_dev_instalment x JOIN oe_property_dev_payment_schedule i ON i.id = x.schedule_id \
          JOIN oe_property_dev_sales_contract s ON s.id = i.sales_contract_id \
+         JOIN oe_property_dev_plot l ON l.id = s.plot_id"
+    );
+    pub const CONTRACT_PARTY: &str = on_a_plot!(
+        "oe_property_dev_contract_party x JOIN oe_property_dev_sales_contract s ON s.id = x.sales_contract_id \
          JOIN oe_property_dev_plot l ON l.id = s.plot_id"
     );
     pub const SNAG: &str = on_a_plot!(
@@ -224,5 +232,6 @@ pub fn module() -> Module {
     let module = screens::declare(pricing::declare(money::declare(registers::declare(module))));
     let module = boards::declare(offers::declare(revenue::declare(sales::declare(journey::declare(module)))));
     let module = write_inventory::declare(brokers::declare(module));
-    write_house::declare(write_people::declare(write_choices::declare(module)))
+    let module = write_house::declare(write_people::declare(write_choices::declare(module)));
+    write_ledger::declare(write_contracts::declare(module))
 }

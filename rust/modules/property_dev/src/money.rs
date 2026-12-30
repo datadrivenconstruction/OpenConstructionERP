@@ -10,13 +10,14 @@ use sqlx::{FromRow, postgres::PgRow};
 
 use crate::{READ, allowed, fetch, listed, of, one, record, records::*, registers::all, text, under, wanted};
 
-const RESERVATION: &str = all!(reservation_response, "oe_property_dev_reservation", "WHERE t.id = $1");
+pub(crate) const RESERVATION: &str = all!(reservation_response, "oe_property_dev_reservation", "WHERE t.id = $1");
 const RESERVATIONS: &str = all!(reservation_response, "oe_property_dev_reservation", "");
-const CONTRACT: &str = all!(sales_contract_response, "oe_property_dev_sales_contract", "WHERE t.id = $1");
+pub(crate) const CONTRACT: &str = all!(sales_contract_response, "oe_property_dev_sales_contract", "WHERE t.id = $1");
 const CONTRACTS: &str = all!(sales_contract_response, "oe_property_dev_sales_contract", "");
 const CONTRACTS_OF_A_DEVELOPMENT: &str =
     all!(sales_contract_response, "oe_property_dev_sales_contract", "JOIN oe_property_dev_plot l ON l.id = t.plot_id");
-const SCHEDULE: &str = all!(payment_schedule_response, "oe_property_dev_payment_schedule", "WHERE t.id = $1");
+pub(crate) const SCHEDULE: &str =
+    all!(payment_schedule_response, "oe_property_dev_payment_schedule", "WHERE t.id = $1");
 const SCHEDULES: &str = all!(payment_schedule_response, "oe_property_dev_payment_schedule", "");
 const SCHEDULES_OF_A_DEVELOPMENT: &str = all!(
     payment_schedule_response,
@@ -24,7 +25,7 @@ const SCHEDULES_OF_A_DEVELOPMENT: &str = all!(
     "JOIN oe_property_dev_sales_contract s ON s.id = t.sales_contract_id \
      JOIN oe_property_dev_plot l ON l.id = s.plot_id"
 );
-const INSTALMENT: &str = all!(instalment_response, "oe_property_dev_instalment", "WHERE t.id = $1");
+pub(crate) const INSTALMENT: &str = all!(instalment_response, "oe_property_dev_instalment", "WHERE t.id = $1");
 const INSTALMENTS: &str = all!(instalment_response, "oe_property_dev_instalment", "");
 const INSTALMENTS_OF_A_CONTRACT: &str = all!(
     instalment_response,
@@ -65,13 +66,14 @@ const AGREEMENTS_ON_A_DAY: &str = all!(
      AND (t.effective_to IS NULL OR t.effective_to >= $2) ORDER BY t.created_at, t.id"
 );
 const ACCRUALS: &str = all!(commission_accrual_response, "oe_property_dev_commission_accrual", "");
-const ACCOUNT: &str = all!(escrow_account_response, "oe_property_dev_escrow_account", "WHERE t.id = $1");
+pub(crate) const ACCOUNT: &str = all!(escrow_account_response, "oe_property_dev_escrow_account", "WHERE t.id = $1");
 const ACCOUNTS: &str = all!(
     escrow_account_response,
     "oe_property_dev_escrow_account",
     "WHERE t.development_id = $1 ORDER BY t.currency, t.regulator_ref, t.id"
 );
-const TRANSACTION: &str = all!(escrow_transaction_response, "oe_property_dev_escrow_transaction", "WHERE t.id = $1");
+pub(crate) const TRANSACTION: &str =
+    all!(escrow_transaction_response, "oe_property_dev_escrow_transaction", "WHERE t.id = $1");
 const TRANSACTIONS: &str = all!(
     escrow_transaction_response,
     "oe_property_dev_escrow_transaction",

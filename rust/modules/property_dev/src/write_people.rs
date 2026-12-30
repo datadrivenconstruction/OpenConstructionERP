@@ -429,7 +429,7 @@ async fn delete_buyer(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
 // Leads. One of no development is Python's: the check below does not find it.
 
 /// `_strict_currency_validator`
-fn iso_currency(value: &Value) -> Option<String> {
+pub(crate) fn iso_currency(value: &Value) -> Option<String> {
     let text = stripped(0, 8)(value)?;
     let code = text.len() == 3 && text.bytes().all(|byte| byte.is_ascii_alphabetic());
     (text.is_empty() || code).then(|| text.to_ascii_uppercase())

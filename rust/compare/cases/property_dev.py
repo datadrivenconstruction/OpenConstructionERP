@@ -536,6 +536,7 @@ async def seed(world: World) -> None:
     )
     await add(
         "contract_party",
+        "party",
         sales_contract_id=ids["contract"],
         buyer_id=ids["buyer"],
         ownership_pct=Decimal("60.00"),
@@ -636,6 +637,7 @@ async def seed(world: World) -> None:
     ):
         await add(
             "pricing_rule",
+            "rule" if name == "later" else "",
             price_list_id=ids["price_list"],
             name=name,
             priority=priority,
@@ -2450,4 +2452,252 @@ CASES += [
     stays("a lead moved to others", "PATCH", "leads/{spare_lead}", {"development_id": "{far_dev}"}),
     stays("a lead changed by a stranger", "PATCH", "leads/{lead}", {"notes": "n"}, 404, "stranger"),
     *rest("DELETE", "one", "leads/{spare_lead}", "lead", again=404),
+]
+
+
+# ── Writes of contracts and of the ledger ────────────────────────────────
+
+
+async def a_matched_transaction(world: World) -> None:
+    await world.db.execute(
+        f"UPDATE {PREFIX}escrow_transaction SET reconciliation_state = 'matched' WHERE id = $1",
+        world.objects["transaction"],
+    )
+
+
+async def every_contract_a_draft(world: World) -> None:
+    await world.db.execute(f"UPDATE {PREFIX}sales_contract SET status = 'draft'")
+
+
+async def no_schedule(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {PREFIX}payment_schedule")
+
+
+_SCHEDULE = {
+    "sales_contract_id": "{contract}",
+    "currency": "eur",
+    "total_amount": "100000.005",
+    "late_fee_pct": "1.005",
+    "grace_period_days": 14,
+    "metadata": {"n": 1},
+}
+_INSTALMENT = {
+    "schedule_id": "{schedule}",
+    "sequence": 3,
+    "milestone_label": " Rohbau ",
+    "milestone_event": "shell",
+    "due_date": "2027-01-31",
+    "amount": "2500.005",
+    "invoice_ref": "R-1",
+    "metadata": {"n": 1},
+}
+_ACCOUNT = {
+    "development_id": "{dev}",
+    "regulator_ref": "maharera",
+    "regulator_account_number": "A-1",
+    "bank_name": "Bank",
+    "iban": " de89 3704 0044 0532 0130 00 ",
+    "swift_bic": "COBADEFF",
+    "currency": "eur",
+    "opened_at": "2026-01-01",
+    "is_active": False,
+    "metadata": {"n": 1},
+}
+_LIST = {
+    "name": " Herbst ",
+    "effective_from": "2026-09-01",
+    "effective_to": "2026-12-31",
+    "currency": "eur",
+    "notes": "n",
+    "entries": [{"plot_id": "{p3}", "base_price": "100000.005"}, {"plot_id": "{p4}", "base_price": 0}],
+    "rules": [],
+}
+_RULE = {
+    "name": "Fr\u00fch",
+    "rule_type": "early_bird",
+    "condition_json": {"before": "2027-01-01"},
+    "adjustment_pct": "-2.5005",
+    "adjustment_fixed": "10.005",
+    "priority": 5,
+    "active": False,
+    "effective_from": "2026-01-01",
+    "effective_to": "2026-12-31",
+    "max_uses": 3,
+}
+_RULES = "price-lists/{price_list}/rules/"
+_PAY = "payment-schedules/"
+
+BODY |= {
+    f"PATCH {ROOT}contract-parties/{{party_id}}": {"signing_order": 3},
+    f"PATCH {ROOT}reservations/{{r_id}}": {"cooling_off_days": 3},
+    f"PATCH {ROOT}sales-contracts/{{spa_id}}": {"language": "de"},
+    f"POST {ROOT}payment-schedules/": {"sales_contract_id": "{contract}", "currency": "EUR", "total_amount": 1},
+    f"PATCH {ROOT}payment-schedules/{{schedule_id}}": {"grace_period_days": 3},
+    f"POST {ROOT}instalments/": {"schedule_id": "{schedule}", "sequence": 3, "amount": 1},
+    f"PATCH {ROOT}instalments/{{ins_id}}": {"milestone_label": "x"},
+    f"POST {ROOT}escrow-accounts/": without(_ACCOUNT, "iban"),
+    f"PATCH {ROOT}escrow-accounts/{{account_id}}": {"bank_name": "x"},
+    f"PATCH {ROOT}escrow-transactions/{{tx_id}}": {"bank_reference": "x"},
+    f"POST {ROOT}developments/{{dev_id}}/price-lists/": without(_LIST, "entries"),
+    f"PATCH {ROOT}price-lists/{{price_list_id}}": {"name": "x"},
+    f"POST {ROOT}price-lists/{{price_list_id}}/rules/": _RULE,
+    f"PATCH {ROOT}price-lists/{{price_list_id}}/rules/{{rule_id}}": {"priority": 7},
+}
+
+CASES += [
+    # Contract parties.
+    *rest(
+        "PATCH",
+        "every field",
+        "contract-parties/{party}",
+        "contract_party",
+        {
+            "ownership_pct": "59.995",
+            "party_role": "co_owner",
+            "signing_order": 4,
+            "signed_at": "2026-05-06T07:08:09+02:00",
+            "signature_ref": "s",
+            "metadata": {"a": 1},
+        },
+    ),
+    stays("shares above the whole", "PATCH", "contract-parties/{party}", {"ownership_pct": "60.01"}, 422),
+    stays("a share of null", "PATCH", "contract-parties/{party}", {"ownership_pct": None}),
+    # Reservations.
+    *rest(
+        "PATCH",
+        "every field",
+        "reservations/{reservation}",
+        "reservation",
+        {"expires_at": "2027-01-01", "cooling_off_days": 90, "metadata": {"a": 1}},
+    ),
+    stays("a cooling off too long", "PATCH", "reservations/{reservation}", {"cooling_off_days": 91}, 422),
+    # Sales contracts.
+    *rest(
+        "PATCH",
+        "every field",
+        "sales-contracts/{contract}",
+        "sales_contract",
+        {
+            "signing_date": "2026-05-01",
+            "governing_law": "DE",
+            "language": "de",
+            "total_price_breakdown": {"base": "1", "extra": [1.5]},
+            "total_value": "10.005",
+            "currency": "chf",
+            "e_sign_envelope_id": "e",
+            "terms_version": "v2",
+            "metadata": {"a": 1},
+        },
+    ),
+    stays("a signed contract is read only", "PATCH", "sales-contracts/{contract2}", {"language": "de"}, 409),
+    stays("a signed contract stays", "DELETE", "sales-contracts/{contract2}", None, 409, "manager"),
+    act(
+        "a draft with no money goes",
+        "sales-contracts/{contract2}",
+        {"DELETE sales_contract": 1, "DELETE payment_schedule": 1},
+        method="DELETE",
+        who="manager",
+        expect=204,
+        before=every_contract_a_draft,
+        again=404,
+    ),
+    stays("a contract with money paid stays", "DELETE", "sales-contracts/{contract}", None, 409, "manager"),
+    # Payment schedules.
+    write("POST", "every field", ROOT + _PAY, "payment_schedule", _SCHEDULE, before=no_schedule),
+    stays("a second schedule", "POST", _PAY, _SCHEDULE, 409),
+    stays("a schedule in no currency", "POST", _PAY, {**_SCHEDULE, "currency": "E1"}, 422),
+    *rest(
+        "PATCH",
+        "every field",
+        _PAY + "{schedule}",
+        "payment_schedule",
+        {"late_fee_pct": "100", "grace_period_days": 365, "metadata": {"a": 1}},
+    ),
+    write("POST", "suspended", ROOT + _PAY + "{schedule}/suspend", "payment_schedule", expect=200, leaves=None),
+    stays("a schedule suspended by a stranger", "POST", _PAY + "{schedule}/suspend", None, 404, "stranger"),
+    # Instalments.
+    write("POST", "every field", ROOT + "instalments/", "instalment", _INSTALMENT),
+    stays("an instalment with a taken place", "POST", "instalments/", {**_INSTALMENT, "sequence": 1}),
+    stays("an instalment below nothing", "POST", "instalments/", {**_INSTALMENT, "amount": -1}, 422),
+    *rest(
+        "PATCH",
+        "every field",
+        "instalments/{instalment}",
+        "instalment",
+        without(_INSTALMENT, "schedule_id", "sequence"),
+    ),
+    # Escrow.
+    write("POST", "every field", ROOT + "escrow-accounts/", "escrow_account", _ACCOUNT),
+    stays("an account with no IBAN", "POST", "escrow-accounts/", {**_ACCOUNT, "iban": "DE1"}, 422),
+    stays("an account of others", "POST", "escrow-accounts/", {**_ACCOUNT, "development_id": "{far_dev}"}, 404),
+    *rest(
+        "PATCH",
+        "every field",
+        "escrow-accounts/{account}",
+        "escrow_account",
+        {**without(_ACCOUNT, "development_id", "regulator_ref", "currency", "opened_at"), "closed_at": "2026-02-01"},
+    ),
+    *rest("DELETE", "empty", "escrow-accounts/{empty_account}", "escrow_account", again=404),
+    Case(
+        "an account with a matched transaction stays",
+        ROOT + "escrow-accounts/{account}",
+        method="DELETE",
+        who="manager",
+        expect=409,
+        by="python",
+        leaves={},
+        before=a_matched_transaction,
+    ),
+    *rest(
+        "PATCH",
+        "every field",
+        "escrow-transactions/{transaction}",
+        "escrow_transaction",
+        {"source_reference": "s", "bank_reference": "b", "metadata": {"a": 1}},
+    ),
+    *rest("DELETE", "unmatched", "escrow-transactions/{transaction}", "escrow_transaction", again=404),
+    Case(
+        "a matched transaction stays",
+        ROOT + "escrow-transactions/{transaction}",
+        method="DELETE",
+        who="manager",
+        expect=409,
+        by="python",
+        leaves={},
+        before=a_matched_transaction,
+    ),
+    # Price lists and rules.
+    act(
+        "a price list with its prices",
+        "developments/{dev}/price-lists/",
+        {"INSERT price_list": 1, "INSERT price_list_entry": 2},
+        _LIST,
+        expect=201,
+    ),
+    stays(
+        "a price for a unit of others",
+        "POST",
+        "developments/{dev}/price-lists/",
+        {**_LIST, "entries": [{"plot_id": "{far_plot}", "base_price": 1}]},
+        422,
+    ),
+    stays("a price list with rules", "POST", "developments/{dev}/price-lists/", {**_LIST, "rules": [_RULE]}),
+    *rest(
+        "PATCH",
+        "every field",
+        "price-lists/{price_list}",
+        "price_list",
+        without(_LIST, "entries", "rules"),
+    ),
+    write("POST", "every field", ROOT + _RULES, "pricing_rule", _RULE),
+    stays("an early bird with no day", "POST", _RULES, {**_RULE, "condition_json": {}}, 422),
+    stays(
+        "a bulk buy of one",
+        "POST",
+        _RULES,
+        {**_RULE, "rule_type": "bulk_buy", "condition_json": {"min_plots": 1}},
+        422,
+    ),
+    *rest("PATCH", "every field", _RULES + "{rule}", "pricing_rule", _RULE),
+    *rest("DELETE", "one", _RULES + "{rule}", "pricing_rule", again=404),
 ]
