@@ -112,6 +112,7 @@ on:
       - "backend/app/modules/qms/**"
       - "backend/app/modules/quality_concept/**"
       - "backend/app/modules/rebar_schedule/**"
+      - "backend/app/modules/requirements/**"
       - "backend/app/modules/requirements/models.py"
       - "backend/app/modules/resources/**"
       - "backend/app/modules/resources/models.py"
