@@ -16,21 +16,14 @@ struct Status {
     unindexed_regions: [(); 0],
 }
 
-/// Cost items a caller may read, with the user as `$1` and whether it is an administrator as `$2`.
-macro_rules! visible {
-    () => {
-        "(catalog_id IS NULL OR $2 OR catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = $1))"
-    };
-}
-
 const COUNTS: &str = concat!(
-    "SELECT (SELECT count(*) FROM oe_cost_item_resource), (SELECT count(*) FROM oe_costs_item WHERE ",
-    visible!(),
+    "SELECT (SELECT count(*) FROM oe_cost_item_resource), (SELECT count(*) FROM oe_costs_item i WHERE ",
+    oe_core::visible_costs!("i", "$1", "$2"),
     ")"
 );
 const LEFT_OUT: &str = concat!(
-    "SELECT EXISTS (SELECT region FROM oe_costs_item WHERE region <> '' AND ",
-    visible!(),
+    "SELECT EXISTS (SELECT i.region FROM oe_costs_item i WHERE i.region <> '' AND ",
+    oe_core::visible_costs!("i", "$1", "$2"),
     " EXCEPT SELECT region FROM oe_cost_item_resource)"
 );
 
