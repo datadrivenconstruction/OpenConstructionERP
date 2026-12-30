@@ -1527,6 +1527,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-design_management"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-design_options"
 version = "0.1.0"
 dependencies = [
@@ -3075,6 +3085,7 @@ dependencies = [
  "oe-mod-deadlines",
  "oe-mod-defects_liability",
  "oe-mod-delivery_model",
+ "oe-mod-design_management",
  "oe-mod-design_options",
  "oe-mod-dispatch",
  "oe-mod-doc_assistant",

@@ -156,6 +156,65 @@ async def registers(world: World, name: str) -> None:
         )
 
 
+async def bill(world: World) -> None:
+    """A second bill with a section, a position below another and numbers written in other ways."""
+    project = world.projects["shared"]
+    boq = await world.add(
+        "oe_boq_boq", project_id=project, name="LV 2", description="", status="draft", is_locked=False, metadata="{}"
+    )
+    rows: dict[str, str] = {}
+    for n, (key, unit, quantity, rate, above) in enumerate(
+        (
+            ("head", "section", "", "", None),
+            ("top", "m2", "1", "1", None),
+            ("part", "m2", "007.50", "0.10", "top"),
+            ("short", "m2", "0.000", "-3", None),
+            ("blank", "m", " ", "12.3456", None),
+        )
+    ):
+        rows[key] = await world.add(
+            "oe_boq_position",
+            boq_id=boq,
+            parent_id=rows.get(above or ""),
+            ordinal=f"09.{n}",
+            description=f"Wand {key} Ärger",
+            unit=unit,
+            quantity=quantity,
+            unit_rate=rate,
+            total="0",
+            classification="{}",
+            source="manual",
+            cad_element_ids="[]",
+            validation_status="pending",
+            metadata="{}",
+            sort_order=n,
+            version=1,
+        )
+    world.objects["bill_two"] = boq
+    delivery = await world.add(
+        "oe_site_logistics_delivery",
+        project_id=project,
+        gate_id=world.objects["gate_shared"],
+        supplier_name="Nachlieferung",
+        materials_desc="Stein",
+        window_start=datetime(2026, 1, 5, 8, tzinfo=UTC),
+        window_end=datetime(2026, 1, 5, 9, tzinfo=UTC),
+        status="completed",
+        metadata="{}",
+    )
+    for line, (position, quantity) in enumerate((("part", "9.250"), ("blank", "1"), (None, "4"))):
+        await world.add(
+            "oe_site_logistics_delivery_line",
+            delivery_id=delivery,
+            boq_position_id=rows.get(position or ""),
+            position_ordinal="09",
+            description="Stein",
+            quantity=quantity,
+            unit="m2",
+            sort_order=line,
+        )
+
+
 async def seed(world: World) -> None:
     for name in ("shared", "own", "foreign", "company", "archived"):
         project = world.projects[name]
@@ -191,6 +250,7 @@ async def seed(world: World) -> None:
         if name != "own":
             await board(world, name)
             await registers(world, name)
+    await bill(world)
 
 
 def delete(name: str, area: str, expect: int, who: str = "manager", **how: Any) -> Case:
@@ -227,6 +287,26 @@ def reads() -> list[Case]:
             Case(f"one of {kind}, no sign-in", path + f"{{{record}_shared}}", who=None, expect=401),
             Case(f"one of {kind}, unknown", path + "{nowhere}", expect=404, by="python"),
         ]
+    for slash in ("/", ""):
+        coverage = ROOT + "bill-coverage" + slash + "?project_id="
+        cases += [
+            Case(f"bill coverage{slash}", coverage + "{shared}", check=lambda body: body["detached_line_count"] >= 1),
+            Case(f"bill coverage, nothing planned{slash}", coverage + "{own}", who="lead"),
+            Case(f"bill coverage, foreign{slash}", coverage + "{foreign}", who="stranger", expect=404),
+            Case(f"bill coverage, no permission{slash}", coverage + "{shared}", who="nobody", expect=403),
+        ]
+    coverage = ROOT + "bill-coverage/?project_id={shared}"
+    cases += [
+        Case("bill coverage of one bill", coverage + "&boq_id={bill_two}", check=lambda body: body["total"] == 3),
+        Case("bill coverage, searched", coverage + "&search=%20WAND%20part%20", check=lambda body: body["total"] == 1),
+        Case("bill coverage, an empty search", coverage + "&search="),
+        Case("bill coverage, capped", coverage + "&limit=1", check=lambda body: body["truncated"]),
+        Case("bill coverage, a bill of nobody", coverage + "&boq_id=" + "0" * 8 + "-0000-0000-0000-" + "0" * 12),
+        *(
+            Case(f"bill coverage with {query}", f"{coverage}&{query}", expect=422, by="python")
+            for query in ("limit=0", "limit=201", "boq_id=x", "search=" + "a" * 121)
+        ),
+    ]
     return cases
 
 

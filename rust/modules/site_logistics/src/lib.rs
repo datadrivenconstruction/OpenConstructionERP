@@ -9,6 +9,7 @@ use oe_core::{
 };
 use serde_json::{Map, Value, json};
 
+mod bill;
 mod plan;
 mod reads;
 

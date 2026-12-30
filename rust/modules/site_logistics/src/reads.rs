@@ -15,6 +15,8 @@ pub(crate) fn declare(module: Module) -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let record = Access::NoProject { permission: Some(READ), reason: RECORD };
     module
+        .get("bill_coverage", "/api/v1/site-logistics/bill-coverage/", project, State::On, crate::bill::coverage)
+        .get("bill_coverage_bare", "/api/v1/site-logistics/bill-coverage", project, State::On, crate::bill::coverage)
         .get("list_gates", "/api/v1/site-logistics/gates/", project, State::On, list_gates)
         .get("list_gates_bare", "/api/v1/site-logistics/gates", project, State::On, list_gates)
         .get("get_gate", "/api/v1/site-logistics/gates/{gate_id}", record, State::On, get_gate)

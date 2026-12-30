@@ -1,5 +1,6 @@
 //! Site diary: the days of a project, their entries and photos, and one record of each.
 
+mod figures;
 mod records;
 
 use http::StatusCode;
@@ -37,6 +38,21 @@ pub fn module() -> Module {
         .get("capture", "/api/v1/daily-diary/reality-captures/{ds_id}", by_id, State::On, records::capture)
         .get("signatures", "/api/v1/daily-diary/archive-signatures/", by_id, State::On, records::signatures)
         .reading(|ctx| records::of_diary(ctx).map(drop))
+        .get(
+            "completeness",
+            "/api/v1/daily-diary/diaries/{diary_id}/completeness",
+            by_id,
+            State::On,
+            figures::completeness,
+        )
+        .get(
+            "workforce",
+            "/api/v1/daily-diary/diaries/{diary_id}/workforce-summary",
+            by_id,
+            State::On,
+            figures::workforce,
+        )
+        .get("weather_today", "/api/v1/daily-diary/weather/today", of_project, State::On, figures::weather_today)
         .get("signature", "/api/v1/daily-diary/archive-signatures/{signature_id}", by_id, State::On, records::signature)
 }
 
@@ -209,7 +225,9 @@ struct Weather {
     updated_at: String,
 }
 
-const WEATHER: &str = concat!(
+macro_rules! weather_rows {
+    ($rest:literal) => {
+        concat!(
     "SELECT w.id, w.project_id, ",
     moment!("w.captured_at"),
     " AS captured_at, w.source, w.temperature_c::text AS temperature_c, w.humidity_pct::text AS humidity_pct, ",
@@ -218,7 +236,18 @@ const WEATHER: &str = concat!(
     moment!("w.created_at"),
     " AS created_at, ",
     moment!("w.updated_at"),
-    " AS updated_at FROM oe_daily_diary_weather w WHERE w.id = $1"
+    " AS updated_at FROM oe_daily_diary_weather w WHERE ",
+    $rest
+)
+    };
+}
+
+const WEATHER: &str = weather_rows!("w.id = $1");
+pub(crate) const OF_DAY: &str = weather_rows!(
+    "w.project_id = $1 \
+     AND w.captured_at >= COALESCE($2::date, (now() AT TIME ZONE 'UTC')::date)::timestamp AT TIME ZONE 'UTC' \
+     AND w.captured_at < (COALESCE($2::date, (now() AT TIME ZONE 'UTC')::date) + 1)::timestamp AT TIME ZONE 'UTC' \
+     ORDER BY w.captured_at DESC"
 );
 
 /// Python writes the offset before the limit here.
