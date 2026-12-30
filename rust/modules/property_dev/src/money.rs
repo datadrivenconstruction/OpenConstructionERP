@@ -37,7 +37,8 @@ const PARTIES: &str = all!(
     "WHERE t.sales_contract_id = $1 ORDER BY t.signing_order, t.created_at, t.id"
 );
 // A broker filed under a tenant is read against a claim that only Python sees.
-const BROKER: &str = all!(broker_response, "oe_property_dev_broker", "WHERE t.id = $1 AND t.tenant_id IS NULL");
+pub(crate) const BROKER: &str =
+    all!(broker_response, "oe_property_dev_broker", "WHERE t.id = $1 AND t.tenant_id IS NULL");
 const BROKER_IS_OPEN: &str = "SELECT EXISTS (SELECT 1 FROM oe_property_dev_broker WHERE id = $1 AND tenant_id IS NULL)";
 const LICENCES_OF_A_BROKER: &str = all!(
     broker_licence_response,
@@ -50,7 +51,8 @@ const LICENCES: &str = all!(
     "JOIN oe_property_dev_broker b ON b.id = t.broker_id WHERE b.tenant_id IS NULL \
      ORDER BY t.broker_id, t.valid_to DESC NULLS FIRST, t.id"
 );
-const AGREEMENT: &str = all!(commission_agreement_response, "oe_property_dev_commission_agreement", "WHERE t.id = $1");
+pub(crate) const AGREEMENT: &str =
+    all!(commission_agreement_response, "oe_property_dev_commission_agreement", "WHERE t.id = $1");
 const AGREEMENTS_OF_A_BROKER: &str = all!(
     commission_agreement_response,
     "oe_property_dev_commission_agreement",

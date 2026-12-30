@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any
 
 import shipped
-from kit import Case, Reader, World
+from kit import UNKNOWN, Case, Reader, World
 
 PREFIX = "oe_property_dev_"
 #: Children first, so that the rows can be removed in this order.
@@ -556,9 +556,11 @@ async def seed(world: World) -> None:
         default_commission_pct=Decimal("3.00"),
     )
     await add("broker", "idle_broker", name="Still", license_number="L2")
+    await add("broker", "tenant_broker", name="Anderswo", license_number="L3", tenant_id=UNKNOWN)
     for number, until in (("B", "2027-01-01"), ("A", None), ("C", "2025-01-01")):
         await add(
             "broker_licence",
+            f"licence_{number.lower()}",
             broker_id=ids["broker"],
             licence_number=number,
             valid_to=date.fromisoformat(until) if until else None,
@@ -1615,3 +1617,286 @@ CASES += shipped.cases(
     "/api/v1/property-dev/jurisdictions",
     "/api/v1/property-dev/payment-schedule-templates/",
 )
+
+# ── Writes ───────────────────────────────────────────────────────────────
+
+BROKERS, AGREEMENTS = ROOT + "brokers/", ROOT + "commission-agreements/"
+LICENCES = BROKERS + "{broker}/licences/"
+GERMAN = {"Accept-Language": "de"}
+BODY = {
+    f"POST {BROKERS}": {"name": "Neu", "license_number": "N-1"},
+    f"PATCH {BROKERS}{{broker_id}}": {"name": "Anders"},
+    f"POST {BROKERS}{{broker_id}}/licences/": {"authority_code": "ihk", "licence_number": "34c"},
+    f"PATCH {BROKERS}{{broker_id}}/licences/{{licence_id}}": {"status": "suspended"},
+    f"POST {AGREEMENTS}": {
+        "broker_id": "{broker}",
+        "structure_type": "percent",
+        "structure": {"pct": "2.5"},
+        "currency": "EUR",
+        "effective_from": "2026-01-01",
+    },
+    f"PATCH {AGREEMENTS}{{agreement_id}}": {"status": "expired"},
+}
+
+
+def write(method: str, name: str, path: str, table: str, body: Any = None, expect: int = 0, **how: Any) -> Case:
+    """A write that leaves one change of its table, or a refusal by Python that leaves nothing."""
+    kind, good_status = {"POST": ("INSERT", 201), "PATCH": ("UPDATE", 200), "DELETE": ("DELETE", 204)}[method]
+    if expect in (0, good_status):
+        how = {"leaves": {f"{kind} {PREFIX}{table}": how.pop("times", 1)}, **how}
+        expect = good_status
+    else:
+        how = {"leaves": {}, "by": "python", **how}
+    if method == "DELETE" and table != "broker_licence":
+        how.setdefault("who", "manager")
+    return Case(f"{method} {table}, {name}", path, method=method, body=body, expect=expect, **how)
+
+
+def refusals(method: str, name: str, path: str, table: str, body: Any, expect: int) -> list[Case]:
+    """A refusal in two languages."""
+    return [
+        write(method, name, path, table, body, expect),
+        write(method, f"{name}, German", path, table, body, expect, headers=GERMAN),
+    ]
+
+
+def shows(**values: Any) -> Any:
+    return lambda body: all(body[name] == value for name, value in values.items())
+
+
+async def a_lead_of_the_broker(world: World) -> None:
+    await world.db.execute(
+        f"UPDATE {PREFIX}lead SET broker_id = $1 WHERE id = (SELECT id FROM {PREFIX}lead ORDER BY created_at LIMIT 1)",
+        world.objects["idle_broker"],
+    )
+
+
+_BROKER = {
+    "tenant_id": None,
+    "name": " Müller Immobilien ",
+    "license_number": " M-7 ",
+    "jurisdiction": "de-bw",
+    "contact_email": "büro@makler.example",
+    "contact_phone": "+49 7255 1",
+    "default_commission_pct": 3.125,
+    "kyc_status": "verified",
+    "active": False,
+    "metadata": {"b": "Süd", "a": [1, 2.5, None]},
+}
+_LICENCE = {
+    "authority_code": " ihk-ka ",
+    "licence_number": " 34c/7 ",
+    "valid_from": "2026-01-01",
+    "valid_to": "2026-01-01",
+    "status": "revoked",
+    "metadata": {"ort": "Karlsruhe ü"},
+}
+_AGREEMENT = {
+    "broker_id": "{idle_broker}",
+    "development_id": "{dev}",
+    "specific_plot_ids": ["{p2}", "{p1}"],
+    "structure_type": "ladder",
+    "structure": {"tiers": [{"threshold": "100000", "pct": 1.5}, {"threshold": 250000.5, "pct": "2"}], "x": "ü"},
+    "accrual_trigger": "handover_complete",
+    "payout_terms": "per_milestone",
+    "withholding_tax_pct": "15.825",
+    "currency": "chf",
+    "effective_from": "2026-02-30",
+    "effective_to": "2026-02-30",
+    "status": "active",
+    "metadata": {"note": "März"},
+}
+_LEAST = BODY[f"POST {AGREEMENTS}"]
+_ONE, _HELD, _DEAL = BROKERS + "{broker}", LICENCES + "{licence_b}", AGREEMENTS + "{agreement}"
+_NO_BROKER, _NO_DEAL = BROKERS + UNKNOWN, AGREEMENTS + UNKNOWN
+_ALL_OF_A_BROKER = {
+    f"DELETE {PREFIX}broker": 1,
+    f"DELETE {PREFIX}broker_licence": 3,
+    f"DELETE {PREFIX}commission_agreement": 2,
+    f"DELETE {PREFIX}commission_accrual": 2,
+}
+
+
+def bad(method: str, path: str, table: str, good_body: dict[str, Any], **wrong: Any) -> list[Case]:
+    """One request per field that Python does not take."""
+    return [write(method, f"bad {name}", path, table, {**good_body, name: value}, 422) for name, value in wrong.items()]
+
+
+CASES += [
+    # Brokers.
+    write("POST", "defaults", BROKERS, "broker", {"name": "Neu", "license_number": "N-1"}, check=shows(active=True)),
+    write(
+        "POST", "every field", BROKERS, "broker", _BROKER, check=shows(name="Müller Immobilien", jurisdiction="DE-BW")
+    ),
+    write("POST", "twice", BROKERS, "broker", _BROKER, again=409),
+    write("POST", "at once", BROKERS, "broker", _BROKER, together=3, statuses=(201, 409)),
+    write("POST", "number of a tenant", BROKERS, "broker", {"name": "Neu", "license_number": "L3"}),
+    write("POST", "capitals beyond ASCII", BROKERS, "broker", {**_BROKER, "jurisdiction": "straße"}, by="python"),
+    write("POST", "for a tenant", BROKERS, "broker", {**_BROKER, "tenant_id": UNKNOWN}, by="python"),
+    *refusals("POST", "number is taken", BROKERS, "broker", {"name": "Neu", "license_number": " L1 "}, 409),
+    *bad(
+        "POST",
+        BROKERS,
+        "broker",
+        _BROKER,
+        name="  ",
+        license_number="x" * 121,
+        default_commission_pct="100.01",
+        kyc_status="maybe",
+        active=None,
+        metadata=[],
+    ),
+    write("PATCH", "one field", _ONE, "broker", {"name": "Anders"}),
+    write(
+        "PATCH",
+        "every field",
+        _ONE,
+        "broker",
+        {name: value for name, value in _BROKER.items() if name != "tenant_id"},
+        check=shows(default_commission_pct="3.13", kyc_verified_at=None),
+    ),
+    write("PATCH", "a null", _ONE, "broker", {"contact_phone": None}),
+    write("PATCH", "nothing sent", _ONE, "broker", {}, leaves={}),
+    write("PATCH", "a tenant is ignored", _ONE, "broker", {"tenant_id": UNKNOWN}, leaves={}),
+    write("PATCH", "the same twice", _ONE, "broker", {"metadata": {"n": 1}}, again=200, times=2),
+    write("PATCH", "at once", _ONE, "broker", {"active": False}, together=3),
+    write("PATCH", "broker of a tenant", BROKERS + "{tenant_broker}", "broker", {"name": "Neu"}, 404),
+    *refusals("PATCH", "unknown", _NO_BROKER, "broker", {"name": "Neu"}, 404),
+    *bad("PATCH", _ONE, "broker", {}, name="", default_commission_pct=-1, kyc_status="", active="ja"),
+    write("DELETE", "with all it has", _ONE, "broker", leaves=_ALL_OF_A_BROKER),
+    write(
+        "DELETE",
+        "of a lead",
+        BROKERS + "{idle_broker}",
+        "broker",
+        before=a_lead_of_the_broker,
+        leaves={f"DELETE {PREFIX}broker": 1, f"UPDATE {PREFIX}lead": 1},
+    ),
+    write("DELETE", "twice", BROKERS + "{idle_broker}", "broker", again=404),
+    write("DELETE", "at once", BROKERS + "{idle_broker}", "broker", together=3, statuses=(204, 404)),
+    write("DELETE", "of a tenant", BROKERS + "{tenant_broker}", "broker", None, 404),
+    write("DELETE", "by an editor", _ONE, "broker", None, 403, who="ann", by="rust"),
+    *refusals("DELETE", "unknown", _NO_BROKER, "broker", None, 404),
+    # The check of who a broker is.
+    Case(
+        "a broker is checked",
+        _ONE + "/verify-kyc",
+        who="manager",
+        method="POST",
+        check=lambda body: body["kyc_status"] == "verified" and body["kyc_verified_at"],
+        leaves={f"UPDATE {PREFIX}broker": 1},
+    ),
+    Case("a broker is checked twice", _ONE + "/verify-kyc", who="manager", method="POST", again=200),
+    Case("a broker is checked at once", _ONE + "/verify-kyc", who="manager", method="POST", together=3),
+    *(
+        Case(f"a check, {name}", f"{path}/verify-kyc", method="POST", expect=expect, leaves={}, **how)
+        for name, path, expect, how in (
+            ("editor", _ONE, 403, {}),
+            ("unknown broker", _NO_BROKER, 404, {"who": "manager", "by": "python"}),
+            ("unknown broker, German", _NO_BROKER, 404, {"who": "manager", "by": "python", "headers": GERMAN}),
+            ("broker of a tenant", BROKERS + "{tenant_broker}", 404, {"who": "manager", "by": "python"}),
+        )
+    ),
+    # Licences.
+    write("POST", "defaults", LICENCES, "broker_licence", {"authority_code": "ihk", "licence_number": "34c"}),
+    write("POST", "every field", LICENCES, "broker_licence", _LICENCE, check=shows(authority_code="IHK-KA")),
+    write("POST", "twice", LICENCES, "broker_licence", _LICENCE, again=409),
+    write("POST", "at once", LICENCES, "broker_licence", _LICENCE, together=3, statuses=(201, 409)),
+    write("POST", "unknown broker", _NO_BROKER + "/licences/", "broker_licence", _LICENCE, 404),
+    write("POST", "broker of a tenant", BROKERS + "{tenant_broker}/licences/", "broker_licence", _LICENCE, 404),
+    *bad(
+        "POST",
+        LICENCES,
+        "broker_licence",
+        _LICENCE,
+        authority_code=" ",
+        licence_number=None,
+        valid_from="2026-02-30",
+        valid_to="2025-12-31",
+        status="lost",
+    ),
+    write("PATCH", "one field", _HELD, "broker_licence", {"status": "suspended"}),
+    write("PATCH", "every field", _HELD, "broker_licence", _LICENCE, check=shows(licence_number="34c/7")),
+    write("PATCH", "no end", _HELD, "broker_licence", {"valid_to": None}, check=shows(valid_to=None)),
+    write("PATCH", "nothing sent", _HELD, "broker_licence", {}, leaves={}),
+    write("PATCH", "the same at once", _HELD, "broker_licence", _LICENCE, together=3),
+    *refusals("PATCH", "starts after its end", _HELD, "broker_licence", {"valid_from": "2027-01-02"}, 422),
+    *refusals("PATCH", "unknown", LICENCES + UNKNOWN, "broker_licence", {"status": "active"}, 404),
+    write("PATCH", "of another broker", BROKERS + "{idle_broker}/licences/{licence_b}", "broker_licence", {}, 404),
+    *bad("PATCH", _HELD, "broker_licence", {}, authority_code="", valid_to="morgen", status="lost"),
+    write("DELETE", "twice", _HELD, "broker_licence", again=404),
+    write("DELETE", "at once", _HELD, "broker_licence", together=3, statuses=(204, 404)),
+    write("DELETE", "of another broker", BROKERS + "{idle_broker}/licences/{licence_b}", "broker_licence", None, 404),
+    *refusals("DELETE", "unknown", LICENCES + UNKNOWN, "broker_licence", None, 404),
+    # Commission agreements.
+    write("POST", "defaults", AGREEMENTS, "commission_agreement", _LEAST, check=shows(specific_plot_ids=None)),
+    write("POST", "every field", AGREEMENTS, "commission_agreement", _AGREEMENT, check=shows(currency="CHF")),
+    write("POST", "no plots", AGREEMENTS, "commission_agreement", {**_LEAST, "specific_plot_ids": []}),
+    write(
+        "POST",
+        "a fixed amount",
+        AGREEMENTS,
+        "commission_agreement",
+        {**_LEAST, "structure_type": "flat", "structure": {"amount": 5000.123, "currency": "EUR"}},
+    ),
+    write("POST", "twice", AGREEMENTS, "commission_agreement", _LEAST, again=201, times=2),
+    write("POST", "at once", AGREEMENTS, "commission_agreement", _LEAST, together=3, times=3),
+    *refusals("POST", "unknown broker", AGREEMENTS, "commission_agreement", {**_LEAST, "broker_id": UNKNOWN}, 404),
+    *refusals(
+        "POST", "unknown development", AGREEMENTS, "commission_agreement", {**_LEAST, "development_id": UNKNOWN}, 404
+    ),
+    write(
+        "POST",
+        "broker of a tenant",
+        AGREEMENTS,
+        "commission_agreement",
+        {**_LEAST, "broker_id": "{tenant_broker}"},
+        404,
+    ),
+    *bad(
+        "POST",
+        AGREEMENTS,
+        "commission_agreement",
+        _LEAST,
+        structure={"pct": 100.5},
+        structure_type="flat",
+        specific_plot_ids=["x"],
+        withholding_tax_pct=-1,
+        currency="EU",
+        effective_to="2025-12-31",
+        payout_terms="later",
+    ),
+    write("PATCH", "one field", _DEAL, "commission_agreement", {"status": "expired"}),
+    write(
+        "PATCH",
+        "every field",
+        _DEAL,
+        "commission_agreement",
+        {name: value for name, value in _AGREEMENT.items() if name != "broker_id"},
+        check=shows(withholding_tax_pct="15.83", effective_to="2026-02-30"),
+    ),
+    write(
+        "PATCH",
+        "nulls",
+        _DEAL,
+        "commission_agreement",
+        {"development_id": None, "specific_plot_ids": None, "effective_to": None},
+    ),
+    write("PATCH", "no plots", _DEAL, "commission_agreement", {"specific_plot_ids": []}),
+    write("PATCH", "a structure of another type", _DEAL, "commission_agreement", {"structure": {"amount": 1}}),
+    write("PATCH", "nothing sent", _DEAL, "commission_agreement", {}, leaves={}),
+    write("PATCH", "the same at once", _DEAL, "commission_agreement", {"status": "expired"}, together=3),
+    *refusals("PATCH", "unknown", _NO_DEAL, "commission_agreement", {"status": "expired"}, 404),
+    *bad("PATCH", _DEAL, "commission_agreement", {}, structure="x", currency="", effective_from="2026", status="gone"),
+    write(
+        "DELETE",
+        "with its commissions",
+        _DEAL,
+        "commission_agreement",
+        leaves={f"DELETE {PREFIX}commission_agreement": 1, f"DELETE {PREFIX}commission_accrual": 2},
+        again=404,
+    ),
+    write("DELETE", "at once", _DEAL, "commission_agreement", together=3, statuses=(204, 404), leaves=None),
+    write("DELETE", "by an editor", _DEAL, "commission_agreement", None, 403, who="ann", by="rust"),
+    *refusals("DELETE", "unknown", _NO_DEAL, "commission_agreement", None, 404),
+]

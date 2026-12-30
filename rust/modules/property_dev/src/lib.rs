@@ -28,6 +28,7 @@ macro_rules! mine {
 }
 
 mod boards;
+mod brokers;
 mod journey;
 mod money;
 mod offers;
@@ -216,5 +217,6 @@ pub fn module() -> Module {
             Access::Permission("property_dev.read"),
         );
     let module = screens::declare(pricing::declare(money::declare(registers::declare(module))));
-    boards::declare(offers::declare(revenue::declare(sales::declare(journey::declare(module)))))
+    let module = boards::declare(offers::declare(revenue::declare(sales::declare(journey::declare(module)))));
+    brokers::declare(module)
 }
