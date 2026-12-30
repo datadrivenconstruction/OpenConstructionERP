@@ -129,17 +129,6 @@ async fn rate(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&row.ok_or(Stop::Forward("no such rate"))?)
 }
 
-async fn countries(ctx: Ctx, _: Principal) -> Outcome {
-    let rows: Vec<Country> = sqlx::query_as(countries!(
-        "WHERE t.is_active AND ($1::text IS NULL OR t.region_group = $1) ORDER BY t.name_en"
-    ))
-    .bind(ctx.query("region"))
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
-    listed(rows)
-}
-
 async fn calendar(ctx: Ctx, _: Principal) -> Outcome {
     let row: Option<Calendar> = sqlx::query_as(calendars!("WHERE t.id = $1"))
         .bind(ctx.id("calendar_id")?)
@@ -147,20 +136,6 @@ async fn calendar(ctx: Ctx, _: Principal) -> Outcome {
         .await
         .map_err(failed)?;
     Reply::json(&row.ok_or(Stop::Forward("no such calendar"))?)
-}
-
-async fn taxes(ctx: Ctx, _: Principal) -> Outcome {
-    let rows: Vec<Tax> = sqlx::query_as(taxes!(
-        "WHERE ($1::text IS NULL OR t.country_code = $1) AND ($2::text IS NULL OR t.tax_type = $2) \
-         AND ($3::text IS NULL OR t.subdivision_code = $3) ORDER BY t.country_code, t.tax_name"
-    ))
-    .bind(ctx.query("country_code").map(str::to_uppercase))
-    .bind(ctx.query("tax_type"))
-    .bind(ctx.query("subdivision_code").map(|code| text::py_strip(code).to_uppercase()))
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
-    listed(rows)
 }
 
 async fn tax(ctx: Ctx, _: Principal) -> Outcome {
