@@ -1,6 +1,6 @@
-//! The cutting jobs of a project and the plans computed for a job.
+//! The cutting jobs of a project, the plans computed for them and what a plan would write.
 //!
-//! A job with its pieces, a plan with its layout, offcuts and exports stay with Python.
+//! The offcuts in stock, the rule check and the exports stay with Python.
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -9,19 +9,22 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+mod proposal;
+mod single;
+
 const READ: &str = "cutting.read";
 
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let job = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the job" };
-    Module::new("cutting").get("list_jobs", "/api/v1/cutting/jobs/", project, State::On, jobs).get(
-        "list_plans",
-        "/api/v1/cutting/jobs/{job_id}/plans",
-        job,
-        State::On,
-        plans,
-    )
+    let plan = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the plan" };
+    Module::new("cutting")
+        .get("list_jobs", "/api/v1/cutting/jobs/", project, State::On, jobs)
+        .get("get_job", "/api/v1/cutting/jobs/{job_id}", job, State::On, single::job)
+        .get("list_plans", "/api/v1/cutting/jobs/{job_id}/plans", job, State::On, plans)
+        .get("get_plan", "/api/v1/cutting/plans/{plan_id}", plan, State::On, single::plan)
+        .get("plan_proposal", "/api/v1/cutting/plans/{plan_id}/proposal", plan, State::On, proposal::proposal)
 }
 
 #[derive(Serialize)]
