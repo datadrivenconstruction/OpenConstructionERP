@@ -73,7 +73,7 @@ async def seed(world: World) -> None:
     world.objects["rs_article"] = article
     requirement_set = await world.add(
         "oe_requirements_set",
-        project_id=project,
+        project_id=world.projects["foreign"],
         name="Set",
         description="",
         source_type="manual",
