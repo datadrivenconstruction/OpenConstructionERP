@@ -835,6 +835,10 @@ class ProcurementStatsResponse(BaseModel):
     total_pos: int = 0
     by_status: dict[str, int] = Field(default_factory=dict)
     total_committed: str = "0"
+    #: The currency of ``total_committed``.
+    currency: str = ""
+    #: Order currencies with no project rate; those orders are not in the total.
+    unconverted_currencies: list[str] = Field(default_factory=list)
     total_received: int = 0
     pending_delivery_count: int = 0
 

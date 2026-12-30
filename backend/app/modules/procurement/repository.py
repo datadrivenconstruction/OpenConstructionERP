@@ -15,6 +15,7 @@ from typing import Any
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.fx_total import ProjectRates
 from app.core.orm_write import apply_update
 from app.modules.procurement.models import (
     GoodsReceipt,
@@ -24,6 +25,7 @@ from app.modules.procurement.models import (
     PurchaseOrder,
     PurchaseOrderItem,
 )
+from app.modules.projects.models import Project
 
 logger = logging.getLogger(__name__)
 
@@ -187,19 +189,27 @@ class PurchaseOrderRepository:
         # Total committed = SUM(amount_total) for non-cancelled POs
         # amount_total is stored as string, so we cast in Python after fetching
         committed_stmt = (
-            select(PurchaseOrder.amount_total)
+            select(PurchaseOrder.amount_total, PurchaseOrder.currency_code)
             .where(PurchaseOrder.project_id == project_id)
             .where(PurchaseOrder.status != "cancelled")
         )
         committed_rows = (await self.session.execute(committed_stmt)).all()
         from decimal import InvalidOperation
 
-        total_committed = Decimal("0")
+        amounts: list[tuple[Decimal, str]] = []
         for row in committed_rows:
             try:
-                total_committed += Decimal(row[0])
+                amounts.append((Decimal(row[0]), (row[1] or "").strip().upper()))
             except (InvalidOperation, ValueError, TypeError):
                 pass
+        rates_stmt = select(Project.currency, Project.fx_rates).where(Project.id == project_id)
+        rates_row = (await self.session.execute(rates_stmt)).first()
+        money = ProjectRates(
+            rates_row[0] if rates_row else "",
+            rates_row[1] if rates_row else None,
+            fallback=min((code for _amount, code in amounts if code), default=""),
+        )
+        total_committed = money.total(amounts)
 
         # Count of confirmed goods receipts
         from app.modules.procurement.models import GoodsReceipt
@@ -226,6 +236,8 @@ class PurchaseOrderRepository:
             "total_pos": total_pos,
             "by_status": by_status,
             "total_committed": str(total_committed),
+            "currency": money.base,
+            "unconverted_currencies": sorted(money.missing),
             "total_received": total_received,
             "pending_delivery_count": pending_delivery,
         }
