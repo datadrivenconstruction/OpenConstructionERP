@@ -12,13 +12,15 @@ pub type Outcome = Result<Reply, Stop>;
 pub struct Reply {
     pub status: StatusCode,
     pub body: Vec<u8>,
+    /// What this answer says beside the headers every answer has.
+    pub headers: Vec<(HeaderName, HeaderValue)>,
 }
 
 impl Reply {
     /// Answer 200 with `value` as compact JSON, the form Python writes.
     pub fn json<T: Serialize>(value: &T) -> Outcome {
         match serde_json::to_vec(value) {
-            Ok(body) => Ok(Self { status: StatusCode::OK, body }),
+            Ok(body) => Ok(Self { status: StatusCode::OK, body, headers: Vec::new() }),
             Err(_) => Err(Stop::Forward("the answer could not be written as JSON")),
         }
     }
@@ -26,7 +28,7 @@ impl Reply {
     /// 204, without a body.
     #[must_use]
     pub const fn empty() -> Self {
-        Self { status: StatusCode::NO_CONTENT, body: Vec::new() }
+        Self { status: StatusCode::NO_CONTENT, body: Vec::new(), headers: Vec::new() }
     }
 }
 

@@ -345,6 +345,7 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
     ctx.language = language::resolve(ctx.query("locale"), accept);
     ctx.writes = app.writes(entry.segment.as_deref());
     ctx.accept_language = accept.map(str::to_owned);
+    ctx.if_none_match = headers.get(header::IF_NONE_MATCH).and_then(|tag| tag.to_str().ok()).map(str::to_owned);
     let language = ctx.language;
     if matches!(entry.route.access, Access::SignedIn | Access::Permission(_)) && ctx.asks_for_a_project() {
         return Err("a project in the query of a route that does not check one");
@@ -383,7 +384,9 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         match &entry.route.handler {
             Handler::Read(handler) => {
                 let read = handler(ctx, user);
-                let packed = async move { read.await.map(|reply| (reply.status, respond::pack(reply.body, gzip))) };
+                let packed = async move {
+                    read.await.map(|reply| (reply.status, reply.headers, respond::pack(reply.body, gzip)))
+                };
                 app.room.run(packed).await
             }
             Handler::Write(handler) => {
@@ -403,7 +406,7 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
                     }
                 };
                 let reply = write::run(&pools.change, handler, ctx, user, origin, after).await?;
-                Ok((reply.status, respond::pack(reply.body, gzip)))
+                Ok((reply.status, reply.headers, respond::pack(reply.body, gzip)))
             }
         }
     };
@@ -411,7 +414,10 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
 
     let mut all: HeaderMap = fixed.clone();
     let (status, (body, packed)) = match outcome {
-        Ok(done) => done,
+        Ok((status, own, packed)) => {
+            all.extend(own);
+            (status, packed)
+        }
         Err(Stop::Forward(reason)) => return Err(reason),
         Err(Stop::Refuse(refusal)) => {
             let body = refusal.body();

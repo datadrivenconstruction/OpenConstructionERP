@@ -22,6 +22,8 @@ pub struct Ctx {
     pub writes: u64,
     /// The header as sent, for an answer that knows other languages than the interface.
     pub accept_language: Option<String>,
+    /// The tag of the answer the caller has, for a route that tags its answers.
+    pub if_none_match: Option<String>,
     path: Vec<(&'static str, String)>,
     query: Vec<(String, String)>,
 }
@@ -37,7 +39,7 @@ impl Ctx {
         query: &str,
     ) -> Self {
         let query = form_urlencoded::parse(query.as_bytes()).into_owned().collect();
-        Self { pool, settings, state, language, accept_language: None, writes: 0, path, query }
+        Self { pool, settings, state, language, accept_language: None, if_none_match: None, writes: 0, path, query }
     }
 
     /// Whether the user holds a permission, for an answer that says so. The permission a route
