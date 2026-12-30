@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from kit import Case, World
+from kit import UNKNOWN, Case, Reader, World
 
 TABLES = [
     "oe_geo_hub_tile_job",
@@ -254,6 +254,24 @@ PINNED = ("hse-pins", "punchlist-pins", "diary-photo-pins")
 MAP |= {f"/api/v1/geo-hub/projects/{{project_id}}/{kind}": ROOT + f"projects/{{shared}}/{kind}" for kind in PINNED}
 BASE = MAP
 
+
+async def unanchored(world: World) -> None:
+    """The projects with an address stand without an anchor until `anchored`."""
+    ids = [world.projects["own"], world.projects["company"]]
+    world.objects["lifted"] = await world.db.fetchval(
+        "WITH gone AS (DELETE FROM oe_geo_hub_anchor WHERE project_id = ANY($1::text[]) RETURNING *) "
+        "SELECT json_agg(gone)::text FROM gone",
+        ids,
+    )
+
+
+async def anchored(world: World) -> None:
+    await world.db.execute(
+        "INSERT INTO oe_geo_hub_anchor SELECT * FROM json_populate_recordset(NULL::oe_geo_hub_anchor, $1::json)",
+        world.objects["lifted"],
+    )
+
+
 PARTS = [ROOT + "map-config/{}", ROOT + "map-summary/{}", *(ROOT + "projects/{}/" + kind for kind in PINNED)]
 for part in PARTS:
     label = part.removeprefix(ROOT)
@@ -269,10 +287,10 @@ CASES += [
     Case(
         "summary with pins", ROOT + "map-summary/{own}", who="lead", check=lambda body: body["hse_pins"]["total"] == 2
     ),
-    Case("summary of an address", ROOT + "map-summary/{company}", who="lead"),
+    Case("summary of an address", ROOT + "map-summary/{company}", who="lead", before=unanchored),
     Case("config of an address", ROOT + "map-config/{own}", who="lead", by="python"),
     Case("config of a development", ROOT + "map-config/{shared}?development_id={nowhere}", expect=404, by="python"),
-    Case("config of no anchor and no address", ROOT + "map-config/{mine}"),
+    Case("config of no anchor and no address", ROOT + "map-config/{mine}", before=anchored),
 ]
 for pin in PINNED:
     path = ROOT + "projects/{own}/" + pin
@@ -330,4 +348,240 @@ CASES += [
     delete("delete an unknown source", TERRAIN + "{nowhere}", 404, by="python"),
     delete("purge the old cache", CACHE, 200),
     delete("purge the whole cache", CACHE + "?older_than_days=0", 200),
+]
+
+# The writes.
+
+#: The kinds of record with writes: the name cases go by and the table.
+WRITTEN = {
+    "anchors": ("anchor_id", "oe_geo_hub_anchor"),
+    "tilesets": ("tileset_id", "oe_geo_hub_tileset"),
+    "imagery-layers": ("layer_id", "oe_geo_hub_imagery_layer"),
+    "viewpoints": ("vp_id", "oe_geo_hub_viewpoint"),
+    "overlays": ("overlay_id", "oe_geo_hub_overlay"),
+    "raster-overlays": ("raster_id", "oe_geo_hub_raster_overlay"),
+}
+#: The parameter of the path, which two kinds call alike.
+_PARAM = {kind: "overlay_id" if kind == "raster-overlays" else name for kind, (name, _) in WRITTEN.items()}
+CANCEL = ROOT + "jobs/{job_id}/cancel"
+
+rows_of_the_reads = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """What the reads have, and under each kind a record of every project that a write may change."""
+    await rows_of_the_reads(world)
+    for name in PROJECTS:
+        if name in ("own", "company"):
+            await world.add(
+                "oe_geo_hub_anchor",
+                project_id=world.projects[name],
+                lat=Decimal("1"),
+                lon=Decimal("2"),
+                alt=Decimal("0"),
+                epsg_code=4326,
+                metadata='{"keep": "x", "b": 1}',
+            )
+        for param, table in [*WRITTEN.values(), ("job_id", "oe_geo_hub_tile_job")]:
+            # The oldest tileset is a draft and the oldest job queued. Overlays go by their names.
+            order = {"oe_geo_hub_anchor": "id", "oe_geo_hub_tileset": "created_at", "oe_geo_hub_tile_job": "created_at"}
+            found = await world.db.fetchval(
+                f"SELECT id FROM {table} WHERE project_id = $1 ORDER BY {order.get(table, 'name')} LIMIT 1",
+                world.projects[name],
+            )
+            world.objects[f"{param}_{name}"] = str(found)
+
+
+RECORDS = {
+    **{
+        f"{method} {ROOT}{kind}/{{{_PARAM[kind]}}}": WRITTEN[kind][0]
+        for kind in WRITTEN
+        for method in ("PATCH", "DELETE")
+    },
+    f"POST {CANCEL}": "job_id",
+}
+_NEW = {
+    "tilesets": {"project_id": "{shared}", "source_id": "ca4b0000-0000-4000-8000-000000000070"},
+    "imagery-layers": {"project_id": "{shared}"},
+    "viewpoints": {"project_id": "{shared}", "name": "Blick"},
+    "overlays": {"project_id": "{shared}"},
+}
+_CHANGE = {kind: {"address" if kind == "anchors" else "name": "neu"} for kind in WRITTEN}
+BODY |= {
+    **{f"POST {ROOT}{kind}/": body for kind, body in _NEW.items()},
+    **{f"PATCH {ROOT}{kind}/{{{_PARAM[kind]}}}": body for kind, body in _CHANGE.items()},
+}
+#: The removal of a plan looks for the right only once it has found the plan.
+READERS = {
+    f"DELETE {ROOT}raster-overlays/{{overlay_id}}": Reader(("manager", "lead", "clerk", "stranger"), by="python"),
+}
+
+_META = {"b": "neu", "c": [1, 2.5]}
+_FULL = {
+    "tilesets": {
+        **_NEW["tilesets"],
+        "source_kind": "upload",
+        "name": " Halle Ü ",
+        "bucket": "b",
+        "prefix": "p/1",
+        "tileset_json_uri": "p/1/tileset.json",
+        "bounding_volume": {"sphere": [0, 0, 0, 10.5]},
+        "geometric_error": "12.345",
+        "tile_format": "pnts",
+        "tile_count": 7,
+        "total_bytes": 4096,
+        "status": "ready",
+        "metadata": _META,
+    },
+    "imagery-layers": {
+        **_NEW["imagery-layers"],
+        "name": " Luftbild ",
+        "provider": "wms",
+        "url_template": "https://example.org/wms",
+        "attribution": "©",
+        "requires_api_key": True,
+        "default_for_project": True,
+        "is_visible": False,
+        "metadata": _META,
+    },
+    "viewpoints": {
+        **_NEW["viewpoints"],
+        "description": " von oben ",
+        "camera_lat": "-52.12345678",
+        "camera_lon": 13.4,
+        "camera_alt": "-3.456",
+        "heading": "720",
+        "pitch": "-180",
+        "roll": "0.0005",
+        "metadata": _META,
+    },
+    "overlays": {
+        **_NEW["overlays"],
+        "name": " Grenze ",
+        "kind": "easement",
+        "source_file": "g.geojson",
+        "style": {"width": 3},
+        "is_visible": False,
+        "metadata": _META,
+    },
+}
+
+
+def _without(body: dict, *names: str) -> dict:
+    return {key: value for key, value in body.items() if key not in names}
+
+
+_ALL = {
+    "anchors": {
+        "lat": "-89.99999999",
+        "lon": "180",
+        "alt": "12.345",
+        "epsg_code": 4326,
+        "region_code": " AT-9 ",
+        "address": " Ring 1 ",
+        "accuracy_m": "2.5",
+        "metadata": _META,
+    },
+    "tilesets": _without(
+        _FULL["tilesets"],
+        "project_id",
+        "source_id",
+        "source_kind",
+        "bucket",
+        "prefix",
+        "tile_format",
+        "tile_count",
+        "total_bytes",
+        "status",
+    ),
+    "imagery-layers": _without(_FULL["imagery-layers"], "project_id"),
+    "viewpoints": _without(_FULL["viewpoints"], "project_id"),
+    "overlays": _without(_FULL["overlays"], "project_id", "source_file"),
+    "raster-overlays": {
+        "name": " Plan neu ",
+        "rotation_deg": "-719.9995",
+        "opacity": "0.1234",
+        "z_order": -5,
+        "visible": False,
+        "metadata": _META,
+    },
+}
+#: A value Python refuses, and a change it takes while Rust leaves it to Python.
+_BAD = {
+    "anchors": {"lat": 91},
+    "tilesets": {"geometric_error": -1},
+    "imagery-layers": {"provider": "x"},
+    "viewpoints": {"heading": 721},
+    "overlays": {"kind": "x"},
+    "raster-overlays": {"opacity": 2},
+}
+_HANDED = {
+    "tilesets": {"status": "generating"},
+    "overlays": {"geojson": {"type": "FeatureCollection", "features": []}},
+    "raster-overlays": {"crop_polygon_geojson": None},
+}
+
+
+def _write(name: str, method: str, path: str, expect: int, leaves: dict | None = None, **how) -> Case:
+    return Case(name, path, method=method, expect=expect, leaves=leaves or {}, **how)
+
+
+for kind, (param, table) in WRITTEN.items():
+    one = f"{ROOT}{kind}/{{{param}_shared}}"
+    absent = ROOT + kind + "/" + UNKNOWN
+    changed, inserted = {f"UPDATE {table}": 1}, {f"INSERT {table}": 1}
+    gone = changed if kind == "raster-overlays" else {f"DELETE {table}": 1}
+    CASES += [
+        _write(f"change {kind}: every field", "PATCH", one, 200, changed, body=_ALL[kind]),
+        _write(f"change {kind}: nothing sent", "PATCH", one, 200, body={}),
+        _write(f"change {kind}: a bad value", "PATCH", one, 422, body=_BAD[kind], by="python"),
+        _write(f"change {kind}: unknown", "PATCH", absent, 404, body=_CHANGE[kind]),
+        _write(f"change {kind}: from outside", "PATCH", one, 404, body=_CHANGE[kind], who="stranger"),
+        _write(f"remove {kind}", "DELETE", one, 204, gone, who="manager"),
+        _write(f"remove {kind} twice", "DELETE", one, 204, gone, who="manager", again=404),
+        _write(f"remove {kind}: unknown", "DELETE", absent, 404, who="manager"),
+        _write(f"remove {kind}: from outside", "DELETE", one, 404, who="stranger"),
+        _write(f"remove {kind}: without the right", "DELETE", one, 403, by="python"),
+    ]
+    if kind in _HANDED:
+        CASES.append(_write(f"change {kind}: left to Python", "PATCH", one, 0, None, body=_HANDED[kind], by="python"))
+    if kind not in _NEW:
+        continue
+    path, new = ROOT + kind + "/", _NEW[kind]
+    # The other default of the project gives way.
+    full = inserted | (changed if kind == "imagery-layers" else {})
+    CASES += [
+        _write(f"create {kind}: every field", "POST", path, 201, full, body=_FULL[kind]),
+        _write(f"create {kind}: defaults", "POST", path, 201, inserted, body=new),
+        _write(f"create {kind}: twice", "POST", path, 201, {f"INSERT {table}": 2}, body=new, again=201),
+        _write(f"create {kind}: from outside", "POST", path, 404, body=new, who="stranger", by="python"),
+        _write(f"create {kind}: without the right", "POST", path, 403, body=new, who="nobody"),
+    ]
+CASES += [
+    _write(
+        "create overlays: with features",
+        "POST",
+        ROOT + "overlays/",
+        201,
+        {"INSERT oe_geo_hub_overlay": 1},
+        body={**_NEW["overlays"], "geojson": {"type": "FeatureCollection", "features": []}},
+        by="python",
+    ),
+    _write(
+        "cancel a queued job",
+        "POST",
+        CANCEL.replace("{job_id}", "{job_id_shared}"),
+        200,
+        {"UPDATE oe_geo_hub_tile_job": 1},
+    ),
+    _write(
+        "cancel a job twice",
+        "POST",
+        CANCEL.replace("{job_id}", "{job_id_shared}"),
+        200,
+        {"UPDATE oe_geo_hub_tile_job": 1},
+        again=409,
+    ),
+    _write("cancel an unknown job", "POST", CANCEL.replace("{job_id}", UNKNOWN), 404),
+    _write("cancel a job from outside", "POST", CANCEL.replace("{job_id}", "{job_id_shared}"), 404, who="stranger"),
 ]

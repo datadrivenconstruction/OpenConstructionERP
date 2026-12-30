@@ -14,6 +14,7 @@ use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 mod mapped;
 mod pins;
 mod write;
+mod write_more;
 
 const READ: &str = "geo_hub.read";
 const OWNED: &str = "the handler checks the project; an administrator also reads one that is not on file";
@@ -58,7 +59,7 @@ pub fn module() -> Module {
             State::On,
             mapped::photos,
         );
-    write::routes(module)
+    write_more::declare(write::routes(module))
 }
 
 /// A record that belongs to a project.
