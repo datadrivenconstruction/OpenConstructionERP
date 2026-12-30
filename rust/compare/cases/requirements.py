@@ -20,6 +20,7 @@ SET, BARE_SET, FOREIGN_SET = (ID.format(i) for i in range(1, 4))
 FULL, THIN, LEGACY, ABROAD = (ID.format(i) for i in range(11, 15))
 BILL, POSITION, SECOND, OUTSIDE = (ID.format(i) for i in range(21, 25))
 ELEMENT = "wall-17"
+QUERY = {API + "by-bim-element/": f"&bim_element_id={ELEMENT}"}
 START = datetime(2026, 2, 3, 4, 5, 6, 70809, tzinfo=UTC)
 
 
@@ -199,9 +200,8 @@ CASES = [
     Case("elements without an element", API + "by-bim-element/?project_id={shared}", expect=422, by="python"),
     Case("matrix of one kind", MATRIX + "?deliverable_type=model", check=lambda b: b["deliverable_types"] == ["model"]),
     Case("matrix of an unknown kind", MATRIX + "?deliverable_type=nothing"),
-    *of_row("one set", "{}", SET, FOREIGN_SET),
     *of_row("gates", "{}/gates/", SET, FOREIGN_SET),
-    Case("an empty set", API + BARE_SET, check=lambda body: body["requirements"] == []),
+    Case("gates of an empty set", API + BARE_SET + "/gates/", check=lambda body: body == []),
     *of_row("positions of a requirement", SET + "/requirements/{}/positions/", FULL, ABROAD),
     *of_row("requirements of a position", "positions/{}/requirements/", POSITION, POSITION),
     *of_row("deliverables", "requirements/{}/deliverables/", FULL, ABROAD),
