@@ -314,7 +314,7 @@ NOTED = "INSERT oe_activity_log"
 #: Who hears an event: the activity feed and the webhook.
 HEARD = {NOTED: 1, "INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
 CHANGED_DAY = {f"UPDATE {DIARY}": 1}
-OPTIONS = ("by", "who", "check", "leaves", "again", "together", "statuses", "headers", "python_repeats")
+OPTIONS = ("by", "who", "check", "leaves", "again", "together", "statuses", "headers", "python_repeats", "alone")
 #: Four at once: each row in its last state, so the update of a delivery is part of its insert.
 FOUR = {NOTED: 4, "INSERT oe_integrations_delivery": 4}
 
@@ -681,6 +681,18 @@ new_weather = adder(ONE_WEATHER, WEATHER, {}, captured_at="2026-06-01T08:00:00Z"
 change_weather = changer(ONE_WEATHER, WEATHER, "{weather_shared}")
 
 
+def one_wins(route: Callable[..., Case], column: str, table: str) -> Case:
+    """Python checks the version before it locks the row, and loses a change."""
+    return route(
+        "changed at once by four who saw the same version",
+        {column: "x {nth}", "version": 1},
+        0,
+        alone=(200, 409, 409, 409),
+        check=refusal(code="version_conflict", current_version=2),
+        leaves={f"UPDATE {table}": 1},
+    )
+
+
 def refusal(**wanted: Any) -> Callable[[Any], bool]:
     return lambda body: wanted.items() <= body["detail"].items()
 
@@ -787,6 +799,7 @@ DAY_WRITES = [
         statuses=(200,),
         leaves={f"UPDATE {DIARY}": 1},
     ),
+    one_wins(change_day, "notes", DIARY),
     remove("an unknown day", DIARIES + UNKNOWN, 404, leaves={}),
     remove(
         "a day with all it holds",
@@ -914,6 +927,7 @@ ENTRY_WRITES = [
         statuses=(200, 409),
         leaves={f"UPDATE {ENTRY}": 1},
     ),
+    one_wins(change_entry, "title", ENTRY),
     *removals(ENTRIES, ENTRY, "{entry_shared}", missing="rust"),
     remove("an entry of a signed day", ENTRIES + "{sealed_entry}", 409, leaves={}),
     remove("an entry of an archived day, German", ENTRIES + "{archived_entry}", 409, leaves={}, headers=GERMAN),
