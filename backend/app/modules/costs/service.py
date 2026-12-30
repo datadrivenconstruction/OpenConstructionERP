@@ -1462,7 +1462,7 @@ class CostCatalogService:
                 and_(CostItem.catalog_id == CostCatalog.id, CostItem.is_active.is_(True)),
             )
             .group_by(CostCatalog.id)
-            .order_by(CostCatalog.created_at.desc())
+            .order_by(CostCatalog.created_at.desc(), CostCatalog.id)
         )
         if not is_admin:
             # Non-admins are restricted to their own catalogs. A missing
