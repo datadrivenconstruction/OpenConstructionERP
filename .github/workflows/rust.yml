@@ -42,6 +42,7 @@ on:
       - "backend/app/middleware/**"
       - "backend/app/modules/ai_agents/**"
       - "backend/app/modules/allowances/**"
+      - "backend/app/modules/approval_routes/**"
       - "backend/app/modules/bi_dashboards/**"
       - "backend/app/modules/bid_management/**"
       - "backend/app/modules/bid_management/analytics.py"
