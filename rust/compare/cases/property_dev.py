@@ -1259,6 +1259,104 @@ OFFERS = [
 ]
 
 
+#: The currency and the rates of the project of ann, as they were before the cases of the revenue.
+KEPT: dict[str, Any] = {}
+
+
+def rated(currency: str, rates: Any, own: str = "") -> Any:
+    """The project gets a currency and rates, its development a currency of its own or none."""
+
+    async def change(world: World) -> None:
+        project = world.projects["mine"]
+        if not KEPT:
+            row = await world.db.fetchrow(
+                "SELECT currency, fx_rates::text AS rates FROM oe_projects_project WHERE id = $1", project
+            )
+            KEPT.update(row)
+            for status, value, code, deposit, lost in (
+                ("completed", "1000.55", "kwd ", "5.00", "0.00"),
+                ("contracted", "7.25", "GBP", "1.10", "0.40"),
+                ("completed", "300.00", "", "0.00", "2.05"),
+                ("cancelled", "12.00", "HUF", "9.00", "9.50"),
+                ("paused", "3.00", "GBP", "0.00", "0.00"),
+            ):
+                await world.add(
+                    PREFIX + "buyer",
+                    **DEFAULTS["buyer"]
+                    | {
+                        "development_id": world.objects["own_dev"],
+                        "full_name": f"Käufer {status}",
+                        "status": status,
+                        "contract_value": Decimal(value),
+                        "currency": code,
+                        "deposit_amount": Decimal(deposit),
+                        "deposit_forfeited": Decimal(lost),
+                    },
+                )
+        await world.db.execute(
+            "UPDATE oe_projects_project SET currency = $2, fx_rates = $3::json WHERE id = $1",
+            project,
+            currency,
+            rates if isinstance(rates, str) else json.dumps(rates),
+        )
+        await world.db.execute(
+            f"UPDATE {PREFIX}development SET currency = $2 WHERE id = $1", world.objects["own_dev"], own
+        )
+
+    return change
+
+
+async def as_before(world: World) -> None:
+    await rated(KEPT["currency"], KEPT["rates"])(world)
+
+
+BOARD_OF, MONEY_OF = "developments/{own_dev}/sales-kanban", "developments/{own_dev}/pnl"
+RATES = [{"code": "usd ", "rate": "0.915", "label": "x"}, {"code": "KWD", "rate": 3.0125}, {"code": "GBP", "rate": "0"}]
+
+
+def paid(name: str, before: Any, by: str = "rust", check: Any = None) -> list[Case]:
+    """The board and the revenue of one development after a change of its currencies."""
+    return [
+        Case(f"board, {name}", ROOT + BOARD_OF, before=before, by=by),
+        Case(f"revenue, {name}", ROOT + MONEY_OF, by=by, check=check),
+    ]
+
+
+REVENUE = [
+    *(
+        case
+        for screen in ("sales-kanban", "pnl")
+        for case in (
+            *one("developments/{dev}/" + screen),
+            good("developments/{bare_plot}/" + screen),
+            good("developments/{far_dev}/" + screen, who="clerk"),
+            good("developments/{firm_dev}/" + screen, who="lead"),
+            denied("developments/{far_dev}/" + screen, who="ann"),
+            denied("developments/{own_dev}/" + screen),
+        )
+    ),
+    *paid(
+        "rates for some",
+        rated("EUR", RATES),
+        check=lambda body: (
+            body["currency"] == "EUR"
+            and body["revenue_completed"] == "3314.16"
+            and body["revenue_completed_by_currency"] == {"": "300.00", "KWD": "1000.550"}
+            and body["revenue_contracted_unconverted_by_currency"] == {"GBP": "7.25"}
+            and body["deposits_forfeited_by_currency"] == {"": "2.05", "GBP": "0.40", "HUF": "10"}
+        ),
+    ),
+    *paid("no rates", rated("EUR", [])),
+    *paid("a currency without decimals", rated("HUF", RATES)),
+    *paid("a currency of its own", rated("EUR", RATES, own="KWD"), check=field("currency", "KWD")),
+    *paid("no currency anywhere", rated("", RATES), check=field("currency", "")),
+    *paid("odd entries", rated("EUR", [5, {"rate": "x"}, {"code": "GBP"}, {"code": "", "rate": "2"}])),
+    *paid("rates that are no list", rated("EUR", {"USD": 1})),
+    *paid("a rate with an exponent", rated("EUR", [{"code": "USD", "rate": "1e-1"}]), by="python"),
+    *paid("as it was", as_before),
+]
+
+
 CASES = [
     *BOARDS,
     *SALES,
@@ -1487,6 +1585,7 @@ CASES = [
     ),
     denied("price-lists/{price_list}/rules/effective/"),
     denied("price-lists/{nothing}/rules/", who="ann"),
+    *REVENUE,
 ]
 
 EMPTY = [

@@ -34,6 +34,7 @@ mod offers;
 mod pricing;
 mod records;
 mod registers;
+mod revenue;
 mod sales;
 mod screens;
 
@@ -215,5 +216,5 @@ pub fn module() -> Module {
             Access::Permission("property_dev.read"),
         );
     let module = screens::declare(pricing::declare(money::declare(registers::declare(module))));
-    boards::declare(offers::declare(sales::declare(journey::declare(module))))
+    boards::declare(offers::declare(revenue::declare(sales::declare(journey::declare(module)))))
 }

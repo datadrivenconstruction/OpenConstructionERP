@@ -9,6 +9,7 @@ from kit import Case, World
 
 TABLES = ["oe_menu_studio_version"]
 COMPANY = "/api/v1/menu-studio/company/"
+PREVIEW = COMPANY + "preview/"
 VERSIONS, ME = COMPANY + "versions/", "/api/v1/menu-studio/me/"
 
 
@@ -80,9 +81,25 @@ EMPTY = [
         COMPANY,
         check=lambda body: body["version"] is None and body["effective"] is None and not body["can_publish"],
     ),
+    Case("nothing to preview", PREVIEW, check=lambda body: body == {"version": None, "menu": None}),
     Case("no versions", VERSIONS, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 1}),
 ]
 CASES = [
+    Case("preview, every row", PREVIEW, check=lambda body: body == {"version": 2, "menu": MENU}),
+    Case(
+        "preview for the site",
+        PREVIEW + "?role=site",
+        who="viewer",
+        check=lambda body: (
+            [row["route"] for row in body["menu"]["items"]] == ["/", "/projects", "/takeoff?tab=measurements"]
+        ),
+    ),
+    Case("preview for finance", PREVIEW + "?role=finance", check=lambda body: body["menu"] == MENU),
+    Case("preview for a role without a view", PREVIEW + "?role=estimator", check=lambda body: body["menu"] == MENU),
+    *(
+        Case(f"preview, no such role {role!r}", PREVIEW + "?role=" + role, expect=422, by="python")
+        for role in ("", "Site", "r" * 41)
+    ),
     Case(
         "versions of this company with what each changed",
         VERSIONS,
@@ -175,6 +192,7 @@ CASES = [
         before=published(4, {"roles": {"site": {"remove": ["/a"]}}}),
         check=lambda body: body["effective"]["items"] == [],
     ),
+    Case("preview of a menu without rows", PREVIEW + "?role=site", check=lambda body: body["menu"]["items"] == []),
     Case("empty parts", COMPANY, before=published(5, {"items": None, "roles": None, "labels": []})),
     Case(
         "versions with empty menus", VERSIONS, check=lambda body: [r["added"] for r in body["items"]] == [0, 0, 0, 3, 2]

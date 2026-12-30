@@ -51,6 +51,7 @@ async def bookings(world: World) -> None:
             resource_type="equipment" if i == 0 else "crew",
             status="active" if i < 2 else "retired",
             home_project_id=world.projects[home] if home else None,
+            capacity_percent=None if i == 2 else 100,
             default_cost_rate=Decimal("0") if i else Decimal("12345678901234.5"),
             currency="CHF" if i == 0 else "",
             metadata='{"z": 1, "a": [true, null]}',
@@ -238,6 +239,34 @@ async def planning(world: World) -> None:
             currency="EUR",
         )
 
+    # Demand in units of its own, spread over eight weeks by every curve.
+    curves = (
+        ("front_load", "[]"),
+        ("back_load", "[0, 0]"),
+        ("bell", "[]"),
+        ("bell", "[1, 3, -4]"),
+        ("flat", "[0.1, 0.2, 0.3]"),
+    )
+    for i, (curve, weights) in enumerate(curves):
+        year = 2033 if i < 4 else 2034
+        booking = await world.add(
+            "oe_resources_assignment",
+            resource_id=world.objects["pool"],
+            project_id=world.projects["own"] if i == 2 else world.projects["shared"] if i else None,
+            start_at=datetime(year, 3, 1 + i, 6, tzinfo=UTC),
+            end_at=datetime(year, 4, 25 + i, 18, 30, 0, 250, tzinfo=UTC),
+            status="confirmed",
+            allocation_percent=100,
+            units=Decimal("0") if i == 1 else Decimal("1.5") * (i + 1),
+            unit_kind="equipment" if i else "labor",
+            priority=1,
+            cost_rate=Decimal("33.3333"),
+            currency="EUR",
+        )
+        await world.add(
+            "oe_resources_assignment_curve", assignment_id=booking, curve_type=curve, manual_weights=weights
+        )
+
 
 async def seed(world: World) -> None:
     await put(world, ROWS)
@@ -271,14 +300,16 @@ CASES = [
 ]
 
 #: Otherwise `certifications/expiring` would stand for a certificate.
+HISTOGRAM = ROOT + "resources/{resource_id}/histogram"
 SCENARIOS, BOARD = ROOT + "portfolio/leveling/scenarios/", ROOT + "board/conflicts"
 BASE = {
     ROOT + "certifications/{cert_id}": ROOT + "certifications/{cert}",
+    HISTOGRAM: MINE + "/histogram",
     BOOKINGS + "{assignment_id}/curve": BOOKINGS + "{booking_shared}/curve",
     SCENARIOS + "{scenario_id}": SCENARIOS + "{applied}",
 }
 MAY, SPRING = "?start=2026-05-01T00:00:00Z&end=2026-06-01T00:00:00Z", "?start=2031-05-01T00:00:00Z&end="
-QUERY = {BOARD: MAY}
+QUERY = {BOARD: MAY, HISTOGRAM: MAY}
 CERT, LINK, WINDOW = ROOT + "certifications/{cert}", ROOT + "links/{link}", WINDOWS + "{window}"
 BOOKING, REQUEST = BOOKINGS + "{booking_shared}", REQUESTS + "{request_shared}"
 OF_CRANE = BOOKINGS + "?resource_id={crane}"
@@ -416,4 +447,43 @@ CASES += [
     Case("a levelling of a foreign project", SCENARIOS + "{levelled_foreign}", who="stranger", expect=404, by="python"),
     Case("a levelling without a result", SCENARIOS + "{levelled_empty}", expect=0, by="python"),
     Case("no such levelling", SCENARIOS + "{nowhere}", expect=404, by="python"),
+]
+LOAD, POOL = MINE + "/histogram", UNITS + "{pool}/histogram"
+EIGHT_WEEKS = "?start=2033-03-01T00:00:00Z&end=2033-04-27T12:00:05Z"
+CASES += [
+    Case(
+        "load of the crane, without the bookings of other projects",
+        LOAD + MAY,
+        check=lambda body: (
+            [cell["label"] for cell in body["cells"]] == ["May 01", "May 08", "May 15", "May 22", "May 29"]
+            and [cell["available"] for cell in body["cells"]] == [0.0, 100.0, 0.0, 100.0, 100.0]
+            and body["cells"][0]["demand_cost"] != "0.00"
+        ),
+    ),
+    Case("load of the crane, administrator", LOAD + MAY, who="admin"),
+    Case("load of the crane, someone outside", LOAD + MAY, who="stranger", expect=0),
+    Case("load by month", LOAD + MAY + "&bucket=month", check=lambda body: len(body["cells"]) == 2),
+    Case("load at the rate for the client", LOAD + MAY + "&rate_type=billing&hours_per_day=7.5"),
+    Case("load at a rate nobody set", LOAD + MAY + "&rate_type=overtime"),
+    Case("load at a rate without a name", LOAD + MAY + "&rate_type="),
+    Case("load before the first rate", LOAD + "?start=2025-12-01T00:00:00Z&end=2026-06-01T00:00:00Z"),
+    Case("load of ten years, cut off", LOAD + "?start=2026-01-01T00:00:00Z&end=2036-01-01T00:00:00Z"),
+    Case("load by every curve", POOL + EIGHT_WEEKS),
+    Case(
+        "load by every curve, administrator",
+        POOL + EIGHT_WEEKS,
+        who="admin",
+        check=lambda body: max(len(cell["bookings"]) for cell in body["cells"]) == 3,
+    ),
+    Case("load by every curve, by month", POOL + EIGHT_WEEKS + "&bucket=month&hours_per_day=24"),
+    Case("weights with a rounding", POOL + "?start=2034-03-01T00:00:00Z&end=2034-04-01T00:00:00Z", by="python"),
+    Case("load of a second", POOL + "?start=2033-03-09T00:00:00Z&end=2033-03-09T00:00:01Z", by="python"),
+    Case("no load", POOL + "?start=2040-03-01T00:00:00Z&end=2040-04-01T00:00:00Z"),
+    Case("load of nobody", UNITS + "{nowhere}/histogram" + MAY, expect=404, by="python"),
+    Case("load that ends first", LOAD + SPRING + "2031-04-01T00:00:00Z", expect=400, by="python"),
+    *(
+        Case(f"load, refused {query}", LOAD + MAY + query, expect=422, by="python")
+        for query in ("&bucket=day", "&hours_per_day=0", "&hours_per_day=25", "&rate_type=" + "x" * 17)
+    ),
+    Case("load without an end", LOAD + "?start=2031-05-01T00:00:00Z", expect=422, by="python"),
 ]

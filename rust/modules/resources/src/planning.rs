@@ -30,11 +30,11 @@ pub(crate) fn declare(module: Module) -> Module {
 }
 
 /// Stored JSON in the shape its schema promises. Python words what does not fit.
-fn shaped<T: DeserializeOwned>(text: &str) -> Result<T, Stop> {
+pub(crate) fn shaped<T: DeserializeOwned>(text: &str) -> Result<T, Stop> {
     serde_json::from_str(text).map_err(|_| Stop::Forward("stored planning data of another shape"))
 }
 
-fn numbers(values: impl IntoIterator<Item = f64>) -> Result<(), Stop> {
+pub(crate) fn numbers(values: impl IntoIterator<Item = f64>) -> Result<(), Stop> {
     if values.into_iter().all(plain) { Ok(()) } else { Err(Stop::Forward("a number Python writes its own way")) }
 }
 
@@ -338,7 +338,7 @@ impl Preview {
 }
 
 /// The projects among `$1` that the user `$2` may open.
-const OPEN: &str = "SELECT p.id FROM oe_projects_project p WHERE p.id = ANY($1) AND (p.owner_id = $2 \
+pub(crate) const OPEN: &str = "SELECT p.id FROM oe_projects_project p WHERE p.id = ANY($1) AND (p.owner_id = $2 \
      OR EXISTS (SELECT 1 FROM oe_teams_membership m JOIN oe_teams_team t ON t.id = m.team_id \
                  WHERE t.project_id = p.id AND m.user_id = $2) \
      OR EXISTS (SELECT 1 FROM oe_legal_entities_member c WHERE c.user_id = $2 \
