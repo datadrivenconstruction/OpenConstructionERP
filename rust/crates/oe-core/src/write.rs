@@ -122,11 +122,30 @@ pub async fn run(
     origin: Origin,
     after: impl FnOnce(bool) + Send + 'static,
 ) -> Result<Reply, Stop> {
+    // In a task of its own: a caller that hangs up neither undoes the change, which Python would
+    // carry through, nor separates the commit from what follows.
+    let change = tokio::spawn(carry(pool.0.clone(), handler, ctx, user, origin, after));
+    match change.await {
+        Ok(outcome) => outcome,
+        // Before the commit: the panic goes on to the caller, which hands the request to Python.
+        Err(error) if error.is_panic() => std::panic::resume_unwind(error.into_panic()),
+        Err(_) => Err(outcome_unknown()),
+    }
+}
+
+async fn carry(
+    pool: PgPool,
+    handler: Ready,
+    ctx: Ctx,
+    user: Principal,
+    origin: Origin,
+    after: impl FnOnce(bool) + Send + 'static,
+) -> Result<Reply, Stop> {
     let actor = user.id.clone();
-    let mut tx = pool.0.begin().await?;
+    let mut tx = pool.begin().await?;
     sqlx::query(OPEN).execute(&mut *tx).await?;
     let written = handler(ctx, user, Change { tx }).await?;
-    // In a task of its own: a caller that hangs up must not separate the commit from what follows.
+    // A task inside the task, to tell a panic of the commit from one of the handler.
     let finished = tokio::spawn(async move {
         let events = matches!(&written.events, Events::Send(list) if !list.is_empty());
         let finished = finish(written, &actor, &origin).await;
