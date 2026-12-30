@@ -91,15 +91,3 @@ pub(crate) fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     let history = History::Silent("Python writes no activity row for this change");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
-
-/// Stop before a locked bill is changed. The row stays locked until the write ends.
-pub(crate) async fn writable(change: &mut Change, bill: &str) -> Result<(), Stop> {
-    let locked: Option<bool> = sqlx::query_scalar("SELECT is_locked FROM oe_boq_boq WHERE id = $1 FOR NO KEY UPDATE")
-        .bind(bill)
-        .fetch_optional(change.db())
-        .await?;
-    match locked {
-        Some(false) => Ok(()),
-        _ => Err(Stop::Forward("a bill that is locked or gone")),
-    }
-}

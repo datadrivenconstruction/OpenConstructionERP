@@ -6,6 +6,7 @@ mod bills;
 mod composition;
 mod edit;
 mod feed;
+mod guard;
 mod layouts;
 mod links;
 mod lookup;
@@ -15,6 +16,7 @@ mod panels;
 mod positions;
 mod remove;
 mod stored;
+mod totals;
 mod write;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State};

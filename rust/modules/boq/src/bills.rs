@@ -19,10 +19,11 @@ use serde_json::{Map, Value};
 
 use crate::{
     access,
-    markups::{self, Calculated, Step, cascade},
+    markups::{self, Calculated},
     money::{Fx, Line},
     positions::{self, Position},
     stored::{Fields, costing, object},
+    totals::{Costs, Totals, steps, through_float},
 };
 
 #[derive(sqlx::FromRow)]
@@ -148,58 +149,6 @@ async fn make_room(pool: &Db, bills: &[&str]) -> Result<(), Stop> {
     let sql = "SELECT count(*) FROM (SELECT 1 FROM oe_boq_position WHERE boq_id = ANY($1) LIMIT $2) AS lines";
     let lines: i64 = sqlx::query_scalar(sql).bind(bills).bind(MANY + 1).fetch_one(pool).await?;
     if lines > MANY { room::big().await } else { Ok(()) }
-}
-
-/// The sum of the lines of a bill, line by line.
-#[derive(Debug, Default)]
-struct Costs {
-    direct: Num,
-    tax_inclusive: Num,
-}
-
-impl Costs {
-    /// Headers cost nothing; every other line counts, filled in or not. Says what this one adds.
-    fn add(&mut self, line: &Line, fx: &Fx) -> Result<Num, Stop> {
-        if line.is_section()? {
-            return Ok(Num::ZERO);
-        }
-        let cost = line.cost(fx)?;
-        self.direct = self.direct.plus(cost)?;
-        if line.is_tax_inclusive() {
-            self.tax_inclusive = self.tax_inclusive.plus(cost)?;
-        }
-        Ok(cost)
-    }
-
-    fn totals(&self, steps: &[Step]) -> Result<Totals, Stop> {
-        Ok(Totals { direct: self.direct, markups: cascade(self.direct, self.tax_inclusive, steps)? })
-    }
-}
-
-/// What a bill costs, not rounded.
-struct Totals {
-    direct: Num,
-    /// What each markup line adds, in the order of the lines.
-    markups: Vec<Num>,
-}
-
-impl Totals {
-    fn markup(&self) -> Result<Num, Stop> {
-        self.markups.iter().try_fold(Num::ZERO, |sum, amount| sum.plus(*amount))
-    }
-
-    fn grand(&self) -> Result<Num, Stop> {
-        self.direct.plus(self.markup()?)
-    }
-}
-
-/// Rounded and taken through a float, as the shared total of Python hands it on.
-fn through_float(amount: Num, fx: &Fx) -> Result<Num, Stop> {
-    Num::of_float(fx.round(amount)?.float()?)
-}
-
-fn steps(rows: &[markups::Row]) -> Result<Vec<Step>, Stop> {
-    rows.iter().map(markups::Row::step).collect()
 }
 
 // The register of a project.
@@ -661,8 +610,6 @@ pub async fn variables(ctx: Ctx, user: Principal) -> Outcome {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
-
     use super::*;
 
     #[test]
@@ -704,42 +651,6 @@ mod tests {
         ] {
             assert_eq!(percentage(part, whole), rounded, "{part} of {whole}");
         }
-    }
-
-    #[test]
-    fn totals_of_a_bill() {
-        let (plain, inclusive) = (json!({}), json!({"tax_inclusive": true}));
-        let line = |unit, quantity, total, metadata: &'_ Value| (unit, quantity, total, metadata.clone());
-        let lines = [
-            line("", "0", "999", &plain),
-            line("m2", "2", "100.005", &plain),
-            line("m2", "0", "1", &plain),
-            line("m3", "1", "50", &inclusive),
-        ];
-        let lines = lines.iter().map(|(unit, quantity, total, metadata)| Line {
-            unit,
-            description: "",
-            quantity,
-            unit_rate: "0",
-            total,
-            metadata: metadata.as_object().unwrap(),
-        });
-        let tax = Step {
-            charge: markups::Charge::Percentage(Num::new(20, 0)),
-            on_running_sum: true,
-            is_tax: true,
-            compounds: true,
-            threshold: None,
-        };
-        let mut costs = Costs::default();
-        for line in lines {
-            costs.add(&line, &Fx::default()).unwrap();
-        }
-        let totals = costs.totals(&[tax]).unwrap();
-        assert_eq!(totals.direct.to_string(), "151.005");
-        assert_eq!(totals.markup().unwrap().to_string(), "20.201");
-        assert_eq!(through_float(totals.grand().unwrap(), &Fx::default()).unwrap().to_string(), "171.21");
-        assert_eq!(through_float(Num::new(5, 0), &Fx::default()).unwrap().to_string(), "5.0");
     }
 
     #[test]
