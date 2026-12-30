@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use oe_core::{
-    Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, ask,
+    Ctx, Module, Money, Outcome, Principal, Reply, State, ask,
     stored::{Id, failed},
     text,
 };
