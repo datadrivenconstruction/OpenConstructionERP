@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Iisang tao ang naghanda at sumuri",
     "api_errors.solicitations.decision_change_needs_reason": "Ibigay ang dahilan ng pagbabago ng desisyon sa bid.",
     "api_errors.solicitations.not_applicable_needs_reason": "Ibigay ang dahilan kung bakit hindi angkop ang item na ito.",
+    "solicitations.last_followup": "Huling follow-up sa may-ari",
     "solicitations.next_followup": "Susunod na follow-up",
     "solicitations.extension": "Pagpapalawig",
     "solicitations.bond_required_pct": "Bond, % ng bid",

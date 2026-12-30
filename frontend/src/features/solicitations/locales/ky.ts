@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Бир эле киши даярдап, текшерген",
     "api_errors.solicitations.decision_change_needs_reason": "Катышуу чечимин өзгөртүүнүн себебин жазыңыз.",
     "api_errors.solicitations.not_applicable_needs_reason": "Бул пункт эмне үчүн колдонулбай турганын жазыңыз.",
+    "solicitations.last_followup": "Буйрутмачыга акыркы сурам",
     "solicitations.next_followup": "Кийинки сурам",
     "solicitations.extension": "Узартуу",
     "solicitations.bond_required_pct": "Кепилдик, сунуштун %",

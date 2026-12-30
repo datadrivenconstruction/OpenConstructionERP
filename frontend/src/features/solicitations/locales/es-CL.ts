@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Preparado y revisado por la misma persona",
     "api_errors.solicitations.decision_change_needs_reason": "Indique el motivo del cambio de decisión.",
     "api_errors.solicitations.not_applicable_needs_reason": "Indique por qué este elemento no aplica.",
+    "solicitations.last_followup": "Último seguimiento con el mandante",
     "solicitations.next_followup": "Próximo seguimiento",
     "solicitations.extension": "Prórroga",
     "solicitations.bond_required_pct": "Garantía, % de la oferta",

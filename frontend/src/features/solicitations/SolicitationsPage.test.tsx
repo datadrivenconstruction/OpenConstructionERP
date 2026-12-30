@@ -285,6 +285,26 @@ describe('SolicitationsPage wiring', () => {
   });
 });
 
+describe('the last follow-up with the owner', () => {
+  it('is shown on the bond and saved from its edit form', async () => {
+    vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([row('USD')]));
+    vi.spyOn(solicitationsApi, 'bonds').mockResolvedValue(
+      page([{ id: 'b1', reference: 'BB-1', currency: 'USD', face_amount: '100', outcome: 'pending', release_status: 'held', review_flags: [], last_owner_followup: '2026-03-04' }]),
+    );
+    vi.spyOn(solicitationsApi, 'capacity').mockResolvedValue({ programs: [], unassigned_bonds: [] });
+    vi.spyOn(solicitationsApi, 'programs').mockResolvedValue(page([]));
+    const save = vi.spyOn(solicitationsApi, 'updateBond').mockResolvedValue({} as never);
+    await openTab('USD', 'Bid bonds');
+    const list = await screen.findByTestId('bond-list');
+    await waitFor(() => expect(list.textContent).toContain('Last follow-up with the owner'));
+    fireEvent.click(within(list).getByRole('button', { name: 'Edit' }));
+    const form = screen.getByTestId('bond-form');
+    set('Last follow-up with the owner', '2026-03-09', form);
+    fireEvent.click(within(form).getByRole('button', { name: /Save/ }));
+    await waitFor(() => expect(save).toHaveBeenCalledWith('b1', { last_owner_followup: '2026-03-09', confirm_over_limit: false }));
+  });
+});
+
 describe('surety limits on a bid bond', () => {
   beforeEach(() => {
     vi.spyOn(solicitationsApi, 'list').mockResolvedValue(page([row('USD')]));

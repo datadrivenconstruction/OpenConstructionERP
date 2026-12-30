@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Aynı kişi hazırladı ve kontrol etti",
     "api_errors.solicitations.decision_change_needs_reason": "Teklif kararını değiştirme nedenini yazın.",
     "api_errors.solicitations.not_applicable_needs_reason": "Bu maddenin neden geçerli olmadığını yazın.",
+    "solicitations.last_followup": "İşverenle son takip",
     "solicitations.next_followup": "Sonraki takip",
     "solicitations.extension": "Uzatma",
     "solicitations.bond_required_pct": "Teminat, teklifin %'si",

@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "एक ही व्यक्ति ने तैयार किया और जाँचा",
     "api_errors.solicitations.decision_change_needs_reason": "बोली का निर्णय बदलने का कारण लिखें।",
     "api_errors.solicitations.not_applicable_needs_reason": "लिखें कि यह मद क्यों लागू नहीं है।",
+    "solicitations.last_followup": "मालिक से अंतिम फ़ॉलो-अप",
     "solicitations.next_followup": "अगला फ़ॉलो-अप",
     "solicitations.extension": "विस्तार",
     "solicitations.bond_required_pct": "गारंटी, बोली का %",

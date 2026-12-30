@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Sama henkilö valmisteli ja tarkasti",
     "api_errors.solicitations.decision_change_needs_reason": "Anna syy tarjouspäätöksen muuttamiseen.",
     "api_errors.solicitations.not_applicable_needs_reason": "Anna syy, miksi kohta ei koske tarjousta.",
+    "solicitations.last_followup": "Viimeisin yhteydenotto tilaajaan",
     "solicitations.next_followup": "Seuraava yhteydenotto",
     "solicitations.extension": "Jatko",
     "solicitations.bond_required_pct": "Vakuus, % tarjouksesta",

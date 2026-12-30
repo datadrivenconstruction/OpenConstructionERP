@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "একই ব্যক্তি প্রস্তুত ও যাচাই করেছেন",
     "api_errors.solicitations.decision_change_needs_reason": "দরপত্রের সিদ্ধান্ত বদলের কারণ লিখুন।",
     "api_errors.solicitations.not_applicable_needs_reason": "বিষয়টি কেন প্রযোজ্য নয় তা লিখুন।",
+    "solicitations.last_followup": "মালিকের কাছে শেষ খোঁজ",
     "solicitations.next_followup": "পরবর্তী খোঁজ",
     "solicitations.extension": "মেয়াদ বৃদ্ধি",
     "solicitations.bond_required_pct": "জামানত, দরপত্রের %",

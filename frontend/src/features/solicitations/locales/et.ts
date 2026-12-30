@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Koostas ja kontrollis sama isik",
     "api_errors.solicitations.decision_change_needs_reason": "Esitage pakkumise otsuse muutmise põhjus.",
     "api_errors.solicitations.not_applicable_needs_reason": "Selgitage, miks see punkt ei kohaldu.",
+    "solicitations.last_followup": "Viimane järelepärimine tellijalt",
     "solicitations.next_followup": "Järgmine järelepärimine",
     "solicitations.extension": "Pikendus",
     "solicitations.bond_required_pct": "Tagatis, % pakkumusest",
