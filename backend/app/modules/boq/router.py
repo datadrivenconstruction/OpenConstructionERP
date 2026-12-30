@@ -3271,12 +3271,16 @@ async def list_markups(
     markup panel mirror the cascade locally.
     """
     await _verify_boq_owner(session, boq_id, user_id, payload)
-    # An admin passes the check above for a bill that no longer exists.
-    if await service.position_repo.project_id_for_boq(boq_id) is None:
+    markups = await service.list_markups(boq_id)
+    # The check above lets an admin through for a bill that no longer exists.
+    if (
+        not markups
+        and payload.get("role") == "admin"
+        and await service.position_repo.project_id_for_boq(boq_id) is None
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=translate("errors.boq_not_found", locale=get_locale())
         )
-    markups = await service.list_markups(boq_id)
     factors = await service.escalation_factors(markups)
     rows: list[MarkupResponse] = []
     for markup in markups:
