@@ -142,6 +142,7 @@ class RegisterService:
             kind=p.kind,
             sigma=_f(p.sigma),
             description=p.description,
+            method=p.method or "",
             set_name=s.name if s else "",
             source_filename=s.source_filename if s else "",
             source_line=p.source_line,
