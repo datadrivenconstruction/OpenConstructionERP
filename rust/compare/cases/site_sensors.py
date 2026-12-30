@@ -373,7 +373,7 @@ def reading_writes() -> list[Case]:
         write("DELETE", "delete reading: again", one, expect=204, again=404),
         write("DELETE", "delete reading: of another person", MANUAL + bens, expect=403, by="python"),
         write("DELETE", "delete reading: of another, a manager", MANUAL + bens, expect=204, who="manager"),
-        write("DELETE", "delete reading: from the sensor", MANUAL + sensor, expect=409, by="python"),
+        write("DELETE", "delete reading: from the sensor", MANUAL + sensor, expect=422, by="python"),
         write("DELETE", "delete reading: none there", MANUAL + missing, expect=404, by="python"),
         write("DELETE", "delete reading: no moment", MANUAL, expect=422, by="python"),
         write("DELETE", "delete reading: a person outside", one, expect=404, who="stranger"),

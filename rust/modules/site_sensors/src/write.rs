@@ -83,7 +83,8 @@ fn silent() -> Events {
 fn number(digits: u32, places: u32, ok: fn(Num) -> bool) -> impl Fn(&Value) -> Option<Num> {
     move |value| {
         amount(value).filter(|sent| ok(*sent))?;
-        decimal(digits, places)(value)
+        // A number that rounds out of its range is Python's to judge.
+        decimal(digits, places)(value).filter(|stored| ok(*stored))
     }
 }
 
