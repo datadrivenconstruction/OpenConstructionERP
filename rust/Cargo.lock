@@ -1135,6 +1135,7 @@ dependencies = [
 name = "oe-mod-bi_dashboards"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2947,6 +2948,7 @@ dependencies = [
 name = "oe-mod-site_sensors"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

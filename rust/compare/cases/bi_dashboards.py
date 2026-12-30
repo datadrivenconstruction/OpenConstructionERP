@@ -1,11 +1,11 @@
-"""BI dashboards: saved reports, their schedules and saved filters, as each caller may see them."""
+"""BI dashboards: reports, schedules, filters and alert rules, as each caller may see and change them."""
 
 import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import shipped
-from kit import Case, World
+from kit import UNKNOWN, Case, World
 
 TABLES = [
     "oe_bi_dashboards_alert_rule",
@@ -91,6 +91,7 @@ async def seed(world: World) -> None:
         )
     await add_definitions(world)
     await add_figures(world)
+    await for_writes(world)
 
 
 async def add_definitions(world: World) -> None:
@@ -248,6 +249,163 @@ async def leave(world: World) -> None:
     await world.db.execute("DELETE FROM oe_boq_boq WHERE id = $1", BILL)
 
 
+async def for_writes(world: World) -> None:
+    """A widget of the caller and one of another person."""
+    for number, dashboard in ((1, 1), (2, 4)):
+        await world.add(
+            "oe_bi_dashboards_widget",
+            id=ID.format(500 + number),
+            dashboard_id=ID.format(400 + dashboard),
+            widget_type="kpi_card",
+            kpi_code="a.all",
+            order_seq=number,
+        )
+
+
+def write(method: str, name: str, path: str, body=None, expect: int = 200, leaves=None, **how) -> Case:
+    """One write. A refusal leaves nothing behind, whoever gives it."""
+    if leaves is None and expect >= 400:
+        leaves = {}
+    return Case(name, path, method=method, body=body, expect=expect, leaves=leaves, **how)
+
+
+WIDGETS = ROOT + "widgets/"
+DASHBOARD = "oe_bi_dashboards_dashboard"
+MINE, BENS = ID.format(401), ID.format(404)
+
+
+def dashboard_writes() -> list[Case]:
+    made, changed = {f"INSERT {DASHBOARD}": 1}, {f"UPDATE {DASHBOARD}": 1}
+    every = {
+        "name": "D \u00e4",
+        "description": " d ",
+        "scope": "role",
+        "role_ref": "manager",
+        "project_id": "{shared}",
+        "layout_json": {"b": 1, "a": [None, True, "x"]},
+        "is_default": True,
+        "refresh_interval_seconds": 10,
+        "cross_filter_enabled": True,
+    }
+    one, bens = DASHBOARDS + "/" + MINE, DASHBOARDS + "/" + BENS
+    none = DASHBOARDS + "/" + UNKNOWN
+    new = {"name": "n"}
+    moved = {"name": "x", "project_id": "{shared}", "layout_json": {}}
+    widget = {"DELETE oe_bi_dashboards_widget": 1}
+    return [
+        write("POST", "create dashboard: the least", DASHBOARDS, new, 201, made),
+        write("POST", "create dashboard: every field", DASHBOARDS, every, 201, made),
+        write("POST", "create dashboard: no name", DASHBOARDS, {}, 422, by="python"),
+        write("POST", "create dashboard: a viewer", DASHBOARDS, new, 403, by="python", who="viewer"),
+        write("POST", "create dashboard: a person outside", DASHBOARDS, every, 404, who="stranger"),
+        write("PATCH", "update dashboard", one, moved, 200, changed),
+        write("PATCH", "update dashboard: nothing new", one, {"name": "mine", "scope": None}, 200, {}),
+        write("PATCH", "update dashboard: of another", bens, {"name": "x"}, 404),
+        write("PATCH", "update dashboard: an admin", bens, {"name": "x"}, 200, changed, who="admin"),
+        write("PATCH", "update dashboard: a foreign project", one, {"project_id": "{foreign}"}, 404),
+        write("PATCH", "update dashboard: unknown", none, {"name": "x"}, 404),
+        write("DELETE", "delete dashboard", one, expect=204),
+        write("DELETE", "delete dashboard: again", one, expect=204, again=404),
+        write("DELETE", "delete dashboard: of another", bens, expect=404),
+        write("DELETE", "delete dashboard: unknown", none, expect=404),
+        write("DELETE", "delete dashboard: a viewer", one, expect=403, by="python", who="viewer"),
+        write("DELETE", "delete widget", WIDGETS + ID.format(501), expect=204, leaves=widget),
+        write("DELETE", "delete widget: of another", WIDGETS + ID.format(502), expect=404),
+        write("DELETE", "delete widget: unknown", WIDGETS + UNKNOWN, expect=404),
+    ]
+
+
+def report_and_filter_writes() -> list[Case]:
+    report = {"code": "N-1", "name": "n"}
+    full = {
+        **report,
+        "description": "d",
+        "source_modules": ["boq", "risk"],
+        "query_spec_json": {"z": 1, "a": {}},
+        "output_format": "xlsx",
+        "template_ref": "t",
+        "scope": "global",
+        "project_id": "{shared}",
+    }
+    view = {"name": "f", "module": "boq"}
+    wide = {
+        **view,
+        "filter_json": {"a": 1},
+        "is_default": True,
+        "shared_with_user_ids": [BENS],
+        "project_id": "{shared}",
+    }
+    reports = {"INSERT oe_bi_dashboards_report_definition": 1}
+    filters = {"INSERT oe_bi_dashboards_saved_filter": 1}
+    taken = {**report, "code": "c-own"}
+    return [
+        write("POST", "create report: the least", REPORTS, report, 201, reports),
+        write("POST", "create report: every field", REPORTS, full, 201, reports),
+        write("POST", "create report: a taken code", REPORTS, taken, 409),
+        write("POST", "create report: twice", REPORTS, report, 201, reports, again=409),
+        write("POST", "create report: a person outside", REPORTS, full, 404, who="stranger"),
+        write("POST", "create report: a viewer", REPORTS, report, 403, by="python", who="viewer"),
+        write("POST", "create filter: the least", FILTERS, view, 201, filters),
+        write("POST", "create filter: every field", FILTERS, wide, 201, filters),
+        write("POST", "create filter: no module", FILTERS, {"name": "f"}, 422, by="python"),
+        write("POST", "create filter: a person outside", FILTERS, wide, 404, who="stranger"),
+        write("POST", "create filter: a viewer", FILTERS, view, 403, by="python", who="viewer"),
+    ]
+
+
+def alert_and_set_writes() -> list[Case]:
+    who = {"who": "manager"}
+    rule = {"name": "r", "kpi_code": "a.all"}
+    full = {
+        **rule,
+        "condition": "above",
+        "threshold_value": "1234.5",
+        "threshold_unit": "%",
+        "severity": "critical",
+        "scope_project_id": "{shared}",
+        "recipients_json": [{"type": "email", "value": "a@example.com"}],
+        "channels_json": ["email"],
+        "throttle_seconds": 0,
+        "enabled": False,
+    }
+    made = {"INSERT oe_bi_dashboards_alert_rule": 1}
+    changed = {"UPDATE oe_bi_dashboards_alert_rule": 1}
+    own, off = f"{ALERTS}/{ID.format(502)}/toggle", "/toggle?enabled=false"
+    one, shared = own + "?enabled=false", f"{ALERTS}/{ID.format(501)}{off}"
+    far = f"{ALERTS}/{ID.format(503)}{off}"
+    mine, bens = f"{SETS}/{ID.format(601)}", f"{SETS}/{ID.format(602)}"
+    odd = {**rule, "condition": "x"}
+    gone = {"DELETE oe_bi_dashboards_benchmark_set": 1}
+    return [
+        write("POST", "create alert: the least", ALERTS, rule, 201, made, **who),
+        write("POST", "create alert: every field", ALERTS, full, 201, made, **who),
+        write("POST", "create alert: an unknown condition", ALERTS, odd, 422, by="python", **who),
+        write("POST", "create alert: a person outside", ALERTS, full, 404, who="stranger"),
+        write("POST", "create alert: an editor", ALERTS, rule, 403, by="python"),
+        write("PATCH", "toggle off", one, expect=200, leaves=changed, **who),
+        write("PATCH", "toggle as it is", own + "?enabled=1", expect=200, leaves={}, **who),
+        write("PATCH", "toggle: no value", own, expect=422, by="python", **who),
+        write("PATCH", "toggle: unknown", f"{ALERTS}/{UNKNOWN}{off}", expect=404, **who),
+        write("PATCH", "toggle: a person outside", shared, expect=404, who="stranger"),
+        write("PATCH", "toggle: a foreign project", far, expect=404, **who),
+        write("PATCH", "toggle: an editor", one, expect=403, by="python"),
+        write("DELETE", "delete set", mine, expect=204, leaves=gone),
+        write("DELETE", "delete set: of another", bens, expect=404),
+        write("DELETE", "delete set: unknown", f"{SETS}/{UNKNOWN}", expect=404),
+        write("DELETE", "delete set: a viewer", mine, expect=403, by="python", who="viewer"),
+    ]
+
+
+BODY = {
+    "POST " + DASHBOARDS: {"name": "B"},
+    "PATCH " + DASHBOARDS + "/{dashboard_id}": {"name": "B"},
+    "POST " + REPORTS: {"code": "B-1", "name": "B"},
+    "POST " + FILTERS: {"name": "B", "module": "boq"},
+    "POST " + ALERTS: {"name": "B", "kpi_code": "a.all"},
+}
+QUERY = {"PATCH " + ALERTS + "/{alert_id}/toggle": "?enabled=true"}
+
+
 def named(key: str, *wanted: str):  # noqa: ANN201
     return lambda body: [item[key] for item in body] == list(wanted)
 
@@ -336,6 +494,9 @@ CASES = [
         check=named("name", "c mine", "0 shared, sorted after the own ones", "b shared with ann"),
     ),
     Case("filters of an unknown module", FILTERS + "?module=nothing", check=lambda body: body == []),
+    *dashboard_writes(),
+    *report_and_filter_writes(),
+    *alert_and_set_writes(),
 ]
 CASES += shipped.cases(
     "/api/v1/bi-dashboards/dashboard-templates",

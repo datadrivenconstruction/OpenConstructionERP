@@ -1,5 +1,5 @@
 //! BI dashboards: the KPI definitions, dashboards, saved reports, schedules and filters a caller sees.
-//! Anything that computes a figure stays in Python.
+//! Anything that computes a figure stays in Python. The writes are in `write.rs`.
 
 mod figures;
 
@@ -10,6 +10,8 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 
+mod write;
+
 const NAMED: &str = "the handler checks the project named in the query";
 
 #[must_use]
@@ -18,7 +20,7 @@ pub fn module() -> Module {
     let filters_of = Access::NoProject { permission: Some("bi.filter.read"), reason: NAMED };
     let kpis_of = Access::NoProject { permission: Some("bi.kpi.read"), reason: NAMED };
     let dashboards_of = Access::NoProject { permission: Some("bi.dashboard.read"), reason: NAMED };
-    Module::new("bi_dashboards")
+    let module = Module::new("bi_dashboards")
         .shipped(
             "get_dashboard_templates",
             "/api/v1/bi-dashboards/dashboard-templates",
@@ -67,7 +69,8 @@ pub fn module() -> Module {
             Access::Permission("bi.kpi.read"),
             State::On,
             figures::cohort_options,
-        )
+        );
+    write::routes(module)
 }
 
 /// The project in the query, if one is named.

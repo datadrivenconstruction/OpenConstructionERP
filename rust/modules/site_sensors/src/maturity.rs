@@ -79,7 +79,7 @@ fn written(number: f64) -> Result<f64, Stop> {
 }
 
 /// Python's `round`, which rounds the exact binary value half to even.
-fn round(number: f64, places: usize) -> Result<f64, Stop> {
+pub(crate) fn round(number: f64, places: usize) -> Result<f64, Stop> {
     written(format!("{number:.places$}").parse().map_err(|_| Stop::Forward("a number that does not round"))?)
 }
 

@@ -7,6 +7,8 @@ from kit import UNKNOWN, Case, World
 
 # Readings have no model; they go with their device.
 TABLES = [
+    "oe_site_sensors_alert",
+    "oe_site_sensors_reading_audit",
     "oe_site_sensors_strip",
     "oe_site_sensors_calibration",
     "oe_site_sensors_device",
@@ -100,6 +102,48 @@ async def seed(world: World) -> None:
             **values,
         )
     await pours(world, project, device)
+    await for_writes(world, project)
+
+
+async def alert(world: World, project: str, device: str, **values) -> str:
+    row = {"kind": "limit", "status": "open", "raised_at": START, "limit_source": "", **values}
+    return await world.add("oe_site_sensors_alert", project_id=project, device_id=device, **row)
+
+
+async def for_writes(world: World, project: str) -> None:
+    """What the writes change: alerts, hand-entered readings and the same in a foreign project."""
+    device = world.objects["ss_pour"]
+    world.objects["ss_open_shared"] = await alert(world, project, device, value=81.5, limit_value=70.0)
+    world.objects["ss_done_shared"] = await alert(
+        world, project, device, status="acknowledged", acknowledged_at=at(5), note="Zaun geschlossen"
+    )
+    far = await world.add(
+        "oe_site_sensors_device",
+        project_id=world.projects["foreign"],
+        code="M-9",
+        name="",
+        kind="concrete_maturity",
+        unit="degC",
+    )
+    world.objects["ss_far_device"] = far
+    world.objects["ss_open_foreign"] = await alert(world, world.projects["foreign"], far)
+    world.objects["ss_mix_foreign"] = await mix(world, world.projects["foreign"], "F1")
+    hand = world.objects["ss_hand"] = await world.add(
+        "oe_site_sensors_device",
+        project_id=project,
+        code="M-8",
+        name="",
+        kind="concrete_maturity",
+        unit="degC",
+        last_seen_at=at(30),
+        last_value=22.5,
+    )
+    ann, ben = world.people["ann"], world.people["ben"]
+    await readings(world, hand, [(at(10), 20.5)], source="manual", entered_by=ann, note="eins")
+    await readings(world, hand, [(at(20), 21.5)], source="manual", entered_by=ben)
+    await readings(world, hand, [(at(30, 250000), 22.5)], source="import", entered_by=ann)
+    await readings(world, hand, [(at(0), 19.0)])
+    await readings(world, far, [(at(10), 20.5)], source="manual", entered_by=ann)
 
 
 async def readings(world: World, device: str, rows: list[tuple[datetime, float]], **values) -> None:
@@ -209,6 +253,153 @@ def of_calibration() -> list[Case]:
     ]
 
 
+def write(method: str, name: str, path: str, body=None, expect: int = 200, leaves=None, **how) -> Case:
+    """One write. A refusal leaves nothing behind, whoever gives it."""
+    if leaves is None and expect >= 400:
+        leaves = {}
+    return Case(name, path, method=method, body=body, expect=expect, leaves=leaves, **how)
+
+
+MIXES, MIX, ALERTS = API + "mixes/", API + "mixes/{mix_id}", API + "alerts/"
+MANUAL = API + "devices/{ss_hand}/readings/manual"
+DOWNSAMPLE = API + "maintenance/downsample"
+MOMENT = "?recorded_at=2026-05-06T07:18:09Z"
+
+
+def mix_writes() -> list[Case]:
+    who, made = {"who": "manager"}, {"INSERT oe_site_sensors_mix": 1}
+    changed = {"UPDATE oe_site_sensors_mix": 1}
+    least = {"code": "M1", "curve_a": "1", "curve_b": 2}
+    every = {
+        "project_id": "{shared}",
+        "code": " C35/45 ",
+        "name": " W\u00e4nde ",
+        "datum_temp_c": -10,
+        "method": "equivalent_age",
+        "activation_energy_kj_mol": "33.555",
+        "reference_temp_c": 22.5,
+        "curve_a": "-12.12345",
+        "curve_b": "0.0001",
+        "strip_strength_mpa": 18,
+        "notes": " n ",
+    }
+    one = MIXES + "{ss_mix}"
+    foreign = MIXES + "{ss_mix_foreign}"
+    values = {"name": "x", "datum_temp_c": "-5", "notes": None}
+    return [
+        write("POST", "create mix: the least", MIXES, least, 201, made, **who),
+        write("POST", "create mix: every field", MIXES, every, 201, made, **who),
+        write("POST", "create mix: no curve", MIXES, {"code": "M2"}, 422, by="python", **who),
+        write("POST", "create mix: slope zero", MIXES, {**least, "curve_b": "0"}, 422, by="python", **who),
+        write("POST", "create mix: an editor", MIXES, least, 403, by="python"),
+        write("POST", "create mix: a person outside", MIXES, every, 404, who="stranger"),
+        write("POST", "create mix: foreign project", MIXES, {**every, "project_id": "{foreign}"}, 404, **who),
+        write("PATCH", "update mix: values", one, values, 200, changed, **who),
+        write("PATCH", "update mix: the same values", one, {"datum_temp_c": "-10", "name": None}, 200, {}, **who),
+        write("PATCH", "update mix: no more strength", one, {"strip_strength_mpa": None}, 200, changed, **who),
+        write("PATCH", "update mix: datum too cold", one, {"datum_temp_c": "-31"}, 422, by="python", **who),
+        write("PATCH", "update mix: shared", MIXES + "{ss_common}", {"name": "x"}, 403, by="python", **who),
+        write("PATCH", "update mix: unknown", MIXES + UNKNOWN, {"name": "x"}, 404, by="python", **who),
+        write("PATCH", "update mix: a person outside", one, {"name": "x"}, 404, who="stranger"),
+        write("PATCH", "update mix: foreign", foreign, {"name": "x"}, 404, **who),
+        write("PATCH", "update mix: an editor", one, {"name": "x"}, 403, by="python"),
+    ]
+
+
+def calibration_writes() -> list[Case]:
+    who = {"who": "manager"}
+    cubes = [
+        {"maturity_index": 1000, "strength_mpa": "21.5", "age_hours": 48, "note": "B"},
+        {"maturity_index": 250.5, "strength_mpa": 9},
+        {"maturity_index": 4000, "strength_mpa": "33.25", "age_hours": None},
+    ]
+    one = MIXES + "{ss_mix}/calibration"
+    table = "oe_site_sensors_calibration"
+    fitted = {f"DELETE {table}": 2, f"INSERT {table}": 3, "UPDATE oe_site_sensors_mix": 1}
+    body = {"points": cubes}
+    falling = {"points": [cubes[0], {**cubes[1], "strength_mpa": 40}]}
+    far = MIXES + "{ss_mix_foreign}/calibration"
+    return [
+        write("PUT", "calibration: fitted", one, body, 200, fitted, **who),
+        write("PUT", "calibration: cleared", one, {"points": []}, **who),
+        write("PUT", "calibration: one cube", one, {"points": cubes[:1]}, **who),
+        write("PUT", "calibration: falling", one, falling, **who),
+        write("PUT", "calibration: shared mix", MIXES + "{ss_common}/calibration", body, **who),
+        write("PUT", "calibration: no strength", one, {"points": [{"maturity_index": 5}]}, 422, by="python", **who),
+        write("PUT", "calibration: unknown", MIXES + UNKNOWN + "/calibration", body, 404, by="python", **who),
+        write("PUT", "calibration: a person outside", one, body, 404, who="stranger"),
+        write("PUT", "calibration: foreign", far, body, 404, **who),
+        write("PUT", "calibration: an editor", one, body, 403, by="python"),
+    ]
+
+
+def alert_writes() -> list[Case]:
+    one, done = ALERTS + "{ss_open_shared}", ALERTS + "{ss_done_shared}"
+    far = ALERTS + "{ss_open_foreign}"
+    changed = {"UPDATE oe_site_sensors_alert": 1}
+    found = {"diary_id": "{shared}", "punch_item_id": "{shared}"}
+    cases = [
+        write("POST", "acknowledge", one + "/acknowledge", {"note": "gesehen"}, 200, changed),
+        write("POST", "acknowledge: twice", one + "/acknowledge", {}, 200, changed, again=200),
+        write("POST", "acknowledge: already done", done + "/acknowledge", {"note": "x"}, 200, {}),
+        write("POST", "acknowledge: a viewer", one + "/acknowledge", {}, 403, by="python", who="viewer"),
+        write("POST", "links", one + "/links", found, 200, changed),
+        write("POST", "links: none", one + "/links", {}, 200, {}),
+        write("POST", "links: no id", one + "/links", {"diary_id": "x"}, 422, by="python"),
+    ]
+    for tail in ("/acknowledge", "/links"):
+        cases += [
+            write("POST", f"alert{tail}: unknown", ALERTS + UNKNOWN + tail, {}, 404, by="python"),
+            write("POST", f"alert{tail}: a person outside", one + tail, {}, 404, who="stranger"),
+            write("POST", f"alert{tail}: foreign", far + tail, {}, 404),
+        ]
+    return cases
+
+
+def reading_writes() -> list[Case]:
+    gone = {
+        "DELETE oe_site_sensors_reading": 1,
+        "INSERT oe_site_sensors_reading_audit": 1,
+        "UPDATE oe_site_sensors_device": 1,
+    }
+    last = "?recorded_at=2026-05-06T07:38:09.250000%2B00:00"
+    bens, sensor = "?recorded_at=2026-05-06T07:28:09Z", "?recorded_at=2026-05-06T07:08:09Z"
+    missing = "?recorded_at=2026-05-06T06:00:00Z"
+    far = API + "devices/{ss_far_device}/readings/manual"
+    one = MANUAL + MOMENT
+    return [
+        write("DELETE", "delete reading", one, expect=204),
+        write("DELETE", "delete reading: the last one", MANUAL + last, expect=204, leaves=gone),
+        write("DELETE", "delete reading: again", one, expect=204, again=404),
+        write("DELETE", "delete reading: of another person", MANUAL + bens, expect=403, by="python"),
+        write("DELETE", "delete reading: of another, a manager", MANUAL + bens, expect=204, who="manager"),
+        write("DELETE", "delete reading: from the sensor", MANUAL + sensor, expect=409, by="python"),
+        write("DELETE", "delete reading: none there", MANUAL + missing, expect=404, by="python"),
+        write("DELETE", "delete reading: no moment", MANUAL, expect=422, by="python"),
+        write("DELETE", "delete reading: a person outside", one, expect=404, who="stranger"),
+        write("DELETE", "delete reading: foreign", far + MOMENT, expect=404),
+    ]
+
+
+def downsample_writes() -> list[Case]:
+    who = {"who": "manager"}
+    return [
+        write("POST", "downsample: the default", DOWNSAMPLE, **who),
+        write("POST", "downsample: nothing old enough", DOWNSAMPLE + "?older_than_days=3650", leaves={}, **who),
+        write("POST", "downsample: zero days", DOWNSAMPLE + "?older_than_days=0", expect=422, by="python", **who),
+        write("POST", "downsample: an editor", DOWNSAMPLE, expect=403, by="python"),
+    ]
+
+
+BODY = {
+    "POST " + MIXES: {"code": "B1", "curve_a": "1", "curve_b": "2"},
+    "PATCH " + MIX: {"name": "B"},
+    "PUT " + MIX + "/calibration": {"points": []},
+    "POST " + ALERTS + "{alert_id}/acknowledge": {},
+    "POST " + ALERTS + "{alert_id}/links": {},
+}
+QUERY = {"DELETE " + API + "devices/{device_id}/readings/manual": MOMENT}
+
 EMPTY = [Case("no strips", API + "strips/" + OF_SHARED), Case("no mixes", API + "mixes/" + OF_SHARED)]
 CASES = [
     *of_list("mixes/"),
@@ -227,4 +418,9 @@ CASES = [
         READINGS.replace("{device_id}", "{ss_pour}") + "?since=2026-05-06T09:00:00Z",
         by="python",
     ),
+    *mix_writes(),
+    *calibration_writes(),
+    *alert_writes(),
+    *reading_writes(),
+    *downsample_writes(),
 ]
