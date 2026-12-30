@@ -816,7 +816,7 @@ class OfferService:
     async def update(self, offer_id: uuid.UUID, data: OfferUpdate) -> Offer:
         offer = await self.lock_draft(offer_id)
         patch = data.model_dump(exclude_unset=True, mode="python")
-        previous_locale = offer.locale
+        previous_locale, previous_presentation = offer.locale, offer.markup_presentation
         named_taxes = patch.pop("tax_components", None)
         if "contact_id" in patch:
             project = await self._project(offer.project_id)
@@ -870,7 +870,8 @@ class OfferService:
                 setattr(offer, key, value)
         if offer.locale != previous_locale:
             await self._follow_language(offer, previous_locale, keep_title="title" in patch)
-        await self._reprice(offer)
+        # Another presentation rebuilds the lines from the estimate; the screen previews it first.
+        await self._reprice(offer, keep_prices=offer.markup_presentation == previous_presentation)
         return offer
 
     async def _follow_language(self, offer: Offer, previous_locale: str, *, keep_title: bool) -> None:
@@ -921,7 +922,7 @@ class OfferService:
         # An added block has no default to go back to: it returns to its library wording, or stays as written.
         added = {k: v for k, v in (offer.texts or {}).items() if library.custom_id(k) and k not in picked}
         offer.texts = {**picked, **added, **await self._library_custom(offer.project_id, added)}
-        await self._reprice(offer)
+        await self._reprice(offer, keep_prices=True)
         return offer
 
     async def reset_text(self, offer_id: uuid.UUID, kind: str) -> Offer:
@@ -934,7 +935,7 @@ class OfferService:
                     status_code=404, detail=translate("errors.offer_text_not_found", locale=get_locale())
                 )
             offer.texts = {**(offer.texts or {}), kind: fresh}
-            await self._reprice(offer)
+            await self._reprice(offer, keep_prices=True)
             return offer
         if kind not in pack_mod.TEXT_KINDS:
             raise HTTPException(status_code=422, detail=translate("errors.offer_text_not_found", locale=get_locale()))
@@ -945,7 +946,7 @@ class OfferService:
         pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
         picked = (await self._pick_texts(offer.project_id, pack, offer.locale))[kind]
         offer.texts = {**(offer.texts or {}), kind: picked}
-        await self._reprice(offer)
+        await self._reprice(offer, keep_prices=True)
         return offer
 
     # -- own text blocks and changes of the library -------------------------------------------
@@ -1053,7 +1054,11 @@ class OfferService:
             )
 
     async def preview_change(self, offer_id: uuid.UUID, data: ChangePreviewRequest) -> ChangePreview:
-        """What applying a change would do to the totals. Like every save it prices from the current estimate."""
+        """What applying a change would do to the totals.
+
+        Taking over the estimate, the project's taxes or another markup presentation prices from the
+        current estimate; a typed tax or another tax mode keeps the prices of the draft, as its save does.
+        """
         offer = await self.get(offer_id)
         self._assert_editable(offer)
         project = await self._project(offer.project_id)
@@ -1063,14 +1068,50 @@ class OfferService:
             taxes = self._tax_columns(pack, [c.model_dump() for c in data.tax_components])
         elif data.taxes:
             taxes = self._tax_columns(pack, await self._project_taxes(project, pack, offer.issue_date, offer.locale))
-        _, composed = await self._composed(offer, taxes)
+        for key in ("tax_mode", "markup_presentation"):
+            if getattr(data, key):
+                taxes[key] = getattr(data, key)
+        typed = data.tax_components is not None or data.tax_mode is not None
+        keep = typed and data.taxes is None and data.markup_presentation is None and await self._boq_moved(offer)
+        _, composed = await self._composed(offer, taxes, keep_prices=keep)
         return ChangePreview(current=offer.totals or {}, changed=composed["totals"])
 
+    async def _boq_moved(self, offer: Offer) -> bool:
+        """Whether the estimate changed after the draft took its prices."""
+        return bool(offer.boq_id) and (await self._gather_boq(offer.boq_id))["fingerprint"] != offer.boq_fingerprint
+
     async def _composed(
-        self, offer: Offer, taxes: dict[str, Any] | None = None
-    ) -> tuple[dict[str, Any], dict[str, Any]]:
-        """The current estimate and the offer priced from it, with ``taxes`` in place of its own tax columns."""
-        spread = offer.markup_presentation == "spread"
+        self, offer: Offer, changes: dict[str, Any] | None = None, *, keep_prices: bool = False
+    ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+        """The offer priced with ``changes`` in place of its own columns.
+
+        Prices come from the current estimate, which is returned too. With ``keep_prices`` they are the
+        ones on the draft's lines, and no estimate is returned.
+        """
+        changes = changes or {}
+        tax_mode = changes.get("tax_mode", offer.tax_mode)
+        tax_rate = pricing.dec(changes.get("tax_rate", offer.tax_rate))
+        tax_components = changes.get("tax_components", offer.tax_components) or []
+        presentation = changes.get("markup_presentation", offer.markup_presentation)
+        if keep_prices:
+            rate = pricing.plain(tax_rate if tax_mode == "standard" else Decimal(0))
+            lines = [{**ln, "tax_rate": rate} if ln.get("kind") == "item" else ln for ln in offer.lines or []]
+            totals = pricing.totals(
+                lines,
+                currency=offer.currency,
+                tax_mode=tax_mode,
+                estimate_net=pricing.dec(offer.estimate_net),
+                tax_components=tax_components,
+            )
+            schedule = pricing.schedule(
+                offer.instalments or [],
+                net=pricing.dec(totals["net"]),
+                tax_total=pricing.dec(totals["tax_total"]),
+                currency=offer.currency,
+            )
+            kept = {"lines": lines, "totals": totals, "schedule": schedule, "estimate_net": offer.estimate_net}
+            return None, kept
+        spread = presentation == "spread"
         boq = (
             await self._gather_boq(offer.boq_id, embed=spread)
             if offer.boq_id
@@ -1082,33 +1123,39 @@ class OfferService:
             markups=boq["markups"],
             # Spread items already carry sale rates; a markup the estimator keeps out of the unit
             # rates prints as its own line instead of being spread a second time.
-            presentation="lines" if spread else offer.markup_presentation,
+            presentation="lines" if spread else presentation,
             estimate_net=boq["estimate_net"],
             markup_section_label=self._markup_section_label(offer.locale),
             rounding_label=self._pdf_label(offer.locale, "offer_rounding", "Rounding"),
-            tax_mode=offer.tax_mode,
-            tax_rate=pricing.dec((taxes or {}).get("tax_rate", offer.tax_rate)),
-            tax_components=(taxes or {}).get("tax_components", offer.tax_components) or [],
+            tax_mode=tax_mode,
+            tax_rate=tax_rate,
+            tax_components=tax_components,
             instalments=offer.instalments or [],
         )
         return boq, composed
 
-    async def _reprice(self, offer: Offer) -> None:
-        """Re-price a draft from the BOQ and refresh every figure the record stores."""
+    async def _reprice(self, offer: Offer, *, keep_prices: bool = False) -> None:
+        """Refresh every figure the record stores, from the BOQ.
+
+        With ``keep_prices`` a draft whose estimate has since changed stays on its own prices and keeps
+        reporting the change, so an unrelated edit never takes new prices over unseen.
+        """
         project = await self._project(offer.project_id)
         pack = pack_mod.pack_for(project.country_code, project.subdivision_code)
-        boq, composed = await self._composed(offer)
+        keep = keep_prices and await self._boq_moved(offer)
+        boq, composed = await self._composed(offer, keep_prices=keep)
         # The market data an offer is issued with is the one it was last priced under.
         offer.pack_key = pack.get("key")
         offer.instalments = pricing.follow_net(offer.instalments or [], composed["schedule"])
         offer.lines, offer.totals, offer.schedule = composed["lines"], composed["totals"], composed["schedule"]
         offer.estimate_net = composed["estimate_net"]
-        offer.boq_fingerprint = boq["fingerprint"]
-        offer.metadata_ = {
-            **(offer.metadata_ or {}),
-            "currencies": boq["currencies"],
-            "boq_name": boq.get("boq_name", ""),
-        }
+        if boq is not None:
+            offer.boq_fingerprint = boq["fingerprint"]
+            offer.metadata_ = {
+                **(offer.metadata_ or {}),
+                "currencies": boq["currencies"],
+                "boq_name": boq.get("boq_name", ""),
+            }
         offer.texts = self._resolve_texts(offer, project, pack)
         await self.session.flush()
 

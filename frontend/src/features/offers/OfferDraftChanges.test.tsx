@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
 import type { Offer } from './api';
-import { DraftChanges, OfferTaxes, OutdatedDownload, ReloadTexts } from './OfferDraftChanges';
+import { DraftChanges, OfferMarkups, OfferTaxes, OutdatedDownload, ReloadTexts } from './OfferDraftChanges';
 import { schedulesComplete, templatesForSave } from './ScheduleTemplatesCard';
 import type { ScheduleRow } from './schedule';
 
@@ -105,6 +105,19 @@ describe('the tax of a draft', () => {
     unmount();
     show(<OfferTaxes offer={offer({ tax_mode: 'reverse_charge' } as Partial<Offer>)} readOnly={false} onSave={vi.fn()} />);
     expect(screen.queryByTestId('sales-taxes')).toBeNull();
+  });
+});
+
+describe('the markup presentation of a draft behind its estimate', () => {
+  it('shows the new totals before it saves', async () => {
+    const onSave = vi.fn();
+    show(<OfferMarkups offer={offer({ boq_changed: true, markup_presentation: 'spread' })} readOnly={false} onSave={onSave} />);
+    const other = screen.getByTestId('offer-spread-markups');
+    fireEvent.click(other);
+    await vi.waitFor(() => expect(apiPost).toHaveBeenCalledTimes(1));
+    expect(onSave).not.toHaveBeenCalled();
+    await apply();
+    expect(onSave).toHaveBeenCalledTimes(1);
   });
 });
 
