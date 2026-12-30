@@ -281,13 +281,20 @@ async fn create_warranty(ctx: Ctx, user: Principal, new: NewWarranty, mut change
     let reference = sent.reference.clone().unwrap_or_default();
     taken(&mut change, project, &reference, "").await?;
     let row_id = new_id();
+    // `_apply_derived_period`, for what the body left open. Without a day to count from, nothing.
+    let regime = regimes::find(sent.limitation_regime.as_ref().and_then(Option::as_deref))
+        .filter(|_| sent.warranty_start_date.flatten().or(sent.handover_date.flatten()).is_some());
+    let months = regime.filter(|_| sent.warranty_months.is_none()).map(|regime| regime.months);
+    let until = regime.filter(|_| sent.warranty_end_date.is_none()).map(|regime| regime.months);
     sqlx::query(
         "INSERT INTO oe_dlp_warranty (id, created_at, updated_at, project_id, reference, title, element_description, \
          subcontractor_id, subcontractor_name, work_package, warranty_type, handover_date, warranty_start_date, \
          warranty_months, warranty_end_date, limitation_regime, dlp_end_date, status, retention_release_date, \
          contract_id, document_id, sort_order, notes, created_by) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, \
-         $21, $22 FROM clock_timestamp() t",
+         SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, \
+         CASE WHEN $23::int4 IS NULL THEN $13 \
+              ELSE (coalesce($11, $10) + make_interval(months => $23::int4))::date END, \
+         $14, $15, $16, $17, $18, $19, $20, $21, $22 FROM clock_timestamp() t",
     )
     .bind(&row_id)
     .bind(project)
@@ -300,7 +307,7 @@ async fn create_warranty(ctx: Ctx, user: Principal, new: NewWarranty, mut change
     .bind(sent.warranty_type.clone().flatten())
     .bind(sent.handover_date.flatten())
     .bind(sent.warranty_start_date.flatten())
-    .bind(sent.warranty_months.flatten())
+    .bind(months.or(sent.warranty_months.flatten()))
     .bind(sent.warranty_end_date.flatten())
     .bind(sent.limitation_regime.clone().flatten())
     .bind(sent.dlp_end_date.flatten())
@@ -311,10 +318,10 @@ async fn create_warranty(ctx: Ctx, user: Principal, new: NewWarranty, mut change
     .bind(sent.sort_order.unwrap_or(0))
     .bind(sent.notes.clone().flatten())
     .bind(&user.id)
+    .bind(until)
     .execute(change.db())
     .await
     .map_err(failed)?;
-    derive(&mut change, &row_id, &sent).await?;
     let row = shown(&mut change, project, &row_id).await?;
     let reply = Reply::json(&row)?.created();
     done(change, reply)
