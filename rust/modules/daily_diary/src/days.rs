@@ -94,10 +94,28 @@ fn text_of(record: &Record) -> String {
 
 async fn create(_: Ctx, _: Principal, new: New, mut change: Change) -> Result<Written, Stop> {
     let New(mut diary, op) = new;
+    if let Some(op) = &op {
+        stamped(&mut diary.metadata.0, op.clone());
+    }
+    // Who loses the race for a day looks again and finds the diary of the other.
+    for _ in 0..2 {
+        if let Some(reply) = there_already(&diary, op.as_deref(), &mut change).await? {
+            return Ok(change.done(reply, NO_HISTORY, Events::Silent("the diary was there already")));
+        }
+        if insert(&mut diary, &mut change).await? {
+            let reply = Reply::json(&diary)?.created();
+            return Ok(change.done(reply, NO_HISTORY, Events::Silent("a new day is not announced")));
+        }
+    }
+    Err(Stop::Forward("a day that is taken and free again"))
+}
+
+/// The answer with the diary the device has sent before. Refuses a day that is taken.
+async fn there_already(diary: &Diary, op: Option<&str>, change: &mut Change) -> Result<Option<Reply>, Stop> {
     if let Some(op) = op {
         let mut earlier: Vec<Diary> = sqlx::query_as(DIARIES_OF_OP)
             .bind(&diary.project_id.0)
-            .bind(json::dumps(&Value::from(op.clone())))
+            .bind(json::dumps(&Value::from(op)))
             .fetch_all(change.db())
             .await
             .map_err(failed)?;
@@ -105,10 +123,8 @@ async fn create(_: Ctx, _: Principal, new: New, mut change: Change) -> Result<Wr
             return Err(Stop::Forward("two diaries of one request"));
         }
         if let Some(diary) = earlier.pop() {
-            let reply = Reply::json(&diary)?;
-            return Ok(change.done(reply, NO_HISTORY, Events::Silent("the diary was there already")));
+            return Ok(Some(Reply::json(&diary)?));
         }
-        stamped(&mut diary.metadata.0, op);
     }
     let (ahead, taken): (bool, bool) = sqlx::query_as(
         "SELECT $2 > to_char((clock_timestamp() + interval '1 day') AT TIME ZONE 'UTC', 'YYYY-MM-DD'), \
@@ -125,6 +141,11 @@ async fn create(_: Ctx, _: Principal, new: New, mut change: Change) -> Result<Wr
         let detail = format!("Daily diary for project {} on {} already exists", diary.project_id.0, diary.diary_date);
         return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
     }
+    Ok(None)
+}
+
+/// Whether the day was still free.
+async fn insert(diary: &mut Diary, change: &mut Change) -> Result<bool, Stop> {
     let now = change.now().await?;
     let new = sqlx::query(
         "INSERT INTO oe_daily_diary_diary (id, created_at, updated_at, version, project_id, diary_date, \
@@ -144,12 +165,8 @@ async fn create(_: Ctx, _: Principal, new: New, mut change: Change) -> Result<Wr
     .bind(text_of(&diary.metadata.0))
     .execute(change.db())
     .await?;
-    if new.rows_affected() == 0 {
-        return Err(Stop::Forward("another request has just opened this day"));
-    }
     (diary.created_at, diary.updated_at) = (now.clone(), now);
-    let reply = Reply::json(&diary)?.created();
-    Ok(change.done(reply, NO_HISTORY, Events::Silent("a new day is not announced")))
+    Ok(new.rows_affected() > 0)
 }
 
 /// `_diary_signed_immutable_detail`
