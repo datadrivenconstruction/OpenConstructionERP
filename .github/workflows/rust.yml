@@ -63,6 +63,7 @@ on:
       - "backend/app/modules/framework_agreements/**"
       - "backend/app/modules/funding/**"
       - "backend/app/modules/guarantees/**"
+      - "backend/app/modules/hse_frame/**"
       - "backend/app/modules/inspections/**"
       - "backend/app/modules/legal_entities/access.py"
       - "backend/app/modules/meetings/**"
