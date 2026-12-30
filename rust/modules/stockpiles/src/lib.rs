@@ -11,9 +11,11 @@ use oe_core::{
     text::py_strip,
 };
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 
 const PERMISSION: Option<&str> = Some("survey.read");
+const UNWRITTEN: Stop = Stop::Forward("a survey could not be written");
 
 #[must_use]
 pub fn module() -> Module {
@@ -72,7 +74,7 @@ const ADJUSTMENTS: &str = concat!(
     "WHERE s.stockpile_id = ANY($1) ORDER BY t.survey_id, t.created_at DESC, t.id DESC"
 );
 
-#[derive(Clone, Serialize)]
+#[derive(Serialize)]
 struct Finding {
     rule_id: &'static str,
     severity: &'static str,
@@ -81,7 +83,7 @@ struct Finding {
     element_ref: String,
 }
 
-#[derive(Clone, Serialize, FromRow)]
+#[derive(Serialize, FromRow)]
 struct Adjustment {
     id: Id,
     survey_id: Id,
@@ -95,7 +97,7 @@ struct Adjustment {
     created_at: Option<String>,
 }
 
-#[derive(Clone, Serialize, FromRow)]
+#[derive(Serialize, FromRow)]
 struct Survey {
     id: Id,
     stockpile_id: Id,
@@ -154,7 +156,7 @@ struct Shown {
     variance_tolerance_pct: Option<f64>,
     note: String,
     survey_count: usize,
-    last_survey: Option<Survey>,
+    last_survey: Option<Value>,
     created_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     surveys: Option<Vec<Survey>>,
@@ -228,7 +230,7 @@ async fn shown(pool: &PgPool, piles: Vec<Pile>, locale: &str, detail: bool) -> R
             variance_tolerance_pct: pile.variance_tolerance_pct,
             note: pile.note,
             survey_count: surveys.len(),
-            last_survey: surveys.first().cloned(),
+            last_survey: surveys.first().map(serde_json::to_value).transpose().map_err(|_| UNWRITTEN)?,
             created_at: pile.created_at,
             surveys: detail.then_some(surveys),
         });
