@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Forberedt og kontrollert av samme person",
     "api_errors.solicitations.decision_change_needs_reason": "Oppgi årsaken til den endrede tilbudsbeslutningen.",
     "api_errors.solicitations.not_applicable_needs_reason": "Oppgi hvorfor dette punktet ikke gjelder.",
+    "solicitations.last_followup": "Siste oppfølging hos byggherren",
     "solicitations.next_followup": "Neste oppfølging",
     "solicitations.extension": "Forlengelse",
     "solicitations.bond_required_pct": "Garanti, % av tilbudet",

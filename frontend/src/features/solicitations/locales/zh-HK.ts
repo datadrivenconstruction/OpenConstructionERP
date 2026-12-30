@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "由同一人準備及核對",
     "api_errors.solicitations.decision_change_needs_reason": "請填寫更改投標決定的原因。",
     "api_errors.solicitations.not_applicable_needs_reason": "請填寫該項目不適用的原因。",
+    "solicitations.last_followup": "最近一次向業主跟進",
     "solicitations.next_followup": "下次跟進",
     "solicitations.extension": "延期",
     "solicitations.bond_required_pct": "保證，佔投標價 %",

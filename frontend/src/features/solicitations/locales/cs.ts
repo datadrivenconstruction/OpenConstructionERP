@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Připravila a zkontrolovala stejná osoba",
     "api_errors.solicitations.decision_change_needs_reason": "Uveďte důvod změny rozhodnutí o nabídce.",
     "api_errors.solicitations.not_applicable_needs_reason": "Uveďte, proč se tato položka nepoužije.",
+    "solicitations.last_followup": "Poslední dotaz u objednatele",
     "solicitations.next_followup": "Další dotaz",
     "solicitations.extension": "Prodloužení",
     "solicitations.bond_required_pct": "Jistota, % nabídky",

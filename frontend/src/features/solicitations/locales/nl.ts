@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Voorbereid en gecontroleerd door dezelfde persoon",
     "api_errors.solicitations.decision_change_needs_reason": "Geef de reden voor het gewijzigde inschrijfbesluit.",
     "api_errors.solicitations.not_applicable_needs_reason": "Geef aan waarom dit punt niet van toepassing is.",
+    "solicitations.last_followup": "Laatste navraag bij de opdrachtgever",
     "solicitations.next_followup": "Volgende navraag",
     "solicitations.extension": "Verlenging",
     "solicitations.bond_required_pct": "Garantie, % van de inschrijving",

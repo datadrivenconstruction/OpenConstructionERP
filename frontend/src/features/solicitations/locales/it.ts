@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Preparato e verificato dalla stessa persona",
     "api_errors.solicitations.decision_change_needs_reason": "Indichi il motivo del cambio di decisione.",
     "api_errors.solicitations.not_applicable_needs_reason": "Indichi perché questa voce non si applica.",
+    "solicitations.last_followup": "Ultimo sollecito al committente",
     "solicitations.next_followup": "Prossimo sollecito",
     "solicitations.extension": "Proroga",
     "solicitations.bond_required_pct": "Cauzione, % dell'offerta",

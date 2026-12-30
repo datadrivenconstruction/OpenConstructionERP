@@ -211,7 +211,7 @@ export interface NewBond {
 /** Only what changed: the server re-derives the face amount when the bid changes and the face is not sent. */
 export type BondChanges = Partial<
   Pick<NewBond, 'program_id' | 'bid_amount' | 'face_amount' | 'premium' | 'reserved_amount' | 'premium_covers_payment_performance' | 'confirm_over_limit'>
-> & { bid_validity_until?: string | null; next_followup_date?: string | null };
+> & { bid_validity_until?: string | null; next_followup_date?: string | null; last_owner_followup?: string | null };
 
 /** A surety limit a bond exceeds, as refused (409 `bond_over_capacity`) until confirmed. */
 export interface LimitWarning {
@@ -248,6 +248,7 @@ export interface Bond {
   bid_validity_until?: string | null;
   expiry_date?: string | null;
   next_followup_date?: string | null;
+  last_owner_followup?: string | null;
   extensions?: BondExtension[];
   outcome: string;
   release_status: string;

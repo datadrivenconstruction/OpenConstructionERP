@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "یک نفر آن را تهیه و بررسی کرده است",
     "api_errors.solicitations.decision_change_needs_reason": "دلیل تغییر تصمیم را بنویسید.",
     "api_errors.solicitations.not_applicable_needs_reason": "بنویسید چرا این مورد کاربرد ندارد.",
+    "solicitations.last_followup": "آخرین پیگیری با کارفرما",
     "solicitations.next_followup": "پیگیری بعدی",
     "solicitations.extension": "تمدید",
     "solicitations.bond_required_pct": "ضمانت‌نامه، ٪ پیشنهاد",

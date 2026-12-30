@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "由同一人准备并核对",
     "api_errors.solicitations.decision_change_needs_reason": "请填写更改投标决定的原因。",
     "api_errors.solicitations.not_applicable_needs_reason": "请填写该条目不适用的原因。",
+    "solicitations.last_followup": "最近一次向业主跟进",
     "solicitations.next_followup": "下次跟进",
     "solicitations.extension": "延期",
     "solicitations.bond_required_pct": "保函，占投标价 %",

@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "同じ人が準備と確認をしています",
     "api_errors.solicitations.decision_change_needs_reason": "入札判断を変更する理由を入力してください。",
     "api_errors.solicitations.not_applicable_needs_reason": "この項目が該当しない理由を入力してください。",
+    "solicitations.last_followup": "発注者への前回の確認日",
     "solicitations.next_followup": "次回の確認日",
     "solicitations.extension": "延長",
     "solicitations.bond_required_pct": "保証金(入札額の%)",

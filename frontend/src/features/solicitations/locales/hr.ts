@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Pripremila i provjerila ista osoba",
     "api_errors.solicitations.decision_change_needs_reason": "Navedite razlog promjene odluke o ponudi.",
     "api_errors.solicitations.not_applicable_needs_reason": "Navedite zašto se ova stavka ne primjenjuje.",
+    "solicitations.last_followup": "Posljednji upit naručitelju",
     "solicitations.next_followup": "Sljedeći upit",
     "solicitations.extension": "Produljenje",
     "solicitations.bond_required_pct": "Jamstvo, % ponude",

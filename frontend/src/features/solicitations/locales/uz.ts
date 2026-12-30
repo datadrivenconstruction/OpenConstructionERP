@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Bir kishi tayyorlagan va tekshirgan",
     "api_errors.solicitations.decision_change_needs_reason": "Qatnashish qarorini o'zgartirish sababini yozing.",
     "api_errors.solicitations.not_applicable_needs_reason": "Bu band nega qo'llanmasligini yozing.",
+    "solicitations.last_followup": "Buyurtmachiga oxirgi so'rov",
     "solicitations.next_followup": "Keyingi so'rov",
     "solicitations.extension": "Uzaytirish",
     "solicitations.bond_required_pct": "Kafolat, taklifning %",
