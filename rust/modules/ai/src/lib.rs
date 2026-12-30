@@ -43,7 +43,7 @@ const PROVIDERS: [&str; 19] = [
 pub fn module() -> Module {
     let settings = Access::Permission(SETTINGS);
     // The estimates are the caller's own; a named project is checked by the handler.
-    let estimate = Access::Permission("ai.estimate");
+    let estimate = Access::NoProject { permission: Some("ai.estimate"), reason: "only the caller's own jobs are read" };
     Module::new("ai")
         .get("get_tenant_settings", "/api/v1/ai/tenant-settings/", settings, State::On, tenant)
         .get("get_assistant_settings", "/api/v1/ai/assistant-settings/", settings, State::On, assistant)

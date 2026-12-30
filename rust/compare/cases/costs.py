@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from kit import Case, Intended, World
 
-TABLES = ["oe_cost_item_usage", "oe_regional_indices", "oe_costs_item", "oe_costs_catalog"]
+TABLES = ["oe_job_run", "oe_cost_item_usage", "oe_regional_indices", "oe_costs_item", "oe_costs_catalog"]
 COSTS = "/api/v1/costs"
 STATS = f"{COSTS}/regions/stats/"
 REGIONS = f"{COSTS}/regions/"
@@ -182,7 +182,35 @@ async def details(world: World, catalogs: dict[str, str]) -> None:
         )
 
 
+JOB = f"{COSTS}/import/pricelist/jobs/"
+
+
+async def jobs(world: World) -> None:
+    """Price list jobs in each state, of two people."""
+    preview, imported = "costs.pricelist_preview", "costs.pricelist_import"
+    refusal = {"code": "bad_header", "message": "Spalte fehlt", "params": {"n": 2}}
+    for name, who, kind, status, result in (
+        ("running", "ann", preview, "started", {"progress_message": "reading", "rows_read": 10}),
+        ("done", "ann", preview, "success", {"preview": {"rows": [1.5, "Ü"]}, "rows_read": 3}),
+        ("stored", "ann", imported, "success", {"result": None, "imported": 7}),
+        ("refused", "ann", imported, "success", {"refused": refusal}),
+        ("broken", "ann", imported, "failed", None),
+        ("theirs", "ben", preview, "success", {"preview": {}}),
+        ("other", "ann", "something.else", "success", {}),
+    ):
+        await world.fill(
+            "oe_job_run",
+            id=fixed(f"job {name}"),
+            kind=kind,
+            status=status,
+            progress_percent=40,
+            payload_jsonb=json.dumps({"owner_user_id": world.people[who], "upload_id": "u-1"}),
+            result_jsonb=None if result is None else json.dumps(result),
+        )
+
+
 async def seed(world: World) -> None:
+    await jobs(world)
     catalogs = {
         who: await world.add(
             "oe_costs_catalog", id=fixed(f"catalogue of {who}"), name=who, currency="EUR", created_by=world.people[who]
@@ -461,4 +489,12 @@ CASES = [
         ),
     ),
     Case("names that differ only in case", f"{TREE}?{OF_BEN}", who="ben", before=alike, by="python"),
+    *(
+        Case(f"a price list job, {name}", JOB + fixed(f"job {name}"))
+        for name in ("running", "done", "stored", "refused", "broken")
+    ),
+    Case("a price list job of another person", JOB + fixed("job theirs"), expect=404, by="python"),
+    Case("a job of another kind", JOB + fixed("job other"), expect=404, by="python"),
+    Case("a price list job, no sign-in", JOB + fixed("job done"), who=None, expect=401),
+    Case("a price list job, a role without the permission", JOB + fixed("job done"), who="nobody", expect=403),
 ]

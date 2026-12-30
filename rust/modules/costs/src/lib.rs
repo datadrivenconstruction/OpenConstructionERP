@@ -3,6 +3,7 @@
 mod browse;
 mod hazards;
 mod item;
+mod jobs;
 mod number;
 mod rates;
 mod words;
@@ -17,6 +18,13 @@ use serde_json::Value;
 #[must_use]
 pub fn module() -> Module {
     Module::new("costs")
+        .get(
+            "read_pricelist_job",
+            "/api/v1/costs/import/pricelist/jobs/{job_id}",
+            Access::NoProject { permission: Some("costs.create"), reason: "only a job of the signed-in user is read" },
+            State::On,
+            jobs::pricelist,
+        )
         .get("region_stats", "/api/v1/costs/regions/stats/", Access::SignedIn, State::On, region_stats)
         // The cost search takes its totals from the cache this read fills.
         .warming(Duration::from_secs(30))

@@ -1244,6 +1244,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-change_intelligence"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-changeorders"
 version = "0.1.0"
 dependencies = [
@@ -2862,6 +2872,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-takeoff"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-tasks"
 version = "0.1.0"
 dependencies = [
@@ -3077,6 +3096,7 @@ dependencies = [
  "oe-mod-cde",
  "oe-mod-central_purchasing",
  "oe-mod-certified_payroll",
+ "oe-mod-change_intelligence",
  "oe-mod-changeorders",
  "oe-mod-claims_evidence",
  "oe-mod-clash",
@@ -3237,6 +3257,7 @@ dependencies = [
  "oe-mod-supplier_catalogs",
  "oe-mod-surfaces_volumes",
  "oe-mod-survey_core",
+ "oe-mod-takeoff",
  "oe-mod-tasks",
  "oe-mod-tax_withholding",
  "oe-mod-temporary_works",
