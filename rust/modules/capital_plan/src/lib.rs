@@ -64,14 +64,20 @@ struct Scenario {
     updated_at: String,
 }
 
-const PLANS: &str = concat!(
-    "SELECT t.id, t.node_id, t.name, t.currency, t.start_year, t.horizon_years, t.created_by, \
-     t.metadata::text AS metadata, ",
-    moment!("t.created_at"),
-    " AS created_at, ",
-    moment!("t.updated_at"),
-    " AS updated_at FROM oe_capital_plan t "
-);
+/// `SELECT` of plans from `t`, with what follows it.
+macro_rules! plans {
+    ($tail:literal) => {
+        concat!(
+            "SELECT t.id, t.node_id, t.name, t.currency, t.start_year, t.horizon_years, t.created_by, \
+             t.metadata::text AS metadata, ",
+            moment!("t.created_at"),
+            " AS created_at, ",
+            moment!("t.updated_at"),
+            " AS updated_at FROM oe_capital_plan t ",
+            $tail
+        )
+    };
+}
 
 /// The offset and limit asked for, the limit being `usual` when none is.
 fn window(ctx: &Ctx, usual: i64, most: i64) -> Result<(i64, i64), Stop> {
@@ -84,13 +90,12 @@ async fn list_plans(ctx: Ctx, _: Principal) -> Outcome {
         return Err(Stop::Forward("plans of a portfolio node"));
     }
     let (offset, limit) = window(&ctx, 200, 500)?;
-    let items: Vec<Plan> =
-        sqlx::query_as(&format!("{PLANS}ORDER BY t.start_year DESC, t.name, t.id OFFSET $1 LIMIT $2"))
-            .bind(offset)
-            .bind(limit)
-            .fetch_all(&ctx.pool)
-            .await
-            .map_err(failed)?;
+    let items: Vec<Plan> = sqlx::query_as(plans!("ORDER BY t.start_year DESC, t.name, t.id OFFSET $1 LIMIT $2"))
+        .bind(offset)
+        .bind(limit)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
     let total: i64 =
         sqlx::query_scalar("SELECT count(*) FROM oe_capital_plan").fetch_one(&ctx.pool).await.map_err(failed)?;
     Reply::json(&Page { items, total, offset, limit })
@@ -99,7 +104,7 @@ async fn list_plans(ctx: Ctx, _: Principal) -> Outcome {
 async fn plan(ctx: &Ctx) -> Result<Plan, Stop> {
     let id = ctx.id("plan_id")?;
     let found: Option<Plan> =
-        sqlx::query_as(&format!("{PLANS}WHERE t.id = $1")).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+        sqlx::query_as(plans!("WHERE t.id = $1")).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
     found.ok_or(Stop::Forward("no such capital plan"))
 }
 
