@@ -27,12 +27,17 @@ fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
 
-fn refused(status: StatusCode, detail: &str) -> Stop {
+pub(crate) fn refused(status: StatusCode, detail: &str) -> Stop {
     Refusal::new(status, detail).into()
 }
 
 /// The row is there and stays locked until the change is done. Its project, where it has one.
-async fn lock(change: &mut Change, sql: &'static str, row: &str, missing: &'static str) -> Result<String, Stop> {
+pub(crate) async fn lock(
+    change: &mut Change,
+    sql: &'static str,
+    row: &str,
+    missing: &'static str,
+) -> Result<String, Stop> {
     sqlx::query_scalar(sql)
         .bind(row)
         .fetch_optional(change.db())
@@ -47,13 +52,13 @@ macro_rules! locked {
     };
 }
 
-async fn remove(change: &mut Change, sql: &'static str, row: &str) -> Result<(), Stop> {
+pub(crate) async fn remove(change: &mut Change, sql: &'static str, row: &str) -> Result<(), Stop> {
     sqlx::query(sql).bind(row).execute(change.db()).await?;
     Ok(())
 }
 
 /// A field sent for a column that takes no null. Python fails on one.
-fn needed<T>(field: Option<Option<T>>) -> Result<Option<T>, Stop> {
+pub(crate) fn needed<T>(field: Option<Option<T>>) -> Result<Option<T>, Stop> {
     match field {
         None => Ok(None),
         Some(Some(value)) => Ok(Some(value)),
@@ -61,7 +66,7 @@ fn needed<T>(field: Option<Option<T>>) -> Result<Option<T>, Stop> {
     }
 }
 
-fn strings(value: &Value) -> Option<Value> {
+pub(crate) fn strings(value: &Value) -> Option<Value> {
     let items = value.as_array()?;
     let items: Option<Vec<Value>> = items.iter().map(|item| stripped(0, usize::MAX)(item).map(Value::from)).collect();
     items.map(Value::Array)
@@ -431,7 +436,7 @@ async fn delete_certification(ctx: Ctx, _: Principal, mut change: Change) -> Res
 // ── Toolbox talks ──
 
 /// The record of the path, locked, once the user may open its project.
-async fn of_project(
+pub(crate) async fn of_project(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
@@ -481,25 +486,23 @@ async fn update_talk(ctx: Ctx, user: Principal, new: Talk, mut change: Change) -
 
 async fn delete_talk(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let row = of_project(&ctx, &user, &mut change, A_TALK, "Toolbox talk not found").await?;
-    // The attendance goes with it, as the mapper of Python takes it along.
-    remove(&mut change, "DELETE FROM oe_hse_advanced_toolbox_attendance WHERE toolbox_talk_id = $1", &row).await?;
     remove(&mut change, "DELETE FROM oe_hse_advanced_toolbox_talk WHERE id = $1", &row).await?;
     done(change, Reply::nothing())
 }
 
 // ── Job safety analyses ──
 
-const AN_ANALYSIS: &str = locked!("project_id", "oe_hse_advanced_jsa");
+pub(crate) const AN_ANALYSIS: &str = locked!("project_id", "oe_hse_advanced_jsa");
 const ANALYSIS_STATE: &str = "SELECT status FROM oe_hse_advanced_jsa WHERE id = $1";
 
-async fn analysis(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+pub(crate) async fn analysis(change: &mut Change, row: &str) -> Result<Reply, Stop> {
     const SQL: &str = concat!("SELECT ", jsaresponse!(), "FROM oe_hse_advanced_jsa t WHERE t.id = $1");
     let row: JSAResponse = sqlx::query_as(SQL).bind(row).fetch_one(change.db()).await.map_err(failed)?;
     Reply::json(&row)
 }
 
 /// One hazard as `JSAHazardEntry` dumps it, with its score.
-fn hazard(value: &Value) -> Option<(Value, i64)> {
+pub(crate) fn hazard(value: &Value) -> Option<(Value, i64)> {
     let fields = value.as_object()?;
     let level = |name: &str| fields.get(name).map_or(Some(1), whole(1, 5));
     let step = text(1, 500)(fields.get("step")?)?;
@@ -621,14 +624,14 @@ async fn archive_analysis(ctx: Ctx, user: Principal, change: Change) -> Result<W
 
 // ── Permits ──
 
-const A_PERMIT: &str = locked!("project_id", "oe_hse_advanced_ptw");
+pub(crate) const A_PERMIT: &str = locked!("project_id", "oe_hse_advanced_ptw");
 const PERMIT_STATE: &str = "SELECT status FROM oe_hse_advanced_ptw WHERE id = $1";
 
 const fn of_permit(target: &'static str, from: &'static [&'static str]) -> Step {
     Step { table: PTW, state: PERMIT_STATE, kind: "permit", target, from }
 }
 
-async fn permit(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+pub(crate) async fn permit(change: &mut Change, row: &str) -> Result<Reply, Stop> {
     const SQL: &str = concat!("SELECT ", permit_response!(), "FROM oe_hse_advanced_ptw t WHERE t.id = $1");
     let row: PermitResponse = sqlx::query_as(SQL).bind(row).fetch_one(change.db()).await.map_err(failed)?;
     Reply::json(&row)

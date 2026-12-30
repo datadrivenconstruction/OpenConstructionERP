@@ -159,7 +159,12 @@ async def to_write(world: World) -> None:
                 risk_score=0,
                 **of,
             )
-        for name, status in (("ptw", "active"), ("asked", "requested"), ("closed", "closed")):
+        for name, status in (
+            ("ptw", "active"),
+            ("asked", "requested"),
+            ("closed", "closed"),
+            ("suspended", "suspended"),
+        ):
             world.objects[f"{name}_{project}"] = await world.add(
                 PTW,
                 permit_number=f"W-{number}-{name}",
@@ -178,6 +183,8 @@ async def to_write(world: World) -> None:
                 prereq_atmospheric_test_passed=False,
                 **of,
             )
+    for project in PROJECTS:
+        await to_edit(world, project, then)
     await world.add(
         ATTENDANCE,
         toolbox_talk_id=world.objects["talk_shared"],
@@ -222,6 +229,45 @@ async def to_write(world: World) -> None:
         status="valid",
         owner_name="J. Doe",
         **stamps,
+    )
+
+
+async def to_edit(world: World, project: str, then: datetime) -> None:
+    """An audit with a finding, and corrective actions, of one project."""
+    of = {"project_id": world.projects[project], "created_at": then, "updated_at": then}
+    audit = world.objects[f"audit_{project}"] = await world.add(
+        AUDIT, audit_type="internal", conducted_at=then, status="in_progress", summary="Runde", **of
+    )
+    world.objects[f"finding_{project}"] = await world.add(
+        FINDING,
+        audit_id=audit,
+        item_description="Kabel",
+        category="electrical",
+        severity="med",
+        is_passed=False,
+        created_at=then,
+        updated_at=then,
+    )
+    for name, status in (("capa", "open"), ("done", "completed")):
+        world.objects[f"{name}_{project}"] = await world.add(
+            CAPA,
+            source_type="audit",
+            title="Gelaender",
+            description="",
+            target_date=then.date(),
+            status=status,
+            verification_notes="ok",
+            **of,
+        )
+    world.objects[f"kept_{project}"] = await world.add(
+        JSA,
+        task_description="Alt",
+        work_date="2026-02-03",
+        status="archived",
+        hazards="[]",
+        required_ppe="[]",
+        risk_score=0,
+        **of,
     )
 
 
@@ -329,6 +375,16 @@ RECORDS = {
     ROOT + "permits/{item_id}/suspend": "ptw",
     ROOT + "permits/{item_id}/cancel": "ptw",
     "PATCH " + ROOT + "permits/{item_id}/prerequisites": "asked",
+    "PATCH " + ROOT + "audits/{item_id}": "audit",
+    "DELETE " + ROOT + "audits/{item_id}": "audit",
+    "POST " + ROOT + "audits/{item_id}/findings": "audit",
+    ROOT + "audit-findings/{finding_id}": "finding",
+    "PATCH " + ROOT + "permits/{item_id}": "asked",
+    "DELETE " + ROOT + "permits/{item_id}": "ptw",
+    "PATCH " + ROOT + "jsa/{item_id}": "draft",
+    "DELETE " + ROOT + "jsa/{item_id}": "draft",
+    "PATCH " + ROOT + "capas/{item_id}": "capa",
+    "DELETE " + ROOT + "capas/{item_id}": "capa",
 }
 NEW_TOPIC = {"code": "W-NEW", "title": "Gerüst"}
 NEW_TEMPLATE = {"trade": "writing", "name": "Wand", "task_description": "Mauern"}
@@ -348,6 +404,12 @@ BODY = {
     "PATCH " + ROOT + "toolbox-talks/{item_id}": {"notes": "Regen"},
     "POST " + ANALYSES: NEW_ANALYSIS,
     "PATCH " + ROOT + "permits/{item_id}/prerequisites": {"prereq_supervisor_present": True},
+    "POST " + ROOT + "audits/": {"project_id": "{project_id}", "conducted_at": "2026-03-04T08:00:00Z"},
+    "PATCH " + ROOT + "audits/{item_id}": {"summary": "Nachkontrolle"},
+    "POST " + ROOT + "audits/{item_id}/findings": {"item_description": "Stolperkante"},
+    "PATCH " + ROOT + "permits/{item_id}": {"location": "Schacht 2"},
+    "PATCH " + ROOT + "jsa/{item_id}": {"location": "Achse B"},
+    "PATCH " + ROOT + "capas/{item_id}": {"description": "Netz spannen"},
 }
 
 
@@ -584,6 +646,193 @@ WRITES = [
     edit("prerequisites, at once", PREREQUISITES, PTW, {"prereq_jsa_approved": True}, together=4),
 ]
 CASES += WRITES
+
+LOG = "oe_activity_log"
+AUDITS, PERMITS, CAPAS = ROOT + "audits/", ROOT + "permits/", ROOT + "capas/"
+AUDIT_AT, PERMIT_AT = AUDITS + "{audit_shared}", PERMITS + "{asked_shared}"
+ANALYSIS_AT, CAPA_AT = ANALYSES + "{draft_shared}", CAPAS + "{capa_shared}"
+FINDINGS_AT = AUDIT_AT + "/findings"
+NEW_AUDIT = {"project_id": "{shared}", "conducted_at": "2026-03-04T08:30:00Z"}
+
+
+def noted(name: str, path: str, table: str, body: Any, **how: Any) -> Case:
+    """An edit that leaves its line in the history."""
+    how.setdefault("leaves", {**changed(table), **made(LOG)})
+    return write("PATCH", name, path, 200, body, **how)
+
+
+def dropped(name: str, path: str, table: str, more: dict[str, int] | None = None, **how: Any) -> Case:
+    how.setdefault("leaves", {**gone(table), **made(LOG), **(more or {})})
+    return write("DELETE", name, path, 204, **how)
+
+
+def audit_of(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect == 201 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", made(AUDIT))
+    return write("POST", f"an audit, {name}", AUDITS, expect, {**NEW_AUDIT, **body}, **how)
+
+
+def finding(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect == 201 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", made(FINDING))
+    body = {"item_description": "Loch", **body}
+    return write("POST", f"a finding, {name}", how.pop("path", FINDINGS_AT), expect, body, **how)
+
+
+def refusals(what: str, root: str, row: str, table: str, body: Any) -> list[Case]:
+    """What every edit and delete of a record of a project is asked."""
+    foreign = root + "{" + row + "_foreign}"
+    return [
+        edit(f"{what}, unknown", root + UNKNOWN, table, body, 404),
+        edit(f"{what}, foreign project", foreign, table, body, 404, who="stranger"),
+        delete(f"{what}, unknown", root + UNKNOWN, table, 404),
+        delete(f"{what}, foreign project", foreign, table, 404, who="stranger"),
+    ]
+
+
+WRITES_OF_PROJECTS = [
+    audit_of("the defaults", {}, check=lambda body: (body["status"], body["score_total"]) == ("scheduled", None)),
+    audit_of(
+        "every field",
+        {
+            "audit_type": "site_walk",
+            "conducted_at": "2026-03-04T08:30:05.25+00:00",
+            "conducted_by": None,
+            "status": "in_progress",
+            "summary": " Ü ",
+            "checklist_template_ref": UNKNOWN,
+        },
+    ),
+    audit_of("another time zone", {"conducted_at": "2026-03-04T08:30:00+02:00"}, by="python"),
+    audit_of("no time", {"conducted_at": None}, 422, by="python"),
+    audit_of("no such type", {"audit_type": "x"}, 422, by="python"),
+    audit_of("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    audit_of("sent twice", {}, again=201, leaves=made(AUDIT, 2)),
+    audit_of("sent at once", {}, together=4, leaves=made(AUDIT, 4)),
+    noted(
+        "an audit",
+        AUDIT_AT,
+        AUDIT,
+        {"audit_type": "external", "score_total": "88.505", "max_score": 100, "status": "completed", "summary": "s"},
+    ),
+    noted("an audit, its time", AUDIT_AT, AUDIT, {"conducted_at": "2026-01-02T03:04:05Z", "score_total": None}),
+    noted("an audit with what it has", AUDIT_AT, AUDIT, {"summary": "Runde"}),
+    edit("an audit, nothing", AUDIT_AT, AUDIT, {}),
+    edit("an audit, a score too large", AUDIT_AT, AUDIT, {"score_total": 1000}, 422, by="python"),
+    edit("an audit, a null state", AUDIT_AT, AUDIT, {"status": None}, 0, by="python"),
+    noted(
+        "an audit, at once", AUDIT_AT, AUDIT, {"summary": "x"}, together=4, leaves={**changed(AUDIT, 4), **made(LOG, 4)}
+    ),
+    *refusals("an audit", AUDITS, "audit", AUDIT, {"summary": "x"}),
+    dropped("an audit", AUDIT_AT, AUDIT, gone(FINDING)),
+    dropped("an audit, twice", AUDIT_AT, AUDIT, gone(FINDING), again=404),
+    finding("the defaults", {}, check=lambda body: (body["category"], body["is_passed"]) == ("other", True)),
+    finding(
+        "every field",
+        {"category": "PPE", "severity": "critical", "is_passed": False, "evidence_url": " https://example.org/a "},
+    ),
+    finding("a path as evidence", {"evidence_url": "/files/a.jpg"}),
+    finding("empty evidence", {"evidence_url": "  "}, check=lambda body: body["evidence_url"] is None),
+    finding("another scheme", {"evidence_url": "javascript:x"}, 422, by="python"),
+    finding("no text", {"item_description": ""}, 422, by="python"),
+    finding("an unknown audit", {}, 404, path=AUDITS + UNKNOWN + "/findings"),
+    finding("a foreign project", {}, 404, path=AUDITS + "{audit_foreign}/findings", who="stranger"),
+    finding("sent twice", {}, again=201, leaves=made(FINDING, 2)),
+    finding("sent at once", {}, together=4, leaves=made(FINDING, 4)),
+    delete("a finding", ROOT + "audit-findings/{finding_shared}", FINDING),
+    delete("a finding that is not there", ROOT + "audit-findings/" + UNKNOWN, FINDING, leaves={}),
+    delete("a finding, foreign project", ROOT + "audit-findings/{finding_foreign}", FINDING, 404, who="stranger"),
+    delete("a finding, twice", ROOT + "audit-findings/{finding_shared}", FINDING, again=204, leaves=gone(FINDING)),
+    noted(
+        "a permit",
+        PERMIT_AT,
+        PTW,
+        {"description": " d ", "location": None, "supervisor_id": None, "conditions": "c", "jsa_id": None},
+    ),
+    noted(
+        "a permit under way goes back",
+        PERMITS + "{suspended_shared}",
+        PTW,
+        {"conditions": "neu"},
+        check=lambda body: body["status"] == "requested",
+    ),
+    edit("a permit, nothing", PERMIT_AT, PTW, {}),
+    edit("a permit, new times", PERMIT_AT, PTW, {"work_end": "2030-01-01T00:00:00Z"}, 0, by="python", leaves=None),
+    edit("a permit, a linked analysis", PERMIT_AT, PTW, {"jsa_id": "{draft_shared}"}, by="python", leaves=None),
+    edit("a permit, a null description", PERMIT_AT, PTW, {"description": None}, 0, by="python"),
+    edit("a permit at work", PERMITS + "{ptw_shared}", PTW, {"conditions": "x"}, 409),
+    edit(
+        "a permit at work, German",
+        PERMITS + "{ptw_shared}",
+        PTW,
+        {"conditions": "x"},
+        409,
+        headers={"Accept-Language": "de"},
+    ),
+    noted(
+        "a permit, at once", PERMIT_AT, PTW, {"conditions": "x"}, together=4, leaves={**changed(PTW, 4), **made(LOG, 4)}
+    ),
+    *refusals("a permit", PERMITS, "asked", PTW, {"conditions": "x"}),
+    dropped("a permit", PERMIT_AT, PTW),
+    dropped("a permit, twice", PERMIT_AT, PTW, again=404),
+    noted(
+        "an analysis",
+        ANALYSIS_AT,
+        JSA,
+        {
+            "task_description": " Neu ",
+            "location": None,
+            "work_date": "2026-05-06",
+            "hazards": [{"step": "1", "hazard": "h", "severity": 5, "likelihood": 5}],
+            "required_ppe": ["Helm"],
+            "status": "under_review",
+        },
+        check=lambda body: body["risk_score"] == 25,
+    ),
+    noted("an analysis, no hazards", ANALYSIS_AT, JSA, {"hazards": []}),
+    noted("an approved analysis, its state", ANALYSES + "{jsa_shared}", JSA, {"status": "draft"}),
+    edit("an approved analysis, its text", ANALYSES + "{jsa_shared}", JSA, {"location": "x"}, 409),
+    edit("an analysis, nothing", ANALYSIS_AT, JSA, {}),
+    edit("an analysis, a null state", ANALYSIS_AT, JSA, {"status": None}, 0, by="python"),
+    *refusals("an analysis", ANALYSES, "draft", JSA, {"location": "x"}),
+    dropped("an analysis", ANALYSIS_AT, JSA),
+    dropped("an analysis, twice", ANALYSIS_AT, JSA, again=404),
+    delete("an approved analysis", ANALYSES + "{jsa_shared}", JSA, 409),
+    delete("an archived analysis", ANALYSES + "{kept_shared}", JSA, 409),
+    noted(
+        "an action",
+        CAPA_AT,
+        CAPA,
+        {
+            "title": "T",
+            "description": "d",
+            "owner_user_id": None,
+            "target_date": "2027-01-31",
+            "status": "in_progress",
+            "verification_notes": "n",
+            "root_cause_category": "method",
+        },
+    ),
+    edit("an action, nothing", CAPA_AT, CAPA, {}),
+    edit("an action, completed by an edit", CAPA_AT, CAPA, {"status": "completed"}, 409),
+    edit("an action, cancelled by an edit", CAPA_AT, CAPA, {"status": "cancelled"}, 409),
+    edit("an action, escalated by an edit", CAPA_AT, CAPA, {"status": "overdue"}, 409),
+    edit("a closed action, reopened", CAPAS + "{done_shared}", CAPA, {"status": "open"}, 409),
+    edit("a closed action, its notes", CAPAS + "{done_shared}", CAPA, {"verification_notes": "x"}, 409),
+    edit("a closed action, its cause", CAPAS + "{done_shared}", CAPA, {"root_cause_category": "method"}, 409),
+    noted(
+        "a closed action, what it has",
+        CAPAS + "{done_shared}",
+        CAPA,
+        {"verification_notes": "ok", "status": "completed"},
+    ),
+    edit("an action, a null date", CAPA_AT, CAPA, {"target_date": None}, 0, by="python"),
+    *refusals("an action", CAPAS, "capa", CAPA, {"title": "x"}),
+    dropped("an action", CAPA_AT, CAPA),
+    dropped("an action, twice", CAPA_AT, CAPA, again=404),
+    delete("a closed action", CAPAS + "{done_shared}", CAPA, 409),
+]
+CASES += WRITES_OF_PROJECTS
 
 EMPTY = [
     Case(f"no {what}", f"{ROOT}{what}/?project_id={{shared}}", check=found(0))
