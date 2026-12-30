@@ -86,7 +86,6 @@ async def seed(world: World) -> None:
     await point("P1", "9999999999.9999", "0.0001", set=second, source_line=1)
 
     common = {"x": 1, "y": -2.5, "e": 356100, "n": 5812300.125}
-    odd = [{"point_id": "a", **common, "x": "1"}]
     kept: tuple[tuple[str, list[dict[str, Any]], dict[str, Any]], ...] = (
         (
             "shared",
@@ -95,22 +94,22 @@ async def seed(world: World) -> None:
                 "linear_unit": "ftUS",
                 "local_grid_epsg": 25832,
                 "residual_tol_mm": D("12.5"),
-                "scale_tol_ppm": D("0.0"),
+                "scale_tol_ppm": D("0.5"),
                 "csf_height_m": D("-12.345"),
                 "reference_distance_m": D("100"),
             },
         ),
-        ("foreign", [{"point_id": "a", **common}, {"point_id": "b", **common, "x": 9}], {"apply_local_grid": True}),
-        ("archived", odd, {}),
+        (
+            "foreign",
+            [{"point_id": "a", **common}, {"point_id": "b", **common, "x": 9, "use": False}],
+            {"apply_local_grid": True},
+        ),
+        ("archived", [{"point_id": "a", **common}], {}),
     )
     for name, points, values in kept:
         await world.add("oe_survey_geodesy", project_id=world.projects[name], local_points=json.dumps(points), **values)
-    # Only a system from the library needs the library.
-    for name, epsg, local in (("mine", 25832, True), ("own", 25832, False), ("company", 4326, False)):
-        await world.add(
-            "oe_survey_project_crs", project_id=world.projects[name], horizontal_epsg=epsg, is_local_grid=local
-        )
-    for name, point_id in (("mine", "m"), ("own", "o"), ("company", "c"), ("foreign", "f"), ("foreign", "f")):
+    await system("mine", 25832, local=True)(world)
+    for name, point_id in (("mine", "m"), ("own", "o"), ("company", "c"), ("foreign", "f"), ("foreign", "g")):
         of = world.projects[name]
         group = await world.add("oe_survey_point_set", project_id=of, name=name)
         await world.add(
@@ -320,6 +319,30 @@ async def linked(world: World, project: str, point_set: str, traverse: str) -> N
     )
 
 
+def system(name: str, epsg: int, *, local: bool = False):
+    """Only a system from the library needs the library, so the general cases have none."""
+
+    async def change(world: World) -> None:
+        project = world.projects[name]
+        await world.db.execute("DELETE FROM oe_survey_project_crs WHERE project_id = $1", project)
+        await world.add("oe_survey_project_crs", project_id=project, horizontal_epsg=epsg, is_local_grid=local)
+
+    return change
+
+
+async def one_name(world: World) -> None:
+    sql = "UPDATE oe_survey_point SET point_id = 'f' WHERE project_id = $1"
+    await world.db.execute(sql, world.projects["foreign"])
+
+
+def common_points(name: str, *points: dict[str, Any]):
+    async def change(world: World) -> None:
+        sql = "UPDATE oe_survey_geodesy SET local_points = $2 WHERE project_id = $1"
+        await world.db.execute(sql, world.projects[name], json.dumps(points))
+
+    return change
+
+
 def case(name: str, path: str, expect: int = 200, **how: Any) -> Case:
     return Case(name, path, expect=expect, **how)
 
@@ -343,6 +366,7 @@ def paged(path: str) -> list[Case]:
     ]
 
 
+SPOT = {"point_id": "a", "x": 1, "y": -2.5, "e": 356100, "n": 5812300.125}
 EMPTY = [
     case("no points yet", OF + "points"),
     case("no profile anywhere", OF + "profile", check=lambda body: body["scope"] == "none"),
@@ -411,13 +435,31 @@ CASES = [
     *reads("geodesy"),
     *reads("scale-factor"),
     case("plan, the layers", OF + "plan", check=lambda body: body["properties"] == {"epsg": None, "local_grid": True}),
-    case("plan in degrees", ROOT + "projects/{company}/plan", who="lead", check=lambda b: len(b["features"]) == 1),
-    case("plan on a national grid", ROOT + "projects/{own}/plan", who="lead", by="python"),
-    case("plan with two points of one name", ROOT + "projects/{foreign}/plan", who="ben", by="python"),
+    case(
+        "plan in degrees",
+        ROOT + "projects/{company}/plan",
+        who="lead",
+        before=system("company", 4326),
+        check=lambda b: len(b["features"]) == 1,
+    ),
+    case("plan on a national grid", ROOT + "projects/{own}/plan", who="lead", by="python", before=system("own", 25832)),
+    case("plan with two points of one name", ROOT + "projects/{foreign}/plan", who="ben", by="python", before=one_name),
     case("geodesy with a point", OF + "geodesy", check=lambda body: body["effective_unit"] == "ftUS"),
     case("geodesy on a national grid", ROOT + "projects/{own}/geodesy", who="lead", by="python"),
-    case("geodesy with a grid to fit", ROOT + "projects/{foreign}/geodesy", who="ben", by="python"),
-    case("geodesy with an odd point", ROOT + "projects/{archived}/geodesy", who="lead", by="python"),
+    case(
+        "geodesy with a grid to fit",
+        ROOT + "projects/{foreign}/geodesy",
+        who="ben",
+        by="python",
+        before=common_points("foreign", SPOT, {**SPOT, "x": 9}),
+    ),
+    case(
+        "geodesy with an odd point",
+        ROOT + "projects/{archived}/geodesy",
+        who="lead",
+        by="python",
+        before=common_points("archived", {**SPOT, "x": "1"}),
+    ),
     case("scale on a national grid", ROOT + "projects/{own}/scale-factor", who="lead", by="python"),
     case("scale at a spot", OF + "scale-factor?e=8.5&n=-50&h=-500&d=100000", check=lambda body: body is None),
     case("scale at a spot in another spelling", OF + "scale-factor?e=1e3", by="python"),

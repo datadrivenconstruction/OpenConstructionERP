@@ -68,7 +68,7 @@ async def seed(world: World) -> None:
         ("ann", "phone", 2, datetime(2026, 5, 3, 8, 0, 0, 120, tzinfo=UTC)),
         ("ben", "of ben", 1, None),
         ("viewer", "a", 4, None),
-        ("viewer", "b", 4, None),
+        ("viewer", "b", 5, None),
     ):
         await world.fill(
             "oe_users_webauthn_credential",
@@ -103,6 +103,11 @@ def odd(path: str, name: str, *values: Any) -> list[Case]:
     ]
 
 
+async def at_once(world: World) -> None:
+    sql = "UPDATE oe_users_webauthn_credential SET created_at = $2 WHERE user_id = $1"
+    await world.db.execute(sql, world.people["viewer"], datetime(2026, 5, 4, 8, tzinfo=UTC))
+
+
 EMPTY = [
     Case("no passkeys", PASSKEYS, check=is_({"items": [], "total": 0})),
     Case("never customised", SIDEBAR, check=hidden()),
@@ -117,7 +122,7 @@ CASES = [
     ),
     Case("passkeys of another user", PASSKEYS, who="ben", check=lambda body: body["items"][0]["name"] == "of ben"),
     Case("passkeys, none", PASSKEYS, who="stranger", check=is_({"items": [], "total": 0})),
-    Case("passkeys made at the same moment", PASSKEYS, who="viewer", by="python"),
+    Case("passkeys made at the same moment", PASSKEYS, who="viewer", by="python", before=at_once),
     Case("own preferences", SIDEBAR, check=hidden("boq", " spaced ", "ümlaut")),
     Case("another user", SIDEBAR, who="ben", check=hidden("schedule")),
     Case("null in the record", SIDEBAR, who="viewer", check=hidden()),

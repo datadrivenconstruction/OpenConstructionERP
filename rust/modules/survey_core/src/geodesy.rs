@@ -206,6 +206,10 @@ pub(crate) async fn settings(ctx: Ctx, _: Principal) -> Outcome {
     if local_points.iter().filter(|point| point.used).count() > 1 {
         return Err(Stop::Forward("Python fits the grid"));
     }
+    let above_zero = [&kept.residual_tol_mm, &kept.scale_tol_ppm, &kept.reference_distance_m];
+    if above_zero.into_iter().flatten().any(|limit| limit.0 <= 0.0) {
+        return Err(Stop::Forward("a limit Python does not answer with"));
+    }
     let effective_unit = if kept.linear_unit.is_empty() { "m".to_owned() } else { kept.linear_unit.clone() };
     Reply::json(&Geodesy {
         linear_unit: kept.linear_unit,
