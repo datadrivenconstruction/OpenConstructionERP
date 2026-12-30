@@ -99,6 +99,11 @@ pub enum Access {
     /// The path has a parameter, or the query names a project, and there is still no project to
     /// check before the handler runs. `reason` says why that is safe.
     NoProject { permission: Option<&'static str>, reason: &'static str },
+    /// The path parameter `param` names a record filed under a project. `project` is the SQL that
+    /// returns that project for the id `$1`, only while the project exists. The project is checked
+    /// first and the permission after it, as a router-wide dependency of Python does. A record that
+    /// is unknown or filed under no project is left to the permission and the handler.
+    Filed { permission: &'static str, param: &'static str, project: &'static str },
 }
 
 impl Access {
@@ -108,6 +113,7 @@ impl Access {
             Self::SignedIn => None,
             Self::Permission(key) => Some(key),
             Self::Project { permission, .. } | Self::NoProject { permission, .. } => permission,
+            Self::Filed { permission, .. } => Some(permission),
         }
     }
 }
@@ -180,6 +186,9 @@ impl Route {
             Access::NoProject { reason, .. } if reason.trim().is_empty() => Err("Access::NoProject needs a reason"),
             Access::NoProject { .. } if parameters.contains(&"{project_id}") => {
                 Err("a path with {project_id} needs Access::Project")
+            }
+            Access::Filed { param, .. } if !parameters.iter().any(|part| part.trim_matches(['{', '}']) == param) => {
+                Err("Access::Filed names a parameter the path does not have")
             }
             _ => Ok(()),
         }

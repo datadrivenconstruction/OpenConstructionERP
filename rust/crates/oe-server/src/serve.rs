@@ -25,7 +25,7 @@ use hyper_util::{
     rt::{TokioExecutor, TokioTimer},
 };
 use oe_core::{
-    Access, Ctx, DATABASE_DOWN, Settings, Stop, auth,
+    Access, Ctx, DATABASE_DOWN, Rule, Settings, Stop, auth,
     config::Pools,
     language,
     module::{Handler, segment},
@@ -336,6 +336,13 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
             return Err(Stop::Forward("a route that also answers without sign-in"));
         }
         let user = user?;
+        if let Access::Filed { param, project, .. } = entry.route.access {
+            let filed: Option<String> =
+                sqlx::query_scalar(project).bind(ctx.id(param)?).fetch_optional(&pools.door).await?;
+            if let Some(filed) = filed {
+                projects::check(&pools.door, &filed, &user, Rule::Shared).await?;
+            }
+        }
         if let Some(key) = entry.route.access.permission() {
             app.settings.matrix.check(&state, &user.role, key)?;
         }
