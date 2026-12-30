@@ -214,11 +214,8 @@ fn from_punch(row: Punch, ids: Option<&[&str]>) -> Result<Option<Candidate<'stat
     if row.due.as_deref() == Some("unsure") {
         return Err(Stop::Forward("a day stored in another time zone"));
     }
-    let description = if row.description.is_empty() {
-        py_strip(&row.title).to_owned()
-    } else {
-        both(&row.title, &row.description)
-    };
+    let description =
+        if row.description.is_empty() { py_strip(&row.title).to_owned() } else { both(&row.title, &row.description) };
     Ok(Some(Candidate {
         source_type: "punch_item",
         source_id: row.id.0,

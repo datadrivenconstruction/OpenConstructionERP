@@ -13,6 +13,7 @@ use serde::Serialize;
 mod accounts;
 mod generated;
 mod leads;
+mod views;
 
 use accounts::{account_contacts, account_tree};
 
@@ -24,6 +25,7 @@ use generated::{
 #[must_use]
 pub fn module() -> Module {
     let record = Access::NoProject { permission: Some("crm.read"), reason: "the record belongs to no project" };
+    let all = Access::Permission("crm.read");
     generated::declare(Module::new("crm"))
         .get("get_activity", "/api/v1/crm/activities/{activity_id}", record, State::On, get_activity)
         .get("get_opportunity", "/api/v1/crm/opportunities/{opportunity_id}", record, State::On, get_opportunity)
@@ -35,9 +37,18 @@ pub fn module() -> Module {
             opportunity_history,
         )
         .get("list_account_contacts", "/api/v1/crm/accounts/{account_id}/contacts", record, State::On, account_contacts)
-        .get("account_tree", "/api/v1/crm/accounts/tree", Access::Permission("crm.read"), State::On, account_tree)
-        .get("list_leads", "/api/v1/crm/leads/", Access::Permission("crm.read"), State::On, leads::list)
+        .get("account_tree", "/api/v1/crm/accounts/tree", all, State::On, account_tree)
+        .get("list_leads", "/api/v1/crm/leads/", all, State::On, leads::list)
         .get("get_lead", "/api/v1/crm/leads/{lead_id}", record, State::On, leads::one)
+        .get("list_stages", "/api/v1/crm/pipeline-stages/", all, State::On, views::stages)
+        .get("pipeline_kanban", "/api/v1/crm/pipeline/kanban", all, State::On, views::kanban)
+        .get("pipeline_metrics", "/api/v1/crm/pipeline/metrics", all, State::On, views::metrics)
+        .get("stage_weighted_forecast", "/api/v1/crm/pipeline/stage-forecast", all, State::On, views::stage_forecast)
+        .get("win_loss_analytics", "/api/v1/crm/analytics/win-loss", all, State::On, views::win_loss)
+        .get("crm_dashboard", "/api/v1/crm/dashboard", all, State::On, views::dashboard)
+        .get("revenue_by_month", "/api/v1/crm/opportunities/revenue-by-month", all, State::On, views::revenue_by_month)
+        .get("activity_timeline", "/api/v1/crm/activities/timeline", all, State::On, views::timeline)
+        .get("activity_summary", "/api/v1/crm/activities/summary", all, State::On, views::summary)
 }
 
 const ACCOUNTS: &str = concat!("SELECT ", account_response!(), "FROM oe_crm_account t");

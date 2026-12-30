@@ -127,6 +127,7 @@ async def targets(world: World) -> dict[str, list[str]]:
             project_id=mine,
             req_number=f"R-{day}" if day else None,
             status=name if name == "draft" else "submitted",
+            lead_time_days=0,
             created_at=at(day + 1),
         )
         found[name].append(
@@ -136,6 +137,12 @@ async def targets(world: World) -> dict[str, list[str]]:
                 description=f"Profil {day}",
                 unit=unit,
                 quantity_requested="3",
+                quantity_ordered="0",
+                quantity_received="0",
+                quantity_consumed="0",
+                unit_cost=Decimal("0"),
+                extended_cost=Decimal("0"),
+                currency_code="EUR",
                 sort_order=0,
                 created_at=at(day + 1),
             )
