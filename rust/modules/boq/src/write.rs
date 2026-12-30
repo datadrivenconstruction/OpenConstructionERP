@@ -94,7 +94,7 @@ pub(crate) fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
 
 /// Stop before a locked bill is changed. The row stays locked until the write ends.
 pub(crate) async fn writable(change: &mut Change, bill: &str) -> Result<(), Stop> {
-    let locked: Option<bool> = sqlx::query_scalar("SELECT is_locked FROM oe_boq_boq WHERE id = $1 FOR UPDATE")
+    let locked: Option<bool> = sqlx::query_scalar("SELECT is_locked FROM oe_boq_boq WHERE id = $1 FOR NO KEY UPDATE")
         .bind(bill)
         .fetch_optional(change.db())
         .await?;

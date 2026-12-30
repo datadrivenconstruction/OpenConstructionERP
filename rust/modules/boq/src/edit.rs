@@ -116,7 +116,7 @@ pub(crate) async fn move_position(ctx: Ctx, user: Principal, new: Move, mut chan
     let bill = access::bill(&ctx, &user).await?;
     writable(&mut change, bill).await?;
     let rows: Vec<Line> = sqlx::query_as(
-        "SELECT id, parent_id FROM oe_boq_position WHERE boq_id = $1 ORDER BY sort_order, ordinal FOR UPDATE",
+        "SELECT id, parent_id FROM oe_boq_position WHERE boq_id = $1 ORDER BY sort_order, ordinal FOR NO KEY UPDATE",
     )
     .bind(bill)
     .fetch_all(change.db())
@@ -207,7 +207,7 @@ impl Input for PdfDetails {
 pub(crate) async fn pdf_details(ctx: Ctx, _: Principal, new: PdfDetails, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
     let held: Option<String> =
-        sqlx::query_scalar("SELECT COALESCE(metadata::text, '{}') FROM oe_projects_project WHERE id = $1 FOR UPDATE")
+        sqlx::query_scalar("SELECT COALESCE(metadata::text, '{}') FROM oe_projects_project WHERE id = $1 FOR NO KEY UPDATE")
             .bind(project)
             .fetch_optional(change.db())
             .await?;
