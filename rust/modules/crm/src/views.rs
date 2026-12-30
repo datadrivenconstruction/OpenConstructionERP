@@ -48,22 +48,22 @@ impl<T: Serialize> Serialize for Kept<T> {
 const MOST: i64 = 10_000;
 
 #[derive(FromRow)]
-struct Deal {
-    status: String,
+pub(crate) struct Deal {
+    pub(crate) status: String,
     value: Money,
     weighted: Money,
     currency: String,
     stage_id: Id,
     owner_user_id: Option<Id>,
-    probability_percent: i32,
-    expected_close_date: Option<String>,
+    pub(crate) probability_percent: i32,
+    pub(crate) expected_close_date: Option<String>,
     won_at: Option<String>,
     lost_at: Option<String>,
     lost_reason_code: Option<String>,
     created: Date,
 }
 
-const DEALS: &str = "\
+pub(crate) const DEALS: &str = "\
     SELECT t.status, t.estimated_value AS value, t.weighted_value AS weighted, t.currency, t.stage_id, \
            t.owner_user_id, t.probability_percent, t.expected_close_date, t.won_at, t.lost_at, \
            t.lost_reason_code, (t.created_at AT TIME ZONE 'UTC')::date AS created \
@@ -86,30 +86,30 @@ fn number(money: Money) -> Result<Num, Stop> {
 
 impl Deal {
     /// A value of nothing is a bare zero in Python, whatever its places.
-    fn value(&self) -> Result<Num, Stop> {
+    pub(crate) fn value(&self) -> Result<Num, Stop> {
         number(self.value).map(|value| if value.is_zero() { Num::ZERO } else { value })
     }
 
-    fn weighted(&self) -> Result<Num, Stop> {
+    pub(crate) fn weighted(&self) -> Result<Num, Stop> {
         number(self.weighted)
     }
 
-    fn currency(&self) -> &str {
+    pub(crate) fn currency(&self) -> &str {
         py_strip(&self.currency)
     }
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
-struct Total {
-    currency: String,
+pub(crate) struct Total {
+    pub(crate) currency: String,
     total: String,
 }
 
-fn cents(value: Num) -> Result<Num, Stop> {
+pub(crate) fn cents(value: Num) -> Result<Num, Stop> {
     value.round(2)
 }
 
-fn by_currency<'a>(rows: impl Iterator<Item = (&'a str, Result<Num, Stop>)>) -> Result<Vec<Total>, Stop> {
+pub(crate) fn by_currency<'a>(rows: impl Iterator<Item = (&'a str, Result<Num, Stop>)>) -> Result<Vec<Total>, Stop> {
     let mut sums: BTreeMap<&str, Num> = BTreeMap::new();
     for (currency, amount) in rows {
         let sum = sums.entry(currency).or_default();
@@ -121,7 +121,7 @@ fn by_currency<'a>(rows: impl Iterator<Item = (&'a str, Result<Num, Stop>)>) -> 
 }
 
 /// More than one currency that is known.
-fn mixed<'a>(currencies: impl Iterator<Item = &'a str>) -> bool {
+pub(crate) fn mixed<'a>(currencies: impl Iterator<Item = &'a str>) -> bool {
     let mut known = currencies.filter(|currency| !currency.is_empty());
     known.next().is_some_and(|first| known.any(|other| other != first))
 }

@@ -14,6 +14,7 @@ mod accounts;
 mod generated;
 mod leads;
 mod views;
+mod write;
 
 use accounts::{account_contacts, account_tree};
 
@@ -26,7 +27,7 @@ use generated::{
 pub fn module() -> Module {
     let record = Access::NoProject { permission: Some("crm.read"), reason: "the record belongs to no project" };
     let all = Access::Permission("crm.read");
-    generated::declare(Module::new("crm"))
+    write::routes(generated::declare(Module::new("crm")))
         .get("get_activity", "/api/v1/crm/activities/{activity_id}", record, State::On, get_activity)
         .get("get_opportunity", "/api/v1/crm/opportunities/{opportunity_id}", record, State::On, get_opportunity)
         .get(

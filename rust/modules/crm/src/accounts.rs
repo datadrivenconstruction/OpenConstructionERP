@@ -23,7 +23,7 @@ struct Linked {
 }
 
 #[derive(Serialize)]
-struct Contact {
+pub(crate) struct Contact {
     account_id: String,
     contact_id: Id,
     role: String,
@@ -61,6 +61,24 @@ fn contact(account: &str, row: Linked) -> Contact {
     }
 }
 
+/// The contacts linked to an account, the primary one first.
+pub(crate) async fn linked<'e>(
+    db: impl sqlx::Executor<'e, Database = sqlx::Postgres>,
+    account: &str,
+) -> Result<Vec<Contact>, Stop> {
+    let rows: Vec<Linked> = sqlx::query_as(
+        "SELECT l.contact_id, l.role, l.is_primary, c.first_name, c.last_name, c.company_name, \
+         c.primary_email AS email, c.primary_phone AS phone \
+         FROM oe_crm_account_contact l JOIN oe_contacts_contact c ON c.id = l.contact_id \
+         WHERE l.account_id = $1 ORDER BY l.is_primary DESC, l.created_at",
+    )
+    .bind(account)
+    .fetch_all(db)
+    .await
+    .map_err(failed)?;
+    Ok(rows.into_iter().map(|row| contact(account, row)).collect())
+}
+
 pub(crate) async fn account_contacts(ctx: Ctx, _: Principal) -> Outcome {
     let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
     let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(50);
@@ -73,20 +91,11 @@ pub(crate) async fn account_contacts(ctx: Ctx, _: Principal) -> Outcome {
     if known.is_none() {
         return Err(Stop::Forward("no such account"));
     }
-    let rows: Vec<Linked> = sqlx::query_as(
-        "SELECT l.contact_id, l.role, l.is_primary, c.first_name, c.last_name, c.company_name, \
-         c.primary_email AS email, c.primary_phone AS phone \
-         FROM oe_crm_account_contact l JOIN oe_contacts_contact c ON c.id = l.contact_id \
-         WHERE l.account_id = $1 ORDER BY l.is_primary DESC, l.created_at",
-    )
-    .bind(account)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    let rows = linked(&ctx.pool, account).await?;
     let total = rows.len();
     let skipped = usize::try_from(offset).unwrap_or(usize::MAX);
     let taken = usize::try_from(limit).unwrap_or(usize::MAX);
-    let items = rows.into_iter().skip(skipped).take(taken).map(|row| contact(account, row)).collect();
+    let items = rows.into_iter().skip(skipped).take(taken).collect();
     Reply::json(&Contacts { items, total, offset, limit })
 }
 

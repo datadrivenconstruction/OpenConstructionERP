@@ -2,12 +2,15 @@
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from generated.crm import CASES as WRITTEN
 from generated.crm import ROWS
-from kit import Case, World, put
+from kit import UNKNOWN, Case, World, put
 
 TABLES = [
+    "oe_core_audit_log",
+    "oe_crm_forecast",
     "oe_crm_account_contact",
     "oe_contacts_contact",
     "oe_crm_opportunity_stage_history",
@@ -29,6 +32,7 @@ async def seed(world: World) -> None:
     )
     await people_and_leads(world)
     await deals_and_touches(world)
+    await to_change(world)
     account, stage = ROWS["oe_crm_account"][0]["id"], ROWS["oe_crm_pipeline_stage"][0]["id"]
     for i in range(300):
         moment = datetime(2025, 1, 1, tzinfo=UTC) + timedelta(minutes=i)
@@ -93,6 +97,8 @@ async def deals_and_touches(world: World) -> None:
         )
         if not i:
             world.objects["crm_deal"] = deal
+        if i == 3:
+            world.objects["crm_won"] = deal
     for i, (kind, owner, due, completed) in enumerate(
         (
             ("call", "ann", str(today), None),
@@ -134,7 +140,7 @@ async def people_and_leads(world: World) -> None:
         (None, None, "Bau GmbH", None, None, True, 2),
         (" ", None, None, "nur@example.org", "0301234", False, 1),
     )
-    for first, last, company, email, phone, primary, day in contacts:
+    for i, (first, last, company, email, phone, primary, day) in enumerate(contacts):
         contact = await world.add(
             "oe_contacts_contact",
             contact_type="client",
@@ -154,6 +160,7 @@ async def people_and_leads(world: World) -> None:
             is_primary=primary,
             created_at=datetime(2025, 3, day, tzinfo=UTC),
         )
+        world.objects[f"contact_{i}"] = contact
     accounts = [row["id"] for row in ROWS["oe_crm_account"]]
     for below, above in zip(accounts[1:3], accounts, strict=False):
         await world.db.execute("UPDATE oe_crm_account SET parent_account_id = $1 WHERE id = $2", above, below)
@@ -176,6 +183,37 @@ async def people_and_leads(world: World) -> None:
         world.objects[f"lead_{i}"] = lead
 
 
+async def to_change(world: World) -> None:
+    """An account, a stage and a contact that nothing hangs on, for what needs a free one."""
+    world.objects["crm_free"] = await world.add(
+        "oe_crm_account",
+        name="9 free",
+        size_category="sme",
+        description="",
+        status="active",
+        tags="[]",
+        role="general_contractor",
+    )
+    world.objects["crm_stage"] = await world.add(
+        "oe_crm_pipeline_stage",
+        code="free",
+        name="Frei",
+        display_order=99,
+        default_probability_percent=0,
+        is_final=False,
+        is_won=False,
+        is_lost=False,
+        color="",
+    )
+    world.objects["crm_contact"] = await world.add(
+        "oe_contacts_contact",
+        contact_type="client",
+        first_name="Neu",
+        is_platform_user=False,
+        is_active=True,
+    )
+
+
 def one(table: str, plural: str, view: str = "") -> list[Case]:
     path = f"/api/v1/crm/{plural}/{ROWS[table][0]['id']}{view}"
     unknown = f"/api/v1/crm/{plural}/{{nowhere}}{view}"
@@ -192,7 +230,7 @@ CASES = [
     *one("oe_crm_opportunity", "opportunities", "/history"),
     Case("largest page of deals", LISTS[2] + "?limit=200", check=lambda body: len(body) == 200),
     Case("two filters at once", LISTS[2] + "?status=open&offset=3&limit=5", check=lambda body: len(body) == 5),
-    Case("accounts in order", LISTS[0], check=lambda body: [row["name"][0] for row in body] == list("01234")),
+    Case("accounts in order", LISTS[0], check=lambda body: [row["name"][0] for row in body][:5] == list("01234")),
     Case("deals from the newest", LISTS[2], check=lambda body: body[0]["title"] == "4ü title shared"),
     Case("due by the end of the text order", LISTS[1] + "?due_before=~", check=lambda body: len(body) > 0),
 ]
@@ -216,8 +254,8 @@ CASES += [
 VIEW = "/api/v1/crm/"
 OWNER = "?owner_user_id={ann}"
 CASES += [
-    Case("stages", VIEW + "pipeline-stages/", check=lambda body: len(body) == 5),
-    Case("board", VIEW + "pipeline/kanban", check=lambda body: len(body["columns"]) == 5),
+    Case("stages", VIEW + "pipeline-stages/", check=lambda body: len(body) == 6),
+    Case("board", VIEW + "pipeline/kanban", check=lambda body: len(body["columns"]) == 6),
     Case("board of an owner", VIEW + "pipeline/kanban" + OWNER),
     Case("pipeline", VIEW + "pipeline/metrics", check=lambda body: body["mixed_currency"]),
     Case("pipeline of a period", VIEW + "pipeline/metrics?period_start=2026-01-01&period_end=2026-12-31"),
@@ -249,3 +287,371 @@ CASES += [
         by="python",
     ),
 ]
+
+# Writes.
+
+
+def first(table: str, at: int = 0) -> str:
+    return ROWS[table][at]["id"]
+
+
+API = "/api/v1/crm/"
+ACCOUNTS, LEAD_LIST, DEALS = API + "accounts/", API + "leads/", API + "opportunities/"
+TOUCHES, STAGES, REASONS = API + "activities/", API + "pipeline-stages/", API + "win-loss-reasons/"
+FREE = ACCOUNTS + "{crm_free}"
+CONTACTS = ACCOUNT + "/contacts"
+COMPUTE = API + "forecasts/compute"
+GERMAN = {"Accept-Language": "de"}
+
+NEW_ACCOUNT = {
+    "name": "  Neubau AG  ",
+    "industry": "Bau",
+    "size_category": "enterprise",
+    "country": "DE",
+    "website": "https://example.org",
+    "primary_contact_id": "{crm_contact}",
+    "description": "Text",
+    "status": "dormant",
+    "owner_user_id": "{ann}",
+    "tags": [" a ", "ü"],
+    "account_type": "private_company",
+    "market_segment": "data_centres",
+}
+NEW_LEAD = {
+    "account_id": first("oe_crm_account"),
+    "contact_name": "Jo Neu",
+    "contact_email": "  New@Example.ORG ",
+    "contact_phone": "+49 171 9999999",
+    "source": "event",
+    "status": "qualifying",
+    "assigned_to": "{ben}",
+    "qualification_notes": "notes",
+}
+NEW_DEAL = {
+    "account_id": first("oe_crm_account"),
+    "title": "Tower",
+    "description": "d",
+    "estimated_value": "1000.005",
+    "currency": " eur ",
+    "expected_close_date": "2027-02-01",
+    "probability_percent": 33,
+    "stage_id": first("oe_crm_pipeline_stage", 1),
+    "source": "referral",
+    "owner_user_id": "{ann}",
+    "status": "open",
+    "notes": "n",
+    "primary_contact_id": "{crm_contact}",
+    "project_id": "{shared}",
+    "competitor_names": ["A", " B "],
+}
+NEW_TOUCH = {
+    "account_id": first("oe_crm_account"),
+    "opportunity_id": "{crm_deal}",
+    "lead_id": "{lead_0}",
+    "assigned_user_id": "{ben}",
+    "owner_user_id": "{ben}",
+    "kind": "call",
+    "subject": "Call",
+    "body": "Body",
+    "due_at": "2027-01-10",
+    "completed_at": "2027-01-11T10:00:00",
+    "outcome": "positive",
+    "external_calendar_event_id": "ev-1",
+}
+NEW_STAGE = {
+    "code": "offer",
+    "name": "Offer",
+    "display_order": 3,
+    "default_probability_percent": 50,
+    "is_final": False,
+    "is_won": False,
+    "is_lost": False,
+    "color": "#fff",
+}
+NEW_REASON = {"code": "late", "label": "Late", "category": "timing", "is_win_reason": True, "is_loss_reason": False}
+
+BODY = {
+    f"POST {ACCOUNTS}": {"name": "Neu"},
+    f"PATCH {ACCOUNTS}{{account_id}}": {"name": "Renamed"},
+    f"POST {ACCOUNTS}bulk-delete/": {"ids": ["{crm_free}"]},
+    f"PUT {ACCOUNTS}{{account_id}}/parent": {"parent_account_id": first("oe_crm_account")},
+    f"POST {ACCOUNTS}{{account_id}}/contacts": {"contact_id": "{crm_contact}"},
+    f"POST {LEAD_LIST}": {"contact_name": "Jo"},
+    f"PATCH {LEAD_LIST}{{lead_id}}": {"qualification_notes": "seen"},
+    f"POST {DEALS}": {
+        "account_id": first("oe_crm_account"),
+        "title": "T",
+        "stage_id": first("oe_crm_pipeline_stage", 1),
+    },
+    f"POST {TOUCHES}": {"subject": "x"},
+    f"PATCH {TOUCHES}{{activity_id}}": {"subject": "y"},
+    f"POST {STAGES}": {"code": "new-code", "name": "New"},
+    f"PATCH {STAGES}{{stage_id}}": {"name": "Other"},
+    f"POST {REASONS}": {"code": "new-reason", "label": "New"},
+    f"PATCH {REASONS}{{reason_id}}": {"label": "Other"},
+}
+
+
+def adds(*tables: str) -> dict[str, int]:
+    return {f"INSERT {table}": 1 for table in tables}
+
+
+def changes(*tables: str) -> dict[str, int]:
+    return {f"UPDATE {table}": 1 for table in tables}
+
+
+def drops(*tables: str) -> dict[str, int]:
+    return {f"DELETE {table}": 1 for table in tables}
+
+
+def send(name: str, method: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method=method, body=body, expect=expect, **({"who": "manager"} | how))
+
+
+def refused(name: str, method: str, path: str, expect: int, body: Any = None, **how: Any) -> list[Case]:
+    """A refusal in two languages."""
+    how = {"leaves": {}} | how
+    return [
+        send(name, method, path, body, expect, **how),
+        send(f"{name}, German", method, path, body, expect, headers=GERMAN, **how),
+    ]
+
+
+def removed(name: str, path: str, leaves: dict[str, int] | None = None, **how: Any) -> list[Case]:
+    return [
+        send(name, "DELETE", path, expect=204, leaves=leaves, **how),
+        send(f"{name}, twice", "DELETE", path, expect=204, again=404, leaves=leaves, **how),
+        send(f"{name}, at once", "DELETE", path, expect=0, together=4, statuses=(204, 404), leaves=leaves, **how),
+    ]
+
+
+def account_writes() -> list[Case]:
+    account, one_deal = "oe_crm_account", ACCOUNTS + first("oe_crm_account", 1)
+    plain, new = {"name": "Neu"}, adds(account)
+    parent = lambda value: {"parent_account_id": value}  # noqa: E731
+    linked = {**adds("oe_crm_account_contact"), **changes(account)}
+    cases = [
+        send("account with every field, audit none", "POST", ACCOUNTS, NEW_ACCOUNT, 201, leaves=new),
+        send("account of defaults", "POST", ACCOUNTS, plain, 201, leaves=new),
+        send(
+            "account of nulls and blanks",
+            "POST",
+            ACCOUNTS,
+            {**plain, "industry": None, "owner_user_id": None, "account_type": "  ", "market_segment": None},
+            201,
+            leaves=new,
+        ),
+        send("two accounts of one name", "POST", ACCOUNTS, plain, 201, again=201, leaves=new),
+        send("accounts at once", "POST", ACCOUNTS, plain, 0, together=4, statuses=(201,), leaves=new),
+        send("account of no kind", "POST", ACCOUNTS, {**plain, "account_type": "x"}, 422, by="python", leaves={}),
+        send("account of no name", "POST", ACCOUNTS, {"name": " "}, 422, by="python", leaves={}),
+        send("account of no owner", "POST", ACCOUNTS, {**plain, "owner_user_id": UNKNOWN}, 0, by="python"),
+        send("account rewritten", "PATCH", FREE, NEW_ACCOUNT, leaves=changes(account)),
+        send("account emptied", "PATCH", ACCOUNT, {"industry": None, "account_type": "", "tags": []}),
+        send("account left alone", "PATCH", ACCOUNT, {}, leaves={}),
+        send("account given what it has", "PATCH", FREE, {"name": "9 free"}, leaves=changes(account)),
+        send("account renamed at once", "PATCH", FREE, plain, together=4, leaves=changes(account)),
+        send("account name null", "PATCH", FREE, {"name": None}, 0, by="python"),
+        *refused("unknown account rewritten", "PATCH", ACCOUNTS + UNKNOWN, 404, plain),
+        *removed("free account removed", FREE, drops(account)),
+        *refused("account with all that uses it", "DELETE", ACCOUNT, 409),
+        *refused("account with one of each", "DELETE", one_deal, 409),
+        *refused("unknown account removed", "DELETE", ACCOUNTS + UNKNOWN, 404),
+        send(
+            "free and used accounts removed together, unknown skipped",
+            "POST",
+            ACCOUNTS + "bulk-delete/",
+            {"ids": ["{crm_free}", first(account), first(account, 1), UNKNOWN]},
+            leaves=drops(account),
+        ),
+        send("only unknown accounts removed", "POST", ACCOUNTS + "bulk-delete/", {"ids": [UNKNOWN]}, leaves={}),
+        send("accounts removed twice", "POST", ACCOUNTS + "bulk-delete/", {"ids": ["{crm_free}"]}, again=200),
+        send("no accounts removed", "POST", ACCOUNTS + "bulk-delete/", {"ids": []}, 422, by="python", leaves={}),
+        send("account put under another", "PUT", FREE + "/parent", parent(first(account)), leaves=changes(account)),
+        send("account put under nothing", "PUT", ACCOUNTS + first(account, 1) + "/parent", parent(None)),
+        send("account parent not named", "PUT", ACCOUNTS + first(account, 1) + "/parent", {}),
+        *refused("account under itself", "PUT", FREE + "/parent", 400, parent("{crm_free}")),
+        *refused("account under its own child", "PUT", ACCOUNT + "/parent", 400, parent(first(account, 2))),
+        *refused("account under nothing on file", "PUT", FREE + "/parent", 404, parent(UNKNOWN)),
+        *refused("unknown account put somewhere", "PUT", ACCOUNTS + UNKNOWN + "/parent", 404, parent(None)),
+        send("parent that is no id", "PUT", FREE + "/parent", parent("x"), 400, by="python", leaves={}),
+        send(
+            "first contact becomes primary",
+            "POST",
+            FREE + "/contacts",
+            {"contact_id": "{crm_contact}"},
+            201,
+            leaves=linked,
+        ),
+        send(
+            "further contact",
+            "POST",
+            CONTACTS,
+            {"contact_id": "{crm_contact}", "role": " buyer "},
+            201,
+            leaves=adds("oe_crm_account_contact"),
+        ),
+        send("further contact as primary", "POST", CONTACTS, {"contact_id": "{crm_contact}", "is_primary": True}, 201),
+        send("linked contact made primary", "POST", CONTACTS, {"contact_id": "{contact_0}", "is_primary": True}, 201),
+        *refused("contact linked twice", "POST", CONTACTS, 409, {"contact_id": "{contact_0}"}),
+        *refused("primary made primary", "POST", CONTACTS, 409, {"contact_id": "{contact_1}", "is_primary": True}),
+        *refused("unknown contact linked", "POST", CONTACTS, 404, {"contact_id": UNKNOWN}),
+        *refused("contact of unknown account", "POST", ACCOUNTS + UNKNOWN + "/contacts", 404, {"contact_id": UNKNOWN}),
+        *removed("plain contact unlinked", CONTACTS + "/{contact_0}", drops("oe_crm_account_contact")),
+        send(
+            "primary contact unlinked",
+            "DELETE",
+            CONTACTS + "/{contact_1}",
+            expect=204,
+            leaves={**drops("oe_crm_account_contact"), **changes(account)},
+        ),
+        *refused("unlinked contact unlinked", "DELETE", CONTACTS + "/{crm_contact}", 404),
+    ]
+    return cases
+
+
+def lead_writes() -> list[Case]:
+    lead, mine = "oe_crm_lead", LEAD_LIST + "{lead_0}"
+    held = LEAD_LIST + first(lead)
+    plain, new, moved = {"contact_name": "Jo"}, adds(lead), changes(lead)
+    erased = {**changes(lead, "oe_crm_activity"), **adds("oe_core_audit_log", "oe_activity_log")}
+    return [
+        send("lead with every field", "POST", LEAD_LIST, NEW_LEAD, 201, leaves=new),
+        send("lead of defaults", "POST", LEAD_LIST, plain, 201, who="ann", leaves=new),
+        send("lead of an empty email", "POST", LEAD_LIST, {**plain, "contact_email": " "}, 201, leaves=new),
+        send("leads at once", "POST", LEAD_LIST, plain, 0, together=4, statuses=(201,), leaves=new),
+        *refused("lead of a taken email", "POST", LEAD_LIST, 409, {**plain, "contact_email": "JO@example.org"}),
+        *refused("lead of a taken short email", "POST", LEAD_LIST, 409, {**plain, "contact_email": "@example.org"}),
+        send("lead of no name", "POST", LEAD_LIST, {"contact_name": ""}, 422, by="python", leaves={}),
+        send("lead of no account", "POST", LEAD_LIST, {**plain, "account_id": UNKNOWN}, 0, by="python"),
+        send("lead rewritten", "PATCH", mine, NEW_LEAD, leaves=moved),
+        send(
+            "lead of another rewritten, masked",
+            "PATCH",
+            LEAD_LIST + "{lead_1}",
+            {"source": "web"},
+            who="ann",
+            leaves=moved,
+        ),
+        send("lead cleared", "PATCH", mine, {"contact_email": None, "contact_phone": None, "assigned_to": None}),
+        send("lead keeps its email", "PATCH", mine, {"contact_email": "JO@example.org", "status": "new"}),
+        send("lead left alone", "PATCH", mine, {}, leaves={}),
+        send("lead rewritten at once", "PATCH", mine, plain, together=4, leaves=moved),
+        send("lead status null", "PATCH", mine, {"status": None}, 0, by="python"),
+        *refused("lead skips a status", "PATCH", mine, 400, {"status": "converted"}),
+        *refused("lead takes a taken email", "PATCH", LEAD_LIST + "{lead_2}", 409, {"contact_email": "jo@example.org"}),
+        *refused("unknown lead rewritten", "PATCH", LEAD_LIST + UNKNOWN, 404, plain),
+        *removed("free lead removed", LEAD_LIST + "{lead_2}", drops(lead)),
+        *refused("lead with a deal and a touch", "DELETE", held, 409),
+        *refused("unknown lead removed", "DELETE", LEAD_LIST + UNKNOWN, 404),
+        send("lead disqualified", "POST", mine + "/disqualify", leaves=moved),
+        send("lead disqualified twice", "POST", mine + "/disqualify", again=400, leaves=moved),
+        send("lead disqualified at once", "POST", mine + "/disqualify", expect=0, together=4, statuses=(200, 400)),
+        *refused("disqualified from no status", "POST", LEAD_LIST + first(lead, 3) + "/disqualify", 400),
+        *refused("unknown lead disqualified", "POST", LEAD_LIST + UNKNOWN + "/disqualify", 404),
+        send(
+            "lead erased with its touch, audit and activity row", "POST", held + "/forget", who="admin", leaves=erased
+        ),
+        send(
+            "lead erased without touches, audit and activity row",
+            "POST",
+            mine + "/forget",
+            who="admin",
+            leaves={**moved, **adds("oe_core_audit_log", "oe_activity_log")},
+        ),
+        send("lead erased twice", "POST", held + "/forget", who="admin", again=200),
+        send("lead erased by a manager", "POST", held + "/forget", expect=403, leaves={}),
+        *refused("unknown lead erased", "POST", LEAD_LIST + UNKNOWN + "/forget", 404, who="admin"),
+    ]
+
+
+def deal_writes() -> list[Case]:
+    deal, plain = "oe_crm_opportunity", BODY[f"POST {DEALS}"]
+    new = adds(deal, "oe_crm_opportunity_stage_history")
+    closed = {**plain, "stage_id": first("oe_crm_pipeline_stage")}
+    return [
+        send("deal with every field and its history row", "POST", DEALS, NEW_DEAL, 201, leaves=new),
+        send("deal of defaults and its history row", "POST", DEALS, plain, 201, leaves=new),
+        send("deals at once", "POST", DEALS, plain, 0, together=4, statuses=(201,), leaves=new),
+        send("deal born won", "POST", DEALS, {**plain, "status": "won"}, 400, by="python", leaves={}),
+        send("deal born on a closing stage", "POST", DEALS, closed, 400, by="python", leaves={}),
+        *refused("deal of no stage on file", "POST", DEALS, 400, {**plain, "stage_id": UNKNOWN}),
+        *refused("deal of no account on file", "POST", DEALS, 400, {**plain, "account_id": UNKNOWN}),
+        send("deal of less than nothing", "POST", DEALS, {**plain, "estimated_value": "-1"}, 422, by="python"),
+        send("deal too large", "POST", DEALS, {**plain, "estimated_value": "1000000000000001"}, 422, by="python"),
+        send("deal of no currency code", "POST", DEALS, {**plain, "currency": "eu"}, 422, by="python", leaves={}),
+        *removed("open deal removed with what hangs on it", DEALS + "{crm_deal}"),
+        *refused("won deal removed", "DELETE", DEALS + "{crm_won}", 409),
+        *refused("unknown deal removed", "DELETE", DEALS + UNKNOWN, 404),
+    ]
+
+
+def touch_writes() -> list[Case]:
+    touch, one_of_them = "oe_crm_activity", TOUCHES + first("oe_crm_activity")
+    new = adds(touch)
+    return [
+        send("touch with every field, owned by the sender", "POST", TOUCHES, NEW_TOUCH, 201, leaves=new),
+        send("touch of defaults", "POST", TOUCHES, {}, 201, leaves=new),
+        send("touches at once", "POST", TOUCHES, {}, 0, together=4, statuses=(201,), leaves=new),
+        send("touch of no kind", "POST", TOUCHES, {"kind": "x"}, 422, by="python", leaves={}),
+        send("touch of no deal on file", "POST", TOUCHES, {"opportunity_id": UNKNOWN}, 0, by="python"),
+        send("touch rewritten", "PATCH", one_of_them, {**NEW_TOUCH, "kind": "task"}, leaves=changes(touch)),
+        send("touch cleared", "PATCH", one_of_them, {"due_at": None, "outcome": None, "assigned_user_id": None}),
+        send("touch left alone", "PATCH", one_of_them, {}, leaves={}),
+        send("touch rewritten at once", "PATCH", one_of_them, {"body": "b"}, together=4, leaves=changes(touch)),
+        send("touch body null", "PATCH", one_of_them, {"body": None}, 0, by="python"),
+        *refused("unknown touch rewritten", "PATCH", TOUCHES + UNKNOWN, 404, {}),
+        *removed("touch removed", one_of_them, drops(touch)),
+        *refused("unknown touch removed", "DELETE", TOUCHES + UNKNOWN, 404),
+    ]
+
+
+def list_writes() -> list[Case]:
+    stage, reason = "oe_crm_pipeline_stage", "oe_crm_win_loss_reason"
+    free, used = STAGES + "{crm_stage}", STAGES + first(stage)
+    kept = REASONS + first(reason, 4)
+    return [
+        send("stage with every field", "POST", STAGES, NEW_STAGE, 201, leaves=adds(stage)),
+        send("stage of defaults", "POST", STAGES, BODY[f"POST {STAGES}"], 201, leaves=adds(stage)),
+        send("stage of a taken code", "POST", STAGES, {"code": "free", "name": "x"}, 0, by="python", leaves={}),
+        send("stage out of range", "POST", STAGES, {**NEW_STAGE, "default_probability_percent": 101}, 422, by="python"),
+        send(
+            "stage rewritten", "PATCH", free, {k: v for k, v in NEW_STAGE.items() if k != "code"}, leaves=changes(stage)
+        ),
+        send("stage left alone", "PATCH", free, {}, leaves={}),
+        send("stage name null", "PATCH", free, {"name": None}, 0, by="python"),
+        *refused("unknown stage rewritten", "PATCH", STAGES + UNKNOWN, 404, {}),
+        *removed("free stage removed", free, drops(stage)),
+        send("stage with deals removed", "DELETE", used, expect=0, by="python"),
+        *refused("unknown stage removed", "DELETE", STAGES + UNKNOWN, 404),
+        send("reason with every field", "POST", REASONS, NEW_REASON, 201, leaves=adds(reason)),
+        send("reason of defaults", "POST", REASONS, BODY[f"POST {REASONS}"], 201, leaves=adds(reason)),
+        send("reason of no category", "POST", REASONS, {**NEW_REASON, "category": "x"}, 422, by="python", leaves={}),
+        send(
+            "reason rewritten",
+            "PATCH",
+            kept,
+            {k: v for k, v in NEW_REASON.items() if k != "code"},
+            leaves=changes(reason),
+        ),
+        send("reason left alone", "PATCH", kept, {}, leaves={}),
+        *refused("unknown reason rewritten", "PATCH", REASONS + UNKNOWN, 404, {}),
+        *removed("reason removed", kept),
+        *refused("unknown reason removed", "DELETE", REASONS + UNKNOWN, 404),
+    ]
+
+
+def forecast_writes() -> list[Case]:
+    new, ahead = adds("oe_crm_forecast"), COMPUTE + "?period=2027-Q1"
+    return [
+        send("forecast filed", "POST", ahead, leaves=new),
+        send("forecast of an owner", "POST", ahead + "&owner_user_id={ann}", leaves=new),
+        send("forecast of a quarter with blank and two currencies", "POST", COMPUTE + "?period=2026-Q4", leaves=new),
+        send("forecast of an empty quarter", "POST", COMPUTE + "?period=2001-Q2", leaves=new),
+        send("forecast computed twice", "POST", ahead, again=200, leaves=new),
+        send("forecast of no quarter", "POST", COMPUTE + "?period=2027-Q5", expect=422, by="python", leaves={}),
+        send("forecast of no period", "POST", COMPUTE, expect=422, by="python", leaves={}),
+    ]
+
+
+CASES += [*account_writes(), *lead_writes(), *deal_writes(), *touch_writes(), *list_writes(), *forecast_writes()]

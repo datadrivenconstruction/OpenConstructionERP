@@ -6,10 +6,10 @@ use oe_core::{
     stored::{Id, failed},
 };
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 #[derive(Serialize, FromRow)]
-struct Lead {
+pub(crate) struct Lead {
     id: Id,
     account_id: Option<Id>,
     contact_name: String,
@@ -79,6 +79,12 @@ fn filter<'a>(ctx: &'a Ctx, name: &str) -> Result<Option<&'a str>, Stop> {
         Some(value) if value.contains('\0') => Err(Stop::Forward("a filter the database refuses")),
         value => Ok(value),
     }
+}
+
+/// The lead as the change leaves it, masked for whoever asked for it.
+pub(crate) async fn answered(db: &mut PgConnection, id: &str, user: &Principal) -> Result<Reply, Stop> {
+    let row: Lead = sqlx::query_as(leads!("WHERE t.id = $1")).bind(id).fetch_one(db).await.map_err(failed)?;
+    Reply::json(&redacted(row, user)?)
 }
 
 pub(crate) async fn list(ctx: Ctx, user: Principal) -> Outcome {
