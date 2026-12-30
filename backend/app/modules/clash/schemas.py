@@ -793,6 +793,12 @@ class ClashIssueRead(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+    @field_validator("due_date", mode="before")
+    @classmethod
+    def _day_as_text(cls, value: object) -> object:
+        """The column is a DATE; the answer carries it as ``YYYY-MM-DD``."""
+        return value.isoformat() if isinstance(value, date) else value
+
 
 class ClashIssuePage(BaseModel):
     """Paginated list of smart issues for the project-wide issues view."""

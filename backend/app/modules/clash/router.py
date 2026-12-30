@@ -1131,13 +1131,6 @@ async def list_issues(
     for issue, count in rows:
         payload = ClashIssueRead.model_validate(issue)
         payload.member_count = int(count)
-        # ``due_date`` on the model is a date; serialise as ISO string for
-        # the response. Pydantic v2 doesn't auto-coerce ``date`` → ``str``.
-        if getattr(issue, "due_date", None) is not None:
-            try:
-                payload.due_date = issue.due_date.isoformat()  # type: ignore[union-attr]
-            except Exception:  # noqa: BLE001
-                payload.due_date = None
         items.append(payload)
     return ClashIssuePage(items=items, total=int(total), offset=offset, limit=limit)
 
