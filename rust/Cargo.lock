@@ -1118,6 +1118,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-i18n_foundation"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-inspections"
 version = "0.1.0"
 dependencies = [
@@ -1297,6 +1307,7 @@ dependencies = [
  "oe-mod-equipment",
  "oe-mod-fieldreports",
  "oe-mod-geo_hub",
+ "oe-mod-i18n_foundation",
  "oe-mod-inspections",
  "oe-mod-meetings",
  "oe-mod-menu_studio",

@@ -52,6 +52,7 @@ on:
       - "backend/app/modules/fieldreports/**"
       - "backend/app/modules/finance/models.py"
       - "backend/app/modules/geo_hub/**"
+      - "backend/app/modules/i18n_foundation/**"
       - "backend/app/modules/inspections/**"
       - "backend/app/modules/legal_entities/access.py"
       - "backend/app/modules/meetings/**"
