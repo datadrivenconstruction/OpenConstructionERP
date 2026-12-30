@@ -22,6 +22,10 @@ TABLES = [
     "oe_site_logistics_neighbourhood",
     "oe_boq_position",
     "oe_boq_boq",
+    "oe_site_logistics_media_demand",
+    "oe_site_logistics_transport",
+    "oe_site_logistics_transport_permit",
+    "oe_site_logistics_customs_case",
 ]
 AREA = "/api/v1/site-logistics/projects/{shared}/areas/"
 OWN = "{area_id_shared}"
@@ -217,6 +221,57 @@ async def bill(world: World) -> None:
         )
 
 
+async def records(world: World) -> None:
+    """One record of each kind to delete, and those whose state keeps them."""
+    project = world.projects["shared"]
+    stage = await world.fill("oe_site_logistics_stage", project_id=project, code="S9", state="planned")
+    media = await world.fill("oe_site_logistics_media", project_id=project, media_kind="gas", state="offered")
+    for key, of in (("demand", media), ("demand_loose", None)):
+        world.objects[key] = await world.fill(
+            "oe_site_logistics_media_demand",
+            project_id=project,
+            stage_id=stage,
+            media_connection_id=of,
+            media_kind="gas",
+        )
+    for state in ("planned", "in_transit", "arrived", "closed"):
+        world.objects[f"transport_{state}"] = await world.fill(
+            "oe_site_logistics_transport", project_id=project, transport_kind="truck", state=state
+        )
+    for state in ("draft", "granted"):
+        world.objects[f"permit_{state}"] = await world.fill(
+            "oe_site_logistics_transport_permit",
+            project_id=project,
+            transport_id=world.objects["transport_planned"],
+            permit_kind="oversize",
+            state=state,
+        )
+    for state in ("open", "documents_complete", "declared"):
+        world.objects[f"customs_{state}"] = await world.fill(
+            "oe_site_logistics_customs_case", project_id=project, incoterm="DAP", state=state
+        )
+    await world.fill(
+        "oe_site_logistics_delivery",
+        project_id=project,
+        transport_id=world.objects["transport_planned"],
+        supplier_name="Booked",
+        window_start=datetime(2026, 2, 1, 8, tzinfo=UTC),
+        window_end=datetime(2026, 2, 1, 9, tzinfo=UTC),
+        status="requested",
+    )
+    world.objects["complaint"] = await world.fill(
+        "oe_site_logistics_neighbour_issue",
+        project_id=project,
+        kind="noise",
+        reported_on=date(2026, 2, 2),
+        overdue_notified_on=date(2026, 2, 3),
+        state="closed",
+    )
+    world.objects["entry"] = await world.fill(
+        "oe_site_logistics_coordination", project_id=project, entry_date=date(2026, 2, 2), body="police"
+    )
+
+
 async def seed(world: World) -> None:
     for name in ("shared", "own", "foreign", "company", "archived"):
         project = world.projects[name]
@@ -253,6 +308,7 @@ async def seed(world: World) -> None:
             await board(world, name)
             await registers(world, name)
     await bill(world)
+    await records(world)
 
 
 def delete(name: str, area: str, expect: int, who: str = "manager", **how: Any) -> Case:
@@ -262,16 +318,37 @@ def delete(name: str, area: str, expect: int, who: str = "manager", **how: Any) 
 ROOT = "/api/v1/site-logistics/"
 GATES, ZONES = ROOT + "gates/", ROOT + "laydown-zones/"
 GATE, ZONE = GATES + "{gate_id}", ZONES + "{zone_id}"
-RECORDS = {"PATCH " + GATE: True, "DELETE " + GATE: True, "DELETE " + ZONE: True}
+PLAN_DELETES = {
+    "demands/{demand_id}": "demand",
+    "transports/{transport_id}": "transport_planned",
+    "permits/{permit_id}": "permit_draft",
+    "customs/{case_id}": "customs_open",
+    "neighbour-issues/{issue_id}": "complaint",
+    "coordination/{entry_id}": "entry",
+}
+PLAN_PATH = "/api/v1/site-logistics/projects/{project_id}/"
+RECORDS = {
+    "PATCH " + GATE: True,
+    "DELETE " + GATE: True,
+    "DELETE " + ZONE: True,
+    "PATCH " + ZONE: True,
+    **{f"DELETE {PLAN_PATH}{tail}": True for tail in PLAN_DELETES},
+}
 BASE = {
     "PATCH " + GATE: GATES + "{gate_shared}",
     "DELETE " + GATE: GATES + "{gate_shared}",
     "DELETE " + ZONE: ZONES + "{zone_shared}",
+    "PATCH " + ZONE: ZONES + "{zone_shared}",
+    **{
+        f"DELETE {PLAN_PATH}{tail}": "/api/v1/site-logistics/projects/{shared}/" + tail.split("/")[0] + f"/{{{key}}}"
+        for tail, key in PLAN_DELETES.items()
+    },
 }
 BODY = {
     "POST " + GATES: {"project_id": "{project_id}", "name": "North", "max_gross_t": "40"},
     "PATCH " + GATE: {"name": "Renamed"},
     "POST " + ZONES: {"project_id": "{project_id}", "name": "Yard"},
+    "PATCH " + ZONE: {"name": "Renamed"},
 }
 LISTS = [ROOT + tail for tail in ("gates/", "gates", "laydown-zones/", "laydown-zones", "can/", "stats/", "stats")]
 ONE = {"gates": "gate", "laydown-zones": "zone"}
@@ -515,4 +592,79 @@ CASES += [
     Case("catalogue of a concept again", CATALOGUE.format("{mine}"), before=catalogues.pin(CONCEPT)),
     *catalogues.pinned(CONCEPT, CATALOGUE, 200),
     *catalogues.by_country(CATALOGUE),
+]
+
+
+def drop(tail: str, key: str, expect: int = 204, table: str = "", **how: Any) -> Case:
+    """One record of the plan of the shared project."""
+    project = how.pop("project", "{shared}")
+    path = f"{ROOT}projects/{project}/{tail}/{key}"
+    if table:
+        how.setdefault("leaves", {f"DELETE oe_site_logistics_{table}": 1, "INSERT oe_activity_log": 1})
+    else:
+        how.setdefault("leaves", {})
+    return Case(f"delete {tail}: {how.pop('name', key)}", path, method="DELETE", expect=expect, **how)
+
+
+for tail, key, table in (
+    ("demands", "{demand}", "media_demand"),
+    ("permits", "{permit_draft}", "transport_permit"),
+    ("customs", "{customs_open}", "customs_case"),
+    ("neighbour-issues", "{complaint}", "neighbour_issue"),
+    ("coordination", "{entry}", "coordination"),
+):
+    CASES += [
+        drop(tail, key, table=table),
+        drop(tail, "{nowhere}", 404),
+        drop(tail, "{nowhere}", 404, name="unknown, German", headers=GERMAN),
+        drop(tail, key, 404, name="through another project", project="{own}", who="lead"),
+        drop(tail, key, 404, name="a foreign project", who="stranger"),
+        drop(tail, key, 403, name="by a viewer", who="viewer"),
+        drop(tail, key, table=table, name="twice", again=404),
+    ]
+CASES += [
+    drop(
+        "transports",
+        "{transport_planned}",
+        leaves={
+            "DELETE oe_site_logistics_transport": 1,
+            "UPDATE oe_site_logistics_transport_permit": 2,
+            "UPDATE oe_site_logistics_delivery": 1,
+            "INSERT oe_activity_log": 1,
+        },
+    ),
+    *(drop("transports", f"{{transport_{state}}}", 409) for state in ("in_transit", "arrived", "closed")),
+    drop("transports", "{transport_in_transit}", 409, name="under way, German", headers=GERMAN),
+    drop("transports", "{nowhere}", 404),
+    drop("transports", "{transport_planned}", 404, name="through another project", project="{own}", who="lead"),
+    drop("transports", "{transport_planned}", 403, name="by a viewer", who="viewer"),
+    drop("permits", "{permit_granted}", 409),
+    drop("customs", "{customs_documents_complete}", table="customs_case"),
+    drop("customs", "{customs_declared}", 409),
+    drop("demands", "{demand_loose}", table="media_demand", name="without a connection", by="python"),
+]
+
+ZONE_BODY = {"name": " Hof ", "capacity_desc": "40 t", "usage_note": None, "metadata": {"z": 1}}
+
+
+def rezone(name: str, body: Any, expect: int = 200, path: str = ONE_ZONE, **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {ZONE_TABLE}": 1} if expect == 200 else {})
+    return Case(f"change zone: {name}", path, method="PATCH", expect=expect, body=body, **how)
+
+
+CASES += [
+    rezone("every field", ZONE_BODY, check=lambda body: body["name"] == "Hof" and body["can"]["edit"]),
+    rezone("the same name", {"name": "one"}),
+    rezone("nothing", {}, leaves={}),
+    rezone("another area", {"site_area_id": "{area_id_shared}"}),
+    rezone("no area", {"site_area_id": None}),
+    rezone("an area of another project", {"site_area_id": "{area_id_own}"}, 404),
+    rezone("an unknown area", {"site_area_id": "{nowhere}"}, 404, headers=GERMAN),
+    rezone("a name that is null", {"name": None}, 0, by="python"),
+    rezone("an empty name", {"name": " "}, 422, by="python"),
+    rezone("an unknown zone", {}, 404, ZONES + "{nowhere}"),
+    rezone("a zone of others", {"name": "x"}, 404, who="stranger"),
+    rezone("by a viewer", {"name": "x"}, 403, who="viewer"),
+    rezone("changed twice", {"name": "x"}, again=200, leaves={f"UPDATE {ZONE_TABLE}": 2}),
+    rezone("changed four times at once", {"name": "x"}, together=4),
 ]

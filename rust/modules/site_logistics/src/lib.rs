@@ -1,4 +1,4 @@
-//! Site logistics: the delivery board, deleting an area of the plan, and the writes of gates and zones.
+//! Site logistics: the delivery board, the writes of gates and zones, and deleting records of the plan.
 
 use std::sync::LazyLock;
 
@@ -12,6 +12,7 @@ use serde_json::{Map, Value, json};
 mod bill;
 mod plan;
 mod reads;
+mod remove;
 mod write;
 
 const NAME: &str = "site_logistics";
@@ -44,11 +45,40 @@ pub fn module() -> Module {
             State::On,
             write::delete_zone,
         );
+    let plan = Access::Project { rule: Rule::Shared, permission: Some("site_logistics.write") };
+    let mut module = module.write_body(
+        "update_zone",
+        Method::PATCH,
+        "/api/v1/site-logistics/laydown-zones/{zone_id}",
+        of_row,
+        State::On,
+        write::update_zone,
+    );
+    macro_rules! removes {
+        ($($name:literal, $path:literal, $handler:path;)*) => {$(
+            module = module.write(
+                $name,
+                Method::DELETE,
+                concat!("/api/v1/site-logistics/projects/{project_id}/", $path),
+                plan,
+                State::On,
+                $handler,
+            );
+        )*};
+    }
+    removes! {
+        "plan_delete_demand", "demands/{demand_id}", remove::demand;
+        "plan_delete_transport", "transports/{transport_id}", remove::transport;
+        "plan_delete_permit", "permits/{permit_id}", remove::permit;
+        "plan_delete_customs", "customs/{case_id}", remove::customs;
+        "plan_delete_complaint", "neighbour-issues/{issue_id}", remove::complaint;
+        "plan_delete_coordination", "coordination/{entry_id}", remove::coordination;
+    }
     module.write(
         "delete_area",
         Method::DELETE,
         "/api/v1/site-logistics/projects/{project_id}/areas/{area_id}",
-        Access::Project { rule: Rule::Shared, permission: Some("site_logistics.write") },
+        plan,
         State::Off,
         delete_area,
     )
@@ -58,6 +88,11 @@ static ERRORS: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/errors.json"))).expect("valid JSON"));
 
 fn not_found(code: &str, language: &str) -> Stop {
+    planned(StatusCode::NOT_FOUND, code, language)
+}
+
+/// The refusal of the planning service, its text in the language of the reader.
+fn planned(status: StatusCode, code: &str, language: &str) -> Stop {
     let text = |language: &str| ERRORS.get(language)?.get(code)?.as_str();
     let base = language.split('-').next().unwrap_or(language);
     let Some(message) = text(language).or_else(|| text(base)).or_else(|| text("en")) else {
@@ -68,7 +103,7 @@ fn not_found(code: &str, language: &str) -> Stop {
         "message_key": format!("site_logistics.errors.{code}"),
         "message": message,
     });
-    Refusal::new(StatusCode::NOT_FOUND, detail).into()
+    Refusal::new(status, detail).into()
 }
 
 async fn delete_area(ctx: Ctx, _user: Principal, mut change: Change) -> Result<Written, Stop> {

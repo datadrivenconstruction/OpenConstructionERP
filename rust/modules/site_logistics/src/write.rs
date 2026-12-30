@@ -368,3 +368,97 @@ pub async fn delete_zone(ctx: Ctx, user: Principal, mut change: Change) -> Resul
     sqlx::query("DELETE FROM oe_site_logistics_laydown_zone WHERE id = $1").bind(id).execute(change.db()).await?;
     Ok(done(change, Reply::nothing()))
 }
+
+pub struct ZoneFields {
+    name: Option<Option<String>>,
+    capacity_desc: Option<Option<String>>,
+    usage_note: Option<Option<String>>,
+    site_area_id: Option<Option<String>>,
+    metadata: Option<Option<Record>>,
+}
+
+impl Input for ZoneFields {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            name: fields.get("name", stripped(1, 255))?.sent(),
+            capacity_desc: fields.get("capacity_desc", stripped(0, 255))?.sent(),
+            usage_note: fields.get("usage_note", stripped(0, usize::MAX))?.sent(),
+            site_area_id: fields.get("site_area_id", id)?.sent(),
+            metadata: fields.get("metadata", record)?.sent(),
+        })
+    }
+}
+
+#[derive(Serialize, FromRow)]
+struct StoredZone {
+    #[sqlx(skip)]
+    can: Value,
+    id: Id,
+    project_id: Id,
+    name: String,
+    capacity_desc: Option<String>,
+    usage_note: Option<String>,
+    site_area_id: Option<Id>,
+    created_by: Option<String>,
+    metadata: Stored<Record>,
+    created_at: String,
+    updated_at: String,
+}
+
+macro_rules! stored_zone {
+    ($rest:literal) => {
+        concat!(
+            "SELECT z.id, z.project_id, z.name, z.capacity_desc, z.usage_note, z.site_area_id, z.created_by, \
+             z.metadata::text AS metadata, ",
+            moment!("z.created_at"),
+            " AS created_at, ",
+            moment!("z.updated_at"),
+            " AS updated_at FROM oe_site_logistics_laydown_zone z WHERE z.id = $1",
+            $rest
+        )
+    };
+}
+
+pub async fn update_zone(ctx: Ctx, user: Principal, fields: ZoneFields, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("zone_id")?;
+    let mut current: StoredZone = sqlx::query_as(stored_zone!(" FOR UPDATE"))
+        .bind(id)
+        .fetch_optional(change.db())
+        .await
+        .map_err(failed)?
+        .ok_or_else(|| refused(StatusCode::NOT_FOUND, "Laydown zone not found"))?;
+    projects::check(&ctx.pool, &current.project_id.0, &user, Rule::Shared).await?;
+    // Python writes every field that was sent, also with the value it had.
+    let mut update = Update::new("oe_site_logistics_laydown_zone");
+    if let Some(name) = fields.name {
+        update.put("name", some(name)?, "");
+    }
+    for (column, value) in [("capacity_desc", fields.capacity_desc), ("usage_note", fields.usage_note)] {
+        if let Some(value) = value {
+            update.put(column, value, "");
+        }
+    }
+    if let Some(area) = fields.site_area_id {
+        if let Some(area) = &area {
+            let of: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_site_logistics_area WHERE id = $1")
+                .bind(area)
+                .fetch_optional(change.db())
+                .await?;
+            if of.as_ref() != Some(&current.project_id.0) {
+                return Err(refused(StatusCode::NOT_FOUND, "Area not found"));
+            }
+        }
+        update.put("site_area_id", area, "");
+    }
+    if let Some(patch) = fields.metadata {
+        current.metadata.0.extend(some(patch)?);
+        update.put("metadata", dumps(&Value::Object(current.metadata.0.clone())), "::text::json");
+    }
+    if update.changes() {
+        update.run(&current.id.0, change.db()).await?;
+        current = sqlx::query_as(stored_zone!("")).bind(&current.id.0).fetch_one(change.db()).await.map_err(failed)?;
+    }
+    current.can = can();
+    let reply = Reply::json(&current)?;
+    Ok(done(change, reply))
+}
