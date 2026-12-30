@@ -295,7 +295,6 @@ async def seed(world: World) -> None:
     ):
         await add(ENTRY, None, diary_id=CREWS, entry_time=START + timedelta(minutes=minute), metadata=json.dumps(crew))
     await to_write(world)
-    await to_measure(world)
 
 
 def ids(*wanted: str):  # noqa: ANN201
@@ -1261,10 +1260,15 @@ CASES += [
 
 
 async def to_measure(world: World) -> None:
-    """One weather station of the shared project, read on an open and on a closed day."""
+    """An open day and a weather station, made late and outside the project other modules count."""
+    if "measured" in world.objects:
+        return
+    of = world.projects["company"]
+    day = {**PLAIN[DIARY], "diary_date": "1999-01-09"}
+    world.objects["measured"] = await world.add(DIARY, **day, project_id=of)
     device = await world.fill(
         "oe_site_sensors_device",
-        project_id=world.projects["shared"],
+        project_id=of,
         code="WS-1",
         kind="weather",
         unit="m/s",
@@ -1280,7 +1284,8 @@ async def to_measure(world: World) -> None:
 
 
 def sensors(name: str, diary: str, expect: int = 200, **how: Any) -> Case:
-    how.setdefault("who", "manager")
+    how.setdefault("who", "admin")
+    how.setdefault("before", to_measure)
     how.setdefault("leaves", {})
     path = f"{DIARIES}{diary}/sensor-weather"
     return Case(f"sensor weather: {name}", path, method="POST", expect=expect, **how)
@@ -1288,12 +1293,12 @@ def sensors(name: str, diary: str, expect: int = 200, **how: Any) -> Case:
 
 MEASURED = {f"UPDATE {DIARY}": 1, f"INSERT {WEATHER}": 1}
 CASES += [
-    sensors("an open day", "{opened_day}", leaves=MEASURED),
-    sensors("twice", "{opened_day}", again=200, leaves=MEASURED),
-    sensors("a closed day", "{closed_shared}"),
-    sensors("a day without a reading", "{signed_shared}"),
-    sensors("a project without a station", "{signed_own}", who="lead"),
+    sensors("an open day", "{measured}", leaves=MEASURED),
+    sensors("twice", "{measured}", again=200, leaves=MEASURED),
+    sensors("a closed day", "{closed_company}"),
+    sensors("a day without a reading", "{signed_company}"),
+    sensors("a project without a station", "{signed_own}"),
     sensors("of a foreign project", "{named_foreign}", 404, who="stranger"),
     sensors("an unknown day", UNKNOWN, 404),
-    sensors("by a viewer", "{opened_day}", 403, who="viewer"),
+    sensors("by a viewer", "{measured}", 403, who="viewer"),
 ]

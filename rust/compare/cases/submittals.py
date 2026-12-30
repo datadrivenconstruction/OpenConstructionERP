@@ -144,9 +144,6 @@ async def seed(world: World) -> None:
     await submittal(8, status="submitted", date_submitted="1.5.2026 or so", review_period_days=-1, supplier=UNKNOWN)
     await submittal(9, supplier=ben, ball_in_court=ben, required_on_site_date=day(14), lead_time_weeks=2)
     await submittal(10, "foreign", id=FOREIGN)
-    for name, project in (("plan", "shared"), ("elsewhere", "own")):
-        of = world.projects[project]
-        world.objects[f"doc_{name}"] = await world.fill("oe_documents_document", project_id=of, name="Plan Ü.pdf")
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -260,8 +257,20 @@ TABLES.append(DOCUMENT)
 LINKED = {f"UPDATE {SUBMITTAL}": 1}
 
 
-def link(name: str, expect: int, body: object = None, of: str = FULL, **how: Any) -> Case:
-    how.setdefault("who", "manager")
+async def to_link(world: World) -> None:
+    """A submittal with two documents to link, made late and outside the project other modules count."""
+    if "linked" in world.objects:
+        return
+    for name, project in (("plan", "company"), ("elsewhere", "own")):
+        of = world.projects[project]
+        world.objects[f"doc_{name}"] = await world.fill("oe_documents_document", project_id=of, name="Plan Ü.pdf")
+    of = world.projects["company"]
+    world.objects["linked"] = await world.fill(SUBMITTAL, project_id=of, status="draft", metadata="{}")
+
+
+def link(name: str, expect: int, body: object = None, of: str = "{linked}", **how: Any) -> Case:
+    how.setdefault("who", "admin")
+    how.setdefault("before", to_link)
     how.setdefault("leaves", {})
     path = LIST + of + FILES
     return Case(f"link: {name}", path, method="POST", expect=expect, body=body, **how)
@@ -278,19 +287,19 @@ PLAN = {"document_id": "{doc_plan}", "label": "  Zeichnung  "}
 CASES += [
     link("a document", 201, PLAN, leaves=LINKED),
     link("the name of the document", 201, {"document_id": "{doc_plan}"}, leaves=LINKED),
-    link("to a submittal of nulls", 201, PLAN, of=NULLS, leaves=LINKED),
+    link("without a label of its own", 201, {"document_id": "{doc_plan}", "label": ""}, leaves=LINKED),
     link("twice", 201, PLAN, again=409, leaves=LINKED),
     link("an unknown document", 404, {"document_id": UNKNOWN}, by="python"),
     link("a document of another project", 0, {"document_id": "{doc_elsewhere}"}, by="python", leaves=None),
     link("an unknown submittal", 404, PLAN, of=UNKNOWN),
     link("a long label", 422, PLAN | {"label": "x" * 256}, by="python"),
     link("no document", 422, {}, by="python"),
-    link("by a viewer", 403, PLAN, who="viewer"),
-    link("by a stranger", 404, PLAN, who="stranger"),
+    link("by a viewer", 403, PLAN, of=FULL, who="viewer"),
+    link("by a stranger", 404, PLAN, of=FULL, who="stranger"),
     unlink("one", 204),
     unlink("twice", 204, again=404, leaves=LINKED),
-    unlink("one that is not there", 404, "{doc_plan}"),
-    unlink("one that is not there, German", 404, "{doc_plan}", headers={"Accept-Language": "de"}),
+    unlink("one that is not there", 404, UNKNOWN[:-1] + "8"),
+    unlink("one that is not there, German", 404, UNKNOWN[:-1] + "8", headers={"Accept-Language": "de"}),
     unlink("from a submittal of nulls", 404, of=NULLS),
     unlink("from an unknown submittal", 404, of=UNKNOWN),
     unlink("by a viewer", 403, who="viewer"),
