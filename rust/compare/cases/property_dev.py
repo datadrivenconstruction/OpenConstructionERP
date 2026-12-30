@@ -2836,6 +2836,13 @@ CASES += [
         {**_MATRIX, "rules": [{"factor_type": "floor", "multiplier": 0}]},
         422,
     ),
+    stays(
+        "a matrix with a factor past every bound",
+        "POST",
+        "price-matrices/",
+        {**_MATRIX, "rules": [{"factor_type": "floor", "multiplier": "1" + "0" * 22}]},
+        422,
+    ),
     *rest("PATCH", "every field", "price-matrices/{matrix}", "price_matrix", without(_MATRIX, "development_id")),
     *rest("DELETE", "one", "price-matrices/{matrix}", "price_matrix", again=404),
 ]

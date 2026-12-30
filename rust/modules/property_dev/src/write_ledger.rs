@@ -560,6 +560,8 @@ impl Input for RuleChange {
 /// The rule in the path. Python does not look at the price list named before it, and neither is it
 /// looked at here: the project checked is that of the rule.
 async fn own_rule<'a>(ctx: &'a Ctx, user: &Principal, change: &mut Change) -> Result<&'a str, Stop> {
+    // Unused, but Python refuses one that is no id.
+    ctx.id("price_list_id")?;
     let id = mine_at(ctx, user, "rule_id", of::PRICING_RULE).await?;
     hold(change, lock!("oe_property_dev_pricing_rule"), id).await?;
     Ok(id)

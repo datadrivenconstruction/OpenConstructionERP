@@ -601,7 +601,8 @@ struct Wanted {
 
 async fn reserve_plot(ctx: Ctx, user: Principal, sent: Reservation, mut change: Change) -> Result<Written, Stop> {
     let plot = mine_at(&ctx, &user, "plot_id", of::PLOT).await?;
-    hold(&mut change, lock!("oe_property_dev_plot"), plot).await?;
+    // Not `FOR UPDATE`: a buyer being changed to name this unit is locked first and would deadlock.
+    hold(&mut change, "SELECT 1 FROM oe_property_dev_plot WHERE id = $1 FOR NO KEY UPDATE", plot).await?;
     let before: PlotResponse = stored(&mut change, PLOT, plot).await?;
     if !["planned", "ready", "under_construction"].contains(&before.status.as_str()) {
         return Err(REFUSED);
@@ -722,16 +723,16 @@ struct Bulk {
 
 #[derive(sqlx::FromRow)]
 struct Held {
-    development_id: Id,
     status: String,
     metadata: String,
 }
 
-const HELD: &str = "SELECT development_id, status, metadata::text AS metadata FROM oe_property_dev_plot \
-     WHERE id = $1 FOR UPDATE";
+// Only units of the development are locked, and as an `UPDATE` does, so a buyer can still name one.
+const HELD: &str = "SELECT status, metadata::text AS metadata FROM oe_property_dev_plot \
+     WHERE id = $1 AND development_id = $2 FOR NO KEY UPDATE";
 
-async fn unit(change: &mut Change, plot: &str) -> Result<Option<Held>, Stop> {
-    sqlx::query_as(HELD).bind(plot).fetch_optional(change.db()).await.map_err(oe_core::stored::failed)
+async fn unit(change: &mut Change, plot: &str, development: &str) -> Result<Option<Held>, Stop> {
+    sqlx::query_as(HELD).bind(plot).bind(development).fetch_optional(change.db()).await.map_err(oe_core::stored::failed)
 }
 
 /// The metadata of a unit as a record, from the text of the column.
@@ -797,7 +798,7 @@ async fn bulk_hold(ctx: Ctx, user: Principal, sent: Holding, mut change: Change)
     let at = change.now().await?.replace('Z', "+00:00");
     let (mut updated, mut skipped) = (Vec::new(), Vec::new());
     for plot in sent.plots {
-        let found = unit(&mut change, &plot).await?.filter(|found| found.development_id.0 == development);
+        let found = unit(&mut change, &plot, development).await?;
         let Some(found) = found else {
             skipped.push(left(&plot, "not_in_development"));
             continue;
@@ -826,7 +827,7 @@ async fn bulk_release(ctx: Ctx, user: Principal, sent: Release, mut change: Chan
     let development = mine_at(&ctx, &user, "dev_id", of::DEVELOPMENT).await?;
     let (mut updated, mut skipped) = (Vec::new(), Vec::new());
     for plot in sent.0 {
-        let found = unit(&mut change, &plot).await?.filter(|found| found.development_id.0 == development);
+        let found = unit(&mut change, &plot, development).await?;
         let Some(found) = found else {
             skipped.push(left(&plot, "not_in_development"));
             continue;

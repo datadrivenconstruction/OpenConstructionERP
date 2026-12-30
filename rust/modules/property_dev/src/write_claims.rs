@@ -238,7 +238,12 @@ fn rule(value: &Value) -> Option<Value> {
         Some(condition) => condition.as_object()?.clone(),
     };
     let multiplier = amount(sent.get("multiplier")?)?;
-    if multiplier.is_negative() || !multiplier.compare(Num::ZERO).ok()?.is_gt() {
+    // `FiniteDecimal` stops below 1e22.
+    let most = Num::new(10u128.pow(22), 0);
+    if multiplier.is_negative()
+        || !multiplier.compare(Num::ZERO).ok()?.is_gt()
+        || !multiplier.compare(most).ok()?.is_lt()
+    {
         return None;
     }
     let mut kept = Record::new();
