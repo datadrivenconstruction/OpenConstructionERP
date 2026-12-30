@@ -12,6 +12,8 @@ use serde::{Serialize, Serializer};
 use serde_json::{Value, json};
 use sqlx::FromRow;
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("assemblies.read");
@@ -21,14 +23,15 @@ pub fn module() -> Module {
     };
     let shipped =
         Access::NoProject { permission: Some("assemblies.read"), reason: "the templates are the same for everybody" };
-    Module::new("assemblies")
+    let module = Module::new("assemblies")
         .get("list", "/api/v1/assemblies/", one, State::On, list)
         .reading(|ctx| Asked::read(ctx).map(drop))
         .get("stats", "/api/v1/assemblies/stats/", read, State::On, stats)
         .get("templates", "/api/v1/assemblies/templates/", read, State::On, templates)
         .reading(|ctx| category_page(ctx).map(drop))
         .get("template", "/api/v1/assemblies/templates/{template_id}", shipped, State::On, template)
-        .get("assembly", "/api/v1/assemblies/{assembly_id}", one, State::On, assembly)
+        .get("assembly", "/api/v1/assemblies/{assembly_id}", one, State::On, assembly);
+    write::routes(module)
 }
 
 /// An admin sees every assembly, everybody else their own.

@@ -11,13 +11,10 @@ use serde_json::Value;
 #[must_use]
 pub fn module() -> Module {
     let own = Access::NoProject { permission: None, reason: "a job belongs to the user who started it" };
-    Module::new("onboarding").get("list_jobs", "/api/v1/onboarding/jobs/", Access::SignedIn, State::On, list_jobs).get(
-        "get_job",
-        "/api/v1/onboarding/jobs/{job_id}",
-        own,
-        State::On,
-        get_job,
-    )
+    let module = Module::new("onboarding")
+        .get("list_jobs", "/api/v1/onboarding/jobs/", Access::SignedIn, State::On, list_jobs)
+        .get("get_job", "/api/v1/onboarding/jobs/{job_id}", own, State::On, get_job);
+    write::routes(module)
 }
 
 #[derive(sqlx::FromRow)]
@@ -137,6 +134,8 @@ macro_rules! owned {
         )
     };
 }
+
+mod write;
 
 #[derive(Serialize)]
 struct Jobs {

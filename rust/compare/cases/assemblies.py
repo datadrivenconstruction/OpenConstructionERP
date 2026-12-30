@@ -181,3 +181,27 @@ CASES = [
     Case("unknown assembly", ONE.format(UNKNOWN), expect=404, by="python"),
     Case("assembly id that is none", ONE.format("nothing"), expect=0, by="python"),
 ]
+
+REORDER = "/api/v1/assemblies/{ordered}/reorder-components/"
+ORDER = {"component_ids": ["{second}", "{first}"]}
+PARTS = "oe_assemblies_component"
+
+
+async def arrive(world: World) -> None:
+    """An assembly of two components that only the reorder changes."""
+    world.objects["ordered"] = await world.fill("oe_assemblies_assembly", owner_id=world.people["ann"], code="ORD")
+    for at, name in enumerate(("first", "second")):
+        world.objects[name] = await world.fill(PARTS, assembly_id=world.objects["ordered"], sort_order=at)
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_assemblies_assembly WHERE id = $1", world.objects["ordered"])
+
+
+BODY = {"POST /api/v1/assemblies/{assembly_id}/reorder-components/": ORDER}
+
+CASES += [
+    Case("reorder", REORDER, method="POST", body=ORDER, leaves={f"UPDATE {PARTS}": 2}),
+    Case("reorder too few", REORDER, method="POST", body={"component_ids": ["{first}"]}, expect=400, by="python"),
+    Case("reorder, an outsider", REORDER, who="stranger", method="POST", body=ORDER, expect=404, by="python"),
+]

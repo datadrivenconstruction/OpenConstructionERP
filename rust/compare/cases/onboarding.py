@@ -43,3 +43,14 @@ CASES = [
 ]
 
 BASE = {API + "{job_id}": ONE}
+
+STATUS = "/api/v1/onboarding/status"
+NONE_OF_THEM = {"ids": ["7c2e0000-0000-4000-8042-000000000001"]}
+
+BODY = {f"POST {STATUS}": {"ids": []}}
+
+CASES += [
+    Case("status of nothing", STATUS, method="POST", body={}, leaves={}),
+    Case("status of an unknown job", STATUS, method="POST", body=NONE_OF_THEM, leaves={}),
+    Case("status of another spelling", STATUS, method="POST", body={"ids": ["x"]}, leaves={}, by="python"),
+]
