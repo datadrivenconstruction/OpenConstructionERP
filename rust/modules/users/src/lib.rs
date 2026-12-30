@@ -1,6 +1,12 @@
-//! Users: the caller's own preferences.
+//! Users: the caller's own preferences and passkeys.
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, json::truthy, text::py_strip};
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
+    json::truthy,
+    moment,
+    stored::{Id, failed},
+    text::py_strip,
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -19,6 +25,40 @@ pub fn module() -> Module {
         .get("info_blocks", "/api/v1/users/me/info-blocks/", own, State::On, info_blocks)
         .get("view_mode", "/api/v1/users/me/view-mode/", own, State::On, view_mode)
         .get("preferences", "/api/v1/users/me/preferences/", own, State::On, preferences)
+        .get("passkeys", "/api/v1/users/me/mfa/passkeys/", own, State::On, passkeys)
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct Passkey {
+    id: Id,
+    name: String,
+    created_at: String,
+    last_used_at: Option<String>,
+}
+
+#[derive(Serialize)]
+struct Passkeys {
+    items: Vec<Passkey>,
+    total: usize,
+}
+
+/// The passkeys of the caller, the oldest first.
+async fn passkeys(ctx: Ctx, user: Principal) -> Outcome {
+    let items: Vec<Passkey> = sqlx::query_as(concat!(
+        "SELECT c.id, c.name, ",
+        moment!("c.created_at"),
+        " AS created_at, ",
+        moment!("c.last_used_at"),
+        " AS last_used_at FROM oe_users_webauthn_credential c WHERE c.user_id = $1 ORDER BY c.created_at"
+    ))
+    .bind(&user.id)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    if items.windows(2).any(|pair| pair[0].created_at == pair[1].created_at) {
+        return Err(Stop::Forward("passkeys without an order of their own"));
+    }
+    Reply::json(&Passkeys { total: items.len(), items })
 }
 
 /// One entry of the user's metadata. Python reads any empty value as an empty record.

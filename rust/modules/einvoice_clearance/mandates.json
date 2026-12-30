@@ -1,0 +1,467 @@
+{
+  "AU": {
+    "platform": "Peppol A-NZ",
+    "label": "Australia - Peppol A-NZ Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "BE": {
+    "platform": "Peppol",
+    "label": "Belgium - Peppol BIS Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {
+      "network": {
+        "participant_field": "buyer_endpoint_id",
+        "rule_id": "EINV-PEP-001",
+        "schemes": [
+          "0208"
+        ],
+        "source_url": "https://docs.peppol.eu/poacc/billing/3.0/",
+        "read_on": ""
+      }
+    }
+  },
+  "BR": {
+    "platform": "NF-e via SEFAZ",
+    "label": "Brazil - NF-e authorised by the state SEFAZ",
+    "identifier_label": "chave de acesso (44 digits)",
+    "profile_fields": [
+      "tax_registration_id",
+      "certificate_reference"
+    ],
+    "cancellation_window_days": 1,
+    "lifecycle": {}
+  },
+  "CL": {
+    "platform": "DTE via SII",
+    "label": "Chile - DTE with a folio authorised by the SII",
+    "identifier_label": "folio (from the CAF range)",
+    "profile_fields": [
+      "tax_registration_id",
+      "certificate_reference"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "CN": {
+    "platform": "National unified e-invoice service platform (全国统一电子发票服务平台)",
+    "label": "China - fully digitalised e-invoices (数电票)",
+    "identifier_label": "20-digit invoice number assigned by the platform",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "CO": {
+    "platform": "Facturacion electronica via DIAN",
+    "label": "Colombia - invoice validated by the DIAN before it is delivered",
+    "identifier_label": "CUFE",
+    "profile_fields": [
+      "tax_registration_id",
+      "certificate_reference"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "DE": {
+    "platform": "XRechnung / Peppol",
+    "label": "Germany - domestic B2B e-invoicing, and XRechnung into the public sector over Peppol",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {
+      "network": {
+        "participant_field": "buyer_endpoint_id",
+        "rule_id": "EINV-PEP-001",
+        "schemes": [
+          "0204",
+          "9930"
+        ],
+        "source_url": "https://docs.peppol.eu/poacc/billing/3.0/",
+        "read_on": ""
+      }
+    }
+  },
+  "DK": {
+    "platform": "Peppol (NemHandel)",
+    "label": "Denmark - Peppol BIS Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "EG": {
+    "platform": "ETA e-Invoicing",
+    "label": "Egypt - Egyptian Tax Authority e-invoicing",
+    "identifier_label": "ETA document UUID",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "ES": {
+    "platform": "SII and Verifactu",
+    "label": "Spain - immediate supply of information and verifiable invoicing",
+    "identifier_label": "CSV (acknowledgement reference)",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": 4,
+    "lifecycle": {}
+  },
+  "FI": {
+    "platform": "Peppol",
+    "label": "Finland - Peppol BIS Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "FR": {
+    "platform": "plateforme agreee / Chorus Pro",
+    "label": "France - domestic B2B through an accredited platform, Chorus Pro for the public sector",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "GB": {
+    "platform": "Peppol",
+    "label": "United Kingdom - Peppol BIS Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "HU": {
+    "platform": "RTIR (Online Szamla)",
+    "label": "Hungary - real-time invoice reporting",
+    "identifier_label": "transaction id",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "IE": {
+    "platform": "Peppol",
+    "label": "Ireland - Peppol BIS Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "IN": {
+    "platform": "GST e-invoice (IRP)",
+    "label": "India - Invoice Registration Portal",
+    "identifier_label": "IRN (Invoice Reference Number)",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": 1,
+    "lifecycle": {
+      "deadlines": [
+        {
+          "id": "irp_age_limit",
+          "action": "submit",
+          "within_days": 30,
+          "from": "invoice_date",
+          "timezone": "Asia/Kolkata",
+          "warn": false,
+          "rule_id": "EINV-IN-001",
+          "effective_from": "2025-04-01",
+          "condition": {
+            "setting": "annual_turnover",
+            "gte": "100000000",
+            "label": "AATO >= INR 10 crore"
+          },
+          "source_url": "https://www.mahagst.gov.in/public/uploads/gstnadvisory/1760531580_293%20Advisory%20Time%20Limit%20for%20Reporting%20e%20Invoice%20on%20the%20IRP%20Portal%20%20Lowering%20of%20Threshold%20to%20AATO%2010%20Crores%20and%20Above.pdf",
+          "read_on": "2026-11-02",
+          "needs_review": true,
+          "notes": "GSTN advisory of 2024-11-05, an IRP operational rule rather than statute. State portal host unreachable from the build machine on 2026-11-02; value carried from the scoping read.",
+          "message": "Invoice date older than 30 days; the IRP will reject it (AATO >= INR 10 crore)."
+        }
+      ],
+      "cancel": {
+        "within_hours": 24,
+        "from": "cleared",
+        "blocked_by": [
+          "eway_bill_active"
+        ],
+        "source_url": "https://einvoice1.gst.gov.in/Others/Faqs",
+        "read_on": "",
+        "needs_review": true,
+        "notes": "IRP FAQ. Not re-read: the IRP hosts were unreachable from the build machine on 2026-11-02."
+      }
+    }
+  },
+  "IT": {
+    "platform": "FatturaPA via SdI",
+    "label": "Italy - FatturaPA delivered through the Sistema di Interscambio",
+    "identifier_label": "numero di protocollo",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "MX": {
+    "platform": "CFDI 4.0",
+    "label": "Mexico - CFDI 4.0 stamped by a certified provider",
+    "identifier_label": "UUID (Folio Fiscal)",
+    "profile_fields": [
+      "tax_registration_id",
+      "certificate_reference"
+    ],
+    "cancellation_window_days": 365,
+    "lifecycle": {}
+  },
+  "MY": {
+    "platform": "MyInvois",
+    "label": "Malaysia - MyInvois validation by IRBM",
+    "identifier_label": "UUID (IRBM validation)",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": 3,
+    "lifecycle": {
+      "cancel": {
+        "within_hours": 72,
+        "from": "validated",
+        "source_url": "https://www.hasil.gov.my/wp-content/uploads/IRBM-e-Invoice-Guideline.pdf",
+        "read_on": "2026-11-02",
+        "notes": "Guideline v4.8 section 2.3.6: the supplier may cancel within 72 hours from the time of validation."
+      },
+      "consolidation": {
+        "period": "month",
+        "due_days_after_period": 7,
+        "buyer_name": "General Public",
+        "buyer_tin": "EI00000000010",
+        "allowed_buyer_types": [
+          "consumer"
+        ],
+        "due_rule_id": "EINV-MY-001",
+        "single_transaction_cap": "10000",
+        "cap_rule_id": "EINV-MY-002",
+        "cap_effective_from": "2026-01-01",
+        "cap_relief": {
+          "setting": "annual_turnover",
+          "lte": "5000000",
+          "until": "2027-12-31"
+        },
+        "excluded_activities": [
+          "construction_contract"
+        ],
+        "source_url": "https://www.hasil.gov.my/wp-content/uploads/IRBM-e-Invoice-Specific-Guideline.pdf",
+        "read_on": "2026-11-02",
+        "notes": "Specific Guideline v4.9 sections 3.6.2 (seven calendar days after month end), 3.7.2 item 7 (single transaction above RM10,000 from 2026-01-01) and table 16.1 (relaxation to 2027-12-31 for turnover up to RM5 million)."
+      }
+    }
+  },
+  "NL": {
+    "platform": "Peppol (NLCIUS)",
+    "label": "Netherlands - NLCIUS over Peppol",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {
+      "network": {
+        "participant_field": "buyer_endpoint_id",
+        "rule_id": "EINV-PEP-001",
+        "schemes": [
+          "0106",
+          "0190"
+        ],
+        "source_url": "https://docs.peppol.eu/poacc/billing/3.0/",
+        "read_on": ""
+      }
+    }
+  },
+  "NO": {
+    "platform": "Peppol (EHF)",
+    "label": "Norway - EHF Billing 3.0 over Peppol",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {
+      "network": {
+        "participant_field": "buyer_endpoint_id",
+        "rule_id": "EINV-PEP-001",
+        "schemes": [
+          "0192"
+        ],
+        "source_url": "https://docs.peppol.eu/poacc/billing/3.0/",
+        "read_on": ""
+      }
+    }
+  },
+  "NZ": {
+    "platform": "Peppol A-NZ",
+    "label": "New Zealand - Peppol A-NZ Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "PL": {
+    "platform": "KSeF",
+    "label": "Poland - KSeF national e-invoicing system",
+    "identifier_label": "KSeF number",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {
+      "identifier_required": {
+        "rule_id": "EINV-PL-001",
+        "severity": "warning",
+        "after": [
+          "submitted",
+          "cleared"
+        ]
+      },
+      "cancel": {
+        "allowed": false
+      },
+      "exemptions": [
+        {
+          "id": "small_seller_outside_ksef",
+          "until": "2026-12-31",
+          "threshold": "PLN 10,000 invoiced sales per month",
+          "source_url": "https://ksef.podatki.gov.pl/informacje-ogolne-ksef-20/zakres-obowiazkowego-ksef/",
+          "read_on": "2026-11-02"
+        }
+      ],
+      "offline_mode": true
+    }
+  },
+  "RO": {
+    "platform": "e-Factura",
+    "label": "Romania - e-Factura through the national portal",
+    "identifier_label": "index incarcare (upload index)",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "SA": {
+    "platform": "ZATCA phase 2 (Fatoora)",
+    "label": "Saudi Arabia - ZATCA phase 2 integration",
+    "identifier_label": "cryptographic stamp and QR",
+    "profile_fields": [
+      "tax_registration_id",
+      "certificate_reference"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {
+      "document_kinds": [
+        "standard",
+        "simplified"
+      ],
+      "deadlines": [
+        {
+          "id": "report_simplified",
+          "action": "submit",
+          "applies_to": [
+            "simplified"
+          ],
+          "within_hours": 24,
+          "from": "issued",
+          "warn": true,
+          "source_url": "https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-Invoicing_Detailed__Guideline.pdf",
+          "read_on": "2026-11-02",
+          "notes": "Simplified invoices are reported within 24 hours of issuance; standard invoices are cleared before they are shared with the buyer."
+        }
+      ],
+      "hash_chain": {
+        "algorithm": "sha256",
+        "encoding": "base64",
+        "rule_id": "EINV-SA-001",
+        "applies_to": [
+          "standard",
+          "simplified"
+        ],
+        "genesis": "NWZlY2ViNjZmZmM4NmYzOGQ5NTI3ODZjNmQ2OTZjNzljMmRiYzIzOWRkNGU5MWI0NjcyOWQ3M2EyN2ZiNTdlOQ==",
+        "source_url": "https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-Invoicing_Detailed__Guideline.pdf",
+        "read_on": "2026-11-02"
+      },
+      "qr": {
+        "format": "tlv_base64",
+        "tags": {
+          "1": "seller_name",
+          "2": "vat_number",
+          "3": "timestamp",
+          "4": "total_with_vat",
+          "5": "vat_total",
+          "6": "invoice_hash"
+        },
+        "source_url": "https://zatca.gov.sa/en/E-Invoicing/Introduction/Guidelines/Documents/E-Invoicing_Detailed__Guideline.pdf",
+        "read_on": "2026-11-02",
+        "notes": "Tags 7 to 9 (ECDSA signature and keys) are written by the signing step with the tenant's CSID."
+      },
+      "submit_terminal": {
+        "simplified": "reported",
+        "standard": "cleared"
+      }
+    }
+  },
+  "SE": {
+    "platform": "Peppol",
+    "label": "Sweden - Peppol BIS Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "SG": {
+    "platform": "Peppol SG",
+    "label": "Singapore - Peppol SG Billing 3.0",
+    "identifier_label": "transmission id",
+    "profile_fields": [
+      "network_participant_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  },
+  "TR": {
+    "platform": "GİB e-Fatura / e-Arşiv Fatura",
+    "label": "Türkiye - e-Fatura and e-Arşiv Fatura in UBL-TR",
+    "identifier_label": "ETTN (the invoice UUID, written by the issuer)",
+    "profile_fields": [
+      "tax_registration_id"
+    ],
+    "cancellation_window_days": null,
+    "lifecycle": {}
+  }
+}

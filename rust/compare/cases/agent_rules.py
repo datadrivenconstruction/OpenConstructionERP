@@ -103,6 +103,8 @@ def size(wanted: int):  # noqa: ANN201
 ONE = ROOT + FULL
 
 CASES = [
+    Case("what a rule can be built from", ROOT + "catalog", check=lambda body: len(body["templates"]) > 0),
+    Case("the catalogue, German", ROOT + "catalog", headers={"Accept-Language": "de"}),
     Case("my rules, newest first", ROOT, check=lambda body: body["total"] == 2 and body["items"][0]["id"] == FULL),
     Case("rules of somebody else", ROOT, who="ben", check=size(1)),
     Case("my rules, a page", ROOT + "?limit=1&offset=1", check=size(1)),

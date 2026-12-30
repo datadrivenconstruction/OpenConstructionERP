@@ -25,6 +25,8 @@ TABLES = [
     "oe_survey_traverse",
     "oe_survey_profile",
     "oe_survey_edit",
+    "oe_survey_geodesy",
+    "oe_survey_project_crs",
 ]
 ROOT = "/api/v1/survey-core/"
 OF = ROOT + "projects/{shared}/"
@@ -82,6 +84,38 @@ async def seed(world: World) -> None:
     )
     await point("P%2", "0.0000", "-12.3400", z=D("999999.9999"), method="polar", inputs='{"a": 1}')
     await point("P1", "9999999999.9999", "0.0001", set=second, source_line=1)
+
+    common = {"x": 1, "y": -2.5, "e": 356100, "n": 5812300.125}
+    odd = [{"point_id": "a", **common, "x": "1"}]
+    kept: tuple[tuple[str, list[dict[str, Any]], dict[str, Any]], ...] = (
+        (
+            "shared",
+            [{"point_id": "Süd 1", **common, "more": 1}, {"point_id": "b", **common, "use": False}],
+            {
+                "linear_unit": "ftUS",
+                "local_grid_epsg": 25832,
+                "residual_tol_mm": D("12.5"),
+                "scale_tol_ppm": D("0.0"),
+                "csf_height_m": D("-12.345"),
+                "reference_distance_m": D("100"),
+            },
+        ),
+        ("foreign", [{"point_id": "a", **common}, {"point_id": "b", **common, "x": 9}], {"apply_local_grid": True}),
+        ("archived", odd, {}),
+    )
+    for name, points, values in kept:
+        await world.add("oe_survey_geodesy", project_id=world.projects[name], local_points=json.dumps(points), **values)
+    # Only a system from the library needs the library.
+    for name, epsg, local in (("mine", 25832, True), ("own", 25832, False), ("company", 4326, False)):
+        await world.add(
+            "oe_survey_project_crs", project_id=world.projects[name], horizontal_epsg=epsg, is_local_grid=local
+        )
+    for name, point_id in (("mine", "m"), ("own", "o"), ("company", "c"), ("foreign", "f"), ("foreign", "f")):
+        of = world.projects[name]
+        group = await world.add("oe_survey_point_set", project_id=of, name=name)
+        await world.add(
+            "oe_survey_point", project_id=of, point_set_id=group, point_id=point_id, e=D("8.6821"), n=D("50.1109")
+        )
 
     async def check(control_id: str, minutes: int, e: str, n: str, **values: Any) -> None:
         await add(
@@ -373,6 +407,25 @@ CASES = [
     case("links of a point set", OF + "survey-links/point_set/{set_id}"),
     case("links, no traverse", OF + f"survey-links/traverse/{UNKNOWN}", 404, by="python"),
     case("links, no point set", OF + f"survey-links/point_set/{UNKNOWN}", 404, by="python"),
+    *reads("plan"),
+    *reads("geodesy"),
+    *reads("scale-factor"),
+    case("plan, the layers", OF + "plan", check=lambda body: body["properties"] == {"epsg": None, "local_grid": True}),
+    case("plan in degrees", ROOT + "projects/{company}/plan", who="lead", check=lambda b: len(b["features"]) == 1),
+    case("plan on a national grid", ROOT + "projects/{own}/plan", who="lead", by="python"),
+    case("plan with two points of one name", ROOT + "projects/{foreign}/plan", who="ben", by="python"),
+    case("geodesy with a point", OF + "geodesy", check=lambda body: body["effective_unit"] == "ftUS"),
+    case("geodesy on a national grid", ROOT + "projects/{own}/geodesy", who="lead", by="python"),
+    case("geodesy with a grid to fit", ROOT + "projects/{foreign}/geodesy", who="ben", by="python"),
+    case("geodesy with an odd point", ROOT + "projects/{archived}/geodesy", who="lead", by="python"),
+    case("scale on a national grid", ROOT + "projects/{own}/scale-factor", who="lead", by="python"),
+    case("scale at a spot", OF + "scale-factor?e=8.5&n=-50&h=-500&d=100000", check=lambda body: body is None),
+    case("scale at a spot in another spelling", OF + "scale-factor?e=1e3", by="python"),
+    *(refused("scale-factor?" + query) for query in ("h=-501", "h=9001", "d=0", "d=100001", "e=x", "n=")),
+    *(
+        case(f"{path}, stranger", OF + path, 404, who="stranger")
+        for path in ("plan", "geodesy", "scale-factor", "scale-factor?e=1&n=2")
+    ),
     case("points of another project", ROOT + "projects/{own}/points", 404),
 ]
 CASES += shipped.cases(

@@ -6,6 +6,21 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[package.metadata.python]
+reads = [
+    "backend/app/modules/ai_agents/models.py",
+    "backend/app/modules/approval_routes/models.py",
+    "backend/app/modules/boq/models.py",
+    "backend/app/modules/changeorders/models.py",
+    "backend/app/modules/cost_recovery/models.py",
+    "backend/app/modules/legal_entities/models.py",
+    "backend/app/modules/moc/models.py",
+    "backend/app/modules/projects/models.py",
+    "backend/app/modules/takeoff/models.py",
+    "backend/app/modules/teams/models.py",
+    "backend/app/modules/variations/models.py",
+]
+
 [lints]
 workspace = true
 

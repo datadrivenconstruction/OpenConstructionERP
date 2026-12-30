@@ -1,11 +1,13 @@
 //! Survey register: points, point sets, traverses, the thresholds and control checks, and what the
-//! plan editor reads. What needs a coordinate library (CRS, geodesy, view transform) stays in Python.
+//! plan editor reads. What needs a coordinate library stays in Python: the plan
+//! and the geodesy of a project are answered here only without a coordinate system.
 //!
 //! Python turns every stored decimal into a float, so the columns are read as `float8` here. Where
 //! Python orders by a column that is not unique, the order ends in the id.
 
 mod control;
 mod detail;
+mod geodesy;
 mod plan;
 mod reference;
 mod traverse;
@@ -89,6 +91,22 @@ pub fn module() -> Module {
         )
         .get("list_edits", "/api/v1/survey-core/projects/{project_id}/edits", of_project, State::On, plan::edits)
         .reading(|ctx| plan::EditsAsked::read(ctx).map(drop))
+        .get("plan", "/api/v1/survey-core/projects/{project_id}/plan", of_project, State::On, geodesy::plan)
+        .get(
+            "get_geodesy",
+            "/api/v1/survey-core/projects/{project_id}/geodesy",
+            of_project,
+            State::On,
+            geodesy::settings,
+        )
+        .get(
+            "scale_factor",
+            "/api/v1/survey-core/projects/{project_id}/scale-factor",
+            of_project,
+            State::On,
+            geodesy::scale_factor,
+        )
+        .reading(geodesy::spot)
 }
 
 /// The columns of a [`Point`].

@@ -8,8 +8,14 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/country_data/lease_rules.json",
+    "backend/app/core/country_data/regional_solution_packages.json",
     "backend/app/core/db_types.py",
+    "backend/app/core/regional_packages.py",
+    "backend/app/core/validation/engine.py",
+    "backend/app/modules/contacts/models.py",
     "backend/app/modules/documents/models.py",
+    "backend/app/modules/legal_entities/models.py",
     "backend/app/modules/projects/models.py",
 ]
 
