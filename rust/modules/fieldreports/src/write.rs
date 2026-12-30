@@ -16,7 +16,7 @@ use crate::templates::{Template, field, finished, templates};
 const TABLE: &str = "oe_fieldreports_template";
 const REPORT_TYPES: [&str; 4] = ["daily", "inspection", "safety", "concrete_pour"];
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     change.done(
         reply,
         History::Silent("field reports keep no history of this"),
@@ -177,12 +177,12 @@ pub async fn delete_template(ctx: Ctx, user: Principal, mut change: Change) -> R
     Ok(done(change, Reply::nothing()))
 }
 
-fn missing(detail: &str) -> Stop {
+pub(crate) fn missing(detail: &str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, detail).into()
 }
 
 /// The status of a report the user may open. It stays locked until the change is done.
-async fn report(ctx: &Ctx, user: &Principal, change: &mut Change, report: &str) -> Result<String, Stop> {
+pub(crate) async fn report(ctx: &Ctx, user: &Principal, change: &mut Change, report: &str) -> Result<String, Stop> {
     let found: Option<(String, String)> =
         sqlx::query_as("SELECT project_id, status FROM oe_fieldreports_report WHERE id = $1 FOR UPDATE")
             .bind(report)

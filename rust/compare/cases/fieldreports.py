@@ -31,6 +31,10 @@ BASE = {
     "DELETE " + REPORTS + "{report_id}": REPORTS + BARE,
     "DELETE " + ROOT + "/workforce/{entry_id}": f"{ROOT}/workforce/{WORKER}",
     "DELETE " + ROOT + "/equipment/{entry_id}": f"{ROOT}/equipment/{MACHINE}",
+    "PATCH " + ROOT + "/workforce/{entry_id}": f"{ROOT}/workforce/{WORKER}",
+    "PATCH " + ROOT + "/equipment/{entry_id}": f"{ROOT}/equipment/{MACHINE}",
+    "POST " + REPORTS + "{report_id}/workforce/": f"{REPORTS}{LOGGED}/workforce/",
+    "POST " + REPORTS + "{report_id}/equipment/": f"{REPORTS}{LOGGED}/equipment/",
 }
 BODY = {
     "POST " + ROOT + "/templates/": {
@@ -39,6 +43,10 @@ BODY = {
         "fields": [{"key": "crew", "label": "Crew", "type": "number"}],
     },
     "PATCH " + ROOT + "/templates/{template_id}": {"name": "Renamed"},
+    "PATCH " + ROOT + "/workforce/{entry_id}": {"headcount": 2},
+    "PATCH " + ROOT + "/equipment/{entry_id}": {"hours_standby": "2"},
+    "POST " + REPORTS + "{report_id}/workforce/": {"field_report_id": UNKNOWN, "worker_type": "mason"},
+    "POST " + REPORTS + "{report_id}/equipment/": {"field_report_id": UNKNOWN, "equipment_description": "crane"},
 }
 
 _MANY = """
@@ -109,6 +117,21 @@ async def to_delete(world: World) -> None:
         hours_breakdown="0",
     )
     await template(world, "foreign", "theirs", [], id=THEIRS)
+
+
+#: A draft with a delay nobody explained, a day to come, and lines that already break a rule.
+LATE, LONG_CREW, LONG_KIT = (f"f1e30000-0000-4000-8000-00000000000{i}" for i in range(3))
+
+
+async def broken(world: World) -> None:
+    await report(world, "mine", date(2099, 1, 1), id=LATE, delay_hours=2.5)
+    values = {"field_report_id": LATE, "metadata": "{}"}
+    await world.fill(
+        "oe_fieldreports_workforce", id=LONG_CREW, worker_type="mason", headcount=2, hours_worked="60", **values
+    )
+    await world.fill(
+        "oe_fieldreports_equipment", id=LONG_KIT, equipment_description="crane", hours_operational="30", **values
+    )
 
 
 async def seed(world: World) -> None:
@@ -207,6 +230,7 @@ async def seed(world: World) -> None:
         "UPDATE oe_fieldreports_template SET created_at = $1 WHERE id = $2", START + timedelta(days=1), TEMPLATE
     )
     await to_delete(world)
+    await broken(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -449,4 +473,147 @@ CASES += [
     link("documents of an unknown report", [PLAN], 404, UNKNOWN),
     link("documents linked by a viewer", [PLAN], 403, who="viewer"),
     link("documents linked from outside", [PLAN], 404, who="stranger"),
+]
+# ── Lines of the logs, with the rules of the module ──
+
+CREW, KIT = "oe_fieldreports_workforce", "oe_fieldreports_equipment"
+
+
+def line(name: str, table: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    method = "POST" if path.startswith(REPORTS) else "PATCH"
+    if expect == 200:
+        how.setdefault("leaves", {("INSERT " if method == "POST" else "UPDATE ") + table: 1})
+        expect = 201 if method == "POST" else 200
+    elif expect not in (0, 201):
+        how.setdefault("leaves", {})
+    return Case(f"line: {name}", path, method=method, expect=expect, body=body, **how)
+
+
+def says(**params: str):  # noqa: ANN201
+    return lambda body: body["detail"]["errors"][0]["params"] == params
+
+
+def warns(count: int):  # noqa: ANN201
+    return lambda body: len(body["detail"]["warnings"]) == count
+
+
+CREW_OF, KIT_OF = REPORTS + LOGGED + "/workforce/", REPORTS + LOGGED + "/equipment/"
+A_CREW, A_KIT = f"{ROOT}/workforce/{WORKER}", f"{ROOT}/equipment/{MACHINE}"
+MASON = {"field_report_id": LOGGED, "worker_type": "mason", "headcount": 2}
+CRANE = {"field_report_id": LOGGED, "equipment_description": "crane"}
+FULL_CREW = {
+    **MASON,
+    "worker_type": " Maurer \u2013 S\u00fcd ",
+    "company": "",
+    "hours_worked": " 48 ",
+    "overtime_hours": "0",
+    "wbs_id": "w",
+    "cost_category": None,
+    "metadata": {"b": 1.5, "a": [None]},
+    "more": 1,
+}
+FULL_KIT = {
+    **CRANE,
+    "equipment_type": "crawler",
+    "hours_operational": "20",
+    "hours_standby": "4",
+    "hours_breakdown": "x",
+    "operator_name": "\u00d6",
+    "metadata": {"z": 1},
+}
+CASES += [
+    line("a crew", CREW, CREW_OF, FULL_CREW, check=lambda body: body["hours_worked"] == "48"),
+    line("a crew, defaults", CREW, CREW_OF, {"field_report_id": UNKNOWN, "worker_type": "x"}),
+    line("a crew on an approved report", CREW, REPORTS + FULL + "/workforce/", MASON),
+    line(
+        "a crew that works too long",
+        CREW,
+        CREW_OF,
+        {**MASON, "hours_worked": "48", "overtime_hours": "0.5"},
+        422,
+        check=says(item="mason", hours="24.2"),
+    ),
+    line("a crew that works too long, German", CREW, CREW_OF, {**MASON, "hours_worked": "99"}, 422, headers=GERMAN),
+    line("hours that are no number", CREW, CREW_OF, {**MASON, "hours_worked": "1,5", "overtime_hours": ""}),
+    line("hours without an end", CREW, CREW_OF, {**MASON, "hours_worked": "nan"}, by="python"),
+    line("a crew of nobody", CREW, CREW_OF, {**MASON, "headcount": 0, "hours_worked": "99"}),
+    line(
+        "a crew too long in a report that warns",
+        CREW,
+        REPORTS + LATE + "/workforce/",
+        {**MASON, "hours_worked": "99"},
+        422,
+        check=warns(2),
+    ),
+    line(
+        "a crew in a report that warns, German",
+        CREW,
+        REPORTS + LATE + "/workforce/",
+        {**MASON, "hours_worked": "99"},
+        422,
+        headers=GERMAN,
+    ),
+    line("a good crew beside a broken one", CREW, REPORTS + LATE + "/workforce/", MASON),
+    line("a machine", KIT, KIT_OF, FULL_KIT),
+    line("a machine, defaults", KIT, KIT_OF, CRANE),
+    line(
+        "a machine that runs too long",
+        KIT,
+        KIT_OF,
+        {**CRANE, "hours_operational": "20", "hours_standby": "4.25", "hours_breakdown": "1"},
+        422,
+        check=says(item="crane", hours="25.2"),
+    ),
+    line("a machine that runs too long, German", KIT, KIT_OF, {**CRANE, "hours_standby": "25"}, 422, headers=GERMAN),
+    line(
+        "every field of a crew",
+        CREW,
+        A_CREW,
+        {
+            "worker_type": "roofer",
+            "company": "A",
+            "headcount": 3,
+            "hours_worked": "24",
+            "overtime_hours": "1",
+            "wbs_id": None,
+            "cost_category": "c",
+            "metadata": {"b": 1, "a": 2},
+        },
+    ),
+    line("the same crew", CREW, A_CREW, {"headcount": 1}),
+    line("nothing of a crew", CREW, A_CREW, {}, leaves={}),
+    line("a crew that now works too long", CREW, A_CREW, {"hours_worked": "24.1"}, 422),
+    line("a broken crew renamed", CREW, f"{ROOT}/workforce/{LONG_CREW}", {"worker_type": "x"}, 422),
+    line("a broken crew, another field", CREW, f"{ROOT}/workforce/{LONG_CREW}", {"company": "x"}),
+    line("every field of a machine", KIT, A_KIT, {
+        "equipment_description": "digger", "equipment_type": None, "hours_operational": "1", "hours_standby": "2",
+        "hours_breakdown": "3", "operator_name": "O", "metadata": {},
+    }),  # fmt: skip
+    line("nothing of a machine", KIT, A_KIT, {}, leaves={}),
+    line("a machine that now runs too long", KIT, A_KIT, {"hours_standby": "24"}, 422),
+    line("a broken machine, the same hours", KIT, f"{ROOT}/equipment/{LONG_KIT}", {"hours_standby": "0"}),
+    line("a broken machine, worse", KIT, f"{ROOT}/equipment/{LONG_KIT}", {"hours_standby": "1"}, 422),
+    *(
+        case
+        for table, new, one, first, change in (
+            (CREW, "workforce", A_CREW, MASON, {"company": "x"}),
+            (KIT, "equipment", A_KIT, CRANE, {"operator_name": "x"}),
+        )
+        for of in (REPORTS + LOGGED + f"/{new}/",)
+        for case in (
+            line(f"{new}: no name", table, of, {"field_report_id": LOGGED}, 422, by="python"),
+            line(f"{new}: no report named", table, of, {**first, "field_report_id": None}, 422, by="python"),
+            line(f"{new}: a null for the fields", table, one, {"metadata": None}, 0, by="python"),
+            line(f"{new}: into an unknown report", table, f"{REPORTS}{UNKNOWN}/{new}/", first, 404),
+            line(f"{new}: into a report of others", table, f"{REPORTS}{FOREIGN}/{new}/", first, 404, who="stranger"),
+            line(f"{new}: by a viewer", table, of, first, 403, who="viewer"),
+            line(f"{new}: an unknown line", table, f"{ROOT}/{new}/{UNKNOWN}", change, 404),
+            line(f"{new}: a line of others", table, one, change, 404, who="stranger"),
+            line(f"{new}: changed by a viewer", table, one, change, 403, who="viewer"),
+            line(f"{new}: added twice", table, of, first, 201, again=201, leaves={f"INSERT {table}": 2}),
+            line(f"{new}: added at once", table, of, first, 201, together=3, leaves={f"INSERT {table}": 3}),
+            line(f"{new}: changed twice", table, one, change, again=200, leaves={f"UPDATE {table}": 2}),
+            line(f"{new}: changed at once", table, one, change, together=3, leaves={f"UPDATE {table}": 3}),
+        )
+    ),
 ]

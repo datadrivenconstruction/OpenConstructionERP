@@ -35,6 +35,14 @@ pub fn module() -> Module {
             State::On,
             write::delete_opening,
         )
+        .write_body(
+            "update_opening",
+            Method::PATCH,
+            "/api/v1/openings/{opening_id}",
+            Access::NoProject { permission: Some("openings.update"), reason: "the project is that of the opening" },
+            State::On,
+            gated::update_opening,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -477,4 +485,6 @@ mod tests {
 }
 
 // Last, so that the macros above are in scope.
+mod gated;
+mod rules;
 mod write;

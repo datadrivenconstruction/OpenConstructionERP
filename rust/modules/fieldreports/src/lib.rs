@@ -1,6 +1,8 @@
 //! Field reports: the counts and the month of a project, one report with its logs, and the templates.
 
+mod lines;
 mod logs;
+mod rules;
 mod summary;
 mod templates;
 mod write;
@@ -28,7 +30,7 @@ pub fn module() -> Module {
     };
     let new_template = Access::ProjectInBody { permission: Some("fieldreports.create"), rule: Rule::Shared };
     let (change, delete) = (writing("fieldreports.update"), writing("fieldreports.delete"));
-    Module::new("fieldreports")
+    let module = Module::new("fieldreports")
         .get("summary", "/api/v1/fieldreports/reports/summary/", of_project, State::On, summary::answer)
         .get("calendar", "/api/v1/fieldreports/reports/calendar/", of_project, State::On, calendar)
         .reading(|ctx| month(ctx).map(drop))
@@ -71,7 +73,8 @@ pub fn module() -> Module {
             delete,
             State::On,
             write::delete_equipment,
-        )
+        );
+    lines::declare(module, change)
 }
 
 #[derive(Serialize, sqlx::FromRow)]
