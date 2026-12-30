@@ -3,6 +3,7 @@
 
 mod glossary;
 mod minutes;
+mod register;
 
 use http::{Method, StatusCode};
 use oe_core::{
@@ -27,7 +28,7 @@ pub fn module() -> Module {
         Access::NoProject { permission: changing, reason: "the handler checks the project of the meeting" };
     let minutes_of = "/api/v1/meetings/{meeting_id}/minutes/";
     let revision = "/api/v1/meetings/{meeting_id}/minutes/revise/";
-    Module::new("meetings")
+    let module = Module::new("meetings")
         .get("list", "/api/v1/meetings/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("open_actions", "/api/v1/meetings/open-actions/", of_project, State::On, open_actions)
@@ -44,7 +45,8 @@ pub fn module() -> Module {
         .write("revise_meeting_minutes", Method::POST, revision, by_meeting, State::On, minutes::revise)
         .write_body("add_glossary_term", Method::POST, terms, new_term, State::On, glossary::create)
         .write_body("update_glossary_term", Method::PATCH, one_term, by_term, State::On, glossary::update)
-        .write("delete_glossary_term", Method::DELETE, one_term, by_term, State::On, glossary::delete)
+        .write("delete_glossary_term", Method::DELETE, one_term, by_term, State::On, glossary::delete);
+    register::declare(module)
 }
 
 #[derive(Serialize, sqlx::FromRow)]

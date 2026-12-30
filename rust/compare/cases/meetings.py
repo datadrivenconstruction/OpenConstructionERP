@@ -12,6 +12,9 @@ TABLES = [
     "oe_meetings_recording",
     "oe_meetings_glossary_term",
     "oe_meetings_meeting",
+    "oe_meetings_action_item",
+    "oe_tasks_task",
+    "oe_projects_project",
 ]
 LIST = "/api/v1/meetings/"
 ACTIONS, SETTINGS = LIST + "open-actions/", LIST + "minutes-settings/"
@@ -25,6 +28,9 @@ WRITTEN = "7c2e0000-0000-4000-8006-0000000000{:02}"
 DRAFT, ISSUED, THEIR_DRAFT, THEIR_ISSUED, ODD_NOTES = (WRITTEN.format(i) for i in range(5))
 TERM = "7c2e0000-0000-4000-8007-0000000000{:02}"
 REBAR, FORMWORK, THEIR_TERM = (TERM.format(i) for i in range(3))
+# What the removals touch.
+ACTION = "7c2e0000-0000-4000-8008-0000000000{:02}"
+OPEN_TASK, DONE_TASK = (f"7c2e0000-0000-4000-8009-00000000000{i}" for i in (1, 2))
 
 # Every date and number differs from row to row, so that each order has one answer only.
 _MANY = """
@@ -244,6 +250,37 @@ async def writes(world: World) -> None:
     for number, place in enumerate(("own", "company", "archived"), 10):
         world.objects[f"term_id_{place}"] = TERM.format(number)
         await glossary(world, TERM.format(number), "Bewehrung", place)
+    await removals(world)
+
+
+async def removals(world: World) -> None:
+    """The tracked actions that the removals touch."""
+    for id, project, meeting, noted in (
+        (ACTION.format(1), "shared", DRAFT, {}),
+        (ACTION.format(2), "shared", DRAFT, {"task_id": DONE_TASK}),
+        (ACTION.format(3), "shared", DRAFT, {"task_id": OPEN_TASK}),
+        (ACTION.format(4), "shared", DRAFT, {"task_id": UNKNOWN}),
+        (ACTION.format(5), "foreign", THEIR_DRAFT, {}),
+    ):
+        await world.add(
+            "oe_meetings_action_item",
+            id=id,
+            project_id=world.projects[project],
+            origin_meeting_id=meeting,
+            description="Prüfen",
+            status="open",
+            metadata=json.dumps(noted),
+        )
+
+
+async def with_tasks(world: World) -> None:
+    """Two tasks of the draft. Other modules count the tasks, so they are not seeded."""
+    for id, status in ((OPEN_TASK, "open"), (DONE_TASK, "completed")):
+        await world.fill("oe_tasks_task", id=id, project_id=world.projects["shared"], status=status, meeting_id=DRAFT)
+
+
+async def completed(world: World) -> None:
+    await world.db.execute("UPDATE oe_meetings_meeting SET status = 'completed' WHERE id = $1", DRAFT)
 
 
 async def glossary(world: World, id: str, term: str, project: str) -> None:
@@ -509,4 +546,74 @@ CASES += [
     revise("a revision from outside", 404, who="stranger", leaves={}),
     revise("revised twice", again=409),
     revise("revised four times at once", 0, together=4, statuses=(201, 409, 500)),
+]
+
+# ── Removals and the settings of the minutes ──
+
+ONE_MEETING, ONE_ACTION = LIST + "{meeting_id}", LIST + "actions/{action_id}"
+CHOSEN = SETTINGS + "?project_id={shared}"
+BASE |= {
+    "DELETE " + ONE_MEETING: LIST + DRAFT,
+    "DELETE " + ONE_ACTION: LIST + "actions/" + ACTION.format(1),
+    "PUT " + SETTINGS: CHOSEN,
+}
+BODY |= {"PUT " + SETTINGS: {"folder_template": "Protokolle/{series}"}}
+
+
+def remove(name: str, path: str, expect: int = 204, who: str = "ann", **how: Any) -> Case:
+    how.setdefault("leaves", {} if expect != 204 else how.get("rows"))
+    how.pop("rows", None)
+    return Case(name, LIST + path, method="DELETE", expect=expect, who=who, **how)
+
+
+def put(name: str, body: Any, expect: int = 200, who: str = "ann", **how: Any) -> Case:
+    return Case(name, CHOSEN, method="PUT", body=body, expect=expect, who=who, **how)
+
+
+CASES += [
+    remove(
+        "a meeting removed with what hangs on it",
+        DRAFT,
+        rows={
+            "DELETE oe_meetings_meeting": 1,
+            "DELETE oe_meetings_minutes": 1,
+            "DELETE oe_meetings_action_item": 4,
+            "UPDATE oe_tasks_task": 2,
+        },
+        before=with_tasks,
+    ),
+    remove("a completed meeting removed", DRAFT, 409, before=completed),
+    remove("a meeting with issued minutes removed", ISSUED, 409),
+    remove("an unknown meeting removed", UNKNOWN, 404),
+    remove("a foreign meeting removed", THEIR_DRAFT, 404),
+    remove("a meeting removed by a viewer", DRAFT, 403, who="viewer"),
+    remove("a meeting removed from outside", DRAFT, 404, who="stranger"),
+    remove("an action removed", "actions/" + ACTION.format(1), rows={"DELETE oe_meetings_action_item": 1}),
+    remove(
+        "an action whose task is done",
+        "actions/" + ACTION.format(2),
+        rows={"DELETE oe_meetings_action_item": 1},
+        before=with_tasks,
+    ),
+    remove("an action whose task is gone", "actions/" + ACTION.format(4), rows={"DELETE oe_meetings_action_item": 1}),
+    remove(
+        "an action whose task is open",
+        "actions/" + ACTION.format(3),
+        rows={"DELETE oe_meetings_action_item": 1, "DELETE oe_tasks_task": 1},
+        by="python",
+        before=with_tasks,
+    ),
+    remove("an unknown action removed", "actions/" + UNKNOWN, 404),
+    remove("a foreign action removed", "actions/" + ACTION.format(5), 404),
+    remove("an action removed by a viewer", "actions/" + ACTION.format(1), 403, who="viewer"),
+    remove("an action removed from outside", "actions/" + ACTION.format(1), 404, who="stranger"),
+    put(
+        "settings chosen",
+        {"folder_template": " Protokolle/Ö ", "distribute_on_issue": False, "create_transmittal": True},
+        leaves={"UPDATE oe_projects_project": 1},
+    ),
+    put("settings by their defaults", {}, leaves={"UPDATE oe_projects_project": 1}),
+    put("an empty folder", {"folder_template": " "}, 422, by="python", leaves={}),
+    put("settings by a viewer", {}, 403, who="viewer", leaves={}),
+    put("settings from outside", {}, 404, who="stranger", leaves={}),
 ]
