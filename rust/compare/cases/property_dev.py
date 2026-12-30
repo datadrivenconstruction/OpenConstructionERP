@@ -369,19 +369,20 @@ def listing(path: str, count: int) -> list[Case]:
 
 
 CASES = [
-    good("developments/", rows(5)),
+    good("developments/", rows(3)),
     good("developments/?limit=1&offset=1", rows(1)),
     good("developments/?offset=50", rows(0)),
     good("developments/", rows(0), who="stranger"),
-    good("developments/", rows(1), who="clerk"),
+    good("developments/", rows(4), who="clerk"),
+    good("developments/", rows(1), who="lead"),
     good("developments/", rows(6), who="admin"),
-    good("developments/?limit=200", who="lead"),
+    good("developments/?limit=200", who="admin"),
     denied("developments/?limit=201", who="ann", status=422),
     *one("developments/{dev}"),
     good("developments/{far_dev}", who="clerk"),
     good("developments/{firm_dev}", who="lead"),
     denied("developments/{far_dev}", who="ann"),
-    denied("developments/{dev}", who="admin", status=0),
+    denied("developments/{far_dev}", who="admin", status=0),
     *[
         case
         for screen in ("dashboard", "sales-dashboard", "inventory-map/")
