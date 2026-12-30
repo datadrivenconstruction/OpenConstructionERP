@@ -36,6 +36,7 @@ PROGRESS = ROOT + f"targets/{TARGET}/progress"
 DASHBOARD = ROOT + "dashboard?project_id={shared}"
 EPD = ROOT + "epd"
 OWN_EPD = "6f1c0d0e-0000-4000-8000-000000000001"
+SHARED_EPD = "6f1c0d0e-0000-4000-8000-000000000002"
 LIMITS = ROOT + "limits"
 ACTIVITIES = ROOT + "company/activities"
 #: Spellings of a stage that only Python reads or refuses.
@@ -101,7 +102,7 @@ async def seed(world: World) -> None:
             created_by=world.people[who],
         )
     for i, (source, tenant) in enumerate((("oekobaudat", None), ("custom", "ann"), ("custom", "ben"))):
-        row = {"id": OWN_EPD} if tenant == "ann" else {}
+        row = {"id": {None: SHARED_EPD, "ann": OWN_EPD}[tenant]} if tenant != "ben" else {}
         await world.add(
             "oe_carbon_epd_record",
             epd_id=f"EPD-{i}",
@@ -151,6 +152,8 @@ EMPTY = [
 ]
 
 BASE = {
+    # Everybody reads a shared declaration, so the role cases ask for one.
+    "/api/v1/carbon/epd/{epd_id}": EPD + "/" + SHARED_EPD,
     "/api/v1/carbon/limits": LIMITS + "?country=DK&building_type=new_building_over_150m2&on_date=2026-01-01",
     "/api/v1/carbon/company/activities": ACTIVITIES + "?year=2030",
 }
