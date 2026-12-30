@@ -1,4 +1,4 @@
-"""Clash detection: runs, the clashes of a run and the issues of a project."""
+"""Clash detection: runs, the clashes of a run and the issues of a project, and the plain changes."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -119,11 +119,14 @@ async def seed(world: World) -> None:
         return await world.add(ISSUE, **row)
 
     first = await issue(1, status="persisted", resolved_run_id=EMPTY_RUN, assignee_id=UNKNOWN, tags='["Ü", "b"]')
-    await issue(2)
-    await issue(3, "foreign", FOREIGN)
+    second = await issue(2)
+    other = await issue(3, "foreign", FOREIGN)
+    world.objects |= {"issue_id_shared": first, "issue_id": second, "issue_id_foreign": other}
 
+    world.objects["result_id"] = ID.format(8)
     await result(
         1,
+        id=ID.format(8),
         a_storey=0,
         b_storey=-1,
         status="reviewed",
@@ -200,3 +203,133 @@ CASES = [
     *paged(ISSUES, "&"),
 ]
 LARGE = [RESULTS + "?limit=500"]
+
+PROFILE, SUPPRESSION = "oe_clash_profile", "oe_clash_suppression"
+HELD = [
+    {
+        "id": "r1",
+        "discipline_a": "Mechanical",
+        "discipline_b": "Structural",
+        "tolerance_m": 0.5,
+        "severity_override": None,
+        "enabled": True,
+    }
+]
+
+
+async def _profile(world: World, title: str) -> str:
+    return await world.fill(
+        PROFILE,
+        project_id=world.projects["shared"],
+        name=title,
+        clash_type="both",
+        mode="cross_discipline",
+        ignore_same_model=False,
+        tolerance_m=0.01,
+        clearance_m=0.0,
+        spatial_grid_mm=500,
+        rules="[]",
+    )
+
+
+async def arrive(world: World) -> None:
+    """What only the writes need. The reads do not see any of it."""
+    world.objects["profile_id"] = await _profile(world, "Weekly")
+    world.objects["other_profile"] = await _profile(world, "Monthly")
+    await world.db.execute(f"UPDATE {RUN} SET rules = $1::text::json WHERE id = $2", json.dumps(HELD), FULL)
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(f"UPDATE {RUN} SET rules = '[]' WHERE id = $1", FULL)
+    await world.db.execute(f"DELETE FROM {PROFILE} WHERE project_id = $1", world.projects["shared"])
+
+
+RUN_PATH = ROOT + "projects/{shared}/runs/" + FULL
+PROFILES = ROOT + "projects/{shared}/profiles"
+ONE_PROFILE = PROFILES + "/{profile_id}"
+WATCH = RUN_PATH + "/results/{result_id}/watch"
+RULES, APPLY = RUN_PATH + "/rules", RUN_PATH + "/apply-rule-suggestion"
+SUPPRESS, UNSUPPRESS = ROOT + "issues/{issue_id}/suppress", ROOT + "issues/{issue_id}/unsuppress"
+# The pair has a rule already, so no rule with the time in its id is made.
+PAIR = {"discipline_a": " structural ", "discipline_b": "MECHANICAL", "tolerance_m": 0.5}
+ALL_OF_IT = {
+    "name": " Ärzte × TGA ",
+    "description": " d ",
+    "clash_type": "clearance",
+    "ignore_same_model": True,
+    "tolerance_m": 1,
+    "clearance_m": 2.5,
+    "mode": "selection_sets",
+    "discipline_filter": [["Structural", "Mechanical"]],
+    "set_a": {"disciplines": ["Structural"], "properties": {"Ebene": ["EG"]}},
+    "set_b": {},
+    "rules": HELD,
+    "spatial_grid_mm": 250,
+}
+
+
+def post(name: str, path: str, body=None, expect: int = 200, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def patch(name: str, path: str, body, expect: int = 200, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="PATCH", body=body, expect=expect, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+SCOPE = "/api/v1/clash/projects/{project_id}"
+BODY = {
+    f"POST {SCOPE}/profiles": {"name": "New"},
+    f"PATCH {SCOPE}/profiles/{{profile_id}}": {"description": "d"},
+    f"POST {SCOPE}/runs/{{run_id}}/apply-rule-suggestion": PAIR,
+    f"PATCH {SCOPE}/runs/{{run_id}}/rules": {"rules": HELD},
+    "POST /api/v1/clash/issues/{issue_id}/suppress": {"reason": "by design"},
+}
+
+WRITES = [
+    delete("delete a run", RUN_PATH),
+    delete("delete an empty run", ROOT + "projects/{shared}/runs/" + EMPTY_RUN),
+    delete("delete a run twice", RUN_PATH, again=404),
+    delete("delete an unknown run", ROOT + "projects/{shared}/runs/" + UNKNOWN, 404, by="python"),
+    delete("delete a run of another project", ROOT + "projects/{shared}/runs/" + FOREIGN, 404, by="python"),
+    post("a profile", PROFILES, {"name": "New"}, 201, leaves={f"INSERT {PROFILE}": 1}),
+    post("a profile with all of it", PROFILES, ALL_OF_IT, 201),
+    post("a profile that is there", PROFILES, {"name": " Weekly "}, 409, by="python"),
+    post("a profile with a blank name", PROFILES, {"name": "  "}, 422, by="python"),
+    post("a profile of no mode", PROFILES, {"name": "x", "mode": "any"}, 422, by="python"),
+    post("a profile twice", PROFILES, {"name": "Twice"}, 201, again=409),
+    patch("describe a profile", ONE_PROFILE, {"description": " d "}),
+    patch("change all of a profile", ONE_PROFILE, ALL_OF_IT),
+    patch(
+        "change a profile to the same", ONE_PROFILE, {"name": "Weekly", "tolerance_m": 0.01, "set_a": None}, leaves={}
+    ),
+    patch("change nothing of a profile", ONE_PROFILE, {}, leaves={}),
+    patch("a name of another profile", ONE_PROFILE, {"name": "Monthly"}, 409, by="python"),
+    patch("an unknown profile", f"{PROFILES}/{UNKNOWN}", {}, 404, by="python"),
+    delete("delete a profile", ONE_PROFILE, leaves={f"DELETE {PROFILE}": 1}),
+    delete("delete a profile twice", ONE_PROFILE, again=404),
+    delete("delete an unknown profile", f"{PROFILES}/{UNKNOWN}", 404, by="python"),
+    post("watch a clash", WATCH),
+    post("watch a clash twice", WATCH, again=200),
+    post("watch a clash at once", WATCH, together=3, statuses=(200,)),
+    delete("stop watching", WATCH, 200),
+    post("watch an unknown clash", f"{RUN_PATH}/results/{UNKNOWN}/watch", None, 404, by="python"),
+    patch("replace the rules", RULES, {"rules": [{**HELD[0], "id": "r2", "tolerance_m": 1}]}),
+    patch("the same rules", RULES, {"rules": HELD}, leaves={}),
+    patch("no rules", RULES, {}),
+    patch("a rule without a pair", RULES, {"rules": [{"id": "r"}]}, 422, by="python"),
+    post("apply a rule that is there", APPLY, PAIR, check=lambda body: body["rule_added"] is False),
+    post("apply a rule twice", APPLY, PAIR, again=200),
+    post("apply a rule to a blank", APPLY, {**PAIR, "discipline_a": " "}, 422, by="python"),
+    post("suppress an issue", SUPPRESS, {"reason": " by design "}, check=lambda body: body["status"] == "ignored"),
+    post("suppress an issue twice", SUPPRESS, {"reason": "r"}, again=200),
+    post("suppress with a blank reason", SUPPRESS, {"reason": " "}, 422, by="python"),
+    post("suppress an unknown issue", f"{ROOT}issues/{UNKNOWN}/suppress", {"reason": "r"}, 404, by="python"),
+    post("suppress, an outsider", SUPPRESS, {"reason": "r"}, 404, who="stranger", leaves={}),
+    post("unsuppress what is not", UNSUPPRESS, leaves={}),
+    post("unsuppress, an outsider", UNSUPPRESS, None, 404, who="stranger", leaves={}),
+]
+CASES += WRITES

@@ -1,4 +1,7 @@
-//! Clash detection: the runs of a project, the clashes of a run and the issues that live across runs.
+//! Clash detection: the runs of a project, the clashes of a run and the issues that live across runs. Of the changes, the
+//! plain ones; running, importing and exporting stay with Python.
+
+mod write;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment,
@@ -12,7 +15,7 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("clash.read"), rule: Rule::Shared };
-    Module::new("clash")
+    let module = Module::new("clash")
         .get("list_runs", "/api/v1/clash/projects/{project_id}/runs/", of_project, State::On, runs)
         .get(
             "list_results",
@@ -21,7 +24,8 @@ pub fn module() -> Module {
             State::On,
             results,
         )
-        .get("list_issues", "/api/v1/clash/issues", of_project, State::On, issues)
+        .get("list_issues", "/api/v1/clash/issues", of_project, State::On, issues);
+    write::routes(module)
 }
 
 #[derive(Serialize)]
@@ -88,7 +92,7 @@ struct Comment {
 }
 
 #[derive(Serialize, Deserialize)]
-struct Entry {
+pub(crate) struct Entry {
     #[serde(default)]
     ts: String,
     #[serde(default)]
@@ -254,7 +258,7 @@ async fn results(ctx: Ctx, _: Principal) -> Outcome {
 // ── Issues ───────────────────────────────────────────────────────────────────
 
 #[derive(Serialize, FromRow)]
-struct Issue {
+pub(crate) struct Issue {
     id: Id,
     project_id: Id,
     signature_hash: String,
@@ -264,7 +268,7 @@ struct Issue {
     resolved_run_id: Option<Id>,
     missing_run_count: i32,
     assignee_id: Option<Id>,
-    due_date: Option<String>,
+    pub(crate) due_date: Option<String>,
     priority: String,
     server_assigned_id: String,
     tags: Stored<Vec<String>>,
@@ -274,17 +278,29 @@ struct Issue {
     updated_at: String,
 }
 
+/// Issues as the API shows them; `$members` is the count, which a change answers as none.
+macro_rules! issue_rows {
+    ($members:literal, $tail:literal) => {
+        concat!(
+            "SELECT s.id, s.project_id, s.signature_hash, s.status, s.first_seen_run_id, s.last_seen_run_id, ",
+            "s.resolved_run_id, s.missing_run_count, s.assignee_id, s.due_date::text AS due_date, s.priority, ",
+            "s.server_assigned_id, s.tags::text AS tags, s.signature_quality, ",
+            $members,
+            " AS member_count, ",
+            moment!("s.created_at"),
+            " AS created_at, ",
+            moment!("s.updated_at"),
+            " AS updated_at FROM oe_clash_issue s WHERE ",
+            $tail
+        )
+    };
+}
+pub(crate) use issue_rows;
+
 /// The members are counted with the row, where Python asks a second time.
-const ISSUES: &str = concat!(
-    "SELECT s.id, s.project_id, s.signature_hash, s.status, s.first_seen_run_id, s.last_seen_run_id, ",
-    "s.resolved_run_id, s.missing_run_count, s.assignee_id, s.due_date::text AS due_date, s.priority, ",
-    "s.server_assigned_id, s.tags::text AS tags, s.signature_quality, ",
-    "(SELECT count(*) FROM oe_clash_result r WHERE r.issue_id = s.id) AS member_count, ",
-    moment!("s.created_at"),
-    " AS created_at, ",
-    moment!("s.updated_at"),
-    " AS updated_at FROM oe_clash_issue s WHERE s.project_id = $1 AND ($2::text IS NULL OR s.status = $2) ",
-    "ORDER BY s.created_at DESC, s.id LIMIT $3 OFFSET $4"
+const ISSUES: &str = issue_rows!(
+    "(SELECT count(*) FROM oe_clash_result r WHERE r.issue_id = s.id)",
+    "s.project_id = $1 AND ($2::text IS NULL OR s.status = $2) ORDER BY s.created_at DESC, s.id LIMIT $3 OFFSET $4"
 );
 const ISSUE_COUNT: &str =
     "SELECT count(*) FROM oe_clash_issue WHERE project_id = $1 AND ($2::text IS NULL OR status = $2)";
