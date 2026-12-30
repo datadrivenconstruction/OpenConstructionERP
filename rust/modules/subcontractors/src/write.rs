@@ -8,7 +8,7 @@ use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State, Stop, Update,
     Written, ask,
-    body::{day, decimal, flag, id, one_of, record, stripped, text, whole},
+    body::{amount, day, decimal, flag, id, one_of, record, stripped, text, whole},
     json::{dumps, truthy},
     new_id,
     num::Num,
@@ -504,10 +504,15 @@ fn not_above(value: Option<Num>, most: u128) -> Result<Option<Num>, Stop> {
     }
 }
 
+/// A pydantic field with `decimal_places`, which refuses more of them where `decimal` would round.
+fn exact_decimal(digits: u32, places: u32) -> impl Fn(&serde_json::Value) -> Option<Num> {
+    move |value| amount(value).filter(|number| number.places() <= places).and_then(|_| decimal(digits, places)(value))
+}
+
 impl Input for Levy {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let percent = fields.get("default_percent", decimal(7, 3))?.optional();
-        let amount = fields.get("default_fixed_amount", decimal(18, 2))?.optional();
+        let percent = fields.get("default_percent", exact_decimal(7, 3))?.optional();
+        let amount = fields.get("default_fixed_amount", exact_decimal(18, 2))?.optional();
         Ok(Self {
             code: fields.get("code", code)?.required()?,
             name: fields.get("name", text(1, 255))?.required()?,
