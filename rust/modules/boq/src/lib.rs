@@ -24,7 +24,7 @@ const PROJECT: Access = Access::Project { permission: Some("boq.read"), rule: Ru
 #[must_use]
 pub fn module() -> Module {
     Module::new("boq")
-        .get("layouts", "/api/v1/boq/boq-layouts/", Access::SignedIn, State::On, layouts::list)
+        .get("layouts", "/api/v1/boq/boq-layouts/", READ, State::On, layouts::list)
         .reading(|ctx| layouts::page(ctx).map(drop))
         .get("limits", "/api/v1/boq/limits/", READ, State::On, limits)
         .get("list", "/api/v1/boq/boqs/", PROJECT, State::Off, bills::list)
