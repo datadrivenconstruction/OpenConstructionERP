@@ -69,6 +69,7 @@ on:
       - "backend/app/modules/punchlist/models.py"
       - "backend/app/modules/quality_concept/**"
       - "backend/app/modules/rebar_schedule/**"
+      - "backend/app/modules/requirement_spec/**"
       - "backend/app/modules/resources/**"
       - "backend/app/modules/rfi/**"
       - "backend/app/modules/rfi/models.py"

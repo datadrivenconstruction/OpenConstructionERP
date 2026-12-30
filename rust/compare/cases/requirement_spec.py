@@ -1,0 +1,144 @@
+"""Requirement specifications: profiles, sources, articles and verification records."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+from kit import UNKNOWN, Case, World
+
+TABLES = [
+    "oe_reqspec_verification",
+    "oe_reqspec_source",
+    "oe_reqspec_article",
+    "oe_reqspec_profile",
+]
+API = "/api/v1/requirement-spec/projects/{shared}/"
+VERIFICATIONS = API + "articles/{rs_article}/verifications"
+START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+
+
+def at(minutes: int, microsecond: int = 0) -> datetime:
+    return START + timedelta(minutes=minutes, microseconds=microsecond)
+
+
+async def seed(world: World) -> None:
+    project = world.projects["shared"]
+    profile = ""
+    for code, name, mapping in (
+        ("Z-DOC", "Leistungsbeschreibung Türen", {"zeile": "Position", "a": [1, 2.5, None, True]}),
+        ("A-MODEL", "", {}),
+    ):
+        profile = await world.add(
+            "oe_reqspec_profile",
+            project_id=project,
+            code=code,
+            name=name,
+            source_kind="document",
+            element_scheme="any",
+            mapping=json.dumps(mapping),
+            is_active=bool(name),
+            created_at=at(0),
+        )
+    for ref, values in (
+        ("b/Türliste.xlsx", {}),
+        (
+            "a.pdf",
+            {
+                "source_hash": "0f" * 32,
+                "status": "reviewed",
+                "requirement_count": 7,
+                "extracted_at": at(5, 120000),
+                "reviewed_at": at(9),
+                "note": "geprüft",
+            },
+        ),
+    ):
+        row = {"source_hash": "", "status": "registered", "requirement_count": 0, "note": ""}
+        await world.add(
+            "oe_reqspec_source", project_id=project, profile_id=profile, source_ref=ref, **{**row, **values}
+        )
+    article = ""
+    for code, title in (("T-02", "Brandschutztür T30"), ("T-01", "")):
+        article = await world.add(
+            "oe_reqspec_article",
+            project_id=project,
+            code=code,
+            title=title,
+            article_kind="component",
+            status="draft",
+            released_version=0,
+        )
+    world.objects["rs_article"] = article
+    requirement_set = await world.add(
+        "oe_requirements_set",
+        project_id=project,
+        name="Set",
+        description="",
+        source_type="manual",
+        source_filename="",
+        status="draft",
+        gate_status="{}",
+        created_by="",
+        metadata="{}",
+    )
+    requirement = await world.add(
+        "oe_requirements_item",
+        requirement_set_id=requirement_set,
+        entity="door",
+        attribute="width",
+        constraint_type="equals",
+        constraint_value="1.01",
+        unit="m",
+        category="general",
+        priority="must",
+        source_ref="",
+        status="open",
+        notes="",
+        created_by="",
+        metadata="{}",
+    )
+    for minute, note in ((3, "Maß i.O."), (1, "")):
+        await world.add(
+            "oe_reqspec_verification",
+            project_id=project,
+            article_id=article,
+            requirement_id=requirement,
+            method="measurement",
+            outcome="passed",
+            actual_value="1,01 m",
+            evidence_ref="Foto 4",
+            note=note,
+            verified_at=at(minute, minute * 1000),
+        )
+
+
+def of_project(path: str) -> list[Case]:
+    def case(label: str, project: str, expect: int = 200, **more) -> Case:
+        return Case(f"{path}, {label}", API.replace("{shared}", project) + path, expect=expect, **more)
+
+    return [
+        case("normal", "{shared}"),
+        case("another project", "{mine}"),
+        case("unknown project", UNKNOWN, 404, by="python"),
+        case("no id", "nothing", 0, by="python"),
+    ]
+
+
+def verifications(label: str, article: str, expect: int = 200, **more) -> Case:
+    return Case(f"verifications, {label}", API + f"articles/{article}/verifications", expect=expect, **more)
+
+
+EMPTY = [Case("no profiles", "/api/v1/requirement-spec/projects/{mine}/profiles")]
+CASES = [
+    *of_project("profiles"),
+    *of_project("sources"),
+    *of_project("articles"),
+    verifications("normal", "{rs_article}"),
+    verifications("unknown article", UNKNOWN, 404, by="python"),
+    verifications("no id", "nothing", 0, by="python"),
+    Case(
+        "verifications, another project",
+        VERIFICATIONS.replace("{shared}", "{mine}"),
+        expect=404,
+        by="python",
+    ),
+]
