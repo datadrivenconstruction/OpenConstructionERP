@@ -1200,6 +1200,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-dispatch"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-engineering_brief"
 version = "0.1.0"
 dependencies = [
@@ -1219,6 +1228,15 @@ dependencies = [
  "serde_json",
  "sqlx",
  "time",
+]
+
+[[package]]
+name = "oe-mod-estimate_archive"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
 ]
 
 [[package]]
@@ -1328,6 +1346,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-issues"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-legal_entities"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-measurement_book"
 version = "0.1.0"
 dependencies = [
@@ -1365,6 +1401,15 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "oe-mod-mine_survey"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
 ]
 
 [[package]]
@@ -1746,8 +1791,10 @@ dependencies = [
  "oe-mod-crm",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
+ "oe-mod-dispatch",
  "oe-mod-engineering_brief",
  "oe-mod-equipment",
+ "oe-mod-estimate_archive",
  "oe-mod-field_time",
  "oe-mod-fieldreports",
  "oe-mod-formwork",
@@ -1758,10 +1805,13 @@ dependencies = [
  "oe-mod-i18n_foundation",
  "oe-mod-inspections",
  "oe-mod-integrations",
+ "oe-mod-issues",
+ "oe-mod-legal_entities",
  "oe-mod-measurement_book",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
  "oe-mod-mexico_pack",
+ "oe-mod-mine_survey",
  "oe-mod-ncr",
  "oe-mod-notifications",
  "oe-mod-plant_register",
