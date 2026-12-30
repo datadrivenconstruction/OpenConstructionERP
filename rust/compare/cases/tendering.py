@@ -6,7 +6,24 @@ from typing import Any
 
 from kit import Case, World
 
-TABLES = [f"oe_tendering_{name}" for name in ("clarification", "sealing", "bid", "package")]
+TABLES = [
+    "oe_contacts_party_review",
+    *(
+        f"oe_tendering_{name}"
+        for name in (
+            "award_terms",
+            "negotiation_round",
+            "package_document",
+            "bid_invitation",
+            "clarification",
+            "sealing",
+            "bid",
+            "package",
+        )
+    ),
+    "oe_documents_document",
+    "oe_contacts_contact",
+]
 API = "/api/v1/bid-management/tenders/main-contract/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "6a2c0000-0000-4000-8000-{:012d}"
@@ -186,3 +203,278 @@ CASES = [
     Case("analysis without a project", ANALYSIS, expect=422, by="python"),
 ]
 LARGE = [MINE + "&limit=100"]
+
+
+# Writes. Their records are in a project of lead, so that the reads above do not see them.
+W, ZONED, DECIDED, UNSEALED = (ID.format(i) for i in range(11, 15))
+BIDS, INVITED, DOCS, LINKS, ROUNDS, QUESTIONS, PEOPLE = (
+    [ID.format(base + i) for i in range(1, 6)] for base in (100, 200, 300, 400, 500, 600, 700)
+)
+rows_of_the_reads = seed
+
+
+async def seed(world: World) -> None:
+    await rows_of_the_reads(world)
+    own, lead, ann = world.projects["own"], world.people["lead"], world.people["ann"]
+    metadata = {"recipients": [{"id": "r1", "status": "sent"}, {"id": "r2", "note": "Süd"}, 7], "kept": 1.5}
+    for ident, state, deadline in (
+        (W, "issued", "2026-06-30"),
+        (ZONED, "issued", "2026-06-30T12:00:00+02:00"),
+        (DECIDED, "awarded", "2026-06-30"),
+        (UNSEALED, "evaluating", "2026-06-30"),
+    ):
+        await world.add(
+            "oe_tendering_package",
+            id=ident,
+            project_id=own,
+            name=f"writes {state}",
+            description="",
+            status=state,
+            deadline=deadline,
+            metadata=json.dumps(metadata),
+        )
+    await world.fill("oe_tendering_sealing", package_id=ZONED, dual_opening=False)
+    await world.fill("oe_tendering_sealing", package_id=UNSEALED, dual_opening=False, opened_at=START, opened_by=lead)
+
+    for ident, name, project in (
+        (DOCS[0], "Plan Süd.pdf", own),
+        (DOCS[1], "LV.pdf", own),
+        (DOCS[2], "of another project.pdf", world.projects["foreign"]),
+    ):
+        await world.fill("oe_documents_document", id=ident, project_id=project, name=name, tags="[]", file_size=7)
+    await world.fill(
+        "oe_tendering_package_document", id=LINKS[0], package_id=W, document_id=DOCS[0], created_at=START
+    )
+
+    for ident, firm, owner, active in (
+        (PEOPLE[0], "Eigen", lead, True),
+        (PEOPLE[1], "Ruhend", lead, False),
+        (PEOPLE[2], "Fremd", ann, True),
+    ):
+        await world.fill(
+            "oe_contacts_contact",
+            id=ident,
+            contact_type="subcontractor",
+            company_name=firm,
+            created_by=owner,
+            is_active=active,
+        )
+
+    linked = {"contact_id": PEOPLE[0], "contact_match_method": "manual", "contact_match_confidence": 1.0}
+    for ident, package, values in (
+        (BIDS[0], W, {}),
+        (BIDS[1], W, linked),
+    ):
+        await world.add(
+            "oe_tendering_bid",
+            id=ident,
+            package_id=package,
+            company_name="Bieter",
+            total_amount="10.00",
+            currency="EUR",
+            contact_email="",
+            notes="",
+            status="submitted",
+            line_items="[]",
+            metadata="{}",
+            **values,
+        )
+    for number, package, recipient, values in (
+        (0, W, "r1", {}),
+        (1, W, "r2", {"revoked_at": START}),
+        (2, ZONED, "r1", {}),
+        (3, W, "r3", linked),
+        (4, ODD, "r1", {}),
+    ):
+        await world.fill(
+            "oe_tendering_bid_invitation",
+            id=INVITED[number],
+            package_id=package,
+            recipient_id=recipient,
+            company_name="Bieter",
+            email="bid@bid.test",
+            token_hash=f"{number:064d}",
+            expires_at=START,
+            created_at=START,
+            draft="{}",
+            **values,
+        )
+
+    for number, package, values in (
+        (0, W, {"status": "open"}),
+        (1, W, {"status": "published", "answer": "yes", "answered_at": START, "published_at": START}),
+    ):
+        await world.fill(
+            "oe_tendering_clarification",
+            id=QUESTIONS[number],
+            package_id=package,
+            number=number + 1,
+            question="Frage",
+            asked_at=START,
+            **values,
+        )
+
+    for number, package in ((0, W), (1, ZONED), (2, UNSEALED), (3, DECIDED)):
+        await world.fill(
+            "oe_tendering_negotiation_round",
+            id=ROUNDS[number],
+            package_id=package,
+            bid_id=BIDS[0],
+            round_no=number + 1,
+            pricing_mode="unit_price",
+            note="",
+            approval_verdict="{}",
+        )
+    await world.fill("oe_tendering_award_terms", package_id=W, bid_id=BIDS[0], round_id=ROUNDS[0], note="")
+
+
+T = "oe_tendering_"
+PACKAGE = PACKAGES + "{}"
+
+
+def write(method: str, name: str, path: str, who: str = "lead", expect: int = 200, body: Any = None, **how: Any) -> Case:
+    if expect not in (0, 200, 204):
+        how.setdefault("leaves", {})
+    return Case(name, path, who=who, expect=expect, method=method, body=body, **how)
+
+
+def guarded(method: str, name: str, path: str, body: Any = None) -> list[Case]:
+    """Who may not: no right, not a member of the project."""
+    return [
+        write(method, f"{name}, a viewer", path, "viewer", 403, body),
+        write(method, f"{name} of somebody else", path, "stranger", 404, body),
+    ]
+
+
+DOCUMENTS = PACKAGE.format(W) + "/documents/"
+ATTACH = {"document_ids": [DOCS[0], DOCS[1], DOCS[1]]}
+LINKED = {f"INSERT {T}package_document": 1}
+DETACH = DOCUMENTS + LINKS[0] + "/"
+DETACHED = {f"DELETE {T}package_document": 1}
+RECIPIENT = PACKAGE.format(W) + "/recipients/r1"
+REMOVED = {f"UPDATE {T}package": 1, f"UPDATE {T}bid_invitation": 1}
+
+
+def invitation(package: str, number: int, tail: str) -> str:
+    return PACKAGE.format(package) + f"/bid-invitations/{INVITED[number]}/{tail}/"
+
+
+REVOKED = {f"UPDATE {T}bid_invitation": 1}
+PARTY = invitation(W, 0, "party")
+MINE_CONTACT, ASLEEP, THEIRS = ({"contact_id": PEOPLE[i]} for i in range(3))
+UNLINKED = {f"UPDATE {T}bid_invitation": 1, "INSERT oe_contacts_party_review": 1}
+BID_PARTY = API + "bids/{}/party/"
+QUESTION = PACKAGE.format(W) + "/clarifications/{}/answer/"
+ANSWERED = {f"UPDATE {T}clarification": 1}
+ROUND = PACKAGES + "{}/rounds/{}/"
+DROPPED = {f"DELETE {T}negotiation_round": 1, f"UPDATE {T}award_terms": 1}
+SAID = {"answer": "  Ja, Süd.  "}
+
+CASES += [
+    write("POST", "attach documents", DOCUMENTS, body=ATTACH, leaves=LINKED, check=count(2)),
+    write("POST", "attach what is attached", DOCUMENTS, body={"document_ids": [DOCS[0]]}, leaves={}),
+    write("POST", "attach, twice", DOCUMENTS, body=ATTACH, again=200, leaves=LINKED),
+    write(
+        "POST",
+        "attach, at once",
+        DOCUMENTS,
+        expect=0,
+        body=ATTACH,
+        together=4,
+        statuses=(200, 409, 500),
+        python_repeats=True,
+        leaves=LINKED,
+    ),
+    write("POST", "attach a document of another project", DOCUMENTS, expect=404, body={"document_ids": [DOCS[2]]}),
+    write("POST", "attach no document there is", DOCUMENTS, expect=404, body={"document_ids": [NONE]}),
+    write("POST", "attach nothing", DOCUMENTS, expect=422, body={"document_ids": []}, by="python"),
+    *guarded("POST", "attach", DOCUMENTS, ATTACH),
+    write("DELETE", "detach a document", DETACH, expect=204, leaves=DETACHED),
+    write("DELETE", "detach, twice", DETACH, expect=204, again=404, leaves=DETACHED),
+    write(
+        "DELETE",
+        "detach, at once",
+        DETACH,
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        python_repeats=True,
+        leaves=DETACHED,
+    ),
+    write("DELETE", "detach no link", DOCUMENTS + NONE + "/", expect=404),
+    write("DELETE", "detach a link of another package", PACKAGE.format(ZONED) + f"/documents/{LINKS[0]}/", expect=404),
+    *guarded("DELETE", "detach", DETACH),
+    write("DELETE", "remove a recipient", RECIPIENT, expect=204, leaves=REMOVED),
+    write("DELETE", "remove a recipient, twice", RECIPIENT, expect=204, again=404, leaves=REMOVED),
+    write(
+        "DELETE",
+        "remove a recipient, at once",
+        RECIPIENT,
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        python_repeats=True,
+        leaves=REMOVED,
+    ),
+    write("DELETE", "remove no recipient there is", PACKAGE.format(W) + "/recipients/r9", expect=404),
+    write("DELETE", "remove a recipient of no package", PACKAGE.format(NONE) + "/recipients/r1", expect=404, by="python"),
+    *guarded("DELETE", "remove a recipient", RECIPIENT),
+    write("POST", "revoke a link", invitation(W, 0, "revoke"), leaves=REVOKED),
+    write("POST", "revoke a link, a deadline with a zone", invitation(ZONED, 2, "revoke"), leaves=REVOKED),
+    write("POST", "revoke a revoked link", invitation(W, 1, "revoke"), leaves={}),
+    write("POST", "revoke, a deadline in words", invitation(ODD, 4, "revoke"), by="python", leaves=REVOKED),
+    write("POST", "revoke a link of another package", invitation(ZONED, 0, "revoke"), expect=404, by="python"),
+    write("POST", "revoke, at once", invitation(W, 0, "revoke"), together=4, python_repeats=True, leaves=REVOKED),
+    *guarded("POST", "revoke", invitation(W, 0, "revoke")),
+    write("PUT", "link a bidder", PARTY, body=MINE_CONTACT, leaves=REVOKED),
+    write("PUT", "link a bidder, twice", PARTY, body=MINE_CONTACT, again=200, leaves=REVOKED),
+    write("PUT", "link a bidder, at once", PARTY, body=MINE_CONTACT, together=4, leaves=REVOKED),
+    write("PUT", "link any contact, administrator", PARTY, "admin", body=THEIRS, leaves=REVOKED),
+    write("PUT", "link a contact of somebody else", PARTY, expect=404, body=THEIRS),
+    write("PUT", "link no contact there is", PARTY, expect=404, body={"contact_id": NONE}),
+    write("PUT", "link a resting contact", PARTY, expect=422, body=ASLEEP),
+    write("PUT", "link without a contact", PARTY, expect=422, body={}, by="python"),
+    write("PUT", "link in another package", invitation(ZONED, 0, "party"), expect=404, body=MINE_CONTACT, by="python"),
+    *guarded("PUT", "link", PARTY, MINE_CONTACT),
+    write("DELETE", "unlink a bidder", invitation(W, 3, "party"), leaves=UNLINKED),
+    write("DELETE", "unlink nobody", PARTY, leaves={}),
+    write("DELETE", "unlink, twice", invitation(W, 3, "party"), again=200, leaves=UNLINKED),
+    *guarded("DELETE", "unlink", invitation(W, 3, "party")),
+    write("PUT", "link a bid", BID_PARTY.format(BIDS[0]), body=MINE_CONTACT, leaves={f"UPDATE {T}bid": 1}),
+    write("PUT", "link a bid, somebody else's contact", BID_PARTY.format(BIDS[0]), expect=404, body=THEIRS),
+    write("PUT", "link no bid there is", BID_PARTY.format(NONE), expect=404, body=MINE_CONTACT, by="python"),
+    *guarded("PUT", "link a bid", BID_PARTY.format(BIDS[0]), MINE_CONTACT),
+    write(
+        "DELETE",
+        "unlink a bid",
+        BID_PARTY.format(BIDS[1]),
+        leaves={f"UPDATE {T}bid": 1, "INSERT oe_contacts_party_review": 1},
+    ),
+    write("DELETE", "unlink a bid without a link", BID_PARTY.format(BIDS[0]), leaves={}),
+    *guarded("DELETE", "unlink a bid", BID_PARTY.format(BIDS[1])),
+    write("POST", "answer a question", QUESTION.format(QUESTIONS[0]), body=SAID, leaves=ANSWERED),
+    write("POST", "answer, at once", QUESTION.format(QUESTIONS[0]), body=SAID, together=4, leaves=ANSWERED),
+    write("POST", "answer a published question", QUESTION.format(QUESTIONS[1]), expect=409, body=SAID),
+    write("POST", "answer with blanks", QUESTION.format(QUESTIONS[0]), expect=422, body={"answer": "  "}, by="python"),
+    write("POST", "answer no question", QUESTION.format(NONE), expect=404, body=SAID, by="python"),
+    *guarded("POST", "answer", QUESTION.format(QUESTIONS[0]), SAID),
+    write("DELETE", "delete a round", ROUND.format(W, ROUNDS[0]), expect=204, leaves=DROPPED),
+    write("DELETE", "delete a round, twice", ROUND.format(W, ROUNDS[0]), expect=204, again=404, leaves=DROPPED),
+    write(
+        "DELETE",
+        "delete a round, at once",
+        ROUND.format(W, ROUNDS[0]),
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        python_repeats=True,
+        leaves=DROPPED,
+    ),
+    write("DELETE", "delete a round before the opening", ROUND.format(ZONED, ROUNDS[1]), expect=409),
+    write("DELETE", "delete a round after the opening", ROUND.format(UNSEALED, ROUNDS[2]), expect=204, by="python"),
+    write("DELETE", "delete a round of a decided package", ROUND.format(DECIDED, ROUNDS[3]), expect=409, by="python"),
+    write("DELETE", "delete a round of another package", ROUND.format(W, ROUNDS[3]), expect=404),
+    write("DELETE", "delete no round", ROUND.format(W, NONE), expect=404),
+    write("DELETE", "delete a round, an editor", ROUND.format(W, ROUNDS[0]), "ann", 403),
+    *guarded("DELETE", "delete a round", ROUND.format(W, ROUNDS[0])),
+]

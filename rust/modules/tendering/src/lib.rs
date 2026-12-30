@@ -1,11 +1,13 @@
-//! The main contract tender: the read routes under the tenders API of bid management.
+//! The main contract tender: the routes under the tenders API of bid management.
 //!
 //! The old `/api/v1/tendering` addresses stay with Python. An id that is not a tender package
 //! here goes to Python too, which also answers to the ids of the newer records.
 
 mod analysis;
 mod packages;
+mod write;
 
+use http::Method;
 use oe_core::{Access, Module, Rule, State, ask};
 
 macro_rules! main_contract {
@@ -43,4 +45,87 @@ pub fn module() -> Module {
         )
         .reading(|ctx| packages::questions_page(ctx).map(drop))
         .get("bid_analysis", main_contract!("/bid-analysis/"), of_project, State::On, analysis::report)
+        .write_body(
+            "attach_package_documents",
+            Method::POST,
+            main_contract!("/packages/{package_id}/documents/"),
+            changing("tendering.update"),
+            State::On,
+            write::attach,
+        )
+        .write(
+            "detach_package_document",
+            Method::DELETE,
+            main_contract!("/packages/{package_id}/documents/{link_id}/"),
+            changing("tendering.update"),
+            State::On,
+            write::detach,
+        )
+        .write(
+            "remove_package_recipient",
+            Method::DELETE,
+            main_contract!("/packages/{package_id}/recipients/{recipient_id}"),
+            changing("tendering.distribute"),
+            State::On,
+            write::remove_recipient,
+        )
+        .write(
+            "revoke_bid_invitation",
+            Method::POST,
+            main_contract!("/packages/{package_id}/bid-invitations/{invitation_id}/revoke/"),
+            changing("tendering.distribute"),
+            State::On,
+            write::revoke,
+        )
+        .write_body(
+            "link_invitation_party",
+            Method::PUT,
+            main_contract!("/packages/{package_id}/bid-invitations/{invitation_id}/party/"),
+            changing("tendering.distribute"),
+            State::On,
+            write::link_invitation,
+        )
+        .write(
+            "unlink_invitation_party",
+            Method::DELETE,
+            main_contract!("/packages/{package_id}/bid-invitations/{invitation_id}/party/"),
+            changing("tendering.distribute"),
+            State::On,
+            write::unlink_invitation,
+        )
+        .write_body(
+            "link_bid_party",
+            Method::PUT,
+            main_contract!("/bids/{bid_id}/party/"),
+            changing("tendering.bid.update"),
+            State::On,
+            write::link_bid,
+        )
+        .write(
+            "unlink_bid_party",
+            Method::DELETE,
+            main_contract!("/bids/{bid_id}/party/"),
+            changing("tendering.bid.update"),
+            State::On,
+            write::unlink_bid,
+        )
+        .write_body(
+            "answer_clarification",
+            Method::POST,
+            main_contract!("/packages/{package_id}/clarifications/{clarification_id}/answer/"),
+            changing("tendering.clarification.manage"),
+            State::On,
+            write::answer,
+        )
+        .write(
+            "delete_round",
+            Method::DELETE,
+            main_contract!("/packages/{package_id}/rounds/{round_id}/"),
+            changing("tendering.award"),
+            State::On,
+            write::delete_round,
+        )
 }
+
+const fn changing(permission: &'static str) -> Access {
+    Access::NoProject { permission: Some(permission), reason: "the handler checks the project of the package" }

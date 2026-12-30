@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 use time::{Date, OffsetDateTime, Time, UtcOffset};
 
 /// A stored JSON object that both sides write alike.
-fn object(text: &str) -> Result<Map<String, Value>, Stop> {
+pub(crate) fn object(text: &str) -> Result<Map<String, Value>, Stop> {
     match serde_json::from_str::<Value>(text) {
         Ok(Value::Object(fields)) if fields.values().all(stored::alike) => Ok(fields),
         _ => Err(Stop::Forward("a stored value of another shape")),
@@ -18,7 +18,7 @@ fn object(text: &str) -> Result<Map<String, Value>, Stop> {
 
 /// A sealed deadline as a UTC instant. It needs a clock time and an offset; a text that has
 /// both in another spelling is left to Python.
-fn sealed_deadline(text: Option<&str>) -> Result<Option<String>, Stop> {
+pub(crate) fn sealed_deadline(text: Option<&str>) -> Result<Option<String>, Stop> {
     let raw = text.unwrap_or_default().trim().to_uppercase();
     let zoned = raw.split_once('T').is_some_and(|(_, clock)| clock.ends_with('Z') || clock.contains(['+', '-']));
     if !zoned || !raw.contains(':') {
@@ -313,8 +313,8 @@ pub(crate) async fn excerpts(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(sqlx::FromRow)]
-struct Asked {
-    id: String,
+pub(crate) struct Asked {
+    pub(crate) id: String,
     package_id: String,
     number: i32,
     question: String,
@@ -329,7 +329,7 @@ struct Asked {
 }
 
 #[derive(Serialize)]
-struct Clarification {
+pub(crate) struct Clarification {
     id: String,
     package_id: String,
     number: i32,
@@ -345,7 +345,7 @@ struct Clarification {
     days_before_closing: Option<i64>,
 }
 
-const QUESTIONS: &str = concat!(
+pub(crate) const QUESTIONS: &str = concat!(
     "SELECT c.id, c.package_id, c.number, c.question, c.answer, c.status, c.recipient_id, c.asked_by_email, ",
     moment!("c.asked_at"),
     " AS asked_at, ",
@@ -360,7 +360,7 @@ pub(crate) fn questions_page(ctx: &Ctx) -> Result<PageQuery, Stop> {
 }
 
 /// The day a package closes, from the first ten characters of its deadline.
-fn closing_day(deadline: Option<&str>) -> Result<Option<Date>, Stop> {
+pub(crate) fn closing_day(deadline: Option<&str>) -> Result<Option<Date>, Stop> {
     let head: String = py_strip(deadline.unwrap_or_default()).chars().take(10).collect();
     if !head.bytes().any(|b| b.is_ascii_digit()) {
         return Ok(None);
@@ -376,6 +376,31 @@ struct Questions {
     limit: i64,
 }
 
+/// A question as the buyer sees it, with the days it left the bidders before closing.
+pub(crate) fn shown(row: Asked, close: Option<Date>, today: Date) -> Result<Clarification, Stop> {
+    // The instant is written in UTC, so it starts with the day Python counts from.
+    let answered = row.answered_at.as_deref().map(|at| at.get(..10).and_then(day));
+    let reference = match answered {
+        None => today,
+        Some(day) => day.ok_or(Stop::Forward("an answer date out of range"))?,
+    };
+    Ok(Clarification {
+        id: id(row.id)?,
+        package_id: id(row.package_id)?,
+        number: row.number,
+        question: row.question,
+        answer: row.answer,
+        status: row.status,
+        recipient_id: row.recipient_id,
+        asked_by_email: row.asked_by_email,
+        asked_at: row.asked_at,
+        answered_at: row.answered_at,
+        published_at: row.published_at,
+        addendum_id: row.addendum_id,
+        days_before_closing: close.map(|close| (close - reference).whole_days()),
+    })
+}
+
 pub(crate) async fn clarifications(ctx: Ctx, user: Principal) -> Outcome {
     let page = questions_page(&ctx)?;
     let package = opened(&ctx, &user).await?;
@@ -384,29 +409,7 @@ pub(crate) async fn clarifications(ctx: Ctx, user: Principal) -> Outcome {
     let total = rows.len();
     let today = OffsetDateTime::now_utc().date();
     let shown = rows.into_iter().skip(usize::try_from(page.offset).unwrap_or(usize::MAX));
-    let items = shown.take(usize::try_from(page.limit).unwrap_or_default()).map(|row| {
-        // The instant is written in UTC, so it starts with the day Python counts from.
-        let answered = row.answered_at.as_deref().map(|at| at.get(..10).and_then(day));
-        let reference = match answered {
-            None => today,
-            Some(day) => day.ok_or(Stop::Forward("an answer date out of range"))?,
-        };
-        Ok(Clarification {
-            id: id(row.id)?,
-            package_id: id(row.package_id)?,
-            number: row.number,
-            question: row.question,
-            answer: row.answer,
-            status: row.status,
-            recipient_id: row.recipient_id,
-            asked_by_email: row.asked_by_email,
-            asked_at: row.asked_at,
-            answered_at: row.answered_at,
-            published_at: row.published_at,
-            addendum_id: row.addendum_id,
-            days_before_closing: close.map(|close| (close - reference).whole_days()),
-        })
-    });
+    let items = shown.take(usize::try_from(page.limit).unwrap_or_default()).map(|row| self::shown(row, close, today));
     let items = items.collect::<Result<_, Stop>>()?;
     Reply::json(&Questions { items, total, offset: page.offset, limit: page.limit })
 }
