@@ -1,4 +1,4 @@
-//! BI dashboards: the saved reports, their schedules and the saved filters a caller may see.
+//! BI dashboards: the KPI definitions, dashboards, saved reports, schedules and filters a caller sees.
 //! Anything that computes a figure stays in Python.
 
 use oe_core::{
@@ -12,7 +12,13 @@ use sqlx::{FromRow, postgres::PgRow};
 pub fn module() -> Module {
     let reports_of = Access::Permission("bi.report.read");
     let filters_of = Access::Permission("bi.filter.read");
+    let kpis_of = Access::Permission("bi.kpi.read");
+    let dashboards_of = Access::Permission("bi.dashboard.read");
     Module::new("bi_dashboards")
+        .get("kpis", "/api/v1/bi-dashboards/kpis", kpis_of, State::On, kpis)
+        .reading(|ctx| named(ctx).map(drop))
+        .get("dashboards", "/api/v1/bi-dashboards/dashboards", dashboards_of, State::On, dashboards)
+        .reading(|ctx| named(ctx).map(drop))
         .get("reports", "/api/v1/bi-dashboards/reports", reports_of, State::On, reports)
         .reading(|ctx| named(ctx).map(drop))
         .get("schedules", "/api/v1/bi-dashboards/report-schedules", reports_of, State::On, schedules)
@@ -25,6 +31,67 @@ pub fn module() -> Module {
 fn named(ctx: &Ctx) -> Result<Option<&str>, Stop> {
     ask::id(ctx, "project_id")
 }
+
+#[derive(Serialize, FromRow)]
+struct Kpi {
+    id: Id,
+    code: String,
+    name: String,
+    description: String,
+    formula_ref: String,
+    source_modules: Stored<Vec<String>>,
+    unit: String,
+    target_default: Option<String>,
+    aggregation: String,
+    category: String,
+    is_system: bool,
+    spec_json: Stored<Record>,
+    project_id: Option<Id>,
+    scope: String,
+    created_at: String,
+    updated_at: String,
+}
+
+#[derive(Serialize, FromRow)]
+struct Dashboard {
+    id: Id,
+    name: String,
+    description: String,
+    owner_user_id: Option<Id>,
+    scope: String,
+    role_ref: Option<String>,
+    project_id: Option<Id>,
+    layout_json: Stored<Record>,
+    is_default: bool,
+    refresh_interval_seconds: i32,
+    cross_filter_enabled: bool,
+    created_at: String,
+    updated_at: String,
+}
+
+/// $1 the category or nothing, $2 the project or nothing. Every definition is listed.
+const KPIS: &str = concat!(
+    "SELECT k.id, k.code, k.name, k.description, k.formula_ref, k.source_modules::text AS source_modules, k.unit, ",
+    "k.target_default::text AS target_default, k.aggregation, k.category, k.is_system, ",
+    "k.spec_json::text AS spec_json, k.project_id, k.scope, ",
+    moment!("k.created_at"),
+    " AS created_at, ",
+    moment!("k.updated_at"),
+    " AS updated_at FROM oe_bi_dashboards_kpi_definition k WHERE ($1::text IS NULL OR k.category = $1) ",
+    "AND ($2::text IS NULL OR k.project_id = $2 OR k.project_id IS NULL) ORDER BY k.code"
+);
+
+/// $1 the caller, $2 the project or nothing.
+const DASHBOARDS: &str = concat!(
+    "SELECT d.id, d.name, d.description, d.owner_user_id, d.scope, d.role_ref, d.project_id, ",
+    "d.layout_json::text AS layout_json, d.is_default, d.refresh_interval_seconds, d.cross_filter_enabled, ",
+    moment!("d.created_at"),
+    " AS created_at, ",
+    moment!("d.updated_at"),
+    " AS updated_at FROM oe_bi_dashboards_dashboard d ",
+    "WHERE (d.owner_user_id = $1 OR d.scope IN ('global', 'role')) ",
+    "AND ($2::text IS NULL OR d.project_id = $2 OR d.project_id IS NULL) ORDER BY d.scope, d.name"
+);
 
 #[derive(Serialize, FromRow)]
 struct Report {
@@ -135,6 +202,17 @@ where
 {
     let project = opened(ctx, user).await?;
     sqlx::query_as(query).bind(&user.id).bind(project).fetch_all(&ctx.pool).await.map_err(failed)
+}
+
+async fn kpis(ctx: Ctx, user: Principal) -> Outcome {
+    let project = opened(&ctx, &user).await?;
+    let rows: Vec<Kpi> =
+        sqlx::query_as(KPIS).bind(ctx.query("category")).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&rows)
+}
+
+async fn dashboards(ctx: Ctx, user: Principal) -> Outcome {
+    Reply::json(&listed::<Dashboard>(&ctx, &user, DASHBOARDS).await?)
 }
 
 async fn reports(ctx: Ctx, user: Principal) -> Outcome {
