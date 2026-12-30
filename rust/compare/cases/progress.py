@@ -214,6 +214,6 @@ CASES += [
 EMPTY = [Case(f"no {path}", of(path), check=size(0)) for path in ("entries/", "plan/")]
 BASE = {
     "/api/v1/progress/entries/{entry_id}": ENTRY_AT.format(ENTRIES[0]),
-    "/api/v1/progress/position/{position_id}/summary": of(SUMMARY.format(ITEM.format(1)), project="archived"),
+    "/api/v1/progress/position/{position_id}/summary": of(SUMMARY.format(ITEM.format(1))),
 }
 QUERY = {"/api/v1/progress/zones/entries": ZONES}
