@@ -257,6 +257,8 @@ macro_rules! schedules {
     };
 }
 
+pub(crate) const SCHEDULE: &str = schedules!("id = $1");
+
 /// All of one machine, or the active ones of the fleet. Python names no order, so neither does this.
 async fn schedules(ctx: Ctx, _: Principal) -> Outcome {
     let rows = match ask::id(&ctx, "equipment_id")? {
@@ -355,7 +357,6 @@ macro_rules! rentals {
         )
     };
 }
-use rentals;
 
 const RENTAL: &str = concat!(rentals!(), "r.id = $1");
 const RENTALS: &str = concat!(rentals!(), "r.project_id = ");
