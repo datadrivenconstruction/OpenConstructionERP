@@ -17,7 +17,7 @@ FRAMEWORKS = "/api/v1/stakeholders/frameworks"
 CHANGES = FRAMEWORKS + "/{}/diff"
 OWN = "ca7a0005-0000-4000-8000-00000000000{}"
 BASE = {
-    FRAMEWORKS + "/{catalogue_id}/diff": CHANGES.format(OWN.format(1)) + "?from=1&to=2",
+    FRAMEWORKS + "/{catalogue_id}/diff": FRAMEWORKS,
     FRAMEWORKS + "/shipped/{framework_id}": FRAMEWORKS + "/shipped/neutral",
 }
 ROOT = "/api/v1/stakeholders/projects/"

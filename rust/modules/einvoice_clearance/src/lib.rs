@@ -21,7 +21,6 @@ pub fn module() -> Module {
         reason: "a registration belongs to the installation, not to a project",
     };
     Module::new("einvoice_clearance")
-        .shipped("get_meta", "/api/v1/einvoice-clearance/meta", any)
         .get("profiles", "/api/v1/einvoice-clearance/profiles/", any, State::On, profiles)
         .reading(|ctx| Wanted::read(ctx).map(drop))
         .get("profile", "/api/v1/einvoice-clearance/profiles/{profile_id}", registration, State::On, profile)
