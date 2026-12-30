@@ -1,9 +1,12 @@
-//! The 5D cost model as it was stored: company accounts, the curves of a project, its accounts and cost lines.
+//! The 5D cost model as it was stored: company accounts, the curves of a project, its accounts and cost lines,
+//! and the plain changes of them.
 
 mod order;
+mod write;
 
 use std::collections::{HashMap, HashSet};
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment,
     num::{Num, Plain, float_of, sure},
@@ -18,7 +21,7 @@ const READ: &str = "costmodel.read";
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    Module::new("costmodel")
+    writes(Module::new("costmodel"))
         .get(
             "list_company_accounts",
             "/api/v1/costmodel/company-accounts/",
@@ -38,6 +41,53 @@ pub fn module() -> Module {
         )
         .get("list_cost_lines", "/api/v1/costmodel/projects/{project_id}/spine/lines/", project, State::On, cost_lines)
         .reading(|ctx| Wanted::read(ctx).map(drop))
+}
+
+fn writes(module: Module) -> Module {
+    let of_row =
+        Access::NoProject { permission: Some("costmodel.write"), reason: "the handler checks the project of the row" };
+    let manage = Access::Project { permission: Some("costmodel.manage"), rule: Rule::Shared };
+    module
+        .write_body(
+            "update_cost_line",
+            Method::PATCH,
+            "/api/v1/costmodel/spine/lines/{line_id}",
+            of_row,
+            State::On,
+            write::update_cost_line,
+        )
+        .write_body(
+            "update_control_account",
+            Method::PATCH,
+            "/api/v1/costmodel/spine/accounts/{account_id}",
+            of_row,
+            State::On,
+            write::update_control_account,
+        )
+        .write(
+            "delete_code_list",
+            Method::DELETE,
+            "/api/v1/costmodel/projects/{project_id}/code-lists/{key}/",
+            manage,
+            State::On,
+            write::delete_code_list,
+        )
+        .write(
+            "clear_cost_line_forecast",
+            Method::DELETE,
+            "/api/v1/costmodel/cost-control/lines/{line_id}/forecast/",
+            of_row,
+            State::On,
+            write::clear_cost_line_forecast,
+        )
+        .write(
+            "clear_cost_line_method",
+            Method::DELETE,
+            "/api/v1/costmodel/cost-control/lines/{line_id}/method/",
+            of_row,
+            State::On,
+            write::clear_cost_line_method,
+        )
 }
 
 #[derive(FromRow, Serialize)]

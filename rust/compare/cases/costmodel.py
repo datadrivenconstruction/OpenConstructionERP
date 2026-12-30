@@ -22,7 +22,8 @@ START = datetime(2026, 3, 1, tzinfo=UTC)
 
 TABLES = [
     "oe_costmodel_company_account", "oe_costmodel_cash_flow", "oe_costmodel_snapshot",
-    "oe_costmodel_control_account", "oe_costmodel_cost_line",
+    "oe_costmodel_control_account", "oe_costmodel_cost_line", "oe_costmodel_forecast_override",
+    "oe_costmodel_forecast_method", "oe_costmodel_code_list",
 ]  # fmt: skip
 
 
@@ -95,6 +96,15 @@ async def arrive(world: World) -> None:
             metadata=json.dumps({"k": [1.5]}), created_at=START + timedelta(minutes=at),
         )  # fmt: skip
     await world.fill("oe_costmodel_cost_line", id=OTHER_LINE, project_id=foreign, code="F", description="Beton")
+    for project, line in ((APART, ID.format(200)), (foreign, OTHER_LINE)):
+        for closed in (START, None):
+            await world.fill(
+                "oe_costmodel_forecast_override", project_id=project, cost_line_id=line, amount=Decimal("10"),
+                reason="Nachtrag", closed_at=closed,
+            )  # fmt: skip
+        await world.fill("oe_costmodel_forecast_method", project_id=project, cost_line_id=line, method="manual")
+        for key in ("eigen", "din276"):
+            await world.fill("oe_costmodel_code_list", project_id=project, key=key, name=key)
 
 
 async def leave(world: World) -> None:
@@ -161,3 +171,127 @@ CASES = [
 
 def found(body: Any, wanted: tuple[str, ...]) -> bool:
     return {row["code"] for row in body} == set(wanted)
+
+
+LINE = "/api/v1/costmodel/spine/lines/"
+ACCOUNT = "/api/v1/costmodel/spine/accounts/"
+CONTROL = "/api/v1/costmodel/cost-control/lines/"
+LISTS = f"{PROJECT}code-lists/"
+ONE_LINE, ONE_ACCOUNT = f"{LINE}{ID.format(200)}", f"{ACCOUNT}{ID.format(100)}"
+RECORDS = {
+    f"PATCH {LINE}{{line_id}}": True,
+    f"PATCH {ACCOUNT}{{account_id}}": True,
+    f"DELETE {CONTROL}{{line_id}}/forecast/": True,
+    f"DELETE {CONTROL}{{line_id}}/method/": True,
+}
+BASE = {
+    f"PATCH {LINE}{{line_id}}": ONE_LINE,
+    f"PATCH {ACCOUNT}{{account_id}}": ONE_ACCOUNT,
+    f"DELETE {CONTROL}{{line_id}}/forecast/": f"{CONTROL}{ID.format(200)}/forecast/",
+    f"DELETE {CONTROL}{{line_id}}/method/": f"{CONTROL}{ID.format(200)}/method/",
+    f"DELETE {LISTS}{{key}}/": of(LISTS) + "eigen/",
+}
+BODY = {f"PATCH {LINE}{{line_id}}": {"code": "N"}, f"PATCH {ACCOUNT}{{account_id}}": {"name": "neu"}}
+GERMAN = {"Accept-Language": "de"}
+
+
+def line(name: str, body: dict[str, Any], expect: int = 200, path: str = ONE_LINE, **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_costmodel_cost_line": 1} if expect == 200 else {})
+    return Case(f"line: {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def account(name: str, body: dict[str, Any], expect: int = 200, rows: int = 1, **how: Any) -> Case:
+    path = how.pop("path", ONE_ACCOUNT)
+    how.setdefault("leaves", {"UPDATE oe_costmodel_control_account": rows} if expect == 200 else {})
+    return Case(f"account: {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def drop(name: str, path: str, table: str, expect: int = 204, kind: str = "DELETE", **how: Any) -> Case:
+    how.setdefault("leaves", {f"{kind} oe_costmodel_{table}": 1} if expect == 204 else {})
+    return Case(f"remove: {name}", path, method="DELETE", expect=expect, **how)
+
+
+_EVERY_LINE = {
+    "code": " N-1 ",
+    "description": "Wand Ü",
+    "unit": None,
+    "source": "manual",
+    "boq_position_id": None,
+    "boq_id": ID.format(701),
+    "control_account_id": ID.format(101),
+    "estimate_quantity": "1.50",
+    "estimate_unit_rate": 0.1,
+    "estimate_amount": "123456789012.1234567",
+    "currency": "CHF",
+    "status": "closed",
+    "metadata": {"z": 1, "k": None},
+}
+
+CASES += [
+    line("every field", _EVERY_LINE),
+    line("its own code", {"code": "B_1"}),
+    line("nothing sent", {}, leaves={}),
+    line("no account", {"control_account_id": None}),
+    line("a taken code", {"code": "A"}, 409),
+    line("a taken code, German", {"code": "A"}, 409, headers=GERMAN),
+    line("an account of another project", {"control_account_id": ID.format(199)}, 400),
+    line("an unknown account", {"control_account_id": ID.format(555)}, 400),
+    line("a code that is null", {"code": None}, 0, by="python", leaves={}),
+    line("an amount that is null", {"estimate_amount": None}, 0, by="python", leaves={}),
+    line("an amount too large", {"estimate_amount": "1" + "0" * 22}, 422, by="python"),
+    line("no number", {"estimate_quantity": "n/a"}, 422, by="python"),
+    line("changed twice", {"status": "x"}, again=200, leaves={"UPDATE oe_costmodel_cost_line": 2}),
+    line("unknown", {}, 404, f"{LINE}{ID.format(555)}"),
+    line("of a project of someone else", {}, 404, f"{LINE}{OTHER_LINE}"),
+    line("by a viewer", {"status": "x"}, 403, who="viewer", by="python"),
+    account(
+        "every field",
+        {
+            "code": " 2.11 ",
+            "name": "Neu",
+            "title": " Nord ",
+            "status": "closed",
+            "classification_standard": "nrm",
+            "sort_order": -3,
+            "own_amount": "7.5",
+            "is_leaf_postable": False,
+            "metadata": {"c": 1},
+        },
+    ),  # fmt: skip
+    account("a whole amount", {"own_amount": 5}, check=lambda body: body["own_amount"] == "5"),
+    account("nulls that are dropped", {"own_amount": None, "is_leaf_postable": None}, leaves={}),
+    account("nothing sent", {}, leaves={}),
+    account("under another", {"parent_id": ID.format(101)}, rows=2),
+    account("to the top", {"parent_id": None}, path=f"{ACCOUNT}{ID.format(103)}", rows=2),
+    account("the same parent", {"parent_id": ID.format(101)}, path=f"{ACCOUNT}{ID.format(103)}"),
+    account("its own parent", {"parent_id": ID.format(100)}, 400),
+    account("a parent below it", {"parent_id": ID.format(106)}, 400, path=f"{ACCOUNT}{ID.format(101)}"),
+    account("a parent of another project", {"parent_id": ID.format(199)}, 400),
+    account("a taken code", {"code": "9"}, 409),
+    account("three places", {"own_amount": "1.005"}, 422, by="python"),
+    account("too large", {"own_amount": "10000000000000000"}, 422, by="python"),
+    account("a name that is null", {"name": None}, 0, by="python", leaves={}),
+    account("changed twice", {"name": "x"}, again=200, leaves={"UPDATE oe_costmodel_control_account": 2}),
+    account("unknown", {}, 404, path=f"{ACCOUNT}{ID.format(555)}"),
+    account("of a project of someone else", {}, 404, path=f"{ACCOUNT}{ID.format(199)}"),
+    account("by a viewer", {}, 403, who="viewer", by="python"),
+    drop("a code list", of(LISTS) + "eigen/", "code_list", who="manager"),
+    drop("a list in use", of(LISTS) + "din276/", "code_list", 409, who="manager"),
+    drop("an unknown list", of(LISTS) + "nothing/", "code_list", 404, who="manager"),
+    drop("a list of a project of someone else", of(LISTS, "foreign") + "eigen/", "code_list", 404, who="manager"),
+    drop("a list by a viewer", of(LISTS) + "eigen/", "code_list", 403, who="viewer", by="python"),
+    drop("a list twice", of(LISTS) + "eigen/", "code_list", who="manager", again=404),
+    *(
+        case
+        for tail, table, kind in (("forecast", "forecast_override", "UPDATE"), ("method", "forecast_method", "DELETE"))
+        for by in ("rust" if tail == "forecast" else "python",)
+        for case in (
+            drop(f"a {tail}", f"{CONTROL}{ID.format(200)}/{tail}/", table, kind=kind),
+            drop(f"a {tail} twice", f"{CONTROL}{ID.format(200)}/{tail}/", table, kind=kind, again=404),
+            drop(f"no {tail}", f"{CONTROL}{ID.format(201)}/{tail}/", table, 404, by=by),
+            drop(f"a {tail} of an unknown line", f"{CONTROL}{ID.format(555)}/{tail}/", table, 404),
+            drop(f"a {tail} of someone else", f"{CONTROL}{OTHER_LINE}/{tail}/", table, 404),
+            drop(f"a {tail} by a viewer", f"{CONTROL}{ID.format(200)}/{tail}/", table, 403, who="viewer", by="python"),
+        )
+    ),
+]
