@@ -1173,16 +1173,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "oe-mod-central_purchasing"
-version = "0.1.0"
-dependencies = [
- "oe-core",
- "serde",
- "serde_json",
- "sqlx",
-]
-
-[[package]]
 name = "oe-mod-certified_payroll"
 version = "0.1.0"
 dependencies = [
@@ -2678,7 +2668,6 @@ dependencies = [
  "oe-mod-cases",
  "oe-mod-catalog",
  "oe-mod-cde",
- "oe-mod-central_purchasing",
  "oe-mod-certified_payroll",
  "oe-mod-changeorders",
  "oe-mod-claims_evidence",

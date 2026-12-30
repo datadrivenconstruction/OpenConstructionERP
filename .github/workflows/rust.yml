@@ -72,7 +72,6 @@ on:
       - "backend/app/modules/cases/**"
       - "backend/app/modules/catalog/**"
       - "backend/app/modules/cde/**"
-      - "backend/app/modules/central_purchasing/**"
       - "backend/app/modules/certified_payroll/**"
       - "backend/app/modules/changeorders/**"
       - "backend/app/modules/changeorders/models.py"
