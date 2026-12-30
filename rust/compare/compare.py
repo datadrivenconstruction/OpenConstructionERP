@@ -61,6 +61,7 @@ from kit import (  # noqa: E402
     role_cases,
     standard_cases,
 )
+from shared import Shared  # noqa: E402
 from writes import Watch, left, not_delivered  # noqa: E402
 
 from app.core.jwt_keys import key_id_for_secret  # noqa: E402
@@ -773,11 +774,19 @@ async def compare(args: argparse.Namespace) -> int:
                         await run.case(name, case)
                 clock.lap("cases without rows")
             bare = await project_rows(world)
+            # A quick run leaves out the modules a seed could disturb, so all case files are read here.
+            named = case_files(everything)[0]
+            shared = Shared(db, world.projects["shared"], {name: file.TABLES for name, file in named.items()})
+            await shared.start()
             for name, file in files.items():
                 await put_back(world, bare)
                 try:
                     await file.seed(world)
                     run.projects[name] = await project_rows(world)
+                    strays = await shared.added(name)
+                    extra += strays
+                    for text in strays:
+                        print(f"FAILED  {text}", flush=True)
                 except Exception as exc:
                     fault(name, "seed", exc)
                 clock.lap(f"{name}: seed")

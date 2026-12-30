@@ -74,6 +74,10 @@ Start Python on a database whose name contains `compare` (it is emptied), with `
 
     python rust/compare/compare.py --python http://127.0.0.1:8000 --server rust/target/debug/oe-server
 
+All modules share one database and the project `shared`. A seed that adds rows there to a table of
+another module changes what that module's cases count: put them into another project. The run fails
+on such rows unless `rust/compare/shared_rows.txt` records them.
+
 `--scale 100000` seeds more rows. A difference that is meant to be there is an `Intended` with a
 reason and the fields it may show in; the run fails on any other, when an intended one is gone,
 and when a route that is on is slower than Python at the median. A write runs on both servers on the

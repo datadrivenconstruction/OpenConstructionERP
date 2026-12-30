@@ -1,0 +1,1 @@
+# module table rows: what a seed adds to the project shared in a table of another module's cases, and does no harm.
