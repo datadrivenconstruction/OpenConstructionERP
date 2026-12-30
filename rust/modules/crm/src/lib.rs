@@ -2,7 +2,13 @@
 //!
 //! Lists end their order in the id: equal names or times would else change places between pages.
 
-use oe_core::{Ctx, Module, Outcome, Principal, Reply, Stop, ask::Select, stored::failed};
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
+    ask::Select,
+    moment,
+    stored::{Id, failed},
+};
+use serde::Serialize;
 
 mod generated;
 
@@ -13,13 +19,31 @@ use generated::{
 
 #[must_use]
 pub fn module() -> Module {
+    let record = Access::NoProject { permission: Some("crm.read"), reason: "the record belongs to no project" };
     generated::declare(Module::new("crm"))
+        .get("get_activity", "/api/v1/crm/activities/{activity_id}", record, State::On, get_activity)
+        .get("get_opportunity", "/api/v1/crm/opportunities/{opportunity_id}", record, State::On, get_opportunity)
+        .get(
+            "opportunity_history",
+            "/api/v1/crm/opportunities/{opportunity_id}/history",
+            record,
+            State::On,
+            opportunity_history,
+        )
 }
 
 const ACCOUNTS: &str = concat!("SELECT ", account_response!(), "FROM oe_crm_account t");
 const ACCOUNT: &str = concat!("SELECT ", account_response!(), "FROM oe_crm_account t WHERE t.id = $1");
 const ACTIVITIES: &str = concat!("SELECT ", activity_response!(), "FROM oe_crm_activity t");
 const OPPORTUNITIES: &str = concat!("SELECT ", opportunity_response!(), "FROM oe_crm_opportunity t");
+const ACTIVITY: &str = concat!("SELECT ", activity_response!(), "FROM oe_crm_activity t WHERE t.id = $1");
+const OPPORTUNITY: &str = concat!("SELECT ", opportunity_response!(), "FROM oe_crm_opportunity t WHERE t.id = $1");
+const HISTORY: &str = concat!(
+    "SELECT t.id, t.opportunity_id, t.from_stage_id, t.to_stage_id, t.changed_at, t.changed_by, \
+     t.duration_in_previous_seconds, ",
+    moment!("t.created_at"),
+    " AS created_at FROM oe_crm_opportunity_stage_history t WHERE t.opportunity_id = $1 ORDER BY t.created_at"
+);
 const REASONS: &str =
     concat!("SELECT ", win_loss_reason_response!(), "FROM oe_crm_win_loss_reason t ORDER BY t.code, t.id");
 
@@ -77,5 +101,35 @@ async fn list_opportunities(ctx: Ctx, _: Principal) -> Outcome {
 
 async fn list_reasons(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<WinLossReasonResponse> = sqlx::query_as(REASONS).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&rows)
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct StageChange {
+    id: Id,
+    opportunity_id: Id,
+    from_stage_id: Option<Id>,
+    to_stage_id: Id,
+    changed_at: Option<String>,
+    changed_by: Option<Id>,
+    duration_in_previous_seconds: Option<i32>,
+    created_at: String,
+}
+
+async fn get_activity(ctx: Ctx, _: Principal) -> Outcome {
+    let row: Option<ActivityResponse> =
+        sqlx::query_as(ACTIVITY).bind(ctx.id("activity_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&row.ok_or(Stop::Forward("no such activity"))?)
+}
+
+async fn get_opportunity(ctx: Ctx, _: Principal) -> Outcome {
+    let row: Option<OpportunityResponse> =
+        sqlx::query_as(OPPORTUNITY).bind(ctx.id("opportunity_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&row.ok_or(Stop::Forward("no such deal"))?)
+}
+
+async fn opportunity_history(ctx: Ctx, _: Principal) -> Outcome {
+    let rows: Vec<StageChange> =
+        sqlx::query_as(HISTORY).bind(ctx.id("opportunity_id")?).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&rows)
 }
