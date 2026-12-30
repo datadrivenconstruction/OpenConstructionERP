@@ -77,7 +77,7 @@ SHAPES = {
 }
 GENERATED_ID = re.compile(r"\b[0-9a-f]{16}\b")
 #: How Python writes the moment of an answer. It leaves out a fraction of zero.
-MOMENT = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{6})?\+00:00"
+MOMENT = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{6})?(?:Z|\+00:00)"
 DEFAULT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "identity", "User-Agent": "compare"}
 
 # In MB, for a server that shares a machine of 3 GB with Python and PostgreSQL.

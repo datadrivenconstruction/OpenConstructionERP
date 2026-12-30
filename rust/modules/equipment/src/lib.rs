@@ -56,7 +56,13 @@ pub fn module() -> Module {
         )
         .reading(|ctx| ask::required(ask::id(ctx, "equipment_id")?).map(drop))
         .get("get_catalogue", "/api/v1/equipment/rate-catalogues/{catalogue_id}/", machine, State::On, rates::detail)
-        .get("list_devices", "/api/v1/equipment/telematics/devices/", fleet, State::On, devices::list)
+        .get(
+            "list_devices",
+            "/api/v1/equipment/telematics/devices/",
+            Access::NoProject { permission: Some(READ), reason: "the handler checks a named project" },
+            State::On,
+            devices::list,
+        )
         .reading(|ctx| devices::Asked::read(ctx).map(drop))
 }
 

@@ -9,8 +9,10 @@ AGREED, MOC = "oe_variations_order", "oe_moc_entry"
 TABLES = [ORDER, AGREED, REQUEST, NOTICE, MOC]
 API = "/api/v1/change-intelligence/projects/"
 BOARD, PLAN = "/cycle-time", "/coordination"
-MOMENTS = {API + name + BOARD: "as_of" for name in ("{shared}", "{foreign}")}
+MOMENTS = {API + name + BOARD: "as_of" for name in ("{shared}", "{own}", "{company}", "{foreign}", "{archived}")}
 APART = "7c2e0000-0000-4000-8a77-000000000001"
+#: The one row outside the project apart, taken away by its id.
+ELSEWHERE = "7c2e0000-0000-4000-8a77-0000000000f1"
 
 
 async def seed(world: World) -> None:
@@ -19,8 +21,7 @@ async def seed(world: World) -> None:
 
 async def leave(world: World) -> None:
     await world.clear_apart(APART, *TABLES)
-    for table in TABLES:
-        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["foreign"])
+    await world.db.execute(f"DELETE FROM {ORDER} WHERE id = $1", ELSEWHERE)
 
 
 async def arrive(world: World) -> None:
@@ -40,6 +41,7 @@ async def arrive(world: World) -> None:
         created = datetime.now(UTC) - timedelta(days=40 - number * 3, hours=7)
         await world.fill(
             table,
+            **({"id": ELSEWHERE} if project == "foreign" else {}),
             project_id=APART if project == "shared" else world.projects[project],
             code=code,
             title=title,

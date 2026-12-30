@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, Intended, World
+from kit import Case, Intended, Reader, World
 
 TABLES = ["oe_job_run", "oe_cost_item_usage", "oe_regional_indices", "oe_costs_item", "oe_costs_catalog"]
 COSTS = "/api/v1/costs"
@@ -183,6 +183,8 @@ async def details(world: World, catalogs: dict[str, str]) -> None:
 
 
 JOB = f"{COSTS}/import/pricelist/jobs/"
+#: A job is read by the one who started it, administrators included.
+READERS = {JOB + "{job_id}": Reader(("ann",), refused=404, admin=False)}
 
 
 async def jobs(world: World) -> None:
