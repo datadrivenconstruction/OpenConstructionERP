@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import uuid
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy import func, select
@@ -697,8 +698,8 @@ async def list_groups(
     session: SessionDep,
     current_user_id: CurrentUserId,
     status: str | None = None,
-    limit: int = 200,
-    offset: int = 0,
+    limit: Annotated[int, Query(ge=0)] = 200,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> schemas.GroupListResponse:
     await _assert_session_access(session, session_id, current_user_id)
     try:
