@@ -1375,6 +1375,8 @@ def hash_document(doc: Any) -> str:
 
 def render_printout(seal: EstimateSeal) -> bytes:
     """A plain calculation printout: header, fingerprint, positions with resources and the markup stack."""
+    from xml.sax.saxutils import escape
+
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import mm
@@ -1398,7 +1400,7 @@ def render_printout(seal: EstimateSeal) -> bytes:
         title=seal.label,
     )
     story: list[Any] = [
-        Paragraph(seal.label, styles["Heading2"]),
+        Paragraph(escape(seal.label), styles["Heading2"]),
         Paragraph(f"SHA-256: {seal.content_hash}", styles["Code"]),
         Paragraph(f"Sealed at (UTC): {_aware(seal.sealed_at).isoformat()}", styles["Normal"]),
         Spacer(1, 4 * mm),
@@ -1413,6 +1415,6 @@ def render_printout(seal: EstimateSeal) -> bytes:
     story.append(table)
     story.append(Spacer(1, 4 * mm))
     for m in (seal.payload or {}).get("markups") or []:
-        story.append(Paragraph(f"{m['name']}: {m['percentage']} % ({m['apply_to']})", styles["Normal"]))
+        story.append(Paragraph(escape(f"{m['name']}: {m['percentage']} % ({m['apply_to']})"), styles["Normal"]))
     doc.build(story)
     return buf.getvalue()

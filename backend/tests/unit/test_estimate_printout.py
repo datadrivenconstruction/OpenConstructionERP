@@ -12,3 +12,7 @@ def _seal(label: str) -> SimpleNamespace:
 
 def test_the_printout_renders() -> None:
     assert render_printout(_seal("Main contract")).startswith(b"%PDF")  # type: ignore[arg-type]
+
+
+def test_a_label_with_angle_brackets_renders() -> None:
+    assert render_printout(_seal("Stage <b> & finishes")).startswith(b"%PDF")  # type: ignore[arg-type]
