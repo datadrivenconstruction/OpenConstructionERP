@@ -44,10 +44,11 @@ async def seed(world: World) -> None:
             updated_at=START,
             user_id=world.people[who],
             project_id=None if minutes else world.projects["shared"],
+            # No event of the other modules may be delivered to these.
             integration_type=kind,
             name="Büro " + str(minutes),
             config=json.dumps(config),
-            events=json.dumps(["*"]),
+            events=json.dumps(["nothing.happens"]),
             is_active=True,
             metadata="{}",
         )

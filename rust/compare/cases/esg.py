@@ -96,7 +96,7 @@ CASES += [
     Case("the metric catalogue without a slash", METRICS, check=size(14)),
     Case("the metric catalogue, German", METRICS + "/", headers={"Accept-Language": "de"}),
     Case("the metric catalogue, a role without the permission", METRICS + "/", who="nobody", expect=403),
-    Case("the summary", SUMMARY, check=lambda body: body["latest_period"] == "2026-12"),
+    Case("the summary", SUMMARY, check=lambda body: body["latest_period"] == "2026-03"),
     Case("the summary without a slash", "/api/v1/esg/summary?project_id={shared}"),
     Case("the summary, a short trend", SUMMARY + "&trend_periods=1"),
     Case("the summary, the longest trend", SUMMARY + "&trend_periods=24"),

@@ -32,9 +32,6 @@ macro_rules! isoformat {
 
 #[derive(Serialize, FromRow)]
 struct Distribution {
-    id: Id,
-    created_at: String,
-    updated_at: String,
     project_id: Id,
     recipient_list_id: Option<Id>,
     recipient_role_id: Option<Id>,
@@ -48,6 +45,9 @@ struct Distribution {
     copies_paper: i32,
     ack_required: bool,
     active: bool,
+    id: Id,
+    created_at: String,
+    updated_at: String,
 }
 
 const RULES: &str = concat!(
