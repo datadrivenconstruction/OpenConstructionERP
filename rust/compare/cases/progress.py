@@ -81,6 +81,10 @@ READINGS = [
 ]
 
 
+def own_positions(body: dict) -> int:
+    return sum(item["boq_position_id"].startswith(ITEM[:-4]) for item in body["items"])
+
+
 async def measured(world: World) -> None:
     project = world.projects["archived"]
     await world.add(BOQ, id=BILL, project_id=project, name="Progress", description="", status="draft", metadata="{}")
@@ -204,9 +208,10 @@ CASES += [
     Case("variance without a bill", of("quantity-variance/"), check=lambda body: body["positions"] == []),
     Case("variance, a role that is none", of("quantity-variance/"), who="nobody", expect=403),
     Case("variance of a foreign project", of("quantity-variance/", project="foreign"), who="stranger", expect=404),
-    figures("positions", "positions/", check=items(10, 10)),
-    figures("positions, a page", "positions/", "&limit=3&offset=2", check=items(3, 10)),
-    figures("positions behind the last", "positions/", "&offset=40", check=items(0, 10)),
+    # Other modules add bills to the same project in a joint run, so only the own positions are counted.
+    figures("positions", "positions/", check=lambda body: own_positions(body) == 10),
+    figures("positions, a page", "positions/", "&limit=3&offset=2", check=lambda body: len(body["items"]) == 3),
+    figures("positions behind the last", "positions/", "&offset=4000", check=lambda body: body["items"] == []),
     Case("positions, too many", of("positions/", "&limit=5001"), expect=422, by="python"),
     Case("positions, a role that is none", of("positions/"), who="nobody", expect=403),
     Case("positions of a foreign project", of("positions/", project="foreign"), who="stranger", expect=404),
