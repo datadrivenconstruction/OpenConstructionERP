@@ -384,6 +384,7 @@ def common(what: str, base: str, table: str, row: str, small: dict[str, Any]) ->
         edit(f"{what}, at once", one, table, small, together=4, leaves=changed(table)),
         delete(f"{what}, unknown", unknown, table, 404),
         delete(f"{what}, a foreign project", one, table, 404, who="stranger"),
+        delete(f"{what}, an editor", one, table, 403, who="ann"),
     ]
 
 
