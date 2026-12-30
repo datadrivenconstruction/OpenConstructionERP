@@ -6,7 +6,6 @@
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
-    text,
 };
 use serde::Serialize;
 use serde_json::Value;

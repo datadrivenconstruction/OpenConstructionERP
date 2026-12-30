@@ -172,7 +172,7 @@ async fn areas(ctx: Ctx, user: Principal) -> Outcome {
     .map_err(failed)?;
     let mut rows: Vec<Area> = sqlx::query_as(
         "SELECT id, code, name, area_kind, geometry::text AS geometry, frame, area_m2, area_m2_declared, \
-                effective_m2, geo_overlay_id, takt_location_id, owner_party \
+                coalesce(area_m2, area_m2_declared) AS effective_m2, geo_overlay_id, takt_location_id, owner_party \
            FROM oe_site_logistics_area WHERE project_id = $1 ORDER BY code",
     )
     .bind(project)
