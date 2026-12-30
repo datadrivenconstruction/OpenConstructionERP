@@ -241,9 +241,24 @@ def differences(
         bodies = [without_moment(body, *fields) for body in bodies]
     if without_new:
         bodies = [plain(body.decode()).encode() for plain, body in zip(without_new, bodies, strict=True)]
+    if case.unordered:
+        bodies = [as_sets(body) for body in bodies]
     if bodies[0] != bodies[1]:
         found += [("body", text) for text in body_differences(*bodies)]
     return found
+
+
+def as_sets(body: bytes) -> bytes:
+    """The body with every list in one order."""
+
+    def ordered(value: object) -> object:
+        if isinstance(value, dict):
+            return {key: ordered(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return sorted((ordered(item) for item in value), key=lambda item: json.dumps(item, sort_keys=True))
+        return value
+
+    return json.dumps(ordered(json.loads(body))).encode()
 
 
 def expectations(case: Case, response: httpx.Response) -> list[str]:

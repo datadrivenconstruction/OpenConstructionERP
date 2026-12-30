@@ -8,7 +8,7 @@ use sqlx::FromRow;
 const UNSURE: Stop = Stop::Forward("Python reads this value");
 
 /// `service._REGION_CURRENCY_FALLBACK`.
-const CURRENCIES: &[(&str, &str)] = &[
+pub(crate) const CURRENCIES: &[(&str, &str)] = &[
     ("DE_BERLIN", "EUR"),
     ("DE_MUNICH", "EUR"),
     ("AT_VIENNA", "EUR"),
@@ -84,7 +84,7 @@ const CURRENCIES: &[(&str, &str)] = &[
 
 /// A stored price as `Decimal(value)` reads it: nothing for an empty one, and left to Python in
 /// any spelling it would write back another way.
-fn price(text: &str) -> Result<Decimal, Stop> {
+pub(crate) fn price(text: &str) -> Result<Decimal, Stop> {
     if text.is_empty() {
         return Ok(Decimal::ZERO);
     }
