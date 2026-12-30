@@ -256,7 +256,7 @@ pub async fn price_intelligence(ctx: Ctx, user: Principal) -> Outcome {
     .map_err(failed)?;
     let currency = dominant.as_deref().map_or("", |name| {
         let name = oe_core::text::py_strip(name).to_uppercase();
-        CURRENCIES.iter().find(|(key, _)| *key == name).map_or("", |(_, currency)| currency)
+        CURRENCIES.iter().find(|(key, _)| *key == name).map_or("", |&(_, currency)| currency)
     });
     let usage: i64 = sqlx::query_scalar(concat!(
         "SELECT count(DISTINCT e.cost_item_id)",

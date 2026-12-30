@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 from generated.reporting import CASES as WRITTEN
 from generated.reporting import ROWS
@@ -59,4 +60,78 @@ CASES = [
     Case("scheduled, owner of two", SCHEDULED, who="lead", check=lambda b: len(b) == 3),
     Case("scheduled, administrator", SCHEDULED, who="admin", check=lambda b: len(b) == 6),
     Case("scheduled, no token", SCHEDULED, who=None, expect=401),
+]
+
+
+APART = "8a6f0000-0000-4000-8000-000000000940"
+VENDOR = "8a6f0000-0000-4000-8000-{:012}"
+RETAINAGE = "/api/v1/reporting/po-retainage-reconciliation/"
+YEAR = "&period_start=2026-01-01&period_end=2026-12-31"
+QUERY = {RETAINAGE: YEAR}
+HELD = RETAINAGE + "?project_id={retain}"
+
+
+async def arrive(world: World) -> None:
+    """Purchase orders in a project apart, and the vendors they name."""
+    await world.project_apart(APART)
+    del world.objects["shared"]
+    world.objects["retain"] = APART
+    names: list[dict[str, str | None]] = [
+        {"company_name": "  Stahl GmbH  ", "first_name": "Eva"},
+        {"company_name": "  ", "first_name": " Jo ", "last_name": "Li "},
+        {"legal_name": "Beton AG"},
+        {"primary_email": " a@example.test "},
+    ]
+    for at, name in enumerate(names):
+        await world.fill("oe_contacts_contact", id=VENDOR.format(at + 941), contact_type="supplier", **name)
+    orders = (
+        ("2026-03-01", "1000.00", "5.00", "0", "EUR", 0),
+        ("2026-03-02", "333.333", "2.50", "100", "EUR", 1),
+        ("2026-04-01", "80", "10.00", "8.0000", "CHF", 2),
+        ("2026-04-02", "0", "10.00", "5", "CHF", 3),
+        ("2026-05-01", "12.345", "3.33", "", "", None),
+        ("2027-01-01", "500", "5.00", "0", "EUR", 0),
+        ("2026-06-01", "500", "0.00", "0", "EUR", 0),
+        (None, "500", "5.00", "0", "EUR", 0),
+    )
+    for at, (issued, total, percent, released, currency, vendor) in enumerate(orders):
+        await world.fill(
+            "oe_procurement_po",
+            project_id=APART,
+            po_number=f"PO-{at}",
+            po_type="standard",
+            status="issued",
+            issue_date=issued,
+            amount_total=total,
+            retention_percent=Decimal(percent),
+            retainage_released_amount=released,
+            currency_code=currency,
+            vendor_contact_id=None if vendor is None else VENDOR.format(vendor + 941),
+        )
+
+
+async def leave(world: World) -> None:
+    world.objects.pop("retain", None)
+    await world.clear_apart(APART, "oe_procurement_po")
+    for at in range(4):
+        await world.db.execute("DELETE FROM oe_contacts_contact WHERE id = $1", VENDOR.format(at + 941))
+
+
+CASES += [
+    Case(
+        "retainage of a year",
+        HELD + YEAR,
+        check=lambda b: len(b["po_rows"]) == 5 and b["summary"]["mixed_currency"] is True,
+    ),
+    Case(
+        "retainage of one currency",
+        HELD + "&period_start=2026-03-01&period_end=2026-03-31",
+        check=lambda b: b["summary"]["currency"] == "EUR" and b["po_rows"][0]["vendor_name"] == "Stahl GmbH",
+    ),
+    Case("retainage of an empty period", HELD + "&period_start=2025-01-01&period_end=2025-01-31"),
+    Case("retainage, one day", HELD + "&period_start=2026-04-01&period_end=2026-04-01"),
+    Case("retainage of a project of others", HELD + YEAR, who="stranger", expect=404),
+    Case("retainage, inverted period", HELD + "&period_start=2026-02-01&period_end=2026-01-01", expect=422, by="python"),
+    Case("retainage, no such day", HELD + "&period_start=2026-02-30&period_end=2026-03-01", expect=422, by="python"),
+    Case("retainage, no period", HELD, expect=422, by="python"),
 ]
