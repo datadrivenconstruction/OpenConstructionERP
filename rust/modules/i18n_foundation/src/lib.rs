@@ -232,7 +232,7 @@ async fn countries(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 async fn country(ctx: Ctx, _: Principal) -> Outcome {
-    let code = ctx.text("iso_code")?.to_uppercase();
+    let code = ctx.word("iso_code")?.to_uppercase();
     let row: Option<Country> = sqlx::query_as(countries!("WHERE t.iso_code = $1"))
         .bind(code)
         .fetch_optional(&ctx.pool)
@@ -286,7 +286,7 @@ fn awaiting_confirmation(metadata: &Record) -> bool {
 }
 
 async fn active_taxes(ctx: Ctx, _: Principal) -> Outcome {
-    let code = ctx.text("country_code")?.to_uppercase();
+    let code = ctx.word("country_code")?.to_uppercase();
     let mut rows: Vec<Tax> = sqlx::query_as(taxes!(
         "WHERE t.country_code = $1 \
          AND (t.effective_from IS NULL OR t.effective_from <= to_char(current_date, 'YYYY-MM-DD')) \
