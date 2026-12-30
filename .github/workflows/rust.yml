@@ -88,6 +88,7 @@ on:
       - "backend/app/modules/hse_advanced/**"
       - "backend/app/modules/i18n_foundation/**"
       - "backend/app/modules/inspections/**"
+      - "backend/app/modules/integrations/**"
       - "backend/app/modules/legal_entities/access.py"
       - "backend/app/modules/measurement_book/**"
       - "backend/app/modules/meetings/**"
