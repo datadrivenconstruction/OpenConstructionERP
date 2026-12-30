@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop, ask,
+    Ctx, Db, Outcome, Principal, Reply, Stop, ask,
     json::truthy,
     num::{Num, float_of, sure},
     stored::failed,
@@ -11,7 +11,7 @@ use oe_core::{
 };
 use serde::{Serialize, Serializer};
 use serde_json::{Map, Value};
-use sqlx::{FromRow, PgPool};
+use sqlx::FromRow;
 use time::{Date, OffsetDateTime};
 
 /// Without an order, like Python: the breakdowns name what is found in the order of the rows.
@@ -179,7 +179,7 @@ fn rate(cases: u32, per: u32, hours: f64) -> Result<Option<f64>, Stop> {
     if hours > 0.0 { cents(f64::from(cases) * f64::from(per) / hours).map(Some) } else { Ok(None) }
 }
 
-async fn load(pool: &PgPool, project: &str) -> Result<(Vec<Incident>, Vec<Observation>), Stop> {
+async fn load(pool: &Db, project: &str) -> Result<(Vec<Incident>, Vec<Observation>), Stop> {
     let incidents = sqlx::query_as(INCIDENTS).bind(project).fetch_all(pool).await.map_err(failed)?;
     let observations = sqlx::query_as(OBSERVATIONS).bind(project).fetch_all(pool).await.map_err(failed)?;
     Ok((incidents, observations))

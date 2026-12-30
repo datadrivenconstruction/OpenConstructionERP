@@ -6,12 +6,12 @@ use std::{
 };
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop,
+    Ctx, Db, Outcome, Principal, Reply, Stop,
     num::Num,
     stored::{Id, failed},
 };
 use serde::Serialize;
-use sqlx::{FromRow, PgPool};
+use sqlx::FromRow;
 
 const POSITIONS: &str = "\
     SELECT p.id, p.boq_id, b.name AS boq_name, p.parent_id, p.ordinal, p.description, p.unit, \
@@ -161,7 +161,7 @@ fn lines(positions: Vec<Position>, sections: &[Section], entries: &[Entry]) -> R
     Ok(lines)
 }
 
-async fn load(pool: &PgPool, project: &str) -> Result<(Vec<Line>, Vec<Entry>), Stop> {
+async fn load(pool: &Db, project: &str) -> Result<(Vec<Line>, Vec<Entry>), Stop> {
     let sections: Vec<Section> = sqlx::query_as(SECTIONS).bind(project).fetch_all(pool).await.map_err(failed)?;
     let positions = sqlx::query_as(POSITIONS).bind(project).fetch_all(pool).await.map_err(failed)?;
     let entries: Vec<Entry> = sqlx::query_as(ENTRIES).bind(project).fetch_all(pool).await.map_err(failed)?;

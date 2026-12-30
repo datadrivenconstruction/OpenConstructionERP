@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment,
+    Access, Ctx, Db, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment,
     num::Num,
     projects,
     stored::{Id, failed},
@@ -12,7 +12,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::{FromRow, PgPool};
+use sqlx::FromRow;
 
 const PERMISSION: Option<&str> = Some("survey.read");
 const UNWRITTEN: Stop = Stop::Forward("a survey could not be written");
@@ -199,7 +199,7 @@ fn findings(survey: &Survey, pile: &Pile, locale: &str) -> Result<Vec<Finding>, 
     Ok(found)
 }
 
-async fn shown(pool: &PgPool, piles: Vec<Pile>, locale: &str, detail: bool) -> Result<Vec<Shown>, Stop> {
+async fn shown(pool: &Db, piles: Vec<Pile>, locale: &str, detail: bool) -> Result<Vec<Shown>, Stop> {
     let ids: Vec<&str> = piles.iter().map(|pile| pile.id.0.as_str()).collect();
     let surveys: Vec<Survey> = sqlx::query_as(SURVEYS).bind(&ids).fetch_all(pool).await.map_err(failed)?;
     let adjustments: Vec<Adjustment> = sqlx::query_as(ADJUSTMENTS).bind(&ids).fetch_all(pool).await.map_err(failed)?;
