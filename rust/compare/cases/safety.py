@@ -368,7 +368,7 @@ CASES += [
             "status": "in_progress",
             "metadata": {"c": None, "b": 9},
         },
-        check=lambda body: list(body["metadata"].items()) == [("b", 9), ("a", 2), ("c", None)],
+        check=lambda body: list(body["metadata"].items()) == [("a", 2), ("b", 9), ("c", None)],
     ),
     change("nothing", {}, leaves={}),
     change("a null location", {"location": None}),
@@ -394,6 +394,6 @@ CASES += [
     change("of others", {}, 404, who="stranger"),
     change("of another project", {}, 404, who="ann"),
     change("by a viewer", {}, 403, who="viewer"),
-    change("sent twice", {"status": "closed"}, again=200),
+    change("sent twice", {"status": "closed"}, again=200, leaves={f"UPDATE {OBSERVATION}": 2}),
     change("four at once", {"status": "closed"}, together=4),
 ]

@@ -24,9 +24,19 @@ fn done(change: Change, reply: Reply) -> Written {
     )
 }
 
-/// The definition of one field, as Python stores it.
-fn definition(value: &Value) -> Option<Value> {
-    field(value.as_object()?)
+/// One field with all its defaults, and with the keys that were sent only. A new template stores the
+/// first, a changed one the second.
+struct Definition {
+    full: Record,
+    sent: Record,
+}
+
+fn definition(value: &Value) -> Option<Definition> {
+    let raw = value.as_object()?;
+    let Value::Object(full) = field(raw)? else { return None };
+    let mut sent = full.clone();
+    sent.retain(|key, _| raw.contains_key(key));
+    Some(Definition { full, sent })
 }
 
 /// The fields a user writes. The outer `Option` says whether a field was sent, the inner one is its `null`.
@@ -34,7 +44,7 @@ pub struct Draft {
     name: Option<Option<String>>,
     description: Option<Option<String>>,
     report_type: Option<Option<String>>,
-    fields: Option<Option<Vec<Value>>>,
+    fields: Option<Option<Vec<Definition>>>,
     is_active: Option<Option<bool>>,
     metadata: Option<Option<Record>>,
 }
@@ -68,10 +78,6 @@ fn given<T>(sent: Option<Option<T>>, default: T) -> Result<T, Stop> {
     sent.map_or(Ok(default), |value| value.ok_or(Stop::Forward("a null Python refuses")))
 }
 
-fn records(values: Vec<Value>) -> Vec<Record> {
-    values.into_iter().filter_map(|value| if let Value::Object(fields) = value { Some(fields) } else { None }).collect()
-}
-
 fn text_of(fields: &[Record]) -> String {
     dumps(&Value::Array(fields.iter().cloned().map(Value::Object).collect()))
 }
@@ -85,7 +91,7 @@ pub async fn create_template(_: Ctx, user: Principal, new: New, mut change: Chan
         name: draft.name.flatten().ok_or(Stop::Forward("a template without a name"))?,
         description: draft.description.flatten(),
         report_type: given(draft.report_type, "daily".into())?,
-        fields: Stored(records(given(draft.fields, Vec::new())?)),
+        fields: Stored(given(draft.fields, Vec::new())?.into_iter().map(|definition| definition.full).collect()),
         is_active: given(draft.is_active, true)?,
         is_builtin: false,
         created_by: Some(user.id),
@@ -146,7 +152,7 @@ pub async fn update_template(ctx: Ctx, user: Principal, draft: Draft, mut change
         update.put("report_type", template.report_type.clone(), "");
     }
     if let Some(fields) = draft.fields {
-        template.fields.0 = records(fields.ok_or_else(null)?);
+        template.fields.0 = fields.ok_or_else(null)?.into_iter().map(|definition| definition.sent).collect();
         update.put("fields", text_of(&template.fields.0), "::text::json");
     }
     if let Some(is_active) = draft.is_active {
