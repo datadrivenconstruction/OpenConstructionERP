@@ -2867,7 +2867,6 @@ dependencies = [
  "oe-core",
  "serde",
  "sqlx",
- "oe-core",
 ]
 
 [[package]]
