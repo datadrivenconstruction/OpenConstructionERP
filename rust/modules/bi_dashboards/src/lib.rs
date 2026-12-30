@@ -1,6 +1,8 @@
 //! BI dashboards: the KPI definitions, dashboards, saved reports, schedules and filters a caller sees.
 //! Anything that computes a figure stays in Python.
 
+mod figures;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -27,6 +29,37 @@ pub fn module() -> Module {
         .reading(|ctx| named(ctx).map(drop))
         .get("saved_filters", "/api/v1/bi-dashboards/saved-filters", filters_of, State::On, filters)
         .reading(|ctx| named(ctx).map(drop))
+        .get(
+            "list_alerts",
+            "/api/v1/bi-dashboards/alerts",
+            Access::Permission("bi.alert.read"),
+            State::On,
+            figures::alerts,
+        )
+        .get("kpi_history", "/api/v1/bi-dashboards/kpis/{code}/history", kpis_of, State::On, figures::history)
+        .reading(|ctx| figures::History::read(ctx).map(drop))
+        .get(
+            "list_benchmark_sets",
+            "/api/v1/bi-dashboards/performance/benchmark-sets",
+            Access::Permission("bi.kpi.read"),
+            State::On,
+            figures::benchmark_sets,
+        )
+        .reading(|ctx| figures::page(ctx).map(drop))
+        .get(
+            "get_benchmark_set",
+            "/api/v1/bi-dashboards/performance/benchmark-sets/{set_id}",
+            Access::NoProject { permission: Some("bi.kpi.read"), reason: "a set belongs to a person, not a project" },
+            State::On,
+            figures::benchmark_set,
+        )
+        .get(
+            "performance_cohort_options",
+            "/api/v1/bi-dashboards/performance/cohort-options",
+            Access::Permission("bi.kpi.read"),
+            State::On,
+            figures::cohort_options,
+        )
 }
 
 /// The project in the query, if one is named.
