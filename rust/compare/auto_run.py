@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
 import re
 import sys
 import time
@@ -155,9 +156,24 @@ async def trace(send: Sender, request: auto_cases.Request, log: Path | None) -> 
         file.seek(before)
         told = file.read().decode("utf-8", "replace")
     frames = re.findall(r'File "[^"]*?(backend[\\/]app[\\/][^"]+)", line (\d+), in (\w+)', told)
-    errors = re.findall(r"^((?:[\w.]+\.)?\w*(?:Error|Exception|Invalid\w*|Exit|Warning)\b.*)$", told, re.MULTILINE)
+    errors = list(re.finditer(r"^(?:[\w.]+\.)?\w*(?:Error|Exception|Invalid\w*|Exit)\b.*$", told, re.MULTILINE))
     where = f"{frames[-1][0]}:{frames[-1][1]} {frames[-1][2]}" if frames else ""
-    return {"error": (errors[-1] if errors else told.strip()[-200:])[:240], "where": where}
+    # The lines after it name the field and the value, for a validation error.
+    said = told[errors[-1].start() :].split("\n")[:7] if errors else [told.strip()[-200:]]
+    return {"error": " | ".join(line.strip() for line in said)[:600], "where": where}
+
+
+async def without_generated(db: asyncpg.Connection) -> None:
+    """Remove every generated row, to tell a fault of the demo from one that needs such a row."""
+    await db.execute("SET session_replication_role = replica")
+    tables = await db.fetch(
+        "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'id'"
+    )
+    for row in tables:
+        try:
+            await db.execute(f'DELETE FROM "{row["table_name"]}" WHERE id::text LIKE $1', f"{GENERATED}%")  # noqa: S608
+        except asyncpg.PostgresError as exc:
+            print(f"rows left in {row['table_name']}: {exc}", file=sys.stderr)
 
 
 def reason(route: auto_cases.Route, found: auto_cases.Found, statuses: Counter[int]) -> str:
@@ -173,6 +189,7 @@ def reason(route: auto_cases.Route, found: auto_cases.Found, statuses: Counter[i
 
 
 async def sweep(args: argparse.Namespace, base: Any) -> int:
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     started = time.monotonic()
     world = await world_of(database())
     every = auto_cases.routes()
@@ -213,8 +230,11 @@ async def sweep(args: argparse.Namespace, base: Any) -> int:
         for path, request in broken.items():
             fault = await trace(send, request, log)
             fault |= {"route": path, "request": request.path, "case": request.name}
-            fault["generated_rows"] = GENERATED in request.path
             faults.append(fault)
+        await without_generated(world.db)
+        for fault, request in zip(faults, broken.values(), strict=True):
+            answer = await send(request)
+            fault["on_demo_alone"] = answer is not None and answer.status_code == 500
 
     routes = []
     for route in wanted:
@@ -250,12 +270,14 @@ async def sweep(args: argparse.Namespace, base: Any) -> int:
 
 async def against(args: argparse.Namespace, base: ModuleType) -> int:
     """`compare.py --auto`: the generated requests of the ported routes, sent to Python and to Rust."""
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     world = await world_of(database())
     ported = [route for route in base.every_route(args.server) if route["method"] == "GET"]
     every = auto_cases.routes()
     wanted = [r for r in every if any(r.matches(route["path"]) for route in ported)]
     off = [route for route in ported if route["state"] == "off"]
-    on = ",".join(f"{route['module']}.{route['name']}" for route in off)
+    # The writes as well: the start waits until every route oe-server owns is answered by it.
+    on = ",".join(f"{r['module']}.{r['name']}" for r in base.every_route(args.server) if r["state"] == "off")
     if lost := [route["path"] for route in ported if not any(r.matches(route["path"]) for r in every)]:
         print(f"not among the Python routes, so without generated requests: {lost}")
     process, address = await base.start(args.server, args.python, on)
