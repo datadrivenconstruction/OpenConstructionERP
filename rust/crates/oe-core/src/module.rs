@@ -283,7 +283,7 @@ impl Module {
                 let whole = |data: &[u8]| Some((data.to_vec(), data.len()));
                 let body = ctx.settings.registries.load(&ctx.state, file, whole)?;
                 let body = body.ok_or(Stop::Forward("an answer Python does not export"))?;
-                Ok(Reply { status: StatusCode::OK, body: body.to_vec() })
+                Ok(Reply { status: StatusCode::OK, body: body.to_vec(), typed: true, headers: Vec::new() })
             }
         })
     }

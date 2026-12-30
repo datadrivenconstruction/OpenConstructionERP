@@ -66,6 +66,7 @@ pub fn module() -> Module {
 
 const fn checked(permission: &'static str) -> Access {
     Access::NoProject { permission: Some(permission), reason: "the handler checks the project of the house" }
+}
 
 #[derive(Serialize, FromRow)]
 struct House {
