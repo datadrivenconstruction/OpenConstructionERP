@@ -1,6 +1,8 @@
 //! Back-charges of a project and how one is shared out. The database does the decimal
 //! arithmetic; its rounding of a `numeric` is half away from zero, as Python rounds here.
 
+mod summaries;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     stored::{Id, Record, Stored, failed},
@@ -28,6 +30,34 @@ pub fn module() -> Module {
             of_project,
             State::On,
             apportionment,
+        )
+        .get(
+            "recovery_ledger",
+            "/api/v1/cost-recovery/projects/{project_id}/recovery-ledger",
+            of_project,
+            State::On,
+            summaries::ledger,
+        )
+        .get(
+            "recovery_performance",
+            "/api/v1/cost-recovery/projects/{project_id}/recovery-performance",
+            of_project,
+            State::On,
+            summaries::performance,
+        )
+        .get(
+            "pending_backcharges",
+            "/api/v1/cost-recovery/projects/{project_id}/pending-backcharges",
+            of_project,
+            State::On,
+            summaries::pending,
+        )
+        .get(
+            "portfolio_performance",
+            "/api/v1/cost-recovery/recovery-performance",
+            Access::Permission(READ),
+            State::On,
+            summaries::portfolio,
         )
 }
 
