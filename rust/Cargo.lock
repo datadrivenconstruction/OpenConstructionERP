@@ -1252,6 +1252,7 @@ dependencies = [
 name = "oe-mod-certified_payroll"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1660,6 +1661,7 @@ dependencies = [
 name = "oe-mod-eac"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

@@ -1,7 +1,8 @@
 //! The cutting jobs of a project, the plans computed for them, what a plan would write and the
 //! cut lists as they are edited.
 //!
-/! The imports and the exports stay with Python.
+//! The imports and the exports stay with Python.
+
 use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,

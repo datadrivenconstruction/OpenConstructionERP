@@ -2,6 +2,7 @@
 //! tenant, which is the caller, `eac/router.py`. The list of block graphs carries a total
 //! in a header, and the comparison of two runs is computed, so those stay in Python.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, json, moment, projects,
     stored::{Id, alike, failed},
@@ -12,6 +13,7 @@ use sqlx::{FromRow, Postgres, QueryBuilder};
 
 mod aliases;
 mod graph;
+mod write;
 
 const MISSING: Stop = Stop::Forward("Python translates this refusal");
 const KINDS: [&str; 5] = ["boq", "validation", "clash_matrix", "schedule_link", "mixed"];
@@ -20,6 +22,8 @@ const MODES: [&str; 4] = ["aggregate", "boolean", "clash", "issue"];
 #[must_use]
 pub fn module() -> Module {
     let read = Access::NoProject { permission: Some("eac.read"), reason: "the rows are the caller's own tenant" };
+    let author = Access::NoProject { permission: Some("eac.write"), reason: "the handler checks the project sent" };
+    let remove = Access::NoProject { permission: Some("eac.delete"), reason: "the rows are the caller's own tenant" };
     Module::new("eac")
         .get("list_rules", "/api/v1/eac/rules", read, State::On, rules)
         .get("get_rule", "/api/v1/eac/rules/{rule_id}", read, State::On, rule)
@@ -33,6 +37,34 @@ pub fn module() -> Module {
         .get("list_aliases_route", "/api/v1/eac/aliases", read, State::On, aliases::list)
         .get("get_alias_route", "/api/v1/eac/aliases/{alias_id}", read, State::On, aliases::one)
         .get("get_alias_usages_route", "/api/v1/eac/aliases/{alias_id}/usages", read, State::On, aliases::usages)
+        .write_body("create_rule", Method::POST, "/api/v1/eac/rules", author, State::On, write::create_rule)
+        .write_body("update_rule", Method::PUT, "/api/v1/eac/rules/{rule_id}", author, State::On, write::update_rule)
+        .write("delete_rule", Method::DELETE, "/api/v1/eac/rules/{rule_id}", remove, State::On, write::delete_rule)
+        .write_body("create_ruleset", Method::POST, "/api/v1/eac/rulesets", author, State::On, write::create_ruleset)
+        .write_body(
+            "update_ruleset",
+            Method::PUT,
+            "/api/v1/eac/rulesets/{ruleset_id}",
+            author,
+            State::On,
+            write::update_ruleset,
+        )
+        .write(
+            "delete_ruleset",
+            Method::DELETE,
+            "/api/v1/eac/rulesets/{ruleset_id}",
+            remove,
+            State::On,
+            write::delete_ruleset,
+        )
+        .write(
+            "delete_block_graph",
+            Method::DELETE,
+            "/api/v1/eac/graphs/{graph_id}",
+            remove,
+            State::On,
+            write::delete_block_graph,
+        )
 }
 
 /// The page asked for, with the bounds of the route.

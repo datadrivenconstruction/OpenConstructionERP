@@ -2,19 +2,27 @@
 //! classification of each worker and the certified weeks. The form stays with Python, and so does
 //! a draft week, whose lines are derived from the payroll.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgExecutor};
+
+mod write;
 
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some("certified_payroll.read"), rule: Rule::Shared };
     let row = Access::NoProject {
         permission: Some("certified_payroll.read"),
+        reason: "the handler checks the project of the record",
+    };
+    let writes = Access::Project { permission: Some("certified_payroll.manage"), rule: Rule::Shared };
+    let changes = Access::NoProject {
+        permission: Some("certified_payroll.manage"),
         reason: "the handler checks the project of the record",
     };
     Module::new("certified_payroll")
@@ -41,6 +49,62 @@ pub fn module() -> Module {
         )
         .get("list_weeks", "/api/v1/certified-payroll/projects/{project_id}/weeks/", project, State::On, weeks)
         .get("get_week", "/api/v1/certified-payroll/weeks/{week_id}", row, State::On, week)
+        .write_body(
+            "create_determination",
+            Method::POST,
+            "/api/v1/certified-payroll/projects/{project_id}/determinations/",
+            writes,
+            State::On,
+            write::create_determination,
+        )
+        .write_body(
+            "update_determination",
+            Method::PATCH,
+            "/api/v1/certified-payroll/determinations/{determination_id}",
+            changes,
+            State::On,
+            write::update_determination,
+        )
+        .write(
+            "delete_determination",
+            Method::DELETE,
+            "/api/v1/certified-payroll/determinations/{determination_id}",
+            changes,
+            State::On,
+            write::delete_determination,
+        )
+        .write_body(
+            "add_classification",
+            Method::POST,
+            "/api/v1/certified-payroll/determinations/{determination_id}/classifications/",
+            changes,
+            State::On,
+            write::add_classification,
+        )
+        .write_body(
+            "create_assignment",
+            Method::POST,
+            "/api/v1/certified-payroll/projects/{project_id}/assignments/",
+            writes,
+            State::On,
+            write::create_assignment,
+        )
+        .write_body(
+            "update_assignment",
+            Method::PATCH,
+            "/api/v1/certified-payroll/assignments/{assignment_id}",
+            changes,
+            State::On,
+            write::update_assignment,
+        )
+        .write(
+            "delete_assignment",
+            Method::DELETE,
+            "/api/v1/certified-payroll/assignments/{assignment_id}",
+            changes,
+            State::On,
+            write::delete_assignment,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -217,7 +281,7 @@ fn window(ctx: &Ctx, usual: i64) -> Result<(i64, i64), Stop> {
     Ok((offset, ask::whole(ctx, "limit", 1, 500)?.unwrap_or(usual)))
 }
 
-async fn classify(ctx: &Ctx, rows: &mut [Determination]) -> Result<(), Stop> {
+async fn classify<'e>(db: impl PgExecutor<'e>, rows: &mut [Determination]) -> Result<(), Stop> {
     let ids: Vec<&str> = rows.iter().map(|row| row.id.0.as_str()).collect();
     // The relationship of Python names no order either.
     let found: Vec<Classification> = sqlx::query_as(concat!(
@@ -229,7 +293,7 @@ async fn classify(ctx: &Ctx, rows: &mut [Determination]) -> Result<(), Stop> {
         " AS updated_at FROM oe_certpay_classification t WHERE t.determination_id = ANY($1)"
     ))
     .bind(ids)
-    .fetch_all(&ctx.pool)
+    .fetch_all(db)
     .await
     .map_err(failed)?;
     for classification in found {
@@ -253,7 +317,7 @@ async fn determinations(ctx: Ctx, _: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    classify(&ctx, &mut rows).await?;
+    classify(&ctx.pool, &mut rows).await?;
     Reply::json(&rows)
 }
 
@@ -266,7 +330,7 @@ async fn determination(ctx: Ctx, user: Principal) -> Outcome {
             .map_err(failed)?;
     let mut row = row.ok_or(Stop::Forward("no such determination"))?;
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
-    classify(&ctx, std::slice::from_mut(&mut row)).await?;
+    classify(&ctx.pool, std::slice::from_mut(&mut row)).await?;
     Reply::json(&row)
 }
 

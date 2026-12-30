@@ -1,4 +1,5 @@
-"""The rule engine: rules, rulesets, runs and their results, and the parameter aliases."""
+"""The rule engine: rules, rulesets, runs and their results, the parameter aliases, and the writes
+on rules, rulesets and block graphs."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -7,11 +8,12 @@ from decimal import Decimal as D
 from kit import UNKNOWN, Case, World
 
 TABLES = [
+    "oe_eac_run_result_item",
+    "oe_eac_run",
+    "oe_eac_rule_version",
     "oe_eac_block_connection",
     "oe_eac_block",
     "oe_eac_block_graph",
-    "oe_eac_run_result_item",
-    "oe_eac_run",
     "oe_eac_rule",
     "oe_eac_ruleset",
     "oe_eac_alias_synonyms",
@@ -153,6 +155,7 @@ async def seed(world: World) -> None:
             tenant_id=ann,
             **{"pass": passed},
         )
+    await own(world, rules[0])
     world.objects.update(
         eac_rule=rules[0],
         eac_bare_rule=rules[1],
@@ -213,6 +216,91 @@ async def graphs(world: World) -> None:
         target_slot_id="in",
         data_type="predicate",
     )
+async def own(world: World, anns_rule: str) -> None:
+    """A version of ann's rule, and what a manager, who removes, owns: a ruleset with a rule and a
+    run, a graph with a block and a wire, and a graph of ann's."""
+    manager = world.people["manager"]
+    await world.add(
+        "oe_eac_rule_version",
+        rule_id=anns_rule,
+        version_number=1,
+        definition_json="{}",
+        tenant_id=world.people["ann"],
+    )
+    ruleset = await world.add(
+        "oe_eac_ruleset",
+        name="Zum Löschen",
+        kind="mixed",
+        is_template=False,
+        is_public_in_marketplace=False,
+        tags="[]",
+        tenant_id=manager,
+        created_at=at(9),
+        updated_at=at(9),
+    )
+    rule = await world.add(
+        "oe_eac_rule",
+        ruleset_id=ruleset,
+        name="Eigene",
+        output_mode="boolean",
+        definition_json="{}",
+        tags="[]",
+        version=1,
+        is_active=True,
+        tenant_id=manager,
+        created_at=at(9),
+        updated_at=at(9),
+    )
+    await world.add("oe_eac_rule_version", rule_id=rule, version_number=1, definition_json="{}", tenant_id=manager)
+    await world.add(
+        "oe_eac_run",
+        ruleset_id=ruleset,
+        tenant_id=manager,
+        status="pending",
+        triggered_by="manual",
+        elements_evaluated=0,
+        elements_matched=0,
+        error_count=0,
+    )
+    graphs = []
+    for tenant in (manager, world.people["ann"]):
+        graphs.append(
+            await world.add(
+                "oe_eac_block_graph",
+                name="Netz",
+                output_mode="boolean",
+                revision=1,
+                validation_status="pending",
+                validation_findings="[]",
+                tags="[]",
+                tenant_id=tenant,
+            )
+        )
+    await world.add(
+        "oe_eac_block",
+        graph_id=graphs[0],
+        client_id="a",
+        ordinal=0,
+        kind="input",
+        color="grey",
+        title="",
+        position_x=0.0,
+        position_y=0.0,
+        slots="[]",
+        params="{}",
+    )
+    await world.add(
+        "oe_eac_block_connection",
+        graph_id=graphs[0],
+        client_id="w",
+        ordinal=0,
+        source_block_client_id="a",
+        source_slot_id="o",
+        target_block_client_id="a",
+        target_slot_id="i",
+        data_type="any",
+    )
+    world.objects.update(eac_own_ruleset=ruleset, eac_own_rule=rule, eac_own_graph=graphs[0], eac_anns_graph=graphs[1])
 
 
 def case(name: str, path: str, expect: int = 200, **how) -> Case:
@@ -285,4 +373,139 @@ CASES = [
     *of_record("aliases/{alias_id}/usages", "{eac_area}", "{alias_id}"),
     case("usages of a shipped alias", "aliases/{eac_length}/usages"),
     case("usages, none", "aliases/{eac_unused}/usages"),
+]
+
+# ── Writes ─────────────────────────────────────────────────────────────────
+
+RULE = "rules/{rule_id}"
+SET = "rulesets/{ruleset_id}"
+NEW_RULE = {"name": "Neu", "output_mode": "boolean"}
+ONE_RULE = "rules/{eac_rule}"
+ONE_SET = "rulesets/{eac_ruleset}"
+OWN_RULE = "rules/{eac_own_rule}"
+OWN_SET = "rulesets/{eac_own_ruleset}"
+OWN_GRAPH = "graphs/{eac_own_graph}"
+
+# The removals are asked by a manager, so their records are the manager's.
+ROUTES = {
+    f"POST {API}rules": ("rules", NEW_RULE),
+    f"PUT {API}{RULE}": (ONE_RULE, {"name": "Neu"}),
+    f"DELETE {API}{RULE}": (OWN_RULE, None),
+    f"POST {API}rulesets": ("rulesets", {"name": "Neu"}),
+    f"PUT {API}{SET}": (ONE_SET, {"name": "Neu"}),
+    f"DELETE {API}{SET}": (OWN_SET, None),
+    f"DELETE {API}graphs/{{graph_id}}": (OWN_GRAPH, None),
+}
+BASE |= {key: API + path for key, (path, _) in ROUTES.items()}
+BODY = {key: body for key, (_, body) in ROUTES.items() if body is not None}
+
+
+def rows(verb: str, table: str, count: int = 1) -> dict[str, int]:
+    return {f"{verb} oe_eac_{table}": count}
+
+
+def write(method: str, name: str, path: str, body: object, expect: int, leaves: dict | None = None, **how) -> Case:
+    return Case(name, API + path, method=method, body=body, expect=expect, leaves=leaves or {}, **how)
+
+
+def drop(name: str, path: str, expect: int = 204, leaves: dict | None = None, **how) -> Case:
+    how.setdefault("who", "manager")
+    return write("DELETE", name, path, None, expect, leaves, **how)
+
+
+MADE = rows("INSERT", "rule") | rows("INSERT", "rule_version")
+RENAMED = rows("UPDATE", "rule")
+RESHAPED = RENAMED | rows("INSERT", "rule_version")
+MADE_SET = rows("INSERT", "ruleset")
+CHANGED_SET = rows("UPDATE", "ruleset")
+# The rules go with their ruleset, and the versions and runs with them.
+SET_GONE = rows("DELETE", "ruleset") | rows("DELETE", "rule") | rows("DELETE", "rule_version") | rows("DELETE", "run")
+GRAPH_GONE = (
+    rows("DELETE", "block_graph")
+    | rows("DELETE", "block")
+    | rows("DELETE", "block_connection")
+    | {"INSERT oe_activity_log": 1}
+)
+FULL_RULE = NEW_RULE | {
+    "ruleset_id": "{eac_ruleset}",
+    "description": "Türen",
+    "output_mode": "issue",
+    "definition_json": {"selector": {"all": []}, "n": 1.5, "u": "ü"},
+    "formula": "a*b",
+    "result_unit": "m2",
+    "tags": ["F90", "ü"],
+    "project_id": "{shared}",
+}
+FULL_SET = {
+    "name": "Voll",
+    "description": "d",
+    "kind": "boq",
+    "classifier_id": UNKNOWN,
+    "parent_ruleset_id": "{eac_ruleset}",
+    "project_id": "{shared}",
+    "is_template": True,
+    "is_public_in_marketplace": True,
+    "tags": ["ü"],
+}
+
+CASES += [
+    write("POST", "rule made with every field", "rules", FULL_RULE, 201, MADE, check=lambda body: body["version"] == 1),
+    write("POST", "rule made bare", "rules", NEW_RULE, 201, MADE, check=lambda body: body["definition_json"] == {}),
+    write(
+        "POST",
+        "rule made twice",
+        "rules",
+        NEW_RULE,
+        201,
+        rows("INSERT", "rule", 2) | rows("INSERT", "rule_version", 2),
+        again=201,
+    ),
+    write("POST", "rule of an unknown mode", "rules", NEW_RULE | {"output_mode": "x"}, 422, by="python"),
+    write("POST", "rule with a field nobody knows", "rules", NEW_RULE | {"version": 3}, 422, by="python"),
+    write("POST", "rule without a name", "rules", {"output_mode": "boolean"}, 422, by="python"),
+    write("POST", "rule by a viewer", "rules", NEW_RULE, 403, who="viewer"),
+    write("POST", "rule in a project of others", "rules", NEW_RULE | {"project_id": "{foreign}"}, 404, who="stranger"),
+    write("PUT", "rule renamed", ONE_RULE, {"name": "Neu", "tags": []}, 200, RENAMED),
+    write(
+        "PUT",
+        "rule reshaped",
+        ONE_RULE,
+        {"definition_json": {"n": 2}, "formula": None, "change_reason": "why"},
+        200,
+        RESHAPED,
+        check=lambda body: body["version"] == 2,
+    ),
+    write("PUT", "rule, nothing sent", ONE_RULE, {}, 200),
+    write("PUT", "rule, the same values", ONE_RULE, {"name": "Regel 1", "formula": None, "is_active": True}, 200),
+    write("PUT", "rule renamed twice", ONE_RULE, {"name": "Neu"}, 200, RENAMED, again=200),
+    write("PUT", "rule renamed at once", ONE_RULE, {"name": "Neu"}, 200, RENAMED, together=3),
+    write("PUT", "rule of someone else", ONE_RULE, {"name": "Neu"}, 404, who="stranger"),
+    write("PUT", "rule unknown", f"rules/{UNKNOWN}", {"name": "Neu"}, 404),
+    write("PUT", "rule changed by a viewer", ONE_RULE, {"name": "Neu"}, 403, who="viewer"),
+    drop("rule switched off", OWN_RULE, leaves=RENAMED),
+    drop("rule switched off twice", OWN_RULE, leaves=RENAMED, again=204),
+    drop("rule switched off at once", OWN_RULE, leaves=RENAMED, together=3),
+    drop("rule of someone else, not removed", ONE_RULE, 404),
+    drop("rule unknown, not removed", f"rules/{UNKNOWN}", 404),
+    drop("rule removed by an editor", ONE_RULE, 403, who="ann"),
+    write("POST", "ruleset made with every field", "rulesets", FULL_SET, 201, MADE_SET),
+    write("POST", "ruleset made bare", "rulesets", {"name": "Neu"}, 201, MADE_SET),
+    write("POST", "ruleset of an unknown kind", "rulesets", {"name": "x", "kind": "x"}, 422, by="python"),
+    write("POST", "ruleset by a viewer", "rulesets", {"name": "x"}, 403, who="viewer"),
+    write("PUT", "ruleset changed", ONE_SET, {"kind": "mixed", "is_template": True, "tags": []}, 200, CHANGED_SET),
+    write("PUT", "ruleset, nothing sent", ONE_SET, {}, 200),
+    write("PUT", "ruleset, the same values", ONE_SET, {"name": "Satz 1", "kind": "validation"}, 200),
+    write("PUT", "ruleset changed at once", ONE_SET, {"name": "Neu"}, 200, CHANGED_SET, together=3),
+    write("PUT", "ruleset of someone else", ONE_SET, {"name": "Neu"}, 404, who="stranger"),
+    write("PUT", "ruleset given a project", ONE_SET, {"project_id": "{shared}"}, 422, by="python"),
+    drop("ruleset removed", OWN_SET, leaves=SET_GONE),
+    drop("ruleset removed twice", OWN_SET, leaves=SET_GONE, again=404),
+    drop("ruleset removed at once", OWN_SET, 0, SET_GONE, together=4, statuses=(204, 404)),
+    drop("ruleset of someone else, not removed", ONE_SET, 404),
+    drop("ruleset removed by an editor", ONE_SET, 403, who="ann"),
+    drop("graph removed", OWN_GRAPH, leaves=GRAPH_GONE),
+    drop("graph removed twice", OWN_GRAPH, leaves=GRAPH_GONE, again=404),
+    drop("graph removed at once", OWN_GRAPH, 0, GRAPH_GONE, together=4, statuses=(204, 404)),
+    drop("graph of someone else, not removed", "graphs/{eac_anns_graph}", 404),
+    drop("graph removed by an editor", "graphs/{eac_anns_graph}", 403, who="ann"),
 ]

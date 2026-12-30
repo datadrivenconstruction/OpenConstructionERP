@@ -1,4 +1,5 @@
-"""Certified payroll registers: determinations with their classifications, assignments, weeks."""
+"""Certified payroll registers: determinations with their classifications, assignments, weeks,
+and the writes on the first three."""
 
 from datetime import UTC, datetime
 
@@ -44,6 +45,7 @@ async def seed(world: World) -> None:
         )
         # The newest has a single classification: their order is nowhere said.
         world.objects["certpay_determination"] = determination
+        world.objects[{1: "certpay_open", 2: "certpay_locked", 3: "certpay_bare"}[day]] = determination
         for ordinal, code in enumerate(("ELEC", "CARP")[: 3 - day]):
             classes.append(
                 await world.add(
@@ -57,8 +59,9 @@ async def seed(world: World) -> None:
                     created_at=at(day),
                 )
             )
+    world.objects["certpay_line"] = classes[0]
     for day, worker in ((4, "Zoe"), (5, "Adam")):
-        await world.add(
+        world.objects[f"certpay_{worker.lower()}"] = await world.add(
             "oe_certpay_assignment",
             project_id=project,
             worker_name=worker,
@@ -144,4 +147,179 @@ CASES = [
     ),
     Case("a determination, stranger", DETERMINATION + "{certpay_determination}", who="stranger", expect=404),
     Case("no such determination", DETERMINATION + NOBODY, who="manager", expect=404, by="python"),
+]
+
+# ── Writes ─────────────────────────────────────────────────────────────────
+
+API = "/api/v1/certified-payroll/"
+OF_PROJECT = API + "projects/{project_id}/"
+ONE = DETERMINATION + "{determination_id}"
+PERSON = API + "assignments/{assignment_id}"
+NEW_D = of("determinations/")
+NEW_A = of("assignments/")
+OPEN = DETERMINATION + "{certpay_open}"
+LOCKED = DETERMINATION + "{certpay_locked}"
+LINES = OPEN + "/classifications/"
+ZOE = API + "assignments/{certpay_zoe}"
+GERMAN = {"Accept-Language": "de"}
+LINE = {"code": "PLMB", "title": "Plumber"}
+WORKER = {"worker_name": "Ada", "classification_id": "{certpay_line}"}
+
+ROUTES = {
+    f"POST {OF_PROJECT}determinations/": (NEW_D, {"identifier": "NY-1"}),
+    f"PATCH {ONE}": (OPEN, {"title": "New"}),
+    f"DELETE {ONE}": (OPEN, None),
+    f"POST {ONE}/classifications/": (LINES, LINE),
+    f"POST {OF_PROJECT}assignments/": (NEW_A, WORKER),
+    f"PATCH {PERSON}": (ZOE, {"note": "n"}),
+    f"DELETE {PERSON}": (ZOE, None),
+}
+BASE |= {key: path for key, (path, _) in ROUTES.items()}
+BODY = {key: body for key, (_, body) in ROUTES.items() if body is not None}
+
+
+def rows(verb: str, table: str, count: int = 1) -> dict[str, int]:
+    return {f"{verb} oe_certpay_{table}": count}
+
+
+def post(what: str, path: str, body: object, expect: int = 201, leaves: dict | None = None, **how: object) -> Case:
+    how.setdefault("who", "manager")
+    return Case(what, path, method="POST", body=body, expect=expect, leaves=leaves or {}, **how)
+
+
+def patch(what: str, path: str, body: object, expect: int = 200, leaves: dict | None = None, **how: object) -> Case:
+    how.setdefault("who", "manager")
+    return Case(what, path, method="PATCH", body=body, expect=expect, leaves=leaves or {}, **how)
+
+
+def drop(what: str, path: str, expect: int = 204, leaves: dict | None = None, **how: object) -> Case:
+    how.setdefault("who", "manager")
+    return Case(what, path, method="DELETE", expect=expect, leaves=leaves or {}, **how)
+
+
+MADE = rows("INSERT", "determination")
+WITH_LINES = MADE | rows("INSERT", "classification", 2)
+LINED = rows("INSERT", "classification")
+PLACED = rows("INSERT", "assignment")
+CHANGED = rows("UPDATE", "determination")
+MOVED = rows("UPDATE", "assignment")
+# The open determination has two lines, and both workers stand under the first.
+ALL_GONE = rows("DELETE", "determination") | rows("DELETE", "classification", 2) | rows("DELETE", "assignment", 2)
+FULL = {
+    "authority": "awarding_body",
+    "authority_name": " Stadtwerke ",
+    "jurisdiction": "DE",
+    "locality": "Köln",
+    "identifier": " KW-1 ",
+    "title": "Tarif",
+    "determination_method": "local_wage_survey",
+    "decision_date": "2026-01-02",
+    "effective_date": "2026-02-01",
+    "expires_on": None,
+    "statute_reference": "§ 1",
+    "source_note": "posted",
+    "currency": "EUR",
+    "classifications": [
+        {"code": "A", "title": "One", "basic_hourly_rate": "41.50", "fringe_rate": "", "ordinal": 5},
+        {"code": "B", "title": "Two", "note": " n "},
+    ],
+}
+
+CASES += [
+    post(
+        "determination: every field, with lines",
+        NEW_D,
+        FULL,
+        leaves=WITH_LINES,
+        check=lambda body: (body["identifier"], body["classifications"]) == ("KW-1", []),
+    ),
+    post("determination: defaults", NEW_D, {"identifier": "NY-1"}, leaves=MADE),
+    post("determination: no identifier", NEW_D, {"title": "x"}, 422, by="python"),
+    post("determination: unknown authority", NEW_D, {"identifier": "x", "authority": "city"}, 422, by="python"),
+    post(
+        "determination: a rate below zero",
+        NEW_D,
+        {"identifier": "x", "classifications": [LINE | {"fringe_rate": "-1"}]},
+        422,
+        by="python",
+    ),
+    post("determination: by an editor", NEW_D, {"identifier": "x"}, 403, who="ann"),
+    post("determination: stranger", NEW_D, {"identifier": "x"}, 404, who="stranger"),
+    patch(
+        "determination changed",
+        OPEN,
+        {"title": " New ", "currency": "CAD", "determination_method": None, "identifier": "CA-8"},
+        leaves=CHANGED,
+        check=lambda body: (body["title"], len(body["classifications"])) == ("New", 2),
+    ),
+    patch("determination: nothing sent", OPEN, {}),
+    patch("determination: the same values", OPEN, {"identifier": "CA-7", "determination_method": "published_schedule"}),
+    patch("determination: changed twice", OPEN, {"title": "New"}, again=200, leaves=CHANGED),
+    patch("determination: changed at once", OPEN, {"title": "New"}, together=3, leaves=CHANGED),
+    patch("determination: locked", LOCKED, {"title": "New"}, 409),
+    patch("determination: locked, German", LOCKED, {"title": "New"}, 409, headers=GERMAN),
+    patch("determination: unknown", DETERMINATION + NOBODY, {"title": "New"}, 404),
+    patch("determination: change by a stranger", OPEN, {"title": "New"}, 404, who="stranger"),
+    patch("determination: change by an editor", OPEN, {"title": "New"}, 403, who="ann"),
+    drop("determination: removed", OPEN, leaves=ALL_GONE),
+    drop("determination: removed twice", OPEN, leaves=ALL_GONE, again=404),
+    drop("determination: removed at once", OPEN, 0, ALL_GONE, together=4, statuses=(204, 404)),
+    drop("determination: locked, not removed", LOCKED, 409),
+    drop("determination: unknown, not removed", DETERMINATION + NOBODY, 404),
+    drop("determination: removal by a stranger", OPEN, 404, who="stranger"),
+    drop("determination: removal by an editor", OPEN, 403, who="ann"),
+    post(
+        "line: added",
+        LINES,
+        LINE | {"basic_hourly_rate": "12.30", "ordinal": 7},
+        leaves=LINED,
+        check=lambda body: (body["basic_hourly_rate"], body["fringe_rate"], body["ordinal"]) == ("12.30", "0", 7),
+    ),
+    post("line: a rate Python rewrites", LINES, LINE | {"basic_hourly_rate": "007"}, leaves=LINED, by="python"),
+    post("line: no title", LINES, {"code": "X"}, 422, by="python"),
+    post("line: on a locked determination", LOCKED + "/classifications/", LINE, 409),
+    post("line: on no determination", DETERMINATION + NOBODY + "/classifications/", LINE, 404),
+    post("line: stranger", LINES, LINE, 404, who="stranger"),
+    post("line: by an editor", LINES, LINE, 403, who="ann"),
+    post(
+        "assignment: every field",
+        NEW_A,
+        WORKER
+        | {
+            "resource_id": NOBODY,
+            "worker_identifier": " 77 ",
+            "valid_from": "2026-01-01",
+            "valid_to": None,
+            "paid_basic_rate": "40.00",
+            "paid_fringe_rate": "",
+            "fringe_election": "mixed",
+            "note": "n",
+        },
+        leaves=PLACED,
+    ),
+    post("assignment: defaults", NEW_A, WORKER, leaves=PLACED),
+    post("assignment: twice", NEW_A, WORKER, again=201, leaves=rows("INSERT", "assignment", 2)),
+    post("assignment: unknown line", NEW_A, WORKER | {"classification_id": NOBODY}, 404),
+    post("assignment: no name", NEW_A, WORKER | {"worker_name": " "}, 422, by="python"),
+    post("assignment: stranger", NEW_A, WORKER, 404, who="stranger"),
+    post("assignment: by an editor", NEW_A, WORKER, 403, who="ann"),
+    patch(
+        "assignment changed",
+        ZOE,
+        {"worker_name": "Zoey", "valid_from": None, "paid_basic_rate": "43.5", "fringe_election": "plan"},
+        leaves=MOVED,
+        check=lambda body: (body["worker_name"], body["valid_from"]) == ("Zoey", None),
+    ),
+    patch("assignment: nothing sent", ZOE, {}),
+    patch("assignment: the same values", ZOE, {"worker_name": "Zoe", "paid_basic_rate": "42.00"}),
+    patch("assignment: changed twice", ZOE, {"note": "n"}, again=200, leaves=MOVED),
+    patch("assignment: changed at once", ZOE, {"note": "n"}, together=3, leaves=MOVED),
+    patch("assignment: unknown", API + "assignments/" + NOBODY, {"note": "n"}, 404),
+    patch("assignment: change by a stranger", ZOE, {"note": "n"}, 404, who="stranger"),
+    patch("assignment: change by an editor", ZOE, {"note": "n"}, 403, who="ann"),
+    drop("assignment: removed", ZOE, leaves=rows("DELETE", "assignment")),
+    drop("assignment: removed twice", ZOE, leaves=rows("DELETE", "assignment"), again=404),
+    drop("assignment: removed at once", ZOE, 0, rows("DELETE", "assignment"), together=4, statuses=(204, 404)),
+    drop("assignment: unknown, not removed", API + "assignments/" + NOBODY, 404),
+    drop("assignment: removal by a stranger", ZOE, 404, who="stranger"),
 ]
