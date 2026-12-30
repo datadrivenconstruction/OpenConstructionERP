@@ -1039,6 +1039,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-catalog"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-changeorders"
 version = "0.1.0"
 dependencies = [
@@ -1391,6 +1401,7 @@ dependencies = [
  "oe-mod-authority_submission",
  "oe-mod-bim_hub",
  "oe-mod-boq",
+ "oe-mod-catalog",
  "oe-mod-changeorders",
  "oe-mod-correspondence",
  "oe-mod-costs",

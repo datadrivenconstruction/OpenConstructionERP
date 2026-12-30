@@ -111,6 +111,7 @@ CASES = [
     Case("list, search with a wildcard", LIST + "&q=100%25"),
     Case("list, search by number", LIST + "&q=opn-0012", check=lambda b: b["total"] == 1),
     Case("list, limit too high", LIST + "&limit=501", expect=422, by="python"),
+    Case("list, foreign project, bad limit", ROOT + "?project_id={foreign}&limit=0", expect=422, by="python"),
     Case("list, no project", ROOT, expect=422, by="python"),
     Case("list, foreign project", ROOT + "?project_id={foreign}", expect=404),
     Case("list, unknown project", ROOT + "?project_id={none}", expect=404),
