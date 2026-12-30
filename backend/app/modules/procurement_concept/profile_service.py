@@ -30,6 +30,26 @@ def shipped_profiles() -> dict[str, pr.ProcurementProfile]:
     return pr.load_shipped()
 
 
+def exported_profiles() -> dict[str, dict[str, Any]]:
+    """The shipped profiles as the front server reads them: every value with its path and its hash."""
+    return {
+        code: {
+            "parent": profile.header.parent,
+            "legacy_codes": list(profile.header.legacy_codes),
+            "values": [
+                {
+                    "path": entry.path,
+                    "attrs": entry.attrs,
+                    "value_hash": entry.value.value_hash(),
+                    "value": entry.value.model_dump(mode="json"),
+                }
+                for entry in pr.entries(profile)
+            ],
+        }
+        for code, profile in shipped_profiles().items()
+    }
+
+
 class ProfileConfirmationService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
