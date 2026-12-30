@@ -322,7 +322,7 @@ RUN, REVIEWED, SAID = "UPDATE oe_ai_agents_run", "UPDATE oe_ai_agents_draft", "I
 
 
 def write(method: str, name: str, path: str, body: object = None, expect: int = 200, *, rows: tuple = (), **how):
-    return case(name, path, expect, method=method, body=body, leaves={row: 1 for row in rows}, **how)
+    return case(name, path, expect, method=method, body=body, leaves=dict.fromkeys(rows, 1), **how)
 
 
 def times(made: Case, changes: dict[str, int]) -> Case:
