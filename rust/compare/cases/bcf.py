@@ -122,3 +122,63 @@ CASES = [
 ]
 EMPTY = [Case("no topics", API + "projects/{shared}/topics/", check=lambda body: body == [])]
 LARGE = [API + "projects/{shared}/topics/"]
+
+# ── Comments ──
+
+SAID = "projects/{project_id}/topics/{topic_id}/comments/"
+ONE_SAID = SAID + "{comment_id}"
+AT = API + "projects/{shared}/topics/" + FULL + "/comments/"
+FIRST, SECOND = ID.format(101), ID.format(102)
+THEIRS = ID.format(104)
+BASE = {
+    "POST " + API + SAID: AT,
+    "PUT " + API + ONE_SAID: AT + FIRST,
+    "DELETE " + API + ONE_SAID: AT + SECOND,
+}
+BODY = {
+    "POST " + API + SAID: {"comment": "seen"},
+    "PUT " + API + ONE_SAID: {"comment": "seen again"},
+}
+ADDED = {"INSERT oe_bcf_comment": 1, "UPDATE oe_bcf_topic": 1}
+
+
+def say(name: str, body: Any, expect: int = 201, path: str = AT, **how: Any) -> Case:
+    how.setdefault("leaves", ADDED if expect == 201 else {})
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def reword(name: str, body: Any, expect: int = 200, path: str = AT + FIRST, **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_bcf_comment": 1} if expect == 200 else {})
+    return Case(name, path, method="PUT", body=body, expect=expect, **how)
+
+
+def unsay(name: str, expect: int = 204, path: str = AT + SECOND, who: str = "manager", **how: Any) -> Case:
+    how.setdefault("leaves", {"DELETE oe_bcf_comment": 1} if expect == 204 else {})
+    return Case(name, path, method="DELETE", expect=expect, who=who, **how)
+
+
+SEEN_AT = topics("mine") + SEEN + "/comments/"
+BY_GUID = topics("shared") + GUID.format(1) + "/comments/"
+
+CASES += [
+    say("a comment", {"comment": "  Ü \n zweite Zeile "}),
+    say("a comment on a viewpoint", {"comment": "a", "viewpoint_guid": GUID.format(60)}, path=SEEN_AT),
+    say("a comment with an empty viewpoint", {"comment": "a", "viewpoint_guid": ""}),
+    say("a comment by the guid of the topic", {"comment": "a", "viewpoint_guid": None}, path=BY_GUID),
+    say("a comment on an unknown viewpoint", {"comment": "a", "viewpoint_guid": UNKNOWN}, 404, by="python"),
+    say("an empty comment", {"comment": ""}, 422, by="python"),
+    say("no comment", {}, 422, by="python"),
+    say("a comment on an unknown topic", {"comment": "a"}, 404, topics("shared") + UNKNOWN + "/comments/", by="python"),
+    say("a comment by a viewer", {"comment": "a"}, 403, who="viewer"),
+    say("a comment from outside", {"comment": "a"}, 404, who="stranger"),
+    reword("a comment rewritten", {"comment": "neu"}),
+    reword("a comment rewritten as it is", {"comment": "comment 1 über"}),
+    reword("a comment of another topic", {"comment": "neu"}, 404, AT + THEIRS, by="python"),
+    reword("a comment rewritten by a viewer", {"comment": "neu"}, 403, who="viewer"),
+    reword("a comment rewritten from outside", {"comment": "neu"}, 404, who="stranger"),
+    unsay("a comment removed"),
+    unsay("a comment of another topic removed", 404, AT + THEIRS),
+    unsay("an unknown comment removed", 404, AT + UNKNOWN),
+    unsay("a comment removed by a viewer", 403, who="viewer"),
+    unsay("a comment removed from outside", 404, who="stranger"),
+]

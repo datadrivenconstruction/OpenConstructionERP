@@ -3,6 +3,8 @@
 //! Viewpoints pass through camera models, so a topic that has one is answered by Python. So are the
 //! OpenCDE topic reads with their headers and filters, the snapshots and the exports.
 
+mod comments;
+
 use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -12,12 +14,13 @@ pub fn module() -> Module {
     let permission = Some("bcf.read");
     let anyone = Access::Permission("bcf.read");
     let shared = Access::Project { permission, rule: Rule::Shared };
-    Module::new("bcf")
+    let module = Module::new("bcf")
         .get("topics", "/api/v1/bcf/projects/{project_id}/topics/", shared, State::On, topics)
         .reading(|ctx| page(ctx).map(drop))
         .get("topic", "/api/v1/bcf/projects/{project_id}/topics/{topic_id}", shared, State::On, topic)
         .get("current_user", "/api/v1/bcf/3.0/current-user", anyone, State::On, current_user)
-        .get("projects", "/api/v1/bcf/3.0/projects", anyone, State::On, owned_projects)
+        .get("projects", "/api/v1/bcf/3.0/projects", anyone, State::On, owned_projects);
+    comments::declare(module)
 }
 
 #[derive(Serialize)]
