@@ -14,7 +14,7 @@ use serde::Serialize;
 use crate::{POINT, Point, profile};
 
 #[derive(sqlx::FromRow)]
-struct Shot {
+pub(crate) struct Shot {
     id: Id,
     control_point_id: Id,
     measured_point_id: Option<Id>,
@@ -33,8 +33,8 @@ const SHOTS: &str = concat!(
 );
 
 #[derive(Clone, Serialize)]
-struct Check {
-    id: String,
+pub(crate) struct Check {
+    pub(crate) id: String,
     control_point_id: String,
     measured_point_id: Option<String>,
     e: f64,
@@ -82,7 +82,7 @@ fn distance(de: f64, dn: f64) -> Result<f64, Stop> {
 }
 
 /// Measured minus known, in mm.
-fn check(shot: Shot, known: &Point, tolerance: Option<Fraction>) -> Result<Check, Stop> {
+pub(crate) fn check(shot: Shot, known: &Point, tolerance: Option<Fraction>) -> Result<Check, Stop> {
     let de = (shot.e.0 - known.e.0) * 1000.0;
     let dn = (shot.n.0 - known.n.0) * 1000.0;
     let dz = shot.z.zip(known.z).map(|(measured, known)| (measured.0 - known.0) * 1000.0);

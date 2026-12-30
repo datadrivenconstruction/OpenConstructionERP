@@ -3062,6 +3062,7 @@ dependencies = [
 name = "oe-mod-survey_core"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

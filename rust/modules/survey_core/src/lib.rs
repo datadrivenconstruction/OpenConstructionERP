@@ -11,7 +11,9 @@ mod geodesy;
 mod plan;
 mod reference;
 mod traverse;
+mod write;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Db, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment,
     stored::{Fraction, Id, failed},
@@ -24,7 +26,7 @@ pub fn module() -> Module {
     let permission = Some("survey.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let of_point = Access::NoProject { permission, reason: "the handler checks the project of the point" };
-    Module::new("survey_core")
+    let module = Module::new("survey_core")
         .shipped("calc_demo", "/api/v1/survey-core/calc/demo", Access::Permission("survey.read"))
         .shipped(
             "demo_field_book",
@@ -106,7 +108,73 @@ pub fn module() -> Module {
             State::On,
             geodesy::scale_factor,
         )
-        .reading(geodesy::spot)
+        .reading(geodesy::spot);
+    writes(module)
+}
+
+/// Setting the profile of one project stays in Python: it asks for two permissions before it looks at
+/// the project.
+fn writes(module: Module) -> Module {
+    let permission = Some("survey.write");
+    let of_project = Access::Project { permission, rule: Rule::Shared };
+    let of_record = Access::NoProject { permission, reason: "the handler checks the project of the record" };
+    module
+        .write_body(
+            "add_control_check",
+            Method::POST,
+            "/api/v1/survey-core/projects/{project_id}/control/checks",
+            of_project,
+            State::On,
+            write::add_control_check,
+        )
+        .write(
+            "delete_control_check",
+            Method::DELETE,
+            "/api/v1/survey-core/projects/{project_id}/control/checks/{check_id}",
+            of_project,
+            State::On,
+            write::delete_control_check,
+        )
+        .write(
+            "delete_traverse",
+            Method::DELETE,
+            "/api/v1/survey-core/traverses/{traverse_id}",
+            of_record,
+            State::On,
+            write::delete_traverse,
+        )
+        .write(
+            "delete_set",
+            Method::DELETE,
+            "/api/v1/survey-core/point-sets/{set_id}",
+            of_record,
+            State::On,
+            write::delete_set,
+        )
+        .write_body(
+            "put_default_profile",
+            Method::PUT,
+            "/api/v1/survey-core/profile",
+            Access::Permission("survey.write"),
+            State::On,
+            write::put_default_profile,
+        )
+        .write_body(
+            "parse_field_book",
+            Method::POST,
+            "/api/v1/survey-core/calc/field-book/parse",
+            Access::Permission("survey.read"),
+            State::On,
+            write::parse_field_book,
+        )
+        .write_body(
+            "solve_local_grid",
+            Method::POST,
+            "/api/v1/survey-core/local-grid/solve",
+            Access::Permission("survey.read"),
+            State::On,
+            write::solve_local_grid,
+        )
 }
 
 /// The columns of a [`Point`].

@@ -7,7 +7,7 @@ from decimal import Decimal as D
 from typing import Any
 
 import shipped
-from kit import UNKNOWN, Case, World
+from kit import SUCCESS, UNKNOWN, Case, Reader, World
 
 TABLES = [
     "oe_survey_volume",
@@ -79,7 +79,7 @@ async def seed(world: World) -> None:
     )
     control = await point("CP1", "356100.0000", "5812300.0000", kind="control", source_line=2)
     await point("CP2", "356200.1000", "5812300.2000", z=D("0.0000"), kind="control", source_line=3)
-    await point(
+    topo = await point(
         "P_1", "356000.5000", "5812000.2500", z=D("-3.5000"), code="EDGE", source_line=4, description="kerb \\ edge"
     )
     await point("P%2", "0.0000", "-12.3400", z=D("999999.9999"), method="polar", inputs='{"a": 1}')
@@ -116,12 +116,13 @@ async def seed(world: World) -> None:
             "oe_survey_point", project_id=of, point_set_id=group, point_id=point_id, e=D("8.6821"), n=D("50.1109")
         )
 
-    async def check(control_id: str, minutes: int, e: str, n: str, **values: Any) -> None:
-        await add(
+    async def check(control_id: str, minutes: int, e: str, n: str, **values: Any) -> str:
+        return await add(
             "oe_survey_control_check", control_point_id=control_id, e=D(e), n=D(n), created_at=at(minutes), **values
         )
 
-    await check(control, 1, "356100.0030", "5812299.9960", note="first")
+    world.objects["check_id_shared"] = await check(control, 1, "356100.0030", "5812299.9960", note="first")
+    world.objects |= {"control_point_id_shared": control, "benchmark": benchmark, "topo": topo}
     await check(control, 2, "356099.9999", "5812300.0000", z=D("5.0000"), created_by=world.people["ann"])
     await check(benchmark, 3, "356123.4867", "5812345.0401", z=D("101.2300"), measured_point_id=control)
 
@@ -219,7 +220,10 @@ async def seed(world: World) -> None:
 
 
 async def records_to_link(world: World) -> None:
-    """One traverse and one point set of every project under one id, for the cases of each project."""
+    """One traverse and one point set of every project under one id, for the cases of each project.
+
+    Outside the shared project, which has its own, also a control point with a check shot.
+    """
     for name in ("shared", "own", "company", "foreign", "archived"):
         project, record = world.projects[name], str(uuid.uuid4())
         await world.add("oe_survey_point_set", id=record, project_id=project, name=name, created_at=at(0))
@@ -232,7 +236,14 @@ async def records_to_link(world: World) -> None:
             length_m=D("0"),
             created_at=at(0),
         )
-        world.objects[f"target_id_{name}"] = record
+        for kind in ("target_id", "traverse_id", "set_id"):
+            world.objects[f"{kind}_{name}"] = record
+        if name == "shared":
+            continue
+        of = {"project_id": project, "e": D("10.0000"), "n": D("20.0000")}
+        point = await world.add("oe_survey_point", **of, point_set_id=record, point_id="C1", kind="control")
+        world.objects[f"control_point_id_{name}"] = point
+        world.objects[f"check_id_{name}"] = await world.add("oe_survey_control_check", **of, control_point_id=point)
 
 
 async def linked(world: World, project: str, point_set: str, traverse: str) -> None:
@@ -440,7 +451,7 @@ CASES = [
         ROOT + "projects/{company}/plan",
         who="lead",
         before=system("company", 4326),
-        check=lambda b: len(b["features"]) == 1,
+        check=lambda b: len(b["features"]) == 2,
     ),
     case("plan on a national grid", ROOT + "projects/{own}/plan", who="lead", by="python", before=system("own", 25832)),
     case("plan with two points of one name", ROOT + "projects/{foreign}/plan", who="ben", by="python", before=one_name),
@@ -474,3 +485,195 @@ CASES += shipped.cases(
     "/api/v1/survey-core/calc/demo",
     "/api/v1/survey-core/calc/field-book/demo/riverside",
 )
+
+# ── Writes ───────────────────────────────────────────────────────────────
+
+CHECKS = ROOT + "projects/{project_id}/control/checks"
+SHOTS = OF + "control/checks"
+PROFILE, PARSE, SOLVE = ROOT + "profile", ROOT + "calc/field-book/parse", ROOT + "local-grid/solve"
+RECORDS = dict.fromkeys(
+    (
+        f"POST {CHECKS}",
+        f"DELETE {CHECKS}/{{check_id}}",
+        f"DELETE {ROOT}traverses/{{traverse_id}}",
+        f"DELETE {ROOT}point-sets/{{set_id}}",
+    ),
+    True,
+)
+#: Python asks for a second permission, which starts at the manager, and words the refusal.
+READERS = {f"PUT {PROFILE}": Reader(("manager", "superuser", "lead", "clerk", "stranger"))}
+GERMAN = {"Accept-Language": "de"}
+CONTROL = "{control_point_id_shared}"
+SHOT = {"control_point_id": CONTROL, "e": 356100.012, "n": 5812299.984}
+THRESHOLDS = {
+    "label": "Büro",
+    "traverse_min_ratio": 10000,
+    "level_k_mm": 10,
+    "control_tol_mm": 15.5,
+    "coverage_min_pct": 0,
+    "angular_k_sec": 12.25,
+}
+BOOK = """#name,Ring, more
+#Shape , link
+#angle_mode
+#start,CP1,356100,5812300.25
+#end,CP2
+#backsight, BM1 ,10.3015
+#crew,Müller
+#,empty
+
+station,bs,fs,face_l,distance,note,other
+A,,B,90.0000, 12.5 ,"""
+BOOK_ROWS = "\nB,A,C,181.3000,44,Höhe,x,more\r\n  \nC\n"
+
+
+def common(point_id: str, x: float, y: float, e: float, n: float, **more: Any) -> dict[str, Any]:
+    return {"point_id": point_id, "x": x, "y": y, "e": e, "n": n, **more}
+
+
+#: A site grid turned by some 30 degrees, measured with small errors.
+GRID = [
+    common("A", 1000, 2000, 356100.123, 5812300.456),
+    common("B", 1100, 2000, 356186.741, 5812350.471),
+    common("C", 1100, 2080.5, 356146.483, 5812420.179, use=True),
+    common("D", 1000.25, 2080.5, 356060.092, 5812370.301),
+    common("Prüfpunkt", 1050, 2040, 356123.456, 5812360.1, use=False),
+]
+BODY = {
+    f"POST {CHECKS}": {"control_point_id": "{control_point_id}", "e": 10.004, "n": 20},
+    f"PUT {PROFILE}": THRESHOLDS,
+    f"POST {PARSE}": {"text": BOOK},
+    f"POST {SOLVE}": {"points": GRID},
+}
+AUDITED = {"INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+
+
+def write(method: str, name: str, path: str, body: Any = None, expect: int = SUCCESS, **how: Any) -> Case:
+    if expect != SUCCESS and expect >= 300:
+        how = {"leaves": {}, **how}
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def shot(name: str, body: dict[str, Any], expect: int = 201, times: int = 1, **how: Any) -> Case:
+    leaves = {"INSERT oe_survey_control_check": 1, **AUDITED} if expect == 201 else {}
+    how = {"leaves": {kind: count * times for kind, count in leaves.items()}, **how}
+    return write("POST", f"check shot, {name}", SHOTS, body, expect, **how)
+
+
+def thresholds(name: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    leaves = {"UPDATE oe_survey_profile": 1, **AUDITED} if expect == 200 else {}
+    return write("PUT", f"thresholds, {name}", PROFILE, body, expect, **{"who": "manager", "leaves": leaves, **how})
+
+
+def remove(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return write("DELETE", f"remove {name}", ROOT + path, None, expect, **how)
+
+
+def parse(name: str, text: str, expect: int = 200, **how: Any) -> Case:
+    return write("POST", f"field book, {name}", PARSE, {"text": text}, expect, **{"leaves": {}, **how})
+
+
+def solve(name: str, points: Any, expect: int = 200, **how: Any) -> Case:
+    return write("POST", f"site grid, {name}", SOLVE, {"points": points}, expect, **{"leaves": {}, **how})
+
+
+async def no_default(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_survey_profile WHERE project_id IS NULL")
+
+
+async def pack_default(world: World) -> None:
+    await no_default(world)
+    values = {"label": "Büro", "source": "pack", "traverse_min_ratio": 10000, "level_k_mm": D("10.00")}
+    values |= {"control_tol_mm": D("15.50"), "coverage_min_pct": D("0.00"), "angular_k_sec": D("12.25")}
+    await world.add("oe_survey_profile", project_id=None, **values, created_at=at(1))
+
+
+async def own_default(world: World) -> None:
+    await pack_default(world)
+    await world.db.execute("UPDATE oe_survey_profile SET source = 'user' WHERE project_id IS NULL")
+
+
+CASES += [
+    shot("typed", SHOT, check=lambda body: body["d2d_mm"] == 20.0 and body["verdict"] == "fail"),
+    shot("within the tolerance", {**SHOT, "e": 356100.003, "n": 5812300}, check=lambda body: body["verdict"] == "pass"),
+    shot("every field", {**SHOT, "control_point_id": "{benchmark}", "z": 101.23456, "note": " Süd \n"}),
+    shot("a height the control has not", {**SHOT, "z": 5}, check=lambda body: body["dz_mm"] is None),
+    shot("nulls", {**SHOT, "z": None, "measured_point_id": None}),
+    shot("more decimals than are kept", {**SHOT, "e": 356100.00125, "n": 5812300.00005}),
+    shot("whole numbers", {**SHOT, "e": 356100, "n": 5812301}),
+    shot("measured", {"control_point_id": CONTROL, "measured_point_id": "{benchmark}", "e": 1, "n": 1}),
+    shot("measured, German", {"control_point_id": "{benchmark}", "measured_point_id": "{topo}"}, headers=GERMAN),
+    shot("twice", SHOT, times=2, again=201),
+    shot("four at once", SHOT, times=4, together=4),
+    shot("the control itself", {"control_point_id": CONTROL, "measured_point_id": CONTROL}, 422, by="python"),
+    shot("on a topo point", {**SHOT, "control_point_id": "{topo}"}, 422, by="python", headers=GERMAN),
+    shot("no coordinates", {"control_point_id": CONTROL, "e": 5}, 422, by="python"),
+    shot("unknown control", {**SHOT, "control_point_id": UNKNOWN}, 404, by="python"),
+    shot("unknown measured", {"control_point_id": CONTROL, "measured_point_id": UNKNOWN}, 404, by="python"),
+    shot("control of another project", {**SHOT, "control_point_id": "{control_point_id_own}"}, 404, by="python"),
+    shot(
+        "measured in another project",
+        {"control_point_id": CONTROL, "measured_point_id": "{control_point_id_own}"},
+        404,
+        by="python",
+    ),
+    shot("no control", {"e": 1, "n": 2}, 422, by="python"),
+    shot("beyond the schema", {**SHOT, "e": 1e11}, 422, by="python"),
+    shot("a long note", {**SHOT, "note": "x" * 256}, 422, by="python"),
+    shot("number as text", {**SHOT, "e": "356100.012"}, by="python"),
+    shot("viewer", SHOT, 403, who="viewer"),
+    remove(
+        "a check shot",
+        "projects/{shared}/control/checks/{check_id_shared}",
+        leaves={"DELETE oe_survey_control_check": 1},
+        again=404,
+    ),
+    remove("a check shot of another project", "projects/{shared}/control/checks/{check_id_own}", 404, by="python"),
+    remove("an unknown check shot", f"projects/{{shared}}/control/checks/{UNKNOWN}", 404, by="python", headers=GERMAN),
+    remove("a traverse", "traverses/{traverse_id}", leaves={"DELETE oe_survey_traverse": 1}, again=404),
+    remove("a traverse, at once", "traverses/{traverse_id}", together=3, statuses=(204, 404)),
+    remove("an unknown traverse", f"traverses/{UNKNOWN}", 404),
+    remove("an unknown traverse, German", f"traverses/{UNKNOWN}", 404, headers=GERMAN),
+    remove("a traverse, viewer", "traverses/{traverse_id}", 403, who="viewer"),
+    remove("a traverse, stranger", "traverses/{traverse_id}", 404, who="stranger"),
+    # Its points go along with their check shots, and the surface made of it stays without a source.
+    remove("a point set in use", "point-sets/{set_id}", again=404),
+    remove("an empty point set", "point-sets/{set_id_shared}", leaves={"DELETE oe_survey_point_set": 1}),
+    remove("an unknown point set, German", f"point-sets/{UNKNOWN}", 404, headers=GERMAN),
+    remove("a point set, stranger", "point-sets/{set_id}", 404, who="stranger"),
+    thresholds("every field", THRESHOLDS, check=lambda body: body["control_tol_mm"] == 15.5),
+    thresholds("defaults", {}, check=lambda body: body["scope"] == "workspace" and body["level_k_mm"] is None),
+    thresholds("nulls", dict.fromkeys(list(THRESHOLDS)[1:])),
+    thresholds("a half to the even digit", {"level_k_mm": 2.125, "control_tol_mm": 2.135, "angular_k_sec": 0.015}),
+    thresholds("the largest", {"level_k_mm": 1000, "control_tol_mm": 10000, "coverage_min_pct": 100}),
+    thresholds("German, administrator", {"label": " Süd "}, who="admin", headers=GERMAN),
+    thresholds("twice", THRESHOLDS, again=200, leaves={"UPDATE oe_survey_profile": 1} | dict.fromkeys(AUDITED, 2)),
+    thresholds("a first one", THRESHOLDS, before=no_default, leaves={"INSERT oe_survey_profile": 1, **AUDITED}),
+    thresholds("only the source", THRESHOLDS, before=pack_default),
+    thresholds("no change", THRESHOLDS, before=own_default, leaves=AUDITED),
+    thresholds("an editor", THRESHOLDS, 403, who="ann", by="python"),
+    thresholds("a viewer", THRESHOLDS, 403, who="viewer"),
+    thresholds("a null label", {"label": None}, 422, by="python"),
+    thresholds("a tolerance of zero", {"control_tol_mm": 0}, 422, by="python"),
+    thresholds("a ratio too small", {"traverse_min_ratio": 99}, 422, by="python"),
+    parse("headers and one row", BOOK, check=lambda body: body["start"]["n"] == 5812300.25 and len(body["rows"]) == 1),
+    parse("more rows", BOOK + BOOK_ROWS, check=lambda body: len(body["rows"]) == 3),
+    parse("no rows", "#name,Ring", check=lambda body: body["rows"] == []),
+    parse("only a break", "\n"),
+    parse("quotes", 'station,note\nA,"x, y"', by="python"),
+    parse("a column twice", "note,note\na", by="python"),
+    parse("another break", "station\rA", by="python"),
+    parse("a start that is no number", "#start,A,x,1", 422, by="python"),
+    parse("a start in another spelling", "#start,A,1e3,+1", by="python"),
+    parse("nothing", "", 422, by="python"),
+    solve("four points and a check point", GRID, check=lambda body: body["fitted"] == 4),
+    solve("two points", GRID[:2], check=lambda body: body["rms_mm"] == 0.0),
+    solve(
+        "shifted only", [common("a", 0, 0, 1000, 2000), common("b", 100, 0, 1100, 2000), common("c", 0, 50, 1000, 2050)]
+    ),
+    solve("one point", GRID[:1], 422, by="python", headers=GERMAN),
+    solve("one point to fit", GRID[3:], 422, by="python"),
+    solve("no points", [], 422, by="python"),
+    solve("one spot", [GRID[0], GRID[0]], 422, by="python"),
+    solve("a point without a name", [common("", 0, 0, 0, 0)], 422, by="python"),
+]
