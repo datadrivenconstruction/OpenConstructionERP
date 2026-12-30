@@ -1074,6 +1074,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-clash"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-construction_control"
 version = "0.1.0"
 dependencies = [
@@ -1512,6 +1522,7 @@ dependencies = [
  "oe-mod-boq",
  "oe-mod-cde",
  "oe-mod-changeorders",
+ "oe-mod-clash",
  "oe-mod-construction_control",
  "oe-mod-contracts",
  "oe-mod-correspondence",

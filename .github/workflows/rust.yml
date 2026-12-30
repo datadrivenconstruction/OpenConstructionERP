@@ -54,6 +54,7 @@ on:
       - "backend/app/modules/boq/service.py"
       - "backend/app/modules/cde/**"
       - "backend/app/modules/changeorders/**"
+      - "backend/app/modules/clash/**"
       - "backend/app/modules/construction_control/**"
       - "backend/app/modules/contacts/models.py"
       - "backend/app/modules/contracts/**"
