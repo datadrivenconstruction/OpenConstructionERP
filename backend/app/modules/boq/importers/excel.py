@@ -35,6 +35,7 @@ from typing import Any, ClassVar, Literal
 
 from app.core.file_signature import detect as detect_signature
 from app.core.sheet_header import HEADER_SEARCH_ROWS, find_header_row
+from app.core.validation.rate_comparison import comparable_unit, rate_limits
 from app.modules.boq.importers._base import (
     ImportedBOQ,
     ImportedPosition,
@@ -60,7 +61,6 @@ from app.modules.boq.roundtrip import (
     normalise_id,
     parse_row_version,
 )
-from app.modules.boq.units import is_lump_sum_unit
 
 logger = logging.getLogger(__name__)
 
@@ -2636,20 +2636,18 @@ def _rows_to_positions(
     dot_thousands, comma_thousands = _grouping_conventions(rows, header_language)
     auto_ordinal = 1
 
-    # Pre-compute a median unit rate across the file so we can warn on
-    # any single position that's >10× above (likely a tampered export).
-    rate_samples = sorted(
-        v
-        for v in (
+    # Warn on a rate far above the others of its unit (likely a tampered export).
+    rate_usual = rate_limits(
+        (
             (
+                comparable_unit(r.get("unit")),
                 parse_numeric_cell(r.get("unit_rate"), dot_thousands=dot_thousands, comma_thousands=comma_thousands)[0]
-                or 0.0
+                or 0.0,
             )
             for r in rows
-        )
-        if v > 0
+        ),
+        factor=10,
     )
-    median_rate = rate_samples[len(rate_samples) // 2] if rate_samples else 0.0
 
     kept_rows, summary_rows = partition_summary_rows(
         rows, row_numbers=row_numbers, dot_thousands=dot_thousands, comma_thousands=comma_thousands
@@ -2843,17 +2841,17 @@ def _rows_to_positions(
                 )
                 continue
 
-            # Soft warnings. A lump sum prices a whole piece of work, so its
-            # rate says nothing next to the per-metre rates around it.
-            if median_rate > 0 and unit_rate > median_rate * 10 and not is_lump_sum_unit(unit):
+            # Soft warnings. Lump sums have no comparable unit and are never flagged.
+            usual = rate_usual.get(comparable_unit(unit))
+            if usual is not None and unit_rate > usual.limit:
                 result.warnings.append(
                     {
                         "row": row_idx,
                         "ordinal": ordinal,
                         "severity": "warning",
                         "message": (
-                            f"Unit rate {unit_rate:.2f} is >10× the file median "
-                            f"({median_rate:.2f}) - possible typo or tampered export."
+                            f"Unit rate {unit_rate:.2f} is far above the other {unit} rates in the file "
+                            f"(median {usual.median:.2f}) - possible typo or tampered export."
                         ),
                     }
                 )

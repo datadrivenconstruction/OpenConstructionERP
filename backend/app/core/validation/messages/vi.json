@@ -200,7 +200,7 @@
       "fail": "Số thứ tự '{ordinal}' bị trùng ở {count} công tác"
     },
     "unit_rate_in_range": {
-      "fail": "Công tác {ordinal}: đơn giá {rate} >{threshold} (gấp 5 lần trung vị)",
+      "fail": "Mục {ordinal}: đơn giá {rate} vượt {threshold}, cao hơn nhiều so với các đơn giá {unit} khác trong bảng khối lượng này",
       "suggestion": "Kiểm tra đơn giá này vì giá cao bất thường"
     },
     "negative_values": {

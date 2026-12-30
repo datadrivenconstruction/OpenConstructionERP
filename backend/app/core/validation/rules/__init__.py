@@ -37,6 +37,7 @@ from app.core.validation.engine import (
 )
 from app.core.validation.messages import DEFAULT_LOCALE, is_key_present, translate
 from app.core.validation.poz_catalogue import POZ_CATALOGUE_KEY, PozCatalogue, PozCatalogueState, PozEntry
+from app.core.validation.rate_comparison import comparable_unit, rate_limits
 
 logger = logging.getLogger(__name__)
 
@@ -862,33 +863,24 @@ class UnitRateInRange(ValidationRule):
     standard = "boq_quality"
     severity = Severity.WARNING
     category = RuleCategory.QUALITY
-    description = "Flags unit rates that deviate significantly from median"
+    description = "Flags unit rates far above the other rates of the same unit"
 
     async def validate(self, context: ValidationContext) -> list[RuleResult]:
         locale = _get_locale(context)
-        positions = _get_positions(context)
-        rates: list[float] = []
-        for p in positions:
-            raw = p.get("unit_rate")
-            if not raw:
-                continue
-            parsed = _to_number(raw)
-            if parsed is None or parsed is _NOT_A_NUMBER:
-                continue
-            rates.append(parsed)  # type: ignore[arg-type]
-        if len(rates) < 3:
-            return []
-
-        median = _median(rates)
-        threshold = median * 5  # Flag if >5x median
+        rows: list[tuple[tuple[str, str] | None, float, dict[str, Any]]] = []
+        for pos in _get_leaf_positions(context):
+            rate = _num(pos.get("unit_rate"), default=0.0) or 0.0
+            unit = comparable_unit(pos.get("unit"))
+            key = (unit, _bill_currency(context, pos)) if unit else None
+            rows.append((key, rate, pos))
+        limits = rate_limits(((key, rate) for key, rate, _ in rows), factor=5)
 
         results: list[RuleResult] = []
-        for pos in positions:
-            raw_rate = pos.get("unit_rate")
-            rate = _num(raw_rate, default=0.0) or 0.0 if raw_rate else 0.0
-            if rate <= 0:
+        for key, rate, pos in rows:
+            usual = limits.get(key)
+            if usual is None or rate <= 0:
                 continue
-            passed = rate <= threshold
+            passed = rate <= usual.limit
             if passed:
                 message = _ok(locale)
                 suggestion = None
@@ -898,7 +890,8 @@ class UnitRateInRange(ValidationRule):
                     locale=locale,
                     ordinal=pos.get("ordinal", "?"),
                     rate=_fmt_decimal(rate),
-                    threshold=_fmt_decimal(threshold),
+                    threshold=_fmt_decimal(usual.limit),
+                    unit=pos.get("unit"),
                 )
                 suggestion = translate(
                     "boq_quality.unit_rate_in_range.suggestion",
@@ -913,7 +906,13 @@ class UnitRateInRange(ValidationRule):
                     passed=passed,
                     message=message,
                     element_ref=pos.get("id"),
-                    details={"rate": rate, "median": median, "threshold": threshold},
+                    details={
+                        "rate": rate,
+                        "unit": key[0],
+                        "median": usual.median,
+                        "threshold": usual.limit,
+                        "compared_with": usual.count,
+                    },
                     suggestion=suggestion,
                 )
             )

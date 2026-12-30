@@ -200,7 +200,7 @@
       "fail": "عُثر على الرقم المكرر '{ordinal}' في {count} من البنود"
     },
     "unit_rate_in_range": {
-      "fail": "البند {ordinal}: السعر {rate} أكبر من {threshold} (5 أضعاف الوسيط)",
+      "fail": "البند {ordinal}: السعر {rate} يتجاوز {threshold}، وهو أعلى بكثير من بقية أسعار الوحدة {unit} في هذا الجدول",
       "suggestion": "تحقق من سعر الوحدة هذا؛ فهو مرتفع على نحو غير معتاد"
     },
     "negative_values": {

@@ -200,7 +200,7 @@
       "fail": "Redni broj '{ordinal}' ponavlja se u {count} stavki"
     },
     "unit_rate_in_range": {
-      "fail": "Stavka {ordinal}: cijena {rate} je >{threshold} (5 puta medijan)",
+      "fail": "Stavka {ordinal}: cijena {rate} veća je od {threshold}, daleko iznad ostalih cijena po {unit} u ovom troškovniku",
       "suggestion": "Provjerite ovu jediničnu cijenu; neuobičajeno je visoka"
     },
     "negative_values": {

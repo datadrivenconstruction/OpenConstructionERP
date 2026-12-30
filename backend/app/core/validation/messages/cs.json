@@ -200,7 +200,7 @@
       "fail": "Duplicitní číslo '{ordinal}' bylo nalezeno u {count} položek"
     },
     "unit_rate_in_range": {
-      "fail": "Položka {ordinal}: cena {rate} je >{threshold} (5násobek mediánu)",
+      "fail": "Položka {ordinal}: cena {rate} přesahuje {threshold}, výrazně nad ostatními cenami za {unit} v tomto rozpočtu",
       "suggestion": "Ověřte tuto jednotkovou cenu – je neobvykle vysoká"
     },
     "negative_values": {

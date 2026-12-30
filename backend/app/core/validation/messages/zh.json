@@ -200,7 +200,7 @@
       "fail": "有 {count} 个清单项使用了重复的序号“{ordinal}”。"
     },
     "unit_rate_in_range": {
-      "fail": "清单项 {ordinal}：单价 {rate} 大于 {threshold}（中位数的 5 倍）。",
+      "fail": "项目 {ordinal}：单价 {rate} 超过 {threshold}，远高于本清单中其他 {unit} 单价",
       "suggestion": "请核实此单价，其数值异常偏高。"
     },
     "negative_values": {

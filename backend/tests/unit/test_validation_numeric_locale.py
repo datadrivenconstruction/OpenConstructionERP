@@ -122,13 +122,16 @@ class TestMedian:
     async def test_unit_rate_in_range_uses_true_median(self) -> None:
         ctx = ValidationContext(
             data={
-                "positions": [{"id": str(i), "ordinal": str(i), "unit_rate": v} for i, v in enumerate([10, 20, 30, 40])]
+                "positions": [
+                    {"id": str(i), "ordinal": str(i), "unit": "m2", "unit_rate": v}
+                    for i, v in enumerate([10, 20, 30, 40, 50, 60])
+                ]
             }
         )
         results = await UnitRateInRange().validate(ctx)
         assert results
-        assert results[0].details["median"] == 25.0
-        assert results[0].details["threshold"] == 125.0
+        assert results[0].details["median"] == 35.0
+        assert results[0].details["threshold"] == 175.0
 
 
 class TestTotalMismatchTolerance:

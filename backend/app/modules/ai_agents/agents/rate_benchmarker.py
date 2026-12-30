@@ -29,6 +29,7 @@ import logging
 import statistics
 from typing import Any
 
+from app.core.validation.rate_comparison import comparable_unit
 from app.modules.ai_agents.base import (
     Agent,
     FunctionTool,
@@ -117,6 +118,7 @@ async def _tool_benchmark_rate(
     proposed_rate: float,
     currency: str,
     region: str | None = None,
+    unit: str | None = None,
 ) -> dict[str, Any]:
     """Benchmark a proposed unit rate against the catalogue, single-currency.
 
@@ -225,6 +227,25 @@ async def _tool_benchmark_rate(
             "note": note,
         }
 
+    # A rate per m2 and a rate per item do not compare, however alike the text.
+    asked_unit = comparable_unit(unit)
+    if unit:
+        same_currency = [r for r in same_currency if comparable_unit(r.unit) == asked_unit]
+    if not same_currency or (not unit and len({comparable_unit(r.unit) for r in same_currency}) > 1):
+        return {
+            "description": desc,
+            "region": region or "",
+            "currency": currency_code,
+            "proposed_rate": {"value": proposed_rounded, "currency": currency_code},
+            "sample_size": 0,
+            "verdict": "no_benchmark",
+            "note": (
+                f"No {currency_code} matches in the unit '{unit}', so there is nothing comparable."
+                if unit
+                else "The matches are priced per different units. Give the unit of the proposed rate."
+            ),
+        }
+
     rates = [float(r.unit_rate) for r in same_currency]
     sample_size = len(rates)
     min_rate = min(rates)
@@ -315,6 +336,10 @@ def register_rate_benchmarker() -> None:
                             "ISO 4217 currency code of proposed_rate, e.g. EUR. "
                             "Comparison is done only within this currency."
                         ),
+                    },
+                    "unit": {
+                        "type": "string",
+                        "description": "Unit of proposed_rate, e.g. m2 or pcs. Only rates of this unit are compared.",
                     },
                     "region": {
                         "type": "string",

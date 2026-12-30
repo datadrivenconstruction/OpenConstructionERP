@@ -200,7 +200,7 @@
       "fail": "Le numéro « {ordinal} » est répété dans {count} postes"
     },
     "unit_rate_in_range": {
-      "fail": "Poste {ordinal} : le prix {rate} dépasse {threshold} (5 fois la médiane)",
+      "fail": "Poste {ordinal} : le prix {rate} dépasse {threshold}, bien au-dessus des autres prix à l'unité {unit} de ce devis",
       "suggestion": "Vérifiez ce prix unitaire : il est inhabituellement élevé"
     },
     "negative_values": {

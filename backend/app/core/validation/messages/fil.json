@@ -200,7 +200,7 @@
       "fail": "Nakita ang dobleng ordinal na '{ordinal}' sa {count} posisyon"
     },
     "unit_rate_in_range": {
-      "fail": "Posisyong {ordinal}: ang rate na {rate} ay >{threshold} (5 beses ng median)",
+      "fail": "Posisyon {ordinal}: ang presyong {rate} ay higit sa {threshold}, malayong mas mataas kaysa sa ibang presyo kada {unit} sa bill na ito",
       "suggestion": "Suriin ang unit rate na ito dahil hindi karaniwan ang taas nito"
     },
     "negative_values": {
