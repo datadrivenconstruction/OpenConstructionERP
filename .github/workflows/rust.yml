@@ -519,11 +519,15 @@ jobs:
           retention-days: 30
   # Alone on its runner, so that nothing disturbs the numbers.
   timing:
-    name: Time every route and look at the memory
+    name: Time the routes and look at the memory, part ${{ matrix.part }} of 3
     needs: build
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     concurrency:
-      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && 2 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && 3 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && 4 || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && 5 }}
+      group: erp-rust-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '5')) && fromJSON('[1, 5, 4]')[strategy.job-index] || (endsWith(github.run_number, '1') || endsWith(github.run_number, '6')) && fromJSON('[2, 1, 5]')[strategy.job-index] || (endsWith(github.run_number, '2') || endsWith(github.run_number, '7')) && fromJSON('[3, 2, 1]')[strategy.job-index] || (endsWith(github.run_number, '3') || endsWith(github.run_number, '8')) && fromJSON('[4, 3, 2]')[strategy.job-index] || (endsWith(github.run_number, '4') || endsWith(github.run_number, '9')) && fromJSON('[5, 4, 3]')[strategy.job-index] }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -543,14 +547,15 @@ jobs:
           chmod +x rust/target/release/oe-server
           mkdir -p "$RUNNER_TEMP/report"
           python rust/compare/compare.py --server rust/target/release/oe-server --scale 100000 --no-cases \
-            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/timing.json" \
-            2>&1 | tee "$RUNNER_TEMP/report/timing.txt"
+            --part "${{ matrix.part }}/3" \
+            --python-pid "${{ steps.python.outputs.pid }}" --report "$RUNNER_TEMP/report/timing-${{ matrix.part }}.json" \
+            2>&1 | tee "$RUNNER_TEMP/report/timing-${{ matrix.part }}.txt"
       - *python-log
       - name: Upload the report
         if: ${{ !cancelled() && steps.compare.outcome != 'skipped' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: rust-comparison-timing
+          name: rust-comparison-timing-${{ matrix.part }}
           path: ${{ runner.temp }}/report
           retention-days: 30
   complete:
@@ -577,7 +582,7 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/reports"
           python3 "$GITHUB_WORKSPACE/rust/compare/complete.py" \
-            routes.json part-1.json part-2.json part-3.json timing.json 2>&1 | tee "$RUNNER_TEMP/complete.txt"
+            routes.json part-1.json part-2.json part-3.json timing-1.json timing-2.json timing-3.json 2>&1 | tee "$RUNNER_TEMP/complete.txt"
       - name: Verdict
         if: ${{ !cancelled() }}
         run: |

@@ -7,10 +7,20 @@ from kit import Case, World
 
 TABLES = ["oe_wip_report_period"]
 PERIODS = "/api/v1/wip-report/projects/{shared}/periods"
-AMOUNTS = (
-    "original_contract_value approved_changes contract_value estimated_cost cost_to_date percent_complete "
-    "earned_revenue billed_to_date over_billing under_billing projected_gross_profit backlog"
-).split()
+AMOUNTS = [
+    "original_contract_value",
+    "approved_changes",
+    "contract_value",
+    "estimated_cost",
+    "cost_to_date",
+    "percent_complete",
+    "earned_revenue",
+    "billed_to_date",
+    "over_billing",
+    "under_billing",
+    "projected_gross_profit",
+    "backlog",
+]
 
 
 async def seed(world: World) -> None:

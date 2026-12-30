@@ -11,7 +11,7 @@ and do not fail the run, since Python answers those routes.
 
 A quick run names its modules (`--only`) and does not prove enough to join a branch. A full run can
 be shared out: `--part 1/3` compares a third of the modules, `--no-cases` only times, and
-complete.py checks that nothing was left out.
+complete.py checks that nothing was left out. Together they time the routes of a part only.
 
 DATABASE_URL and JWT_SECRET (and JWT_PREVIOUS_SECRETS, at least one) must be those of the
 running Python server. Exit code 1 means an unexplained difference.
@@ -637,10 +637,12 @@ def case_files(modules: list[str]) -> tuple[dict[str, ModuleType], dict[str, str
     return files, faults
 
 
-def share(files: dict[str, ModuleType], routes: list[dict[str, Any]], part: int, parts: int) -> list[str]:
+def share(files: dict[str, ModuleType], routes: list[dict[str, Any]], part: int, parts: int, cases: bool) -> list[str]:
     """The modules of one part. Every part works out the same split, by the time the modules take."""
 
     def weight(name: str) -> float:
+        if not cases:
+            return sum(route["method"] == "GET" for route in routes if route["module"] == name)
         # A read is compared in 0.05 s, a write in 2 s. Every route brings some 45 cases of its own.
         own = sum(40 if writes(case) else 1 for case in files[name].CASES)
         return own + sum(45 if route["method"] == "GET" else 1800 for route in routes if route["module"] == name)
@@ -696,7 +698,12 @@ async def compare(args: argparse.Namespace) -> int:
     #: What is wrong beside the cases.
     files, faults = case_files(chosen)
     if args.part:
-        files = {name: files[name] for name in share(files, every, *args.part)}
+        chosen = share(files, every, *args.part, cases=args.cases)
+        if args.cases:
+            files = {name: files[name] for name in chosen}
+        else:
+            # All are seeded and their long answers asked for, so that every part sees the whole memory.
+            args.time = chosen
         # A module without a case file belongs to no part, so the first one reports it.
         faults = faults if args.part[0] == 1 else {}
     extra = [f"{name}: {why}" for name, why in faults.items()]
