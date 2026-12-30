@@ -7,7 +7,7 @@ use oe_core::{
     text::id,
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 const KIND: &str = "procurement_procedures";
 const NAMED: Named = Named { module: "procurement_concept", prefix: "procurement_concept.errors" };
@@ -52,8 +52,11 @@ fn jurisdictions(ctx: &Ctx, id: &str) -> Result<Value, Stop> {
     const FIELDS: [&str; 5] = ["code", "name_key", "labels", "client_types", "private_client_type"];
     let body = catalogues::body(ctx, KIND, id, None)?.ok_or(ODD)?;
     let all = body.get("jurisdictions").and_then(Value::as_array).ok_or(ODD)?;
-    let of = |one: &Value| FIELDS.iter().map(|field| Some(((*field).to_owned(), one.get(field)?.clone()))).collect();
-    all.iter().map(|one| of(one).map(Value::Object)).collect::<Option<_>>().ok_or(ODD)
+    let of = |one: &Value| {
+        let fields = FIELDS.iter().map(|field| Some(((*field).to_owned(), one.get(field)?.clone())));
+        fields.collect::<Option<Map<_, _>>>().map(Value::Object)
+    };
+    all.iter().map(of).collect::<Option<_>>().ok_or(ODD)
 }
 
 async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
