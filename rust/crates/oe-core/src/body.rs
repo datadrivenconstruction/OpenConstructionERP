@@ -260,9 +260,11 @@ mod tests {
         assert!(id(&json!("0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11")).is_none());
         assert!(day(&json!("2026-02-28")).is_some() && day(&json!("2026-02-28T00:00:00")).is_none());
         assert!(one_of(&["a", "b"])(&json!("b")).is_some() && one_of(&["a"])(&json!("A")).is_none());
-        assert_eq!(list(1, 2, whole(0, 5))(&json!([1, 2])), Some(vec![1, 2]));
-        for other in [json!([]), json!([1, 2, 3]), json!([6]), json!([null]), json!({})] {
-            assert!(list(1, 2, whole(0, 5))(&other).is_none(), "{other}");
+        let sent = [json!([1, 2]), json!([]), json!([1, 2, 3]), json!([6]), json!([null]), json!({})];
+        let few = list(1, 2, whole(0, 5));
+        assert_eq!(few(&sent[0]), Some(vec![1, 2]));
+        for other in &sent[1..] {
+            assert!(few(other).is_none(), "{other}");
         }
     }
 

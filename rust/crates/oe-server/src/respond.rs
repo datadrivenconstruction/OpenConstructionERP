@@ -14,6 +14,8 @@ pub struct Answer {
     pub body: Vec<u8>,
     /// Whether [`pack`] has compressed the body.
     pub packed: bool,
+    /// Whether to name JSON as the type.
+    pub typed: bool,
 }
 
 pub struct About<'a> {
@@ -55,13 +57,15 @@ pub fn pack(mut body: Vec<u8>, gzip: bool) -> (Vec<u8>, bool) {
 
 /// `answer.headers` holds the fixed headers of the module plus those of the answer itself.
 pub fn build(answer: Answer, about: &About) -> Response {
-    let Answer { status, mut headers, body, packed } = answer;
+    let Answer { status, mut headers, body, packed, typed } = answer;
     if packed {
         headers.insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
         add_vary(&mut headers);
     }
-    if status != StatusCode::NO_CONTENT {
+    if typed {
         headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    }
+    if status != StatusCode::NO_CONTENT {
         headers.insert(header::CONTENT_LENGTH, body.len().into());
     }
     headers.insert(header::CONTENT_LANGUAGE, HeaderValue::from_static(about.language));
@@ -127,7 +131,7 @@ mod tests {
         request.insert(header::ACCEPT_ENCODING, HeaderValue::from_static("br, GZIP"));
         let encoding = |size, request: &HeaderMap| {
             let (body, packed) = pack(vec![b' '; size], takes_gzip(request));
-            let answer = Answer { status: StatusCode::OK, headers: HeaderMap::new(), body, packed };
+            let answer = Answer { status: StatusCode::OK, headers: HeaderMap::new(), body, packed, typed: true };
             let about = About { request_id: "r", language: "en", took: Duration::ZERO };
             build(answer, &about).headers().get(header::CONTENT_ENCODING).cloned()
         };

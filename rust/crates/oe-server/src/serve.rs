@@ -517,7 +517,8 @@ async fn answer(
         match &entry.route.handler {
             Handler::Read(handler) => {
                 let read = handler(ctx, user);
-                let packed = async move { read.await.map(|reply| (reply.status, respond::pack(reply.body, gzip))) };
+                let packed =
+                    async move { read.await.map(|reply| (reply.status, reply.typed, respond::pack(reply.body, gzip))) };
                 app.room.run(packed).await
             }
             Handler::Write(_) => {
@@ -538,7 +539,7 @@ async fn answer(
                     }
                 };
                 let reply = write::run(&pools.change, write, ctx, user, origin, after).await?;
-                Ok((reply.status, respond::pack(reply.body, gzip)))
+                Ok((reply.status, reply.typed, respond::pack(reply.body, gzip)))
             }
         }
     };
@@ -546,13 +547,13 @@ async fn answer(
 
     let mut all: HeaderMap = fixed.clone();
     all.extend(from);
-    let (status, (body, packed)) = match outcome {
+    let (status, typed, (body, packed)) = match outcome {
         Ok(done) => done,
         Err(Stop::Forward(reason)) => return Err(reason),
         Err(Stop::Refuse(refusal)) => {
             let body = refusal.body();
             all.extend(refusal.headers);
-            (refusal.status, respond::pack(body, gzip))
+            (refusal.status, true, respond::pack(body, gzip))
         }
     };
     if app.settings.mark {
@@ -563,7 +564,7 @@ async fn answer(
         tracing::warn!(route = entry.route.path, ?took, status = status.as_u16(), "slow request");
     }
     Ok(respond::build(
-        Answer { status, headers: all, body, packed },
+        Answer { status, headers: all, body, packed, typed },
         &About { request_id: &request_id, language, took },
     ))
 }

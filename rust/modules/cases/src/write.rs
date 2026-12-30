@@ -117,7 +117,7 @@ pub async fn unpin(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     .bind(case)
     .execute(change.db())
     .await?;
-    Ok(change.done(Reply::empty(), SILENT.0, SILENT.1))
+    Ok(change.done(Reply::nothing(), SILENT.0, SILENT.1))
 }
 
 pub struct Order {
@@ -192,7 +192,7 @@ pub async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
     ] {
         sqlx::query(sql).bind(&row.id.0).execute(change.db()).await?;
     }
-    Ok(change.done(Reply::empty(), SILENT.0, SILENT.1))
+    Ok(change.done(Reply::nothing(), SILENT.0, SILENT.1))
 }
 
 pub struct Fork {
