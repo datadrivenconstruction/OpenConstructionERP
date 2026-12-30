@@ -47,7 +47,7 @@ import { useOtherProjectDrawings } from './hooks/useOtherProjectDrawings';
 import { takeoffGuide } from './takeoffGuide';
 import { apiGet, apiPost } from '@/shared/lib/api';
 import { fetchProjectList } from '@/shared/lib/projectList';
-import { formatFileSize } from '@/shared/lib/formatters';
+import { fmtList, formatFileSize } from '@/shared/lib/formatters';
 import { isTauri } from '@/shared/lib/desktop';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useToastStore } from '@/stores/useToastStore';
@@ -648,7 +648,7 @@ function DocumentCard({
               {t('takeoff_schedules.pages_unread', {
                 defaultValue:
                   'Tables were not read on these sheets, they are too heavy: {{pages}}. Export the schedule from your CAD program on a sheet of its own and upload that file.',
-                pages: doc.analysis.unread_pages.join(', '),
+                pages: fmtList(doc.analysis.unread_pages.map(String)),
               })}
             </p>
           )}
