@@ -7,7 +7,9 @@ from kit import UNKNOWN, Case, World
 
 ROOT = "/api/v1/match-elements/"
 TEMPLATE, PROMPT, MODEL = "oe_match_elements_template", "oe_match_elements_prompt_template", "oe_bim_model"
-TABLES = [TEMPLATE, PROMPT, MODEL, "oe_costs_item"]
+SESSION = "oe_match_elements_session"
+TABLES = [SESSION, TEMPLATE, PROMPT, MODEL, "oe_costs_item"]
+SESSIONS = [f"7c5e0000-0000-4000-800d-0000000002{at:02d}" for at in range(5)]
 MADE = "7c5e0000-0000-4000-800d-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, 1200, tzinfo=UTC)
 PROMPTS = [MADE.format(at) for at in range(3)]
@@ -74,6 +76,31 @@ async def seed(world: World) -> None:
             metadata=json.dumps({}),
             created_at=START + timedelta(minutes=at),
         )
+    await sessions(world)
+
+
+async def sessions(world: World) -> None:
+    for at, place in enumerate(("shared", "shared", "shared", "foreign", "shared")):
+        await world.add(
+            SESSION,
+            id=SESSIONS[at],
+            project_id=world.projects[place],
+            source="bim" if at else "design",
+            name=None if at == 2 else f"Run {at} ü",
+            group_by=json.dumps(["ifc_class", "material"] if at == 0 else []),
+            filters=json.dumps({"level": ["EG", 1]} if at == 0 else {}),
+            excluded_categories=json.dumps(["Openings"] if at == 0 else []),
+            auto_confirm_threshold=("0.95", "0.5", "1", "0.88", "0")[at],
+            use_net_quantities=at % 2 == 0,
+            catalogue_id=MADE_CATALOGUE if at == 1 else None,
+            metadata=json.dumps({"catalogue_region": (" DE_BERLIN " if at < 2 else "  ")} if at < 3 else {}),
+            is_archived=at == 4,
+            construction_stage="01_Excavation" if at == 0 else None,
+            last_active_at=datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC) if at % 2 == 0 else None,
+        )
+
+
+MADE_CATALOGUE = "7c5e0000-0000-4000-800d-000000000300"
 
 
 def size(count: int):
@@ -96,5 +123,15 @@ CASES = [
     Case("models of a foreign project", MODELS.format("{foreign}"), who="stranger", expect=404),
     Case("models, no sign-in", MODELS.format("{shared}"), who=None, expect=401),
 ]
+SESSION_AT = "/api/v1/match-elements/sessions/{}"
+CASES += [
+    *(Case(f"session {at}", SESSION_AT.format(SESSIONS[at])) for at in (0, 1, 2, 4)),
+    Case("session of a foreign project", SESSION_AT.format(SESSIONS[3]), who="stranger", expect=404),
+    Case("session, no sign-in", SESSION_AT.format(SESSIONS[0]), who=None, expect=401),
+    Case("unknown session", SESSION_AT.format("00000000-0000-4000-8000-000000000000"), expect=404, by="python"),
+]
 EMPTY = [Case("no models", MODELS.format("{shared}"), check=size(0))]
-BASE = {"/api/v1/match-elements/prompt-templates/{template_id}": PROMPT_AT.format(PROMPTS[0])}
+BASE = {
+    "/api/v1/match-elements/sessions/{session_id}": SESSION_AT.format(SESSIONS[0]),
+    "/api/v1/match-elements/prompt-templates/{template_id}": PROMPT_AT.format(PROMPTS[0]),
+}

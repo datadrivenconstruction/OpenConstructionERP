@@ -8,6 +8,7 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/modules/projects/models.py",
     "backend/app/core/country_data/norms/ae.json",
     "backend/app/core/country_data/norms/de.json",
     "backend/app/core/country_data/norms/eurocodes.json",

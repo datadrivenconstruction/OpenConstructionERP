@@ -14,6 +14,8 @@ pub fn module() -> Module {
         .get("list_rights", "/api/v1/land-parcels/projects/{project_id}/rights", of_project, State::On, list_rights)
         .reading(|ctx| page(ctx).map(drop))
         .get("get_settings", "/api/v1/land-parcels/projects/{project_id}/settings", of_project, State::On, get_settings)
+        .get("list_zones", "/api/v1/land-parcels/projects/{project_id}/work-zones", of_project, State::On, list_zones)
+        .reading(|ctx| page(ctx).map(drop))
 }
 
 fn page(ctx: &Ctx) -> Result<(i64, i64), Stop> {
@@ -106,4 +108,44 @@ async fn get_settings(ctx: Ctx, _user: Principal) -> Outcome {
         None => ("1".to_owned(), "0.05".to_owned()),
     };
     Reply::json(&json!({ "area_tolerance_pct": area, "gap_tolerance_m": gap }))
+}
+
+#[derive(Debug, Serialize)]
+struct Zone {
+    id: Id,
+    name: String,
+    epsg: Option<i32>,
+    source_filename: String,
+    vertex_count: usize,
+}
+
+/// The corners of a ring, without a closing one that repeats the first.
+fn corners(ring: &str) -> Result<usize, Stop> {
+    let unreadable = || Stop::Forward("a ring that Python reads");
+    let points: Vec<Vec<f64>> = serde_json::from_str(ring).map_err(|_| unreadable())?;
+    let (Some(first), Some(last)) = (points.first(), points.last()) else { return Ok(0) };
+    let (&[a, b, ..], &[c, d, ..]) = (first.as_slice(), last.as_slice()) else { return Err(unreadable()) };
+    let closed = points.len() > 1 && (a - c).abs() <= 1e-4 && (b - d).abs() <= 1e-4;
+    Ok(points.len() - usize::from(closed))
+}
+
+async fn list_zones(ctx: Ctx, _user: Principal) -> Outcome {
+    let (offset, limit) = page(&ctx)?;
+    let rows: Vec<(String, String, Option<i32>, String, String)> = sqlx::query_as(
+        "SELECT t.id, t.name, t.epsg, t.source_filename, t.ring::text FROM oe_land_work_zone t \
+         WHERE t.project_id = $1 ORDER BY t.created_at",
+    )
+    .bind(ctx.project()?)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let total = i64::try_from(rows.len()).map_err(|_| Stop::Forward("too many rows"))?;
+    let mut items = Vec::new();
+    for (id, name, epsg, source_filename, ring) in rows
+        .into_iter()
+        .skip(usize::try_from(offset).unwrap_or(usize::MAX))
+        .take(usize::try_from(limit).unwrap_or(usize::MAX))
+    {
+        items.push(Zone { id: Id(id), name, epsg, source_filename, vertex_count: corners(&ring)? });
+    }
+    Reply::json(&Paged { items, total, offset, limit })
 }

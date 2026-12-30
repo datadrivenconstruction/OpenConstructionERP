@@ -1,17 +1,21 @@
 //! Matching elements to cost positions: the stored templates, prompts and the models to match.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
-    stored::{Id, Stored},
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects,
+    stored::{Fraction, Id, Record, Stored},
+    text::py_strip,
 };
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::FromRow;
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let own = Access::NoProject { permission: None, reason: "a prompt is shown to its author only" };
+    let of_session = Access::NoProject { permission: None, reason: "the handler checks the project of the session" };
     Module::new("match_elements")
+        .get("get_session_endpoint", "/api/v1/match-elements/sessions/{session_id}", of_session, State::On, get_session)
         .get("list_templates", "/api/v1/match-elements/templates", Access::SignedIn, State::On, list_templates)
         .get(
             "get_prompt_template",
@@ -116,4 +120,95 @@ async fn list_project_bim_models(ctx: Ctx, _user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await?;
     Reply::json(&rows)
+}
+
+#[derive(Debug, FromRow)]
+struct SessionRow {
+    id: Id,
+    project_id: Id,
+    bim_model_id: Option<Id>,
+    source: String,
+    name: Option<String>,
+    group_by: Stored<Vec<String>>,
+    filters: Stored<Record>,
+    excluded_categories: Stored<Vec<String>>,
+    auto_confirm_threshold: String,
+    use_net_quantities: bool,
+    catalogue_id: Option<String>,
+    region: String,
+    is_archived: bool,
+    construction_stage: Option<String>,
+    last_active_at: Option<String>,
+    created_at: String,
+    updated_at: String,
+}
+
+#[derive(Debug, Serialize)]
+struct Session {
+    id: Id,
+    project_id: Id,
+    bim_model_id: Option<Id>,
+    source: String,
+    name: Option<String>,
+    group_by: Stored<Vec<String>>,
+    filters: Stored<Record>,
+    excluded_categories: Stored<Vec<String>>,
+    auto_confirm_threshold: Fraction,
+    use_net_quantities: bool,
+    catalogue_id: Option<String>,
+    is_archived: bool,
+    construction_stage: Option<String>,
+    last_active_at: Option<String>,
+    created_at: String,
+    updated_at: String,
+}
+
+/// The catalogue region a session keeps beside an id that names none.
+fn region(metadata: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(metadata).ok()?;
+    let region = py_strip(value.get("catalogue_region")?.as_str()?);
+    (!region.is_empty()).then(|| region.to_owned())
+}
+
+async fn get_session(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Option<SessionRow> = sqlx::query_as(concat!(
+        "SELECT t.id, t.project_id, t.bim_model_id, t.source, t.name, ",
+        "COALESCE(NULLIF(t.group_by::text, 'null'), '[]') AS group_by, ",
+        "COALESCE(NULLIF(t.filters::text, 'null'), '{}') AS filters, ",
+        "COALESCE(NULLIF(t.excluded_categories::text, 'null'), '[]') AS excluded_categories, ",
+        "t.auto_confirm_threshold, t.use_net_quantities, t.catalogue_id, ",
+        "COALESCE(t.metadata::text, '{}') AS region, t.is_archived, ",
+        "NULLIF(t.construction_stage, '') AS construction_stage, ",
+        oe_core::moment!("t.last_active_at"),
+        " AS last_active_at, ",
+        oe_core::moment!("t.created_at"),
+        " AS created_at, ",
+        oe_core::moment!("t.updated_at"),
+        " AS updated_at FROM oe_match_elements_session t WHERE t.id = $1"
+    ))
+    .bind(ctx.id("session_id")?)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let row = row.ok_or(Stop::Forward("no such session"))?;
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    let threshold: f64 =
+        row.auto_confirm_threshold.parse().map_err(|_| Stop::Forward("a threshold that Python reads"))?;
+    Reply::json(&Session {
+        auto_confirm_threshold: Fraction(oe_core::num::sure(threshold)?),
+        catalogue_id: row.catalogue_id.or_else(|| region(&row.region)),
+        id: row.id,
+        project_id: row.project_id,
+        bim_model_id: row.bim_model_id,
+        source: row.source,
+        name: row.name,
+        group_by: row.group_by,
+        filters: row.filters,
+        excluded_categories: row.excluded_categories,
+        use_net_quantities: row.use_net_quantities,
+        is_archived: row.is_archived,
+        construction_stage: row.construction_stage,
+        last_active_at: row.last_active_at,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    })
 }
