@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop, ask,
+    Ctx, Outcome, Principal, Reply, Rule, Stop, ask,
     num::{Num, sure},
+    projects,
     stored::{Fraction, Id},
     text::py_strip,
 };
@@ -217,9 +218,10 @@ struct Summary {
     is_rollup: bool,
 }
 
-pub async fn position_summary(ctx: Ctx, _user: Principal) -> Outcome {
+pub async fn position_summary(ctx: Ctx, user: Principal) -> Outcome {
     let position = ctx.id("position_id")?;
-    let project = ctx.project()?;
+    let project = ask::required(ask::id(&ctx, "project_id")?)?;
+    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     let rows = positions(&ctx, project).await?;
     let mut children: HashMap<&str, Vec<&str>> = HashMap::new();
     let mut quantities: HashMap<&str, &str> = HashMap::new();
