@@ -1,5 +1,7 @@
 """Carbon: the generated rows and cases, long lists, the stage filter, and the reports."""
 
+import re
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -41,7 +43,22 @@ FROM generate_series(0, $3::int - 1) AS i
 """
 
 
+#: The generated cases take the id of an entry for the one of its inventory.
+ENTRIES = ("list_embodied:", "list_life_cycle_cost:", "list_operational_carbon:", "list_scope1:", "list_scope2:",
+           "list_scope3:")
+UUID = "[0-9a-f]{8}-[0-9a-f-]{27}"
+
+
+def of_the_inventory(case: Case) -> Case:
+    if case.expect != 200 or not case.name.startswith(ENTRIES):
+        return case
+    return replace(case, path=re.sub(f"inventories/{UUID}/", f"inventories/{INVENTORY}/", case.path))
+
+
 async def seed(world: World) -> None:
+    # Python sorts company reports by year alone, so two of one year come in no fixed order.
+    for at, row in enumerate(ROWS["oe_carbon_company_report"]):
+        row["reporting_year"] = 2000 + at
     await put(world, ROWS)
     start = datetime(2025, 1, 1, tzinfo=UTC)
     # One statement for them all: a row at a time does not fit the time of the run.
@@ -81,7 +98,7 @@ EMPTY = [
 ]
 
 CASES = [
-    *(case for case in WRITTEN if not case.path.endswith(ODD)),
+    *(of_the_inventory(case) for case in WRITTEN if not case.path.endswith(ODD)),
     *(Case(f"stage left to Python: {query}", f"{EMBODIED}?{query}", expect=400, by="python") for query in ODD),
     Case("stage in capitals", EMBODIED + "?stage=A4", by="python"),
     Case("one stage, a page", EMBODIED + "?stage=a4&limit=50&offset=10", check=lambda body: len(body) == 50),
