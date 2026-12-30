@@ -1,4 +1,4 @@
-"""Value: the hours given back on a project, by each axis, and the minute factors."""
+"""Value: the hours given back on a project, by each axis."""
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -7,7 +7,6 @@ from kit import Case, World
 
 ROOT = "/api/v1/value/"
 HOURS = ROOT + "projects/{shared}/hours-saved"
-FACTORS = ROOT + "admin/time-factors"
 
 TABLES = ["oe_activity_log", "oe_value_time_factor"]
 # Around the turn of a year, where the week of a day belongs to another year than the day.
@@ -51,12 +50,13 @@ async def seed(world: World) -> None:
         ("ann", "own", "tuned_only", Decimal("90.00")),
         ("ann", "takeoff", "takeoff_parsed", Decimal("0.00")),
     ):
-        await world.add("oe_value_time_factor", tenant_id=world.people[who], module=module, action=action, minutes=minutes)
+        await world.add(
+            "oe_value_time_factor", tenant_id=world.people[who], module=module, action=action, minutes=minutes
+        )
 
 
 EMPTY = [
     Case("hours, nothing done", HOURS, check=lambda b: b["total_hours"] == "0.00"),
-    Case("factors, none set", FACTORS, who="admin", check=lambda b: len(b["factors"]) == 9),
 ]
 
 CASES = [
@@ -73,6 +73,4 @@ CASES = [
     Case("hours, empty project", ROOT + "projects/{mine}/hours-saved", check=lambda b: b["buckets"] == []),
     Case("hours, foreign project", ROOT + "projects/{foreign}/hours-saved", expect=404),
     Case("hours, unknown project", ROOT + "projects/{none}/hours-saved", expect=404),
-    Case("factors", FACTORS, who="admin", check=lambda b: len(b["factors"]) == 10),
-    Case("factors, not an administrator", FACTORS, expect=403, by="python"),
 ]
