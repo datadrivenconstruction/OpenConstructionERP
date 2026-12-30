@@ -1,4 +1,4 @@
-//! Offers: the offers of a project and whether a number is taken.
+//! Offers: the offers of a project, the value of its contract and whether a number is taken.
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
@@ -6,18 +6,23 @@ use oe_core::{
 };
 use serde::Serialize;
 
+mod contract;
+
 const READ: &str = "boq.read";
 
 #[must_use]
 pub fn module() -> Module {
     let listed = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    Module::new("offers").get("list_offers", "/api/v1/offers/", listed, State::On, list_offers).get(
-        "number_check",
-        "/api/v1/offers/number-check",
-        Access::Permission(READ),
-        State::On,
-        number_check,
-    )
+    Module::new("offers")
+        .get("list_offers", "/api/v1/offers/", listed, State::On, list_offers)
+        .get("number_check", "/api/v1/offers/number-check", Access::Permission(READ), State::On, number_check)
+        .get(
+            "contract_value",
+            "/api/v1/offers/projects/{project_id}/contract-value",
+            listed,
+            State::On,
+            contract::contract_value,
+        )
 }
 
 #[derive(Debug, Serialize, sqlx::FromRow)]

@@ -1,4 +1,4 @@
-"""The punch list: its items, under two addresses, and one item."""
+"""The punch list: its items, under two addresses, one item, the figures and the merges."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -14,6 +14,9 @@ ID = "7c2e0000-0000-4000-8002-00000000000{}"
 FULL, NULLS, FOREIGN, TINY, NOON, FIRM = (ID.format(i) for i in range(6))
 UNKNOWN = ID.format(9)
 PLACE = "7c2e1111-0000-4000-8000-000000000002"
+SUMMARY = ROOT + "summary/?project_id={shared}"
+AUDIT = LIST + "{}/merge-audit/"
+BASE = {LIST + "{item_id}": LIST + FULL, AUDIT.format("{item_id}"): AUDIT.format(FULL)}
 
 _MANY = """
     INSERT INTO oe_punchlist_item (id, created_at, updated_at, project_id, title, description, priority, status,
@@ -103,6 +106,30 @@ async def seed(world: World) -> None:
     # A due date with seconds is a plain moment and shows its day in UTC.
     await item(3, due_date=datetime(2026, 6, 1, 23, 59, 58, tzinfo=UTC), assigned_to=UNKNOWN)
     await item(4, "foreign", id=FOREIGN)
+    long_ago = START - timedelta(days=100)
+    await item(
+        5, status="closed", priority="high", created_at=long_ago, verified_at=datetime.now(UTC) - timedelta(days=2)
+    )
+    await merges(world)
+
+
+async def merges(world: World) -> None:
+    async def merge(at: int, note: dict[str, Any], **values: Any) -> None:
+        row = {
+            "entity_type": "punchlist_item",
+            "entity_id": FULL,
+            "action": "offline_merge",
+            "metadata": json.dumps(note),
+        }
+        await world.add("oe_activity_log", **{**row, "created_at": START + timedelta(minutes=at), **values})
+
+    note = {"field": "title", "side": "client", "device_id": "tab-1", "base_version": 2, "version": 3}
+    states = {"before_state": '{"title": "Tür"}', "after_state": '{"title": "Tür Süd"}'}
+    await world.db.execute("DELETE FROM oe_activity_log WHERE entity_type = 'punchlist_item' AND entity_id = $1", FULL)
+    await merge(2, note, actor_id=world.people["ann"], **states)
+    await merge(1, {"field": "area"}, before_state="null", after_state='{"title": "x"}')
+    await merge(3, {}, created_at=START.replace(microsecond=5) + timedelta(minutes=3))
+    await merge(4, note, action="updated")
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -122,6 +149,7 @@ FIRST = "Tür Süd \u2013 klemmt"
 SHARED = LIST + "?project_id={shared}"
 NONE = {"items": [], "total": 0, "offset": 0, "limit": 50}
 EMPTY = [
+    Case("no figures", SUMMARY, check=lambda body: body["total"] == 0 and body["avg_open_age_days"] is None),
     Case("no items", SHARED, check=lambda body: body == NONE),
     Case("no items, second address", ROOT + "?project_id={shared}", check=lambda body: body == NONE),
 ]
@@ -170,6 +198,21 @@ CASES = [
     ),
     Case("no project", LIST, expect=422, by="python"),
     Case("a bad page of a foreign project", LIST + "?project_id={foreign}&limit=0", expect=422, by="python"),
+    Case("the figures", SUMMARY, check=lambda body: body["closed_last_7_days"] >= 1 and body["overdue"] >= 1),
+    Case("the figures, no project", ROOT + "summary/", expect=422, by="python"),
+    Case(
+        "the merges, oldest first",
+        AUDIT.format(FULL),
+        check=lambda body: (
+            [(row["field"], row["new_value"]) for row in body["items"]]
+            == [("area", None), ("title", "Tür Süd"), (None, None)]
+        ),
+    ),
+    Case("a page of merges", AUDIT.format(FULL) + "?limit=1&offset=1", check=lambda body: body["total"] == 3),
+    Case("an item without merges", AUDIT.format(NULLS), check=lambda body: body["items"] == []),
+    Case("merges of a foreign item", AUDIT.format(FOREIGN), who="stranger", expect=404),
+    Case("merges of an unknown item", AUDIT.format(UNKNOWN), expect=404),
+    Case("a page of merges that is too long", AUDIT.format(FULL) + "?limit=1001", expect=422, by="python"),
     Case("one item", LIST + FULL, check=full),
     Case("an item of nulls", LIST + NULLS, check=lambda body: body["version"] == 1 and body["location_x"] == 0),
     Case("item of a foreign project", LIST + FOREIGN, who="stranger", expect=404),
