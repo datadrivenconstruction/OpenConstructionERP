@@ -44,7 +44,7 @@ struct Location {
     takt_location_id: Option<Id>,
     area_sqm: Option<String>,
     metadata: Stored<Record>,
-    #[sqlx(default)]
+    #[sqlx(skip)]
     path: String,
     created_at: String,
     updated_at: String,

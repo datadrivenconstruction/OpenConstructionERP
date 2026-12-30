@@ -1,0 +1,123 @@
+"""Signing sessions with their signatures, what is stale and what expires."""
+
+import json
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+from kit import Case, World
+
+SESSION = "oe_signing_session"
+SIGNATURE = "oe_signing_signature"
+TABLES = [SIGNATURE, SESSION]
+ROOT = "/api/v1/signing"
+LIST = ROOT + "/sessions/"
+START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+ID = "7c2e0000-0000-4000-800e-0000000000{:02}"
+FULL, BARE, FOREIGN = (ID.format(i) for i in range(3))
+UNKNOWN = ID.format(99)
+SHARED = LIST + "?project_id={shared}"
+CERTS = ROOT + "/expiring-certs?project_id={shared}"
+
+
+async def seed(world: World) -> None:
+    today = datetime.now(UTC).date()
+
+    async def session(row_id: str, at: int, project: str = "shared", **values: Any) -> None:
+        row = {
+            "id": row_id,
+            "project_id": world.projects[project],
+            "document_ref": f"doc {at}",
+            "document_content_hash": "aa11",
+            "signatory_map": "[]",
+            "metadata": "{}",
+            "created_at": START + timedelta(minutes=at, microseconds=1200),
+            **values,
+        }
+        await world.add(SESSION, **row)
+
+    async def signature(at: int, of: str, name: str, project: str = "shared", **values: Any) -> None:
+        row = {
+            "session_id": of,
+            "project_id": world.projects[project],
+            "signatory_name": name,
+            "signatory_role": "engineer",
+            "signed_at": START + timedelta(hours=at),
+            "content_hash": "aa11",
+            "created_at": START + timedelta(hours=at, microseconds=3400),
+            **values,
+        }
+        await world.add(SIGNATURE, **row)
+
+    slots = [{"role": "a"}, {"role": "b", "required": False}, {"role": "c", "required": 0}, {"required": "yes"}]
+    await session(
+        FULL,
+        3,
+        document_ref="Abnahme – Süd.pdf",
+        delivered_capability="simple_electronic",
+        signatory_map=json.dumps(slots),
+        status="partially_signed",
+        expires_at=START + timedelta(days=30),
+        metadata=json.dumps({"b": 1.5, "a": [None]}),
+        created_by=world.people["ben"],
+    )
+    await session(BARE, 2, provider_capability="qualified_electronic")
+    await session(FOREIGN, 1, "foreign")
+    days = lambda n: today + timedelta(days=n)  # noqa: E731
+    await signature(1, FULL, "Zoë", content_hash="old", cert_valid_until=days(5), cert_subject="CN=Zoë")
+    await signature(2, FULL, "anna", content_hash="old", cert_valid_until=days(-3))
+    await signature(3, FULL, "Zoë", cert_valid_until=days(400), consent_given=True, signer_ip="10.0.0.1")
+    await signature(4, FULL, "Ben", status="declined", content_hash="old", notes="nein", cert_valid_until=days(1))
+    await signature(5, FULL, "Carl", cert_valid_until=days(30), typed_name="Carl C", method="drawn")
+    await signature(6, FOREIGN, "Far", "foreign", cert_valid_until=date(2020, 1, 1))
+
+
+def size(wanted: int):  # noqa: ANN201
+    return lambda body: len(body) == wanted
+
+
+def names(*wanted: str):  # noqa: ANN201
+    return lambda body: body["stale_signatories"] == list(wanted)
+
+
+ONE = f"{LIST}{FULL}/"
+STALE = f"{LIST}{FULL}/stale"
+
+CASES = [
+    Case(
+        "sessions, newest first",
+        SHARED,
+        check=lambda body: body[0]["required_count"] == 2 and body[0]["signed_count"] == 4,
+    ),
+    Case("sessions in a state", SHARED + "&status=partially_signed", check=size(1)),
+    Case("sessions of an empty state", SHARED + "&status=", check=size(0)),
+    Case("sessions by capability", SHARED + "&capability=qualified_electronic", check=size(1)),
+    Case("sessions, German", SHARED, headers={"Accept-Language": "de"}),
+    Case("sessions of a foreign project", LIST + "?project_id={foreign}", who="stranger", expect=404),
+    Case("sessions, a role without the permission", SHARED, who="nobody", expect=403),
+    Case("a session", ONE, check=lambda body: body["declined_count"] == 1),
+    Case("a session with nothing signed", f"{LIST}{BARE}/", check=lambda body: body["signatures"] == []),
+    Case("a session, no sign-in", ONE, who=None, expect=401),
+    Case("a session, a role without the permission", ONE, who="nobody", expect=403),
+    Case("a session of a foreign project", f"{LIST}{FOREIGN}/", who="stranger", expect=404),
+    Case("a session, unknown", f"{LIST}{UNKNOWN}/", expect=404, by="python"),
+    Case("a session, an id that is none", f"{LIST}nothing/", expect=400, by="python"),
+    Case("stale signatures", STALE, check=names("Zoë", "anna")),
+    Case("stale against another document", STALE + "?content_hash=old", check=names("Carl", "Zoë")),
+    Case("stale against an empty value", STALE + "?content_hash=", check=names("Zoë", "anna")),
+    Case("stale, a role without the permission", STALE, who="nobody", expect=403),
+    Case("stale in a foreign project", f"{LIST}{FOREIGN}/stale", who="stranger", expect=404),
+    Case("certificates that expire", CERTS, check=size(3)),
+    Case("certificates expired only", CERTS + "&within_days=0", check=size(1)),
+    Case("certificates, far ahead", CERTS + "&within_days=3650", check=size(4)),
+    *(
+        Case(f"certificates with {query}", f"{CERTS}&{query}", expect=422, by="python")
+        for query in ("within_days=-1", "within_days=3651", "within_days=x")
+    ),
+    Case(
+        "certificates of a foreign project",
+        ROOT + "/expiring-certs?project_id={foreign}",
+        who="stranger",
+        expect=404,
+    ),
+    Case("certificates, a role without the permission", CERTS, who="nobody", expect=403),
+]

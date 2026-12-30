@@ -75,6 +75,7 @@ on:
       - "backend/app/modules/rfi/models.py"
       - "backend/app/modules/risk/**"
       - "backend/app/modules/safety/**"
+      - "backend/app/modules/signing/**"
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/solicitations/**"
       - "backend/app/modules/submittals/**"
