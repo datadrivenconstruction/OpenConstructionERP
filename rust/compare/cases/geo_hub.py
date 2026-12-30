@@ -537,11 +537,15 @@ for kind, (param, table) in WRITTEN.items():
         _write(f"change {kind}: a bad value", "PATCH", one, 422, body=_BAD[kind], by="python"),
         _write(f"change {kind}: unknown", "PATCH", absent, 404, body=_CHANGE[kind]),
         _write(f"change {kind}: from outside", "PATCH", one, 404, body=_CHANGE[kind], who="stranger"),
-        _write(f"remove {kind}", "DELETE", one, 204, gone, who="manager"),
-        _write(f"remove {kind} twice", "DELETE", one, 204, gone, who="manager", again=404),
-        _write(f"remove {kind}: unknown", "DELETE", absent, 404, who="manager"),
-        _write(f"remove {kind}: from outside", "DELETE", one, 404, who="stranger"),
         _write(f"remove {kind}: without the right", "DELETE", one, 403, by="python"),
+    ]
+    # Removing a tileset also removes its files, which stays with Python.
+    held = {"by": "python"} if kind == "tilesets" else {}
+    CASES += [
+        _write(f"remove {kind}", "DELETE", one, 204, gone, who="manager", **held),
+        _write(f"remove {kind} twice", "DELETE", one, 204, gone, who="manager", again=404, **held),
+        _write(f"remove {kind}: unknown", "DELETE", absent, 404, who="manager", **held),
+        _write(f"remove {kind}: from outside", "DELETE", one, 404, who="stranger", **held),
     ]
     if kind in _HANDED:
         CASES.append(_write(f"change {kind}: left to Python", "PATCH", one, 0, None, body=_HANDED[kind], by="python"))

@@ -233,11 +233,8 @@ async fn bulk(
             if locked.contains(&target) || detail::used_by(ctx, &target).await?.iter().any(|used| used.locked) {
                 return Err(refuse(StatusCode::CONFLICT, "A confirmed result uses that set"));
             }
-            let sources: Vec<&str> = if touched.is_empty() {
-                vec![target.as_str()]
-            } else {
-                touched.iter().map(String::as_str).collect()
-            };
+            let sources: Vec<&str> =
+                if touched.is_empty() { vec![target.as_str()] } else { touched.iter().map(String::as_str).collect() };
             let other: bool = sqlx::query_scalar(
                 "SELECT EXISTS (SELECT 1 FROM oe_survey_point_set s, oe_survey_point_set t WHERE t.id = $1 \
                  AND s.id = ANY($2) AND s.stored_epsg IS DISTINCT FROM t.stored_epsg)",
@@ -247,10 +244,7 @@ async fn bulk(
             .fetch_one(change.db())
             .await?;
             if other {
-                return Err(refuse(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "The target set is in another coordinate system",
-                ));
+                return Err(refuse(StatusCode::UNPROCESSABLE_ENTITY, "The target set is in another coordinate system"));
             }
             sqlx::query(
                 "UPDATE oe_survey_point SET point_set_id = $1, updated_at = clock_timestamp() \

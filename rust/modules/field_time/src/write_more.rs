@@ -100,8 +100,7 @@ impl NewLine {
         Ok(())
     }
 
-    async fn insert(&self, db: &mut PgConnection, sheet: &str) -> Result<String, Stop> {
-        let line = new_id();
+    async fn insert(&self, db: &mut PgConnection, sheet: &str) -> Result<(), Stop> {
         sqlx::query(
             "INSERT INTO oe_field_time_line (id, created_at, updated_at, timesheet_id, resource_id, equipment_id, \
              hours, cost_code, wbs, boq_position_id, is_daywork, variation_id, note, break_minutes, employer_kind, \
@@ -109,7 +108,7 @@ impl NewLine {
              SELECT $1, t, t, $2, $3, $4, $5::text::numeric, $6, $7, $8, $9, $10, $11, $12::int, $13, $14, $15 \
              FROM clock_timestamp() t",
         )
-        .bind(&line)
+        .bind(new_id())
         .bind(sheet)
         .bind(&self.resource)
         .bind(&self.equipment)
@@ -126,7 +125,7 @@ impl NewLine {
         .bind(&self.hour_type)
         .execute(db)
         .await?;
-        Ok(line)
+        Ok(())
     }
 }
 
@@ -178,18 +177,11 @@ async fn draft(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(Stri
     Ok((id, sheet))
 }
 
-/// The sheet as it is answered. A line added by this request answers the hours with the digits that
-/// were sent, as Python keeps them in memory.
-async fn sheet(db: &mut PgConnection, id: &str, added: &[(String, &str)]) -> Result<Sheet, Stop> {
+/// The sheet as it is answered.
+async fn sheet(db: &mut PgConnection, id: &str) -> Result<Sheet, Stop> {
     let row: Option<SheetRow> = sqlx::query_as(SHEET).bind(id).fetch_optional(&mut *db).await.map_err(failed)?;
     let row = row.ok_or(Stop::Forward("no timesheet"))?;
-    let mut sheet = answered(db, vec![row]).await?.pop().ok_or(Stop::Forward("no timesheet"))?;
-    for line in &mut sheet.lines {
-        if let Some((_, sent)) = added.iter().find(|(id, _)| *id == line.id.0) {
-            line.hours = (*sent).to_owned();
-        }
-    }
-    Ok(sheet)
+    answered(db, vec![row]).await?.pop().ok_or(Stop::Forward("no timesheet"))
 }
 
 // The sheet.
@@ -240,11 +232,10 @@ pub(crate) async fn create(ctx: Ctx, user: Principal, new: NewSheet, mut change:
     .bind(json::dumps(&Value::Object(metadata)))
     .execute(change.db())
     .await?;
-    let mut added = Vec::with_capacity(new.lines.len());
     for line in &new.lines {
-        added.push((line.insert(change.db(), &id).await?, line.hours.as_str()));
+        line.insert(change.db(), &id).await?;
     }
-    let answer = sheet(change.db(), &id, &added).await?;
+    let answer = sheet(change.db(), &id).await?;
     Ok(change.done(Reply::json(&answer)?.created(), NO_HISTORY, NO_EVENT))
 }
 
@@ -294,7 +285,7 @@ pub(crate) async fn update(ctx: Ctx, user: Principal, new: SheetChange, mut chan
         update.put("working_time_regime", regime, "");
     }
     update.run(&id, change.db()).await?;
-    let answer = sheet(change.db(), &id, &[]).await?;
+    let answer = sheet(change.db(), &id).await?;
     Ok(change.done(Reply::json(&answer)?, NO_HISTORY, NO_EVENT))
 }
 
@@ -319,8 +310,8 @@ pub(crate) async fn add_line(ctx: Ctx, user: Principal, new: AddedLine, mut chan
     let (id, _) = draft(&ctx, &user, &mut change).await?;
     let line = new.0;
     line.one_of_two()?;
-    let added = [(line.insert(change.db(), &id).await?, line.hours.as_str())];
-    let answer = sheet(change.db(), &id, &added).await?;
+    line.insert(change.db(), &id).await?;
+    let answer = sheet(change.db(), &id).await?;
     Ok(change.done(Reply::json(&answer)?, NO_HISTORY, NO_EVENT))
 }
 
@@ -444,7 +435,7 @@ pub(crate) async fn update_line(
         update.put("break_minutes", minutes, "::int");
     }
     update.run(&line, change.db()).await?;
-    let answer = sheet(change.db(), &id, &[]).await?;
+    let answer = sheet(change.db(), &id).await?;
     Ok(change.done(Reply::json(&answer)?, NO_HISTORY, NO_EVENT))
 }
 
@@ -452,6 +443,6 @@ pub(crate) async fn remove_line(ctx: Ctx, user: Principal, mut change: Change) -
     let (id, _) = draft(&ctx, &user, &mut change).await?;
     let (line, _) = line_of(&ctx, &mut change, &id).await?;
     sqlx::query("DELETE FROM oe_field_time_line WHERE id = $1").bind(line).execute(change.db()).await?;
-    let answer = sheet(change.db(), &id, &[]).await?;
+    let answer = sheet(change.db(), &id).await?;
     Ok(change.done(Reply::json(&answer)?, NO_HISTORY, NO_EVENT))
 }

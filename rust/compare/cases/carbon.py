@@ -949,8 +949,14 @@ ENTRY_WRITES = [
         400,
         by="python",
     ),
-    post("scope2: a negative factor", ROOT + "scope2", {**_SCOPE, "emission_factor_kg_co2e_per_kwh": -1},
-         "oe_carbon_scope2_entry", 400, by="python"),
+    post(
+        "scope2: a negative factor",
+        ROOT + "scope2",
+        {**_SCOPE, "emission_factor_kg_co2e_per_kwh": -1},
+        "oe_carbon_scope2_entry",
+        400,
+        by="python",
+    ),
     post(
         "scope3: a negative product",
         ROOT + "scope3",
@@ -999,7 +1005,10 @@ ENTRY_WRITES = [
     ),
     *(
         case
-        for root, table in (("operational-carbon", "oe_carbon_operational_entry"), ("life-cycle-cost", "oe_carbon_lcc_entry"))
+        for root, table in (
+            ("operational-carbon", "oe_carbon_operational_entry"),
+            ("life-cycle-cost", "oe_carbon_lcc_entry"),
+        )
         for case in (
             post(f"{root}: confirmed", entry_path(root) + "/confirm", {}, table, 200, leaves={f"UPDATE {table}": 1}),
             post(

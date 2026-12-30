@@ -14,18 +14,14 @@ use crate::{
 
 const EMBODIED_ROW: &str =
     concat!("SELECT ", embodied_carbon_entry_response!(), "FROM oe_carbon_embodied_entry t WHERE t.id = $1");
-const SCOPE1_ROW: &str =
-    concat!("SELECT ", scope1_entry_response!(), "FROM oe_carbon_scope1_entry t WHERE t.id = $1");
-const SCOPE2_ROW: &str =
-    concat!("SELECT ", scope2_entry_response!(), "FROM oe_carbon_scope2_entry t WHERE t.id = $1");
-const SCOPE3_ROW: &str =
-    concat!("SELECT ", scope3_entry_response!(), "FROM oe_carbon_scope3_entry t WHERE t.id = $1");
+const SCOPE1_ROW: &str = concat!("SELECT ", scope1_entry_response!(), "FROM oe_carbon_scope1_entry t WHERE t.id = $1");
+const SCOPE2_ROW: &str = concat!("SELECT ", scope2_entry_response!(), "FROM oe_carbon_scope2_entry t WHERE t.id = $1");
+const SCOPE3_ROW: &str = concat!("SELECT ", scope3_entry_response!(), "FROM oe_carbon_scope3_entry t WHERE t.id = $1");
 const OPERATIONAL_ROW: &str =
     concat!("SELECT ", operational_carbon_entry_response!(), "FROM oe_carbon_operational_entry t WHERE t.id = $1");
 const LIFE_CYCLE_ROW: &str =
     concat!("SELECT ", life_cycle_cost_entry_response!(), "FROM oe_carbon_lcc_entry t WHERE t.id = $1");
-const ACTIVITY_ROW: &str =
-    concat!("SELECT ", activity_out!(), "FROM oe_carbon_company_activity t WHERE t.id = $1");
+const ACTIVITY_ROW: &str = concat!("SELECT ", activity_out!(), "FROM oe_carbon_company_activity t WHERE t.id = $1");
 
 const SCOPE2_HELD: &str = "SELECT i.project_id FROM oe_carbon_scope2_entry e \
      JOIN oe_carbon_inventory i ON i.id = e.inventory_id WHERE e.id = $1 FOR UPDATE OF e";
@@ -43,11 +39,8 @@ const CATEGORIES: [&str; 5] = ["transport_upstream", "transport_downstream", "wa
 
 /// The inventory named in a path or a body, locked, if the user may open its project.
 async fn may_book(ctx: &Ctx, user: &Principal, change: &mut Change, inventory: &str) -> Result<(), Stop> {
-    let project: Option<Id> = sqlx::query_scalar(INVENTORY_HELD)
-        .bind(inventory)
-        .fetch_optional(change.db())
-        .await
-        .map_err(failed)?;
+    let project: Option<Id> =
+        sqlx::query_scalar(INVENTORY_HELD).bind(inventory).fetch_optional(change.db()).await.map_err(failed)?;
     let project = project.ok_or_else(|| refused(StatusCode::NOT_FOUND, "Inventory not found"))?;
     projects::check(&ctx.pool, &project.0, user, Rule::Shared).await?;
     Ok(())
@@ -133,12 +126,7 @@ async fn add_embodied(change: &mut Change, inventory: &str, new: &NewEmbodied, c
     Ok(id)
 }
 
-pub async fn create_embodied(
-    ctx: Ctx,
-    user: Principal,
-    new: NewEmbodied,
-    mut change: Change,
-) -> Result<Written, Stop> {
+pub async fn create_embodied(ctx: Ctx, user: Principal, new: NewEmbodied, mut change: Change) -> Result<Written, Stop> {
     let inventory = ctx.id("inventory_id")?.to_owned();
     may_book(&ctx, &user, &mut change, &inventory).await?;
     let carbon = if new.carbon.is_zero() && !new.quantity.is_zero() && !new.factor_value.is_zero() {
@@ -161,9 +149,7 @@ pub struct Bulk {
 
 impl Input for Bulk {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let sent = fields
-            .get("entries", list(0, usize::MAX, |value: &Value| Some(value.clone())))?
-            .or(Vec::new())?;
+        let sent = fields.get("entries", list(0, usize::MAX, |value: &Value| Some(value.clone())))?.or(Vec::new())?;
         let entries = sent
             .iter()
             .map(|value| {
@@ -491,12 +477,7 @@ pub async fn update_scope2(ctx: Ctx, user: Principal, sent: Scope2Change, mut ch
     keep(&mut update, "period_end", sent.end, &mut row.period_end, "::text::date");
     keep(&mut update, "energy_type", sent.energy, &mut row.energy_type, "");
     keep_amount(&mut update, "kwh", sent.kwh, &mut row.kwh)?;
-    keep_amount(
-        &mut update,
-        "emission_factor_kg_co2e_per_kwh",
-        sent.factor,
-        &mut row.emission_factor_kg_co2e_per_kwh,
-    )?;
+    keep_amount(&mut update, "emission_factor_kg_co2e_per_kwh", sent.factor, &mut row.emission_factor_kg_co2e_per_kwh)?;
     keep(&mut update, "market_or_location", sent.method, &mut row.market_or_location, "");
     keep_amount(&mut update, "total_co2e_kg", sent.total, &mut row.total_co2e_kg)?;
     keep_or_clear(&mut update, "supplier_name", sent.supplier, &mut row.supplier_name, "");
