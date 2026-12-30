@@ -1,11 +1,18 @@
-//! Deleting, moving and assigning several tasks at once. Nothing of it is kept in a history or published.
+//! Deleting, moving and assigning several tasks at once, of which nothing is kept in a history or
+//! published, and replacing the model elements of one, which the audit log keeps.
 
 use http::StatusCode;
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Stop, Written,
-    body::{id, list, text},
+    Activity, Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Written,
+    body::{id, list, stripped, text},
+    json::dumps,
+    projects,
+    text::{new_id, py_strip},
 };
 use serde::Serialize;
+use serde_json::{Value, json};
+
+use super::{ONE, Row, Task, today};
 
 fn done(change: Change, reply: Reply) -> Written {
     change.done(
@@ -129,4 +136,76 @@ pub async fn assign_many(_: Ctx, user: Principal, body: IdsAndAssignee, mut chan
             .rows_affected();
     let reply = Reply::json(&Assigned { requested: body.ids.len(), updated, assignee_id: body.assignee })?;
     Ok(done(change, reply))
+}
+
+pub struct Links {
+    elements: Vec<String>,
+}
+
+impl Input for Links {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        // The schema puts no limit on the list or its texts.
+        let elements = fields.get("bim_element_ids", list(0, usize::MAX, stripped(0, usize::MAX)))?;
+        Ok(Self { elements: elements.or(Vec::new())? })
+    }
+}
+
+/// Each element once, in the order first seen. An empty text is none.
+fn once(sent: &[String]) -> Vec<&str> {
+    let mut kept: Vec<&str> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for element in sent.iter().map(|element| py_strip(element)) {
+        if !element.is_empty() && seen.insert(element) {
+            kept.push(element);
+        }
+    }
+    kept
+}
+
+pub async fn link_elements(ctx: Ctx, user: Principal, body: Links, mut change: Change) -> Result<Written, Stop> {
+    let task = ctx.id("task_id")?;
+    let found: Option<(String, bool, Option<String>)> =
+        sqlx::query_as("SELECT project_id, is_private, created_by FROM oe_tasks_task WHERE id = $1 FOR UPDATE")
+            .bind(task)
+            .fetch_optional(change.db())
+            .await?;
+    let (project, ..) = found
+        .filter(|(_, private, author)| !private || author.as_deref() == Some(user.id.as_str()))
+        .ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Task not found"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    let elements = once(&body.elements);
+    sqlx::query(
+        "UPDATE oe_tasks_task SET bim_element_ids = $2::text::json, updated_at = clock_timestamp() WHERE id = $1",
+    )
+    .bind(task)
+    .bind(dumps(&json!(elements)))
+    .execute(change.db())
+    .await?;
+    let row: Row = sqlx::query_as(ONE).bind(task).fetch_one(change.db()).await?;
+    let title: String = row.title.chars().take(100).collect();
+    let details =
+        json!({ "title": title, "updated_fields": ["bim_element_ids"], "bim_element_count": elements.len() });
+    sqlx::query(
+        "INSERT INTO oe_core_audit_log (id, created_at, updated_at, action, entity_type, entity_id, user_id, details) \
+         SELECT $1, t, t, 'update', 'task', $2, $3, $4::text::json FROM clock_timestamp() t",
+    )
+    .bind(new_id())
+    .bind(task)
+    .bind(&user.id)
+    .bind(dumps(&details))
+    .execute(change.db())
+    .await?;
+    let Value::Object(metadata) = details else { return Err(Stop::Forward("details that are no record")) };
+    let reply = Reply::json(&Task::new(row, &today())?)?;
+    Ok(change.done(
+        reply,
+        History::Rows(vec![Activity {
+            entity_type: "task",
+            entity_id: task.to_owned(),
+            action: "update",
+            module: Some("audit_legacy_shim"),
+            metadata,
+        }]),
+        Events::Silent("Python publishes no event for the links"),
+    ))
 }

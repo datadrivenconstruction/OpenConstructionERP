@@ -53,6 +53,14 @@ pub fn module() -> Module {
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("my_tasks", "/api/v1/tasks/my-tasks/", Access::SignedIn, State::On, my_tasks)
         .get("detail", "/api/v1/tasks/{task_id}", by_id, State::On, detail)
+        .write_body(
+            "update_task_bim_links",
+            Method::PATCH,
+            "/api/v1/tasks/{task_id}/bim-links/",
+            Access::NoProject { permission: Some("tasks.update"), reason: "the handler checks the project of the task" },
+            State::On,
+            write::link_elements,
+        )
 }
 
 #[derive(sqlx::FromRow)]

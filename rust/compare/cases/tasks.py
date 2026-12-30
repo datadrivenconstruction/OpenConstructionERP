@@ -235,3 +235,28 @@ CASES += [
     many("assign", "more than the column takes", [FULL], 0, assignee_id="x" * 40, by="python"),
     *shared_cases("assign", FULL, assignee_id="Polier"),
 ]
+
+
+AUDITED = {f"UPDATE {ROW}": 1, "INSERT oe_core_audit_log": 1, "INSERT oe_activity_log": 1}
+
+
+def links(name: str, task: str = FULL, expect: int = 200, body: Any = None, **how: Any) -> Case:
+    how.setdefault("leaves", AUDITED if expect == 200 else {})
+    how.setdefault("who", "ann")
+    body = {"bim_element_ids": [" wall-7 ", "wall-8", "wall-7", "  "]} if body is None else body
+    return Case(name, f"{LIST}{task}/bim-links/", method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    links("new links"),
+    links("all links cleared", body={"bim_element_ids": []}),
+    links("no list of links", body={}),
+    links("links of the own private task", PRIVATE, who="ben"),
+    links("links of a private task of somebody else", PRIVATE, 404),
+    links("links of an unknown task", UNKNOWN, 404),
+    links("links of somebody else's task", FULL, 404, who="stranger"),
+    links("links without the permission", FULL, 403, who="viewer"),
+    links("a link that is no text", expect=422, body={"bim_element_ids": [1]}, by="python"),
+    links("links sent twice", again=200, leaves=None),
+    links("links, four at once", together=4, leaves=None),
+]
