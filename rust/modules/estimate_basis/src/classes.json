@@ -1,0 +1,94 @@
+{
+  "items": [
+    {
+      "estimate_class": 1,
+      "classification_system": "aace",
+      "label": "Definitive / Check / Bid",
+      "accuracy_low": "-10%",
+      "accuracy_high": "+15%",
+      "definition_level_low": 65,
+      "definition_level_high": 100,
+      "methodology": "Detailed unit costs with detailed takeoff and resource-loaded schedule. Based on complete or near-complete design."
+    },
+    {
+      "estimate_class": 2,
+      "classification_system": "aace",
+      "label": "Control / Bid / Tender",
+      "accuracy_low": "-15%",
+      "accuracy_high": "+20%",
+      "definition_level_low": 30,
+      "definition_level_high": 75,
+      "methodology": "Detailed unit costs with forced detailed takeoff. Based on detailed design or tender documentation."
+    },
+    {
+      "estimate_class": 3,
+      "classification_system": "aace",
+      "label": "Budget / Authorization",
+      "accuracy_low": "-20%",
+      "accuracy_high": "+30%",
+      "definition_level_low": 10,
+      "definition_level_high": 40,
+      "methodology": "Semi-detailed unit costs with assembly-level line items. Based on preliminary design or developed design."
+    },
+    {
+      "estimate_class": 4,
+      "classification_system": "aace",
+      "label": "Feasibility / Study",
+      "accuracy_low": "-30%",
+      "accuracy_high": "+50%",
+      "definition_level_low": 1,
+      "definition_level_high": 15,
+      "methodology": "Equipment-factored or parametric models. Based on schematic or conceptual design information."
+    },
+    {
+      "estimate_class": 5,
+      "classification_system": "aace",
+      "label": "Screening / Order of Magnitude",
+      "accuracy_low": "-50%",
+      "accuracy_high": "+100%",
+      "definition_level_low": 0,
+      "definition_level_high": 2,
+      "methodology": "Capacity-factored, parametric models, judgment, or analogy. Based on very limited project information."
+    },
+    {
+      "estimate_class": "A",
+      "classification_system": "ca_cca",
+      "label": "Pre-tender Estimate",
+      "accuracy_low": "-5%",
+      "accuracy_high": "+10%",
+      "definition_level_low": 65,
+      "definition_level_high": 100,
+      "methodology": "Based on complete or near-complete tender documentation with firm subcontractor and supplier pricing. Comparable to AACE Class 1."
+    },
+    {
+      "estimate_class": "B",
+      "classification_system": "ca_cca",
+      "label": "Detailed Estimate",
+      "accuracy_low": "-10%",
+      "accuracy_high": "+15%",
+      "definition_level_low": 30,
+      "definition_level_high": 70,
+      "methodology": "Based on developed design with detailed quantity takeoff and trade-level pricing. Comparable to AACE Class 2."
+    },
+    {
+      "estimate_class": "C",
+      "classification_system": "ca_cca",
+      "label": "Substantive Estimate",
+      "accuracy_low": "-15%",
+      "accuracy_high": "+30%",
+      "definition_level_low": 5,
+      "definition_level_high": 30,
+      "methodology": "Based on schematic design with elemental unit rates and outline specification. Comparable to AACE Class 3."
+    },
+    {
+      "estimate_class": "D",
+      "classification_system": "ca_cca",
+      "label": "Order of Magnitude",
+      "accuracy_low": "-30%",
+      "accuracy_high": "+50%",
+      "definition_level_low": 0,
+      "definition_level_high": 5,
+      "methodology": "High-level estimate based on gross floor area or capacity, used for initial project screening. Comparable to AACE Class 5/4."
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "building_types": [
+    {
+      "key": "residential_low",
+      "label": "Low-rise housing",
+      "base_rate_per_m2": "1400",
+      "accuracy_low_pct": "-20",
+      "accuracy_high_pct": "30"
+    },
+    {
+      "key": "residential_multi",
+      "label": "Apartment building",
+      "base_rate_per_m2": "1800",
+      "accuracy_low_pct": "-22",
+      "accuracy_high_pct": "32"
+    },
+    {
+      "key": "office",
+      "label": "Office building",
+      "base_rate_per_m2": "2000",
+      "accuracy_low_pct": "-25",
+      "accuracy_high_pct": "35"
+    },
+    {
+      "key": "retail",
+      "label": "Retail / shop",
+      "base_rate_per_m2": "1500",
+      "accuracy_low_pct": "-25",
+      "accuracy_high_pct": "35"
+    },
+    {
+      "key": "industrial",
+      "label": "Industrial / factory",
+      "base_rate_per_m2": "900",
+      "accuracy_low_pct": "-20",
+      "accuracy_high_pct": "30"
+    },
+    {
+      "key": "warehouse",
+      "label": "Warehouse / logistics",
+      "base_rate_per_m2": "700",
+      "accuracy_low_pct": "-18",
+      "accuracy_high_pct": "28"
+    },
+    {
+      "key": "education",
+      "label": "School / education",
+      "base_rate_per_m2": "2100",
+      "accuracy_low_pct": "-25",
+      "accuracy_high_pct": "38"
+    },
+    {
+      "key": "healthcare",
+      "label": "Hospital / healthcare",
+      "base_rate_per_m2": "3400",
+      "accuracy_low_pct": "-30",
+      "accuracy_high_pct": "50"
+    },
+    {
+      "key": "hospitality",
+      "label": "Hotel / hospitality",
+      "base_rate_per_m2": "2600",
+      "accuracy_low_pct": "-28",
+      "accuracy_high_pct": "45"
+    },
+    {
+      "key": "civic",
+      "label": "Civic / cultural",
+      "base_rate_per_m2": "2400",
+      "accuracy_low_pct": "-30",
+      "accuracy_high_pct": "48"
+    },
+    {
+      "key": "parking",
+      "label": "Car park",
+      "base_rate_per_m2": "750",
+      "accuracy_low_pct": "-18",
+      "accuracy_high_pct": "28"
+    }
+  ],
+  "quality_levels": [
+    {
+      "key": "economy",
+      "label": "Economy",
+      "factor": "0.80"
+    },
+    {
+      "key": "standard",
+      "label": "Standard",
+      "factor": "1.00"
+    },
+    {
+      "key": "premium",
+      "label": "Premium",
+      "factor": "1.28"
+    },
+    {
+      "key": "luxury",
+      "label": "Luxury",
+      "factor": "1.65"
+    }
+  ],
+  "regions": [
+    {
+      "key": "global",
+      "label": "Global (worldwide default)",
+      "factor": "1.00"
+    },
+    {
+      "key": "north_america",
+      "label": "North America",
+      "factor": "1.10"
+    },
+    {
+      "key": "western_europe",
+      "label": "Western Europe",
+      "factor": "1.15"
+    },
+    {
+      "key": "northern_europe",
+      "label": "Northern Europe",
+      "factor": "1.20"
+    },
+    {
+      "key": "southern_europe",
+      "label": "Southern Europe",
+      "factor": "0.92"
+    },
+    {
+      "key": "eastern_europe",
+      "label": "Eastern Europe",
+      "factor": "0.72"
+    },
+    {
+      "key": "middle_east",
+      "label": "Middle East",
+      "factor": "0.88"
+    },
+    {
+      "key": "east_asia",
+      "label": "East Asia",
+      "factor": "0.95"
+    },
+    {
+      "key": "southeast_asia",
+      "label": "Southeast Asia",
+      "factor": "0.60"
+    },
+    {
+      "key": "south_asia",
+      "label": "South Asia",
+      "factor": "0.48"
+    },
+    {
+      "key": "oceania",
+      "label": "Oceania",
+      "factor": "1.18"
+    },
+    {
+      "key": "latin_america",
+      "label": "Latin America",
+      "factor": "0.68"
+    },
+    {
+      "key": "africa",
+      "label": "Africa",
+      "factor": "0.62"
+    }
+  ],
+  "elements": [
+    {
+      "key": "substructure",
+      "label": "Substructure"
+    },
+    {
+      "key": "superstructure",
+      "label": "Superstructure"
+    },
+    {
+      "key": "envelope",
+      "label": "Envelope"
+    },
+    {
+      "key": "services",
+      "label": "Building services (MEP)"
+    },
+    {
+      "key": "finishes",
+      "label": "Finishes"
+    },
+    {
+      "key": "externals",
+      "label": "External works"
+    }
+  ],
+  "default_quality": "standard",
+  "default_region": "global",
+  "reference_basis_note": "Base rates are indicative order-of-magnitude figures in a neutral reference basis, adjusted by a regional cost factor (worldwide default 1). Treat the result as a starting point and refine it with a detailed take-off."
+}
