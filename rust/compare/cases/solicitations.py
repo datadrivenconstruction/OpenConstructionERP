@@ -216,6 +216,15 @@ CASES = [
     ),
     *filed("lines", lines(OFFER_LOOSE), lines(OFFER_FOREIGN), lines(UNKNOWN), 200),
     *pages("lines", lines(OFFER_LOOSE), 3, 5000),
+    *(
+        Case(f"the premium of a bond {name}", f"{BONDS}{bond_id}/estimating-cost/", who=who)
+        for name, bond_id, who in (
+            ("with none", BOND_LOOSE, "ann"),
+            ("that covers more", BOND_SHARED, "ann"),
+            ("of an own pursuit", BOND_FOREIGN, "admin"),
+        )
+    ),
+    *filed("bond estimating cost", BONDS + BOND_LOOSE + "/estimating-cost/", BONDS + BOND_FOREIGN + "/estimating-cost/", BONDS + UNKNOWN + "/estimating-cost/", 404),
     *filed("bond", BONDS + BOND_LOOSE + "/", BONDS + BOND_FOREIGN + "/", BONDS + UNKNOWN + "/", 404),
     Case("pursuit of a shared project", ROOT + SHARED + "/"),
     Case("pursuit of a project that is gone", ROOT + ORPHAN + "/", who="stranger"),

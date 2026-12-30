@@ -999,6 +999,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-agent_rules"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-ai_agents"
 version = "0.1.0"
 dependencies = [
@@ -1262,6 +1272,16 @@ dependencies = [
  "serde_json",
  "sqlx",
  "time",
+]
+
+[[package]]
+name = "oe-mod-cost_recovery"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
 ]
 
 [[package]]
@@ -1650,6 +1670,16 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-interface_management"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -2490,6 +2520,7 @@ name = "oe-modules"
 version = "0.1.0"
 dependencies = [
  "oe-core",
+ "oe-mod-agent_rules",
  "oe-mod-ai_agents",
  "oe-mod-allowances",
  "oe-mod-approval_routes",
@@ -2516,6 +2547,7 @@ dependencies = [
  "oe-mod-contacts",
  "oe-mod-contracts",
  "oe-mod-correspondence",
+ "oe-mod-cost_recovery",
  "oe-mod-costs",
  "oe-mod-credentials",
  "oe-mod-crm",
@@ -2555,6 +2587,7 @@ dependencies = [
  "oe-mod-india_pack",
  "oe-mod-inspections",
  "oe-mod-integrations",
+ "oe-mod-interface_management",
  "oe-mod-issues",
  "oe-mod-land_parcels",
  "oe-mod-latam_pack",
