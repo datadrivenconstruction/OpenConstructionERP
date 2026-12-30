@@ -1,4 +1,6 @@
-//! Engineering brief: the concept items and the space programme of a project.
+//! Engineering brief: the requirements, the concept items and the space programme of a project.
+
+mod requirements;
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State,
@@ -26,6 +28,13 @@ pub fn module() -> Module {
             of_project,
             State::On,
             programme,
+        )
+        .get(
+            "list_requirements",
+            "/api/v1/engineering-brief/projects/{project_id}/requirements",
+            of_project,
+            State::On,
+            requirements::list,
         )
 }
 
