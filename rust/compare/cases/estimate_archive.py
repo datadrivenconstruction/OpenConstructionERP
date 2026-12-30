@@ -43,7 +43,7 @@ async def seed(world: World) -> None:
             opening_id=ID.format(9) if at == 2 else None, created_at=START + timedelta(hours=at),
         )  # fmt: skip
     await world.add(
-        "oe_contracts_contract", id=CONTRACT, project_id=world.projects["shared"], code="C-7", title="Rohbau",
+        "oe_contracts_contract", id=CONTRACT, project_id=world.projects["own"], code="C-7", title="Rohbau",
         contract_type="lump_sum", counterparty_type="client", total_value=Decimal("0"), currency="EUR",
         retention_percent=Decimal("0"), retention_release_event="handover", status="draft",
     )  # fmt: skip
@@ -115,10 +115,10 @@ def about(path: str, world_key: str) -> list[Case]:
     """The project filter of one listing, asked by people who may and may not see that project."""
     return [
         Case(f"{path}, one project", f"{ROOT}/{path}?project_id={{{world_key}}}"),
-        Case(f"{path}, a foreign project", f"{ROOT}/{path}?project_id={{foreign}}", expect=404, by="python"),
-        Case(f"{path}, a project that is none", f"{ROOT}/{path}?project_id={{unknown}}", expect=404, by="python"),
+        Case(f"{path}, a foreign project", f"{ROOT}/{path}?project_id={{foreign}}", expect=404),
+        Case(f"{path}, a project that is none", f"{ROOT}/{path}?project_id={{unknown}}", expect=404),
         Case(f"{path}, a bad project", f"{ROOT}/{path}?project_id=7", expect=422, by="python"),
-        Case(f"{path}, without a token", f"{ROOT}/{path}", who="nobody", expect=401, by="python"),
+        Case(f"{path}, without a token", f"{ROOT}/{path}", who=None, expect=401, by="python"),
     ]
 
 
@@ -140,12 +140,12 @@ CASES += [
     *about("seals", "shared"),
     *about("kpis", "shared"),
     *about("events", "shared"),
-    Case("policy of the country", f"{ROOT}/policy?project_id={{shared}}", check=lambda b: b["has_contract"]),
+    Case("policy of the country", f"{ROOT}/policy?project_id={{shared}}", check=lambda b: not b["has_contract"]),
     Case("policy of a named form", f"{ROOT}/policy?project_id={{mine}}", check=lambda b: b["profile"] == "de"),
-    Case("policy without a contract", f"{ROOT}/policy?project_id={{own}}", who="lead"),
+    Case("policy of a contract without a form", f"{ROOT}/policy?project_id={{own}}", who="lead"),
     Case("policy, somebody else's project", f"{ROOT}/policy?project_id={{foreign}}", who="stranger", expect=404),
     Case("policy without a project", f"{ROOT}/policy", expect=422, by="python"),
-    Case("policy of no project", f"{ROOT}/policy?project_id={{none}}", expect=404, by="python"),
+    Case("policy of no project", f"{ROOT}/policy?project_id={{none}}", expect=404),
 ]
 
 BASE = {API + "/{seal_id}/events": EVENTS}

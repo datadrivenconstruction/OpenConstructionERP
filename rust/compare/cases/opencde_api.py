@@ -115,7 +115,7 @@ CASES = [
     Case("projects", PROJECTS),
     Case("projects of an admin", PROJECTS, who="admin"),
     Case("projects of a stranger", PROJECTS, who="stranger"),
-    Case("projects without a token", PROJECTS, who="nobody", expect=401, by="python"),
+    Case("projects without a token", PROJECTS, who=None, expect=401, by="python"),
     Case("viewpoints in order", VIEWS.format("{shared}", ID.format(1)), check=shown),
     Case("no viewpoints", VIEWS.format("{shared}", ID.format(11)), check=lambda body: body == []),
     Case("viewpoints of a foreign project", VIEWS.format("{foreign}", ID.format(4)), who="stranger", expect=404),
