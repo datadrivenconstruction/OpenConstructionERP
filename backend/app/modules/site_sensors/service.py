@@ -757,6 +757,7 @@ class SiteSensorsService:
         return [
             {
                 "id": str(r.id),
+                "device_id": str(r.device_id),
                 "recorded_at": r.recorded_at.isoformat(),
                 "action": r.action,
                 "value_before": r.value_before,
