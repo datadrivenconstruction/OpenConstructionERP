@@ -4,7 +4,9 @@
 //! OpenCDE topic reads with their headers and filters, the snapshots and the exports.
 
 mod comments;
+mod left;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -14,7 +16,13 @@ pub fn module() -> Module {
     let permission = Some("bcf.read");
     let anyone = Access::Permission("bcf.read");
     let shared = Access::Project { permission, rule: Rule::Shared };
+    let writes = |permission| Access::Project { permission: Some(permission), rule: Rule::Shared };
+    let listed = "/api/v1/bcf/projects/{project_id}/topics/";
+    let one = "/api/v1/bcf/projects/{project_id}/topics/{topic_id}";
     let module = Module::new("bcf")
+        .write_body("create_topic", Method::POST, listed, writes("bcf.create"), State::On, left::create_topic)
+        .write_body("update_topic", Method::PUT, one, writes("bcf.update"), State::On, left::update_topic)
+        .write("delete_topic", Method::DELETE, one, writes("bcf.delete"), State::On, left::delete_topic)
         .get("topics", "/api/v1/bcf/projects/{project_id}/topics/", shared, State::On, topics)
         .reading(|ctx| page(ctx).map(drop))
         .get("topic", "/api/v1/bcf/projects/{project_id}/topics/{topic_id}", shared, State::On, topic)

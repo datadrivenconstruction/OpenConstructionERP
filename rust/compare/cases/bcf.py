@@ -80,6 +80,22 @@ async def seed(world: World) -> None:
         )
     await add(
         "oe_bcf_viewpoint",
+        ID.format(201),
+        2,
+        guid=GUID.format(61),
+        topic_id=OWN,
+        vp_index=0,
+        camera_type="",
+        camera="{}",
+        components="{}",
+        lines="[]",
+        clipping_planes="[]",
+        element_stable_ids="[]",
+        snapshot_key="bcf/snapshot.png",
+        metadata="{}",
+    )
+    await add(
+        "oe_bcf_viewpoint",
         ID.format(200),
         1,
         guid=GUID.format(60),
@@ -98,6 +114,72 @@ async def seed(world: World) -> None:
 def topics(project: str) -> str:
     return f"{API}projects/{{{project}}}/topics/"
 
+
+WRITTEN = {"UPDATE oe_bcf_topic": 1}
+EVERY = {
+    "title": "Neu gefasst",
+    "description": "Δ second look",
+    "topic_type": "Issue",
+    "topic_status": "Closed",
+    "priority": "Minor",
+    "stage": "Build",
+    "assigned_to": "ben@example.test",
+    "labels": ["mep", "Ölleitung"],
+    "reference_links": ["https://example.test/b"],
+    "due_date": "2026-09-01T08:30:00+02:00",
+}
+CLEARED = dict.fromkeys(("description", "topic_type", "priority", "stage", "assigned_to", "due_date"))
+
+
+def raised(name: str, body: dict, expect: int = 201, project: str = "shared", **how) -> Case:
+    how.setdefault("leaves", {"INSERT oe_bcf_topic": 1} if expect == 201 else {})
+    return Case(f"raise {name}", topics(project), method="POST", body=body, expect=expect, **how)
+
+
+def changed(name: str, ident: str, body: dict, expect: int = 200, project: str = "shared", **how) -> Case:
+    how.setdefault("leaves", WRITTEN if expect == 200 else {})
+    return Case(f"change {name}", topics(project) + ident, method="PUT", body=body, expect=expect, **how)
+
+
+def removed(name: str, ident: str, expect: int = 204, project: str = "shared", **how) -> Case:
+    how.setdefault("leaves", {})
+    return Case(f"remove {name}", topics(project) + ident, method="DELETE", expect=expect, **how)
+
+
+WRITES = [
+    raised("a bare topic", {"title": "Clash at axis 4"}),
+    raised("every field", {**EVERY, "bim_model_id": UNKNOWN, "federation_context": {}}),
+    raised("an empty status", {"title": "t", "topic_status": ""}),
+    raised("a due date without a zone", {"title": "t", "due_date": "2026-09-01T08:30:00.25"}),
+    raised("with federated references", {"title": "t", "federation_context": {"federation": "f1"}}, by="python",
+           leaves={"INSERT oe_bcf_topic": 1}),
+    raised("without a title", {"description": "d"}, 422, by="python"),
+    raised("a title too long", {"title": "x" * 501}, 422, by="python"),
+    raised("labels as null", {"title": "t", "labels": None}, 422, by="python"),
+    raised("as viewer", {"title": "t"}, 403, who="viewer"),
+    raised("from outside", {"title": "t"}, 404, who="stranger"),
+    changed("every field", FULL, EVERY),
+    changed("cleared fields", FULL, CLEARED),
+    changed("nothing", FULL, {}),
+    changed("one title", BARE, {"title": "Renamed"}),
+    changed("by guid", GUID.format(1), {"priority": "Low"}),
+    changed("a title cleared", FULL, {"title": None}, 422, by="python"),
+    changed("an empty status", FULL, {"topic_status": ""}, 422, by="python"),
+    changed("a topic with a viewpoint", SEEN, {"title": "x"}, project="mine", by="python", leaves=WRITTEN),
+    changed("a topic of another project", FOREIGN, {"title": "x"}, 404, by="python"),
+    changed("unknown", UNKNOWN, {"title": "x"}, 404, by="python"),
+    changed("as viewer", FULL, {"title": "x"}, 403, who="viewer"),
+    changed("from outside", FULL, {"title": "x"}, 404, who="stranger"),
+    removed("a topic with comments", FULL, who="manager",
+            leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_comment": 3}),
+    removed("a topic with a viewpoint", SEEN, project="mine", who="admin",
+            leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_viewpoint": 1}),
+    removed("a topic with a snapshot", OWN, project="own", who="lead", by="python",
+            leaves={"DELETE oe_bcf_topic": 1, "DELETE oe_bcf_viewpoint": 1}),
+    removed("a topic of another project", FOREIGN, 404, who="manager", by="python"),
+    removed("as viewer", FULL, 403, who="viewer"),
+    removed("from outside", FULL, 404, who="stranger"),
+]
 
 CASES = [
     Case("topics with a viewpoint, left to python", topics("mine"), by="python"),
@@ -119,6 +201,7 @@ CASES = [
     Case("cde projects owner", API + "3.0/projects"),
     Case("cde projects admin", API + "3.0/projects", who="admin"),
     Case("cde projects none", API + "3.0/projects", who="stranger"),
+    *WRITES,
 ]
 EMPTY = [Case("no topics", API + "projects/{shared}/topics/", check=lambda body: body == [])]
 LARGE = [API + "projects/{shared}/topics/"]
