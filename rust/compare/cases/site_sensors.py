@@ -18,7 +18,7 @@ CALIBRATION = API + "mixes/{mix_id}/calibration"
 MATURITY = API + "devices/{device_id}/maturity"
 READINGS = API + "devices/{device_id}/readings"
 #: The route of one mix takes the roles and the rest of the standard cases from the list.
-BASE = {path: API + "mixes/" + OF_SHARED for path in (CALIBRATION, MATURITY, READINGS)}
+BASE = dict.fromkeys((CALIBRATION, MATURITY, READINGS), API + "mixes/" + OF_SHARED)
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 

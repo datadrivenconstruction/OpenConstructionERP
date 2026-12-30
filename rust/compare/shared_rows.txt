@@ -27,3 +27,5 @@ subcontractors oe_contracts_contract 1
 subcontractors oe_finance_invoice 3
 survey_core oe_daily_diary_diary 1
 survey_core oe_documents_document 1
+survey_core oe_survey_surface 1
+survey_core oe_survey_volume 1
