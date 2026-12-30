@@ -68,6 +68,12 @@ def published(version: int, payload: Any, created_at: datetime | None = None) ->
     return change
 
 
+async def whole_again(world: World) -> None:
+    """Without the version Python answers for, and with a whole menu as the latest one."""
+    await world.db.execute("DELETE FROM oe_menu_studio_version WHERE tenant_id = 'workspace' AND version = 6")
+    await publish(world, 7, MENU, created_at=datetime(2026, 3, 4, 5, 6, 7, 120, tzinfo=UTC))
+
+
 def routes(*names: str):  # noqa: ANN201
     return lambda body: [row["route"] for row in body["effective"]["items"]] == list(names)
 
@@ -204,7 +210,7 @@ CASES = [
     Case(
         "a new version with parts of a second",
         COMPANY,
-        before=published(7, MENU, datetime(2026, 3, 4, 5, 6, 7, 120, tzinfo=UTC)),
+        before=whole_again,
         check=lambda body: body["version"] == 7 and body["published_at"] == "2026-03-04T05:06:07.000120Z",
     ),
 ]

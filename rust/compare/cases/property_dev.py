@@ -53,6 +53,25 @@ MOMENTS = {
     "/api/v1/property-dev/price-lists/{price_list}/quote/": "computed_at",
     "/api/v1/property-dev/price-lists/{own_list}/quote/": "computed_at",
 }
+#: Of a development everybody may open. The first cases are about one of ann alone.
+BASE = {
+    **{
+        f"/api/v1/property-dev/dashboards/{board}": f"/api/v1/property-dev/dashboards/{board}?dev_id={{dev}}"
+        for board in (
+            "inventory-heatmap",
+            "sales-velocity",
+            "cashflow-waterfall",
+            "inventory-ageing",
+            "funnel-conversion",
+        )
+    },
+    "/api/v1/property-dev/price-matrices/{matrix_id}/preview-on-plot/{plot_id}": (
+        "/api/v1/property-dev/price-matrices/{matrix}/preview-on-plot/{p1}"
+    ),
+    "/api/v1/property-dev/price-lists/{price_list_id}/quote/": (
+        "/api/v1/property-dev/price-lists/{price_list}/quote/?plot_id={p1}&quote_date=2026-01-01"
+    ),
+}
 TABLES = ["oe_propdev_portal_token"] + [PREFIX + name for name in NAMES] + ["oe_contacts_contact"]
 ROOT = "/api/v1/property-dev/"
 ZERO = Decimal("0")

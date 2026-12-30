@@ -304,12 +304,12 @@ HISTOGRAM = ROOT + "resources/{resource_id}/histogram"
 SCENARIOS, BOARD = ROOT + "portfolio/leveling/scenarios/", ROOT + "board/conflicts"
 BASE = {
     ROOT + "certifications/{cert_id}": ROOT + "certifications/{cert}",
-    HISTOGRAM: MINE + "/histogram",
+    HISTOGRAM: MINE + "/histogram?start=2026-05-01T00:00:00Z&end=2026-06-01T00:00:00Z",
     BOOKINGS + "{assignment_id}/curve": BOOKINGS + "{booking_shared}/curve",
     SCENARIOS + "{scenario_id}": SCENARIOS + "{applied}",
 }
 MAY, SPRING = "?start=2026-05-01T00:00:00Z&end=2026-06-01T00:00:00Z", "?start=2031-05-01T00:00:00Z&end="
-QUERY = {BOARD: MAY, HISTOGRAM: MAY}
+QUERY = {BOARD: MAY}
 CERT, LINK, WINDOW = ROOT + "certifications/{cert}", ROOT + "links/{link}", WINDOWS + "{window}"
 BOOKING, REQUEST = BOOKINGS + "{booking_shared}", REQUESTS + "{request_shared}"
 OF_CRANE = BOOKINGS + "?resource_id={crane}"

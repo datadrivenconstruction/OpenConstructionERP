@@ -4,7 +4,7 @@
 //! left to Python.
 
 use oe_core::{
-    Access, Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, ask,
+    Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, ask,
     json::truthy,
     stored::{Id, Record, Stored},
     text::{day, py_strip},
@@ -77,6 +77,10 @@ fn times(a: Decimal, b: Decimal) -> Result<Decimal, Stop> {
     if digits(a) + digits(b) > 28 || a.scale() + b.scale() > 28 {
         return Err(Stop::Forward("a product with too many digits"));
     }
+    if a.is_zero() || b.is_zero() {
+        // Python keeps the decimals of a product that is zero.
+        return Ok(Decimal::new(0, a.scale() + b.scale()));
+    }
     a.checked_mul(b).ok_or(Stop::Forward("a product that is too large"))
 }
 
@@ -119,6 +123,9 @@ struct Configurator<'a> {
 
 /// The share of a price, with the decimals Python's division leaves.
 fn share(price: Decimal, percent: Decimal) -> Result<Decimal, Stop> {
+    if price.is_zero() && percent < Decimal::ZERO || percent.is_zero() && price < Decimal::ZERO {
+        return Err(Stop::Forward("a zero below zero"));
+    }
     let product = times(price, percent)?;
     let least = product.scale();
     let mut value = times(product, Decimal::new(1, 2))?.normalize();

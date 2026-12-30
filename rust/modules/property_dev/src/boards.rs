@@ -229,9 +229,9 @@ fn board<T: Serialize>(ctx: &Ctx, user: &Principal, value: &T) -> Outcome {
     let tag = HeaderValue::from_str(&tag).map_err(|_| Stop::Forward("a tag that is no header"))?;
     let headers = vec![(header::ETAG, tag), (header::CACHE_CONTROL, HeaderValue::from_static("private, max-age=120"))];
     Ok(if known {
-        Reply { status: StatusCode::NOT_MODIFIED, body: Vec::new(), headers }
+        Reply { status: StatusCode::NOT_MODIFIED, body: Vec::new(), typed: false, headers }
     } else {
-        Reply { status: StatusCode::OK, body: body.into_bytes(), headers }
+        Reply { status: StatusCode::OK, body: body.into_bytes(), typed: true, headers }
     })
 }
 

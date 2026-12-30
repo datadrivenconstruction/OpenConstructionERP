@@ -17,13 +17,16 @@ use crate::{
 };
 
 const RESOURCE: &str = "SELECT capacity_percent, default_cost_rate FROM oe_resources_resource WHERE id = $1";
+/// Python reads the bookings in no order, and the sums depend on it. So this has none either, and is
+/// written so that the database reads the table the same way.
 const BOOKINGS: &str = "SELECT a.id, a.project_id, (extract(epoch FROM a.start_at) * 1000000)::bigint AS begins, \
      (extract(epoch FROM a.end_at) * 1000000)::bigint AS ends, \
      COALESCE(a.units, a.allocation_percent, 0)::float8 AS units, a.unit_kind, a.cost_rate, \
-     c.curve_type, c.manual_weights::text AS manual_weights \
-     FROM oe_resources_assignment a LEFT JOIN oe_resources_assignment_curve c ON c.assignment_id = a.id \
+     (SELECT c.curve_type FROM oe_resources_assignment_curve c WHERE c.assignment_id = a.id) AS curve_type, \
+     (SELECT c.manual_weights::text FROM oe_resources_assignment_curve c WHERE c.assignment_id = a.id) AS manual_weights \
+     FROM oe_resources_assignment a \
      WHERE a.resource_id = $1 AND a.start_at < to_timestamp($3::bigint) AND a.end_at > to_timestamp($2::bigint) \
-     AND a.status IN ('proposed', 'confirmed', 'in_progress') ORDER BY a.created_at, a.id";
+     AND a.status || '' IN ('proposed', 'confirmed', 'in_progress')";
 const RATES: &str = "SELECT rate, effective_from, effective_to FROM oe_resources_rate \
      WHERE resource_id = $1 AND COALESCE(NULLIF(rate_type, ''), 'cost') = $2 ORDER BY effective_from, created_at, id";
 const CLOSED: &str = "SELECT (extract(epoch FROM start_at) * 1000000)::bigint, \

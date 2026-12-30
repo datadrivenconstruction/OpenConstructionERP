@@ -5,11 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use oe_core::{
-    Access, Ctx, Module, Money, Outcome, Principal, Reply, State, Stop,
-    stored::{Id, failed},
-    text::py_strip,
-};
+use oe_core::{Access, Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, stored::Id, text::py_strip};
 use rust_decimal::Decimal;
 use serde::Serialize;
 use serde_json::Value;

@@ -30,7 +30,7 @@ OVERRIDES = '{"R1": "13.50", "R9": 7}'
 
 
 async def own_project(world: World) -> None:
-    """A project of these cases, open to the same people as "shared"."""
+    """A project of these cases, open to the same people as "shared" while they run."""
     ident = str(uuid.uuid5(uuid.NAMESPACE_URL, "framework_case"))
     await world.db.execute(
         "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
@@ -39,10 +39,29 @@ async def own_project(world: World) -> None:
         world.projects["shared"],
     )
     world.projects["framework_case"] = ident
-    team = await world.add("oe_teams_team", project_id=ident, name="compare", metadata="{}")
+    world.objects["framework_team"] = await world.add("oe_teams_team", project_id=ident, name="compare", metadata="{}")
+    await leave(world)
+
+
+async def owned_by(world: World, who: str) -> None:
+    await world.db.execute(
+        "UPDATE oe_projects_project SET owner_id = $2 WHERE id = $1",
+        world.projects["framework_case"],
+        world.people[who],
+    )
+
+
+async def arrive(world: World) -> None:
+    await owned_by(world, "ben")
     for who, user in world.people.items():
         if who not in ("lead", "clerk", "stranger"):
-            await world.add("oe_teams_membership", team_id=team, user_id=user, role="member")
+            await world.add("oe_teams_membership", team_id=world.objects["framework_team"], user_id=user, role="member")
+
+
+async def leave(world: World) -> None:
+    """Only an administrator sees the project, so the lists of the other modules stay as they are."""
+    await owned_by(world, "admin")
+    await world.db.execute("DELETE FROM oe_teams_membership WHERE team_id = $1", world.objects["framework_team"])
 
 
 async def seed(world: World) -> None:
