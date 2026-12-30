@@ -20,6 +20,10 @@ mod generated;
 mod records;
 mod terms;
 mod write;
+mod changes;
+mod office;
+mod papers;
+mod valuation;
 
 use generated::{
     ListPrequalifications, ListSubcontractors, PrequalificationResponse, SubcontractorContactResponse,
@@ -432,6 +436,7 @@ macro_rules! agreements {
         )
     };
 }
+pub(crate) use agreements;
 
 async fn list_agreements(ctx: Ctx, user: Principal) -> Outcome {
     let firm = ask::id(&ctx, "subcontractor_id")?;

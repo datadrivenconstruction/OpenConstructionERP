@@ -40,6 +40,7 @@ pub(crate) fn routes(module: Module) -> Module {
     let certificate = "/api/v1/subcontractors/certificates/{certificate_id}";
     let levy = "/api/v1/subcontractors/levy-catalogue/{item_id}";
     let favourites = "/api/v1/subcontractors/favourites";
+    let module = crate::papers::routes(crate::valuation::routes(crate::changes::routes(crate::office::routes(module))));
     module
         .write_body("update_certificate", Method::PATCH, certificate, of(UPDATE), State::On, update_certificate)
         .write("delete_certificate", Method::DELETE, certificate, of(DELETE), State::On, delete_certificate)
@@ -99,17 +100,17 @@ pub(crate) fn routes(module: Module) -> Module {
         .write("remove_favourite", Method::DELETE, favourites, Access::Permission(UPDATE), State::On, remove_favourite)
 }
 
-fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
+pub(crate) fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     let history = History::Silent("Python keeps no history of this change");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
 
-fn missing(what: &str) -> Stop {
+pub(crate) fn missing(what: &str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, what).into()
 }
 
 /// Python deletes what it finds and answers the same when there is nothing.
-async fn erased(mut change: Change, sql: &'static str, id: &str) -> Result<Written, Stop> {
+pub(crate) async fn erased(mut change: Change, sql: &'static str, id: &str) -> Result<Written, Stop> {
     sqlx::query(sql).bind(id).execute(change.db()).await?;
     done(change, Reply::nothing())
 }
@@ -125,7 +126,7 @@ async fn delete_contact(ctx: Ctx, _: Principal, change: Change) -> Result<Writte
 }
 
 /// A stored JSON object, if Python reads it as we do.
-fn object(text: &str) -> Result<Map<String, Value>, Stop> {
+pub(crate) fn object(text: &str) -> Result<Map<String, Value>, Stop> {
     serde_json::from_str::<Value>(text)
         .ok()
         .filter(stored::alike)
@@ -155,7 +156,7 @@ async fn held(change: &mut Change, id: &str) -> Result<Held, Stop> {
     found.ok_or_else(|| missing("Certificate not found"))
 }
 
-async fn answer_certificate(mut change: Change, id: &str) -> Result<Written, Stop> {
+pub(crate) async fn answer_certificate(mut change: Change, id: &str) -> Result<Written, Stop> {
     let row: Certificate =
         sqlx::query_as(concat!("SELECT ", certificate!(), "FROM oe_subcontractors_certificate t WHERE t.id = $1"))
             .bind(id)
@@ -168,7 +169,7 @@ async fn answer_certificate(mut change: Change, id: &str) -> Result<Written, Sto
 
 /// Python judges expiry by the server's local day, at most a day either side of UTC's. An end date
 /// that falls between those days is Python's to judge.
-fn status_of(revoked: bool, valid_until: Option<&str>) -> Result<&'static str, Stop> {
+pub(crate) fn status_of(revoked: bool, valid_until: Option<&str>) -> Result<&'static str, Stop> {
     if revoked {
         return Ok("revoked");
     }
@@ -220,7 +221,7 @@ async fn unverify_certificate(ctx: Ctx, _: Principal, mut change: Change) -> Res
     answer_certificate(change, id).await
 }
 
-const CERT_TYPES: [&str; 22] = [
+pub(crate) const CERT_TYPES: [&str; 22] = [
     "insurance",
     "license",
     "iso",
@@ -246,7 +247,7 @@ const CERT_TYPES: [&str; 22] = [
 ];
 
 /// Python's rule for where a document may point. What it refuses it words itself.
-fn link(value: &Value) -> Option<String> {
+pub(crate) fn link(value: &Value) -> Option<String> {
     stripped(0, 1000)(value).filter(|url| {
         let lowered = url.to_lowercase();
         url.is_empty()
@@ -257,16 +258,16 @@ fn link(value: &Value) -> Option<String> {
     })
 }
 
-fn date(value: &Value) -> Option<String> {
+pub(crate) fn date(value: &Value) -> Option<String> {
     day(value).map(written)
 }
 
 /// Python takes no expiry after the year 2100.
-fn expiry(value: &Value) -> Option<String> {
+pub(crate) fn expiry(value: &Value) -> Option<String> {
     day(value).filter(|date| (1..=2100).contains(&date.year())).map(written)
 }
 
-fn money(value: &Value) -> Option<Num> {
+pub(crate) fn money(value: &Value) -> Option<Num> {
     decimal(18, 2)(value).filter(|amount| !amount.is_negative())
 }
 
@@ -285,7 +286,7 @@ pub struct CertificateSets {
 }
 
 /// A field of a column that takes no null, which Python would fail on in its own way.
-fn filled<T>(sent: Option<Option<T>>) -> Result<Option<T>, Stop> {
+pub(crate) fn filled<T>(sent: Option<Option<T>>) -> Result<Option<T>, Stop> {
     match sent {
         Some(None) => Err(Stop::Forward("a null for a column that takes none")),
         sent => Ok(sent.flatten()),
@@ -499,7 +500,7 @@ fn code(value: &Value) -> Option<String> {
         .filter(|code| code.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_.-".contains(&b)))
 }
 
-fn not_above(value: Option<Num>, most: u128) -> Result<Option<Num>, Stop> {
+pub(crate) fn not_above(value: Option<Num>, most: u128) -> Result<Option<Num>, Stop> {
     match value {
         Some(number) if number.is_negative() || number.compare(Num::new(most, 0))?.is_gt() => {
             Err(Stop::Forward("a number out of range"))
@@ -509,7 +510,7 @@ fn not_above(value: Option<Num>, most: u128) -> Result<Option<Num>, Stop> {
 }
 
 /// A pydantic field with `decimal_places`, which refuses more of them where `decimal` would round.
-fn exact_decimal(digits: u32, places: u32) -> impl Fn(&serde_json::Value) -> Option<Num> {
+pub(crate) fn exact_decimal(digits: u32, places: u32) -> impl Fn(&serde_json::Value) -> Option<Num> {
     move |value| amount(value).filter(|number| number.places() <= places).and_then(|_| decimal(digits, places)(value))
 }
 

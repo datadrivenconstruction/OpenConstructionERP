@@ -39,6 +39,12 @@ TABLES = [
     "oe_finance_invoice",
     "oe_contracts_contract",
     "oe_contacts_contact",
+    "oe_subcontractors_firm_location",
+    "oe_subcontractors_document_policy",
+    "oe_contracts_contract_line",
+    "oe_contracts_progress_claim",
+    "oe_variations_order",
+    "oe_changeorders_order",
 ]
 QUERY = {
     CERTIFICATES: f"?subcontractor_id={FIRM}",
@@ -287,6 +293,96 @@ async def seed(world: World) -> None:
     await awards(world, today)
     await money(world, at)
     await twins(world, at)
+    await worked(world, at)
+
+
+async def worked(world: World, at: datetime) -> None:
+    """A firm with subcontracts in the project of lead alone, for the writes that change much."""
+    own, far = world.projects["own"], world.projects["foreign"]
+    mine = await firm(world, "writes")
+    await firm(world, "lone")
+    for name, status, project in (
+        ("w", "active", own),
+        ("closed", "completed", own),
+        ("empty", "draft", own),
+        ("far", "active", far),
+    ):
+        world.objects[f"ag_w{name}"] = await world.fill(
+            "oe_subcontractors_agreement",
+            subcontractor_id=mine,
+            project_id=project,
+            title=f"writes {name}",
+            status=status,
+            currency="EUR",
+            created_at=at,
+        )
+    for name, party, project in (("prime", "client", own), ("sub", "subcontractor", own), ("far", "client", far)):
+        contract = await world.fill(
+            "oe_contracts_contract",
+            code=f"W-{name}",
+            project_id=project,
+            contract_type="lump_sum",
+            counterparty_type=party,
+        )
+        world.objects[f"contract_{name}"] = contract
+        world.objects[f"line_{name}"] = await world.fill("oe_contracts_contract_line", contract_id=contract, code="1")
+    claim = await world.fill(
+        "oe_contracts_progress_claim",
+        contract_id=world.objects["contract_prime"],
+        claim_number="1",
+        status="approved",
+    )
+    for name, billed in (("free", None), ("locked", claim)):
+        package = await world.fill(
+            "oe_subcontractors_work_package", agreement_id=world.objects["ag_ww"], name=name, status="planned"
+        )
+        application = await world.fill(
+            "oe_subcontractors_payment_application",
+            agreement_id=world.objects["ag_ww"],
+            application_number=name,
+            status="draft",
+            progress_claim_id=billed,
+        )
+        world.objects[f"wp_w{name}"] = package
+        world.objects[f"pa_w{name}"] = application
+        world.objects[f"line_w{name}"] = await world.fill(
+            "oe_subcontractors_payment_application_line",
+            payment_application_id=application,
+            work_package_id=package,
+        )
+    for name, value, days in (("vo", "1000.00", 5), ("zero", "0.00", 0)):
+        world.objects[name] = await world.fill(
+            "oe_variations_order",
+            project_id=own,
+            code=name.upper(),
+            title=f"{name} title",
+            final_cost_impact=Decimal(value),
+            final_schedule_days=days,
+        )
+    world.objects["vo_far"] = await world.fill("oe_variations_order", project_id=far, code="VF")
+    world.objects["co"] = await world.fill(
+        "oe_changeorders_order", project_id=own, code="CO-1", title="co", cost_impact=Decimal("200.00")
+    )
+    for i, (name, status, applied, billed) in enumerate(
+        (("draft", "draft", None, "{}"), ("ok", "approved", "100.00", "{}"), ("billed", "approved", "1.00", None))
+    ):
+        world.objects[f"chg_{name}"] = await world.fill(
+            "oe_subcontractors_change",
+            agreement_id=world.objects["ag_ww"],
+            project_id=own,
+            code=f"SCO-{i + 1:03d}",
+            title=name,
+            status=status,
+            amount=Decimal("450.00"),
+            applied_amount=None if applied is None else Decimal(applied),
+            owner_amount=Decimal("500.00"),
+            markup_pct=Decimal("10.000"),
+            metadata=billed or '{"billed_in": "' + world.objects["pa_wlocked"] + '"}',
+        )
+    for name, email in (("plain", None), ("mail", "a@b.example")):
+        world.objects[f"contact_{name}"] = await world.fill(
+            "oe_subcontractors_subcontractor_contact", subcontractor_id=mine, name=name, email=email, primary=False
+        )
 
 
 async def firm(world: World, name: str, **values: object) -> str:
@@ -835,13 +931,272 @@ WRITES = [
     delete("remove a favourite without the right", FAVOURED, 403, who="viewer", leaves={}),
 ]
 CASES += WRITES
-LOCATION = ROOT + "subcontractors/{}/location"
+PLACE = ROOT + "subcontractors/{}/location"
 UNPLACED = ROWS["oe_subcontractors_subcontractor"][1]["id"]
 CASES += [
-    Case("location of a firm", LOCATION.format(FIRM), check=lambda body: body["has_coordinates"]),
-    Case("location, German", LOCATION.format(FIRM), headers={"Accept-Language": "de"}),
-    Case("location, not located", LOCATION.format(UNPLACED), check=lambda body: body["reason"] == "not_located"),
-    Case("location of no firm", LOCATION.format("{none}"), expect=404, by="python"),
-    Case("location, a role without the permission", LOCATION.format(FIRM), who="nobody", expect=403),
-    Case("location, no sign-in", LOCATION.format(FIRM), who=None, expect=401),
+    Case("location of a firm", PLACE.format(FIRM), check=lambda body: body["has_coordinates"]),
+    Case("location, German", PLACE.format(FIRM), headers={"Accept-Language": "de"}),
+    Case("location, not located", PLACE.format(UNPLACED), check=lambda body: body["reason"] == "not_located"),
+    Case("location of no firm", PLACE.format("{none}"), expect=404, by="python"),
+    Case("location, a role without the permission", PLACE.format(FIRM), who="nobody", expect=403),
+    Case("location, no sign-in", PLACE.format(FIRM), who=None, expect=401),
 ]
+
+
+# The writes of subcontracts, their changes and what the office keeps.
+NEW_CERTS, NEW_PREQUALS = CERTIFICATES, PREQUALS
+CHANGES, SPAWN = ROOT + "changes/", ROOT + "changes/from-owner-change/"
+CHANGE = CHANGES + "{chg_draft}"
+BILL = CHANGES + "{chg_ok}/mark-billed/"
+WP = WPS + "{wp_wfree}"
+LINE = ROOT + "payment-application-lines/{line_wfree}"
+AGREEMENT = AGREEMENTS + "{ag_wempty}"
+TWIN = AGREEMENTS + "{ag_wempty}/dismiss-twin/"
+TERMS = AGREEMENTS + "{ag_wempty}/terms"
+SUBS = ROOT + "subcontractors/"
+LOCATION = SUBS + "{firm_writes}/location"
+PERSON = CONTACTS + "{contact_plain}"
+POLICY = ROOT + "document-policy"
+
+NEW_CERT = {"subcontractor_id": "{firm_writes}", "cert_type": "insurance"}
+FULL_NEW_CERT = FULL_CERTIFICATE | {"subcontractor_id": "{firm_writes}", "coverage_amount": "1000"}
+NEW_CHANGE = {"agreement_id": "{ag_ww}", "title": " Extra ", "amount": "120.5"}
+LINKED = {"owner_change_type": "variation_order", "owner_change_id": "{vo}"}
+SPAWNED = {**LINKED, "lines": [{"agreement_id": "{ag_ww}"}]}
+LEVIED = {
+    "code": "a",
+    "name": "A",
+    "basis": "percent",
+    "rate_percent": "1.5",
+    "fixed_amount": "9",
+}
+FULL_TERMS = {
+    "retention_cap_percent": "5",
+    "payment_discount_percent": "2.5",
+    "payment_discount_days": 14,
+    "payment_discount_agreed": True,
+    "levies": [LEVIED, {"code": "b", "name": "B", "basis": "fixed", "fixed_amount": "10", "applies_at": "final_account"}],
+}
+
+BODY |= {
+    "POST " + NEW_CERTS: NEW_CERT,
+    "POST " + NEW_PREQUALS: {"subcontractor_id": "{firm_writes}"},
+    "PATCH " + PERSON: {"role": "site"},
+    "PUT " + LOCATION: {"lat": "48.2", "lon": "16.37"},
+    "PUT " + TERMS: {},
+    "PUT " + POLICY: {},
+    "POST " + TWIN: {"contract_id": "{contract_sub}"},
+    "PATCH " + WP: {"scope": "s"},
+    "PATCH " + LINE: {"contract_line_id": "{line_prime}"},
+    "POST " + CHANGES: NEW_CHANGE,
+    "POST " + SPAWN: SPAWNED,
+    "PATCH " + CHANGE: {"title": "Renamed"},
+    "POST " + BILL: {"application_id": "{pa_wfree}"},
+}
+
+
+def own(method: str, name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    """A write by lead, whose project holds the subcontracts that are written."""
+    return write(method, name, path, body, expect, **{"who": "lead", **how})
+
+
+MORE_WRITES = [
+    # A new certificate and a new prequalification.
+    post("a new certificate", NEW_CERTS, NEW_CERT, 201, leaves=one("INSERT", "certificate")),
+    post("a certificate with all of it", NEW_CERTS, FULL_NEW_CERT, 201, check=is_(coverage_amount="1000")),
+    post("a coverage rounded on the way in", NEW_CERTS, NEW_CERT | {"coverage_amount": "1.005"}, 201),
+    post("a certificate that has run out", NEW_CERTS, NEW_CERT | {"valid_until": "2020-01-01"}, 201),
+    post(
+        "a certificate that ends before its issue",
+        NEW_CERTS,
+        NEW_CERT | {"issue_date": "2026-02-01", "valid_until": "2026-01-01"},
+        422,
+        by="python",
+    ),
+    post("a certificate of an unknown firm", NEW_CERTS, NEW_CERT | {"subcontractor_id": UNKNOWN}, 404, by="python"),
+    post("a certificate without a firm", NEW_CERTS, {"cert_type": "iso"}, 422, by="python"),
+    post("a certificate twice", NEW_CERTS, NEW_CERT, 201, again=201),
+    post("certificates at once", NEW_CERTS, NEW_CERT, 201, together=3, statuses=(201,)),
+    post("a new certificate without the right", NEW_CERTS, NEW_CERT, 403, who="viewer", leaves={}),
+    post("a new prequalification", NEW_PREQUALS, {"subcontractor_id": "{firm_writes}"}, 201),
+    post(
+        "a prequalification with all of it",
+        NEW_PREQUALS,
+        {"subcontractor_id": "{firm_writes}", "answers": {"z": 1, "a": "ü"}, "status": " submitted "},
+        201,
+        leaves=one("INSERT", "prequalification"),
+    ),
+    post("a prequalification of an unknown firm", NEW_PREQUALS, {"subcontractor_id": UNKNOWN}, 404, by="python"),
+    post("a prequalification of a bad status", NEW_PREQUALS, {"subcontractor_id": FIRM, "status": "x"}, 422, by="python"),
+    post("a prequalification twice over", NEW_PREQUALS, {"subcontractor_id": FIRM}, 201, again=201),
+    post("prequalifications at once", NEW_PREQUALS, {"subcontractor_id": FIRM}, 201, together=3, statuses=(201,)),
+    post("a new prequalification without the right", NEW_PREQUALS, {"subcontractor_id": FIRM}, 403, who="viewer"),
+    # Removing a subcontract and a firm.
+    own("DELETE", "delete an empty agreement", AGREEMENT, None, 204),
+    own("DELETE", "delete an agreement with applications", AGREEMENTS + "{ag_ww}", None, 409, leaves={}),
+    own("DELETE", "delete it, German", AGREEMENTS + "{ag_ww}", None, 409, headers=GERMAN, leaves={}),
+    own("DELETE", "delete an unknown agreement", AGREEMENTS + UNKNOWN, None, 204, leaves={}),
+    own("DELETE", "delete a foreign agreement", AGREEMENTS + "{ag_wfar}", None, 404, leaves={}),
+    own("DELETE", "delete an agreement twice", AGREEMENT, None, 204, again=204),
+    own("DELETE", "delete an agreement at once", AGREEMENT, None, 204, together=3, statuses=(204,)),
+    own("DELETE", "delete an agreement without the right", AGREEMENT, None, 403, who="ann", leaves={}),
+    delete("delete a lone firm", SUBS + "{firm_lone}", leaves=one("DELETE", "subcontractor")),
+    delete("delete a firm with agreements", SUBS + "{firm_writes}", 409, leaves={}),
+    delete("delete an unknown firm", SUBS + UNKNOWN, 404, by="python"),
+    delete("delete a firm twice", SUBS + "{firm_lone}", again=404),
+    delete("delete a firm at once", SUBS + "{firm_lone}", together=3, statuses=(204, 404)),
+    delete("delete a firm without the right", SUBS + "{firm_lone}", 403, who="ann", leaves={}),
+    # Contacts.
+    patch("change all of a contact", PERSON, {"name": " N ", "role": "r", "phone": "1", "primary": True}),
+    patch("change nothing of a contact", PERSON, {}, leaves={}),
+    patch("clear the role of a contact", PERSON, {"role": None}),
+    patch("a new address of a contact", PERSON, {"email": "x@y.example"}, by="python"),
+    patch("a contact not yet in the book", CONTACTS + "{contact_mail}", {"role": "r"}, by="python"),
+    patch("change an unknown contact", CONTACTS + UNKNOWN, {}, 404, leaves={}),
+    patch("change an unknown contact, German", CONTACTS + UNKNOWN, {}, 404, headers=GERMAN, leaves={}),
+    patch("a contact without a name", PERSON, {"name": None}, 0, by="python"),
+    patch("change a contact twice", PERSON, {"role": "r"}, again=200),
+    patch("change a contact at once", PERSON, {"role": "r"}, together=3, statuses=(200,)),
+    patch("change a contact without the right", PERSON, {}, 403, who="viewer", leaves={}),
+    # Coordinates.
+    put_("set coordinates", LOCATION, {"lat": "48.2", "lon": "16.37"}, leaves=one("INSERT", "firm_location")),
+    put_("set coordinates twice", LOCATION, {"lat": -90, "lon": 180}, again=200),
+    put_("coordinates of many decimals", LOCATION, {"lat": "1.123456789", "lon": "2"}),
+    put_("coordinates off the globe", LOCATION, {"lat": "91", "lon": "0"}, 422, by="python"),
+    put_("coordinates of an unknown firm", SUBS + UNKNOWN + "/location", {"lat": 1, "lon": 1}, 404, by="python"),
+    put_("set coordinates at once", LOCATION, {"lat": 1, "lon": 1}, together=3),
+    put_("set coordinates without the right", LOCATION, {"lat": 1, "lon": 1}, 403, who="viewer", leaves={}),
+    # Deduction terms.
+    own("PUT", "new terms", TERMS, FULL_TERMS),
+    own("PUT", "empty terms", TERMS, {}),
+    own("PUT", "replace terms and levies", AGREEMENTS + "{ag_shared}/terms", FULL_TERMS, who="manager"),
+    own("PUT", "terms twice", TERMS, FULL_TERMS, again=200),
+    own("PUT", "terms at once", TERMS, {}, together=3, statuses=(200, 500)),
+    own("PUT", "a cap of too many places", TERMS, {"retention_cap_percent": "1.2345"}, 422, by="python"),
+    own("PUT", "a levy of too fine an amount in terms", TERMS, {"levies": [LEVIED | {"fixed_amount": "1.005"}]}, 422, by="python"),
+    own("PUT", "terms of an unknown agreement", AGREEMENTS + UNKNOWN + "/terms", {}, 404, by="python"),
+    own("PUT", "terms of a foreign agreement", AGREEMENTS + "{ag_wfar}/terms", {}, 404, leaves={}),
+    own("PUT", "terms without the right", TERMS, {}, 403, who="viewer", leaves={}),
+    # The required documents.
+    put_("a first policy", POLICY, {"required": [{"role": " insurance ", "signed": True}], "enforcement": "block"}),
+    put_("an empty policy", POLICY, {}, leaves=one("INSERT", "document_policy")),
+    put_("a policy twice", POLICY, {"required": [{"role": "a"}]}, again=200),
+    put_("a role asked twice", POLICY, {"required": [{"role": "a"}, {"role": "a"}]}, 422, leaves={}),
+    put_("a role of a bad form", POLICY, {"required": [{"role": "A b"}]}, 422, by="python"),
+    put_("a policy without the right", POLICY, {}, 403, who="ann", leaves={}),
+    # Not the same subcontract.
+    own("POST", "dismiss a twin", TWIN, {"contract_id": "{contract_sub}"}, leaves=one("UPDATE", "agreement")),
+    own("POST", "dismiss a twin twice", TWIN, {"contract_id": "{contract_sub}"}, again=200),
+    own("POST", "dismiss a twin at once", TWIN, {"contract_id": "{contract_sub}"}, together=3, statuses=(200,)),
+    own("POST", "a twin of an unknown agreement", AGREEMENTS + UNKNOWN + "/dismiss-twin/", {"contract_id": UNKNOWN}, 404, by="python"),
+    own("POST", "a twin of a foreign agreement", AGREEMENTS + "{ag_wfar}/dismiss-twin/", {"contract_id": UNKNOWN}, 404, leaves={}),
+    own("POST", "dismiss a twin without the right", TWIN, {"contract_id": UNKNOWN}, 403, who="viewer", leaves={}),
+    # Work packages and the lines of applications.
+    own(
+        "PATCH",
+        "change all of a work package",
+        WP,
+        {"name": " N ", "scope": "s", "planned_value": "10.005", "completion_percent": "99.995",
+         "status": "completed", "contract_line_id": "{line_prime}"},
+    ),
+    own("PATCH", "change nothing of a work package", WP, {}, leaves={}),
+    own("PATCH", "clear the line of a work package", WP, {"contract_line_id": None}),
+    own("PATCH", "remap a billed package", WPS + "{wp_wlocked}", {"contract_line_id": "{line_prime}"}, 409, leaves={}),
+    own("PATCH", "a line that is not there", WP, {"contract_line_id": UNKNOWN}, 422, leaves={}),
+    own("PATCH", "a line of another project", WP, {"contract_line_id": "{line_far}"}, 422, leaves={}),
+    own("PATCH", "a line of a subcontract", WP, {"contract_line_id": "{line_sub}"}, 422, leaves={}),
+    own("PATCH", "more than all done", WP, {"completion_percent": "101"}, 422, by="python"),
+    own("PATCH", "change an unknown work package", WPS + UNKNOWN, {}, 404, leaves={}),
+    own("PATCH", "change a foreign work package", WPS + "{wp_foreign}", {}, 404, leaves={}),
+    own("PATCH", "change a work package twice", WP, {"scope": "s"}, again=200),
+    own("PATCH", "change a work package at once", WP, {"scope": "t"}, together=3, statuses=(200,)),
+    own("PATCH", "change a work package without the right", WP, {}, 403, who="viewer", leaves={}),
+    own("PATCH", "map a line", LINE, {"contract_line_id": "{line_prime}"}),
+    own("PATCH", "map nothing of a line", LINE, {}, leaves={}),
+    own("PATCH", "clear the mapping of a line", LINE, {"contract_line_id": None}),
+    own("PATCH", "map a billed line", ROOT + "payment-application-lines/{line_wlocked}", {}, 409, leaves={}),
+    own("PATCH", "map to a foreign line", LINE, {"contract_line_id": "{line_far}"}, 422, leaves={}),
+    own("PATCH", "map an unknown line", ROOT + "payment-application-lines/" + UNKNOWN, {}, 404, leaves={}),
+    own("PATCH", "map a line twice", LINE, {"contract_line_id": "{line_prime}"}, again=200),
+    own("PATCH", "map a line at once", LINE, {"contract_line_id": "{line_prime}"}, together=3, statuses=(200,)),
+    own("PATCH", "map a line without the right", LINE, {}, 403, who="viewer", leaves={}),
+    # Changes of a subcontract.
+    own("POST", "a new change", CHANGES, NEW_CHANGE, 201, leaves=one("INSERT", "change")),
+    own(
+        "POST",
+        "a change with all of it",
+        CHANGES,
+        NEW_CHANGE | LINKED | {"description": "d", "back_to_back": False, "owner_amount": "9",
+                               "markup_pct": "2.5", "time_impact_days": -3, "owner_time_days": 4},
+        201,
+    ),
+    own("POST", "a first change under the client's", CHANGES, NEW_CHANGE | LINKED, 201),
+    own("POST", "a change under a change order", CHANGES, NEW_CHANGE | {"owner_change_type": "change_order", "owner_change_id": "{co}"}, 201),
+    own("POST", "a change under a change of nothing", CHANGES, NEW_CHANGE | LINKED | {"owner_change_id": "{zero}"}, 201),
+    own("POST", "half a link", CHANGES, NEW_CHANGE | {"owner_change_id": "{vo}"}, 422, leaves={}),
+    own("POST", "a link to another project", CHANGES, NEW_CHANGE | LINKED | {"owner_change_id": "{vo_far}"}, 422, leaves={}),
+    own("POST", "a change of a closed agreement", CHANGES, NEW_CHANGE | {"agreement_id": "{ag_wclosed}"}, 409, leaves={}),
+    own("POST", "a change of an unknown agreement", CHANGES, NEW_CHANGE | {"agreement_id": UNKNOWN}, 404, leaves={}),
+    own("POST", "a change of a foreign agreement", CHANGES, NEW_CHANGE | {"agreement_id": "{ag_wfar}"}, 404, leaves={}),
+    own("POST", "a change of too fine an amount", CHANGES, NEW_CHANGE | {"amount": "1.005"}, 422, by="python"),
+    own("POST", "a change of too fine a markup", CHANGES, NEW_CHANGE | {"markup_pct": "1.0005"}, 422, by="python"),
+    own("POST", "a change twice", CHANGES, NEW_CHANGE, 201, again=201),
+    own("POST", "changes at once", CHANGES, NEW_CHANGE, 201, together=3, statuses=(201, 500)),
+    own("POST", "a new change without the right", CHANGES, NEW_CHANGE, 403, who="viewer", leaves={}),
+    own("POST", "pass a change down", SPAWN, SPAWNED, 201, leaves=one("INSERT", "change")),
+    own(
+        "POST",
+        "pass a change down to two",
+        SPAWN,
+        {**LINKED, "lines": [{"agreement_id": "{ag_ww}", "owner_share": "333.33", "markup_pct": "12.5", "title": "t"},
+                             {"agreement_id": "{ag_wempty}", "amount": "1", "back_to_back": False}]},
+        201,
+        leaves={"INSERT oe_subcontractors_change": 2},
+    ),
+    own("POST", "pass down without a share", SPAWN, {**LINKED, "lines": [{"agreement_id": "{ag_ww}"}] * 2}, 422, leaves={}),
+    own(
+        "POST",
+        "pass down to a closed agreement",
+        SPAWN,
+        {**LINKED, "lines": [{"agreement_id": "{ag_ww}", "amount": "1"}, {"agreement_id": "{ag_wclosed}", "amount": "1"}]},
+        409,
+        leaves={},
+    ),
+    own("POST", "pass down an unknown change", SPAWN, SPAWNED | {"owner_change_id": UNKNOWN}, 404, leaves={}),
+    own("POST", "pass down to a foreign agreement", SPAWN, {**LINKED, "lines": [{"agreement_id": "{ag_wfar}"}]}, 404, leaves={}),
+    own("POST", "pass down a share of too many places", SPAWN, {**LINKED, "lines": [{"agreement_id": "{ag_ww}", "owner_share": "1.005"}]}, 422, by="python"),
+    own("POST", "pass a change down twice", SPAWN, SPAWNED, 201, again=201),
+    own("POST", "pass down at once", SPAWN, SPAWNED, 201, together=3, statuses=(201, 500)),
+    own("POST", "pass down without the right", SPAWN, SPAWNED, 403, who="viewer", leaves={}),
+    own(
+        "PATCH",
+        "change all of a change",
+        CHANGE,
+        LINKED | {"title": " T ", "description": "d", "amount": "7.5", "back_to_back": False, "owner_amount": "9",
+                  "markup_pct": "2", "time_impact_days": 1, "owner_time_days": None},
+    ),
+    own("PATCH", "a new markup prices the change", CHANGE, {"markup_pct": "12.345"}, check=is_(amount="438.28")),
+    own("PATCH", "a new client amount prices the change", CHANGE, {"owner_amount": "100.05"}),
+    own("PATCH", "no client amount, no price", CHANGE, {"owner_amount": None}, check=is_(amount="450.00")),
+    own("PATCH", "a change as it is", CHANGE, {"title": "draft", "amount": "450"}, leaves={}),
+    own("PATCH", "change nothing of a change", CHANGE, {}, leaves={}),
+    own("PATCH", "nulls that are skipped", CHANGE, {"markup_pct": None, "time_impact_days": None}),
+    own("PATCH", "half a link on an edit", CHANGE, {"owner_change_type": "change_order"}, 422, leaves={}),
+    own("PATCH", "edit an approved change", CHANGES + "{chg_ok}", {"title": "x"}, 409, leaves={}),
+    own("PATCH", "edit an unknown change", CHANGES + UNKNOWN, {}, 404, leaves={}),
+    own("PATCH", "edit a change of a stranger", CHANGE, {}, 404, who="stranger", leaves={}),
+    own("PATCH", "edit a change to too fine an amount", CHANGE, {"owner_amount": "1.005"}, 422, by="python"),
+    own("PATCH", "edit a change twice", CHANGE, {"title": "x"}, again=200),
+    own("PATCH", "edit a change at once", CHANGE, {"title": "x"}, together=3, statuses=(200,)),
+    own("PATCH", "edit a change without the right", CHANGE, {}, 403, who="viewer", leaves={}),
+    own("POST", "bill a change", BILL, {"application_id": "{pa_wfree}"}, leaves=one("UPDATE", "change")),
+    own("POST", "bill a change twice", BILL, {"application_id": "{pa_wfree}"}, again=200),
+    own("POST", "bill a change at once", BILL, {"application_id": "{pa_wfree}"}, together=3, statuses=(200,)),
+    own("POST", "bill it as billed", CHANGES + "{chg_billed}/mark-billed/", {"application_id": "{pa_wlocked}"}, leaves={}),
+    own("POST", "bill it elsewhere", CHANGES + "{chg_billed}/mark-billed/", {"application_id": "{pa_wfree}"}, 409, leaves={}),
+    own("POST", "bill a draft change", CHANGES + "{chg_draft}/mark-billed/", {"application_id": "{pa_wfree}"}, 409, leaves={}),
+    own("POST", "bill on another agreement", BILL, {"application_id": "{pa_shared}"}, 422, leaves={}),
+    own("POST", "bill an unknown change", CHANGES + UNKNOWN + "/mark-billed/", {"application_id": UNKNOWN}, 404, leaves={}),
+    own("POST", "bill without the right", BILL, {"application_id": "{pa_wfree}"}, 403, who="ann", leaves={}),
+]
+CASES += MORE_WRITES
