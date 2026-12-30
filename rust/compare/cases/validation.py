@@ -44,7 +44,9 @@ async def seed(world: World) -> None:
         score="0.75",
         error_count=1,
         warning_count=2,
-        results=json.dumps([{"rule_id": "a", "message": "Menge fehlt – Süd", "element_ref": None, "details": {"n": 1.5}}]),
+        results=json.dumps(
+            [{"rule_id": "a", "message": "Menge fehlt – Süd", "element_ref": None, "details": {"n": 1.5}}]
+        ),
         metadata=json.dumps({"duration_ms": 12, "by": ["x"]}),
         created_by=world.people["ben"],
     )

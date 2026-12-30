@@ -74,6 +74,8 @@ CASES = [
     Case("a reading, a role without the permission", ROOT + "/" + FULL, who="nobody", expect=403),
     Case("a reading of a foreign project", ROOT + "/" + FOREIGN, who="stranger", expect=404),
     Case("a reading, unknown", ROOT + "/" + UNKNOWN, expect=404, by="python"),
-    Case("a reading, unknown, German", ROOT + "/" + UNKNOWN, expect=404, by="python", headers={"Accept-Language": "de"}),
+    Case(
+        "a reading, unknown, German", ROOT + "/" + UNKNOWN, expect=404, by="python", headers={"Accept-Language": "de"}
+    ),
     Case("a reading, an id that is none", ROOT + "/nothing", expect=400, by="python"),
 ]
