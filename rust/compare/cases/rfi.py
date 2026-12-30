@@ -52,7 +52,14 @@ def add_rfi(**values: Any) -> Callable[[World], Awaitable[None]]:
     """A row that only Python can answer. It comes late, so that it is in nobody else's way."""
 
     async def change(world: World) -> None:
-        await world.add("oe_rfi_rfi", **{**plain(world), **values, "project_id": world.projects[values["project_id"]]})
+        await world.add(
+            "oe_rfi_rfi",
+            **{
+                **plain(world),
+                **values,
+                "project_id": world.projects[values["project_id"]],
+            },
+        )
 
     return change
 
@@ -107,7 +114,11 @@ async def seed(world: World) -> None:
             ("open", NOW.date().isoformat(), None),
             ("open", (NOW.date() - timedelta(days=1)).isoformat(), None),
             ("draft", (NOW + timedelta(hours=6)).isoformat(), None),
-            ("draft", (NOW - timedelta(hours=6)).strftime(" %Y-%m-%dT%H:%M:%SZ "), None),
+            (
+                "draft",
+                (NOW - timedelta(hours=6)).strftime(" %Y-%m-%dT%H:%M:%SZ "),
+                None,
+            ),
             ("open", "next week", None),
             ("open", "", None),
             ("void", "2020-01-01", None),
@@ -120,16 +131,22 @@ async def seed(world: World) -> None:
         start=3,
     ):
         await rfi(at, status=status, response_due_date=due, responded_at=responded)
-    await rfi(20, ball_in_court="Architect", assigned_to="", location_anchor="null", request_type="")
+    await rfi(
+        20,
+        ball_in_court="Architect",
+        assigned_to="",
+        location_anchor="null",
+        request_type="",
+    )
     await rfi(1, "foreign", id=FOREIGN)
     await rfi(2, "own", status="closed", responded_at=START.replace(microsecond=0).isoformat())
-    # The request types are those of a project whose register no case reads.
     await rfi(30, "mine", id=MINE, request_type="SQ")
-    for type_id, code in ((USED, "SQ"), (SPARE, "ZZ")):
+    # A manager is a member of "shared", which already has requests of the type TQ.
+    for type_id, code in ((USED, "TQ"), (SPARE, "ZZ")):
         await world.add(
             "oe_rfi_request_type",
             id=type_id,
-            project_id=world.projects["mine"],
+            project_id=world.projects["shared"],
             code=code,
             name_i18n="{}",
             description_i18n="{}",
@@ -148,26 +165,52 @@ def subjects(*wanted: str):  # noqa: ANN201
 FIRST = "Tür Süd \u2013 Brandschutz"
 SHARED = LIST + "?project_id={shared}"
 EMPTY = [
-    Case("no requests", SHARED, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50}),
-    Case("no totals", STATS + "?project_id={shared}", check=lambda b: b["total"] == 0 and b["by_status"] == {}),
+    Case(
+        "no requests",
+        SHARED,
+        check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50},
+    ),
+    Case(
+        "no totals",
+        STATS + "?project_id={shared}",
+        check=lambda b: b["total"] == 0 and b["by_status"] == {},
+    ),
 ]
 CASES = [
     Case(
-        "newest first", SHARED, check=lambda body: body["items"][0]["subject"] == "rfi 20" and len(body["items"]) == 50
+        "newest first",
+        SHARED,
+        check=lambda body: body["items"][0]["subject"] == "rfi 20" and len(body["items"]) == 50,
     ),
-    Case("a page", SHARED + "&limit=3&offset=2", check=lambda body: len(body["items"]) == 3 and body["offset"] == 2),
+    Case(
+        "a page",
+        SHARED + "&limit=3&offset=2",
+        check=lambda body: len(body["items"]) == 3 and body["offset"] == 2,
+    ),
     Case("the largest page", SHARED + "&limit=100"),
-    Case("a page after the end", SHARED + "&offset=1000000", check=lambda body: body["items"] == []),
+    Case(
+        "a page after the end",
+        SHARED + "&offset=1000000",
+        check=lambda body: body["items"] == [],
+    ),
     *(Case(f"status {s}", f"{SHARED}&status={s}") for s in ("draft", "open", "answered", "closed", "void")),
     Case("by type", SHARED + "&request_type=tq", check=subjects(FIRST)),
     Case("by an unknown type", SHARED + "&request_type=ZZ_9", check=subjects()),
     Case("by place", SHARED + "&location_id=" + PLACE, check=subjects(FIRST)),
-    Case("by place and status", SHARED + "&location_id=" + PLACE + "&status=open", check=subjects()),
+    Case(
+        "by place and status",
+        SHARED + "&location_id=" + PLACE + "&status=open",
+        check=subjects(),
+    ),
     Case("search in another case", SHARED + "&search=TÜR", check=subjects(FIRST)),
     Case("search in the question", SHARED + "&search=%20смета%20", check=subjects(FIRST)),
     Case("search in the answer", SHARED + "&search=0% b", check=subjects(FIRST)),
     Case("search by number", SHARED + "&search=rfi-003", check=subjects("rfi 3")),
-    Case("a blank search", SHARED + "&search=%20&limit=2", check=lambda body: len(body["items"]) == 2),
+    Case(
+        "a blank search",
+        SHARED + "&search=%20&limit=2",
+        check=lambda body: len(body["items"]) == 2,
+    ),
     Case("German", SHARED + "&limit=5", headers={"Accept-Language": "de"}),
     *(
         Case(f"list with {query}", f"{SHARED}&{query}", expect=0, by="python")
@@ -185,10 +228,24 @@ CASES = [
             "search=a%5C",
         )
     ),
-    Case("a search that is too long", SHARED + "&search=" + "x" * 201, expect=422, by="python"),
+    Case(
+        "a search that is too long",
+        SHARED + "&search=" + "x" * 201,
+        expect=422,
+        by="python",
+    ),
     Case("no project", LIST, expect=422, by="python"),
-    Case("a bad status of a foreign project", LIST + "?project_id={foreign}&status=x", expect=422, by="python"),
-    Case("totals", STATS + "?project_id={shared}", check=lambda body: list(body["by_type"])[:2] == ["RFI", "TQ"]),
+    Case(
+        "a bad status of a foreign project",
+        LIST + "?project_id={foreign}&status=x",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "totals",
+        STATS + "?project_id={shared}",
+        check=lambda body: list(body["by_type"])[:2] == ["RFI", "TQ"],
+    ),
     Case(
         "totals of a small register",
         STATS + "?project_id={own}",
@@ -196,7 +253,11 @@ CASES = [
         check=lambda body: body["avg_days_to_response"] == 0.0,
     ),
     Case("no project for the totals", STATS, expect=422, by="python"),
-    Case("one request", LIST + FULL, check=lambda body: (body["days_open"], body["is_overdue"]) == (4, False)),
+    Case(
+        "one request",
+        LIST + FULL,
+        check=lambda body: (body["days_open"], body["is_overdue"]) == (4, False),
+    ),
     Case("a plain request", LIST + PLAIN, check=lambda body: body["days_open"] == 30),
     Case("request of a foreign project", LIST + FOREIGN, who="stranger", expect=404),
     Case("request of the default company", LIST + FOREIGN, who="clerk"),
@@ -219,8 +280,18 @@ CASES = [
         by="python",
         before=add_rfi(id=ODD_DATE, project_id="company", response_due_date="31.01.2026"),
     ),
-    Case("a request with a deadline in another form", LIST + ODD_DATE, who="lead", by="python"),
-    Case("totals with a deadline in another form", STATS + "?project_id={company}", who="lead", by="python"),
+    Case(
+        "a request with a deadline in another form",
+        LIST + ODD_DATE,
+        who="lead",
+        by="python",
+    ),
+    Case(
+        "totals with a deadline in another form",
+        STATS + "?project_id={company}",
+        who="lead",
+        by="python",
+    ),
 ]
 
 
@@ -239,7 +310,12 @@ def many(name: str, ids: Any, expect: int = 200, status: str | None = None, **ho
     body = {"ids": ids} | ({"status": status} if status else {})
     how.setdefault("who", "manager")
     return Case(
-        f"{'status' if status else 'delete'} of many: {name}", path, method=method, expect=expect, body=body, **how
+        f"{'status' if status else 'delete'} of many: {name}",
+        path,
+        method=method,
+        expect=expect,
+        body=body,
+        **how,
     )
 
 
@@ -252,10 +328,20 @@ CASES += [
     drop("unknown", UNKNOWN, 404),
     drop("unknown, German", UNKNOWN, 404, headers=GERMAN),
     drop("twice", again=404, leaves={"DELETE oe_rfi_request_type": 1}),
-    drop("four at once", expect=0, together=4, statuses=(204, 404), leaves={"DELETE oe_rfi_request_type": 1}),
+    drop(
+        "four at once",
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        leaves={"DELETE oe_rfi_request_type": 1},
+    ),
     many("two", [PLAIN, FULL], leaves={f"DELETE {ROW}": 2}),
     many("one twice over", [PLAIN, PLAIN], leaves={f"DELETE {ROW}": 1}),
-    many("one of a foreign project among them", [PLAIN, FOREIGN], leaves={f"DELETE {ROW}": 1}),
+    many(
+        "one of a foreign project among them",
+        [PLAIN, FOREIGN],
+        leaves={f"DELETE {ROW}": 1},
+    ),
     many("of others", [PLAIN, FOREIGN], who="stranger", leaves={}),
     many("an administrator", [PLAIN, FOREIGN], who="admin", leaves={f"DELETE {ROW}": 2}),
     many("unknown", [UNKNOWN], leaves={}),
@@ -267,9 +353,22 @@ CASES += [
     many("one", [PLAIN], status="answered", who="ann", leaves={f"UPDATE {ROW}": 1}),
     many("void", [PLAIN, FULL], status="void", leaves={f"UPDATE {ROW}": 2}),
     many("of others", [PLAIN, FOREIGN], status="open", who="stranger", leaves={}),
-    many("an administrator", [PLAIN, FOREIGN], status="draft", who="admin", leaves={f"UPDATE {ROW}": 2}),
+    many(
+        "an administrator",
+        [PLAIN, FOREIGN],
+        status="draft",
+        who="admin",
+        leaves={f"UPDATE {ROW}": 2},
+    ),
     many("a status that is none", [PLAIN], 400, status="done", leaves={}),
-    many("a status that is none, German", [PLAIN], 400, status="done", headers=GERMAN, leaves={}),
+    many(
+        "a status that is none, German",
+        [PLAIN],
+        400,
+        status="done",
+        headers=GERMAN,
+        leaves={},
+    ),
     many("a long status", [PLAIN], 422, status="x" * 51, by="python", leaves={}),
     many("by a viewer", [PLAIN], 403, status="open", who="viewer", leaves={}),
     many("sent twice", [PLAIN], status="closed", again=200),

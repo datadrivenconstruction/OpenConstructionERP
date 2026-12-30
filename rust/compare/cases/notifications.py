@@ -43,16 +43,10 @@ VALUES: dict[str, Any] = {}
 
 def _fill_values() -> None:
     names = sorted(
-        {
-            name
-            for key in all_template_keys()
-            for name in re.findall(r"{(\w+)}", english_template(key) or "")
-        }
+        {name for key in all_template_keys() for name in re.findall(r"{(\w+)}", english_template(key) or "")}
     )
     for i, name in enumerate(names):
-        VALUES[name] = ["Tür Süd", 7, "Смета «Б»", True, None, '"quoted" \\ {x}\n'][
-            i % 6
-        ]
+        VALUES[name] = ["Tür Süd", 7, "Смета «Б»", True, None, '"quoted" \\ {x}\n'][i % 6]
 
 
 _fill_values()
@@ -81,9 +75,7 @@ async def seed(world: World) -> None:
                 i,
                 title_key="notifications.boq.created.title",
                 body_key="notifications.boq.created.body",
-                body_context=json.dumps(
-                    {"boq_name": "Rohbau Süd", "zz": 1, "a": [1, {"b": None}]}
-                ),
+                body_context=json.dumps({"boq_name": "Rohbau Süd", "zz": 1, "a": [1, {"b": None}]}),
                 metadata=json.dumps({"longer": "x", "b": 2}),
                 is_read=i >= unread,
                 read_at=START if i >= unread else None,
@@ -224,10 +216,7 @@ def only(who: str, **values: Any) -> Callable[[World], Awaitable[None]]:
 
 
 def counts(items: int, total: int, unread: int):  # noqa: ANN201
-    return lambda body: (
-        (len(body["items"]), body["total"], body["unread_count"])
-        == (items, total, unread)
-    )
+    return lambda body: (len(body["items"]), body["total"], body["unread_count"]) == (items, total, unread)
 
 
 CHOICE = {"event_type": "compare.new", "channel": "inapp"}
@@ -274,9 +263,7 @@ PREFERENCE_WRITES = [
         "a preference of another user is left alone",
         {"event_type": "a", "channel": "inapp", "enabled": False},
     ),
-    choose(
-        "a preference switched off", {**SAVED, "enabled": False}, leaves={REWRITTEN: 1}
-    ),
+    choose("a preference switched off", {**SAVED, "enabled": False}, leaves={REWRITTEN: 1}),
     choose("a preference saved as it is", SAVED, leaves={}),
     choose(
         "a preference saved twice",
@@ -442,9 +429,7 @@ CASES = [
     Case(
         "own digest",
         DIGEST,
-        check=lambda body: (
-            body["channels"] == ["telegram", "email"] and body["quiet_end"] == 0
-        ),
+        check=lambda body: body["channels"] == ["telegram", "email"] and body["quiet_end"] == 0,
     ),
     Case(
         "digest to no channel",
@@ -456,18 +441,13 @@ CASES = [
         "digest never saved, with a profile",
         DIGEST,
         who="viewer",
-        check=lambda body: (
-            (body["timezone"], body["profile_timezone"]) == (None, "Europe/Berlin")
-        ),
+        check=lambda body: (body["timezone"], body["profile_timezone"]) == (None, "Europe/Berlin"),
     ),
     Case(
         "saved project digest",
         PROJECT_DIGEST + "{own}/",
         who="lead",
-        check=lambda body: (
-            [c["type"] for c in body["connectors"]] == ["slack"]
-            and len(body["integration_ids"]) == 2
-        ),
+        check=lambda body: [c["type"] for c in body["connectors"]] == ["slack"] and len(body["integration_ids"]) == 2,
     ),
     Case(
         "project digest with a connector only",
