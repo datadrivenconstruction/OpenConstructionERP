@@ -90,7 +90,6 @@ TIMELINE = f"{ROOT}/snapshots/timeline?project_id={{shared}}"
 ONE = f"{ROOT}/snapshots/{SNAPSHOT}"
 PRESETS = f"{ROOT}/presets"
 
-QUERY = {f"{ROOT}/snapshots/timeline": "?project_id={shared}"}
 BASE = {
     f"{ROOT}/snapshots/{{snapshot_id}}": ONE,
     f"{ROOT}/presets/{{preset_id}}": f"{PRESETS}/{PRESET}",
