@@ -33,8 +33,8 @@ pub(crate) fn routes(module: Module) -> Module {
     module
         .write_body("save_profile", Method::POST, profiles, keep, State::On, save_profile)
         .write("delete_profile", Method::DELETE, profile, named, State::On, delete_profile)
-        .write_body("create_catalogue", Method::POST, catalogues, make, State::On, create_catalogue)
-        .write("load_demo", Method::POST, demo, make, State::On, load_demo)
+        .write_body("create_catalogue", Method::POST, catalogues, make, State::Off, create_catalogue)
+        .write("load_demo", Method::POST, demo, make, State::Off, load_demo)
         .write_body("update_catalogue", Method::PATCH, one, of_table(), State::On, update_catalogue)
         .write("delete_catalogue", Method::DELETE, one, of_table(), State::On, delete_catalogue)
         .write("delete_item", Method::DELETE, item, of_table(), State::On, delete_item)
@@ -432,24 +432,23 @@ async fn update_catalogue(ctx: Ctx, _: Principal, new: CatalogueSets, mut change
     for (column, value) in new.texts {
         let Some(value) = value else { continue };
         let old = match column {
-            "name" => &mut row.name,
-            "source_label" => &mut row.source_label,
-            "licence_note" => &mut row.licence_note,
-            "currency" => &mut row.currency,
-            _ => &mut row.interest_convention,
+            "name" => &row.name,
+            "source_label" => &row.source_label,
+            "licence_note" => &row.licence_note,
+            "currency" => &row.currency,
+            _ => &row.interest_convention,
         };
         if *old != value {
-            update.put(column, value.clone(), "");
+            update.put(column, value, "");
         }
-        *old = value;
     }
     for (column, value) in new.numbers {
         let Some(value) = value else { continue };
         let old = match column {
-            "working_days_per_month" => &mut row.working_days_per_month,
-            "standby_factor" => &mut row.standby_factor,
-            "breakdown_factor" => &mut row.breakdown_factor,
-            _ => &mut row.tolerance_pct,
+            "working_days_per_month" => &row.working_days_per_month,
+            "standby_factor" => &row.standby_factor,
+            "breakdown_factor" => &row.breakdown_factor,
+            _ => &row.tolerance_pct,
         };
         let same = match (stored(old.as_deref())?, value) {
             (Some(before), Some(after)) => before.compare(after)?.is_eq(),
@@ -457,12 +456,12 @@ async fn update_catalogue(ctx: Ctx, _: Principal, new: CatalogueSets, mut change
         };
         let value = value.map(|number| number.to_string());
         if !same {
-            update.put(column, value.clone(), "::text::numeric");
+            update.put(column, value, "::text::numeric");
         }
-        *old = value;
     }
-    if let Some(updated) = update.run(&id, change.db()).await? {
-        row.updated_at = updated;
+    // Read again: the database gives a number the scale of its column.
+    if update.run(&id, change.db()).await?.is_some() {
+        row = table(&mut change, &id).await?;
     }
     let reply = Reply::json(&row)?;
     done(change, reply)

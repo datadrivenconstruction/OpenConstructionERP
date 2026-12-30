@@ -55,6 +55,7 @@ from kit import (  # noqa: E402
     SUCCESS,
     Case,
     World,
+    allowed,
     for_route,
     project_cases,
     project_path,
@@ -1006,6 +1007,9 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
         if route["permission"] in permissions:
             roles = [case for case in roles if case.who in ("viewer", "admin", "nobody")]
         permissions.add(route["permission"])
+    if route["method"] != "GET" and route["permission"] and not allowed("ann", route["permission"]):
+        # A right an editor does not hold: the general cases ask a manager. Sessions stay with their owner.
+        cases = [replace(c, who="manager") if c.who == "ann" and "session" not in c.name else c for c in cases]
     return for_route(route, cases + roles + (project_cases(route) if route["project"] else []))
 
 
