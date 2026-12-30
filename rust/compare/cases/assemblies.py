@@ -132,7 +132,8 @@ async def seed(world: World) -> None:
 
 
 def ids(*numbers: int):  # noqa: ANN201
-    return lambda body: [item["id"] for item in body["items"]] == [ID.format(n) for n in numbers]
+    """An admin also sees the assemblies that other modules seed."""
+    return lambda body: [i["id"] for i in body["items"] if i["id"][:8] == ID[:8]] == [ID.format(n) for n in numbers]
 
 
 EMPTY = [
@@ -161,7 +162,7 @@ CASES = [
         STATS,
         check=lambda body: body["total"] == 3 and [m["usage_count"] for m in body["most_used"]] == [2, 1],
     ),
-    Case("figures of an admin", STATS, who="admin", check=lambda body: body["total"] == 5),
+    Case("figures of an admin", STATS, who="admin", check=lambda body: body["total"] >= 5),
     Case("templates by category and name", TEMPLATES, check=ids(72, 73, 71)),
     Case("templates of one category", TEMPLATES + "?category=walls", check=ids(73, 71)),
     Case("a page of templates", TEMPLATES + "?offset=2&limit=2", check=ids(71)),
