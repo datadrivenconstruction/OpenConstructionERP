@@ -12625,7 +12625,8 @@ async def list_custom_columns(
     await _verify_boq_owner(session, boq_id, _user_id, payload)
     boq = await service.get_boq(boq_id)
     meta = boq.metadata_ if isinstance(boq.metadata_, dict) else {}
-    return meta.get("custom_columns", [])
+    columns = meta.get("custom_columns")
+    return columns if isinstance(columns, list) else []
 
 
 class CustomColumnCreate(BaseModel):
