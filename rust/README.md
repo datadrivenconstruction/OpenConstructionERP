@@ -105,7 +105,8 @@ which rows change. A record of its own for one route is named by its path in `RE
 says that Python answers for an unknown one. Every event of the outbox has to be heard exactly once,
 those of one object in their order. Where Python takes no lock and does a thing several times,
 `Case.python_repeats` asks Rust to do it once. For a route in `IN_STEPS`, where Python changes a row in
-several steps of one request, only the row in the end counts.
+several steps of one request, only the row in the end counts. `Case.alone` asks Rust without Python, for
+requests at once where Python loses a change.
 
 A push to `wip/rust-**` gets the quick check: every case of the modules the branch changed or can
 reach (`choose.py`), and the time of the routes of the changed ones. It says "QUICK ... not enough to

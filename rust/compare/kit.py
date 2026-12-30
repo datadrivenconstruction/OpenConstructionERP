@@ -148,6 +148,9 @@ class Case:
     #: Python takes no lock here, so of several requests at once each may do it. Rust has to do it once,
     #: and only its changes have to be those in `leaves`.
     python_repeats: bool = False
+    #: Ask Rust alone, because Python gets it wrong: the statuses of the requests sent at once. "{nth}" in the
+    #: body is the number of the request. The row has to hold what was accepted, and `check` sees each refusal.
+    alone: tuple[int, ...] = ()
 
 
 Rows = dict[str, list[dict[str, Any]]]
