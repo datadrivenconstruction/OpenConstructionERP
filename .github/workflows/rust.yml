@@ -72,7 +72,6 @@ on:
       - "backend/app/modules/resources/**"
       - "backend/app/modules/rfi/**"
       - "backend/app/modules/rfi/models.py"
-      - "backend/app/modules/rfq_bidding/**"
       - "backend/app/modules/risk/**"
       - "backend/app/modules/safety/**"
       - "backend/app/modules/service_charges/**"
