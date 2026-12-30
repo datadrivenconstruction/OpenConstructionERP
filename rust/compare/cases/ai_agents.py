@@ -144,7 +144,12 @@ async def said(world: World, run) -> None:
     ):
         trust = {"confidence": confidence, "actual_outcome": right}
         await run(n, agent_name=agent, trust=json.dumps(trust), project_id=mine if n < 13 else None)
-    await run(20, user_id=ben, trigger_source="sample", trust=json.dumps({"confidence": 1, "actual_outcome": True}))
+    await run(
+        20,
+        user_id=world.people["clerk"],
+        trigger_source="sample",
+        trust=json.dumps({"confidence": 1, "actual_outcome": True}),
+    )
     for n, output in enumerate(
         (
             '{"title": "Lücke im LV", "summary": "Pos. 3 fehlt", "confidence": 85, "severity": "high"}',
@@ -211,7 +216,7 @@ CASES = [
     case("scores of an agent", "accuracy/?agent_name=other_scorer", check=lambda body: len(body["scores"]) == 1),
     case("scores of a nameless agent", "accuracy/?agent_name=", check=lambda body: len(body["scores"]) == 2),
     case("scores of nobody", "accuracy/?agent_name=x", check=lambda body: body["scores"] == []),
-    case("scores with a sample run", "accuracy/", who="ben", by="python"),
+    case("scores with a sample run", "accuracy/", who="clerk", by="python"),
     case("scores of a stranger", "accuracy/", who="stranger", check=lambda body: body["scores"] == []),
     case("cards, two", "insights?project_id={mine}", check=lambda body: len(body) == 2),
     case("cards, all", "insights?project_id={mine}&limit=50", check=lambda body: len(body) == 5),

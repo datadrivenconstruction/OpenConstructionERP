@@ -37,7 +37,7 @@ async def seed(world: World) -> None:
             world.objects["rate_set"] = rate_set
             for currency, rate in RATES:
                 await world.add("oe_fx_rate_quote", rate_set_id=rate_set, currency=currency, rate=Decimal(rate))
-    for project in ("shared", "mine", "company", "foreign", "archived"):
+    for project in ("shared", "own", "mine", "company", "foreign", "archived"):
         pinned = project == "shared"
         await world.add(
             "oe_fx_policy",
