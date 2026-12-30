@@ -200,7 +200,7 @@
       "fail": "המספר הסידורי '{ordinal}' מופיע בכפילות ב-{count} סעיפים"
     },
     "unit_rate_in_range": {
-      "fail": "סעיף {ordinal}: המחיר {rate} גדול מ-{threshold} (פי 5 מהחציון)",
+      "fail": "סעיף {ordinal}: המחיר {rate} גבוה מ-{threshold}, הרבה מעל שאר המחירים ליחידת {unit} בכתב הכמויות",
       "suggestion": "יש לבדוק את מחיר היחידה הזה, הוא גבוה באופן חריג"
     },
     "negative_values": {

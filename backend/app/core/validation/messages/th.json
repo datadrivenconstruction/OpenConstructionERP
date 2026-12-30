@@ -200,7 +200,7 @@
       "fail": "พบเลขลำดับ '{ordinal}' ซ้ำใน {count} รายการ"
     },
     "unit_rate_in_range": {
-      "fail": "รายการ {ordinal}: ราคา {rate} >{threshold} (5 เท่าของมัธยฐาน)",
+      "fail": "รายการ {ordinal}: ราคา {rate} สูงกว่า {threshold} ซึ่งสูงกว่าราคาต่อ {unit} อื่นในบัญชีนี้มาก",
       "suggestion": "ตรวจสอบราคาต่อหน่วยนี้ เนื่องจากสูงผิดปกติ"
     },
     "negative_values": {

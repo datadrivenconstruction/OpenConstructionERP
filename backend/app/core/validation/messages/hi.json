@@ -200,7 +200,7 @@
       "fail": "दोहराया गया क्रमांक '{ordinal}' {count} मदों में मिला"
     },
     "unit_rate_in_range": {
-      "fail": "मद {ordinal}: दर {rate}, {threshold} से अधिक है (माध्यिका का 5 गुना)",
+      "fail": "मद {ordinal}: दर {rate} {threshold} से अधिक है, जो इस बिल की अन्य {unit} दरों से बहुत ऊपर है",
       "suggestion": "यह इकाई दर जाँचें – यह असामान्य रूप से अधिक है"
     },
     "negative_values": {

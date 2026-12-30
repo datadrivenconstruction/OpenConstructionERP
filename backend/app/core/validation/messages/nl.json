@@ -200,7 +200,7 @@
       "fail": "Volgnummer '{ordinal}' komt dubbel voor in {count} posten"
     },
     "unit_rate_in_range": {
-      "fail": "Post {ordinal}: prijs {rate} is groter dan {threshold} (5 maal de mediaan)",
+      "fail": "Post {ordinal}: prijs {rate} ligt boven {threshold}, ver boven de andere prijzen per {unit} in deze begroting",
       "suggestion": "Controleer deze eenheidsprijs; hij is ongebruikelijk hoog"
     },
     "negative_values": {

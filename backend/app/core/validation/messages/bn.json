@@ -200,7 +200,7 @@
       "fail": "{count}টি আইটেমে একই ক্রমিক '{ordinal}' পাওয়া গেছে"
     },
     "unit_rate_in_range": {
-      "fail": "আইটেম {ordinal}: দর {rate} >{threshold} (মধ্যকের 5 গুণ)",
+      "fail": "আইটেম {ordinal}: দর {rate} {threshold}-এর বেশি, যা এই বিলের অন্যান্য {unit} দরের চেয়ে অনেক বেশি",
       "suggestion": "এই একক দর যাচাই করুন—এটি অস্বাভাবিক বেশি"
     },
     "negative_values": {

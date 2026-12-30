@@ -200,7 +200,7 @@
       "fail": "Järjenumber '{ordinal}' kordub {count} real"
     },
     "unit_rate_in_range": {
-      "fail": "Rida {ordinal}: hind {rate} on >{threshold} (5 × mediaan)",
+      "fail": "Positsioon {ordinal}: hind {rate} on üle {threshold}, palju kõrgem kui selle loendi teised {unit} hinnad",
       "suggestion": "Kontrollige seda ühikuhinda; see on ebatavaliselt kõrge"
     },
     "negative_values": {

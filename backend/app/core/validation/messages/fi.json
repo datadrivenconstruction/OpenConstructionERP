@@ -200,7 +200,7 @@
       "fail": "Järjestysnumero '{ordinal}' esiintyy {count} nimikkeessä"
     },
     "unit_rate_in_range": {
-      "fail": "Nimike {ordinal}: hinta {rate} on >{threshold} (5 × mediaani)",
+      "fail": "Nimike {ordinal}: hinta {rate} ylittää arvon {threshold}, selvästi muita tämän luettelon {unit}-hintoja korkeampi",
       "suggestion": "Tarkista tämä yksikköhinta; se on poikkeuksellisen korkea"
     },
     "negative_values": {

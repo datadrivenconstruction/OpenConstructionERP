@@ -200,7 +200,7 @@
       "fail": "번호 '{ordinal}'이 {count}개 항목에서 중복됩니다"
     },
     "unit_rate_in_range": {
-      "fail": "항목 {ordinal}: 단가 {rate}가 {threshold}(중앙값의 5배)를 초과합니다",
+      "fail": "항목 {ordinal}: 단가 {rate}이(가) {threshold}을(를) 초과하며 이 내역서의 다른 {unit} 단가보다 훨씬 높습니다",
       "suggestion": "이 단가가 비정상적으로 높으므로 확인하세요"
     },
     "negative_values": {

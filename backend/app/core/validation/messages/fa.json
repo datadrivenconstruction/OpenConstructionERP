@@ -200,7 +200,7 @@
       "fail": "شماره تکراری «{ordinal}» در {count} ردیف یافت شد"
     },
     "unit_rate_in_range": {
-      "fail": "ردیف {ordinal}: بهای {rate} از {threshold} بیشتر است (5 برابر میانه)",
+      "fail": "ردیف {ordinal}: نرخ {rate} بیشتر از {threshold} است و بسیار بالاتر از سایر نرخ‌های واحد {unit} در این برآورد است",
       "suggestion": "این بهای واحد را بررسی کنید؛ به‌طور غیرمعمول بالا است"
     },
     "negative_values": {

@@ -200,7 +200,7 @@
       "fail": "Duplisert postnummer '{ordinal}' finnes i {count} poster"
     },
     "unit_rate_in_range": {
-      "fail": "Post {ordinal}: prisen {rate} er >{threshold} (5 ganger medianen)",
+      "fail": "Post {ordinal}: prisen {rate} er over {threshold}, langt over de andre prisene per {unit} i denne beskrivelsen",
       "suggestion": "Kontroller denne enhetsprisen – den er uvanlig høy"
     },
     "negative_values": {

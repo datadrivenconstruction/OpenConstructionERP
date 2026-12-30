@@ -200,7 +200,7 @@
       "fail": "Numărul duplicat '{ordinal}' a fost găsit în {count} poziții"
     },
     "unit_rate_in_range": {
-      "fail": "Poziția {ordinal}: prețul {rate} este >{threshold} (de 5 ori mediana)",
+      "fail": "Poziția {ordinal}: prețul {rate} depășește {threshold}, mult peste celelalte prețuri pe {unit} din acest deviz",
       "suggestion": "Verificați acest preț unitar – este neobișnuit de mare"
     },
     "negative_values": {

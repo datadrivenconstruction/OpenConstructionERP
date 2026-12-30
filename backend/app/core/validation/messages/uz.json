@@ -200,7 +200,7 @@
       "fail": "'{ordinal}' tartib raqami {count} pozitsiyada takrorlangan"
     },
     "unit_rate_in_range": {
-      "fail": "{ordinal} pozitsiyasi: {rate} narxi >{threshold} (medianadan 5 baravar)",
+      "fail": "{ordinal} pozitsiya: {rate} narxi {threshold} dan yuqori, ushbu smetadagi boshqa {unit} narxlaridan ancha baland",
       "suggestion": "Bu birlik narxini tekshiring; u noodatiy darajada yuqori"
     },
     "negative_values": {

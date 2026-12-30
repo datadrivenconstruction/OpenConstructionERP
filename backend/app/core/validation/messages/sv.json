@@ -200,7 +200,7 @@
       "fail": "Samma postnummer '{ordinal}' finns i {count} poster"
     },
     "unit_rate_in_range": {
-      "fail": "Post {ordinal}: priset {rate} är >{threshold} (5 gånger medianen)",
+      "fail": "Post {ordinal}: priset {rate} är över {threshold}, långt över övriga priser per {unit} i denna förteckning",
       "suggestion": "Kontrollera detta à-pris – det är ovanligt högt"
     },
     "negative_values": {
