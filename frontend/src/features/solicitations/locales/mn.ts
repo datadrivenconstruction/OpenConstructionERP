@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Нэг хүн бэлтгэж, өөрөө шалгасан",
     "api_errors.solicitations.decision_change_needs_reason": "Оролцох шийдвэрийг өөрчилсөн шалтгаанаа бичнэ үү.",
     "api_errors.solicitations.not_applicable_needs_reason": "Энэ зүйл яагаад хамаарахгүйг бичнэ үү.",
+    "solicitations.last_followup": "Захиалагчаас авсан сүүлийн лавлагаа",
     "solicitations.next_followup": "Дараагийн лавлагаа",
     "solicitations.extension": "Сунгалт",
     "solicitations.bond_required_pct": "Баталгаа, саналын %",

@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Бір адам дайындап, өзі тексерген",
     "api_errors.solicitations.decision_change_needs_reason": "Қатысу туралы шешімді өзгерту себебін көрсетіңіз.",
     "api_errors.solicitations.not_applicable_needs_reason": "Бұл тармақтың неге қолданылмайтынын көрсетіңіз.",
+    "solicitations.last_followup": "Тапсырыс берушіге соңғы сұрау",
     "solicitations.next_followup": "Келесі сұрау",
     "solicitations.extension": "Ұзарту",
     "solicitations.bond_required_pct": "Кепілдік, өтінімнің %",

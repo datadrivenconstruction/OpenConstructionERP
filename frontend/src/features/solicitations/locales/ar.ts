@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "أعدّه وفحصه الشخص نفسه",
     "api_errors.solicitations.decision_change_needs_reason": "اذكر سبب تغيير قرار التقدم بعرض.",
     "api_errors.solicitations.not_applicable_needs_reason": "اذكر سبب عدم انطباق هذا البند.",
+    "solicitations.last_followup": "آخر متابعة مع المالك",
     "solicitations.next_followup": "المتابعة التالية",
     "solicitations.extension": "تمديد",
     "solicitations.bond_required_pct": "الضمان، % من العرض",

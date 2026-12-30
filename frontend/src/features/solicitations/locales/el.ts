@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Ετοιμάστηκε και ελέγχθηκε από το ίδιο άτομο",
     "api_errors.solicitations.decision_change_needs_reason": "Αναφέρετε τον λόγο αλλαγής της απόφασης.",
     "api_errors.solicitations.not_applicable_needs_reason": "Αναφέρετε γιατί αυτό το στοιχείο δεν ισχύει.",
+    "solicitations.last_followup": "Τελευταία υπενθύμιση προς τον εργοδότη",
     "solicitations.next_followup": "Επόμενη υπενθύμιση προς τον εργοδότη",
     "solicitations.extension": "Παράταση",
     "solicitations.bond_required_pct": "Εγγύηση, % της προσφοράς",

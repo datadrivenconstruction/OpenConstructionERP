@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Подготвено и проверено от едно и също лице",
     "api_errors.solicitations.decision_change_needs_reason": "Посочете причината за промяна на решението.",
     "api_errors.solicitations.not_applicable_needs_reason": "Посочете защо тази точка не е приложима.",
+    "solicitations.last_followup": "Последно запитване към възложителя",
     "solicitations.next_followup": "Следващо запитване",
     "solicitations.extension": "Удължаване",
     "solicitations.bond_required_pct": "Гаранция, % от офертата",

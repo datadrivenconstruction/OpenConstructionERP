@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Przygotowała i sprawdziła ta sama osoba",
     "api_errors.solicitations.decision_change_needs_reason": "Podaj powód zmiany decyzji o ofertowaniu.",
     "api_errors.solicitations.not_applicable_needs_reason": "Podaj, dlaczego ta pozycja nie ma zastosowania.",
+    "solicitations.last_followup": "Ostatni kontakt z zamawiającym",
     "solicitations.next_followup": "Następny kontakt",
     "solicitations.extension": "Przedłużenie",
     "solicitations.bond_required_pct": "Wadium, % oferty",

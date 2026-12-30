@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Disiapkan dan diperiksa oleh orang yang sama",
     "api_errors.solicitations.decision_change_needs_reason": "Berikan alasan perubahan keputusan menawar.",
     "api_errors.solicitations.not_applicable_needs_reason": "Berikan alasan mengapa butir ini tidak berlaku.",
+    "solicitations.last_followup": "Tindak lanjut terakhir ke pemilik",
     "solicitations.next_followup": "Tindak lanjut berikutnya",
     "solicitations.extension": "Perpanjangan",
     "solicitations.bond_required_pct": "Jaminan, % dari penawaran",

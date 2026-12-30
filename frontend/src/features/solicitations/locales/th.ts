@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "ผู้จัดทำและผู้ตรวจเป็นคนเดียวกัน",
     "api_errors.solicitations.decision_change_needs_reason": "ระบุเหตุผลที่เปลี่ยนการตัดสินใจเสนอราคา",
     "api_errors.solicitations.not_applicable_needs_reason": "ระบุเหตุผลที่รายการนี้ไม่เกี่ยวข้อง",
+    "solicitations.last_followup": "ติดตามกับเจ้าของงานครั้งล่าสุด",
     "solicitations.next_followup": "ติดตามครั้งถัดไป",
     "solicitations.extension": "การขยายอายุ",
     "solicitations.bond_required_pct": "หลักประกัน % ของราคาเสนอ",

@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Ugyanaz a személy készítette elő és ellenőrizte",
     "api_errors.solicitations.decision_change_needs_reason": "Adja meg az ajánlati döntés módosításának okát.",
     "api_errors.solicitations.not_applicable_needs_reason": "Adja meg, miért nem alkalmazandó ez a tétel.",
+    "solicitations.last_followup": "Utolsó megkeresés a megrendelőnél",
     "solicitations.next_followup": "Következő megkeresés",
     "solicitations.extension": "Meghosszabbítás",
     "solicitations.bond_required_pct": "Biztosíték, az ajánlat %-a",

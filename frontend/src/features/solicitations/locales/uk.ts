@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Підготувала і перевірила та сама особа",
     "api_errors.solicitations.decision_change_needs_reason": "Вкажіть причину зміни рішення про участь.",
     "api_errors.solicitations.not_applicable_needs_reason": "Вкажіть, чому цей пункт не застосовується.",
+    "solicitations.last_followup": "Останній запит замовнику",
     "solicitations.next_followup": "Наступний запит",
     "solicitations.extension": "Продовження",
     "solicitations.bond_required_pct": "Гарантія, % від пропозиції",

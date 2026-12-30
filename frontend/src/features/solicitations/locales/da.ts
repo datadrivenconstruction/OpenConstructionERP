@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Udarbejdet og kontrolleret af samme person",
     "api_errors.solicitations.decision_change_needs_reason": "Angiv årsagen til den ændrede tilbudsbeslutning.",
     "api_errors.solicitations.not_applicable_needs_reason": "Angiv, hvorfor dette punkt ikke er relevant.",
+    "solicitations.last_followup": "Seneste opfølgning hos bygherren",
     "solicitations.next_followup": "Næste opfølgning",
     "solicitations.extension": "Forlængelse",
     "solicitations.bond_required_pct": "Garanti, % af tilbuddet",

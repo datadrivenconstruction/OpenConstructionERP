@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Prepared and checked by the same person",
     "api_errors.solicitations.decision_change_needs_reason": "Give the reason for changing the bid decision.",
     "api_errors.solicitations.not_applicable_needs_reason": "Give the reason why this item does not apply.",
+    "solicitations.last_followup": "Last follow-up with the owner",
     "solicitations.next_followup": "Next follow-up",
     "solicitations.extension": "Extension",
     "solicitations.bond_required_pct": "Bond, % of the bid",

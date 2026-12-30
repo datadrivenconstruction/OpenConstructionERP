@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Cùng một người chuẩn bị và kiểm tra",
     "api_errors.solicitations.decision_change_needs_reason": "Nêu lý do thay đổi quyết định dự thầu.",
     "api_errors.solicitations.not_applicable_needs_reason": "Nêu lý do mục này không áp dụng.",
+    "solicitations.last_followup": "Lần liên hệ gần nhất với chủ đầu tư",
     "solicitations.next_followup": "Lần liên hệ tiếp theo",
     "solicitations.extension": "Gia hạn",
     "solicitations.bond_required_pct": "Bảo lãnh, % giá dự thầu",

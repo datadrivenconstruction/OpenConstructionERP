@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Förberedd och kontrollerad av samma person",
     "api_errors.solicitations.decision_change_needs_reason": "Ange skälet till det ändrade anbudsbeslutet.",
     "api_errors.solicitations.not_applicable_needs_reason": "Ange varför punkten inte är tillämplig.",
+    "solicitations.last_followup": "Senaste uppföljning hos beställaren",
     "solicitations.next_followup": "Nästa uppföljning",
     "solicitations.extension": "Förlängning",
     "solicitations.bond_required_pct": "Garanti, % av anbudet",

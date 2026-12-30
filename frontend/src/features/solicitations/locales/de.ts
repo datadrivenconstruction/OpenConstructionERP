@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Von derselben Person vorbereitet und geprüft",
     "api_errors.solicitations.decision_change_needs_reason": "Geben Sie den Grund für die geänderte Angebotsentscheidung an.",
     "api_errors.solicitations.not_applicable_needs_reason": "Geben Sie an, warum dieser Eintrag nicht zutrifft.",
+    "solicitations.last_followup": "Letzte Nachfrage beim Auftraggeber",
     "solicitations.next_followup": "Nächste Nachfrage",
     "solicitations.extension": "Verlängerung",
     "solicitations.bond_required_pct": "Bürgschaft, % des Angebots",

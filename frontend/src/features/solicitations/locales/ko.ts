@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "같은 사람이 준비하고 확인했습니다",
     "api_errors.solicitations.decision_change_needs_reason": "입찰 결정을 바꾸는 이유를 입력하세요.",
     "api_errors.solicitations.not_applicable_needs_reason": "이 항목이 해당되지 않는 이유를 입력하세요.",
+    "solicitations.last_followup": "발주자에게 마지막으로 확인한 날",
     "solicitations.next_followup": "다음 확인일",
     "solicitations.extension": "연장",
     "solicitations.bond_required_pct": "보증금, 입찰가의 %",

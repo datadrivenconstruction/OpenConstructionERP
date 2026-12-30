@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "אותו אדם הכין ובדק",
     "api_errors.solicitations.decision_change_needs_reason": "ציינו את הסיבה לשינוי ההחלטה.",
     "api_errors.solicitations.not_applicable_needs_reason": "ציינו מדוע הפריט אינו רלוונטי.",
+    "solicitations.last_followup": "המעקב האחרון מול המזמין",
     "solicitations.next_followup": "המעקב הבא",
     "solicitations.extension": "הארכה",
     "solicitations.bond_required_pct": "ערבות, % מההצעה",

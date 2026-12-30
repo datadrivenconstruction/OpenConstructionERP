@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "ایک ہی شخص نے تیار کیا اور جانچا",
     "api_errors.solicitations.decision_change_needs_reason": "بولی کا فیصلہ بدلنے کی وجہ لکھیں۔",
     "api_errors.solicitations.not_applicable_needs_reason": "لکھیں کہ یہ چیز کیوں لاگو نہیں ہوتی۔",
+    "solicitations.last_followup": "مالک سے آخری رابطہ",
     "solicitations.next_followup": "اگلا رابطہ",
     "solicitations.extension": "توسیع",
     "solicitations.bond_required_pct": "ضمانت، بولی کا %",

@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Pregătit și verificat de aceeași persoană",
     "api_errors.solicitations.decision_change_needs_reason": "Indicați motivul schimbării deciziei de ofertare.",
     "api_errors.solicitations.not_applicable_needs_reason": "Indicați de ce acest element nu se aplică.",
+    "solicitations.last_followup": "Ultima revenire la beneficiar",
     "solicitations.next_followup": "Următoarea revenire",
     "solicitations.extension": "Prelungire",
     "solicitations.bond_required_pct": "Garanție, % din ofertă",

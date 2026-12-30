@@ -29,6 +29,7 @@ const NO_BOND = {
   expiry_date: '',
   bid_validity_until: '',
   next_followup_date: '',
+  last_owner_followup: '',
 };
 type BondForm = typeof NO_BOND;
 const AMOUNTS = ['bid_amount', 'face_amount', 'premium', 'reserved_amount'] as const;
@@ -44,6 +45,7 @@ const formOf = (b: Bond): BondForm => ({
   expiry_date: b.expiry_date ?? '',
   bid_validity_until: b.bid_validity_until ?? '',
   next_followup_date: b.next_followup_date ?? '',
+  last_owner_followup: b.last_owner_followup ?? '',
 });
 
 /** What the person changed on the bond; the expiry date is not here, it moves only through an extension. */
@@ -51,7 +53,7 @@ function changesOf(before: Bond, now: BondForm): BondChanges {
   const was = formOf(before);
   const body: BondChanges = {};
   for (const k of AMOUNTS) if (now[k] !== was[k]) body[k] = decimalOrNull(now[k]);
-  for (const k of ['program_id', 'bid_validity_until', 'next_followup_date'] as const) {
+  for (const k of ['program_id', 'bid_validity_until', 'next_followup_date', 'last_owner_followup'] as const) {
     if (now[k] !== was[k]) body[k] = orNull(now[k]);
   }
   if (now.premium_covers_payment_performance !== was.premium_covers_payment_performance) {
@@ -187,6 +189,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
             </span>
             <Dated text={t('guarantees.field_expiry_date', { defaultValue: 'Expiry date' })} value={b.expiry_date} />
             <Dated text={t('solicitations.bid_valid_until', { defaultValue: 'Bid valid until' })} value={b.bid_validity_until} />
+            <Dated text={t('solicitations.last_followup', { defaultValue: 'Last follow-up with the owner' })} value={b.last_owner_followup} />
             <Dated text={t('solicitations.next_followup', { defaultValue: 'Next follow-up' })} value={b.next_followup_date} />
             {b.review_flags.length > 0 && <strong>{fmtList(b.review_flags.map((f) => label(t, FLAGS, f)))}</strong>}
             {singleLimitNote(b.id) && <strong>{singleLimitNote(b.id)}</strong>}
@@ -306,6 +309,7 @@ export function BondsTab({ row }: { row: Solicitation }) {
         {editing ? (
           <>
             <Field type="date" text={t('solicitations.bid_valid_until', { defaultValue: 'Bid valid until' })} value={bond.bid_validity_until} onChange={(v) => editBond({ bid_validity_until: v })} />
+            <Field type="date" text={t('solicitations.last_followup', { defaultValue: 'Last follow-up with the owner' })} value={bond.last_owner_followup} onChange={(v) => editBond({ last_owner_followup: v })} />
             <Field type="date" text={t('solicitations.next_followup', { defaultValue: 'Next follow-up' })} value={bond.next_followup_date} onChange={(v) => editBond({ next_followup_date: v })} />
           </>
         ) : (

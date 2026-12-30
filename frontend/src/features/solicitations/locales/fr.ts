@@ -110,6 +110,7 @@ export default {
     "solicitations.rule_item_self_checked": "Préparé et vérifié par la même personne",
     "api_errors.solicitations.decision_change_needs_reason": "Indiquez la raison du changement de décision.",
     "api_errors.solicitations.not_applicable_needs_reason": "Indiquez pourquoi cette pièce ne s'applique pas.",
+    "solicitations.last_followup": "Dernière relance du maître d'ouvrage",
     "solicitations.next_followup": "Prochaine relance",
     "solicitations.extension": "Prolongation",
     "solicitations.bond_required_pct": "Caution, % de l'offre",
