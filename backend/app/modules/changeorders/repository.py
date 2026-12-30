@@ -102,7 +102,7 @@ class ChangeOrderRepository:
         # per-item rendering don't trigger one extra round-trip per row. Was
         # ~50 extra queries on a default page (limit=50).
         stmt = (
-            base.order_by(ChangeOrder.created_at.desc())
+            base.order_by(ChangeOrder.created_at.desc(), ChangeOrder.id.desc())
             .options(selectinload(ChangeOrder.items))
             .offset(offset)
             .limit(limit)
@@ -154,7 +154,7 @@ class ChangeOrderRepository:
         total = (await self.session.execute(count_stmt)).scalar_one()
 
         stmt = (
-            base.order_by(ChangeOrder.created_at.desc())
+            base.order_by(ChangeOrder.created_at.desc(), ChangeOrder.id.desc())
             .options(selectinload(ChangeOrder.items))
             .offset(offset)
             .limit(limit)
@@ -201,9 +201,16 @@ class ChangeOrderRepository:
         """Aggregate change order stats for a project."""
         from app.modules.projects.models import Project
 
-        base = select(ChangeOrder).where(ChangeOrder.project_id == project_id)
-        result = await self.session.execute(base)
-        orders = list(result.scalars().all())
+        # Only the columns the totals read: a whole order brings its lines and approvals.
+        columns = select(
+            ChangeOrder.status,
+            ChangeOrder.reason_category,
+            ChangeOrder.cost_impact,
+            ChangeOrder.currency,
+            ChangeOrder.time_impact_days,
+            ChangeOrder.schedule_impact_days,
+        ).where(ChangeOrder.project_id == project_id)
+        orders = (await self.session.execute(columns)).all()
 
         draft_count = 0
         submitted_count = 0
