@@ -99,7 +99,7 @@ CASES = [
     Case("documents, an empty country", DOCS + "?country=", check=listed(5, 5)),
     Case("documents by state", DOCS + "?status=current", check=listed(2, 2)),
     Case("documents by discipline", DOCS + "?discipline=cost", check=listed(2, 2)),
-    Case("documents by code", DOCS + "?q=din", check=listed(2, 2)),
+    Case("documents by code", DOCS + "?q=din", check=listed(3, 3)),
     Case("documents by a Cyrillic title", DOCS + "?q=%D0%91%D0%B5%D1%82%D0%BE%D0%BD", check=listed(1, 1)),
     Case("documents, a wildcard", DOCS + "?q=%25", check=listed(5, 5)),
     Case("documents, nothing found", DOCS + "?q=zzz", check=listed(0, 0)),
