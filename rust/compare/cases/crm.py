@@ -74,8 +74,9 @@ async def people_and_leads(world: World) -> None:
             is_primary=primary,
             created_at=datetime(2025, 3, day, tzinfo=UTC),
         )
-    child = await world.add("oe_crm_account", name="Zweig", parent_account_id=account, industry=None)
-    await world.add("oe_crm_account", name="Enkel", parent_account_id=child, country="DE")
+    accounts = [row["id"] for row in ROWS["oe_crm_account"]]
+    for below, above in zip(accounts[1:3], accounts, strict=False):
+        await world.db.execute("UPDATE oe_crm_account SET parent_account_id = $1 WHERE id = $2", above, below)
     leads = (
         ("ann", "jo@example.org", "+49 171 2345678", "new"),
         ("lead", "@example.org", "0171-99", "qualifying"),
