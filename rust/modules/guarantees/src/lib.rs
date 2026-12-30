@@ -3,12 +3,14 @@
 //!
 //! The validation page and one guarantee in detail run the rule engine, so those two stay in Python.
 
+mod write;
+
 use std::{
     collections::{BTreeMap, HashMap},
     sync::Arc,
 };
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, num::Num, projects,
     stored::Record, text::py_strip,
@@ -33,6 +35,11 @@ pub fn module() -> Module {
     let permission = Some("guarantees.read");
     let anyone = Access::Permission("guarantees.read");
     let project = Access::Project { permission, rule: Rule::Shared };
+    let write = Access::Project { permission: Some("guarantees.write"), rule: Rule::Shared };
+    let company = Access::NoProject {
+        permission: Some("guarantees.write"),
+        reason: "a credit line belongs to the company, not to a project",
+    };
     let filtered = |what| Access::NoProject { permission, reason: what };
     Module::new("guarantees")
         .get("guarantee_defaults", "/api/v1/guarantees/defaults", anyone, State::On, defaults)
@@ -62,6 +69,31 @@ pub fn module() -> Module {
         .get("exposure", "/api/v1/guarantees/projects/{project_id}/exposure", project, State::On, project_exposure)
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
         .get("summary", "/api/v1/guarantees/projects/{project_id}/summary", project, State::On, summary)
+        // The other writes round to the minor unit of a currency or derive figures, so they stay in Python.
+        .write(
+            "delete_facility",
+            Method::DELETE,
+            "/api/v1/guarantees/facilities/{facility_id}",
+            company,
+            State::On,
+            write::delete_facility,
+        )
+        .write(
+            "delete_guarantee",
+            Method::DELETE,
+            "/api/v1/guarantees/projects/{project_id}/guarantees/{guarantee_id}",
+            write,
+            State::On,
+            write::delete_guarantee,
+        )
+        .write(
+            "unlink_document",
+            Method::DELETE,
+            "/api/v1/guarantees/projects/{project_id}/guarantees/{guarantee_id}/documents/{document_id}",
+            write,
+            State::On,
+            write::unlink_document,
+        )
 }
 
 /// The usual terms of each type of guarantee, with what the packs of a country say laid over them.

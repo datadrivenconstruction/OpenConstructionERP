@@ -1858,8 +1858,10 @@ dependencies = [
 name = "oe-mod-file_saved_views"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -2202,6 +2204,7 @@ dependencies = [
 name = "oe-mod-locations"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3030,6 +3033,7 @@ dependencies = [
 name = "oe-mod-site_prep"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

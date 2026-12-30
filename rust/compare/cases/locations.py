@@ -24,7 +24,9 @@ ROOT = "/api/v1/locations/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-800c-0000000000{:02}"
 SITE, FLOOR, ZONE, LOOP, FOREIGN = (ID.format(i) for i in range(5))
+TOWER, LEVEL, ROOM, GRID = (ID.format(i) for i in range(10, 14))
 UNKNOWN = ID.format(99)
+LINKED, MENTION = ID.format(60), ID.format(61)
 SHARED = ROOT + "?project_id={shared}"
 
 
@@ -79,16 +81,62 @@ async def seed(world: World) -> None:
     ):
         owner = "own" if project == "shared" else project
         await world.fill(table, project_id=world.projects[owner], location_id=location)
+    # A branch nothing points at, for the writes.
+    await add(TOWER, "T", None, kind="building", sort_order=9, name="Türm", bim_storey=" eg ")
+    await add(LEVEL, "T1", TOWER, kind="level", sort_order=1, bim_storey="OG", takt_location_id=LINKED)
+    await add(ROOM, "Z01", TOWER, kind="room", sort_order=2, bim_storey="eg")
+    await add(GRID, "T3", TOWER, kind="grid_area", sort_order=3, bim_storey="EG")
+
+
+#: Per project a programme and a takt schedule in it. They belong to another module's cases, so they are
+#: there only while these run.
+TAKT = {
+    name: (ID.format(20 + i), ID.format(30 + i))
+    for i, name in enumerate(("shared", "own", "company", "foreign", "archived"))
+}
+PREFIX = "oe_schedule_advanced_"
+
+
+async def arrive(world: World) -> None:
+    for name, (programme, takt) in TAKT.items():
+        await world.fill(PREFIX + "master_schedule", id=programme, project_id=world.projects[name], name="Takt")
+        await world.fill(PREFIX + "takt_schedule", id=takt, master_schedule_id=programme, name="Takt")
+        world.objects[f"takt_id_{name}"] = takt
+    zones = [(LINKED, 3, "linked", None), (ID.format(62), 2, "Süd", None), (ID.format(63), 1, "Nord", "120.50")]
+    for key, order, name, area in zones:
+        await world.fill(
+            PREFIX + "takt_location",
+            id=key,
+            takt_schedule_id=TAKT["shared"][1],
+            sequence_order=order,
+            name=name,
+            description=f"about {name}",
+            work_area_sqm=Decimal(area) if area else None,
+        )
+    # A question about the zone, which keeps it and what is above it.
+    await world.fill("oe_rfi_rfi", id=MENTION, project_id=world.projects["shared"], location_id=ZONE)
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_rfi_rfi WHERE id = $1", MENTION)
+    programmes, takts = zip(*TAKT.values(), strict=True)
+    for table, column, ids in (
+        ("takt_location", "takt_schedule_id", takts),
+        ("takt_schedule", "id", takts),
+        ("master_schedule", "id", programmes),
+    ):
+        await world.db.execute(f"DELETE FROM {PREFIX}{table} WHERE {column} = ANY($1)", list(ids))
 
 
 def paths(*wanted: str):  # noqa: ANN201
     return lambda body: [row["path"] for row in body] == list(wanted)
 
 
+PATHS = ("R", "SITE", "T / T1", "SITE / L02", "T / Z01", "SITE / L02 / Z1", "T / T3", "T")
 EMPTY = []
 
 CASES = [
-    Case("locations, in order", SHARED, check=paths("R", "SITE", "SITE / L02", "SITE / L02 / Z1")),
+    Case("locations, in order", SHARED, check=paths(*PATHS)),
     Case("locations, German", SHARED, headers={"Accept-Language": "de"}),
     Case("locations of a foreign project", ROOT + "?project_id={foreign}", who="stranger", expect=404),
     Case("locations, a role without the permission", SHARED, who="nobody", expect=403),
@@ -110,3 +158,85 @@ CASES = [
     Case("references, unknown", ROOT + UNKNOWN + "/references", expect=404, by="python"),
 ]
 CASES += shipped.cases("/api/v1/locations/presets")
+
+# Writes. Creating and changing a location stay in Python.
+
+RESOLVE, IMPORT = ROOT + "resolve", ROOT + "import/takt"
+BY_ID = "DELETE " + ROOT + "{location_id}"
+BASE = {BY_ID: ROOT + TOWER}
+BODY = {
+    f"POST {RESOLVE}": {"project_id": "{project_id}", "code": "T"},
+    f"POST {IMPORT}": {"project_id": "{project_id}", "takt_schedule_id": "{takt_id}"},
+}
+GERMAN = {"Accept-Language": "de"}
+WHERE = {"project_id": "{shared}"}
+ZONES = {**WHERE, "takt_schedule_id": "{takt_id_shared}"}
+
+
+def find(name: str, code: str | None, /, **sent: Any) -> Case:
+    """`code` is that of the location found, None when there is none."""
+    check = (lambda body: body is None) if code is None else (lambda body: body["path"] == body["code"] == code)
+    return Case(f"find {name}", RESOLVE, method="POST", body={**WHERE, **sent}, expect=200, leaves={}, check=check)
+
+
+def bring(name: str, expect: int = 200, added: int = 0, **how: Any) -> Case:
+    """An import. `added` is how many locations it leaves."""
+    leaves = {f"INSERT {LOCATION}": added} if added else {}
+    how = {"body": ZONES, "leaves": leaves, **how}
+    return Case(f"import, {name}", IMPORT, method="POST", expect=expect, **how)
+
+
+def remove(name: str, row: str, expect: int = 204, who: str = "manager", **how: Any) -> Case:
+    how = {"leaves": {}, **how} if expect != 204 else how
+    return Case(f"removal, {name}", ROOT + row, method="DELETE", who=who, expect=expect, **how)
+
+
+CASES += [
+    find("by id", "L02", location_id=FLOOR, code="T"),
+    find("by the id of another project", None, location_id=FOREIGN, code="T"),
+    find("by an unknown id", None, location_id=UNKNOWN),
+    find("by code", "L02", code=" L02 "),
+    find("by a code in small letters", None, code="l02"),
+    find("by text, a code", "L02", text=" l02 "),
+    find("by text, a name", "T", text="TÜRM"),
+    find("by storey, the first of the deepest", "Z01", storey=" Eg "),
+    find("by storey after a code and a text that are none", "T1", code="x", text="x", storey="og"),
+    find("by a blank storey, the first of the deepest without one", "R", storey=" "),
+    find("by nothing", None),
+    find("by empty texts", None, code="", text="", storey=""),
+    find("by nulls", None, location_id=None, code=None, text=None, storey=None),
+    Case("find, by a viewer", RESOLVE, method="POST", who="viewer", body={**WHERE, "code": "T"}, leaves={}),
+    Case("find, bad id", RESOLVE, method="POST", body={**WHERE, "location_id": "x"}, expect=422, by="python"),
+    Case("find, bad code", RESOLVE, method="POST", body={**WHERE, "code": 1}, expect=422, by="python"),
+    bring(
+        "a number that is taken",
+        added=2,
+        check=lambda body: (
+            [(row["code"], row["name"]) for row in body["created"]] == [("Z01-2", "Nord"), ("Z02", "Süd")]
+            and body["existing"] == 1
+        ),
+    ),
+    bring("below a location", added=2, body={**ZONES, "parent_id": TOWER}),
+    bring("twice", added=2, again=200),
+    # Of several at once Python fails those whose codes are taken by then.
+    bring("at once", added=2, together=3, statuses=(200, 500)),
+    bring("no zones", body={"project_id": "{own}", "takt_schedule_id": "{takt_id_own}"}, who="lead"),
+    bring("the schedule of another project", 404, body={**WHERE, "takt_schedule_id": "{takt_id_foreign}"}),
+    bring("an unknown schedule", 404, body={**WHERE, "takt_schedule_id": UNKNOWN}),
+    bring("an unknown schedule, German", 404, body={**WHERE, "takt_schedule_id": UNKNOWN}, headers=GERMAN),
+    bring("below a location of another project", 422, body={**ZONES, "parent_id": FOREIGN}, by="python"),
+    bring("no schedule", 422, body=WHERE, by="python"),
+    bring("by a viewer", 403, who="viewer"),
+    bring("by a stranger", 404, who="stranger"),
+    remove("a branch, twice", TOWER, again=404, leaves={f"DELETE {LOCATION}": 4}),
+    remove("one location", ROOM, leaves={f"DELETE {LOCATION}": 1}),
+    remove("its own parent", LOOP, leaves={f"DELETE {LOCATION}": 1}),
+    remove("at once", TOWER, together=3, statuses=(204, 404)),
+    remove("a location in use", ZONE, 409, by="python"),
+    remove("above a location in use", SITE, 409, by="python"),
+    remove("unknown", UNKNOWN, 404),
+    remove("unknown, German", UNKNOWN, 404, headers=GERMAN),
+    remove("a foreign one", FOREIGN, 404),
+    remove("from outside the project", TOWER, 404, "stranger"),
+    remove("without the right", TOWER, 403, "ann"),
+]

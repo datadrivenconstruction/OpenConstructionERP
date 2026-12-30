@@ -8,6 +8,7 @@ from typing import Any
 from kit import Case, World
 
 TABLES = [
+    "oe_guarantees_event",
     "oe_guarantees_document",
     "oe_guarantees_guarantee",
     "oe_guarantees_facility",
@@ -22,6 +23,23 @@ LINE, SPENT, EMPTY_LINE = (ID.format(i) for i in range(601, 604))
 BARE_GATE, NEEDS, HELD, LEGACY, FOREIGN_CONTRACT = (ID.format(i) for i in range(701, 706))
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 TODAY = datetime.now(UTC).date()
+
+
+PLACES: dict[str, str] = {}
+BEFORE: dict[str, str | None] = {}
+
+
+async def arrive(world: World) -> None:
+    """Other modules have records under the same names, so these are named while these cases run."""
+    BEFORE.update({name: world.objects.get(name) for name in PLACES})
+    world.objects.update(PLACES)
+
+
+async def leave(world: World) -> None:
+    for name, before in BEFORE.items():
+        world.objects.pop(name, None)
+        if before:
+            world.objects[name] = before
 
 
 def money(text: str | None) -> Decimal | None:
@@ -193,6 +211,32 @@ async def seed(world: World) -> None:
         kind="original",
         title="bond.pdf",
     )
+    # One draft of each project with a document and a contract security, for the removals.
+    for i, project in enumerate(("shared", "own", "company", "foreign", "archived")):
+        draft, linked, security = (ID.format(1000 + 10 * i + n) for n in range(3))
+        await add(
+            "oe_contracts_security",
+            security,
+            2,
+            contract_id=FOREIGN_CONTRACT,
+            security_type="bid_bond",
+            provider_name="bank",
+            amount=money("1"),
+            currency="EUR",
+            status="required",
+            metadata="{}",
+        )
+        await bond(1000 + 10 * i, project, "bid_bond", "draft", "1", None, contract_security_id=security)
+        await add(
+            "oe_guarantees_document",
+            linked,
+            2,
+            guarantee_id=draft,
+            document_id=linked,
+            kind="original",
+            title="draft.pdf",
+        )
+        PLACES[f"guarantee_id_{project}"], PLACES[f"document_id_{project}"] = draft, linked
 
 
 def of(project: str, tail: str) -> str:
@@ -233,7 +277,7 @@ CASES = [
     Case("register bad status", of("shared", "guarantees?status=lost"), expect=422, by="python"),
     Case("exposure of a project", of("shared", "exposure")),
     Case("exposure on a day", of("shared", "exposure?as_of=2030-01-01")),
-    Case("exposure of nothing", of("company", "exposure"), who="admin"),
+    Case("exposure of nothing", of("mine", "exposure"), who="admin"),
     Case("exposure stranger", of("shared", "exposure"), who="stranger", expect=404),
     Case("summary", of("shared", "summary")),
     Case("summary of mine", of("guarantees_case", "summary")),
@@ -259,3 +303,58 @@ CASES = [
 ]
 EMPTY = [Case("no credit lines", API + "facilities", check=lambda body: body["total"] == 0)]
 LARGE = [API + "projects/{guarantees_case}/guarantees"]
+
+# Removals. The other writes stay in Python.
+
+BONDS = of("shared", "guarantees/")
+DRAFT, ISSUED = BONDS + "{guarantee_id_shared}", BONDS + ID.format(1)
+PAPER = DRAFT + "/documents/"
+FACILITY = API + "facilities/"
+GERMAN = {"Accept-Language": "de"}
+BOND = {
+    "DELETE oe_guarantees_guarantee": 1,
+    "DELETE oe_guarantees_document": 1,
+    "DELETE oe_contracts_security": 1,
+}
+
+
+def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    leaves = {} if expect != 204 else None
+    return Case(f"{name} is removed", path, method="DELETE", expect=expect, **{"leaves": leaves, **how})
+
+
+CASES += [
+    delete(
+        "a credit line in use",
+        FACILITY + LINE,
+        leaves={"DELETE oe_guarantees_facility": 1, "UPDATE oe_guarantees_guarantee": 2},
+    ),
+    delete(
+        "an unused credit line, twice,", FACILITY + EMPTY_LINE, again=404, leaves={"DELETE oe_guarantees_facility": 1}
+    ),
+    delete("a credit line, at once,", FACILITY + EMPTY_LINE, together=3, statuses=(204, 404)),
+    delete("an unknown credit line", FACILITY + UNKNOWN, 404),
+    delete("an unknown credit line, German,", FACILITY + UNKNOWN, 404, headers=GERMAN),
+    delete("a credit line, by a viewer,", FACILITY + LINE, 403, who="viewer"),
+    delete("a draft with its papers, twice,", DRAFT, again=404, leaves=BOND),
+    delete("a draft, at once,", DRAFT, together=3, statuses=(204, 404)),
+    delete("a draft without papers", BONDS + ID.format(4), leaves={"DELETE oe_guarantees_guarantee": 1}),
+    delete("an issued guarantee", ISSUED, 409),
+    delete("an issued guarantee, German,", ISSUED, 409, headers=GERMAN),
+    delete("an unknown guarantee", BONDS + UNKNOWN, 404),
+    delete("an unknown guarantee, German,", BONDS + UNKNOWN, 404, headers=GERMAN),
+    delete("a guarantee of another project", of("own", "guarantees/{guarantee_id_shared}"), 404, who="lead"),
+    delete("a guarantee, by a viewer,", DRAFT, 403, who="viewer"),
+    delete("a guarantee, by a stranger,", DRAFT, 404, who="stranger"),
+    delete(
+        "a linked document",
+        PAPER + "{document_id_shared}",
+        again=404,
+        leaves={"DELETE oe_guarantees_document": 1, "INSERT oe_guarantees_event": 1},
+    ),
+    delete("a document, at once,", PAPER + "{document_id_shared}", together=3, statuses=(204, 404)),
+    delete("a document that is not linked", ISSUED + "/documents/{document_id_shared}", 404),
+    delete("a document that is not linked, German,", PAPER + LINE, 404, headers=GERMAN),
+    delete("a document of an unknown guarantee", BONDS + UNKNOWN + "/documents/" + UNKNOWN, 404),
+    delete("a document, by a viewer,", PAPER + "{document_id_shared}", 403, who="viewer"),
+]

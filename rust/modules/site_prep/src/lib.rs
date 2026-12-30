@@ -2,7 +2,9 @@
 
 mod readiness;
 mod records;
+mod write;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::failed};
 use readiness::Item;
 use records::{SitePrepItemResponse, SitePrepPlanResponse, site_prep_item_response, site_prep_plan_response};
@@ -25,6 +27,7 @@ const STATUSES: &[&str] = &["not_started", "in_progress", "ready", "blocked", "n
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("site_prep.read"), rule: Rule::Shared };
+    let write = Access::Project { permission: Some("site_prep.write"), rule: Rule::Shared };
     Module::new("site_prep")
         .get("plan", "/api/v1/site-prep/projects/{project_id}/plan", of_project, State::On, plan)
         .get("items", "/api/v1/site-prep/projects/{project_id}/items", of_project, State::On, items)
@@ -34,7 +37,45 @@ pub fn module() -> Module {
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
         .get("gate_status", "/api/v1/site-prep/projects/{project_id}/gate-status", of_project, State::On, gate_status)
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+        .write_body(
+            "update_plan",
+            Method::PATCH,
+            "/api/v1/site-prep/projects/{project_id}/plan",
+            write,
+            State::On,
+            write::update_plan,
+        )
+        .write_body(
+            "create_item",
+            Method::POST,
+            "/api/v1/site-prep/projects/{project_id}/items",
+            write,
+            State::On,
+            write::create_item,
+        )
+        .write_body(
+            "update_item",
+            Method::PATCH,
+            "/api/v1/site-prep/projects/{project_id}/items/{item_id}",
+            write,
+            State::On,
+            write::update_item,
+        )
+        .write(
+            "delete_item",
+            Method::DELETE,
+            "/api/v1/site-prep/projects/{project_id}/items/{item_id}",
+            write,
+            State::On,
+            write::delete_item,
+        )
 }
+
+/// The plan and one item, each by its id within its project.
+const PLAN: &str =
+    concat!("SELECT ", site_prep_plan_response!(), "FROM oe_site_prep_plan t WHERE t.id = $1 AND t.project_id = $2");
+const ITEM: &str =
+    concat!("SELECT ", site_prep_item_response!(), "FROM oe_site_prep_item t WHERE t.id = $1 AND t.project_id = $2");
 
 /// The items in their order, the planned start and the day the question is about.
 async fn facts(ctx: &Ctx) -> Result<(Vec<Item>, Option<Date>, Date), Stop> {
@@ -97,12 +138,7 @@ async fn items(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 async fn item(ctx: Ctx, _: Principal) -> Outcome {
-    const SQL: &str = concat!(
-        "SELECT ",
-        site_prep_item_response!(),
-        "FROM oe_site_prep_item t WHERE t.id = $1 AND t.project_id = $2"
-    );
-    let found: Option<SitePrepItemResponse> = sqlx::query_as(SQL)
+    let found: Option<SitePrepItemResponse> = sqlx::query_as(ITEM)
         .bind(ctx.id("item_id")?)
         .bind(ctx.project()?)
         .fetch_optional(&ctx.pool)

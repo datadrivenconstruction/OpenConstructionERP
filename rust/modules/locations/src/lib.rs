@@ -1,7 +1,10 @@
 //! The location tree of a project. The path of a location is built from the codes above it.
 
+mod write;
+
 use std::collections::{HashMap, HashSet};
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed, plain},
@@ -16,11 +19,34 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let by_id =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
+    let named = |permission| Access::ProjectInBody { permission: Some(permission), rule: Rule::Shared };
+    let remove = Access::NoProject {
+        permission: Some("locations.delete"),
+        reason: "the handler checks the project the record belongs to",
+    };
+    // Creating and changing a location run the validation rules, which stay in Python.
     Module::new("locations")
         .shipped("list_presets", "/api/v1/locations/presets", Access::Permission(READ))
         .get("list_locations", "/api/v1/locations/", of_project, State::On, locations)
         .get("get_location", "/api/v1/locations/{location_id}", by_id, State::On, location)
         .get("location_references", "/api/v1/locations/{location_id}/references", by_id, State::On, references)
+        .write_body("resolve", Method::POST, "/api/v1/locations/resolve", named(READ), State::On, write::resolve)
+        .write_body(
+            "import_takt",
+            Method::POST,
+            "/api/v1/locations/import/takt",
+            named("locations.import"),
+            State::On,
+            write::import_takt,
+        )
+        .write(
+            "delete_location",
+            Method::DELETE,
+            "/api/v1/locations/{location_id}",
+            remove,
+            State::On,
+            write::delete_location,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -51,16 +77,25 @@ struct Location {
     updated_at: String,
 }
 
-const LOCATIONS: &str = concat!(
-    "SELECT s.id, s.project_id, s.parent_id, s.kind, s.code, s.name, s.description, s.sort_order, ",
-    "s.sheet_document_id, s.sheet_page, NULLIF(s.polygon::text, 'null') AS polygon_text, s.bim_storey, ",
-    "s.bim_group_id, s.bim_element_ids::text AS bim_element_ids, s.takt_location_id, ",
-    "s.area_sqm::text AS area_sqm, s.metadata::text AS metadata, ",
-    moment!("s.created_at"),
-    " AS created_at, ",
-    moment!("s.updated_at"),
-    " AS updated_at FROM oe_locations_location s WHERE s.project_id = $1 ORDER BY s.sort_order, s.code"
-);
+macro_rules! locations {
+    ($tail:literal) => {
+        concat!(
+            "SELECT s.id, s.project_id, s.parent_id, s.kind, s.code, s.name, s.description, s.sort_order, ",
+            "s.sheet_document_id, s.sheet_page, NULLIF(s.polygon::text, 'null') AS polygon_text, s.bim_storey, ",
+            "s.bim_group_id, s.bim_element_ids::text AS bim_element_ids, s.takt_location_id, ",
+            "s.area_sqm::text AS area_sqm, s.metadata::text AS metadata, ",
+            moment!("s.created_at"),
+            " AS created_at, ",
+            moment!("s.updated_at"),
+            " AS updated_at FROM oe_locations_location s WHERE ",
+            $tail
+        )
+    };
+}
+
+const LOCATIONS: &str = locations!("s.project_id = $1 ORDER BY s.sort_order, s.code");
+/// The locations with the ids `$1`, in the order of the ids.
+const NAMED: &str = locations!("s.id = ANY($1) ORDER BY array_position($1, s.id::text)");
 
 /// The codes from the root down, as `location_paths` of the Python service joins them.
 fn paths(rows: &[Location]) -> Vec<String> {
@@ -79,8 +114,8 @@ fn paths(rows: &[Location]) -> Vec<String> {
         .collect()
 }
 
-async fn tree(ctx: &Ctx, project: &str) -> Result<Vec<Location>, Stop> {
-    let mut rows: Vec<Location> = sqlx::query_as(LOCATIONS).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+/// Read the shapes, which are stored as text.
+fn shaped(mut rows: Vec<Location>) -> Result<Vec<Location>, Stop> {
     for row in &mut rows {
         let Some(text) = &row.polygon_text else { continue };
         let points: Vec<Vec<f64>> =
@@ -90,6 +125,11 @@ async fn tree(ctx: &Ctx, project: &str) -> Result<Vec<Location>, Stop> {
         }
         row.polygon = Some(points);
     }
+    Ok(rows)
+}
+
+async fn tree(ctx: &Ctx, project: &str) -> Result<Vec<Location>, Stop> {
+    let mut rows = shaped(sqlx::query_as(LOCATIONS).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?)?;
     let paths = paths(&rows);
     for (row, path) in rows.iter_mut().zip(paths) {
         row.path = if path.is_empty() { row.code.clone() } else { path };
