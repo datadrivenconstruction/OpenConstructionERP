@@ -56,6 +56,7 @@ on:
       - "backend/app/modules/finance/models.py"
       - "backend/app/modules/hse_advanced/**"
       - "backend/app/modules/inspections/**"
+      - "backend/app/modules/land_parcels/**"
       - "backend/app/modules/legal_entities/access.py"
       - "backend/app/modules/meetings/**"
       - "backend/app/modules/menu_studio/**"
