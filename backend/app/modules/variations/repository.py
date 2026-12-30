@@ -141,7 +141,7 @@ class _BaseRepo:
             base = base.where(self.model.status == status)
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
-        stmt = base.order_by(self.model.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(self.model.created_at.desc(), self.model.id).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -304,7 +304,7 @@ class VariationOrderRepository(_BaseRepo):
                 VariationOrder.project_id == project_id,
                 VariationOrder.currency != "",
             )
-            .order_by(VariationOrder.created_at.asc())
+            .order_by(VariationOrder.created_at.asc(), VariationOrder.id)
             .limit(1)
         )
         return (await self.session.execute(stmt)).scalars().first() or ""
@@ -449,7 +449,7 @@ class DayworkSheetRepository(_BaseRepo):
                 DayworkSheet.project_id == project_id,
                 DayworkSheet.currency != "",
             )
-            .order_by(DayworkSheet.created_at.asc())
+            .order_by(DayworkSheet.created_at.asc(), DayworkSheet.id)
             .limit(1)
         )
         return (await self.session.execute(stmt)).scalars().first() or ""
