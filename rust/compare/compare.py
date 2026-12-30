@@ -838,9 +838,9 @@ async def compare(args: argparse.Namespace) -> int:
         # What a route cannot do without, beside the project.
         route["query"] = named(file, "QUERY", route) or ""
         route["example"] = named(file, "BODY", route)
-        if named(file, "RECORDS", route):
+        if record := named(file, "RECORDS", route):
             # The handler checks the project of the record in the path.
-            route |= {"record": True, "project": "shared"}
+            route |= {"record": record, "project": "shared"}
         if route["body"] and route["example"] is None:
             extra.append(f"{key_of(route)}: no BODY in rust/compare/cases/{route['module']}.py")
         if not (route["query"] or route["base"] or route["project"]):

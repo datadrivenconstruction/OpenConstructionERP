@@ -474,6 +474,9 @@ def project_path(route: dict[str, Any], project: str | None = None) -> str:
     """
     project = project or ("{mine}" if route["project"] == "owner" else "{shared}")
     path = route["path"]
+    if isinstance(record := route.get("record"), str):
+        # Routes of one module call their ids alike; the case file says which records these are.
+        path = re.sub(r"{\w+}", f"{{{record}}}", path)
     if "{project_id}" in path or route.get("record") or route.get("project_in_body"):
         return for_project(path, project) + route.get("query", "")
     return f"{path}?project_id={project}{route.get('query', '')}"
