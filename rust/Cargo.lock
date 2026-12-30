@@ -1060,6 +1060,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-contacts"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-correspondence"
 version = "0.1.0"
 dependencies = [
@@ -1330,6 +1340,7 @@ dependencies = [
  "oe-mod-cde",
  "oe-mod-changeorders",
  "oe-mod-commissioning",
+ "oe-mod-contacts",
  "oe-mod-correspondence",
  "oe-mod-costs",
  "oe-mod-crm",
