@@ -188,6 +188,23 @@ struct Items {
     summary: Summary,
 }
 
+/// Cost items a caller may read: the shared ones, those of its own catalogues, all for an administrator.
+macro_rules! visible {
+    ($item:literal, $user:literal, $admin:literal) => {
+        concat!(
+            "(",
+            $item,
+            ".catalog_id IS NULL OR ",
+            $admin,
+            " OR ",
+            $item,
+            ".catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = ",
+            $user,
+            "))"
+        )
+    };
+}
+
 const ITEMS: &str = concat!(
     "SELECT t.id, t.project_id, t.code, t.description, t.unit, t.item_type, t.rate::text AS rate, t.currency, t.note, \
      t.source_type, t.source_id, t.source_label, t.source_code, t.source_rate::text AS source_rate, \
@@ -199,8 +216,9 @@ const ITEMS: &str = concat!(
     " AS created, ",
     moment!("t.updated_at"),
     " AS updated FROM oe_project_catalogue_item t \
-     LEFT JOIN oe_costs_item c ON t.source_type = 'cost_item' AND c.id = t.source_id \
-     LEFT JOIN oe_catalog_resource r ON t.source_type = 'catalog_resource' AND r.id = t.source_id \
+     LEFT JOIN oe_costs_item c ON t.source_type = 'cost_item' AND c.id = t.source_id AND ",
+    visible!("c", "$2", "$3"),
+    " LEFT JOIN oe_catalog_resource r ON t.source_type = 'catalog_resource' AND r.id = t.source_id \
      WHERE t.project_id = $1 ORDER BY t.code, t.id"
 );
 /// The bill lines that name a rate of the catalogue, and what they are priced at.
@@ -285,10 +303,16 @@ fn page<T>(rows: Vec<T>, offset: i64, limit: i64) -> (Vec<T>, usize) {
     (rows.into_iter().skip(size(offset)).take(size(limit)).collect(), total)
 }
 
-async fn list_items(ctx: Ctx, _: Principal) -> Outcome {
+async fn list_items(ctx: Ctx, user: Principal) -> Outcome {
     let project = ctx.project()?;
     let ItemQuery { status, search, offset, limit } = ItemQuery::read(&ctx)?;
-    let rows: Vec<Row> = sqlx::query_as(ITEMS).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let rows: Vec<Row> = sqlx::query_as(ITEMS)
+        .bind(project)
+        .bind(&user.id)
+        .bind(user.is_admin())
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
     let mut links: HashMap<String, Vec<Num>> = HashMap::new();
     if !rows.is_empty() {
         let linked: Vec<(String, String)> = sqlx::query_as(LINKS).bind(project).fetch_all(&ctx.pool).await?;
@@ -383,9 +407,13 @@ struct Page<T> {
 }
 
 macro_rules! costs {
-    () => {
-        "FROM oe_costs_item t LEFT JOIN oe_costs_catalog g ON g.id = t.catalog_id WHERE t.is_active \
-         AND ($1::text IS NULL OR t.code ILIKE $1 OR t.description ILIKE $1) AND ($2::text IS NULL OR t.region = $2)"
+    ($user:literal, $admin:literal) => {
+        concat!(
+            "FROM oe_costs_item t LEFT JOIN oe_costs_catalog g ON g.id = t.catalog_id WHERE t.is_active \
+             AND ($1::text IS NULL OR t.code ILIKE $1 OR t.description ILIKE $1) \
+             AND ($2::text IS NULL OR t.region = $2) AND ",
+            visible!("t", $user, $admin)
+        )
     };
 }
 macro_rules! resources {
@@ -395,11 +423,11 @@ macro_rules! resources {
     };
 }
 
-const COST_COUNT: &str = concat!("SELECT count(*) ", costs!());
+const COST_COUNT: &str = concat!("SELECT count(*) ", costs!("$3", "$4"));
 const COST_ROWS: &str = concat!(
     "SELECT t.id, t.code, t.description, coalesce(t.unit, '') AS unit, t.rate, coalesce(t.currency, '') AS currency, \
      coalesce(g.name, '') AS catalog, coalesce(t.source, '') AS source, coalesce(t.region, '') AS region ",
-    costs!(),
+    costs!("$5", "$6"),
     " ORDER BY t.code, t.id LIMIT $3 OFFSET $4"
 );
 const RESOURCE_COUNT: &str = concat!("SELECT count(*) ", resources!());
@@ -422,7 +450,7 @@ fn label(row: &SourceRow) -> String {
     py_strip(&joined).to_owned()
 }
 
-async fn search_sources(ctx: Ctx, _: Principal) -> Outcome {
+async fn search_sources(ctx: Ctx, user: Principal) -> Outcome {
     let project = ctx.project()?;
     let SourceQuery { cost_items, search, region, offset, limit } = SourceQuery::read(&ctx)?;
     let like = (!search.is_empty()).then(|| format!("%{search}%"));
@@ -432,15 +460,15 @@ async fn search_sources(ctx: Ctx, _: Principal) -> Outcome {
     } else {
         ("catalog_resource", RESOURCE_COUNT, RESOURCE_ROWS)
     };
-    let total: i64 = sqlx::query_scalar(count).bind(like.as_deref()).bind(region).fetch_one(&ctx.pool).await?;
-    let rows: Vec<SourceRow> = sqlx::query_as(rows)
-        .bind(like.as_deref())
-        .bind(region)
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(&ctx.pool)
-        .await
-        .map_err(failed)?;
+    let mut count = sqlx::query_scalar::<sqlx::Postgres, i64>(count).bind(like.as_deref()).bind(region);
+    let mut rows =
+        sqlx::query_as::<sqlx::Postgres, SourceRow>(rows).bind(like.as_deref()).bind(region).bind(limit).bind(offset);
+    if cost_items {
+        count = count.bind(&user.id).bind(user.is_admin());
+        rows = rows.bind(&user.id).bind(user.is_admin());
+    }
+    let total = count.fetch_one(&ctx.pool).await?;
+    let rows = rows.fetch_all(&ctx.pool).await.map_err(failed)?;
     let ids: Vec<&str> = rows.iter().map(|row| row.id.0.as_str()).collect();
     let added: Vec<String> = sqlx::query_scalar(ADDED).bind(project).bind(kind).bind(ids).fetch_all(&ctx.pool).await?;
     let added: HashSet<String> = added.into_iter().collect();
