@@ -17,6 +17,11 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
     Module::new("daily_diary")
+        .shipped(
+            "list_productivity_trades",
+            "/api/v1/daily-diary/productivity/trades",
+            Access::Permission("daily_diary.read"),
+        )
         .get("diaries", "/api/v1/daily-diary/diaries/", of_project, State::On, diaries)
         .reading(|ctx| Days::read(ctx).map(drop))
         .get("diary", "/api/v1/daily-diary/diaries/{diary_id}", by_id, State::On, diary)

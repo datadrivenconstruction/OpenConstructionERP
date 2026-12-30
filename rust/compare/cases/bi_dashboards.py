@@ -4,6 +4,7 @@ import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+import shipped
 from kit import Case, World
 
 TABLES = [
@@ -336,3 +337,9 @@ CASES = [
     ),
     Case("filters of an unknown module", FILTERS + "?module=nothing", check=lambda body: body == []),
 ]
+CASES += shipped.cases(
+    "/api/v1/bi-dashboards/dashboard-templates",
+    "/api/v1/bi-dashboards/widget-types",
+    "/api/v1/bi-dashboards/kpis/spec-catalog",
+    "/api/v1/bi-dashboards/performance/presets",
+)

@@ -23,6 +23,7 @@ const PROJECT: Access = Access::Project { permission: Some("boq.read"), rule: Ru
 #[must_use]
 pub fn module() -> Module {
     Module::new("boq")
+        .shipped("list_price_analysis_presets", "/api/v1/boq/price-analysis/presets/", READ)
         .get("limits", "/api/v1/boq/limits/", READ, State::On, limits)
         .get("list", "/api/v1/boq/boqs/", PROJECT, State::Off, bills::list)
         .get("detail", "/api/v1/boq/boqs/{boq_id}", BILL, State::Off, bills::detail)

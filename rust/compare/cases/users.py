@@ -4,6 +4,7 @@ import json
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 TABLES: list[str] = []
@@ -221,3 +222,8 @@ CASES = [
         for path in (SIDEBAR, ONBOARDING, BLOCKS, MODE, PREFERENCES)
     ),
 ]
+CASES += shipped.cases(
+    "/api/v1/users/onboarding-presets/",
+    "/api/v1/users/onboarding-presets/core/",
+    "/api/v1/users/onboarding-presets/sizes/",
+)

@@ -22,6 +22,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the request belongs to" };
     generated::declare(Module::new("rfi"))
+        .shipped("list_request_type_presets", "/api/v1/rfi/types/presets/", Access::Permission("rfi.read"))
         .get("list", "/api/v1/rfi/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("stats", "/api/v1/rfi/stats/", of_project, State::On, stats::stats)

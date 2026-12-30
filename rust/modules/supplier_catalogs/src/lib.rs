@@ -42,6 +42,7 @@ pub fn module() -> Module {
     let balances =
         Access::NoProject { permission: Some(WAREHOUSE), reason: "the handler checks the project of the warehouse" };
     generated::declare(Module::new("supplier_catalogs"))
+        .shipped("list_import_presets", "/api/v1/supplier-catalogs/price-list-import-presets", catalog)
         .get("list_catalog_items", "/api/v1/supplier-catalogs/catalog-items", catalog, State::On, list_catalog_items)
         .get(
             "price_comparison",

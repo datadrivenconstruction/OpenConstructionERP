@@ -26,6 +26,12 @@ pub fn module() -> Module {
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
     Module::new("contracts")
+        .shipped("list_compliance_rule_packs", "/api/v1/contracts/compliance-rule-packs/", Access::SignedIn)
+        .shipped(
+            "list_price_adjustment_regimes",
+            "/api/v1/contracts/price-adjustment/regimes/",
+            Access::Permission("contracts.read"),
+        )
         .get("list", "/api/v1/contracts/contracts/", of_project, State::On, list)
         .reading(|ctx| page(ctx).map(drop))
         .get("types", "/api/v1/contracts/type-configurations/", catalogue, State::On, types)

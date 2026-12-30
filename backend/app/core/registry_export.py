@@ -6,8 +6,9 @@
     python -m app.core.registry_export DIR --check   # fail when DIR is not what the code says
 
 Exported are the JSON files below ``app/core`` and ``app/modules``, the locale files, and tables that
-are Python code (``TABLES``). A group is what one digest covers: ``locales``, ``tables`` or the first
-two parts of a path, such as ``modules/contracts``. The running server states its digests in the
+are Python code (``TABLES``), and whole answers of routes that read nothing but the code (``ANSWERS``).
+A group is what one digest covers: ``locales``, ``tables`` or the first two parts of a path, such as
+``modules/contracts``. The running server states its digests in the
 permission export. The front server uses a group only when both digests are equal.
 
 What depends on the installation, such as the active pack, is no registry and does not belong here.
@@ -18,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
+import inspect
 import json
 import os
 import re
@@ -58,6 +60,70 @@ TABLES: dict[str, Callable[[], Any]] = {
     "currencies": _currencies,
     "engineering_brief_words": _engineering_brief_words,
 }
+
+
+#: The ``GET`` handlers of a module whose answer is the same for every caller, language, setting and
+#: moment. They are called without a value for the caller, and may not wait for anything.
+ANSWERS: dict[str, tuple[str, ...]] = {
+    "ai": ("list_ai_providers",),
+    "ai_agents": ("list_event_triggers_endpoint",),
+    "ai_estimator": ("get_meta", "list_catalogues", "list_project_types"),
+    "bi_dashboards": ("get_dashboard_templates", "get_widget_types", "kpi_spec_catalog", "performance_presets"),
+    "boq": ("list_price_analysis_presets",),
+    "cde": ("list_functional_roles", "list_suitability_codes"),
+    "china_pack": ("get_config", "get_tax"),
+    "contracts": ("list_compliance_rule_packs", "list_price_adjustment_regimes"),
+    "costs": ("list_available_databases",),
+    "daily_diary": ("list_productivity_trades",),
+    "einvoice_clearance": ("get_meta",),
+    "enterprise_workflows": ("list_entity_types",),
+    "field_time": ("list_working_time_regimes",),
+    "locations": ("list_presets",),
+    "methodology": ("list_templates",),
+    "owner_schedule": ("get_profile_schema",),
+    "payroll": ("rule_profiles",),
+    "project_skills": ("list_presets",),
+    "property_dev": ("list_jurisdictions", "list_payment_schedule_templates"),
+    "record_publishing": ("list_kinds",),
+    "rfi": ("list_request_type_presets",),
+    "sa_pack": ("cidb_grades", "get_config", "list_provinces", "pppfa_reference"),
+    "supplier_catalogs": ("list_import_presets",),
+    "survey_core": ("calc_demo", "demo_field_book"),
+    "teams": ("get_roster_vocabulary", "list_entity_types"),
+    "users": ("get_onboarding_core_modules", "get_onboarding_presets", "get_onboarding_size_presets"),
+    "voice": ("list_targets",),
+}
+
+
+def _answer(route: Any) -> bytes:
+    """What the server sends for ``route``."""
+    from fastapi.encoders import jsonable_encoder
+    from pydantic import TypeAdapter
+
+    asked = inspect.signature(route.endpoint).parameters
+    # Only a check that somebody is signed in may look at it.
+    found = route.endpoint(**dict.fromkeys(asked, "nobody"))
+    if inspect.iscoroutine(found):
+        try:
+            found.send(None)
+        except StopIteration as done:
+            found = done.value
+        else:
+            found.close()
+            raise ValueError(f"{route.path} waits for something, so it is no answer from the code")
+    if route.response_model is not None:
+        shape = TypeAdapter(route.response_model)
+        found = shape.dump_python(shape.validate_python(found, from_attributes=True), mode="json", by_alias=True)
+    # As starlette.responses.JSONResponse writes it.
+    return json.dumps(jsonable_encoder(found), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
+
+
+def _answers() -> Iterator[tuple[str, str, bytes]]:
+    for module, names in sorted(ANSWERS.items()):
+        router = importlib.import_module(f"app.modules.{module}.router").router
+        routes = {route.endpoint.__name__: route for route in router.routes if hasattr(route, "response_model")}
+        for name in sorted(names):
+            yield f"answers/{module}", f"answers/{module}/{name}.json", _answer(routes[name])
 
 
 def _catalogue_kinds() -> list[Any]:
@@ -127,6 +193,7 @@ def content() -> Iterator[tuple[str, str, bytes]]:
     named = {f"tables/{table}.json": made for table, made in tables.items()}
     for name in sorted(named):
         yield "tables", name, json.dumps(named[name], ensure_ascii=False).encode()
+    yield from _answers()
 
 
 def _index(files: Iterator[tuple[str, str, bytes]], keep: Callable[[str, bytes], None]) -> dict[str, Any]:
@@ -160,7 +227,7 @@ def write(target: Path) -> dict[str, Any]:
         path.write_bytes(data)
 
     (target / INDEX).unlink(missing_ok=True)
-    for area in ("core", "locales", "modules", "tables"):
+    for area in ("answers", "core", "locales", "modules", "tables"):
         shutil.rmtree(target / area, ignore_errors=True)
     listed = _index(content(), keep)
     tmp = target / f"{INDEX}.tmp"

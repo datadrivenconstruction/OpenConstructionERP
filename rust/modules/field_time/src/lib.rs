@@ -22,6 +22,11 @@ pub fn module() -> Module {
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
     let export = Access::Permission("field_time.export_payroll");
     Module::new("field_time")
+        .shipped(
+            "list_working_time_regimes",
+            "/api/v1/field-time/timesheets/working-time-regimes/",
+            Access::Permission("field_time.read"),
+        )
         .get("list_timesheets", "/api/v1/field-time/timesheets/", of_project, State::On, timesheets)
         .get("get_timesheet", "/api/v1/field-time/timesheets/{timesheet_id}/", by_id, State::On, timesheet)
         .get("list_geofences", "/api/v1/field-time/geofences/", of_project, State::On, geofences)

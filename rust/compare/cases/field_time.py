@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 SHEET, LINE, FENCE, SETTINGS, CONSENT, EVENT, PROFILE, RUN, RUN_LINE = TABLES = [
@@ -352,3 +353,4 @@ CASES = [
     Case("runs for an editor", RUNS, who="ann", expect=403),
 ]
 LARGE = [SHEETS + SHARED + "&limit=500"]
+CASES += shipped.cases("/api/v1/field-time/timesheets/working-time-regimes/")

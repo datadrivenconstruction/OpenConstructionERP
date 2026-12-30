@@ -1,5 +1,6 @@
 """Approval workflows: the generated rows and cases, and who sees which workflow."""
 
+import shipped
 from generated.enterprise_workflows import CASES as WRITTEN
 from generated.enterprise_workflows import ROWS
 from kit import Case, World, put
@@ -60,3 +61,4 @@ CASES = [
     Case("requests of a foreign workflow", REQUESTS + "?workflow_id={far_flow}", expect=404),
     Case("requests of an unknown workflow", REQUESTS + "?workflow_id={nothing}", expect=404, by="python"),
 ]
+CASES += shipped.cases("/api/v1/enterprise-workflows/entity-types/")

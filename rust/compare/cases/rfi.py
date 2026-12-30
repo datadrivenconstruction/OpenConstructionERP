@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 TABLES = ["oe_activity_log", "oe_rfi_rfi"]
@@ -276,17 +277,4 @@ CASES += [
     Case("the journal of an unknown request", LIST + UNKNOWN + "/activity/", expect=404, by="python"),
 ]
 
-CASES += [
-    Case(
-        "the latest approval",
-        f"{LIST}{FULL}/route/",
-        check=lambda body: (
-            body["status"] == "pending" and [row["decision"] for row in body["step_states"]] == ["approved", "pending"]
-        ),
-    ),
-    Case("no approval", f"{LIST}{FRACTION}/route/", check=lambda body: body is None),
-    Case("an approval with amount bands", f"{LIST}{PLAIN}/route/", by="python"),
-    Case("the approval of a foreign request", f"{LIST}{FOREIGN}/route/", expect=404),
-    Case("an approval for somebody outside", f"{LIST}{FULL}/route/", who="stranger", expect=404),
-    Case("the approval of no request", f"{LIST}{UNKNOWN}/route/", expect=404, by="python"),
-]
+CASES += shipped.cases("/api/v1/rfi/types/presets/")

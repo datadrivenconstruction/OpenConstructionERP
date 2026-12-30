@@ -19,6 +19,14 @@ pub fn module() -> Module {
     let kpis_of = Access::NoProject { permission: Some("bi.kpi.read"), reason: NAMED };
     let dashboards_of = Access::NoProject { permission: Some("bi.dashboard.read"), reason: NAMED };
     Module::new("bi_dashboards")
+        .shipped(
+            "get_dashboard_templates",
+            "/api/v1/bi-dashboards/dashboard-templates",
+            Access::Permission("bi.dashboard.read"),
+        )
+        .shipped("get_widget_types", "/api/v1/bi-dashboards/widget-types", Access::Permission("bi.dashboard.read"))
+        .shipped("kpi_spec_catalog", "/api/v1/bi-dashboards/kpis/spec-catalog", Access::Permission("bi.kpi.read"))
+        .shipped("performance_presets", "/api/v1/bi-dashboards/performance/presets", Access::Permission("bi.kpi.read"))
         .get("kpis", "/api/v1/bi-dashboards/kpis", kpis_of, State::On, kpis)
         .reading(|ctx| named(ctx).map(drop))
         .get("dashboards", "/api/v1/bi-dashboards/dashboards", dashboards_of, State::On, dashboards)

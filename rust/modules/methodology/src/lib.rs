@@ -14,6 +14,7 @@ use sqlx::FromRow;
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("methodology.read"), rule: Rule::Shared };
     Module::new("methodology")
+        .shipped("list_templates", "/api/v1/methodology/templates", Access::Permission("methodology.read"))
         .get("list_methodologies", "/api/v1/methodology/", of_project, State::On, list_methodologies)
         .get("get_active_methodology", "/api/v1/methodology/active", of_project, State::On, get_active_methodology)
         .get("list_dimensions", "/api/v1/methodology/dimensions", of_project, State::On, list_dimensions)

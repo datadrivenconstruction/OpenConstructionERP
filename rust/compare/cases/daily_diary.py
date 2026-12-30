@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 VIDEO = "oe_daily_diary_video"
@@ -339,3 +340,4 @@ CASES = [
         for path in (DIARIES, ENTRIES, ONE_PHOTO, ONE_WEATHER)
     ),
 ]
+CASES += shipped.cases("/api/v1/daily-diary/productivity/trades")
