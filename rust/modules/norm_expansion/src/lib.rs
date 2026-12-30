@@ -1,5 +1,8 @@
 //! Production norms with the materials each one consumes.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
     stored::{Id, failed},
@@ -10,9 +13,45 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let library = Access::NoProject { permission: None, reason: "a norm belongs to no project" };
+    let permission = |name| Access::NoProject { permission: Some(name), reason: "a norm belongs to no project" };
+    let (read, edit) = (permission("norm_expansion.read"), permission("norm_expansion.write"));
+    let manage = permission("norm_expansion.manage");
     Module::new("norm_expansion")
         .get("list_norms", "/api/v1/norm-expansion/norms/", Access::SignedIn, State::On, list_norms)
         .get("get_norm", "/api/v1/norm-expansion/norms/{norm_id}", library, State::On, get_norm)
+        .write(
+            "delete_norm",
+            Method::DELETE,
+            "/api/v1/norm-expansion/norms/{norm_id}",
+            manage,
+            State::On,
+            write::delete_norm,
+        )
+        .write_body(
+            "add_material",
+            Method::POST,
+            "/api/v1/norm-expansion/norms/{norm_id}/materials/",
+            edit,
+            State::On,
+            write::add_material,
+        )
+        .write(
+            "delete_material",
+            Method::DELETE,
+            "/api/v1/norm-expansion/materials/{material_id}",
+            edit,
+            State::On,
+            write::delete_material,
+        )
+        .write_body("expand_one", Method::POST, "/api/v1/norm-expansion/expand", read, State::On, write::expand_one)
+        .write_body(
+            "expand_batch",
+            Method::POST,
+            "/api/v1/norm-expansion/expand-batch",
+            read,
+            State::On,
+            write::expand_batch,
+        )
 }
 
 #[derive(sqlx::FromRow, Serialize)]

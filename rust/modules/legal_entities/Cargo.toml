@@ -13,6 +13,7 @@ workspace = true
 reads = ["backend/app/core/country_data/entity_tax_ids.json"]
 
 [dependencies]
+http.workspace = true
 serde_json.workspace = true
 oe-core.workspace = true
 serde.workspace = true

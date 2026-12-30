@@ -2111,6 +2111,7 @@ dependencies = [
 name = "oe-mod-legal_entities"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2273,6 +2274,7 @@ dependencies = [
 name = "oe-mod-norm_expansion"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "sqlx",

@@ -10,6 +10,7 @@ from kit import Case, World
 API = "/api/v1/norm-expansion/norms"
 ID = "3a6e0000-0000-4000-8000-{:012}"
 ONE = f"{API}/{ID.format(0)}"
+LINE = "3a6f0000-0000-4000-8000-{:012}"
 
 TABLES = ["oe_norm_expansion_material", "oe_norm_expansion_norm"]
 
@@ -25,7 +26,7 @@ async def seed(world: World) -> None:
         )  # fmt: skip
     for at, (norm, order) in enumerate(((0, 2), (0, 1), (1, 0))):
         await world.add(
-            "oe_norm_expansion_material", norm_id=ID.format(norm), name=f"Material {at}", unit="kg",
+            "oe_norm_expansion_material", id=LINE.format(at), norm_id=ID.format(norm), name=f"Material {at}", unit="kg",
             qty_per_unit=Decimal("0.000001") if at else Decimal("12345.5"), sort_order=order,
         )  # fmt: skip
 
@@ -45,3 +46,95 @@ CASES = [
 ]
 
 BASE = {API + "/{norm_id}": ONE}
+
+# ── Writes ─────────────────────────────────────────────────────────────────
+
+ROOT = "/api/v1/norm-expansion"
+ADD = API + "/{norm_id}/materials/"
+MATERIAL = ROOT + "/materials/{material_id}"
+EXPAND, BATCH = f"{ROOT}/expand", f"{ROOT}/expand-batch"
+NOTHING = ID.format(99)
+ADDED = {"INSERT oe_norm_expansion_material": 1}
+NORM_GONE = {"DELETE oe_norm_expansion_norm": 1, "DELETE oe_norm_expansion_material": 2}
+LINE_GONE = {"DELETE oe_norm_expansion_material": 1}
+ITEM = {"work_key": "WALL.brick", "quantity": "2.5"}
+
+BODY = {f"POST {ADD}": {"name": "Sand", "unit": "kg"}, f"POST {EXPAND}": ITEM, f"POST {BATCH}": {"items": [ITEM]}}
+BASE |= {
+    "DELETE " + API + "/{norm_id}": ONE,
+    f"POST {ADD}": f"{ONE}/materials/",
+    f"DELETE {MATERIAL}": f"{ROOT}/materials/{LINE.format(0)}",
+}
+
+
+def add(what: str, body: dict, expect: int = 201, norm: str = ID.format(0), **how: object) -> Case:
+    how.setdefault("leaves", ADDED if expect == 201 else {})
+    body = {"name": "Sand", "unit": "kg"} | body
+    return Case(f"material: {what}", f"{API}/{norm}/materials/", method="POST", body=body, expect=expect, **how)
+
+
+def grow(what: str, body: object, expect: int = 200, path: str = EXPAND, **how: object) -> Case:
+    return Case(f"expand: {what}", path, method="POST", body=body, expect=expect, leaves={}, **how)
+
+
+def drop(
+    what: str, path: str, expect: int = 204, leaves: dict | None = None, who: str = "manager", **how: object
+) -> Case:
+    return Case(what, path, who=who, method="DELETE", expect=expect, leaves=leaves or {}, **how)
+
+
+GERMAN = {"Accept-Language": "de"}
+FIRST = f"{ROOT}/materials/{LINE.format(0)}"
+CASES += [
+    add(
+        "every field",
+        {"name": " Kalk ", "qty_per_unit": "1.5", "sort_order": 7},
+        check=lambda body: (body["name"], body["qty_per_unit"], body["sort_order"]) == ("Kalk", "1.5", 7),
+    ),
+    add("defaults", {}, check=lambda body: (body["qty_per_unit"], body["sort_order"]) == ("0", 3)),
+    add("order nought is the next", {"sort_order": 0}, check=lambda body: body["sort_order"] == 3),
+    add("more decimals", {"qty_per_unit": "0.12345678"}, check=lambda body: body["qty_per_unit"] == "0.123457"),
+    add("a float", {"qty_per_unit": 0.1}),
+    add("a norm without materials", {}, norm=ID.format(2), check=lambda body: body["sort_order"] == 0),
+    add("a negative quantity", {"qty_per_unit": "-1"}, 422, by="python"),
+    add("a null quantity", {"qty_per_unit": None}, 422, by="python"),
+    add("no unit", {"unit": " "}, 422, by="python"),
+    add("an order too late", {"sort_order": 100001}, 422, by="python"),
+    add("an unknown norm", {}, 404, norm=NOTHING),
+    add("an unknown norm, German", {}, 404, norm=NOTHING, headers=GERMAN),
+    add("by a viewer", {}, 403, who="viewer"),
+    add("twice", {"sort_order": 5}, again=201, leaves={"INSERT oe_norm_expansion_material": 2}),
+    add("at once", {"sort_order": 5}, together=3, leaves={"INSERT oe_norm_expansion_material": 3}),
+    drop("norm: removed", ONE, leaves=NORM_GONE),
+    drop("norm: twice", ONE, leaves=NORM_GONE, again=404),
+    drop("norm: at once", ONE, 0, NORM_GONE, together=4, statuses=(204, 404)),
+    drop("norm: unknown", f"{API}/{NOTHING}", 404),
+    drop("norm: unknown, German", f"{API}/{NOTHING}", 404, headers=GERMAN),
+    drop("norm: by an editor", ONE, 403, who="ann"),
+    drop("line: removed", FIRST, leaves=LINE_GONE, who="ann"),
+    drop("line: twice", FIRST, leaves=LINE_GONE, again=404),
+    drop("line: at once", FIRST, 0, LINE_GONE, together=4, statuses=(204, 404)),
+    drop("line: unknown", f"{ROOT}/materials/{NOTHING}", 404),
+    drop("line: unknown, German", f"{ROOT}/materials/{NOTHING}", 404, headers=GERMAN),
+    drop("line: by a viewer", FIRST, 403, who="viewer"),
+    grow("a wall", ITEM, check=lambda body: body["labor_hours"] == "3.1250" and len(body["materials"]) == 2),
+    grow("by a viewer", ITEM, who="viewer"),
+    grow("a padded key and a number", {"work_key": " WALL.brick ", "quantity": 2.50}),
+    grow("zeros that stay", {"work_key": "WALL.brick", "quantity": "2.500"}, check=lambda b: b["quantity"] == "2.500"),
+    grow("many digits", {"work_key": "WALL.brick", "quantity": "1234.567890123456789012345678901"}),
+    grow("the most", {"work_key": "WALL.brick", "quantity": "1000000000"}),
+    grow("an inactive norm", {"work_key": "SLAB_c30", "quantity": "1"}),
+    grow("an unknown key", {"work_key": "none", "quantity": "1"}, 404, by="python"),
+    grow("no quantity", {"work_key": "WALL.brick", "quantity": "0"}, 422, by="python"),
+    grow("too much", {"work_key": "WALL.brick", "quantity": "1000000001"}, 422, by="python"),
+    grow(
+        "a batch",
+        {"items": [ITEM, {"work_key": "none", "quantity": 1}, {"work_key": "x-1", "quantity": "3"}, ITEM]},
+        path=BATCH,
+        check=lambda body: len(body["results"]) == 3 and body["unmatched"] == ["none"],
+    ),
+    grow("a batch of nothing known", {"items": [{"work_key": "none", "quantity": 1}]}, path=BATCH),
+    grow("a batch at once", {"items": [ITEM]}, path=BATCH, together=3),
+    grow("an empty batch", {"items": []}, 422, path=BATCH, by="python"),
+    grow("a batch too long", {"items": [ITEM] * 501}, 422, path=BATCH, by="python"),
+]

@@ -1,8 +1,11 @@
-//! The company picker state and the members of a company. Answers that word validation
+//! The company picker state, the members of a company and its sites. Answers that word validation
 //! findings stay in Python.
+
+mod write;
 
 use std::sync::LazyLock;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
     stored::{Id, failed},
@@ -21,10 +24,44 @@ static TAX_IDS: LazyLock<Value> = LazyLock::new(|| {
 pub fn module() -> Module {
     let company = Access::NoProject { permission: None, reason: "a company belongs to no project" };
     let country = Access::NoProject { permission: None, reason: "country data belongs to no project" };
+    let permission = Some("legal_entities.manage");
+    let manage = Access::NoProject { permission, reason: "a company belongs to no project" };
     Module::new("legal_entities")
         .get("ui_state", "/api/v1/legal-entities/ui-state", Access::SignedIn, State::On, ui_state)
         .get("list_members", "/api/v1/legal-entities/entities/{entity_id}/members/", company, State::On, list_members)
         .get("tax_schemes", "/api/v1/legal-entities/tax-schemes/{country_code}", country, State::On, tax_schemes)
+        .write(
+            "delete_entity",
+            Method::DELETE,
+            "/api/v1/legal-entities/entities/{entity_id}",
+            manage,
+            State::On,
+            write::delete_entity,
+        )
+        .write_body(
+            "create_branch",
+            Method::POST,
+            "/api/v1/legal-entities/entities/{entity_id}/branches/",
+            manage,
+            State::On,
+            write::create_branch,
+        )
+        .write_body(
+            "update_branch",
+            Method::PATCH,
+            "/api/v1/legal-entities/entities/{entity_id}/branches/{branch_id}",
+            manage,
+            State::On,
+            write::update_branch,
+        )
+        .write(
+            "delete_branch",
+            Method::DELETE,
+            "/api/v1/legal-entities/entities/{entity_id}/branches/{branch_id}",
+            manage,
+            State::On,
+            write::delete_branch,
+        )
 }
 
 #[derive(Serialize)]
