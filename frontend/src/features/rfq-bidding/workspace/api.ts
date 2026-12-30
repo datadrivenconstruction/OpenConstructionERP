@@ -126,8 +126,6 @@ export interface BudgetSplit {
   validation: { results?: Array<{ rule_id: string; passed: boolean; message: string }> };
 }
 
-const boqPath = (boqId: string) => `/v1/bid-management/tenders/rfq/workspace/boq/${encodeURIComponent(boqId)}`;
-
 /** Both keys sit under the workspace's own, so whatever refreshes it refreshes them. */
 export const targetsQueryKey = (boqId: string) => ['request-workspace', boqId, 'targets'] as const;
 export const budgetQueryKey = (boqId: string) => ['request-workspace', boqId, 'budget'] as const;
@@ -135,13 +133,13 @@ export const budgetQueryKey = (boqId: string) => ['request-workspace', boqId, 'b
 /** Every page: a draft whose request is not in the list loses it. */
 export async function fetchTargets(boqId: string): Promise<RequestTarget[]> {
   const read = await fetchAllPages((offset, limit) =>
-    apiGet<Page<RequestTarget>>(`${boqPath(boqId)}/targets/?offset=${offset}&limit=${limit}`),
+    apiGet<Page<RequestTarget>>(`/v1/bid-management/tenders/rfq/workspace/boq/${encodeURIComponent(boqId)}/targets/?offset=${offset}&limit=${limit}`),
   );
   return read.items;
 }
 
 export function fetchBudgetSplit(boqId: string): Promise<BudgetSplit> {
-  return apiGet<BudgetSplit>(`${boqPath(boqId)}/budget/`);
+  return apiGet<BudgetSplit>(`/v1/bid-management/tenders/rfq/workspace/boq/${encodeURIComponent(boqId)}/budget/`);
 }
 
 export function fetchWorkspace(boqId: string): Promise<Workspace> {

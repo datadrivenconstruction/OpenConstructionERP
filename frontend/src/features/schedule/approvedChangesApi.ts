@@ -38,15 +38,14 @@ export interface ApprovedChanges {
   handled: ApprovedChange[];
 }
 
-const url = (scheduleId: string) => `/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/approved-changes`;
 const ref = ({ kind, id }: ChangeRef): ChangeRef => ({ kind, id });
 
 export const approvedChangesApi = {
-  list: (scheduleId: string) => apiGet<ApprovedChanges>(url(scheduleId)),
+  list: (scheduleId: string) => apiGet<ApprovedChanges>(`/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/approved-changes`),
   markHandled: (scheduleId: string, changes: ChangeRef[], note?: string) =>
-    apiPost<ApprovedChanges>(`${url(scheduleId)}/handled`, { changes: changes.map(ref), note: note || null }),
+    apiPost<ApprovedChanges>(`/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/approved-changes/handled`, { changes: changes.map(ref), note: note || null }),
   assign: (scheduleId: string, change: ChangeRef, assigned: boolean) =>
-    apiPost<ApprovedChanges>(`${url(scheduleId)}/assign`, { change: ref(change), assigned }),
+    apiPost<ApprovedChanges>(`/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/approved-changes/assign`, { change: ref(change), assigned }),
   link: (scheduleId: string, change: ChangeRef, sameAs: ChangeRef | null) =>
-    apiPost<ApprovedChanges>(`${url(scheduleId)}/link`, { change: ref(change), same_as: sameAs && ref(sameAs) }),
+    apiPost<ApprovedChanges>(`/v1/schedule/schedules/${encodeURIComponent(scheduleId)}/approved-changes/link`, { change: ref(change), same_as: sameAs && ref(sameAs) }),
 };
