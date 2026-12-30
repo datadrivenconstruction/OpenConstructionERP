@@ -82,9 +82,9 @@ async def seed(world: World) -> None:
         source_page=3,
     )
     for at, parent in ((1, LOOSE), (2, LOOSE), (3, FOREIGN)):
-        await add(DOCUMENT, at, solicitation_id=parent, kind="rfp", title=f"d{at}")
+        await add(DOCUMENT, at, solicitation_id=parent, kind="bid_tab", title=f"d{at}")
         await add(AWARD, at, solicitation_id=parent, lot_code=f"LOT {4 - at}")
-    await add(DOCUMENT, 4, solicitation_id=LOOSE, offer_id=OFFER_LOOSE, kind="other", published_on=date(2026, 5, 4))
+    await add(DOCUMENT, 4, solicitation_id=LOOSE, offer_id=OFFER_LOOSE, kind="offer", published_on=date(2026, 5, 4))
     await add(
         AWARD,
         5,
