@@ -124,6 +124,7 @@ logger = logging.getLogger(__name__)
 # ``_expected_alembic_head``. The path is part of the key so a test pointed at a
 # different tree is never answered from the previous one.
 _ALEMBIC_HEAD_CACHE: tuple[str, str | None] | None = None
+_ALEMBIC_HEAD_LOCK = threading.Lock()
 
 
 def alembic_head_state(expected: str | None, actual: str | None) -> bool | None:
@@ -324,18 +325,35 @@ def _expected_alembic_head(ini_path: os.PathLike[str] | str) -> str | None:
     global _ALEMBIC_HEAD_CACHE
 
     key = str(ini_path)
-    cached = _ALEMBIC_HEAD_CACHE
-    if cached is not None and cached[0] == key:
-        return cached[1]
+    # Health calls this from a worker thread; the lock keeps two early probes
+    # from parsing the same tree side by side.
+    with _ALEMBIC_HEAD_LOCK:
+        cached = _ALEMBIC_HEAD_CACHE
+        if cached is not None and cached[0] == key:
+            return cached[1]
 
-    from alembic.config import Config as _AlembicConfig
-    from alembic.script import ScriptDirectory as _ScriptDir
+        from alembic.config import Config as _AlembicConfig
+        from alembic.script import ScriptDirectory as _ScriptDir
 
-    head = _ScriptDir.from_config(_AlembicConfig(key)).get_current_head()
-    # Only reached when the parse succeeded. A failure is left uncached so the
-    # next call tries again instead of reporting a permanent unknown.
-    _ALEMBIC_HEAD_CACHE = (key, head)
-    return head
+        head = _ScriptDir.from_config(_AlembicConfig(key)).get_current_head()
+        # Only reached when the parse succeeded. A failure is left uncached so the
+        # next call tries again instead of reporting a permanent unknown.
+        _ALEMBIC_HEAD_CACHE = (key, head)
+        return head
+
+
+def _remember_stamped_head(ini_path: os.PathLike[str] | str, stamped: str) -> None:
+    """Keep the head the boot just stamped, so health need not parse the tree again.
+
+    ``stamped`` is what ``stamp_head_if_unstamped`` returned: every head of the
+    installed tree, comma-joined. A forked tree has no single head to compare
+    with, so it is left for ``_expected_alembic_head`` to refuse as before.
+    """
+    global _ALEMBIC_HEAD_CACHE
+
+    if "," not in stamped:
+        with _ALEMBIC_HEAD_LOCK:
+            _ALEMBIC_HEAD_CACHE = (str(ini_path), stamped)
 
 
 #: The environment variable that asks a boot to pre-build the OpenAPI document.
@@ -3062,7 +3080,8 @@ def create_app() -> FastAPI:
 
             _ini = _Path(__file__).resolve().parent.parent / "alembic.ini"
             if _ini.is_file():
-                _expected = _expected_alembic_head(_ini)
+                # Off the loop: the first call of a process parses the whole tree.
+                _expected = await asyncio.to_thread(_expected_alembic_head, _ini)
 
                 async with _engine.connect() as _conn:
                     _actual = await _conn.run_sync(
@@ -4945,6 +4964,7 @@ def create_app() -> FastAPI:
                     )
                 if stamped:
                     logger.info("Alembic version stamped to head %s on fresh DB", stamped)
+                    _remember_stamped_head(Path(__file__).resolve().parent.parent / "alembic.ini", stamped)
             except Exception as exc:
                 # Was logger.debug, which is off in every default configuration.
                 # A stamp that cannot be written is the difference between
