@@ -124,6 +124,7 @@ on:
       - "backend/app/modules/survey_core/**"
       - "backend/app/modules/tasks/**"
       - "backend/app/modules/tasks/models.py"
+      - "backend/app/modules/tax_withholding/**"
       - "backend/app/modules/teams/access.py"
       - "backend/app/modules/teams/models.py"
       - "backend/app/modules/tendering/**"
