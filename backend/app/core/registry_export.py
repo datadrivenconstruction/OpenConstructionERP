@@ -54,11 +54,18 @@ def _engineering_brief_words() -> dict[str, list[str]]:
     return catalogue_words()
 
 
+def _procurement_profiles() -> dict[str, Any]:
+    from app.modules.procurement_concept.profile_service import exported_profiles
+
+    return exported_profiles()
+
+
 #: Name of the file and what makes its content.
 TABLES: dict[str, Callable[[], Any]] = {
     "certificate_types": _certificate_types,
     "currencies": _currencies,
     "engineering_brief_words": _engineering_brief_words,
+    "procurement_profiles": _procurement_profiles,
 }
 
 

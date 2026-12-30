@@ -10,6 +10,7 @@ pub mod cache;
 pub mod catalogues;
 pub mod config;
 pub mod db;
+pub mod governance;
 pub mod json;
 pub mod language;
 pub mod module;
