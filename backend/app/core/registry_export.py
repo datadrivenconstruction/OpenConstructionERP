@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib
 import json
 import os
+import re
 import shutil
 import sys
 from collections.abc import Callable, Iterator
@@ -37,10 +39,70 @@ def _currencies() -> dict[str, Any]:
     return CURRENCIES
 
 
+def _certificate_types() -> list[dict[str, Any]]:
+    from app.modules.procurement.certificates import certificate_types
+    from app.modules.procurement.schemas import CertificateTypeResponse
+
+    return [CertificateTypeResponse(**kind.as_dict()).model_dump(mode="json") for kind in certificate_types()]
+
+
+def _engineering_brief_words() -> dict[str, list[str]]:
+    from app.modules.engineering_brief.service import catalogue_words
+
+    return catalogue_words()
+
+
 #: Name of the file and what makes its content.
 TABLES: dict[str, Callable[[], Any]] = {
+    "certificate_types": _certificate_types,
     "currencies": _currencies,
+    "engineering_brief_words": _engineering_brief_words,
 }
+
+
+def _catalogue_kinds() -> list[Any]:
+    """Every catalogue kind the code ships, also of a module that has not started yet."""
+    from app.modules.project_governance.catalogue_kinds import catalogue_kinds, get_catalogue_kind
+
+    for path in sorted((APP / "modules").glob("*/catalogue.py")):
+        if "register_catalogue_kind(" not in path.read_text(encoding="utf-8"):
+            continue
+        module = importlib.import_module(f"app.modules.{path.parent.name}.catalogue")
+        for name, register in list(vars(module).items()):
+            if re.fullmatch(r"register_(\w+_)?kinds?", name) and register.__module__ == module.__name__:
+                register()
+    kinds = [get_catalogue_kind(name) for name in catalogue_kinds()]
+    return [kind for kind in kinds if kind.shipped_dir and kind.shipped_dir.is_relative_to(APP)]
+
+
+def _catalogues() -> dict[str, Any]:
+    """The shipped governance catalogues, checked and completed by the models of their kind.
+
+    ``catalogues/<kind>`` is what a list says about them, ``catalogues/<kind>/<id>`` is one body.
+    ``defaults`` names the catalogue a new project of a country starts with, under ``""`` the one of
+    every other country, when the active pack says nothing.
+    """
+    from app.core import regional_packs
+    from app.modules.project_governance.catalogue_store import shipped_default_pin, shipped_items
+
+    tables: dict[str, Any] = {}
+    for kind in _catalogue_kinds():
+        items = shipped_items(kind.kind)
+        named = [code for item in items for code in item["jurisdiction_countries"]]
+        named += [code for config in regional_packs.pack_configs() for code in config.get("countries") or ()]
+        countries = sorted({"", *(str(code).strip().upper() for code in named)})
+        pins = {country: shipped_default_pin(kind.kind, country) for country in countries}
+        tables[f"catalogues/{kind.kind}"] = {
+            "diff_groups": list(kind.diff_groups),
+            "items": items,
+            "defaults": {country: pin.catalogue_id for country, pin in pins.items() if pin is not None},
+        }
+        for item in items:
+            name = f"catalogues/{kind.kind}/{item['id']}"
+            if name in tables:
+                raise ValueError(f"two shipped catalogues are called {name}")
+            tables[name] = kind.get_shipped(item["id"]).model_dump(mode="json")
+    return tables
 
 
 def _json_files(root: Path) -> Iterator[Path]:
@@ -61,8 +123,10 @@ def content() -> Iterator[tuple[str, str, bytes]]:
     for group, name, path in sorted(files):
         # A checkout on Windows may have other line ends than the build.
         yield group, name, path.read_bytes().replace(b"\r\n", b"\n")
-    for table, make in sorted(TABLES.items()):
-        yield "tables", f"tables/{table}.json", json.dumps(make(), ensure_ascii=False).encode()
+    tables = {table: make() for table, make in TABLES.items()} | _catalogues()
+    named = {f"tables/{table}.json": made for table, made in tables.items()}
+    for name in sorted(named):
+        yield "tables", name, json.dumps(named[name], ensure_ascii=False).encode()
 
 
 def _index(files: Iterator[tuple[str, str, bytes]], keep: Callable[[str, bytes], None]) -> dict[str, Any]:
@@ -130,6 +194,8 @@ def main() -> int:
     parser.add_argument("target", type=Path)
     parser.add_argument("--check", action="store_true", help="change nothing, fail on a difference")
     args = parser.parse_args()
+    # The models want an address when they are imported. Nothing here connects to it.
+    os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://nobody@127.0.0.1:1/none")
     if args.check:
         wrong = differences(args.target)
         print(f"not what the code says: {', '.join(wrong)}" if wrong else "as the code says")

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -65,8 +66,29 @@ def test_describes_the_running_server(registry: PermissionRegistry, monkeypatch:
             "trusted_proxies": "10.0.0.0/8",
         },
         "registries": None,
+        "active_pack": None,
     }
     assert "secret" not in permission_export.export_path().read_text(encoding="utf-8")
+
+
+def test_the_active_pack_is_told_with_the_registries(
+    registry: PermissionRegistry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.partner_pack import discovery
+
+    install(registry)
+    monkeypatch.setattr(permission_export, "_registries", {"core/data": "abc"})
+    for find, told in (
+        (lambda: None, None),
+        (lambda: SimpleNamespace(slug="oce-de"), "oce-de"),
+        (lambda: 1 / 0, "?"),
+    ):
+        monkeypatch.setattr(discovery, "get_active_pack", find)
+        before = permission_export.running_fingerprint()
+        # Applying a pack and taking it off both end here.
+        discovery.reset_cache()
+        assert exported()["active_pack"] == told
+        assert exported()["fingerprint"] == before
 
 
 def test_stored_overrides_are_applied_except_a_lowered_lockout(registry: PermissionRegistry, tmp_path: Path) -> None:

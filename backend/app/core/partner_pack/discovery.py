@@ -818,3 +818,7 @@ def reset_cache() -> None:
     _get_active_pack_cached.cache_clear()
     _scan_entry_points.cache_clear()
     pack_carries_file.cache_clear()
+    # The front server learns the active pack from there.
+    from app.core import permission_export
+
+    permission_export.republish()

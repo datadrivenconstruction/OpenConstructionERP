@@ -1,8 +1,8 @@
-//! Staffing: the handovers between fills. The plan, the personnel files and whatever a catalogue
-//! labels stay in Python.
+//! Staffing: the staffing models a project can pin and the handovers between fills. The plan, the
+//! personnel files and whatever a catalogue labels stay in Python.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, catalogues,
     stored::{Id, failed},
 };
 use serde::Serialize;
@@ -10,13 +10,19 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("staffing.read"), rule: Rule::Shared };
-    Module::new("staffing").get(
-        "list_handovers",
-        "/api/v1/staffing/projects/{project_id}/handovers",
-        of_project,
-        State::On,
-        handovers,
-    )
+    Module::new("staffing")
+        .get("list_handovers", "/api/v1/staffing/projects/{project_id}/handovers", of_project, State::On, handovers)
+        .get(
+            "list_catalogues",
+            "/api/v1/staffing/catalogues",
+            Access::Permission("staffing.read"),
+            State::On,
+            list_catalogues,
+        )
+}
+
+async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
+    catalogues::page(&catalogues::available(&ctx, &user, "staffing_model", None).await?)
 }
 
 #[derive(Serialize, sqlx::FromRow)]

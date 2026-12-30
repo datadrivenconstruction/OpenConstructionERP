@@ -247,6 +247,11 @@ def default_catalogue_pin(
                 return pin
         except InvalidCatalogueError as exc:
             logger.warning("the active pack names a default %s catalogue that does not load: %s", kind, exc)
+    return shipped_default_pin(kind, country_code)
+
+
+def shipped_default_pin(kind: str, country_code: str | None) -> CataloguePin | None:
+    """What :func:`default_catalogue_pin` answers when the active pack has no opinion."""
     if kind != PHASE_MODEL_KIND:
         return _country_pin(kind, country_code)
     cid = default_catalogue_id_for_country(country_code)
@@ -292,6 +297,26 @@ def _phase_items(phases: Any) -> list[dict[str, Any]]:
         get = p.get if isinstance(p, dict) else (lambda k, _p=p: getattr(_p, k, None))
         out.append({"code": get("code"), "order": get("order"), "name": label_of(get("name_key") or "", get("labels"))})
     return sorted(out, key=lambda x: (x["order"] is None, x["order"] or 0))
+
+
+def shipped_items(kind: str) -> list[dict[str, Any]]:
+    """The shipped catalogues of a kind as :meth:`CatalogueStore.list_available` lists them."""
+    return [
+        {
+            "kind": kind,
+            "source": "shipped",
+            "id": c.id,
+            "code": c.id,
+            "name": label_of(getattr(c, "name_key", "") or "", getattr(c, "labels", None)),
+            "state": "published",
+            "versions": [c.version],
+            "latest_version": c.version,
+            "review_status": str(getattr(c, "review_status", "verified")),
+            "jurisdiction_countries": list(getattr(c, "jurisdiction_countries", ()) or ()),
+            "phases": _phase_items(getattr(c, "phases", ())),
+        }
+        for c in _kind(kind).shipped()
+    ]
 
 
 class CatalogueStore:
@@ -342,22 +367,7 @@ class CatalogueStore:
                     "pack": ref.slug,
                 }
             )
-        for c in spec.shipped():
-            items.append(
-                {
-                    "kind": kind,
-                    "source": "shipped",
-                    "id": c.id,
-                    "code": c.id,
-                    "name": label_of(getattr(c, "name_key", "") or "", getattr(c, "labels", None)),
-                    "state": "published",
-                    "versions": [c.version],
-                    "latest_version": c.version,
-                    "review_status": str(getattr(c, "review_status", "verified")),
-                    "jurisdiction_countries": list(getattr(c, "jurisdiction_countries", ()) or ()),
-                    "phases": _phase_items(getattr(c, "phases", ())),
-                }
-            )
+        items.extend(shipped_items(kind))
         if tenant_id:
             for row in await self.repo.list_tenant_catalogues(tenant_id, kind=kind):
                 version_rows = await self.repo.list_catalogue_versions(row.id)

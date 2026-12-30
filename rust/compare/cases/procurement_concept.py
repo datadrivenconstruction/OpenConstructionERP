@@ -1,12 +1,27 @@
 """Procurement concept: the cost references and tender packages a package can be linked to."""
 
+import json
 from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
+import catalogues
 from kit import Case, World
 
 # The bills go into the project of another company: other case files look into the shared one.
-TABLES = ["oe_delivery_model_package", "oe_tendering_package", "oe_boq_position", "oe_boq_boq"]
+TABLES = [
+    "oe_delivery_model_package",
+    "oe_tendering_package",
+    "oe_boq_position",
+    "oe_boq_boq",
+    "oe_procurement_concept_concept",
+    *catalogues.TABLES,
+]
+KIND = "procurement_procedures"
+CATALOGUES = "/api/v1/procurement-concept/catalogues"
+OWN = "ca7a0003-0000-4000-8000-00000000000{}"
+SHIPPED = Path(__file__).parents[3] / "backend/app/modules/procurement_concept/catalogues/neutral.json"
 ROOT = "/api/v1/procurement-concept/projects/"
 COMPANY_REFS = ROOT + "{company}/cost-refs"
 COMPANY_TENDERS = ROOT + "{company}/tender-packages"
@@ -16,6 +31,28 @@ BILL = ID.format(1)
 
 
 async def seed(world: World) -> None:
+    # Python reads the published ones by their model, so the body has to be a real one.
+    body = json.loads(SHIPPED.read_text(encoding="utf-8"))
+    await catalogues.add(world, OWN.format(1), "ann", KIND, "draft", draft=body)
+    await catalogues.add(world, OWN.format(2), "manager", KIND, "published", draft=body, versions=(body,))
+    for name, pin in (
+        ("shared", {}),
+        ("own", {"catalogue_id": "de_national"}),
+        ("company", {"catalogue_version": 9}),
+        ("mine", {"catalogue_source": "pack"}),
+    ):
+        await world.add(
+            "oe_procurement_concept_concept",
+            project_id=world.projects[name],
+            jurisdiction="neutral",
+            client_type="private",
+            public_client=False,
+            vat_rate_pct=Decimal(0),
+            state="draft",
+            release_gate_code="",
+            version=1,
+            **{"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1, **pin},
+        )
     project = world.projects["company"]
     for number, name in ((1, "Rohbau Süd"), (2, "Ausbau")):
         await world.add(
@@ -121,4 +158,17 @@ CASES = [
     Case("sections, German", COMPANY_REFS, who="lead", headers={"Accept-Language": "de"}),
     Case("sections of a foreign company", COMPANY_REFS, who="clerk", expect=404),
     Case("tenders of a foreign company", COMPANY_TENDERS, who="stranger", expect=404),
+]
+
+PINNED = ROOT + "{}/catalogue"
+CASES += [
+    *catalogues.listed(CATALOGUES, 5, own=1),
+    Case("catalogues with a published one", CATALOGUES, who="manager", by="python"),
+    Case("pinned catalogue", PINNED.format("{shared}"), check=lambda body: body["id"] == "neutral"),
+    Case("pinned catalogue of a country", PINNED.format("{own}"), who="lead"),
+    Case("pinned catalogue that is gone", PINNED.format("{company}"), who="lead", expect=404),
+    Case("pinned catalogue of a pack", PINNED.format("{mine}"), expect=404, by="python"),
+    Case("no concept", PINNED.format("{archived}"), who="lead", expect=404),
+    Case("no concept, German", PINNED.format("{archived}"), who="lead", expect=404, headers={"Accept-Language": "de"}),
+    Case("pinned catalogue of a foreign project", PINNED.format("{foreign}"), who="stranger", expect=404),
 ]

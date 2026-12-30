@@ -21,6 +21,7 @@ key in the environment is read at start: restart both servers after changing it.
 | `OE_RUST_WRITES` | the same for what changes data; nothing else switches a write on |
 | `OE_RUST_DB_POOL` | database connections, 8; half as many reads run at once |
 | `OE_RUST_ENV_FILE` | a `.env` file to read instead of Python's |
+| `OE_RUST_REGISTRIES` | what `registry_export` wrote, `registries/` beside the server |
 | `OE_RUST_LOG` | log level, `info`; `oe_server=debug` says why a request was forwarded |
 
 ## The rule
@@ -70,6 +71,20 @@ A write whose outcome is unknown is never sent again.
 
 `State::On` says that the comparison holds. A write still runs only where `OE_RUST_WRITES` names
 its module or the route.
+
+### Read what Python keeps in its code
+
+Catalogues, national tables and texts are never copied into Rust. The build runs, in `backend/`,
+`python -m app.core.registry_export <directory of the server>/registries`, and Python states the
+digest of every group in its permission export. A file is read on first use and only while both
+digests are equal, otherwise Python answers. Nobody edits the files; `--check` tells a difference.
+
+- `ctx.registry::<T>("core/country_data/x.json")`: any JSON file below `app/core` or `app/modules`.
+- `ctx.texts("locales")?.say(key, values)`, `ctx.texts("modules/permits/messages")`: `i18n.t` and `translate`.
+- `catalogues::{available, changes, pinned, body}`: the governance catalogues of every kind.
+- `ctx.state.active_pack()`: the pack that is applied now. What an administrator can change is told
+  by the running server like this, never by a file.
+- A table that is Python code: add a function to `TABLES` in `registry_export.py`, read `tables/<name>.json`.
 
 ### Let the generator write the repetitive part
 

@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 use oe_core::{
     Access, Ctx, Db, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    catalogues::{self, Named, Pin},
     json::{self, record},
     stored::failed,
 };
@@ -42,6 +43,31 @@ pub fn module() -> Module {
             State::On,
             requirements,
         )
+        .get(
+            "get_catalogue",
+            "/api/v1/quality-concept/projects/{project_id}/concept/catalogue",
+            of_project,
+            State::On,
+            catalogue,
+        )
+}
+
+const KIND: &str = "quality_concept";
+const NAMED: Named = Named { module: "quality_concept", prefix: "quality_concept.errors" };
+
+/// The pinned catalogue; before there is a concept, the one it would start with.
+async fn catalogue(ctx: Ctx, _: Principal) -> Outcome {
+    let pin: Option<Pin> = sqlx::query_as(
+        "SELECT catalogue_source, catalogue_id, catalogue_version FROM oe_qconcept_concept WHERE project_id = $1",
+    )
+    .bind(ctx.project()?)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let body = match pin {
+        Some(pin) => catalogues::pinned(&ctx, KIND, &pin, NAMED)?,
+        None => catalogues::body(&ctx, KIND, "neutral", None)?.ok_or(Stop::Forward("no neutral catalogue"))?,
+    };
+    catalogues::answer(&body)
 }
 
 /// A timestamp as `datetime.isoformat` writes it, which is what these rows carry.

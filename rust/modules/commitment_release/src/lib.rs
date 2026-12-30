@@ -1,19 +1,26 @@
-//! Commitment release: who fills each project role of the authority matrix, what was decided on
-//! an item, the terms of stopping it and the saved what-if runs.
+//! Commitment release: who fills each project role of the authority matrix, the authority schedules,
+//! what was decided on an item, the terms of stopping it and the saved what-if runs.
 
 mod history;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
+    catalogues::{self, Named},
     stored::{Id, failed},
 };
 use serde::Serialize;
 
 const PERMISSION: Option<&str> = Some("commitment.read");
+const SCHEDULE: &str = "authority_schedule";
+const NAMED: Named = Named { module: "commitment_release", prefix: "commitment.errors" };
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
+    let of_user = Access::NoProject {
+        permission: PERMISSION,
+        reason: "a catalogue belongs to the user who wrote it, and only that user finds it",
+    };
     Module::new("commitment_release")
         .get(
             "list_assignments",
@@ -50,6 +57,28 @@ pub fn module() -> Module {
             State::On,
             history::scenarios,
         )
+        .get(
+            "list_schedules",
+            "/api/v1/commitment-release/authority-schedules",
+            Access::Permission("commitment.read"),
+            State::On,
+            schedules,
+        )
+        .get(
+            "diff_schedule",
+            "/api/v1/commitment-release/authority-schedules/{catalogue_id}/diff",
+            of_user,
+            State::On,
+            schedule_changes,
+        )
+}
+
+async fn schedules(ctx: Ctx, user: Principal) -> Outcome {
+    catalogues::page(&catalogues::available(&ctx, &user, SCHEDULE, None).await?)
+}
+
+async fn schedule_changes(ctx: Ctx, user: Principal) -> Outcome {
+    catalogues::changes(&ctx, &user, Some(SCHEDULE), NAMED).await
 }
 
 #[derive(Serialize, sqlx::FromRow)]

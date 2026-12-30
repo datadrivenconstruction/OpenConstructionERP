@@ -6,6 +6,13 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[package.metadata.python]
+reads = [
+    "backend/app/core/partner_pack/**",
+    "backend/app/core/regional_packs.py",
+    "backend/app/modules/cde/models.py",
+]
+
 [lints]
 workspace = true
 
@@ -14,6 +21,3 @@ oe-core.workspace = true
 serde.workspace = true
 sqlx.workspace = true
 serde_json.workspace = true
-
-[package.metadata.python]
-reads = ["backend/app/modules/cde/models.py"]

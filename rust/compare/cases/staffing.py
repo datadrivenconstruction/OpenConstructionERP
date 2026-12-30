@@ -1,16 +1,25 @@
-"""Staffing: the handovers between fills."""
+"""Staffing: the staffing models a project can pin and the handovers between fills."""
 
 from datetime import UTC, date, datetime, timedelta
 
+import catalogues
 from kit import Case, World
 
-TABLES = ["oe_staffing_handover", "oe_staffing_fill", "oe_staffing_position", "oe_staffing_plan"]
+TABLES = [
+    "oe_staffing_handover",
+    "oe_staffing_fill",
+    "oe_staffing_position",
+    "oe_staffing_plan",
+    *catalogues.TABLES,
+]
+CATALOGUES = "/api/v1/staffing/catalogues"
 ROOT = "/api/v1/staffing/projects"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
 PATH = f"{ROOT}/{{shared}}/handovers"
 
 
 async def seed(world: World) -> None:
+    await catalogues.seed(world, "staffing_model", "ca7a0006-0000-4000-8000-00000000000{}")
     for project, rows in (
         ("shared", ((14, "Übergabe Rohbau", "planned"), (0, "", "done"))),
         ("foreign", ((3, "x", "planned"),)),
@@ -65,5 +74,9 @@ CASES = [
     Case("handovers", PATH, check=lambda body: body["total"] == 2 and body["items"][0]["overlap_days"] == 14),
     Case("handovers of an own project", f"{ROOT}/{{own}}/handovers", who="lead"),
     Case("handovers of a foreign project", f"{ROOT}/{{foreign}}/handovers", who="lead", expect=404),
+    *catalogues.listed(CATALOGUES, 4),
 ]
-EMPTY = [Case("no handovers", PATH, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0})]
+EMPTY = [
+    Case("no handovers", PATH, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0}),
+    Case("only what the code brings", CATALOGUES, check=lambda body: body["total"] == 4),
+]

@@ -224,6 +224,18 @@ def requirements_hash(requirements: list[dict[str, Any]]) -> str:
     return hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def catalogue_words() -> dict[str, list[str]]:
+    """The vocabularies :meth:`EngineeringBriefService.catalogue_view` adds to a catalogue."""
+    from app.modules.requirements.lifecycle import ORIGINATOR_ROLES, PHASE_SPINE, VERIFICATION_METHODS
+
+    return {
+        "verification_methods": list(VERIFICATION_METHODS),
+        "originator_roles": list(ORIGINATOR_ROLES),
+        "phases": list(PHASE_SPINE),
+        "priorities": ["must", "should", "could", "wont"],
+    }
+
+
 class EngineeringBriefService:
     """Orchestrates the brief, concept, programme and framework schedule of one project."""
 
@@ -419,15 +431,8 @@ class EngineeringBriefService:
 
     async def catalogue_view(self, project_id: uuid.UUID) -> dict[str, Any]:
         """The pinned catalogue plus the vocabularies the screens would otherwise hold as literals."""
-        from app.modules.requirements.lifecycle import ORIGINATOR_ROLES, PHASE_SPINE, VERIFICATION_METHODS
-
         catalogue = await self.catalogue_for(await self.require_brief(project_id))
-        body = catalogue.model_dump(mode="json")
-        body["verification_methods"] = list(VERIFICATION_METHODS)
-        body["originator_roles"] = list(ORIGINATOR_ROLES)
-        body["phases"] = list(PHASE_SPINE)
-        body["priorities"] = ["must", "should", "could", "wont"]
-        return body
+        return catalogue.model_dump(mode="json") | catalogue_words()
 
     async def _gates(self, project_id: uuid.UUID) -> list[dict[str, Any]]:
         return [
