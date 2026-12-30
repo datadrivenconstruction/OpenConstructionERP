@@ -577,6 +577,8 @@ CASES += [
     ),
     Case("bidder profiles, own project", ROOT + "{mine}/prequal-profiles"),
     Case("bidder profiles, German", PREQUAL, headers=GERMAN),
+]
+
 
 REFERENCE, SOUNDING = "oe_procurement_concept_reference", "oe_procurement_concept_sounding"
 CONFIRMED = "oe_procurement_concept_profile_confirmation"
