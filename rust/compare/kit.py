@@ -249,8 +249,8 @@ ESSENTIAL = {
 }
 
 
-def write_cases(path: str, body: bool) -> list[Case]:
-    """What only a write is asked: pages of another origin, and bodies that are none."""
+def write_cases(path: str, body: bool, rows: bool = False) -> list[Case]:
+    """What only a write is asked: pages of another origin, and bodies that are none. `rows`: it takes a list."""
     page, other = {"Origin": "http://localhost:5173"}, {"Origin": "https://elsewhere.example"}
     cases = [
         Case("a page of an allowed origin", path, headers=page),
@@ -265,7 +265,7 @@ def write_cases(path: str, body: bool) -> list[Case]:
         *cases,
         Case("a body that is no JSON", path, expect=422, by="python", body="{"),
         Case("a body that is no JSON, no token", path, who=None, expect=0, by="python", body="{"),
-        Case("a body that is a list", path, expect=422, by="python", body="[]"),
+        Case("a body of another shape", path, expect=422, by="python", body="{}" if rows else "[]"),
         Case("a body that is null", path, expect=422, by="python", body="null"),
         Case("no body", path, expect=422, by="python", body=""),
         Case("no body, no token", path, who=None, expect=401, body=""),
