@@ -10,8 +10,19 @@ TABLES = [
     "oe_cutting_piece",
     "oe_cutting_stock",
     "oe_cutting_job",
+    # Of modules compared elsewhere or not at all, for the lines of a proposal.
+    "oe_procurement_req_item",
+    "oe_procurement_requisition",
+    "oe_boq_position",
+    "oe_boq_boq",
 ]
 ROOT = "/api/v1/cutting/jobs/"
+PLAN = "/api/v1/cutting/plans/"
+BASE = {
+    ROOT + "{job_id}": ROOT + "{cut_job}",
+    PLAN + "{plan_id}": PLAN + "{cut_plan}",
+    PLAN + "{plan_id}/proposal": PLAN + "{cut_plan}/proposal",
+}
 NOBODY = "00000000-0000-4000-8000-000000000000"
 
 
@@ -77,6 +88,127 @@ async def seed(world: World) -> None:
             created_at=at(day),
         )
     world.objects["cut_job"] = jobs[0]
+    await proposals(world)
+
+
+async def targets(world: World) -> dict[str, list[str]]:
+    """Lines of an open and a locked bill, items of a draft and a sent requisition, all in a unit each."""
+    mine = world.projects["mine"]
+    found: dict[str, list[str]] = {"open": [], "locked": [], "draft": [], "sent": []}
+    for day, (name, unit) in enumerate((("open", "m"), ("open", "St."), ("locked", "ft"), ("open", "t"), ("open", "h"))):
+        boq = await world.add(
+            "oe_boq_boq",
+            project_id=mine,
+            name=f"Cut {day}",
+            description="",
+            status="draft",
+            is_locked=name == "locked",
+            created_at=at(day + 1),
+        )
+        found[name].append(
+            await world.add(
+                "oe_boq_position",
+                boq_id=boq,
+                ordinal=f"01.{day}",
+                description="Träger" if day else "",
+                unit=unit,
+                quantity="12.50" if day else "many",
+                unit_rate="0",
+                total="0",
+                source="manual",
+                validation_status="pending",
+                sort_order=day,
+                created_at=at(day + 1),
+            )
+        )
+    for day, (name, unit) in enumerate((("draft", "lfm"), ("sent", "kg"), ("draft", None), ("draft", "m²"))):
+        requisition = await world.add(
+            "oe_procurement_requisition",
+            project_id=mine,
+            req_number=f"R-{day}" if day else None,
+            status=name if name == "draft" else "submitted",
+            created_at=at(day + 1),
+        )
+        found[name].append(
+            await world.add(
+                "oe_procurement_req_item",
+                requisition_id=requisition,
+                description=f"Profil {day}",
+                unit=unit,
+                quantity_requested="3",
+                sort_order=0,
+                created_at=at(day + 1),
+            )
+        )
+    return found
+
+
+async def proposals(world: World) -> None:
+    """Plans of ann's own project, one for every way a proposal can go."""
+    of = await targets(world)
+    usage = (
+        '[{"count": 2, "length_mm": "6000.000", "width_mm": null, "is_offcut": false},'
+        ' {"count": 1, "length_mm": "1500", "is_offcut": true}, {"count": 3, "length_mm": 2500.5}]'
+    )
+    sheets = '[{"count": 3, "length_mm": "2500", "width_mm": "1250.5", "is_offcut": false}]'
+    for name, kind, line, item, mass, unplaced, optimal, share, total in (
+        ("cut_plan", "linear", of["open"][0], of["draft"][0], "7.85", 0, True, "91.5", "5000"),
+        ("cut_count", "linear", of["open"][1], of["sent"][0], "7.85", 0, False, "91.5", "5000.125"),
+        ("cut_locked", "linear", of["locked"][0], of["sent"][0], None, 0, False, "50", "5000.125"),
+        ("cut_unplaced", "sheet", of["open"][2], of["draft"][2], "39.25", 2, True, "50", "10.0625"),
+        ("cut_other", "sheet", of["open"][3], of["draft"][1], "39.25", 0, False, "80", "10.0625"),
+        ("cut_lost", "linear", NOBODY, NOBODY, None, 0, False, "80", "0"),
+        ("cut_bare", "linear", None, None, None, 0, False, "80", "3"),
+    ):
+        job = await world.add(
+            "oe_cutting_job",
+            project_id=world.projects["mine"],
+            name=name,
+            kind=kind,
+            material="",
+            status="draft",
+            source_type="manual",
+            yield_threshold_pct=Decimal("80"),
+            unit_mass_kg=Decimal(mass) if mass else None,
+            boq_position_id=line,
+            procurement_req_item_id=item,
+            created_at=at(1),
+            updated_at=at(1),
+        )
+        world.objects[name] = await world.add(
+            "oe_cutting_plan",
+            job_id=job,
+            project_id=world.projects["mine"],
+            kind=kind,
+            algorithm="ffd",
+            stock_count=5,
+            pieces_placed=7,
+            pieces_unplaced=unplaced,
+            stock_total=Decimal("6000"),
+            pieces_total=Decimal(total),
+            offcut_total=Decimal("900.5"),
+            scrap_total=Decimal("99.5"),
+            exact=False,
+            elapsed_ms=1,
+            layout='{"bars": [{"x": 1.0, "ref": "Stück"}]}',
+            stock_usage=sheets if kind == "sheet" else usage,
+            offcuts='[{"length_mm": "900.5"}]',
+            unplaced="[]",
+            validation='{"status": "passed", "score": 1.0}',
+            settings='{"b": 1, "a": null}',
+            yield_pct=Decimal(share),
+            waste_pct=Decimal("8.5"),
+            cost=Decimal("10"),
+            currency="EUR",
+            proven_optimal=optimal,
+            inventory_synced_at=at(2) if optimal else None,
+            created_by=world.people["ann"] if optimal else None,
+            created_at=at(1),
+        )
+
+
+def reasons(*expected: str | None):
+    return lambda body: [line["reason"] for line in body["lines"]] == list(expected)
 
 
 EMPTY = [Case("no jobs yet", ROOT + "?project_id={shared}", check=lambda body: body["total"] == 0)]
@@ -89,4 +221,26 @@ CASES = [
     Case("plans of a job, team member", ROOT + "{cut_job}/plans", who="manager"),
     Case("plans of a job, stranger", ROOT + "{cut_job}/plans", who="stranger", expect=404),
     Case("plans of no job", ROOT + NOBODY + "/plans", expect=404, by="python"),
+    Case("a job", ROOT + "{cut_job}", check=lambda body: len(body["pieces"]) == 2 and len(body["stocks"]) == 1),
+    Case("a job, stranger", ROOT + "{cut_job}", who="stranger", expect=404),
+    Case("no such job", ROOT + NOBODY, expect=404, by="python"),
+    Case("a plan", PLAN + "{cut_plan}"),
+    Case("a plan, stranger", PLAN + "{cut_plan}", who="stranger", expect=404),
+    Case("no such plan", PLAN + NOBODY, expect=404, by="python"),
+    Case("proposal", PLAN + "{cut_plan}/proposal", check=reasons(None, None)),
+    Case("proposal, stranger", PLAN + "{cut_plan}/proposal", who="stranger", expect=404),
+    Case("proposal in pieces", PLAN + "{cut_count}/proposal", check=reasons(None, "requisition_not_draft")),
+    Case("proposal, locked bill", PLAN + "{cut_locked}/proposal", check=reasons("boq_locked", "unit_mass_missing")),
+    Case(
+        "proposal, pieces left over",
+        PLAN + "{cut_unplaced}/proposal",
+        check=reasons("pieces_unplaced", "pieces_unplaced"),
+    ),
+    Case(
+        "proposal, no such unit",
+        PLAN + "{cut_other}/proposal",
+        check=reasons("unit_not_convertible", "unit_not_convertible"),
+    ),
+    Case("proposal, lines gone", PLAN + "{cut_lost}/proposal", check=reasons("not_found", "not_found")),
+    Case("proposal, no lines", PLAN + "{cut_bare}/proposal", check=reasons()),
 ]

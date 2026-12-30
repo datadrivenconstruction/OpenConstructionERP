@@ -999,6 +999,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-accommodation"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-agent_rules"
 version = "0.1.0"
 dependencies = [
@@ -1374,6 +1385,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-cost_match"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-cost_recovery"
 version = "0.1.0"
 dependencies = [
@@ -1445,6 +1466,16 @@ dependencies = [
 
 [[package]]
 name = "oe-mod-dashboard"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+ "time",
+]
+
+[[package]]
+name = "oe-mod-defects_liability"
 version = "0.1.0"
 dependencies = [
  "oe-core",
@@ -2560,6 +2591,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-site_notices"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-site_prep"
 version = "0.1.0"
 dependencies = [
@@ -2608,6 +2649,15 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-source_data"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
  "sqlx",
 ]
 
@@ -2860,6 +2910,7 @@ name = "oe-modules"
 version = "0.1.0"
 dependencies = [
  "oe-core",
+ "oe-mod-accommodation",
  "oe-mod-agent_rules",
  "oe-mod-ai_agents",
  "oe-mod-allowances",
@@ -2897,6 +2948,7 @@ dependencies = [
  "oe-mod-correspondence",
  "oe-mod-cost_benchmarks",
  "oe-mod-cost_explorer",
+ "oe-mod-cost_match",
  "oe-mod-cost_recovery",
  "oe-mod-costs",
  "oe-mod-credentials",
@@ -2905,6 +2957,7 @@ dependencies = [
  "oe-mod-dach_pack",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
+ "oe-mod-defects_liability",
  "oe-mod-design_options",
  "oe-mod-dispatch",
  "oe-mod-doc_assistant",
@@ -3015,11 +3068,13 @@ dependencies = [
  "oe-mod-signing",
  "oe-mod-site_inventory",
  "oe-mod-site_logistics",
+ "oe-mod-site_notices",
  "oe-mod-site_prep",
  "oe-mod-site_sensors",
  "oe-mod-site_supervision",
  "oe-mod-smart_views",
  "oe-mod-solicitations",
+ "oe-mod-source_data",
  "oe-mod-stakeholders",
  "oe-mod-stockpiles",
  "oe-mod-subcontractors",

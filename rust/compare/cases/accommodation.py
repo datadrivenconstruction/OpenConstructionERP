@@ -1,0 +1,185 @@
+"""Workers' housing with rooms, stays and charges, read by the owner of the project and administrators."""
+
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from kit import Case, World
+
+TABLES = [
+    "oe_accommodation_charge",
+    "oe_accommodation_booking",
+    "oe_accommodation_room",
+    "oe_accommodation_accommodation",
+]
+ROOT = "/api/v1/accommodation/"
+NOBODY = "00000000-0000-4000-8000-000000000000"
+BASE = {
+    ROOT + "{accommodation_id}": ROOT + "{house}",
+    ROOT + "{accommodation_id}/bookings": ROOT + "{house}/bookings",
+    ROOT + "{accommodation_id}/rooms": ROOT + "{house}/rooms",
+    ROOT + "rooms/{room_id}/bookings": ROOT + "rooms/{house_room}/bookings",
+    ROOT + "bookings/{booking_id}": ROOT + "bookings/{house_stay}",
+    ROOT + "bookings/{booking_id}/charges": ROOT + "bookings/{house_stay}/charges",
+}
+# Rows of a project of ann, which nobody else but an administrator may read.
+OWNED = list(BASE)
+LARGE = [ROOT, ROOT + "{house}", ROOT + "{house}/bookings?limit=200", ROOT + "bookings/{house_stay}"]
+
+
+def at(day: int, minute: int = 0) -> dict[str, datetime]:
+    made = datetime(2026, 2, day, 9, 30, 0, 700 if day % 2 else 0, tzinfo=UTC) + timedelta(minutes=minute)
+    return {"created_at": made, "updated_at": made}
+
+
+async def seed(world: World) -> None:
+    mine, shared, own = (world.projects[name] for name in ("mine", "shared", "own"))
+    ann = world.people["ann"]
+
+    async def house(project: str, day: int, **values: Any) -> str:
+        fields = {"name": f"Haus {day}", "kind": "worker_camp", "capacity_total": 10 * day, **at(day), **values}
+        return await world.add("oe_accommodation_accommodation", project_id=project, **fields)
+
+    async def room(of: str, label: str, **values: Any) -> str:
+        fields = {"base_rate": Decimal("0"), "base_rate_currency": "", "status": "available", **at(1), **values}
+        return await world.add("oe_accommodation_room", accommodation_id=of, label=label, **fields)
+
+    async def stay(of: str, day: int, minute: int = 0, **values: Any) -> str:
+        fields = {"check_in": date(2026, 3, day), "status": "reserved", "source": "manual", **at(day, minute), **values}
+        return await world.add("oe_accommodation_booking", room_id=of, **fields)
+
+    main = await house(
+        mine,
+        1,
+        name="Container „Süd“",
+        address="Hafenstraße 1\nHamburg",
+        geo_lat=Decimal("53.5"),
+        geo_lon=Decimal("-0.0000001"),
+        bim_model_id=NOBODY,
+        property_dev_block_id=NOBODY,
+        notes="",
+        created_by=ann,
+        metadata='{"b": 1.50, "a": {"z": null, "ä": [1e3]}}',
+    )
+    empty = await house(mine, 2)
+    gone = await house(mine, 3, deleted_at=datetime(2026, 2, 4, tzinfo=UTC))
+    theirs = await house(shared, 4)
+    await house(own, 5)
+
+    first = await room(main, "B-2", capacity=4, base_rate=Decimal("35.5"), base_rate_currency="EUR", bim_element_id="x7")
+    second = await room(main, "A-10", status="occupied", metadata='{"wifi": true}')
+    await room(main, "Ä 1", status="maintenance")
+    closed = await room(gone, "C-1")
+    other = await room(theirs, "D-1")
+
+    kept = await stay(
+        first,
+        4,
+        occupant_name="Zoë",
+        occupant_contact_id=None,
+        roster_member_id=NOBODY,
+        check_out=date(2026, 3, 20),
+        created_by=ann,
+        metadata='{"k": 2.0}',
+    )
+    await stay(first, 4, 5, status="checked_in", occupant_name="B")
+    await stay(first, 1, status="checked_out", check_out=date(2026, 3, 4), source="hr")
+    bare = await stay(second, 9, status="cancelled", check_out=date(2026, 3, 10))
+    lost = await stay(closed, 2)
+    hidden = await stay(other, 2)
+    for number in range(world.scale):
+        await stay(second, 11 + number % 9, number, status="checked_out", check_out=date(2026, 3, 28))
+
+    for day, values in (
+        (2, {"kind": "rent", "amount": Decimal("1065.5"), "currency": "EUR", "status": "paid"}),
+        (
+            1,
+            {
+                "kind": "utilities",
+                "amount": Decimal("0"),
+                "currency": "",
+                "status": "pending",
+                "description": "Strom",
+                "period_start": date(2026, 3, 4),
+                "period_end": date(2026, 3, 31),
+                "metadata": '{"meter": 12.30}',
+            },
+        ),
+    ):
+        await world.add("oe_accommodation_charge", booking_id=kept, **at(day), **values)
+    world.objects |= {
+        "house": main,
+        "house_empty": empty,
+        "house_gone": gone,
+        "house_theirs": theirs,
+        "house_room": first,
+        "house_stay": kept,
+        "house_room_theirs": other,
+        "house_stay_bare": bare,
+        "house_stay_lost": lost,
+        "house_stay_theirs": hidden,
+    }
+
+
+M = "?project_id={mine}"
+STAYS = ROOT + "{house}/bookings"
+EMPTY = [
+    Case("no houses", ROOT, check=lambda body: body == []),
+    Case("no houses of a project", ROOT + M, check=lambda body: body == []),
+]
+CASES = [
+    Case("houses", ROOT, check=lambda body: [row["name"] for row in body] == ["Haus 2", "Container „Süd“"]),
+    Case("houses, administrator", ROOT, who="admin", check=lambda body: len(body) == 4),
+    Case("houses, owner of others", ROOT, who="ben", check=lambda body: len(body) == 1),
+    Case("houses, no project", ROOT, who="stranger", check=lambda body: body == []),
+    Case("houses of a project", ROOT + M + "&limit=1&offset=1", check=lambda body: len(body) == 1),
+    Case("houses of a project of the team", ROOT + "?project_id={shared}", expect=404),
+    Case("houses of a project, its owner", ROOT + "?project_id={shared}", who="ben"),
+    Case("houses of no project", ROOT + "?project_id=" + NOBODY, expect=404),
+    Case("too many houses", ROOT + "?limit=201", expect=422, by="python"),
+    Case(
+        "one house",
+        ROOT + "{house}",
+        check=lambda body: len(body["rooms"]) == 3 and body["active_bookings_count"] == 2,
+    ),
+    Case("one house, administrator", ROOT + "{house}", who="admin"),
+    Case("an empty house", ROOT + "{house_empty}", check=lambda body: body["rooms"] == []),
+    Case("a deleted house", ROOT + "{house_gone}", expect=404, by="python"),
+    Case("a house of the team", ROOT + "{house_theirs}", expect=404),
+    Case("no house", ROOT + NOBODY, expect=404, by="python"),
+    Case("rooms", ROOT + "{house}/rooms", check=lambda body: len(body) == 3),
+    Case("free rooms", ROOT + "{house}/rooms?status=available", check=lambda body: len(body) == 1),
+    Case("rooms of an unknown kind", ROOT + "{house}/rooms?status=", check=lambda body: body == []),
+    Case("rooms of others", ROOT + "{house_theirs}/rooms", expect=404),
+    Case("stays in a house", STAYS, check=lambda body: body["total"] >= 4 and body["items"][-1]["room_label"] == "B-2"),
+    Case("a page of stays", STAYS + "?limit=2&offset=1"),
+    Case(
+        "stays of two kinds",
+        STAYS + "?status=reserved&status=checked_in&status=reserved",
+        check=lambda body: body["total"] == 2,
+    ),
+    Case("stays of an unknown kind", STAYS + "?status=lost", expect=422, by="python"),
+    Case(
+        "stays that overlap a week",
+        STAYS + "?from_date=2026-03-04&to_date=2026-03-08",
+        check=lambda body: body["total"] == 2,
+    ),
+    Case("stays from no day", STAYS + "?from_date=yesterday", expect=422, by="python"),
+    Case("no stays", ROOT + "{house_empty}/bookings", check=lambda body: body["total"] == 0),
+    Case("stays of others", ROOT + "{house_theirs}/bookings", expect=404),
+    Case("stays in a room", ROOT + "rooms/{house_room}/bookings", check=lambda body: body["total"] == 3),
+    Case("ended stays in a room", ROOT + "rooms/{house_room}/bookings?status=checked_out&limit=1"),
+    Case("stays in a room of others", ROOT + "rooms/{house_room_theirs}/bookings", expect=404),
+    Case("no room", ROOT + "rooms/" + NOBODY + "/bookings", expect=404, by="python"),
+    Case(
+        "one stay",
+        ROOT + "bookings/{house_stay}",
+        check=lambda body: body["room_label"] is None and len(body["charges"]) == 2,
+    ),
+    Case("a stay without charges", ROOT + "bookings/{house_stay_bare}", check=lambda body: body["charges"] == []),
+    Case("a stay in a deleted house", ROOT + "bookings/{house_stay_lost}", expect=404, by="python"),
+    Case("a stay of others", ROOT + "bookings/{house_stay_theirs}", expect=404),
+    Case("charges", ROOT + "bookings/{house_stay}/charges", check=lambda body: body[0]["amount"] == "0.00"),
+    Case("charges of others", ROOT + "bookings/{house_stay_theirs}/charges", expect=404),
+    Case("charges of no stay", ROOT + "bookings/" + NOBODY + "/charges", expect=404, by="python"),
+]

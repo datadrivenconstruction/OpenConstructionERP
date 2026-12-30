@@ -1,0 +1,123 @@
+"""Source documents with their expiry, the checklist and the notice drawn from both."""
+
+from datetime import UTC, date, datetime, timedelta
+
+from kit import Case, World
+
+TABLES = ["oe_source_data_checklist_item", "oe_source_data_document"]
+ROOT = "/api/v1/source-data"
+NOBODY = "00000000-0000-4000-8000-000000000000"
+LARGE = [ROOT + "/documents?project_id={mine}"]
+
+
+def at(day: int) -> datetime:
+    return datetime(2026, 6, day, 9, 0, 0, 1500 if day % 2 else 0, tzinfo=UTC)
+
+
+async def document(world: World, project: str, day: int, name: str, status: str, **values: object) -> str:
+    fields = {
+        "doc_type": "permit",
+        "notify_days_before": 30,
+        "blocks_schedule": False,
+        "notes": "",
+        "metadata": "{}",
+        "created_at": at(day),
+        "updated_at": at(day),
+        **values,
+    }
+    return await world.add("oe_source_data_document", project_id=project, name=name, status=status, **fields)
+
+
+async def seed(world: World) -> None:
+    today = datetime.now(UTC).date()
+    shared = world.projects["shared"]
+    first = await document(
+        world,
+        shared,
+        1,
+        "Baugenehmigung",
+        "expired",
+        owner="Bauamt",
+        authority="Stadt Köln",
+        identifier="B-17/4",
+        issued_at=date(2024, 2, 29),
+        valid_until=date(2025, 2, 28),
+        shelf_life_days=365,
+        blocks_schedule=True,
+        notes="Verlängern",
+        metadata='{"b": 1, "a": {"y": 0.5}}',
+        created_by=world.people["ann"],
+    )
+    await document(world, shared, 2, "Vermessung", "expired", owner="Büro Nord", valid_until=date(2025, 3, 1))
+    await document(world, shared, 3, "Lageplan", "expired", owner="Büro Nord", valid_until=date(2025, 3, 2))
+    await document(
+        world, shared, 4, "Baugrund", "expiring_soon", doc_type="geotech", valid_until=today + timedelta(days=9)
+    )
+    await document(world, shared, 5, "Grundbuch", "verified", doc_type="title_deed")
+    await document(world, shared, 6, "Alt", "superseded", superseded_by_id=first, valid_until=today)
+    for order, (label, required, status, kind) in enumerate(
+        [
+            ("Permit", True, "satisfied", "permit"),
+            ("Soil report", True, "pending", "geotech"),
+            ("Survey", True, "waived", None),
+            ("Photos", False, "pending", None),
+            ("Access road", True, "pending", None),
+        ]
+    ):
+        await world.add(
+            "oe_source_data_checklist_item",
+            project_id=shared,
+            label=label,
+            required=required,
+            status=status,
+            doc_type=kind,
+            satisfied_by_id=first if status == "satisfied" else None,
+            created_at=at(order + 1),
+            updated_at=at(order + 1),
+        )
+    await document(world, world.projects["foreign"], 7, "Fremd", "received", valid_until=today)
+    for number in range(world.scale // 10):
+        await document(
+            world, world.projects["mine"], 8, f"D{number}", "received", valid_until=today + timedelta(days=number)
+        )
+    world.objects["source_doc"] = first
+
+
+P = "?project_id={shared}"
+EMPTY = [
+    Case("no documents", ROOT + "/documents" + P, check=lambda body: body == []),
+    Case("no checklist", ROOT + "/checklist/summary" + P, check=lambda body: body["complete"]),
+    Case("nothing to complain about", ROOT + "/defective-inputs-notice" + P, check=lambda body: not body["has_defects"]),
+]
+CASES = [
+    Case("vocabulary", ROOT + "/meta", check=lambda body: len(body["doc_types"]) == 8),
+    Case("vocabulary in Russian", ROOT + "/meta?locale=ru-RU", headers={"Accept-Language": "de"}),
+    Case("vocabulary by the header", ROOT + "/meta", headers={"Accept-Language": "es-MX,es;q=0.9"}),
+    Case("vocabulary, second language", ROOT + "/meta", headers={"Accept-Language": "fr, de"}),
+    Case("vocabulary, unknown language", ROOT + "/meta?locale=xx", headers={"Accept-Language": "de"}),
+    Case("documents", ROOT + "/documents" + P, check=lambda body: len(body) == 6 and body[-1]["name"] == "Grundbuch"),
+    Case("documents by status", ROOT + "/documents" + P + "&status=expired", check=lambda body: len(body) == 3),
+    Case("documents by type", ROOT + "/documents" + P + "&doc_type=geotech", check=lambda body: len(body) == 1),
+    Case("documents of no status", ROOT + "/documents" + P + "&status=", check=lambda body: body == []),
+    Case("expiring", ROOT + "/expiring-soon" + P, check=lambda body: len(body) == 4),
+    Case("expiring, two", ROOT + "/expiring-soon" + P + "&limit=2", check=lambda body: len(body) == 2),
+    Case("expiring, none", ROOT + "/expiring-soon" + P + "&limit=0", expect=422, by="python"),
+    Case(
+        "a bad limit for a foreign project",
+        ROOT + "/expiring-soon?project_id={foreign}&limit=201",
+        who="stranger",
+        expect=422,
+        by="python",
+    ),
+    Case("blocking", ROOT + "/blocking-schedule" + P, check=lambda body: len(body) == 1),
+    Case(
+        "notice",
+        ROOT + "/defective-inputs-notice" + P,
+        check=lambda body: body["recipient"] == "Büro Nord" and len(body["missing_items"]) == 2,
+    ),
+    Case("one document", ROOT + "/documents/{source_doc}", check=lambda body: body["days_until_expiry"] < 0),
+    Case("one document, stranger", ROOT + "/documents/{source_doc}", who="stranger", expect=404),
+    Case("no document", ROOT + "/documents/" + NOBODY, expect=404, by="python"),
+    Case("checklist", ROOT + "/checklist" + P, check=lambda body: len(body) == 5 and not body[-1]["required"]),
+    Case("summary", ROOT + "/checklist/summary" + P, check=lambda body: body["missing_required"][0] == "Access road"),
+]
