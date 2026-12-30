@@ -1075,6 +1075,7 @@ dependencies = [
 name = "oe-mod-approval_routes"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1849,6 +1850,7 @@ dependencies = [
 name = "oe-mod-file_distribution"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "sqlx",
@@ -2123,6 +2125,7 @@ dependencies = [
 name = "oe-mod-land_parcels"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

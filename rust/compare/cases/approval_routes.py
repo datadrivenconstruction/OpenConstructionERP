@@ -142,7 +142,7 @@ async def seed(world: World) -> None:
             created_at=at(minute),
         )
     for minute, giver, taker, active in ((1, ann, ben, True), (2, ann, ben, False), (3, ben, ann, True)):
-        await world.add(
+        world.objects[f"ap_hand{minute}"] = await world.add(
             "oe_approval_routes_delegation",
             delegator_user_id=giver,
             delegate_user_id=taker,
@@ -259,4 +259,75 @@ CASES = [
     case("delegations of another word", "delegations?role=else"),
     case("delegations of someone without any", "delegations", who="stranger"),
     case("delegations, no token", "delegations", 401, who=None),
+]
+
+HANDS = API + "delegations"
+D_TABLE, ACTIVITY = "oe_approval_routes_delegation", "oe_activity_log"
+GIVEN = {f"INSERT {D_TABLE}": 1, f"INSERT {ACTIVITY}": 1}
+TAKEN = {f"UPDATE {D_TABLE}": 1, f"INSERT {ACTIVITY}": 1}
+TO_BEN = {"delegate_user_id": "{ben}", "reason": " Urlaub "}
+TIMED = TO_BEN | {
+    "project_id": "{shared}",
+    "starts_at": "2026-07-01T00:00:00.000Z",
+    "ends_at": "2026-07-14T18:30:00+00:00",
+}
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how) -> Case:
+    how = {"who": "ann", "leaves": {}} | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def refused(method: str, name: str, path: str, body: object, expect: int, **how) -> Case:
+    return write(method, name, path, body, expect, **({"by": "python"} | how))
+
+
+CASES += [
+    write("POST", "hand off", HANDS, TO_BEN, 201, leaves=GIVEN),
+    write("POST", "hand off for a project and a time", HANDS, TIMED, 201, leaves=GIVEN),
+    write(
+        "POST",
+        "hand off twice",
+        HANDS,
+        TO_BEN,
+        201,
+        again=201,
+        leaves={f"INSERT {D_TABLE}": 2, f"INSERT {ACTIVITY}": 2},
+    ),
+    write(
+        "POST",
+        "hand off at once",
+        HANDS,
+        TO_BEN,
+        201,
+        together=3,
+        leaves={f"INSERT {D_TABLE}": 3, f"INSERT {ACTIVITY}": 3},
+    ),
+    write(
+        "POST",
+        "a time in another zone",
+        HANDS,
+        TO_BEN | {"starts_at": "2026-07-01T00:00:00+02:00"},
+        201,
+        by="python",
+        leaves=GIVEN,
+    ),
+    refused("POST", "hand off to oneself", HANDS, {"delegate_user_id": "{ann}"}, 422),
+    refused("POST", "hand off to nobody", HANDS, {"delegate_user_id": UNKNOWN}, 422),
+    refused(
+        "POST",
+        "a time that ends first",
+        HANDS,
+        TO_BEN | {"starts_at": "2026-07-02T00:00:00Z", "ends_at": "2026-07-01T00:00:00Z"},
+        422,
+    ),
+    refused("POST", "hand off a foreign project", HANDS, TO_BEN | {"project_id": "{foreign}"}, 404, who="stranger"),
+    refused("POST", "hand off as viewer", HANDS, TO_BEN, 403, who="viewer"),
+    write("DELETE", "revoke", HANDS + "/{ap_hand1}", expect=204, again=204, leaves=TAKEN),
+    write("DELETE", "revoke a revoked one", HANDS + "/{ap_hand2}", expect=204),
+    write("DELETE", "revoke at once", HANDS + "/{ap_hand1}", expect=204, together=3, leaves=TAKEN),
+    refused("DELETE", "revoke another's", HANDS + "/{ap_hand3}", None, 404),
+    refused("DELETE", "revoke as the delegate", HANDS + "/{ap_hand1}", None, 404, who="ben"),
+    refused("DELETE", "revoke nothing", HANDS + "/" + UNKNOWN, None, 404),
+    refused("DELETE", "revoke as viewer", HANDS + "/{ap_hand1}", None, 403, who="viewer"),
 ]

@@ -1,5 +1,8 @@
 //! File distribution: the caller's distribution lists and subscriptions.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Id, Stored, failed},
@@ -7,6 +10,7 @@ use oe_core::{
 use serde::Serialize;
 
 const READ: &str = "file_distribution.read";
+const WRITE: &str = "file_distribution.write";
 
 #[must_use]
 pub fn module() -> Module {
@@ -14,9 +18,57 @@ pub fn module() -> Module {
         permission: Some(READ),
         reason: "the caller's own records; the handler checks a project that is asked for",
     };
+    let change = Access::NoProject {
+        permission: Some(WRITE),
+        reason: "only the owner of a list changes it; the handler checks that",
+    };
+    let leave = Access::NoProject {
+        permission: Some("file_distribution.subscribe"),
+        reason: "the handler checks the project of the subscription and whose it is",
+    };
     Module::new("file_distribution")
         .get("list_distribution_lists", "/api/v1/file-distribution/lists/", own, State::On, list_distribution_lists)
         .get("list_subscriptions", "/api/v1/file-distribution/subscriptions/", own, State::On, list_subscriptions)
+        .write_body(
+            "update_distribution_list",
+            Method::PATCH,
+            "/api/v1/file-distribution/lists/{list_id}/",
+            change,
+            State::On,
+            write::update_distribution_list,
+        )
+        .write(
+            "delete_distribution_list",
+            Method::DELETE,
+            "/api/v1/file-distribution/lists/{list_id}/",
+            change,
+            State::On,
+            write::delete_distribution_list,
+        )
+        .write_body(
+            "add_distribution_member",
+            Method::POST,
+            "/api/v1/file-distribution/lists/{list_id}/members/",
+            change,
+            State::On,
+            write::add_distribution_member,
+        )
+        .write(
+            "remove_distribution_member",
+            Method::DELETE,
+            "/api/v1/file-distribution/lists/{list_id}/members/{member_id}/",
+            change,
+            State::On,
+            write::remove_distribution_member,
+        )
+        .write(
+            "delete_subscription",
+            Method::DELETE,
+            "/api/v1/file-distribution/subscriptions/{subscription_id}/",
+            leave,
+            State::On,
+            write::delete_subscription,
+        )
 }
 
 #[derive(Debug, Serialize, sqlx::FromRow)]

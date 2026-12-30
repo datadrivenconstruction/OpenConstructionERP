@@ -43,7 +43,7 @@ async def seed(world: World) -> None:
         )
     # A right without a party, one of a party and one of a party of another project.
     for at, party in enumerate((0, None, 4, 1)):
-        await world.add(
+        world.objects[f"lp_right{at}"] = await world.add(
             RIGHT,
             project_id=world.projects["shared"],
             parcel_id=MADE.format(20),
@@ -126,3 +126,110 @@ CASES += [
     Case("zones, no sign-in", of("work-zones"), who=None, expect=401),
 ]
 EMPTY = [Case(f"no {path}", of(path), check=listed(0, 0)) for path in ("parties", "rights")]
+
+AUDIT, ACTIVITY = "oe_core_audit_log", "oe_activity_log"
+SETTINGS_OF = of("settings")
+NEW_PARTY = {"name": " Gemeinde ", "kind": "public", "reference": "R-9"}
+TOLERANCE = {"area_tolerance_pct": "2.0004", "gap_tolerance_m": 0.25}
+
+
+def logged(change: str | None = None, **more: int) -> dict[str, int]:
+    found = {f"INSERT {AUDIT}": 1, f"INSERT {ACTIVITY}": 1}
+    if change:
+        found[change] = 1
+    return found
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how) -> Case:
+    how = {"who": "ann", "leaves": {}} | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def refused(method: str, name: str, path: str, body: object, expect: int, **how) -> Case:
+    return write(method, name, path, body, expect, **({"by": "python"} | how))
+
+
+def party(at: int) -> str:
+    return f"/api/v1/land-parcels/parties/{PARTIES[at]}"
+
+
+RIGHT_PATH = "/api/v1/land-parcels/rights/{lp_right0}"
+NOBODY = "00000000-0000-4000-8000-000000000000"
+ADDED = logged(f"INSERT {PARTY}")
+
+CASES += [
+    write("POST", "new party", of("parties"), NEW_PARTY, 201, leaves=ADDED),
+    write("POST", "new bare party", of("parties"), {"name": "Ölmühle"}, 201, leaves=ADDED),
+    write(
+        "POST",
+        "new party twice",
+        of("parties"),
+        NEW_PARTY,
+        201,
+        again=201,
+        leaves={f"INSERT {PARTY}": 2, f"INSERT {AUDIT}": 2, f"INSERT {ACTIVITY}": 2},
+    ),
+    write(
+        "POST",
+        "new parties at once",
+        of("parties"),
+        NEW_PARTY,
+        201,
+        together=3,
+        leaves={f"INSERT {PARTY}": 3, f"INSERT {AUDIT}": 3, f"INSERT {ACTIVITY}": 3},
+    ),
+    refused("POST", "new party without a name", of("parties"), {"kind": "person"}, 422),
+    refused("POST", "new party of no kind", of("parties"), {"name": "x", "kind": "trust"}, 422),
+    refused("POST", "new party as viewer", of("parties"), NEW_PARTY, 403, who="viewer"),
+    refused("POST", "new party from outside", of("parties", project="foreign"), NEW_PARTY, 404, who="stranger"),
+    write("PATCH", "change a party", party(1), {"name": "Berta", "note": "ß"}, leaves=logged(f"UPDATE {PARTY}")),
+    write("PATCH", "a party left as it is", party(0), {"name": "Weiß"}, leaves=logged()),
+    refused("PATCH", "change a party without a name", party(1), {"note": "x"}, 422),
+    refused("PATCH", "change a party as viewer", party(1), {"name": "x"}, 403, who="viewer"),
+    refused("PATCH", "change a party of another project", party(4), {"name": "x"}, 404),
+    refused("PATCH", "change a party from outside", party(1), {"name": "x"}, 404, who="stranger"),
+    refused("PATCH", "change no party", "/api/v1/land-parcels/parties/" + NOBODY, {"name": "x"}, 404),
+    write(
+        "DELETE",
+        "delete a party with a right",
+        party(0),
+        expect=204,
+        again=404,
+        leaves=logged(f"DELETE {PARTY}") | {f"UPDATE {RIGHT}": 1},
+    ),
+    write("DELETE", "delete a party without a right", party(2), expect=204, leaves=logged(f"DELETE {PARTY}")),
+    refused("DELETE", "delete a party as viewer", party(2), None, 403, who="viewer"),
+    refused("DELETE", "delete a party of another project", party(4), None, 404),
+    write("DELETE", "delete a right", RIGHT_PATH, expect=204, again=404, leaves=logged(f"DELETE {RIGHT}")),
+    refused("DELETE", "delete a right as viewer", RIGHT_PATH, None, 403, who="viewer"),
+    refused("DELETE", "delete a right from outside", RIGHT_PATH, None, 404, who="stranger"),
+    refused("DELETE", "delete no right", "/api/v1/land-parcels/rights/" + NOBODY, None, 404),
+    write("PUT", "change the tolerances", SETTINGS_OF, TOLERANCE, leaves=logged(f"UPDATE {SETTINGS}")),
+    write(
+        "PUT",
+        "the same tolerances",
+        SETTINGS_OF,
+        {"area_tolerance_pct": 2.5, "gap_tolerance_m": "0.1000"},
+        leaves=logged(),
+    ),
+    write(
+        "PUT",
+        "first tolerances",
+        of("settings", project="own"),
+        {"area_tolerance_pct": 0, "gap_tolerance_m": 10},
+        who="lead",
+        leaves=logged(f"INSERT {SETTINGS}"),
+    ),
+    write(
+        "PUT",
+        "tolerances at once",
+        SETTINGS_OF,
+        TOLERANCE,
+        together=3,
+        leaves={f"UPDATE {SETTINGS}": 1, f"INSERT {AUDIT}": 3, f"INSERT {ACTIVITY}": 3},
+    ),
+    refused("PUT", "too wide a gap", SETTINGS_OF, {"area_tolerance_pct": 1, "gap_tolerance_m": 11}, 422),
+    refused("PUT", "half the tolerances", SETTINGS_OF, {"area_tolerance_pct": 1}, 422),
+    refused("PUT", "tolerances as viewer", SETTINGS_OF, TOLERANCE, 403, who="viewer"),
+    refused("PUT", "tolerances from outside", of("settings", project="foreign"), TOLERANCE, 404, who="stranger"),
+]

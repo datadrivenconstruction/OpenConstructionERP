@@ -4,7 +4,9 @@
 mod analytics;
 mod escalation;
 mod timeline;
+mod write;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, failed},
@@ -42,7 +44,27 @@ pub fn module() -> Module {
     let read = "approval_routes.read";
     let of_project = Access::Project { permission: Some(read), rule: Rule::Shared };
     let by_record = Access::NoProject { permission: Some(read), reason: "the handler checks the project of the route" };
+    let own = Access::NoProject {
+        permission: Some("approval_routes.write"),
+        reason: "only the caller's own hand-offs; the handler checks a project that is named",
+    };
     Module::new("approval_routes")
+        .write_body(
+            "create_delegation",
+            Method::POST,
+            "/api/v1/approval-routes/delegations",
+            own,
+            State::On,
+            write::create_delegation,
+        )
+        .write(
+            "revoke_delegation",
+            Method::DELETE,
+            "/api/v1/approval-routes/delegations/{delegation_id}",
+            own,
+            State::On,
+            write::revoke_delegation,
+        )
         .get("get_meta", "/api/v1/approval-routes/meta", Access::Permission(read), State::On, meta)
         .get("list_routes", "/api/v1/approval-routes/routes", of_project, State::On, routes)
         .get("get_route", "/api/v1/approval-routes/routes/{route_id}", by_record, State::On, route)

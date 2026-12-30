@@ -1,6 +1,8 @@
 //! The recorded sets of exchange rates and the currency policy of a project.
 
-use http::StatusCode;
+mod write;
+
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, ask, moment,
     num::Num,
@@ -31,7 +33,42 @@ struct RateSets {
 
 #[must_use]
 pub fn module() -> Module {
+    let sets = Access::NoProject { permission: Some("fx.manage"), reason: "a rate set belongs to no project" };
+    let of_project = Access::Project { permission: Some("fx.manage"), rule: Rule::Shared };
     Module::new("fx")
+        .write_body("create_rate_set", Method::POST, "/api/v1/fx/rate-sets/", sets, State::On, write::create_rate_set)
+        .write_body(
+            "lock_rate_set",
+            Method::POST,
+            "/api/v1/fx/rate-sets/{rate_set_id}/lock/",
+            sets,
+            State::On,
+            write::lock_rate_set,
+        )
+        .write(
+            "delete_rate_set",
+            Method::DELETE,
+            "/api/v1/fx/rate-sets/{rate_set_id}/",
+            sets,
+            State::On,
+            write::delete_rate_set,
+        )
+        .write_body(
+            "put_fx_policy",
+            Method::PUT,
+            "/api/v1/fx/policies/{project_id}/",
+            of_project,
+            State::On,
+            write::put_fx_policy,
+        )
+        .write(
+            "delete_fx_policy",
+            Method::DELETE,
+            "/api/v1/fx/policies/{project_id}/",
+            of_project,
+            State::On,
+            write::delete_fx_policy,
+        )
         .get("rate_sets", "/api/v1/fx/rate-sets/", Access::Permission("fx.read"), State::On, rate_sets)
         .reading(|ctx| Asked::read(ctx).map(drop))
         .get(
@@ -92,7 +129,7 @@ async fn policy(ctx: Ctx, _: Principal) -> Outcome {
         return Err(Stop::Forward("a rate mode Python does not know"));
     }
     let pinned_rate_set = match &kept.pinned_rate_set_id {
-        Some(Id(id)) => sqlx::query_as(ONE_SET).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?,
+        Some(Id(id)) => sqlx::query_as(SUMMARY).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?,
         None => None,
     };
     Reply::json(&Policy {
@@ -128,32 +165,28 @@ fn rate_text(stored: &str) -> Result<String, Stop> {
     Ok(rate.round(12 + zeros)?.to_string())
 }
 
-const ONE_SET: &str = concat!(
+const SUMMARY: &str = concat!(
     "SELECT s.id, s.base_currency, to_char(s.rate_date, 'YYYY-MM-DD') AS rate_date, s.source, s.source_ref, ",
     moment!("s.fetched_at"),
     " AS fetched_at, s.is_locked, s.note, \
-         (SELECT count(*) FROM oe_fx_rate_quote q WHERE q.rate_set_id = s.id) AS quote_count, \
-         ARRAY(SELECT q.currency::text FROM oe_fx_rate_quote q WHERE q.rate_set_id = s.id \
-               ORDER BY q.currency COLLATE \"C\") AS currencies \
-         FROM oe_fx_rate_set s WHERE s.id = $1"
+     (SELECT count(*) FROM oe_fx_rate_quote q WHERE q.rate_set_id = s.id) AS quote_count, \
+     ARRAY(SELECT q.currency::text FROM oe_fx_rate_quote q WHERE q.rate_set_id = s.id \
+           ORDER BY q.currency COLLATE \"C\") AS currencies \
+     FROM oe_fx_rate_set s WHERE s.id = $1"
 );
+const QUOTES: &str = "SELECT upper(currency), rate::text FROM oe_fx_rate_quote WHERE rate_set_id = $1 \
+     ORDER BY upper(currency) COLLATE \"C\"";
+
+fn rates(quotes: Vec<(String, String)>) -> Result<Map<String, Value>, Stop> {
+    quotes.into_iter().map(|(currency, rate)| Ok((currency, rate_text(&rate)?.into()))).collect()
+}
 
 async fn rate_set(ctx: Ctx, _: Principal) -> Outcome {
     let id = ctx.id("rate_set_id")?;
-    let summary: Option<RateSet> = sqlx::query_as(ONE_SET).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let summary: Option<RateSet> = sqlx::query_as(SUMMARY).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let summary = summary.ok_or(Stop::Forward("no such rate set, which Python says"))?;
-    let quotes: Vec<(String, String)> = sqlx::query_as(
-        "SELECT upper(currency), rate::text FROM oe_fx_rate_quote WHERE rate_set_id = $1 \
-         ORDER BY upper(currency) COLLATE \"C\"",
-    )
-    .bind(id)
-    .fetch_all(&ctx.pool)
-    .await?;
-    let rates = quotes
-        .into_iter()
-        .map(|(currency, rate)| Ok((currency, rate_text(&rate)?.into())))
-        .collect::<Result<_, Stop>>()?;
-    Reply::json(&Detail { summary, rates })
+    let quotes: Vec<(String, String)> = sqlx::query_as(QUOTES).bind(id).fetch_all(&ctx.pool).await?;
+    Reply::json(&Detail { summary, rates: rates(quotes)? })
 }
 
 struct Asked<'a> {

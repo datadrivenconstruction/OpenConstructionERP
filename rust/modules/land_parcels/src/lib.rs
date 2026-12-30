@@ -1,14 +1,61 @@
 //! Land parcels: the parties, the rights they hold and the tolerances of a project.
 
+mod write;
+
+use http::Method;
 use oe_core::{Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::Id};
 use serde::Serialize;
-use serde_json::json;
 use sqlx::FromRow;
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("survey.read"), rule: Rule::Shared };
+    let writing = Access::Project { permission: Some("survey.write"), rule: Rule::Shared };
+    let by_record = Access::NoProject {
+        permission: Some("survey.write"),
+        reason: "the handler checks the project of the record",
+    };
     Module::new("land_parcels")
+        .write_body(
+            "create_party",
+            Method::POST,
+            "/api/v1/land-parcels/projects/{project_id}/parties",
+            writing,
+            State::On,
+            write::create_party,
+        )
+        .write_body(
+            "update_party",
+            Method::PATCH,
+            "/api/v1/land-parcels/parties/{party_id}",
+            by_record,
+            State::On,
+            write::update_party,
+        )
+        .write(
+            "delete_party",
+            Method::DELETE,
+            "/api/v1/land-parcels/parties/{party_id}",
+            by_record,
+            State::On,
+            write::delete_party,
+        )
+        .write(
+            "delete_right",
+            Method::DELETE,
+            "/api/v1/land-parcels/rights/{right_id}",
+            by_record,
+            State::On,
+            write::delete_right,
+        )
+        .write_body(
+            "put_settings",
+            Method::PUT,
+            "/api/v1/land-parcels/projects/{project_id}/settings",
+            writing,
+            State::On,
+            write::put_settings,
+        )
         .get("list_parties", "/api/v1/land-parcels/projects/{project_id}/parties", of_project, State::On, list_parties)
         .reading(|ctx| page(ctx).map(drop))
         .get("list_rights", "/api/v1/land-parcels/projects/{project_id}/rights", of_project, State::On, list_rights)
@@ -96,18 +143,28 @@ async fn list_rights(ctx: Ctx, _user: Principal) -> Outcome {
     Reply::json(&Paged { items, total, offset, limit })
 }
 
-async fn get_settings(ctx: Ctx, _user: Principal) -> Outcome {
+/// Both are written without the zeros that end them.
+#[derive(Debug, Serialize)]
+struct Tolerances {
+    area_tolerance_pct: String,
+    gap_tolerance_m: String,
+}
+
+async fn tolerances<'e>(db: impl sqlx::PgExecutor<'e>, project: &str) -> Result<Tolerances, Stop> {
     let row: Option<(Money, Money)> =
         sqlx::query_as("SELECT area_tolerance_pct, gap_tolerance_m FROM oe_land_parcel_settings WHERE project_id = $1")
-            .bind(ctx.project()?)
-            .fetch_optional(&ctx.pool)
+            .bind(project)
+            .fetch_optional(db)
             .await?;
-    // Both are written without the zeros that end them.
     let (area, gap) = match row {
         Some((area, gap)) => (area.0.normalize().to_string(), gap.0.normalize().to_string()),
         None => ("1".to_owned(), "0.05".to_owned()),
     };
-    Reply::json(&json!({ "area_tolerance_pct": area, "gap_tolerance_m": gap }))
+    Ok(Tolerances { area_tolerance_pct: area, gap_tolerance_m: gap })
+}
+
+async fn get_settings(ctx: Ctx, _user: Principal) -> Outcome {
+    Reply::json(&tolerances(&ctx.pool, ctx.project()?).await?)
 }
 
 #[derive(Debug, Serialize)]

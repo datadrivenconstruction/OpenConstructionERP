@@ -33,6 +33,7 @@ async def seed(world: World) -> None:
         )
         for currency in ["USD", "GBP", "AUD"][: 3 - i]:
             await world.add("oe_fx_rate_quote", rate_set_id=rate_set, currency=currency, rate=Decimal("1.25"))
+        world.objects[f"fx_set{i}"] = rate_set
         if i == 0:
             world.objects["rate_set"] = rate_set
             for currency, rate in RATES:
@@ -50,6 +51,10 @@ async def seed(world: World) -> None:
             max_rate_age_days=45,
             note="Vertrag §7" if pinned else "",
         )
+
+
+async def no_policy(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_fx_policy WHERE project_id = $1", world.projects["own"])
 
 
 EMPTY: list[Case] = [Case("no policy", POLICY + "{shared}/", expect=404)]
@@ -77,4 +82,111 @@ CASES = [
     Case("the policy of somebody else", POLICY + "{shared}/", who="stranger", expect=404),
     Case("the policy of an unknown project", POLICY + "{unknown}/", expect=404),
     Case("no such set", SETS + "{nothing}/", expect=404, by="python"),
+]
+
+P, Q, S = TABLES
+NOBODY = "00000000-0000-4000-8000-000000000000"
+ONE_POLICY = "/api/v1/fx/policies/{shared}/"
+NEW_SET = {"base_currency": "usd", "rate_date": "2026-03-04", "rates": {"eur": "0.91", "GBP": 0.78125, "USD": 1}}
+#: The base, date and source of the first set.
+AGAIN = {"rate_date": "2026-01-01", "source": "ecb", "rates": {"NOK": "11.5"}, "note": "Neu"}
+NEW_POLICY = {"reporting_currency": "nok", "rate_mode": "pinned", "pinned_rate_set_id": "{fx_set0}", "note": "ü"}
+OLD_QUOTES = 3 + len(RATES)
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how) -> Case:
+    how = {"who": "manager", "leaves": {}} | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def refused(method: str, name: str, path: str, body: object, expect: int, **how) -> Case:
+    return write(method, name, path, body, expect, **({"by": "python"} | how))
+
+
+CASES += [
+    write("POST", "new set", SETS, NEW_SET, 201, leaves={f"INSERT {S}": 1, f"INSERT {Q}": 2}),
+    write(
+        "POST",
+        "new locked set",
+        SETS,
+        NEW_SET | {"lock": True, "source": "", "source_ref": "§ 4"},
+        201,
+        leaves={f"INSERT {S}": 1, f"INSERT {Q}": 2},
+    ),
+    write(
+        "POST",
+        "a set recorded again",
+        SETS,
+        AGAIN,
+        201,
+        leaves={f"UPDATE {S}": 1, f"DELETE {Q}": OLD_QUOTES, f"INSERT {Q}": 1},
+    ),
+    write(
+        "POST",
+        "new set twice",
+        SETS,
+        NEW_SET,
+        201,
+        again=201,
+        leaves={f"INSERT {S}": 1, f"INSERT {Q}": 4, f"DELETE {Q}": 2},
+    ),
+    refused("POST", "record a locked set", SETS, AGAIN | {"rate_date": "2026-01-02", "source": "manual"}, 409),
+    refused("POST", "a rate of nothing", SETS, NEW_SET | {"rates": {"EUR": 0}}, 422),
+    refused("POST", "a code that is none", SETS, NEW_SET | {"rates": {"E1R": 1}}, 422),
+    refused("POST", "no rates", SETS, NEW_SET | {"rates": {}}, 422),
+    refused("POST", "new set as editor", SETS, NEW_SET, 403, who="ann"),
+    write("POST", "lock a set", SETS + "{fx_set0}/lock/", {"locked": True}, leaves={f"UPDATE {S}": 1}),
+    write("POST", "unlock a set", SETS + "{fx_set1}/lock/", {"locked": False}, leaves={f"UPDATE {S}": 1}),
+    write("POST", "lock a locked set", SETS + "{fx_set1}/lock/", {"locked": True}),
+    write(
+        "POST", "lock a set at once", SETS + "{fx_set0}/lock/", {"locked": True}, together=3, leaves={f"UPDATE {S}": 1}
+    ),
+    refused("POST", "lock no set", SETS + NOBODY + "/lock/", {"locked": True}, 404),
+    refused("POST", "lock as editor", SETS + "{fx_set0}/lock/", {"locked": True}, 403, who="ann"),
+    write(
+        "DELETE",
+        "delete a set",
+        SETS + "{fx_set2}/",
+        expect=204,
+        again=404,
+        leaves={f"DELETE {S}": 1, f"DELETE {Q}": 1},
+    ),
+    refused("DELETE", "delete a locked set", SETS + "{fx_set1}/", None, 409),
+    refused("DELETE", "delete no set", SETS + NOBODY + "/", None, 404),
+    refused("DELETE", "delete a set as editor", SETS + "{fx_set2}/", None, 403, who="ann"),
+    write("PUT", "change a policy", ONE_POLICY, NEW_POLICY, leaves={f"UPDATE {P}": 1}),
+    write(
+        "PUT",
+        "the policy as it is",
+        ONE_POLICY,
+        {
+            "procurement_currency": "USD",
+            "reporting_currency": "CHF",
+            "rate_mode": "pinned",
+            "pinned_rate_set_id": "{rate_set}",
+            "max_rate_age_days": 45,
+            "note": "Vertrag §7",
+        },
+    ),
+    write(
+        "PUT",
+        "a first policy",
+        "/api/v1/fx/policies/{own}/",
+        {},
+        who="lead",
+        leaves={f"INSERT {P}": 1},
+        before=no_policy,
+    ),
+    write("PUT", "a policy at once", ONE_POLICY, {"note": "x"}, together=3, leaves={f"UPDATE {P}": 1}),
+    refused("PUT", "pinned to nothing", ONE_POLICY, {"rate_mode": "pinned"}, 404),
+    refused("PUT", "pinned to no set", ONE_POLICY, {"rate_mode": "pinned", "pinned_rate_set_id": NOBODY}, 404),
+    refused("PUT", "no such mode", ONE_POLICY, {"rate_mode": "spot"}, 422),
+    refused("PUT", "a policy as editor", ONE_POLICY, {}, 403, who="ann"),
+    refused("PUT", "a policy from outside", ONE_POLICY, {}, 404, who="stranger"),
+    write("DELETE", "delete a policy", ONE_POLICY, expect=204, again=404, leaves={f"DELETE {P}": 1}),
+    refused(
+        "DELETE", "delete a policy that is not", "/api/v1/fx/policies/{own}/", None, 404, who="lead", before=no_policy
+    ),
+    refused("DELETE", "delete a policy as editor", ONE_POLICY, None, 403, who="ann"),
+    refused("DELETE", "delete a policy from outside", ONE_POLICY, None, 404, who="stranger"),
 ]
