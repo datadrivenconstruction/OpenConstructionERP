@@ -72,6 +72,7 @@ on:
       - "backend/app/modules/rfi/models.py"
       - "backend/app/modules/risk/**"
       - "backend/app/modules/safety/**"
+      - "backend/app/modules/service_charges/**"
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/submittals/**"
       - "backend/app/modules/survey_core/**"
