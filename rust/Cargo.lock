@@ -1434,6 +1434,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-norms_registry"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-notifications"
 version = "0.1.0"
 dependencies = [
@@ -1834,6 +1844,7 @@ dependencies = [
  "oe-mod-mexico_pack",
  "oe-mod-mine_survey",
  "oe-mod-ncr",
+ "oe-mod-norms_registry",
  "oe-mod-notifications",
  "oe-mod-plant_register",
  "oe-mod-prefab",
