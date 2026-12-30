@@ -13,7 +13,10 @@ pub fn module() -> Module {
         .get(
             "price_intelligence",
             "/api/v1/cost-explorer/price-intelligence/{resource_code}",
-            access,
+            Access::NoProject {
+                permission: Some("cost_explorer.read"),
+                reason: "a resource code names no project; cost items are scoped to the caller",
+            },
             State::On,
             prices::price_intelligence,
         )
