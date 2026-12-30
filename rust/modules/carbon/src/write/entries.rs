@@ -1,0 +1,771 @@
+//! Booking, changing and confirming the entries of an inventory, and the company's own activities.
+
+use super::*;
+use oe_core::body::amount;
+
+use crate::{
+    generated::{
+        EmbodiedCarbonEntryResponse, LifeCycleCostEntryResponse, OperationalCarbonEntryResponse, Scope1EntryResponse,
+        Scope2EntryResponse, Scope3EntryResponse, embodied_carbon_entry_response, life_cycle_cost_entry_response,
+        operational_carbon_entry_response, scope1_entry_response, scope2_entry_response, scope3_entry_response,
+    },
+    records::{ActivityOut, activity_out},
+};
+
+const EMBODIED_ROW: &str =
+    concat!("SELECT ", embodied_carbon_entry_response!(), "FROM oe_carbon_embodied_entry t WHERE t.id = $1");
+const SCOPE1_ROW: &str =
+    concat!("SELECT ", scope1_entry_response!(), "FROM oe_carbon_scope1_entry t WHERE t.id = $1");
+const SCOPE2_ROW: &str =
+    concat!("SELECT ", scope2_entry_response!(), "FROM oe_carbon_scope2_entry t WHERE t.id = $1");
+const SCOPE3_ROW: &str =
+    concat!("SELECT ", scope3_entry_response!(), "FROM oe_carbon_scope3_entry t WHERE t.id = $1");
+const OPERATIONAL_ROW: &str =
+    concat!("SELECT ", operational_carbon_entry_response!(), "FROM oe_carbon_operational_entry t WHERE t.id = $1");
+const LIFE_CYCLE_ROW: &str =
+    concat!("SELECT ", life_cycle_cost_entry_response!(), "FROM oe_carbon_lcc_entry t WHERE t.id = $1");
+const ACTIVITY_ROW: &str =
+    concat!("SELECT ", activity_out!(), "FROM oe_carbon_company_activity t WHERE t.id = $1");
+
+const SCOPE2_HELD: &str = "SELECT i.project_id FROM oe_carbon_scope2_entry e \
+     JOIN oe_carbon_inventory i ON i.id = e.inventory_id WHERE e.id = $1 FOR UPDATE OF e";
+const SCOPE3_HELD: &str = "SELECT i.project_id FROM oe_carbon_scope3_entry e \
+     JOIN oe_carbon_inventory i ON i.id = e.inventory_id WHERE e.id = $1 FOR UPDATE OF e";
+
+const QUALITIES: [&str; 3] = ["measured", "calculated", "estimated"];
+const STAGE_GROUPS: [&str; 6] = ["a1a3", "a4", "a5", "b", "c", "d"];
+const ENTRY_SOURCES: [&str; 3] = ["manual", "auto_enriched", "boq_derived"];
+const FUELS: [&str; 5] = ["diesel", "petrol", "lpg", "natural_gas", "other"];
+const FUEL_SOURCES: [&str; 3] = ["equipment_telematics", "fuel_log", "manual"];
+const ENERGIES: [&str; 3] = ["grid_electricity", "district_heating", "cooling"];
+const METHODS: [&str; 2] = ["market", "location"];
+const CATEGORIES: [&str; 5] = ["transport_upstream", "transport_downstream", "waste", "business_travel", "other"];
+
+/// The inventory named in a path or a body, locked, if the user may open its project.
+async fn may_book(ctx: &Ctx, user: &Principal, change: &mut Change, inventory: &str) -> Result<(), Stop> {
+    let project: Option<Id> = sqlx::query_scalar(INVENTORY_HELD)
+        .bind(inventory)
+        .fetch_optional(change.db())
+        .await
+        .map_err(failed)?;
+    let project = project.ok_or_else(|| refused(StatusCode::NOT_FOUND, "Inventory not found"))?;
+    projects::check(&ctx.pool, &project.0, user, Rule::Shared).await?;
+    Ok(())
+}
+
+/// A total Python works out of two amounts. It words the refusal of a negative one itself.
+fn product(left: Num, right: Num) -> Result<Num, Stop> {
+    if left.is_negative() || right.is_negative() {
+        return Err(Stop::Forward("Python words the refusal of a negative amount"));
+    }
+    left.times(right)
+}
+
+// Embodied carbon.
+
+pub struct NewEmbodied {
+    quality: String,
+    inventory: String,
+    element_ref: Option<String>,
+    element: Option<String>,
+    description: String,
+    quantity: Num,
+    unit: String,
+    factor: Option<String>,
+    factor_value: Num,
+    carbon: Num,
+    stage: String,
+    source: String,
+    confidence: Option<String>,
+    metadata: Record,
+}
+
+fn new_embodied(fields: &Fields) -> Result<NewEmbodied, Stop> {
+    Ok(NewEmbodied {
+        quality: fields.get("data_quality", word(&QUALITIES))?.or("calculated".into())?,
+        inventory: fields.get("inventory_id", id)?.required()?,
+        element_ref: fields.get("element_ref", text(0, 255))?.optional(),
+        element: fields.get("element_id", id)?.optional(),
+        description: fields.get("description", text(0, 10_000))?.or(String::new())?,
+        quantity: fields.get("quantity", number)?.or(Num::ZERO)?,
+        unit: fields.get("unit", text(0, 20))?.or("kg".into())?,
+        factor: fields.get("factor_id", id)?.optional(),
+        factor_value: fields.get("factor_value_used", number)?.or(Num::ZERO)?,
+        carbon: fields.get("carbon_kg", number)?.or(Num::ZERO)?,
+        stage: fields.get("stage", word(&STAGE_GROUPS))?.or("a1a3".into())?,
+        source: fields.get("source", word(&ENTRY_SOURCES))?.or("manual".into())?,
+        confidence: fields.get("match_confidence", word(&CONFIDENCES))?.optional(),
+        metadata: fields.get("metadata", record)?.or(Record::new())?,
+    })
+}
+
+impl Input for NewEmbodied {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        new_embodied(fields)
+    }
+}
+
+async fn add_embodied(change: &mut Change, inventory: &str, new: &NewEmbodied, carbon: Num) -> Result<String, Stop> {
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_carbon_embodied_entry (id, created_at, updated_at, data_quality, inventory_id, element_ref, \
+         element_id, description, quantity, unit, factor_id, factor_value_used, carbon_kg, stage, source, \
+         match_confidence, metadata) SELECT $1, t, t, $2, $3, $4, $5, $6, $7::text::numeric, $8, $9, \
+         $10::text::numeric, $11::text::numeric, $12, $13, $14, $15::text::json FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(&new.quality)
+    .bind(inventory)
+    .bind(&new.element_ref)
+    .bind(&new.element)
+    .bind(&new.description)
+    .bind(new.quantity.to_string())
+    .bind(&new.unit)
+    .bind(&new.factor)
+    .bind(new.factor_value.to_string())
+    .bind(carbon.to_string())
+    .bind(&new.stage)
+    .bind(&new.source)
+    .bind(&new.confidence)
+    .bind(dumped(&new.metadata))
+    .execute(change.db())
+    .await?;
+    Ok(id)
+}
+
+pub async fn create_embodied(
+    ctx: Ctx,
+    user: Principal,
+    new: NewEmbodied,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let inventory = ctx.id("inventory_id")?.to_owned();
+    may_book(&ctx, &user, &mut change, &inventory).await?;
+    let carbon = if new.carbon.is_zero() && !new.quantity.is_zero() && !new.factor_value.is_zero() {
+        new.quantity.times(new.factor_value)?
+    } else {
+        new.carbon
+    };
+    // The path wins over the inventory of the body.
+    let id = add_embodied(&mut change, &inventory, &new, carbon).await?;
+    let mut row: EmbodiedCarbonEntryResponse = stored(&mut change, EMBODIED_ROW, &id).await?;
+    row.quantity = amounted(new.quantity)?;
+    row.factor_value_used = amounted(new.factor_value)?;
+    row.carbon_kg = amounted(carbon)?;
+    created(change, &row)
+}
+
+pub struct Bulk {
+    entries: Vec<NewEmbodied>,
+}
+
+impl Input for Bulk {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let sent = fields
+            .get("entries", list(0, usize::MAX, |value: &Value| Some(value.clone())))?
+            .or(Vec::new())?;
+        let entries = sent
+            .iter()
+            .map(|value| {
+                let fields = Fields::of(value).ok_or(Stop::Forward("an entry that is no record"))?;
+                new_embodied(&fields)
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Self { entries })
+    }
+}
+
+#[derive(Serialize)]
+struct Booked {
+    inventory_id: String,
+    created: usize,
+}
+
+pub async fn bulk_create_embodied(ctx: Ctx, user: Principal, new: Bulk, mut change: Change) -> Result<Written, Stop> {
+    let inventory = ctx.id("inventory_id")?.to_owned();
+    may_book(&ctx, &user, &mut change, &inventory).await?;
+    // The bulk route stores the carbon as it was sent, without working it out.
+    for entry in &new.entries {
+        add_embodied(&mut change, &inventory, entry, entry.carbon).await?;
+    }
+    created(change, &Booked { inventory_id: inventory, created: new.entries.len() })
+}
+
+pub struct EmbodiedChange {
+    quality: Option<String>,
+    element_ref: Option<Option<String>>,
+    element: Option<Option<String>>,
+    description: Option<String>,
+    quantity: Option<Num>,
+    unit: Option<String>,
+    factor: Option<Option<String>>,
+    factor_value: Option<Num>,
+    carbon: Option<Num>,
+    stage: Option<String>,
+    source: Option<String>,
+    confidence: Option<Option<String>>,
+    metadata: Option<Record>,
+}
+
+impl Input for EmbodiedChange {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            quality: filled(fields.get("data_quality", word(&QUALITIES))?)?,
+            element_ref: fields.get("element_ref", text(0, 255))?.sent(),
+            element: fields.get("element_id", id)?.sent(),
+            description: filled(fields.get("description", text(0, 10_000))?)?,
+            quantity: filled(fields.get("quantity", number)?)?,
+            unit: filled(fields.get("unit", text(0, 20))?)?,
+            factor: fields.get("factor_id", id)?.sent(),
+            factor_value: filled(fields.get("factor_value_used", number)?)?,
+            carbon: filled(fields.get("carbon_kg", number)?)?,
+            stage: filled(fields.get("stage", word(&STAGE_GROUPS))?)?,
+            source: filled(fields.get("source", word(&ENTRY_SOURCES))?)?,
+            confidence: fields.get("match_confidence", word(&CONFIDENCES))?.sent(),
+            metadata: filled(fields.get("metadata", record)?)?,
+        })
+    }
+}
+
+pub async fn update_embodied(
+    ctx: Ctx,
+    user: Principal,
+    sent: EmbodiedChange,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let id = held(&ctx, &user, &mut change, "entry_id", EMBODIED_HELD, "Embodied entry not found").await?;
+    let mut row: EmbodiedCarbonEntryResponse = stored(&mut change, EMBODIED_ROW, &id).await?;
+    let mut update = Update::new("oe_carbon_embodied_entry");
+    keep(&mut update, "data_quality", sent.quality, &mut row.data_quality, "");
+    keep_or_clear(&mut update, "element_ref", sent.element_ref, &mut row.element_ref, "");
+    keep_id(&mut update, "element_id", sent.element, &mut row.element_id);
+    keep(&mut update, "description", sent.description, &mut row.description, "");
+    keep_amount(&mut update, "quantity", sent.quantity, &mut row.quantity)?;
+    keep(&mut update, "unit", sent.unit, &mut row.unit, "");
+    keep_id(&mut update, "factor_id", sent.factor, &mut row.factor_id);
+    keep_amount(&mut update, "factor_value_used", sent.factor_value, &mut row.factor_value_used)?;
+    keep_amount(&mut update, "carbon_kg", sent.carbon, &mut row.carbon_kg)?;
+    keep(&mut update, "stage", sent.stage, &mut row.stage, "");
+    keep(&mut update, "source", sent.source, &mut row.source, "");
+    keep_or_clear(&mut update, "match_confidence", sent.confidence, &mut row.match_confidence, "");
+    keep_meta(&mut update, sent.metadata, &mut row.metadata);
+    answered(change, update, row, &id, |row| &mut row.updated_at).await
+}
+
+// Scope 1.
+
+pub struct NewScope1 {
+    quality: String,
+    inventory: String,
+    start: String,
+    end: String,
+    fuel: String,
+    litres: Num,
+    factor: Num,
+    total: Option<Num>,
+    source: String,
+    source_ref: Option<String>,
+    notes: Option<String>,
+    metadata: Record,
+}
+
+impl Input for NewScope1 {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            quality: fields.get("data_quality", word(&QUALITIES))?.or("calculated".into())?,
+            inventory: fields.get("inventory_id", id)?.required()?,
+            start: fields.get("period_start", date)?.required()?,
+            end: fields.get("period_end", date)?.required()?,
+            fuel: fields.get("fuel_type", word(&FUELS))?.or("diesel".into())?,
+            litres: fields.get("litres_or_m3", number)?.or(Num::ZERO)?,
+            factor: fields.get("emission_factor_kg_co2e_per_unit", number)?.or(Num::ZERO)?,
+            total: fields.get("total_co2e_kg", number)?.optional(),
+            source: fields.get("source", word(&FUEL_SOURCES))?.or("manual".into())?,
+            source_ref: fields.get("source_ref", id)?.optional(),
+            notes: fields.get("notes", anything)?.optional(),
+            metadata: fields.get("metadata", record)?.or(Record::new())?,
+        })
+    }
+}
+
+pub async fn create_scope1(ctx: Ctx, user: Principal, new: NewScope1, mut change: Change) -> Result<Written, Stop> {
+    may_book(&ctx, &user, &mut change, &new.inventory).await?;
+    let total = match new.total {
+        Some(total) => total,
+        None => product(new.litres, new.factor)?,
+    };
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_carbon_scope1_entry (id, created_at, updated_at, data_quality, inventory_id, period_start, \
+         period_end, fuel_type, litres_or_m3, emission_factor_kg_co2e_per_unit, total_co2e_kg, source, source_ref, \
+         notes, metadata) SELECT $1, t, t, $2, $3, $4::text::date, $5::text::date, $6, $7::text::numeric, \
+         $8::text::numeric, $9::text::numeric, $10, $11, $12, $13::text::json FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(&new.quality)
+    .bind(&new.inventory)
+    .bind(&new.start)
+    .bind(&new.end)
+    .bind(&new.fuel)
+    .bind(new.litres.to_string())
+    .bind(new.factor.to_string())
+    .bind(total.to_string())
+    .bind(&new.source)
+    .bind(&new.source_ref)
+    .bind(&new.notes)
+    .bind(dumped(&new.metadata))
+    .execute(change.db())
+    .await?;
+    let mut row: Scope1EntryResponse = stored(&mut change, SCOPE1_ROW, &id).await?;
+    row.litres_or_m3 = amounted(new.litres)?;
+    row.emission_factor_kg_co2e_per_unit = amounted(new.factor)?;
+    row.total_co2e_kg = amounted(total)?;
+    created(change, &row)
+}
+
+pub struct Scope1Change {
+    quality: Option<String>,
+    start: Option<String>,
+    end: Option<String>,
+    fuel: Option<String>,
+    litres: Option<Num>,
+    factor: Option<Num>,
+    total: Option<Num>,
+    source: Option<String>,
+    source_ref: Option<Option<String>>,
+    notes: Option<Option<String>>,
+    metadata: Option<Record>,
+}
+
+impl Input for Scope1Change {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            quality: filled(fields.get("data_quality", word(&QUALITIES))?)?,
+            start: filled(fields.get("period_start", date)?)?,
+            end: filled(fields.get("period_end", date)?)?,
+            fuel: filled(fields.get("fuel_type", word(&FUELS))?)?,
+            litres: filled(fields.get("litres_or_m3", number)?)?,
+            factor: filled(fields.get("emission_factor_kg_co2e_per_unit", number)?)?,
+            total: filled(fields.get("total_co2e_kg", number)?)?,
+            source: filled(fields.get("source", word(&FUEL_SOURCES))?)?,
+            source_ref: fields.get("source_ref", id)?.sent(),
+            notes: fields.get("notes", anything)?.sent(),
+            metadata: filled(fields.get("metadata", record)?)?,
+        })
+    }
+}
+
+pub async fn update_scope1(ctx: Ctx, user: Principal, sent: Scope1Change, mut change: Change) -> Result<Written, Stop> {
+    let id = held(&ctx, &user, &mut change, "entry_id", SCOPE1_HELD, "Scope-1 entry not found").await?;
+    let mut row: Scope1EntryResponse = stored(&mut change, SCOPE1_ROW, &id).await?;
+    let mut update = Update::new("oe_carbon_scope1_entry");
+    keep(&mut update, "data_quality", sent.quality, &mut row.data_quality, "");
+    keep(&mut update, "period_start", sent.start, &mut row.period_start, "::text::date");
+    keep(&mut update, "period_end", sent.end, &mut row.period_end, "::text::date");
+    keep(&mut update, "fuel_type", sent.fuel, &mut row.fuel_type, "");
+    keep_amount(&mut update, "litres_or_m3", sent.litres, &mut row.litres_or_m3)?;
+    keep_amount(
+        &mut update,
+        "emission_factor_kg_co2e_per_unit",
+        sent.factor,
+        &mut row.emission_factor_kg_co2e_per_unit,
+    )?;
+    keep_amount(&mut update, "total_co2e_kg", sent.total, &mut row.total_co2e_kg)?;
+    keep(&mut update, "source", sent.source, &mut row.source, "");
+    keep_id(&mut update, "source_ref", sent.source_ref, &mut row.source_ref);
+    keep_or_clear(&mut update, "notes", sent.notes, &mut row.notes, "");
+    keep_meta(&mut update, sent.metadata, &mut row.metadata);
+    answered(change, update, row, &id, |row| &mut row.updated_at).await
+}
+
+// Scope 2.
+
+pub struct NewScope2 {
+    quality: String,
+    inventory: String,
+    start: String,
+    end: String,
+    energy: String,
+    kwh: Num,
+    factor: Num,
+    method: String,
+    total: Option<Num>,
+    supplier: Option<String>,
+    notes: Option<String>,
+    metadata: Record,
+}
+
+impl Input for NewScope2 {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            quality: fields.get("data_quality", word(&QUALITIES))?.or("calculated".into())?,
+            inventory: fields.get("inventory_id", id)?.required()?,
+            start: fields.get("period_start", date)?.required()?,
+            end: fields.get("period_end", date)?.required()?,
+            energy: fields.get("energy_type", word(&ENERGIES))?.or("grid_electricity".into())?,
+            kwh: fields.get("kwh", number)?.or(Num::ZERO)?,
+            factor: fields.get("emission_factor_kg_co2e_per_kwh", number)?.or(Num::ZERO)?,
+            method: fields.get("market_or_location", word(&METHODS))?.or("location".into())?,
+            total: fields.get("total_co2e_kg", number)?.optional(),
+            supplier: fields.get("supplier_name", text(0, 255))?.optional(),
+            notes: fields.get("notes", anything)?.optional(),
+            metadata: fields.get("metadata", record)?.or(Record::new())?,
+        })
+    }
+}
+
+pub async fn create_scope2(ctx: Ctx, user: Principal, new: NewScope2, mut change: Change) -> Result<Written, Stop> {
+    may_book(&ctx, &user, &mut change, &new.inventory).await?;
+    let total = match new.total {
+        Some(total) => total,
+        None => product(new.kwh, new.factor)?,
+    };
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_carbon_scope2_entry (id, created_at, updated_at, data_quality, inventory_id, period_start, \
+         period_end, energy_type, kwh, emission_factor_kg_co2e_per_kwh, market_or_location, total_co2e_kg, \
+         supplier_name, notes, metadata) SELECT $1, t, t, $2, $3, $4::text::date, $5::text::date, $6, \
+         $7::text::numeric, $8::text::numeric, $9, $10::text::numeric, $11, $12, $13::text::json \
+         FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(&new.quality)
+    .bind(&new.inventory)
+    .bind(&new.start)
+    .bind(&new.end)
+    .bind(&new.energy)
+    .bind(new.kwh.to_string())
+    .bind(new.factor.to_string())
+    .bind(&new.method)
+    .bind(total.to_string())
+    .bind(&new.supplier)
+    .bind(&new.notes)
+    .bind(dumped(&new.metadata))
+    .execute(change.db())
+    .await?;
+    let mut row: Scope2EntryResponse = stored(&mut change, SCOPE2_ROW, &id).await?;
+    row.kwh = amounted(new.kwh)?;
+    row.emission_factor_kg_co2e_per_kwh = amounted(new.factor)?;
+    row.total_co2e_kg = amounted(total)?;
+    created(change, &row)
+}
+
+pub struct Scope2Change {
+    quality: Option<String>,
+    start: Option<String>,
+    end: Option<String>,
+    energy: Option<String>,
+    kwh: Option<Num>,
+    factor: Option<Num>,
+    method: Option<String>,
+    total: Option<Num>,
+    supplier: Option<Option<String>>,
+    notes: Option<Option<String>>,
+    metadata: Option<Record>,
+}
+
+impl Input for Scope2Change {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            quality: filled(fields.get("data_quality", word(&QUALITIES))?)?,
+            start: filled(fields.get("period_start", date)?)?,
+            end: filled(fields.get("period_end", date)?)?,
+            energy: filled(fields.get("energy_type", word(&ENERGIES))?)?,
+            kwh: filled(fields.get("kwh", number)?)?,
+            factor: filled(fields.get("emission_factor_kg_co2e_per_kwh", number)?)?,
+            method: filled(fields.get("market_or_location", word(&METHODS))?)?,
+            total: filled(fields.get("total_co2e_kg", number)?)?,
+            supplier: fields.get("supplier_name", text(0, 255))?.sent(),
+            notes: fields.get("notes", anything)?.sent(),
+            metadata: filled(fields.get("metadata", record)?)?,
+        })
+    }
+}
+
+pub async fn update_scope2(ctx: Ctx, user: Principal, sent: Scope2Change, mut change: Change) -> Result<Written, Stop> {
+    let id = held(&ctx, &user, &mut change, "entry_id", SCOPE2_HELD, "Scope-2 entry not found").await?;
+    let mut row: Scope2EntryResponse = stored(&mut change, SCOPE2_ROW, &id).await?;
+    let mut update = Update::new("oe_carbon_scope2_entry");
+    keep(&mut update, "data_quality", sent.quality, &mut row.data_quality, "");
+    keep(&mut update, "period_start", sent.start, &mut row.period_start, "::text::date");
+    keep(&mut update, "period_end", sent.end, &mut row.period_end, "::text::date");
+    keep(&mut update, "energy_type", sent.energy, &mut row.energy_type, "");
+    keep_amount(&mut update, "kwh", sent.kwh, &mut row.kwh)?;
+    keep_amount(
+        &mut update,
+        "emission_factor_kg_co2e_per_kwh",
+        sent.factor,
+        &mut row.emission_factor_kg_co2e_per_kwh,
+    )?;
+    keep(&mut update, "market_or_location", sent.method, &mut row.market_or_location, "");
+    keep_amount(&mut update, "total_co2e_kg", sent.total, &mut row.total_co2e_kg)?;
+    keep_or_clear(&mut update, "supplier_name", sent.supplier, &mut row.supplier_name, "");
+    keep_or_clear(&mut update, "notes", sent.notes, &mut row.notes, "");
+    keep_meta(&mut update, sent.metadata, &mut row.metadata);
+    answered(change, update, row, &id, |row| &mut row.updated_at).await
+}
+
+pub async fn delete_scope2(ctx: Ctx, user: Principal, change: Change) -> Result<Written, Stop> {
+    let sql = "DELETE FROM oe_carbon_scope2_entry WHERE id = $1";
+    delete_entry(ctx, user, change, SCOPE2_HELD, "Scope-2 entry not found", sql).await
+}
+
+// Scope 3.
+
+pub struct NewScope3 {
+    quality: String,
+    inventory: String,
+    start: String,
+    end: String,
+    category: String,
+    description: String,
+    activity: Num,
+    unit: String,
+    factor: Num,
+    total: Option<Num>,
+    metadata: Record,
+}
+
+impl Input for NewScope3 {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            quality: fields.get("data_quality", word(&QUALITIES))?.or("calculated".into())?,
+            inventory: fields.get("inventory_id", id)?.required()?,
+            start: fields.get("period_start", date)?.required()?,
+            end: fields.get("period_end", date)?.required()?,
+            category: fields.get("category", word(&CATEGORIES))?.or("transport_upstream".into())?,
+            description: fields.get("description", text(0, 10_000))?.or(String::new())?,
+            activity: fields.get("activity_data", number)?.or(Num::ZERO)?,
+            unit: fields.get("activity_unit", text(0, 40))?.or("tkm".into())?,
+            factor: fields.get("emission_factor", number)?.or(Num::ZERO)?,
+            total: fields.get("total_co2e_kg", number)?.optional(),
+            metadata: fields.get("metadata", record)?.or(Record::new())?,
+        })
+    }
+}
+
+pub async fn create_scope3(ctx: Ctx, user: Principal, new: NewScope3, mut change: Change) -> Result<Written, Stop> {
+    may_book(&ctx, &user, &mut change, &new.inventory).await?;
+    let total = match new.total {
+        Some(total) => total,
+        None => new.activity.times(new.factor)?,
+    };
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_carbon_scope3_entry (id, created_at, updated_at, data_quality, inventory_id, period_start, \
+         period_end, category, description, activity_data, activity_unit, emission_factor, total_co2e_kg, metadata) \
+         SELECT $1, t, t, $2, $3, $4::text::date, $5::text::date, $6, $7, $8::text::numeric, $9, \
+         $10::text::numeric, $11::text::numeric, $12::text::json FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(&new.quality)
+    .bind(&new.inventory)
+    .bind(&new.start)
+    .bind(&new.end)
+    .bind(&new.category)
+    .bind(&new.description)
+    .bind(new.activity.to_string())
+    .bind(&new.unit)
+    .bind(new.factor.to_string())
+    .bind(total.to_string())
+    .bind(dumped(&new.metadata))
+    .execute(change.db())
+    .await?;
+    let mut row: Scope3EntryResponse = stored(&mut change, SCOPE3_ROW, &id).await?;
+    row.activity_data = amounted(new.activity)?;
+    row.emission_factor = amounted(new.factor)?;
+    row.total_co2e_kg = amounted(total)?;
+    created(change, &row)
+}
+
+pub struct Scope3Change {
+    quality: Option<String>,
+    start: Option<String>,
+    end: Option<String>,
+    category: Option<String>,
+    description: Option<String>,
+    activity: Option<Num>,
+    unit: Option<String>,
+    factor: Option<Num>,
+    total: Option<Num>,
+    metadata: Option<Record>,
+}
+
+impl Input for Scope3Change {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            quality: filled(fields.get("data_quality", word(&QUALITIES))?)?,
+            start: filled(fields.get("period_start", date)?)?,
+            end: filled(fields.get("period_end", date)?)?,
+            category: filled(fields.get("category", word(&CATEGORIES))?)?,
+            description: filled(fields.get("description", text(0, 10_000))?)?,
+            activity: filled(fields.get("activity_data", number)?)?,
+            unit: filled(fields.get("activity_unit", text(0, 40))?)?,
+            factor: filled(fields.get("emission_factor", number)?)?,
+            total: filled(fields.get("total_co2e_kg", number)?)?,
+            metadata: filled(fields.get("metadata", record)?)?,
+        })
+    }
+}
+
+pub async fn update_scope3(ctx: Ctx, user: Principal, sent: Scope3Change, mut change: Change) -> Result<Written, Stop> {
+    let id = held(&ctx, &user, &mut change, "entry_id", SCOPE3_HELD, "Scope-3 entry not found").await?;
+    let mut row: Scope3EntryResponse = stored(&mut change, SCOPE3_ROW, &id).await?;
+    let mut update = Update::new("oe_carbon_scope3_entry");
+    keep(&mut update, "data_quality", sent.quality, &mut row.data_quality, "");
+    keep(&mut update, "period_start", sent.start, &mut row.period_start, "::text::date");
+    keep(&mut update, "period_end", sent.end, &mut row.period_end, "::text::date");
+    keep(&mut update, "category", sent.category, &mut row.category, "");
+    keep(&mut update, "description", sent.description, &mut row.description, "");
+    keep_amount(&mut update, "activity_data", sent.activity, &mut row.activity_data)?;
+    keep(&mut update, "activity_unit", sent.unit, &mut row.activity_unit, "");
+    keep_amount(&mut update, "emission_factor", sent.factor, &mut row.emission_factor)?;
+    keep_amount(&mut update, "total_co2e_kg", sent.total, &mut row.total_co2e_kg)?;
+    keep_meta(&mut update, sent.metadata, &mut row.metadata);
+    answered(change, update, row, &id, |row| &mut row.updated_at).await
+}
+
+pub async fn delete_scope3(ctx: Ctx, user: Principal, change: Change) -> Result<Written, Stop> {
+    let sql = "DELETE FROM oe_carbon_scope3_entry WHERE id = $1";
+    delete_entry(ctx, user, change, SCOPE3_HELD, "Scope-3 entry not found", sql).await
+}
+
+// Confirmation of what was suggested.
+
+pub async fn confirm_operational_carbon(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let missing = "Operational-carbon entry not found";
+    let id = held(&ctx, &user, &mut change, "entry_id", OPERATIONAL_HELD, missing).await?;
+    let mut update = Update::new("oe_carbon_operational_entry");
+    update.put("status", "confirmed", "");
+    update.run(&id, change.db()).await?;
+    let row: OperationalCarbonEntryResponse = stored(&mut change, OPERATIONAL_ROW, &id).await?;
+    let reply = Reply::json(&row)?;
+    Ok(done(change, reply))
+}
+
+pub async fn confirm_life_cycle_cost(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let missing = "Life-cycle cost entry not found";
+    let id = held(&ctx, &user, &mut change, "entry_id", LIFE_CYCLE_HELD, missing).await?;
+    let mut update = Update::new("oe_carbon_lcc_entry");
+    update.put("status", "confirmed", "");
+    update.run(&id, change.db()).await?;
+    let row: LifeCycleCostEntryResponse = stored(&mut change, LIFE_CYCLE_ROW, &id).await?;
+    let reply = Reply::json(&row)?;
+    Ok(done(change, reply))
+}
+
+// The company's own activities.
+
+/// `Decimal = Field(ge=0)`: any number of digits, as it was sent.
+fn not_negative(value: &Value) -> Option<Num> {
+    amount(value).filter(|number| !number.is_negative())
+}
+
+fn share(value: &Value) -> Option<Num> {
+    not_negative(value).filter(|number| number.compare(Num::HUNDRED).is_ok_and(std::cmp::Ordering::is_le))
+}
+
+/// `^(20\d{2}-(0[1-9]|1[0-2]))?$`, what it does not take goes to Python.
+fn period(value: &Value) -> Option<String> {
+    let text = value.as_str()?;
+    let shaped = |b: &[u8]| {
+        b.len() == 7
+            && b.starts_with(b"20")
+            && b[2].is_ascii_digit()
+            && b[3].is_ascii_digit()
+            && b[4] == b'-'
+            && ((b[5] == b'0' && (b'1'..=b'9').contains(&b[6])) || (b[5] == b'1' && (b'0'..=b'2').contains(&b[6])))
+    };
+    (text.is_empty() || shaped(text.as_bytes())).then(|| text.to_owned())
+}
+
+pub struct NewActivity {
+    year: i32,
+    scope: i32,
+    category3: Option<i32>,
+    category: String,
+    description: String,
+    amount: Num,
+    unit: String,
+    factor: Num,
+    factor_source: String,
+    energy: Num,
+    renewable: Num,
+    market: Option<Num>,
+    quality: String,
+    project: Option<String>,
+    carrier: String,
+    period: String,
+}
+
+impl Input for NewActivity {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let small = |least, most| move |value: &Value| whole(least, most)(value).and_then(|n| i32::try_from(n).ok());
+        Ok(Self {
+            year: fields.get("reporting_year", year)?.required()?,
+            scope: fields.get("scope", small(1, 3))?.required()?,
+            category3: fields.get("scope3_category", small(1, 15))?.optional(),
+            category: fields.get("category", text(0, 40))?.or("office".into())?,
+            description: fields.get("description", text(0, 2000))?.or(String::new())?,
+            amount: fields.get("activity_amount", not_negative)?.required()?,
+            unit: fields.get("activity_unit", text(0, 20))?.or("kWh".into())?,
+            factor: fields.get("emission_factor", not_negative)?.required()?,
+            factor_source: fields.get("factor_source", text(0, 255))?.or(String::new())?,
+            energy: fields.get("energy_kwh", not_negative)?.or(Num::ZERO)?,
+            renewable: fields.get("renewable_share_pct", share)?.or(Num::ZERO)?,
+            market: fields.get("market_based_co2e_kg", not_negative)?.optional(),
+            quality: fields.get("data_quality", word(&QUALITIES))?.or("calculated".into())?,
+            project: fields.get("project_id", id)?.optional(),
+            carrier: fields.get("carrier", text(0, 24))?.or(String::new())?,
+            period: fields.get("period", period)?.or(String::new())?,
+        })
+    }
+}
+
+pub async fn create_activity(ctx: Ctx, user: Principal, new: NewActivity, mut change: Change) -> Result<Written, Stop> {
+    if let Some(project) = &new.project {
+        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    }
+    if !new.carrier.is_empty() {
+        // Python holds the list of carriers and words the refusal of any other.
+        return Err(Stop::Forward("an activity of a named energy carrier"));
+    }
+    let co2e = new.amount.times(new.factor)?;
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_carbon_company_activity (id, created_at, updated_at, reporting_year, scope, \
+         scope3_category, category, description, activity_amount, activity_unit, emission_factor, factor_source, \
+         co2e_kg, energy_kwh, renewable_share_pct, market_based_co2e_kg, data_quality, source_module, project_id, \
+         carrier, period, status, document_ref, created_by) SELECT $1, t, t, $2, $3, $4, $5, $6, $7::text::numeric, \
+         $8, $9::text::numeric, $10, $11::text::numeric, $12::text::numeric, $13::text::numeric, \
+         $14::text::numeric, $15, 'manual', $16, '', $17, 'confirmed', '', $18 FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(new.year)
+    .bind(new.scope)
+    .bind(new.category3)
+    .bind(&new.category)
+    .bind(&new.description)
+    .bind(new.amount.to_string())
+    .bind(&new.unit)
+    .bind(new.factor.to_string())
+    .bind(&new.factor_source)
+    .bind(co2e.to_string())
+    .bind(new.energy.to_string())
+    .bind(new.renewable.to_string())
+    .bind(new.market.map(|number| number.to_string()))
+    .bind(&new.quality)
+    .bind(&new.project)
+    .bind(&new.period)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    let mut row: ActivityOut = stored(&mut change, ACTIVITY_ROW, &id).await?;
+    row.activity_amount = amounted(new.amount)?;
+    row.emission_factor = amounted(new.factor)?;
+    row.energy_kwh = amounted(new.energy)?;
+    row.renewable_share_pct = amounted(new.renewable)?;
+    row.market_based_co2e_kg = new.market.map(amounted).transpose()?;
+    row.co2e_kg = amounted(co2e)?;
+    created(change, &row)
+}

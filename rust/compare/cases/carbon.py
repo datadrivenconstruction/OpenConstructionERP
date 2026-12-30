@@ -130,6 +130,8 @@ async def records(world: World) -> None:
         entry = {"id": id, "inventory_id": id, "metadata": "{}"}
         await world.fill("oe_carbon_embodied_entry", stage="a1a3", source="manual", unit="kg", **entry)
         await world.fill("oe_carbon_scope1_entry", fuel_type="diesel", source="manual", **entry)
+        await world.fill("oe_carbon_scope2_entry", energy_type="grid_electricity", **entry)
+        await world.fill("oe_carbon_scope3_entry", category="waste", **entry)
         await world.fill("oe_carbon_operational_entry", stage="b6", status="draft", **entry)
         await world.fill("oe_carbon_lcc_entry", currency="EUR", status="draft", **entry)
     await world.add(
@@ -354,11 +356,14 @@ ONE_REPORT = ALL_REPORTS + "/{report_id}"
 ENTRY_ROOTS = (
     ("embodied", "oe_carbon_embodied_entry"),
     ("scope1", "oe_carbon_scope1_entry"),
+    ("scope2", "oe_carbon_scope2_entry"),
+    ("scope3", "oe_carbon_scope3_entry"),
     ("operational-carbon", "oe_carbon_operational_entry"),
     ("life-cycle-cost", "oe_carbon_lcc_entry"),
 )
 ONE_ACTIVITY = ACTIVITIES + "/{activity_id}"
 
+_PERIOD = {"inventory_id": "{inventory_id}", "period_start": "2026-01-01", "period_end": "2026-03-31"}
 _NEW_EPD = {"epd_id": "NEW-1", "material_class": "steel", "product_name": "Stahl"}
 _NEW_TARGET = {"project_id": "{project_id}"}
 _NEW_REPORT = {"project_id": "{project_id}", "period_start": "2026-01-01", "period_end": "2026-12-31"}
@@ -374,10 +379,26 @@ BODY = {
     f"PATCH {ONE_TARGET}": {"name": "neu"},
     f"POST {ALL_REPORTS}": _NEW_REPORT,
     f"PATCH {ONE_REPORT}": {"narrative": "neu"},
+    f"POST {ONE_INVENTORY}/embodied": {"inventory_id": "{inventory_id}"},
+    f"POST {ONE_INVENTORY}/embodied/bulk": {"entries": []},
+    f"PATCH {ROOT}embodied/{{entry_id}}": {"description": "neu"},
+    f"POST {ROOT}scope1": _PERIOD,
+    f"POST {ROOT}scope2": _PERIOD,
+    f"POST {ROOT}scope3": _PERIOD,
+    f"PATCH {ROOT}scope1/{{entry_id}}": {"data_quality": "measured"},
+    f"PATCH {ROOT}scope2/{{entry_id}}": {"data_quality": "measured"},
+    f"PATCH {ROOT}scope3/{{entry_id}}": {"data_quality": "measured"},
+    f"POST {ACTIVITIES}": {"reporting_year": 2030, "scope": 1, "activity_amount": "1", "emission_factor": "2"},
 }
+CONFIRMED = ("operational-carbon", "life-cycle-cost")
 RECORDS = {
     **{f"{method} {path}": True for path in (ONE_INVENTORY, ONE_TARGET, ONE_REPORT) for method in ("PATCH", "DELETE")},
     **{f"DELETE {ROOT}{root}/{{entry_id}}": True for root, _ in ENTRY_ROOTS},
+    **{f"PATCH {ROOT}{root}/{{entry_id}}": True for root in ("embodied", "scope1", "scope2", "scope3")},
+    **{f"POST {ROOT}{root}": True for root in ("scope1", "scope2", "scope3")},
+    **{f"POST {ROOT}{root}/{{entry_id}}/confirm": True for root in CONFIRMED},
+    f"POST {ONE_INVENTORY}/embodied": True,
+    f"POST {ONE_INVENTORY}/embodied/bulk": True,
 }
 BASE |= {
     f"PATCH {ONE_FACTOR}": f"{FACTORS}/{FACTOR}",
@@ -798,9 +819,217 @@ WRITES = [
     delete("activity: an administrator", f"{ACTIVITIES}/{ANNS_ACTIVITY}", "oe_carbon_company_activity", who="admin"),
 ]
 
+# Booking and changing the entries of an inventory.
+
+_SCOPE = {"inventory_id": RECORD["shared"], "period_start": "2026-01-01", "period_end": "2026-03-31"}
+_META = {"b": "neu", "c": [1, 2.5]}
+_ENTRY = {
+    "inventory_id": RECORD["shared"],
+    "data_quality": "measured",
+    "element_ref": " boq:1 ",
+    "element_id": "ca4b0000-0000-4000-8000-000000000060",
+    "description": "Wand Ü",
+    "quantity": "2.50",
+    "unit": "m3",
+    "factor_value_used": "4",
+    "carbon_kg": "7.1234567",
+    "stage": "a4",
+    "source": "boq_derived",
+    "match_confidence": "high",
+    "metadata": _META,
+}
+_BOOKED = f"{INVENTORIES}/{RECORD['shared']}/embodied"
+
+
+def booked(name: str, path: str, body: dict[str, Any], table: str, full: dict[str, Any]) -> list[Case]:
+    """What the booking of an entry is asked. `full` names every field."""
+    return [
+        post(f"{name}: every field", path, full, table),
+        post(f"{name}: defaults", path, body, table),
+        post(f"{name}: twice", path, body, table, again=201, leaves={f"INSERT {table}": 2}),
+        post(f"{name}: at once", path, body, table, together=3, leaves={f"INSERT {table}": 3}),
+        post(f"{name}: no such inventory", path, {**body, "inventory_id": UNKNOWN}, table, 404),
+        post(f"{name}: from outside", path, body, table, 404, who="stranger"),
+        post(f"{name}: without the right", path, body, table, 403, who="nobody"),
+        post(f"{name}: a bad quality", path, {**body, "data_quality": "x"}, table, 422, by="python"),
+    ]
+
+
+_FUEL = {
+    **_SCOPE,
+    "data_quality": "estimated",
+    "fuel_type": "lpg",
+    "litres_or_m3": "12.50",
+    "emission_factor_kg_co2e_per_unit": "1.5130",
+    "source": "fuel_log",
+    "source_ref": "ca4b0000-0000-4000-8000-000000000061",
+    "notes": " Tank 1 ",
+    "metadata": _META,
+}
+_POWER = {
+    **_SCOPE,
+    "energy_type": "cooling",
+    "kwh": "1000.0",
+    "emission_factor_kg_co2e_per_kwh": "0.380",
+    "market_or_location": "market",
+    "supplier_name": "Stadtwerke",
+    "notes": "n",
+    "metadata": _META,
+}
+_OTHER = {
+    **_SCOPE,
+    "category": "waste",
+    "description": "Schutt",
+    "activity_data": "3.5",
+    "activity_unit": "t",
+    "emission_factor": "-0.25",
+    "total_co2e_kg": "9",
+    "metadata": _META,
+}
+_ACTIVITY = {
+    "reporting_year": 2030,
+    "scope": 3,
+    "scope3_category": 6,
+    "category": "travel",
+    "description": "Fahrt Ü",
+    "activity_amount": "120.50",
+    "activity_unit": "km",
+    "emission_factor": "0.171",
+    "factor_source": "DEFRA",
+    "energy_kwh": "1",
+    "renewable_share_pct": "12.5",
+    "market_based_co2e_kg": "3",
+    "data_quality": "estimated",
+    "project_id": "{shared}",
+    "period": "2030-02",
+}
+_PLAIN = {"reporting_year": 2030, "scope": 1, "activity_amount": "1", "emission_factor": "2"}
+_ACTIVE = "oe_carbon_company_activity"
+_EMBODIED = "oe_carbon_embodied_entry"
+
+
+def entry_path(root: str, project: str = "shared") -> str:
+    return f"{ROOT}{root}/{RECORD[project]}"
+
+
+ENTRY_WRITES = [
+    *booked("embodied", _BOOKED, {"inventory_id": RECORD["shared"]}, _EMBODIED, _ENTRY),
+    post(
+        "embodied: the carbon worked out",
+        _BOOKED,
+        {"inventory_id": RECORD["shared"], "quantity": "2.5", "factor_value_used": "4.00", "carbon_kg": "0.00"},
+        _EMBODIED,
+    ),
+    post("embodied: the path wins", _BOOKED, {"inventory_id": UNKNOWN}, _EMBODIED),
+    post(
+        "embodied: many at once",
+        _BOOKED + "/bulk",
+        {"entries": [_ENTRY, {"inventory_id": UNKNOWN, "quantity": 2, "factor_value_used": 3}]},
+        _EMBODIED,
+        leaves={f"INSERT {_EMBODIED}": 2},
+    ),
+    post("embodied: a list of none", _BOOKED + "/bulk", {}, _EMBODIED, leaves={}),
+    post(
+        "embodied: many, one bad",
+        _BOOKED + "/bulk",
+        {"entries": [_ENTRY, {"inventory_id": UNKNOWN, "stage": "x"}]},
+        _EMBODIED,
+        422,
+        by="python",
+    ),
+    post("embodied: many, from outside", _BOOKED + "/bulk", {"entries": [_ENTRY]}, _EMBODIED, 404, who="stranger"),
+    *booked("scope1", ROOT + "scope1", _SCOPE, "oe_carbon_scope1_entry", _FUEL),
+    *booked("scope2", ROOT + "scope2", _SCOPE, "oe_carbon_scope2_entry", _POWER),
+    *booked("scope3", ROOT + "scope3", _SCOPE, "oe_carbon_scope3_entry", _OTHER),
+    post(
+        "scope1: a negative amount",
+        ROOT + "scope1",
+        {**_SCOPE, "litres_or_m3": "-1"},
+        "oe_carbon_scope1_entry",
+        400,
+        by="python",
+    ),
+    post("scope2: a negative factor", ROOT + "scope2", {**_SCOPE, "emission_factor_kg_co2e_per_kwh": -1},
+         "oe_carbon_scope2_entry", 400, by="python"),
+    post(
+        "scope3: a negative product",
+        ROOT + "scope3",
+        {**_SCOPE, "activity_data": "-2.0", "emission_factor": "3.5"},
+        "oe_carbon_scope3_entry",
+    ),
+    *altered(
+        ROOT + "embodied",
+        RECORD["shared"],
+        _EMBODIED,
+        {key: value for key, value in _ENTRY.items() if key != "inventory_id"},
+        {"element_ref": None, "element_id": None, "factor_id": None, "match_confidence": None},
+        {"stage": "x"},
+        {"quantity": None},
+    ),
+    *altered(
+        ROOT + "scope1",
+        RECORD["shared"],
+        "oe_carbon_scope1_entry",
+        {key: value for key, value in _FUEL.items() if key != "inventory_id"} | {"total_co2e_kg": "5"},
+        {"source_ref": None, "notes": None},
+        {"fuel_type": "x"},
+        {"total_co2e_kg": None},
+    ),
+    *altered(
+        ROOT + "scope2",
+        RECORD["shared"],
+        "oe_carbon_scope2_entry",
+        {key: value for key, value in _POWER.items() if key != "inventory_id"} | {"total_co2e_kg": "5"},
+        {"supplier_name": None, "notes": None},
+        {"energy_type": "x"},
+        {"kwh": None},
+    ),
+    *altered(
+        ROOT + "scope3",
+        RECORD["shared"],
+        "oe_carbon_scope3_entry",
+        {key: value for key, value in _OTHER.items() if key != "inventory_id"},
+        {},
+        {"category": "x"},
+        {"activity_data": None},
+    ),
+    *(
+        patch(f"{root}: of someone else", entry_path(root), {}, f"oe_carbon_{root}_entry", 404, who="stranger")
+        for root in ("embodied", "scope1", "scope2", "scope3")
+    ),
+    *(
+        case
+        for root, table in (("operational-carbon", "oe_carbon_operational_entry"), ("life-cycle-cost", "oe_carbon_lcc_entry"))
+        for case in (
+            post(f"{root}: confirmed", entry_path(root) + "/confirm", {}, table, 200, leaves={f"UPDATE {table}": 1}),
+            post(
+                f"{root}: confirmed twice",
+                entry_path(root) + "/confirm",
+                {},
+                table,
+                200,
+                again=200,
+                leaves={f"UPDATE {table}": 2},
+            ),
+            post(f"{root}: confirm unknown", f"{ROOT}{root}/{UNKNOWN}/confirm", {}, table, 404),
+            post(f"{root}: confirm of someone else", entry_path(root) + "/confirm", {}, table, 404, who="stranger"),
+        )
+    ),
+    post("activity: every field", ACTIVITIES, _ACTIVITY, _ACTIVE),
+    post("activity: defaults", ACTIVITIES, _PLAIN, _ACTIVE),
+    post("activity: twice", ACTIVITIES, _PLAIN, _ACTIVE, again=201, leaves={f"INSERT {_ACTIVE}": 2}),
+    post("activity: at once", ACTIVITIES, _PLAIN, _ACTIVE, together=3, leaves={f"INSERT {_ACTIVE}": 3}),
+    post("activity: a site from outside", ACTIVITIES, {**_PLAIN, "project_id": "{foreign}"}, _ACTIVE, 404),
+    post("activity: a carrier", ACTIVITIES, {**_PLAIN, "carrier": "diesel"}, _ACTIVE, by="python"),
+    post("activity: a negative amount", ACTIVITIES, {**_PLAIN, "activity_amount": -1}, _ACTIVE, 422, by="python"),
+    post("activity: a bad month", ACTIVITIES, {**_PLAIN, "period": "2030-13"}, _ACTIVE, 422, by="python"),
+    post("activity: without the right", ACTIVITIES, _PLAIN, _ACTIVE, 403, who="nobody"),
+]
+
 CASES = [
     *COMPUTED,
     *WRITES,
+    *ENTRY_WRITES,
     *(of_the_inventory(case) for case in WRITTEN if not case.path.endswith(ODD)),
     *(Case(f"stage left to Python: {query}", f"{EMBODIED}?{query}", expect=400, by="python") for query in ODD),
     Case("stage in capitals", EMBODIED + "?stage=A4", by="python"),

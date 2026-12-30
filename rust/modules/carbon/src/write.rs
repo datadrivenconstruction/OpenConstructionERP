@@ -18,6 +18,9 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::{FromRow, postgres::PgRow};
 
+mod entries;
+pub use entries::*;
+
 use crate::{
     FACTOR, INVENTORY,
     generated::{CarbonInventoryResponse, CarbonTargetResponse, MaterialCarbonFactorResponse, carbon_target_response},
