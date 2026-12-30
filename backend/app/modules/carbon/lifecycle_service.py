@@ -916,7 +916,7 @@ class CarbonLifecycleService:
         return rep
 
     async def list_company_reports(self, user_id: str | None, admin: bool) -> list[CarbonCompanyReport]:
-        stmt = select(CarbonCompanyReport).order_by(CarbonCompanyReport.reporting_year.desc())
+        stmt = select(CarbonCompanyReport).order_by(CarbonCompanyReport.reporting_year.desc(), CarbonCompanyReport.id)
         if not admin:
             stmt = stmt.where(CarbonCompanyReport.created_by == user_id)
         return list((await self.session.execute(stmt)).scalars())
