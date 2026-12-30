@@ -1154,7 +1154,7 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
     cases, roles = standard_cases(path, route["anonymous"]), role_cases(path, route["permission"])
     if route["method"] != "GET":
         cases = [case for case in cases if not permissions or case.name in ESSENTIAL]
-        cases += write_cases(path, route["body"])
+        cases += write_cases(path, route["body"], isinstance(route.get("example"), list))
         if route["permission"] in permissions:
             roles = [case for case in roles if case.who in ("viewer", "admin", "nobody")]
         permissions.add(route["permission"])
