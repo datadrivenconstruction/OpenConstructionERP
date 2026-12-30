@@ -3,12 +3,10 @@
 use std::collections::{HashMap, HashSet};
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Rule, Stop, ask,
-    json::truthy,
-    moment,
+    Ctx, Outcome, Principal, Reply, Rule, Stop, ask, moment,
     num::Num,
     projects,
-    stored::{Id, Stored, failed},
+    stored::{Id, failed},
     text,
 };
 use serde::Serialize;
@@ -357,14 +355,17 @@ pub(crate) async fn kpis(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&figures)
 }
 
+/// A column read as JSON.
+type Column<T> = oe_core::stored::Stored<T>;
+
 const PROFILES: &str = include_str!("../../../../backend/app/core/country_data/estimate_archive.json");
 
 /// The standard form a contract names: in its metadata, its terms or its template, in this order.
-fn form(values: [Option<Stored<Value>>; 2], template: Option<String>) -> Result<String, Stop> {
+fn form(values: [Option<Column<Value>>; 2], template: Option<String>) -> Result<String, Stop> {
     for value in values.into_iter().flatten() {
         match value.0 {
             Value::String(name) if !name.is_empty() => return Ok(name.to_lowercase()),
-            other if truthy(&other) => return Err(Stop::Forward("a standard form that is no text")),
+            other if oe_core::json::truthy(&other) => return Err(Stop::Forward("a standard form that is no text")),
             _ => {}
         }
     }
@@ -376,7 +377,7 @@ fn form(values: [Option<Stored<Value>>; 2], template: Option<String>) -> Result<
 pub(crate) async fn policy(ctx: Ctx, user: Principal) -> Outcome {
     let project = ask::id(&ctx, "project_id")?.ok_or(Stop::Forward("a project is required"))?;
     projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
-    let contract: Option<(Option<Stored<Value>>, Option<Stored<Value>>, Option<String>)> = sqlx::query_as(
+    let contract: Option<(Option<Column<Value>>, Option<Column<Value>>, Option<String>)> = sqlx::query_as(
         "SELECT (metadata::jsonb -> 'standard_form')::text, (terms::jsonb -> 'standard_form')::text, \
          template_code::text FROM oe_contracts_contract WHERE project_id = $1 AND counterparty_type = 'client' \
          ORDER BY (status IN ('active', 'signed', 'executed', 'in_progress', 'awarded')) DESC, \
