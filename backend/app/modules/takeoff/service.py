@@ -1303,6 +1303,75 @@ def _run_pdf_worker(
     )
 
 
+def _parse_drawing_records(stdout: bytes) -> tuple[dict[int, list], list[int]] | None:
+    """Turn the worker's lines into ``(tables by page, pages not read)``; ``None`` if it said nothing."""
+    drawing_pages: list[int] | None = None
+    tables: dict[int, list] = {}
+    for line in stdout.splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue  # the line being written when the process was stopped
+        if "drawing_pages" in record:
+            drawing_pages = record["drawing_pages"]
+        elif "page" in record:
+            tables[record["page"]] = record["tables"]
+    if drawing_pages is None:
+        return None
+    return tables, [n for n in drawing_pages if n not in tables]
+
+
+def _run_drawing_tables(pdf_path: Path, max_pages: int, timeout_s: float) -> bytes:
+    """Run the on-demand table reader and return whatever it managed to print."""
+    if _use_in_process_pdf_parser():
+        from app.modules.takeoff import pdf_extract_worker
+
+        records = pdf_extract_worker.iter_drawing_tables(str(pdf_path), max_pages)
+        return "\n".join(json.dumps(r) for r in records).encode()
+    try:
+        proc = subprocess.run(
+            [*_pdf_worker_command(pdf_path, max_pages), "drawing-tables"],
+            capture_output=True,
+            timeout=timeout_s,
+            cwd=str(_backend_root()),
+            env=_pdf_worker_env(),
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        return exc.stdout or b""
+    return proc.stdout or b""
+
+
+#: One on-demand drawing read at a time: each child may use up to the parser's memory cap.
+_DRAWING_TABLES_LOCK = asyncio.Semaphore(1)
+
+
+async def _read_drawing_tables(doc: Any) -> tuple[dict[int, list], list[int]]:
+    """Tables of the sheets the upload skipped, and the sheets that still could not be read."""
+    from app.core.storage import is_within_safe_root
+
+    doc_id, stored = getattr(doc, "id", None), getattr(doc, "file_path", None)
+    path = _find_existing_takeoff_pdf(str(doc_id)) if doc_id else None
+    if path is None and stored and Path(stored).is_file():
+        path = Path(stored).resolve()
+    result = None
+    if path is not None and is_within_safe_root(path) and not path.is_symlink():
+        from app.modules.takeoff import pdf_extract_worker
+
+        try:
+            async with _DRAWING_TABLES_LOCK:
+                stdout = await asyncio.to_thread(
+                    _run_drawing_tables, path, _parse_max_pages(), pdf_extract_worker.ON_DEMAND_BUDGET_S + 30
+                )
+            result = _parse_drawing_records(stdout)
+        except Exception:
+            logger.warning("takeoff.extract_tables could not read the drawing sheets", exc_info=True)
+    if result is None:
+        # Nothing is known about the file, so no sheet without a stored table counts as checked.
+        return {}, [p["page"] for p in doc.page_data or [] if not p.get("tables")]
+    return result
+
+
 def _use_in_process_pdf_parser() -> bool:
     """Whether to parse PDFs in-process instead of via a child interpreter.
 
@@ -2362,8 +2431,9 @@ class TakeoffService:
 
         elements = []
         idx = 0
+        drawing_tables, unread_pages = await _read_drawing_tables(doc) if doc.page_data else ({}, [])
         for page in doc.page_data or []:
-            for table in page.get("tables", []):
+            for table in page.get("tables") or drawing_tables.get(page.get("page"), []):
                 if len(table) < 2:
                     continue
                 # D-TKC-014 - map columns by their header semantics
@@ -2480,6 +2550,7 @@ class TakeoffService:
         return {
             "elements": elements,
             "summary": {"total_elements": len(elements), "categories": categories},
+            "unread_pages": unread_pages,
         }
 
     async def delete_document(self, doc_id: str) -> None:

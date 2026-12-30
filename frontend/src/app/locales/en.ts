@@ -22139,6 +22139,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Plan shows {{plan}}, schedule says {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Some tags on the plan are unsure",
     "takeoff_schedules.widen": "Widen panel",
+    "takeoff_schedules.pages_unread": "Tables were not read on these sheets, they are too heavy: {{pages}}. Export the schedule from your CAD program on a sheet of its own and upload that file.",
+    "takeoff_schedules.tags_not_counted": "Tags were not counted on the plans: this set holds too much text.",
     "takeoff_compare.create_variation_disabled": "Pick two documents with at least one change to raise a variation.",
     "takeoff_compare.variation_created": "Draft variation {{code}} created",
     "takeoff_compare.variation_created_hint": "Review and confirm it in the variations module before submitting.",

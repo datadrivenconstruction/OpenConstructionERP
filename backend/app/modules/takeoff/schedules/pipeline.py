@@ -53,6 +53,7 @@ def analyze_pages(
     links = []
     kept: list[tuple[Page, list[Box]]] = []
     total_words = 0
+    unread: list[dict[str, Any]] = []
     for page in pages:
         if not page.words and ocr_provider is not None:
             ocr_page = ocr_provider(page.number)
@@ -71,6 +72,8 @@ def analyze_pages(
         tb = title_block_region(page)
         links.extend(find_links(page, node.number.value if node.number else None, [tb] + boxes))
         page.segments = []
+        if page.unread:
+            unread.append({"page": page.number, "reason": page.unread})
         total_words += len(page.words)
         kept.append((page, [tb, *boxes]))
     resolve_links(links, nodes)
@@ -123,6 +126,7 @@ def analyze_pages(
     return {
         "version": RESULT_VERSION,
         "page_count": len(nodes),
+        "unread_pages": unread,
         "sheets": [n.to_dict() for n in nodes],
         "schedules": [s.to_dict() for s in schedules],
         "links": [ln.to_dict() for ln in links],
@@ -151,7 +155,12 @@ def analyze_pdf(
     overrides: dict[str, Any] | None = None,
     ocr_provider: OcrProvider | None = None,
     filename: str | None = None,
+    budget_s: float | None = None,
 ) -> dict[str, Any]:
+    deadline = None if budget_s is None else time.monotonic() + budget_s
     return analyze_pages(
-        read_pdf_pages(path, max_pages=max_pages), overrides=overrides, ocr_provider=ocr_provider, filename=filename
+        read_pdf_pages(path, max_pages=max_pages, deadline=deadline),
+        overrides=overrides,
+        ocr_provider=ocr_provider,
+        filename=filename,
     )

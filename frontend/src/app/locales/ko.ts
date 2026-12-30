@@ -25167,6 +25167,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "평면도 {{plan}}, 일람표 {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "평면도의 일부 태그가 불확실합니다",
     "takeoff_schedules.widen": "패널 넓히기",
+    "takeoff_schedules.pages_unread": "다음 시트는 데이터가 너무 많아 표를 읽지 않았습니다: {{pages}}. CAD 프로그램에서 일람표를 별도 시트로 내보낸 뒤 그 파일을 업로드하세요.",
+    "takeoff_schedules.tags_not_counted": "도면의 태그를 세지 않았습니다. 이 도면 세트에는 텍스트가 너무 많습니다.",
     "takeoff_compare.create_variation_disabled": "추가·변경 공사를 등록하려면 변경 사항이 하나 이상 있는 두 문서를 선택하세요.",
     "takeoff_compare.variation_created": "추가·변경 공사 초안 {{code}}이(가) 생성되었습니다",
     "takeoff_compare.variation_created_hint": "제출 전에 추가·변경 공사 모듈에서 검토하고 확정하세요.",

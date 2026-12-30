@@ -22297,6 +22297,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Планда {{plan}}, таблицада {{sched}} көрсөтүлгөн",
     "takeoff_schedules.warn_uncertain_tags": "Пландагы айрым белгилер так эмес",
     "takeoff_schedules.widen": "Панельди кеңейтүү",
+    "takeoff_schedules.pages_unread": "Бул барактардагы таблицалар окулган жок, барактар өтө оор: {{pages}}. Ведомостту CAD программасынан өзүнчө баракка экспорттоп, ошол файлды жүктөңүз.",
+    "takeoff_schedules.tags_not_counted": "Пландардагы белгилер саналган жок: топтомдо текст өтө көп.",
     "takeoff_compare.create_variation_disabled": "Өзгөртүү көтөрүү үчүн жок дегенде бир өзгөрүүсү бар эки документти тандаңыз.",
     "takeoff_compare.variation_created": "{{code}} өзгөртүүнүн долбоору түзүлдү",
     "takeoff_compare.variation_created_hint": "Жиберерден мурун аны «Өзгөртүүлөр» модулунда карап чыгып ырастаңыз.",

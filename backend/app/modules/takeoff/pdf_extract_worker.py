@@ -51,6 +51,8 @@ import json
 import logging
 import os
 import sys
+import time
+from collections.abc import Iterator
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -66,6 +68,12 @@ logger = logging.getLogger(__name__)
 # same page is cheap and safe, so a dense page still yields its text.
 VECTOR_DENSITY_LIMIT = 50_000
 DRAWING_OBJECT_LIMIT = 5_000
+
+# A sheet the upload treated as a drawing can still have its tables read on
+# request. These two bounds, with the child's memory cap, keep that run finite;
+# 46,000 objects took about 4 s and under 300 MB.
+ON_DEMAND_OBJECT_LIMIT = VECTOR_DENSITY_LIMIT
+ON_DEMAND_BUDGET_S = 90.0
 
 _DEFAULT_PARSE_MEM_MB = 1536
 _MIN_PARSE_MEM_MB = 256
@@ -156,8 +164,8 @@ def _drawing_object_limit() -> int:
 
     Reads ``OE_TAKEOFF_DRAWING_OBJECTS`` (default 5000). A drawing sheet's text
     is read through PDFium, because pdfminer's layout pass over tens of
-    thousands of path segments takes minutes per sheet; its tables stay
-    available on demand through the extract-tables endpoint.
+    thousands of path segments takes minutes per sheet; its tables are read on
+    demand by the extract-tables endpoint (:func:`iter_drawing_tables`).
     """
     raw = os.environ.get("OE_TAKEOFF_DRAWING_OBJECTS", "").strip()
     try:
@@ -425,13 +433,57 @@ def extract_pdf_data(pdf_path: str, max_pages: int | None = None, *, filename: s
         return _extract_with_pdfium(pdf_path, max_pages, fp)
 
 
+def iter_drawing_tables(pdf_path: str, max_pages: int | None, budget_s: float = ON_DEMAND_BUDGET_S) -> Iterator[dict]:
+    """Read the tables of the sheets the upload treated as drawings.
+
+    Results come one record at a time so that a caller which has to stop the
+    process keeps the sheets already read.
+
+    Args:
+        pdf_path: Path to the PDF file on disk.
+        max_pages: Maximum pages to look at; ``None`` / ``<= 0`` means all.
+        budget_s: No further sheet is started after this many seconds.
+
+    Yields:
+        First ``{"drawing_pages": [...]}``, then ``{"page": n, "tables": [...]}``
+        for every one of those sheets that was read. A listed sheet without a
+        record was not read.
+    """
+    started = time.monotonic()
+    scan = scan_pages_with_pdfium(pdf_path, max_pages if max_pages and max_pages > 0 else sys.maxsize)
+    if scan is None:
+        return
+    drawing_limit = _drawing_object_limit()
+    drawings = [(i, count) for i, (count, _text) in enumerate(scan) if count > drawing_limit]
+    yield {"drawing_pages": [i + 1 for i, _count in drawings]}
+    if not drawings:
+        return
+
+    import pdfplumber
+
+    with pdfplumber.open(pdf_path) as pdf:
+        for i, count in drawings:
+            if count > ON_DEMAND_OBJECT_LIMIT or time.monotonic() - started > budget_s:
+                continue
+            page = pdf.pages[i]
+            try:
+                tables = [[[str(c or "") for c in row] for row in t] for t in page.extract_tables() or []]
+            except Exception:
+                logger.warning("takeoff.pdf_extract could not read the tables of page %d", i + 1, exc_info=True)
+                continue
+            finally:
+                page.flush_cache()
+            yield {"page": i + 1, "tables": tables}
+
+
 # ── Entry point ─────────────────────────────────────────────────────────────
 
 
 def main(argv: list[str]) -> int:
     """Run the extractor as a subprocess and emit JSON on stdout.
 
-    Usage: ``pdf_extract_worker <pdf_path> [max_pages]``.
+    Usage: ``pdf_extract_worker <pdf_path> [max_pages] [drawing-tables]``. The
+    last form prints the records of :func:`iter_drawing_tables`, one per line.
 
     Applies the POSIX memory cap first, then extracts. Returns 0 on success
     (including the "unreadable document" case, which is a valid JSON result
@@ -457,6 +509,11 @@ def main(argv: list[str]) -> int:
         return 3
 
     try:
+        if argv[2:3] == ["drawing-tables"]:
+            for record in iter_drawing_tables(pdf_path, max_pages):
+                sys.stdout.write(json.dumps(record) + "\n")
+                sys.stdout.flush()
+            return 0
         result = extract_pdf_data(pdf_path, max_pages)
     except MemoryError:
         # RLIMIT_AS tripped inside our own guard - report a clean failure.

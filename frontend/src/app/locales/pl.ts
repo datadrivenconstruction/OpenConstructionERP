@@ -25828,6 +25828,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Rzut pokazuje {{plan}}, tabela podaje {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Niektóre oznaczenia na rzucie są niepewne",
     "takeoff_schedules.widen": "Poszerz panel",
+    "takeoff_schedules.pages_unread": "Nie odczytano tabel z tych arkuszy, są zbyt ciężkie: {{pages}}. Wyeksportuj zestawienie z programu CAD na osobny arkusz i prześlij ten plik.",
+    "takeoff_schedules.tags_not_counted": "Nie policzono oznaczeń na rzutach: komplet zawiera zbyt dużo tekstu.",
     "takeoff_compare.create_variation_disabled": "Wybierz dwa dokumenty z co najmniej jedną zmianą, aby zgłosić zmianę.",
     "takeoff_compare.variation_created": "Utworzono projekt zmiany {{code}}",
     "takeoff_compare.variation_created_hint": "Sprawdź i potwierdź ją w module zmian przed przesłaniem.",

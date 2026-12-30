@@ -23900,6 +23900,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Plano: {{plan}}, sabi ng schedule: {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "May ilang tag sa plano na hindi tiyak",
     "takeoff_schedules.widen": "Palakihin ang panel",
+    "takeoff_schedules.pages_unread": "Hindi nabasa ang mga table sa mga sheet na ito dahil masyadong mabigat: {{pages}}. I-export ang schedule mula sa iyong CAD program sa sarili nitong sheet at i-upload ang file na iyon.",
+    "takeoff_schedules.tags_not_counted": "Hindi nabilang ang mga tag sa mga plano: masyadong maraming teksto ang set na ito.",
     "takeoff_compare.create_variation_disabled": "Pumili ng dalawang dokumentong may kahit isang pagbabago para magtaas ng variation.",
     "takeoff_compare.variation_created": "Nagawa ang draft na variation {{code}}",
     "takeoff_compare.variation_created_hint": "Suriin at kumpirmahin ito sa variations module bago isumite.",

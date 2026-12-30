@@ -24207,6 +24207,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "התוכנית מציגה {{plan}}, הטבלה מציינת {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "חלק מהסימונים בתוכנית אינם ודאיים",
     "takeoff_schedules.widen": "הרחב חלונית",
+    "takeoff_schedules.pages_unread": "הטבלאות בגיליונות האלה לא נקראו כי הם כבדים מדי: {{pages}}. ייצאו את הרשימה מתוכנת ה-CAD לגיליון נפרד והעלו את הקובץ.",
+    "takeoff_schedules.tags_not_counted": "התגיות בתוכניות לא נספרו: הסט מכיל יותר מדי טקסט.",
     "takeoff_compare.create_variation_disabled": "בחרו שני מסמכים עם לפחות שינוי אחד כדי להעלות שינוי.",
     "takeoff_compare.variation_created": "טיוטת שינוי {{code}} נוצרה",
     "takeoff_compare.variation_created_hint": "סקרו ואשרו אותו במודול השינויים לפני ההגשה.",

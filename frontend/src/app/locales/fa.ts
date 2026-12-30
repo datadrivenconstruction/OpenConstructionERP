@@ -23977,6 +23977,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "نقشه {{plan}} نشان می‌دهد، جدول {{sched}} می‌گوید",
     "takeoff_schedules.warn_uncertain_tags": "برخی علامت‌های روی نقشه نامطمئن هستند",
     "takeoff_schedules.widen": "عرض پنل را زیاد کنید",
+    "takeoff_schedules.pages_unread": "جدول‌های این برگه‌ها خوانده نشد، چون بیش از حد سنگین هستند: {{pages}}. جدول را از نرم‌افزار CAD در برگه‌ای جداگانه خروجی بگیرید و آن فایل را بارگذاری کنید.",
+    "takeoff_schedules.tags_not_counted": "برچسب‌های روی نقشه‌ها شمارش نشد: این مجموعه متن بسیار زیادی دارد.",
     "takeoff_compare.create_variation_disabled": "برای مطرح‌کردن یک تغییر، دو سند با حداقل یک تفاوت انتخاب کنید.",
     "takeoff_compare.variation_created": "پیش‌نویس تغییر {{code}} ایجاد شد",
     "takeoff_compare.variation_created_hint": "پیش از ارسال، آن را در ماژول تغییرات قرارداد بازبینی و تأیید کنید.",

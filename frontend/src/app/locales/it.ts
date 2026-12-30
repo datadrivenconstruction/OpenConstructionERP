@@ -25659,6 +25659,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "La planimetria riporta {{plan}}, la tabella {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Alcuni contrassegni in planimetria sono incerti",
     "takeoff_schedules.widen": "Allarga pannello",
+    "takeoff_schedules.pages_unread": "Le tabelle di queste tavole non sono state lette, sono troppo pesanti: {{pages}}. Esporti l'abaco dal programma CAD su una tavola a sé e carichi quel file.",
+    "takeoff_schedules.tags_not_counted": "Le etichette sulle piante non sono state contate: questa serie contiene troppo testo.",
     "takeoff_compare.create_variation_disabled": "Scegli due documenti con almeno una modifica per generare una variante.",
     "takeoff_compare.variation_created": "Bozza di variante {{code}} creata",
     "takeoff_compare.variation_created_hint": "Rivedila e confermala nel modulo varianti prima di inviarla.",

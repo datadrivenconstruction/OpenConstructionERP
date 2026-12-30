@@ -24400,6 +24400,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "A planta mostra {{plan}}, a tabela indica {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Algumas tags na planta estão incertas",
     "takeoff_schedules.widen": "Ampliar painel",
+    "takeoff_schedules.pages_unread": "As tabelas destas pranchas não foram lidas, elas são pesadas demais: {{pages}}. Exporte o quadro do seu programa CAD em uma prancha própria e envie esse arquivo.",
+    "takeoff_schedules.tags_not_counted": "As marcações nas plantas não foram contadas: este conjunto tem texto demais.",
     "takeoff_compare.create_variation_disabled": "Escolha dois documentos com pelo menos uma alteração para abrir uma variação.",
     "takeoff_compare.variation_created": "Rascunho de variação {{code}} criado",
     "takeoff_compare.variation_error": "Não foi possível criar a variação. Tente novamente.",

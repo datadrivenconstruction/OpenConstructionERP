@@ -25273,6 +25273,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Le plan indique {{plan}}, le tableau indique {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Certains repères sur le plan sont incertains",
     "takeoff_schedules.widen": "Élargir le panneau",
+    "takeoff_schedules.pages_unread": "Les tableaux de ces feuilles n'ont pas été lus, elles sont trop lourdes : {{pages}}. Exportez le tableau depuis votre logiciel de CAO sur une feuille à part et importez ce fichier.",
+    "takeoff_schedules.tags_not_counted": "Les repères n'ont pas été comptés sur les plans : ce jeu contient trop de texte.",
     "takeoff_compare.create_variation_disabled": "Choisissez deux documents avec au moins une modification pour créer un avenant.",
     "takeoff_compare.variation_created": "Brouillon d'avenant {{code}} créé",
     "takeoff_compare.variation_created_hint": "Vérifiez-le et confirmez-le dans le module des avenants avant de le soumettre.",

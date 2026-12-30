@@ -99,6 +99,8 @@ interface AnalysisResult {
     total_elements: number;
     categories: Record<string, { count: number; total_quantity: number; unit: string }>;
   };
+  /** Drawing sheets Extract Tables could not read. */
+  unread_pages?: number[];
 }
 
 interface UploadedDocument {
@@ -640,6 +642,16 @@ function DocumentCard({
               {selectedCount}/{totalCount} {t('takeoff.selected', 'selected')}
             </span>
           </button>
+
+          {!!doc.analysis.unread_pages?.length && (
+            <p role="status" className="mt-1.5 text-xs text-semantic-warning">
+              {t('takeoff_schedules.pages_unread', {
+                defaultValue:
+                  'Tables were not read on these sheets, they are too heavy: {{pages}}. Export the schedule from your CAD program on a sheet of its own and upload that file.',
+                pages: doc.analysis.unread_pages.join(', '),
+              })}
+            </p>
+          )}
 
           {expanded && (
             <div className="mt-2 space-y-2 animate-fade-in">

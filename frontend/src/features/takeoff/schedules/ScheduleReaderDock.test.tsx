@@ -53,6 +53,14 @@ describe('ScheduleReaderDock', () => {
     expect(p.onGoToPage).toHaveBeenCalledWith(3);
   });
 
+  it('names the sheets it did not read instead of saying there is no table', async () => {
+    scheduleApi.get.mockResolvedValue({ ...fixture, schedules: [], unread_pages: [{ page: 3, reason: 'heavy' }] });
+    mount();
+    fireEvent.click(await screen.findByRole('tab', { name: /Tables/ }));
+    expect(await screen.findByTestId('schedules-unread')).toHaveTextContent(/not read on these sheets.*3/);
+    expect(screen.queryByTestId('schedules-none')).toBeNull();
+  });
+
   it('cites the clicked cell and the plan tags with their boxes', async () => {
     scheduleApi.get.mockResolvedValue(fixture);
     const p = mount();

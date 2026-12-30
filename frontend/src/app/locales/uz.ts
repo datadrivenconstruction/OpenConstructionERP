@@ -25265,6 +25265,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Rejada {{plan}}, jadvalda {{sched}} ko’rsatilgan",
     "takeoff_schedules.warn_uncertain_tags": "Rejadagi ba’zi belgilar noaniq",
     "takeoff_schedules.widen": "Panelni kengaytirish",
+    "takeoff_schedules.pages_unread": "Bu varaqlardagi jadvallar oʻqilmadi, varaqlar juda ogʻir: {{pages}}. Roʻyxatni CAD dasturidan alohida varaqqa eksport qilib, oʻsha faylni yuklang.",
+    "takeoff_schedules.tags_not_counted": "Rejalardagi belgilar sanalmadi: toʻplamda matn juda koʻp.",
     "takeoff_compare.create_variation_disabled": "Oʻzgarish soʻrovini koʻtarish uchun kamida bitta oʻzgarishi bor ikkita hujjatni tanlang.",
     "takeoff_compare.variation_created": "Oʻzgarish soʻrovi qoralamasi {{code}} yaratildi",
     "takeoff_compare.variation_created_hint": "Uni topshirishdan oldin Oʻzgarishlar modulida koʻrib chiqing va tasdiqlang.",

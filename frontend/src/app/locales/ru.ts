@@ -25863,6 +25863,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "На плане {{plan}}, в спецификации {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Некоторые марки на плане распознаны неуверенно",
     "takeoff_schedules.widen": "Расширить панель",
+    "takeoff_schedules.pages_unread": "Таблицы на этих листах не прочитаны, листы слишком тяжёлые: {{pages}}. Выгрузите ведомость из CAD-программы на отдельный лист и загрузите этот файл.",
+    "takeoff_schedules.tags_not_counted": "Марки на планах не подсчитаны: в комплекте слишком много текста.",
     "takeoff_compare.create_variation_disabled": "Выберите два документа с хотя бы одним отличием, чтобы оформить изменение.",
     "takeoff_compare.variation_created": "Создан черновик изменения {{code}}",
     "takeoff_compare.variation_created_hint": "Проверьте и подтвердите его в модуле изменений перед отправкой.",

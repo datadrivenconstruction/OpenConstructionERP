@@ -25403,6 +25403,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "圖則顯示 {{plan}}，列表寫 {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "圖則上部分標籤不確定",
     "takeoff_schedules.widen": "加闊面板",
+    "takeoff_schedules.pages_unread": "以下圖紙內容太重，未有讀取表格：{{pages}}。請喺 CAD 軟件將明細表獨立匯出成一張圖紙，再上載該檔案。",
+    "takeoff_schedules.tags_not_counted": "平面圖上的標記未有統計：這套圖紙文字太多。",
     "takeoff_compare.create_variation_disabled": "選擇兩個至少存在一處變化的文檔以發起變更增項。",
     "takeoff_compare.variation_created": "變更增項草稿 {{code}} 已建立",
     "takeoff_compare.variation_created_hint": "提交前請在變更增項模組中複核並確認。",

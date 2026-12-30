@@ -13,6 +13,9 @@ from __future__ import annotations
 import json
 import sys
 
+# Below the parent's shortest timeout (60 s), which would otherwise lose the whole set.
+_READ_BUDGET_S = 40.0
+
 
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
@@ -28,7 +31,7 @@ def main(argv: list[str]) -> int:
             overrides = json.load(fh)
     max_pages = int(argv[3]) if len(argv) > 3 and argv[3].isdigit() else None
     try:
-        result = analyze_pdf(argv[1], max_pages=max_pages, overrides=overrides)
+        result = analyze_pdf(argv[1], max_pages=max_pages, overrides=overrides, budget_s=_READ_BUDGET_S)
     except Exception as exc:  # noqa: BLE001 - reported to the parent, which degrades
         sys.stderr.write(f"{type(exc).__name__}: {exc}\n")
         return 1

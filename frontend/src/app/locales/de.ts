@@ -25380,6 +25380,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Plan zeigt {{plan}}, Liste nennt {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Einige Markierungen im Plan sind unsicher",
     "takeoff_schedules.widen": "Panel verbreitern",
+    "takeoff_schedules.pages_unread": "Auf diesen Blättern wurden keine Tabellen gelesen, sie sind zu umfangreich: {{pages}}. Exportieren Sie die Liste aus Ihrem CAD-Programm auf ein eigenes Blatt und laden Sie diese Datei hoch.",
+    "takeoff_schedules.tags_not_counted": "Die Kennzeichen in den Plänen wurden nicht gezählt: Der Plansatz enthält zu viel Text.",
     "takeoff_compare.create_variation_disabled": "Wählen Sie zwei Dokumente mit mindestens einer Änderung, um einen Nachtrag auszulösen.",
     "takeoff_compare.variation_created": "Nachtragsentwurf {{code}} erstellt",
     "takeoff_compare.variation_created_hint": "Prüfen und bestätigen Sie ihn im Nachtragsmodul, bevor Sie ihn einreichen.",

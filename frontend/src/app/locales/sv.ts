@@ -25440,6 +25440,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Planen visar {{plan}}, schemat anger {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Vissa märkningar på planen är osäkra",
     "takeoff_schedules.widen": "Bredda panelen",
+    "takeoff_schedules.pages_unread": "Tabellerna på dessa ritningar lästes inte, de är för tunga: {{pages}}. Exportera förteckningen från ditt CAD-program på ett eget blad och ladda upp den filen.",
+    "takeoff_schedules.tags_not_counted": "Littera på planerna räknades inte: uppsättningen innehåller för mycket text.",
     "takeoff_compare.create_variation_disabled": "Välj två dokument med minst en ändring för att skapa ett ÄTA-arbete.",
     "takeoff_compare.variation_created": "Utkast till ÄTA-arbete {{code}} skapat",
     "takeoff_compare.variation_created_hint": "Granska och bekräfta det i modulen ÄTA-arbeten innan du skickar in.",

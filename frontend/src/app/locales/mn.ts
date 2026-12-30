@@ -25321,6 +25321,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "План {{plan}} гэж, хүснэгт {{sched}} гэж заасан",
     "takeoff_schedules.warn_uncertain_tags": "Планы зарим тэмдэг тодорхойгүй байна",
     "takeoff_schedules.widen": "Самбарыг өргөтгөх",
+    "takeoff_schedules.pages_unread": "Эдгээр хуудасны хүснэгтийг уншаагүй, хуудас хэт хүнд байна: {{pages}}. CAD программаасаа жагсаалтыг тусдаа хуудсанд экспортлоод тэр файлыг байршуулна уу.",
+    "takeoff_schedules.tags_not_counted": "Планууд дээрх тэмдэглэгээг тоолоогүй: энэ багцад текст хэт их байна.",
     "takeoff_compare.create_variation_disabled": "Өөрчлөлт гаргахын тулд дор хаяж нэг ялгаатай хоёр баримт сонго.",
     "takeoff_compare.variation_created": "{{code}} ноорог өөрчлөлт үүссэн",
     "takeoff_compare.variation_created_hint": "Илгээхээсээ өмнө өөрчлөлтийн модульд хянаж баталгаажуул.",

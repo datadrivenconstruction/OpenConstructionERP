@@ -25112,6 +25112,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Pohjapiirros näyttää {{plan}}, taulukko kertoo {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Osa pohjapiirroksen merkinnöistä on epävarmoja",
     "takeoff_schedules.widen": "Leventä paneelia",
+    "takeoff_schedules.pages_unread": "Näiden arkkien taulukoita ei luettu, arkit ovat liian raskaita: {{pages}}. Vie luettelo CAD-ohjelmasta omalle arkilleen ja lataa se tiedosto.",
+    "takeoff_schedules.tags_not_counted": "Piirustusten tunnuksia ei laskettu: sarjassa on liikaa tekstiä.",
     "takeoff_compare.create_variation_disabled": "Valitse kaksi asiakirjaa, joissa on vähintään yksi muutos, tehdäksesi muutoksen.",
     "takeoff_compare.variation_created": "Muutosluonnos {{code}} luotu",
     "takeoff_compare.variation_created_hint": "Tarkista ja vahvista se muutosmoduulissa ennen lähettämistä.",

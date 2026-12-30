@@ -24005,6 +24005,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Сызбада {{plan}}, кестеде {{sched}} көрсетілген",
     "takeoff_schedules.warn_uncertain_tags": "Сызбадағы кейбір белгілер анық емес",
     "takeoff_schedules.widen": "Панельді кеңейту",
+    "takeoff_schedules.pages_unread": "Бұл парақтардағы кестелер оқылмады, парақтар тым ауыр: {{pages}}. Ведомосты CAD бағдарламасынан жеке параққа экспорттап, сол файлды жүктеңіз.",
+    "takeoff_schedules.tags_not_counted": "Жоспарлардағы белгілер саналмады: жинақта мәтін тым көп.",
     "takeoff_compare.create_variation_disabled": "Өзгерту көтеру үшін кемінде бір өзгерісі бар екі құжатты таңдаңыз.",
     "takeoff_compare.variation_created": "{{code}} өзгерту жобасы құрылды",
     "takeoff_compare.variation_created_hint": "Тапсырмас бұрын оны өзгертулер модулінде қарап, растаңыз.",

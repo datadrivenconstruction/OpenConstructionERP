@@ -23894,6 +23894,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "পরিকল্পনায় {{plan}}, সূচিতে {{sched}} লেখা আছে",
     "takeoff_schedules.warn_uncertain_tags": "পরিকল্পনার কিছু ট্যাগ অনিশ্চিত",
     "takeoff_schedules.widen": "প্যানেল প্রশস্ত করুন",
+    "takeoff_schedules.pages_unread": "এই শিটগুলোর টেবিল পড়া হয়নি, শিটগুলো অত্যন্ত ভারী: {{pages}}। CAD প্রোগ্রাম থেকে সূচিটি আলাদা শিটে এক্সপোর্ট করে সেই ফাইল আপলোড করুন।",
+    "takeoff_schedules.tags_not_counted": "প্ল্যানে ট্যাগ গণনা করা হয়নি: এই সেটে লেখা অত্যধিক।",
     "takeoff_compare.create_variation_disabled": "একটি ভেরিয়েশন উত্থাপন করতে অন্তত একটি পরিবর্তনসহ দুটি ডকুমেন্ট বেছে নিন।",
     "takeoff_compare.variation_created": "খসড়া ভেরিয়েশন {{code}} তৈরি হয়েছে",
     "takeoff_compare.variation_created_hint": "জমা দেওয়ার আগে ভেরিয়েশন মডিউলে এটি পর্যালোচনা ও নিশ্চিত করুন।",

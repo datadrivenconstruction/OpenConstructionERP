@@ -25167,6 +25167,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "図面は {{plan}}、表は {{sched}} と記載",
     "takeoff_schedules.warn_uncertain_tags": "図面上の一部のタグが不確実です",
     "takeoff_schedules.widen": "パネルを広げる",
+    "takeoff_schedules.pages_unread": "次のシートはデータが重すぎるため、表を読み取っていません: {{pages}}。CAD ソフトで表だけを別のシートに書き出し、そのファイルをアップロードしてください。",
+    "takeoff_schedules.tags_not_counted": "図面上のタグは数えていません。この図面セットは文字が多すぎます。",
     "takeoff_compare.create_variation_disabled": "バリエーションを起票するには、変更が1つ以上ある2つの文書を選択してください。",
     "takeoff_compare.variation_created": "バリエーションのドラフト {{code}} を作成しました",
     "takeoff_compare.variation_created_hint": "提出前にバリエーションモジュールで確認・確定してください。",
