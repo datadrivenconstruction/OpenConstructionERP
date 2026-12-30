@@ -164,9 +164,33 @@ async def seed(world: World) -> None:
         ticket(world, FULL, "shared", 1, **full),
         ticket(world, BARE, "shared", 2),
         ticket(world, WRONG, "shared", 3, **wrong),
-        ticket(world, REJECTED, "shared", 4, status="rejected", ticket_number="WB-100", net_t=Decimal("5.000")),
-        ticket(world, TWIN, "shared", 5, ticket_number="Twin", gross_t=Decimal("10.000"), net_t=Decimal("10.500")),
-        ticket(world, OWN_TRUCK, "shared", 6, truck_source="own", status="verified", material_name="Kies 100%"),
+        ticket(
+            world,
+            REJECTED,
+            "shared",
+            4,
+            status="rejected",
+            ticket_number="WB-100",
+            net_t=Decimal("5.000"),
+        ),
+        ticket(
+            world,
+            TWIN,
+            "shared",
+            5,
+            ticket_number="Twin",
+            gross_t=Decimal("10.000"),
+            net_t=Decimal("10.500"),
+        ),
+        ticket(
+            world,
+            OWN_TRUCK,
+            "shared",
+            6,
+            truck_source="own",
+            status="verified",
+            material_name="Kies 100%",
+        ),
         ticket(world, FOREIGN, "foreign", 7, plate="F-1"),
         ticket(world, ARCHIVED, "archived", 8, status="verified", net_t=Decimal("0.000")),
     ]
@@ -186,11 +210,25 @@ async def seed(world: World) -> None:
         currency="EUR",
     )
     lines = [
-        {"index": 0, "ticket_number": "WB-100", "status": "matched", "invoiced_amount": "204.00"},
-        {"index": 1, "ticket_number": "X-1", "status": "missing_ticket", "invoiced_amount": "10.00"},
+        {
+            "index": 0,
+            "ticket_number": "WB-100",
+            "status": "matched",
+            "invoiced_amount": "204.00",
+        },
+        {
+            "index": 1,
+            "ticket_number": "X-1",
+            "status": "missing_ticket",
+            "invoiced_amount": "10.00",
+        },
         {"index": 2, "ticket_number": "", "status": "missing_ticket"},
     ]
-    invoice = {"haulier_name": "Öztürk Transporte", "currency": "EUR", "status": "discrepancies"}
+    invoice = {
+        "haulier_name": "Öztürk Transporte",
+        "currency": "EUR",
+        "status": "discrepancies",
+    }
     await world.add(
         "oe_haul_tickets_invoice",
         id=INVOICE,
@@ -204,7 +242,10 @@ async def seed(world: World) -> None:
         **invoice,
     )
     bare = {"invoice_number": "", "total": Decimal("0"), "lines": "[]", "result": "{}"}
-    for id, project, at in ((BARE_INVOICE, "shared", 1), (FOREIGN_INVOICE, "foreign", 2)):
+    for id, project, at in (
+        (BARE_INVOICE, "shared", 1),
+        (FOREIGN_INVOICE, "foreign", 2),
+    ):
         await world.add(
             "oe_haul_tickets_invoice",
             id=id,
@@ -213,7 +254,12 @@ async def seed(world: World) -> None:
             **invoice,
             **bare,
         )
-    rate = {"project_id": world.projects["shared"], "material_code": "gravel", "rate_basis": "t", "currency": "EUR"}
+    rate = {
+        "project_id": world.projects["shared"],
+        "material_code": "gravel",
+        "rate_basis": "t",
+        "currency": "EUR",
+    }
     world.objects["rate_id_shared"] = await world.add(
         "oe_haul_tickets_rate", haulier_name="Zed", rate=Decimal("0"), **rate
     )
@@ -222,14 +268,39 @@ async def seed(world: World) -> None:
         world.objects[f"rate_id_{name}"] = await world.add(
             "oe_haul_tickets_rate", haulier_name="Hauler", rate=Decimal("2.5"), **of
         )
-    await world.add("oe_haul_tickets_rate", haulier_name="abc", rate=Decimal("7.1250"), po_id=UNKNOWN, **rate)
+    await world.add(
+        "oe_haul_tickets_rate",
+        haulier_name="abc",
+        rate=Decimal("7.1250"),
+        po_id=UNKNOWN,
+        **rate,
+    )
     await world.add("oe_haul_tickets_rate", haulier_name="", rate=Decimal("1234567.0001"), **rate)
-    material = {"project_id": world.projects["shared"], "unit": "t", "haul_type": "aggregates", "waste_code": ""}
-    await world.add("oe_haul_tickets_material", code="gravel", name="Kies", density_t_m3=Decimal("1.750"), **material)
+    material = {
+        "project_id": world.projects["shared"],
+        "unit": "t",
+        "haul_type": "aggregates",
+        "waste_code": "",
+    }
+    await world.add(
+        "oe_haul_tickets_material",
+        code="gravel",
+        name="Kies",
+        density_t_m3=Decimal("1.750"),
+        **material,
+    )
     await world.add("oe_haul_tickets_material", code="ärde", name="Erde", **material)
 
     named = await delivery(world, "shared", "Beton AG", 7, gross_weight_t=Decimal("26.00"), po_ref="PO-001")
-    await delivery(world, "shared", "Stahl", 0, direction="outbound", vehicle_type="artic", materials_desc="rebar")
+    await delivery(
+        world,
+        "shared",
+        "Stahl",
+        0,
+        direction="outbound",
+        vehicle_type="artic",
+        materials_desc="rebar",
+    )
     await delivery(world, "shared", "Holz", 23)
     await delivery(world, "shared", "Gone", 9, status="cancelled")
     await delivery(world, "shared", "Next day", 24)
@@ -265,13 +336,22 @@ def _cases() -> list[Case]:
     ]
     refused = [
         Case(f"tickets refused {query}", f"{tickets}?{query}", expect=422, by="python")
-        for query in ("limit=0", "limit=501", "offset=-1", "date_from=x", f"q={'a' * 101}")
+        for query in (
+            "limit=0",
+            "limit=501",
+            "offset=-1",
+            "date_from=x",
+            f"q={'a' * 101}",
+        )
     ]
     return [
         *listed,
         *refused,
         Case("many tickets", f"{ROOT}/projects/{{mine}}/tickets?limit=500"),
-        Case("many tickets searched", f"{ROOT}/projects/{{mine}}/tickets?q=N001&status=issued"),
+        Case(
+            "many tickets searched",
+            f"{ROOT}/projects/{{mine}}/tickets?q=N001&status=issued",
+        ),
         *[
             Case(f"ticket {name}", one + id, who="lead" if id == ARCHIVED else "ann")
             for name, id in (
@@ -301,14 +381,23 @@ def _cases() -> list[Case]:
         Case("summary counted", f"{summary}?verified_only=true&group_by=haulier"),
         Case("summary period", f"{summary}?date_from=2026-03-04&date_to=2026-03-04"),
         Case("summary empty", f"{summary}?date_from=2027-01-01"),
-        Case("summary of zero weights", f"{ROOT}/projects/{{archived}}/summary", who="lead"),
+        Case(
+            "summary of zero weights",
+            f"{ROOT}/projects/{{archived}}/summary",
+            who="lead",
+        ),
         Case("summary of many", f"{ROOT}/projects/{{mine}}/summary?group_by=material"),
         Case("summary bad grouping", f"{summary}?group_by=plate", expect=422, by="python"),
         Case("invoices paged", f"{invoices}?limit=1&offset=1"),
         Case("invoices refused", f"{invoices}?limit=501", expect=422, by="python"),
         Case("invoice without lines", f"{ROOT}/invoices/{BARE_INVOICE}"),
         Case("invoice unknown", f"{ROOT}/invoices/{UNKNOWN}", expect=404, by="python"),
-        Case("invoice of another company", f"{ROOT}/invoices/{FOREIGN_INVOICE}", who="lead", expect=404),
+        Case(
+            "invoice of another company",
+            f"{ROOT}/invoices/{FOREIGN_INVOICE}",
+            who="lead",
+            expect=404,
+        ),
         Case("rates paged", f"{rates}?limit=1&offset=1"),
         Case("materials own only", f"{materials}?limit=1"),
         Case("materials across", f"{materials}?limit=3&offset=1"),
@@ -318,18 +407,31 @@ def _cases() -> list[Case]:
         Case("settings unset", f"{ROOT}/projects/{{mine}}/settings"),
         Case("catalogue", f"{ROOT}/waste-catalogues?catalogue=generic"),
         Case("catalogue empty", f"{ROOT}/waste-catalogues?catalogue="),
-        Case("catalogue unknown", f"{ROOT}/waste-catalogues?catalogue=xx", expect=404, by="python"),
+        Case(
+            "catalogue unknown",
+            f"{ROOT}/waste-catalogues?catalogue=xx",
+            expect=404,
+            by="python",
+        ),
     ]
 
 
 CASES = _cases()
-EMPTY = [Case("no tickets", f"{ROOT}/projects/{{shared}}/tickets", check=lambda body: body["total"] == 0)]
+EMPTY = [
+    Case(
+        "no tickets",
+        f"{ROOT}/projects/{{shared}}/tickets",
+        check=lambda body: body["total"] == 0,
+    )
+]
 
 
 GERMAN = {"Accept-Language": "de"}
 OF_SHARED = ROOT + "/projects/{shared}/"
 RATE_TABLE, MATERIAL_TABLE = "oe_haul_tickets_rate", "oe_haul_tickets_material"
 SET_TABLE = "oe_haul_tickets_settings"
+#: The first save adds the row with the defaults and then changes it, as Python does.
+FIRST_SAVE = {f"INSERT {SET_TABLE}": 1, f"UPDATE {SET_TABLE}": 1}
 KEPT = {
     "mandatory_fields": ["plate", "cost_code", "photos", "time_in", "rate"],
     "max_gross_t": "38",
@@ -343,15 +445,36 @@ KEPT = {
 def add(kind: str, table: str, name: str, body: Any, expect: int = 201, **how: Any) -> Case:
     plain = expect == 201 and "again" not in how and "together" not in how
     how.setdefault("leaves", {f"INSERT {table}": 1} if plain else {})
-    return Case(f"{kind}: {name}", OF_SHARED + kind, method="POST", expect=expect, body=body, **how)
+    return Case(
+        f"{kind}: {name}",
+        OF_SHARED + kind,
+        method="POST",
+        expect=expect,
+        body=body,
+        **how,
+    )
 
 
 def rate(name: str, expect: int = 201, how: dict[str, Any] | None = None, **values: Any) -> Case:
-    return add("rates", RATE_TABLE, name, {"haulier_name": "New", "rate": 1, **values}, expect, **(how or {}))
+    return add(
+        "rates",
+        RATE_TABLE,
+        name,
+        {"haulier_name": "New", "rate": 1, **values},
+        expect,
+        **(how or {}),
+    )
 
 
 def material(what: str, expect: int = 201, how: dict[str, Any] | None = None, **values: Any) -> Case:
-    return add("materials", MATERIAL_TABLE, what, {"code": "new_material", **values}, expect, **(how or {}))
+    return add(
+        "materials",
+        MATERIAL_TABLE,
+        what,
+        {"code": "new_material", **values},
+        expect,
+        **(how or {}),
+    )
 
 
 def settings(name: str, body: Any, expect: int = 200, of: str = "shared", **how: Any) -> Case:
@@ -362,7 +485,13 @@ def settings(name: str, body: Any, expect: int = 200, of: str = "shared", **how:
 
 def drop(name: str, rate_id: str = "{rate_id_shared}", expect: int = 204, **how: Any) -> Case:
     how.setdefault("leaves", {f"DELETE {RATE_TABLE}": 1} if expect == 204 else {})
-    return Case(f"delete rate: {name}", OF_SHARED + "rates/" + rate_id, method="DELETE", expect=expect, **how)
+    return Case(
+        f"delete rate: {name}",
+        OF_SHARED + "rates/" + rate_id,
+        method="DELETE",
+        expect=expect,
+        **how,
+    )
 
 
 CASES += [
@@ -376,9 +505,16 @@ CASES += [
         po_id=UNKNOWN,
         how={"check": lambda body: body["rate"] == "12.50" and body["haulier_name"] == " M\u00fcller "},
     ),
-    rate("defaults", how={"check": lambda body: (body["rate_basis"], body["po_id"]) == ("t", None)}),
+    rate(
+        "defaults",
+        how={"check": lambda body: (body["rate_basis"], body["po_id"]) == ("t", None)},
+    ),
     rate("no amount", rate=0),
-    rate("more digits than the column", rate="7.123456", how={"check": lambda body: body["rate"] == "7.1235"}),
+    rate(
+        "more digits than the column",
+        rate="7.123456",
+        how={"check": lambda body: body["rate"] == "7.1235"},
+    ),
     rate("a fraction", rate=0.1, currency=""),
     rate("a null order", po_id=None),
     *(
@@ -394,7 +530,10 @@ CASES += [
     ),
     rate("by a viewer", 403, {"who": "viewer"}),
     rate("sent twice", how={"again": 201, "leaves": {f"INSERT {RATE_TABLE}": 2}}),
-    rate("sent four times at once", how={"together": 4, "leaves": {f"INSERT {RATE_TABLE}": 4}}),
+    rate(
+        "sent four times at once",
+        how={"together": 4, "leaves": {f"INSERT {RATE_TABLE}": 4}},
+    ),
     material(
         "every field",
         name="Kies 0/32",
@@ -404,7 +543,10 @@ CASES += [
         waste_code="17 05 04",
         how={"check": lambda body: body["density_t_m3"] == "1.8" and body["builtin"] is False},
     ),
-    material("defaults", how={"check": lambda body: (body["unit"], body["haul_type"]) == ("t", "other")}),
+    material(
+        "defaults",
+        how={"check": lambda body: (body["unit"], body["haul_type"]) == ("t", "other")},
+    ),
     material("no density", density_t_m3=None),
     material("more digits than the column", density_t_m3=1.23456),
     material("a code that is there", code="gravel"),
@@ -426,10 +568,25 @@ CASES += [
     drop("a rate of another project", "{rate_id_own}", 404),
     drop("by a viewer", expect=403, who="viewer"),
     drop("deleted twice", again=404),
-    drop("deleted four times at once", expect=0, together=4, statuses=(204, 404), leaves={f"DELETE {RATE_TABLE}": 1}),
+    drop(
+        "deleted four times at once",
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        leaves={f"DELETE {RATE_TABLE}": 1},
+    ),
     settings("what was there, with the variance spelled out", KEPT, who="manager"),
-    settings("the same amount with other digits", {**KEPT, "max_gross_t": "38.000"}, who="manager"),
-    settings("all left to the defaults", {}, who="manager", check=lambda body: body["mandatory_fields"] == []),
+    settings(
+        "the same amount with other digits",
+        {**KEPT, "max_gross_t": "38.000"},
+        who="manager",
+    ),
+    settings(
+        "all left to the defaults",
+        {},
+        who="manager",
+        check=lambda body: body["mandatory_fields"] == [],
+    ),
     settings("another limit", {**KEPT, "max_gross_t": 40.5}, who="manager"),
     settings("no limit", {**KEPT, "max_gross_t": None}, who="manager"),
     settings(
@@ -437,11 +594,17 @@ CASES += [
         {"mandatory_fields": ["plate"], "max_gross_t": "26.5", "haul_variance_pct": 0},
         of="own",
         who="lead",
-        leaves={f"INSERT {SET_TABLE}": 1},
+        leaves=FIRST_SAVE,
     ),
-    settings("the first time, nothing sent", {}, of="own", who="lead", leaves={f"INSERT {SET_TABLE}": 1}),
+    settings("the first time, nothing sent", {}, of="own", who="lead", leaves=FIRST_SAVE),
     settings("unknown fields", {"mandatory_fields": ["plate", "x", "y"]}, 422, who="manager"),
-    settings("unknown fields, German", {"mandatory_fields": ["x"]}, 422, who="manager", headers=GERMAN),
+    settings(
+        "unknown fields, German",
+        {"mandatory_fields": ["x"]},
+        422,
+        who="manager",
+        headers=GERMAN,
+    ),
     *(
         settings(f"refused: {name}", body, 422, who="manager", by="python")
         for name, body in {
