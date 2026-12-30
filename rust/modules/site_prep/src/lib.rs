@@ -1,9 +1,12 @@
 //! Mobilisation before construction: the plan of a project and its readiness items.
 
+mod readiness;
 mod records;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::failed};
+use readiness::Item;
 use records::{SitePrepItemResponse, SitePrepPlanResponse, site_prep_item_response, site_prep_plan_response};
+use time::{Date, OffsetDateTime};
 
 const CATEGORIES: &[&str] = &[
     "access",
@@ -27,6 +30,41 @@ pub fn module() -> Module {
         .get("items", "/api/v1/site-prep/projects/{project_id}/items", of_project, State::On, items)
         .reading(|ctx| filters(ctx).map(drop))
         .get("item", "/api/v1/site-prep/projects/{project_id}/items/{item_id}", of_project, State::On, item)
+        .get("readiness", "/api/v1/site-prep/projects/{project_id}/readiness", of_project, State::On, report)
+        .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+        .get("gate_status", "/api/v1/site-prep/projects/{project_id}/gate-status", of_project, State::On, gate_status)
+        .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+}
+
+/// The items in their order, the planned start and the day the question is about.
+async fn facts(ctx: &Ctx) -> Result<(Vec<Item>, Option<Date>, Date), Stop> {
+    let as_of = ask::day(ctx, "as_of")?.unwrap_or_else(|| OffsetDateTime::now_utc().date());
+    let project = ctx.project()?;
+    let target: Option<Option<Date>> =
+        sqlx::query_scalar("SELECT target_start_date FROM oe_site_prep_plan WHERE project_id = $1")
+            .bind(project)
+            .fetch_optional(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    let items: Vec<Item> = sqlx::query_as(
+        "SELECT id, category, status, title, is_gate, due_date FROM oe_site_prep_item \
+         WHERE project_id = $1 ORDER BY sort_order, created_at",
+    )
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    Ok((items, target.flatten(), as_of))
+}
+
+async fn report(ctx: Ctx, _: Principal) -> Outcome {
+    let (items, target, as_of) = facts(&ctx).await?;
+    Reply::json(&readiness::report(ctx.project()?, &items, target, as_of)?)
+}
+
+async fn gate_status(ctx: Ctx, _: Principal) -> Outcome {
+    let (items, target, as_of) = facts(&ctx).await?;
+    Reply::json(&readiness::gates(ctx.project()?, &items, target, as_of))
 }
 
 async fn plan(ctx: Ctx, _: Principal) -> Outcome {

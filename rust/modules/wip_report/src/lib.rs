@@ -1,10 +1,12 @@
 //! Work in progress: the closed periods of a project.
 
+mod live;
 mod records;
 
-use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, stored::failed};
+use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, stored::failed};
 use records::{WipPeriodResponse, wip_period_response};
 use serde::Serialize;
+use time::{Date, OffsetDateTime};
 
 #[derive(Serialize)]
 struct Periods {
@@ -20,6 +22,38 @@ pub fn module() -> Module {
     Module::new("wip_report")
         .get("periods", "/api/v1/wip-report/projects/{project_id}/periods", of_project, State::On, periods)
         .reading(|ctx| page(ctx).map(drop))
+        .get("live", "/api/v1/wip-report/projects/{project_id}/live", of_project, State::On, live_row)
+        .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+        .get("forecast", "/api/v1/wip-report/projects/{project_id}/forecast", of_project, State::On, forecast)
+        .get(
+            "portfolio",
+            "/api/v1/wip-report/portfolio",
+            Access::NoProject {
+                permission: Some("wip_report.read"),
+                reason: "the report holds only the projects of the user",
+            },
+            State::On,
+            portfolio,
+        )
+        .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+}
+
+fn asked_day(ctx: &Ctx) -> Result<Date, Stop> {
+    Ok(ask::day(ctx, "as_of")?.unwrap_or_else(|| OffsetDateTime::now_utc().date()))
+}
+
+async fn live_row(ctx: Ctx, _: Principal) -> Outcome {
+    let day = asked_day(&ctx)?;
+    Reply::json(&live::row(&ctx.pool, ctx.project()?, day).await?)
+}
+
+async fn forecast(ctx: Ctx, _: Principal) -> Outcome {
+    Reply::json(&live::forecast(&ctx.pool, ctx.project()?).await?.unwrap_or_default())
+}
+
+async fn portfolio(ctx: Ctx, user: Principal) -> Outcome {
+    let day = asked_day(&ctx)?;
+    Reply::json(&live::portfolio(&ctx.pool, &user, day).await?)
 }
 
 fn page(ctx: &Ctx) -> Result<PageQuery, Stop> {

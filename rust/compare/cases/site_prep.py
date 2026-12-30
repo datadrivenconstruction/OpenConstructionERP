@@ -8,6 +8,8 @@ from kit import Case, World
 TABLES = ["oe_site_prep_item", "oe_site_prep_plan"]
 ROOT = "/api/v1/site-prep/projects"
 ITEMS = ROOT + "/{shared}/items"
+READINESS = ROOT + "/{shared}/readiness"
+GATES = ROOT + "/{shared}/gate-status"
 START = datetime(2026, 1, 1, tzinfo=UTC)
 #: One item of each project. The mobilisation and the temporary works routes both name it
 #: `{item_id}`, and the two case files share these names, so they give the rows the same ids.
@@ -70,4 +72,21 @@ CASES = [
     Case("one item", ITEMS + "/{readiness_item}", check=lambda body: body["is_gate"] is True),
     Case("an unknown item", ITEMS + "/{nothing}", expect=404, by="python"),
     Case("an item of another project", ROOT + "/{own}/items/{readiness_item}", who="lead", expect=404, by="python"),
+    Case("readiness today", READINESS, check=lambda body: body["readiness_percent"] == 50.0),
+    *(
+        Case(f"{report} as of {day}", ROOT + "/{shared}/" + report + "?as_of=" + day)
+        for report in ("readiness", "gate-status")
+        for day in ("2025-12-31", "2026-02-03", "2026-03-01", "2026-03-02")
+    ),
+    Case(
+        "what is overdue",
+        READINESS + "?as_of=2026-02-04",
+        check=lambda body: len(body["overdue_items"]) == 1 and body["days_to_target"] == 25,
+    ),
+    Case("the gates", GATES, check=lambda body: body["gate_total"] == 2 and body["gate_ready_count"] == 0),
+    Case("readiness without items or plan", ROOT + "/{mine}/readiness", check=lambda body: body["categories"] == []),
+    Case("gates without items", ROOT + "/{mine}/gate-status", check=lambda body: body["gate_ready"] is True),
+    Case("readiness, German", READINESS, headers={"Accept-Language": "de"}),
+    Case("a day that is none", READINESS + "?as_of=2026-02-30", expect=422, by="python"),
+    Case("gates as of a word", GATES + "?as_of=today", expect=422, by="python"),
 ]

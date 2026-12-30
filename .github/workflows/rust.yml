@@ -8,7 +8,9 @@ on:
       - ".github/workflows/rust.yml"
       # Written by rust/sync_modules.py.
       - "backend/app/config.py"
+      - "backend/app/core/audit.py"
       - "backend/app/core/audit_log.py"
+      - "backend/app/core/audit_router.py"
       - "backend/app/core/calendar_day.py"
       - "backend/app/core/cost_scope.py"
       - "backend/app/core/cost_types.py"

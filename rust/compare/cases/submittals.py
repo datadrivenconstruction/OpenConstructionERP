@@ -86,7 +86,26 @@ async def seed(world: World) -> None:
         date_required=day(5),
         linked_boq_item_ids=json.dumps(["a", UNKNOWN]),
         created_by=ben,
-        metadata=json.dumps({"description": 'Смета «Б» "quoted"\n', "review_notes": None, "n": 0.5}),
+        metadata=json.dumps(
+            {
+                "description": 'Смета «Б» "quoted"\n',
+                "review_notes": None,
+                "n": 0.5,
+                "attachments": [
+                    {
+                        "document_id": UNKNOWN,
+                        "label": "Datenblatt Ü",
+                        "added_by": ben,
+                        "added_at": "2026-05-01T10:00:00+00:00",
+                        "path": "x/y.pdf",
+                        "size_bytes": 1234,
+                    },
+                    {"document_id": FULL, "path": ""},
+                    "text",
+                    {"document_id": NULLS, "size_bytes": "12"},
+                ],
+            }
+        ),
         discipline="mechanical",
         manufacturer="Öz",
         model_reference="",
@@ -133,7 +152,12 @@ def titles(*wanted: str):  # noqa: ANN201
 
 FIRST = "Lüftung \u2013 Gerät"
 SHARED = LIST + "?project_id={shared}"
-EMPTY = [Case("no submittals", SHARED, check=lambda body: body == [])]
+SUMMARY = LIST + "summary/?project_id={shared}"
+FILES = "/attachments/"
+EMPTY = [
+    Case("no submittals", SHARED, check=lambda body: body == []),
+    Case("the summary of none", SUMMARY, check=lambda body: body["total"] == 0 and body["by_status"] == []),
+]
 CASES = [
     Case(
         "newest first, with the names",
@@ -192,6 +216,20 @@ CASES = [
     ),
     Case("a flag written as yes", SHARED + "&long_lead=yes&limit=5", by="python"),
     Case("no project", LIST, expect=422, by="python"),
+    Case(
+        "the summary",
+        SUMMARY,
+        check=lambda body: (
+            body["total"] > 9
+            and [entry["code"] for entry in body["by_outcome"]][:2] == ["approved", "approved_as_noted"]
+        ),
+    ),
+    Case("the summary, German", SUMMARY, headers={"Accept-Language": "de"}),
+    Case("a summary without a project", LIST + "summary/", expect=422, by="python"),
+    Case("attachments", LIST + FULL + FILES, check=lambda body: len(body) == 3 and body[0]["downloadable"] is True),
+    Case("no attachments", LIST + NULLS + FILES, check=lambda body: body == []),
+    Case("attachments of a foreign project", LIST + FOREIGN + FILES, who="stranger", expect=404),
+    Case("attachments of an unknown submittal", LIST + UNKNOWN + FILES, expect=404),
     Case(
         "one submittal",
         LIST + FULL,

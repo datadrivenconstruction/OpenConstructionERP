@@ -1,12 +1,14 @@
 //! Temporary works: the items of a project and the permits issued against them.
 
 mod records;
+mod register;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::failed};
 use records::{
     TemporaryWorksItemResponse, TemporaryWorksPermitResponse, temporary_works_item_response,
     temporary_works_permit_response,
 };
+use time::{Date, OffsetDateTime};
 
 const TYPES: &[&str] = &[
     "falsework",
@@ -46,6 +48,46 @@ pub fn module() -> Module {
         .get("item", "/api/v1/temporary-works/projects/{project_id}/items/{item_id}", of_project, State::On, item)
         .get("permits", "/api/v1/temporary-works/projects/{project_id}/permits", of_project, State::On, permits)
         .reading(|ctx| permit_filters(ctx).map(drop))
+        .get("register", "/api/v1/temporary-works/projects/{project_id}/register", of_project, State::On, report)
+        .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+        .get("load_status", "/api/v1/temporary-works/projects/{project_id}/load-status", of_project, State::On, loads)
+        .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+}
+
+type Facts = (Vec<register::Item>, Vec<register::Permit>, Date);
+
+/// The items in their order, their permits and the day the question is about.
+async fn facts(ctx: &Ctx) -> Result<Facts, Stop> {
+    let as_of = ask::day(ctx, "as_of")?.unwrap_or_else(|| OffsetDateTime::now_utc().date());
+    let project = ctx.project()?;
+    let items = sqlx::query_as(
+        "SELECT id, reference, title, tw_type, design_check_category, status, required_load_date, \
+         required_strike_date FROM oe_temp_works_item WHERE project_id = $1 ORDER BY sort_order, created_at",
+    )
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let permits = sqlx::query_as(
+        "SELECT p.item_id, p.permit_type, p.status, p.valid_from, p.valid_to, p.prereq_design_check_accepted, \
+         p.prereq_inspection_passed FROM oe_temp_works_permit p JOIN oe_temp_works_item i ON i.id = p.item_id \
+         WHERE i.project_id = $1",
+    )
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    Ok((items, permits, as_of))
+}
+
+async fn report(ctx: Ctx, _: Principal) -> Outcome {
+    let (items, permits, as_of) = facts(&ctx).await?;
+    Reply::json(&register::register(ctx.project()?, &items, &permits, as_of)?)
+}
+
+async fn loads(ctx: Ctx, _: Principal) -> Outcome {
+    let (items, permits, as_of) = facts(&ctx).await?;
+    Reply::json(&register::load_status(ctx.project()?, &items, &permits, as_of))
 }
 
 type ItemFilters<'a> = (Option<&'a str>, Option<&'a str>, Option<&'a str>);
