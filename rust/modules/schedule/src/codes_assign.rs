@@ -57,7 +57,7 @@ pub async fn delete_code_value(ctx: Ctx, user: Principal, mut change: Change) ->
     let id = ctx.id("value_id")?;
     let project: Option<Option<String>> = sqlx::query_scalar(
         "SELECT d.project_id FROM oe_schedule_code_value v JOIN oe_schedule_code_dictionary d \
-         ON d.id = v.dictionary_id WHERE v.id = $1 FOR UPDATE",
+         ON d.id = v.dictionary_id WHERE v.id = $1 FOR UPDATE OF v",
     )
     .bind(id)
     .fetch_optional(change.db())
@@ -90,7 +90,7 @@ pub async fn delete_udf(ctx: Ctx, user: Principal, mut change: Change) -> Result
 async fn activity_project(ctx: &Ctx, user: &Principal, change: &mut Change, activity: &str) -> Result<String, Stop> {
     let project: Option<String> = sqlx::query_scalar(
         "SELECT s.project_id FROM oe_schedule_activity a JOIN oe_schedule_schedule s ON s.id = a.schedule_id \
-         WHERE a.id = $1 FOR UPDATE OF a",
+         WHERE a.id = $1 FOR NO KEY UPDATE OF a",
     )
     .bind(activity)
     .fetch_optional(change.db())

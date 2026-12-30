@@ -897,6 +897,12 @@ def links() -> list[Case]:
         act("link between: none", "DELETE", between.format(WIDE.format(21), WIDE.format(20)), 404),
         act("link between: foreign", "DELETE", LINKS.format(FOREIGN) + f"?predecessor_id={UNKNOWN}&successor_id={BENS}",
             404),
+        act("link changed: nothing sent", "PATCH", one, 200, {},
+            leaves={"UPDATE oe_schedule_relationship": 1, "UPDATE oe_schedule_activity": 1}),
+        act("link changed: by a viewer", "PATCH", one, 403, {"lag_days": 3}, who="viewer"),
+        act("link removed: by a viewer", "DELETE", one, 403, who="viewer"),
+        act("link between: by a viewer", "DELETE", between.format(WIDE.format(20), WIDE.format(21)), 403,
+            who="viewer"),
     ]  # fmt: skip
 
 
@@ -921,6 +927,8 @@ def measured() -> list[Case]:
         act("percent type: foreign", "PUT", STEPS_OF.format(FOREIGN_CODED), 404, {"percent_complete_type": "units"}),
         act("percent type: unheard of", "PUT", path, 422, {"percent_complete_type": "cost"}, by="python"),
         act("percent type: by a viewer", "PUT", path, 403, {"percent_complete_type": "units"}, who="viewer"),
+        act("percent type preview: by a viewer", "POST", path + "preview/", 403, {"percent_complete_type": "units"},
+            who="viewer"),
     ]  # fmt: skip
 
 
@@ -957,6 +965,9 @@ def given() -> list[Case]:
         fields("none", 200, None, leaves={"INSERT oe_schedule_udf_value": 1}),
         fields("no such choice", 422, "west", by="python"),
         fields("of a foreign activity", 404, "süd", at=FOREIGN_CODED),
+        codes("by a viewer", 403, who="viewer"),
+        bulk("by a viewer", 403, CODED, who="viewer"),
+        fields("by a viewer", 403, "süd", who="viewer"),
     ]  # fmt: skip
 
 
@@ -980,6 +991,8 @@ def removed() -> list[Case]:
         gone("a field", "udfs/{udf_id_shared}", leaves={"DELETE oe_schedule_udf": 1}),
         gone("a foreign field", "udfs/{udf_id_foreign}", 404),
         gone("a field by a viewer", "udfs/{udf_id_shared}", 403, who="viewer"),
+        gone("a dictionary by a viewer", f"code-dictionaries/{DICTIONARY}", 403, who="viewer"),
+        gone("a value by a viewer", f"code-values/{VALUES[1]}", 403, who="viewer"),
     ]
 
 
@@ -1008,6 +1021,9 @@ def profiles() -> list[Case]:
         assign("taken away", IMPORTED, None, leaves=assigned),
         assign("of another project", MAIN, WIDE.format(8), 404),
         assign("to a foreign schedule", FOREIGN, PROFILE, 404),
+        new("Gast", 403, who="viewer"),
+        act("profile removed: by a viewer", "DELETE", PROFILES + PROFILE, 403, who="viewer"),
+        assign("by a viewer", MAIN, PROFILE, 403, who="viewer"),
     ]  # fmt: skip
 
 

@@ -1310,6 +1310,9 @@ DELAYS = [
     post("fragnet: no place", f"{ONE}/fragnet", {}, 422, by="python", method="PUT"),
     post("fragnet: of another analysis", f"{EVENTS}/{W_OTHER_EVENT}/fragnet", FRAGNET, 404, method="PUT"),
     post("fragnet: by a viewer", f"{ONE}/fragnet", FRAGNET, 403, who="viewer", method="PUT"),
+    change("event patched: by a viewer", ONE, {"title": "x"}, 403, who="viewer"),
+    act("event removed: by a viewer", ONE, 403, method="DELETE", who="viewer"),
+    act("analysis removed: by a viewer", DRAFT, 403, method="DELETE", who="viewer"),
     post(
         "location added",
         f"{TAKTS}{W_TAKT}/locations",

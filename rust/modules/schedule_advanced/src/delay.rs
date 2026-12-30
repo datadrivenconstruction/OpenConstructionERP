@@ -94,7 +94,6 @@ macro_rules! events {
             "SELECT id, analysis_id, code, title, description, root_cause, responsibility, risk_event_category, ",
             "is_concurrent, concurrency_group, is_pacing, source_ref_type, source_ref_id, insert_at_activity_ref, ",
             "event_start, event_end, start_workday, end_workday FROM oe_schedule_advanced_delay_event ",
-            "event_start, event_end, start_workday, end_workday FROM oe_schedule_advanced_delay_event ",
             $rest
         )
     };

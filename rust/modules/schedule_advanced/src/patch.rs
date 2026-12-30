@@ -133,7 +133,7 @@ macro_rules! target {
             of_project: $of,
             absent: $absent,
             table: concat!("oe_schedule_advanced_", $table),
-            lock: concat!("SELECT ", $state, " FROM oe_schedule_advanced_", $table, " WHERE id = $1 FOR UPDATE"),
+            lock: concat!("SELECT ", $state, " FROM oe_schedule_advanced_", $table, " WHERE id = $1 FOR NO KEY UPDATE"),
         };
     };
 }
@@ -422,7 +422,7 @@ async fn update_trade(ctx: Ctx, user: Principal, new: TradeChange, mut change: C
     opened(&ctx, &user, &mut change, TAKT_OF, takt, "TaktSchedule not found").await?;
     let of: String = locked(
         &mut change,
-        "SELECT takt_schedule_id FROM oe_schedule_advanced_takt_activity WHERE id = $1 FOR UPDATE",
+        "SELECT takt_schedule_id FROM oe_schedule_advanced_takt_activity WHERE id = $1 FOR NO KEY UPDATE",
         id,
         "TaktActivity not found",
     )

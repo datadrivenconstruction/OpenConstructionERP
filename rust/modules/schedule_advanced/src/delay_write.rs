@@ -59,7 +59,7 @@ async fn held(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(Strin
     let id = ctx.id("analysis_id")?.to_owned();
     let found: Option<Held> = sqlx::query_as(
         "SELECT project_id, status, name, method, total_entitlement_days, eot_claim_id \
-         FROM oe_schedule_advanced_delay_analysis WHERE id = $1 FOR UPDATE",
+         FROM oe_schedule_advanced_delay_analysis WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(&id)
     .fetch_optional(change.db())
@@ -87,7 +87,7 @@ async fn draft(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Strin
 async fn event_in(ctx: &Ctx, change: &mut Change, analysis: &str) -> Result<String, Stop> {
     let id = ctx.id("event_id")?.to_owned();
     let of: Option<String> =
-        sqlx::query_scalar("SELECT analysis_id FROM oe_schedule_advanced_delay_event WHERE id = $1 FOR UPDATE")
+        sqlx::query_scalar("SELECT analysis_id FROM oe_schedule_advanced_delay_event WHERE id = $1 FOR NO KEY UPDATE")
             .bind(&id)
             .fetch_optional(change.db())
             .await
@@ -457,7 +457,7 @@ async fn add_location(ctx: Ctx, user: Principal, new: NewLocation, mut change: C
     opened(&ctx, &user, &mut change, TAKT_OF, &takt, "TaktSchedule not found").await?;
     // The lock keeps the count right when two locations arrive at once.
     let found: Option<String> =
-        sqlx::query_scalar("SELECT id FROM oe_schedule_advanced_takt_schedule WHERE id = $1 FOR UPDATE")
+        sqlx::query_scalar("SELECT id FROM oe_schedule_advanced_takt_schedule WHERE id = $1 FOR NO KEY UPDATE")
             .bind(&takt)
             .fetch_optional(change.db())
             .await

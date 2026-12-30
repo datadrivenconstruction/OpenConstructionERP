@@ -384,7 +384,7 @@ pub async fn restore_import_source_dates(ctx: Ctx, user: Principal, mut change: 
     }
     let rows: Vec<Dated> = sqlx::query_as(
         "SELECT id, start_date, end_date, duration_days, metadata::text AS metadata \
-         FROM oe_schedule_activity WHERE schedule_id = $1 FOR UPDATE",
+         FROM oe_schedule_activity WHERE schedule_id = $1 FOR NO KEY UPDATE",
     )
     .bind(schedule)
     .fetch_all(change.db())
@@ -451,7 +451,7 @@ async fn warnings(
 ) -> Result<Vec<&'static str>, Stop> {
     let found: Option<(String, bool, bool)> = sqlx::query_as(
         "SELECT schedule_id, COALESCE(budgeted_units, 0) <= 0, COALESCE(cost_planned::numeric, 0) > 0 \
-         FROM oe_schedule_activity WHERE id = $1 FOR UPDATE",
+         FROM oe_schedule_activity WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(id)
     .fetch_optional(change.db())
