@@ -77,7 +77,9 @@ def reads(name: str) -> list[str]:
 
 def watched(names: list[str]) -> list[str]:
     """The Python files the comparison depends on."""
-    paths = {*SHARED, *(f"backend/app/modules/{name}/**" for name in names)}
+    # A module of core routes has no namesake, and then names what it reads.
+    own = [n for n in names if (ROOT.parent / "backend/app/modules" / n).is_dir() or not reads(n)]
+    paths = {*SHARED, *(f"backend/app/modules/{name}/**" for name in own)}
     for name in names:
         paths.update(reads(name))
     for path in paths:
