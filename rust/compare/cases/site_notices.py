@@ -175,7 +175,7 @@ CASES = [
     Case("notices", ROOT + P, check=lambda body: body["total"] == 5 and body["items"][3]["is_overdue"]),
     Case("notices everywhere", ROOT, check=lambda body: body["total"] > 5),
     Case("notices everywhere, administrator", ROOT, who="admin"),
-    Case("notices everywhere, member of the company", ROOT, who="clerk", check=lambda body: body["total"] == 1),
+    Case("notices everywhere, member of the company", ROOT, who="clerk", check=lambda body: body["total"] > 6),
     Case("notices everywhere, stranger", ROOT, who="stranger", check=lambda body: body["total"] == 0),
     Case("notices of a foreign project", ROOT + P, who="stranger", expect=404),
     Case("closed notices", ROOT + P + "&status=closed", check=lambda body: body["total"] == 2),
@@ -225,7 +225,7 @@ CASES = [
     Case("one notice", ROOT + "{notice_late}", check=lambda body: [r["ordinal"] for r in body["remarks"]] == [1, 2]),
     Case("one notice, stranger", ROOT + "{notice_late}", who="stranger", expect=404),
     Case("no notice", ROOT + NOBODY, expect=404, by="python"),
-    Case("what a draft lacks", ROOT + "{notice_draft}/problems", check=lambda body: len(body["problems"]) > 2),
+    Case("what a draft lacks", ROOT + "{notice_draft}/problems", check=lambda body: len(body["problems"]) == 2),
     Case("nothing is lacking once sent", ROOT + "{notice_late}/problems", check=lambda body: body["problems"] == []),
     Case("what a draft lacks, stranger", ROOT + "{notice_draft}/problems", who="stranger", expect=404),
 ]

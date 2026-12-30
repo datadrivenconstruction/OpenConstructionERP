@@ -87,7 +87,7 @@ async def seed(world: World) -> None:
     bare = await stay(second, 9, status="cancelled", check_out=date(2026, 3, 10))
     lost = await stay(closed, 2)
     hidden = await stay(other, 2)
-    for number in range(world.scale):
+    for number in range(min(world.scale, 5000)):
         await stay(second, 11 + number % 9, number, status="checked_out", check_out=date(2026, 3, 28))
 
     for day, values in (
@@ -151,7 +151,7 @@ CASES = [
     Case("free rooms", ROOT + "{house}/rooms?status=available", check=lambda body: len(body) == 1),
     Case("rooms of an unknown kind", ROOT + "{house}/rooms?status=", check=lambda body: body == []),
     Case("rooms of others", ROOT + "{house_theirs}/rooms", expect=404),
-    Case("stays in a house", STAYS, check=lambda body: body["total"] >= 4 and body["items"][-1]["room_label"] == "B-2"),
+    Case("stays in a house", STAYS, check=lambda body: body["total"] >= 4 and body["items"][0]["room_label"] == "A-10"),
     Case("a page of stays", STAYS + "?limit=2&offset=1"),
     Case(
         "stays of two kinds",

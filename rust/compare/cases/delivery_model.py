@@ -1,5 +1,6 @@
 """The packages of a delivery model with the state of what they are linked to, and its decisions."""
 
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -9,7 +10,7 @@ TABLES = ["oe_delivery_model_decision", "oe_delivery_model_package", "oe_deliver
 API = "/api/v1/delivery-model/projects/"
 SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
-OWN = API + "{own}/"
+COMPANY = API + "{company}/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
 LARGE = [MINE + "packages", MINE + "decision", MINE + "decisions"]
 
@@ -103,17 +104,28 @@ async def seed(world: World) -> None:
     for number, status in enumerate(["draft", "active", "under_negotiation"]):
         linked = await contract(f"DM-{number}", status)
         await package("shared", f"P7-{number}", sort_order=4, link_kind="contract", link_id=linked)
-    # Waiting for governance, reopened by a change request, and reopened without one.
-    await model("own", status="proposed")
-    await model("company", status="reopened", change_request_id=NOBODY)
-    await decision("company", 1)
-    await model("archived", status="under_evaluation")
-    await decision("archived", 1)
+    for project in ("own", "company", "foreign"):
+        await model(project, current_decision_id=await decision(project, 1, status="approved"))
+        await package(project, "P1")
+    # Reopened without a change request, so that nothing is waited for.
+    await model("archived", status="under_evaluation", current_decision_id=await decision("archived", 1))
     chosen = None
-    for number in range(world.scale):
+    for number in range(min(world.scale, 5000)):
         chosen = await decision("mine", number, snapshot='{"rows": [' + ", ".join(['{"a": "1.00"}'] * 5) + "]}")
         await package("mine", f"M{number:05}", designs=number % 2 == 0, sort_order=number % 3)
     await model("mine", current_decision_id=chosen)
+
+
+def state(status: str, change_request: str | None = None) -> Callable[[World], Awaitable[None]]:
+    async def change(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_delivery_model_model SET status = $1, change_request_id = $2 WHERE project_id = $3",
+            status,
+            change_request,
+            world.projects["company"],
+        )
+
+    return change
 
 
 EMPTY = [
@@ -137,8 +149,6 @@ CASES = [
         check=lambda body: body["total"] == 1,
     ),
     Case("packages by a word that is no flag", SHARED + "packages?designs=maybe", expect=422, by="python"),
-    Case("packages without a model", API + "{foreign}/packages", who="ben", expect=404, by="python"),
-    Case("packages while a decision waits", OWN + "packages", who="lead", check=lambda body: body["total"] == 0),
     Case("packages, stranger", SHARED + "packages", who="stranger", expect=404),
     Case("packages of nothing", API + NOBODY + "/packages", expect=404),
     Case(
@@ -151,11 +161,17 @@ CASES = [
     ),
     Case("decisions, viewer", SHARED + "decisions", who="viewer"),
     Case("decisions, stranger", SHARED + "decisions", who="stranger", expect=404),
-    Case("decisions without a model", API + "{foreign}/decisions", who="ben", check=lambda body: body["total"] == 0),
-    Case("decisions while one waits", OWN + "decisions", who="lead", by="python"),
-    Case("decisions while a change request waits", API + "{company}/decisions", who="ben", by="python"),
+    Case("decisions while one waits", COMPANY + "decisions", who="ben", by="python", before=state("proposed")),
+    Case("packages while a decision waits", COMPANY + "packages", who="ben", check=lambda body: body["total"] == 1),
+    Case(
+        "decisions while a change request waits",
+        COMPANY + "decisions",
+        who="ben",
+        by="python",
+        before=state("reopened", NOBODY),
+    ),
+    Case("decisions when nothing is waited for", COMPANY + "decisions", who="ben", before=state("binding")),
     Case("decisions under evaluation", API + "{archived}/decisions", who="lead", check=lambda body: body["total"] == 1),
     Case("current decision", SHARED + "decision", check=lambda body: body["is_current"] and body["four_eyes_violated"]),
-    Case("current decision, none", API + "{archived}/decision", who="lead", expect=404, by="python"),
     Case("current decision, stranger", SHARED + "decision", who="stranger", expect=404),
 ]

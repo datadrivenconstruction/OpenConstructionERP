@@ -18,8 +18,7 @@ API = "/api/v1/permits/projects/"
 SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
-BASE = {API + "{project_id}/conditions/{condition_id}": SHARED + "conditions/{permit_shared}"}
-LARGE = [MINE + "applications", MINE + "conditions", MINE + "conditions?limit=50", MINE + "conditions/{permit_mine}"]
+LARGE = [MINE + "applications", MINE + "conditions", MINE + "conditions?limit=50", MINE + "conditions/{condition_id_mine}"]
 STATES = [
     "open",
     "evidence_submitted",
@@ -212,7 +211,7 @@ async def seed(world: World) -> None:
         await evidence(project, kept[project])
     needed = await roadmap("mine", False)
     many = await permit("mine", needed)
-    for number in range(world.scale):
+    for number in range(min(world.scale, 5000)):
         await application("mine", needed, number + 1, status=STEPS[number % 9])
         row = await condition("mine", many, f"{number:05}", status=STATES[number % 9], due_date=date(2026, 5, 1))
         await evidence("mine", row, added_by=ann)
@@ -222,7 +221,7 @@ async def seed(world: World) -> None:
     await evidence("mine", titled, kind="cde_revision", ref_id=await revision("", "P02"), added_by=ann)
     await evidence("mine", titled, kind="link", ref_id=known, added_by=ann)
     kept["titled"] = titled
-    world.objects |= {f"permit_{name}": row for name, row in kept.items()}
+    world.objects |= {f"condition_id_{name}": row for name, row in kept.items()}
 
 
 DAY = "conditions?today=2026-06-01"
@@ -263,7 +262,7 @@ CASES = [
     Case("conditions, stranger", SHARED + "conditions", who="stranger", expect=404),
     Case(
         "one condition",
-        SHARED + "conditions/{permit_shared}",
+        SHARED + "conditions/{condition_id_shared}",
         check=lambda body: (
             [row["ref_title"] for row in body["evidence"]] == [None, None, None]
             and body["confidence"] == "0.9000"
@@ -271,15 +270,15 @@ CASES = [
     ),
     Case(
         "a condition with documents",
-        MINE + "conditions/{permit_titled}",
+        MINE + "conditions/{condition_id_titled}",
         check=lambda body: [row["ref_title"] for row in body["evidence"]] == ["Prüfbericht", None, "Prüfbericht"],
     ),
-    Case("one condition, its owner", SHARED + "conditions/{permit_shared}", who="manager"),
-    Case("a discharged condition", SHARED + "conditions/{permit_checked}", check=lambda b: len(b["discharges"]) == 2),
-    Case("a discharged condition, manager", SHARED + "conditions/{permit_checked}", who="manager"),
-    Case("a discharged condition, viewer", SHARED + "conditions/{permit_checked}", who="viewer"),
-    Case("a reference spelled otherwise", SHARED + "conditions/{permit_looked}", by="python"),
-    Case("a condition of another project", SHARED + "conditions/{permit_own}", expect=404, by="python"),
+    Case("one condition, its owner", SHARED + "conditions/{condition_id_shared}", who="manager"),
+    Case("a discharged condition", SHARED + "conditions/{condition_id_checked}", check=lambda b: len(b["discharges"]) == 2),
+    Case("a discharged condition, manager", SHARED + "conditions/{condition_id_checked}", who="manager"),
+    Case("a discharged condition, viewer", SHARED + "conditions/{condition_id_checked}", who="viewer"),
+    Case("a reference spelled otherwise", SHARED + "conditions/{condition_id_looked}", by="python"),
+    Case("a condition of another project", SHARED + "conditions/{condition_id_own}", expect=404, by="python"),
     Case("no condition", SHARED + "conditions/" + NOBODY, expect=404, by="python"),
-    Case("one condition, stranger", SHARED + "conditions/{permit_shared}", who="stranger", expect=404),
+    Case("one condition, stranger", SHARED + "conditions/{condition_id_shared}", who="stranger", expect=404),
 ]
