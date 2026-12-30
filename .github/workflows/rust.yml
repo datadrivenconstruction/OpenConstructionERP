@@ -141,6 +141,7 @@ on:
       - "backend/app/modules/schedule/**"
       - "backend/app/modules/schedule_advanced/**"
       - "backend/app/modules/service/**"
+      - "backend/app/modules/site_inventory/**"
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/site_logistics/models.py"
       - "backend/app/modules/site_supervision/**"

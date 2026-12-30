@@ -1706,6 +1706,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-site_inventory"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-site_logistics"
 version = "0.1.0"
 dependencies = [
@@ -1910,6 +1920,7 @@ dependencies = [
  "oe-mod-schedule",
  "oe-mod-schedule_advanced",
  "oe-mod-service",
+ "oe-mod-site_inventory",
  "oe-mod-site_logistics",
  "oe-mod-site_supervision",
  "oe-mod-stakeholders",
