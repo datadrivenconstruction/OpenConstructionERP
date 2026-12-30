@@ -314,6 +314,12 @@ async def against(args: argparse.Namespace, base: ModuleType) -> int:
                         continue
                     who = request.who or "no sign-in"
                     text = f"{request.path}  [{request.name}, {who}]" + "".join(f"\n      {t}" for _, t in found)
+                    if one.content != two.content:
+                        pairs = enumerate(zip(one.content, two.content, strict=False))
+                        at = next((i for i, (a, b) in pairs if a != b), min(len(one.content), len(two.content)))
+                        near = slice(max(0, at - 80), at + 80)
+                        text += f"\n      first difference at byte {at}: python {one.content[near]!r}"
+                        text += f"\n      {'':{len(str(at))}}                          rust {two.content[near]!r}"
                     different.setdefault(path, []).append(text)
     finally:
         process.kill()

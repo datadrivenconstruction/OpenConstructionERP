@@ -176,9 +176,6 @@ def meaningful(response: httpx.Response) -> bool:
             for key in LIST_KEYS:
                 if isinstance(value.get(key), list):
                     return bool(value[key])
-            held = [v for v in value.values() if isinstance(v, list | dict)]
-            if held and not any(says(v) for v in held):
-                return False
             return any(says(v) for k, v in value.items() if k not in PAGING and not k.endswith("_id"))
         if isinstance(value, list):
             return bool(value)

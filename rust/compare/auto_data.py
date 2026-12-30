@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import enum
 import importlib
 import json
@@ -21,6 +22,7 @@ import types
 import typing
 import uuid
 from collections import Counter
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -92,21 +94,56 @@ def few_of(hint: Any, metadata: list[Any]) -> list[str]:
     return []
 
 
-def choices(module: str) -> dict[str, list[str]]:
-    """Per field name, the texts the schemas of a module allow."""
+@dataclass
+class Rule:
+    """What the models of a module say about a field of one name."""
+
+    allowed: list[str] = field(default_factory=list)
+    least: float | None = None
+    most: float | None = None
+    pattern: str = ""
+    listed: bool = False
+    number: bool = False
+
+
+def rules(module: str) -> dict[str, Rule]:
+    """Per field name, what the Pydantic models of a module accept: a row outside of it cannot be read."""
     from pydantic import BaseModel
 
-    try:
-        schemas = importlib.import_module(f"app.modules.{module}.schemas")
-    except Exception:  # noqa: BLE001 - a module without schemas
-        return {}
-    found: dict[str, list[str]] = {}
-    for one in vars(schemas).values():
-        if isinstance(one, type) and issubclass(one, BaseModel) and one.__module__ == schemas.__name__:
-            for name, field in one.model_fields.items():
-                if allowed := few_of(field.annotation, list(field.metadata)):
-                    found[name] = list(dict.fromkeys([*found.get(name, []), *allowed]))
+    for part in ("schemas", "router"):
+        with contextlib.suppress(Exception):
+            importlib.import_module(f"app.modules.{module}.{part}")
+    loaded = [one for name, one in sorted(sys.modules.items()) if name.startswith(f"app.modules.{module}.")]
+    found: dict[str, Rule] = {}
+    for one in (value for part in loaded for value in list(vars(part).values())):
+        if not (isinstance(one, type) and issubclass(one, BaseModel) and one.__module__.startswith("app.")):
+            continue
+        for name, info in one.model_fields.items():
+            rule = found.setdefault(name, Rule())
+            metadata = list(info.metadata)
+            rule.allowed = list(dict.fromkeys([*rule.allowed, *few_of(info.annotation, metadata)]))
+            hints = typing.get_args(info.annotation) or (info.annotation,)
+            origins = {typing.get_origin(info.annotation), *(typing.get_origin(h) or h for h in hints)}
+            rule.listed |= list in origins
+            rule.number |= bool({int, float, Decimal} & origins)
+            for limit in metadata:
+                for key in ("ge", "gt"):
+                    if isinstance(low := getattr(limit, key, None), int | float | Decimal):
+                        rule.least = max(float(low) + (key == "gt"), rule.least or float(low))
+                for key in ("le", "lt"):
+                    if isinstance(high := getattr(limit, key, None), int | float | Decimal):
+                        rule.most = min(float(high) - (key == "lt"), float(high) if rule.most is None else rule.most)
+                if isinstance(pattern := getattr(limit, "pattern", None), str):
+                    rule.pattern = pattern
     return found
+
+
+def bounded(amount: Decimal, rule: Rule) -> Decimal:
+    if rule.least is not None and amount < Decimal(str(rule.least)):
+        return Decimal(str(rule.least))
+    if rule.most is not None and amount > Decimal(str(rule.most)):
+        return Decimal(str(rule.most))
+    return amount
 
 
 def nouns(name: str) -> list[str]:
@@ -129,7 +166,7 @@ class Filler:
         self.sorted = metadata.sorted_tables
         #: Per table, the ids on file with their project.
         self.ids: dict[str, list[tuple[Any, str | None]]] = {}
-        self.choices: dict[str, dict[str, list[str]]] = {}
+        self.rules: dict[str, dict[str, Rule]] = {}
 
     def module(self, table: Any) -> str:
         for mapper in __import__("app.database", fromlist=["Base"]).Base.registry.mappers:
@@ -160,12 +197,13 @@ class Filler:
         near = [row for row in rows if row[1] == project] or rows
         return near[at % len(near)][0] if near else None
 
-    def value(self, table: Any, column: Any, project: str, at: int, allowed: dict[str, list[str]]) -> Any:
+    def value(self, table: Any, column: Any, project: str, at: int, rules_: dict[str, Rule]) -> Any:
         from sqlalchemy import types as sql
 
         from app.database import GUID
 
         kind, name = column.type, column.name
+        rule = rules_.get(name, Rule())
         if name in ("created_at", "updated_at"):
             # Two rows share each moment, so that a sort by it alone has ties.
             return datetime(2026, 3, 1, 12, tzinfo=UTC) + timedelta(days=at // 2)
@@ -190,17 +228,21 @@ class Filler:
         if isinstance(kind, sql.Boolean):
             return at % 2 == 0
         if isinstance(kind, sql.JSON):
+            if name.startswith("meta"):
+                return {} if at % 2 == 0 else {"note": TEXTS[at % len(TEXTS)]}
+            # An empty object is not a polygon or a profile: leave such a column empty where it may be.
+            if column.nullable:
+                return None
             made = column.default.arg(None) if column.default is not None and column.default.is_callable else default
-            if isinstance(made, list):
-                return []
-            return {} if at % 2 == 0 else {"note": TEXTS[at % len(TEXTS)]} if name.startswith("meta") else {}
+            server = str(getattr(column.server_default, "arg", ""))
+            return [] if rule.listed or isinstance(made, list) or "[" in server else {}
         if isinstance(kind, sql.Integer):
-            return NUMBERS[at % len(NUMBERS)]
+            return int(bounded(Decimal(NUMBERS[at % len(NUMBERS)]), rule))
         if isinstance(kind, sql.Float):
-            return float(AMOUNTS[at % len(AMOUNTS)])
+            return float(bounded(Decimal(AMOUNTS[at % len(AMOUNTS)]), rule))
         if isinstance(kind, sql.Numeric):
             whole = (kind.precision or 18) - (kind.scale or 0)
-            amount = Decimal(AMOUNTS[at % len(AMOUNTS)])
+            amount = bounded(Decimal(AMOUNTS[at % len(AMOUNTS)]), rule)
             return amount if abs(amount) < Decimal(10) ** whole else Decimal("1.5")
         if isinstance(kind, sql.DateTime) or isinstance(inner, sql.DateTime):
             return datetime(2026, 1 + at % 12, 1 + at, 9, 30, tzinfo=UTC)
@@ -212,8 +254,16 @@ class Filler:
         day = date(2026, 1 + at % 12, 1 + at).isoformat()
         if name.endswith(("_date", "_at", "_on")) or name in ("date", "valid_from", "valid_to", "period_start"):
             return day[: length or None]
-        if several := allowed.get(name):
-            return several[at % len(several)]
+        if rule.allowed:
+            return rule.allowed[at % len(rule.allowed)]
+        if "timezone" in name or name == "tz":
+            return ["Europe/Berlin", "America/New_York", "Asia/Tokyo", "UTC"][at % 4]
+        if rule.pattern:
+            for candidate in (f"a{at}", "other", "a", f"A{at}", "AB", str(at), "2026-01", "#336699"):
+                if re.search(rule.pattern, candidate):
+                    return candidate[: length or None]
+        if rule.number:
+            return str(bounded(Decimal(AMOUNTS[at % len(AMOUNTS)]), rule))[: length or None]
         if name == "currency" or name.endswith("currency"):
             return ["EUR", "USD", "CHF", "JPY"][at % 4]
         if "country" in name:
@@ -223,7 +273,9 @@ class Filler:
         if isinstance(default, str) and default and at % 2 == 0:
             return default
         if re.search(r"(status|type|kind|category|severity|priority|level|mode|state)", name):
-            return (default if isinstance(default, str) and default else "other")[: length or None]
+            server = str(getattr(column.server_default, "arg", "")).strip("'")
+            usual = default if isinstance(default, str) and default else server if server.isidentifier() else ""
+            return (usual or ("draft" if "status" in name else "other"))[: length or None]
         unique = column.unique or re.search(r"(code|number|key|slug|sid|token|hash)", name)
         text = f"{TEXTS[at % len(TEXTS)]} {at}"
         if unique:
@@ -247,12 +299,12 @@ class Filler:
 
     async def fill(self, conn: Any, table: Any, projects: list[str]) -> tuple[int, str]:
         module = self.module(table)
-        if module not in self.choices:
-            self.choices[module] = choices(module) if module else {}
+        if module not in self.rules:
+            self.rules[module] = rules(module) if module else {}
         made, why = 0, ""
         for at in range(ROWS):
             project = projects[at % len(projects)]
-            row = {c.name: self.value(table, c, project, at, self.choices[module]) for c in table.columns}
+            row = {c.name: self.value(table, c, project, at, self.rules[module]) for c in table.columns}
             # A column that may be left to the database is left to it, not sent as NULL.
             row = {n: v for n, v in row.items() if v is not None or table.columns[n].server_default is None}
             try:
