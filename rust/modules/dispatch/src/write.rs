@@ -578,13 +578,13 @@ async fn remove_cards(ctx: Ctx, user: Principal, new: Removal, mut change: Chang
     done(change, reply)
 }
 
-pub struct Copy {
+pub struct DayCopy {
     from: String,
     to: String,
     replace: bool,
 }
 
-impl Input for Copy {
+impl Input for DayCopy {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         Ok(Self {
             from: fields.get("from_day", date)?.required()?,
@@ -620,7 +620,7 @@ async fn visible_on(change: &mut Change, user: &Principal, day: &str) -> Result<
     .await?)
 }
 
-async fn copy_day(_: Ctx, user: Principal, new: Copy, mut change: Change) -> Result<Written, Stop> {
+async fn copy_day(_: Ctx, user: Principal, new: DayCopy, mut change: Change) -> Result<Written, Stop> {
     if new.from == new.to {
         return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, "Pick two different days"));
     }
