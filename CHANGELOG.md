@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Tip:** This file is long. Use your browser's **Find** (Ctrl+F) to jump to a version number, or see the [Releases page](https://github.com/datadrivenconstruction/OpenConstructionERP/releases) for a per-release view with download links.
 
-## [21.3.0] - 2026-12-28
+## [21.3.0] - 2026-12-30
 
 ### Added
 
@@ -39,6 +39,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A payment schedule can hold fixed amounts, be saved from an offer as a company template and be set as the default of a project (#933).
 - The company profile keeps one registration number per tax. The numbers are printed on offers and invoices (#931).
 - Pages that take files through a link state the allowed types, size and number of files first, list what was uploaded, and let the sender replace or remove a file until it is submitted or reviewed.
+- A contract can state its contractual completion date with source and day count. The revised date follows from the granted extensions of time and stands beside the forecast finish. No activity or baseline is moved (#954).
+- The schedule lists approved scope changes and extensions granted through contracts and variations. Records of one extension can be linked so it is counted once, and Data Paths reports approved extra time that no schedule has taken in yet (#953, #954).
+- Files can be uploaded to a solicitation or to one offer. Itemized prices of an offer can be edited, deleted and imported from a price sheet with a preview, and each price shows its source document, page and check. A figure that is not known stays empty (#861).
+- BOQ lines and resources can be added to a draft tender package or request for quotation that already exists. An issued package changes only through a draft addendum. The budget of a BOQ is shown by contract, with overlaps and the part still open.
+- One bond can cover both payment and performance, with its own sum for each. Change orders preview the premium difference from the reviewed rate card, a quoted bid bond premium can be added to the estimate as a line, and an award links the bonds given so capacity is counted once (#955).
+- The support dialog, the review card and the About page offer a star for both open source projects, OpenConstructionERP and OpenConstructionDesign.
 
 ### Changed
 
@@ -54,10 +60,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Project totals can change with this update.** One rule now decides which bills make up a project total on the project cards, dashboards, reports and checks: each chain of revisions counts once, with its approved revision or else the latest one, and separate bills add up.
 - Field diary, buyer and supplier files follow the same type, content and size checks as the files of bidders.
 - An offer is not issued while its bill of quantities has prices nobody has seen on the offer.
+- Desktop, installed web app, home screen and browser icons sit on a white tile, and the Windows installer shows the current mark.
+- Pages of a self-hosted or installed copy no longer ask search engines to index them under the address of the public site.
 
 ### Fixed
 
-- Only a contact the user may open, or the client of the project, can be put on an offer.
 - Demo logins can no longer e-mail other people: tender invitations, reminders and rejections, RFQs, addenda and answers, reports, handover dossiers, property documents and client portal invitations. The work itself still runs, only the mail is left out.
 - Saving a draft request for quotation also saves its changed lines and a newly typed one. Before, they were discarded. The dialog stays open when a line is refused.
 - A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested. The marks in the resource summary also count requests from other formal revisions of the BOQ.
@@ -73,6 +80,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A contract awarded from an offer keeps the accepted taxes, and its claim invoices charge each of them (#931).
 - An offer in a regional language uses the regional text before the general one, and Canadian addresses print the province.
 - The AI chat answers from the current bills, schedule and project data, says when a list was cut, and leaves unknown values empty.
+- Demo records such as tenders, contracts, cost lines and camps take the currency of their project instead of EUR. Databases seeded earlier keep their rows.
+- A task whose checklist is stored as plain texts is shown again, and the task list no longer fails on it.
+- The menu counts every tender that is due.
+- Lists and site registers keep one order for entries created in the same moment, and meetings can no longer fail to load when sorted by a column without an order.
+- The platform map says when a number could not be read instead of showing a smaller one.
+- Leaving a page while it is still loading no longer clears caches or reports a crash, as could happen in Safari.
 
 ## [21.2.0] - 2026-12-28
 
