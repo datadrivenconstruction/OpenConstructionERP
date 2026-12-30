@@ -1,0 +1,48 @@
+[package]
+name = "oe-mod-deadlines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/core/calendar_day.py",
+    "backend/app/core/db_types.py",
+    "backend/app/core/party_names.py",
+    "backend/app/modules/bcf/models.py",
+    "backend/app/modules/bid_management/models.py",
+    "backend/app/modules/clash/models.py",
+    "backend/app/modules/compliance_docs/models.py",
+    "backend/app/modules/contracts/models.py",
+    "backend/app/modules/correspondence/models.py",
+    "backend/app/modules/defects_liability/models.py",
+    "backend/app/modules/inspections/models.py",
+    "backend/app/modules/issues/deadlines.py",
+    "backend/app/modules/issues/sources.py",
+    "backend/app/modules/module_builder/generator.py",
+    "backend/app/modules/module_builder/layout.py",
+    "backend/app/modules/module_builder/spec.py",
+    "backend/app/modules/ncr/models.py",
+    "backend/app/modules/openings/models.py",
+    "backend/app/modules/punchlist/models.py",
+    "backend/app/modules/qms/models.py",
+    "backend/app/modules/rfi/models.py",
+    "backend/app/modules/signing/models.py",
+    "backend/app/modules/site_notices/models.py",
+    "backend/app/modules/submittals/models.py",
+    "backend/app/modules/tasks/models.py",
+    "backend/app/modules/temporary_works/models.py",
+    "backend/app/modules/variations/models.py",
+]
+
+[dependencies]
+oe-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+time.workspace = true
