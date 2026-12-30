@@ -48,6 +48,14 @@ pub fn module() -> Module {
         .write_body("update_template", Method::PATCH, TEMPLATE, change, State::On, write::update_template)
         .write("delete_template", Method::DELETE, TEMPLATE, delete, State::On, write::delete_template)
         .write("delete_report", Method::DELETE, REPORT, delete, State::On, write::delete_report)
+        .write_body(
+            "link_documents",
+            Method::POST,
+            "/api/v1/fieldreports/reports/{report_id}/link-documents/",
+            change,
+            State::On,
+            write::link_documents,
+        )
         .write(
             "delete_workforce_log",
             Method::DELETE,

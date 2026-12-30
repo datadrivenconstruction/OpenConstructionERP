@@ -20,6 +20,9 @@ FULL, BARE, FOREIGN, TEMPLATE, PLAIN, ODD, ARCHIVED = (ID.format(i) for i in ran
 UNKNOWN = ID.format(9)
 #: What the writes delete: a draft with one line in each log, and a template of a project of its own.
 LOGGED, WORKER, MACHINE, THEIRS = (f"f1e20000-0000-4000-8000-00000000000{i}" for i in range(4))
+#: Two documents of the shared project and one of another.
+PLAN, PHOTO, ELSEWHERE = (f"f1e30000-0000-4000-8000-00000000000{i}" for i in range(3))
+LINK = REPORTS + "{report_id}/link-documents/"
 
 QUERY = {REPORTS + "calendar/": "&month=2026-05"}
 BASE = {
@@ -405,4 +408,45 @@ CASES += [
             delete(f"a {log} line deleted at once", path + id, 0, (log,), together=4, statuses=(204, 404)),
         )
     ),
+]
+
+
+# ── Documents linked to a draft ──
+
+BASE |= {"POST " + LINK: REPORTS + LOGGED + "/link-documents/"}
+BODY |= {"POST " + LINK: {"document_ids": [PLAN]}}
+
+
+def link(name: str, ids: Any, expect: int = 200, report_id: str = LOGGED, who: str = "manager", **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_fieldreports_report": 1} if expect == 200 else {})
+    path = f"{REPORTS}{report_id}/link-documents/"
+    return Case(name, path, method="POST", body={"document_ids": ids}, expect=expect, who=who, **how)
+
+
+async def sent_in(world: World) -> None:
+    await world.db.execute("UPDATE oe_fieldreports_report SET status = 'submitted' WHERE id = $1", LOGGED)
+
+
+async def filed(world: World) -> None:
+    """The documents to link. Other modules count the documents, so they are not seeded."""
+    for document, project in ((PLAN, "shared"), (PHOTO, "shared"), (ELSEWHERE, "foreign")):
+        await world.fill("oe_documents_document", id=document, project_id=world.projects[project])
+
+
+async def linked_already(world: World) -> None:
+    await filed(world)
+    sql = "UPDATE oe_fieldreports_report SET document_ids = $2::json WHERE id = $1"
+    await world.db.execute(sql, LOGGED, json.dumps([PHOTO, "an old link"]))
+
+
+CASES += [
+    link("documents linked", [PLAN, PHOTO, PLAN], before=filed),
+    link("documents linked after those held", [PLAN, PHOTO], before=linked_already),
+    link("documents to a report sent in", [PLAN], 400, before=sent_in),
+    link("a document of another project", [PLAN, ELSEWHERE], 422, by="python", before=filed),
+    link("a link that is no id", ["plan"], 0, by="python", leaves={"UPDATE oe_fieldreports_report": 1}),
+    link("no document at all", [], 422, by="python"),
+    link("documents of an unknown report", [PLAN], 404, UNKNOWN),
+    link("documents linked by a viewer", [PLAN], 403, who="viewer"),
+    link("documents linked from outside", [PLAN], 404, who="stranger"),
 ]

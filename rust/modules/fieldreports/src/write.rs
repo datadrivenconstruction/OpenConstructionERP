@@ -236,3 +236,72 @@ pub async fn delete_equipment(ctx: Ctx, user: Principal, change: Change) -> Resu
     ];
     delete_line(ctx, user, change, sql).await
 }
+
+pub struct LinkDocuments {
+    document_ids: Vec<String>,
+}
+
+impl Input for LinkDocuments {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let ids = fields.get("document_ids", list(1, usize::MAX, stripped(0, usize::MAX)))?.required()?;
+        Ok(Self { document_ids: ids })
+    }
+}
+
+/// Add documents of the same project to a draft, after those it holds, each once.
+pub async fn link_documents(
+    ctx: Ctx,
+    user: Principal,
+    new: LinkDocuments,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let id = ctx.id("report_id")?;
+    let status = report(&ctx, &user, &mut change, id).await?;
+    if status != "draft" {
+        let detail =
+            format!("Cannot link documents to a report with status '{status}' - only draft reports are editable");
+        return Err(Refusal::new(StatusCode::BAD_REQUEST, detail).into());
+    }
+    // Python skips what is no id and matches the others by their one spelling.
+    if !new.document_ids.iter().all(|document| oe_core::text::is_id(document)) {
+        return Err(Stop::Forward("a document id Python reads its own way"));
+    }
+    let foreign: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM unnest($2::text[]) AS asked(id) WHERE NOT EXISTS (\
+         SELECT 1 FROM oe_documents_document d WHERE d.id = asked.id AND d.project_id = (\
+         SELECT project_id FROM oe_fieldreports_report WHERE id = $1)))",
+    )
+    .bind(id)
+    .bind(&new.document_ids)
+    .fetch_one(change.db())
+    .await?;
+    if foreign {
+        return Err(Stop::Forward("Python names the documents of another project"));
+    }
+    let held: String = sqlx::query_scalar(
+        "SELECT COALESCE(NULLIF(document_ids::text, 'null'), '[]') FROM oe_fieldreports_report WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_one(change.db())
+    .await?;
+    let held: Vec<String> =
+        serde_json::from_str(&held).map_err(|_| Stop::Forward("stored documents that are no list of texts"))?;
+    let mut merged: Vec<String> = Vec::new();
+    for document in held.into_iter().chain(new.document_ids) {
+        if !merged.contains(&document) {
+            merged.push(document);
+        }
+    }
+    let merged = Value::from(merged);
+    sqlx::query(
+        "UPDATE oe_fieldreports_report SET document_ids = $2::text::json, updated_at = clock_timestamp() \
+         WHERE id = $1",
+    )
+    .bind(id)
+    .bind(dumps(&merged))
+    .execute(change.db())
+    .await?;
+    let row: crate::Report = sqlx::query_as(crate::ONE).bind(id).fetch_one(change.db()).await?;
+    let reply = Reply::json(&row)?;
+    Ok(done(change, reply))
+}
