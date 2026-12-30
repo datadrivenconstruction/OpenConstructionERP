@@ -1,5 +1,6 @@
 """Land parcels: parties, rights and the tolerances of a project."""
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -8,7 +9,8 @@ from kit import Case, World
 ROOT = "/api/v1/land-parcels/projects/"
 PARCEL, PARTY = "oe_land_parcel", "oe_land_party"
 RIGHT, SETTINGS = "oe_land_right", "oe_land_parcel_settings"
-TABLES = [RIGHT, PARTY, PARCEL, SETTINGS]
+ZONE = "oe_land_work_zone"
+TABLES = [RIGHT, PARTY, PARCEL, SETTINGS, ZONE]
 MADE = "7c5e0000-0000-4000-800c-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 PARTIES = [MADE.format(at) for at in range(5)]
@@ -61,6 +63,30 @@ async def seed(world: World) -> None:
             area_tolerance_pct=Decimal(area),
             gap_tolerance_m=Decimal(gap),
         )
+    await zones(world)
+
+
+#: Closed, open, closed only within the tolerance, empty, one point.
+RINGS = (
+    [[0, 0], [10, 0], [10, 10], [0, 0]],
+    [[0, 0], [10.5, 0], [10, 10.25]],
+    [[0, 0], [1, 0], [1, 1], [0.00009, -0.00009]],
+    [],
+    [[5.5, 6.5]],
+)
+
+
+async def zones(world: World) -> None:
+    for at, ring in enumerate(RINGS):
+        await world.add(
+            ZONE,
+            project_id=world.projects["shared"],
+            name=f"Zone {at} ü",
+            ring=json.dumps(ring),
+            epsg=None if at % 2 else 25832,
+            source_filename="" if at % 2 else "lot.geojson",
+            created_at=datetime(2026, 5, 6, 7, 8, at, tzinfo=UTC),
+        )
 
 
 def listed(count: int, total: int):
@@ -89,5 +115,14 @@ CASES = [
     Case("settings, never saved", of("settings", project="own"), who="lead"),
     Case("settings of a foreign project", of("settings", project="foreign"), who="stranger", expect=404),
     Case("settings, a role that is none", of("settings"), who="nobody", expect=403),
+]
+CASES += [
+    Case("zones", of("work-zones"), check=listed(5, 5)),
+    Case("zones, a page", of("work-zones", "?limit=2&offset=1"), check=listed(2, 5)),
+    Case("zones behind the last", of("work-zones", "?offset=20"), check=listed(0, 5)),
+    Case("zones, too many", of("work-zones", "?limit=5001"), expect=422, by="python"),
+    Case("zones of a project without any", of("work-zones", project="own"), who="lead", check=listed(0, 0)),
+    Case("zones of a foreign project", of("work-zones", project="foreign"), who="stranger", expect=404),
+    Case("zones, no sign-in", of("work-zones"), who=None, expect=401),
 ]
 EMPTY = [Case(f"no {path}", of(path), check=listed(0, 0)) for path in ("parties", "rights")]
