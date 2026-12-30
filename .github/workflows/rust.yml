@@ -81,6 +81,7 @@ on:
       - "backend/app/modules/finance/einvoice_parties.py"
       - "backend/app/modules/finance/models.py"
       - "backend/app/modules/finance/po_link.py"
+      - "backend/app/modules/formwork/**"
       - "backend/app/modules/geo_hub/**"
       - "backend/app/modules/haul_tickets/**"
       - "backend/app/modules/hse_advanced/**"
