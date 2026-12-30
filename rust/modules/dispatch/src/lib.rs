@@ -1,4 +1,4 @@
-//! The stored lists of the dispatch board: columns, crews, scheduled moves and view settings.
+//! The dispatch board: columns, crews, cards, booked moves and view settings.
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
@@ -9,11 +9,12 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("dispatch.read");
-    Module::new("dispatch")
+    let module = Module::new("dispatch")
         .get("list_locations", "/api/v1/dispatch/locations", read, State::On, list_locations)
         .get("list_crews", "/api/v1/dispatch/crews", read, State::On, list_crews)
         .get("list_moves", "/api/v1/dispatch/moves", read, State::On, list_moves)
-        .get("get_preferences", "/api/v1/dispatch/preferences", read, State::On, get_preferences)
+        .get("get_preferences", "/api/v1/dispatch/preferences", read, State::On, get_preferences);
+    write::declare(module)
 }
 
 /// The columns the caller may see: none bound to a project they cannot open. `$1` is the
@@ -28,6 +29,8 @@ macro_rules! visible {
              IN (SELECT legal_entity_id FROM oe_legal_entities_member WHERE user_id = $1))"
     };
 }
+
+mod write;
 
 #[derive(Serialize)]
 struct Page<T> {
