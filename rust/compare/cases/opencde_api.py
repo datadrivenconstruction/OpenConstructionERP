@@ -151,6 +151,7 @@ WRITES = [
     write("an edited topic", "PUT", TOPIC.format("{shared}", ID.format(11)),
           {"title": "neu", "labels": [], "description": "d", "priority": None}, 200),
     write("an edit with no field", "PUT", TOPIC.format("{shared}", ID.format(1)), {}, 200),
+    write("the same edit twice", "PUT", TOPIC.format("{shared}", ID.format(11)), {"title": "neu"}, 200, again=200),
     write("an edit of a deleted topic", "PUT", TOPIC.format("{shared}", ID.format(12)), {}, 404),
     write("an edit of an unknown topic", "PUT", TOPIC.format("{shared}", UNKNOWN), {}, 404),
     write("an edit by a viewer", "PUT", TOPIC.format("{shared}", ID.format(1)), {}, 403, who="viewer"),

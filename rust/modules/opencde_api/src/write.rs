@@ -6,7 +6,7 @@ use oe_core::{
     Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Stop, Written,
     body::{list, text},
     json::{self, dumps},
-    new_id,
+    moment, new_id,
     stored::failed,
 };
 use serde_json::{Map, Value, json};
@@ -117,16 +117,16 @@ pub(crate) async fn create_topic(ctx: Ctx, user: Principal, New(new): New, mut c
 
 pub(crate) async fn update_topic(ctx: Ctx, user: Principal, Edit(edit): Edit, mut change: Change) -> Result<Written, Stop> {
     const HELD: &str = "\
-        SELECT metadata::text FROM oe_collaboration_comment \
+        SELECT text, metadata::text FROM oe_collaboration_comment \
          WHERE id = $2 AND entity_type = 'bcf_topic' AND entity_id = $1 AND NOT is_deleted FOR UPDATE";
     const STORE: &str = "\
-        UPDATE oe_collaboration_comment SET text = COALESCE($2, text), metadata = $3::text::json, \
+        UPDATE oe_collaboration_comment SET text = $2, metadata = $3::text::json, \
                updated_at = clock_timestamp() WHERE id = $1";
     let topic = ctx.id("topic_guid")?;
     let project = ctx.project()?;
-    let held: Option<Option<String>> =
-        sqlx::query_scalar(HELD).bind(project).bind(topic).fetch_optional(change.db()).await.map_err(failed)?;
-    let held = held.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Topic not found"))?;
+    let held: Option<(String, Option<String>)> =
+        sqlx::query_as(HELD).bind(project).bind(topic).fetch_optional(change.db()).await.map_err(failed)?;
+    let (words, held) = held.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Topic not found"))?;
     let mut metadata = match held.as_deref() {
         None | Some("null") => Map::new(),
         Some(stored) => json::record(stored)?,
@@ -140,18 +140,23 @@ pub(crate) async fn update_topic(ctx: Ctx, user: Principal, Edit(edit): Edit, mu
         ("bcf_description", edit.description.map(Value::from)),
         ("bcf_modified_author", Some(Value::from(user.id.as_str()))),
     ];
+    let before = metadata.clone();
     for (key, value) in sent {
         if let Some(value) = value {
             metadata.insert(key.to_owned(), value);
         }
     }
-    sqlx::query(STORE)
-        .bind(topic)
-        .bind(&edit.title)
-        .bind(dumps(&Value::Object(metadata)))
-        .execute(change.db())
-        .await
-        .map_err(failed)?;
+    // SQLAlchemy writes nothing, and stamps nothing, for values equal to the stored ones.
+    let title = edit.title.unwrap_or_else(|| words.clone());
+    if title != words || metadata != before {
+        sqlx::query(STORE)
+            .bind(topic)
+            .bind(title)
+            .bind(dumps(&Value::Object(metadata)))
+            .execute(change.db())
+            .await
+            .map_err(failed)?;
+    }
     let row: Comment =
         sqlx::query_as(TOPIC).bind(project).bind(topic).fetch_one(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row.topic()?)?;

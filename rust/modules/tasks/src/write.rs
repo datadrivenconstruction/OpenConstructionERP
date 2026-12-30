@@ -7,7 +7,8 @@ use oe_core::{
     body::{id, list, stripped, text},
     json::dumps,
     projects,
-    text::{new_id, py_strip},
+    new_id,
+    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
