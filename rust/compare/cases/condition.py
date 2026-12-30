@@ -45,6 +45,9 @@ async def seed(world: World) -> None:
         )
 
 
+#: Nothing here can be asked before there are rows to name.
+EMPTY: list[Case] = []
+
 CASES = [
     Case("assessments, newest first", ASSESSMENTS, check=lambda body: body["total"] == 3),
     Case("one area", ASSESSMENTS + "&area=Nord", check=lambda body: body["total"] == 2),

@@ -39,6 +39,9 @@ def names(body: dict) -> set[str]:
     return {item["name"] for item in body["items"]}
 
 
+#: Nothing here can be asked before there are rows to name.
+EMPTY: list[Case] = []
+
 CASES = [
     # Python says 404 for a workflow that is not there, which the generator does not know.
     *[case for case in WRITTEN if case.name != "list_approval_requests: workflow_id of nothing"],

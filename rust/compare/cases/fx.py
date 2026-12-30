@@ -24,6 +24,9 @@ async def seed(world: World) -> None:
             await world.add("oe_fx_rate_quote", rate_set_id=rate_set, currency=currency, rate=Decimal("1.25"))
 
 
+#: Nothing here can be asked before there are rows to name.
+EMPTY: list[Case] = []
+
 CASES = [
     Case("all sets", SETS, check=lambda body: body["total"] == 4),
     Case("one base, in small letters", SETS + "?base=chf", check=lambda body: body["total"] == 1),

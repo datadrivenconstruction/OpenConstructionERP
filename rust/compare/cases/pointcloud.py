@@ -34,6 +34,9 @@ async def seed(world: World) -> None:
     world.objects["far_scan"] = await scan(3, "foreign", "ben", "ready")
 
 
+#: Nothing here can be asked before there are rows to name.
+EMPTY: list[Case] = []
+
 CASES = [
     Case("the scans of a project", SCANS, check=lambda body: body["total"] == 2),
     Case("one status", SCANS + "&scan_status=ready", check=lambda body: body["total"] == 1),
