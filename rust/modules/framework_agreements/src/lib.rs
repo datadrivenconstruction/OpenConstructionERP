@@ -1,7 +1,7 @@
 //! Framework agreements: the agreements of one project, their orders, adjustments and breakdown,
-//! and the extras raised on an order.
+//! the extras raised on an order, the price list and the rate periods.
 //!
-//! One agreement or order in detail runs the rule engine, rate items and periods run the pricing
+//! One agreement or order in detail runs the rule engine, a factor from an index runs the pricing
 //! engine, and the pack profile reads country packs, so those stay in Python. So does the list
 //! across every project of the caller.
 
@@ -11,6 +11,8 @@ use oe_core::{
 };
 use serde_json::{Value, json};
 use sqlx::Row;
+
+mod prices;
 
 const PREFIX: &str = "framework_item:";
 
@@ -32,6 +34,8 @@ pub fn module() -> Module {
         .get("extras", "/api/v1/framework-agreements/orders/{order_id}/extras", by_row, State::On, extras)
         .get("adjustments", "/api/v1/framework-agreements/{agreement_id}/adjustments", by_row, State::On, adjustments)
         .get("orders", "/api/v1/framework-agreements/{agreement_id}/orders", by_row, State::On, orders)
+        .get("list_items", "/api/v1/framework-agreements/{agreement_id}/items", by_row, State::On, prices::items)
+        .get("list_periods", "/api/v1/framework-agreements/{agreement_id}/periods", by_row, State::On, prices::periods)
         .get("breakdown", "/api/v1/framework-agreements/{agreement_id}/breakdown", by_row, State::On, breakdown)
         .reading(|ctx| by(ctx).map(drop))
 }

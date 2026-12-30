@@ -297,7 +297,7 @@ impl Filter {
 }
 
 /// A moment in the one form that both sides certainly read alike: `2026-05-01T08:00:00Z`.
-fn moment_asked<'a>(ctx: &'a Ctx, name: &str) -> Result<Option<&'a str>, Stop> {
+pub(crate) fn moment_asked<'a>(ctx: &'a Ctx, name: &str) -> Result<Option<&'a str>, Stop> {
     let Some(value) = ctx.query(name) else { return Ok(None) };
     if is_moment(value) { Ok(Some(value)) } else { Err(Stop::Forward("a moment in another form")) }
 }

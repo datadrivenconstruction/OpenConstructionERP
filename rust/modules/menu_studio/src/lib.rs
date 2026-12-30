@@ -1,20 +1,24 @@
-//! Menu Studio: the published company menu and what the caller sees of it.
+//! Menu Studio: the published company menu, what the caller sees of it, its versions and the
+//! personal settings.
 
 use std::collections::HashSet;
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, json::record, moment};
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
+    json::record,
+    moment,
+    stored::{Id, failed},
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new("menu_studio").get(
-        "company",
-        "/api/v1/menu-studio/company/",
-        Access::Permission("menu_studio.read"),
-        State::On,
-        company,
-    )
+    let read = Access::Permission("menu_studio.read");
+    Module::new("menu_studio")
+        .get("company", "/api/v1/menu-studio/company/", read, State::On, company)
+        .get("list_versions", "/api/v1/menu-studio/company/versions/", read, State::On, versions)
+        .get("get_personal", "/api/v1/menu-studio/me/", Access::Permission("menu_studio.personal"), State::On, personal)
 }
 
 /// The tenant of a token without a tenant claim. Tokens that carry one never get here.
@@ -151,6 +155,99 @@ async fn company(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&Company { version, published_at, payload, effective, personal, can_publish })
 }
 
+async fn personal(_: Ctx, user: Principal) -> Outcome {
+    Reply::json(&Personal::read(&user.metadata)?)
+}
+
+#[derive(sqlx::FromRow)]
+struct Published {
+    id: Id,
+    version: i32,
+    note: Option<String>,
+    restored_from: Option<i32>,
+    created_by: Option<Id>,
+    created_at: String,
+    payload: String,
+}
+
+#[derive(Serialize)]
+struct Version {
+    id: Id,
+    version: i32,
+    note: String,
+    restored_from: Option<i32>,
+    created_by: Option<Id>,
+    created_at: String,
+    added: usize,
+    removed: usize,
+}
+
+#[derive(Serialize)]
+struct Versions {
+    items: Vec<Version>,
+    total: usize,
+    offset: u8,
+    limit: usize,
+}
+
+const VERSIONS: &str = concat!(
+    "SELECT id, version, note, restored_from, created_by, payload::text AS payload, ",
+    moment!("created_at"),
+    " AS created_at FROM oe_menu_studio_version WHERE tenant_id = $1 ORDER BY version DESC LIMIT 50"
+);
+
+/// The rows of a list in a menu, each an object with a text under `key` and a whole `order`.
+fn rows<'a>(menu: &'a Map<String, Value>, list: &str, key: &str) -> Result<Vec<&'a str>, Stop> {
+    let Some(stored) = present(menu.get(list)) else { return Ok(Vec::new()) };
+    let named = |row: &'a Value| {
+        let row = row.as_object()?;
+        let whole = row.get("order").is_none_or(Value::is_i64);
+        let grouped = row.get("group").is_none_or(|group| group.is_string() || group.is_null());
+        row.get(key)?.as_str().filter(|_| whole && grouped)
+    };
+    stored.as_array().ok_or(ODD_MENU)?.iter().map(|row| named(row).ok_or(ODD_MENU)).collect()
+}
+
+/// The routes of a menu. What Python would stumble over while it compares two menus is refused.
+fn routes(payload: &str) -> Result<HashSet<String>, Stop> {
+    let menu = match serde_json::from_str(payload) {
+        Ok(Value::Object(menu)) => menu,
+        _ => return Err(ODD_MENU),
+    };
+    rows(&menu, "groups", "id")?;
+    let labels = present(menu.get("labels"));
+    if !labels.is_none_or(|labels| labels.is_object() || labels.as_array().is_some_and(Vec::is_empty)) {
+        return Err(ODD_MENU);
+    }
+    Ok(rows(&menu, "items", "route")?.into_iter().map(str::to_owned).collect())
+}
+
+/// Newest first, each with the rows it added and removed against the version before it.
+async fn versions(ctx: Ctx, _: Principal) -> Outcome {
+    let rows: Vec<Published> = sqlx::query_as(VERSIONS).bind(WORKSPACE).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let menus = rows.iter().map(|row| routes(&row.payload)).collect::<Result<Vec<_>, _>>()?;
+    let first = HashSet::new();
+    let items: Vec<Version> = rows
+        .into_iter()
+        .enumerate()
+        .map(|(at, row)| {
+            let (now, before) = (&menus[at], menus.get(at + 1).unwrap_or(&first));
+            Version {
+                id: row.id,
+                version: row.version,
+                note: row.note.unwrap_or_default(),
+                restored_from: row.restored_from,
+                created_by: row.created_by,
+                created_at: row.created_at,
+                added: now.difference(before).count(),
+                removed: before.difference(now).count(),
+            }
+        })
+        .collect();
+    let total = items.len();
+    Reply::json(&Versions { items, total, offset: 0, limit: total.max(1) })
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -194,6 +291,22 @@ mod tests {
             assert_eq!(seen(stored, unchanged).unwrap(), whole);
         }
         assert_eq!(seen(stored, Some("site")).unwrap(), whole.replace(r#"{"route":"/boq"},"#, ""));
+    }
+
+    #[test]
+    fn routes_of_a_menu() {
+        let two = r#"{"items": [{"route": "/", "order": 0}, {"route": "/boq"}, {"route": "/"}], "labels": []}"#;
+        assert_eq!(routes(two).unwrap().len(), 2);
+        assert!(routes("{}").unwrap().is_empty());
+        for odd in [
+            "[]",
+            r#"{"items": [{"order": 1}]}"#,
+            r#"{"items": [{"route": "/", "order": "1"}]}"#,
+            r#"{"groups": [{"order": 1}]}"#,
+            r#"{"labels": "x"}"#,
+        ] {
+            assert!(routes(odd).is_err(), "{odd}");
+        }
     }
 
     #[test]

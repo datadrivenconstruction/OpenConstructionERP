@@ -1,6 +1,6 @@
-//! Product specs: the history of a spec, the specs of each BOQ position and the default settings.
-//! The register itself weighs candidates and evidence and stays in Python, and so do stored
-//! settings, which its schema reads.
+//! Product specs: the specs with their history, the lines derived from them, the cost still open,
+//! the specs of each BOQ position and the default settings.
+//! Stored settings stay in Python, whose schema reads them.
 //!
 //! The position links of a spec have no order in Python and are read without one.
 
@@ -11,6 +11,7 @@ use oe_core::{
 use serde::{Serialize, Serializer, ser::SerializeMap};
 use sqlx::FromRow;
 
+mod exposure;
 mod specs;
 
 #[must_use]
@@ -22,6 +23,8 @@ pub fn module() -> Module {
         .get("list_specs", "/api/v1/product-specs/specs/", of_project, State::On, specs::list)
         .get("get_spec", "/api/v1/product-specs/specs/{spec_id}", by_record, State::On, specs::one)
         .get("list_events", "/api/v1/product-specs/specs/{spec_id}/events", by_record, State::On, events)
+        .get("derived_lines", "/api/v1/product-specs/specs/{spec_id}/derived", by_record, State::On, exposure::derived)
+        .get("exposure", "/api/v1/product-specs/exposure", of_project, State::On, exposure::exposure)
         .get("specs_by_position", "/api/v1/product-specs/positions/specs", of_project, State::On, positions)
         .get("get_settings", "/api/v1/product-specs/settings", of_project, State::On, settings)
 }

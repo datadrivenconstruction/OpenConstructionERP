@@ -1,4 +1,4 @@
-"""Menu Studio: the published company menu."""
+"""Menu Studio: the published company menu, its versions and the personal settings."""
 
 import json
 from collections.abc import Awaitable, Callable
@@ -9,6 +9,7 @@ from kit import Case, World
 
 TABLES = ["oe_menu_studio_version"]
 COMPANY = "/api/v1/menu-studio/company/"
+VERSIONS, ME = COMPANY + "versions/", "/api/v1/menu-studio/me/"
 
 
 def item(route: str, order: int, group: str = "work") -> dict[str, Any]:
@@ -43,7 +44,8 @@ async def publish(world: World, version: int, payload: Any, tenant: str = "works
 async def seed(world: World) -> None:
     moment = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
     await publish(world, 2, MENU, created_at=moment)
-    await publish(world, 1, {**MENU, "density": "compact"})
+    fewer = [item("/", 0), item("/old", 1)]
+    await publish(world, 1, {**MENU, "density": "compact", "items": fewer}, note="Erste", restored_from=3)
     await publish(world, 9, {**MENU, "density": "descriptions"}, tenant="another-company")
 
 
@@ -77,9 +79,18 @@ EMPTY = [
         "nothing published",
         COMPANY,
         check=lambda body: body["version"] is None and body["effective"] is None and not body["can_publish"],
-    )
+    ),
+    Case("no versions", VERSIONS, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 1}),
 ]
 CASES = [
+    Case(
+        "versions of this company with what each changed",
+        VERSIONS,
+        check=lambda body: [(row["version"], row["added"], row["removed"]) for row in body["items"]]
+        == [(2, 3, 1), (1, 2, 0)],
+    ),
+    Case("versions, viewer", VERSIONS, who="viewer"),
+    Case("my own settings, none", ME, check=lambda body: body == NOBODY),
     Case(
         "the newest version of this company",
         COMPANY,
@@ -91,6 +102,8 @@ CASES = [
         before=personal("ann", {"role": "site"}),
         check=routes("/", "/projects", "/takeoff?tab=measurements"),
     ),
+    Case("my own settings", ME, check=lambda body: body == {**NOBODY, "role": "site"}),
+    Case("settings of someone else", ME, who="ben", check=lambda body: body == NOBODY),
     Case("someone else keeps them", COMPANY, who="ben", check=routes(*ALL)),
     Case(
         "a role that only names the way back",
@@ -144,6 +157,7 @@ CASES = [
         )
         for value in ("5", 5.0, True)
     ),
+    Case("my own seen version, true", ME, who="ben", by="python"),
     Case("a viewer may read, not publish", COMPANY, who="viewer", check=lambda body: body["can_publish"] is False),
     Case("a manager may not publish", COMPANY, who="manager", check=lambda body: body["can_publish"] is False),
     Case("an administrator may publish", COMPANY, who="admin", check=lambda body: body["can_publish"] is True),
@@ -161,6 +175,7 @@ CASES = [
         check=lambda body: body["effective"]["items"] == [],
     ),
     Case("empty parts", COMPANY, before=published(5, {"items": None, "roles": None, "labels": []})),
+    Case("versions with empty menus", VERSIONS, check=lambda body: [r["added"] for r in body["items"]] == [0, 0, 0, 3, 2]),
     Case(
         "a fraction in the menu", COMPANY, by="python", before=published(6, {"items": [{"route": "/", "order": 1.5}]})
     ),
