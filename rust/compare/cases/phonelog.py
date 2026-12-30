@@ -43,3 +43,36 @@ CASES = [
 ]
 
 BASE = {API + "{phone_log_id}": ONE}
+
+
+async def arrive(world: World) -> None:
+    """A row that only the delete removes."""
+    world.objects["gone"] = await world.fill(
+        "oe_phonelog_phone_log", project_id=world.projects["shared"], audio_storage_key=None
+    )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_phonelog_phone_log WHERE id = $1", world.objects["gone"])
+
+
+CASES += [
+    Case("delete", "/api/v1/phonelog/{gone}", method="DELETE", expect=204, leaves={"DELETE oe_phonelog_phone_log": 1}),
+    Case("delete twice", "/api/v1/phonelog/{gone}", method="DELETE", expect=204, again=404),
+    Case(
+        "delete, an outsider",
+        "/api/v1/phonelog/{gone}",
+        who="stranger",
+        method="DELETE",
+        expect=404,
+        by="python",
+        leaves={},
+    ),
+    Case(
+        "delete an unknown one",
+        "/api/v1/phonelog/7c2e0000-0000-4000-8041-000000000001",
+        method="DELETE",
+        expect=404,
+        by="python",
+    ),
+]

@@ -89,3 +89,40 @@ CASES = [
     Case("a report, unknown", ROOT + UNKNOWN, expect=404, by="python"),
     Case("a report, an id that is none", ROOT + "nothing", expect=400, by="python"),
 ]
+
+
+async def arrive(world: World) -> None:
+    """A row that only the delete removes."""
+    world.objects["gone"] = await world.fill("oe_validation_report", project_id=world.projects["shared"])
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_validation_report WHERE id = $1", world.objects["gone"])
+
+
+CASES += [
+    Case(
+        "delete",
+        "/api/v1/validation/reports/{gone}",
+        method="DELETE",
+        expect=204,
+        leaves={"DELETE oe_validation_report": 1},
+    ),
+    Case("delete twice", "/api/v1/validation/reports/{gone}", method="DELETE", expect=204, again=404),
+    Case(
+        "delete, an outsider",
+        "/api/v1/validation/reports/{gone}",
+        who="stranger",
+        method="DELETE",
+        expect=404,
+        by="python",
+        leaves={},
+    ),
+    Case(
+        "delete an unknown one",
+        "/api/v1/validation/reports/7c2e0000-0000-4000-8041-000000000001",
+        method="DELETE",
+        expect=404,
+        by="python",
+    ),
+]

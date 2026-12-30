@@ -41,3 +41,42 @@ CASES = [
     Case("a page that is too long", LIST + "?limit=101", expect=422, by="python"),
 ]
 LARGE = ["/api/v1/quote-capture/projects/{mine}/quotes?limit=100"]
+
+
+async def arrive(world: World) -> None:
+    """A row that only the delete removes."""
+    world.objects["gone"] = await world.fill(
+        "oe_quote_capture_quote", project_id=world.projects["shared"], status="draft"
+    )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_quote_capture_quote WHERE id = $1", world.objects["gone"])
+
+
+CASES += [
+    Case(
+        "delete",
+        "/api/v1/quote-capture/quotes/{gone}",
+        method="DELETE",
+        expect=204,
+        leaves={"DELETE oe_quote_capture_quote": 1},
+    ),
+    Case("delete twice", "/api/v1/quote-capture/quotes/{gone}", method="DELETE", expect=204, again=404),
+    Case(
+        "delete, an outsider",
+        "/api/v1/quote-capture/quotes/{gone}",
+        who="stranger",
+        method="DELETE",
+        expect=404,
+        by="python",
+        leaves={},
+    ),
+    Case(
+        "delete an unknown one",
+        "/api/v1/quote-capture/quotes/7c2e0000-0000-4000-8041-000000000001",
+        method="DELETE",
+        expect=404,
+        by="python",
+    ),
+]

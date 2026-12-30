@@ -12,13 +12,15 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::FromRow;
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let read = "survey.read";
     let of_project = Access::Project { permission: Some(read), rule: Rule::Shared };
     let by_record =
         Access::NoProject { permission: Some(read), reason: "the handler checks the project of the record" };
-    Module::new("surfaces_volumes")
+    let module = Module::new("surfaces_volumes")
         .get(
             "list_surfaces",
             "/api/v1/surfaces-volumes/projects/{project_id}/surfaces",
@@ -34,7 +36,8 @@ pub fn module() -> Module {
             State::On,
             positions,
         )
-        .get("history", "/api/v1/surfaces-volumes/volumes/{volume_id}/history", by_record, State::On, history)
+        .get("history", "/api/v1/surfaces-volumes/volumes/{volume_id}/history", by_record, State::On, history);
+    write::routes(module)
 }
 
 #[derive(Serialize)]

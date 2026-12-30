@@ -10,10 +10,13 @@ use serde_json::{Map, Value, json};
 /// `WORKSPACE_TENANT` of the router; the tokens of the platform name no tenant.
 const TENANT: &str = "workspace";
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("list_views.read");
-    Module::new("list_views").get("list_views", "/api/v1/list-views/", read, State::On, list_views)
+    let module = Module::new("list_views").get("list_views", "/api/v1/list-views/", read, State::On, list_views);
+    write::routes(module)
 }
 
 #[derive(sqlx::FromRow)]

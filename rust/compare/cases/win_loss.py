@@ -102,3 +102,34 @@ CASES = [
     Case("in a long currency", SUMMARY + "?currency=" + "x" * 11, expect=422, by="python"),
 ]
 LARGE = [LIST + "?limit=5000"]
+
+
+async def arrive(world: World) -> None:
+    """A row that only the delete removes."""
+    world.objects["gone"] = await world.fill("oe_win_loss_entry", project_id=world.projects["shared"])
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_win_loss_entry WHERE id = $1", world.objects["gone"])
+
+
+CASES += [
+    Case("delete", "/api/v1/win-loss/{gone}", method="DELETE", expect=204, leaves={"DELETE oe_win_loss_entry": 1}),
+    Case("delete twice", "/api/v1/win-loss/{gone}", method="DELETE", expect=204, again=404),
+    Case(
+        "delete, an outsider",
+        "/api/v1/win-loss/{gone}",
+        who="stranger",
+        method="DELETE",
+        expect=404,
+        by="python",
+        leaves={},
+    ),
+    Case(
+        "delete an unknown one",
+        "/api/v1/win-loss/7c2e0000-0000-4000-8041-000000000001",
+        method="DELETE",
+        expect=404,
+        by="python",
+    ),
+]

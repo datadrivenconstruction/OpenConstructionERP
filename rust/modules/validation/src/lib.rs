@@ -9,18 +9,17 @@ use sqlx::FromRow;
 
 const READ: &str = "validation.read";
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let by_id =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
-    Module::new("validation").get("list_reports", "/api/v1/validation/reports/", of_project, State::On, reports).get(
-        "get_report",
-        "/api/v1/validation/reports/{report_id}",
-        by_id,
-        State::On,
-        report,
-    )
+    let module = Module::new("validation")
+        .get("list_reports", "/api/v1/validation/reports/", of_project, State::On, reports)
+        .get("get_report", "/api/v1/validation/reports/{report_id}", by_id, State::On, report);
+    write::routes(module)
 }
 
 #[derive(Serialize, FromRow)]

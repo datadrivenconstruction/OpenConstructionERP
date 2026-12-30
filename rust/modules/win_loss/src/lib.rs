@@ -14,15 +14,18 @@ include!(concat!(env!("OUT_DIR"), "/minor_units.rs"));
 
 const READ: Access = Access::Permission("win_loss.read");
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
-    Module::new("win_loss").get("summary", "/api/v1/win-loss/summary", READ, State::On, summary).get(
+    let module = Module::new("win_loss").get("summary", "/api/v1/win-loss/summary", READ, State::On, summary).get(
         "list_entries",
         "/api/v1/win-loss/",
         READ,
         State::On,
         list_entries,
-    )
+    );
+    write::routes(module)
 }
 
 fn places(currency: &str) -> u32 {

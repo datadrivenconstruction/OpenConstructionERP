@@ -6,13 +6,16 @@ use oe_core::{
 };
 use serde::Serialize;
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("quote_capture.read"), rule: Rule::Shared };
     let path = "/api/v1/quote-capture/projects/{project_id}/quotes";
-    Module::new("quote_capture")
+    let module = Module::new("quote_capture")
         .get("list_quotes", path, of_project, State::On, list_quotes)
-        .reading(|ctx| Filter::read(ctx).map(drop))
+        .reading(|ctx| Filter::read(ctx).map(drop));
+    write::routes(module)
 }
 
 struct Filter<'a> {

@@ -6,17 +6,16 @@ use oe_core::{
 };
 use serde::Serialize;
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let listed = Access::Project { permission: None, rule: Rule::Shared };
     let by_record = Access::NoProject { permission: None, reason: "the handler checks the project of the record" };
-    Module::new("phonelog").get("list_phone_logs", "/api/v1/phonelog/", listed, State::On, list_phone_logs).get(
-        "get_phone_log",
-        "/api/v1/phonelog/{phone_log_id}",
-        by_record,
-        State::On,
-        get_phone_log,
-    )
+    let module = Module::new("phonelog")
+        .get("list_phone_logs", "/api/v1/phonelog/", listed, State::On, list_phone_logs)
+        .get("get_phone_log", "/api/v1/phonelog/{phone_log_id}", by_record, State::On, get_phone_log);
+    write::routes(module)
 }
 
 #[derive(sqlx::FromRow)]

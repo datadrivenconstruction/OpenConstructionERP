@@ -45,6 +45,8 @@ impl Text {
     }
 }
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let permission = "letter_templates.read";
@@ -52,9 +54,10 @@ pub fn module() -> Module {
         permission: Some(permission),
         reason: "a letter belongs to no project, and the handler checks the one that is asked for",
     };
-    Module::new("letter_templates")
+    let module = Module::new("letter_templates")
         .get("list", "/api/v1/letter-templates/", Access::Permission(permission), State::On, list)
-        .get("detail", "/api/v1/letter-templates/{key}", by_key, State::On, detail)
+        .get("detail", "/api/v1/letter-templates/{key}", by_key, State::On, detail);
+    write::routes(module)
 }
 
 #[derive(Serialize)]

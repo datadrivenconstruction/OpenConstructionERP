@@ -133,3 +133,40 @@ CASES = [
     history("unknown", UNKNOWN, expect=404, by="python"),
     history("no id", "nothing", expect=0, by="python"),
 ]
+
+
+async def arrive(world: World) -> None:
+    """A row that only the delete removes."""
+    world.objects["gone"] = await world.fill("oe_survey_surface", project_id=world.projects["shared"])
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_survey_surface WHERE id = $1", world.objects["gone"])
+
+
+CASES += [
+    Case(
+        "delete",
+        "/api/v1/surfaces-volumes/surfaces/{gone}",
+        method="DELETE",
+        expect=204,
+        leaves={"DELETE oe_survey_surface": 1},
+    ),
+    Case("delete twice", "/api/v1/surfaces-volumes/surfaces/{gone}", method="DELETE", expect=204, again=404),
+    Case(
+        "delete, an outsider",
+        "/api/v1/surfaces-volumes/surfaces/{gone}",
+        who="stranger",
+        method="DELETE",
+        expect=404,
+        by="python",
+        leaves={},
+    ),
+    Case(
+        "delete an unknown one",
+        "/api/v1/surfaces-volumes/surfaces/7c2e0000-0000-4000-8041-000000000001",
+        method="DELETE",
+        expect=404,
+        by="python",
+    ),
+]

@@ -36,3 +36,41 @@ CASES = [
 ]
 
 QUERY = {API: "?scope_key=rfi.list"}
+
+
+async def arrive(world: World) -> None:
+    """A row that only the delete removes."""
+    world.objects["gone"] = await world.fill(
+        "oe_list_views_view",
+        user_id=world.people["ann"],
+        tenant_id="workspace",
+        scope_key="rfi.list",
+        name="gone",
+        state="{}",
+    )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_list_views_view WHERE id = $1", world.objects["gone"])
+
+
+CASES += [
+    Case("delete", "/api/v1/list-views/{gone}", method="DELETE", expect=204, leaves={"DELETE oe_list_views_view": 1}),
+    Case("delete twice", "/api/v1/list-views/{gone}", method="DELETE", expect=204, again=404),
+    Case(
+        "delete, an outsider",
+        "/api/v1/list-views/{gone}",
+        who="stranger",
+        method="DELETE",
+        expect=404,
+        by="python",
+        leaves={},
+    ),
+    Case(
+        "delete an unknown one",
+        "/api/v1/list-views/7c2e0000-0000-4000-8041-000000000001",
+        method="DELETE",
+        expect=404,
+        by="python",
+    ),
+]

@@ -112,3 +112,22 @@ CASES = [
     Case("a published one of another kind", REJECTION, before=published("tendering.award_letter")),
     Case("no longer published", AWARD, before=published(None), check=is_so("default", "en")),
 ]
+
+RESET = "/api/v1/letter-templates/tendering.award_letter"
+OVERRIDE = TABLES[0]
+
+
+async def arrive(world: World) -> None:
+    """An override that only the reset removes."""
+    await override(world, 90, "award_letter", "it")
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {OVERRIDE} WHERE id = $1", ID.format(90))
+
+
+CASES += [
+    Case("reset", RESET + "?language=it", method="DELETE", expect=204, leaves={f"DELETE {OVERRIDE}": 1}),
+    Case("reset what is not there", RESET + "?language=es", method="DELETE", expect=204, by="python"),
+    Case("reset without a language", RESET, method="DELETE", expect=422, by="python"),
+]

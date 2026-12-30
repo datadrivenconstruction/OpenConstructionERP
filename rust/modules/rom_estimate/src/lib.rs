@@ -12,10 +12,12 @@ use serde_json::Value;
 
 const READ: &str = "rom_estimate.read";
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    Module::new("rom_estimate")
+    let module = Module::new("rom_estimate")
         .get("get_reference", "/api/v1/rom-estimate/reference/", Access::Permission(READ), State::On, get_reference)
         .get(
             "list_estimates",
@@ -24,7 +26,8 @@ pub fn module() -> Module {
             State::On,
             list_estimates,
         )
-        .reading(|ctx| page(ctx).map(drop))
+        .reading(|ctx| page(ctx).map(drop));
+    write::routes(module)
 }
 
 /// The answer of the Python `build_reference()`. The comparison holds it equal.

@@ -53,3 +53,42 @@ CASES = [
     Case("seen, someone else's", f"{SEEN}?project_id={{foreign}}", expect=404),
     Case("without a sign-in", API, who=None, expect=401),
 ]
+
+
+async def arrive(world: World) -> None:
+    """A row that only the delete removes."""
+    world.objects["gone"] = await world.fill(
+        "oe_lessons_learned_lesson", project_id=world.projects["shared"], title="gone"
+    )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_lessons_learned_lesson WHERE id = $1", world.objects["gone"])
+
+
+CASES += [
+    Case(
+        "delete",
+        "/api/v1/lessons-learned/{gone}",
+        method="DELETE",
+        expect=204,
+        leaves={"DELETE oe_lessons_learned_lesson": 1},
+    ),
+    Case("delete twice", "/api/v1/lessons-learned/{gone}", method="DELETE", expect=204, again=404),
+    Case(
+        "delete, an outsider",
+        "/api/v1/lessons-learned/{gone}",
+        who="stranger",
+        method="DELETE",
+        expect=404,
+        by="python",
+        leaves={},
+    ),
+    Case(
+        "delete an unknown one",
+        "/api/v1/lessons-learned/7c2e0000-0000-4000-8041-000000000001",
+        method="DELETE",
+        expect=404,
+        by="python",
+    ),
+]

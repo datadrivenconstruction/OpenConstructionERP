@@ -9,19 +9,18 @@ use oe_core::{
 };
 use serde::Serialize;
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let read = Access::NoProject {
         permission: Some("lessons_learned.read"),
         reason: "the handler checks the project when one is named",
     };
-    Module::new("lessons_learned").get("list_lessons", "/api/v1/lessons-learned/", read, State::On, list_lessons).get(
-        "seen_on_past_projects",
-        "/api/v1/lessons-learned/seen",
-        read,
-        State::On,
-        seen,
-    )
+    let module = Module::new("lessons_learned")
+        .get("list_lessons", "/api/v1/lessons-learned/", read, State::On, list_lessons)
+        .get("seen_on_past_projects", "/api/v1/lessons-learned/seen", read, State::On, seen);
+    write::routes(module)
 }
 
 /// The project named in the query, checked.
