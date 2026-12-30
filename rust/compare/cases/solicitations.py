@@ -40,7 +40,7 @@ def lines(offer: str) -> str:
     return f"{ROOT}offers/{offer}/lines/"
 
 
-async def seed(world: World) -> None:
+async def base_rows(world: World) -> None:
     async def add(table: str, at: int, **values: Any) -> None:
         await world.add(table, created_at=START + timedelta(minutes=at, microseconds=at % 3 * 1200), **values)
 
@@ -524,3 +524,151 @@ CASES = [
     *line_writes(),
 ]
 LARGE: list[str] = []
+
+ITEM_TABLE, EVENT = "oe_solicitation_requirement", "oe_solicitation_event"
+TABLES.extend([ITEM_TABLE, EVENT])
+ITEM = ROOT + "requirements/{item_open}/"
+APPROVE = f"{ROOT}{LOOSE}/approve-estimating/"
+DECIDE = f"{ROOT}{LOOSE}/bid-decision/"
+NEW_ITEM = f"{ROOT}{LOOSE}/requirements/"
+EXTEND = f"{ROOT}bonds/{BOND_LOOSE}/extend/"
+ADDED = {f"INSERT {ITEM_TABLE}": 1, f"INSERT {EVENT}": 1}
+MADE = {f"INSERT {PURSUIT}": 1}
+TOUCHED = {f"UPDATE {PURSUIT}": 1}
+
+
+async def items(world: World) -> None:
+    """Checklist items to change: open with a past deadline, checked on a file, and one filed away."""
+    for name, parent, values in (
+        ("open", LOOSE, {"due_at": START, "mandatory": True, "status": "open", "file_ref": ""}),
+        ("checked", LOOSE, {"status": "checked", "file_ref": "a.pdf", "mandatory": False}),
+        ("foreign", FOREIGN, {"status": "open", "file_ref": "", "mandatory": True}),
+    ):
+        world.objects[f"item_{name}"] = await world.add(
+            ITEM_TABLE,
+            solicitation_id=parent,
+            title=f"Item {name}",
+            kind="form",
+            due_timezone="UTC",
+            responsible="",
+            reason="",
+            created_at=START,
+            **values,
+        )
+
+
+async def seed(world: World) -> None:
+    await base_rows(world)
+    await items(world)
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how: Any) -> Case:
+    how = {"who": "manager", "leaves": {}} | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def refused(method: str, name: str, path: str, body: object, expect: int, **how: Any) -> Case:
+    return write(method, name, path, body, expect, **({"by": "python"} | how))
+
+
+CASES += [
+    write("POST", "new pursuit", ROOT, {"title": "Neu", "currency": "eur", "country": "de"}, 201, leaves=MADE),
+    write(
+        "POST",
+        "new pursuit with a bond share",
+        ROOT,
+        {"title": "N", "bond_required_pct": "5.5", "sources": [{"url": "ü"}], "bid_due_date": "2027-01-01"},
+        201,
+        leaves=MADE,
+    ),
+    write("POST", "new pursuits at once", ROOT, {"title": "N"}, 201, together=3, leaves={f"INSERT {PURSUIT}": 3}),
+    refused("POST", "a pursuit without a title", ROOT, {"title": ""}, 422),
+    refused("POST", "a share with five places", ROOT, {"title": "N", "bond_required_pct": "5.00001"}, 422),
+    refused("POST", "a currency that is none", ROOT, {"title": "N", "currency": "E1"}, 422),
+    refused(
+        "POST",
+        "validity before the due date",
+        ROOT,
+        {"title": "N", "bid_due_date": "2027-02-01", "bid_validity_until": "2027-01-01"},
+        422,
+    ),
+    refused("POST", "new pursuit as viewer", ROOT, {"title": "N"}, 403, who="viewer"),
+    write("POST", "approve the estimate work", APPROVE, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
+    write("POST", "approve twice", APPROVE, again=200, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
+    write("POST", "approve at once", APPROVE, together=3, leaves={f"INSERT {EVENT}": 1} | TOUCHED),
+    refused("POST", "approve as viewer", APPROVE, None, 403, who="viewer"),
+    refused("POST", "approve a foreign pursuit", f"{ROOT}{FOREIGN}/approve-estimating/", None, 404, who="stranger"),
+    refused("POST", "approve no pursuit", f"{ROOT}{UNKNOWN}/approve-estimating/", None, 404),
+    write(
+        "PUT",
+        "decide not to bid",
+        DECIDE,
+        {"decision": "no_bid", "reason": "full"},
+        leaves={f"INSERT {EVENT}": 2} | TOUCHED,
+    ),
+    write("PUT", "the decision as it is", DECIDE, {"decision": "bid"}),
+    refused("PUT", "a change without a reason", DECIDE, {"decision": "pending"}, 422),
+    refused("PUT", "no bid without a reason", DECIDE, {"decision": "no_bid"}, 422),
+    refused("PUT", "a decision after the result", f"{ROOT}{SHARED}/bid-decision/", {"decision": "bid"}, 409),
+    refused("PUT", "decide as viewer", DECIDE, {"decision": "bid"}, 403, who="viewer"),
+    write("POST", "new item", NEW_ITEM, {"title": " Bürgschaft ", "due_at": "2027-01-01T10:00:00Z"}, 201, leaves=ADDED),
+    write(
+        "POST",
+        "new item twice",
+        NEW_ITEM,
+        {"title": "x"},
+        201,
+        again=201,
+        leaves={f"INSERT {ITEM_TABLE}": 2, f"INSERT {EVENT}": 2},
+    ),
+    refused("POST", "an item without a title", NEW_ITEM, {"title": "  "}, 422),
+    refused("POST", "new item as viewer", NEW_ITEM, {"title": "x"}, 403, who="viewer"),
+    refused("POST", "new item of no pursuit", f"{ROOT}{UNKNOWN}/requirements/", {"title": "x"}, 404),
+    write(
+        "PATCH", "check an item", ITEM, {"status": "checked"}, leaves={f"UPDATE {ITEM_TABLE}": 1, f"INSERT {EVENT}": 1}
+    ),
+    write(
+        "PATCH",
+        "move the deadline",
+        ITEM,
+        {"due_at": "2027-03-01T00:00:00.5Z", "mandatory": False},
+        leaves={f"UPDATE {ITEM_TABLE}": 1, f"INSERT {EVENT}": 2},
+    ),
+    write(
+        "PATCH",
+        "another file for a checked item",
+        ROOT + "requirements/{item_checked}/",
+        {"file_ref": "b.pdf"},
+        leaves={f"UPDATE {ITEM_TABLE}": 1, f"INSERT {EVENT}": 1},
+    ),
+    write("PATCH", "change nothing", ITEM, {"title": "Item open", "responsible": None}),
+    refused("PATCH", "not applicable without a reason", ITEM, {"status": "not_applicable"}, 422),
+    refused("PATCH", "change an item as viewer", ITEM, {"status": "ready"}, 403, who="viewer"),
+    refused(
+        "PATCH",
+        "change a foreign item",
+        ROOT + "requirements/{item_foreign}/",
+        {"status": "ready"},
+        404,
+        who="stranger",
+    ),
+    refused("PATCH", "change no item", f"{ROOT}requirements/{UNKNOWN}/", {"status": "ready"}, 404),
+    write(
+        "POST",
+        "extend a bond",
+        EXTEND,
+        {"expiry_date": "2100-01-01", "bid_validity_until": "2099-01-01"},
+        leaves={f"UPDATE {BOND}": 1},
+    ),
+    refused("POST", "extend no further", EXTEND, {"expiry_date": "2019-01-01"}, 422),
+    refused(
+        "POST",
+        "extend a released bond",
+        f"{ROOT}bonds/{BOND_FOREIGN}/extend/",
+        {"expiry_date": "2100-01-01"},
+        409,
+        who="admin",
+    ),
+    refused("POST", "extend as viewer", EXTEND, {"expiry_date": "2100-01-01"}, 403, who="viewer"),
+    refused("POST", "extend no bond", f"{ROOT}bonds/{UNKNOWN}/extend/", {"expiry_date": "2100-01-01"}, 404),
+]

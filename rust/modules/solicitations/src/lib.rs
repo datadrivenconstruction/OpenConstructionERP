@@ -23,6 +23,7 @@ const BY_BOND: &str =
     concat!(project_of!("oe_pursuit_bond b JOIN oe_solicitation s ON s.id = b.solicitation_id"), "b.id = $1");
 
 mod write;
+mod write_more;
 
 #[must_use]
 pub fn module() -> Module {
@@ -49,7 +50,7 @@ pub fn module() -> Module {
             estimating_cost,
         )
         .get("list_programs", "/api/v1/solicitations/surety-programs/", Access::Permission(READ), State::On, programs);
-    write::routes(module)
+    write_more::routes(write::routes(module))
 }
 
 #[derive(Serialize)]

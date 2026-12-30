@@ -11,6 +11,7 @@ build = "../boq/build.rs"
 reads = [
     "backend/app/core/currency_registry.py",
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/users/models.py",
 ]
 
 [lints]
