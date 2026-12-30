@@ -187,6 +187,9 @@ async fn lock(change: &mut Change, sql: &'static str, id: &str) -> Result<bool, 
     Ok(found.is_some())
 }
 
+// A change locks as an `UPDATE` does, which leaves foreign keys onto the row alone: `FOR UPDATE`
+// would make two accounts that name each other as parent wait for one another.
+const CHANGE_ACCOUNT: &str = "SELECT id::text FROM oe_crm_account WHERE id = $1 FOR NO KEY UPDATE";
 const LOCK_ACCOUNT: &str = "SELECT id::text FROM oe_crm_account WHERE id = $1 FOR UPDATE";
 const LOCK_OPPORTUNITY: &str = "SELECT status::text FROM oe_crm_opportunity WHERE id = $1 FOR UPDATE";
 const LOCK_ACTIVITY: &str = "SELECT id::text FROM oe_crm_activity WHERE id = $1 FOR UPDATE";
@@ -348,7 +351,7 @@ impl Input for AccountSets {
 
 async fn update_account(ctx: Ctx, _: Principal, new: AccountSets, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("account_id")?;
-    if !lock(&mut change, LOCK_ACCOUNT, id).await? {
+    if !lock(&mut change, CHANGE_ACCOUNT, id).await? {
         return Err(missing("Account not found"));
     }
     let mut update = Update::new("oe_crm_account");
@@ -444,12 +447,11 @@ impl Input for Chosen {
 }
 
 async fn bulk_delete_accounts(_: Ctx, _: Principal, new: Chosen, mut change: Change) -> Result<Written, Stop> {
-    let mut remaining: Vec<(String, String)> = sqlx::query_as(
-        "SELECT id::text, name::text FROM oe_crm_account WHERE id = ANY($1) ORDER BY name, id FOR UPDATE",
-    )
-    .bind(new.0.as_slice())
-    .fetch_all(change.db())
-    .await?;
+    let mut remaining: Vec<(String, String)> =
+        sqlx::query_as("SELECT id::text, name::text FROM oe_crm_account WHERE id = ANY($1) ORDER BY name, id")
+            .bind(new.0.as_slice())
+            .fetch_all(change.db())
+            .await?;
     let mut deleted = Vec::new();
     let mut held = Holders::new();
     while !remaining.is_empty() {
@@ -491,10 +493,11 @@ async fn parent_of(change: &mut Change, id: &str) -> Result<Option<Option<String
 
 async fn set_account_parent(ctx: Ctx, _: Principal, new: Parent, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("account_id")?;
-    let role: Option<String> = sqlx::query_scalar("SELECT role::text FROM oe_crm_account WHERE id = $1 FOR UPDATE")
-        .bind(id)
-        .fetch_optional(change.db())
-        .await?;
+    let role: Option<String> =
+        sqlx::query_scalar("SELECT role::text FROM oe_crm_account WHERE id = $1 FOR NO KEY UPDATE")
+            .bind(id)
+            .fetch_optional(change.db())
+            .await?;
     let role = role.ok_or_else(|| missing("Account not found"))?;
     if let Some(parent) = &new.0 {
         if parent == id {
@@ -559,7 +562,10 @@ async fn primary_contact(change: &mut Change, account: &str, contact: Option<&st
 
 async fn link_account_contact(ctx: Ctx, _: Principal, new: NewLink, mut change: Change) -> Result<Written, Stop> {
     let account = ctx.id("account_id")?;
-    if !lock(&mut change, LOCK_ACCOUNT, account).await? {
+    // No lock on the account or the link: the links are written before the account, as `unlink` does,
+    // and a lock taken first would turn the two against each other.
+    let known = "SELECT id::text FROM oe_crm_account WHERE id = $1";
+    if !lock(&mut change, known, account).await? {
         return Err(missing("Account not found"));
     }
     let known = "SELECT id::text FROM oe_contacts_contact WHERE id = $1";
@@ -567,7 +573,7 @@ async fn link_account_contact(ctx: Ctx, _: Principal, new: NewLink, mut change: 
         return Err(missing("Contact not found"));
     }
     let existing: Option<(String, bool)> = sqlx::query_as(
-        "SELECT id::text, is_primary FROM oe_crm_account_contact WHERE account_id = $1 AND contact_id = $2 FOR UPDATE",
+        "SELECT id::text, is_primary FROM oe_crm_account_contact WHERE account_id = $1 AND contact_id = $2",
     )
     .bind(account)
     .bind(&new.contact)
@@ -645,7 +651,7 @@ struct Held {
 async fn held(change: &mut Change, id: &str) -> Result<Held, Stop> {
     let found: Option<Held> = sqlx::query_as(
         "SELECT status, contact_name, contact_email, converted_opportunity_id IS NOT NULL AS converted \
-         FROM oe_crm_lead WHERE id = $1 FOR UPDATE",
+         FROM oe_crm_lead WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(id)
     .fetch_optional(change.db())
