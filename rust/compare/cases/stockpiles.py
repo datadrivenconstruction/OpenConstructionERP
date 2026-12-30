@@ -1,7 +1,9 @@
 """Stockpiles: the list with the last survey, one pile with every survey, the totals."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from kit import Case, World, removal_cases
 
@@ -106,6 +108,9 @@ async def seed(world: World) -> None:
         await pile(world, ID.format(number), place, "SP-900")
         world.objects[f"survey_id_{place}"] = ID.format(number + 10)
         await survey(world, ID.format(number + 10), ID.format(number), place, 5, number)
+    # A measured tonnage that is the book stock, for "nothing to adjust".
+    await pile(world, ID.format(80), "own", "SP-901")
+    await survey(world, ID.format(90), ID.format(80), "own", 5, 90, **compared("158.500", "0.00", "0.00"))
 
 
 EMPTY = [
@@ -168,4 +173,44 @@ CASES += [
         headers={"Accept-Language": "de"},
         leaves={},
     ),
+]
+
+PILE = ROOT + "/stockpiles/{}"
+PROPOSE = ONE + "/propose-adjustment"
+RECORDS["DELETE " + ROOT + "/stockpiles/{stockpile_id}"] = True
+RECORDS["POST " + ROOT + "/surveys/{survey_id}/propose-adjustment"] = True
+BASE["DELETE " + ROOT + "/stockpiles/{stockpile_id}"] = PILE.format(BARE)
+BASE["POST " + ROOT + "/surveys/{survey_id}/propose-adjustment"] = PROPOSE.format(SURVEYS[3])
+
+
+def proposal(name: str, survey_id: str, expect: int, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    if expect != 201:
+        how.setdefault("leaves", {})
+    return Case(f"proposal {name}", PROPOSE.format(survey_id), method="POST", expect=expect, **how)
+
+
+CASES += [replace(case, name=f"pile: {case.name}") for case in removal_cases(PILE, BARE, FOREIGN, without="viewer")]
+CASES += [
+    Case("a pile with an open proposal removed", PILE.format(GRAVEL), method="DELETE", who="manager", expect=204),
+    Case("removal of a pile with a booked survey", PILE.format(SAND), method="DELETE", expect=409, leaves={}),
+    Case(
+        "removal of a pile with a booked survey, German",
+        PILE.format(SAND),
+        method="DELETE",
+        expect=409,
+        headers={"Accept-Language": "de"},
+        leaves={},
+    ),
+    proposal("made", SURVEYS[3], 201),
+    proposal("made twice", SURVEYS[3], 201, again=201),
+    proposal("that was open", SURVEYS[4], 201),
+    proposal("of a booked survey", SURVEYS[1], 409),
+    proposal("without a book stock", "{survey_id_own}", 422, who="lead"),
+    proposal("of a survey that matches", ID.format(90), 422, who="lead"),
+    proposal("of a foreign survey", SURVEYS[5], 404),
+    proposal("of nothing", ID.format(99), 404),
+    proposal("of nothing, German", ID.format(99), 404, headers={"Accept-Language": "de"}),
+    proposal("by a viewer", SURVEYS[3], 403, who="viewer"),
+    proposal("by a stranger", SURVEYS[3], 404, who="stranger"),
 ]

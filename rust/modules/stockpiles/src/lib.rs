@@ -42,6 +42,22 @@ pub fn module() -> Module {
             State::On,
             write::delete,
         )
+        .write(
+            "delete_stockpile",
+            Method::DELETE,
+            "/api/v1/stockpiles/stockpiles/{stockpile_id}",
+            removal,
+            State::On,
+            write::delete_stockpile,
+        )
+        .write(
+            "propose_adjustment",
+            Method::POST,
+            "/api/v1/stockpiles/surveys/{survey_id}/propose-adjustment",
+            removal,
+            State::On,
+            write::propose,
+        )
 }
 
 fn locale(ctx: &Ctx) -> Result<&str, Stop> {
@@ -85,6 +101,14 @@ const ADJUSTMENTS: &str = concat!(
     moment!("t.created_at"),
     " AS created_at FROM oe_stockpile_adjustment t JOIN oe_stockpile_survey s ON s.id = t.survey_id ",
     "WHERE s.stockpile_id = ANY($1) ORDER BY t.survey_id, t.created_at DESC, t.id DESC"
+);
+
+const ONE_ADJUSTMENT: &str = concat!(
+    "SELECT id, survey_id, stockpile_id, delta_t::float8 AS delta_t, status, movement_id, note, confirmed_by_name, ",
+    moment!("confirmed_at"),
+    " AS confirmed_at, ",
+    moment!("created_at"),
+    " AS created_at FROM oe_stockpile_adjustment WHERE id = $1"
 );
 
 #[derive(Serialize)]
