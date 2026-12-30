@@ -143,6 +143,11 @@ class Case:
     together: int = 1
     #: What those may answer when it depends on who comes first. Otherwise the answers have to be equal.
     statuses: tuple[int, ...] = ()
+    #: What is asked right after it, without a pause: method, path, body and the status expected.
+    then: tuple[tuple[str, str, Any, int], ...] = ()
+    #: Python takes no lock here, so of several requests at once each may do it. Rust has to do it once,
+    #: and only its changes have to be those in `leaves`.
+    python_repeats: bool = False
 
 
 Rows = dict[str, list[dict[str, Any]]]
@@ -310,6 +315,13 @@ def for_project(text: str, project: str) -> str:
     return re.sub(r"{(\w+)}", lambda match: project if match[1] == "project_id" else f"{{{match[1]}_{name}}}", text)
 
 
+def by_someone_allowed(cases: list[Case], permission: str | None) -> list[Case]:
+    """Let a manager ask where ann may not, so that the answer is more than a refusal. Sessions stay hers."""
+    if permission is None or allowed("ann", permission):
+        return cases
+    return [replace(case, who="manager") if case.who == "ann" and "sid" not in case.claims else case for case in cases]
+
+
 def allowed(who: str, permission: str) -> bool:
     """Whether the matrix gives the permission to this person."""
     from app.core.permission_export import export_path
@@ -333,6 +345,7 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
 
     untranslated = {"by": "python"} if strict else {}
     refusal = {"by": "python"} if live else {}
+    missing = {"by": route["missing"]} if route.get("missing") else untranslated
     # The id of a record says nothing about how its project was written.
     ids = [
         case("project id in capitals", "lead", "0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11", 0, by="python"),
@@ -350,8 +363,8 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
         case("administrator by title", "superuser", "{foreign}", refused, **refusal),
         case("archived project", "lead", "{archived}", 404 if strict else 200, **untranslated),
         case("archived project of someone else", "stranger", "{archived}", 404, **untranslated),
-        case("unknown project", "lead", "{unknown}", 404, **untranslated),
-        case("unknown project, administrator", "admin", "{unknown}", 404, **untranslated),
+        case("unknown project", "lead", "{unknown}", 404, **missing),
+        case("unknown project, administrator", "admin", "{unknown}", 404, **missing),
         case("no token for a foreign project", None, "{foreign}", 401),
         *([] if route.get("record") else ids),
     ]
@@ -388,7 +401,7 @@ def project_path(route: dict[str, Any], project: str | None = None) -> str:
     body has it only there.
     """
     project = project or ("{mine}" if route["project"] == "owner" else "{shared}")
-    path = route["path"]
+    path = route.get("record_path") or route["path"]
     if "{project_id}" in path or route.get("record") or route.get("project_in_body"):
         return for_project(path, project) + route.get("query", "")
     return f"{path}?project_id={project}{route.get('query', '')}"

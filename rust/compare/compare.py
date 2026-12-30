@@ -55,6 +55,7 @@ from kit import (  # noqa: E402
     SUCCESS,
     Case,
     World,
+    by_someone_allowed,
     for_route,
     project_cases,
     project_path,
@@ -337,6 +338,13 @@ class Run:
                 if several[-1].status_code != case.again and not (case.again == SUCCESS and several[-1].is_success):
                     wrong.append(f"{name}: expected status {case.again} the second time, got {several[-1].status_code}")
             by_rust = all(one.headers.get(MARK) == "rust" for one in several)
+            for method, following, body, status in case.then:
+                sent = None if body is None else self.world.path(json.dumps(body), case.who).encode()
+                several.append(
+                    await client.request(method, self.world.path(following, case.who), headers=headers, content=sent)
+                )
+                if several[-1].status_code != status:
+                    wrong.append(f"{name}: {method} {following}: expected {status}, got {several[-1].status_code}")
             done = any(one.is_success for one in several)
             changes = await self.watch.finish(SOON if by_rust or not done else QUIET)
             if case.together > 1:
@@ -353,9 +361,11 @@ class Run:
             rows = self.watch.told(changes, without_new)
             if makes_an_id(case):
                 rows = Counter(GENERATED_ID.sub("(id)", row) for row in rows.elements())
-            told.append(rows)
+            repeated = case.python_repeats and name == "python"
+            told.append(Counter(set(rows)) if repeated else rows)
             wrong += [f"{name}: {text}" for text in not_delivered(changes, by_rust and done)]
-            if case.leaves is not None and left(changes) != case.leaves:
+            wrong += [f"{name}: {text}" for text in self.watch.not_heard(changes)]
+            if case.leaves is not None and left(changes) != case.leaves and not repeated:
                 wrong.append(f"{name} left {left(changes)}, expected {case.leaves}")
         # Who comes first decides, so only the rows tell.
         pairs = [] if case.statuses else list(zip(*answers, strict=True))
@@ -754,9 +764,10 @@ async def compare(args: argparse.Namespace) -> int:
         # What a route cannot do without, beside the project.
         route["query"] = named(file, "QUERY", route) or ""
         route["example"] = named(file, "BODY", route)
-        if named(file, "RECORDS", route):
+        route["missing"] = named(file, "MISSING", route)
+        if record := named(file, "RECORDS", route):
             # The handler checks the project of the record in the path.
-            route |= {"record": True, "project": "shared"}
+            route |= {"record": True, "project": "shared", "record_path": record if isinstance(record, str) else ""}
         if route["body"] and route["example"] is None:
             extra.append(f"{key_of(route)}: no BODY in rust/compare/cases/{route['module']}.py")
         if not (route["query"] or route["base"] or route["project"]):
@@ -1002,7 +1013,7 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
     cases, roles = standard_cases(path, route["anonymous"]), role_cases(path, route["permission"])
     if route["method"] != "GET":
         cases = [case for case in cases if not permissions or case.name in ESSENTIAL]
-        cases += write_cases(path, route["body"])
+        cases = by_someone_allowed(cases + write_cases(path, route["body"]), route["permission"])
         if route["permission"] in permissions:
             roles = [case for case in roles if case.who in ("viewer", "admin", "nobody")]
         permissions.add(route["permission"])

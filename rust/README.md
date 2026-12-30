@@ -100,7 +100,11 @@ same data, and every changed row and event has to be equal (`writes.py`).
 The case file of a write names in `BODY` a good body, by path or by `"POST /path"`. `{project_id}`
 in it stands for the project of the case and `{x}` for `world.objects["x_<project>"]`; `RECORDS` does
 the same for a path whose record belongs to a project. `Case.again` sends a request twice,
-`Case.together` several at once, and `Case.leaves` says which rows change.
+`Case.together` several at once, `Case.then` asks other things right after it, and `Case.leaves` says
+which rows change. A record of its own for one route is named by its path in `RECORDS`, and `MISSING`
+says that Python answers for an unknown one. Every event of the outbox has to be heard exactly once,
+those of one object in their order. Where Python takes no lock and does a thing several times,
+`Case.python_repeats` asks Rust to do it once.
 
 A push to `wip/rust-**` gets the quick check: every case of the modules the branch changed or can
 reach (`choose.py`), and the time of the routes of the changed ones. It says "QUICK ... not enough to
