@@ -175,7 +175,7 @@ def _name(raw: str) -> str:
 
 
 def _fmt(d: Decimal) -> Decimal:
-    return d.normalize() if d != 0 else Decimal(0)
+    return Decimal(format(d.normalize(), "f")) if d != 0 else Decimal(0)
 
 
 def supporting_assembly(

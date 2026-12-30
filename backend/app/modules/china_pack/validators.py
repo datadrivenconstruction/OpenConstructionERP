@@ -289,9 +289,13 @@ class VatRateLine(_CnRule):
             if expected is not None and rate != expected:
                 found.append(
                     self.fail(
-                        f"Line type {category} carries {rate.normalize()}%. Expected 9 (works), 13 (goods, "
+                        f"Line type {category} carries {rate.normalize():f}%. Expected 9 (works), 13 (goods, "
                         "including goods supplied with installation) or 6 (services)",
-                        {"t": category, "r": str(rate.normalize()), "expected": str(expected.normalize())},
+                        {
+                            "t": category,
+                            "r": format(rate.normalize(), "f"),
+                            "expected": format(expected.normalize(), "f"),
+                        },
                         str(line.get("ref") or ""),
                     )
                 )
@@ -434,13 +438,13 @@ class PrepayCalc(_CnRule):
         found = [
             self.fail(
                 f"Prepayment {_fmt(r.recorded_prepaid or _ZERO)} differs from (receipts - subcontract)/"
-                f"(1+{tax_rate.normalize()}%) x {prepay_rate.normalize()}% = {_fmt(r.prepaid)}",
+                f"(1+{tax_rate.normalize():f}%) x {prepay_rate.normalize():f}% = {_fmt(r.prepaid)}",
                 {
                     "period": r.period,
                     "got": str(r.recorded_prepaid),
                     "exp": str(r.prepaid),
-                    "r": str(tax_rate.normalize()),
-                    "p": str(prepay_rate.normalize()),
+                    "r": format(tax_rate.normalize(), "f"),
+                    "p": format(prepay_rate.normalize(), "f"),
                 },
             )
             for r in schedule
@@ -611,12 +615,12 @@ class FeeBelowFloor(_CnRule):
                 name = _line_name(meta, row["code"])
                 found.append(
                     self.fail(
-                        f"{name} {rate.normalize()}% is below the {_place(fee)} minimum {floor.normalize()}% "
+                        f"{name} {rate.normalize():f}% is below the {_place(fee)} minimum {floor.normalize():f}% "
                         f"({_doc(fee, meta)}); the bid is non-responsive",
                         {
                             "line": name,
-                            "rate": str(rate.normalize()),
-                            "floor": str(floor.normalize()),
+                            "rate": format(rate.normalize(), "f"),
+                            "floor": format(floor.normalize(), "f"),
                             "prov": _place(fee),
                             "doc": _doc(fee, meta),
                         },
@@ -707,11 +711,11 @@ class FeeRateOutsideBand(_CnRule):
                 name = _line_name(meta, row["code"])
                 found.append(
                     self.fail(
-                        f"{name} {rate.normalize()}% is outside the published band "
+                        f"{name} {rate.normalize():f}% is outside the published band "
                         f"{band.get('min')}-{band.get('max')}% ({_doc(fee, meta)})",
                         {
                             "line": name,
-                            "rate": str(rate.normalize()),
+                            "rate": format(rate.normalize(), "f"),
                             "min": str(band.get("min")),
                             "max": str(band.get("max")),
                             "doc": _doc(fee, meta),

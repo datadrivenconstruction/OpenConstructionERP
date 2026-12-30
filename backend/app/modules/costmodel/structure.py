@@ -354,7 +354,7 @@ def estimate_fields(contribution: LineContribution | None, unit: str | None) -> 
     qty = contribution.quantity if same_unit else ZERO
     rate = (amount / qty).quantize(Decimal("0.0001")) if qty != ZERO else ZERO
     return {
-        "estimate_quantity": str(qty.normalize()) if qty != ZERO else "0",
+        "estimate_quantity": format(qty.normalize(), "f") if qty != ZERO else "0",
         "estimate_unit_rate": str(rate) if qty != ZERO else "0",
         "estimate_amount": str(amount),
     }

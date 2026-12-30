@@ -97,7 +97,7 @@ class LapLengthMinRule(_Rule):
             dia = _dec(row.get("diameter_mm"))
             if lap is None or dia is None:
                 continue
-            need = (multiple * dia).normalize()
+            need = Decimal(format((multiple * dia).normalize(), "f"))
             out.append(
                 self._result(
                     _ref(row),

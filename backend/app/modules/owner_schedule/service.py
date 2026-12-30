@@ -213,7 +213,7 @@ class OwnerScheduleService:
             "item_no": it.item_no,
             "description": it.description,
             "unit": it.unit,
-            "quantity": None if it.quantity is None else str(it.quantity.normalize()),
+            "quantity": None if it.quantity is None else format(it.quantity.normalize(), "f"),
             "is_section": it.is_section,
             "removed": it.removed,
         }

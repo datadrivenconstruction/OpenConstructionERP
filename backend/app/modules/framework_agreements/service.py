@@ -334,7 +334,7 @@ class FrameworkService:
         years = None
         if start and end:
             months = pricing.term_months(start, end)
-            years = str((Decimal(months) / 12).quantize(Decimal("0.1")).normalize())
+            years = format((Decimal(months) / 12).quantize(Decimal("0.1")).normalize(), "f")
         return {
             "code": row.code,
             "currency": row.currency,

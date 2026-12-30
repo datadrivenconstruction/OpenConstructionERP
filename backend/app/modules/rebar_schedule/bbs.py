@@ -130,7 +130,7 @@ def totals_by_diameter(rows: list[Any]) -> list[dict[str, Any]]:
     """Bars, length and weight per diameter, smallest diameter first."""
     acc: dict[Decimal, dict[str, Any]] = {}
     for row in rows:
-        key = Decimal(row.diameter_mm).normalize()
+        key = Decimal(format(Decimal(row.diameter_mm).normalize(), "f"))
         t = acc.setdefault(
             key, {"diameter_mm": key, "bar_count": 0, "total_length_m": Decimal("0"), "weight_kg": Decimal("0")}
         )

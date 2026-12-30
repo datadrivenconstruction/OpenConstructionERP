@@ -572,7 +572,7 @@ class BidDayService:
         for name in ("overhead_pct", "risk_pct", "profit_pct"):
             value = getattr(data, name)
             if value is not None and to_decimal(value) != to_decimal(getattr(board, name)):
-                setattr(board, name, str(to_decimal(value).normalize()))
+                setattr(board, name, format(to_decimal(value).normalize(), "f"))
                 parts.append(f"{name.removesuffix('_pct')} {getattr(board, name)}%")
         settings = dict(board.settings or {})
         if data.stale_days is not None:

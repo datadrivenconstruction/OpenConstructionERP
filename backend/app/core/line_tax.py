@@ -179,7 +179,7 @@ def compute_tax_base(lines: Iterable[TaxLine], default_rate_pct: Decimal | None 
             result.tax_inclusive_total += line.amount
             continue
         rate = line.rate_pct if line.rate_pct is not None else (default_rate_pct or _ZERO)
-        key = str(rate.normalize()) if rate else "0"
+        key = format(rate.normalize(), "f") if rate else "0"
         group = result.by_rate.setdefault(key, {"base": _ZERO, "tax": _ZERO})
         group["base"] += line.amount
         raw_tax[key] = raw_tax.get(key, _ZERO) + line.amount * rate / _HUNDRED

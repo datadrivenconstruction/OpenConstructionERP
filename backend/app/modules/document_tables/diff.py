@@ -98,7 +98,7 @@ def _align(
         for h in headers:
             value = cells.get(h, "")
             number = as_decimal(value)
-            out.append(str(number.normalize()) if number is not None else str(value).strip())
+            out.append(format(number.normalize(), "f") if number is not None else str(value).strip())
         return tuple(out)
 
     a = [key(c) for _, c in base_rows]

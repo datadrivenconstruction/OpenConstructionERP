@@ -353,7 +353,7 @@ class CuttingService:
             job, pieces, replace=req.replace, source_type="rebar_schedule", source_ref=str(req.import_id)
         )
         if not job.material:
-            job.material = f"Ø{req.diameter_mm.normalize()}"
+            job.material = f"Ø{req.diameter_mm.normalize():f}"
         if job.unit_mass_kg is None:
             job.unit_mass_kg = (_STEEL_KG_PER_M_PER_MM2 * req.diameter_mm * req.diameter_mm).quantize(_Q4)
         await self.session.flush()
@@ -701,8 +701,8 @@ class CuttingService:
         return (
             str(meta.get("material") or "").strip().lower(),
             str(meta.get("kind") or ""),
-            str(_dec(meta.get("length_mm")).normalize()),
-            str(_dec(width).normalize()) if width else "",
+            format(_dec(meta.get("length_mm")).normalize(), "f"),
+            format(_dec(width).normalize(), "f") if width else "",
         )
 
     # ── Proposal and apply ────────────────────────────────────────────────

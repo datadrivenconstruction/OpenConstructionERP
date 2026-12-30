@@ -75,7 +75,7 @@ def in_line_unit(quantity: Decimal, from_unit: str | None, line_unit: str | None
         return None
     if (from_unit or "").strip().lower() != (line_unit or "").strip().lower():
         # 3250 kg is 3.25 t, not 3.250000000 t.
-        converted = converted.normalize()
+        converted = Decimal(format(converted.normalize(), "f"))
     return converted
 
 

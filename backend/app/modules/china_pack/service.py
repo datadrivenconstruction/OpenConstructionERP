@@ -205,7 +205,7 @@ def invoice_record(invoice: Any, lines: list[Any]) -> dict[str, Any]:
     meta = invoice.metadata_ if isinstance(getattr(invoice, "metadata_", None), dict) else {}
     ei = meta.get("einvoice") if isinstance(meta.get("einvoice"), dict) else {}
     site = ei.get("site_address") if isinstance(ei.get("site_address"), dict) else {}
-    rates = sorted({str(to_decimal(li.vat_rate).normalize()) for li in lines if li.vat_rate is not None})
+    rates = sorted({format(to_decimal(li.vat_rate).normalize(), "f") for li in lines if li.vat_rate is not None})
     return {
         "ref": str(invoice.id),
         "number": str(ei.get("issued_number") or ""),

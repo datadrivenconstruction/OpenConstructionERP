@@ -94,10 +94,10 @@ def build_fapiao_data(
             {
                 "item_name": str(line.get("description") or ""),
                 "unit": str(line.get("unit") or ""),
-                "quantity": str(to_decimal(line.get("quantity") or 1).normalize()),
-                "unit_price": str(to_decimal(line.get("unit_rate")).normalize()),
+                "quantity": format(to_decimal(line.get("quantity") or 1).normalize(), "f"),
+                "unit_price": format(to_decimal(line.get("unit_rate")).normalize(), "f"),
                 "amount": _money(net),
-                "tax_rate_pct": str(rate.normalize()),
+                "tax_rate_pct": format(rate.normalize(), "f"),
                 "tax_amount": _money(tax),
             }
         )

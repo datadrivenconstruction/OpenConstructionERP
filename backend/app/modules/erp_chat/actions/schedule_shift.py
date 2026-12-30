@@ -169,7 +169,7 @@ class ScheduleShiftActivitySpec(ActionSpec):
         progress = Decimal(str(activity.progress_pct or "0"))
         if progress > 0:
             notes.insert(
-                0, make_note("activity_started", params={"progress": str(progress.normalize())}, tone="warning")
+                0, make_note("activity_started", params={"progress": format(progress.normalize(), "f")}, tone="warning")
             )
         if activity.activity_type == "summary":
             notes.insert(0, make_note("summary_dates", tone="warning"))

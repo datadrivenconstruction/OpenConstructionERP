@@ -124,7 +124,7 @@ def _line_values(pos: dict[str, Any], classification_key: str) -> dict[str, Any]
         "unit_rate": quantize_money(_dec(pos.get("unit_rate"))),
         "total": quantize_money(_dec(pos.get("total"))),
         "labour_hours_unit": split["hours"],
-        "labour_hours_total": (split["hours"] * qty).quantize(Decimal("0.0001")).normalize(),
+        "labour_hours_total": Decimal(format((split["hours"] * qty).quantize(Decimal("0.0001")).normalize(), "f")),
     }
     for kind, name in (("labour", "labour"), ("machine", "machine"), ("material", "material")):
         values[f"unit_{name}"] = quantize_money(split[kind])

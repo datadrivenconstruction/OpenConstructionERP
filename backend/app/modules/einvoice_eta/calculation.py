@@ -220,7 +220,7 @@ class EquationBreak:
     rule: str
 
     def message(self) -> str:
-        return f"{self.path}: {self.field} is {self.found} but {self.rule} gives {round5(self.expected).normalize()}"
+        return f"{self.path}: {self.field} is {self.found} but {self.rule} gives {round5(self.expected).normalize():f}"
 
 
 def _dec(value: Any) -> Decimal | None:
