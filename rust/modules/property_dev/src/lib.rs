@@ -40,7 +40,9 @@ mod revenue;
 mod sales;
 mod screens;
 mod write_choices;
+mod write_claims;
 mod write_contracts;
+mod write_handover;
 mod write_house;
 mod write_inventory;
 mod write_ledger;
@@ -140,6 +142,10 @@ mod of {
         "oe_property_dev_contract_party x JOIN oe_property_dev_sales_contract s ON s.id = x.sales_contract_id \
          JOIN oe_property_dev_plot l ON l.id = s.plot_id"
     );
+    pub const HANDOVER_DOC: &str = on_a_plot!(
+        "oe_property_dev_handover_doc x JOIN oe_property_dev_handover i ON i.id = x.handover_id \
+         JOIN oe_property_dev_plot l ON l.id = i.plot_id"
+    );
     pub const SNAG: &str = on_a_plot!(
         "oe_property_dev_snag x JOIN oe_property_dev_handover i ON i.id = x.handover_id \
          JOIN oe_property_dev_plot l ON l.id = i.plot_id"
@@ -233,5 +239,6 @@ pub fn module() -> Module {
     let module = boards::declare(offers::declare(revenue::declare(sales::declare(journey::declare(module)))));
     let module = write_inventory::declare(brokers::declare(module));
     let module = write_house::declare(write_people::declare(write_choices::declare(module)));
-    write_ledger::declare(write_contracts::declare(module))
+    let module = write_ledger::declare(write_contracts::declare(module));
+    write_claims::declare(write_handover::declare(module))
 }

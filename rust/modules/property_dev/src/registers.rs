@@ -53,7 +53,7 @@ const SELECTIONS: &str = all!(
     "oe_property_dev_buyer_selection",
     "WHERE t.buyer_id = $1 ORDER BY t.created_at DESC, t.id"
 );
-const HANDOVER: &str = all!(handover_response, "oe_property_dev_handover", "WHERE t.id = $1");
+pub(crate) const HANDOVER: &str = all!(handover_response, "oe_property_dev_handover", "WHERE t.id = $1");
 const HANDOVERS: &str =
     all!(handover_response, "oe_property_dev_handover", "WHERE t.plot_id = $1 ORDER BY t.created_at DESC, t.id");
 const DOCS: &str = all!(
@@ -61,9 +61,9 @@ const DOCS: &str = all!(
     "oe_property_dev_handover_doc",
     "WHERE t.handover_id = $1 ORDER BY t.doc_type, t.created_at, t.id"
 );
-const SNAG: &str = all!(snag_response, "oe_property_dev_snag", "WHERE t.id = $1");
+pub(crate) const SNAG: &str = all!(snag_response, "oe_property_dev_snag", "WHERE t.id = $1");
 const SNAGS: &str = all!(snag_response, "oe_property_dev_snag", "");
-const CLAIM: &str = all!(warranty_claim_response, "oe_property_dev_warranty_claim", "WHERE t.id = $1");
+pub(crate) const CLAIM: &str = all!(warranty_claim_response, "oe_property_dev_warranty_claim", "WHERE t.id = $1");
 const PHASE: &str = all!(phase_response, "oe_property_dev_phase", "WHERE t.id = $1");
 const PHASES: &str =
     all!(phase_response, "oe_property_dev_phase", "WHERE t.development_id = $1 ORDER BY t.sequence, t.code, t.id");
@@ -349,7 +349,7 @@ async fn bundle(ctx: Ctx, user: Principal) -> Outcome {
 
 /// Whether the claim was raised within the warranty of its handover: ten years for structure and
 /// building services, one for everything else.
-fn in_warranty(claim: &WarrantyClaimResponse) -> Result<bool, Stop> {
+pub(crate) fn in_warranty(claim: &WarrantyClaimResponse) -> Result<bool, Stop> {
     let linked = claim.handover_id.is_some();
     let (Some(raised), Some(completed)) = (claim.raised_at.as_deref(), claim.completed_at.as_deref()) else {
         return Ok(false);

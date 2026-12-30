@@ -445,6 +445,7 @@ async def seed(world: World) -> None:
     ):
         await add(
             "handover_doc",
+            "doc" if doc_type == "plan" else "",
             handover_id=ids["handover"],
             doc_type=doc_type,
             is_required=required,
@@ -2700,4 +2701,141 @@ CASES += [
     ),
     *rest("PATCH", "every field", _RULES + "{rule}", "pricing_rule", _RULE),
     *rest("DELETE", "one", _RULES + "{rule}", "pricing_rule", again=404),
+]
+
+
+# ── Writes of the handover, of claims and of price matrices ──────────────
+
+_DOC = {
+    "handover_id": "{handover}",
+    "doc_type": "epc",
+    "title": " Pass ",
+    "file_url": "f",
+    "is_required": True,
+    "is_delivered": True,
+    "metadata": {"n": 1},
+}
+_HANDOVER = {
+    "plot_id": "{p3}",
+    "scheduled_at": "2027-03-01",
+    "notes": "n",
+    "metadata": {"n": 1},
+}
+_MATRIX = {
+    "development_id": "{dev}",
+    "name": " Herbst ",
+    "base_price_per_m2": "4500.005",
+    "currency": "eur",
+    "effective_from": "2026-09-01",
+    "effective_to": "2026-09-01",
+    "rules": [
+        {"factor_type": "floor", "condition": {"min": 2}, "multiplier": "1.050"},
+        {"factor_type": "view", "multiplier": 2},
+    ],
+    "status": "expired",
+    "version": 7,
+    "metadata": {"n": 1},
+}
+_CLAIM = "warranty-claims/{claim}"
+_SNAG = "snags/{snag}"
+
+BODY |= {
+    f"POST {ROOT}handover-docs/": {"handover_id": "{handover}", "doc_type": "epc"},
+    f"PATCH {ROOT}handover-docs/{{doc_id}}": {"title": "x"},
+    f"POST {ROOT}handovers/": {"plot_id": "{p3}"},
+    f"PATCH {ROOT}handovers/{{h_id}}": {"notes": "x"},
+    f"PATCH {ROOT}snags/{{s_id}}": {"severity": "major"},
+    f"POST {ROOT}snags/{{s_id}}/fix": {"fix_notes": "x"},
+    f"POST {ROOT}snags/{{s_id}}/wont-fix": {"fix_notes": "x"},
+    f"PATCH {ROOT}warranty-claims/{{w_id}}": {"severity": "major"},
+    f"POST {ROOT}price-matrices/": without(_MATRIX, "rules"),
+    f"PATCH {ROOT}price-matrices/{{matrix_id}}": {"name": "x"},
+}
+
+CASES += [
+    # Documents of a handover.
+    write("POST", "every field", ROOT + "handover-docs/", "handover_doc", _DOC, check=shows(title="Pass")),
+    stays("a document of no kind", "POST", "handover-docs/", {**_DOC, "doc_type": "x"}, 422),
+    *rest("PATCH", "delivered", "handover-docs/{doc}", "handover_doc", without(_DOC, "handover_id", "doc_type")),
+    write("PATCH", "not delivered", ROOT + "handover-docs/{doc}", "handover_doc", {"is_delivered": False}),
+    *rest("DELETE", "one", "handover-docs/{doc}", "handover_doc", again=404),
+    # Handovers.
+    write("POST", "every field", ROOT + "handovers/", "handover", _HANDOVER),
+    stays("a handover of others", "POST", "handovers/", {**_HANDOVER, "plot_id": "{far_plot}"}, 404),
+    *rest(
+        "PATCH",
+        "every field",
+        "handovers/{handover2}",
+        "handover",
+        {
+            "scheduled_at": None,
+            "completed_at": "2026-09-02",
+            "snag_count_at_handover": 3,
+            "final_check_passed": True,
+            "keys_handed_over_at": "2026-09-02",
+            "customer_signature_ref": "s",
+            "notes": "n",
+            "metadata": {"a": 1},
+        },
+    ),
+    # Snags.
+    *rest(
+        "PATCH",
+        "every field",
+        _SNAG,
+        "snag",
+        {
+            "category": "safety",
+            "location_in_plot": "Bad",
+            "severity": "safety",
+            "description": "d",
+            "status": "in_progress",
+            "fixed_at": "2026-01-01",
+            "fix_notes": "n",
+            "cost_impact": "10.005",
+            "metadata": {"a": 1},
+        },
+    ),
+    write("POST", "fixed", ROOT + _SNAG + "/fix", "snag", {"fix_notes": " n "}, expect=200, leaves=None),
+    write("POST", "not to be fixed", ROOT + _SNAG + "/wont-fix", "snag", {}, expect=200, leaves=None),
+    stays("a snag fixed by a stranger", "POST", _SNAG + "/fix", {}, 404, "stranger"),
+    *rest("DELETE", "one", _SNAG, "snag", again=404),
+    # Warranty claims.
+    *rest(
+        "PATCH",
+        "every field",
+        _CLAIM,
+        "warranty_claim",
+        {
+            "category": "structural",
+            "severity": "critical",
+            "description": "d",
+            "photos": ["a", " b "],
+            "status": "under_review",
+            "sla_deadline": "2027-01-01",
+            "handover_id": "{handover}",
+            "resolution_notes": "r",
+            "metadata": {"a": 1},
+        },
+    ),
+    stays("a claim on the handover of another unit", "PATCH", _CLAIM, {"handover_id": "{handover2}"}),
+    stays("a claim that cannot go back", "PATCH", "warranty-claims/{claim3}", {"status": "raised"}, 409),
+    write("POST", "accepted", ROOT + "warranty/{claim}/accept", "warranty_claim", expect=200, leaves=None),
+    write("POST", "rejected", ROOT + "warranty/{claim}/reject", "warranty_claim", expect=200, leaves=None),
+    write("POST", "closed", ROOT + "warranty/{claim}/close", "warranty_claim", expect=200, leaves=None),
+    stays("a rejected claim is not accepted", "POST", "warranty/{claim2}/accept", None, 409),
+    stays("a claim closed by a stranger", "POST", "warranty/{claim}/close", None, 404, "stranger"),
+    *rest("DELETE", "one", _CLAIM, "warranty_claim", again=404),
+    # Price matrices.
+    write("POST", "every field", ROOT + "price-matrices/", "price_matrix", _MATRIX, check=shows(currency="EUR")),
+    stays("a matrix that ends first", "POST", "price-matrices/", {**_MATRIX, "effective_to": "2026-08-31"}, 422),
+    stays(
+        "a matrix with a factor of nothing",
+        "POST",
+        "price-matrices/",
+        {**_MATRIX, "rules": [{"factor_type": "floor", "multiplier": 0}]},
+        422,
+    ),
+    *rest("PATCH", "every field", "price-matrices/{matrix}", "price_matrix", without(_MATRIX, "development_id")),
+    *rest("DELETE", "one", "price-matrices/{matrix}", "price_matrix", again=404),
 ]
