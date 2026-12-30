@@ -93,6 +93,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A draft offer keeps its prices until the new totals have been seen: saving something else or switching the tax mode no longer takes over changed estimate prices (#932).
 - An invoice with a single tax prints the company registration number for that tax (#931).
 
+- The unit rate check compares a rate only with rates of the same unit and currency. Section rows and lump sums are left out, also in import warnings, anomaly lists and the rate benchmark (#968).
+- Schedules on busy drawing sheets are read, and both takeoff screens name the sheets that were not read and say how to read them (#967).
+- A request for prices sent without a link no longer mentions a button the e-mail does not have. It asks to reply with prices, in every language (#941).
+
 ## [21.2.0] - 2026-12-28
 
 Customer offers, outgoing invoices, received invoices, tenders and cost accounts get the details that daily commercial work needs.
