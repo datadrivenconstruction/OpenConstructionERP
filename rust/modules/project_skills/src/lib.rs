@@ -1,6 +1,6 @@
 //! Project skills: one skill and its history. What asks the registry of providers stays in Python.
 
-use oe_core::{Ctx, Module, Outcome, Principal, Reply, Rule, Stop, projects, stored::failed};
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, Stop, projects, stored::failed};
 
 mod generated;
 
