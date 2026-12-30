@@ -22,12 +22,13 @@ type Record = Map<String, Value>;
 pub fn module() -> Module {
     let permission = Some("funding.read");
     let catalogue = Access::Permission("funding.read");
+    let one = Access::NoProject { permission, reason: "the catalogue of programmes belongs to no project" };
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the application" };
     Module::new("funding")
         .get("programmes", "/api/v1/funding/programmes/", catalogue, State::On, programmes)
         .reading(|ctx| Catalogue::read(ctx).map(drop))
-        .get("programme", "/api/v1/funding/programmes/{programme_id}", catalogue, State::On, programme)
+        .get("programme", "/api/v1/funding/programmes/{programme_id}", one, State::On, programme)
         .get("applications", "/api/v1/funding/applications/", of_project, State::On, applications)
         .get("summary", "/api/v1/funding/applications/{application_id}/summary", by_id, State::On, summary)
         .get(
