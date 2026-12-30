@@ -115,11 +115,18 @@ async def seed_items(world: World) -> None:
             )
 
 
-# The general project cases ask for an item of each project.
+#: The general project cases ask for an item of each project.
+PLACES = {"item_id_shared": ITEM, "item_id_foreign": FOREIGN_ITEM}
+
+
 async def seed_places(world: World) -> None:
-    world.objects["item_id_shared"], world.objects["item_id_foreign"] = ITEM, FOREIGN_ITEM
     for place in ("own", "company", "archived"):
-        world.objects[f"item_id_{place}"] = await item(world, place, "C-1")
+        PLACES[f"item_id_{place}"] = await item(world, place, "C-1")
+
+
+async def arrive(world: World) -> None:
+    """Another module has records under the same names, so these are named while its cases run."""
+    world.objects.update(PLACES)
 
 
 async def seed(world: World) -> None:

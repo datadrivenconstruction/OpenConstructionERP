@@ -17,6 +17,15 @@ MORE = {"own": (ID.format(4), OWN), "company": (ID.format(5), COMPANY), "archive
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
+#: An entry of each project.
+ENTRIES: dict[str, str] = {}
+
+
+async def arrive(world: World) -> None:
+    """Another module has records under the same names."""
+    world.objects.update(ENTRIES)
+
+
 async def seed(world: World) -> None:
     async def add(table: str, ident: str, at: int, **values: Any) -> None:
         moment = START + timedelta(minutes=at, microseconds=at * 7)
@@ -93,7 +102,8 @@ async def seed(world: World) -> None:
         await item(ident, at, "fire", "open", frame, name)
     # The generated cases of the entry route read `{item_id_<project>}`.
     plain = {"shared": PLAIN, "foreign": FOREIGN, **{name: ident for name, (_, ident) in MORE.items()}}
-    world.objects.update({f"item_id_{name}": ident for name, ident in plain.items()})
+    ENTRIES.update({f"item_id_{name}": ident for name, ident in plain.items()})
+    await arrive(world)
     await add(
         "oe_hsef_link",
         ID.format(21),
