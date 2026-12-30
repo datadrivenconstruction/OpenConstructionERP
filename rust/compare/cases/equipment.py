@@ -31,6 +31,8 @@ UNKNOWN = ID.format(9)
 MORE = "e9010000-0000-4000-8000-0000000001{:02}"
 DOOMED, SPARE_TYPE, CRANE_TYPE, TABLE_ID, ITEM = (MORE.format(i) for i in range(5))
 BY_DATE, BY_KM, DATE_ORDER, KM_ORDER, PLAIN_ORDER, DONE_ORDER, DROPPED_ORDER = (MORE.format(i) for i in range(5, 12))
+DOOMED_ORDER, DOOMED_SCHEDULE, DOOMED_INSPECTION, DOOMED_FUEL, DOOMED_DAMAGE = (MORE.format(i) for i in range(12, 17))
+OLD_TABLE, NEW_TABLE, OLD_ITEM, NEW_ITEM, MANUAL_ITEM = (MORE.format(i) for i in range(17, 22))
 
 FUEL = f"{ROOT}/fuel-logs/?equipment_id="
 SPENT = f"{ROOT}/fuel-logs/efficiency?equipment_id={{}}&period_start={{}}&period_end={{}}"
@@ -336,8 +338,49 @@ async def to_write(world: World) -> None:
         percent_fields='["interest", "repair"]',
     )
 
+    # A table with a newer version, whose machines are in use.
+    for id, valid_from, convention in (
+        (OLD_TABLE, "2025-01-01", "average_value"),
+        (NEW_TABLE, "2026-01-01", "average_annual_investment"),
+    ):
+        await world.add(
+            "oe_equipment_rate_catalogue",
+            id=id,
+            family_id=OLD_TABLE,
+            name="Fleet",
+            source_label="",
+            licence_note="",
+            currency="EUR",
+            valid_from=valid_from,
+            interest_convention=convention,
+            is_synthetic=False,
+            standby_factor=Decimal("0.5"),
+        )
+    for id, catalogue_id, code, extra in (
+        (OLD_ITEM, OLD_TABLE, "E", {}),
+        (NEW_ITEM, NEW_TABLE, "E", {"operating_cost_per_hour": Decimal("12.5"), "hours_per_month": Decimal("170")}),
+        (MANUAL_ITEM, NEW_TABLE, "M", {"override_monthly_rate": Decimal("1000"), "hours_per_month": Decimal("3")}),
+    ):
+        await world.add(
+            "oe_equipment_rate_item",
+            id=id,
+            catalogue_id=catalogue_id,
+            code=code,
+            name=code,
+            category="",
+            size_key="",
+            value=Decimal("180000"),
+            residual=Decimal("18000"),
+            life_years=Decimal("6"),
+            months_per_year=Decimal("10"),
+            interest=Decimal("0.06"),
+            repair=Decimal("0.6"),
+            **extra,
+        )
+    await world.db.execute("UPDATE oe_equipment_equipment SET rate_item_id = $1 WHERE id = $2", MANUAL_ITEM, BARE)
+
     # A machine with one row of everything that goes with it.
-    await machine(world, "Z-DEL", id=DOOMED, status="active")
+    await machine(world, "Z-DEL", id=DOOMED, status="active", rate_item_id=NEW_ITEM)
     await world.add(
         "oe_equipment_telemetry",
         equipment_id=DOOMED,
@@ -348,13 +391,14 @@ async def to_write(world: World) -> None:
     )
     await world.add(
         "oe_equipment_maintenance_schedule",
+        id=DOOMED_SCHEDULE,
         equipment_id=DOOMED,
         trigger_type="hours",
         trigger_threshold=1,
         description="",
         active=False,
     )
-    await inspection(world, day(-400), equipment_id=DOOMED)
+    await inspection(world, day(-400), id=DOOMED_INSPECTION, equipment_id=DOOMED)
     await world.add(
         "oe_equipment_rental",
         equipment_id=DOOMED,
@@ -366,8 +410,15 @@ async def to_write(world: World) -> None:
         status="returned",
         metadata="{}",
     )
-    await world.add("oe_equipment_fuel_log", equipment_id=DOOMED, logged_at="2020-01-01", fuel_liters=1, cost=1,
-                    currency="")
+    await world.add(
+        "oe_equipment_fuel_log",
+        id=DOOMED_FUEL,
+        equipment_id=DOOMED,
+        logged_at="2020-01-01",
+        fuel_liters=1,
+        cost=1,
+        currency="",
+    )
     await world.add(
         "oe_equipment_parts_log",
         equipment_id=DOOMED,
@@ -379,6 +430,7 @@ async def to_write(world: World) -> None:
     )
     await world.add(
         "oe_equipment_damage_report",
+        id=DOOMED_DAMAGE,
         equipment_id=DOOMED,
         reported_at="2020-01-01",
         severity="minor",
@@ -404,7 +456,7 @@ async def to_write(world: World) -> None:
         (PLAIN_ORDER, BARE, None, "scheduled"),
         (DONE_ORDER, BARE, None, "completed"),
         (DROPPED_ORDER, BARE, None, "cancelled"),
-        (MORE.format(12), DOOMED, None, "scheduled"),
+        (DOOMED_ORDER, DOOMED, None, "scheduled"),
     ):
         await world.add(
             "oe_equipment_work_order",
@@ -865,4 +917,215 @@ WRITES = [
     post("the demo table that is there, at once", DEMO + "?currency=USD", together=3),
     post("a demo of another currency", DEMO + "?currency=GBP", expect=422, leaves={}),
 ]
+TYPE_PATH = TYPES + "{type_id}"
+SCHEDULE_PATH, ORDER_PATH = SCHEDULES + "{schedule_id}", ORDERS + "{work_order_id}"
+INSPECTION_PATH, FUEL_PATH = INSPECTIONS + "{inspection_id}", ROOT + "/fuel-logs/{log_id}"
+DAMAGE_PATH = DAMAGE + "{report_id}"
+TABLE_PATH, ITEM_PATH = CATALOGUES + "{catalogue_id}/", CATALOGUES + "items/{item_id}"
+CHARGE = CATALOGUES + "charge-preview/"
+BODY |= {
+    "PATCH " + TYPE_PATH: {"name": " Cranes "},
+    "PATCH " + SCHEDULE_PATH: {"description": "d"},
+    "PATCH " + ORDER_PATH: {"work_summary": "s"},
+    "PATCH " + INSPECTION_PATH: {"result": "fail"},
+    "PATCH " + FUEL_PATH: {"supplier": "s"},
+    "PATCH " + DAMAGE_PATH: {"severity": "critical"},
+    "PATCH " + TABLE_PATH: {"name": "Renamed"},
+    "POST " + CHARGE: {"equipment_id": DOOMED, "operational_hours": 135, "standby_hours": "10"},
+}
+
+
+def preview(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return post(name, CHARGE, body, expect, **{"leaves": {}, **how})
+
+
+def rows(path: str, table_name: str, known: str, changed: Any, more: Any, refused: str) -> list[Case]:
+    """What every change of one row is asked."""
+    return [
+        patch(f"change {table_name}", path + known, changed, leaves=one("UPDATE", table_name)),
+        patch(f"change all of {table_name}", path + known, more, leaves=one("UPDATE", table_name)),
+        patch(f"change nothing of {table_name}", path + known, {}, leaves={}),
+        patch(f"change unknown {table_name}", path + UNKNOWN, changed, 404, leaves={}, check=is_(detail=refused)),
+        patch(f"change {table_name} at once", path + known, changed, together=3),
+    ]
+
+
+def removals(path: str, table_name: str, known: str, unknown: int = 204) -> list[Case]:
+    return [
+        delete(f"delete {table_name}", path + known, leaves=one("DELETE", table_name)),
+        delete(f"delete unknown {table_name}", path + UNKNOWN, unknown, leaves={}),
+        delete(f"delete {table_name} twice", path + known, again=unknown),
+        delete(f"delete {table_name} at once", path + known, together=3, statuses=(204, unknown)),
+    ]
+
+
+FUEL_LOGS = ROOT + "/fuel-logs/"
+MORE_WRITES = [
+    *rows(
+        TYPES,
+        "type",
+        CRANE_TYPE,
+        BODY["PATCH " + TYPE_PATH],
+        {
+            "category": "c",
+            "default_service_interval_hours": "1.00005",
+            "default_service_interval_km": None,
+            "default_inspection_interval_days": 5,
+            "description": None,
+        },
+        "Equipment type not found",
+    ),
+    *rows(
+        SCHEDULES,
+        "maintenance_schedule",
+        SCHEDULE,
+        BODY["PATCH " + SCHEDULE_PATH],
+        {
+            "trigger_type": "date",
+            "trigger_threshold": "1.00005",
+            "last_completed_at": "2026-02-30",
+            "last_completed_meter": None,
+            "next_due_meter": 2,
+            "next_due_date": None,
+            "active": False,
+        },
+        "Maintenance schedule not found",
+    ),
+    *rows(
+        ORDERS,
+        "work_order",
+        ORDER,
+        BODY["PATCH " + ORDER_PATH],
+        {
+            "scheduled_for": None,
+            "completed_at": "2026-06-02",
+            "status": "cancelled",
+            "technician_id": " t ",
+            "cost": "7",
+            "currency": "CHF",
+        },
+        "Work order not found",
+    ),
+    *rows(
+        INSPECTIONS,
+        "inspection",
+        DOOMED_INSPECTION,
+        BODY["PATCH " + INSPECTION_PATH],
+        {
+            "inspection_type": "monthly",
+            "inspected_at": "2001-01-01",
+            "valid_until": "2001-02-01",
+            "inspector_name": "I",
+            "notes": None,
+            "certificate_url": "u",
+            "approved_by": "boss",
+        },
+        "Inspection not found",
+    ),
+    *rows(
+        FUEL_LOGS,
+        "fuel_log",
+        DOOMED_FUEL,
+        BODY["PATCH " + FUEL_PATH],
+        {
+            "logged_at": "2001-01-01",
+            "fuel_liters": "2.00005",
+            "hour_meter_at_fill": 3,
+            "odometer_km_at_fill": None,
+            "cost": 0,
+            "currency": "EUR",
+            "fuel_type": "diesel",
+        },
+        "Fuel log not found",
+    ),
+    *rows(
+        DAMAGE,
+        "damage_report",
+        DOOMED_DAMAGE,
+        BODY["PATCH " + DAMAGE_PATH],
+        {
+            "description": " dent ",
+            "photos": ["a.jpg", "\u00e4"],
+            "repair_cost_estimate": "9.5",
+            "currency": "EUR",
+            "status": "repaired",
+        },
+        "Damage report not found",
+    ),
+    *removals(SCHEDULES, "maintenance_schedule", DOOMED_SCHEDULE),
+    delete(
+        "delete a schedule that has an order",
+        SCHEDULES + BY_DATE,
+        leaves={"DELETE oe_equipment_maintenance_schedule": 1, "UPDATE oe_equipment_work_order": 1},
+    ),
+    *removals(ORDERS, "work_order", DOOMED_ORDER),
+    *removals(INSPECTIONS, "inspection", DOOMED_INSPECTION),
+    *removals(FUEL_LOGS, "fuel_log", DOOMED_FUEL),
+    *removals(DAMAGE, "damage_report", DOOMED_DAMAGE, 404),
+    # Rate tables and their machines.
+    patch("rename a table", CATALOGUES + TABLE_ID + "/", BODY["PATCH " + TABLE_PATH],
+          leaves=one("UPDATE", "rate_catalogue")),
+    patch(
+        "change all of a table",
+        CATALOGUES + TABLE_ID + "/",
+        {
+            "source_label": "s",
+            "licence_note": "l",
+            "currency": "EUR",
+            "interest_convention": "average_annual_investment",
+            "working_days_per_month": "20.555",
+            "standby_factor": None,
+            "breakdown_factor": 1,
+            "tolerance_pct": "5",
+        },
+        check=is_(working_days_per_month="20.555", standby_factor=None),
+        leaves=one("UPDATE", "rate_catalogue"),
+    ),
+    patch(
+        "the same numbers written shorter",
+        CATALOGUES + TABLE_ID + "/",
+        {"working_days_per_month": "20", "standby_factor": 0.5, "name": "Demo fleet rates (USD)"},
+        check=is_(working_days_per_month="20", standby_factor="0.5"),
+        leaves={},
+    ),
+    patch("change nothing of a table", CATALOGUES + TABLE_ID + "/", {}, leaves={}),
+    patch("change an old version", CATALOGUES + OLD_TABLE + "/", {"name": "x"}, 409, leaves={}),
+    patch("change an unknown table", CATALOGUES + UNKNOWN + "/", {"name": "x"}, 404, leaves={}),
+    patch("change a table at once", CATALOGUES + TABLE_ID + "/", {"name": "y"}, together=3),
+    delete(
+        "delete a table",
+        CATALOGUES + TABLE_ID + "/",
+        leaves={"DELETE oe_equipment_rate_item": 1, "DELETE oe_equipment_rate_catalogue": 1},
+    ),
+    delete("delete a table in use", CATALOGUES + NEW_TABLE + "/", 409, leaves={}),
+    delete("delete an unknown table", CATALOGUES + UNKNOWN + "/", 404, leaves={}),
+    delete("delete a table twice", CATALOGUES + TABLE_ID + "/", again=404),
+    delete("delete a table at once", CATALOGUES + TABLE_ID + "/", together=3, statuses=(204, 404)),
+    delete("delete a machine of a table", CATALOGUES + "items/" + ITEM, leaves=one("DELETE", "rate_item")),
+    delete(
+        "delete a machine of a table that is used",
+        CATALOGUES + "items/" + NEW_ITEM,
+        leaves={"DELETE oe_equipment_rate_item": 1, "UPDATE oe_equipment_equipment": 1},
+    ),
+    delete("delete from an old version", CATALOGUES + "items/" + OLD_ITEM, 409, leaves={}),
+    delete("delete an unknown item", CATALOGUES + "items/" + UNKNOWN, 404, leaves={}),
+    delete("delete an item twice", CATALOGUES + "items/" + ITEM, again=404),
+    delete("delete an item at once", CATALOGUES + "items/" + ITEM, together=3, statuses=(204, 404)),
+    preview(
+        "a month of charges",
+        BODY["POST " + CHARGE],
+        check=is_(hourly_rate="30.44", operational="4109.40", standby="152.20", total="5949.10", standby_billed=True),
+    ),
+    preview(
+        "a month by a manual rate",
+        {"equipment_id": BARE, "operational_hours": 1, "standby_hours": 2, "breakdown_hours": 3},
+        check=is_(hourly_rate="333.33", total="666.66", breakdown="0", operating_cost="0"),
+    ),
+    preview("charges without hours", {"equipment_id": DOOMED}, check=is_(total="0.00")),
+    preview("charges without a rate", {"equipment_id": CRANE, "operational_hours": 5}, check=is_(hourly_rate=None)),
+    preview("charges of an unknown machine", {"equipment_id": UNKNOWN}, 404),
+    preview("negative hours", {"equipment_id": CRANE, "operational_hours": -1}, 422, by="python"),
+    preview("charges at once", BODY["POST " + CHARGE], together=3),
+]
+WRITES += MORE_WRITES
 CASES += WRITES

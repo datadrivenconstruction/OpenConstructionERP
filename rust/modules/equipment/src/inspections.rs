@@ -8,7 +8,7 @@ use serde::Serialize;
 use time::{Date, Duration, OffsetDateTime};
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Inspection {
+pub(crate) struct Inspection {
     id: Id,
     equipment_id: Id,
     inspection_type: String,
@@ -36,6 +36,7 @@ macro_rules! rows {
 const EDGES: &str = "\
     SELECT EXISTS (SELECT 1 FROM oe_equipment_inspection \
                     WHERE valid_until >= $1 AND valid_until < $2 OR valid_until > $3 AND valid_until <= $4)";
+pub(crate) const ONE: &str = rows!("id = $1");
 const SOON: &str = rows!("valid_until >= $1 AND valid_until <= $2 ORDER BY valid_until");
 
 /// The earliest and the latest day it can be anywhere at this moment.

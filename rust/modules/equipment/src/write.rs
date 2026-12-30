@@ -16,13 +16,43 @@ use serde_json::{Map, Value, json};
 use sqlx::QueryBuilder;
 use time::Duration;
 
-use crate::{Kind, MACHINE, Machine, ORDERS, RENTAL, Rental, WorkOrder, certificates, certified, kinds};
+use crate::{
+    Kind, MACHINE, Machine, ORDERS, RENTAL, Rental, SCHEDULE, Schedule, WorkOrder, certificates, certified,
+    inspections::{self, Inspection},
+    kinds,
+    logs::{self, Damage, Fuel},
+};
 
 const CREATE: &str = "equipment.create";
 const UPDATE: &str = "equipment.update";
 const DELETE: &str = "equipment.delete";
 
+/// The changes and removals of single rows.
+fn row_routes(module: Module) -> Module {
+    let of = |permission| Access::NoProject { permission: Some(permission), reason: "a machine belongs to no project" };
+    let approve = of("equipment.approve_inspection");
+    let kind = "/api/v1/equipment/types/{type_id}";
+    let schedule = "/api/v1/equipment/maintenance-schedules/{schedule_id}";
+    let order = "/api/v1/equipment/maintenance-work-orders/{work_order_id}";
+    let inspection = "/api/v1/equipment/inspections/{inspection_id}";
+    let log = "/api/v1/equipment/fuel-logs/{log_id}";
+    let damage = "/api/v1/equipment/damage-reports/{report_id}";
+    module
+        .write_body("update_type", Method::PATCH, kind, of(UPDATE), State::On, update_type)
+        .write_body("update_schedule", Method::PATCH, schedule, of(UPDATE), State::On, update_schedule)
+        .write("delete_schedule", Method::DELETE, schedule, of(DELETE), State::On, delete_schedule)
+        .write_body("update_work_order", Method::PATCH, order, of(UPDATE), State::On, update_order)
+        .write("delete_work_order", Method::DELETE, order, of(DELETE), State::On, delete_order)
+        .write_body("update_inspection", Method::PATCH, inspection, approve, State::On, update_inspection)
+        .write("delete_inspection", Method::DELETE, inspection, of(DELETE), State::On, delete_inspection)
+        .write_body("update_fuel_log", Method::PATCH, log, of(UPDATE), State::On, update_fuel)
+        .write("delete_fuel_log", Method::DELETE, log, of(DELETE), State::On, delete_fuel)
+        .write_body("update_damage_report", Method::PATCH, damage, of(UPDATE), State::On, update_damage)
+        .write("delete_damage_report", Method::DELETE, damage, of(UPDATE), State::On, delete_damage)
+}
+
 pub(crate) fn routes(module: Module) -> Module {
+    let module = row_routes(module);
     let make = Access::Permission(CREATE);
     let of = |permission| Access::NoProject { permission: Some(permission), reason: "a machine belongs to no project" };
     let rental = |permission| Access::NoProject {
@@ -438,7 +468,8 @@ async fn create_machine(_: Ctx, _: Principal, new: NewMachine, mut change: Chang
     .await?;
     // The answer cleans the stored names once more, which a name cut at its end can feel.
     let required = certificates(&metadata)?;
-    let reply = Reply::json(&json!({
+    // Two halves: one call of `json!` is too deep for this many fields.
+    let mut answer = json!({
         "id": id,
         "code": new.code,
         "name": new.name,
@@ -453,6 +484,8 @@ async fn create_machine(_: Ctx, _: Principal, new: NewMachine, mut change: Chang
         "location_lng": new.location_lng,
         "hour_meter": new.hour_meter,
         "odometer_km": new.odometer_km,
+    });
+    let rest = json!({
         "last_telemetry_at": null,
         "purchase_date": new.purchase_date,
         "purchase_value": new.purchase_value,
@@ -470,7 +503,11 @@ async fn create_machine(_: Ctx, _: Principal, new: NewMachine, mut change: Chang
         "created_at": now,
         "updated_at": now,
         "required_certificates": required,
-    }))?;
+    });
+    if let (Value::Object(answer), Value::Object(rest)) = (&mut answer, rest) {
+        answer.extend(rest);
+    }
+    let reply = Reply::json(&answer)?;
     done(change, reply.created())
 }
 
@@ -811,7 +848,7 @@ async fn roll_forward(change: &mut Change, schedule: &str, equipment: &str, day:
             .fetch_optional(change.db())
             .await?;
     let (Some(due), Some((hours, km))) = (due, meters) else { return Ok(()) };
-    let read = |text: &str| Num::read(text)?.ok_or(Stop::Forward("a meter that is no number"));
+    let read = |text: &str| -> Result<Num, Stop> { Num::read(text)?.ok_or(Stop::Forward("a meter that is no number")) };
     let (hours, km) = (read(&hours)?, read(&km)?);
     let threshold = read(&due.threshold)?;
     let before = number(due.last_meter.as_deref())?;
@@ -880,7 +917,8 @@ async fn create_schedule(_: Ctx, _: Principal, mut new: NewSchedule, mut change:
             .await?;
     let (hours, km) = meters.ok_or_else(|| missing(NO_MACHINE))?;
     if new.next_due_date.is_none() && new.next_due_meter.is_none() {
-        let read = |text: &str| Num::read(text)?.ok_or(Stop::Forward("a meter that is no number"));
+        let read =
+            |text: &str| -> Result<Num, Stop> { Num::read(text)?.ok_or(Stop::Forward("a meter that is no number")) };
         (new.next_due_meter, new.next_due_date) = next_due(
             &new.trigger,
             new.threshold,
@@ -942,12 +980,200 @@ async fn prune_raw(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     done(change, reply)
 }
 
+pub struct KindSets(Sets);
+
+impl Input for KindSets {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sets = Sets::default();
+        sets.add(fields, "name", stripped(0, 200), Cell::Text, false)?;
+        sets.add(fields, "category", stripped(0, 50), Cell::Text, false)?;
+        sets.add(fields, "default_service_interval_hours", money, Cell::Number, true)?;
+        sets.add(fields, "default_service_interval_km", money, Cell::Number, true)?;
+        sets.add(fields, "default_inspection_interval_days", days, Cell::Whole, true)?;
+        sets.add(fields, "description", free, Cell::Text, true)?;
+        Ok(Self(sets))
+    }
+}
+
+async fn update_type(ctx: Ctx, _: Principal, new: KindSets, mut change: Change) -> Result<Written, Stop> {
+    const LOCK: &str = "SELECT id FROM oe_equipment_type WHERE id = $1 FOR UPDATE";
+    let id = locked(&mut change, LOCK, ctx.id("type_id")?, "Equipment type not found").await?;
+    new.0.run("oe_equipment_type", &id, &mut change).await?;
+    let kind: Kind = sqlx::query_as(kinds!("WHERE id = $1")).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&kind)?;
+    done(change, reply)
+}
+
+pub struct ScheduleSets(Sets);
+
+impl Input for ScheduleSets {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sets = Sets::default();
+        sets.add(fields, "trigger_type", one_of(&TRIGGERS), Cell::Text, false)?;
+        sets.add(fields, "trigger_threshold", money, Cell::Number, false)?;
+        sets.add(fields, "description", stripped(0, 500), Cell::Text, false)?;
+        sets.add(fields, "last_completed_at", iso, Cell::Text, true)?;
+        sets.add(fields, "last_completed_meter", money, Cell::Number, true)?;
+        sets.add(fields, "next_due_meter", money, Cell::Number, true)?;
+        sets.add(fields, "next_due_date", iso, Cell::Text, true)?;
+        sets.add(fields, "active", flag, Cell::Flag, false)?;
+        Ok(Self(sets))
+    }
+}
+
+async fn update_schedule(ctx: Ctx, _: Principal, new: ScheduleSets, mut change: Change) -> Result<Written, Stop> {
+    const LOCK: &str = "SELECT id FROM oe_equipment_maintenance_schedule WHERE id = $1 FOR UPDATE";
+    let id = locked(&mut change, LOCK, ctx.id("schedule_id")?, "Maintenance schedule not found").await?;
+    new.0.run("oe_equipment_maintenance_schedule", &id, &mut change).await?;
+    let row: Schedule = sqlx::query_as(SCHEDULE).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&row)?;
+    done(change, reply)
+}
+
+pub struct OrderSets(Sets);
+
+impl Input for OrderSets {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sets = Sets::default();
+        sets.add(fields, "scheduled_for", iso, Cell::Text, true)?;
+        sets.add(fields, "completed_at", iso, Cell::Text, true)?;
+        sets.add(fields, "status", one_of(&ORDER_STATUS), Cell::Text, false)?;
+        sets.add(fields, "technician_id", stripped(0, 36), Cell::Text, true)?;
+        sets.add(fields, "work_summary", free, Cell::Text, true)?;
+        sets.add(fields, "cost", money, Cell::Number, false)?;
+        sets.add(fields, "currency", stripped(0, 3), Cell::Text, false)?;
+        Ok(Self(sets))
+    }
+}
+
+async fn update_order(ctx: Ctx, _: Principal, new: OrderSets, mut change: Change) -> Result<Written, Stop> {
+    const LOCK: &str = "SELECT id FROM oe_equipment_work_order WHERE id = $1 FOR UPDATE";
+    let id = locked(&mut change, LOCK, ctx.id("work_order_id")?, "Work order not found").await?;
+    new.0.run("oe_equipment_work_order", &id, &mut change).await?;
+    let mut query = QueryBuilder::new(ORDERS);
+    query.push(" AND o.id = ").push_bind(&id);
+    let order: WorkOrder = query.build_query_as().fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&order)?;
+    done(change, reply)
+}
+
+pub struct InspectionSets(Sets);
+
+impl Input for InspectionSets {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sets = Sets::default();
+        sets.add(fields, "inspection_type", one_of(&INSPECTIONS), Cell::Text, false)?;
+        sets.add(fields, "inspected_at", iso, Cell::Text, false)?;
+        sets.add(fields, "valid_until", iso, Cell::Text, false)?;
+        sets.add(fields, "inspector_name", stripped(0, 255), Cell::Text, true)?;
+        sets.add(fields, "result", one_of(&RESULTS), Cell::Text, false)?;
+        sets.add(fields, "notes", free, Cell::Text, true)?;
+        sets.add(fields, "certificate_url", stripped(0, 1000), Cell::Text, true)?;
+        sets.add(fields, "approved_by", stripped(0, 36), Cell::Text, true)?;
+        Ok(Self(sets))
+    }
+}
+
+async fn update_inspection(ctx: Ctx, _: Principal, new: InspectionSets, mut change: Change) -> Result<Written, Stop> {
+    const LOCK: &str = "SELECT id FROM oe_equipment_inspection WHERE id = $1 FOR UPDATE";
+    let id = locked(&mut change, LOCK, ctx.id("inspection_id")?, "Inspection not found").await?;
+    new.0.run("oe_equipment_inspection", &id, &mut change).await?;
+    let row: Inspection = sqlx::query_as(inspections::ONE).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&row)?;
+    done(change, reply)
+}
+
+pub struct FuelSets(Sets);
+
+impl Input for FuelSets {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sets = Sets::default();
+        sets.add(fields, "logged_at", iso, Cell::Text, false)?;
+        sets.add(fields, "fuel_liters", money, Cell::Number, false)?;
+        sets.add(fields, "hour_meter_at_fill", money, Cell::Number, true)?;
+        sets.add(fields, "odometer_km_at_fill", money, Cell::Number, true)?;
+        sets.add(fields, "cost", money, Cell::Number, false)?;
+        sets.add(fields, "currency", stripped(0, 3), Cell::Text, false)?;
+        sets.add(fields, "supplier", stripped(0, 255), Cell::Text, true)?;
+        sets.add(fields, "fuel_type", stripped(0, 40), Cell::Text, true)?;
+        Ok(Self(sets))
+    }
+}
+
+async fn update_fuel(ctx: Ctx, _: Principal, new: FuelSets, mut change: Change) -> Result<Written, Stop> {
+    const LOCK: &str = "SELECT id FROM oe_equipment_fuel_log WHERE id = $1 FOR UPDATE";
+    let id = locked(&mut change, LOCK, ctx.id("log_id")?, "Fuel log not found").await?;
+    new.0.run("oe_equipment_fuel_log", &id, &mut change).await?;
+    let row: Fuel = sqlx::query_as(logs::ONE_FUEL).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&row)?;
+    done(change, reply)
+}
+
+fn photos(value: &Value) -> Option<Vec<String>> {
+    let text = |item: &Value| free(item).filter(|kept| item.as_str() == Some(kept));
+    value.as_array()?.iter().map(text).collect()
+}
+
+pub struct DamageSets(Sets);
+
+impl Input for DamageSets {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sets = Sets::default();
+        sets.add(fields, "severity", one_of(&["minor", "major", "critical"]), Cell::Text, false)?;
+        sets.add(fields, "description", stripped(0, 10_000), Cell::Text, false)?;
+        sets.add(fields, "photos", photos, |sent| Cell::Json(dumps(&json!(sent.unwrap_or_default()))), false)?;
+        sets.add(fields, "repair_cost_estimate", money, Cell::Number, true)?;
+        sets.add(fields, "currency", stripped(0, 3), Cell::Text, false)?;
+        sets.add(fields, "status", one_of(&["reported", "under_repair", "repaired"]), Cell::Text, false)?;
+        Ok(Self(sets))
+    }
+}
+
+const DAMAGE_LOCK: &str = "SELECT id FROM oe_equipment_damage_report WHERE id = $1 FOR UPDATE";
+const NO_DAMAGE: &str = "Damage report not found";
+
+async fn update_damage(ctx: Ctx, _: Principal, new: DamageSets, mut change: Change) -> Result<Written, Stop> {
+    let id = locked(&mut change, DAMAGE_LOCK, ctx.id("report_id")?, NO_DAMAGE).await?;
+    new.0.run("oe_equipment_damage_report", &id, &mut change).await?;
+    let row: Damage = sqlx::query_as(logs::ONE_DAMAGE).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&row)?;
+    done(change, reply)
+}
+
+async fn delete_damage(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = locked(&mut change, DAMAGE_LOCK, ctx.id("report_id")?, NO_DAMAGE).await?;
+    sqlx::query("DELETE FROM oe_equipment_damage_report WHERE id = $1").bind(&id).execute(change.db()).await?;
+    done(change, Reply::nothing())
+}
+
+/// Python removes a row that is there and says nothing about one that is not.
+async fn remove(ctx: &Ctx, name: &str, sql: &'static str, mut change: Change) -> Result<Written, Stop> {
+    sqlx::query(sql).bind(ctx.id(name)?).execute(change.db()).await?;
+    done(change, Reply::nothing())
+}
+
+async fn delete_schedule(ctx: Ctx, _: Principal, change: Change) -> Result<Written, Stop> {
+    remove(&ctx, "schedule_id", "DELETE FROM oe_equipment_maintenance_schedule WHERE id = $1", change).await
+}
+
+async fn delete_order(ctx: Ctx, _: Principal, change: Change) -> Result<Written, Stop> {
+    remove(&ctx, "work_order_id", "DELETE FROM oe_equipment_work_order WHERE id = $1", change).await
+}
+
+async fn delete_inspection(ctx: Ctx, _: Principal, change: Change) -> Result<Written, Stop> {
+    remove(&ctx, "inspection_id", "DELETE FROM oe_equipment_inspection WHERE id = $1", change).await
+}
+
+async fn delete_fuel(ctx: Ctx, _: Principal, change: Change) -> Result<Written, Stop> {
+    remove(&ctx, "log_id", "DELETE FROM oe_equipment_fuel_log WHERE id = $1", change).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn of(trigger: &str, threshold: &str, day: Option<&str>, last: Option<&str>) -> (Option<String>, Option<String>) {
-        let read = |text| Num::read(text).unwrap().unwrap();
+        let read = |text: &str| Num::read(text).unwrap().unwrap();
         let next = next_due(trigger, read(threshold), day, last.map(read), read("10.5000"), read("7.0000"));
         let (meter, day) = next.ok().unwrap();
         (shown(meter), day)

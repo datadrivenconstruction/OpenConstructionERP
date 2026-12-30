@@ -3,7 +3,7 @@
 use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Fields, Input, Module, Principal, Refusal, Reply, State, Stop, Update, Written,
-    body::{amount, flag, one_of, stripped},
+    body::{amount, flag, id, one_of, stripped},
     json::dumps,
     new_id,
     num::Num,
@@ -13,7 +13,7 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::write::{done, iso};
+use crate::write::{done, iso, locked, missing};
 
 pub(crate) fn routes(module: Module) -> Module {
     let make = Access::Permission("equipment.create");
@@ -24,11 +24,21 @@ pub(crate) fn routes(module: Module) -> Module {
     let profiles = "/api/v1/equipment/rate-catalogues/profiles/";
     let profile = "/api/v1/equipment/rate-catalogues/profiles/{name}";
     let demo = "/api/v1/equipment/rate-catalogues/demo/";
+    let one = "/api/v1/equipment/rate-catalogues/{catalogue_id}/";
+    let item = "/api/v1/equipment/rate-catalogues/items/{item_id}";
+    let preview = "/api/v1/equipment/rate-catalogues/charge-preview/";
+    let read = Access::Permission("equipment.read");
+    let of_table =
+        || Access::NoProject { permission: Some("equipment.update"), reason: "a rate table belongs to no project" };
     module
         .write_body("save_profile", Method::POST, profiles, keep, State::On, save_profile)
         .write("delete_profile", Method::DELETE, profile, named, State::On, delete_profile)
         .write_body("create_catalogue", Method::POST, catalogues, make, State::On, create_catalogue)
         .write("load_demo", Method::POST, demo, make, State::On, load_demo)
+        .write_body("update_catalogue", Method::PATCH, one, of_table(), State::On, update_catalogue)
+        .write("delete_catalogue", Method::DELETE, one, of_table(), State::On, delete_catalogue)
+        .write("delete_item", Method::DELETE, item, of_table(), State::On, delete_item)
+        .write_body("charge_preview", Method::POST, preview, read, State::On, charge_preview)
 }
 
 /// A text the schema strips to itself.
@@ -362,4 +372,258 @@ async fn demo(
         query.execute(change.db()).await?;
     }
     Ok(catalogue)
+}
+
+const NO_TABLE: &str = "Rate catalogue not found";
+const TABLE_LOCK: &str = "SELECT id FROM oe_equipment_rate_catalogue WHERE id = $1 FOR UPDATE";
+
+/// A version with a newer one in its family is read-only.
+fn superseded() -> Stop {
+    Refusal::new(StatusCode::CONFLICT, "A superseded catalogue version is read-only").into()
+}
+
+async fn table(change: &mut Change, id: &str) -> Result<Catalogue, Stop> {
+    sqlx::query_as(CATALOGUE).bind(id).fetch_one(change.db()).await.map_err(failed)
+}
+
+pub struct CatalogueSets {
+    texts: [(&'static str, Option<String>); 5],
+    numbers: [(&'static str, Option<Option<Num>>); 4],
+}
+
+impl Input for CatalogueSets {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let text = |name: &'static str, least, most| -> Result<(&'static str, Option<String>), Stop> {
+            match fields.get(name, stripped(least, most))?.sent() {
+                Some(None) => Err(Stop::Forward("a null for a column that takes none")),
+                value => Ok((name, value.flatten())),
+            }
+        };
+        let convention = match fields.get("interest_convention", one_of(&CONVENTIONS))?.sent() {
+            Some(None) => return Err(Stop::Forward("a null for a column that takes none")),
+            value => ("interest_convention", value.flatten()),
+        };
+        Ok(Self {
+            texts: [
+                text("name", 1, 200)?,
+                text("source_label", 0, 200)?,
+                text("licence_note", 0, 4000)?,
+                text("currency", 0, 3)?,
+                convention,
+            ],
+            numbers: [
+                ("working_days_per_month", fields.get("working_days_per_month", days_of_a_month)?.sent()),
+                ("standby_factor", fields.get("standby_factor", from_zero)?.sent()),
+                ("breakdown_factor", fields.get("breakdown_factor", from_zero)?.sent()),
+                ("tolerance_pct", fields.get("tolerance_pct", from_zero)?.sent()),
+            ],
+        })
+    }
+}
+
+/// Python writes the columns whose value differs, and answers with what was sent.
+async fn update_catalogue(ctx: Ctx, _: Principal, new: CatalogueSets, mut change: Change) -> Result<Written, Stop> {
+    let id = locked(&mut change, TABLE_LOCK, ctx.id("catalogue_id")?, NO_TABLE).await?;
+    let mut row = table(&mut change, &id).await?;
+    if row.superseded {
+        return Err(superseded());
+    }
+    let mut update = Update::new("oe_equipment_rate_catalogue");
+    for (column, value) in new.texts {
+        let Some(value) = value else { continue };
+        let old = match column {
+            "name" => &mut row.name,
+            "source_label" => &mut row.source_label,
+            "licence_note" => &mut row.licence_note,
+            "currency" => &mut row.currency,
+            _ => &mut row.interest_convention,
+        };
+        if *old != value {
+            update.put(column, value.clone(), "");
+        }
+        *old = value;
+    }
+    for (column, value) in new.numbers {
+        let Some(value) = value else { continue };
+        let old = match column {
+            "working_days_per_month" => &mut row.working_days_per_month,
+            "standby_factor" => &mut row.standby_factor,
+            "breakdown_factor" => &mut row.breakdown_factor,
+            _ => &mut row.tolerance_pct,
+        };
+        let same = match (stored(old.as_deref())?, value) {
+            (Some(before), Some(after)) => before.compare(after)?.is_eq(),
+            (before, after) => before.is_none() && after.is_none(),
+        };
+        let value = value.map(|number| number.to_string());
+        if !same {
+            update.put(column, value.clone(), "::text::numeric");
+        }
+        *old = value;
+    }
+    if let Some(updated) = update.run(&id, change.db()).await? {
+        row.updated_at = updated;
+    }
+    let reply = Reply::json(&row)?;
+    done(change, reply)
+}
+
+async fn delete_catalogue(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = locked(&mut change, TABLE_LOCK, ctx.id("catalogue_id")?, NO_TABLE).await?;
+    if table(&mut change, &id).await?.used_by_assets > 0 {
+        let detail = "Assets still use machines of this catalogue";
+        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
+    }
+    sqlx::query("DELETE FROM oe_equipment_rate_item WHERE catalogue_id = $1").bind(&id).execute(change.db()).await?;
+    sqlx::query("DELETE FROM oe_equipment_rate_catalogue WHERE id = $1").bind(&id).execute(change.db()).await?;
+    done(change, Reply::nothing())
+}
+
+async fn delete_item(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let found: Option<(String, String)> =
+        sqlx::query_as("SELECT id, catalogue_id FROM oe_equipment_rate_item WHERE id = $1 FOR UPDATE")
+            .bind(ctx.id("item_id")?)
+            .fetch_optional(change.db())
+            .await?;
+    let (id, catalogue) = found.ok_or_else(|| missing("Machine not found"))?;
+    if table(&mut change, &catalogue).await?.superseded {
+        return Err(superseded());
+    }
+    sqlx::query("DELETE FROM oe_equipment_rate_item WHERE id = $1").bind(&id).execute(change.db()).await?;
+    done(change, Reply::nothing())
+}
+
+fn stored(text: Option<&str>) -> Result<Option<Num>, Stop> {
+    text.map_or(Ok(None), Num::read)
+}
+
+pub struct Hours {
+    equipment: String,
+    operational: Num,
+    standby: Num,
+    breakdown: Num,
+}
+
+impl Input for Hours {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            equipment: fields.get("equipment_id", id)?.required()?,
+            operational: fields.get("operational_hours", from_zero)?.or(Num::ZERO)?,
+            standby: fields.get("standby_hours", from_zero)?.or(Num::ZERO)?,
+            breakdown: fields.get("breakdown_hours", from_zero)?.or(Num::ZERO)?,
+        })
+    }
+}
+
+/// What a machine of a rate table is charged by.
+#[derive(sqlx::FromRow)]
+struct Priced {
+    value: String,
+    residual: String,
+    life_years: String,
+    months_per_year: String,
+    interest: String,
+    repair: String,
+    hours_per_month: Option<String>,
+    override_monthly_rate: Option<String>,
+    operating_cost_per_hour: Option<String>,
+    interest_convention: String,
+    currency: String,
+    standby_factor: Option<String>,
+    breakdown_factor: Option<String>,
+}
+
+const PRICED: &str = "\
+    SELECT i.value::text AS value, i.residual::text AS residual, i.life_years::text AS life_years, \
+           i.months_per_year::text AS months_per_year, i.interest::text AS interest, i.repair::text AS repair, \
+           i.hours_per_month::text AS hours_per_month, i.override_monthly_rate::text AS override_monthly_rate, \
+           i.operating_cost_per_hour::text AS operating_cost_per_hour, c.interest_convention, c.currency, \
+           c.standby_factor::text AS standby_factor, c.breakdown_factor::text AS breakdown_factor \
+      FROM oe_equipment_rate_item i JOIN oe_equipment_rate_catalogue c ON c.id = i.catalogue_id \
+     WHERE i.id = $1";
+
+fn read(text: &str) -> Result<Num, Stop> {
+    Num::read(text)?.ok_or(Stop::Forward("a stored number that is none"))
+}
+
+/// The hourly rate of `breakdown_for`, rounded to cents. `None` where the inputs cannot be used.
+fn hourly(item: &Priced) -> Result<Option<Num>, Stop> {
+    let hours = stored(item.hours_per_month.as_deref())?.filter(|hours| !hours.is_negative() && !hours.is_zero());
+    let Some(hours) = hours else { return Ok(None) };
+    if let Some(manual) = stored(item.override_monthly_rate.as_deref())? {
+        return Ok(Some(manual.over(hours)?.round(2)?));
+    }
+    let (value, residual) = (read(&item.value)?, read(&item.residual)?);
+    let (life, months) = (read(&item.life_years)?, read(&item.months_per_year)?);
+    let (one, two) = (Num::ONE, Num::new(2, 0));
+    let usable = !life.is_negative()
+        && !life.is_zero()
+        && months.compare(one)?.is_ge()
+        && months.compare(Num::new(12, 0))?.is_le();
+    if !usable {
+        return Ok(None);
+    }
+    let base = match item.interest_convention.as_str() {
+        "average_annual_investment" => {
+            value.minus(residual)?.times(life.plus(one)?)?.over(two.times(life)?)?.plus(residual)?
+        }
+        "average_value" => value.plus(residual)?.over(two)?,
+        _ => return Ok(None),
+    };
+    let running = life.times(months)?;
+    let depreciation = value.minus(residual)?.over(running)?;
+    let interest = base.times(read(&item.interest)?)?.over(months)?;
+    let repair = value.times(read(&item.repair)?)?.over(running)?;
+    let monthly = depreciation.plus(interest)?.plus(repair)?;
+    Ok(Some(monthly.over(hours)?.round(2)?))
+}
+
+/// A read, although it is sent as a `POST`.
+async fn charge_preview(_: Ctx, _: Principal, new: Hours, mut change: Change) -> Result<Written, Stop> {
+    let machine: Option<(String, Option<String>)> =
+        sqlx::query_as("SELECT currency, rate_item_id FROM oe_equipment_equipment WHERE id = $1")
+            .bind(&new.equipment)
+            .fetch_optional(change.db())
+            .await?;
+    let (mut currency, item) = machine.ok_or_else(|| missing("Equipment not found"))?;
+    let item: Option<Priced> = match item {
+        Some(id) => sqlx::query_as(PRICED).bind(id).fetch_optional(change.db()).await.map_err(failed)?,
+        None => None,
+    };
+    let mut rate = None;
+    let [mut operational, mut standby, mut breakdown, mut operating, mut total] = [Num::ZERO; 5];
+    let mut billed = false;
+    if let Some(item) = &item {
+        if !item.currency.is_empty() {
+            currency.clone_from(&item.currency);
+        }
+        rate = hourly(item)?;
+    }
+    if let (Some(item), Some(rate)) = (&item, rate) {
+        let at = |hours: Num, factor: Option<&str>| -> Result<Num, Stop> {
+            match stored(factor)? {
+                Some(factor) => hours.times(rate)?.times(factor)?.round(2),
+                None => Ok(Num::ZERO),
+            }
+        };
+        operational = new.operational.times(rate)?.round(2)?;
+        standby = at(new.standby, item.standby_factor.as_deref())?;
+        breakdown = at(new.breakdown, item.breakdown_factor.as_deref())?;
+        if let Some(cost) = stored(item.operating_cost_per_hour.as_deref())? {
+            operating = new.operational.times(cost)?.round(2)?;
+        }
+        total = operational.plus(standby)?.plus(breakdown)?.plus(operating)?;
+        billed = item.standby_factor.is_some() || item.breakdown_factor.is_some();
+    }
+    let reply = Reply::json(&json!({
+        "currency": currency,
+        "hourly_rate": rate,
+        "operational": operational,
+        "standby": standby,
+        "breakdown": breakdown,
+        "operating_cost": operating,
+        "total": total,
+        "standby_billed": billed,
+    }))?;
+    done(change, reply)
 }

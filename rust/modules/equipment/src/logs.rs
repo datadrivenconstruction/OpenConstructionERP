@@ -11,7 +11,7 @@ use sqlx::QueryBuilder;
 use crate::{Page, filtered, page};
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Fuel {
+pub(crate) struct Fuel {
     id: Id,
     equipment_id: Id,
     logged_at: String,
@@ -29,6 +29,11 @@ const FUEL: &str = "\
     SELECT id, equipment_id, logged_at, fuel_liters, hour_meter_at_fill, odometer_km_at_fill, cost, currency, \
            supplier, fuel_type \
       FROM oe_equipment_fuel_log WHERE equipment_id = $1 ORDER BY logged_at DESC LIMIT $2 OFFSET $3";
+
+pub(crate) const ONE_FUEL: &str = "\
+    SELECT id, equipment_id, logged_at, fuel_liters, hour_meter_at_fill, odometer_km_at_fill, cost, currency, \
+           supplier, fuel_type \
+      FROM oe_equipment_fuel_log WHERE id = $1";
 
 pub async fn fuel(ctx: Ctx, _: Principal) -> Outcome {
     let machine = ask::required(ask::id(&ctx, "equipment_id")?)?;
@@ -94,7 +99,7 @@ pub async fn parts(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Damage {
+pub(crate) struct Damage {
     id: Id,
     equipment_id: Id,
     reported_at: String,
@@ -112,6 +117,11 @@ const DAMAGE: &str = "\
     SELECT id, equipment_id, reported_at, reported_by, severity, description, photos::text AS photos, \
            repair_cost_estimate, currency, status, work_order_id \
       FROM oe_equipment_damage_report WHERE true";
+
+pub(crate) const ONE_DAMAGE: &str = "\
+    SELECT id, equipment_id, reported_at, reported_by, severity, description, photos::text AS photos, \
+           repair_cost_estimate, currency, status, work_order_id \
+      FROM oe_equipment_damage_report WHERE id = $1";
 
 pub async fn damage(ctx: Ctx, _: Principal) -> Outcome {
     let (machine, status) = (ask::id(&ctx, "equipment_id")?, ctx.query("status"));
