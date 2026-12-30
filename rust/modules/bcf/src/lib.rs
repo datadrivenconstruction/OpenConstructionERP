@@ -81,7 +81,7 @@ const TOPIC: &str = concat!(
     moment!("t.creation_date"),
     ", 'modified_author', t.modified_author, 'modified_date', ",
     moment!("t.modified_date"),
-    ", 'federation_context', CASE WHEN json_typeof(t.metadata -> 'federation_context') = 'object' ",
+    ", 'federation_context', CASE WHEN json_typeof((t.metadata -> 'federation_context')::json) = 'object' ",
     "THEN t.metadata -> 'federation_context' END, ",
     "'comments', coalesce((SELECT json_agg(json_build_object('guid', c.guid, 'comment', c.comment_text, ",
     "'author', c.author, 'date', ",
