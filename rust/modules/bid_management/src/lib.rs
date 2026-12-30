@@ -1,5 +1,5 @@
-//! Bid management: the read routes of bid packages, of what hangs under them, and of the requests
-//! for quotation.
+//! Bid management: bid packages and what hangs under them, read and changed, and the reads of the
+//! requests for quotation.
 //!
 //! A package copied from another module is read only through that module, so every look-up here
 //! asks for `legacy_source IS NULL`, as the Python queries do.
@@ -13,8 +13,9 @@ mod records;
 mod resolve;
 mod rfq;
 mod rfq_compare;
+mod write;
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{Access, Ctx, Module, Principal, Refusal, Rule, State, Stop, ask, projects};
 
 #[must_use]
@@ -25,6 +26,13 @@ pub fn module() -> Module {
     let rfq = Some("rfq.read");
     let requested = Access::Project { permission: rfq, rule: Rule::Shared };
     let by_request = Access::NoProject { permission: rfq, reason: "the handler checks the project of the request" };
+    let of_record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the package",
+    };
+    let creating = of_record("bid_management.create");
+    let changing = of_record("bid_management.update");
+    let removing = of_record("bid_management.delete");
     Module::new("bid_management")
         .get("packages", "/api/v1/bid-management/bid-packages/", of_project, State::On, packages::list)
         .reading(|ctx| packages::Filter::read(ctx).map(drop))
@@ -111,6 +119,159 @@ pub fn module() -> Module {
         .get("rfq_award", "/api/v1/bid-management/tenders/rfq/{rfq_id}/award/", by_request, State::On, rfq::award)
         .get("tender_resolve", "/api/v1/bid-management/tenders/resolve/", by_id, State::On, resolve::resolve)
         .reading(|ctx| resolve::Asked::read(ctx).map(drop))
+        .write(
+            "delete_package",
+            Method::DELETE,
+            "/api/v1/bid-management/bid-packages/{package_id}",
+            removing,
+            State::On,
+            write::delete_package,
+        )
+        .write(
+            "publish_package",
+            Method::POST,
+            "/api/v1/bid-management/bid-packages/{package_id}/publish",
+            of_record("bid_management.publish"),
+            State::On,
+            write::publish_package,
+        )
+        .write(
+            "close_package",
+            Method::POST,
+            "/api/v1/bid-management/bid-packages/{package_id}/close",
+            changing,
+            State::On,
+            write::close_package,
+        )
+        .write(
+            "cancel_package",
+            Method::POST,
+            "/api/v1/bid-management/bid-packages/{package_id}/cancel",
+            of_record("bid_management.cancel"),
+            State::On,
+            write::cancel_package,
+        )
+        .write(
+            "delete_line_item",
+            Method::DELETE,
+            "/api/v1/bid-management/bid-package-line-items/{line_id}",
+            removing,
+            State::On,
+            write::delete_line_item,
+        )
+        .write(
+            "delete_bidder",
+            Method::DELETE,
+            "/api/v1/bid-management/bidders/{bidder_id}",
+            removing,
+            State::On,
+            write::delete_bidder,
+        )
+        .write_body(
+            "create_invitation",
+            Method::POST,
+            "/api/v1/bid-management/invitations/",
+            creating,
+            State::On,
+            write::create_invitation,
+        )
+        .write(
+            "delete_invitation",
+            Method::DELETE,
+            "/api/v1/bid-management/invitations/{invitation_id}",
+            removing,
+            State::On,
+            write::delete_invitation,
+        )
+        .write(
+            "resend_invitation",
+            Method::POST,
+            "/api/v1/bid-management/invitations/{invitation_id}/resend",
+            changing,
+            State::On,
+            write::resend_invitation,
+        )
+        .write(
+            "mark_invitation_opened",
+            Method::POST,
+            "/api/v1/bid-management/invitations/{invitation_id}/mark-opened",
+            changing,
+            State::On,
+            write::mark_invitation_opened,
+        )
+        .write(
+            "decline_invitation",
+            Method::POST,
+            "/api/v1/bid-management/invitations/{invitation_id}/decline",
+            changing,
+            State::On,
+            write::decline_invitation,
+        )
+        .write_body("create_qa", Method::POST, "/api/v1/bid-management/q-and-a/", creating, State::On, write::create_qa)
+        .write_body(
+            "update_qa",
+            Method::PATCH,
+            "/api/v1/bid-management/q-and-a/{qa_id}",
+            changing,
+            State::On,
+            write::update_qa,
+        )
+        .write(
+            "delete_qa",
+            Method::DELETE,
+            "/api/v1/bid-management/q-and-a/{qa_id}",
+            removing,
+            State::On,
+            write::delete_qa,
+        )
+        .write_body(
+            "answer_qa",
+            Method::POST,
+            "/api/v1/bid-management/q-and-a/{qa_id}/answer",
+            changing,
+            State::On,
+            write::answer_qa,
+        )
+        .write_body(
+            "update_comparison",
+            Method::PATCH,
+            "/api/v1/bid-management/comparisons/{comparison_id}",
+            changing,
+            State::On,
+            write::update_comparison,
+        )
+        .write(
+            "delete_comparison",
+            Method::DELETE,
+            "/api/v1/bid-management/comparisons/{comparison_id}",
+            removing,
+            State::On,
+            write::delete_comparison,
+        )
+        .write_body(
+            "update_award",
+            Method::PATCH,
+            "/api/v1/bid-management/awards/{award_id}",
+            of_record("bid_management.award"),
+            State::On,
+            write::update_award,
+        )
+        .write_body(
+            "update_rejection",
+            Method::PATCH,
+            "/api/v1/bid-management/rejections/{rejection_id}",
+            changing,
+            State::On,
+            write::update_rejection,
+        )
+        .write(
+            "delete_rejection",
+            Method::DELETE,
+            "/api/v1/bid-management/rejections/{rejection_id}",
+            removing,
+            State::On,
+            write::delete_rejection,
+        )
 }
 
 /// An id that the query has to carry.

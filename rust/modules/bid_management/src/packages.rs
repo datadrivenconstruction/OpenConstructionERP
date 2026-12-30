@@ -6,6 +6,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
+use sqlx::PgConnection;
 
 use crate::{not_found, opened};
 
@@ -129,6 +130,12 @@ macro_rules! rows {
 const OF_PROJECT: &str =
     rows!("p.project_id = $1 AND ($2::text IS NULL OR p.status = $2) ORDER BY p.created_at DESC LIMIT $3 OFFSET $4");
 const ONE: &str = rows!("p.id = $1");
+
+/// The package as the transaction of a write has left it.
+pub(crate) async fn reread(db: &mut PgConnection, package: &str) -> Outcome {
+    let row: Row = sqlx::query_as(ONE).bind(package).fetch_one(db).await?;
+    Reply::json(&Package::new(row)?)
+}
 
 pub(crate) struct Filter<'a> {
     page: PageQuery,

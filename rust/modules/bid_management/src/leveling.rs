@@ -4,6 +4,7 @@ use oe_core::{Ctx, Money, Outcome, PageQuery, Principal, Reply, Stop, json::reco
 use rust_decimal::Decimal;
 use serde::Serialize;
 use serde_json::{Map, Value};
+use sqlx::PgConnection;
 
 use crate::{
     compared, opened,
@@ -56,25 +57,32 @@ pub(crate) async fn comparison(ctx: Ctx, user: Principal) -> Outcome {
     let package = ctx.id("package_id")?;
     opened(&ctx, &user, package).await?;
     let row: Option<HeaderRow> = sqlx::query_as(HEADER).bind(package).fetch_optional(&ctx.pool).await?;
-    let header = row
-        .map(|row| {
-            Ok::<_, Stop>(Header {
-                id: id(row.id)?,
-                package_id: id(row.package_id)?,
-                computed_at: row.computed_at,
-                normalized_low: row.normalized_low,
-                normalized_high: row.normalized_high,
-                technical_scoring_rule: record(&row.technical_scoring_rule)?,
-                commercial_weight_pct: row.commercial_weight_pct,
-                technical_weight_pct: row.technical_weight_pct,
-                recommended_bidder_id: row.recommended_bidder_id.map(id).transpose()?,
-                recommended_reason: row.recommended_reason,
-                created_at: row.created_at,
-                updated_at: row.updated_at,
-            })
+    Reply::json(&row.map(Header::new).transpose()?)
+}
+
+/// The comparison of a package as the transaction of a write has left it.
+pub(crate) async fn reread(db: &mut PgConnection, package: &str) -> Outcome {
+    let row: HeaderRow = sqlx::query_as(HEADER).bind(package).fetch_one(db).await?;
+    Reply::json(&Header::new(row)?)
+}
+
+impl Header {
+    fn new(row: HeaderRow) -> Result<Self, Stop> {
+        Ok(Self {
+            id: id(row.id)?,
+            package_id: id(row.package_id)?,
+            computed_at: row.computed_at,
+            normalized_low: row.normalized_low,
+            normalized_high: row.normalized_high,
+            technical_scoring_rule: record(&row.technical_scoring_rule)?,
+            commercial_weight_pct: row.commercial_weight_pct,
+            technical_weight_pct: row.technical_weight_pct,
+            recommended_bidder_id: row.recommended_bidder_id.map(id).transpose()?,
+            recommended_reason: row.recommended_reason,
+            created_at: row.created_at,
+            updated_at: row.updated_at,
         })
-        .transpose()?;
-    Reply::json(&header)
+    }
 }
 
 #[derive(sqlx::FromRow, Serialize)]

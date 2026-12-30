@@ -1,6 +1,7 @@
 """Bid management: packages, what hangs under them, and the comparison of their bids."""
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -654,3 +655,593 @@ CASES = [
     Case("no old id", API + "tenders/resolve/?source_table=oe_rfq_rfq", expect=422, by="python"),
 ]
 LARGE = [MINE + "&limit=500"]
+
+
+# The writes. Their records are made when the comparison reaches this module and taken away when it
+# leaves, so that no list of another case counts them.
+
+APART = ID.format(800)
+RECORD_PROJECTS = ("shared", "own", "company", "foreign", "archived")
+KINDS = ("package", "line", "bidder", "invitation", "qa", "comparison", "award", "rejection")
+#: Packages of the shared project in the states a change asks for.
+STATES = {"w_published": "published", "w_open": "open", "w_closed": "closed", "w_awarded": "awarded"}
+STATES |= {"w_cancelled": "cancelled", "w_blank": "draft"}
+#: Invitations of the open package.
+INVITED = ("pending", "opened", "declined", "expired")
+#: What a name stood for before this module took it.
+BEFORE_US: dict[str, str | None] = {}
+
+FORWARDS_MISSING = True
+
+
+async def one_of_each(world: World, names: dict[str, str], project: str, number: int, status: str) -> None:
+    """A package with one record of every kind under it. The invitation has gone out."""
+    ids = {kind: ID.format(8000 + number * 20 + at) for at, kind in enumerate(KINDS)}
+    package, bidder = ids["package"], ids["bidder"]
+
+    async def add(table: str, ident: str, **values: Any) -> None:
+        await world.add(f"oe_bid_management_{table}", id=ident, **values)
+
+    await add(
+        "package",
+        package,
+        project_id=project,
+        code=f"W-{number}",
+        title="written",
+        scope_description="",
+        instructions_to_bidders="",
+        currency="" if names["package"] == "w_blank" else "EUR",
+        total_budget_estimate=Decimal("10.00"),
+        status=status,
+        confidentiality_level="limited",
+        package_type="subcontract",
+        metadata=json.dumps({"b": 1, "a": "Süd"}),
+    )
+    row = {"package_id": package, "code": "01", "description": "line", "unit": "m2"}
+    flags = {"order_index": 1, "alternative_allowed": False, "is_mandatory": True}
+    await add("line_item", ids["line"], quantity=Decimal(1), **row, **flags)
+    row = {"company_name": "Bau", "contact_name": "", "contact_email": "", "contact_phone": "", "country": "DE"}
+    await add("bidder", bidder, package_id=package, status="active", notes="", **row)
+    row = {"invitee_email": "a@bid.test", "invitee_company_name": "Firm", "status": "sent", "sent_at": "2026-04-01"}
+    await add("invitation", ids["invitation"], package_id=package, **row)
+    row = {"question": "when?", "asked_by_email": "", "answer": "", "is_public": False}
+    await add("qa", ids["qa"], package_id=package, visible_to_bidder_ids=json.dumps(["x"]), **row)
+    row = {"normalized_low": Decimal(0), "normalized_high": Decimal(0), "technical_scoring_rule": "{}"}
+    weights = {"commercial_weight_pct": 70, "technical_weight_pct": 30, "recommended_reason": ""}
+    await add("comparison", ids["comparison"], package_id=package, **row, **weights)
+    row = {"awarded_amount": Decimal("5.00"), "currency": "EUR", "decision_summary": "", "contract_template_ref": ""}
+    await add("award", ids["award"], package_id=package, awarded_bidder_id=bidder, **row)
+    row = {"rejection_code": "other", "rejection_reason": ""}
+    await add("rejection", ids["rejection"], package_id=package, bidder_id=bidder, **row)
+    for kind, ident in ids.items():
+        name = names[kind]
+        BEFORE_US.setdefault(name, world.objects.get(name))
+        world.objects[name] = ident
+
+
+async def arrive(world: World) -> None:
+    await world.project_apart(APART)
+    world.objects.pop("shared")
+    for number, project in enumerate(RECORD_PROJECTS):
+        names = {kind: f"{kind}_id_{project}" for kind in KINDS}
+        of = APART if project == "shared" else world.projects[project]
+        await one_of_each(world, names, of, number, "draft")
+    for number, (state, status) in enumerate(STATES.items(), len(RECORD_PROJECTS)):
+        names = {kind: f"{state}_{kind}" for kind in KINDS} | {"package": state}
+        await one_of_each(world, names, APART, number, status)
+    for number, status in enumerate(INVITED):
+        ident = ID.format(8900 + number)
+        row = {"invitee_email": "b@bid.test", "invitee_company_name": "", "status": status}
+        await world.add("oe_bid_management_invitation", id=ident, package_id=world.objects["w_open"], **row)
+        world.objects[f"invitation_{status}"] = ident
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(
+        "DELETE FROM oe_bid_management_package WHERE id::text LIKE '7b1d0000-0000-4000-8000-00000000%' AND code LIKE 'W-%'"
+    )
+    await world.clear_apart(APART, "oe_bid_management_package")
+    for name, value in BEFORE_US.items():
+        if value is None:
+            world.objects.pop(name, None)
+        else:
+            world.objects[name] = value
+    BEFORE_US.clear()
+
+
+ITEM = API + "bid-package-line-items/{line_id}"
+BIDDER = API + "bidders/{bidder_id}"
+INVITE = API + "invitations/{invitation_id}"
+INVITING = API + "invitations/"
+ASKING = API + "q-and-a/"
+ASKED = ASKING + "{qa_id}"
+WEIGHED = COMPARISONS + "{comparison_id}"
+AWARDED = API + "awards/{award_id}"
+REJECTED = API + "rejections/{rejection_id}"
+ONE = PACKAGES + "{package_id}"
+
+RECORDS = {
+    f"{method} {path}": True
+    for method, path in (
+        ("DELETE", ONE),
+        ("POST", ONE + "/publish"),
+        ("POST", ONE + "/cancel"),
+        ("DELETE", ITEM),
+        ("DELETE", BIDDER),
+        ("POST", INVITING),
+        ("DELETE", INVITE),
+        ("POST", INVITE + "/resend"),
+        ("POST", INVITE + "/mark-opened"),
+        ("POST", INVITE + "/decline"),
+        ("POST", ASKING),
+        ("PATCH", ASKED),
+        ("DELETE", ASKED),
+        ("POST", ASKED + "/answer"),
+        ("PATCH", WEIGHED),
+        ("DELETE", WEIGHED),
+        ("PATCH", AWARDED),
+        ("PATCH", REJECTED),
+        ("DELETE", REJECTED),
+    )
+}
+BODY = {
+    f"POST {INVITING}": {"package_id": "{package_id}", "invitee_email": "new@bid.test"},
+    f"POST {ASKING}": {"package_id": "{package_id}", "question": "Which concrete?"},
+    f"PATCH {ASKED}": {"question": "Which steel?"},
+    f"POST {ASKED}/answer": {"answer": "C30/37"},
+    f"PATCH {WEIGHED}": {"commercial_weight_pct": 60, "technical_weight_pct": 40},
+    f"PATCH {AWARDED}": {"decision_summary": "lowest"},
+    f"PATCH {REJECTED}": {"rejection_code": "price"},
+}
+
+
+def at(path: str, ident: str) -> str:
+    """The path of one seeded record."""
+    return re.sub(r"{\w+}", "{" + ident + "}", path)
+
+
+def send(name: str, method: str, path: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    if expect >= 400 or (expect == 0 and not how.get("together")):
+        how.setdefault("leaves", {})
+    return Case(name, path, method=method, expect=expect, **how)
+
+
+def gone(name: str, path: str, record: str) -> list[Case]:
+    """What every change of a record refuses. The body is the good one of the route."""
+    method, _, route = name.partition(" ")
+    body = BODY.get(f"{method} {path}")
+    label = route
+    mine = at(path, f"{record}_id_shared")
+    return [
+        send(f"{label}: unknown", method, at(path, "nowhere"), 404, by="python", body=body),
+        send(
+            f"{label}: unknown, German",
+            method,
+            at(path, "nowhere"),
+            404,
+            by="python",
+            body=body,
+            headers={"Accept-Language": "de"},
+        ),
+        send(f"{label}: somebody else's", method, at(path, f"{record}_id_foreign"), 404, who="stranger", body=body),
+        send(f"{label}: without the right", method, mine, 403, who="viewer", body=body),
+    ]
+
+
+def taken(label: str, path: str, record: str, decided: bool = True) -> list[Case]:
+    """A removal: once, twice, four at once and, where the package decides, after the decision."""
+    mine = at(path, f"{record}_id_shared")
+    cases = [
+        send(f"{label}: removed", "DELETE", mine, 204),
+        send(f"{label}: removed twice", "DELETE", mine, 204, again=404),
+        send(f"{label}: removed four times at once", "DELETE", mine, 0, together=4, statuses=(204, 404)),
+    ]
+    if decided:
+        for state in ("w_awarded", "w_cancelled"):
+            where = at(path, f"{state}_{record}")
+            cases.append(send(f"{label}: of a {state} package", "DELETE", where, 409))
+        where = at(path, f"w_awarded_{record}")
+        cases.append(send(f"{label}: decided, German", "DELETE", where, 409, headers={"Accept-Language": "de"}))
+    return cases
+
+
+def state_of(name: str) -> str:
+    return PACKAGES + "{" + name + "}"
+
+
+TWICE = {"UPDATE oe_bid_management_package": 2}
+ONCE = {"UPDATE oe_bid_management_package": 1}
+MINE_PACKAGE = state_of("package_id_shared")
+
+PACKAGE_WRITES = [
+    send(
+        "close an open package",
+        "POST",
+        state_of("w_open") + "/close",
+        leaves=TWICE,
+        check=lambda body: body["status"] == "closed" and body["closed_at"].endswith("+00:00"),
+    ),
+    *(
+        send(f"close from {state}", "POST", state_of(state) + "/close", 409)
+        for state in ("w_published", "w_closed", "w_awarded", "w_cancelled", "package_id_shared")
+    ),
+    send("close from a draft, German", "POST", MINE_PACKAGE + "/close", 409, headers={"Accept-Language": "de"}),
+    send("close an unknown package", "POST", state_of("nowhere") + "/close", 404, by="python"),
+    send("close a copied package", "POST", PACKAGES + MIRROR + "/close", 404, by="python"),
+    send("close, somebody else's", "POST", state_of("package_id_foreign") + "/close", 404, who="stranger"),
+    send("close without the right", "POST", state_of("w_open") + "/close", 403, who="viewer"),
+    send("close twice", "POST", state_of("w_open") + "/close", again=409),
+    send("close four at once", "POST", state_of("w_open") + "/close", 0, together=4, statuses=(200, 409)),
+    send(
+        "publish",
+        "POST",
+        MINE_PACKAGE + "/publish",
+        check=lambda body: body["status"] == "published" and body["published_at"],
+    ),
+    send("publish without a currency", "POST", state_of("w_blank") + "/publish", 409),
+    send(
+        "publish without a currency, German",
+        "POST",
+        state_of("w_blank") + "/publish",
+        409,
+        headers={"Accept-Language": "de"},
+    ),
+    send("publish a published package", "POST", state_of("w_published") + "/publish", 409),
+    send("publish an awarded package", "POST", state_of("w_awarded") + "/publish", 409),
+    send("publish a copied package", "POST", PACKAGES + MIRROR + "/publish", 404, by="python"),
+    send("publish twice", "POST", MINE_PACKAGE + "/publish", again=409),
+    send("publish four at once", "POST", MINE_PACKAGE + "/publish", 0, together=4, statuses=(200, 409)),
+    send("cancel without a reason", "POST", MINE_PACKAGE + "/cancel", leaves=ONCE),
+    send(
+        "cancel with a reason",
+        "POST",
+        MINE_PACKAGE + "/cancel?reason=zu%20teuer%20%C3%BC",
+        leaves=TWICE,
+        check=lambda body: body["metadata"] == {"b": 1, "a": "Süd", "cancel_reason": "zu teuer ü"},
+    ),
+    *(
+        send(f"cancel a {state} package", "POST", state_of(state) + "/cancel?reason=x")
+        for state in ("w_published", "w_open", "w_closed")
+    ),
+    send("cancel an awarded package", "POST", state_of("w_awarded") + "/cancel", 409),
+    send("cancel a cancelled package", "POST", state_of("w_cancelled") + "/cancel?reason=x", 409),
+    send("cancel twice", "POST", MINE_PACKAGE + "/cancel", again=409),
+    send("cancel four at once", "POST", MINE_PACKAGE + "/cancel", 0, together=4, statuses=(200, 409)),
+    send("delete a package", "DELETE", MINE_PACKAGE, 204),
+    send("delete a closed package", "DELETE", state_of("w_closed"), 204),
+    send("delete an awarded package", "DELETE", state_of("w_awarded"), 409),
+    send(
+        "delete a cancelled package, German", "DELETE", state_of("w_cancelled"), 409, headers={"Accept-Language": "de"}
+    ),
+    send("delete an unknown package", "DELETE", state_of("nowhere"), 404, by="python"),
+    send("delete a copied package", "DELETE", PACKAGES + MIRROR, 404, by="python"),
+    send("delete, somebody else's", "DELETE", state_of("package_id_foreign"), 404, who="stranger"),
+    send("delete without the right", "DELETE", MINE_PACKAGE, 403, who="ann"),
+    send("delete a package twice", "DELETE", MINE_PACKAGE, 204, again=404),
+    send("delete a package four times", "DELETE", MINE_PACKAGE, 0, together=4, statuses=(204, 404)),
+]
+
+INVITE_MINE = at(INVITE, "invitation_id_shared")
+INVITATION_WRITES = [
+    send(
+        "invite with every field",
+        "POST",
+        INVITING,
+        201,
+        body={
+            "package_id": "{package_id_shared}",
+            "bidder_ref_id": "{bidder_id_shared}",
+            "invitee_email": "  ü@bid.test ",
+            "invitee_company_name": " Müller Bau ",
+            "status": "opened",
+        },
+        leaves={"INSERT oe_bid_management_invitation": 1},
+    ),
+    send(
+        "invite with defaults",
+        "POST",
+        INVITING,
+        201,
+        body={"package_id": "{package_id_shared}", "invitee_email": "x", "bidder_ref_id": None},
+        check=lambda body: body["status"] == "pending" and body["sent_at"] is None,
+    ),
+    *(
+        send(
+            f"invite to a {state} package",
+            "POST",
+            INVITING,
+            409,
+            body={"package_id": "{" + state + "}", "invitee_email": "x@y"},
+        )
+        for state in ("w_awarded", "w_cancelled")
+    ),
+    send(
+        "invite to a copied package",
+        "POST",
+        INVITING,
+        404,
+        by="python",
+        body={"package_id": MIRROR, "invitee_email": "x@y"},
+    ),
+    send(
+        "invite to an unknown package",
+        "POST",
+        INVITING,
+        404,
+        by="python",
+        body={"package_id": NONE, "invitee_email": "x@y"},
+    ),
+    send(
+        "invite to somebody else's",
+        "POST",
+        INVITING,
+        404,
+        who="stranger",
+        body={"package_id": "{package_id_foreign}", "invitee_email": "x@y"},
+    ),
+    *(
+        send(
+            f"invite: {label}",
+            "POST",
+            INVITING,
+            422,
+            by="python",
+            body={"package_id": "{package_id_shared}", "invitee_email": "x@y", **values},
+        )
+        for label, values in {
+            "no address": {"invitee_email": "   "},
+            "a long address": {"invitee_email": "x" * 256},
+            "no such state": {"status": "lost"},
+            "a null state": {"status": None},
+        }.items()
+    ),
+    send(
+        "invite twice",
+        "POST",
+        INVITING,
+        201,
+        again=201,
+        body={"package_id": "{package_id_shared}", "invitee_email": "x@y"},
+    ),
+    send(
+        "invite four at once",
+        "POST",
+        INVITING,
+        201,
+        together=4,
+        body={"package_id": "{package_id_shared}", "invitee_email": "x@y"},
+    ),
+    *taken("invitation", INVITE, "invitation"),
+    *gone("DELETE invitation", INVITE, "invitation"),
+    send("remove a copied invitation", "DELETE", API + "invitations/" + INVITE_MIRROR, 404, by="python"),
+    *(
+        case
+        for action in ("resend", "mark-opened", "decline")
+        for case in (
+            send(f"{action}: sent", "POST", f"{INVITE_MINE}/{action}"),
+            send(f"{action}: unknown", "POST", at(INVITE, "nowhere") + f"/{action}", 404, by="python"),
+            send(
+                f"{action}: somebody else's",
+                "POST",
+                at(INVITE, "invitation_id_foreign") + f"/{action}",
+                404,
+                who="stranger",
+            ),
+            send(f"{action}: without the right", "POST", f"{INVITE_MINE}/{action}", 403, who="viewer"),
+            send(f"{action}: copied", "POST", API + f"invitations/{INVITE_MIRROR}/{action}", 404, by="python"),
+            send(f"{action}: four at once", "POST", f"{INVITE_MINE}/{action}", 0, together=4, statuses=(200, 409))
+            if action == "decline"
+            else send(f"{action}: four at once", "POST", f"{INVITE_MINE}/{action}", together=4),
+            send(f"{action}: of an awarded package", "POST", at(INVITE, "w_awarded_invitation") + f"/{action}"),
+        )
+    ),
+    *(
+        send(
+            f"resend: {state}",
+            "POST",
+            at(INVITE, f"invitation_{state}") + "/resend",
+            check=lambda body, state=state: body["status"] == ("sent" if state == "pending" else state),
+        )
+        for state in INVITED
+    ),
+    *(
+        send(f"mark opened: {state}", "POST", at(INVITE, f"invitation_{state}") + "/mark-opened", leaves={})
+        for state in INVITED
+    ),
+    *(
+        send(f"decline: {state}", "POST", at(INVITE, f"invitation_{state}") + "/decline", 409)
+        for state in ("pending", "declined", "expired")
+    ),
+    send(
+        "decline: opened, with a reason",
+        "POST",
+        at(INVITE, "invitation_opened") + "/decline?reason=keine%20Zeit%20%C3%BC",
+        check=lambda body: body["decline_reason"] == "keine Zeit ü",
+    ),
+    send(
+        "decline: pending, German",
+        "POST",
+        at(INVITE, "invitation_pending") + "/decline",
+        409,
+        headers={"Accept-Language": "de"},
+    ),
+    send("decline twice", "POST", f"{INVITE_MINE}/decline", again=409),
+]
+
+QA_MINE = at(ASKED, "qa_id_shared")
+
+
+def ask_(name: str, expect: int = 201, of: str = "{package_id_shared}", **how: Any) -> Case:
+    keys = ("by", "who", "leaves", "again", "together", "headers", "check")
+    case = {key: how.pop(key) for key in keys if key in how}
+    return send(name, "POST", ASKING, expect, body={"package_id": of, "question": "why?", **how}, **case)
+
+
+def reword(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return send(name, "PATCH", QA_MINE, expect, body=body, **how)
+
+
+def reply_(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return send(name, "POST", QA_MINE + "/answer", expect, body=body, **how)
+
+
+CHANGED_QA = {"UPDATE oe_bid_management_qa": 1}
+QA_WRITES = [
+    ask_(
+        "ask with every field",
+        bidder_id="{bidder_id_shared}",
+        question="  Wann? \u00a0",
+        asked_at="2026-01-01",
+        asked_by_email=" a@b ",
+        is_public=True,
+        visible_to_bidder_ids=[" {bidder_id_shared} ", "ü"],
+        leaves={"INSERT oe_bid_management_qa": 1},
+    ),
+    ask_("ask with nulls", bidder_id=None, asked_at=None),
+    ask_("ask with an empty time", asked_at="", check=lambda body: body["asked_at"].endswith("+00:00")),
+    ask_("ask for a bidder of another package", 404, bidder_id="{w_open_bidder}"),
+    ask_("ask for an unknown bidder", 404, bidder_id=NONE),
+    ask_("ask for an unknown bidder, German", 404, bidder_id=NONE, headers={"Accept-Language": "de"}),
+    ask_("ask on an awarded package", of="{w_awarded}"),
+    ask_("ask on a copied package", 404, of=MIRROR, by="python"),
+    ask_("ask on an unknown package", 404, of=NONE, by="python"),
+    ask_("ask on somebody else's", 404, of="{package_id_foreign}", who="stranger"),
+    ask_("ask without the right", 403, who="viewer"),
+    ask_("ask nothing", 422, question="  ", by="python"),
+    ask_("ask with a flag that is a word", 201, is_public="yes", by="python"),
+    ask_("ask with a long time", 422, asked_at="x" * 41, by="python"),
+    ask_("ask twice", again=201),
+    ask_("ask four at once", together=4),
+    reword(
+        "reword every field",
+        {"question": " q ", "answer": "a", "is_public": True, "visible_to_bidder_ids": ["1", "2"]},
+        leaves=CHANGED_QA,
+    ),
+    reword("reword to the same", {"question": "when?"}, leaves=CHANGED_QA),
+    reword("reword nothing", {}, leaves={}),
+    reword("reword with a null answer", {"answer": None}, 0, by="python"),
+    reword("reword with a number", {"question": 5}, 422, by="python"),
+    reword("reworded twice", {"answer": "x"}, again=200),
+    reword("reworded four at once", {"answer": "x"}, together=4),
+    reply_(
+        "answer",
+        {"answer": " Ja "},
+        leaves=CHANGED_QA,
+        check=lambda body: body["answer"] == "Ja" and body["answered_by"] is None,
+    ),
+    reply_(
+        "answer with every field",
+        {"answer": "a", "answered_by": "QS", "is_public": True, "visible_to_bidder_ids": ["y"]},
+    ),
+    reply_("answer with the same list", {"answer": "a", "visible_to_bidder_ids": ["x"]}),
+    reply_("answer with nulls", {"answer": "a", "answered_by": None, "is_public": None, "visible_to_bidder_ids": None}),
+    reply_("answer with nothing", {"answer": " "}, 422, by="python"),
+    reply_("answer with a long name", {"answer": "a", "answered_by": "x" * 37}, 422, by="python"),
+    reply_("answered twice", {"answer": "a"}, again=200),
+    reply_("answered four at once", {"answer": "a"}, together=4),
+    *gone("PATCH question", ASKED, "qa"),
+    *gone("DELETE question", ASKED, "qa"),
+    send(
+        "answer an unknown question", "POST", at(ASKED, "nowhere") + "/answer", 404, by="python", body={"answer": "a"}
+    ),
+    send(
+        "answer, somebody else's",
+        "POST",
+        at(ASKED, "qa_id_foreign") + "/answer",
+        404,
+        who="stranger",
+        body={"answer": "a"},
+    ),
+    *taken("question", ASKED, "qa", decided=False),
+    send("remove a question of an awarded package", "DELETE", at(ASKED, "w_awarded_qa"), 204),
+]
+
+
+def weigh(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return send(name, "PATCH", at(WEIGHED, "comparison_id_shared"), expect, body=body, **how)
+
+
+def award_(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return send(name, "PATCH", at(AWARDED, "award_id_shared"), expect, body=body, **how)
+
+
+def refuse_(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return send(name, "PATCH", at(REJECTED, "rejection_id_shared"), expect, body=body, **how)
+
+
+CHANGED_WEIGHTS = {"UPDATE oe_bid_management_comparison": 1}
+CHANGED_AWARD = {"UPDATE oe_bid_management_award": 1}
+CHANGED_REFUSAL = {"UPDATE oe_bid_management_rejection": 1}
+OTHER_WRITES = [
+    weigh(
+        "weigh with every field",
+        {
+            "technical_scoring_rule": {"z": 1, "a": {"ü": [1.5, None]}},
+            "commercial_weight_pct": 100,
+            "technical_weight_pct": 0,
+            "recommended_bidder_id": "{bidder_id_shared}",
+            "recommended_reason": " best ",
+        },
+        leaves=CHANGED_WEIGHTS,
+    ),
+    weigh("weigh one side that fits", {"commercial_weight_pct": 70}, leaves=CHANGED_WEIGHTS),
+    weigh("weigh one side that does not", {"commercial_weight_pct": 71}, 422),
+    weigh("weigh the other side, German", {"technical_weight_pct": 0}, 422, headers={"Accept-Language": "de"}),
+    weigh("weigh two that do not add up", {"commercial_weight_pct": 1, "technical_weight_pct": 2}, 422, by="python"),
+    weigh("weigh out of range", {"commercial_weight_pct": 101}, 422, by="python"),
+    weigh("weigh with a null", {"recommended_reason": None}, 0, by="python"),
+    weigh("recommend nobody", {"recommended_bidder_id": None}),
+    weigh("recommend an unknown bidder", {"recommended_bidder_id": NONE}, 0, by="python"),
+    weigh("weigh nothing", {}, leaves={}),
+    weigh("weighed twice", {"recommended_reason": "x"}, again=200),
+    weigh("weighed four at once", {"recommended_reason": "x"}, together=4),
+    *gone("PATCH comparison", WEIGHED, "comparison"),
+    *gone("DELETE comparison", WEIGHED, "comparison"),
+    send("remove a copied comparison", "DELETE", COMPARISONS + COMPARED_MIRROR, 404, by="python"),
+    *taken("comparison", WEIGHED, "comparison", decided=False),
+    award_(
+        "change every field of an award",
+        {
+            "awarded_amount": "1234567890123.455",
+            "currency": " chf ",
+            "decision_summary": "why",
+            "decision_signed_by": "QS",
+            "decision_signed_at": "2026-05-05",
+            "contract_template_ref": "T-1",
+            "notified_others_at": "2026-05-06",
+        },
+        leaves=CHANGED_AWARD,
+    ),
+    award_("an amount with more digits", {"awarded_amount": 0.005}),
+    award_("an amount as sent", {"awarded_amount": "7.1"}, check=lambda body: body["awarded_amount"] == "7.10"),
+    award_("a negative amount", {"awarded_amount": -3}),
+    award_("an amount too large", {"awarded_amount": "10000000000000000"}, 422, by="python"),
+    award_("a null amount", {"awarded_amount": None}, 0, by="python"),
+    award_("an award with nulls", {"decision_signed_by": None, "decision_signed_at": None, "notified_others_at": None}),
+    award_("a long currency", {"currency": "x" * 11}, 422, by="python"),
+    award_("change nothing of an award", {}, leaves={}),
+    award_("award changed twice", {"currency": "EUR"}, again=200),
+    award_("award changed four at once", {"currency": "EUR"}, together=4),
+    *gone("PATCH award", AWARDED, "award"),
+    refuse_(
+        "change every field of a rejection",
+        {"rejection_code": "scope", "rejection_reason": " zu teuer ", "notified_at": "2026-05-05"},
+        leaves=CHANGED_REFUSAL,
+    ),
+    refuse_("a rejection not yet told", {"notified_at": None}),
+    refuse_("no such code", {"rejection_code": "luck"}, 422, by="python"),
+    refuse_("a null reason", {"rejection_reason": None}, 0, by="python"),
+    refuse_("change nothing of a rejection", {}, leaves={}),
+    refuse_("rejection changed twice", {"rejection_reason": "x"}, again=200),
+    refuse_("rejection changed four at once", {"rejection_reason": "x"}, together=4),
+    *gone("PATCH rejection", REJECTED, "rejection"),
+    *gone("DELETE rejection", REJECTED, "rejection"),
+    *taken("rejection", REJECTED, "rejection", decided=False),
+    *gone("DELETE line", ITEM, "line"),
+    *taken("line", ITEM, "line"),
+    *gone("DELETE bidder", BIDDER, "bidder"),
+    *taken("bidder", BIDDER, "bidder"),
+]
+
+CASES += [*PACKAGE_WRITES, *INVITATION_WRITES, *QA_WRITES, *OTHER_WRITES]

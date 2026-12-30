@@ -8,6 +8,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
+use sqlx::PgConnection;
 
 use crate::{asked, opened};
 
@@ -112,16 +113,29 @@ struct Invitation {
     updated_at: String,
 }
 
-const INVITATIONS: &str = concat!(
-    "SELECT i.id, i.package_id, i.bidder_ref_id, i.invitee_email, i.invitee_company_name, i.sent_at, ",
-    "i.opened_at, i.submission_received_at, i.declined_at, i.decline_reason, i.status, i.expires_at, ",
-    "i.revoked_at, i.draft_saved_at, ",
-    moment!("i.created_at"),
-    " AS created_at, ",
-    moment!("i.updated_at"),
-    " AS updated_at FROM oe_bid_management_invitation i ",
-    "WHERE i.package_id = $1 AND ($2::text IS NULL OR i.status = $2)"
-);
+macro_rules! invited {
+    ($rest:literal) => {
+        concat!(
+            "SELECT i.id, i.package_id, i.bidder_ref_id, i.invitee_email, i.invitee_company_name, i.sent_at, ",
+            "i.opened_at, i.submission_received_at, i.declined_at, i.decline_reason, i.status, i.expires_at, ",
+            "i.revoked_at, i.draft_saved_at, ",
+            moment!("i.created_at"),
+            " AS created_at, ",
+            moment!("i.updated_at"),
+            " AS updated_at FROM oe_bid_management_invitation i WHERE ",
+            $rest
+        )
+    };
+}
+
+const INVITATIONS: &str = invited!("i.package_id = $1 AND ($2::text IS NULL OR i.status = $2)");
+const INVITATION: &str = invited!("i.id = $1");
+
+/// One invitation as the transaction of a write has left it.
+pub(crate) async fn invitation(db: &mut PgConnection, invitation: &str) -> Outcome {
+    let row: Invitation = sqlx::query_as(INVITATION).bind(invitation).fetch_one(db).await?;
+    Reply::json(&row)
+}
 
 pub(crate) async fn invitations(ctx: Ctx, user: Principal) -> Outcome {
     let package = asked(&ctx, "package_id")?;
@@ -327,24 +341,32 @@ struct Question {
     updated_at: String,
 }
 
-const QUESTIONS: &str = concat!(
-    "SELECT q.id, q.package_id, q.bidder_id, q.question, q.asked_at, q.asked_by_email, q.answer, ",
-    "q.answered_at, q.answered_by, q.is_public, q.visible_to_bidder_ids::text AS visible_to_bidder_ids, ",
-    moment!("q.created_at"),
-    " AS created_at, ",
-    moment!("q.updated_at"),
-    " AS updated_at FROM oe_bid_management_qa q WHERE q.package_id = $1 ORDER BY q.created_at"
-);
-
-async fn questions_of(ctx: &Ctx, package: &str) -> Result<Vec<QuestionRow>, Stop> {
-    Ok(sqlx::query_as(QUESTIONS).bind(package).fetch_all(&ctx.pool).await?)
+macro_rules! asked_of {
+    ($rest:literal) => {
+        concat!(
+            "SELECT q.id, q.package_id, q.bidder_id, q.question, q.asked_at, q.asked_by_email, q.answer, ",
+            "q.answered_at, q.answered_by, q.is_public, q.visible_to_bidder_ids::text AS visible_to_bidder_ids, ",
+            moment!("q.created_at"),
+            " AS created_at, ",
+            moment!("q.updated_at"),
+            " AS updated_at FROM oe_bid_management_qa q WHERE ",
+            $rest
+        )
+    };
 }
 
-pub(crate) async fn questions(ctx: Ctx, user: Principal) -> Outcome {
-    let package = asked(&ctx, "package_id")?;
-    opened(&ctx, &user, package).await?;
-    let entries = questions_of(&ctx, package).await?.into_iter().map(|row| {
-        Ok(Question {
+const QUESTIONS: &str = asked_of!("q.package_id = $1 ORDER BY q.created_at");
+const QUESTION: &str = asked_of!("q.id = $1");
+
+/// One question as the transaction of a write has left it.
+pub(crate) async fn question(db: &mut PgConnection, question: &str) -> Outcome {
+    let row: QuestionRow = sqlx::query_as(QUESTION).bind(question).fetch_one(db).await?;
+    Reply::json(&Question::new(row)?)
+}
+
+impl Question {
+    fn new(row: QuestionRow) -> Result<Self, Stop> {
+        Ok(Self {
             id: id(row.id)?,
             package_id: id(row.package_id)?,
             bidder_id: row.bidder_id.map(id).transpose()?,
@@ -359,7 +381,17 @@ pub(crate) async fn questions(ctx: Ctx, user: Principal) -> Outcome {
             created_at: row.created_at,
             updated_at: row.updated_at,
         })
-    });
+    }
+}
+
+async fn questions_of(ctx: &Ctx, package: &str) -> Result<Vec<QuestionRow>, Stop> {
+    Ok(sqlx::query_as(QUESTIONS).bind(package).fetch_all(&ctx.pool).await?)
+}
+
+pub(crate) async fn questions(ctx: Ctx, user: Principal) -> Outcome {
+    let package = asked(&ctx, "package_id")?;
+    opened(&ctx, &user, package).await?;
+    let entries = questions_of(&ctx, package).await?.into_iter().map(Question::new);
     Reply::json(&entries.collect::<Result<Vec<_>, Stop>>()?)
 }
 

@@ -102,6 +102,7 @@ on:
       - "backend/app/modules/bid_management/legacy_adapter.py"
       - "backend/app/modules/bid_management/models.py"
       - "backend/app/modules/bid_management/plugs.py"
+      - "backend/app/modules/bid_management/router.py"
       - "backend/app/modules/bid_management/schemas.py"
       - "backend/app/modules/bid_management/service.py"
       - "backend/app/modules/bid_management/tender_routes.py"
