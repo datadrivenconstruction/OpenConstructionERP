@@ -85,7 +85,7 @@ fn language(query: Option<&str>, header: Option<&str>) -> usize {
 pub(crate) async fn meta(ctx: Ctx, _: Principal) -> Outcome {
     let language = language(ctx.query("locale"), ctx.accept_language.as_deref());
     let named =
-        |names: &[Name]| names.iter().map(|(code, labels)| Labelled { code: *code, label: labels[language] }).collect();
+        |names: &[Name]| names.iter().map(|(code, labels)| Labelled { code, label: labels[language] }).collect();
     Reply::json(&Meta { format_keys: named(&FORMATS), statuses: named(&STATES) })
 }
 
