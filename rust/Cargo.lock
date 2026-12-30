@@ -1132,6 +1132,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-framework_agreements"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-funding"
 version = "0.1.0"
 dependencies = [
@@ -1368,6 +1379,7 @@ dependencies = [
  "oe-mod-dashboard",
  "oe-mod-equipment",
  "oe-mod-fieldreports",
+ "oe-mod-framework_agreements",
  "oe-mod-funding",
  "oe-mod-guarantees",
  "oe-mod-inspections",

@@ -60,6 +60,7 @@ on:
       - "backend/app/modules/equipment/**"
       - "backend/app/modules/fieldreports/**"
       - "backend/app/modules/finance/models.py"
+      - "backend/app/modules/framework_agreements/**"
       - "backend/app/modules/funding/**"
       - "backend/app/modules/guarantees/**"
       - "backend/app/modules/inspections/**"
