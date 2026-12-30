@@ -134,8 +134,21 @@ pub struct Activity {
 /// What a change adds to the history.
 pub enum History {
     Rows(Vec<Activity>),
+    /// One row of a change of state: `log_activity` with `from_status` and `to_status`.
+    Moved { row: Activity, from: String, to: String },
     /// Python writes none for this change either. The text says so.
     Silent(&'static str),
+}
+
+impl History {
+    /// The rows to add, each with the states it moved between.
+    fn rows(self) -> Vec<(Activity, Option<(String, String)>)> {
+        match self {
+            Self::Rows(rows) => rows.into_iter().map(|row| (row, None)).collect(),
+            Self::Moved { row, from, to } => vec![(row, Some((from, to)))],
+            Self::Silent(_) => Vec::new(),
+        }
+    }
 }
 
 /// One event for the bus of the Python server.
@@ -225,10 +238,8 @@ async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply,
         tracing::error!("a write handler has ended its own transaction");
         return Err(outcome_unknown());
     }
-    if let History::Rows(rows) = history {
-        for row in rows {
-            add_activity(&mut tx, &row, actor, origin).await?;
-        }
+    for (row, states) in history.rows() {
+        add_activity(&mut tx, &row, states, actor, origin).await?;
     }
     if let Events::Send(events) = events {
         add_events(&mut tx, &events, origin).await?;
@@ -301,12 +312,19 @@ pub fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-async fn add_activity(tx: &mut PgConnection, row: &Activity, actor: &str, origin: &Origin) -> Result<(), sqlx::Error> {
+async fn add_activity(
+    tx: &mut PgConnection,
+    row: &Activity,
+    states: Option<(String, String)>,
+    actor: &str,
+    origin: &Origin,
+) -> Result<(), sqlx::Error> {
+    let (from, to) = states.unzip();
     // Python stores a missing state as the JSON value null, not as NULL.
     sqlx::query(
         "INSERT INTO oe_activity_log (id, created_at, updated_at, actor_id, entity_type, entity_id, action, \
-         metadata, ip_address, user_agent, request_id, module, before_state, after_state) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, 'null'::json, 'null'::json \
+         metadata, ip_address, user_agent, request_id, module, from_status, to_status, before_state, after_state) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, 'null'::json, 'null'::json \
          FROM clock_timestamp() t",
     )
     .bind(new_id())
@@ -319,6 +337,8 @@ async fn add_activity(tx: &mut PgConnection, row: &Activity, actor: &str, origin
     .bind(&origin.user_agent)
     .bind(&origin.request_id)
     .bind(row.module)
+    .bind(from)
+    .bind(to)
     .execute(tx)
     .await?;
     Ok(())
@@ -352,4 +372,29 @@ async fn add_events(tx: &mut PgConnection, events: &[Event], origin: &Origin) ->
         .await?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Activity, History};
+    use serde_json::Map;
+
+    fn row() -> Activity {
+        Activity {
+            entity_type: "kind",
+            entity_id: "1".into(),
+            action: "status_changed",
+            module: None,
+            metadata: Map::new(),
+        }
+    }
+
+    #[test]
+    fn only_a_move_carries_states() {
+        let moved = History::Moved { row: row(), from: "open".into(), to: "cancelled".into() }.rows();
+        assert_eq!(moved.len(), 1);
+        assert_eq!(moved[0].1, Some(("open".into(), "cancelled".into())));
+        assert!(History::Rows(vec![row()]).rows()[0].1.is_none());
+        assert!(History::Silent("none").rows().is_empty());
+    }
 }
