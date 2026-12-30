@@ -1173,6 +1173,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-integrations"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-measurement_book"
 version = "0.1.0"
 dependencies = [
@@ -1392,6 +1402,7 @@ dependencies = [
  "oe-mod-fieldreports",
  "oe-mod-haul_tickets",
  "oe-mod-inspections",
+ "oe-mod-integrations",
  "oe-mod-measurement_book",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
