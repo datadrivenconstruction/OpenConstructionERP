@@ -55,6 +55,7 @@ on:
       - "backend/app/modules/boq/**"
       - "backend/app/modules/boq/models.py"
       - "backend/app/modules/boq/service.py"
+      - "backend/app/modules/capital_plan/**"
       - "backend/app/modules/carbon/**"
       - "backend/app/modules/cde/**"
       - "backend/app/modules/changeorders/**"
