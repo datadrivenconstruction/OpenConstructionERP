@@ -82,6 +82,7 @@ async def seed(world: World) -> None:
             phasing_json='["100.00", "0.5"]',
             status="funded",
         )
+    await seed_writes(world)
 
 
 ITEMS = "/api/v1/capital-plan/scenarios/{Basis}/items/"
@@ -91,8 +92,6 @@ def titles(*numbers: int) -> Callable[[Any], bool]:
     """The numbered items of the scenario, and the one without a project."""
     wanted = {f"Maßnahme {number}" for number in numbers} | {"Ohne Projekt"}
     return lambda body: {row["title"] for row in body["items"]} == wanted and body["total"] == len(wanted)
-
-    await seed_writes(world)
 
 
 async def seed_writes(world: World) -> None:
@@ -390,7 +389,11 @@ CASES += [
     write("PATCH", "fund twice", ALT_ITEMS, FUND, again=200, leaves=made(update_i=1)),
     write("PATCH", "fund at once", ALT_ITEMS, FUND, together=3, leaves=made(update_i=1)),
     *refusal(
-        "PATCH", "fund an item of another scenario", ALT_ITEMS, {"items": [{"id": "{cp_hidden}", "status": "funded"}]}, 404
+        "PATCH",
+        "fund an item of another scenario",
+        ALT_ITEMS,
+        {"items": [{"id": "{cp_hidden}", "status": "funded"}]},
+        404,
     ),
     *refusal(
         "PATCH",
