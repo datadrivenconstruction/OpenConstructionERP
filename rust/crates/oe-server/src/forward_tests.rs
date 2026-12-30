@@ -192,7 +192,12 @@ async fn opens_a_route_only_while_python_refuses_strangers() {
     let starting = || async { StatusCode::SERVICE_UNAVAILABLE };
     // Every route, whether it is off by default or not.
     let modules = oe_modules::all().iter().map(|module| module.name.to_owned()).collect();
-    let switches = Switches { on: modules, off: Vec::new() };
+    let of_module = |module: oe_core::Module| {
+        let writes = module.routes.into_iter().filter(oe_core::module::Route::writes);
+        writes.map(move |route| format!("{}.{}", module.name, route.name))
+    };
+    let writes = oe_modules::all().into_iter().flat_map(of_module).collect();
+    let switches = Switches { on: modules, off: Vec::new(), writes };
     let table = || Table::new(oe_modules::all(), &switches).unwrap();
     let paths: Vec<&str> = table().entries.iter().map(|entry| entry.route.path).collect();
     let last = *paths.last().unwrap();

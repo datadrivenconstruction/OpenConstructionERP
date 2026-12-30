@@ -23,6 +23,13 @@ impl Reply {
         }
     }
 
+    /// The same answer as 201, for something that is new.
+    #[must_use]
+    pub fn created(mut self) -> Self {
+        self.status = StatusCode::CREATED;
+        self
+    }
+
     /// 204, without a body.
     #[must_use]
     pub const fn empty() -> Self {

@@ -5,8 +5,10 @@ use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 use http::Method;
 
 use crate::{
-    Change, Db, Outcome, Principal, Rule, Settings, Stop, Written, permissions::Export, text::is_id,
-    write::WriteHandler,
+    Body, Change, Db, Input, Outcome, Principal, Rule, Settings, Stop, Written,
+    permissions::Export,
+    text::is_id,
+    write::{Ready, WriteHandler},
 };
 
 /// What a route has at hand while it answers.
@@ -104,6 +106,9 @@ pub enum Access {
     Project { permission: Option<&'static str>, rule: Rule },
     /// Administrators only, whatever the path names: Python's `RequireRole("admin")`.
     Admin,
+    /// The same for the project named by `project_id` in the body of a write. The body is read
+    /// before that, as in Python.
+    ProjectInBody { permission: Option<&'static str>, rule: Rule },
     /// The path has a parameter, or the query names a project, and there is still no project to
     /// check before the handler runs. `reason` says why that is safe.
     NoProject { permission: Option<&'static str>, reason: &'static str },
@@ -120,7 +125,9 @@ impl Access {
         match self {
             Self::SignedIn | Self::Admin => None,
             Self::Permission(key) => Some(key),
-            Self::Project { permission, .. } | Self::NoProject { permission, .. } => permission,
+            Self::Project { permission, .. }
+            | Self::ProjectInBody { permission, .. }
+            | Self::NoProject { permission, .. } => permission,
             Self::Filed { permission, .. } => Some(permission),
         }
     }
@@ -134,10 +141,13 @@ pub fn segment(path: &str) -> Option<String> {
 }
 
 /// Whether a route answers here unless the configuration says otherwise.
+///
+/// A write never does: `On` says that it is proven, so that a difference fails the comparison and
+/// `OE_RUST_WRITES` may switch it on together with its module.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
     On,
-    /// Built and compared, but Python keeps answering until `OE_RUST_ON` names it.
+    /// Built and compared, but Python keeps answering until the configuration names this very route.
     Off,
 }
 
@@ -170,6 +180,8 @@ pub struct Route {
     pub query: Option<Reading>,
     /// See [`Module::or_anonymous`].
     pub anonymous: bool,
+    /// Whether the handler reads the body.
+    pub body: bool,
 }
 
 impl Route {
@@ -190,6 +202,9 @@ impl Route {
             }
             Access::Project { .. } if !parameters.is_empty() && !parameters.contains(&"{project_id}") => {
                 Err("Access::Project needs {project_id} in the path, or a path without parameters")
+            }
+            Access::ProjectInBody { .. } if !self.body || parameters.contains(&"{project_id}") => {
+                Err("Access::ProjectInBody needs a body, and a path without {project_id}")
             }
             Access::NoProject { reason, .. } if reason.trim().is_empty() => Err("Access::NoProject needs a reason"),
             Access::NoProject { .. } | Access::Admin if parameters.contains(&"{project_id}") => {
@@ -234,12 +249,13 @@ impl Module {
             warm: None,
             query: None,
             anonymous: false,
+            body: false,
         });
         self
     }
 
-    /// Add a route that changes something. It comes without a body. The handler gets an open
-    /// transaction and returns it with the history and the events, see [`crate::write`].
+    /// Add a route that changes something and reads no body. The handler gets an open transaction
+    /// and returns it with the history and the events, see [`crate::write`].
     #[must_use]
     pub fn write<F, R>(
         mut self,
@@ -254,7 +270,12 @@ impl Module {
         F: Fn(Ctx, Principal, Change) -> R + Send + Sync + 'static,
         R: Future<Output = Result<Written, Stop>> + Send + 'static,
     {
-        let handler = Handler::Write(Arc::new(move |ctx, user, change| Box::pin(handler(ctx, user, change))));
+        let handler = Arc::new(handler);
+        let handler = Handler::Write(Arc::new(move |_: &Ctx, _: &Body| {
+            let handler = handler.clone();
+            let ready: Ready = Box::new(move |ctx, user, change| Box::pin(handler(ctx, user, change)));
+            Ok(ready)
+        }));
         self.routes.push(Route {
             name,
             method,
@@ -265,6 +286,44 @@ impl Module {
             warm: None,
             query: None,
             anonymous: false,
+            body: false,
+        });
+        self
+    }
+
+    /// The same for a route with a JSON body, which the type of the third argument reads.
+    #[must_use]
+    pub fn write_body<T, F, R>(
+        mut self,
+        name: &'static str,
+        method: Method,
+        path: &'static str,
+        access: Access,
+        state: State,
+        handler: F,
+    ) -> Self
+    where
+        T: Input,
+        F: Fn(Ctx, Principal, T, Change) -> R + Send + Sync + 'static,
+        R: Future<Output = Result<Written, Stop>> + Send + 'static,
+    {
+        let handler = Arc::new(handler);
+        let handler = Handler::Write(Arc::new(move |ctx: &Ctx, body: &Body| {
+            let (input, handler) = (T::read(ctx, &body.fields()?)?, handler.clone());
+            let ready: Ready = Box::new(move |ctx, user, change| Box::pin(handler(ctx, user, input, change)));
+            Ok(ready)
+        }));
+        self.routes.push(Route {
+            name,
+            method,
+            path,
+            access,
+            state,
+            handler,
+            warm: None,
+            query: None,
+            anonymous: false,
+            body: true,
         });
         self
     }
@@ -334,6 +393,25 @@ mod tests {
         };
         assert!(accepted(Method::DELETE));
         assert!(!accepted(Method::GET));
+    }
+
+    #[test]
+    fn a_project_in_the_body_needs_a_body() {
+        struct Nothing;
+        impl Input for Nothing {
+            fn read(_: &Ctx, _: &crate::Fields) -> Result<Self, Stop> {
+                Ok(Self)
+            }
+        }
+        let access = Access::ProjectInBody { permission: None, rule: Rule::Shared };
+        let with = |path| {
+            let handler = |_, _, _: Nothing, _| async { Err(Stop::Forward("test")) };
+            Module::new("m").write_body("a", Method::POST, path, access, State::On, handler).routes[0].check().is_ok()
+        };
+        assert!(with("/a/") && with("/a/{id}/b") && !with("/a/{project_id}/"));
+        let handler = |_, _, _| async { Err(Stop::Forward("test")) };
+        let without = Module::new("m").write("a", Method::POST, "/a/", access, State::On, handler);
+        assert!(without.routes[0].check().is_err());
     }
 
     #[test]

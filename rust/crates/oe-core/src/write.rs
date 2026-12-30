@@ -9,9 +9,9 @@ use std::{future::Future, pin::Pin, sync::Arc};
 
 use serde::Serialize;
 use serde_json::{Map, Value, json};
-use sqlx::{PgConnection, PgPool, Postgres, Transaction};
+use sqlx::{Encode, PgConnection, PgPool, Postgres, QueryBuilder, Transaction, Type};
 
-use crate::{Ctx, Principal, Refusal, Reply, Stop};
+use crate::{Body, Ctx, Principal, Refusal, Reply, Stop};
 
 /// The connections a change may use. Nobody but this module can take one.
 #[derive(Clone)]
@@ -41,6 +41,12 @@ impl Change {
     /// The connection of the transaction.
     pub fn db(&mut self) -> &mut PgConnection {
         &mut self.tx
+    }
+
+    /// The time of the database, as the API writes it. Goes into a column with `::text::timestamptz`.
+    pub async fn now(&mut self) -> Result<String, Stop> {
+        const NOW: &str = concat!("SELECT ", crate::moment!("clock_timestamp()"));
+        Ok(sqlx::query_scalar(NOW).fetch_one(self.db()).await?)
     }
 
     /// The change is complete. It is committed together with its history and its events.
@@ -93,12 +99,12 @@ pub enum Events {
     Silent(&'static str),
 }
 
-pub type WriteHandler = Arc<
-    dyn Fn(Ctx, Principal, Change) -> Pin<Box<dyn Future<Output = Result<Written, Stop>> + Send>>
-        + Send
-        + Sync
-        + 'static,
->;
+/// A handler that has what it needs from the body.
+pub type Ready =
+    Box<dyn FnOnce(Ctx, Principal, Change) -> Pin<Box<dyn Future<Output = Result<Written, Stop>> + Send>> + Send>;
+
+/// Reads the body, before anything is changed.
+pub type WriteHandler = Arc<dyn Fn(&Ctx, &Body) -> Result<Ready, Stop> + Send + Sync + 'static>;
 
 /// A setting of the transaction, gone as soon as the transaction is.
 const OPEN: &str = "SELECT set_config('oe.change', 'open', true)";
@@ -110,7 +116,7 @@ const STILL_OPEN: &str = "SELECT current_setting('oe.change', true) IS NOT DISTI
 /// events. Every `Stop::Forward` from here means that nothing was changed.
 pub async fn run(
     pool: &WritePool,
-    handler: &WriteHandler,
+    handler: Ready,
     ctx: Ctx,
     user: Principal,
     origin: Origin,
@@ -162,7 +168,60 @@ async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply,
     }
 }
 
-fn new_id() -> String {
+/// An `UPDATE` of one row that names the changed columns only. Without one there is no statement and
+/// `updated_at` stays, as with a record that SQLAlchemy finds unchanged.
+pub struct Update {
+    sql: QueryBuilder<Postgres>,
+    changed: bool,
+}
+
+impl Update {
+    #[must_use]
+    pub fn new(table: &'static str) -> Self {
+        let mut sql = QueryBuilder::new("UPDATE ");
+        sql.push(table).push(" SET ");
+        Self { sql, changed: false }
+    }
+
+    /// Set a column when the value is another one. Python compares `Decimal` by value: 2.0 is 2.00.
+    pub fn set<'t, T>(&mut self, column: &'static str, old: &T, new: T)
+    where
+        T: PartialEq + Encode<'t, Postgres> + Type<Postgres>,
+    {
+        if *old != new {
+            self.put(column, new, "");
+        }
+    }
+
+    /// Set a column in any case. `cast` follows the value: `::text::numeric`, `::text::json` or nothing.
+    pub fn put<'t, T>(&mut self, column: &'static str, new: T, cast: &'static str)
+    where
+        T: Encode<'t, Postgres> + Type<Postgres>,
+    {
+        self.sql.push(column).push(" = ").push_bind(new).push(cast).push(", ");
+        self.changed = true;
+    }
+
+    #[must_use]
+    pub const fn changes(&self) -> bool {
+        self.changed
+    }
+
+    /// Run it for the row with this id, which the handler has locked with `FOR UPDATE`. Returns the
+    /// new `updated_at` as the API writes it, if there is one.
+    pub async fn run(mut self, id: &str, db: &mut PgConnection) -> Result<Option<String>, Stop> {
+        if !self.changed {
+            return Ok(None);
+        }
+        self.sql.push("updated_at = clock_timestamp() WHERE id = ").push_bind(id);
+        self.sql.push(concat!(" RETURNING ", crate::moment!("updated_at")));
+        Ok(Some(self.sql.build_query_scalar().fetch_one(db).await?))
+    }
+}
+
+/// The id of a new row.
+#[must_use]
+pub fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 

@@ -6,6 +6,7 @@
 pub mod answer;
 pub mod ask;
 pub mod auth;
+pub mod body;
 pub mod cache;
 pub mod config;
 pub mod db;
@@ -28,6 +29,7 @@ pub mod write;
 
 pub use answer::{DATABASE_DOWN, Outcome, Refusal, Reply, Stop};
 pub use auth::Principal;
+pub use body::{Body, Field, Fields, Input};
 pub use cache::Cache;
 pub use config::Settings;
 pub use db::Db;
@@ -36,4 +38,4 @@ pub use money::Money;
 pub use page::{Page, PageQuery};
 pub use projects::Rule;
 pub use room::Room;
-pub use write::{Activity, Change, Event, Events, History, Written};
+pub use write::{Activity, Change, Event, Events, History, Update, Written, new_id};

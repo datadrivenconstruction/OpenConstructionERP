@@ -4,6 +4,11 @@
 use std::{cmp::Ordering, fmt};
 
 use serde::{Serialize, Serializer};
+use sqlx::{
+    Decode, Postgres, Type,
+    error::BoxDynError,
+    postgres::{PgTypeInfo, PgValueRef},
+};
 
 use crate::{Stop, stored::plain, text::py_strip};
 
@@ -88,6 +93,12 @@ impl Num {
     /// `Decimal(repr(value))`.
     pub fn of_float(value: f64) -> Result<Self, Stop> {
         Self::read(&format!("{value:?}"))?.ok_or(TOO_LONG)
+    }
+
+    /// How many decimals it is written with.
+    #[must_use]
+    pub const fn places(self) -> u32 {
+        self.scale
     }
 
     #[must_use]
@@ -260,6 +271,24 @@ impl fmt::Display for Num {
 impl Serialize for Num {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         serializer.collect_str(self)
+    }
+}
+
+/// A `NUMERIC` column selected as `column::text`. For the way back bind the text: `$1::text::numeric`.
+impl Type<Postgres> for Num {
+    fn type_info() -> PgTypeInfo {
+        <str as Type<Postgres>>::type_info()
+    }
+
+    fn compatible(ty: &PgTypeInfo) -> bool {
+        <str as Type<Postgres>>::compatible(ty)
+    }
+}
+
+impl<'r> Decode<'r, Postgres> for Num {
+    fn decode(value: PgValueRef<'r>) -> Result<Self, BoxDynError> {
+        let text = <&str as Decode<Postgres>>::decode(value)?;
+        Self::read(text).ok().flatten().ok_or_else(|| "a number of another form".into())
     }
 }
 

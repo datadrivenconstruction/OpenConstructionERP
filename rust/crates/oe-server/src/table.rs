@@ -19,19 +19,35 @@ pub struct Table {
     pub entries: Vec<Entry>,
 }
 
+const fn name_of(rule: Rule) -> &'static str {
+    match rule {
+        Rule::Shared => "shared",
+        Rule::Own => "own",
+        Rule::Owner => "owner",
+        Rule::Live => "live",
+    }
+}
+
 impl Table {
     /// Apply the switches. A name that matches nothing is an error: a mistyped `OE_RUST_OFF`
-    /// must not leave a route running that someone meant to stop.
+    /// must not leave a route running that someone meant to stop. A write is switched on by
+    /// `OE_RUST_WRITES` only: with its module when it is proven, or by its own name.
     pub fn new(modules: Vec<Module>, switches: &Switches) -> Result<Self, String> {
         let mut table = Self { modules: Vec::new(), entries: Vec::new() };
-        let mut known = HashSet::new();
+        let (mut known, mut writes) = (HashSet::new(), HashSet::new());
         let mut paths = HashSet::new();
         for module in modules {
             known.insert(module.name.to_owned());
             for route in module.routes {
                 let name = format!("{}.{}", module.name, route.name);
                 let named = |list: &[String]| list.iter().any(|item| *item == name || item == module.name);
-                let enabled = !named(&switches.off) && (route.state == State::On || named(&switches.on));
+                let enabled = !named(&switches.off)
+                    && if route.writes() {
+                        writes.extend([module.name.to_owned(), name.clone()]);
+                        switches.writes.contains(&name) || route.state == State::On && named(&switches.writes)
+                    } else {
+                        route.state == State::On || named(&switches.on)
+                    };
                 if !paths.insert((route.method.clone(), route.path)) || !known.insert(name.clone()) {
                     return Err(format!("{name} ({}) is declared twice", route.path));
                 }
@@ -40,6 +56,12 @@ impl Table {
                 table.entries.push(Entry { module: table.modules.len(), route, segment, enabled });
             }
             table.modules.push(module.name);
+        }
+        if let Some(name) = switches.writes.iter().find(|name| !writes.contains(*name)) {
+            return Err(format!("OE_RUST_WRITES: there is no module with a write and no write called {name}"));
+        }
+        if let Some(name) = switches.on.iter().find(|name| name.contains('.') && writes.contains(*name)) {
+            return Err(format!("OE_RUST_ON: {name} changes something, so only OE_RUST_WRITES switches it on"));
         }
         match switches.on.iter().chain(&switches.off).find(|name| !known.contains(*name)) {
             Some(name) => Err(format!("OE_RUST_ON / OE_RUST_OFF: there is no module or route called {name}")),
@@ -58,10 +80,7 @@ impl Table {
             .iter()
             .map(|entry| {
                 let (project, exempt) = match entry.route.access {
-                    Access::Project { rule: Rule::Shared, .. } => (Some("shared"), None),
-                    Access::Project { rule: Rule::Own, .. } => (Some("own"), None),
-                    Access::Project { rule: Rule::Owner, .. } => (Some("owner"), None),
-                    Access::Project { rule: Rule::Live, .. } => (Some("live"), None),
+                    Access::Project { rule, .. } | Access::ProjectInBody { rule, .. } => (Some(name_of(rule)), None),
                     Access::NoProject { reason, .. } => (None, Some(reason)),
                     Access::Filed { .. } => (None, Some("the project of the record is checked before the permission")),
                     Access::SignedIn | Access::Permission(_) | Access::Admin => (None, None),
@@ -77,6 +96,8 @@ impl Table {
                     "permission": entry.route.access.permission(),
                     "admin": matches!(entry.route.access, Access::Admin),
                     "project": project,
+                    "project_in_body": matches!(entry.route.access, Access::ProjectInBody { .. }),
+                    "body": entry.route.body,
                     "no_project_because": exempt,
                     "anonymous": entry.route.anonymous,
                 })
@@ -99,6 +120,8 @@ impl Table {
 
 #[cfg(test)]
 mod tests {
+    use http::Method;
+
     use super::*;
 
     fn enabled(on: &[&str], off: &[&str]) -> Result<Vec<bool>, String> {
@@ -111,7 +134,7 @@ mod tests {
             State::Off,
             handler,
         );
-        let table = Table::new(vec![module], &Switches { on: list(on), off: list(off) })?;
+        let table = Table::new(vec![module], &Switches { on: list(on), off: list(off), writes: Vec::new() })?;
         Ok(table.entries.iter().map(|entry| entry.enabled).collect())
     }
 
@@ -122,6 +145,32 @@ mod tests {
         assert_eq!(enabled(&["m"], &[]).unwrap(), [true, true]);
         assert_eq!(enabled(&["m"], &["m"]).unwrap(), [false, false]);
         assert!(enabled(&[], &["m.c"]).is_err());
+    }
+
+    #[test]
+    fn a_write_has_a_switch_of_its_own() {
+        let enabled =
+            |on: &[&str], off: &[&str], writes: &[&str]| {
+                let list = |names: &[&str]| names.iter().map(|name| (*name).to_owned()).collect();
+                let handler = |_, _, _| async { Err(oe_core::Stop::Forward("test")) };
+                let read = |_, _| async { Err(oe_core::Stop::Forward("test")) };
+                let module = Module::new("m")
+                    .write("a", Method::POST, "/a", Access::SignedIn, State::On, handler)
+                    .write("b", Method::POST, "/b", Access::SignedIn, State::Off, handler);
+                let other = Module::new("r").get("c", "/c", Access::SignedIn, State::On, read);
+                let switches = Switches { on: list(on), off: list(off), writes: list(writes) };
+                let table = Table::new(vec![module, other], &switches)?;
+                Ok::<_, String>((table.entries[0].enabled, table.entries[1].enabled))
+            };
+        assert_eq!(enabled(&[], &[], &[]).unwrap(), (false, false));
+        assert_eq!(enabled(&["m"], &[], &[]).unwrap(), (false, false));
+        assert_eq!(enabled(&[], &[], &["m"]).unwrap(), (true, false));
+        assert_eq!(enabled(&[], &[], &["m", "m.b"]).unwrap(), (true, true));
+        assert_eq!(enabled(&[], &["m"], &["m", "m.b"]).unwrap(), (false, false));
+        assert!(enabled(&["m.a"], &[], &[]).is_err());
+        for name in ["r", "r.c", "m.c"] {
+            assert!(enabled(&[], &[], &[name]).is_err(), "{name}");
+        }
     }
 
     #[test]
