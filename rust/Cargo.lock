@@ -1109,6 +1109,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-einvoice"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-equipment"
 version = "0.1.0"
 dependencies = [
@@ -1142,6 +1152,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-file_comments"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-file_saved_views"
 version = "0.1.0"
 dependencies = [
@@ -1152,6 +1171,15 @@ dependencies = [
 
 [[package]]
 name = "oe-mod-file_tags"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-file_transmittals"
 version = "0.1.0"
 dependencies = [
  "oe-core",
@@ -1205,6 +1233,16 @@ dependencies = [
 
 [[package]]
 name = "oe-mod-legal_entities"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-lessons_learned"
 version = "0.1.0"
 dependencies = [
  "oe-core",
@@ -1340,6 +1378,15 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-rate_feedback"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
  "sqlx",
 ]
 
@@ -1508,17 +1555,21 @@ dependencies = [
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
  "oe-mod-dispatch",
+ "oe-mod-einvoice",
  "oe-mod-equipment",
  "oe-mod-estimate_archive",
  "oe-mod-fieldreports",
+ "oe-mod-file_comments",
  "oe-mod-file_saved_views",
  "oe-mod-file_tags",
+ "oe-mod-file_transmittals",
  "oe-mod-formwork",
  "oe-mod-india_pack",
  "oe-mod-inspections",
  "oe-mod-issues",
  "oe-mod-latam_pack",
  "oe-mod-legal_entities",
+ "oe-mod-lessons_learned",
  "oe-mod-list_views",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
@@ -1532,6 +1583,7 @@ dependencies = [
  "oe-mod-phonelog",
  "oe-mod-projects",
  "oe-mod-punchlist",
+ "oe-mod-rate_feedback",
  "oe-mod-resources",
  "oe-mod-rfi",
  "oe-mod-risk",

@@ -1,18 +1,30 @@
 //! The company picker state and the members of a company. Answers that word validation
 //! findings stay in Python.
 
+use std::sync::LazyLock;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
     stored::{Id, failed},
+    text::py_strip,
 };
 use serde::Serialize;
+use serde_json::{Value, json};
+
+/// The file `tax_ids.py` reads.
+static TAX_IDS: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../backend/app/core/country_data/entity_tax_ids.json"))
+        .expect("valid JSON")
+});
 
 #[must_use]
 pub fn module() -> Module {
     let company = Access::NoProject { permission: None, reason: "a company belongs to no project" };
+    let country = Access::NoProject { permission: None, reason: "country data belongs to no project" };
     Module::new("legal_entities")
         .get("ui_state", "/api/v1/legal-entities/ui-state", Access::SignedIn, State::On, ui_state)
         .get("list_members", "/api/v1/legal-entities/entities/{entity_id}/members/", company, State::On, list_members)
+        .get("tax_schemes", "/api/v1/legal-entities/tax-schemes/{country_code}", country, State::On, tax_schemes)
 }
 
 #[derive(Serialize)]
@@ -86,4 +98,41 @@ async fn list_members(ctx: Ctx, _: Principal) -> Outcome {
         .await
         .map_err(failed)?;
     Reply::json(&Members { items, any_members })
+}
+
+#[derive(Serialize)]
+struct Scheme<'a> {
+    scheme: &'a str,
+    pattern: Option<&'a str>,
+    example: &'a str,
+    mandatory_on_invoice: bool,
+    legal_reference: &'a str,
+}
+
+#[derive(Serialize)]
+struct Schemes<'a> {
+    country_code: &'a str,
+    schemes: Vec<Scheme<'a>>,
+}
+
+async fn tax_schemes(ctx: Ctx, _: Principal) -> Outcome {
+    let asked = ctx.word("country_code")?;
+    if !asked.is_ascii() {
+        return Err(Stop::Forward("a country code whose capitals are Python's"));
+    }
+    let code: String = py_strip(asked).to_ascii_uppercase().chars().take(2).collect();
+    let rows = TAX_IDS["countries"][&code]["schemes"].as_array().filter(|rows| !rows.is_empty());
+    let other = json!({"scheme": "other", "mandatory_on_invoice": false});
+    let rows: Vec<&Value> = rows.map_or_else(|| vec![&other], |rows| rows.iter().collect());
+    let schemes = rows
+        .into_iter()
+        .map(|row| Scheme {
+            scheme: row["scheme"].as_str().unwrap_or(""),
+            pattern: row["pattern"].as_str(),
+            example: row["example"].as_str().unwrap_or(""),
+            mandatory_on_invoice: row["mandatory_on_invoice"].as_bool().unwrap_or(false),
+            legal_reference: row["legal_reference"].as_str().unwrap_or(""),
+        })
+        .collect();
+    Reply::json(&Schemes { country_code: &code, schemes })
 }

@@ -34,6 +34,13 @@ CASES = [
     Case("members", MEMBERS, check=lambda body: len(body["items"]) == 2),
     Case("no members", f"{API}/entities/{CLOSED}/members/", check=lambda body: body["items"] == []),
     Case("no company", f"{API}/entities/{ID.format(9)}/members/", expect=404, by="python"),
+    Case("tax ids of Germany", f"{API}/tax-schemes/DE", check=lambda body: body["country_code"] == "DE"),
+    Case("a country in small letters", f"{API}/tax-schemes/br", check=lambda body: body["country_code"] == "BR"),
+    Case("a longer word", f"{API}/tax-schemes/USA", check=lambda body: body["country_code"] == "US"),
+    Case("a country not listed", f"{API}/tax-schemes/ZZ", check=lambda body: body["schemes"][0]["scheme"] == "other"),
 ]
 
-BASE = {API + "/entities/{entity_id}/members/": MEMBERS}
+BASE = {
+    API + "/entities/{entity_id}/members/": MEMBERS,
+    API + "/tax-schemes/{country_code}": f"{API}/tax-schemes/DE",
+}

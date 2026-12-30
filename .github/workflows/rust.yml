@@ -12,6 +12,7 @@ on:
       - "backend/app/core/calendar_day.py"
       - "backend/app/core/cost_scope.py"
       - "backend/app/core/cost_types.py"
+      - "backend/app/core/country_data/entity_tax_ids.json"
       - "backend/app/core/country_data/subdivisions.json"
       - "backend/app/core/country_data/unit_systems.json"
       - "backend/app/core/country_resolver.py"
@@ -51,11 +52,15 @@ on:
       - "backend/app/modules/dispatch/**"
       - "backend/app/modules/documents/folder_permissions_models.py"
       - "backend/app/modules/documents/folder_permissions_service.py"
+      - "backend/app/modules/einvoice/**"
+      - "backend/app/modules/einvoice/profiles.py"
       - "backend/app/modules/equipment/**"
       - "backend/app/modules/estimate_archive/**"
       - "backend/app/modules/fieldreports/**"
+      - "backend/app/modules/file_comments/**"
       - "backend/app/modules/file_saved_views/**"
       - "backend/app/modules/file_tags/**"
+      - "backend/app/modules/file_transmittals/**"
       - "backend/app/modules/finance/models.py"
       - "backend/app/modules/formwork/**"
       - "backend/app/modules/india_pack/**"
@@ -64,6 +69,7 @@ on:
       - "backend/app/modules/latam_pack/**"
       - "backend/app/modules/legal_entities/**"
       - "backend/app/modules/legal_entities/access.py"
+      - "backend/app/modules/lessons_learned/**"
       - "backend/app/modules/list_views/**"
       - "backend/app/modules/meetings/**"
       - "backend/app/modules/menu_studio/**"
@@ -81,6 +87,7 @@ on:
       - "backend/app/modules/projects/models.py"
       - "backend/app/modules/punchlist/**"
       - "backend/app/modules/punchlist/models.py"
+      - "backend/app/modules/rate_feedback/**"
       - "backend/app/modules/resources/**"
       - "backend/app/modules/rfi/**"
       - "backend/app/modules/rfi/models.py"
@@ -108,6 +115,7 @@ on:
       - "backend/tests/unit/test_event_outbox.py"
       - "backend/tests/unit/test_permission_export.py"
       # End of the written part.
+      - "backend/tests/unit/test_rust_pack_configs.py"
       - "backend/tests/unit/test_rust_port.py"
   workflow_dispatch:
     inputs:
@@ -305,6 +313,7 @@ jobs:
             tests/unit/test_one_model_per_table.py \
             tests/unit/test_permission_export.py \
             tests/unit/test_permission_registry.py \
+            tests/unit/test_rust_pack_configs.py \
             tests/unit/test_rust_port.py \
             tests/modules/users/test_sidebar_preferences_read.py
       - &python-log

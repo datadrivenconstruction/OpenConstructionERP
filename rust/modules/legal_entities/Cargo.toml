@@ -9,7 +9,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[package.metadata.python]
+reads = ["backend/app/core/country_data/entity_tax_ids.json"]
+
 [dependencies]
+serde_json.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 sqlx.workspace = true
