@@ -1648,6 +1648,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-product_specs"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-progress"
 version = "0.1.0"
 dependencies = [
@@ -2122,6 +2132,7 @@ dependencies = [
  "oe-mod-preliminaries",
  "oe-mod-procurement",
  "oe-mod-procurement_concept",
+ "oe-mod-product_specs",
  "oe-mod-progress",
  "oe-mod-project_governance",
  "oe-mod-project_route",

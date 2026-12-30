@@ -127,6 +127,7 @@ on:
       - "backend/app/modules/preliminaries/**"
       - "backend/app/modules/procurement/**"
       - "backend/app/modules/procurement_concept/**"
+      - "backend/app/modules/product_specs/**"
       - "backend/app/modules/progress/**"
       - "backend/app/modules/project_governance/**"
       - "backend/app/modules/project_route/**"
