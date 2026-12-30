@@ -447,7 +447,9 @@ CASES += [
     change("by a viewer", {}, 403, who="viewer"),
     change("changed twice", {"notes": "x"}, again=200, leaves={f"UPDATE {GATE_TABLE}": 2}),
     change("changed four times at once", {"notes": "x"}, together=4),
-    remove("a gate with bookings", ONE_GATE, leaves={f"DELETE {GATE_TABLE}": 1, "UPDATE oe_site_logistics_delivery": 2}),
+    remove(
+        "a gate with bookings", ONE_GATE, leaves={f"DELETE {GATE_TABLE}": 1, "UPDATE oe_site_logistics_delivery": 2}
+    ),
     remove("an unknown gate", GATES + "{nowhere}", 404, leaves={}),
     remove("a gate of others", ONE_GATE, 404, who="stranger", leaves={}),
     remove("a gate by a viewer", ONE_GATE, 403, who="viewer", leaves={}),
