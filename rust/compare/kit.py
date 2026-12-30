@@ -221,17 +221,22 @@ def standard_cases(path: str, anonymous: bool = False) -> list[Case]:
     ]
 
 
-def role_cases(path: str, permission: str | None) -> list[Case]:
-    """Every role level, against the minimum role the running Python server exports."""
-    return [
-        Case(
-            f"role of {who}",
-            path,
-            who=who,
-            expect=0 if permission is None else 200 if allowed(who, permission) else 403,
-        )
-        for who in ROLES
-    ]
+def role_cases(path: str, permission: str | None, admin: bool = False, owned: bool = False) -> list[Case]:
+    """Every role level, against the minimum role the running Python server exports.
+
+    A path that is `owned` names a row of ann's, which only ann and an administrator may see.
+    """
+
+    def expected(who: str) -> int:
+        if admin:
+            return 200 if who in ("admin", "superuser") else 403
+        if permission is None:
+            return 0
+        if not allowed(who, permission):
+            return 403
+        return 404 if owned and who not in ("ann", "admin") else 200
+
+    return [Case(f"role of {who}", path, who=who, expect=expected(who)) for who in ROLES]
 
 
 def admin_only(cases: list[Case]) -> list[Case]:
