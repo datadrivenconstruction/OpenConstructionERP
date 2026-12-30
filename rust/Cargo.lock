@@ -1033,6 +1033,7 @@ dependencies = [
 name = "oe-mod-allowances"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "rust_decimal",
  "serde",
@@ -2082,6 +2083,7 @@ dependencies = [
 name = "oe-mod-menu_studio"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

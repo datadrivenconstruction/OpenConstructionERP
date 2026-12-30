@@ -2,6 +2,9 @@
 
 mod starter;
 
+mod write;
+
+use http::Method;
 use std::collections::BTreeMap;
 
 use oe_core::{
@@ -20,11 +23,23 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_row = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the row" };
     let shipped = Access::NoProject { permission: PERMISSION, reason: "a list that ships with the platform" };
+    let removal = Access::NoProject {
+        permission: Some("preliminaries.delete"),
+        reason: "the handler checks the project of the record",
+    };
     Module::new("preliminaries")
         .get("get_starter_checklist", "/api/v1/preliminaries/starter-checklist/", shipped, State::On, checklist)
         .get("list_items", "/api/v1/preliminaries/items/", of_project, State::On, items)
         .get("get_summary", "/api/v1/preliminaries/projects/{project_id}/summary/", of_project, State::On, summary)
         .get("get_item", "/api/v1/preliminaries/items/{item_id}/", by_row, State::On, item)
+        .write(
+            "delete_item",
+            Method::DELETE,
+            "/api/v1/preliminaries/items/{item_id}/",
+            removal,
+            State::On,
+            write::delete,
+        )
 }
 
 #[derive(Serialize)]

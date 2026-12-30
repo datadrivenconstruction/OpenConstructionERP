@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, World
+from kit import Case, World, at_once, removal_cases
 
 TABLES = ["oe_preliminaries_item"]
 ROOT = "/api/v1/preliminaries"
@@ -46,6 +46,19 @@ async def seed(world: World) -> None:
                 fixed_amount=Decimal(fixed),
                 sort_order=order // 2,
             )
+    world.objects |= {"item_id_shared": FIRST, "item_id_foreign": FOREIGN}
+    for place in ("own", "company", "archived"):
+        world.objects[f"item_id_{place}"] = await world.add(
+            "oe_preliminaries_item",
+            project_id=world.projects[place],
+            label=place,
+            category="",
+            item_type="fixed",
+            rate_per_period=Decimal("0"),
+            periods=Decimal("0"),
+            fixed_amount=Decimal("1"),
+            sort_order=0,
+        )
 
 
 SUMMARY = ROOT + "/projects/{shared}/summary/"
@@ -64,3 +77,10 @@ EMPTY = [
     Case("no lines", ROOT + "/items/?project_id={shared}", check=lambda body: body == []),
     Case("an empty roll-up", SUMMARY, check=lambda body: (body["categories"], body["grand_total"]) == ([], "0.00")),
 ]
+
+
+ONE = ROOT + "/items/{}/"
+RECORDS = {"DELETE " + ROOT + "/items/{item_id}/": True}
+ONCE = {"DELETE oe_preliminaries_item": 1}
+CASES += removal_cases(ONE, FIRST, FOREIGN, ONCE)
+CASES.append(at_once(ONE, FIRST, ONCE))

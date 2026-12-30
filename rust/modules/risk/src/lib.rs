@@ -2,8 +2,9 @@
 
 mod figures;
 mod number;
+mod write;
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -17,6 +18,9 @@ pub fn module() -> Module {
     let permission = Some("risk.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the risk belongs to" };
+    let reason = "the handler skips the risks of projects the caller may not open";
+    let removal = Access::NoProject { permission: Some("risk.delete"), reason };
+    let change = Access::NoProject { permission: Some("risk.update"), reason };
     Module::new("risk")
         .get("list", "/api/v1/risk/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
@@ -29,6 +33,22 @@ pub fn module() -> Module {
             of_project,
             State::On,
             figures::last_simulation,
+        )
+        .write_body(
+            "batch_delete_risks",
+            Method::POST,
+            "/api/v1/risk/batch/delete/",
+            removal,
+            State::On,
+            write::delete_many,
+        )
+        .write_body(
+            "batch_update_risk_status",
+            Method::PATCH,
+            "/api/v1/risk/batch/status/",
+            change,
+            State::On,
+            write::set_status,
         )
 }
 

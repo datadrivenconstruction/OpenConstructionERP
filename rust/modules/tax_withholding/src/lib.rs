@@ -4,6 +4,8 @@ mod rules;
 
 use std::str::FromStr;
 
+use http::Method;
+
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -16,6 +18,10 @@ use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 use time::{Date, Duration, OffsetDateTime};
 
 const PERMISSION: Option<&str> = Some("tax_withholding.read");
+const REGIMES: &str = "/api/v1/tax-withholding/regimes/";
+const REGIME: &str = "/api/v1/tax-withholding/regimes/{regime_id}";
+const PARTIES: &str = "/api/v1/tax-withholding/party-status/";
+const PARTY: &str = "/api/v1/tax-withholding/party-status/{status_id}";
 
 #[must_use]
 pub fn module() -> Module {
@@ -23,6 +29,16 @@ pub fn module() -> Module {
     let by_row = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the row" };
     let shipped = Access::NoProject { permission: PERMISSION, reason: "schemes and rules belong to no project" };
     let parties = Access::NoProject { permission: PERMISSION, reason: "Python keeps no project on a party" };
+    let manage = Access::NoProject {
+        permission: Some("tax_withholding.manage"),
+        reason: "schemes and standings belong to no project",
+    };
+    let entry =
+        Access::NoProject { permission: Some("tax_withholding.write"), reason: "Python keeps no project on a party" };
+    let removal = Access::NoProject {
+        permission: Some("tax_withholding.manage"),
+        reason: "the handler checks the project of the record",
+    };
     Module::new("tax_withholding")
         .get("list_regimes", "/api/v1/tax-withholding/regimes/", shipped, State::On, regimes)
         .reading(|ctx| regimes_asked(ctx).map(drop))
@@ -42,6 +58,28 @@ pub fn module() -> Module {
             by_row,
             State::On,
             determination,
+        )
+        .write_body("create_regime", Method::POST, REGIMES, manage, State::On, write::create_regime)
+        .write_body("replace_regime", Method::PUT, REGIME, manage, State::On, write::replace_regime)
+        .write("remove_regime", Method::DELETE, REGIME, manage, State::On, write::remove_regime)
+        .write_body("create_party_status", Method::POST, PARTIES, entry, State::On, write::create_standing)
+        .write_body("replace_party_status", Method::PUT, PARTY, entry, State::On, write::replace_standing)
+        .write("remove_party_status", Method::DELETE, PARTY, manage, State::On, write::remove_standing)
+        .write(
+            "remove_deduction",
+            Method::DELETE,
+            "/api/v1/tax-withholding/deductions/{deduction_id}",
+            removal,
+            State::On,
+            write::remove_deduction,
+        )
+        .write(
+            "remove_determination",
+            Method::DELETE,
+            "/api/v1/tax-withholding/reverse-charge/{determination_id}",
+            removal,
+            State::On,
+            write::remove_determination,
         )
 }
 
@@ -251,6 +289,8 @@ macro_rules! statuses {
         )
     };
 }
+
+mod write;
 
 #[derive(Serialize, FromRow)]
 struct PartyStatus {
