@@ -39,7 +39,7 @@ use oe_core::{
 use tokio::sync::Notify;
 
 use crate::{
-    probe::Learned,
+    probe::{Learned, own},
     proxy,
     respond::{self, About, Answer},
     table::Table,
@@ -63,7 +63,8 @@ pub struct App {
     /// Whether Python runs on this machine and only this machine can reach this server.
     pub beside_python: bool,
     pub upstream: Client<HttpConnector, Body>,
-    /// Per route: the fixed headers of Python's answers, while the route may be answered here.
+    /// Per route: the fixed headers of Python's answers, while the route may be answered here. Most
+    /// routes have the same ones and share them.
     open: RwLock<Vec<Option<Arc<Learned>>>>,
     /// The fingerprint of the permission matrix Python stated last.
     matrix: RwLock<Option<String>>,
@@ -130,7 +131,11 @@ impl App {
                     "route state changed"
                 );
             }
-            open[index] = learned.map(Arc::new);
+            open[index] = learned.map(|learned| {
+                // The route itself first: nearly every look finds what the last one found.
+                let known = open[index].iter().chain(open.iter().flatten()).find(|known| ***known == learned);
+                known.cloned().unwrap_or_else(|| Arc::new(learned))
+            });
         }
     }
 
@@ -167,7 +172,7 @@ impl App {
             if origins.len() >= ORIGINS && !origins.contains_key(&asked) {
                 origins.clear();
             }
-            origins.insert(asked, of_origin(answer.headers()));
+            origins.insert(asked, own(&of_origin(answer.headers())));
         }
     }
 

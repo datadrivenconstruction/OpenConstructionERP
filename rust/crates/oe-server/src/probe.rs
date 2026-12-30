@@ -7,7 +7,7 @@
 use std::{sync::Arc, time::Duration};
 
 use axum::body::Body;
-use http::{HeaderMap, HeaderName, Request, StatusCode, header::CONTENT_TYPE};
+use http::{HeaderMap, HeaderName, HeaderValue, Request, StatusCode, header::CONTENT_TYPE};
 use http_body_util::BodyExt;
 use oe_core::Route;
 use serde_json::Value;
@@ -44,7 +44,7 @@ const PER_ANSWER: &[&str] = &[
 ];
 
 /// What Python adds to every answer of a route, over HTTP and over HTTPS.
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Learned {
     pub http: HeaderMap,
     pub https: HeaderMap,
@@ -72,6 +72,10 @@ pub async fn run(app: Arc<App>) {
             }
         }
         next = (next + batch) % count.max(1);
+        if batch == count {
+            // A look at every route leaves more behind than many reads.
+            app.room.untidy();
+        }
         tokio::time::sleep(TICK).await;
     }
 }
@@ -170,7 +174,20 @@ fn fixed(mut headers: HeaderMap) -> HeaderMap {
     for name in PER_ANSWER {
         headers.remove(HeaderName::from_static(name));
     }
-    headers
+    own(&headers)
+}
+
+/// A copy that holds on to nothing else. A header as received keeps the whole buffer it was read into.
+pub fn own(headers: &HeaderMap) -> HeaderMap {
+    let mut copy = HeaderMap::with_capacity(headers.keys_len());
+    for (name, value) in headers {
+        let name = HeaderName::from_bytes(name.as_str().as_bytes());
+        if let (Ok(name), Ok(mut kept)) = (name, HeaderValue::from_bytes(value.as_bytes())) {
+            kept.set_sensitive(value.is_sensitive());
+            copy.append(name, kept);
+        }
+    }
+    copy
 }
 
 #[cfg(test)]
@@ -179,6 +196,17 @@ mod tests {
 
     fn learned() -> Learned {
         Learned { http: HeaderMap::new(), https: HeaderMap::new() }
+    }
+
+    #[test]
+    fn copies_headers_as_they_are() {
+        let mut headers = HeaderMap::new();
+        for (name, value) in
+            [("x-api-version", "7"), ("vary", "Origin"), ("vary", "Accept"), ("x-frame-options", "DENY")]
+        {
+            headers.append(HeaderName::from_static(name), HeaderValue::from_static(value));
+        }
+        assert_eq!(own(&headers), headers);
     }
 
     #[test]

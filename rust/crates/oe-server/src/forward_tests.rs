@@ -1,6 +1,7 @@
 //! The proxy against a small stand-in for the Python server.
 
 use std::{
+    collections::HashSet,
     convert::Infallible,
     net::SocketAddr,
     sync::Arc,
@@ -213,13 +214,23 @@ async fn opens_a_route_only_while_python_refuses_strangers() {
         let env = Env::from_pairs(&[("OE_RUST_UPSTREAM", &format!("http://{upstream}"))]);
         let app = serve::App::new(Arc::new(Settings::load(&env).unwrap()), table());
         let probe = tokio::spawn(crate::probe::run(app.clone()));
+        let open = || -> Vec<&str> {
+            let known = paths.iter().enumerate().filter(|(index, _)| app.learned(*index).is_some());
+            known.map(|(_, path)| *path).collect()
+        };
         tokio::time::sleep(Duration::from_millis(1500)).await;
-        let open: Vec<&str> = paths
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| app.learned(*index).is_some())
-            .map(|(_, path)| *path)
-            .collect();
+        // The more routes there are, the longer the first look at all of them takes.
+        for _ in 0..60 {
+            if open().len() >= expected.len() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        let open = open();
+        // Routes that are known by the same headers share them.
+        let shared: HashSet<_> =
+            (0..paths.len()).filter_map(|index| app.learned(index)).map(|l| Arc::as_ptr(&l)).collect();
+        assert_eq!(shared.len(), usize::from(!expected.is_empty()), "{upstream}");
         assert_eq!(open, expected, "{upstream}");
         app.close_all();
         assert!(!app.any_open());

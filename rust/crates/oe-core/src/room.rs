@@ -103,7 +103,12 @@ impl Room {
         spawn_blocking(work).await.unwrap_or(Err(Stop::Forward("the handler panicked")))
     }
 
-    /// Give memory back for as long as the server runs, after reads only.
+    /// Say that work outside of the reads has left free memory behind.
+    pub fn untidy(&self) {
+        self.untidy.store(2, Ordering::Relaxed);
+    }
+
+    /// Give memory back for as long as the server runs, after such work only.
     pub async fn keep_tidy(&self) {
         loop {
             time::sleep(TIDY).await;
