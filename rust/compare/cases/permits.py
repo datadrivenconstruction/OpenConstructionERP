@@ -18,7 +18,12 @@ API = "/api/v1/permits/projects/"
 SHARED = API + "{shared}/"
 MINE = API + "{mine}/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
-LARGE = [MINE + "applications", MINE + "conditions", MINE + "conditions?limit=50", MINE + "conditions/{condition_id_mine}"]
+LARGE = [
+    MINE + "applications",
+    MINE + "conditions",
+    MINE + "conditions?limit=50",
+    MINE + "conditions/{condition_id_mine}",
+]
 STATES = [
     "open",
     "evidence_submitted",
@@ -264,8 +269,7 @@ CASES = [
         "one condition",
         SHARED + "conditions/{condition_id_shared}",
         check=lambda body: (
-            [row["ref_title"] for row in body["evidence"]] == [None, None, None]
-            and body["confidence"] == "0.9000"
+            [row["ref_title"] for row in body["evidence"]] == [None, None, None] and body["confidence"] == "0.9000"
         ),
     ),
     Case(
@@ -274,7 +278,11 @@ CASES = [
         check=lambda body: [row["ref_title"] for row in body["evidence"]] == ["Prüfbericht", None, "Prüfbericht"],
     ),
     Case("one condition, its owner", SHARED + "conditions/{condition_id_shared}", who="manager"),
-    Case("a discharged condition", SHARED + "conditions/{condition_id_checked}", check=lambda b: len(b["discharges"]) == 2),
+    Case(
+        "a discharged condition",
+        SHARED + "conditions/{condition_id_checked}",
+        check=lambda b: len(b["discharges"]) == 2,
+    ),
     Case("a discharged condition, manager", SHARED + "conditions/{condition_id_checked}", who="manager"),
     Case("a discharged condition, viewer", SHARED + "conditions/{condition_id_checked}", who="viewer"),
     Case("a reference spelled otherwise", SHARED + "conditions/{condition_id_looked}", by="python"),
