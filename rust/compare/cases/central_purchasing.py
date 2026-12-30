@@ -1,11 +1,21 @@
 """Central purchasing: the cost lines of a project that a share can point at, and cost code catalogues."""
 
+from typing import Any
+
 from kit import Case, World
 
 ROOT = "/api/v1/central-purchasing/cost-lines"
 LINES = ROOT + "?project_id={shared}"
 
-TABLES = ["oe_costmodel_cost_line"]
+TABLES = [
+    "oe_costmodel_cost_line",
+    "oe_central_purchasing_bundle",
+    "oe_central_purchasing_project",
+    "oe_central_purchasing_line",
+    "oe_central_purchasing_share",
+]
+AWARDED = "ce9a0000-0000-4000-8000-000000000005"
+LINE = "ce9a0000-0000-4000-8000-000000000006"
 
 CATALOGUES = "/api/v1/central-purchasing/catalogues"
 ID = "ce9a0000-0000-4000-8000-{:012}"
@@ -43,10 +53,18 @@ async def arrive(world: World) -> None:
         "oe_central_purchasing_bundle", id=BARE, code="CP-4", title="no project", status="draft",
         created_by=world.people["lead"],
     )  # fmt: skip
+    await world.fill(
+        "oe_central_purchasing_bundle", id=AWARDED, code="CP-5", title="given out", status="awarded",
+        created_by=world.people["manager"],
+    )  # fmt: skip
+    # A line, so that a bundle takes what hangs on it along.
+    await world.fill(
+        "oe_central_purchasing_line", id=LINE, bundle_id=BUNDLE, description="rebar", unit="t", order_index=0
+    )
 
 
 async def leave(world: World) -> None:
-    for key in (BUNDLE, PEERS, OTHERS, BARE):
+    for key in (BUNDLE, PEERS, OTHERS, BARE, AWARDED):
         await world.db.execute(f"DELETE FROM {MEMBER} WHERE bundle_id = $1", key)
         await world.db.execute("DELETE FROM oe_central_purchasing_bundle WHERE id = $1", key)
     for at in range(len(COMPANIES)):
@@ -56,6 +74,32 @@ async def leave(world: World) -> None:
 def standards(body: list[dict[str, object]]) -> bool:
     return {"din276", "masterformat"} <= {entry["standard"] for entry in body}
 
+
+ONE = "/api/v1/central-purchasing/"
+
+
+def delete(name: str, bundle: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    return Case(name, ONE + bundle, method="DELETE", expect=expect, **{"who": "manager", **how})
+
+
+GONE = {"DELETE oe_central_purchasing_bundle": 1, "DELETE oe_central_purchasing_project": 1}
+
+WRITES = [
+    delete("a bundle with a line", BUNDLE, leaves={**GONE, "DELETE oe_central_purchasing_line": 1}),
+    delete("a bundle of own projects", PEERS, leaves=GONE),
+    delete("an awarded bundle", AWARDED, 409),
+    delete("an awarded bundle, in German", AWARDED, 409, headers={"Accept-Language": "de"}),
+    delete("somebody else's bundle", OTHERS, 404, by="python"),
+    delete("a bundle without project", BARE, 404, by="python"),
+    delete("an admin deletes any bundle", OTHERS, who="admin", leaves=GONE),
+    delete("no such bundle", ID.format(9), 404, by="python"),
+    delete("a bundle id that is none", "first", 422, by="python"),
+    delete("delete without permission", BUNDLE, 403, who="viewer"),
+    delete("delete without a token", BUNDLE, 401, who=None),
+    delete("a bundle deleted twice", PEERS, again=404, leaves=GONE),
+    delete("a bundle deleted four times at once", PEERS, 0, together=4, statuses=(204, 404), leaves=GONE),
+]
 
 EMPTY = [Case("cost lines, none", LINES, who="manager", check=lambda b: b["total"] == 0)]
 
@@ -83,3 +127,4 @@ CASES = [
     Case("catalogues, no permission", CATALOGUES, who="viewer", expect=403),
     Case("catalogues, no token", CATALOGUES, who=None, expect=401),
 ]
+CASES += WRITES

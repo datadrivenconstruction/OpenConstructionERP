@@ -52,19 +52,14 @@ const COMPANIES: &str = "\
     SELECT country_code FROM oe_legal_entities_entity \
      WHERE is_active IS TRUE AND country_code <> '' ORDER BY is_default DESC";
 
-const BUNDLE: &str = "SELECT created_by FROM oe_central_purchasing_bundle WHERE id = $1";
+pub(crate) fn hidden() -> Stop {
+    Stop::Forward("a bundle Python refuses")
+}
 
-const MEMBERS: &str = "SELECT project_id FROM oe_central_purchasing_project WHERE bundle_id = $1";
-
-const COUNTRIES: &str = "SELECT country_code FROM oe_projects_project WHERE id = ANY($1)";
-
-/// The countries of a bundle's projects. Another company's bundle is a missing one, which Python says.
-async fn of_bundle(ctx: &Ctx, user: &Principal, bundle: &str) -> Result<Vec<Option<String>>, Stop> {
-    let hidden = || Stop::Forward("a bundle Python refuses");
-    let creator: Option<Option<String>> = sqlx::query_scalar(BUNDLE).bind(bundle).fetch_optional(&ctx.pool).await?;
-    let creator = creator.ok_or_else(hidden)?;
+/// The projects of a bundle the caller may open. Another company's bundle is a missing one, which Python says.
+pub(crate) async fn open(ctx: &Ctx, user: &Principal, bundle: &str, creator: Option<&str>) -> Result<Vec<String>, Stop> {
     let members: Vec<String> = sqlx::query_scalar(MEMBERS).bind(bundle).fetch_all(&ctx.pool).await?;
-    if creator.as_deref() != Some(user.id.as_str()) && !user.is_admin() {
+    if creator != Some(user.id.as_str()) && !user.is_admin() {
         if members.is_empty() {
             return Err(hidden());
         }
@@ -72,6 +67,20 @@ async fn of_bundle(ctx: &Ctx, user: &Principal, bundle: &str) -> Result<Vec<Opti
             projects::check(&ctx.pool, project, user, Rule::Shared).await.map_err(|_| hidden())?;
         }
     }
+    Ok(members)
+}
+
+const BUNDLE: &str = "SELECT created_by FROM oe_central_purchasing_bundle WHERE id = $1";
+
+const MEMBERS: &str = "SELECT project_id FROM oe_central_purchasing_project WHERE bundle_id = $1";
+
+const COUNTRIES: &str = "SELECT country_code FROM oe_projects_project WHERE id = ANY($1)";
+
+/// The countries of a bundle's projects.
+async fn of_bundle(ctx: &Ctx, user: &Principal, bundle: &str) -> Result<Vec<Option<String>>, Stop> {
+    let creator: Option<Option<String>> = sqlx::query_scalar(BUNDLE).bind(bundle).fetch_optional(&ctx.pool).await?;
+    let creator = creator.ok_or_else(hidden)?;
+    let members = open(ctx, user, bundle, creator.as_deref()).await?;
     Ok(sqlx::query_scalar(COUNTRIES).bind(&members).fetch_all(&ctx.pool).await?)
 }
 

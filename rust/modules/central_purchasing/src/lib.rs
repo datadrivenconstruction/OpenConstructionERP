@@ -2,7 +2,9 @@
 //! of the markets concerned. The bundles themselves are split and checked by the Python server.
 
 mod catalog;
+mod write;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::Id};
 use serde::Serialize;
 use sqlx::FromRow;
@@ -21,6 +23,17 @@ pub fn module() -> Module {
             catalog::catalogues,
         )
         .reading(|ctx| ask::id(ctx, "bundle_id").map(drop))
+        .write(
+            "delete_bundle",
+            Method::DELETE,
+            "/api/v1/central-purchasing/{bundle_id}",
+            Access::NoProject {
+                permission: Some("central_purchasing.manage"),
+                reason: "the handler checks the projects of the bundle",
+            },
+            State::On,
+            write::delete_bundle,
+        )
 }
 
 #[derive(Serialize, FromRow)]

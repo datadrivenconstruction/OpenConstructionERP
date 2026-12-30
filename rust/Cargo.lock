@@ -1251,6 +1251,7 @@ dependencies = [
 name = "oe-mod-central_purchasing"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
