@@ -236,31 +236,31 @@ fn unit_label(unit: &str) -> String {
 }
 
 #[derive(Serialize)]
-struct Cell {
-    bidder_id: String,
-    company_name: String,
-    unit_price: Money,
-    quantity_priced: Money,
-    total_price: Money,
-    inclusion_status: String,
-    alternative_offered: bool,
-    comment: String,
-    prevailing_wage_applicable: bool,
-    is_low: bool,
+pub(crate) struct Cell {
+    pub bidder_id: String,
+    pub company_name: String,
+    pub unit_price: Money,
+    pub quantity_priced: Money,
+    pub total_price: Money,
+    pub inclusion_status: String,
+    pub alternative_offered: bool,
+    pub comment: String,
+    pub prevailing_wage_applicable: bool,
+    pub is_low: bool,
 }
 
 #[derive(Serialize)]
-struct MatrixRow {
-    line_item_id: String,
-    line_item_code: String,
-    description: String,
-    unit: String,
-    unit_label: String,
-    quantity: Money,
-    is_mandatory: bool,
-    cells: Vec<Cell>,
-    excluded_count: usize,
-    clarification_count: usize,
+pub(crate) struct MatrixRow {
+    pub line_item_id: String,
+    pub line_item_code: String,
+    pub description: String,
+    pub unit: String,
+    pub unit_label: String,
+    pub quantity: Money,
+    pub is_mandatory: bool,
+    pub cells: Vec<Cell>,
+    pub excluded_count: usize,
+    pub clarification_count: usize,
 }
 
 #[derive(Serialize)]
@@ -344,11 +344,10 @@ fn row(line: Line, bidders: &[Bidder], priced: &[Option<&[SubmissionLine]>]) -> 
     })
 }
 
-pub(crate) async fn matrix(ctx: Ctx, user: Principal) -> Outcome {
-    let package = ctx.id("package_id")?;
-    opened(&ctx, &user, package).await?;
-    let lines = lines_of(&ctx, package).await?;
-    let mut bidders = bidders_of(&ctx, package).await?;
+/// The rows of the matrix and the active bidders that are its columns.
+pub(crate) async fn built(ctx: &Ctx, package: &str) -> Result<(Vec<Bidder>, Vec<MatrixRow>), Stop> {
+    let lines = lines_of(ctx, package).await?;
+    let mut bidders = bidders_of(ctx, package).await?;
     bidders.retain(|bidder| bidder.status == "active");
     let submissions: Vec<(String, String)> = sqlx::query_as(
         "SELECT s.id, s.bidder_id FROM oe_bid_management_submission s \
@@ -372,6 +371,13 @@ pub(crate) async fn matrix(ctx: Ctx, user: Principal) -> Outcome {
         })
         .collect();
     let rows = lines.into_iter().map(|line| row(line, &bidders, &priced)).collect::<Result<_, _>>()?;
+    Ok((bidders, rows))
+}
+
+pub(crate) async fn matrix(ctx: Ctx, user: Principal) -> Outcome {
+    let package = ctx.id("package_id")?;
+    opened(&ctx, &user, package).await?;
+    let (bidders, rows) = built(&ctx, package).await?;
     Reply::json(&Matrix {
         package_id: package.to_owned(),
         bidder_ids: bidders.iter().map(|bidder| id(bidder.id.clone())).collect::<Result<_, _>>()?,

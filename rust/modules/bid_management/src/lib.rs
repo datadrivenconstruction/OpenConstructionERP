@@ -1,11 +1,17 @@
-//! Bid management: the read routes of bid packages and of what hangs under them.
+//! Bid management: the read routes of bid packages, of what hangs under them, and of the requests
+//! for quotation.
 //!
 //! A package copied from another module is read only through that module, so every look-up here
 //! asks for `legacy_source IS NULL`, as the Python queries do.
 
+mod dec;
 mod leveling;
 mod packages;
+mod parity;
+mod plug;
 mod records;
+mod rfq;
+mod rfq_compare;
 
 use http::StatusCode;
 use oe_core::{Access, Ctx, Module, Principal, Refusal, Rule, State, Stop, ask, projects};
@@ -15,6 +21,9 @@ pub fn module() -> Module {
     let permission = Some("bid_management.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the package" };
+    let rfq = Some("rfq.read");
+    let requested = Access::Project { permission: rfq, rule: Rule::Shared };
+    let by_request = Access::NoProject { permission: rfq, reason: "the handler checks the project of the request" };
     Module::new("bid_management")
         .get("packages", "/api/v1/bid-management/bid-packages/", of_project, State::On, packages::list)
         .reading(|ctx| packages::Filter::read(ctx).map(drop))
@@ -69,6 +78,36 @@ pub fn module() -> Module {
             State::On,
             leveling::table,
         )
+        .get(
+            "analytics",
+            "/api/v1/bid-management/bid-packages/{package_id}/analytics",
+            by_id,
+            State::On,
+            parity::analytics,
+        )
+        .get(
+            "parity",
+            "/api/v1/bid-management/bid-packages/{package_id}/parity-analytics",
+            by_id,
+            State::On,
+            parity::parity,
+        )
+        .reading(|ctx| parity::Screen::read(ctx).map(drop))
+        .get("rfqs", "/api/v1/bid-management/tenders/rfq/", requested, State::On, rfq::list)
+        .reading(|ctx| rfq::Filter::read(ctx).map(drop))
+        .get("rfq_bids", "/api/v1/bid-management/tenders/rfq/bids/", by_request, State::On, rfq::bids)
+        .reading(|ctx| asked(ctx, "rfq_id").and_then(|_| rfq::bid_page(ctx)).map(drop))
+        .get("rfq_bid", "/api/v1/bid-management/tenders/rfq/bids/{bid_id}", by_request, State::On, rfq::bid)
+        .get("rfq", "/api/v1/bid-management/tenders/rfq/{rfq_id}", by_request, State::On, rfq::detail)
+        .get("rfq_lines", "/api/v1/bid-management/tenders/rfq/{rfq_id}/lines/", by_request, State::On, rfq::lines)
+        .get(
+            "rfq_comparison",
+            "/api/v1/bid-management/tenders/rfq/{rfq_id}/comparison/",
+            by_request,
+            State::On,
+            rfq::comparison,
+        )
+        .get("rfq_award", "/api/v1/bid-management/tenders/rfq/{rfq_id}/award/", by_request, State::On, rfq::award)
 }
 
 /// An id that the query has to carry.

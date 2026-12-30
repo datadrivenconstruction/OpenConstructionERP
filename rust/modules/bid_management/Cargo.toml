@@ -9,6 +9,13 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/core/unit_conversion.py",
+    "backend/app/modules/bid_management/analytics.py",
+    "backend/app/modules/bid_management/plugs.py",
+    "backend/app/modules/bid_management/schemas.py",
+    "backend/app/modules/bid_management/service.py",
+    "backend/app/modules/rfq_bidding/comparison.py",
+    "backend/app/modules/rfq_bidding/router.py",
+    "backend/app/modules/rfq_bidding/schemas.py",
 ]
 
 [lints]
@@ -21,3 +28,4 @@ rust_decimal.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
+time.workspace = true
