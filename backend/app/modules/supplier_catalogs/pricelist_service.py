@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
+from sqlalchemy.orm import lazyload
 
 from app.core.i18n import get_locale
 from app.core.validation.messages import translate
@@ -270,6 +271,8 @@ class PriceListOps:
         )
         stmt = (
             select(PriceList, func.coalesce(counts.c.n, 0))
+            # The count above is all the list answers; the entries stay in the database.
+            .options(lazyload(PriceList.entries))
             .outerjoin(counts, counts.c.price_list_id == PriceList.id)
             .where(PriceList.vendor_id == vendor_id)
             .order_by(PriceList.created_at.desc())
