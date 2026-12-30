@@ -1009,6 +1009,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-authority_submission"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-bim_hub"
 version = "0.1.0"
 dependencies = [
@@ -1128,6 +1138,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-markups"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-meetings"
 version = "0.1.0"
 dependencies = [
@@ -1140,6 +1160,16 @@ dependencies = [
 
 [[package]]
 name = "oe-mod-menu_studio"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-methodology"
 version = "0.1.0"
 dependencies = [
  "oe-core",
@@ -1171,6 +1201,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-price_index"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-project_skills"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-projects"
 version = "0.1.0"
 dependencies = [
@@ -1187,6 +1237,16 @@ name = "oe-mod-punchlist"
 version = "0.1.0"
 dependencies = [
  "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-reporting"
+version = "0.1.0"
+dependencies = [
  "oe-core",
  "serde",
  "serde_json",
@@ -1292,11 +1352,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-webhook_leads"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-modules"
 version = "0.1.0"
 dependencies = [
  "oe-core",
  "oe-mod-allowances",
+ "oe-mod-authority_submission",
  "oe-mod-bim_hub",
  "oe-mod-boq",
  "oe-mod-changeorders",
@@ -1308,12 +1379,17 @@ dependencies = [
  "oe-mod-equipment",
  "oe-mod-fieldreports",
  "oe-mod-inspections",
+ "oe-mod-markups",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
+ "oe-mod-methodology",
  "oe-mod-ncr",
  "oe-mod-notifications",
+ "oe-mod-price_index",
+ "oe-mod-project_skills",
  "oe-mod-projects",
  "oe-mod-punchlist",
+ "oe-mod-reporting",
  "oe-mod-resources",
  "oe-mod-rfi",
  "oe-mod-risk",
@@ -1323,6 +1399,7 @@ dependencies = [
  "oe-mod-submittals",
  "oe-mod-tasks",
  "oe-mod-users",
+ "oe-mod-webhook_leads",
 ]
 
 [[package]]
