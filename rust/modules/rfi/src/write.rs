@@ -35,7 +35,7 @@ pub async fn delete_type(ctx: Ctx, user: Principal, mut change: Change) -> Resul
         let detail = format!(
             "Request type '{code}' is used by {used} request(s); retire it (is_active = false) instead of deleting it."
         );
-        return Err(Refusal::new(StatusCode::CONFLICT, &detail).into());
+        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
     }
     sqlx::query("DELETE FROM oe_rfi_request_type WHERE id = $1").bind(type_id).execute(change.db()).await?;
     Ok(done(change, Reply::empty()))
