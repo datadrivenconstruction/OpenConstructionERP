@@ -102,6 +102,8 @@ pub enum Access {
     /// Users who may open the project named by `{project_id}` in the path, or by `?project_id=`
     /// when the path has no parameter. The permission, if there is one, is checked first.
     Project { permission: Option<&'static str>, rule: Rule },
+    /// Administrators only, whatever the path names: Python's `RequireRole("admin")`.
+    Admin,
     /// The path has a parameter, or the query names a project, and there is still no project to
     /// check before the handler runs. `reason` says why that is safe.
     NoProject { permission: Option<&'static str>, reason: &'static str },
@@ -111,7 +113,7 @@ impl Access {
     #[must_use]
     pub fn permission(self) -> Option<&'static str> {
         match self {
-            Self::SignedIn => None,
+            Self::SignedIn | Self::Admin => None,
             Self::Permission(key) => Some(key),
             Self::Project { permission, .. } | Self::NoProject { permission, .. } => permission,
         }
@@ -184,7 +186,7 @@ impl Route {
                 Err("Access::Project needs {project_id} in the path, or a path without parameters")
             }
             Access::NoProject { reason, .. } if reason.trim().is_empty() => Err("Access::NoProject needs a reason"),
-            Access::NoProject { .. } if parameters.contains(&"{project_id}") => {
+            Access::NoProject { .. } | Access::Admin if parameters.contains(&"{project_id}") => {
                 Err("a path with {project_id} needs Access::Project")
             }
             _ => Ok(()),
@@ -309,6 +311,8 @@ mod tests {
         assert!(accepted("/a/", project));
         assert!(!accepted("/a/{id}/", project));
         assert!(accepted("/a/{id}/", without("a list without owners")));
+        assert!(accepted("/a/{id}/", Access::Admin));
+        assert!(!accepted("/a/{project_id}/", Access::Admin));
         assert!(!accepted("/a/{id}/", without(" ")));
         assert!(!accepted("/a/{project_id}/", without("no need")));
     }

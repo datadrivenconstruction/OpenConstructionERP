@@ -38,8 +38,8 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    (package `oe-mod-<name>`) and a `src/lib.rs` with `pub fn module() -> Module`.
 2. Declare each route with name, full path, access and `State::On` or `State::Off`. A path with a
    parameter needs `Access::Project`, or `Access::NoProject` with a reason; the server does not
-   start otherwise. Read the Python router, service and side effects first. A route that fills a
-   cache in Python uses `warming`; a `Cache` may hold what all users share. A write uses
+   start otherwise. `Access::Admin` stands for `RequireRole("admin")`. Read the Python router,
+   service and side effects first. A route that fills a cache in Python uses `warming`; a `Cache` may hold what all users share. A write uses
    `Module::write` and stays `State::Off`: its handler gets an open transaction and hands it back
    with the history and the events of the Python service. `event_outbox.py` delivers those.
    A project route with more in its query than the project reads that in `reading` as well.
@@ -49,6 +49,7 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    through `moment!`. Forward what the Python validation would refuse.
 4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`,
    and for a route that needs more to answer 200 `QUERY` (what follows its path) or `BASE` (a whole path).
+   `OWNED` lists the routes whose `BASE` is a row only ann and an administrator may see.
 5. Run `python rust/sync_modules.py`, commit the lock file and workflow it updates, then compare.
 
 ### Let the generator write the repetitive part

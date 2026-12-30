@@ -63,7 +63,7 @@ impl Table {
                     Access::Project { rule: Rule::Owner, .. } => (Some("owner"), None),
                     Access::Project { rule: Rule::Live, .. } => (Some("live"), None),
                     Access::NoProject { reason, .. } => (None, Some(reason)),
-                    Access::SignedIn | Access::Permission(_) => (None, None),
+                    Access::SignedIn | Access::Permission(_) | Access::Admin => (None, None),
                 };
                 json!({
                     "module": self.modules[entry.module],
@@ -74,6 +74,7 @@ impl Table {
                     "enabled": entry.enabled,
                     "segment": entry.segment,
                     "permission": entry.route.access.permission(),
+                    "admin": matches!(entry.route.access, Access::Admin),
                     "project": project,
                     "no_project_because": exempt,
                     "anonymous": entry.route.anonymous,

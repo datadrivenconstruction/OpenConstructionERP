@@ -30,7 +30,7 @@ use oe_core::{
     language,
     module::{Handler, segment},
     net::TrustedProxies,
-    permissions::Export,
+    permissions::{self, Export},
     projects,
     room::Room,
     write::{self, Origin},
@@ -338,6 +338,9 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         let user = user?;
         if let Some(key) = entry.route.access.permission() {
             app.settings.matrix.check(&state, &user.role, key)?;
+        }
+        if matches!(entry.route.access, Access::Admin) {
+            permissions::admin(&user.role, language)?;
         }
         if let Some(read) = entry.route.query {
             read(&ctx)?;

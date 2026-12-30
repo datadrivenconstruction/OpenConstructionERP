@@ -787,7 +787,9 @@ async def compare(args: argparse.Namespace) -> int:
                 await put_back(world, run.projects[name])
                 for route in (route for route in ready if route["module"] == name):
                     path = paths[key_of(route)]
-                    cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
+                    owned = route["path"] in getattr(file, "OWNED", [])
+                    roles = role_cases(path, route["permission"], route["admin"], owned)
+                    cases = standard_cases(path, route["anonymous"]) + roles
                     for case in for_route(route, cases + (project_cases(route) if route["project"] else [])):
                         await run.case(name, case)
                 for case in file.CASES:
