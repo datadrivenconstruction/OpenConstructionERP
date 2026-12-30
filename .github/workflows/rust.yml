@@ -67,6 +67,7 @@ on:
       - "backend/app/modules/ncr/**"
       - "backend/app/modules/ncr/models.py"
       - "backend/app/modules/notifications/**"
+      - "backend/app/modules/opencde_api/**"
       - "backend/app/modules/procurement_concept/**"
       - "backend/app/modules/projects/**"
       - "backend/app/modules/projects/access.py"

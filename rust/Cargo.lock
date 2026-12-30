@@ -1220,6 +1220,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-opencde_api"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-procurement_concept"
 version = "0.1.0"
 dependencies = [
@@ -1374,6 +1384,7 @@ dependencies = [
  "oe-mod-menu_studio",
  "oe-mod-ncr",
  "oe-mod-notifications",
+ "oe-mod-opencde_api",
  "oe-mod-procurement_concept",
  "oe-mod-projects",
  "oe-mod-punchlist",
