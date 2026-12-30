@@ -54,8 +54,11 @@ async def seed(world: World) -> None:
 
     for at, place in enumerate(PLACES):
         name = place or "none"
+        # What a change sends is laid over stored metadata, so there has to be some.
+        stored = {"metadata": '{"a": 1, "z": 2}'}
         contract = await add(
             "oe_service_contract",
+            **stored,
             customer_id=CUSTOMER,
             project_id=world.projects[place] if place else None,
             contract_number=f"SC-{name}",
@@ -71,12 +74,13 @@ async def seed(world: World) -> None:
         )
         world.objects[f"contract_{name}"] = contract
         asset = await add(
-            "oe_service_asset", contract_id=contract, asset_type="lift", name=f"Lift {name}", status="active"
+            "oe_service_asset", contract_id=contract, asset_type="lift", name=f"Lift {name}", status="active", **stored
         )
         world.objects[f"asset_{name}"] = asset
         for i, days in enumerate((-3, 30, 31)):
             schedule = await add(
                 "oe_service_schedule",
+                **stored,
                 asset_id=asset,
                 frequency="quarterly",
                 next_due_date=day(days),
@@ -99,6 +103,7 @@ async def seed(world: World) -> None:
             world.objects.setdefault(f"ticket_{name}", ticket)
             order = await add(
                 "oe_service_work_order",
+                **stored,
                 ticket_id=ticket,
                 work_order_number=f"WO-{name}-{i}",
                 status=("scheduled", "dispatched", "completed", "billed", "cancelled")[i],
