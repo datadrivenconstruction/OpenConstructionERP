@@ -53,13 +53,18 @@ pub struct Learned {
 pub async fn run(app: Arc<App>) {
     let count = app.table.entries.len();
     let mut next = 0;
+    let mut late = vec![false; count];
     loop {
         let batch = if app.any_open() { count.div_ceil(ROUND) } else { count };
         for step in 0..batch {
             let index = (next + step) % count;
             match look(&app, index).await {
-                Ok(learned) => app.set_open(index, learned),
-                Err(No::Answer) => app.set_open(index, None),
+                Ok(learned) => {
+                    late[index] = false;
+                    app.set_open(index, learned);
+                }
+                Err(No::Answer) if late_again(&mut late[index]) => app.set_open(index, None),
+                Err(No::Answer) => {}
                 // The other routes would say the same.
                 Err(No::Server) => {
                     app.close_all();
@@ -70,6 +75,12 @@ pub async fn run(app: Arc<App>) {
         next = (next + batch) % count.max(1);
         tokio::time::sleep(TICK).await;
     }
+}
+
+/// One late answer only says that Python is busy, and more requests would not help it. A route is
+/// given up when the next look at it is late too.
+fn late_again(late: &mut bool) -> bool {
+    std::mem::replace(late, true)
 }
 
 enum No {
@@ -153,6 +164,15 @@ fn fixed(mut headers: HeaderMap) -> HeaderMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gives_a_route_up_at_the_second_late_answer() {
+        let mut late = false;
+        assert!(!late_again(&mut late));
+        assert!(late_again(&mut late));
+        late = false;
+        assert!(!late_again(&mut late));
+    }
 
     #[test]
     fn knows_a_route_by_its_refusal() {
