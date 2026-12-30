@@ -1635,6 +1635,7 @@ dependencies = [
 name = "oe-mod-design_options"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2028,6 +2029,7 @@ dependencies = [
 name = "oe-mod-i18n_foundation"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2626,6 +2628,7 @@ dependencies = [
 name = "oe-mod-project_route"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3232,6 +3235,7 @@ dependencies = [
 name = "oe-mod-temporary_works"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

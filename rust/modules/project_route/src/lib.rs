@@ -1,19 +1,45 @@
 //! The delivery route of a project: the recorded assessments.
 
 mod generated;
+mod write;
 
 use generated::{ListAssessments, RouteAssessmentResponse, route_assessment_response};
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects, stored::failed};
 use serde::Serialize;
 
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("project_route.read");
+    let record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
     generated::declare(Module::new("project_route"))
         .get("get_meta", "/api/v1/project-route/meta", read, State::On, meta)
         .get("get_route_options", "/api/v1/project-route/route-options", read, State::On, route_options)
         .get("get_work_types", "/api/v1/project-route/work-types", read, State::On, work_types)
+        .write(
+            "confirm_assessment",
+            Method::POST,
+            "/api/v1/project-route/assessments/{assessment_id}/confirm",
+            record("project_route.update"),
+            State::On,
+            write::confirm_assessment,
+        )
+        .write(
+            "delete_assessment",
+            Method::DELETE,
+            "/api/v1/project-route/assessments/{assessment_id}",
+            record("project_route.delete"),
+            State::On,
+            write::delete_assessment,
+        )
 }
+
+/// One assessment by its id.
+const ASSESSMENT: &str =
+    concat!("SELECT ", route_assessment_response!(), "FROM oe_project_route_assessment t WHERE t.id = $1");
 
 async fn list_assessments(ctx: Ctx, _: Principal) -> Outcome {
     let asked = ListAssessments::read(&ctx)?;
@@ -34,10 +60,8 @@ async fn list_assessments(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 async fn get_assessment(ctx: Ctx, user: Principal) -> Outcome {
-    const SQL: &str =
-        concat!("SELECT ", route_assessment_response!(), "FROM oe_project_route_assessment t WHERE t.id = $1");
     let found: Option<RouteAssessmentResponse> =
-        sqlx::query_as(SQL).bind(ctx.id("assessment_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+        sqlx::query_as(ASSESSMENT).bind(ctx.id("assessment_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let found = found.ok_or(Stop::Forward("no such assessment, which Python says"))?;
     projects::check(&ctx.pool, &found.project_id.0, &user, Rule::Shared).await?;
     Reply::json(&found)

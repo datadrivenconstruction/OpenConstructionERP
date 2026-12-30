@@ -3,7 +3,11 @@
 mod records;
 mod register;
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::failed};
+use http::Method;
+use oe_core::{
+    Access, Change, Ctx, Events, History, Module, Outcome, Principal, Reply, Rule, State, Stop, Written, ask,
+    stored::failed,
+};
 use records::{
     TemporaryWorksItemResponse, TemporaryWorksPermitResponse, temporary_works_item_response,
     temporary_works_permit_response,
@@ -52,6 +56,28 @@ pub fn module() -> Module {
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
         .get("load_status", "/api/v1/temporary-works/projects/{project_id}/load-status", of_project, State::On, loads)
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+        .write(
+            "delete_item",
+            Method::DELETE,
+            "/api/v1/temporary-works/projects/{project_id}/items/{item_id}",
+            Access::Project { permission: Some("temporary_works.write"), rule: Rule::Shared },
+            State::On,
+            delete_item,
+        )
+}
+
+/// The permits of the item go with it, by their foreign key.
+async fn delete_item(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let gone = sqlx::query("DELETE FROM oe_temp_works_item WHERE id = $1 AND project_id = $2")
+        .bind(ctx.id("item_id")?)
+        .bind(ctx.project()?)
+        .execute(change.db())
+        .await?;
+    if gone.rows_affected() == 0 {
+        return Err(Stop::Forward("no such item, which Python says"));
+    }
+    let history = History::Silent("Python logs no activity for temporary works");
+    Ok(change.done(Reply::nothing(), history, Events::Silent("and publishes no event")))
 }
 
 type Facts = (Vec<register::Item>, Vec<register::Permit>, Date);

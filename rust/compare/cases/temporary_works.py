@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 from kit import Case, World
 
@@ -109,4 +110,25 @@ CASES = [
     Case("no load to say", ROOT + "/{mine}/load-status", check=lambda body: body["is_compliant"] is True),
     Case("the register, German", REGISTER, headers={"Accept-Language": "de"}),
     Case("the register as of a word", REGISTER + "?as_of=today", expect=422, by="python"),
+]
+
+DELETED = {"DELETE oe_temp_works_item": 1, "DELETE oe_temp_works_permit": 2}
+
+
+def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    """An item that is removed with its permits, or a refusal by Python that leaves nothing."""
+    how = {"leaves": DELETED, **how} if expect == 204 else {"leaves": {}, "by": "python", **how}
+    return Case(f"an item is removed, {name}", path, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    delete("with its permits", ITEMS + "/{tw0}"),
+    delete("without permits", ITEMS + "/{tw2}", leaves={"DELETE oe_temp_works_item": 1}),
+    delete("twice", ITEMS + "/{tw0}", again=404),
+    delete("at once", ITEMS + "/{tw0}", together=3, statuses=(204, 404)),
+    delete("unknown", ITEMS + "/{nothing}", 404),
+    delete("unknown, German", ITEMS + "/{nothing}", 404, headers={"Accept-Language": "de"}),
+    delete("of another project", ROOT + "/{own}/items/{tw1}", 404, who="lead"),
+    delete("by a viewer", ITEMS + "/{tw0}", 403, who="viewer", by="rust"),
+    delete("by a stranger", ITEMS + "/{tw0}", 404, who="stranger", by="rust"),
 ]

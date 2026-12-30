@@ -1,5 +1,8 @@
 //! Design options: the sets of a project and one set, each with its options.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -11,9 +14,53 @@ use serde_json::Value;
 pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let of_set = Access::NoProject { permission: None, reason: "the handler checks the project of the set" };
+    let record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
     Module::new("design_options")
         .get("list_sets", "/api/v1/design-options/sets/", of_project, State::On, list_sets)
         .get("get_set", "/api/v1/design-options/sets/{set_id}", of_set, State::On, get_set)
+        .write_body(
+            "create_set",
+            Method::POST,
+            "/api/v1/design-options/sets/",
+            Access::ProjectInBody { permission: Some("design_options.create"), rule: Rule::Shared },
+            State::On,
+            write::create_set,
+        )
+        .write_body(
+            "create_option",
+            Method::POST,
+            "/api/v1/design-options/sets/{set_id}/options/",
+            record("design_options.create"),
+            State::On,
+            write::create_option,
+        )
+        .write_body(
+            "set_baseline",
+            Method::POST,
+            "/api/v1/design-options/sets/{set_id}/baseline/",
+            record("design_options.update"),
+            State::On,
+            write::set_baseline,
+        )
+        .write(
+            "delete_set",
+            Method::DELETE,
+            "/api/v1/design-options/sets/{set_id}",
+            record("design_options.delete"),
+            State::On,
+            write::delete_set,
+        )
+        .write(
+            "delete_option",
+            Method::DELETE,
+            "/api/v1/design-options/options/{option_id}",
+            record("design_options.delete"),
+            State::On,
+            write::delete_option,
+        )
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -87,18 +134,26 @@ macro_rules! sets {
 
 const LIST: &str = concat!(sets!(), "t.project_id = $1 ORDER BY t.created_at DESC, t.id");
 const SET: &str = concat!(sets!(), "t.id = $1");
-const OPTIONS: &str = concat!(
-    "SELECT t.id, t.set_id, t.project_id, t.name, t.sort_order, t.source_document_id, t.bim_model_id, t.boq_id, \
-     t.match_session_id, t.schedule_id, t.carbon_inventory_id, t.boq_source, t.status, t.error, t.direct_cost, \
-     t.markups_total, t.grand_total, t.cost_per_m2, t.duration_days, t.finish_date, t.embodied_carbon_kg, \
-     t.carbon_per_m2, t.gfa, t.gfa_unit, t.currency, t.element_count, t.position_count, t.validation_status, \
-     t.validation_score, \
-     t.breakdown::text AS breakdown, ",
-    moment!("t.created_at"),
-    " AS created, ",
-    moment!("t.updated_at"),
-    " AS updated FROM oe_design_options_option t WHERE t.set_id = ANY($1) ORDER BY t.sort_order, t.ctid"
-);
+macro_rules! options {
+    ($tail:literal) => {
+        concat!(
+            "SELECT t.id, t.set_id, t.project_id, t.name, t.sort_order, t.source_document_id, t.bim_model_id, t.boq_id, \
+             t.match_session_id, t.schedule_id, t.carbon_inventory_id, t.boq_source, t.status, t.error, t.direct_cost, \
+             t.markups_total, t.grand_total, t.cost_per_m2, t.duration_days, t.finish_date, t.embodied_carbon_kg, \
+             t.carbon_per_m2, t.gfa, t.gfa_unit, t.currency, t.element_count, t.position_count, t.validation_status, \
+             t.validation_score, \
+             t.breakdown::text AS breakdown, ",
+            moment!("t.created_at"),
+            " AS created, ",
+            moment!("t.updated_at"),
+            " AS updated FROM oe_design_options_option t WHERE ",
+            $tail
+        )
+    };
+}
+
+const OPTIONS: &str = options!("t.set_id = ANY($1) ORDER BY t.sort_order, t.ctid");
+const OPTION: &str = options!("t.id = $1");
 
 /// Give every set its options, read at once.
 async fn fill(ctx: &Ctx, sets: &mut [Set]) -> Result<(), Stop> {

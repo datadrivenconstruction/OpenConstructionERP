@@ -1,5 +1,8 @@
 //! Reference data: countries, work calendars, tax rates and exchange rates.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, json, moment,
     stored::{Id, Record, Stored, failed},
@@ -15,6 +18,7 @@ const ROOT: &str = "shared reference data, which belongs to no project";
 pub fn module() -> Module {
     let record = Access::NoProject { permission: None, reason: ROOT };
     let list = Access::SignedIn;
+    let one = |permission| Access::NoProject { permission: Some(permission), reason: ROOT };
     Module::new("i18n_foundation")
         .get("list_exchange_rates", "/api/v1/i18n-foundation/exchange-rates/", list, State::On, rates)
         .or_anonymous()
@@ -40,6 +44,46 @@ pub fn module() -> Module {
         .or_anonymous()
         .get("get_tax_config", "/api/v1/i18n-foundation/tax-configs/{config_id}", record, State::On, tax)
         .or_anonymous()
+        .write_body(
+            "create_exchange_rate",
+            Method::POST,
+            "/api/v1/i18n-foundation/exchange-rates/",
+            Access::Permission("i18n_foundation.exchange_rates.create"),
+            State::On,
+            write::create_exchange_rate,
+        )
+        .write_body(
+            "update_exchange_rate",
+            Method::PATCH,
+            "/api/v1/i18n-foundation/exchange-rates/{rate_id}",
+            one("i18n_foundation.exchange_rates.update"),
+            State::On,
+            write::update_exchange_rate,
+        )
+        .write(
+            "delete_exchange_rate",
+            Method::DELETE,
+            "/api/v1/i18n-foundation/exchange-rates/{rate_id}",
+            one("i18n_foundation.exchange_rates.delete"),
+            State::On,
+            write::delete_exchange_rate,
+        )
+        .write_body(
+            "create_work_calendar",
+            Method::POST,
+            "/api/v1/i18n-foundation/work-calendars/",
+            Access::Permission("i18n_foundation.work_calendars.create"),
+            State::On,
+            write::create_work_calendar,
+        )
+        .write_body(
+            "update_work_calendar",
+            Method::PATCH,
+            "/api/v1/i18n-foundation/work-calendars/{calendar_id}",
+            one("i18n_foundation.work_calendars.update"),
+            State::On,
+            write::update_work_calendar,
+        )
 }
 
 #[derive(Serialize)]
@@ -180,6 +224,9 @@ macro_rules! taxes {
     };
 }
 
+const RATE: &str = rates!("WHERE t.id = $1");
+const CALENDAR: &str = calendars!("WHERE t.id = $1");
+
 /// The filters of the rate list, the same for the page and for the count.
 macro_rules! rate_filter {
     () => {
@@ -212,11 +259,8 @@ async fn rates(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 async fn rate(ctx: Ctx, _: Principal) -> Outcome {
-    let row: Option<Rate> = sqlx::query_as(rates!("WHERE t.id = $1"))
-        .bind(ctx.id("rate_id")?)
-        .fetch_optional(&ctx.pool)
-        .await
-        .map_err(failed)?;
+    let row: Option<Rate> =
+        sqlx::query_as(RATE).bind(ctx.id("rate_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
     Reply::json(&row.ok_or(Stop::Forward("no such rate"))?)
 }
 
@@ -255,11 +299,8 @@ async fn calendars(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 async fn calendar(ctx: Ctx, _: Principal) -> Outcome {
-    let row: Option<Calendar> = sqlx::query_as(calendars!("WHERE t.id = $1"))
-        .bind(ctx.id("calendar_id")?)
-        .fetch_optional(&ctx.pool)
-        .await
-        .map_err(failed)?;
+    let row: Option<Calendar> =
+        sqlx::query_as(CALENDAR).bind(ctx.id("calendar_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
     Reply::json(&row.ok_or(Stop::Forward("no such calendar"))?)
 }
 
