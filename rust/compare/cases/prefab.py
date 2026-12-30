@@ -70,7 +70,7 @@ async def seed(world: World) -> None:
     async def unit(ident: str, ref: str, status: str, at: int, project: str = "shared", **values: Any) -> None:
         moment = START + timedelta(minutes=at, microseconds=at * 7)
         row = {"project_id": world.projects[project], "ref": ref, "unit_type": "module", "status": status}
-        await add("oe_prefab_unit", ident, created_at=moment, updated_at=START, **row, **values)
+        await add("oe_prefab_unit", ident, created_at=moment, updated_at=START, **{**row, **values})
 
     await unit(
         LINKED,
