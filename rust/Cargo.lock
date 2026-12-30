@@ -1555,6 +1555,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-document_tables"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-eac"
 version = "0.1.0"
 dependencies = [
@@ -3089,6 +3100,7 @@ dependencies = [
  "oe-mod-design_options",
  "oe-mod-dispatch",
  "oe-mod-doc_assistant",
+ "oe-mod-document_tables",
  "oe-mod-eac",
  "oe-mod-einvoice",
  "oe-mod-einvoice_clearance",

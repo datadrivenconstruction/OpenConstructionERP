@@ -8,6 +8,7 @@ from typing import Any
 from kit import Case, World
 
 TABLES = [
+    "oe_boq_layout",
     "oe_boq_quantity_link",
     "oe_boq_activity_log",
     "oe_boq_markup",
@@ -33,6 +34,7 @@ def line(name: str, view: str = "") -> str:
     return f"{ROOT}/positions/{fixed(name)}{view}"
 
 
+LAYOUTS = f"{ROOT}/boq-layouts/"
 LARGE = [bill("large"), bill("large", "/structured/"), bill("large", "/statistics/")]
 
 _LINES = """
@@ -233,7 +235,27 @@ async def odd_bills(add: Seed) -> None:
     await add.markup("large tax", "large", percentage="19", apply_to="cumulative", category="tax")
 
 
+async def layouts(world: World) -> None:
+    columns = [{"name": "Gewerk", "column_type": "text", "sort_order": 0}, {"name": "n", "column_type": "number"}]
+    for minute, who, name, shared, content in (
+        (1, "ann", "b mine", False, columns),
+        (2, "ben", "a shared", True, []),
+        (3, "ben", "c theirs", False, columns),
+    ):
+        await world.add(
+            "oe_boq_layout",
+            owner_id=world.people[who],
+            name=name,
+            description="",
+            shared=shared,
+            columns=json.dumps(content),
+            created_at=START + timedelta(minutes=minute),
+            updated_at=START,
+        )
+
+
 async def seed(world: World) -> None:
+    await layouts(world)
     rates = [{"code": "USD", "rate": "0.92"}, {"code": "GBP", "rate": ""}, {"code": "CHF", "rate": 1.04}]
     projects = "UPDATE oe_projects_project SET currency = $2, fx_rates = $3 WHERE id = $1"
     await world.db.execute(projects, world.projects["shared"], "EUR", json.dumps(rates))
@@ -345,6 +367,10 @@ EMPTY = [
 ]
 CASES = [
     # The first case of each view is the bill, or the line, that the standard cases and the timing use.
+    Case("layouts", LAYOUTS, check=lambda body: [r["name"] for r in body["items"]] == ["a shared", "b mine"]),
+    Case("layouts page", LAYOUTS + "?offset=1&limit=1"),
+    Case("layouts of another person", LAYOUTS, who="stranger", check=lambda body: body["total"] == 1),
+    Case("layouts limit zero", LAYOUTS + "?limit=0", expect=422, by="python"),
     Case("limits", f"{ROOT}/limits/", check=lambda body: body == {"max_nesting_depth": 8}),
     Case("a full bill", bill("base"), check=lambda body: len(body["positions"]) == 511 and body["is_locked"]),
     Case("a bill by section", bill("base", "/structured/"), check=lambda body: [s["level"] for s in body["sections"]] == [0, 1]),

@@ -1,6 +1,6 @@
 //! The rule engine's stored rules, rulesets and runs. Everything belongs to the caller's own
-//! tenant, which is the caller, `eac/router.py`. The block graphs carry a validated canvas and a
-//! total in a header, and the comparison of two runs is computed, so those stay in Python.
+//! tenant, which is the caller, `eac/router.py`. The list of block graphs carries a total
+//! in a header, and the comparison of two runs is computed, so those stay in Python.
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, json, moment, projects,
@@ -11,6 +11,7 @@ use serde_json::{Map, Value};
 use sqlx::{FromRow, Postgres, QueryBuilder};
 
 mod aliases;
+mod graph;
 
 const MISSING: Stop = Stop::Forward("Python translates this refusal");
 const KINDS: [&str; 5] = ["boq", "validation", "clash_matrix", "schedule_link", "mixed"];
@@ -28,6 +29,7 @@ pub fn module() -> Module {
         .get("get_run", "/api/v1/eac/runs/{run_id}", read, State::On, run)
         .get("list_run_results", "/api/v1/eac/runs/{run_id}/results", read, State::On, results)
         .get("get_run_status_endpoint", "/api/v1/eac/runs/{run_id}/status", read, State::On, status)
+        .get("get_block_graph", "/api/v1/eac/graphs/{graph_id}", read, State::On, graph::one)
         .get("list_aliases_route", "/api/v1/eac/aliases", read, State::On, aliases::list)
         .get("get_alias_route", "/api/v1/eac/aliases/{alias_id}", read, State::On, aliases::one)
         .get("get_alias_usages_route", "/api/v1/eac/aliases/{alias_id}/usages", read, State::On, aliases::usages)
