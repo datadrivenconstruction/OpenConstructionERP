@@ -16,8 +16,9 @@ QUOTE, SLOT, LIMIT, SPARE, SERVICE, ITEM = TABLES = [
 ]
 ROOT = "/api/v1/plant-register/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
-ID = "7c2e0000-0000-4000-8009-00000000000{}"
-FULL, BARE, FOREIGN = (ID.format(i) for i in range(3))
+#: The items the cases of who may open a project name have the ids of those of site_prep and temporary_works.
+ID = "7e3b0000-0000-4000-8000-00000000000{}"
+FULL, BARE, FOREIGN = (ID.format(i) for i in (0, 5, 3))
 UNKNOWN = ID.format(9)
 LISTS = ("quotes", "slot", "delivery-limits", "spares")
 SERVICES = ROOT + "{shared}/it-services"
@@ -47,9 +48,9 @@ async def seed(world: World) -> None:
     await item(BARE, "P-2", "shared")
     await item(FOREIGN, "P-3", "foreign")
     world.objects |= {"item_id_shared": FULL, "item_id_foreign": FOREIGN}
-    for at, project in ((3, "own"), (4, "company"), (5, "archived")):
+    for at, project in ((1, "own"), (2, "company"), (4, "archived")):
         world.objects[f"item_id_{project}"] = ID.format(at)
-        await item(ID.format(at), f"P-{at + 1}", project)
+        await item(ID.format(at), f"P-{at + 3}", project)
 
     async def add(table: str, at: int, item_id: str = FULL, project: str = "shared", **values: Any) -> None:
         row = {

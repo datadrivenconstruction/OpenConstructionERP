@@ -4,10 +4,12 @@ bim_hub oe_boq_boq 1
 bim_hub oe_documents_document 1
 bim_hub oe_schedule_schedule 1
 bim_hub oe_tasks_task 4
+bim_hub oe_validation_report 2
 changeorders oe_variations_order 125
 construction_control oe_cc_inspection 3
 haul_tickets oe_site_logistics_delivery 6
 hse_advanced oe_safety_incident 1
+leasing oe_documents_document 2
 match_elements oe_bim_model 2
 measurement_book oe_boq_boq 1
 procurement oe_finance_invoice 7

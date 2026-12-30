@@ -57,16 +57,21 @@ async def seed(world: World) -> None:
 
 
 def size(wanted: int):  # noqa: ANN201
-    return lambda body: len(body) == wanted
+    """Other modules file reports on the same project, about targets of their own."""
+    return lambda body: sum(report["target_id"] == UNKNOWN for report in body) == wanted
 
 
 EMPTY = []
 
 CASES = [
-    Case("reports, newest first", SHARED, check=lambda body: body[0]["total_rules"] == 15 and len(body) == 8),
+    Case(
+        "reports, newest first",
+        SHARED,
+        check=lambda body: size(8)(body) and [r for r in body if r["target_id"] == UNKNOWN][0]["total_rules"] == 15,
+    ),
     Case("reports of a kind", SHARED + "&target_type=document", check=size(1)),
     Case("reports of an empty kind", SHARED + "&target_type=", check=size(8)),
-    Case("reports, a few", SHARED + "&limit=3", check=size(3)),
+    Case("reports, a few", SHARED + "&limit=3", check=lambda body: len(body) == 3),
     Case("reports, the most", SHARED + "&limit=200", check=size(8)),
     Case("reports, an offset that means nothing", SHARED + "&offset=x", check=size(8)),
     *(
