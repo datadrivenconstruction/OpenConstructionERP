@@ -48,6 +48,13 @@ pub fn module() -> Module {
             State::On,
             get_federation,
         )
+        .get(
+            "list_federation_versions",
+            "/api/v1/bim-hub/federations/{federation_id}/versions",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            list_federation_versions,
+        )
 }
 
 async fn may_open(ctx: &Ctx, user: &Principal, project: &str) -> Result<(), Stop> {
@@ -468,4 +475,56 @@ async fn get_federation(ctx: Ctx, user: Principal) -> Outcome {
     .await
     .map_err(failed)?;
     Reply::json(&FullFederation { federation, members })
+}
+
+#[derive(Serialize, FromRow)]
+struct Version {
+    id: Id,
+    federation_id: Id,
+    version_number: i32,
+    label: Option<String>,
+    note: Option<String>,
+    created_by: Option<String>,
+    created_at: String,
+    member_count: i32,
+}
+
+#[derive(Serialize)]
+struct Versions {
+    items: Vec<Version>,
+    total: i64,
+    offset: i64,
+    limit: i64,
+}
+
+async fn list_federation_versions(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("federation_id")?;
+    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(500);
+    let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_bim_federation WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&ctx.pool)
+        .await?;
+    may_open(&ctx, &user, &project.ok_or(Stop::Forward("no such federation"))?).await?;
+    // A composition whose members are no list has no count here, and Python answers it.
+    let items: Vec<Version> = sqlx::query_as(concat!(
+        "SELECT t.id, t.federation_id, t.version_number, t.label, t.note, t.created_by, ",
+        moment!("t.created_at"),
+        " AS created_at, CASE WHEN t.composition::jsonb -> 'members' IS NULL THEN 0 ",
+        "WHEN jsonb_typeof(t.composition::jsonb -> 'members') = 'array' ",
+        "THEN jsonb_array_length(t.composition::jsonb -> 'members') END AS member_count ",
+        "FROM oe_bim_federation_version t WHERE t.federation_id = $1 ",
+        "ORDER BY t.version_number DESC LIMIT $2 OFFSET $3"
+    ))
+    .bind(id)
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let total: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_bim_federation_version WHERE federation_id = $1")
+        .bind(id)
+        .fetch_one(&ctx.pool)
+        .await?;
+    Reply::json(&Versions { items, total, offset, limit })
 }
