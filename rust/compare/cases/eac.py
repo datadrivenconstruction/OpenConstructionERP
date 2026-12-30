@@ -178,7 +178,7 @@ def of_record(path: str, record: str, unknown: str) -> list[Case]:
     good = path.replace(unknown, record)
     return [
         case(good, good),
-        case(f"{good}, someone else", good, 404, who="stranger"),
+        case(f"{good}, someone else", good, 404, who="stranger", by="python"),
         case(f"{path}, unknown", path.replace(unknown, UNKNOWN), 404, by="python"),
         case(f"{path}, no token", good, 401, who=None),
         case(f"{path}, no id", path.replace(unknown, "nothing"), 0, by="python"),
@@ -222,8 +222,8 @@ CASES = [
     case("results, without error", "runs/{eac_running}/results?has_error=false&only_failures=false"),
     case("results of a rule", "runs/{eac_running}/results?rule_id={eac_rule}&limit=2&offset=1"),
     case("results, none", "runs/{eac_done}/results"),
-    *of_record("aliases/{alias_id}", "{eac_length}", "{alias_id}"),
-    case("alias of my own", "aliases/{eac_area}"),
+    *of_record("aliases/{alias_id}", "{eac_area}", "{alias_id}"),
+    case("shipped alias", "aliases/{eac_length}"),
     case("shipped alias, anyone", "aliases/{eac_length}", who="stranger"),
     *of_record("aliases/{alias_id}/usages", "{eac_area}", "{alias_id}"),
     case("usages of a shipped alias", "aliases/{eac_length}/usages"),
