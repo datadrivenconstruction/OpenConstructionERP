@@ -10,12 +10,14 @@ operate on a project context.
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Header, Query, Response
 from fastapi.responses import StreamingResponse
+from pydantic import BeforeValidator
 
 from app.core.content_disposition import attachment_disposition
 from app.core.file_signature import (
@@ -723,12 +725,22 @@ async def delete_entry(
 # ── Photos ───────────────────────────────────────────────────────────────
 
 
+def _through_the_named_day(value: object) -> object:
+    """A plain day as an upper bound means the whole of that day."""
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return f"{value}T23:59:59.999999"
+    return value
+
+
+DayInclusive = Annotated[datetime | None, BeforeValidator(_through_the_named_day)]
+
+
 @router.get("/photos/", response_model=DiaryPhotoListResponse)
 async def list_photos(
     session: SessionDep,
     project_id: uuid.UUID = Query(...),
     date_from: datetime | None = Query(default=None),
-    date_to: datetime | None = Query(default=None),
+    date_to: DayInclusive = Query(default=None),
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=500, ge=1, le=2000),
     user_id: CurrentUserId = None,  # type: ignore[assignment]
@@ -757,7 +769,7 @@ async def photo_timeline(
     session: SessionDep,
     project_id: uuid.UUID = Query(...),
     date_from: datetime | None = Query(default=None),
-    date_to: datetime | None = Query(default=None),
+    date_to: DayInclusive = Query(default=None),
     user_id: CurrentUserId = None,  # type: ignore[assignment]
     _perm: None = Depends(RequirePermission("daily_diary.read")),
     service: DailyDiaryService = Depends(_get_service),
@@ -769,7 +781,8 @@ async def photo_timeline(
         date_to=date_to,
         limit=10_000,
     )
-    buckets = compute_photo_timeline(project_id, items, date_from, date_to)
+    # The query has applied the range; naive bounds cannot be compared with stored instants again.
+    buckets = compute_photo_timeline(project_id, items, None, None)
     return PhotoTimelineResponse(
         project_id=project_id,
         buckets=[PhotoTimelineBucket(**b) for b in buckets],
