@@ -35,9 +35,7 @@ async def seed(world: World) -> None:
 
     async def remark(project: str, of: str, ordinal: int, **values: Any) -> str:
         fields = {"description": f"Riss {ordinal}", "created_at": at(1), "updated_at": at(1), **values}
-        return await world.add(
-            "oe_site_notices_remark", notice_id=of, project_id=project, ordinal=ordinal, **fields
-        )
+        return await world.add("oe_site_notices_remark", notice_id=of, project_id=project, ordinal=ordinal, **fields)
 
     # Rows of other registers, in a project whose lists those modules do not compare.
     plain = {"description": "?", "ncr_type": "workmanship", "severity": "major"}
@@ -99,7 +97,13 @@ async def seed(world: World) -> None:
         updated_at=at(1),
     )
     for day, status, category, observation, fields in (
-        (1, "open", "defect", "Fuge offen", '{"location": "", "element": "W 3", "norm_ref": "EN 1", "required_action": "x "}'),
+        (
+            1,
+            "open",
+            "defect",
+            "Fuge offen",
+            '{"location": "", "element": "W 3", "norm_ref": "EN 1", "required_action": "x "}',
+        ),
         (2, "open", "defect", " ", "{}"),
         (3, "open", "conformance", "Gut", "{}"),
         (4, "closed", "defect", "Alt", "{}"),
@@ -149,7 +153,13 @@ async def seed(world: World) -> None:
     )
     await notice(shared, 3, "closed", issued_at=at(3), closed_at=at(9, 17), notice_number="DN-002")
     await notice(
-        shared, 4, "closed", issued_at=at(4), closed_at=at(4) + timedelta(hours=30), recipient_name="", escalation_level=2
+        shared,
+        4,
+        "closed",
+        issued_at=at(4),
+        closed_at=at(4) + timedelta(hours=30),
+        recipient_name="",
+        escalation_level=2,
     )
     await notice(shared, 5, "withdrawn", kind="stop_work_order", recipient_name="Ärger & Co")
     hidden = await notice(foreign, 6, "issued")

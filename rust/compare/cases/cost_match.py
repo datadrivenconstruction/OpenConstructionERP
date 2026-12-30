@@ -128,7 +128,9 @@ async def seed(world: World) -> None:
             note="passt „so“" if seq == 2 else None,
             **at(seq),
         )
-    await line("shared", main, 3, "needs_review", reason_codes='["weak_overlap", "unit_unknown"]', factors='{"a": true}')
+    await line(
+        "shared", main, 3, "needs_review", reason_codes='["weak_overlap", "unit_unknown"]', factors='{"a": true}'
+    )
     empty = await line("shared", main, 2, "unmatched", hint_code="no_candidates")
     await line("shared", main, 4, "exact", "confirmed", reason_codes='["exact_match"]')
     await line("shared", main, 5, "unmatched", "rejected", hint_code="empty_query")
@@ -161,7 +163,9 @@ CASES = [
     Case(
         "runs",
         ROOT + "runs/" + P,
-        check=lambda body: [row["counts"]["total"] for row in body] == [0, 5] and body[1]["counts"]["queue_length"] == 2,
+        check=lambda body: (
+            [row["counts"]["total"] for row in body] == [0, 5] and body[1]["counts"]["queue_length"] == 2
+        ),
     ),
     Case("closed runs", ROOT + "runs/" + P + "&status=closed", check=lambda body: len(body) == 1),
     Case("runs of any status", ROOT + "runs/" + P + "&status=&limit=1&offset=1", check=lambda body: len(body) == 1),
@@ -172,7 +176,9 @@ CASES = [
     Case("no run", ROOT + "runs/" + NOBODY, expect=404, by="python"),
     Case("lines", RESULTS, check=lambda body: [row["line_no"] for row in body["items"]] == [1, 2, 3, 4, 5]),
     Case("a page of lines", RESULTS + "?offset=1&limit=2", check=lambda body: body["total"] == 5),
-    Case("lines in German", RESULTS + "?locale=DE_at", check=lambda body: "Einheiten" in body["items"][0]["explanation"]),
+    Case(
+        "lines in German", RESULTS + "?locale=DE_at", check=lambda body: "Einheiten" in body["items"][0]["explanation"]
+    ),
     Case("lines in simplified Chinese", RESULTS + "?locale=zh-Hans-TW"),
     Case("lines in traditional Chinese", RESULTS + "?locale=zh-TW"),
     Case("lines in no language", RESULTS + "?locale="),

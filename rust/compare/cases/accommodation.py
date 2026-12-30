@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = [
     "oe_accommodation_charge",
@@ -23,7 +23,7 @@ BASE = {
     ROOT + "bookings/{booking_id}/charges": ROOT + "bookings/{house_stay}/charges",
 }
 # Rows of a project of ann, which nobody else but an administrator may read.
-OWNED = list(BASE)
+READERS = dict.fromkeys(BASE, Reader(("ann",), refused=404, by="rust"))
 LARGE = [ROOT, ROOT + "{house}", ROOT + "{house}/bookings?limit=200", ROOT + "bookings/{house_stay}"]
 
 
@@ -66,7 +66,9 @@ async def seed(world: World) -> None:
     theirs = await house(shared, 4)
     await house(own, 5)
 
-    first = await room(main, "B-2", capacity=4, base_rate=Decimal("35.5"), base_rate_currency="EUR", bim_element_id="x7")
+    first = await room(
+        main, "B-2", capacity=4, base_rate=Decimal("35.5"), base_rate_currency="EUR", bim_element_id="x7"
+    )
     second = await room(main, "A-10", status="occupied", metadata='{"wifi": true}')
     await room(main, "Ä 1", status="maintenance")
     closed = await room(gone, "C-1")

@@ -95,7 +95,9 @@ async def targets(world: World) -> dict[str, list[str]]:
     """Lines of an open and a locked bill, items of a draft and a sent requisition, all in a unit each."""
     mine = world.projects["mine"]
     found: dict[str, list[str]] = {"open": [], "locked": [], "draft": [], "sent": []}
-    for day, (name, unit) in enumerate((("open", "m"), ("open", "St."), ("locked", "ft"), ("open", "t"), ("open", "h"))):
+    for day, (name, unit) in enumerate(
+        (("open", "m"), ("open", "St."), ("locked", "ft"), ("open", "t"), ("open", "h"))
+    ):
         boq = await world.add(
             "oe_boq_boq",
             project_id=mine,
