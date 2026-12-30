@@ -1094,6 +1094,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-commitment_release"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-construction_control"
 version = "0.1.0"
 dependencies = [
@@ -1166,6 +1176,16 @@ dependencies = [
  "serde",
  "sqlx",
  "time",
+]
+
+[[package]]
+name = "oe-mod-engineering_brief"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
 ]
 
 [[package]]
@@ -1593,6 +1613,7 @@ dependencies = [
  "oe-mod-cde",
  "oe-mod-changeorders",
  "oe-mod-clash",
+ "oe-mod-commitment_release",
  "oe-mod-construction_control",
  "oe-mod-contracts",
  "oe-mod-correspondence",
@@ -1600,6 +1621,7 @@ dependencies = [
  "oe-mod-crm",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
+ "oe-mod-engineering_brief",
  "oe-mod-equipment",
  "oe-mod-field_time",
  "oe-mod-fieldreports",
