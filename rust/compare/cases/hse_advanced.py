@@ -14,7 +14,9 @@ AUDIT, CAPA, JSA, PTW = (f"oe_hse_advanced_{name}" for name in ("audit", "capa",
 TALK, CERT, PPE = (f"oe_hse_advanced_{name}" for name in ("toolbox_talk", "certification", "ppe_issue"))
 FINDING, INVESTIGATION = "oe_hse_advanced_audit_finding", "oe_hse_advanced_incident_investigation"
 INCIDENT = "oe_safety_incident"
-TABLES = [FINDING, INVESTIGATION, *ROWS, INCIDENT]
+ATTENDANCE = "oe_hse_advanced_toolbox_attendance"
+TOPIC, TEMPLATE = "oe_hse_advanced_toolbox_topic", "oe_hse_advanced_jsa_template"
+TABLES = [ATTENDANCE, FINDING, INVESTIGATION, *ROWS, INCIDENT]
 
 # A column the generator fills with an object holds a list in the application.
 for at, row in enumerate(ROWS[CAPA]):
@@ -122,6 +124,105 @@ async def seed(world: World) -> None:
             status=status,
         )
         world.objects[f"incident{at}"] = incident
+    await to_write(world)
+
+
+WRITE_ID = "7c5e0000-0000-4000-8002-0000000000{:02d}"
+A_TOPIC, A_TEMPLATE, A_PPE, A_CERT = (WRITE_ID.format(at) for at in range(1, 5))
+PROJECTS = ("own", "shared", "company", "foreign", "archived")
+
+
+async def to_write(world: World) -> None:
+    """One record of each kind to change, in every project where the kind has one."""
+    then = datetime(2026, 2, 3, 4, 5, 6, tzinfo=UTC)
+    stamps = {"created_at": then, "updated_at": then}
+    for number, project in enumerate(PROJECTS):
+        of = {"project_id": world.projects[project], **stamps}
+        world.objects[f"talk_{project}"] = await world.add(
+            TALK,
+            topic_code="T-1",
+            topic_title="Absturz",
+            conducted_at=then,
+            language="de",
+            attendance_count=1,
+            notes="",
+            **of,
+        )
+        for name, status in (("jsa", "approved"), ("draft", "draft")):
+            world.objects[f"{name}_{project}"] = await world.add(
+                JSA,
+                task_description="Schalung",
+                work_date="2026-02-03",
+                status=status,
+                hazards="[]",
+                required_ppe="[]",
+                risk_score=0,
+                **of,
+            )
+        for name, status in (("ptw", "active"), ("asked", "requested"), ("closed", "closed")):
+            world.objects[f"{name}_{project}"] = await world.add(
+                PTW,
+                permit_number=f"W-{number}-{name}",
+                permit_type="hot_work",
+                description="",
+                work_start=then,
+                work_end=then + timedelta(days=1),
+                status=status,
+                conditions="",
+                closure_checklist_passed=False,
+                closure_notes="",
+                prereq_jsa_approved=False,
+                prereq_supervisor_present=False,
+                prereq_fire_watch_assigned=False,
+                prereq_extinguisher_present=False,
+                prereq_atmospheric_test_passed=False,
+                **of,
+            )
+    await world.add(
+        ATTENDANCE,
+        toolbox_talk_id=world.objects["talk_shared"],
+        attendee_name="Jörg",
+        attendee_role="worker",
+        attendance_status="present",
+        **stamps,
+    )
+    await world.add(
+        TOPIC,
+        id=A_TOPIC,
+        code="W-TOPIC",
+        title="Leitern",
+        content="",
+        category="general",
+        language="de",
+        duration_minutes=10,
+        version="1.0",
+        is_active=True,
+        **stamps,
+    )
+    await world.add(
+        TEMPLATE,
+        id=A_TEMPLATE,
+        trade="writing",
+        name="Dach",
+        task_description="Dach decken",
+        hazards_json='[{"step": "1"}]',
+        required_ppe_json='["Helm"]',
+        region="DE",
+        is_active=True,
+        version=2,
+        **stamps,
+    )
+    await world.add(PPE, id=A_PPE, ppe_type="helmet", issued_at=then, status="issued", size="M", **stamps)
+    await world.add(
+        "oe_hse_advanced_certification",
+        id=A_CERT,
+        cert_type="first_aid",
+        issue_date=then.date(),
+        valid_until=(then + timedelta(days=365)).date(),
+        status="valid",
+        owner_name="J. Doe",
+        **stamps,
+    )
 
 
 # The cases for roles need an investigation of a project that everybody here may open.
@@ -214,6 +315,275 @@ CASES = [
     Case("safety figures of a shared project", DASHBOARD + "{shared}"),
     Case("safety figures of an empty project", DASHBOARD + "{company}", who="lead"),
 ]
+
+
+TOPICS, TEMPLATES, ANALYSES = ROOT + "toolbox-topics/", ROOT + "jsa-templates/", ROOT + "jsa/"
+ISSUES, CERTIFICATES = ROOT + "ppe-issues/", ROOT + "certifications/"
+TALK_OF, PERMIT_OF = ROOT + "toolbox-talks/{talk_shared}", ROOT + "permits/{ptw_shared}"
+PREREQUISITES = ROOT + "permits/{asked_shared}/prerequisites"
+
+RECORDS = {
+    ROOT + "toolbox-talks/{item_id}": "talk",
+    ROOT + "jsa/{item_id}/activate": "jsa",
+    ROOT + "jsa/{item_id}/archive": "jsa",
+    ROOT + "permits/{item_id}/suspend": "ptw",
+    ROOT + "permits/{item_id}/cancel": "ptw",
+    "PATCH " + ROOT + "permits/{item_id}/prerequisites": "asked",
+}
+NEW_TOPIC = {"code": "W-NEW", "title": "Gerüst"}
+NEW_TEMPLATE = {"trade": "writing", "name": "Wand", "task_description": "Mauern"}
+NEW_ANALYSIS = {
+    "project_id": "{project_id}",
+    "task_description": "Aushub",
+    "work_date": "2026-03-04",
+    "hazards": [{"step": "1", "hazard": "Einsturz", "severity": 4, "likelihood": 3}],
+}
+BODY = {
+    "POST " + TOPICS: NEW_TOPIC,
+    "PATCH " + ROOT + "toolbox-topics/{item_id}": {"title": "Leitern und Tritte"},
+    "POST " + TEMPLATES: NEW_TEMPLATE,
+    "PATCH " + ROOT + "jsa-templates/{tpl_id}": {"name": "Dachstuhl"},
+    "PATCH " + ROOT + "ppe-issues/{item_id}": {"size": "L"},
+    "PATCH " + ROOT + "certifications/{item_id}": {"status": "revoked"},
+    "PATCH " + ROOT + "toolbox-talks/{item_id}": {"notes": "Regen"},
+    "POST " + ANALYSES: NEW_ANALYSIS,
+    "PATCH " + ROOT + "permits/{item_id}/prerequisites": {"prereq_supervisor_present": True},
+}
+
+
+def made(table: str, count: int = 1) -> dict[str, int]:
+    return {f"INSERT {table}": count}
+
+
+def changed(table: str, count: int = 1) -> dict[str, int]:
+    return {f"UPDATE {table}": count}
+
+
+def gone(table: str) -> dict[str, int]:
+    return {f"DELETE {table}": 1}
+
+
+def write(method: str, name: str, path: str, expect: int, body: Any = None, **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    how.setdefault("who", "manager")
+    return Case(name, path, method=method, expect=expect, body=body, **how)
+
+
+def topic(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", made(TOPIC) if expect == 201 and how.keys().isdisjoint(("again", "together")) else {})
+    return write("POST", f"a topic, {name}", TOPICS, expect, body, **how)
+
+
+def a_template(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect == 201 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", made(TEMPLATE))
+    return write("POST", f"a template, {name}", TEMPLATES, expect, body, **how)
+
+
+def analysis(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect == 201 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", made(JSA))
+    return write(
+        "POST", f"an analysis, {name}", ANALYSES, expect, {**NEW_ANALYSIS, "project_id": "{shared}", **body}, **how
+    )
+
+
+def edit(name: str, path: str, table: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    if expect == 200 and body and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", changed(table))
+    return write("PATCH", name, path, expect, body, **how)
+
+
+def delete(name: str, path: str, table: str, expect: int = 204, **how: Any) -> Case:
+    if expect == 204 and how.keys().isdisjoint(("together",)):
+        how.setdefault("leaves", gone(table))
+    return write("DELETE", name, path, expect, **how)
+
+
+def step(name: str, path: str, table: str, expect: int = 200, **how: Any) -> Case:
+    if expect == 200 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", changed(table))
+    return write("POST", name, path, expect, **how)
+
+
+def removals(what: str, root: str, row: str, table: str) -> list[Case]:
+    """What every delete of a record without a project is asked."""
+    return [
+        delete(f"{what}", root + row, table),
+        delete(f"{what}, unknown", root + UNKNOWN, table, 404),
+        delete(f"{what}, twice", root + row, table, again=404),
+        delete(f"{what}, at once", root + row, table, 0, together=4, statuses=(204, 404), leaves=gone(table)),
+    ]
+
+
+TOPIC_AT, TEMPLATE_AT = TOPICS + A_TOPIC, TEMPLATES + A_TEMPLATE
+ISSUE_AT, CERTIFICATE_AT = ISSUES + A_PPE, CERTIFICATES + A_CERT
+CERT_TABLE = "oe_hse_advanced_certification"
+
+WRITES = [
+    topic("the defaults", NEW_TOPIC, check=lambda body: body["duration_minutes"] == 5 and body["is_active"]),
+    topic(
+        "every field",
+        {
+            "code": " W-2 ",
+            "title": "Высота",
+            "content": 'a\n"b"',
+            "category": "regulatory",
+            "language": "ru",
+            "duration_minutes": 240,
+            "version": "2",
+            "is_active": False,
+        },
+    ),
+    topic("a code that is taken", {"code": "W-TOPIC", "title": "x"}, 409),
+    topic("a code that is taken, German", {"code": "W-TOPIC", "title": "x"}, 409, headers={"Accept-Language": "de"}),
+    topic("too long a time", {**NEW_TOPIC, "duration_minutes": 241}, 422, by="python"),
+    topic("no such category", {**NEW_TOPIC, "category": "x"}, 422, by="python"),
+    topic("no title", {"code": "W-3"}, 422, by="python"),
+    topic("sent twice", NEW_TOPIC, again=409, leaves=made(TOPIC)),
+    topic("sent at once", NEW_TOPIC, 0, together=4, statuses=(201, 409), leaves=made(TOPIC)),
+    edit("a topic", TOPIC_AT, TOPIC, {"title": "Neu", "duration_minutes": 15, "is_active": False}),
+    edit("a topic with what it has", TOPIC_AT, TOPIC, {"title": "Leitern"}),
+    edit("a topic, nothing", TOPIC_AT, TOPIC, {}, check=lambda body: body["title"] == "Leitern"),
+    edit("a topic, a null", TOPIC_AT, TOPIC, {"title": None}, 0, by="python"),
+    edit("a topic, unknown", TOPICS + UNKNOWN, TOPIC, {"title": "x"}, 404),
+    edit("a topic, at once", TOPIC_AT, TOPIC, {"title": "x"}, together=4),
+    delete("a topic", TOPIC_AT, TOPIC),
+    delete("a topic that is not there", TOPICS + UNKNOWN, TOPIC, leaves={}),
+    delete("a topic, twice", TOPIC_AT, TOPIC, again=204, leaves=gone(TOPIC)),
+    a_template("the defaults", NEW_TEMPLATE, check=lambda body: body["version"] == 1 and body["hazards_json"] == []),
+    a_template(
+        "every field",
+        {
+            **NEW_TEMPLATE,
+            "hazards": [{"z": " ü ", "a": 1.5}, {}],
+            "required_ppe": [" Helm ", ""],
+            "region": " AT ",
+            "is_active": False,
+            "version": 7,
+        },
+    ),
+    a_template("a list that is null", {**NEW_TEMPLATE, "hazards": None}, 0, by="python"),
+    a_template("a hazard that is none", {**NEW_TEMPLATE, "hazards": ["x"]}, 0, by="python"),
+    a_template("version zero", {**NEW_TEMPLATE, "version": 0}, 422, by="python"),
+    a_template("sent twice", NEW_TEMPLATE, again=201, leaves=made(TEMPLATE, 2)),
+    a_template("sent at once", NEW_TEMPLATE, together=4, leaves=made(TEMPLATE, 4)),
+    edit("a template", TEMPLATE_AT, TEMPLATE, {"hazards": [{"step": "2"}], "required_ppe": [], "region": None}),
+    edit(
+        "a template, lists that are null",
+        TEMPLATE_AT,
+        TEMPLATE,
+        {"hazards": None, "required_ppe": None},
+        leaves={},
+        check=lambda body: body["required_ppe_json"] == ["Helm"],
+    ),
+    edit("a template, a null name", TEMPLATE_AT, TEMPLATE, {"name": None}, 0, by="python"),
+    edit("a template, unknown", TEMPLATES + UNKNOWN, TEMPLATE, {"name": "x"}, 404),
+    edit("a template, at once", TEMPLATE_AT, TEMPLATE, {"version": 3}, together=4),
+    *removals("a template", TEMPLATES, A_TEMPLATE, TEMPLATE),
+    edit("an issue", ISSUE_AT, PPE, {"size": " XL ", "brand": "B", "serial": "S-1", "status": "lost"}),
+    edit("an issue, nulls", ISSUE_AT, PPE, {"size": None, "brand": None}),
+    edit("an issue, a null state", ISSUE_AT, PPE, {"status": None}, 0, by="python"),
+    edit("an issue, a date", ISSUE_AT, PPE, {"valid_until": "2027-01-01"}, by="python"),
+    edit("an issue, unknown", ISSUES + UNKNOWN, PPE, {"size": "S"}, 404),
+    edit("an issue, at once", ISSUE_AT, PPE, {"size": "S"}, together=4),
+    step("an issue returned", ISSUE_AT + "/return", PPE, check=lambda body: body["status"] == "returned"),
+    step("an issue returned, unknown", ISSUES + UNKNOWN + "/return", PPE, 404),
+    step("an issue returned twice", ISSUE_AT + "/return", PPE, again=200, leaves=changed(PPE, 2)),
+    step("an issue returned at once", ISSUE_AT + "/return", PPE, together=4),
+    *removals("an issue", ISSUES, A_PPE, PPE),
+    edit(
+        "a certificate",
+        CERTIFICATE_AT,
+        CERT_TABLE,
+        {"owner_name": "A", "owner_company": None, "issued_by": "TÜV", "document_url": "x", "status": "expired"},
+    ),
+    edit("a certificate, a date", CERTIFICATE_AT, CERT_TABLE, {"valid_until": "2027-01-01"}, by="python"),
+    edit("a certificate, a null state", CERTIFICATE_AT, CERT_TABLE, {"status": None}, 0, by="python"),
+    edit("a certificate, unknown", CERTIFICATES + UNKNOWN, CERT_TABLE, {"status": "valid"}, 404),
+    *removals("a certificate", CERTIFICATES, A_CERT, CERT_TABLE),
+    edit("a talk", TALK_OF, TALK, {"topic_title": " Neu ", "notes": "n", "language": "fr"}),
+    edit("a talk, nothing", TALK_OF, TALK, {}),
+    edit("a talk, a null", TALK_OF, TALK, {"notes": None}, 0, by="python"),
+    edit("a talk, unknown", ROOT + "toolbox-talks/" + UNKNOWN, TALK, {"notes": "x"}, 404),
+    edit(
+        "a talk of a foreign project", ROOT + "toolbox-talks/{talk_foreign}", TALK, {"notes": "x"}, 404, who="stranger"
+    ),
+    edit("a talk, at once", TALK_OF, TALK, {"notes": "x"}, together=4),
+    delete("a talk", TALK_OF, TALK, leaves={**gone(TALK), **gone(ATTENDANCE)}),
+    delete("a talk, unknown", ROOT + "toolbox-talks/" + UNKNOWN, TALK, 404),
+    delete("a talk of a foreign project", ROOT + "toolbox-talks/{talk_foreign}", TALK, 404, who="stranger"),
+    delete("a talk, twice", ROOT + "toolbox-talks/{talk_own}", TALK, again=404, who="lead"),
+    analysis("the defaults", {}, check=lambda body: (body["risk_score"], body["status"]) == (12, "draft")),
+    analysis(
+        "every field",
+        {
+            "location": " Achse A ",
+            "prepared_by": None,
+            "status": "active",
+            "required_ppe": [" Helm "],
+            "hazards": [{"step": " 1 ", "hazard": "h", "controls": "c", "other": 1}],
+        },
+    ),
+    analysis("no hazards", {"hazards": []}, check=lambda body: body["risk_score"] == 0),
+    analysis("a severity too large", {"hazards": [{"step": "1", "hazard": "h", "severity": 6}]}, 422, by="python"),
+    analysis("a date that is none", {"work_date": "2026-02-30"}, 0, by="python"),
+    analysis("an unknown preparer", {"prepared_by": UNKNOWN}, 0, by="python"),
+    analysis("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    analysis("an unknown project", {"project_id": UNKNOWN}, 404, by="python"),
+    analysis("sent twice", {}, again=201, leaves=made(JSA, 2)),
+    analysis("sent at once", {}, together=4, leaves=made(JSA, 4)),
+    step("activated", ROOT + "jsa/{jsa_shared}/activate", JSA),
+    step("activated too early", ROOT + "jsa/{draft_shared}/activate", JSA, 409),
+    step(
+        "activated too early, German",
+        ROOT + "jsa/{draft_shared}/activate",
+        JSA,
+        409,
+        headers={"Accept-Language": "de"},
+    ),
+    step("activated, unknown", ANALYSES + UNKNOWN + "/activate", JSA, 404),
+    step("activated, foreign project", ROOT + "jsa/{jsa_foreign}/activate", JSA, 404, who="stranger"),
+    step("activated twice", ROOT + "jsa/{jsa_shared}/activate", JSA, again=409, leaves=changed(JSA)),
+    step(
+        "activated at once",
+        ROOT + "jsa/{jsa_shared}/activate",
+        JSA,
+        0,
+        together=4,
+        statuses=(200, 409),
+        leaves=changed(JSA),
+    ),
+    step("archived", ROOT + "jsa/{draft_shared}/archive", JSA),
+    step("archived, unknown", ANALYSES + UNKNOWN + "/archive", JSA, 404),
+    step("archived, foreign project", ROOT + "jsa/{jsa_foreign}/archive", JSA, 404, who="stranger"),
+    step("archived twice", ROOT + "jsa/{jsa_shared}/archive", JSA, again=409, leaves=changed(JSA)),
+    step("suspended", PERMIT_OF + "/suspend", PTW),
+    step("suspended before work", ROOT + "permits/{asked_shared}/suspend", PTW, 409),
+    step("suspended, unknown", ROOT + "permits/" + UNKNOWN + "/suspend", PTW, 404),
+    step("suspended, foreign project", ROOT + "permits/{ptw_foreign}/suspend", PTW, 404, who="stranger"),
+    step("suspended twice", PERMIT_OF + "/suspend", PTW, again=409, leaves=changed(PTW)),
+    step("cancelled", PERMIT_OF + "/cancel", PTW),
+    step("cancelled after closing", ROOT + "permits/{closed_shared}/cancel", PTW, 409),
+    step("cancelled, unknown", ROOT + "permits/" + UNKNOWN + "/cancel", PTW, 404),
+    step("cancelled, foreign project", ROOT + "permits/{ptw_foreign}/cancel", PTW, 404, who="stranger"),
+    step("cancelled at once", PERMIT_OF + "/cancel", PTW, 0, together=4, statuses=(200, 409), leaves=changed(PTW)),
+    edit("prerequisites", PREREQUISITES, PTW, {"prereq_jsa_approved": True, "prereq_fire_watch_assigned": False}),
+    edit("prerequisites, nothing", PREREQUISITES, PTW, {}),
+    edit("prerequisites, nulls", PREREQUISITES, PTW, {"prereq_jsa_approved": None}, leaves={}),
+    edit("prerequisites of work under way", PERMIT_OF + "/prerequisites", PTW, {"prereq_jsa_approved": True}, 409),
+    edit("prerequisites, unknown", ROOT + "permits/" + UNKNOWN + "/prerequisites", PTW, {}, 404),
+    edit(
+        "prerequisites, foreign project",
+        ROOT + "permits/{asked_foreign}/prerequisites",
+        PTW,
+        {},
+        404,
+        who="stranger",
+    ),
+    edit("prerequisites, at once", PREREQUISITES, PTW, {"prereq_jsa_approved": True}, together=4),
+]
+CASES += WRITES
 
 EMPTY = [
     Case(f"no {what}", f"{ROOT}{what}/?project_id={{shared}}", check=found(0))
