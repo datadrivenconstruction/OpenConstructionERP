@@ -1,5 +1,7 @@
 //! Recorded progress and the plan it is held against.
 
+mod rollup;
+
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Fraction, Id, Record, Stored},
@@ -17,6 +19,25 @@ pub fn module() -> Module {
         .get("list_entries", "/api/v1/progress/entries/", of_project, State::On, list_entries)
         .reading(|ctx| Entries::read(ctx).map(drop))
         .get("get_entry", "/api/v1/progress/entries/{entry_id}", of_record, State::On, get_entry)
+        .get("get_cumulative", "/api/v1/progress/cumulative/", of_project, State::On, rollup::cumulative)
+        .reading(|ctx| ask::id(ctx, "boq_position_id").map(drop))
+        .get(
+            "get_position_summary",
+            "/api/v1/progress/position/{position_id}/summary",
+            of_project,
+            State::On,
+            rollup::position_summary,
+        )
+        .get("get_s_curve", "/api/v1/progress/s-curve/", of_project, State::On, rollup::s_curve)
+        .get(
+            "get_quantity_variance",
+            "/api/v1/progress/quantity-variance/",
+            of_readers,
+            State::On,
+            rollup::quantity_variance,
+        )
+        .get("list_recordable_positions", "/api/v1/progress/positions/", of_readers, State::On, rollup::recordable)
+        .reading(|ctx| rollup::picker(ctx).map(drop))
         .get("list_plan", "/api/v1/progress/plan/", of_project, State::On, list_plan)
         .get("list_zone_plan", "/api/v1/progress/zones/plan", of_readers, State::On, list_zone_plan)
         .reading(|ctx| page(ctx).map(drop))
