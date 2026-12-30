@@ -2201,6 +2201,7 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -2221,6 +2222,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]

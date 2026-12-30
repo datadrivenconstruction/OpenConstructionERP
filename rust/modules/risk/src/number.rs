@@ -51,7 +51,7 @@ impl TryFrom<String> for Probability {
     }
 }
 
-fn rank(severity: &str) -> f64 {
+pub fn rank(severity: &str) -> f64 {
     match severity {
         "very_low" | "negligible" => 1.0,
         "medium" | "moderate" => 3.0,

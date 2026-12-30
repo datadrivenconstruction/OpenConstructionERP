@@ -1,5 +1,6 @@
 //! Risks: the register of a project and one risk.
 
+mod figures;
 mod number;
 
 use http::StatusCode;
@@ -20,6 +21,15 @@ pub fn module() -> Module {
         .get("list", "/api/v1/risk/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/risk/{risk_id}", by_id, State::On, detail)
+        .get("get_matrix", "/api/v1/risk/matrix/", of_project, State::On, figures::matrix)
+        .get("get_summary", "/api/v1/risk/summary/", of_project, State::On, figures::summary)
+        .get(
+            "last_simulation",
+            "/api/v1/risk/projects/{project_id}/simulate/last",
+            of_project,
+            State::On,
+            figures::last_simulation,
+        )
 }
 
 #[derive(Serialize, sqlx::FromRow)]

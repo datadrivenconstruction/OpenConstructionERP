@@ -6,8 +6,10 @@ from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_risk_register"]
+TABLES = ["oe_risk_register", "oe_finance_budget"]
 LIST = "/api/v1/risk/"
+SUMMARY, MATRIX = LIST + "summary/", LIST + "matrix/"
+LAST = LIST + "projects/{}/simulate/last"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8004-00000000000{}"
 FULL, BLANK, FOREIGN, HALF, HUGE = (ID.format(i) for i in range(5))
@@ -113,6 +115,58 @@ async def seed(world: World) -> None:
     ):
         await risk(at, "company", probability=probability, impact_severity=severity)
 
+    # Behind the figures: several currencies, drawn and occurred risks, numbers in odd forms.
+    drawn = [UNKNOWN[:-2] + f"a{i}" for i in range(4)]
+    for at, values in enumerate(
+        [
+            {"id": drawn[0], "probability": "0.35", "impact_cost": "1000.555", "status": "monitoring"},
+            {"id": drawn[1], "probability": "0.9", "impact_cost": "99", "status": "occurred"},
+            {"id": drawn[2], "probability": "0.2", "impact_cost": "12.345", "status": " Occurred "},
+            {"probability": "0.6", "impact_cost": "333333", "currency": "JPY", "impact_severity": "major"},
+            {"probability": "0.8", "impact_cost": "2.00005", "currency": "KWD", "impact_severity": "critical"},
+            {"probability": "2", "impact_cost": "10", "currency": "", "risk_tier": "high"},
+            {"probability": "-1", "impact_cost": "10", "impact_severity": "very_low", "status": "closed"},
+            {"probability": "?", "impact_cost": "many", "impact_severity": "", "mitigation_strategy": " "},
+            {"probability": "", "impact_cost": "", "impact_severity": "minor", "mitigation_strategy": "a"},
+            {"probability": "0.4", "impact_cost": "12345678901234567890", "impact_severity": "moderate"},
+            {"probability": "0.125", "impact_cost": "5", "impact_severity": "very_low", "status": "mitigated"},
+        ],
+        20,
+    ):
+        await risk(at, "mine", **values)
+    budget = {"project_id": world.projects["mine"], "original_budget": 0, "revised_budget": 5, "currency_code": "EUR"}
+    budget |= {"committed": 0, "actual": 0, "forecast_final": 0}
+    drawdowns = {f"contingency_drawdown:risk:{drawn[0]}": {"amount": "50.00"}, "note": 1}
+    await world.add(TABLES[1], **budget, wbs_id="a", category="Contingency", metadata=json.dumps(drawdowns))
+    drawdowns = {f"contingency_drawdown:risk:{drawn[1]}": {"amount": "0"}}
+    await world.add(TABLES[1], **budget, wbs_id="b", category="contingency", metadata=json.dumps(drawdowns))
+    drawdowns = {f"contingency_drawdown:risk:{drawn[2]}": {"amount": "5"}}
+    await world.add(TABLES[1], **budget, wbs_id="c", category="works", metadata=json.dumps(drawdowns))
+
+    entry = {"lower": 0.0, "upper": 10.5, "count": 3}
+    bar = {"risk_id": FULL, "code": "R-001", "contribution": 12.25}
+    simulated = {
+        "iterations": 1000,
+        "risk_count": 2,
+        "mode": "both",
+        "p50_cost": 1250.5,
+        "p80_cost": 2000,
+        "p90_cost": 2500.0,
+        "p95_cost": None,
+        "p50_schedule_days": 4,
+        "histogram_bins": [entry, entry],
+        "tornado": [bar],
+        "currency": "EUR",
+        "range_low_pct": 5,
+        "confidence": 90,
+        "later": 1,
+    }
+    await risk(1, "archived", last_simulation="null")
+    await risk(2, "archived", last_simulation=json.dumps({"iterations": 0}))
+    await risk(3, "archived", last_simulation=json.dumps(simulated))
+    await risk(4, "archived", last_simulation=json.dumps({"iterations": 5}))
+    await risk(5, "foreign", last_simulation=json.dumps({"iterations": 5, "risk_count": 0, "mode": "cost"}))
+
 
 def titles(*wanted: str):  # noqa: ANN201
     return lambda body: [item["title"] for item in body["items"]] == list(wanted) and body["total"] == len(wanted)
@@ -128,7 +182,12 @@ def full(body: dict[str, Any]) -> bool:
 
 NAME = "Grundwasser \u2013 Baugrube"
 SHARED = LIST + "?project_id={shared}"
-EMPTY = [Case("no risks", SHARED, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50})]
+EMPTY = [
+    Case("no risks", SHARED, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50}),
+    Case("no figures", SUMMARY + "?project_id={shared}", check=lambda body: body["total"] == 0),
+    Case("no cells", MATRIX + "?project_id={shared}", check=lambda body: len(body["cells"]) == 25),
+    Case("no simulation", LAST.format("{shared}"), check=lambda body: body is None),
+]
 CASES = [
     Case("newest first", SHARED, check=first("risk 2")),
     Case("a page", SHARED + "&limit=3&offset=2", check=lambda body: len(body["items"]) == 3 and body["offset"] == 2),
@@ -187,5 +246,24 @@ CASES = [
         who="lead",
         by="python",
         before=add_late(HUGE, impact_cost="1234567890123456.78"),
+    ),
+    Case(
+        "figures",
+        SUMMARY + "?project_id={mine}",
+        check=lambda body: body["exposure_by_currency"]["EUR"] == 111.97 and body["total_exposure"] == "0",
+    ),
+    Case("figures of one currency", SUMMARY + "?project_id={company}", who="lead"),
+    Case("figures of many", SUMMARY + "?project_id={shared}", check=lambda body: len(body["top_risks"]) == 5),
+    Case("matrix", MATRIX + "?project_id={mine}", check=lambda body: sum(c["count"] for c in body["cells"]) == 10),
+    Case("matrix of many", MATRIX + "?project_id={shared}"),
+    Case("last simulation", LAST.format("{archived}"), who="lead", check=lambda body: body["p50_cost"] == "1250.5"),
+    Case("a short simulation", LAST.format("{foreign}"), who="ben", check=lambda body: body["confidence"] == 80),
+    Case("never simulated", LAST.format("{shared}"), check=lambda body: body is None),
+    Case(
+        "a chance with an exponent",
+        SUMMARY + "?project_id={own}",
+        who="lead",
+        by="python",
+        before=add_late(UNKNOWN[:-2] + "b1", probability="1e-1"),
     ),
 ]
