@@ -1,5 +1,7 @@
 //! Review cycles of an authority and their remarks. Days left are counted on UTC dates.
 
+mod meta;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -14,6 +16,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let by_id = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the cycle" };
     Module::new("review_authority")
+        .get("get_meta", "/api/v1/review-authority/meta", Access::Permission(READ), State::On, meta::get_meta)
         .get("list_cycles", "/api/v1/review-authority/cycles/", of_project, State::On, cycles)
         .get("get_cycle", "/api/v1/review-authority/cycles/{cycle_id}/", by_id, State::On, cycle)
         .get("list_remarks", "/api/v1/review-authority/cycles/{cycle_id}/remarks/", by_id, State::On, remarks)

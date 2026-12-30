@@ -72,6 +72,20 @@ def size(wanted: int):  # noqa: ANN201
 EMPTY = []
 
 CASES = [
+    Case("the vocabularies", "/api/v1/review-authority/meta"),
+    Case("the vocabularies, German", "/api/v1/review-authority/meta", headers={"Accept-Language": "de-AT,en;q=0.5"}),
+    Case(
+        "the vocabularies, Russian by the query",
+        "/api/v1/review-authority/meta?locale=ru_RU",
+        headers={"Accept-Language": "es"},
+    ),
+    Case(
+        "the vocabularies, a language without labels",
+        "/api/v1/review-authority/meta",
+        headers={"Accept-Language": "fr"},
+    ),
+    Case("the vocabularies, a role without the permission", "/api/v1/review-authority/meta", who="nobody", expect=403),
+    Case("the vocabularies, no sign-in", "/api/v1/review-authority/meta", who=None, expect=401),
     Case("cycles, newest first", SHARED, check=lambda body: body[0]["overdue"] and body[1]["days_remaining"] == 10),
     Case("cycles in a state", SHARED + "&status=submitted", check=size(2)),
     Case("cycles of an empty state", SHARED + "&status=", check=size(0)),

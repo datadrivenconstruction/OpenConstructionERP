@@ -166,6 +166,24 @@ def found(count: int):  # noqa: ANN201
 
 
 CASES = [
+    Case("the escalation matrix", "/api/v1/hse-advanced/incident-escalation-matrix"),
+    Case("the escalation matrix of osha", "/api/v1/hse-advanced/incident-escalation-matrix?regime=osha"),
+    Case("the escalation matrix of hse_uk", "/api/v1/hse-advanced/incident-escalation-matrix?regime=hse_uk"),
+    Case("the escalation matrix of dguv", "/api/v1/hse-advanced/incident-escalation-matrix?regime=dguv"),
+    Case("the escalation matrix of iso45001", "/api/v1/hse-advanced/incident-escalation-matrix?regime=iso45001"),
+    Case(
+        "the escalation matrix, no such regime",
+        "/api/v1/hse-advanced/incident-escalation-matrix?regime=x",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "the escalation matrix, a role without the permission",
+        "/api/v1/hse-advanced/incident-escalation-matrix",
+        who="nobody",
+        expect=403,
+    ),
+    Case("the escalation matrix, no sign-in", "/api/v1/hse-advanced/incident-escalation-matrix", who=None, expect=401),
     *LISTED,
     *records("audits/", AUDIT),
     *records("audits/", AUDIT, "/findings"),

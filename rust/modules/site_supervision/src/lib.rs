@@ -1,5 +1,7 @@
 //! Design-side site supervision: visits, their entries, and what the two add up to.
 
+mod meta;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects,
     stored::{Record, failed},
@@ -20,6 +22,7 @@ pub fn module() -> Module {
         || Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the record" };
     let of_project = || Access::Project { permission: Some(READ), rule: Rule::Shared };
     generated::declare(Module::new("site_supervision"))
+        .get("get_meta", "/api/v1/site-supervision/meta", Access::Permission(READ), State::On, meta::get_meta)
         .get("export_visit", "/api/v1/site-supervision/visits/{visit_id}/export", of_record(), State::On, export_visit)
         .get("plan_vs_fact", "/api/v1/site-supervision/plan-vs-fact", of_project(), State::On, plan_vs_fact)
         .get("hidden_works", "/api/v1/site-supervision/hidden-works", of_project(), State::On, hidden_works)

@@ -8,6 +8,7 @@ use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 use time::OffsetDateTime;
 
+mod escalation;
 mod generated;
 
 use generated::*;
@@ -20,47 +21,48 @@ pub fn module() -> Module {
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let root = generated::declare(Module::new("hse_advanced"));
-    root.get("get_jsa", "/api/v1/hse-advanced/jsa/{item_id}", of_record, State::On, get_jsa)
-        .get("get_permit", "/api/v1/hse-advanced/permits/{item_id}", of_record, State::On, get_permit)
-        .get(
-            "permit_prereq_status",
-            "/api/v1/hse-advanced/permits/{item_id}/prerequisites",
-            of_record,
-            State::On,
-            permit_prereq_status,
-        )
-        .get("get_toolbox_talk", "/api/v1/hse-advanced/toolbox-talks/{item_id}", of_record, State::On, get_toolbox_talk)
-        .get("get_audit", "/api/v1/hse-advanced/audits/{item_id}", of_record, State::On, get_audit)
-        .get("list_findings", "/api/v1/hse-advanced/audits/{item_id}/findings", of_record, State::On, list_findings)
-        .get("get_capa", "/api/v1/hse-advanced/capas/{item_id}", of_record, State::On, get_capa)
-        .get(
-            "get_investigation",
-            "/api/v1/hse-advanced/investigations/{item_id}",
-            of_record,
-            State::On,
-            get_investigation,
-        )
-        .get(
-            "list_investigations",
-            "/api/v1/hse-advanced/investigations/",
-            Access::NoProject { permission: Some(READ), reason: "the handler checks the project named by the query" },
-            State::On,
-            list_investigations,
-        )
-        .get(
-            "permit_dashboard",
-            "/api/v1/hse-advanced/permits/dashboard/{project_id}",
-            of_project,
-            State::On,
-            permit_dashboard,
-        )
-        .get(
-            "project_dashboard",
-            "/api/v1/hse-advanced/dashboard/project/{project_id}",
-            of_project,
-            State::On,
-            project_dashboard,
-        )
+    root.get(
+        "escalation_matrix",
+        "/api/v1/hse-advanced/incident-escalation-matrix",
+        Access::Permission(READ),
+        State::On,
+        escalation::matrix,
+    )
+    .get("get_jsa", "/api/v1/hse-advanced/jsa/{item_id}", of_record, State::On, get_jsa)
+    .get("get_permit", "/api/v1/hse-advanced/permits/{item_id}", of_record, State::On, get_permit)
+    .get(
+        "permit_prereq_status",
+        "/api/v1/hse-advanced/permits/{item_id}/prerequisites",
+        of_record,
+        State::On,
+        permit_prereq_status,
+    )
+    .get("get_toolbox_talk", "/api/v1/hse-advanced/toolbox-talks/{item_id}", of_record, State::On, get_toolbox_talk)
+    .get("get_audit", "/api/v1/hse-advanced/audits/{item_id}", of_record, State::On, get_audit)
+    .get("list_findings", "/api/v1/hse-advanced/audits/{item_id}/findings", of_record, State::On, list_findings)
+    .get("get_capa", "/api/v1/hse-advanced/capas/{item_id}", of_record, State::On, get_capa)
+    .get("get_investigation", "/api/v1/hse-advanced/investigations/{item_id}", of_record, State::On, get_investigation)
+    .get(
+        "list_investigations",
+        "/api/v1/hse-advanced/investigations/",
+        Access::NoProject { permission: Some(READ), reason: "the handler checks the project named by the query" },
+        State::On,
+        list_investigations,
+    )
+    .get(
+        "permit_dashboard",
+        "/api/v1/hse-advanced/permits/dashboard/{project_id}",
+        of_project,
+        State::On,
+        permit_dashboard,
+    )
+    .get(
+        "project_dashboard",
+        "/api/v1/hse-advanced/dashboard/project/{project_id}",
+        of_project,
+        State::On,
+        project_dashboard,
+    )
 }
 
 /// One row of a statement whose first parameter is an id. A missing one is Python's to word.

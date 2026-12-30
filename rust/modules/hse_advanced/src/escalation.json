@@ -1,0 +1,155 @@
+{
+ "osha": [
+  {
+   "severity": "fatality",
+   "notify_roles": [
+    "hse_manager",
+    "site_director",
+    "osha"
+   ],
+   "notify_within_hours": 8,
+   "regulation_ref": "29 CFR 1904.39(a)(1)"
+  },
+  {
+   "severity": "hospitalization",
+   "notify_roles": [
+    "hse_manager",
+    "site_director",
+    "osha"
+   ],
+   "notify_within_hours": 24,
+   "regulation_ref": "29 CFR 1904.39(a)(2)"
+  },
+  {
+   "severity": "amputation_eye_loss",
+   "notify_roles": [
+    "hse_manager",
+    "site_director",
+    "osha"
+   ],
+   "notify_within_hours": 24,
+   "regulation_ref": "29 CFR 1904.39(a)(2)"
+  },
+  {
+   "severity": "lost_time",
+   "notify_roles": [
+    "hse_manager",
+    "supervisor"
+   ],
+   "notify_within_hours": 24,
+   "regulation_ref": "29 CFR 1904 records"
+  },
+  {
+   "severity": "near_miss",
+   "notify_roles": [
+    "hse_manager"
+   ],
+   "notify_within_hours": 72,
+   "regulation_ref": "ANSI Z10"
+  }
+ ],
+ "hse_uk": [
+  {
+   "severity": "fatality",
+   "notify_roles": [
+    "hse_manager",
+    "site_director",
+    "hse_executive"
+   ],
+   "notify_within_hours": 0,
+   "regulation_ref": "RIDDOR 2013 reg.4"
+  },
+  {
+   "severity": "specified_injury",
+   "notify_roles": [
+    "hse_manager",
+    "hse_executive"
+   ],
+   "notify_within_hours": 0,
+   "regulation_ref": "RIDDOR 2013 reg.4(2)"
+  },
+  {
+   "severity": "over_7_day_injury",
+   "notify_roles": [
+    "hse_manager",
+    "hse_executive"
+   ],
+   "notify_within_hours": 360,
+   "regulation_ref": "RIDDOR 2013 reg.4(3)"
+  },
+  {
+   "severity": "near_miss",
+   "notify_roles": [
+    "hse_manager"
+   ],
+   "notify_within_hours": 72,
+   "regulation_ref": "HSG65"
+  }
+ ],
+ "dguv": [
+  {
+   "severity": "fatality",
+   "notify_roles": [
+    "hse_manager",
+    "site_director",
+    "berufsgenossenschaft"
+   ],
+   "notify_within_hours": 24,
+   "regulation_ref": "DGUV V1 §24"
+  },
+  {
+   "severity": "reportable_injury",
+   "notify_roles": [
+    "hse_manager",
+    "berufsgenossenschaft"
+   ],
+   "notify_within_hours": 72,
+   "regulation_ref": "SGB VII §193"
+  },
+  {
+   "severity": "near_miss",
+   "notify_roles": [
+    "hse_manager"
+   ],
+   "notify_within_hours": 168,
+   "regulation_ref": "DGUV V2"
+  }
+ ],
+ "iso45001": [
+  {
+   "severity": "fatality",
+   "notify_roles": [
+    "hse_manager",
+    "site_director",
+    "ceo"
+   ],
+   "notify_within_hours": 8,
+   "regulation_ref": "ISO 45001:2018 §10.2"
+  },
+  {
+   "severity": "major_injury",
+   "notify_roles": [
+    "hse_manager",
+    "site_director"
+   ],
+   "notify_within_hours": 24,
+   "regulation_ref": "ISO 45001:2018 §10.2"
+  },
+  {
+   "severity": "minor_injury",
+   "notify_roles": [
+    "hse_manager"
+   ],
+   "notify_within_hours": 48,
+   "regulation_ref": "ISO 45001:2018 §10.2"
+  },
+  {
+   "severity": "near_miss",
+   "notify_roles": [
+    "hse_manager"
+   ],
+   "notify_within_hours": 72,
+   "regulation_ref": "ISO 45001:2018 §10.2"
+  }
+ ]
+}
