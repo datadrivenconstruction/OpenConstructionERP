@@ -4,7 +4,6 @@
 
 mod reports;
 mod write;
-mod write_more;
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment,
@@ -28,6 +27,8 @@ macro_rules! items {
         )
     };
 }
+
+mod write_more;
 
 #[must_use]
 pub fn module() -> Module {

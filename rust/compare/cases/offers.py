@@ -31,7 +31,8 @@ async def positions(world: World) -> None:
             "oe_boq_position", id=row, boq_id=bill, ordinal=row[-2:], description="Beton", unit="m3", metadata=meta
         )
     templates = json.dumps([{"name": "Drei Raten Ü", "currency": "", "rows": []}])
-    await world.fill("oe_offers_settings", key="default", schedule_templates=templates)
+    row = {"key": "default", "schedule_templates": templates, "default_schedule": "Drei Raten Ü"}
+    await world.fill("oe_offers_settings", number_pattern="A-{seq:3}", markup_presentation="spread", **row)
 
 
 async def seed(world: World) -> None:
@@ -244,4 +245,32 @@ CASES += [
     pick("a schedule nobody has", {"project_id": "{mine}", "name": "x"}, {}, expect=422, by="python"),
     pick("a schedule for a project of others", {"project_id": "{foreign}"}, {}, who="stranger", expect=404),
     pick("a schedule without a project", {}, {}, expect=422, by="python"),
+]
+
+# Writes: the company's defaults.
+
+SETTINGS = ROOT + "settings"
+BODY |= {"PATCH /api/v1/offers/settings": {"validity_days": 30}}
+SAVED = {"UPDATE oe_offers_settings": 1}
+
+
+def setting(name: str, body: dict[str, Any], leaves: dict | None = None, **how: Any) -> Case:
+    how = {"expect": 200, **how}
+    return Case(name, SETTINGS, method="PATCH", body=body, leaves=SAVED if leaves is None else leaves, **how)
+
+
+CASES += [
+    setting("the days an offer is good for", {"validity_days": 30, "payment_days": 0}),
+    setting("the days taken away again", {"validity_days": None}, leaves={}),
+    setting("the numbering of offers", {"number_pattern": "A-{seq:4}"}, check=lambda b: b["next_number"] != ""),
+    setting("a pattern of its own year", {"number_pattern": "OF-{YYYY}-{seq}"}),
+    setting("how the markups show", {"markup_presentation": "lines"}),
+    setting("no default schedule", {"default_schedule": ""}),
+    setting("nothing to change", {}, leaves={}),
+    setting("settings changed twice", {"payment_days": 14}, again=200),
+    setting("settings changed at once", {"payment_days": 21}, together=2),
+    setting("a pattern without a sequence", {"number_pattern": "A-1"}, {}, expect=422, by="python"),
+    setting("a schedule nobody has", {"default_schedule": "x"}, {}, expect=422, by="python"),
+    setting("too many days", {"payment_days": 366}, {}, expect=422, by="python"),
+    setting("settings by a viewer", {"payment_days": 1}, {}, who="viewer", expect=403),
 ]
