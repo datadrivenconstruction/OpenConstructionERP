@@ -233,7 +233,11 @@ class CertificationRepository:
         return await self.session.get(Certification, cert_id)
 
     async def list_for_resource(self, resource_id: uuid.UUID) -> list[Certification]:
-        stmt = select(Certification).where(Certification.resource_id == resource_id)
+        stmt = (
+            select(Certification)
+            .where(Certification.resource_id == resource_id)
+            .order_by(Certification.created_at, Certification.id)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
@@ -399,7 +403,7 @@ class AssignmentRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(Assignment.start_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(Assignment.start_at.desc(), Assignment.id).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -442,7 +446,7 @@ class AssignmentRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(Assignment.start_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(Assignment.start_at.desc(), Assignment.id).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -653,7 +657,7 @@ class ResourceRequestRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(ResourceRequest.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(ResourceRequest.created_at.desc(), ResourceRequest.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -696,11 +700,15 @@ class ResourceLinkRepository:
         return await self.session.get(ResourceLink, link_id)
 
     async def list_for_resource(self, resource_id: uuid.UUID) -> list[ResourceLink]:
-        stmt = select(ResourceLink).where(
-            or_(
-                ResourceLink.primary_resource_id == resource_id,
-                ResourceLink.secondary_resource_id == resource_id,
+        stmt = (
+            select(ResourceLink)
+            .where(
+                or_(
+                    ResourceLink.primary_resource_id == resource_id,
+                    ResourceLink.secondary_resource_id == resource_id,
+                )
             )
+            .order_by(ResourceLink.created_at, ResourceLink.id)
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
