@@ -81,6 +81,7 @@ on:
       - "backend/app/modules/documents/folder_permissions_service.py"
       - "backend/app/modules/engineering_brief/**"
       - "backend/app/modules/equipment/**"
+      - "backend/app/modules/erp_chat/**"
       - "backend/app/modules/estimate_archive/**"
       - "backend/app/modules/field_time/**"
       - "backend/app/modules/fieldreports/**"

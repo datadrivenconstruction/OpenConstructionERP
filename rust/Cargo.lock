@@ -1251,6 +1251,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-erp_chat"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-estimate_archive"
 version = "0.1.0"
 dependencies = [
@@ -1876,6 +1886,7 @@ dependencies = [
  "oe-mod-dispatch",
  "oe-mod-engineering_brief",
  "oe-mod-equipment",
+ "oe-mod-erp_chat",
  "oe-mod-estimate_archive",
  "oe-mod-field_time",
  "oe-mod-fieldreports",
