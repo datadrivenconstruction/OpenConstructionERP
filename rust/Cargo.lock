@@ -1796,6 +1796,7 @@ dependencies = [
 name = "oe-mod-fx"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2424,10 +2425,12 @@ dependencies = [
 name = "oe-mod-property_dev"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "rust_decimal",
  "serde",
  "serde_json",
+ "sha2",
  "sqlx",
  "time",
 ]

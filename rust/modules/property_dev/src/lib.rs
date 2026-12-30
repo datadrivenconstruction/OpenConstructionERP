@@ -27,6 +27,8 @@ macro_rules! mine {
     };
 }
 
+mod boards;
+mod journey;
 mod money;
 mod pricing;
 mod records;
@@ -204,5 +206,6 @@ fn text<'a>(ctx: &'a Ctx, name: &str) -> Result<Option<&'a str>, Stop> {
 #[must_use]
 pub fn module() -> Module {
     let module = Module::new("property_dev");
-    screens::declare(pricing::declare(money::declare(registers::declare(module))))
+    let module = screens::declare(pricing::declare(money::declare(registers::declare(module))));
+    boards::declare(journey::declare(module))
 }

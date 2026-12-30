@@ -1,4 +1,4 @@
-"""Product specs: the history of a spec, the specs of each BOQ position and the default settings."""
+"""Product specs: the history of a spec, its derived lines, the cost still open and the settings."""
 
 import json
 import uuid
@@ -13,10 +13,12 @@ TABLES = [
     "oe_product_specs_event",
     "oe_product_specs_position_link",
     "oe_product_specs_spec",
+    "oe_allowances_drawdown",
+    "oe_allowances_allowance",
 ]
 API = "/api/v1/product-specs/"
 POSITIONS = API + "positions/specs?project_id={shared}"
-BASE = {API + path: POSITIONS for path in ("specs/{spec_id}", "specs/{spec_id}/events")}
+BASE = {API + path: POSITIONS for path in ("specs/{spec_id}", "specs/{spec_id}/events", "specs/{spec_id}/derived")}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -37,14 +39,14 @@ async def spec(world: World, project: str, code: str, **values) -> str:
     return await world.add("oe_product_specs_spec", project_id=project, code=code, **{**row, **values})
 
 
-async def bill_position(world: World, bill: str, ordinal: str) -> str:
+async def bill_position(world: World, bill: str, ordinal: str, **values) -> str:
     return await world.add(
         "oe_boq_position",
         boq_id=bill,
         ordinal=ordinal,
         description=ordinal,
-        unit="m2",
-        quantity="2",
+        unit=values.pop("unit", "m2"),
+        quantity=values.pop("quantity", "2"),
         unit_rate="10",
         total="20",
         classification="{}",
@@ -54,6 +56,7 @@ async def bill_position(world: World, bill: str, ordinal: str) -> str:
         metadata="{}",
         sort_order=0,
         version=1,
+        **values,
     )
 
 
@@ -102,6 +105,79 @@ async def candidates(world: World, of: str, ann: str) -> None:
                 )
 
 
+RULES = [
+    {"derived_code": "SCR", "factor": "2.6", "waste_pct": "5", "source": "Datenblatt Ü", "unit": "pcs"},
+    {"derived_code": "GLU", "factor": "0,25", "source": "sheet", "basis": "per_m2", "description": "Kleber"},
+    {"derived_code": "OPEN", "factor": "2.6", "source": " "},
+    {"derived_code": "BARE", "source": "sheet"},
+    "not a rule",
+]
+
+
+async def costs(world: World, bill: str) -> None:
+    """A project with specs in every state, open to the same people as "shared"."""
+    ident = str(uuid.uuid5(uuid.NAMESPACE_URL, "spec_case"))
+    await world.db.execute(
+        "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
+        "'name', 'spec_case'))).* FROM oe_projects_project p WHERE p.id = $2",
+        ident,
+        world.projects["shared"],
+    )
+    world.projects["spec_case"] = ident
+    team = await world.add("oe_teams_team", project_id=ident, name="compare", metadata="{}")
+    for who, user in world.people.items():
+        if who not in ("lead", "clerk", "stranger"):
+            await world.add("oe_teams_membership", team_id=team, user_id=user, role="member")
+    held = await world.add(
+        "oe_allowances_allowance",
+        project_id=ident,
+        label="specs",
+        allowance_type="pc_sum",
+        currency="EUR",
+        held_amount=D("1000.5"),
+    )
+    for kind, amount in (("drawdown", "300.25"), ("release", "50")):
+        await world.add("oe_allowances_drawdown", allowance_id=held, amount=D(amount), kind=kind)
+    metres = await bill_position(world, bill, "10", quantity="10.5")
+    comma = await bill_position(world, bill, "11", unit="M²", quantity=" 2,5 ")
+    pieces = await bill_position(world, bill, "12", unit="pcs", quantity="7")
+    blank = await bill_position(world, bill, "13", quantity="")
+    for code, status, currency, benchmark, approved, linked in (
+        ("A", "placeholder", "EUR", "12.5", None, (metres, comma, pieces, blank)),
+        ("B", "candidates", "eur", None, None, (metres,)),
+        ("C", "approved", "EUR", "10", "11.25", (metres,)),
+        ("D", "procured", "USD", None, "3.3333", (comma,)),
+        ("E", "approved", "USD", "1", None, (comma,)),
+        ("F", "withdrawn", "", None, None, ()),
+    ):
+        made = await spec(
+            world,
+            ident,
+            code,
+            unit="m2",
+            status=status,
+            currency=currency,
+            benchmark_unit_rate=D(benchmark) if benchmark else None,
+            approved_unit_rate=D(approved) if approved else None,
+            allowance_id=held if code in "AC" else None,
+            derived_rules=json.dumps(RULES if code == "A" else []),
+        )
+        world.objects[f"ps_{code}"] = made
+        for position in linked:
+            await world.add("oe_product_specs_position_link", spec_id=made, boq_position_id=position)
+    for of, action, payload in (
+        ("C", "supplier_changed", {"variance": "-12.50"}),
+        ("C", "rate_changed", {"variance": 3}),
+        ("D", "rate_changed", {"variance": None}),
+        ("D", "created", {"variance": "1000"}),
+    ):
+        await world.add(
+            "oe_product_specs_event", spec_id=world.objects[f"ps_{of}"], action=action, payload=json.dumps(payload)
+        )
+    odd = await spec(world, world.projects["foreign"], "TONNE", unit="t", status="placeholder")
+    await world.add("oe_product_specs_position_link", spec_id=odd, boq_position_id=metres)
+
+
 async def seed(world: World) -> None:
     project, ann = world.projects["shared"], world.people["ann"]
     second = await spec(world, project, "TÜR-02", status="approved")
@@ -139,6 +215,7 @@ async def seed(world: World) -> None:
         )
     await spec(world, world.projects["foreign"], "F-1")
     await candidates(world, first, ann)
+    await costs(world, bill)
     world.objects.update(ps_spec=first, ps_bare=bare)
 
 
@@ -161,6 +238,26 @@ CASES = [
     case("positions", "positions/specs?project_id={shared}"),
     case("positions, none", "positions/specs?project_id={mine}"),
     case("settings by default", "settings?project_id={shared}"),
+    case(
+        "derived lines",
+        "specs/{ps_A}/derived",
+        check=lambda body: [row["quantity"] for row in body["lines"]] == ["35.490", "3.250", None, None],
+    ),
+    case("derived lines, other unit", "specs/{ps_spec}/derived"),
+    case("derived lines, none", "specs/{ps_bare}/derived"),
+    case("derived lines, administrator", "specs/{ps_A}/derived", who="admin"),
+    case("derived lines, someone else", "specs/{ps_A}/derived", 404, who="stranger"),
+    case("derived lines, unknown", f"specs/{UNKNOWN}/derived", 404, by="python"),
+    case("derived lines, no token", "specs/{ps_A}/derived", 401, who=None),
+    case(
+        "open cost",
+        "exposure?project_id={spec_case}",
+        check=lambda body: [row["currency"] for row in body["by_currency"]] == ["", "EUR", "USD"],
+    ),
+    case("open cost, nothing linked", "exposure?project_id={shared}"),
+    case("open cost, units Python weighs", "exposure?project_id={foreign}", who="clerk", by="python"),
+    case("open cost, someone else", "exposure?project_id={spec_case}", 404, who="stranger"),
+    case("open cost, no project", "exposure", 422, by="python"),
     case("events", EVENTS),
     case("events, administrator", EVENTS, who="admin"),
     case("events, someone else", EVENTS, 404, who="stranger"),
