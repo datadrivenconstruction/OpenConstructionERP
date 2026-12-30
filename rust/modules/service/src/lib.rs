@@ -17,6 +17,7 @@ use sqlx::{FromRow, postgres::PgRow};
 
 mod generated;
 mod records;
+mod write;
 
 use generated::{
     AssetChecklistResponse, ListChecklists, ListSlas, RecurringScheduleResponse, SLADefinitionResponse,
@@ -34,7 +35,7 @@ const PERMISSION: Option<&str> = Some("service.read");
 pub fn module() -> Module {
     let checked =
         Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of what is asked for" };
-    generated::declare(Module::new("service"))
+    let read = generated::declare(Module::new("service"))
         .get("list_contracts", "/api/v1/service/contracts/", checked, State::On, list_contracts)
         .get("get_contract", "/api/v1/service/contracts/{contract_id}", checked, State::On, get_contract)
         .get("contract_dashboard", "/api/v1/service/contracts/{contract_id}/dashboard", checked, State::On, dashboard)
@@ -46,7 +47,8 @@ pub fn module() -> Module {
         .get("get_work_order", "/api/v1/service/work-orders/{wo_id}", checked, State::On, get_work_order)
         .get("list_schedules", "/api/v1/service/schedules/", checked, State::On, list_schedules)
         .get("get_schedule", "/api/v1/service/schedules/{schedule_id}", checked, State::On, get_schedule)
-        .get("list_recurring_schedules", "/api/v1/service/recurring-schedules/", checked, State::On, list_recurring)
+        .get("list_recurring_schedules", "/api/v1/service/recurring-schedules/", checked, State::On, list_recurring);
+    write::routes(read)
 }
 
 /// The projects a list across projects covers: what the user may open and has not been archived.

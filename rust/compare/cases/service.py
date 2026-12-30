@@ -2,10 +2,11 @@
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from generated.service import CASES as WRITTEN
 from generated.service import ROWS
-from kit import Case, World, put
+from kit import UNKNOWN, Case, World, put
 
 TABLES = [
     "oe_service_work_order_item",
@@ -119,6 +120,33 @@ async def seed(world: World) -> None:
                     unit_rate=Decimal("0.0001"),
                     total=Decimal("0.00"),
                 )
+        if place:
+            for param, what in (("contract", "contract"), ("asset", "asset"), ("ticket", "ticket")):
+                world.objects[f"{param}_id_{place}"] = world.objects[f"{what}_{name}"]
+            world.objects[f"wo_id_{place}"] = world.objects[f"order_{name}"]
+            world.objects[f"schedule_id_{place}"] = world.objects[f"schedule_{name}"]
+        world.objects[f"recurring_{name}"] = await add(
+            "oe_service_recurring_schedule",
+            project_id=world.projects[place] if place else None,
+            name=f"Rundgang {name}",
+            rrule="FREQ=MONTHLY",
+            template_ticket_data='{"priority": "low"}',
+            enabled=True,
+            metadata="{}",
+        )
+    world.objects["sla_a"] = await add(
+        "oe_service_sla_definition",
+        name="Gold",
+        description="",
+        response_time_minutes=60,
+        resolution_time_minutes=480,
+        severity_levels="{}",
+        is_active=True,
+        metadata='{"a": 1, "z": 2}',
+    )
+    world.objects["checklist_a"] = await add(
+        "oe_service_checklist", name="Jahrespruefung", description="", items="[]", is_active=True, metadata='{"a": 1}'
+    )
     # Python loads every ticket of a listed contract, so their number stays in the thousands.
     await world.db.execute(_BULK, world.objects["contract_shared"], start, min(max(world.scale, 300), 5000))
 
@@ -226,5 +254,335 @@ CASES = [
         ),
     ),
 ]
+
+CONTRACT, ASSET = CONTRACTS + "{contract_id}", ASSETS + "{asset_id}"
+TICKET, ORDER = TICKETS + "{ticket_id}", ORDERS + "{wo_id}"
+SCHEDULE, RECURRENCE = SCHEDULES + "{schedule_id}", RECURRING + "{schedule_id}"
+SLAS, CHECKLISTS = ROOT + "sla-definitions/", ROOT + "checklists/"
+SLA, CHECKLIST = SLAS + "{sla_id}", CHECKLISTS + "{checklist_id}"
+RECORDS = {
+    f"{method} {path}": True
+    for method, paths in (
+        ("PATCH", (CONTRACT, ASSET, ORDER, SCHEDULE)),
+        ("DELETE", (CONTRACT, ASSET, TICKET, ORDER, SCHEDULE)),
+    )
+    for path in paths
+}
+BODY = {
+    "PATCH " + CONTRACT: {"title": " Umbenannt "},
+    "POST " + ASSETS: {"contract_id": "{contract_shared}", "asset_type": "pump"},
+    "PATCH " + ASSET: {"name": "Pumpe"},
+    "PATCH " + ORDER: {"status": "dispatched"},
+    "POST " + SCHEDULES: {"asset_id": "{asset_shared}", "next_due_date": "2027-01-01"},
+    "PATCH " + SCHEDULE: {"frequency": "monthly"},
+    "PATCH " + RECURRENCE: {"enabled": False},
+    "POST " + SLAS: {"name": "Silber"},
+    "PATCH " + SLA: {"name": "Platin"},
+    "POST " + CHECKLISTS: {"name": "Liste"},
+    "PATCH " + CHECKLIST: {"name": "Neue Liste"},
+}
+GERMAN = {"Accept-Language": "de"}
+
+
+def post(name: str, path: str, body: Any = None, expect: int = 201, **how: Any) -> Case:
+    return Case(name, path, method="POST", expect=expect, body=body, **how)
+
+
+def patch(name: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method="PATCH", expect=expect, body=body, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return Case(name, path, method="DELETE", expect=expect, **{"who": "manager", **how})
+
+
+def one(kind: str, table: str, count: int = 1) -> dict[str, int]:
+    return {f"{kind} oe_service_{table}": count}
+
+
+def is_(**wanted: Any):  # noqa: ANN201
+    return lambda body: all(body[name] == value for name, value in wanted.items())
+
+
+def gone(*kinds: str) -> dict[str, int]:
+    found: dict[str, int] = {}
+    for kind in kinds:
+        found |= one("DELETE", kind, 3 if kind == "work_order_item" else 1)
+    return found
+
+
+def removal(what: str, path: str, table: str, leaves: dict[str, int] | None = None) -> list[Case]:
+    """The cases of a removal, the path ending in the name of the record."""
+    unknown = path.rsplit("/", 1)[0] + "/" + UNKNOWN
+    return [
+        delete(f"delete {what}", path, leaves=leaves or one("DELETE", table)),
+        delete(f"delete {what}, unknown", unknown, 404, leaves={}),
+        delete(f"delete {what}, unknown, German", unknown, 404, headers=GERMAN, leaves={}),
+        delete(f"delete {what} twice", path, again=404),
+        delete(f"delete {what} without the right", path, 403, who="ann", leaves={}),
+    ]
+
+
+FULL_ASSET = {
+    "contract_id": "{contract_shared}",
+    "asset_tag": " A-7 ",
+    "asset_type": " pump ",
+    "name": "Pumpe \u00d6",
+    "location": "",
+    "manufacturer": "m",
+    "model": None,
+    "serial": "s",
+    "install_date": "2026-02-30",
+    "warranty_until": None,
+    "status": "maintenance",
+    "metadata": {"z": 1, "a": [None, True, 2.5]},
+    "nobody": "asks",
+}
+
+WRITES = [
+    # Contracts.
+    patch("change a contract", CONTRACTS + "{contract_shared}", {"title": " Neu "}, leaves=one("UPDATE", "contract")),
+    patch(
+        "change all of a contract",
+        CONTRACTS + "{contract_shared}",
+        {
+            "project_id": "{shared}",
+            "title": "T",
+            "description": "d",
+            "period_start": "2026-02-01",
+            "period_end": "2028-02-30",
+            "sla_definition_id": "{sla_a}",
+            "sla_tier": "gold",
+            "status": "expired",
+            "value": "1234.5",
+            "currency": "CHF",
+            "auto_renew": False,
+            "metadata": {"b": 2},
+        },
+        check=is_(status="expired", currency="CHF"),
+        leaves=one("UPDATE", "contract"),
+    ),
+    patch(
+        "a contract as it is", CONTRACTS + "{contract_shared}", {"status": "active"}, leaves=one("UPDATE", "contract")
+    ),
+    patch("change nothing of a contract", CONTRACTS + "{contract_shared}", {}, leaves={}),
+    patch("a contract back to draft", CONTRACTS + "{contract_shared}", {"status": "draft"}, 409, leaves={}),
+    patch(
+        "a contract back to draft, German",
+        CONTRACTS + "{contract_shared}",
+        {"status": "draft"},
+        409,
+        headers=GERMAN,
+        leaves={},
+    ),
+    patch("a contract that ends early", CONTRACTS + "{contract_shared}", {"period_end": "2025-01-01"}, 422, leaves={}),
+    patch("a contract that starts late", CONTRACTS + "{contract_shared}", {"period_start": "2029-01-01"}, 422),
+    patch("a contract to a foreign project", CONTRACTS + "{contract_shared}", {"project_id": "{foreign}"}, 404),
+    patch("a contract off every project", CONTRACTS + "{contract_shared}", {"project_id": None}),
+    patch("a foreign contract", CONTRACTS + "{contract_foreign}", {"title": "x"}, 404, leaves={}),
+    patch("an unknown contract", CONTRACTS + UNKNOWN, {"title": "x"}, 404, leaves={}),
+    patch("a contract of minus", CONTRACTS + "{contract_shared}", {"value": -1}, 422, by="python"),
+    patch("a contract without a title", CONTRACTS + "{contract_shared}", {"title": None}, 0, by="python"),
+    patch("change a contract at once", CONTRACTS + "{contract_shared}", {"title": "y"}, together=3),
+    delete("delete a contract with all of it", CONTRACTS + "{contract_shared}"),
+    delete("delete a contract twice", CONTRACTS + "{contract_own}", who="admin", again=404),
+    delete("delete an unknown contract", CONTRACTS + UNKNOWN, 404, leaves={}),
+    delete("delete an unknown contract, German", CONTRACTS + UNKNOWN, 404, headers=GERMAN, leaves={}),
+    delete("delete a foreign contract", CONTRACTS + "{contract_foreign}", 404, leaves={}),
+    delete("delete a contract without the right", CONTRACTS + "{contract_shared}", 403, who="ann"),
+    # Assets.
+    post("a new asset", ASSETS, BODY["POST " + ASSETS], leaves=one("INSERT", "asset")),
+    post("an asset with all of it", ASSETS, FULL_ASSET, check=is_(asset_tag="A-7", asset_type="pump")),
+    post("an asset of an unknown contract", ASSETS, {"contract_id": UNKNOWN, "asset_type": "x"}, 404, leaves={}),
+    post(
+        "an asset of an unknown contract, German",
+        ASSETS,
+        {"contract_id": UNKNOWN, "asset_type": "x"},
+        404,
+        headers=GERMAN,
+        leaves={},
+    ),
+    post("an asset of a foreign contract", ASSETS, {"contract_id": "{contract_foreign}", "asset_type": "x"}, 404),
+    post("an asset twice", ASSETS, BODY["POST " + ASSETS], again=201),
+    post("an asset at once", ASSETS, BODY["POST " + ASSETS], together=3, statuses=(201,)),
+    post("an asset of no type", ASSETS, {"contract_id": "{contract_shared}"}, 422, by="python"),
+    patch("change an asset", ASSETS + "{asset_shared}", {"name": "n", "location": None, "metadata": {"k": 1}}),
+    patch("change nothing of an asset", ASSETS + "{asset_shared}", {}, leaves={}),
+    patch("a foreign asset", ASSETS + "{asset_foreign}", {"name": "x"}, 404, leaves={}),
+    patch("an unknown asset", ASSETS + UNKNOWN, {"name": "x"}, 404, leaves={}),
+    patch("change an asset at once", ASSETS + "{asset_shared}", {"name": "y"}, together=3),
+    delete("delete an asset", ASSETS + "{asset_shared}"),
+    delete("delete an asset twice", ASSETS + "{asset_own}", who="admin", again=404),
+    delete("delete an unknown asset", ASSETS + UNKNOWN, 404, leaves={}),
+    delete("delete a foreign asset", ASSETS + "{asset_foreign}", 404, leaves={}),
+    # Tickets.
+    *removal("a ticket", TICKETS + "{ticket_shared}", "ticket", gone("ticket", "work_order", "work_order_item")),
+    delete("delete a foreign ticket", TICKETS + "{ticket_foreign}", 404, leaves={}),
+    # Work orders.
+    patch(
+        "dispatch a work order",
+        ORDERS + "{order_shared}",
+        {
+            "status": "dispatched",
+            "scheduled_for": "2026-07-01 08:30",
+            "technician_id": "{ben}",
+            "debrief_summary": " ok ",
+            "currency": "CHF",
+            "metadata": {"m": 1},
+        },
+        check=lambda body: body["status"] == "dispatched" and len(body["items"]) == 3,
+        leaves=one("UPDATE", "work_order"),
+    ),
+    patch("change nothing of a work order", ORDERS + "{order_shared}", {}, leaves={}),
+    patch("a work order done too soon", ORDERS + "{order_shared}", {"status": "completed"}, 409, leaves={}),
+    patch(
+        "a work order done too soon, German",
+        ORDERS + "{order_shared}",
+        {"status": "completed"},
+        409,
+        headers=GERMAN,
+        leaves={},
+    ),
+    patch("a work order at no time", ORDERS + "{order_shared}", {"scheduled_for": "tomorrow"}, 422, by="python"),
+    patch("a foreign work order", ORDERS + "{order_foreign}", {"currency": "x"}, 404, leaves={}),
+    patch("an unknown work order", ORDERS + UNKNOWN, {"currency": "x"}, 404, leaves={}),
+    patch("change a work order at once", ORDERS + "{order_shared}", {"currency": "x"}, together=3),
+    *removal("a work order", ORDERS + "{order_shared}", "work_order", gone("work_order", "work_order_item")),
+    delete("delete a foreign work order", ORDERS + "{order_foreign}", 404, leaves={}),
+    # Maintenance schedules.
+    post("a new schedule", SCHEDULES, BODY["POST " + SCHEDULES], leaves=one("INSERT", "schedule")),
+    post(
+        "a schedule with all of it",
+        SCHEDULES,
+        {
+            "asset_id": "{asset_shared}",
+            "frequency": "annual",
+            "next_due_date": "2027-13-40",
+            "checklist_template_id": "{checklist_a}",
+            "is_active": False,
+            "metadata": {"a": 1},
+        },
+        check=is_(frequency="annual", is_active=False),
+    ),
+    post("a schedule of an unknown asset", SCHEDULES, {"asset_id": UNKNOWN, "next_due_date": "2027-01-01"}, 404),
+    post(
+        "a schedule of a foreign asset",
+        SCHEDULES,
+        {"asset_id": "{asset_foreign}", "next_due_date": "2027-01-01"},
+        404,
+        leaves={},
+    ),
+    post("a schedule twice", SCHEDULES, BODY["POST " + SCHEDULES], again=201),
+    post("a schedule at once", SCHEDULES, BODY["POST " + SCHEDULES], together=3, statuses=(201,)),
+    post("a schedule without a day", SCHEDULES, {"asset_id": "{asset_shared}"}, 422, by="python"),
+    patch(
+        "change a schedule",
+        SCHEDULES + "{schedule_shared}",
+        {"next_due_date": "2027-05-05", "last_completed_at": "2026-05-05T10:00:00+02:00", "is_active": True},
+        leaves=one("UPDATE", "schedule"),
+    ),
+    patch("change nothing of a schedule", SCHEDULES + "{schedule_shared}", {}, leaves={}),
+    patch("a foreign schedule", SCHEDULES + "{schedule_foreign}", {"is_active": False}, 404, leaves={}),
+    patch("an unknown schedule", SCHEDULES + UNKNOWN, {"is_active": False}, 404, leaves={}),
+    patch("change a schedule at once", SCHEDULES + "{schedule_shared}", {"is_active": False}, together=3),
+    *removal("a schedule", SCHEDULES + "{schedule_shared}", "schedule"),
+    delete("delete a foreign schedule", SCHEDULES + "{schedule_foreign}", 404, leaves={}),
+    delete("delete a schedule at once", SCHEDULES + "{schedule_shared}", together=4, statuses=(204, 404)),
+    # Recurring schedules.
+    patch(
+        "change a recurring schedule",
+        RECURRING + "{recurring_shared}",
+        {
+            "name": "n",
+            "rrule": "FREQ=WEEKLY;BYDAY=MO",
+            "template_ticket_data": {"priority": "high"},
+            "next_run_at": "2027-01-01T00:00:00Z",
+            "enabled": False,
+            "metadata": {"m": 1},
+        },
+        check=is_(name="n", enabled=False),
+        leaves=one("UPDATE", "recurring_schedule"),
+    ),
+    patch("change nothing of a recurring schedule", RECURRING + "{recurring_shared}", {}, leaves={}),
+    patch("a recurring schedule off every project", RECURRING + "{recurring_none}", {"name": "x"}),
+    patch("a recurring schedule of the own project", RECURRING + "{recurring_own}", {"name": "x"}, who="lead"),
+    patch("a recurring schedule of a foreign project", RECURRING + "{recurring_foreign}", {"name": "x"}, 404),
+    patch(
+        "a recurring schedule to a foreign project",
+        RECURRING + "{recurring_shared}",
+        {"project_id": "{foreign}"},
+        404,
+        leaves={},
+    ),
+    patch("an unknown recurring schedule", RECURRING + UNKNOWN, {"name": "x"}, 404, leaves={}),
+    patch("an unknown recurring schedule, German", RECURRING + UNKNOWN, {"name": "x"}, 404, headers=GERMAN),
+    patch("a rule that is none", RECURRING + "{recurring_shared}", {"rrule": "weekly"}, 422, by="python"),
+    patch("change a recurring schedule at once", RECURRING + "{recurring_shared}", {"name": "y"}, together=3),
+    *removal("a recurring schedule", RECURRING + "{recurring_shared}", "recurring_schedule"),
+    delete("delete a foreign recurring schedule", RECURRING + "{recurring_foreign}", 404, leaves={}),
+    delete("delete a recurring schedule at once", RECURRING + "{recurring_none}", together=4, statuses=(204, 404)),
+    # Service levels.
+    post("a new service level", SLAS, BODY["POST " + SLAS], leaves=one("INSERT", "sla_definition")),
+    post(
+        "a service level with all of it",
+        SLAS,
+        {
+            "name": " Bronze ",
+            "description": "d",
+            "response_time_minutes": 1,
+            "resolution_time_minutes": 2,
+            "severity_levels": {"high": {"response": 1.5}},
+            "is_active": False,
+            "metadata": {"a": 1},
+        },
+        check=is_(name="Bronze", response_time_minutes=1),
+    ),
+    post("a service level twice", SLAS, BODY["POST " + SLAS], again=201),
+    post("a service level at once", SLAS, BODY["POST " + SLAS], together=3, statuses=(201,)),
+    post("a service level of no time", SLAS, {"name": "x", "response_time_minutes": 0}, 422, by="python"),
+    patch(
+        "change a service level",
+        SLAS + "{sla_a}",
+        {"response_time_minutes": 30, "severity_levels": {"a": 1}, "metadata": {"z": 3, "b": 1}},
+        check=is_(response_time_minutes=30, metadata={"a": 1, "z": 3, "b": 1}),
+        leaves=one("UPDATE", "sla_definition"),
+    ),
+    patch("change nothing of a service level", SLAS + "{sla_a}", {}, leaves={}),
+    patch("an unknown service level", SLAS + UNKNOWN, {"name": "x"}, 404, leaves={}),
+    patch("change a service level at once", SLAS + "{sla_a}", {"name": "y"}, together=3),
+    *removal("a service level", SLAS + "{sla_a}", "sla_definition"),
+    delete("delete a service level at once", SLAS + "{sla_a}", together=4, statuses=(204, 404)),
+    # Checklists.
+    post("a new checklist", CHECKLISTS, BODY["POST " + CHECKLISTS], leaves=one("INSERT", "checklist")),
+    post(
+        "a checklist with all of it",
+        CHECKLISTS,
+        {
+            "name": " L ",
+            "description": "d",
+            "asset_type": "lift",
+            "items": [{"q": "Bremse", "ok": None}, {}],
+            "is_active": False,
+            "metadata": {"a": 1},
+        },
+        check=is_(name="L", asset_type="lift"),
+    ),
+    post("a checklist twice", CHECKLISTS, BODY["POST " + CHECKLISTS], again=201),
+    post("a checklist at once", CHECKLISTS, BODY["POST " + CHECKLISTS], together=3, statuses=(201,)),
+    post("a checklist without a name", CHECKLISTS, {}, 422, by="python"),
+    patch(
+        "change a checklist",
+        CHECKLISTS + "{checklist_a}",
+        {"items": [{"q": 1}], "asset_type": None, "metadata": {"b": 2}},
+        check=is_(metadata={"b": 2}, items=[{"q": 1}]),
+        leaves=one("UPDATE", "checklist"),
+    ),
+    patch("change nothing of a checklist", CHECKLISTS + "{checklist_a}", {}, leaves={}),
+    patch("an unknown checklist", CHECKLISTS + UNKNOWN, {"name": "x"}, 404, leaves={}),
+    patch("change a checklist at once", CHECKLISTS + "{checklist_a}", {"name": "y"}, together=3),
+    *removal("a checklist", CHECKLISTS + "{checklist_a}", "checklist"),
+    delete("delete a checklist at once", CHECKLISTS + "{checklist_a}", together=4, statuses=(204, 404)),
+]
+CASES += WRITES
 
 LARGE = [TICKETS + "?limit=200", CONTRACTS + "?limit=200", ORDERS + "?limit=200"]
