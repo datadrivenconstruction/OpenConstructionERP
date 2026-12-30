@@ -20,6 +20,8 @@ TABLES = [
     "oe_notification_project_digest",
     "oe_integrations_config",
 ]
+#: The digest of Python writes here from time to time.
+RESTLESS = ["oe_notification_digest_setting", "oe_notification_project_digest"]
 UNREAD = "/api/v1/notifications/unread-count/"
 LIST = "/api/v1/notifications/"
 PREFERENCES = "/api/v1/notifications/preferences/"
