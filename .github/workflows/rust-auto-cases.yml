@@ -1,12 +1,8 @@
 name: Rust auto cases
 
 # The generated comparison cases: rust/compare/auto_run.py and compare.py --auto.
+# Manual only: the job holds a Rust slot for about half an hour.
 on:
-  push:
-    branches: ["wip/rust-auto-cases-**"]
-    paths:
-      - ".github/workflows/rust-auto-cases.yml"
-      - "rust/compare/auto_*.py"
   workflow_dispatch:
 
 permissions:
