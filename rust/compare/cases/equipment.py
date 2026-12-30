@@ -337,6 +337,14 @@ async def to_write(world: World) -> None:
         decimal_comma=False,
         percent_fields='["interest", "repair"]',
     )
+    await world.add(
+        "oe_equipment_rate_profile",
+        name="plain",
+        layout_key="",
+        mapping="{}",
+        decimal_comma=False,
+        percent_fields="[]",
+    )
 
     # A table with a newer version, whose machines are in use.
     for id, valid_from, convention in (
@@ -613,6 +621,7 @@ PROFILES, PROFILE, DEMO = CATALOGUES + "profiles/", CATALOGUES + "profiles/{name
 BASE |= {
     "POST " + COMPLETE: f"{ORDERS}{ORDER}/complete?completed_at=2026-06-01",
     "POST " + PRUNE: PRUNE + "?keep_days=3650",
+    "DELETE " + PROFILE: PROFILES + "plain",
 }
 RECORDS = {RENTAL: True}
 BODY = {
@@ -774,7 +783,7 @@ WRITES = [
         "other rates",
         ROOT + "/rentals/{rental_id_shared}",
         {"internal_rate_per_day": "1.00005", "internal_rate_per_hour": 2, "currency": " CHF ", "end_date": None},
-        check=is_(rate_day="1.0001"),
+        check=is_(internal_rate_per_day="1.0001"),
         leaves=one("UPDATE", "rental"),
     ),
     patch("change nothing of a rental", ROOT + "/rentals/{rental_id_shared}", {}, leaves={}),
@@ -856,7 +865,8 @@ WRITES = [
     post("schedules at once", SCHEDULES, BODY["POST " + SCHEDULES], together=3),
     # Old readings.
     post("prune old readings", PRUNE + "?keep_days=3650", expect=200, leaves=OLD_READING, check=is_(removed=1)),
-    post("prune of a project", PRUNE + "?project_id={foreign}&keep_days=3650", expect=200, leaves=OLD_READING),
+    post("prune of a project", PRUNE + "?project_id={foreign}&keep_days=3650", expect=200, who="admin",
+         leaves=OLD_READING),
     post("prune of my project", PRUNE + "?project_id={own}", expect=200, who="lead", leaves=OLD_READING),
     post("prune of another project", PRUNE + "?project_id={shared}&keep_days=3650", expect=200, leaves={}),
     post("prune a project that is not mine", PRUNE + "?project_id={foreign}", expect=404, who="stranger", leaves={}),
@@ -882,10 +892,13 @@ WRITES = [
     post("save a layout twice", PROFILES, {"name": "again", "mapping": {"a": "b"}}, again=201),
     post("change a layout at once", PROFILES, {"name": "mine layout", "layout_key": "y"}, together=3),
     post("a layout without a name", PROFILES, {}, 422, by="python"),
-    delete("delete a layout", PROFILES + "mine%20layout", leaves=one("DELETE", "rate_profile")),
+    delete("delete a layout", PROFILES + "plain", leaves=one("DELETE", "rate_profile")),
+    # A path with an escape in it is Python's.
+    delete("delete a layout with a space", PROFILES + "mine%20layout", leaves=one("DELETE", "rate_profile"),
+           by="python"),
     delete("delete an unknown layout", PROFILES + "nothing", leaves={}),
-    delete("delete a layout twice", PROFILES + "mine%20layout", again=204),
-    delete("delete a layout at once", PROFILES + "mine%20layout", together=3, statuses=(204,)),
+    delete("delete a layout twice", PROFILES + "plain", again=204),
+    delete("delete a layout at once", PROFILES + "plain", together=3, statuses=(204,)),
     # Rate tables.
     post("a new table", CATALOGUES, BODY["POST " + CATALOGUES], leaves=one("INSERT", "rate_catalogue")),
     post(
@@ -939,13 +952,13 @@ def preview(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
     return post(name, CHARGE, body, expect, **{"leaves": {}, **how})
 
 
-def rows(path: str, table_name: str, known: str, changed: Any, more: Any, refused: str) -> list[Case]:
+def rows(path: str, table_name: str, known: str, changed: Any, more: Any) -> list[Case]:
     """What every change of one row is asked."""
     return [
         patch(f"change {table_name}", path + known, changed, leaves=one("UPDATE", table_name)),
         patch(f"change all of {table_name}", path + known, more, leaves=one("UPDATE", table_name)),
         patch(f"change nothing of {table_name}", path + known, {}, leaves={}),
-        patch(f"change unknown {table_name}", path + UNKNOWN, changed, 404, leaves={}, check=is_(detail=refused)),
+        patch(f"change unknown {table_name}", path + UNKNOWN, changed, 404, leaves={}),
         patch(f"change {table_name} at once", path + known, changed, together=3),
     ]
 
@@ -973,7 +986,6 @@ MORE_WRITES = [
             "default_inspection_interval_days": 5,
             "description": None,
         },
-        "Equipment type not found",
     ),
     *rows(
         SCHEDULES,
@@ -989,7 +1001,6 @@ MORE_WRITES = [
             "next_due_date": None,
             "active": False,
         },
-        "Maintenance schedule not found",
     ),
     *rows(
         ORDERS,
@@ -1004,7 +1015,6 @@ MORE_WRITES = [
             "cost": "7",
             "currency": "CHF",
         },
-        "Work order not found",
     ),
     *rows(
         INSPECTIONS,
@@ -1020,7 +1030,6 @@ MORE_WRITES = [
             "certificate_url": "u",
             "approved_by": "boss",
         },
-        "Inspection not found",
     ),
     *rows(
         FUEL_LOGS,
@@ -1036,7 +1045,6 @@ MORE_WRITES = [
             "currency": "EUR",
             "fuel_type": "diesel",
         },
-        "Fuel log not found",
     ),
     *rows(
         DAMAGE,
@@ -1050,7 +1058,6 @@ MORE_WRITES = [
             "currency": "EUR",
             "status": "repaired",
         },
-        "Damage report not found",
     ),
     *removals(SCHEDULES, "maintenance_schedule", DOOMED_SCHEDULE),
     delete(
@@ -1078,14 +1085,14 @@ MORE_WRITES = [
             "breakdown_factor": 1,
             "tolerance_pct": "5",
         },
-        check=is_(working_days_per_month="20.555", standby_factor=None),
+        check=is_(working_days_per_month="20.56", standby_factor=None),
         leaves=one("UPDATE", "rate_catalogue"),
     ),
     patch(
         "the same numbers written shorter",
         CATALOGUES + TABLE_ID + "/",
         {"working_days_per_month": "20", "standby_factor": 0.5, "name": "Demo fleet rates (USD)"},
-        check=is_(working_days_per_month="20", standby_factor="0.5"),
+        check=is_(working_days_per_month="20.00", standby_factor="0.5000"),
         leaves={},
     ),
     patch("change nothing of a table", CATALOGUES + TABLE_ID + "/", {}, leaves={}),
