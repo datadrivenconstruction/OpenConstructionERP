@@ -1,4 +1,4 @@
-//! Site logistics: the delivery board, and deleting an area of the site plan.
+//! Site logistics: the delivery board, deleting an area of the plan, and the writes of gates and zones.
 
 use std::sync::LazyLock;
 
@@ -12,12 +12,39 @@ use serde_json::{Map, Value, json};
 mod bill;
 mod plan;
 mod reads;
+mod write;
 
 const NAME: &str = "site_logistics";
 
 #[must_use]
 pub fn module() -> Module {
-    plan::declare(reads::declare(Module::new(NAME))).write(
+    let of_row = Access::NoProject {
+        permission: Some("site_logistics.write"),
+        reason: "the handler checks the project of the row",
+    };
+    let new = Access::ProjectInBody { permission: Some("site_logistics.write"), rule: Rule::Shared };
+    let gate = "/api/v1/site-logistics/gates/{gate_id}";
+    let module = plan::declare(reads::declare(Module::new(NAME)))
+        .write_body("create_gate", Method::POST, "/api/v1/site-logistics/gates/", new, State::On, write::create_gate)
+        .write_body("update_gate", Method::PATCH, gate, of_row, State::On, write::update_gate)
+        .write("delete_gate", Method::DELETE, gate, of_row, State::On, write::delete_gate)
+        .write_body(
+            "create_zone",
+            Method::POST,
+            "/api/v1/site-logistics/laydown-zones/",
+            new,
+            State::On,
+            write::create_zone,
+        )
+        .write(
+            "delete_zone",
+            Method::DELETE,
+            "/api/v1/site-logistics/laydown-zones/{zone_id}",
+            of_row,
+            State::On,
+            write::delete_zone,
+        );
+    module.write(
         "delete_area",
         Method::DELETE,
         "/api/v1/site-logistics/projects/{project_id}/areas/{area_id}",

@@ -18,11 +18,24 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "f1e10000-0000-4000-8000-00000000000{}"
 FULL, BARE, FOREIGN, TEMPLATE, PLAIN, ODD, ARCHIVED = (ID.format(i) for i in range(7))
 UNKNOWN = ID.format(9)
+#: What the writes delete: a draft with one line in each log, and a template of a project of its own.
+LOGGED, WORKER, MACHINE, THEIRS = (f"f1e20000-0000-4000-8000-00000000000{i}" for i in range(4))
 
 QUERY = {REPORTS + "calendar/": "&month=2026-05"}
 BASE = {
     REPORTS + "{report_id}": REPORTS + FULL,
     ROOT + "/templates/{template_id}": f"{ROOT}/templates/{TEMPLATE}?project_id={{shared}}",
+    "DELETE " + REPORTS + "{report_id}": REPORTS + BARE,
+    "DELETE " + ROOT + "/workforce/{entry_id}": f"{ROOT}/workforce/{WORKER}",
+    "DELETE " + ROOT + "/equipment/{entry_id}": f"{ROOT}/equipment/{MACHINE}",
+}
+BODY = {
+    "POST " + ROOT + "/templates/": {
+        "project_id": "{project_id}",
+        "name": " Weekly ",
+        "fields": [{"key": "crew", "label": "Crew", "type": "number"}],
+    },
+    "PATCH " + ROOT + "/templates/{template_id}": {"name": "Renamed"},
 }
 
 _MANY = """
@@ -68,6 +81,31 @@ async def add_odd(world: World) -> None:
     crew = json.dumps([{"count": "3", "hours": 8}])
     await report(world, "company", date(2026, 5, 5), id=ODD, workforce=crew, photos="[1]")
     await template(world, "company", "odd", [{"key": "a b", "label": "x"}])
+
+
+async def to_delete(world: World) -> None:
+    """Rows only the writes ask for. The day and the project keep them out of what the reads count."""
+    await report(world, "shared", date(2019, 3, 3), id=LOGGED)
+    await world.add(
+        "oe_fieldreports_workforce",
+        id=WORKER,
+        field_report_id=LOGGED,
+        worker_type="mason",
+        headcount=1,
+        hours_worked="8",
+        overtime_hours="0",
+        metadata="{}",
+    )
+    await world.add(
+        "oe_fieldreports_equipment",
+        id=MACHINE,
+        field_report_id=LOGGED,
+        equipment_description="crane",
+        hours_operational="1",
+        hours_standby="0",
+        hours_breakdown="0",
+    )
+    await template(world, "foreign", "theirs", [], id=THEIRS)
 
 
 async def seed(world: World) -> None:
@@ -165,6 +203,7 @@ async def seed(world: World) -> None:
     await world.db.execute(
         "UPDATE oe_fieldreports_template SET created_at = $1 WHERE id = $2", START + timedelta(days=1), TEMPLATE
     )
+    await to_delete(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -239,4 +278,131 @@ CASES = [
     Case("a report with odd values", REPORTS + ODD, who="lead", expect=0, by="python", before=add_odd),
     Case("hours stored as text", SUMMARY + "{company}", who="lead", expect=0, by="python"),
     Case("a template with odd fields", TEMPLATES + "?project_id={company}", who="lead", expect=0, by="python"),
+]
+
+
+WRITTEN = "oe_fieldreports_template"
+NEW = {f"INSERT {WRITTEN}": 1}
+CHANGED = {f"UPDATE {WRITTEN}": 1}
+OF = "?project_id={shared}"
+ONE = TEMPLATES + TEMPLATE + OF
+GERMAN = {"Accept-Language": "de"}
+
+
+def create(what: str, expect: int = 201, project: str = "{shared}", **how: Any) -> Case:
+    """A new template. What is no part of a case goes into the body."""
+    case = {key: how.pop(key) for key in ("by", "who", "check", "leaves", "again", "together", "headers") if key in how}
+    body = {"project_id": project, "name": "New", **how}
+    case.setdefault("leaves", NEW if expect == 201 and "again" not in case and "together" not in case else {})
+    return Case(what, TEMPLATES, method="POST", expect=expect, body=body, **case)
+
+
+def change(name: str, body: Any, expect: int = 200, path: str = ONE, **how: Any) -> Case:
+    how.setdefault("leaves", CHANGED if expect == 200 else {})
+    return Case(name, path, method="PATCH", expect=expect, body=body, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, gone: tuple[str, ...] = (), **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE oe_fieldreports_{table}": 1 for table in gone})
+    return Case(name, path, method="DELETE", expect=expect, **{"who": "manager", **how})
+
+
+FIELD = {"key": "crew", "label": "Crew"}
+CASES += [
+    create(
+        "every part",
+        name="  Bautagebuch ",
+        description="Müller \u2013 Süd",
+        report_type="safety",
+        fields=[
+            {
+                "key": "a_1",
+                "label": "Lage",
+                "type": "select",
+                "required": True,
+                "options": ["gut", ""],
+                "placeholder": "p",
+                "help_text": "h",
+                "extra": 1,
+            },
+            FIELD,
+        ],
+        is_active=False,
+        metadata={"z": 1, "a": [None, 0.5]},
+        check=lambda body: body["name"] == "Bautagebuch" and body["fields"][1]["type"] == "text",
+    ),
+    create("defaults", check=lambda body: body["report_type"] == "daily" and body["fields"] == []),
+    create("no description", description=None),
+    create("a foreign project", 404, project="{foreign}", who="stranger"),
+    create("a foreign project, German", 404, project="{foreign}", who="stranger", headers=GERMAN),
+    create("by a viewer", 403, who="viewer"),
+    *(
+        create(f"refused: {name}", 422, by="python", **values)
+        for name, values in {
+            "no name": {"name": None},
+            "an empty name": {"name": "   "},
+            "a long name": {"name": "x" * 201},
+            "a type that is none": {"report_type": "weekly"},
+            "no type": {"report_type": None},
+            "no fields": {"fields": None},
+            "a field without a label": {"fields": [{"key": "a"}]},
+            "a key with a space": {"fields": [{"key": "a b", "label": "x"}]},
+            "a flag that is null": {"is_active": None},
+        }.items()
+    ),
+    create("a label with spaces around it", by="python", fields=[{"key": "a", "label": " x "}]),
+    create("sent twice", again=201, leaves={f"INSERT {WRITTEN}": 2}),
+    create("sent four times at once", together=4, leaves={f"INSERT {WRITTEN}": 4}),
+    change("another name", {"name": "Wöchentlich"}),
+    change("the same name", {"name": "Täglich"}),
+    change("nothing", {}, leaves={}, check=lambda body: body["name"] == "Täglich"),
+    change("other fields", {"fields": [FIELD]}, check=lambda body: len(body["fields"]) == 1),
+    change("no field left", {"fields": []}),
+    change(
+        "every part",
+        {"description": None, "report_type": "concrete_pour", "is_active": False, "metadata": {"c": 3, "b": 9}},
+        check=lambda body: list(body["metadata"].items()) == [("b", 9), ("a", 2), ("c", 3)],
+    ),
+    change("a name that is null", {"name": None}, 0, by="python"),
+    change("a long name", {"name": "x" * 201}, 422, by="python"),
+    change("a built-in template", {}, 400, TEMPLATES + "builtin:daily" + OF, by="python"),
+    change("an unknown template", {}, 404, TEMPLATES + UNKNOWN + OF, by="python"),
+    change("a template beside its project", {}, 404, TEMPLATES + THEIRS + OF, by="python"),
+    change("a template of a foreign project", {}, 404, TEMPLATES + THEIRS + "?project_id={foreign}", who="stranger"),
+    change("no project named", {}, 422, TEMPLATES + TEMPLATE, by="python"),
+    change("by a viewer", {}, 403, who="viewer"),
+    change("changed twice", {"name": "x"}, again=200),
+    change("changed four times at once", {"name": "x"}, together=4),
+    delete("a template", ONE, gone=("template",)),
+    delete("a template by an editor", ONE, 403, who="ann"),
+    delete("a built-in template", TEMPLATES + "builtin:daily" + OF, 400, by="python"),
+    delete("an unknown template", TEMPLATES + UNKNOWN + OF, 404, by="python"),
+    delete("a template of a foreign project", TEMPLATES + THEIRS + "?project_id={foreign}", 404, who="stranger"),
+    delete("a template beside its project", TEMPLATES + THEIRS + OF, 404, by="python"),
+    delete("a template deleted twice", ONE, gone=("template",), again=404),
+    delete("a template deleted at once", ONE, 0, ("template",), together=4, statuses=(204, 404)),
+    delete("a draft report", REPORTS + BARE, gone=("report",)),
+    delete("a report with its logs", REPORTS + LOGGED, gone=("report", "workforce", "equipment")),
+    delete("an approved report", REPORTS + FULL, 400),
+    delete("an approved report, German", REPORTS + FULL, 400, headers=GERMAN),
+    delete("an unknown report", REPORTS + UNKNOWN, 404),
+    delete("a report of a foreign project", REPORTS + FOREIGN, 404, who="stranger"),
+    delete("a report by an editor", REPORTS + BARE, 403, who="ann"),
+    delete("a report id that is none", REPORTS + "nothing", 0, by="python"),
+    delete("a report deleted twice", REPORTS + BARE, gone=("report",), again=404),
+    delete("a report deleted at once", REPORTS + BARE, 0, ("report",), together=4, statuses=(204, 404)),
+    *(
+        case
+        for log, id in (("workforce", WORKER), ("equipment", MACHINE))
+        for path in (f"{ROOT}/{log}/",)
+        for case in (
+            delete(f"a {log} line", path + id, gone=(log,)),
+            delete(f"an unknown {log} line", path + UNKNOWN, 404),
+            delete(f"an unknown {log} line, German", path + UNKNOWN, 404, headers=GERMAN),
+            delete(f"a {log} line by an editor", path + id, 403, who="ann"),
+            delete(f"a {log} line of a project of others", path + id, 404, who="stranger"),
+            delete(f"a {log} line deleted twice", path + id, gone=(log,), again=404),
+            delete(f"a {log} line deleted at once", path + id, 0, (log,), together=4, statuses=(204, 404)),
+        )
+    ),
 ]

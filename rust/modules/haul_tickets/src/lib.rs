@@ -4,16 +4,22 @@
 mod findings;
 mod registers;
 mod tickets;
+mod write;
 
+use http::Method;
 use oe_core::{Access, Module, PageQuery, Rule, State, Stop, ask};
 
 const PERMISSION: Option<&str> = Some("haul_tickets.read");
+const RATES: &str = "/api/v1/haul-tickets/projects/{project_id}/rates";
+const MATERIALS: &str = "/api/v1/haul-tickets/projects/{project_id}/materials";
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_row = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the row" };
     let shipped = Access::NoProject { permission: PERMISSION, reason: "a list that ships with the platform" };
+    let writing = |permission| Access::Project { permission: Some(permission), rule: Rule::Shared };
+    let (write, verify) = (writing("haul_tickets.write"), writing("haul_tickets.verify"));
     Module::new("haul_tickets")
         .get("list_tickets", "/api/v1/haul-tickets/projects/{project_id}/tickets", of_project, State::On, tickets::list)
         .reading(|ctx| tickets::asked(ctx).map(drop))
@@ -60,6 +66,24 @@ pub fn module() -> Module {
             registers::settings,
         )
         .get("waste_catalogues", "/api/v1/haul-tickets/waste-catalogues", shipped, State::On, registers::catalogues)
+        .write_body("add_rate", Method::POST, RATES, write, State::On, write::add_rate)
+        .write(
+            "delete_rate",
+            Method::DELETE,
+            "/api/v1/haul-tickets/projects/{project_id}/rates/{rate_id}",
+            write,
+            State::On,
+            write::delete_rate,
+        )
+        .write_body("add_material", Method::POST, MATERIALS, write, State::On, write::add_material)
+        .write_body(
+            "put_settings",
+            Method::PUT,
+            "/api/v1/haul-tickets/projects/{project_id}/settings",
+            verify,
+            State::On,
+            write::put_settings,
+        )
 }
 
 fn paged(ctx: &oe_core::Ctx, default: i64) -> Result<PageQuery, Stop> {
