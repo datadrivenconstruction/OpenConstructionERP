@@ -19,13 +19,15 @@ pub fn module() -> Module {
         permission: Some("assemblies.read"),
         reason: "the handler lets the owner of the assembly and an admin see it",
     };
+    let shipped =
+        Access::NoProject { permission: Some("assemblies.read"), reason: "the templates are the same for everybody" };
     Module::new("assemblies")
         .get("list", "/api/v1/assemblies/", one, State::On, list)
         .reading(|ctx| Asked::read(ctx).map(drop))
         .get("stats", "/api/v1/assemblies/stats/", read, State::On, stats)
         .get("templates", "/api/v1/assemblies/templates/", read, State::On, templates)
         .reading(|ctx| category_page(ctx).map(drop))
-        .get("template", "/api/v1/assemblies/templates/{template_id}", read, State::On, template)
+        .get("template", "/api/v1/assemblies/templates/{template_id}", shipped, State::On, template)
         .get("assembly", "/api/v1/assemblies/{assembly_id}", one, State::On, assembly)
 }
 
@@ -316,7 +318,7 @@ async fn stats(ctx: Ctx, user: Principal) -> Outcome {
         }
     }
     // Stable, so that equals keep the order of their codes, as in Python.
-    ranked.sort_by(|a, b| b.1.cmp(&a.1));
+    ranked.sort_by_key(|&(_, uses)| std::cmp::Reverse(uses));
     let most_used = ranked.iter().take(5).map(|(name, uses)| json!({"name": name, "usage_count": uses})).collect();
     Reply::json(&Stats { total, most_used, by_category: Counts(by_category) })
 }
