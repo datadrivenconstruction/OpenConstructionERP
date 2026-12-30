@@ -44,6 +44,7 @@ on:
       - "backend/app/modules/correspondence/**"
       - "backend/app/modules/costs/**"
       - "backend/app/modules/costs/resource_pricing.py"
+      - "backend/app/modules/credentials/**"
       - "backend/app/modules/crm/**"
       - "backend/app/modules/daily_diary/**"
       - "backend/app/modules/dashboard/**"
