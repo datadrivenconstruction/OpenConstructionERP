@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from app.core import tax_components as taxes
+from app.core.company_profile import tax_registration
 from app.core.money import money_quantum
 
 
@@ -76,6 +77,33 @@ def tax_rows(invoice: Any) -> list[tuple[str, str, Decimal]]:
     return [
         (str(c.get("label") or ""), str(c.get("rate") or ""), Decimal(str(c.get("tax") or "0"))) for c in components
     ]
+
+
+def single_tax(invoice: Any, named: Sequence[tuple[str, str]]) -> tuple[str, str, Decimal] | None:
+    """``(label, rate, amount)`` of the one tax an outgoing invoice charges, if its registration number is known.
+
+    A single tax is stored as a rate and an amount only, so its name comes from ``named``: the ``(label, rate)``
+    pairs the contract or the project charges. The first name with the invoice's rate and a registration
+    number wins; without one the invoice keeps its plain tax row.
+    """
+    tax = Decimal(str(getattr(invoice, "tax_amount", None) or "0"))
+    if getattr(invoice, "invoice_direction", None) != "receivable" or tax <= 0:
+        return None
+    if taxes.is_multi(getattr(invoice, "tax_components", None)):
+        return None
+    lines = getattr(invoice, "line_items", None) or []
+    rates = {taxes.rate_of(r) for r in (getattr(line, "vat_rate", None) for line in lines) if r is not None}
+    subtotal = Decimal(str(getattr(invoice, "amount_subtotal", None) or "0"))
+    quantum = money_quantum(getattr(invoice, "currency_code", None))
+    for label, rate in named:
+        value = taxes.rate_of(rate)
+        if rates:
+            fits = rates == {value}
+        else:
+            fits = (subtotal * value / 100).quantize(quantum, rounding=ROUND_HALF_UP) == tax
+        if fits and label and tax_registration(label):
+            return label, taxes.rate_text(value), tax
+    return None
 
 
 def einvoice_block(invoice: Any) -> str | None:

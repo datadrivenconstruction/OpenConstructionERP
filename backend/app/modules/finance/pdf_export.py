@@ -47,7 +47,7 @@ from app.core.register_export import (
     person_name,
     printed_currency,
 )
-from app.modules.finance.invoice_taxes import tax_rows
+from app.modules.finance.invoice_taxes import single_tax, tax_rows
 from app.modules.finance.pdf_translations import (
     CATALOGUE,
     DEFAULT_PDF_LOCALE,
@@ -167,6 +167,7 @@ def invoice_context(
     payments: Sequence[Any] | None = None,
     locale: str = DEFAULT_PDF_LOCALE,
     generated: str = "",
+    named_taxes: Sequence[tuple[str, str]] = (),
 ) -> LayoutContext:
     """One invoice's data for its document layout, formatted in the document language.
 
@@ -184,6 +185,7 @@ def invoice_context(
             ``None`` reads ``invoice.payments``.
         locale: Document language; unsupported values fall back to English.
         generated: The timestamp printed in the footer.
+        named_taxes: ``(label, rate)`` candidates for the name of a single tax.
     """
     locale = normalize_pdf_locale(locale)
     date_format = CATALOGUE.date_format(locale, project)
@@ -314,6 +316,8 @@ def invoice_context(
         "payments": [_payments_block(invoice, payments, project, currency, locale, date_format)],
         "notes": [RecordBlock(tr(locale, "notes"), text=values["doc.notes"], empty_text=tr(locale, "no_notes"))],
     }
+    single = single_tax(invoice, named_taxes)
+    printed_taxes = [single] if single else tax_rows(invoice)
     base = RecordDocument(
         title=tr(locale, "invoice_title"),
         number=number,
@@ -345,7 +349,7 @@ def invoice_context(
                     with_tax_registration(f"{label} {format_quantity(rate, style, least=0, most=4)} %", label),
                     _money(tax),
                 )
-                for label, rate, tax in tax_rows(invoice)
+                for label, rate, tax in printed_taxes
             ]
         },
     )

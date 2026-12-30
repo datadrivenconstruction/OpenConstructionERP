@@ -18,6 +18,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Mapping
 from dataclasses import replace
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
@@ -290,6 +291,29 @@ async def invoice_po_number(session: Any, invoice: Any) -> str | None:
         return None
 
 
+async def _named_taxes(session: Any, invoice: Any, locale: str) -> list[tuple[str, str]]:
+    """``(label, rate)`` of the taxes that can name the single tax of an outgoing invoice."""
+    if getattr(invoice, "invoice_direction", None) != "receivable" or getattr(invoice, "tax_components", None):
+        return []
+    from app.modules.i18n_foundation.project_taxes import market_tax_components, project_tax_components
+    from app.modules.projects.models import Project
+
+    meta = getattr(invoice, "metadata_", None) or {}
+    # The name the contract agreed, stored when its claim was billed, goes first.
+    named = [(str(meta.get("tax_label") or ""), str(meta.get("tax_rate") or ""))]
+    project = await session.get(Project, invoice.project_id)
+    if project is None:
+        return named
+    try:
+        on = date.fromisoformat(str(invoice.invoice_date)[:10])
+    except ValueError:
+        on = datetime.now(tz=UTC).date()
+    found = await project_tax_components(session, project, on=on, locale=locale)
+    # A rate the project sets itself has no name; the market's tax at that rate lends one.
+    found += await market_tax_components(session, project.country_code, project.subdivision_code, on=on, locale=locale)
+    return named + [(t["label"], t["rate"]) for t in found]
+
+
 async def invoice_layout_context(session: Any, invoice: Any, locale: str) -> LayoutContext:
     """One stored invoice's layout context, names and party details resolved."""
     from app.core.party_names import resolve_party_details, resolve_party_names
@@ -307,6 +331,7 @@ async def invoice_layout_context(session: Any, invoice: Any, locale: str) -> Lay
         purchase_order_number=await invoice_po_number(session, invoice),
         locale=lang,
         generated=generated_now(tr(lang, "datetime_format"), project),
+        named_taxes=await _named_taxes(session, invoice, lang),
     )
 
 
