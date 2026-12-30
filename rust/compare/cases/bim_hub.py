@@ -236,7 +236,6 @@ async def seed(world: World) -> None:
             continue
         for order, model in ((1, "mine"), (0, project)):
             await add(
-                "oe_bim_federation_version",
                 "oe_bim_federation_model",
                 federation_id=federation,
                 bim_model_id=models[model],
@@ -273,6 +272,12 @@ def covered(**expected: object) -> object:
     return lambda body: all(body[key] == value for key, value in expected.items())
 
 
+EMPTY = [
+    Case("no quantity rules", MAPS, check=lambda body: body == {"items": [], "total": 0}),
+    Case("no groups", GROUPS + "?project_id={shared}", check=lambda body: body == []),
+    Case("nothing to cover", COVERAGE + "?project_id={shared}", check=lambda body: body["elements_total"] == 0),
+    Case("no federations", FEDERATIONS + "?project_id={shared}", check=lambda body: body == {"items": [], "total": 0}),
+]
 CASES = [
     Case("links of a line", LINKS + "?boq_position_id={wall}", check=listed(2)),
     Case("links of a line without any", LINKS + "?boq_position_id={bare}", check=listed(0)),
