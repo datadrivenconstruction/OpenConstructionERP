@@ -11,9 +11,9 @@ const READ: &str = "agent_rules.read";
 
 #[must_use]
 pub fn module() -> Module {
-    let own = Access::Permission(READ);
+    let own = Access::NoProject { permission: Some(READ), reason: "the handler answers only the owner of the rule" };
     Module::new("agent_rules")
-        .get("list_rules", "/api/v1/agent-rules/", own, State::On, rules)
+        .get("list_rules", "/api/v1/agent-rules/", Access::Permission(READ), State::On, rules)
         .get("get_rule", "/api/v1/agent-rules/{rule_id}", own, State::On, rule)
         .get("versions", "/api/v1/agent-rules/{rule_id}/versions", own, State::On, versions)
         .get("runs", "/api/v1/agent-rules/{rule_id}/runs", own, State::On, runs)
