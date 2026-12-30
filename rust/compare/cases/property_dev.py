@@ -7,10 +7,13 @@ from decimal import Decimal
 from typing import Any
 
 import shipped
-from kit import Case, World
+from kit import Case, Reader, World
 
 PREFIX = "oe_property_dev_"
 #: Children first, so that the rows can be removed in this order.
+#: Python reads the tenant of everybody but an administrator from the token.
+READERS = {"/api/v1/property-dev/dashboards/broker-performance/": Reader((), refused=0)}
+
 NAMES = [
     "price_list_entry",
     "buyer_selection_item",
@@ -1307,7 +1310,7 @@ CASES = [
     good("portal/buyer-links/{buyer}/", rows(2)),
     good("portal/buyer-links/{buyer2}/", rows(0)),
     denied("portal/buyer-links/{buyer}/"),
-    denied("portal/buyer-links/{buyer}/", who="admin"),
+    good("portal/buyer-links/{buyer}/", rows(2), who="admin"),
     denied("portal/buyer-links/{far_buyer}/", who="ann"),
     denied("portal/buyer-links/{nothing}/", who="ann"),
     good("developments/", rows(3)),

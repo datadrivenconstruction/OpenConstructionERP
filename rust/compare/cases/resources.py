@@ -220,7 +220,8 @@ async def planning(world: World) -> None:
     await scenario("applied", "applied", of("shared"), levelled(world), json.dumps({"activities": [row, row]}))
     await scenario("applied_mine", "applied", "{}", levelled(world, **only), json.dumps({"assignments": [row]}))
     await scenario("undone", "undone", "{}", levelled(world))
-    await scenario("previewed", "preview", "{}", levelled(world))
+    window = json.dumps({"start": "2026-05-01", "end": "2026-05-31"})
+    await scenario("previewed", "preview", window, levelled(world))
     await scenario("levelled_foreign", "applied", of("foreign"), levelled(world))
     await scenario("levelled_empty", "undone", "{}", "{}")
     for hour, share, state in ((0, 60, "confirmed"), (1, 30, "proposed"), (2, 20, "confirmed"), (3, 90, "cancelled")):

@@ -114,20 +114,24 @@ RULES = [
 ]
 
 
-async def costs(world: World, bill: str) -> None:
-    """A project with specs in every state, open to the same people as "shared"."""
-    ident = str(uuid.uuid5(uuid.NAMESPACE_URL, "spec_case"))
+async def closed_project(world: World, name: str) -> str:
+    """An archived project of the administrator, which the default company shares with clerk."""
+    ident = str(uuid.uuid5(uuid.NAMESPACE_URL, name))
     await world.db.execute(
         "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
-        "'name', 'spec_case'))).* FROM oe_projects_project p WHERE p.id = $2",
+        "'name', $2::text, 'owner_id', $3::text, 'status', 'archived'))).* FROM oe_projects_project p WHERE p.id = $4",
         ident,
-        world.projects["shared"],
+        name,
+        world.people["admin"],
+        world.projects["foreign"],
     )
-    world.projects["spec_case"] = ident
-    team = await world.add("oe_teams_team", project_id=ident, name="compare", metadata="{}")
-    for who, user in world.people.items():
-        if who not in ("lead", "clerk", "stranger"):
-            await world.add("oe_teams_membership", team_id=team, user_id=user, role="member")
+    world.projects[name] = ident
+    return ident
+
+
+async def costs(world: World, bill: str) -> None:
+    """A project with specs in every state."""
+    ident = await closed_project(world, "spec_case")
     held = await world.add(
         "oe_allowances_allowance",
         project_id=ident,
@@ -174,7 +178,7 @@ async def costs(world: World, bill: str) -> None:
         await world.add(
             "oe_product_specs_event", spec_id=world.objects[f"ps_{of}"], action=action, payload=json.dumps(payload)
         )
-    odd = await spec(world, world.projects["foreign"], "TONNE", unit="t", status="placeholder")
+    odd = await spec(world, await closed_project(world, "spec_tonne"), "TONNE", unit="t", status="placeholder")
     await world.add("oe_product_specs_position_link", spec_id=odd, boq_position_id=metres)
 
 
@@ -241,6 +245,7 @@ CASES = [
     case(
         "derived lines",
         "specs/{ps_A}/derived",
+        who="clerk",
         check=lambda body: [row["quantity"] for row in body["lines"]] == ["35.490", "3.250", None, None],
     ),
     case("derived lines, other unit", "specs/{ps_spec}/derived"),
@@ -252,10 +257,13 @@ CASES = [
     case(
         "open cost",
         "exposure?project_id={spec_case}",
+        who="clerk",
         check=lambda body: [row["currency"] for row in body["by_currency"]] == ["", "EUR", "USD"],
     ),
     case("open cost, nothing linked", "exposure?project_id={shared}"),
-    case("open cost, units Python weighs", "exposure?project_id={foreign}", who="clerk", by="python"),
+    case("open cost, units Python weighs", "exposure?project_id={spec_tonne}", who="clerk", by="python"),
+    case("open cost, administrator", "exposure?project_id={spec_case}", who="admin"),
+    case("open cost, member of another company", "exposure?project_id={spec_case}", 404, who="ann"),
     case("open cost, someone else", "exposure?project_id={spec_case}", 404, who="stranger"),
     case("open cost, no project", "exposure", 422, by="python"),
     case("events", EVENTS),
