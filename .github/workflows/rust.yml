@@ -51,6 +51,7 @@ on:
       - "backend/app/modules/equipment/**"
       - "backend/app/modules/fieldreports/**"
       - "backend/app/modules/finance/models.py"
+      - "backend/app/modules/formwork/**"
       - "backend/app/modules/inspections/**"
       - "backend/app/modules/legal_entities/access.py"
       - "backend/app/modules/meetings/**"
