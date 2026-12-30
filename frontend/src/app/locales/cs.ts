@@ -19152,6 +19152,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} nevyhovuje",
     "project.widget.sub-insurance.blocked_payments": "{{count}} plateb zadrženo pojistnou kontrolou",
     "project.widget.sub-insurance.description": "Pojistný soulad subdodavatelů a platby zadržené kontrolou",
+    "project.widget.guided-route.description": "Kroky od výkresů po nabídku klientovi a stav každého z nich",
     "bim.surveyor_snap.label_vertex": "Uchycení: vrchol",
     "bim.surveyor_snap.label_edge_midpoint": "Uchycení: střed hrany",
     "bim.surveyor_snap.label_edge_perp": "Uchycení: hrana",

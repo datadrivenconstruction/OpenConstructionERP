@@ -19792,6 +19792,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} uygun değil",
     "project.widget.sub-insurance.blocked_payments": "Sigorta kontrolü tarafından {{count}} ödeme bekletiliyor",
     "project.widget.sub-insurance.description": "Taşeronların sigorta uygunluğu ve kontrol tarafından bekletilen ödemeler",
+    "project.widget.guided-route.description": "Çizimlerden müşteri teklifine adımlar ve her birinin durumu",
     "bim.surveyor_snap.label_vertex": "Yapış: köşe",
     "bim.surveyor_snap.label_edge_midpoint": "Yapış: kenar orta noktası",
     "bim.surveyor_snap.label_edge_perp": "Yapış: kenar",

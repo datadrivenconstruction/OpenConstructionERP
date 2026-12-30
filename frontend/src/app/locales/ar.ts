@@ -21207,6 +21207,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} غير مطابق",
     "project.widget.sub-insurance.blocked_payments": "{{count}} دفعة محتجزة بسبب بوابة التأمين",
     "project.widget.sub-insurance.description": "مطابقة تأمين مقاولي الباطن والدفعات التي تحتجزها البوابة",
+    "project.widget.guided-route.description": "الخطوات من المخططات إلى عرض العميل ومدى تقدم كل منها",
     "bim.surveyor_snap.label_vertex": "التقاط: الرأس",
     "bim.surveyor_snap.label_edge_midpoint": "التقاط: منتصف الحافة",
     "bim.surveyor_snap.label_edge_perp": "التقاط: الحافة",

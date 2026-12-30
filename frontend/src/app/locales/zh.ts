@@ -19464,6 +19464,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} 项不合规",
     "project.widget.sub-insurance.blocked_payments": "保险检查已扣留 {{count}} 笔付款",
     "project.widget.sub-insurance.description": "分包商保险合规情况及被检查扣留的付款",
+    "project.widget.guided-route.description": "从图纸到客户报价的各个步骤及其进度",
     "bim.surveyor_snap.label_vertex": "捕捉：顶点",
     "bim.surveyor_snap.label_edge_midpoint": "捕捉：边中点",
     "bim.surveyor_snap.label_edge_perp": "捕捉：边",

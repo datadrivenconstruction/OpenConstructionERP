@@ -20358,6 +20358,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} ta nomuvofiq",
     "project.widget.sub-insurance.blocked_payments": "Sugʻurta tekshiruvi {{count}} ta toʻlovni ushlab turibdi",
     "project.widget.sub-insurance.description": "Subpudratchilarning sugʻurta muvofiqligi va tekshiruv ushlab turgan toʻlovlar",
+    "project.widget.guided-route.description": "Chizmalardan mijozga taklifgacha bo‘lgan qadamlar va har birining holati",
     "bim.surveyor_snap.label_vertex": "Ilashtirish: choʻqqi",
     "bim.surveyor_snap.label_edge_midpoint": "Ilashtirish: qirra oʻrtasi",
     "bim.surveyor_snap.label_edge_perp": "Ilashtirish: qirra",

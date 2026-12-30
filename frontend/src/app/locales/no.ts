@@ -12365,6 +12365,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} ikke i orden",
     "project.widget.sub-insurance.blocked_payments": "{{count}} betalinger tilbakeholdt av forsikringskontrollen",
     "project.widget.sub-insurance.description": "Forsikringsstatus for underentreprenører og betalinger tilbakeholdt av kontrollen",
+    "project.widget.guided-route.description": "Trinnene fra tegninger til kundetilbud og hvor langt hvert er kommet",
     "demo.import_demo": "Importer demo",
     "demo.install": "Installer",
     "demo.install_error": "Kunne ikke installere demoprosjekt. Prov igjen.",

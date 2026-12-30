@@ -19534,6 +19534,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} نامنطبق",
     "project.widget.sub-insurance.blocked_payments": "{{count}} پرداخت توسط کنترل بیمه نگه‌داشته شده است",
     "project.widget.sub-insurance.description": "انطباق بیمه‌ای پیمانکاران دست‌دوم و پرداخت‌هایی که کنترل نگه داشته است",
+    "project.widget.guided-route.description": "گام‌ها از نقشه‌ها تا پیشنهاد به مشتری و میزان پیشرفت هر کدام",
     "bim.surveyor_snap.label_vertex": "چسبیدن: رأس",
     "bim.surveyor_snap.label_edge_midpoint": "چسبیدن: میان‌نقطه لبه",
     "bim.surveyor_snap.label_edge_perp": "چسبیدن: لبه",
