@@ -147,8 +147,10 @@ struct Material {
     builtin: bool,
 }
 
-/// The built-in materials: code, name, unit, haul type, density.
-const BUILTIN: [(&str, &str, &str, &str, Option<i64>, u32); 11] = [
+/// Code, name, unit, haul type, density as digits and decimals.
+type Builtin = (&'static str, &'static str, &'static str, &'static str, Option<i64>, u32);
+
+const BUILTIN: [Builtin; 11] = [
     ("topsoil", "Topsoil", "m3", "earthworks", Some(14), 1),
     ("excavated_soil", "Excavated soil", "m3", "earthworks", Some(18), 1),
     ("fill_sand", "Fill sand", "t", "aggregates", Some(16), 1),

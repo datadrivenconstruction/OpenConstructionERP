@@ -256,7 +256,7 @@ def _cases() -> list[Case]:
         Case("many tickets", f"{ROOT}/projects/{{mine}}/tickets?limit=500"),
         Case("many tickets searched", f"{ROOT}/projects/{{mine}}/tickets?q=N001&status=issued"),
         *[
-            Case(f"ticket {name}", one + id)
+            Case(f"ticket {name}", one + id, who="lead" if id == ARCHIVED else "ann")
             for name, id in (
                 ("full", FULL),
                 ("bare", BARE),
