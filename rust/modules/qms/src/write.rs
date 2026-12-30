@@ -1,18 +1,21 @@
-//! Changes of plans, templates, audits, punch items and calibrations that publish no event.
+//! Changes of plans, templates, inspections, non-conformances, punch items, audits and calibrations
+//! that publish no event.
 
 use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
     Written,
-    body::{day, flag, id, list, record, stripped, whole},
+    body::{amount, day, decimal, flag, id, list, record, stripped, whole},
     json::dumps,
-    new_id, projects,
-    stored::failed,
+    new_id,
+    num::{Num, Plain},
+    projects,
+    stored::{Stored, failed},
 };
 use serde_json::{Map, Value};
 
 use crate::generated::*;
-use crate::{Action, Audit, Inspection, PunchItem};
+use crate::{Action, Audit, Inspection, Ncr, PunchItem};
 
 /// The fields the body sends, by name, with what each column gets.
 type Sent = Vec<(&'static str, Option<String>, &'static str)>;
@@ -924,6 +927,379 @@ async fn verify_action(ctx: Ctx, user: Principal, mut change: Change) -> Result<
     done(change, reply)
 }
 
+// ── Inspection and test plan items ──
+
+const A_PLAN: &str = "SELECT project_id FROM oe_qms_itp_plan WHERE id = $1 FOR UPDATE";
+const PLAN_STATE: &str = "SELECT status FROM oe_qms_itp_plan WHERE id = $1";
+const POINTS: [&str; 3] = ["hold", "witness", "review"];
+const LINKS: [(&str, usize); 3] = [("csi_section_ref", 64), ("spec_drawing_ref", 255), ("bim_element_id", 255)];
+const SAME_PLAN: &str = "predecessor_itp_item_id must reference an item in the same ITP plan";
+
+async fn itp_item(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+    const SQL: &str = concat!("SELECT ", itpitem_read!(), "FROM oe_qms_itp_item t WHERE t.id = $1");
+    let row: ITPItemRead = sqlx::query_as(SQL).bind(row).fetch_one(change.db()).await.map_err(failed)?;
+    Reply::json(&row)
+}
+
+/// The plan of the path takes items and links while it is a draft or active.
+async fn open_plan(change: &mut Change, plan: &str, doing: &str) -> Result<(), Stop> {
+    let status: String = sqlx::query_scalar(PLAN_STATE).bind(plan).fetch_one(change.db()).await?;
+    if !["draft", "active"].contains(&status.as_str()) {
+        let detail = format!("Cannot {doing} ITP plan in status '{status}'");
+        return Err(refused(StatusCode::BAD_REQUEST, &detail));
+    }
+    Ok(())
+}
+
+/// A position of another project is not found. One that does not exist is taken, as Python takes it.
+async fn own_position(change: &mut Change, position: &str, plan: &str) -> Result<(), Stop> {
+    let foreign: Option<bool> = sqlx::query_scalar(
+        "SELECT b.project_id <> (SELECT project_id FROM oe_qms_itp_plan WHERE id = $2) \
+         FROM oe_boq_boq b JOIN oe_boq_position p ON p.boq_id = b.id WHERE p.id = $1",
+    )
+    .bind(position)
+    .bind(plan)
+    .fetch_optional(change.db())
+    .await?;
+    if foreign == Some(true) {
+        return Err(refused(StatusCode::NOT_FOUND, "BOQ position not found"));
+    }
+    Ok(())
+}
+
+/// The predecessor of an item of this plan: `None` when it is not one, else what it depends on.
+async fn predecessor(change: &mut Change, item: &str, plan: &str) -> Result<Option<Option<String>>, Stop> {
+    Ok(sqlx::query_scalar(
+        "SELECT predecessor_itp_item_id FROM oe_qms_itp_item WHERE id = $1 AND itp_plan_id = $2 FOR UPDATE",
+    )
+    .bind(item)
+    .bind(plan)
+    .fetch_optional(change.db())
+    .await?)
+}
+
+pub struct NewItem {
+    sequence: i64,
+    name: String,
+    texts: Vec<Option<String>>,
+    point: String,
+    signatories: i64,
+    position: Option<String>,
+    links: Vec<Option<String>>,
+    after: Option<String>,
+}
+
+impl Input for NewItem {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut texts = Vec::new();
+        for (name, most) in [
+            ("criteria", 5000),
+            ("frequency", 100),
+            ("method", 100),
+            ("acceptance_criteria", 5000),
+            ("responsible_role", 100),
+        ] {
+            texts.push(fields.get(name, stripped(0, most))?.optional());
+        }
+        let mut links = Vec::new();
+        for (name, most) in LINKS {
+            links.push(fields.get(name, stripped(0, most))?.optional());
+        }
+        Ok(Self {
+            sequence: number(fields, "sequence", 0, i64::from(i32::MAX))?.unwrap_or(0),
+            name: fields.get("control_point_name", stripped(1, 255))?.required()?,
+            texts,
+            point: needed(fields.get("hold_witness_point", of_these(&POINTS))?.sent())?
+                .unwrap_or_else(|| "review".into()),
+            signatories: number(fields, "signatories_required", 1, 10)?.unwrap_or(1),
+            position: fields.get("boq_position_id", id)?.optional(),
+            links,
+            after: fields.get("predecessor_itp_item_id", id)?.optional(),
+        })
+    }
+}
+
+async fn add_itp_item(ctx: Ctx, user: Principal, new: NewItem, mut change: Change) -> Result<Written, Stop> {
+    let plan = ctx.id("plan_id")?;
+    of_project(&ctx, &user, &mut change, A_PLAN, plan, "ITP plan not found").await?;
+    open_plan(&mut change, plan, "add item to").await?;
+    if let Some(after) = &new.after
+        && predecessor(&mut change, after, plan).await?.is_none()
+    {
+        return Err(refused(StatusCode::BAD_REQUEST, SAME_PLAN));
+    }
+    if let Some(position) = &new.position {
+        own_position(&mut change, position, plan).await?;
+    }
+    let row = new_id();
+    let mut insert = sqlx::query(
+        "INSERT INTO oe_qms_itp_item (id, created_at, updated_at, itp_plan_id, sequence, control_point_name, \
+         hold_witness_point, signatories_required, boq_position_id, predecessor_itp_item_id, criteria, frequency, \
+         method, acceptance_criteria, responsible_role, csi_section_ref, spec_drawing_ref, bim_element_id) \
+         SELECT $1, t, t, $2, $3::text::integer, $4, $5, $6::text::integer, $7, $8, $9, $10, $11, $12, $13, $14, \
+         $15, $16 FROM clock_timestamp() t",
+    )
+    .bind(&row)
+    .bind(plan)
+    .bind(new.sequence.to_string())
+    .bind(&new.name)
+    .bind(&new.point)
+    .bind(new.signatories.to_string())
+    .bind(&new.position)
+    .bind(&new.after);
+    for text in new.texts.iter().chain(&new.links) {
+        insert = insert.bind(text);
+    }
+    insert.execute(change.db()).await?;
+    let reply = itp_item(&mut change, &row).await?.created();
+    done(change, reply)
+}
+
+/// What the body names: a null clears the link.
+pub struct SpecLink(Sent);
+
+impl Input for SpecLink {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sent = Sent::new();
+        let same = |text: String| text;
+        put_or_null(fields, &mut sent, "boq_position_id", id, same, "")?;
+        for (name, most) in LINKS {
+            put_or_null(fields, &mut sent, name, stripped(0, most), same, "")?;
+        }
+        put_or_null(fields, &mut sent, "predecessor_itp_item_id", id, same, "")?;
+        Ok(Self(sent))
+    }
+}
+
+async fn link_spec(ctx: Ctx, user: Principal, new: SpecLink, mut change: Change) -> Result<Written, Stop> {
+    let plan = ctx.id("plan_id")?;
+    let item = ctx.id("item_id")?;
+    of_project(&ctx, &user, &mut change, A_PLAN, plan, "ITP plan not found").await?;
+    if predecessor(&mut change, item, plan).await?.is_none() {
+        return Err(refused(StatusCode::NOT_FOUND, "ITP item not found"));
+    }
+    open_plan(&mut change, plan, "relink an item of").await?;
+    if let Some(position) = value_of(&new.0, "boq_position_id") {
+        own_position(&mut change, position, plan).await?;
+    }
+    if let Some(after) = value_of(&new.0, "predecessor_itp_item_id") {
+        if after == item {
+            return Err(refused(StatusCode::BAD_REQUEST, "An ITP item cannot be its own predecessor"));
+        }
+        let Some(before_that) = predecessor(&mut change, after, plan).await? else {
+            return Err(refused(StatusCode::BAD_REQUEST, SAME_PLAN));
+        };
+        if before_that.as_deref() == Some(item) {
+            let detail = "Circular hold-point dependency: that item already depends on this one";
+            return Err(refused(StatusCode::BAD_REQUEST, detail));
+        }
+    }
+    store(&mut change, "oe_qms_itp_item", item, new.0).await?;
+    let reply = itp_item(&mut change, item).await?;
+    done(change, reply)
+}
+
+// ── The audit trail of the module ──
+
+/// `repo.append_audit` as these routes call it: no tenant, no actor, no reason.
+async fn audit_row(
+    change: &mut Change,
+    entity: &str,
+    row: &str,
+    action: &str,
+    states: (Option<&str>, Option<&str>),
+    after: &Value,
+) -> Result<(), Stop> {
+    sqlx::query(
+        "INSERT INTO oe_qms_audit_log (id, created_at, updated_at, entity_type, entity_id, action, old_status, \
+         new_status, before_state, after_state) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6, '{}', $7::text::json FROM clock_timestamp() t",
+    )
+    .bind(new_id())
+    .bind(entity)
+    .bind(row)
+    .bind(action)
+    .bind(states.0)
+    .bind(states.1)
+    .bind(dumps(after))
+    .execute(change.db())
+    .await?;
+    Ok(())
+}
+
+// ── Evidence of an inspection ──
+
+pub struct NewEvidence {
+    document: String,
+    caption: Option<String>,
+    hash: Option<String>,
+}
+
+impl Input for NewEvidence {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let hash =
+            |value: &Value| stripped(64, 64)(value).filter(|text| text.bytes().all(|byte| byte.is_ascii_hexdigit()));
+        Ok(Self {
+            document: fields.get("document_id", id)?.required()?,
+            caption: fields.get("caption", stripped(0, 500))?.optional(),
+            hash: fields.get("file_hash_sha256", hash)?.optional().map(|text| text.to_ascii_lowercase()),
+        })
+    }
+}
+
+async fn attach_evidence(ctx: Ctx, user: Principal, new: NewEvidence, mut change: Change) -> Result<Written, Stop> {
+    let inspection = ctx.id("inspection_id")?;
+    of_project(&ctx, &user, &mut change, AN_INSPECTION, inspection, "Inspection not found").await?;
+    let foreign: Option<bool> = sqlx::query_scalar(
+        "SELECT d.project_id <> i.project_id FROM oe_documents_document d, oe_qms_inspection i \
+         WHERE d.id = $1 AND i.id = $2",
+    )
+    .bind(&new.document)
+    .bind(inspection)
+    .fetch_optional(change.db())
+    .await?;
+    if foreign == Some(true) {
+        return Err(refused(StatusCode::NOT_FOUND, "Document not found"));
+    }
+    let attached: Option<i32> = sqlx::query_scalar(
+        "SELECT 1 FROM oe_qms_inspection_attachment WHERE inspection_id = $1 AND document_id = $2 LIMIT 1",
+    )
+    .bind(inspection)
+    .bind(&new.document)
+    .fetch_optional(change.db())
+    .await?;
+    if attached.is_some() {
+        let detail = "This document is already attached to the inspection";
+        return Err(refused(StatusCode::BAD_REQUEST, detail));
+    }
+    let row = new_id();
+    sqlx::query(
+        "INSERT INTO oe_qms_inspection_attachment (id, created_at, updated_at, inspection_id, document_id, caption, \
+         file_hash_sha256, uploaded_by, attached_at) SELECT $1, t, t, $2, $3, $4, $5, $6, \
+         to_char(t AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"') FROM clock_timestamp() t",
+    )
+    .bind(&row)
+    .bind(inspection)
+    .bind(&new.document)
+    .bind(&new.caption)
+    .bind(&new.hash)
+    .bind(&user.id)
+    .execute(change.db())
+    .await?;
+    let listed: Option<Stored<Vec<String>>> =
+        sqlx::query_scalar("SELECT attachment_document_ids::text FROM oe_qms_inspection WHERE id = $1")
+            .bind(inspection)
+            .fetch_one(change.db())
+            .await
+            .map_err(failed)?;
+    let mut listed = listed.map(|listed| listed.0).unwrap_or_default();
+    if !listed.contains(&new.document) {
+        listed.push(new.document.clone());
+        let listed = Value::Array(listed.into_iter().map(Value::from).collect());
+        let sent = vec![("attachment_document_ids", Some(dumps(&listed)), "::text::json")];
+        store(&mut change, "oe_qms_inspection", inspection, sent).await?;
+    }
+    let after = Value::Object(Map::from_iter([("document_id".to_owned(), Value::from(new.document))]));
+    audit_row(&mut change, "inspection", inspection, "evidence_attached", (None, None), &after).await?;
+    const SQL: &str =
+        concat!("SELECT ", inspection_attachment_read!(), "FROM oe_qms_inspection_attachment t WHERE t.id = $1");
+    let made: InspectionAttachmentRead = sqlx::query_as(SQL).bind(&row).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&made)?.created();
+    done(change, reply)
+}
+
+// ── Non-conformances ──
+
+const NCR_LINKS: [(&str, &str, &str); 2] = [
+    (
+        "linked_inspection_id",
+        "SELECT 1 FROM oe_qms_inspection l JOIN oe_qms_ncr n ON n.project_id = l.project_id \
+         WHERE l.id = $1 AND n.id = $2",
+        "Inspection not found",
+    ),
+    (
+        "linked_variation_id",
+        "SELECT 1 FROM oe_variations_order l JOIN oe_qms_ncr n ON n.project_id = l.project_id \
+         WHERE l.id = $1 AND n.id = $2",
+        "Variation not found",
+    ),
+];
+
+fn ncr_moves(from: &str) -> &'static [&'static str] {
+    match from {
+        "open" => &["action_pending", "cancelled"],
+        "action_pending" => &["cancelled", "verifying"],
+        "verifying" => &["action_pending", "closed"],
+        _ => &[],
+    }
+}
+
+/// An amount of `NCRUpdate`: rounded to the column, not negative and below `_MONEY_MAX`.
+fn cost(value: &Value) -> Option<Num> {
+    amount(value).filter(|sent| {
+        !sent.is_negative() && sent.compare(Num::new(10u128.pow(15), 0)).is_ok_and(std::cmp::Ordering::is_lt)
+    })?;
+    decimal(18, 2)(value)
+}
+
+pub struct NcrChange(Sent);
+
+impl Input for NcrChange {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        const SEVERITIES: [&str; 3] = ["minor", "major", "critical"];
+        const STATES: [&str; 5] = ["open", "action_pending", "verifying", "closed", "cancelled"];
+        let mut sent = Sent::new();
+        let same = |text: String| text;
+        put(fields, &mut sent, "title", stripped(1, 500), same, "")?;
+        put(fields, &mut sent, "description", stripped(1, 10000), same, "")?;
+        put(fields, &mut sent, "severity", of_these(&SEVERITIES), same, "")?;
+        put_or_null(fields, &mut sent, "root_cause", stripped(0, 5000), same, "")?;
+        put(fields, &mut sent, "status", of_these(&STATES), same, "")?;
+        put(fields, &mut sent, "cost_impact_currency", stripped(0, 3), same, "")?;
+        let shown = |number: Num| Plain(number).to_string();
+        put_or_null(fields, &mut sent, "cost_impact_amount", cost, shown, "::text::numeric")?;
+        for (name, ..) in NCR_LINKS {
+            put_or_null(fields, &mut sent, name, id, same, "")?;
+        }
+        Ok(Self(sent))
+    }
+}
+
+async fn update_ncr(ctx: Ctx, user: Principal, new: NcrChange, mut change: Change) -> Result<Written, Stop> {
+    let ncr = ctx.id("ncr_id")?;
+    of_project(&ctx, &user, &mut change, AN_NCR, ncr, "NCR not found").await?;
+    let status: String = sqlx::query_scalar(NCR_STATE).bind(ncr).fetch_one(change.db()).await?;
+    if NCR_OVER.contains(&status.as_str()) {
+        let detail = format!("Cannot edit an NCR in status '{status}'");
+        return Err(refused(StatusCode::BAD_REQUEST, &detail));
+    }
+    for (name, find, missing) in NCR_LINKS {
+        if let Some(linked) = value_of(&new.0, name) {
+            let found: Option<i32> =
+                sqlx::query_scalar(find).bind(linked).bind(ncr).fetch_optional(change.db()).await?;
+            if found.is_none() {
+                return Err(refused(StatusCode::NOT_FOUND, missing));
+            }
+        }
+    }
+    let target = value_of(&new.0, "status").filter(|target| *target != status).map(str::to_owned);
+    if let Some(target) = &target {
+        if target == "closed" {
+            let detail = "Use the NCR 'close' action to close an NCR; it enforces corrective-action completion";
+            return Err(refused(StatusCode::BAD_REQUEST, detail));
+        }
+        guard("NCR", &status, target, ncr_moves(&status))?;
+    }
+    store(&mut change, "oe_qms_ncr", ncr, new.0).await?;
+    if let Some(target) = &target {
+        let states = (Some(status.as_str()), Some(target.as_str()));
+        audit_row(&mut change, "ncr", ncr, "status_change", states, &Value::Object(Map::new())).await?;
+    }
+    let row: Ncr = sqlx::query_as(crate::NCR).bind(ncr).fetch_one(change.db()).await.map_err(failed)?;
+    let reply = Reply::json(&row)?;
+    done(change, reply)
+}
+
 // ── Routes ──
 
 const fn holds(permission: &'static str) -> Access {
@@ -948,7 +1324,21 @@ pub(crate) fn declare(module: Module) -> Module {
     let of_body = |permission| Access::ProjectInBody { permission: Some(permission), rule: Rule::Shared };
     let inspections = "qms.inspection.write";
     let ncrs = "qms.ncr.write";
+    let items = at!("itp-plans/{plan_id}/items");
+    let link = at!("itp-plans/{plan_id}/items/{item_id}/link-spec");
+    let evidence = at!("inspections/{inspection_id}/attach-evidence");
     module
+        .write_body("add_itp_item", Method::POST, items, holds("qms.itp.write"), State::On, add_itp_item)
+        .write_body("link_itp_item_to_spec", Method::PATCH, link, holds("qms.itp.write"), State::On, link_spec)
+        .write_body(
+            "attach_inspection_evidence",
+            Method::POST,
+            evidence,
+            holds(inspections),
+            State::On,
+            attach_evidence,
+        )
+        .write_body("update_ncr", Method::PATCH, at!("ncrs/{ncr_id}"), holds(ncrs), State::On, update_ncr)
         .write_body(
             "schedule_inspection",
             Method::POST,

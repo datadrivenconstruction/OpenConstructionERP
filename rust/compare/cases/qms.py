@@ -14,7 +14,10 @@ CALIBRATION, RELEASE = "oe_qms_calibration", "oe_qms_hold_point_release"
 SIGNATURE, ATTACHMENT = "oe_qms_inspection_signature", "oe_qms_inspection_attachment"
 NCR, ACTION, PUNCH, AUDIT = (f"oe_qms_{name}" for name in ("ncr", "ncr_action", "punch_item", "audit"))
 TEMPLATE, PLAN_TABLE = "oe_qms_itp_template", "oe_qms_itp_plan"
-TABLES = list(dict.fromkeys([ACTION, NCR, PUNCH, AUDIT, SIGNATURE, TEMPLATE, *ROWS]))
+TRAIL = "oe_qms_audit_log"
+BOQ, POSITION, DOCUMENT, VARIATION = "oe_boq_boq", "oe_boq_position", "oe_documents_document", "oe_variations_order"
+OTHERS = [TRAIL, POSITION, BOQ, DOCUMENT, VARIATION]
+TABLES = list(dict.fromkeys([ACTION, NCR, PUNCH, AUDIT, SIGNATURE, TEMPLATE, *OTHERS, *ROWS]))
 
 MADE = "7c5e0000-0000-4000-8002-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -136,9 +139,53 @@ async def to_write(world: World) -> None:
     )
 
 
+(PLAN_A, ITEM_A, ITEM_B, ITEM_C, PLAN_SHUT, ITEM_SHUT, PLAN_AWAY) = (MADE.format(at) for at in range(50, 57))
+(POS_OWN, POS_AWAY, DOC_OWN, DOC_AWAY, VAR_OWN, VAR_AWAY) = (MADE.format(at) for at in range(57, 63))
+
+
+async def to_link(world: World) -> None:
+    """Plans of their own and what other modules hold, all in projects no register case counts."""
+    stamps = {"created_at": START, "updated_at": START}
+    for plan, place, status in (
+        (PLAN_A, "own", "draft"),
+        (PLAN_SHUT, "own", "closed"),
+        (PLAN_AWAY, "foreign", "draft"),
+    ):
+        await world.add(
+            PLAN, id=plan, project_id=world.projects[place], name="P", work_type="w", status=status, version=1, **stamps
+        )
+    for item, plan, after in (
+        (ITEM_A, PLAN_A, None),
+        (ITEM_B, PLAN_A, ITEM_A),
+        (ITEM_C, PLAN_A, None),
+        (ITEM_SHUT, PLAN_SHUT, None),
+    ):
+        await world.add(
+            ITEM,
+            id=item,
+            itp_plan_id=plan,
+            sequence=1,
+            control_point_name="c",
+            hold_witness_point="review",
+            signatories_required=1,
+            predecessor_itp_item_id=after,
+            **stamps,
+        )
+    for position, document, variation, place in (
+        (POS_OWN, DOC_OWN, VAR_OWN, "own"),
+        (POS_AWAY, DOC_AWAY, VAR_AWAY, "foreign"),
+    ):
+        project = world.projects[place]
+        boq = await world.fill(BOQ, project_id=project)
+        await world.fill(POSITION, id=position, boq_id=boq)
+        await world.fill(DOCUMENT, id=document, project_id=project)
+        await world.fill(VARIATION, id=variation, project_id=project)
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
     await to_write(world)
+    await to_link(world)
     # A hold point nobody has scheduled, and one whose inspection is still to come.
     for at, name in ((0, "leer"), (1, "offen")):
         await world.add(
@@ -475,6 +522,8 @@ RECORDS = {
     "PATCH " + ROOT + "inspections/{inspection_id}": "insp",
     "POST " + ROOT + "ncrs/{ncr_id}/actions": "ncr",
     "DELETE " + ROOT + "calibrations/{cal_id}": "cal",
+    "POST " + ROOT + "inspections/{inspection_id}/attach-evidence": "insp",
+    "PATCH " + ROOT + "ncrs/{ncr_id}": "ncr",
 }
 QUERY = {ROOT + "punch-items/{punch_id}/assign": "?assigned_to=" + UNKNOWN}
 NEW_PLAN = {"project_id": "{shared}", "name": "Plan", "work_type": "concrete"}
@@ -500,6 +549,10 @@ BODY = {
     "POST " + ROOT + "inspections": {"project_id": "{project_id}"},
     "PATCH " + ROOT + "inspections/{inspection_id}": {"notes": "ok"},
     "POST " + ROOT + "ncrs/{ncr_id}/actions": {"description": "Abdichten"},
+    "POST " + ROOT + "itp-plans/{plan_id}/items": {"control_point_name": "Stoss"},
+    "PATCH " + ROOT + "itp-plans/{plan_id}/items/{item_id}/link-spec": {"csi_section_ref": "03 30"},
+    "POST " + ROOT + "inspections/{inspection_id}/attach-evidence": {"document_id": UNKNOWN},
+    "PATCH " + ROOT + "ncrs/{ncr_id}": {"title": "Fleck"},
 }
 
 
@@ -831,3 +884,169 @@ WRITES_OF_WORK = [
     verify("at once", VERIFY, 0, together=4, statuses=(200, 400), leaves=changed(ACTION)),
 ]
 CASES += WRITES_OF_WORK
+
+PLANS_AT = ROOT + "itp-plans/"
+NEW_ITEM_AT = PLANS_AT + PLAN_A + "/items"
+GERMAN = {"Accept-Language": "de"}
+
+
+def linked(method: str, name: str, path: str, body: dict, expect: int, leaves: dict | None = None, **how) -> Case:  # noqa: ANN003
+    how.setdefault("who", "lead")
+    return write(method, name, path, expect, body, leaves=leaves or {}, **how)
+
+
+def item_cases() -> list[Case]:
+    least = {"control_point_name": "n"}
+    added = made(ITEM)
+
+    def add(name: str, body: dict, expect: int = 201, path: str = NEW_ITEM_AT, **how) -> Case:  # noqa: ANN003
+        how.setdefault("leaves", added if expect == 201 else {})
+        return linked("POST", f"an item, {name}", path, {**least, **body}, expect, **how)
+
+    return [
+        add("the defaults", {}),
+        add(
+            "every field",
+            {
+                "sequence": 3,
+                "criteria": " c ",
+                "frequency": "f",
+                "method": "m",
+                "acceptance_criteria": "a",
+                "hold_witness_point": "hold",
+                "responsible_role": "inspector",
+                "signatories_required": 2,
+                "boq_position_id": POS_OWN,
+                "csi_section_ref": "03",
+                "spec_drawing_ref": "s",
+                "bim_element_id": "b",
+                "predecessor_itp_item_id": ITEM_A,
+            },
+        ),
+        add("a position nobody has", {"boq_position_id": UNKNOWN}),
+        add("a position of another project", {"boq_position_id": POS_AWAY}, 404),
+        add("a predecessor of another plan", {"predecessor_itp_item_id": ITEM_SHUT}, 400),
+        add("a predecessor nobody has, German", {"predecessor_itp_item_id": UNKNOWN}, 400, headers=GERMAN),
+        add("a closed plan", {}, 400, path=PLANS_AT + PLAN_SHUT + "/items"),
+        add("a sequence that is null", {"sequence": None}, 422, by="python"),
+        add("eleven signatories", {"signatories_required": 11}, 422, by="python"),
+        add("an unknown plan", {}, 404, path=PLANS_AT + UNKNOWN + "/items"),
+        add("a foreign plan", {}, 404, path=PLANS_AT + PLAN_AWAY + "/items", who="stranger"),
+        add("a viewer", {}, 403, who="viewer", by="python"),
+        add("twice", {}, again=201, leaves=made(ITEM, 2)),
+        add("at once", {}, together=4, leaves=made(ITEM, 4)),
+    ]
+
+
+def link_cases() -> list[Case]:
+    def at(plan: str, item: str) -> str:
+        return f"{PLANS_AT}{plan}/items/{item}/link-spec"
+
+    c = at(PLAN_A, ITEM_C)
+    moved = changed(ITEM)
+
+    def link(name: str, body: dict, expect: int = 200, path: str = c, **how) -> Case:  # noqa: ANN003
+        how.setdefault("leaves", moved if expect == 200 and body else {})
+        return linked("PATCH", f"a link, {name}", path, body, expect, **how)
+
+    return [
+        link(
+            "every field",
+            {
+                "boq_position_id": POS_OWN,
+                "csi_section_ref": " 03 ",
+                "spec_drawing_ref": "s",
+                "bim_element_id": "b",
+                "predecessor_itp_item_id": ITEM_A,
+            },
+        ),
+        link("cleared", {"predecessor_itp_item_id": None, "boq_position_id": None}, path=at(PLAN_A, ITEM_B)),
+        link("nothing", {}),
+        link("a position of another project", {"boq_position_id": POS_AWAY}, 404),
+        link("itself", {"predecessor_itp_item_id": ITEM_C}, 400),
+        link("a predecessor of another plan", {"predecessor_itp_item_id": ITEM_SHUT}, 400),
+        link("a circle, German", {"predecessor_itp_item_id": ITEM_B}, 400, path=at(PLAN_A, ITEM_A), headers=GERMAN),
+        link("a closed plan", {"csi_section_ref": "x"}, 400, path=at(PLAN_SHUT, ITEM_SHUT)),
+        link("an item of another plan", {}, 404, path=at(PLAN_A, ITEM_SHUT)),
+        link("an unknown plan", {}, 404, path=at(UNKNOWN, ITEM_C)),
+        link("a foreign plan", {}, 404, path=at(PLAN_AWAY, ITEM_C), who="stranger"),
+        link("a viewer", {"csi_section_ref": "x"}, 403, who="viewer", by="python"),
+        link("twice", {"csi_section_ref": "x"}, again=200),
+        link("at once", {"csi_section_ref": "x"}, together=4),
+    ]
+
+
+def evidence_cases() -> list[Case]:
+    path = ROOT + "inspections/{insp_own}/attach-evidence"
+    least = {"document_id": DOC_OWN}
+    attached = {**made(ATTACHMENT), **changed(INSPECTION), **made(TRAIL)}
+
+    def attach(name: str, body: dict, expect: int = 201, at: str = path, **how) -> Case:  # noqa: ANN003
+        how.setdefault("leaves", attached if expect == 201 else {})
+        return linked("POST", f"evidence, {name}", at, body, expect, **how)
+
+    return [
+        attach("with attachment row, listed id and trail row", least),
+        attach("every field", {**least, "caption": " Foto ü ", "file_hash_sha256": "AB" * 32}),
+        attach("a document nobody has", {"document_id": UNKNOWN}),
+        attach("a document of another project, German", {"document_id": DOC_AWAY}, 404, headers=GERMAN),
+        attach("a short hash", {**least, "file_hash_sha256": "ab"}, 422, by="python"),
+        attach("a hash that is none", {**least, "file_hash_sha256": "g" * 64}, 422, by="python"),
+        attach("no document", {}, 422, by="python"),
+        attach("an unknown inspection", least, 404, at=ROOT + "inspections/" + UNKNOWN + "/attach-evidence"),
+        attach(
+            "a foreign inspection", least, 404, at=ROOT + "inspections/{insp_foreign}/attach-evidence", who="stranger"
+        ),
+        attach("a viewer", least, 403, who="viewer", by="python"),
+        attach("twice", least, again=400, leaves=attached),
+    ]
+
+
+def ncr_cases() -> list[Case]:
+    one, fresh = NCRS + "{ncr_own}", NCRS + "{fresh_own}"
+    moved = changed(NCR)
+    trailed = {**changed(NCR), **made(TRAIL)}
+
+    def edit_ncr(name: str, body: dict, expect: int = 200, path: str = one, **how) -> Case:  # noqa: ANN003
+        how.setdefault("leaves", moved if expect == 200 and body else {})
+        return linked("PATCH", f"an ncr, {name}", path, body, expect, **how)
+
+    return [
+        edit_ncr(
+            "every field but the status",
+            {
+                "title": " T ",
+                "description": "d",
+                "severity": "critical",
+                "root_cause": None,
+                "cost_impact_currency": "CHF",
+                "cost_impact_amount": "1234.567",
+                "linked_inspection_id": "{insp_own}",
+                "linked_variation_id": VAR_OWN,
+            },
+        ),
+        edit_ncr(
+            "links cleared", {"linked_inspection_id": None, "linked_variation_id": None, "cost_impact_amount": None}
+        ),
+        edit_ncr("nothing", {}),
+        edit_ncr("the status it has", {"status": "open"}, path=fresh),
+        edit_ncr("moved, with a trail row", {"status": "action_pending"}, path=fresh, leaves=trailed),
+        edit_ncr("moved too far, German", {"status": "verifying"}, 400, path=fresh, headers=GERMAN),
+        edit_ncr("closed by an edit", {"status": "closed"}, 400, path=fresh),
+        edit_ncr("out of a state without moves", {"status": "open"}, 400),
+        edit_ncr("a closed one", {"title": "x"}, 400, path=NCRS + "{over_own}"),
+        edit_ncr("an inspection of another project", {"linked_inspection_id": "{insp_foreign}"}, 404),
+        edit_ncr("an inspection nobody has", {"linked_inspection_id": UNKNOWN}, 404),
+        edit_ncr("a variation of another project", {"linked_variation_id": VAR_AWAY}, 404),
+        edit_ncr("a negative amount", {"cost_impact_amount": "-1"}, 422, by="python"),
+        edit_ncr("an amount too large", {"cost_impact_amount": "1000000000000000"}, 422, by="python"),
+        edit_ncr("a null title", {"title": None}, 0, by="python"),
+        edit_ncr("unknown", {"title": "x"}, 404, path=NCRS + UNKNOWN),
+        edit_ncr("foreign", {"title": "x"}, 404, path=NCRS + "{ncr_foreign}", who="stranger"),
+        edit_ncr("a viewer", {"title": "x"}, 403, who="viewer", by="python"),
+        edit_ncr("twice", {"title": "x"}, again=200),
+        edit_ncr("at once", {"title": "x"}, together=4),
+    ]
+
+
+CASES += [*item_cases(), *link_cases(), *evidence_cases(), *ncr_cases()]

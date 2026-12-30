@@ -8,8 +8,11 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/modules/boq/models.py",
+    "backend/app/modules/documents/models.py",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/punchlist/models.py",
+    "backend/app/modules/variations/models.py",
 ]
 
 [lints]
