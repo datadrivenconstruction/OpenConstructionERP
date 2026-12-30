@@ -22,7 +22,7 @@ const LICENCES: &str = "oe_property_dev_broker_licence";
 const AGREEMENTS: &str = "oe_property_dev_commission_agreement";
 const LICENCE: &str = all!(broker_licence_response, "oe_property_dev_broker_licence", "WHERE t.id = $1");
 
-const REFUSED: Stop = Stop::Forward("Python translates this refusal");
+pub(crate) const REFUSED: Stop = Stop::Forward("Python translates this refusal");
 
 const KYC: [&str; 4] = ["pending", "verified", "expired", "rejected"];
 const LICENCE_STATUSES: [&str; 4] = ["active", "suspended", "revoked", "expired"];
@@ -117,7 +117,7 @@ pub fn declare(module: Module) -> Module {
         )
 }
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     let history = History::Silent("Python logs no activity for these records");
     change.done(reply, history, Events::Silent("and publishes no event"))
 }
@@ -125,7 +125,7 @@ fn done(change: Change, reply: Reply) -> Written {
 // What the fields of a body may hold. Each returns nothing when Python may refuse or read otherwise.
 
 /// A percentage from 0 to 100 as it was sent, then rounded to the column.
-fn percent(value: &Value) -> Option<Num> {
+pub(crate) fn percent(value: &Value) -> Option<Num> {
     if up_to_a_hundred(value) { decimal(5, 2)(value) } else { None }
 }
 
@@ -135,17 +135,17 @@ fn up_to_a_hundred(value: &Value) -> bool {
 }
 
 /// `str` with a pattern of words.
-fn choice(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn choice(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
     move |value| stripped(0, 64)(value).filter(|text| allowed.contains(&text.as_str()))
 }
 
 /// A code that Python writes in capitals. Beyond ASCII these may take more room.
-fn capitals(least: usize, most: usize) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn capitals(least: usize, most: usize) -> impl Fn(&Value) -> Option<String> {
     move |value| stripped(least, most)(value).filter(|text| text.is_ascii()).map(|text| text.to_ascii_uppercase())
 }
 
 /// A text with the pattern of a day, which need not be a day of the calendar.
-fn dated(value: &Value) -> Option<String> {
+pub(crate) fn dated(value: &Value) -> Option<String> {
     let text = stripped(10, 10)(value)?;
     let shaped = text.bytes().enumerate().all(|(at, byte)| match at {
         4 | 7 => byte == b'-',
@@ -155,17 +155,17 @@ fn dated(value: &Value) -> Option<String> {
 }
 
 /// `date`, as the text the database reads.
-fn date(value: &Value) -> Option<String> {
+pub(crate) fn date(value: &Value) -> Option<String> {
     day(value).and_then(|_| value.as_str()).map(str::to_owned)
 }
 
 /// `dict[str, Any]` of a schema with `str_strip_whitespace`, which strips the keys too.
-fn meta(value: &Value) -> Option<Record> {
+pub(crate) fn meta(value: &Value) -> Option<Record> {
     fields_of(value).filter(|fields| fields.keys().all(|key| key.trim() == key))
 }
 
 /// A field of a column that takes no `null`, which Python then fails on in its own way.
-fn filled<T>(field: Field<T>) -> Result<Option<T>, Stop> {
+pub(crate) fn filled<T>(field: Field<T>) -> Result<Option<T>, Stop> {
     match field {
         Field::Null => Err(Stop::Forward("a null for a column without one")),
         field => Ok(field.optional()),
@@ -192,11 +192,11 @@ fn sound(kind: &str, structure: &Record) -> bool {
     }
 }
 
-fn amounted(number: Num) -> Result<Money, Stop> {
+pub(crate) fn amounted(number: Num) -> Result<Money, Stop> {
     number.to_string().parse().map(Money).map_err(|_| Stop::Forward("an amount with more digits than are kept here"))
 }
 
-fn dumped(fields: Record) -> String {
+pub(crate) fn dumped(fields: Record) -> String {
     json::dumps(&Value::Object(fields))
 }
 
@@ -254,7 +254,7 @@ async fn locked_agreement(ctx: &Ctx, change: &mut Change) -> Result<String, Stop
 }
 
 /// One record by the query its read route uses.
-async fn stored<T>(change: &mut Change, sql: &'static str, id: &str) -> Result<T, Stop>
+pub(crate) async fn stored<T>(change: &mut Change, sql: &'static str, id: &str) -> Result<T, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
 {
@@ -262,7 +262,7 @@ where
 }
 
 /// Run the update and answer with the row as it is stored now.
-async fn changed<T>(mut change: Change, update: Update, sql: &'static str, id: &str) -> Result<Written, Stop>
+pub(crate) async fn changed<T>(mut change: Change, update: Update, sql: &'static str, id: &str) -> Result<Written, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Serialize + Send + Unpin,
 {
@@ -273,7 +273,7 @@ where
 }
 
 /// Set a column when a value was sent. Python's bulk update writes it even when it is the same.
-fn put<'t, T>(update: &mut Update, column: &'static str, value: Option<T>, cast: &'static str)
+pub(crate) fn put<'t, T>(update: &mut Update, column: &'static str, value: Option<T>, cast: &'static str)
 where
     T: sqlx::Encode<'t, Postgres> + sqlx::Type<Postgres>,
 {
@@ -283,7 +283,7 @@ where
 }
 
 /// The stored metadata with the sent keys on top.
-fn put_meta(update: &mut Update, mut stored: Record, sent: Option<Record>) {
+pub(crate) fn put_meta(update: &mut Update, mut stored: Record, sent: Option<Record>) {
     if let Some(sent) = sent {
         stored.extend(sent);
         update.put("metadata", dumped(stored), "::text::json");

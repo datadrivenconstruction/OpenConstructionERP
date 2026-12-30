@@ -29,6 +29,7 @@ macro_rules! mine {
 
 mod boards;
 mod brokers;
+mod common;
 mod journey;
 mod money;
 mod offers;
@@ -38,6 +39,7 @@ mod registers;
 mod revenue;
 mod sales;
 mod screens;
+mod write_inventory;
 
 /// Whether the record `$1`, which hangs off a record of a development, is of a project of the
 /// user `$2`.
@@ -218,5 +220,5 @@ pub fn module() -> Module {
         );
     let module = screens::declare(pricing::declare(money::declare(registers::declare(module))));
     let module = boards::declare(offers::declare(revenue::declare(sales::declare(journey::declare(module)))));
-    brokers::declare(module)
+    write_inventory::declare(brokers::declare(module))
 }

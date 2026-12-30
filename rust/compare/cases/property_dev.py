@@ -1900,3 +1900,235 @@ CASES += [
     write("DELETE", "by an editor", _DEAL, "commission_agreement", None, 403, who="ann", by="rust"),
     *refusals("DELETE", "unknown", _NO_DEAL, "commission_agreement", None, 404),
 ]
+
+# ── Writes of the registers ──────────────────────────────────────────────
+
+
+def act(name: str, path: str, leaves: dict[str, int], body: Any = None, method: str = "POST", **how: Any) -> Case:
+    """A write that answers 200, with what it leaves by table."""
+    changes = {
+        f"{kind} {PREFIX}{table}" if table != "log" else f"{kind} oe_activity_log": n
+        for (kind, table), n in ((key.split(" ", 1), n) for key, n in leaves.items())
+    }
+    return Case(name, ROOT + path, method=method, body=body, leaves=changes, **how)
+
+
+def stays(name: str, method: str, path: str, body: Any = None, expect: int = 0, who: str = "ann") -> Case:
+    """A refusal, which Python words and which leaves nothing."""
+    return Case(name, ROOT + path, method=method, body=body, who=who, expect=expect, by="python", leaves={})
+
+
+_PHASE = {
+    "development_id": "{dev}",
+    "code": " P9 ",
+    "name": " Süd ",
+    "sequence": 3,
+    "planned_start": "2026-01-01",
+    "planned_end": "2026-01-01",
+    "status": "completed",
+    "metadata": {"b": "Süd", "a": [1, 2.5, None]},
+}
+_BLOCK = {
+    "phase_id": "{phase}",
+    "code": "C3",
+    "name": "Ost",
+    "levels_count": 400,
+    "units_per_level": 200,
+    "orientation": " SW ",
+    "geo_coordinates": {"lat": 49.1, "lon": "8.4"},
+    "status": "handed_over",
+    "metadata": {"n": 1},
+}
+_PLOT = {
+    "development_id": "{dev}",
+    "plot_number": " 99 ",
+    "house_type_id": "{ht}",
+    "house_type_variant_id": "{variant}",
+    "block_id": "{block}",
+    "level_in_block": -10,
+    "area_m2": "85.255",
+    "garden_area_m2": 12,
+    "balcony_area_m2": None,
+    "sun_exposure_hours": "23.999",
+    "price_base": 350000.5,
+    "currency": "EUR",
+    "status": "ready",
+    "reservation_deadline": "2026-02-30",
+    "construction_status_percent": "99.995",
+    "metadata": {"ort": "ü"},
+}
+_NEW_BUYER = {"full_name": " Neu ", "email": "n@example.com", "reservation_deadline": "2027-02-01"}
+_HOLD = {
+    "plot_ids": ["{p3}", "{p4}", "{p3}", "{p6}", "{far_plot}"],
+    "hold_reason": " Musterhaus ",
+    "hold_until": "2027-01-31",
+}
+_HOLD_PATH = "developments/{dev}/inventory-map/bulk-hold/"
+_FREE_PATH = "developments/{dev}/inventory-map/bulk-release/"
+_P4 = "plots/{p4}"
+_TREE = {"DELETE phase": 1, "DELETE block": 2, "UPDATE plot": 4}
+
+BODY |= {
+    f"POST {ROOT}phases/": {"development_id": "{dev}", "code": "P9"},
+    f"PATCH {ROOT}phases/{{phase_id}}": {"name": "Anders"},
+    f"POST {ROOT}blocks/": {"phase_id": "{phase}", "code": "C3"},
+    f"PATCH {ROOT}blocks/{{block_id}}": {"name": "Anders"},
+    f"POST {ROOT}plots/": {"development_id": "{dev}", "plot_number": "99"},
+    f"PATCH {ROOT}plots/{{plot_id}}": {"position_on_floor": "9"},
+    f"POST {ROOT}plots/{{plot_id}}/reserve": _NEW_BUYER,
+    f"POST {ROOT}developments/{{dev_id}}/inventory-map/bulk-hold/": {"plot_ids": ["{p3}"]},
+    f"POST {ROOT}developments/{{dev_id}}/inventory-map/bulk-release/": {"plot_ids": ["{p6}"]},
+}
+
+CASES += [
+    write("POST", "least", ROOT + "phases/", "phase", {"development_id": "{dev}", "code": "P9"}),
+    write("POST", "every field", ROOT + "phases/", "phase", _PHASE, check=shows(code="P9", name="Süd")),
+    stays("a phase with a taken code", "POST", "phases/", {**_PHASE, "code": "P1"}),
+    stays("a phase that ends before it starts", "POST", "phases/", {**_PHASE, "planned_end": "2025-12-31"}, 422),
+    stays("a phase of another project", "POST", "phases/", {**_PHASE, "development_id": "{far_dev}"}, 404),
+    write(
+        "PATCH",
+        "every field",
+        ROOT + "phases/{phase}",
+        "phase",
+        {k: v for k, v in _PHASE.items() if k != "development_id" and k != "code"},
+    ),
+    write(
+        "PATCH", "nulls", ROOT + "phases/{phase}", "phase", {"planned_start": None, "planned_end": None}, leaves=None
+    ),
+    write("PATCH", "nothing sent", ROOT + "phases/{phase}", "phase", {}, leaves={}),
+    write("PATCH", "at once", ROOT + "phases/{phase}", "phase", {"metadata": {"n": 2}}, together=3, times=3),
+    stays("a phase with no name", "PATCH", "phases/{phase}", {"name": None}),
+    stays("a phase changed by a stranger", "PATCH", "phases/{phase}", {"name": "x"}, 404, "stranger"),
+    act("a phase goes with its blocks", "phases/{phase}", _TREE, method="DELETE", who="manager", expect=204),
+    act("a phase removed twice", "phases/{phase}", _TREE, method="DELETE", who="manager", expect=204, again=404),
+    stays("a phase that is not there", "DELETE", "phases/" + UNKNOWN, None, 404, "manager"),
+    write("POST", "least", ROOT + "blocks/", "block", {"phase_id": "{phase}", "code": "C3"}),
+    write("POST", "every field", ROOT + "blocks/", "block", _BLOCK, check=shows(orientation="SW")),
+    stays("a block with a taken code", "POST", "blocks/", {**_BLOCK, "code": "A1"}),
+    stays("a block with too many levels", "POST", "blocks/", {**_BLOCK, "levels_count": 401}, 422),
+    write(
+        "PATCH",
+        "every field",
+        ROOT + "blocks/{block}",
+        "block",
+        {k: v for k, v in _BLOCK.items() if k != "phase_id" and k != "code"},
+    ),
+    write(
+        "PATCH", "nulls", ROOT + "blocks/{block}", "block", {"orientation": None, "geo_coordinates": None}, leaves=None
+    ),
+    write("PATCH", "nothing sent", ROOT + "blocks/{block}", "block", {}, leaves={}),
+    stays("a block with no status", "PATCH", "blocks/{block}", {"status": None}),
+    act(
+        "a block goes and its units stay",
+        "blocks/{block}",
+        {"DELETE block": 1, "UPDATE plot": 3},
+        method="DELETE",
+        who="manager",
+        expect=204,
+        again=404,
+    ),
+    stays("a block that is not there", "DELETE", "blocks/" + UNKNOWN, None, 404, "manager"),
+    write(
+        "POST",
+        "least",
+        ROOT + "plots/",
+        "plot",
+        {"development_id": "{dev}", "plot_number": "99"},
+        check=shows(area_m2="0", status="planned"),
+    ),
+    write(
+        "POST",
+        "every field",
+        ROOT + "plots/",
+        "plot",
+        _PLOT,
+        check=shows(plot_number="99", area_m2="85.26", construction_status_percent="100.00"),
+    ),
+    stays("a unit with a taken number", "POST", "plots/", {**_PLOT, "plot_number": "01"}),
+    stays("a unit of no house type", "POST", "plots/", {**_PLOT, "house_type_id": UNKNOWN}),
+    stays("a unit with a negative price", "POST", "plots/", {**_PLOT, "price_base": -1}, 422),
+    stays("a unit with too much sun", "POST", "plots/", {**_PLOT, "sun_exposure_hours": "24.01"}, 422),
+    write(
+        "PATCH",
+        "every field",
+        ROOT + _P4,
+        "plot",
+        {k: v for k, v in _PLOT.items() if k not in ("development_id", "plot_number")},
+    ),
+    write(
+        "PATCH",
+        "nulls",
+        ROOT + "plots/{p1}",
+        "plot",
+        {"house_type_id": None, "block_id": None, "reservation_deadline": None, "computed_price": None},
+        leaves=None,
+    ),
+    write("PATCH", "nothing sent", ROOT + _P4, "plot", {}, leaves={}),
+    write("PATCH", "the same status", ROOT + "plots/{p2}", "plot", {"status": "handed_over"}),
+    stays("a unit handed over cannot go back", "PATCH", "plots/{p2}", {"status": "planned"}, 409),
+    stays("a unit with no price", "PATCH", _P4, {"price_base": None}),
+    stays("a unit changed by a stranger", "PATCH", _P4, {"status": "ready"}, 404, "stranger"),
+    act("a unit with no history goes", _P4, {"DELETE plot": 1}, method="DELETE", who="manager", expect=204, again=404),
+    stays("a sold unit stays", "DELETE", "plots/{p1}", None, 409, "manager"),
+    stays("a unit with a deposit stays", "DELETE", "plots/{p5}", None, 409, "manager"),
+    stays("a unit that is not there", "DELETE", "plots/" + UNKNOWN, None, 404, "manager"),
+    act("a unit is reserved for a new buyer", _P4 + "/reserve", {"INSERT buyer": 1, "UPDATE plot": 1}, _NEW_BUYER),
+    act("a unit is reserved twice", _P4 + "/reserve", {"INSERT buyer": 1, "UPDATE plot": 1}, _NEW_BUYER, again=409),
+    act(
+        "a unit is reserved at once",
+        _P4 + "/reserve",
+        {"INSERT buyer": 1, "UPDATE plot": 1},
+        _NEW_BUYER,
+        together=3,
+        statuses=(200, 409),
+    ),
+    act(
+        "a buyer moves to another unit",
+        _P4 + "/reserve",
+        {"UPDATE buyer": 1, "UPDATE plot": 2},
+        {"buyer_id": "{buyer4}"},
+    ),
+    stays("a unit with a buyer", "POST", "plots/{p3}/reserve", _NEW_BUYER, 409),
+    stays("a sold unit is not reserved", "POST", "plots/{p1}/reserve", _NEW_BUYER, 409),
+    stays("a buyer under contract", "POST", "plots/{p3}/reserve", {"buyer_id": "{buyer3}"}, 409),
+    stays("a buyer of no record", "POST", _P4 + "/reserve", {"buyer_id": UNKNOWN}, 404),
+    stays("a buyer of another development", "POST", _P4 + "/reserve", {"buyer_id": "{far_buyer}"}, 409),
+    act(
+        "units are held back",
+        _HOLD_PATH,
+        {"UPDATE plot": 2, "INSERT log": 1},
+        _HOLD,
+        who="manager",
+        check=lambda body: body["updated_count"] == 2 and body["skipped_count"] == 2,
+    ),
+    act("units held twice", _HOLD_PATH, {"UPDATE plot": 2, "INSERT log": 1}, _HOLD, who="manager", again=200),
+    act("nothing to hold", _HOLD_PATH, {}, {"plot_ids": ["{p6}"]}, who="manager"),
+    stays("a sold unit is not held", "POST", _HOLD_PATH, {"plot_ids": ["{p3}", "{p1}"]}, 409, "manager"),
+    stays("no unit to hold", "POST", _HOLD_PATH, {"plot_ids": []}, 422, "manager"),
+    act(
+        "a held unit is let go",
+        _FREE_PATH,
+        {"UPDATE plot": 1, "INSERT log": 1},
+        {"plot_ids": ["{p6}", "{p3}", UNKNOWN]},
+        who="manager",
+        check=lambda body: body["updated_count"] == 1,
+    ),
+    act(
+        "a unit let go twice",
+        _FREE_PATH,
+        {"UPDATE plot": 1, "INSERT log": 1},
+        {"plot_ids": ["{p6}"]},
+        who="manager",
+        again=200,
+    ),
+    act("nothing to let go", _FREE_PATH, {}, {"plot_ids": ["{p3}"]}, who="manager"),
+    stays(
+        "units of a development of others",
+        "POST",
+        "developments/{far_dev}/inventory-map/bulk-release/",
+        {"plot_ids": ["{far_plot}"]},
+        404,
+        "manager",
+    ),
+]
