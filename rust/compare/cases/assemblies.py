@@ -78,7 +78,7 @@ async def seed(world: World) -> None:
             sort_order=sort,
             metadata=json.dumps({"share": 0.5}),
         )
-    for number, owner, project in ((51, ann, mine), (52, ben, world.projects["shared"])):
+    for number, owner, project in ((51, ann, mine), (52, ben, world.projects["foreign"])):
         await world.add(
             "oe_boq_boq",
             id=ID.format(number),
