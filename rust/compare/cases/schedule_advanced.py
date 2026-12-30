@@ -140,8 +140,15 @@ async def board_rows(world: World, like: Any) -> None:
         "oe_procurement_po", id=order, created_at=old, project_id=project, po_number="PO-SA-12", po_type="standard",
         currency_code="EUR", amount_subtotal="0", tax_amount="0", amount_total="0", status="issued", metadata="{}",
     )  # fmt: skip
+    # In a project whose receipts nobody lists: the cases of procurement count those of the shared one.
+    elsewhere = ID.format(64)
     await world.add(
-        "oe_procurement_goods_receipt", id=receipt, created_at=old, po_id=order, receipt_date="2026-03-01", status="confirmed",
+        "oe_procurement_po", id=elsewhere, created_at=old, project_id=world.projects["foreign"], po_number="PO-SA-13",
+        po_type="standard", currency_code="EUR", amount_subtotal="0", tax_amount="0", amount_total="0", status="issued",
+        metadata="{}",
+    )  # fmt: skip
+    await world.add(
+        "oe_procurement_goods_receipt", id=receipt, created_at=old, po_id=elsewhere, receipt_date="2026-03-01", status="confirmed",
         metadata="{}",
     )  # fmt: skip
 
