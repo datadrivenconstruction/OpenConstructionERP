@@ -72,3 +72,27 @@ pub(crate) async fn read(ctx: Ctx, user: Principal) -> Outcome {
     let hourly: Vec<Hourly> = sqlx::query_as(sql).bind(&device).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&Readings { raw, hourly })
 }
+
+#[derive(Serialize)]
+struct Log {
+    items: [(); 0],
+    total: u8,
+    offset: u8,
+    limit: u8,
+}
+
+/// The change log of the hand-entered readings. Only the empty one is answered here: an entry
+/// goes to Python until its answer for one can be compared.
+pub(crate) async fn audit(ctx: Ctx, user: Principal) -> Outcome {
+    let device = device(&ctx, &user).await?;
+    let entry: Option<i32> =
+        sqlx::query_scalar("SELECT 1 FROM oe_site_sensors_reading_audit WHERE device_id = $1 LIMIT 1")
+            .bind(&device)
+            .fetch_optional(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    if entry.is_some() {
+        return Err(Stop::Forward("a change log with entries"));
+    }
+    Reply::json(&Log { items: [], total: 0, offset: 0, limit: 200 })
+}

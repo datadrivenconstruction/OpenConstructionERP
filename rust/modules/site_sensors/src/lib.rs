@@ -27,6 +27,13 @@ pub fn module() -> Module {
         .get("list_strips", "/api/v1/site-sensors/strips/", of_project, State::On, strips)
         .get("get_maturity", "/api/v1/site-sensors/devices/{device_id}/maturity", by_device, State::On, maturity::read)
         .get("get_readings", "/api/v1/site-sensors/devices/{device_id}/readings", by_device, State::On, readings::read)
+        .get(
+            "reading_audit",
+            "/api/v1/site-sensors/devices/{device_id}/readings/audit",
+            by_device,
+            State::On,
+            readings::audit,
+        )
 }
 
 macro_rules! mix_sql {

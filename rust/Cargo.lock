@@ -1265,6 +1265,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-closeout"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-commissioning"
 version = "0.1.0"
 dependencies = [
@@ -1447,6 +1457,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-cvr"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-dach_pack"
 version = "0.1.0"
 dependencies = [
@@ -1530,6 +1551,16 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-eac"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -3018,6 +3049,7 @@ dependencies = [
  "oe-mod-claims_evidence",
  "oe-mod-clash",
  "oe-mod-clash_ai_triage",
+ "oe-mod-closeout",
  "oe-mod-commissioning",
  "oe-mod-commitment_release",
  "oe-mod-compliance",
@@ -3036,6 +3068,7 @@ dependencies = [
  "oe-mod-credentials",
  "oe-mod-crm",
  "oe-mod-cutting",
+ "oe-mod-cvr",
  "oe-mod-dach_pack",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
@@ -3045,6 +3078,7 @@ dependencies = [
  "oe-mod-design_options",
  "oe-mod-dispatch",
  "oe-mod-doc_assistant",
+ "oe-mod-eac",
  "oe-mod-einvoice",
  "oe-mod-einvoice_clearance",
  "oe-mod-einvoice_zatca",
