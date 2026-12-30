@@ -1129,7 +1129,8 @@ def rust_record(one: Record) -> str:
 
 
 def rust_page(one: Answer) -> str:
-    lines = ["#[derive(Debug, Serialize)]", f"pub struct {one.page.__name__} {{"]
+    name = re.sub(r"\W+", "", one.page.__name__)  # a generic page is named `Page[X]`
+    lines = ["#[derive(Debug, Serialize)]", f"pub struct {name} {{"]
     lines += [f"    pub {rust_word(name)}: {rust}," for name, rust in one.around]
     return "\n".join([*lines, "}", ""])
 
