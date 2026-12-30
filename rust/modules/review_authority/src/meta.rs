@@ -42,6 +42,12 @@ const REMARK_CLASSIFICATIONS: [Label; 4] = [
     ["defect", "Defect", "Mangel", "Defecto", "Дефект"],
 ];
 
+/// `?locale=` is read by its first two letters here, not as the interface language is.
+fn asked(ctx: &Ctx) -> String {
+    let query = ctx.query("locale").map(|value| value.trim().to_lowercase()).filter(|value| !value.is_empty());
+    query.map_or_else(|| ctx.language.to_owned(), |value| value.chars().take(2).collect())
+}
+
 fn labelled(rows: &[Label], language: &str) -> Vec<Value> {
     let at = match language {
         "de" => 2,
@@ -53,11 +59,12 @@ fn labelled(rows: &[Label], language: &str) -> Vec<Value> {
 }
 
 pub(crate) async fn get_meta(ctx: Ctx, _: Principal) -> Outcome {
+    let language = asked(&ctx);
     Reply::json(&json!({
-        "authority_kinds": labelled(&AUTHORITY_KINDS, ctx.language),
-        "cycle_statuses": labelled(&CYCLE_STATUSES, ctx.language),
+        "authority_kinds": labelled(&AUTHORITY_KINDS, &language),
+        "cycle_statuses": labelled(&CYCLE_STATUSES, &language),
         "remark_statuses": ["open", "responded", "accepted", "contested", "withdrawn"],
-        "remark_classifications": labelled(&REMARK_CLASSIFICATIONS, ctx.language),
+        "remark_classifications": labelled(&REMARK_CLASSIFICATIONS, &language),
         "remark_severities": ["blocking", "major", "minor", "info"],
         "remark_decisions": ["accepted", "contested", "withdrawn"],
     }))

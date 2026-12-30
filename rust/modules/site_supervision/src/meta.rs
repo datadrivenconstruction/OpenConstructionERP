@@ -32,6 +32,12 @@ const ENTRY_STATUSES: [Label; 4] = [
     ["closed", "Closed", "Geschlossen", "Cerrada", "Закрыта"],
 ];
 
+/// `?locale=` is read by its first two letters here, not as the interface language is.
+fn asked(ctx: &Ctx) -> String {
+    let query = ctx.query("locale").map(|value| value.trim().to_lowercase()).filter(|value| !value.is_empty());
+    query.map_or_else(|| ctx.language.to_owned(), |value| value.chars().take(2).collect())
+}
+
 fn labelled(rows: &[Label], language: &str) -> Vec<Value> {
     let at = match language {
         "de" => 2,
@@ -43,10 +49,11 @@ fn labelled(rows: &[Label], language: &str) -> Vec<Value> {
 }
 
 pub(crate) async fn get_meta(ctx: Ctx, _: Principal) -> Outcome {
+    let language = asked(&ctx);
     Reply::json(&json!({
-        "disciplines": labelled(&DISCIPLINES, ctx.language),
-        "visit_statuses": labelled(&VISIT_STATUSES, ctx.language),
-        "entry_categories": labelled(&ENTRY_CATEGORIES, ctx.language),
-        "entry_statuses": labelled(&ENTRY_STATUSES, ctx.language),
+        "disciplines": labelled(&DISCIPLINES, &language),
+        "visit_statuses": labelled(&VISIT_STATUSES, &language),
+        "entry_categories": labelled(&ENTRY_CATEGORIES, &language),
+        "entry_statuses": labelled(&ENTRY_STATUSES, &language),
     }))
 }

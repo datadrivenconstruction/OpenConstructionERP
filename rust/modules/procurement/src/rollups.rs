@@ -53,7 +53,7 @@ pub(crate) async fn committed(ctx: Ctx, _: Principal) -> Outcome {
          JOIN oe_procurement_po p ON p.id = i.po_id \
          LEFT JOIN oe_costmodel_cost_line l ON l.id = i.cost_line_id \
          WHERE p.project_id = $1 AND p.status <> 'cancelled' AND i.cost_line_id IS NOT NULL \
-         ORDER BY 1 COLLATE \"C\"",
+         ORDER BY COALESCE(l.boq_position_id, i.cost_line_id) COLLATE \"C\"",
     )
     .bind(project)
     .fetch_all(&ctx.pool)

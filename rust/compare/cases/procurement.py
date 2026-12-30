@@ -263,6 +263,27 @@ async def rollups(world: World) -> None:
                 sort_order=0,
                 **when(at),
             )
+    promised = ((COMPANY, "2026-03-10"), (COMPANY, ""), (None, "2026-03-01"), (PERSON, "2026-03-20"))
+    for at, (vendor, delivery) in enumerate(promised):
+        po = ID.format(60 + at)
+        await order(world, po, "mine", f"LF-{at}", at, vendor_contact_id=vendor, delivery_date=delivery)
+        for day, got, rejected in (("2026-03-10", "10", "0"), ("2026-03-15", "10", "1.5")):
+            receipt = await world.add(
+                "oe_procurement_goods_receipt",
+                po_id=po,
+                receipt_date=day,
+                status="confirmed",
+                metadata="{}",
+                **when(at),
+            )
+            await world.add(
+                "oe_procurement_gr_item",
+                receipt_id=receipt,
+                quantity_ordered="10",
+                quantity_received=got,
+                quantity_rejected=rejected,
+                serial_numbers="[]",
+            )
     schedule = await world.add(
         "oe_schedule_schedule", project_id=mine, name="Bauzeitenplan Süd", description="", status="draft"
     )
