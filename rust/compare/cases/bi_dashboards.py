@@ -1,12 +1,15 @@
 """BI dashboards: saved reports, their schedules and saved filters, as each caller may see them."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from kit import Case, World
 
 TABLES = [
+    "oe_bi_dashboards_alert_rule",
+    "oe_bi_dashboards_kpi_value",
+    "oe_bi_dashboards_benchmark_set",
     "oe_bi_dashboards_kpi_definition",
     "oe_bi_dashboards_widget",
     "oe_bi_dashboards_dashboard",
@@ -19,6 +22,12 @@ REPORTS, SCHEDULES, FILTERS = ROOT + "reports", ROOT + "report-schedules", ROOT 
 KPIS, DASHBOARDS = ROOT + "kpis", ROOT + "dashboards"
 START = datetime(2026, 4, 2, 9, 0, 0, 120000, tzinfo=UTC)
 ID = "b1d00000-0000-4000-8000-{:012d}"
+ALERTS, HISTORY = ROOT + "alerts", KPIS + "/b.own/history"
+SETS, OPTIONS = ROOT + "performance/benchmark-sets", ROOT + "performance/cohort-options"
+BILL = ID.format(900)
+TRAITS = "SELECT region, client_id, project_type FROM oe_projects_project WHERE id = $1"
+#: What the projects said before `arrive`.
+KEPT: dict[str, tuple] = {}
 
 
 async def seed(world: World) -> None:
@@ -80,6 +89,7 @@ async def seed(world: World) -> None:
             project_id=project,
         )
     await add_definitions(world)
+    await add_figures(world)
 
 
 async def add_definitions(world: World) -> None:
@@ -129,6 +139,114 @@ async def add_definitions(world: World) -> None:
         )
 
 
+async def add_figures(world: World) -> None:
+    """Alert rules, stored values and benchmark sets, each with rows the caller must not see."""
+    ann, ben = world.people["ann"], world.people["ben"]
+    for number, name, project in (
+        (1, "c of the team", "shared"),
+        (2, "a for all", None),
+        (3, "b of somebody else", "foreign"),
+        (4, "d of the team", "shared"),
+    ):
+        await world.add(
+            "oe_bi_dashboards_alert_rule",
+            id=ID.format(500 + number),
+            name=name,
+            kpi_code="b.own",
+            condition="below",
+            threshold_value=Decimal("0.95") if number % 2 else Decimal(0),
+            threshold_unit=None if number % 2 else "ratio",
+            severity="warning",
+            scope_project_id=None if project is None else world.projects[project],
+            recipients_json=json.dumps([{"type": "role", "value": "manager"}]),
+            channels_json=json.dumps(["email"]),
+            throttle_seconds=3600,
+            last_triggered_at=START if number == 1 else None,
+            enabled=number != 4,
+            expression_json="{}",
+        )
+    for number, (project, month, boq) in enumerate(
+        (
+            ("shared", 1, None),
+            ("shared", 3, None),
+            ("shared", 2, None),
+            ("shared", 4, BILL),
+            ("foreign", 5, None),
+            ("mine", 6, None),
+            (None, 7, None),
+        )
+    ):
+        await world.add(
+            "oe_bi_dashboards_kpi_value",
+            kpi_code="b.own",
+            project_id=None if project is None else world.projects[project],
+            boq_id=boq,
+            period_start=date(2026, month, 1),
+            period_end=date(2026, month, 28),
+            value=Decimal(number) / 3,
+            unit="ratio",
+            computed_at=START + timedelta(days=number),
+            source_record_count=number,
+        )
+    cohort = {
+        "project_ids": [ID.format(1), ID.format(2), ID.format(1)],
+        "regions": [" DE ", "", "DE", "Québec"],
+        "row_filters": [{"field": "x", "value": [1, None]}],
+        "period_start": "2026-01-01",
+    }
+    for number, name, owner, scope, chosen in (
+        (1, "c mine", ann, "personal", cohort),
+        (2, "a shared", ben, "shared", {}),
+        (3, "b bens own", ben, "personal", {}),
+        (4, "d of nobody", None, "shared", {"clients": ["K-1"], "period_end": None}),
+    ):
+        await world.add(
+            "oe_bi_dashboards_benchmark_set",
+            id=ID.format(600 + number),
+            name=name,
+            description="",
+            owner_user_id=owner,
+            scope=scope,
+            kpis_json=json.dumps(["b.own"]),
+            cohort_json=json.dumps(chosen),
+            statistic="weighted",
+            min_projects=3,
+            min_records=0,
+            convert_units=True,
+            split_by="region" if number == 1 else None,
+            reporting_currency="EUR" if number == 1 else None,
+        )
+
+
+async def arrive(world: World) -> None:
+    await world.fill("oe_boq_boq", id=BILL, project_id=world.projects["shared"], name="valued", status="draft")
+    for project, region, client, kind in (
+        ("shared", " Österreich ", "K-2", "residential"),
+        ("mine", "DACH", "K-1", None),
+        ("foreign", "nur Fremde", "K-9", "road"),
+    ):
+        row = await world.db.fetchrow(TRAITS, world.projects[project])
+        KEPT[world.projects[project]] = tuple(row)
+        await world.db.execute(
+            "UPDATE oe_projects_project SET region = $1, client_id = $2, project_type = $3 WHERE id = $4",
+            region,
+            client,
+            kind,
+            world.projects[project],
+        )
+
+
+async def leave(world: World) -> None:
+    for project, kept in KEPT.items():
+        await world.db.execute(
+            "UPDATE oe_projects_project SET region = $1, client_id = $2, project_type = $3 WHERE id = $4",
+            *kept,
+            project,
+        )
+    KEPT.clear()
+    await world.db.execute("DELETE FROM oe_boq_boq WHERE id = $1", BILL)
+
+
 def named(key: str, *wanted: str):  # noqa: ANN201
     return lambda body: [item[key] for item in body] == list(wanted)
 
@@ -146,11 +264,54 @@ def shared_cases(what: str, path: str) -> list[Case]:
     ]
 
 
+def months(*wanted: int):  # noqa: ANN201
+    return lambda body: [int(point["period_start"][5:7]) for point in body["history"]] == list(wanted)
+
+
+FIGURES = [
+    Case("alerts of the caller's projects", ALERTS, check=named("name", "a for all", "c of the team", "d of the team")),
+    Case("every alert", ALERTS, who="admin", check=lambda body: len(body) == 4),
+    Case("alerts of no project only", ALERTS, who="stranger", check=named("name", "a for all")),
+    Case("values of a project, oldest first", HISTORY + "?project_id={shared}", check=months(1, 2, 3)),
+    Case("the newest value", HISTORY + "?project_id={shared}&limit=1", check=months(3)),
+    Case("values of one estimate", HISTORY + "?boq_id=" + BILL, check=months(4)),
+    Case("values of the caller's projects", HISTORY, check=months(1, 2, 3, 6)),
+    Case("values of every project", HISTORY, who="admin", check=lambda body: len(body["history"]) == 6),
+    Case("values of nobody's projects", HISTORY, who="stranger", check=months()),
+    Case("values of a foreign project", HISTORY + "?project_id={foreign}", expect=404),
+    Case("values of a foreign estimate", HISTORY + "?boq_id=" + BILL, who="stranger", expect=404),
+    Case("values of an unknown estimate", HISTORY + "?boq_id=" + ID.format(901), expect=404, by="python"),
+    Case("an estimate of another project", HISTORY + "?project_id={mine}&boq_id=" + BILL, expect=400, by="python"),
+    Case("too many values", HISTORY + "?limit=501", expect=422, by="python"),
+    Case("values of an unknown indicator", KPIS + "/nothing/history", check=months()),
+    Case("own and shared sets", SETS, check=lambda body: [row["name"][0] for row in body["items"]] == ["a", "c", "d"]),
+    Case("sets of somebody else", SETS, who="stranger", check=lambda body: body["total"] == 2),
+    Case("a page of sets", SETS + "?offset=1&limit=1", check=lambda body: len(body["items"]) == 1),
+    Case("no page of sets", SETS + "?limit=0", expect=422, by="python"),
+    Case(
+        "an own set, cleaned",
+        f"{SETS}/{ID.format(601)}",
+        check=lambda body: body["cohort"]["regions"] == ["DE", "Québec"],
+    ),
+    Case("a shared set", f"{SETS}/{ID.format(602)}", check=lambda body: not body["is_owner"]),
+    Case("a set of somebody else", f"{SETS}/{ID.format(603)}", expect=404, by="python"),
+    Case("a set that is none", f"{SETS}/{ID.format(699)}", expect=404, by="python"),
+    Case("options of the caller", OPTIONS, check=lambda body: body["regions"] == ["DACH", "Österreich"]),
+    Case("options of an administrator", OPTIONS, who="admin", check=lambda body: "nur Fremde" in body["regions"]),
+    Case("options of somebody without projects", OPTIONS, who="stranger", check=lambda body: body["clients"] == []),
+]
+
 EMPTY = [
-    Case(f"nothing under {path}", path, check=lambda body: body == [])
-    for path in (KPIS, DASHBOARDS, REPORTS, SCHEDULES, FILTERS)
+    Case("no value", HISTORY, check=months()),
+    Case("no set", SETS, check=lambda body: body["total"] == 0),
+    Case("no alert", ALERTS, check=lambda body: body == []),
+    *[
+        Case(f"nothing under {path}", path, check=lambda body: body == [])
+        for path in (KPIS, DASHBOARDS, REPORTS, SCHEDULES, FILTERS)
+    ],
 ]
 CASES = [
+    *FIGURES,
     Case("every definition by code", KPIS, check=named("code", "a.all", "b.own", "c.other")),
     *shared_cases("definitions", KPIS),
     Case("definitions of one category", KPIS + "?category=cost", check=named("code", "b.own", "c.other")),
