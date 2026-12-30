@@ -881,7 +881,7 @@ class CostItemRepository:
         def _to_list(level_dict: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
             sorted_items = sorted(
                 level_dict.items(),
-                key=lambda kv: (kv[0] == UNSPECIFIED_CATEGORY, kv[0].lower()),
+                key=lambda kv: (kv[0] == UNSPECIFIED_CATEGORY, kv[0].lower(), kv[0]),
             )
             return [
                 {
