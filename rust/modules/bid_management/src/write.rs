@@ -269,7 +269,11 @@ async fn invited(ctx: &Ctx, user: &Principal, change: &mut Change, invitation: &
         .ok_or(MISSING)
 }
 
-pub(crate) async fn answer_with_invitation(mut change: Change, update: Update, invitation: &str) -> Result<Written, Stop> {
+pub(crate) async fn answer_with_invitation(
+    mut change: Change,
+    update: Update,
+    invitation: &str,
+) -> Result<Written, Stop> {
     update.run(invitation, change.db()).await?;
     let reply = records::invitation(change.db(), invitation).await?;
     Ok(done(change, reply))

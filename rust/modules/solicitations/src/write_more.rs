@@ -20,8 +20,7 @@ const BY_REQUIREMENT: &str = concat!(
     "r.id = $1"
 );
 const STATUSES: &[&str] = &["screening", "estimating", "submitted", "awarded", "lost", "no_bid", "cancelled"];
-const KINDS: &[&str] =
-    &["form", "certificate", "signature", "bid_security", "site_visit", "addendum_receipt", "other"];
+const KINDS: &[&str] = &["form", "certificate", "signature", "bid_security", "site_visit", "addendum_receipt", "other"];
 const ITEM_STATUSES: &[&str] = &["open", "ready", "checked", "not_applicable"];
 const MISSING: Stop = Stop::Forward("Python words this refusal");
 
@@ -311,12 +310,11 @@ async fn set_bid_decision(ctx: Ctx, user: Principal, new: Decision, mut change: 
     .fetch_one(change.db())
     .await?;
     if !known && row.bid_decision != "pending" {
-        let (decided_by, decided_on): (Option<String>, Option<String>) = sqlx::query_as(
-            "SELECT bid_decided_by, bid_decided_at::text FROM oe_solicitation WHERE id = $1",
-        )
-        .bind(&solicitation_id)
-        .fetch_one(change.db())
-        .await?;
+        let (decided_by, decided_on): (Option<String>, Option<String>) =
+            sqlx::query_as("SELECT bid_decided_by, bid_decided_at::text FROM oe_solicitation WHERE id = $1")
+                .bind(&solicitation_id)
+                .fetch_one(change.db())
+                .await?;
         let name = user_name(&mut change, decided_by.as_deref()).await?;
         sqlx::query(
             "INSERT INTO oe_solicitation_event (id, solicitation_id, kind, subject, from_value, to_value, reason, \
@@ -456,11 +454,12 @@ async fn add_requirement(ctx: Ctx, user: Principal, new: NewItem, mut change: Ch
     let solicitation_id = ctx.id("solicitation_id")?.to_owned();
     pursuit(&mut change, &solicitation_id).await?;
     let requirement_id = new_id();
-    log(&mut change, &solicitation_id, &user.id, Event {
-        kind: "requirement_added",
-        subject: &new.title,
-        ..Event::default()
-    })
+    log(
+        &mut change,
+        &solicitation_id,
+        &user.id,
+        Event { kind: "requirement_added", subject: &new.title, ..Event::default() },
+    )
     .await?;
     sqlx::query(
         "INSERT INTO oe_solicitation_requirement (id, solicitation_id, title, kind, mandatory, due_at, \
@@ -565,7 +564,7 @@ async fn update_requirement(ctx: Ctx, user: Principal, new: ItemChange, mut chan
         .status
         .clone()
         .filter(|sent| *sent != held.status)
-        .or_else(|| (file_moves && held.status == "checked" && new.status.is_none()).then(|| "ready".to_owned()));
+        .or_else(|| (file_moves && held.status == "checked").then(|| "ready".to_owned()));
     let moved = status.is_some();
     let reason = if moved {
         Some(py_strip(new.reason.as_deref().unwrap_or("")).to_owned())
@@ -711,8 +710,7 @@ async fn extend_bond(ctx: Ctx, user: Principal, new: Extension, mut change: Chan
     .bind(&new.bid_validity_until)
     .execute(change.db())
     .await?;
-    let row: Option<Bond> =
-        sqlx::query_as(BOND).bind(&bond_id).fetch_optional(change.db()).await.map_err(failed)?;
+    let row: Option<Bond> = sqlx::query_as(BOND).bind(&bond_id).fetch_optional(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row.ok_or(MISSING)?)?;
     Ok(done(change, reply))
 }

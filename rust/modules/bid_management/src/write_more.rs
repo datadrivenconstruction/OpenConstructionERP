@@ -16,8 +16,8 @@ use crate::{
     dec::{Dec, Half},
     leveling, packages, records,
     write::{
-        Held, MISSING, OF_BIDDER, OF_INVITATION, OF_LINE, answer_with_invitation, conflict, done, held,
-        holding, kept, names, now, remove, written_as,
+        Held, MISSING, OF_BIDDER, OF_INVITATION, OF_LINE, answer_with_invitation, conflict, done, held, holding, kept,
+        names, now, remove, written_as,
     },
 };
 
@@ -825,12 +825,11 @@ async fn update_submission(ctx: Ctx, user: Principal, new: BidChange, mut change
 async fn withdraw_submission(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let bid = ctx.id("submission_id")?;
     open_to_bids(&holding(&ctx, &user, &mut change, OF_SUBMISSION, bid).await?)?;
-    let stored: String = sqlx::query_scalar(
-        "SELECT envelope_payload::text FROM oe_bid_management_submission WHERE id = $1 FOR UPDATE",
-    )
-    .bind(bid)
-    .fetch_one(change.db())
-    .await?;
+    let stored: String =
+        sqlx::query_scalar("SELECT envelope_payload::text FROM oe_bid_management_submission WHERE id = $1 FOR UPDATE")
+            .bind(bid)
+            .fetch_one(change.db())
+            .await?;
     let mut envelope = json::record(&stored)?;
     envelope.insert("withdrawn".to_owned(), Value::Bool(true));
     envelope.insert("withdrawn_at".to_owned(), Value::String(now(&mut change).await?));

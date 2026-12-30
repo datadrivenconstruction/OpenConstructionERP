@@ -641,6 +641,13 @@ CASES += [
         {"file_ref": "b.pdf"},
         leaves={f"UPDATE {ITEM_TABLE}": 1, f"INSERT {EVENT}": 1},
     ),
+    write(
+        "PATCH",
+        "another file, the status of a checked item repeated",
+        ROOT + "requirements/{item_checked}/",
+        {"status": "checked", "file_ref": "c.pdf"},
+        leaves={f"UPDATE {ITEM_TABLE}": 1, f"INSERT {EVENT}": 1},
+    ),
     write("PATCH", "change nothing", ITEM, {"title": "Item open", "responsible": None}),
     refused("PATCH", "not applicable without a reason", ITEM, {"status": "not_applicable"}, 422),
     refused("PATCH", "change an item as viewer", ITEM, {"status": "ready"}, 403, who="viewer"),

@@ -515,7 +515,7 @@ TABLES.insert(0, INVOICE)
 CATEGORIES, DISCOUNTS = ROOT + "categories", ROOT + "discounts/"
 PROFILES, INVOICES = ROOT + "tolerance-profiles", ROOT + "invoices"
 OFFERS = VENDORS + "/{vendor_overall}/discounts"
-LISTS = VENDORS + "/{vendor_plain}/price-lists"
+LISTS = ROOT + "price-lists/{vendor_plain}"
 
 
 async def changeable(world: World) -> None:
@@ -594,7 +594,7 @@ CASES += [
     ),
     refused("POST", "one item twice", LISTS, {"name": "l", "entries": [entry(), entry()]}, 422),
     refused("POST", "an unknown item", LISTS, {"name": "l", "entries": [entry("{nothing}")]}, 404),
-    refused("POST", "a list of no vendor", VENDORS + "/{nothing}/price-lists", {"name": "l"}, 404),
+    refused("POST", "a list of no vendor", ROOT + "price-lists/{nothing}", {"name": "l"}, 404),
     refused("POST", "price list as viewer", LISTS, {"name": "l"}, 403, who="viewer"),
     write("POST", "new discount", OFFERS, {"name": " d ", "discount_pct": "12.5"}, 201),
     write(

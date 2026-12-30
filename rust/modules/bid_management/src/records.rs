@@ -278,7 +278,8 @@ macro_rules! submitted {
     };
 }
 
-const SUBMISSIONS: &str = submitted!("JOIN oe_bid_management_invitation i ON i.id = s.invitation_id WHERE i.package_id = $1");
+const SUBMISSIONS: &str =
+    submitted!("JOIN oe_bid_management_invitation i ON i.id = s.invitation_id WHERE i.package_id = $1");
 
 pub(crate) async fn submission(db: &mut PgConnection, submission: &str) -> Outcome {
     let row: SubmissionRow = sqlx::query_as(submitted!("WHERE s.id = $1")).bind(submission).fetch_one(db).await?;

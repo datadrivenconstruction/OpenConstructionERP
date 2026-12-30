@@ -7,8 +7,9 @@ use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Written,
     body::{amount, day, decimal, flag, id, list, stripped, text, whole},
-    new_id, projects,
+    new_id,
     num::Num,
+    projects,
     stored::failed,
     text::py_strip,
 };
@@ -18,9 +19,7 @@ use sqlx::FromRow;
 
 use crate::{
     AGREEMENTS, Agreement, Entry, PARENTS, Terms,
-    generated::{
-        ItemCategoryResponse, TolerianceProfileResponse, item_category_response, toleriance_profile_response,
-    },
+    generated::{ItemCategoryResponse, TolerianceProfileResponse, item_category_response, toleriance_profile_response},
     records::{PriceListResponse, WarehouseResponse, price_list_response, warehouse_response},
     shown, today,
 };
@@ -49,7 +48,7 @@ pub(crate) fn routes(module: Module) -> Module {
         .write_body(
             "create_price_list",
             Method::POST,
-            "/api/v1/supplier-catalogs/vendors/{vendor_id}/price-lists",
+            "/api/v1/supplier-catalogs/price-lists/{vendor_id}",
             Access::Permission(WRITE),
             State::On,
             create_price_list,
@@ -493,7 +492,12 @@ impl Input for NewAgreement {
     }
 }
 
-async fn create_vendor_discount(ctx: Ctx, _: Principal, new: NewAgreement, mut change: Change) -> Result<Written, Stop> {
+async fn create_vendor_discount(
+    ctx: Ctx,
+    _: Principal,
+    new: NewAgreement,
+    mut change: Change,
+) -> Result<Written, Stop> {
     let vendor_id = ctx.id("vendor_id")?.to_owned();
     let row = AgreementOut {
         id: new_id(),
@@ -839,11 +843,8 @@ fn label(code: Option<&str>) -> Result<Option<String>, Stop> {
 
 const DEMOTE: &str = "UPDATE oe_supplier_catalogs_tolerance_profile SET is_default = false, \
     updated_at = clock_timestamp() WHERE is_default AND id <> $1";
-const PROFILE: &str = concat!(
-    "SELECT ",
-    toleriance_profile_response!(),
-    "FROM oe_supplier_catalogs_tolerance_profile t WHERE t.id = $1"
-);
+const PROFILE: &str =
+    concat!("SELECT ", toleriance_profile_response!(), "FROM oe_supplier_catalogs_tolerance_profile t WHERE t.id = $1");
 
 async fn profile(change: &mut Change, profile_id: &str) -> Result<TolerianceProfileResponse, Stop> {
     let row: Option<TolerianceProfileResponse> =
@@ -884,12 +885,7 @@ fn is_sum(floor: &str) -> bool {
     floor.bytes().any(|b| (b'1'..=b'9').contains(&b))
 }
 
-async fn create_tolerance_profile(
-    _: Ctx,
-    _: Principal,
-    new: NewProfile,
-    mut change: Change,
-) -> Result<Written, Stop> {
+async fn create_tolerance_profile(_: Ctx, _: Principal, new: NewProfile, mut change: Change) -> Result<Written, Stop> {
     let currency = label(new.currency.as_deref())?;
     if is_sum(&new.price_tolerance_abs) && currency.is_none() {
         return Err(MISSING);
@@ -1043,12 +1039,11 @@ async fn update_tolerance_profile(
 
 async fn delete_tolerance_profile(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
     let profile_id = ctx.id("profile_id")?.to_owned();
-    let held: Option<(String, bool)> = sqlx::query_as(
-        "SELECT name, is_default FROM oe_supplier_catalogs_tolerance_profile WHERE id = $1 FOR UPDATE",
-    )
-    .bind(&profile_id)
-    .fetch_optional(change.db())
-    .await?;
+    let held: Option<(String, bool)> =
+        sqlx::query_as("SELECT name, is_default FROM oe_supplier_catalogs_tolerance_profile WHERE id = $1 FOR UPDATE")
+            .bind(&profile_id)
+            .fetch_optional(change.db())
+            .await?;
     let (name, is_default) = held.ok_or(MISSING)?;
     if is_default || exists(&mut change, HELD, &name).await? {
         return Err(MISSING);

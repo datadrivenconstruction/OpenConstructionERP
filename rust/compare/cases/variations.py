@@ -1015,6 +1015,9 @@ def changes() -> list[Case]:
         ("changing a granted extension", EXTENSIONS + GRANTED_EOT, 409, {"description": "x"}),
         ("writing a decision of an extension", EXTENSIONS + "{claim_id_shared}", 422, {"granted_days": None}),
         ("agreeing a claim by editing it", DISRUPTIONS + "{claim_id_shared}", 422, {"status": "agreed"}),
+        ("a cost beyond the money columns", REQUESTS + "{vr_id_shared}", 422, {"estimated_cost_impact": "1e15"}),
+        ("a markup above a hundred", DAYWORKS + "{sheet_id_shared}", 422, {"markup_percent": "100.01"}),
+        ("negative days of a claim", DISRUPTIONS + "{claim_id_shared}", 422, {"schedule_days": -1}),
     ]
     for what, path, expect, body in python:
         cases += refused(what, "PATCH", path, expect, body)
@@ -1038,7 +1041,7 @@ def accounts() -> list[Case]:
     one, new = (
         ACCOUNTS + "{fa_id_shared}",
         {
-            "project_id": "{own}",
+            "project_id": "{mine}",
             "original_contract_value": "100000.005",
             "currency": " EUR ",
             "retention_held": "500",
@@ -1074,6 +1077,7 @@ def accounts() -> list[Case]:
             statuses=(201, 409),
             leaves={f"INSERT {ACCOUNT}": 1},
         ),
+        post("opening a final account with its money", ACCOUNTS, new, who="admin", leaves={f"INSERT {ACCOUNT}": 1}),
         *refused("opening a second account", "POST", ACCOUNTS, 409, {"project_id": "{shared}"}),
         *refused("opening an account without the right", "POST", ACCOUNTS, 403, open_one, who="viewer"),
         *refused("opening an account of a foreign project", "POST", ACCOUNTS, 404, {"project_id": "{foreign}"}),

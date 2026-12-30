@@ -23,8 +23,7 @@ use crate::{
 const NOTICE_STATUSES: [&str; 4] = ["issued", "acknowledged", "responded", "closed"];
 const RECIPIENTS: [&str; 5] = ["owner", "contractor", "architect", "engineer", "consultant"];
 const REQUEST_STATUSES: [&str; 6] = ["draft", "submitted", "under_review", "approved", "rejected", "converted_to_vo"];
-const CLASSIFICATIONS: [&str; 6] =
-    ["scope_change", "unforeseen", "owner_change", "design_dev", "regulatory", "other"];
+const CLASSIFICATIONS: [&str; 6] = ["scope_change", "unforeseen", "owner_change", "design_dev", "regulatory", "other"];
 const URGENCIES: [&str; 3] = ["low", "med", "high"];
 const ORDER_STATUSES: [&str; 4] = ["issued", "in_progress", "completed", "voided"];
 const SHEET_STATUSES: [&str; 4] = ["draft", "signed", "disputed", "billed"];
@@ -37,7 +36,14 @@ pub(crate) fn routes(module: Module) -> Module {
     let update = Access::NoProject { permission: Some("variations.update"), reason: CHECKED };
     let new = Access::ProjectInBody { permission: Some("variations.create"), rule: Rule::Shared };
     module
-        .write_body("update_notice", Method::PATCH, "/api/v1/variations/notices/{notice_id}", update, State::On, update_notice)
+        .write_body(
+            "update_notice",
+            Method::PATCH,
+            "/api/v1/variations/notices/{notice_id}",
+            update,
+            State::On,
+            update_notice,
+        )
         .write_body(
             "update_variation_request",
             Method::PATCH,
@@ -494,8 +500,7 @@ async fn update_disruption_claim(
     new: DisruptionChange,
     mut change: Change,
 ) -> Result<Written, Stop> {
-    const SELECT: &str =
-        "SELECT project_id, status::text FROM oe_variations_disruption_claim WHERE id = $1 FOR UPDATE";
+    const SELECT: &str = "SELECT project_id, status::text FROM oe_variations_disruption_claim WHERE id = $1 FOR UPDATE";
     let (id, status) = locked(&ctx, &user, &mut change, SELECT, "claim_id").await?;
     let current = status.unwrap_or_default();
     if current == "agreed" {
