@@ -221,38 +221,58 @@ def standard_cases(path: str, anonymous: bool = False) -> list[Case]:
     ]
 
 
-def role_cases(path: str, permission: str | None, admin: bool = False, owned: bool = False) -> list[Case]:
-    """Every role level, against the minimum role the running Python server exports.
+def role_cases(path: str, permission: str | None) -> list[Case]:
+    """Every role level, against the minimum role the running Python server exports."""
+    return [
+        Case(
+            f"role of {who}",
+            path,
+            who=who,
+            expect=0 if permission is None else 200 if allowed(who, permission) else 403,
+        )
+        for who in ROLES
+    ]
 
-    A path that is `owned` names a row of ann's, which only ann and an administrator may see.
+
+@dataclass(frozen=True)
+class Reader:
+    """Who may read a route that is not open to every holder of its permission.
+
+    A case file names it per route path in `READERS`; the base path of a route by id must be a record
+    these people may read. `refused` is the status everyone else gets, 0 when the case file itself says
+    it. `by` tells who words that refusal. A route with `Access::Admin` has `ADMINS` without being named.
     """
 
-    def expected(who: str) -> int:
-        if admin:
-            return 200 if who in ("admin", "superuser") else 403
-        if permission is None:
-            return 0
-        if not allowed(who, permission):
-            return 403
-        return 404 if owned and who not in ("ann", "admin") else 200
+    who: tuple[str, ...]
+    refused: int = 403
+    admin: bool = True
+    by: str = "python"
 
-    return [Case(f"role of {who}", path, who=who, expect=expected(who)) for who in ROLES]
+    def allows(self, who: str) -> bool:
+        return who in self.who or (self.admin and PEOPLE[who]["role"] == "admin")
 
 
-def admin_only(cases: list[Case]) -> list[Case]:
-    """The general cases for the routes of a case file that says `ADMIN_ONLY`.
+#: Python's role requirement, which counts this title as an administrator and which Rust answers itself.
+ADMINS = Reader(("superuser",), by="rust")
 
-    Such a route refuses everybody but an administrator, in words only Python has. What one person
-    would be answered is asked of the administrator, and everybody else is answered by Python. The
-    refusals before sign-in stay as they are: a signed-out session belongs to its own user.
+
+def for_readers(cases: list[Case], reader: Reader | None, stand_in: bool = False) -> list[Case]:
+    """The general cases of a route with a reader.
+
+    Where one of them expected Rust to answer somebody who is not a reader, it now expects the
+    refusal. With `stand_in` an administrator asks what ann may not, so that these cases still reach
+    an answer. Every other case, and every case of a route without a reader, is left as it is.
     """
+    if reader is None:
+        return cases
 
     def turned(case: Case) -> Case:
-        if case.who is None or case.by != "rust" or case.expect not in (0, 200):
+        answered = case.who is not None and case.by == "rust" and case.expect in (0, 200)
+        if not answered or reader.allows(case.who):
             return case
-        if case.who == "ann":
+        if stand_in and case.who == "ann" and reader.allows("admin"):
             return replace(case, who="admin")
-        return case if case.who == "admin" else replace(case, by="python")
+        return replace(case, expect=reader.refused, by=reader.by)
 
     return [turned(case) for case in cases]
 

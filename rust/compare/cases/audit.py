@@ -3,12 +3,13 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_core_audit_log"]
 LOG = "/api/v1/audit"
 COUNT = "/api/v1/audit/count"
-ADMIN_ONLY = True
+#: Python words the refusal of everybody else; the cases below state it.
+READERS = dict.fromkeys((LOG, COUNT), Reader((), refused=0))
 START = datetime(2026, 3, 1, 23, 59, 59, tzinfo=UTC)
 
 

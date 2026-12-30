@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_labor_rates_crew_member", "oe_labor_rates_oncost", "oe_labor_rates_template"]
 TEMPLATES = "/api/v1/labor-rates/templates/"
@@ -14,7 +14,7 @@ FULL, YEN, BARE, OF_BEN, OF_NOBODY = (ID.format(i) for i in range(1, 6))
 CREW, IDLE, DINAR = (ID.format(i) for i in range(6, 9))
 UNKNOWN = ID.format(9)
 BASE = {TEMPLATES + "{template_id}": TEMPLATES + FULL, CREWS + "{crew_id}": CREWS + CREW}
-OWNED = [TEMPLATES + "{template_id}"]
+READERS = {TEMPLATES + "{template_id}": Reader(("ann",), refused=404, by="rust")}
 START = datetime(2026, 5, 6, 7, 8, 9, 120000, tzinfo=UTC)
 
 
