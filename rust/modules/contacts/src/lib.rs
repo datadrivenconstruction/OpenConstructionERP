@@ -1,8 +1,12 @@
-//! The address book: listing, search, one company's people, one contact, figures and tags.
+//! The address book: listing, search, one company's people, one contact, figures and tags, adding
+//! a contact and putting one away.
 //! Everybody but an admin sees their own contacts only.
+
+mod write;
 
 use std::collections::BTreeMap;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -16,7 +20,14 @@ const SEES: &str = "the handler narrows the answer to the caller and checks a pr
 #[must_use]
 pub fn module() -> Module {
     let read = Access::NoProject { permission: Some("contacts.read"), reason: SEES };
+    let create = Access::Permission("contacts.create");
+    let remove = Access::NoProject {
+        permission: Some("contacts.delete"),
+        reason: "the handler lets the owner of the contact and an admin in",
+    };
     Module::new("contacts")
+        .write_body("create_contact", Method::POST, "/api/v1/contacts/", create, State::On, write::create)
+        .write("delete_contact", Method::DELETE, "/api/v1/contacts/{contact_id}", remove, State::On, write::delete)
         .get("list", "/api/v1/contacts/", read, State::On, list)
         .reading(|ctx| Asked::of_list(ctx).map(drop))
         .get("search", "/api/v1/contacts/search/", read, State::On, search)

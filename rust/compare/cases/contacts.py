@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 from kit import Case, Reader, World
 
-TABLES = ["oe_contacts_contact"]
+TABLES = ["oe_contacts_contact", "oe_core_audit_log"]
 ROOT = "/api/v1/contacts/"
 SEARCH, COMPANY, STATS, TAGS = ROOT + "search/", ROOT + "by-company/", ROOT + "stats/", ROOT + "tags/"
 START = datetime(2026, 3, 2, 7, 0, 0, 340000, tzinfo=UTC)
@@ -128,4 +128,63 @@ CASES = [
     Case("a contact written for another's book", ONE.format(ID.format(5)), who="ben"),
     Case("unknown contact", ONE.format(ID.format(999)), expect=404, by="python"),
     Case("contact id that is none", ONE.format("nothing"), expect=0, by="python"),
+]
+
+
+NEW = {"contact_type": "supplier", "company_name": " Kran & Sohn «Ü» ", "primary_email": "Info@Kran.Example"}
+FULL = {
+    **NEW,
+    "primary_email": "full@kran.example",
+    "is_platform_user": True,
+    "first_name": "Ana",
+    "last_name": "Ölz",
+    "legal_name": "Kran GmbH",
+    "party_kind": "legal_entity",
+    "vat_number": "DE123456789",
+    "tax_office": "Wiesloch",
+    "country_code": "DE",
+    "address": {"street": "Ringstraße 1", "floor": 2},
+    "billing_address": {},
+    "primary_phone": "+49 170 1234567",
+    "website": "https://kran.example",
+    "certifications": [{"name": "ISO 9001"}],
+    "insurance": ["Haftpflicht"],
+    "prequalification_status": "approved",
+    "qualified_until": "2027-01-31",
+    "payment_terms_days": "30",
+    "currency_code": "EUR",
+    "name_translations": {"de": "Kran"},
+    "notes": "Zeile",
+    "metadata": {"tags": ["neu"]},
+}
+MADE = {"INSERT oe_contacts_contact": 1, "INSERT oe_core_audit_log": 1}
+PUT_AWAY = {"UPDATE oe_contacts_contact": 1, "INSERT oe_core_audit_log": 1}
+
+
+def new(name: str, sent: dict, expect: int = 201, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, ROOT, method="POST", body=sent, expect=expect, **how)
+
+
+def drop(name: str, number: int, expect: int = 204, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, ONE.format(ID.format(number)), method="DELETE", expect=expect, **how)
+
+
+BODY = {"POST " + ROOT: NEW}
+BASE = {"DELETE " + ROOT + "{contact_id}": ONE.format(ID.format(1))}
+CASES += [
+    new("a contact with every field", FULL, leaves=MADE),
+    new("a contact with a company only", NEW, leaves=MADE),
+    new("a person", {"contact_type": "lead", "first_name": "Ana", "last_name": "Ölz"}, leaves=MADE),
+    new("a nameless contact", {"contact_type": "lead"}, leaves=MADE),
+    new("the same address again", NEW, again=409),
+    new("a type Python does not know", {"contact_type": "x"}, 422, by="python"),
+    new("an address that is none", {**NEW, "primary_email": "x@y"}, 422, by="python"),
+    new("a contact, viewer", NEW, 403, who="viewer", leaves={}),
+    new("a contact, no sign-in", NEW, 401, who=None),
+    drop("put a contact away", 1, leaves=PUT_AWAY, again=204),
+    drop("an admin puts one away", 5, who="admin", leaves=PUT_AWAY),
+    drop("put away what its author does not own", 2, 403, who="ben", leaves={}),
+    drop("put away what has no tenant", 3, leaves=PUT_AWAY),
+    drop("put no contact away", 99, 404, leaves={}),
+    drop("put away, no sign-in", 1, 401, who=None),
 ]
