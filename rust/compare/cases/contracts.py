@@ -364,7 +364,7 @@ async def to_write(world: World) -> None:
     rule = '{"tiers": [{"from_percent_complete": 0, "rate": 5}]}'
     # A contract without a claim past draft, or the retention engine holds the rule as it is.
     await world.add(
-        "oe_contracts_retention_schedule", id=RULED, contract_id=WC["company"], accrual_rule=rule, release_rule="{}"
+        "oe_contracts_retention_schedule", id=RULED, contract_id=WC["own"], accrual_rule=rule, release_rule="{}"
     )
     await contract(world, AGREED_IN, "shared", "W-agreed", 110)
     await world.add("oe_contracts_final_account", id=AGREED, contract_id=AGREED_IN, status="agreed", **final)
@@ -907,16 +907,17 @@ SETTLING = [
     post(
         "with an accrual rule",
         f"{_R}/",
-        {"contract_id": WC["company"], "accrual_rule": {"tiers": [{"from_percent_complete": 0, "rate": 10}]}},
+        {"contract_id": WC["own"], "accrual_rule": {"tiers": [{"from_percent_complete": 0, "rate": 10}]}},
         "retention_schedule",
         by="python",
+        who="lead",
     ),
     *outside(f"{_R}/", "retention_schedule", {}),
     *altered(_R, "schedule_id", "retention_schedule", _SCHEDULE, {"release_rule": "half"}),
     *removed(_R, "schedule_id", "retention_schedule"),
-    patch("the notes beside a rule", f"{_R}/{RULED}", {"notes": "ok"}, "retention_schedule"),
-    patch("a rule taken away", f"{_R}/{RULED}", {"accrual_rule": {}}, "retention_schedule", by="python"),
-    delete("with a rule", f"{_R}/{RULED}", "retention_schedule", by="python"),
+    patch("the notes beside a rule", f"{_R}/{RULED}", {"notes": "ok"}, "retention_schedule", who="lead"),
+    patch("a rule taken away", f"{_R}/{RULED}", {"accrual_rule": {}}, "retention_schedule", by="python", who="lead"),
+    delete("with a rule", f"{_R}/{RULED}", "retention_schedule", by="python", who="lead"),
     # Final accounts.
     *altered(_A, "account_id", "final_account", _ACCOUNT, {"status": "paid"}),
     patch("rounded to the column", f"{_A}/{{account_id_shared}}", {"total_paid": "0.00005"}, "final_account"),
