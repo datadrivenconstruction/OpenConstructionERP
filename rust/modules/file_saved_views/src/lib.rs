@@ -1,15 +1,17 @@
 //! The saved filters of the file screen.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, ask, projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
 
 #[must_use]
 pub fn module() -> Module {
-    // The list without a project stays with Python: a route here checks one.
-    let read = Access::Project { permission: Some("file_saved_views.read"), rule: Rule::Shared };
+    let read = Access::NoProject {
+        permission: Some("file_saved_views.read"),
+        reason: "the handler checks the project when one is named",
+    };
     Module::new("file_saved_views").get("list_saved_views", "/api/v1/file-saved-views/", read, State::On, list_views)
 }
 
@@ -56,8 +58,11 @@ struct Views {
 }
 
 async fn list_views(ctx: Ctx, user: Principal) -> Outcome {
-    let project = ctx.project()?;
-    // The caller's views of this project and of none, then what others share in it.
+    let project = ask::id(&ctx, "project_id")?;
+    if let Some(project) = project {
+        projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+    }
+    // Without a project only the caller's views of no project; with one, those and the shared ones.
     let rows: Vec<Row> = sqlx::query_as(concat!(
         "SELECT v.id, v.user_id, v.project_id, v.name, v.icon, v.filter_json::text AS filter_json, v.sort_order, ",
         "v.is_pinned, v.is_shared, ",

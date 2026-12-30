@@ -1,0 +1,50 @@
+"""Cases for the rate proposals and the findings on them."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from decimal import Decimal
+
+from kit import Case, World
+
+API = "/api/v1/rate-feedback/proposals"
+ID = "4a7e0000-0000-4000-8000-{:012}"
+
+TABLES = ["oe_rate_feedback_proposal"]
+
+
+async def seed(world: World) -> None:
+    item = ID.format(100)
+    await world.add(
+        "oe_costs_item", id=item, code="RF-CASE-1", description="Beton «C30»", unit="m3", rate="100.00",
+        currency="EUR", source="cwicr", classification="{}", components="[]", tags="[]", region=None, is_active=True,
+        metadata="{}", descriptions="{}",
+    )  # fmt: skip
+    # unit, suggested, variance, projects, confidence, status
+    rows = [
+        ("m3", "300.0000", "200.00", 2, "0.9000", "pending"),
+        ("m3", "301.0000", "201.00", 0, "0.2000", "pending"),
+        ("m2", "33.3333", "-66.67", 1, "0.5000", "pending"),
+        ("m3", "0", None, 1, "0.3000", "pending"),
+        ("m3", "101.0000", "1.00", 3, "1.0000", "accepted"),
+    ]
+    for at, (unit, suggested, variance, projects, confidence, status) in enumerate(rows):
+        await world.add(
+            "oe_rate_feedback_proposal", id=ID.format(at), cost_item_id=item, unit=unit,
+            current_rate=Decimal("100"), suggested_rate=Decimal(suggested),
+            variance_pct=Decimal(variance) if variance else None, project_count=projects, line_count=4,
+            total_quantity=Decimal("12.5"), project_ids="[]", confidence=Decimal(confidence), status=status,
+            decided_at=datetime(2026, 3, 1, tzinfo=UTC) if at == 4 else None,
+        )  # fmt: skip
+
+
+EMPTY = [Case("no proposals", f"{API}?status=all", check=lambda body: body["total"] == 0)]
+
+CASES = [
+    Case("pending", API, check=lambda body: body["total"] == 4 and body["items"][0]["warnings"] == []),
+    Case("all", f"{API}?status=all", check=lambda body: body["total"] == 5),
+    Case("accepted", f"{API}?status=accepted", check=lambda body: body["total"] == 1),
+    Case("a page", f"{API}?offset=1&limit=2"),
+    Case("no such state", f"{API}?status=x", expect=422, by="python"),
+    Case("without a sign-in", API, who=None, expect=401),
+]

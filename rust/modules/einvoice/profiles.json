@@ -1,0 +1,93 @@
+[
+ {
+  "key": "en16931",
+  "name": "en16931",
+  "syntax": "cii",
+  "region": "EU",
+  "label": "EN 16931 (CII)"
+ },
+ {
+  "key": "ubl",
+  "name": "ubl",
+  "syntax": "ubl",
+  "region": "international",
+  "label": "EN 16931 (UBL)"
+ },
+ {
+  "key": "peppol",
+  "name": "peppol",
+  "syntax": "ubl",
+  "region": "international",
+  "label": "Peppol BIS Billing 3.0"
+ },
+ {
+  "key": "zugferd",
+  "name": "zugferd",
+  "syntax": "cii",
+  "region": "DE/FR",
+  "label": "ZUGFeRD 2.4"
+ },
+ {
+  "key": "facturx",
+  "name": "facturx",
+  "syntax": "cii",
+  "region": "FR/DE",
+  "label": "Factur-X 1.08"
+ },
+ {
+  "key": "xrechnung",
+  "name": "xrechnung",
+  "syntax": "cii",
+  "region": "DE",
+  "label": "XRechnung 3.0"
+ },
+ {
+  "key": "xrechnung_ubl",
+  "name": "xrechnung_ubl",
+  "syntax": "ubl",
+  "region": "DE",
+  "label": "XRechnung 3.0 (UBL)"
+ },
+ {
+  "key": "nlcius",
+  "name": "nlcius",
+  "syntax": "ubl",
+  "region": "NL",
+  "label": "NLCIUS (Netherlands)"
+ },
+ {
+  "key": "ehf",
+  "name": "ehf",
+  "syntax": "ubl",
+  "region": "NO",
+  "label": "EHF Billing 3.0 (Norway)"
+ },
+ {
+  "key": "peppol_aunz",
+  "name": "peppol_aunz",
+  "syntax": "ubl",
+  "region": "AU/NZ",
+  "label": "Peppol A-NZ Billing 3.0 (Australia / New Zealand)"
+ },
+ {
+  "key": "peppol_sg",
+  "name": "peppol_sg",
+  "syntax": "ubl",
+  "region": "SG",
+  "label": "Peppol SG Billing 3.0 (Singapore)"
+ },
+ {
+  "key": "ubl_tr",
+  "name": "ubl_tr",
+  "syntax": "ubl_tr",
+  "region": "TR",
+  "label": "UBL-TR 1.2 (e-Fatura / e-Arşiv Fatura, unsigned)"
+ },
+ {
+  "key": "ubl_pe",
+  "name": "ubl_pe",
+  "syntax": "ubl_pe",
+  "region": "PE",
+  "label": "SUNAT UBL 2.1 (factura electronica, unsigned)"
+ }
+]
