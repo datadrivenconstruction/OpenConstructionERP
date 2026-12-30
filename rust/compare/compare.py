@@ -257,7 +257,7 @@ def expectations(case: Case, response: httpx.Response) -> list[str]:
         found.append(f"expected an answer by {case.by}, got it from {by}")
     if case.check:
         try:
-            fine, why = response.is_success and case.check(response.json()), ""
+            fine, why = (response.is_success or response.status_code == case.expect) and case.check(response.json()), ""
         except Exception as exc:
             fine, why = False, f" ({type(exc).__name__}: {exc})"
         if not fine:
@@ -272,6 +272,7 @@ class Run:
         self.world, self.python, self.rust = world, python, rust
         self.watch = Watch(world.db)
         self.off = [route for route in routes if route["state"] == "off"]
+        self.in_steps = [route for route in routes if route.get("in_steps")]
         #: Failed cases of routes that are off by default.
         self.off_different: list[str] = []
         self.passed = self.failed = 0
@@ -375,6 +376,7 @@ class Run:
     ) -> tuple[httpx.Response, httpx.Response, list[tuple[str, str]], list[str]]:
         """The same write on the same data. The changes of each side are undone."""
         answers, told, wrong, plain = [], [], [], []
+        only_the_end = case.together > 1 or any(matching(one, [(case.method, path)]) for one in self.in_steps)
         content = None
         if case.body is not None:
             text = case.body if isinstance(case.body, str) else json.dumps(case.body, ensure_ascii=False)
@@ -406,7 +408,7 @@ class Run:
                     wrong.append(f"{name}: {method} {following}: expected {status}, got {several[-1].status_code}")
             done = any(one.is_success for one in several)
             changes = await self.watch.finish(SOON if by_rust or not done else QUIET)
-            if case.together > 1:
+            if only_the_end:
                 net = self.watch.net([change for change in changes if change.table not in TOOLS])
                 changes = net + [change for change in changes if change.table in TOOLS]
             without_new = self.watch.without_new(changes, since)
@@ -878,6 +880,8 @@ async def compare(args: argparse.Namespace) -> int:
         route["query"] = named(file, "QUERY", route) or ""
         route["example"] = named(file, "BODY", route)
         route["missing"] = named(file, "MISSING", route)
+        # Python changes a row in several steps, so only the end counts.
+        route["in_steps"] = key_of(route) in getattr(file, "IN_STEPS", ())
         if record := named(file, "RECORDS", route):
             # The handler checks the project of the record in the path.
             route |= {"record": True, "project": "shared", "record_path": record if isinstance(record, str) else ""}
