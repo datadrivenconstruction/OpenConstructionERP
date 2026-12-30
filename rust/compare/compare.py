@@ -772,6 +772,10 @@ async def compare(args: argparse.Namespace) -> int:
             await refresh()
             if args.cases:
                 if any(route["method"] != "GET" for route in routes):
+                    # Its digests go out every few minutes and would write rows in the middle of a case.
+                    stop = "/api/v1/processes/notification_worker/disable"
+                    if (answer := await python.post(stop, headers=admin)).status_code != 200:
+                        raise Setup(f"{stop}: {answer.status_code} {answer.text[:200]}")
                     await run.watch.install(world.people["admin"])
                     # What Python does once while it starts is not what it does on its own later.
                     await run.watch.settle(5, 90)
