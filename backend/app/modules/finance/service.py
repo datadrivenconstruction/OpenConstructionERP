@@ -2980,6 +2980,7 @@ class FinanceService:
         )
         line_vat_rate: Decimal | None = None
         tax_rows: list[dict[str, str]] = []
+        tax_name: dict[str, str] = {}
         agreed = normalise(getattr(contract, "tax_components", None)) if direction == "receivable" else []
         # Several named taxes have no single-rate equivalent; one tax gives way to a rate the contract states itself.
         if not on_certificate and (is_multi(agreed) or (agreed and vat_rate <= 0)):
@@ -2988,6 +2989,7 @@ class FinanceService:
                 tax_rows = charged
             else:
                 line_vat_rate = Decimal(agreed[0]["rate"])
+                tax_name = {"tax_label": agreed[0]["label"], "tax_rate": agreed[0]["rate"]}
         if on_certificate:
             # The second VAT calculation ends here: on a certificate the VAT is
             # read from the claim's confirmed statutory taxes, never recomputed
@@ -3021,6 +3023,7 @@ class FinanceService:
                 "claim_currency": claim_currency,
                 "gross_amount": str(gross_base),
                 "net_due": str(net_base),
+                **tax_name,
                 **({"einvoice": contract_einvoice} if contract_einvoice else {}),
             },
         )
