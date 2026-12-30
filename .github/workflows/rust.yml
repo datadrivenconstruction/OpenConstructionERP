@@ -87,6 +87,7 @@ on:
       - "backend/app/modules/ncr/**"
       - "backend/app/modules/ncr/models.py"
       - "backend/app/modules/notifications/**"
+      - "backend/app/modules/plant_register/**"
       - "backend/app/modules/procurement/**"
       - "backend/app/modules/procurement_concept/**"
       - "backend/app/modules/projects/**"

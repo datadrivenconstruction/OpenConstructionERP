@@ -59,6 +59,10 @@ async def seed(world: World) -> None:
     )
     await run(2, id=EMPTY_RUN, status="pending")
     await run(3, "foreign", id=FOREIGN)
+    world.objects |= {"run_id_shared": FULL, "run_id_foreign": FOREIGN}
+    for at, project in ((4, "own"), (5, "company"), (6, "archived")):
+        world.objects[f"run_id_{project}"] = ID.format(at)
+        await run(at, project, id=ID.format(at))
 
     async def result(at: int, run_id: str = FULL, **values: Any) -> None:
         row = {
