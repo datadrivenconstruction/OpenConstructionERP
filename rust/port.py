@@ -2,10 +2,14 @@
 
     python rust/port.py classes --out FILE            every GET route, sorted, as JSON
     python rust/port.py module rfi list_rfis get_rfi  the records, queries, declarations and cases
+    python rust/port.py records fx RateResponse --out FILE   only the records, for hand work
 
 `module` writes rust/modules/<name>/src/generated.rs and rust/compare/generated/<name>.py. The SQL and
 the logic of a handler stay with the author: generated.rs refers to `super::<python function name>`.
 What is not certain to be understood is refused with its reason, and nothing is written.
+`records` is for a module whose handlers are written by hand: it takes the schemas by name, with the
+table class after `=` (the schema name without `Response` when left out). It does not look at how a
+handler builds them. It names the validators and serializers, which the author has to honour.
 
 It imports the Python modules, so it runs in the environment of the backend. No database is needed.
 """
@@ -1128,6 +1132,68 @@ def rust_record(one: Record) -> str:
     return "\n".join([*lines, "        )", "    };", "}", f"pub(crate) use {snake(name)};", ""])
 
 
+def records(module: str, pairs: list[str], computed: list[str], out: Path | None) -> None:
+    """Write the records of the named schemas, without reading any handler.
+
+    `computed` holds `Schema.field=SQL:Type` for what is no plain column.
+    """
+    package = module if module.startswith("app.") else f"app.modules.{module}"
+    schemas = importlib.import_module(f"{package}.schemas")
+    models = importlib.import_module(f"{package}.models")
+    by_field = {}
+    for one in computed:
+        target, _, how = one.partition("=")
+        sql, _, rust = how.rpartition(":")
+        by_field[target] = (sql, rust)
+    blocks = []
+    for pair in pairs:
+        schema_name, _, model_name = pair.partition("=")
+        schema = getattr(schemas, schema_name)
+        model = getattr(models, model_name or schema_name.removesuffix("Response"))
+        kinds = schema.__pydantic_decorators__
+        for kind in dataclasses.fields(kinds):
+            if names := getattr(kinds, kind.name):
+                listed = ", ".join(sorted(names))
+                print(f"{schema_name}: by hand: {kind.name}: {listed}", file=sys.stderr)
+        fields = []
+        for name, info in schema.model_fields.items():
+            label = f"{schema_name}.{name}"
+            key = info.serialization_alias or info.alias or name
+            if label in by_field:
+                fields.append((name, key, *by_field[label]))
+                continue
+            hint, optional = without_none(info.annotation)
+            if hasattr(hint, "__metadata__"):
+                hint = hint.__origin__
+            source = info.validation_alias or info.alias or name
+            column = column_of(model, source, label)
+            sql, rust = column_type(column, hint, label)
+            if optional or column.nullable:
+                json_shape = rust.startswith("Stored<")
+                inner = rust.removeprefix("Stored<").removesuffix(">")
+                rust = f"Option<Stored<Option<{inner}>>>" if json_shape else f"Option<{rust}>"
+            if optional != column.nullable:
+                print(f"{label}: schema and column differ on null", file=sys.stderr)
+            fields.append((name, key, sql, rust))
+        blocks.append(rust_record(Record(schema, model, fields)))
+    body = "\n".join(blocks)
+    kinds_used = ("Fraction", "Id", "Record", "Stored")
+    stored_types = [name for name in kinds_used if re.search(rf"\b{name}\b", body)]
+    uses = ["Money"] if re.search(r"\bMoney\b", body) else []
+    if stored_types:
+        uses.append(f"stored::{{{', '.join(stored_types)}}}")
+    head = ["//! The answers of Python's schemas and the columns they come from.", ""]
+    head += [f"use oe_core::{{{', '.join(uses)}}};"] if uses else []
+    head.append("use serde::Serialize;")
+    head += ["use serde_json::Value;"] if re.search(r"\bValue\b", body) else []
+    text = "\n".join(head) + "\n\n" + body
+    if out:
+        out.write_text(text, encoding="utf-8", newline="\n")
+        subprocess.run(["rustfmt", "--edition", "2024", str(out)], check=False)
+    else:
+        print(text)
+
+
 def rust_page(one: Answer) -> str:
     name = re.sub(r"\W+", "", one.page.__name__)  # a generic page is named `Page[X]`
     lines = ["#[derive(Debug, Serialize)]", f"pub struct {name} {{"]
@@ -1472,11 +1538,18 @@ def main() -> int:
     two.add_argument("module")
     two.add_argument("routes", nargs="+")
     two.add_argument("--table", help="the class of the table, when several fit")
+    three = commands.add_parser("records")
+    three.add_argument("module", help="a module or a package with schemas and models")
+    three.add_argument("schemas", nargs="+", help="Schema or Schema=Model")
+    three.add_argument("--column", action="append", default=[], metavar="Schema.field=SQL:Type")
+    three.add_argument("--out", type=Path)
     given = parser.parse_args()
     backend()
     try:
         if given.command == "classes":
             classes(given.out, given.ported_in, given.only)
+        elif given.command == "records":
+            records(given.module, given.schemas, given.column, given.out)
         else:
             write_module(given.module, given.routes, given.table)
     except Refused as reason:
