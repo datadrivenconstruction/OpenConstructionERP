@@ -11,13 +11,42 @@ RULE = "oe_design_dist_rule"
 SETUP = "oe_design_setup"
 DELIVERABLE, DRAWING, ITEM = "oe_design_deliverable", "oe_design_drawing", "oe_design_permit_item"
 TABLES = [RULE, SETUP, DELIVERABLE, DRAWING, ITEM, "oe_activity_log"]
+NODE = "oe_projects_wbs"
+TABLES = [RULE, NODE]
 ROOT = "/api/v1/design-management/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 LIST = ROOT + "{shared}/distribution-rules"
 HINTS = ROOT + "{mine}/catalogue/hints"
 
 
+TOP, MIDDLE, LEAF, SHUT, UNDER, ELSEWHERE = (f"d5c10000-0000-4000-8022-{at:012d}" for at in range(1, 7))
+
+
+async def breakdown(world: World) -> None:
+    for ident, project, parent, meta in (
+        (TOP, "mine", None, {"kind": "package", "discipline": "ARC"}),
+        (MIDDLE, "mine", TOP, {}),
+        (LEAF, "mine", MIDDLE, {"closed": True}),
+        (SHUT, "mine", None, {"closed": True}),
+        (UNDER, "mine", SHUT, {"closed": True}),
+        (ELSEWHERE, "foreign", None, {}),
+    ):
+        await world.fill(
+            NODE, id=ident, project_id=world.projects[project], parent_id=parent, code=ident[-2:], name="Ö",
+            level=0, sort_order=0, wbs_type="cost", metadata=json.dumps(meta),
+        )  # fmt: skip
+
+
+def close(name: str, node: str, body: dict, expect: int = 200, changed: int = 0, **how) -> Case:
+    leaves = {f"UPDATE {NODE}": changed} if changed else {}
+    if expect == 200:
+        leaves["INSERT oe_activity_log"] = 1
+    path = ROOT + "{mine}/wbs/" + node + "/close"
+    return Case(f"wbs {name}", path, method="POST", body=body, expect=expect, leaves=leaves, **how)
+
+
 async def seed(world: World) -> None:
+    await breakdown(world)
     async def rule(at: int, project: str = "shared", **values: object) -> None:
         row = {
             "project_id": world.projects[project],
@@ -139,6 +168,14 @@ CASES = [
     Case("rules, no sign-in", LIST, who=None, expect=401),
     Case("rules, a role without the permission", LIST, who="nobody", expect=403),
     *hint_cases(),
+    close("closed with all below", TOP, {}, changed=2),
+    close("closed again", SHUT, {"closed": True}),
+    close("opened", SHUT, {"closed": False}, changed=1),
+    close("opened under a closed one", UNDER, {"closed": False}, 409, by="python"),
+    close("of another project", ELSEWHERE, {}, 404, by="python"),
+    close("unknown field", TOP, {"why": "x"}, 422, by="python"),
+    close("as viewer", TOP, {}, 403, who="viewer"),
+    close("from outside", TOP, {}, 404, who="stranger"),
 ]
 EMPTY = []
 

@@ -3,6 +3,9 @@
 
 mod write;
 
+mod left;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     catalogues::{self, Named, Pin},
@@ -18,6 +21,14 @@ const NAMED: Named = Named { module: "design_management", prefix: "design.errors
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("design.read"), rule: Rule::Shared };
     write::routes(Module::new("design_management"))
+        .write_body(
+            "wbs_close",
+            Method::POST,
+            "/api/v1/design-management/projects/{project_id}/wbs/{node_id}/close",
+            Access::Project { permission: Some("design.edit"), rule: Rule::Shared },
+            State::On,
+            left::close_node,
+        )
         .get(
             "dist_list",
             "/api/v1/design-management/projects/{project_id}/distribution-rules",
