@@ -1,0 +1,419 @@
+{
+ "region_code": "MX",
+ "countries": [
+  "MX"
+ ],
+ "default_currency": "MXN",
+ "default_locale": "es-MX",
+ "measurement_system": "metric",
+ "paper_size": "Letter",
+ "date_format": "DD/MM/YYYY",
+ "number_format": "1,234.56",
+ "regulatory_framework": {
+  "public_works_law": {
+   "code": "LOPSRM",
+   "name": "Ley de Obras Publicas y Servicios Relacionados con las Mismas",
+   "scope": "Federal public works and related services",
+   "regulator": "Secretaria de la Funcion Publica (SFP)"
+  },
+  "regulation": {
+   "code": "RLOPSRM",
+   "name": "Reglamento de la Ley de Obras Publicas y Servicios Relacionados con las Mismas",
+   "scope": "Integration of unit prices (precios unitarios) and contract administration"
+  },
+  "note": "Federal public works follow the LOPSRM and its reglamento; many states mirror the structure in their own obra publica statutes. Unit prices are integrated per the reglamento as costo directo, indirectos, financiamiento, utilidad and cargos adicionales."
+ },
+ "apu": {
+  "name": "Analisis de precios unitarios (APU)",
+  "methodology_slug": "mexico",
+  "integration_order": [
+   "costo_directo",
+   "costo_indirecto",
+   "costo_por_financiamiento",
+   "cargo_por_utilidad",
+   "cargos_adicionales"
+  ],
+  "components": [
+   {
+    "key": "materiales",
+    "label": "Materiales",
+    "part_of": "costo_directo",
+    "description": "Cost of materials placed at the work site."
+   },
+   {
+    "key": "mano_de_obra",
+    "label": "Mano de obra",
+    "part_of": "costo_directo",
+    "description": "Labor cost, including the salario real factor and statutory charges."
+   },
+   {
+    "key": "maquinaria_herramienta",
+    "label": "Maquinaria, equipo y herramienta",
+    "part_of": "costo_directo",
+    "description": "Construction machinery, equipment and minor tools (herramienta menor)."
+   },
+   {
+    "key": "indirectos",
+    "label": "Costo indirecto",
+    "applies_to": "costo_directo",
+    "description": "Office (oficinas centrales) and field (oficinas de campo) overhead, as a percentage."
+   },
+   {
+    "key": "financiamiento",
+    "label": "Costo por financiamiento",
+    "applies_to": "costo_directo + indirectos",
+    "description": "Cost of money to fund the work between expenditure and payment, as a percentage."
+   },
+   {
+    "key": "utilidad",
+    "label": "Cargo por utilidad",
+    "applies_to": "costo_directo + indirectos + financiamiento",
+    "description": "Contractor profit, as a percentage of the accumulated cost."
+   },
+   {
+    "key": "cargos_adicionales",
+    "label": "Cargos adicionales",
+    "applies_to": "costo_directo + indirectos + financiamiento + utilidad",
+    "description": "Additional charges set by law, typically the cinco al millar inspection fee and other mandated contributions. Not the IVA, which is added to the total."
+   }
+  ],
+  "note": "The precio unitario is the sum of costo directo, indirectos, financiamiento, utilidad and cargos adicionales. IVA is applied to the estimate total, not folded into the unit price."
+ },
+ "tax": {
+  "iva": {
+   "code": "MX_IVA",
+   "name": "IVA - Impuesto al Valor Agregado",
+   "regulator": "Servicio de Administracion Tributaria (SAT)",
+   "legislation": "Ley del Impuesto al Valor Agregado",
+   "standard_rate_pct": "16",
+   "border_region_rate_pct": "8",
+   "zero_rate_pct": "0",
+   "border_region_note": "An 8 percent rate applies in the northern and southern border regions (region fronteriza) under the SAT stimulus decrees, subject to registration and compliance conditions."
+  },
+  "retenciones": [
+   {
+    "code": "RET_IVA",
+    "name": "Retencion de IVA",
+    "reference_rate_pct": "6",
+    "basis": "IVA withheld on certain subcontracted services (e.g. the 6 percent retention on labor-provision services under Art. 1-A fraction IV of the Ley del IVA). Applicability depends on the service and the supplier's regime."
+   },
+   {
+    "code": "RET_ISR",
+    "name": "Retencion de ISR",
+    "reference_rate_pct": "0",
+    "basis": "ISR withheld on subcontractor payments in the cases the Ley del ISR establishes. The rate depends on the payment type and regime, so it is left for the user to set per contract."
+   }
+  ],
+  "note": "Retenciones are withheld from the subcontractor payment and paid to the SAT by the contratante. Rates here are configurable references, applied only after human confirmation, never automatically."
+ },
+ "cfdi": {
+  "version": "4.0",
+  "name": "Comprobante Fiscal Digital por Internet (CFDI)",
+  "regulator": "Servicio de Administracion Tributaria (SAT)",
+  "required_issuer_fields": [
+   "rfc",
+   "nombre_razon_social",
+   "regimen_fiscal",
+   "codigo_postal"
+  ],
+  "required_receiver_fields": [
+   "rfc",
+   "nombre_razon_social",
+   "domicilio_fiscal_receptor",
+   "regimen_fiscal",
+   "uso_cfdi"
+  ],
+  "rfc_note": "RFC has 12 characters for a persona moral (company) and 13 for a persona fisica (individual): a 3 or 4 letter prefix, a 6 digit date (YYMMDD) and a 3 character homoclave.",
+  "regimen_fiscal_examples": [
+   {
+    "code": "601",
+    "label": "General de Ley Personas Morales"
+   },
+   {
+    "code": "603",
+    "label": "Personas Morales con Fines no Lucrativos"
+   },
+   {
+    "code": "612",
+    "label": "Personas Fisicas con Actividades Empresariales y Profesionales"
+   },
+   {
+    "code": "626",
+    "label": "Regimen Simplificado de Confianza (RESICO)"
+   }
+  ],
+  "uso_cfdi_examples": [
+   {
+    "code": "G01",
+    "label": "Adquisicion de mercancias"
+   },
+   {
+    "code": "G03",
+    "label": "Gastos en general"
+   },
+   {
+    "code": "I01",
+    "label": "Construcciones"
+   },
+   {
+    "code": "CP01",
+    "label": "Pagos"
+   }
+  ],
+  "metodo_pago": [
+   {
+    "code": "PUE",
+    "label": "Pago en una sola exhibicion"
+   },
+   {
+    "code": "PPD",
+    "label": "Pago en parcialidades o diferido"
+   }
+  ]
+ },
+ "social_housing": {
+  "note": "Social-housing projects in Mexico are financed and regulated mainly through INFONAVIT, FOVISSSTE and the CONAVI policy framework.",
+  "bodies": [
+   {
+    "code": "INFONAVIT",
+    "name": "Instituto del Fondo Nacional de la Vivienda para los Trabajadores",
+    "role": "Mortgage financing and housing fund for private-sector workers."
+   },
+   {
+    "code": "FOVISSSTE",
+    "name": "Fondo de la Vivienda del ISSSTE",
+    "role": "Housing fund and mortgage financing for public-sector workers."
+   },
+   {
+    "code": "CONAVI",
+    "name": "Comision Nacional de Vivienda",
+    "role": "National housing policy, subsidies and technical guidelines."
+   }
+  ]
+ },
+ "labor_safety": {
+  "social_security": {
+   "code": "IMSS",
+   "name": "Instituto Mexicano del Seguro Social",
+   "role": "Social security registration of construction workers and employer contributions, including the construction-industry obligations (obra) under the IMSS regulations."
+  },
+  "nom_standards": [
+   {
+    "code": "NOM-031-STPS-2011",
+    "name": "Construccion - condiciones de seguridad y salud en el trabajo",
+    "regulator": "Secretaria del Trabajo y Prevision Social (STPS)",
+    "scope": "Primary construction site safety and health standard."
+   },
+   {
+    "code": "NOM-009-STPS-2011",
+    "name": "Condiciones de seguridad para trabajos en altura",
+    "regulator": "Secretaria del Trabajo y Prevision Social (STPS)",
+    "scope": "Work at height."
+   },
+   {
+    "code": "NOM-001-STPS-2008",
+    "name": "Edificios, locales, instalaciones y areas - condiciones de seguridad",
+    "regulator": "Secretaria del Trabajo y Prevision Social (STPS)",
+    "scope": "Buildings, premises and areas safety conditions."
+   }
+  ]
+ },
+ "contract_types": [
+  {
+   "code": "MX_PRECIO_UNITARIO",
+   "name": "Contrato a precios unitarios",
+   "publisher": "LOPSRM"
+  },
+  {
+   "code": "MX_PRECIO_ALZADO",
+   "name": "Contrato a precio alzado",
+   "publisher": "LOPSRM"
+  },
+  {
+   "code": "MX_MIXTO",
+   "name": "Contrato mixto",
+   "publisher": "LOPSRM"
+  }
+ ],
+ "states": [
+  {
+   "name": "Aguascalientes",
+   "location_factor_indicative": "0.95",
+   "border_region": false
+  },
+  {
+   "name": "Baja California",
+   "location_factor_indicative": "1.05",
+   "border_region": true
+  },
+  {
+   "name": "Baja California Sur",
+   "location_factor_indicative": "1.06",
+   "border_region": true
+  },
+  {
+   "name": "Campeche",
+   "location_factor_indicative": "0.98",
+   "border_region": true
+  },
+  {
+   "name": "Chiapas",
+   "location_factor_indicative": "0.94",
+   "border_region": true
+  },
+  {
+   "name": "Chihuahua",
+   "location_factor_indicative": "1.00",
+   "border_region": true
+  },
+  {
+   "name": "Ciudad de Mexico",
+   "location_factor_indicative": "1.00",
+   "border_region": false
+  },
+  {
+   "name": "Coahuila",
+   "location_factor_indicative": "0.99",
+   "border_region": true
+  },
+  {
+   "name": "Colima",
+   "location_factor_indicative": "0.97",
+   "border_region": false
+  },
+  {
+   "name": "Durango",
+   "location_factor_indicative": "0.95",
+   "border_region": false
+  },
+  {
+   "name": "Guanajuato",
+   "location_factor_indicative": "0.96",
+   "border_region": false
+  },
+  {
+   "name": "Guerrero",
+   "location_factor_indicative": "0.97",
+   "border_region": false
+  },
+  {
+   "name": "Hidalgo",
+   "location_factor_indicative": "0.95",
+   "border_region": false
+  },
+  {
+   "name": "Jalisco",
+   "location_factor_indicative": "1.01",
+   "border_region": false
+  },
+  {
+   "name": "Mexico",
+   "location_factor_indicative": "1.00",
+   "border_region": false
+  },
+  {
+   "name": "Michoacan",
+   "location_factor_indicative": "0.96",
+   "border_region": false
+  },
+  {
+   "name": "Morelos",
+   "location_factor_indicative": "0.98",
+   "border_region": false
+  },
+  {
+   "name": "Nayarit",
+   "location_factor_indicative": "0.96",
+   "border_region": false
+  },
+  {
+   "name": "Nuevo Leon",
+   "location_factor_indicative": "1.04",
+   "border_region": true
+  },
+  {
+   "name": "Oaxaca",
+   "location_factor_indicative": "0.95",
+   "border_region": false
+  },
+  {
+   "name": "Puebla",
+   "location_factor_indicative": "0.97",
+   "border_region": false
+  },
+  {
+   "name": "Queretaro",
+   "location_factor_indicative": "0.99",
+   "border_region": false
+  },
+  {
+   "name": "Quintana Roo",
+   "location_factor_indicative": "1.03",
+   "border_region": true
+  },
+  {
+   "name": "San Luis Potosi",
+   "location_factor_indicative": "0.97",
+   "border_region": false
+  },
+  {
+   "name": "Sinaloa",
+   "location_factor_indicative": "0.98",
+   "border_region": false
+  },
+  {
+   "name": "Sonora",
+   "location_factor_indicative": "1.02",
+   "border_region": true
+  },
+  {
+   "name": "Tabasco",
+   "location_factor_indicative": "1.00",
+   "border_region": true
+  },
+  {
+   "name": "Tamaulipas",
+   "location_factor_indicative": "1.01",
+   "border_region": true
+  },
+  {
+   "name": "Tlaxcala",
+   "location_factor_indicative": "0.95",
+   "border_region": false
+  },
+  {
+   "name": "Veracruz",
+   "location_factor_indicative": "0.98",
+   "border_region": false
+  },
+  {
+   "name": "Yucatan",
+   "location_factor_indicative": "0.98",
+   "border_region": false
+  },
+  {
+   "name": "Zacatecas",
+   "location_factor_indicative": "0.95",
+   "border_region": false
+  }
+ ],
+ "states_note": "Location factors are indicative starting points relative to Ciudad de Mexico, not an official index. Edit them to match your own cost data. The border_region flag marks entities where the 8 percent IVA border rate can apply, subject to SAT registration and compliance conditions.",
+ "default_units": {
+  "length": "m",
+  "area": "m2",
+  "volume": "m3",
+  "weight": "kg",
+  "temperature": "°C"
+ },
+ "cost_database_integrations": [
+  {
+   "code": "CWICR_MX_MEXICO",
+   "name": "CWICR Mexico (Mexico City)",
+   "region_code": "MX_MEXICO",
+   "currency": "MXN",
+   "language": "es",
+   "enabled": true,
+   "note": "Cost rows download on demand from the CWICR data repo; the BGE-M3 vector snapshot loads via 'python -m scripts.seed_cwicr_v3 --regions MX_MEXICO'. The snapshot file is published under the legacy stem MX_MEXICOCITY and resolved automatically."
+  }
+ ]
+}

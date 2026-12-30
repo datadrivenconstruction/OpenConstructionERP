@@ -1139,6 +1139,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-mexico_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "oe-mod-ncr"
 version = "0.1.0"
 dependencies = [
@@ -1309,6 +1318,7 @@ dependencies = [
  "oe-mod-inspections",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
+ "oe-mod-mexico_pack",
  "oe-mod-ncr",
  "oe-mod-notifications",
  "oe-mod-projects",
