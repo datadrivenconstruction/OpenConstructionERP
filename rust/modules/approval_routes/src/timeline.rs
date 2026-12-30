@@ -46,12 +46,12 @@ struct Timeline {
 }
 
 /// Whole hours between two moments in microseconds, never negative.
-fn hours(from: i64, to: i64) -> i64 {
+pub(crate) fn hours(from: i64, to: i64) -> i64 {
     (to - from).max(0) / 3_600_000_000
 }
 
 #[allow(clippy::cast_precision_loss)]
-fn days(hours: i64) -> Result<f64, Stop> {
+pub(crate) fn days(hours: i64) -> Result<f64, Stop> {
     format!("{:.1}", hours as f64 / 24.0).parse().map_err(|_| Stop::Forward("a number that does not round"))
 }
 

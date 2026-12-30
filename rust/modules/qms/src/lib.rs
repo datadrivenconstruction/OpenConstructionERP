@@ -13,6 +13,7 @@ use sqlx::{
     postgres::{PgRow, PgTypeInfo, PgValueRef},
 };
 
+mod copq;
 mod generated;
 
 use generated::*;
@@ -82,6 +83,14 @@ pub fn module() -> Module {
             of_project(INSPECTION_READ),
             State::On,
             first_pass_yield_report,
+        )
+        .get("copq_report", "/api/v1/qms/reports/copq", of_project(NCR_READ), State::On, copq::plain)
+        .get(
+            "copq_detailed_report",
+            "/api/v1/qms/reports/copq-detailed",
+            of_project("qms.report.read"),
+            State::On,
+            copq::detailed,
         )
 }
 

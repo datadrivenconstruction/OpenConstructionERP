@@ -9,6 +9,7 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/punchlist/models.py",
 ]
 
 [lints]
@@ -17,4 +18,5 @@ workspace = true
 [dependencies]
 oe-core.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true
