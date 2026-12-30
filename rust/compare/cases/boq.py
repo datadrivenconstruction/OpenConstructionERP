@@ -21,6 +21,7 @@ TABLES = [
     "oe_boq_rate_card",
     "oe_boq_snapshot",
     "oe_boq_branch",
+    "oe_activity_log",
     "oe_projects_project",
 ]
 ROOT = "/api/v1/boq"
@@ -621,4 +622,52 @@ CASES += [
     card("rate card, currency of digits", 422, by="python", currency="978"),
     card("rate card without a name", 422, by="python", name=" "),
     card("rate card by a viewer", 403, by="python", who="viewer"),
+]
+
+
+UNLOCK = bill("base", "/unlock/")
+UNLOCKED = {"UPDATE oe_boq_boq": 1, "INSERT oe_activity_log": 1}
+
+
+def post(name: str, path: str, expect: int = 200, who: str = "ann", **how: Any) -> Case:
+    return Case(name, path, method="POST", expect=expect, who=who, **how)
+
+
+def taken(name: str, of: str, **how: Any) -> Case:
+    how.setdefault("leaves", {"INSERT oe_boq_snapshot": 1})
+    how.setdefault("body", {})
+    return post(name, bill(of, "/snapshots/"), 201, **how)
+
+
+CASES += [
+    post(
+        "unlocked by a manager",
+        UNLOCK,
+        who="manager",
+        leaves=UNLOCKED,
+        check=lambda b: b["status"] == "draft" and not b["is_locked"] and b["created_by"] and b["approved_by"],
+    ),
+    post("unlocked by an administrator", UNLOCK, who="admin", leaves=UNLOCKED),
+    post("unlocked twice", UNLOCK, who="manager", again=400, leaves=UNLOCKED),
+    post("unlocked by an editor", UNLOCK, 403, by="python", leaves={}),
+    post("unlocked by a manager from outside", UNLOCK, 404, who="clerk", by="python", leaves={}),
+    post("unlock of an open bill", bill("moving", "/unlock/"), 400, who="admin", by="python", leaves={}),
+    post("unlock of nothing", f"{ROOT}/boqs/{NOTHING}/unlock/", 404, who="admin", by="python", leaves={}),
+    taken("snapshot of a full bill", "base", check=lambda b: b["position_count"] == 511 and b["name"].endswith("s)")),
+    taken(
+        "snapshot with links and a branch",
+        "moving",
+        body={"label": "before tender", "description": "d"},
+        check=lambda b: b["name"] == "before tender" and b["position_count"] == 5,
+    ),
+    taken("snapshot under its name", "moving", body={"name": "a", "label": "b"}, check=lambda b: b["name"] == "a"),
+    taken("snapshot of an empty bill", "empty", check=lambda b: b["grand_total"] == "0"),
+    taken("snapshot of a large bill", "large"),
+    post(
+        "snapshot with no name at all", bill("moving", "/snapshots/"), 422, body={"name": None}, by="python", leaves={}
+    ),
+    post(
+        "snapshot name too long", bill("moving", "/snapshots/"), 422, body={"name": "x" * 256}, by="python", leaves={}
+    ),
+    post("snapshot, stranger", bill("moving", "/snapshots/"), 404, who="stranger", body={}, by="python", leaves={}),
 ]

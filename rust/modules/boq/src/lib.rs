@@ -15,6 +15,7 @@ mod money;
 mod panels;
 mod positions;
 mod remove;
+mod state;
 mod stored;
 mod totals;
 mod write;

@@ -6,7 +6,7 @@
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{edit, remove};
+use crate::{edit, remove, state};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -20,6 +20,15 @@ pub(crate) fn declare(module: Module) -> Module {
     let update = by_row("boq.update");
     let of_project = Access::Project { permission: Some("boq.update"), rule: Rule::Shared };
     module
+        .write("unlock_boq", Method::POST, "/api/v1/boq/boqs/{boq_id}/unlock/", update, State::On, state::unlock)
+        .write_body(
+            "create_snapshot",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/snapshots/",
+            update,
+            State::On,
+            state::create_snapshot,
+        )
         .write(
             "delete_layout",
             Method::DELETE,

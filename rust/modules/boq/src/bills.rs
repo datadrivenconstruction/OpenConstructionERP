@@ -16,6 +16,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
+use sqlx::PgConnection;
 
 use crate::{
     access,
@@ -44,6 +45,8 @@ struct Row {
     approved_by: Option<String>,
     approved_at: Option<String>,
     variation_request_id: Option<String>,
+    created_by: Option<String>,
+    branch_of_id: Option<String>,
     currency: Option<String>,
     fx_rates: Option<String>,
 }
@@ -56,14 +59,14 @@ macro_rules! rows {
             " AS created, ",
             moment!("b.updated_at"),
             " AS updated, b.base_date, b.tax_date, b.estimate_type, b.is_locked, b.parent_estimate_id, ",
-            "b.approved_by, b.approved_at, b.variation_request_id, p.currency, p.fx_rates::text AS fx_rates ",
+            "b.approved_by, b.approved_at, b.variation_request_id, b.created_by, b.branch_of_id, p.currency, p.fx_rates::text AS fx_rates ",
             "FROM oe_boq_boq b JOIN oe_projects_project p ON p.id = b.project_id WHERE ",
             $rest
         )
     };
 }
 
-/// The head of a bill. Who started it and what it is a branch of are never told by these reads.
+/// The head of a bill. Who started it and what it is a branch of are only told after a write.
 #[derive(Serialize)]
 struct Head<'a> {
     id: &'a str,
@@ -139,6 +142,21 @@ impl Head<'_> {
 async fn read(pool: &Db, bill: &str) -> Result<Row, Stop> {
     let row = sqlx::query_as(rows!("b.id = $1")).bind(bill).fetch_optional(pool).await?;
     row.ok_or(Stop::Forward("the bill is gone"))
+}
+
+#[derive(Serialize)]
+struct Told<'a> {
+    #[serde(flatten)]
+    head: Head<'a>,
+    tax_included_in_prices: bool,
+}
+
+/// The answer of a write that returns the bill itself, read on the connection of the write.
+pub(crate) async fn told(db: &mut PgConnection, bill: &str) -> Outcome {
+    let row: Option<Row> = sqlx::query_as(rows!("b.id = $1")).bind(bill).fetch_optional(db).await?;
+    let row = row.ok_or(Stop::Forward("the bill is gone"))?;
+    let head = Head { created_by: row.created_by.as_deref(), branch_of_id: row.branch_of_id.as_deref(), ..row.head()? };
+    Reply::json(&Told { tax_included_in_prices: head.tax_included(), head })
 }
 
 /// Bills with more lines than this are read as [`room::big`].
