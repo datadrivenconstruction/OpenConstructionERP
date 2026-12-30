@@ -1,8 +1,12 @@
-//! Multi-year capital plans with their envelopes and scenarios, which belong to no project.
+//! Multi-year capital plans with their envelopes and scenarios, which belong to no project, and
+//! the writes of all of them and of their items.
 //!
-//! Comparisons and summaries stay with Python, as do a plan or a scenario that is not on file and
-//! a list narrowed to a portfolio node.
+//! Comparisons, summaries, the copy of a scenario and the import of projects stay with Python, as do a
+//! plan or a scenario that is not on file and a list narrowed to a portfolio node.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, ask, moment,
     num::Num,
@@ -13,10 +17,14 @@ use serde_json::Value;
 use sqlx::FromRow;
 
 const READ: &str = "capital_plan.read";
+const WRITE: &str = "capital_plan.write";
 
 #[must_use]
 pub fn module() -> Module {
     let portfolio = Access::NoProject { permission: Some(READ), reason: "portfolio plans, which belong to no project" };
+    let author = Access::Permission(WRITE);
+    // An item of a project the caller cannot open is checked by the handlers, not the plan.
+    let manages = Access::NoProject { permission: Some(WRITE), reason: "a plan belongs to no project" };
     Module::new("capital_plan")
         .get("list_plans", "/api/v1/capital-plan/plans/", Access::Permission(READ), State::On, list_plans)
         .get("get_plan", "/api/v1/capital-plan/plans/{plan_id}/", portfolio, State::On, get_plan)
@@ -28,6 +36,87 @@ pub fn module() -> Module {
             Access::NoProject { permission: Some(READ), reason: "the handler leaves out items of other projects" },
             State::On,
             list_items,
+        )
+        .write_body("create_plan", Method::POST, "/api/v1/capital-plan/plans/", author, State::On, write::create_plan)
+        .write_body(
+            "patch_plan",
+            Method::PATCH,
+            "/api/v1/capital-plan/plans/{plan_id}/",
+            manages,
+            State::On,
+            write::patch_plan,
+        )
+        .write(
+            "delete_plan",
+            Method::DELETE,
+            "/api/v1/capital-plan/plans/{plan_id}/",
+            manages,
+            State::On,
+            write::delete_plan,
+        )
+        .write_body(
+            "replace_envelopes",
+            Method::PUT,
+            "/api/v1/capital-plan/plans/{plan_id}/envelopes/",
+            manages,
+            State::On,
+            write::replace_envelopes,
+        )
+        .write_body(
+            "create_scenario",
+            Method::POST,
+            "/api/v1/capital-plan/plans/{plan_id}/scenarios/",
+            manages,
+            State::On,
+            write::create_scenario,
+        )
+        .write_body(
+            "patch_scenario",
+            Method::PATCH,
+            "/api/v1/capital-plan/plans/{plan_id}/scenarios/{scenario_id}/",
+            manages,
+            State::On,
+            write::patch_scenario,
+        )
+        .write(
+            "delete_scenario",
+            Method::DELETE,
+            "/api/v1/capital-plan/plans/{plan_id}/scenarios/{scenario_id}/",
+            manages,
+            State::On,
+            write::delete_scenario,
+        )
+        .write_body(
+            "create_item",
+            Method::POST,
+            "/api/v1/capital-plan/scenarios/{scenario_id}/items/",
+            manages,
+            State::On,
+            write::create_item,
+        )
+        .write_body(
+            "apply_statuses",
+            Method::PATCH,
+            "/api/v1/capital-plan/scenarios/{scenario_id}/items/",
+            manages,
+            State::On,
+            write::apply_statuses,
+        )
+        .write_body(
+            "patch_item",
+            Method::PATCH,
+            "/api/v1/capital-plan/items/{item_id}/",
+            manages,
+            State::On,
+            write::patch_item,
+        )
+        .write(
+            "delete_item",
+            Method::DELETE,
+            "/api/v1/capital-plan/items/{item_id}/",
+            manages,
+            State::On,
+            write::delete_item,
         )
 }
 
@@ -130,6 +219,8 @@ macro_rules! plans {
         )
     };
 }
+
+pub(crate) use plans;
 
 /// The offset and limit asked for, the limit being `usual` when none is.
 fn window(ctx: &Ctx, usual: i64, most: i64) -> Result<(i64, i64), Stop> {

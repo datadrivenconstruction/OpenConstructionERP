@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import UNKNOWN, Case, World
 
 TABLES = [
     "oe_capital_plan_item",
@@ -92,6 +92,57 @@ def titles(*numbers: int) -> Callable[[Any], bool]:
     wanted = {f"Maßnahme {number}" for number in numbers} | {"Ohne Projekt"}
     return lambda body: {row["title"] for row in body["items"]} == wanted and body["total"] == len(wanted)
 
+    await seed_writes(world)
+
+
+async def seed_writes(world: World) -> None:
+    """Two plans for the writes, which sort after those the reads look at."""
+    node = await world.fill("oe_portfolio_node", name="Nord")
+    world.objects["cp_node"] = node
+
+    async def plan(key: str, year: int) -> str:
+        world.objects[key] = await world.add(
+            "oe_capital_plan", name=key, currency="EUR", start_year=year, horizon_years=5, created_at=at(1)
+        )
+        return world.objects[key]
+
+    async def scenario(key: str, parent: str, baseline: bool = False) -> str:
+        world.objects[key] = await world.add(
+            "oe_capital_plan_scenario", plan_id=parent, name=key, is_baseline=baseline, notes="n", created_at=at(2)
+        )
+        return world.objects[key]
+
+    async def item(key: str, parent: str, project: str | None = None, title: str = "", **values) -> None:
+        row = {
+            "scenario_id": parent,
+            "project_id": project and world.projects[project],
+            "title": title or key,
+            "priority": 2,
+            "start_year": 2027,
+            "duration_years": 2,
+            "total_cost": Decimal("100"),
+            "phasing_json": '["0.25", "0.75"]',
+            "status": "proposed",
+            "created_at": at(3),
+            **values,
+        }
+        world.objects[key] = await world.add("oe_capital_plan_item", **row)
+
+    open_plan = await plan("cp_plan", 2020)
+    await scenario("cp_base", open_plan, baseline=True)
+    other = await scenario("cp_alt", open_plan)
+    await item("cp_item", other)
+    await item("cp_item_shared", other, "shared", priority=1, score=7, phasing_json="[]")
+    for year, label in ((2027, ""), (2028, "Zuschuss")):
+        await world.add("oe_capital_plan_envelope", plan_id=open_plan, year=year, label=label, amount=Decimal("5"))
+
+    locked = await plan("cp_locked", 2019)
+    await scenario("cp_lbase", locked, baseline=True)
+    await item("cp_hidden", await scenario("cp_only", locked), "foreign")
+    # The same item twice: either of the two may go.
+    for key in ("cp_twin_a", "cp_twin_b"):
+        await item(f"{key}_item", await scenario(key, locked), "own", title="Zwilling")
+
 
 def one(tail: str = "") -> str:
     return PLANS + "{plan}/" + tail
@@ -102,7 +153,7 @@ EMPTY = [
 ]
 CASES = [
     Case("plans", PLANS),
-    Case("plans from the second", PLANS + "?offset=1&limit=1", check=lambda body: body["total"] == 3),
+    Case("plans from the second", PLANS + "?offset=1&limit=1", check=lambda body: body["total"] == 5),
     Case("plans of a node", PLANS + "?node_id=" + NOBODY, expect=0, by="python"),
     Case("one plan", one()),
     Case("no such plan", PLANS + NOBODY + "/", expect=404, by="python"),
@@ -121,3 +172,250 @@ CASES = [
     Case("too many items", ITEMS + "?limit=5001", expect=422, by="python"),
     Case("too many scenarios", one("scenarios/?limit=501"), expect=422, by="python"),
 ]
+
+
+API = "/api/v1/capital-plan/"
+PLAN = PLANS + "{cp_plan}/"
+LOCKED = PLANS + "{cp_locked}/"
+ALT = PLAN + "scenarios/{cp_alt}/"
+ALT_ITEMS = API + "scenarios/{cp_alt}/items/"
+ITEM = API + "items/{cp_item}/"
+HIDDEN = API + "items/{cp_hidden}/"
+ENVELOPES = PLAN + "envelopes/"
+
+P, E = "oe_capital_plan", "oe_capital_plan_envelope"
+S, I = "oe_capital_plan_scenario", "oe_capital_plan_item"
+GERMAN = {"Accept-Language": "de"}
+
+NEW_PLAN = {"name": " Kitas ", "currency": "chf", "start_year": 2028}
+NEW_SCENARIO = {"name": "Später"}
+NEW_ITEM = {"title": "Dach", "start_year": 2028}
+NEW_ENVELOPES = {
+    "envelopes": [
+        {"year": 2029, "amount": "1000.5", "label": " Land "},
+        {"year": 2028, "amount": 250000},
+        {"year": 2028, "amount": 0.1, "label": "Ärar"},
+    ]
+}
+FUND = {"items": [{"id": "{cp_item}", "status": "funded"}]}
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how) -> Case:
+    how = {"who": "manager", "leaves": {}} | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def refusal(method: str, name: str, path: str, body: object, expect: int, **how) -> list[Case]:
+    """A refusal Python words, in two languages."""
+    how = {"by": "python"} | how
+    return [
+        write(method, name, path, body, expect, **how),
+        write(method, f"{name}, German", path, body, expect, headers=GERMAN, **how),
+    ]
+
+
+def made(**counts: int) -> dict[str, int]:
+    """What changed: `insert_p=1` is one row added to the plans."""
+    tables = {"p": P, "e": E, "s": S, "i": I}
+    return {f"{key[:-2].upper()} {tables[key[-1]]}": count for key, count in counts.items()}
+
+
+CASES += [
+    write("POST", "new plan", PLANS, NEW_PLAN, 201, leaves=made(insert_p=1, insert_s=1)),
+    write(
+        "POST",
+        "new plan of a node",
+        PLANS,
+        NEW_PLAN | {"node_id": "{cp_node}", "horizon_years": 15, "metadata": {"b": " x ", "a": [1.5, None]}},
+        201,
+        leaves=made(insert_p=1, insert_s=1),
+    ),
+    write("POST", "new plan twice", PLANS, NEW_PLAN, 201, again=201, leaves=made(insert_p=2, insert_s=2)),
+    write("POST", "new plans at once", PLANS, NEW_PLAN, 201, together=3, leaves=made(insert_p=3, insert_s=3)),
+    *refusal("POST", "new plan of an unknown node", PLANS, NEW_PLAN | {"node_id": UNKNOWN}, 404),
+    *refusal("POST", "new plan with a field nobody knows", PLANS, NEW_PLAN | {"owner": "x"}, 422),
+    *refusal("POST", "new plan as editor", PLANS, NEW_PLAN, 403, who="ann"),
+    write(
+        "PATCH",
+        "change a plan",
+        PLAN,
+        {"name": " Neu ", "currency": "usd", "start_year": 2021},
+        leaves=made(update_p=1),
+    ),
+    write("PATCH", "move a plan to a node", PLAN, {"node_id": "{cp_node}", "name": None}, leaves=made(update_p=1)),
+    write("PATCH", "change a plan to the same", PLAN, {"currency": "eur", "node_id": None, "horizon_years": 5}),
+    write("PATCH", "change a plan twice", PLAN, {"horizon_years": 9}, again=200, leaves=made(update_p=1)),
+    write("PATCH", "change a plan at once", PLAN, {"horizon_years": 9}, together=3, leaves=made(update_p=1)),
+    *refusal("PATCH", "move a plan to an unknown node", PLAN, {"node_id": UNKNOWN}, 404),
+    *refusal("PATCH", "change an unknown plan", f"{PLANS}{UNKNOWN}/", {"name": "x"}, 404),
+    *refusal("PATCH", "change a plan as viewer", PLAN, {"name": "x"}, 403, who="viewer"),
+    write("DELETE", "remove a plan", PLAN, expect=204, leaves=made(delete_p=1, delete_s=2, delete_i=2, delete_e=2)),
+    write(
+        "DELETE",
+        "remove a plan twice",
+        PLAN,
+        expect=204,
+        again=404,
+        leaves=made(delete_p=1, delete_s=2, delete_i=2, delete_e=2),
+    ),
+    write(
+        "DELETE",
+        "remove a plan at once",
+        PLAN,
+        expect=204,
+        together=3,
+        statuses=(204, 404),
+        leaves=made(delete_p=1, delete_s=2, delete_i=2, delete_e=2),
+    ),
+    write(
+        "DELETE",
+        "remove a plan with hidden items as admin",
+        LOCKED,
+        expect=204,
+        who="admin",
+        leaves=made(delete_p=1, delete_s=4, delete_i=3),
+    ),
+    *refusal("DELETE", "remove a plan with hidden items", LOCKED, None, 403),
+    *refusal("DELETE", "remove an unknown plan", f"{PLANS}{UNKNOWN}/", None, 404),
+    write("PUT", "new envelopes", ENVELOPES, NEW_ENVELOPES, leaves=made(delete_e=2, insert_e=3)),
+    write("PUT", "no envelopes left", ENVELOPES, {}, leaves=made(delete_e=2)),
+    write("PUT", "no envelopes twice", ENVELOPES, {"envelopes": []}, again=200, leaves=made(delete_e=2)),
+    write("PUT", "no envelopes at once", ENVELOPES, {"envelopes": []}, together=3, leaves=made(delete_e=2)),
+    *refusal(
+        "PUT",
+        "envelopes twice for a year",
+        ENVELOPES,
+        {"envelopes": [{"year": 2028, "amount": "1"}, {"year": 2028, "amount": "2", "label": " "}]},
+        422,
+    ),
+    *refusal(
+        "PUT", "an envelope with three places", ENVELOPES, {"envelopes": [{"year": 2028, "amount": "1.005"}]}, 422
+    ),
+    *refusal("PUT", "envelopes of an unknown plan", f"{PLANS}{UNKNOWN}/envelopes/", {}, 404),
+    write("POST", "new scenario", PLAN + "scenarios/", NEW_SCENARIO | {"notes": " n "}, 201, leaves=made(insert_s=1)),
+    write("POST", "new scenarios at once", PLAN + "scenarios/", NEW_SCENARIO, 201, together=3, leaves=made(insert_s=3)),
+    *refusal("POST", "a second baseline", PLAN + "scenarios/", NEW_SCENARIO | {"is_baseline": True}, 409),
+    *refusal("POST", "scenario of an unknown plan", f"{PLANS}{UNKNOWN}/scenarios/", NEW_SCENARIO, 404),
+    write(
+        "PATCH", "change a scenario", ALT, {"name": " B ", "notes": "", "is_baseline": False}, leaves=made(update_s=1)
+    ),
+    write("PATCH", "change a scenario to the same", ALT, {"name": "cp_alt", "notes": None}),
+    write("PATCH", "change a scenario twice", ALT, {"name": "B"}, again=200, leaves=made(update_s=1)),
+    write("PATCH", "change a scenario at once", ALT, {"name": "B"}, together=3, leaves=made(update_s=1)),
+    write("PATCH", "the baseline stays one", PLAN + "scenarios/{cp_base}/", {"is_baseline": True}),
+    *refusal("PATCH", "promote a second baseline", ALT, {"is_baseline": True}, 409),
+    *refusal("PATCH", "scenario of another plan", PLAN + "scenarios/{cp_only}/", {"name": "x"}, 404),
+    write("DELETE", "remove a scenario", ALT, expect=204, leaves=made(delete_s=1, delete_i=2)),
+    write("DELETE", "remove a scenario twice", ALT, expect=204, again=404, leaves=made(delete_s=1, delete_i=2)),
+    write(
+        "DELETE",
+        "remove a scenario at once",
+        ALT,
+        expect=204,
+        together=3,
+        statuses=(204, 404),
+        leaves=made(delete_s=1, delete_i=2),
+    ),
+    write(
+        "DELETE",
+        "remove a scenario whose hidden item lives on",
+        LOCKED + "scenarios/{cp_twin_a}/",
+        expect=204,
+        leaves=made(delete_s=1, delete_i=1),
+    ),
+    write(
+        "DELETE",
+        "remove a hidden item with its scenario as admin",
+        LOCKED + "scenarios/{cp_only}/",
+        expect=204,
+        who="admin",
+        leaves=made(delete_s=1, delete_i=1),
+    ),
+    *refusal("DELETE", "remove the only home of a hidden item", LOCKED + "scenarios/{cp_only}/", None, 403),
+    *refusal("DELETE", "remove the baseline", PLAN + "scenarios/{cp_base}/", None, 409),
+    write("POST", "new item", ALT_ITEMS, NEW_ITEM, 201, leaves=made(insert_i=1)),
+    write(
+        "POST",
+        "new item, every field",
+        ALT_ITEMS,
+        NEW_ITEM
+        | {
+            "project_id": "{shared}",
+            "priority": 5,
+            "duration_years": 3,
+            "total_cost": "1200.5",
+            "phasing": ["0.2", 0.3, "0.50"],
+            "status": "deferred",
+            "score": 100,
+        },
+        201,
+        leaves=made(insert_i=1),
+    ),
+    write("POST", "new items at once", ALT_ITEMS, NEW_ITEM, 201, together=3, leaves=made(insert_i=3)),
+    *refusal("POST", "new item of a foreign project", ALT_ITEMS, NEW_ITEM | {"project_id": "{foreign}"}, 404),
+    *refusal(
+        "POST", "new item of an archived project", ALT_ITEMS, NEW_ITEM | {"project_id": "{archived}"}, 404, who="admin"
+    ),
+    *refusal("POST", "new item with a fraction above one", ALT_ITEMS, NEW_ITEM | {"phasing": ["1.1"]}, 422),
+    *refusal("POST", "item of an unknown scenario", f"{API}scenarios/{UNKNOWN}/items/", NEW_ITEM, 404),
+    write(
+        "PATCH", "change an item", ITEM, {"title": " Fenster ", "total_cost": "7", "score": 3}, leaves=made(update_i=1)
+    ),
+    write("PATCH", "the same cost in other digits", ITEM, {"total_cost": "100.0", "score": None}),
+    write("PATCH", "a new duration drops the fractions", ITEM, {"duration_years": 4}, leaves=made(update_i=1)),
+    write("PATCH", "a duration of null drops them too", ITEM, {"duration_years": None}, leaves=made(update_i=1)),
+    write("PATCH", "new fractions", ITEM, {"duration_years": 3, "phasing": ["1", "0", "0"]}, leaves=made(update_i=1)),
+    write(
+        "PATCH",
+        "an item off its project",
+        API + "items/{cp_item_shared}/",
+        {"project_id": None},
+        leaves=made(update_i=1),
+    ),
+    write("PATCH", "change an item twice", ITEM, {"priority": 4}, again=200, leaves=made(update_i=1)),
+    write("PATCH", "change an item at once", ITEM, {"priority": 4}, together=3, leaves=made(update_i=1)),
+    *refusal("PATCH", "an item to a foreign project", ITEM, {"project_id": "{foreign}"}, 404),
+    *refusal("PATCH", "a hidden item", HIDDEN, {"title": "x"}, 404),
+    *refusal("PATCH", "an unknown item", f"{API}items/{UNKNOWN}/", {"title": "x"}, 404),
+    *refusal("PATCH", "change an item as editor", ITEM, {"title": "x"}, 403, who="ann"),
+    write("PATCH", "fund items", ALT_ITEMS, FUND, leaves=made(update_i=1)),
+    write(
+        "PATCH",
+        "fund two items",
+        ALT_ITEMS,
+        {"items": [*FUND["items"], {"id": "{cp_item_shared}", "status": "deferred"}]},
+        leaves=made(update_i=2),
+    ),
+    write("PATCH", "fund what is as it was", ALT_ITEMS, {"items": [{"id": "{cp_item}", "status": "proposed"}]}),
+    write("PATCH", "fund twice", ALT_ITEMS, FUND, again=200, leaves=made(update_i=1)),
+    write("PATCH", "fund at once", ALT_ITEMS, FUND, together=3, leaves=made(update_i=1)),
+    *refusal(
+        "PATCH", "fund an item of another scenario", ALT_ITEMS, {"items": [{"id": "{cp_hidden}", "status": "funded"}]}, 404
+    ),
+    *refusal(
+        "PATCH",
+        "fund a hidden item",
+        API + "scenarios/{cp_only}/items/",
+        {"items": [{"id": "{cp_hidden}", "status": "funded"}]},
+        404,
+    ),
+    *refusal("PATCH", "fund nothing", ALT_ITEMS, {"items": []}, 422),
+    write("DELETE", "remove an item", ITEM, expect=204, leaves=made(delete_i=1)),
+    write("DELETE", "remove an item twice", ITEM, expect=204, again=404, leaves=made(delete_i=1)),
+    write(
+        "DELETE", "remove an item at once", ITEM, expect=204, together=3, statuses=(204, 404), leaves=made(delete_i=1)
+    ),
+    write("DELETE", "remove a hidden item as admin", HIDDEN, expect=204, who="admin", leaves=made(delete_i=1)),
+    *refusal("DELETE", "remove a hidden item", HIDDEN, None, 404),
+]
+
+BODY = {
+    f"POST {PLANS}": NEW_PLAN,
+    f"PATCH {PLANS}{{plan_id}}/": {"name": "Neu"},
+    f"PUT {PLANS}{{plan_id}}/envelopes/": NEW_ENVELOPES,
+    f"POST {PLANS}{{plan_id}}/scenarios/": NEW_SCENARIO,
+    f"PATCH {PLANS}{{plan_id}}/scenarios/{{scenario_id}}/": {"name": "B"},
+    f"POST {API}scenarios/{{scenario_id}}/items/": NEW_ITEM,
+    f"PATCH {API}scenarios/{{scenario_id}}/items/": FUND,
+    f"PATCH {API}items/{{item_id}}/": {"priority": 4},
+}
