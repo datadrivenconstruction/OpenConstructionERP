@@ -69,6 +69,7 @@ on:
       - "backend/app/modules/condition/**"
       - "backend/app/modules/connectors/**"
       - "backend/app/modules/construction_control/**"
+      - "backend/app/modules/contacts/**"
       - "backend/app/modules/contacts/models.py"
       - "backend/app/modules/contracts/**"
       - "backend/app/modules/contracts/country_defaults.py"
