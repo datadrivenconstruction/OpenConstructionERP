@@ -638,6 +638,7 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, 
         route = min((r for r in routes if r["permission"] == permission), key=lambda r: r["reader"] is not None)
         path = paths[key_of(route)]
         await run.enter(route["module"])
+        who = holder(permission)
         before = await edit(permission, "manager")
         try:
             for case in for_route(route, for_readers(role_cases(path, permission), route["reader"])):
@@ -647,8 +648,13 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, 
             await run.case("matrix", *for_route(route, [hidden]))
         finally:
             await edit(permission, before)
-        restored = [Case("matrix restored", path, who="manager", expect=200)]
+        restored = [Case("matrix restored", path, who=who, expect=200)]
         await run.case("matrix", *for_route(route, for_readers(restored, route["reader"])))
+
+
+def holder(permission: str) -> str:
+    """Who is asked what ann may not do."""
+    return "manager" if allowed("manager", permission) else "admin"
 
 
 def base_path(route: dict[str, Any], paths: list[str]) -> str:
@@ -1143,8 +1149,9 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
             roles = [case for case in roles if case.who in ("viewer", "admin", "nobody")]
         permissions.add(route["permission"])
     if route["method"] != "GET" and route["permission"] and not allowed("ann", route["permission"]):
-        # A right an editor does not hold: the general cases ask a manager. Sessions stay with their owner.
-        cases = [replace(c, who="manager") if c.who == "ann" and "session" not in c.name else c for c in cases]
+        # A right an editor does not hold: the general cases ask who holds it. Sessions stay with their owner.
+        who = holder(route["permission"])
+        cases = [replace(c, who=who) if c.who == "ann" and "session" not in c.name else c for c in cases]
     roles += project_cases(route) if route["project"] else []
     reader = route["reader"]
     return for_route(route, for_readers(cases, reader, stand_in=True) + for_readers(roles, reader))

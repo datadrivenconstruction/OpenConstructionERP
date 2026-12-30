@@ -1,5 +1,8 @@
 //! Payment clocks: the applications of a project, the notices served on one, the breaches on record.
 
+mod write;
+
+use http::Method;
 use http::StatusCode;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -15,6 +18,10 @@ const PERMISSION: Option<&str> = Some("payment_clock.read");
 pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_row = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the row" };
+    let removal = Access::NoProject {
+        permission: Some("payment_clock.manage"),
+        reason: "the handler checks the project of the record",
+    };
     Module::new("payment_clock")
         .get("get_applications", "/api/v1/payment-clock/applications/", of_project, State::On, applications)
         .reading(|ctx| Asked::read(ctx).map(drop))
@@ -24,6 +31,14 @@ pub fn module() -> Module {
             ask::text(ctx, "event_type", 0, 48)?;
             events_page(ctx).map(drop)
         })
+        .write(
+            "close_clock",
+            Method::DELETE,
+            "/api/v1/payment-clock/applications/{application_id}",
+            removal,
+            State::On,
+            write::delete,
+        )
 }
 
 /// The register as it is asked for.

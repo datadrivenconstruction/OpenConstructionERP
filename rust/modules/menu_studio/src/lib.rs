@@ -1,6 +1,9 @@
 //! Menu Studio: the published company menu, what the caller sees of it, its versions and the
 //! personal settings.
 
+mod write;
+
+use http::Method;
 use std::collections::HashSet;
 
 use oe_core::{
@@ -15,11 +18,23 @@ use serde_json::{Map, Value};
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("menu_studio.read");
+    let removal = Access::NoProject {
+        permission: Some("menu_studio.publish"),
+        reason: "templates belong to the company, not to a project",
+    };
     Module::new("menu_studio")
         .get("company", "/api/v1/menu-studio/company/", read, State::On, company)
         .get("list_versions", "/api/v1/menu-studio/company/versions/", read, State::On, versions)
         .get("preview_role", "/api/v1/menu-studio/company/preview/", read, State::On, preview)
         .get("get_personal", "/api/v1/menu-studio/me/", Access::Permission("menu_studio.personal"), State::On, personal)
+        .write(
+            "delete_template",
+            Method::DELETE,
+            "/api/v1/menu-studio/company/templates/{template_id}",
+            removal,
+            State::On,
+            write::delete,
+        )
 }
 
 /// The tenant of a token without a tenant claim. Tokens that carry one never get here.

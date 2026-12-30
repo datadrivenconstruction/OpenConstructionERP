@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, World
+from kit import Case, World, at_once, removal_cases
 
 TABLES = ["oe_allowances_drawdown", "oe_allowances_allowance"]
 ROOT = "/api/v1/allowances"
@@ -51,6 +51,16 @@ async def seed(world: World) -> None:
                     amount=abs(amount),
                     kind="release" if amount < 0 else "drawdown",
                 )
+    world.objects |= {"allowance_id_shared": FIRST, "allowance_id_foreign": FOREIGN}
+    for place in ("own", "company", "archived"):
+        world.objects[f"allowance_id_{place}"] = await world.add(
+            "oe_allowances_allowance",
+            project_id=world.projects[place],
+            label=place,
+            allowance_type="contingency",
+            currency="EUR",
+            held_amount=Decimal("5"),
+        )
 
 
 def rolled_up(body: dict) -> bool:
@@ -85,3 +95,9 @@ CASES = [
     Case("someone else's drawdowns", f"{ROOT}/items/{FOREIGN}/drawdowns", expect=404),
     Case("unknown record", f"{ROOT}/items/{ID.format(99)}", expect=404, by="python"),
 ]
+
+
+ONE = ROOT + "/items/{}"
+RECORDS = {"DELETE " + ROOT + "/items/{allowance_id}": True}
+CASES += removal_cases(ONE, FIRST, FOREIGN, without="viewer")
+CASES.append(at_once(ONE, FIRST))

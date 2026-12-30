@@ -1,5 +1,8 @@
 //! Stockpiles: the piles of a project with their surveys, one pile, and the totals.
 
+mod write;
+
+use http::Method;
 use std::collections::HashMap;
 
 use http::StatusCode;
@@ -21,6 +24,8 @@ const UNWRITTEN: Stop = Stop::Forward("a survey could not be written");
 pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_row = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the pile" };
+    let removal =
+        Access::NoProject { permission: Some("survey.write"), reason: "the handler checks the project of the pile" };
     Module::new("stockpiles")
         .get("list_stockpiles", "/api/v1/stockpiles/projects/{project_id}/stockpiles", of_project, State::On, listed)
         .reading(|ctx| {
@@ -29,6 +34,14 @@ pub fn module() -> Module {
         })
         .get("summary", "/api/v1/stockpiles/projects/{project_id}/summary", of_project, State::On, summary)
         .get("get_stockpile", "/api/v1/stockpiles/stockpiles/{stockpile_id}", by_row, State::On, one)
+        .write(
+            "delete_survey",
+            Method::DELETE,
+            "/api/v1/stockpiles/surveys/{survey_id}",
+            removal,
+            State::On,
+            write::delete,
+        )
 }
 
 fn locale(ctx: &Ctx) -> Result<&str, Stop> {

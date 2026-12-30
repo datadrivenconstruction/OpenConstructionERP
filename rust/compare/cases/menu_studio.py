@@ -7,10 +7,12 @@ from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_menu_studio_version"]
+TABLES = ["oe_menu_studio_template", "oe_menu_studio_version"]
 COMPANY = "/api/v1/menu-studio/company/"
 PREVIEW = COMPANY + "preview/"
 VERSIONS, ME = COMPANY + "versions/", "/api/v1/menu-studio/me/"
+TEMPLATES = COMPANY + "templates/"
+TEMPLATE, THEIRS = "7e0a0000-0000-4000-8000-000000000001", "7e0a0000-0000-4000-8000-000000000002"
 
 
 def item(route: str, order: int, group: str = "work") -> dict[str, Any]:
@@ -48,6 +50,10 @@ async def seed(world: World) -> None:
     fewer = [item("/", 0), item("/old", 1)]
     await publish(world, 1, {**MENU, "density": "compact", "items": fewer}, note="Erste", restored_from=3)
     await publish(world, 9, {**MENU, "density": "descriptions"}, tenant="another-company")
+    for id, tenant in ((TEMPLATE, "workspace"), (THEIRS, "another-company")):
+        await world.add(
+            "oe_menu_studio_template", id=id, tenant_id=tenant, name="Site", payload=json.dumps(MENU), created_by=None
+        )
 
 
 def personal(who: str, settings: Any) -> Callable[[World], Awaitable[None]]:
@@ -213,4 +219,24 @@ CASES = [
         before=whole_again,
         check=lambda body: body["version"] == 7 and body["published_at"] == "2026-03-04T05:06:07.000120Z",
     ),
+]
+
+
+BASE = {"DELETE " + TEMPLATES + "{template_id}": TEMPLATES + TEMPLATE}
+
+
+def removal(name: str, id: str, expect: int, who: str = "admin", **how: Any) -> Case:
+    return Case(name, TEMPLATES + id, method="DELETE", who=who, expect=expect, **how)
+
+
+ONCE = {"DELETE oe_menu_studio_template": 1}
+CASES += [
+    removal("a template removed", TEMPLATE, 204, leaves=ONCE),
+    removal("a template removed without the right", TEMPLATE, 403, "manager", leaves={}),
+    removal("a template of another company", THEIRS, 404, leaves={}),
+    removal("an unknown template", THEIRS[:-1] + "9", 404, leaves={}),
+    removal("an unknown template, German", THEIRS[:-1] + "9", 404, headers={"Accept-Language": "de"}, leaves={}),
+    removal("a template that is none", "first", 0, by="python"),
+    removal("a template removed twice", TEMPLATE, 204, again=404, leaves=ONCE),
+    removal("a template removed four times at once", TEMPLATE, 0, together=4, statuses=(204, 404)),
 ]

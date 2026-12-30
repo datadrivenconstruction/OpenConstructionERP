@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import SUCCESS, Case, World, at_once, removal_cases
 
 TABLES = [
     "oe_tax_withholding_deduction",
@@ -162,6 +162,13 @@ async def seed(world: World) -> None:
         vat_amount=Decimal("0"),
         invoice_id=UNKNOWN,
     )
+    world.objects |= {"deduction_id_shared": TAKEN, "deduction_id_foreign": FOREIGN_TAKEN}
+    world.objects |= {"determination_id_shared": DECIDED, "determination_id_foreign": FOREIGN_DECIDED}
+    for number, place in enumerate(("own", "company", "archived"), 60):
+        world.objects[f"deduction_id_{place}"] = ID.format(number)
+        await taken(world, ID.format(number), place, number, "1", "0")
+        world.objects[f"determination_id_{place}"] = ID.format(number + 10)
+        await decided(world, ID.format(number + 10), place, number)
 
 
 def _cases() -> list[Case]:
@@ -217,3 +224,163 @@ EMPTY = [
     Case("no schemes", f"{ROOT}/regimes/", check=lambda body: body == []),
     Case("no deductions", f"{ROOT}/deductions/?project_id={{shared}}", check=lambda body: body == []),
 ]
+
+
+SCHEMES = ROOT + "/regimes/"
+SCHEME = SCHEMES + "{regime_id}"
+STANDINGS = ROOT + "/party-status/"
+STANDING = STANDINGS + "{status_id}"
+BAND = {"code": " net ", "label": "Standard", "rate_pct": "20.00"}
+NEW_SCHEME = {"country_code": "ie", "scheme_code": "RCT", "scheme_name": "Contracts tax", "currency_code": "eur"}
+SAME_SCHEME = {"country_code": "GB", "scheme_code": "CIS", "scheme_name": "Scheme CIS", "currency_code": "GBP"}
+EVERY_FIELD = {
+    **NEW_SCHEME,
+    "scheme_name": "  Relevant Contracts Tax  ",
+    "legal_reference": "TCA 1997 s.530",
+    "authority": "Revenue",
+    "bands": [BAND, {"code": "zero", "rate_pct": 0, "requires_verification": True, "extra": 1}],
+    "default_band_code": "net",
+    "materials_excluded": False,
+    "vat_excluded": False,
+    "verification_validity_months": 12,
+    "threshold_amount": "1000.005",
+    "notes": 'Prüfen "x"',
+    "is_active": False,
+}
+NEW_STANDING = {"party_id": PARTY, "regime_id": CIS, "band_code": "net", "valid_from": "2026-01-01"}
+FULL_STANDING = {
+    **NEW_STANDING,
+    "party_type": "vendor",
+    "party_name": "  Müller Bau  ",
+    "verification_reference": "V123",
+    "verified_on": "2026-01-02",
+    "valid_to": "2099-12-31",
+    "evidence_document_id": UNKNOWN,
+    "evidence_reference": "scan",
+    "status": "active",
+    "notes": "n",
+}
+BASE |= {
+    "DELETE " + SCHEME: SCHEMES + BARE_SCHEME,
+    "DELETE " + STANDING: STANDINGS + OPEN,
+}
+BODY = {
+    "POST " + SCHEMES: NEW_SCHEME,
+    "PUT " + SCHEME: SAME_SCHEME,
+    "POST " + STANDINGS: NEW_STANDING,
+    "PUT " + STANDING: NEW_STANDING,
+}
+RECORDS = {
+    "DELETE " + ROOT + "/deductions/{deduction_id}": True,
+    "DELETE " + ROOT + "/reverse-charge/{determination_id}": True,
+}
+GERMAN = {"Accept-Language": "de"}
+
+
+def post(name: str, path: str, body: Any, expect: int = 201, who: str = "manager", **how: Any) -> Case:
+    return Case(name, path, method="POST", body=body, expect=expect, who=who, **how)
+
+
+def put(name: str, path: str, body: Any, expect: int = 200, who: str = "manager", **how: Any) -> Case:
+    return Case(name, path, method="PUT", body=body, expect=expect, who=who, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, who: str = "manager", **how: Any) -> Case:
+    return Case(name, path, method="DELETE", expect=expect, who=who, **how)
+
+
+SCHEME_WRITES = [
+    post("a scheme with every field", SCHEMES, EVERY_FIELD, check=lambda body: body["threshold_amount"] == "1000.005"),
+    post(
+        "a scheme with defaults",
+        SCHEMES,
+        NEW_SCHEME,
+        check=lambda body: (body["country_code"], body["bands"], body["materials_excluded"]) == ("IE", [], True),
+    ),
+    post("a scheme with nulls", SCHEMES, {**NEW_SCHEME, "threshold_amount": None}),
+    post("a band with a fraction", SCHEMES, {**NEW_SCHEME, "bands": [{**BAND, "rate_pct": 30.5}]}),
+    post("a scheme that is there", SCHEMES, SAME_SCHEME, 409, leaves={}),
+    post("a scheme that is there, German", SCHEMES, SAME_SCHEME, 409, headers=GERMAN, leaves={}),
+    post("a scheme by an editor", SCHEMES, NEW_SCHEME, 403, "ann", leaves={}),
+    post("a scheme twice", SCHEMES, NEW_SCHEME, again=409),
+    post("a scheme four times at once", SCHEMES, NEW_SCHEME, 0, together=4, statuses=(201, 409, 500)),
+    post("a rate above all", SCHEMES, {**NEW_SCHEME, "bands": [{**BAND, "rate_pct": 101}]}, 422, by="python"),
+    post("a band without a rate", SCHEMES, {**NEW_SCHEME, "bands": [{"code": "x"}]}, 422, by="python"),
+    post("too many bands", SCHEMES, {**NEW_SCHEME, "bands": [BAND] * 13}, 422, by="python"),
+    post("a negative threshold", SCHEMES, {**NEW_SCHEME, "threshold_amount": "-1"}, 422, by="python"),
+    post("a threshold beyond the column", SCHEMES, {**NEW_SCHEME, "threshold_amount": "1" * 20}, 0, by="python"),
+    post("a long country", SCHEMES, {**NEW_SCHEME, "country_code": "IRL"}, 422, by="python"),
+    post("a long life", SCHEMES, {**NEW_SCHEME, "verification_validity_months": 601}, 422, by="python"),
+    put(
+        "a scheme as it is",
+        SCHEMES + PLAIN,
+        {
+            "country_code": "DE",
+            "scheme_code": "ABZ",
+            "scheme_name": "Scheme ABZ",
+            "currency_code": "EUR",
+            "threshold_amount": "0.0",
+        },
+        leaves={},
+    ),
+    put("a scheme rewritten", SCHEMES + CIS, EVERY_FIELD, leaves={"UPDATE oe_tax_withholding_regime": 1}),
+    put(
+        "a scheme with the same bands",
+        SCHEMES + BARE_SCHEME,
+        {
+            "country_code": "DE",
+            "scheme_code": "BAU",
+            "scheme_name": "Another name",
+            "currency_code": "EUR",
+            "is_active": False,
+        },
+    ),
+    put("a scheme renamed onto another", SCHEMES + BARE_SCHEME, SAME_SCHEME, 0, by="python"),
+    put("an unknown scheme", SCHEMES + UNKNOWN, SAME_SCHEME, 404, leaves={}),
+    put("an unknown scheme, German", SCHEMES + UNKNOWN, SAME_SCHEME, 404, headers=GERMAN, leaves={}),
+    put("a scheme rewritten by an editor", SCHEMES + CIS, SAME_SCHEME, 403, "ann", leaves={}),
+    put("a scheme rewritten twice", SCHEMES + CIS, EVERY_FIELD, again=200),
+    put("a scheme rewritten four times at once", SCHEMES + CIS, EVERY_FIELD, together=4),
+    delete("a scheme removed", SCHEMES + BARE_SCHEME, leaves={"DELETE oe_tax_withholding_regime": 1}),
+    delete("a scheme removed with its standings", SCHEMES + PLAIN),
+    delete("a scheme deducted under", SCHEMES + CIS, 0, by="python"),
+    delete("an unknown scheme removed", SCHEMES + UNKNOWN, 404, leaves={}),
+    delete("a scheme removed by an editor", SCHEMES + BARE_SCHEME, 403, "ann", leaves={}),
+    delete("a scheme removed twice", SCHEMES + BARE_SCHEME, again=404),
+    delete("a scheme removed four times at once", SCHEMES + BARE_SCHEME, 0, together=4, statuses=(204, 404)),
+]
+STANDING_WRITES = [
+    post("a standing with every field", STANDINGS, FULL_STANDING, who="ann"),
+    post("a standing with defaults", STANDINGS, NEW_STANDING, who="ann"),
+    post("a standing that has run out", STANDINGS, {**FULL_STANDING, "valid_to": "2026-01-01", "status": "expired"}),
+    post("a standing of an unknown scheme", STANDINGS, {**NEW_STANDING, "regime_id": UNKNOWN}, 404, leaves={}),
+    post("a standing that ends first", STANDINGS, {**NEW_STANDING, "valid_to": "2025-12-31"}, 422, leaves={}),
+    post("an unknown band", STANDINGS, {**NEW_STANDING, "band_code": "none"}, 422, leaves={}),
+    post("an unknown band, German", STANDINGS, {**NEW_STANDING, "band_code": "none"}, 422, headers=GERMAN),
+    post("a standing by a viewer", STANDINGS, NEW_STANDING, 403, "viewer", leaves={}),
+    post("a standing twice", STANDINGS, NEW_STANDING, again=SUCCESS),
+    post("a standing four times at once", STANDINGS, NEW_STANDING, together=4),
+    post("no such day", STANDINGS, {**NEW_STANDING, "valid_from": "2026-02-30"}, 422, by="python"),
+    post("no such kind", STANDINGS, {**NEW_STANDING, "party_type": "client"}, 422, by="python"),
+    put("a standing rewritten", STANDINGS + CURRENT, FULL_STANDING, who="ann"),
+    put("a standing emptied", STANDINGS + CURRENT, NEW_STANDING),
+    put("an unknown standing", STANDINGS + UNKNOWN, NEW_STANDING, 404, leaves={}),
+    put("a standing moved to an unknown scheme", STANDINGS + CURRENT, {**NEW_STANDING, "regime_id": UNKNOWN}, 404),
+    put("a standing rewritten to end first", STANDINGS + CURRENT, {**NEW_STANDING, "valid_to": "2025-01-01"}, 422),
+    put("a standing rewritten by a viewer", STANDINGS + CURRENT, NEW_STANDING, 403, "viewer", leaves={}),
+    put("a standing rewritten twice", STANDINGS + CURRENT, FULL_STANDING, again=200),
+    put("a standing rewritten four times at once", STANDINGS + CURRENT, FULL_STANDING, together=4),
+    delete("a standing removed", STANDINGS + OPEN),
+    delete("a standing a deduction quotes removed", STANDINGS + CURRENT),
+    delete("an unknown standing removed", STANDINGS + UNKNOWN, 404, leaves={}),
+    delete("a standing removed by an editor", STANDINGS + OPEN, 403, "ann", leaves={}),
+    delete("a standing removed twice", STANDINGS + OPEN, again=404),
+    delete("a standing removed four times at once", STANDINGS + OPEN, 0, together=4, statuses=(204, 404)),
+]
+CASES += SCHEME_WRITES + STANDING_WRITES
+for of, record, other in (
+    (ROOT + "/deductions/{}", TAKEN, FOREIGN_TAKEN),
+    (ROOT + "/reverse-charge/{}", DECIDED, FOREIGN_DECIDED),
+):
+    CASES += removal_cases(of, record, other)
+    CASES.append(at_once(of, record))

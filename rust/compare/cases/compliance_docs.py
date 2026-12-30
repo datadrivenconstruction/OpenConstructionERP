@@ -4,7 +4,7 @@ import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, World
+from kit import Case, World, at_once, removal_cases
 
 TABLES = ["oe_compliance_docs_doc"]
 ROOT = "/api/v1/compliance-docs"
@@ -49,6 +49,20 @@ async def seed(world: World) -> None:
             metadata=json.dumps({"attachment": {"size": 3}} if id == FULL else {}),
             **extra,
         )
+    world.objects |= {"doc_id_shared": FULL, "doc_id_foreign": FOREIGN}
+    for place in ("own", "company", "archived"):
+        world.objects[f"doc_id_{place}"] = await world.add(
+            "oe_compliance_docs_doc",
+            project_id=world.projects[place],
+            doc_type="permit",
+            name=place,
+            currency="",
+            effective_date=date(2025, 1, 1),
+            expires_at=today + timedelta(days=90),
+            notify_days_before=30,
+            status="active",
+            metadata="{}",
+        )
 
 
 LIST = ROOT + "/?project_id="
@@ -69,3 +83,10 @@ CASES = [
     Case("unknown document", f"{ROOT}/{UNKNOWN}/", expect=404, by="python"),
 ]
 EMPTY = [Case("no documents", LIST + "{shared}", check=lambda body: body == [])]
+
+
+ONE = ROOT + "/{}/"
+RECORDS = {"DELETE " + ROOT + "/{doc_id}/": True}
+ONCE = {"DELETE oe_compliance_docs_doc": 1}
+CASES += removal_cases(ONE, FULL, FOREIGN, ONCE)
+CASES.append(at_once(ONE, FULL, ONCE))

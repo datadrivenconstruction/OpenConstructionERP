@@ -3,6 +3,9 @@
 mod outside;
 mod summary;
 
+mod write;
+
+use http::Method;
 use http::StatusCode;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, moment, party,
@@ -20,6 +23,10 @@ pub fn module() -> Module {
     let permission = Some("changeorders.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the order belongs to" };
+    let removal = Access::NoProject {
+        permission: Some("changeorders.delete"),
+        reason: "the handler checks the project of the record",
+    };
     Module::new("changeorders")
         .get("list", "/api/v1/changeorders/", of_project, State::On, list)
         .reading(|ctx| page(ctx).map(drop))
@@ -27,6 +34,14 @@ pub fn module() -> Module {
         .get("preflight", "/api/v1/changeorders/standalone-preflight", of_project, State::On, preflight)
         .get("detail", "/api/v1/changeorders/{order_id}", by_id, State::On, detail)
         .get("approvals", "/api/v1/changeorders/{order_id}/approvals", by_id, State::On, approvals)
+        .write(
+            "delete_change_order",
+            Method::DELETE,
+            "/api/v1/changeorders/{order_id}",
+            removal,
+            State::On,
+            write::delete,
+        )
 }
 
 #[derive(Serialize, sqlx::FromRow)]
