@@ -1,7 +1,10 @@
 //! Meetings: the register of a project, one meeting, the open actions, figures, attendance, minutes
 //! and their revisions, recordings and the glossary.
 
-use http::StatusCode;
+mod glossary;
+mod minutes;
+
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed, read},
@@ -15,6 +18,15 @@ pub fn module() -> Module {
     let permission = Some("meetings.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the meeting belongs to" };
+    let changing = Some("meetings.update");
+    let new_term = Access::Project { permission: changing, rule: Rule::Shared };
+    let by_term = Access::NoProject { permission: changing, reason: "the handler checks the project of the term" };
+    let terms = "/api/v1/meetings/glossary/";
+    let one_term = "/api/v1/meetings/glossary/{term_id}";
+    let by_meeting =
+        Access::NoProject { permission: changing, reason: "the handler checks the project of the meeting" };
+    let minutes_of = "/api/v1/meetings/{meeting_id}/minutes/";
+    let revision = "/api/v1/meetings/{meeting_id}/minutes/revise/";
     Module::new("meetings")
         .get("list", "/api/v1/meetings/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
@@ -28,6 +40,11 @@ pub fn module() -> Module {
         .get("revisions", "/api/v1/meetings/{meeting_id}/minutes/revisions/", by_id, State::On, revisions)
         .reading(|ctx| revision_page(ctx).map(drop))
         .get("recordings", "/api/v1/meetings/{meeting_id}/recordings/", by_id, State::On, recordings)
+        .write_body("update_meeting_minutes", Method::PATCH, minutes_of, by_meeting, State::On, minutes::update)
+        .write("revise_meeting_minutes", Method::POST, revision, by_meeting, State::On, minutes::revise)
+        .write_body("add_glossary_term", Method::POST, terms, new_term, State::On, glossary::create)
+        .write_body("update_glossary_term", Method::PATCH, one_term, by_term, State::On, glossary::update)
+        .write("delete_glossary_term", Method::DELETE, one_term, by_term, State::On, glossary::delete)
 }
 
 #[derive(Serialize, sqlx::FromRow)]
