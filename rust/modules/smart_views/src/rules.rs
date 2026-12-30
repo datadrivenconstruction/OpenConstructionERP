@@ -1,7 +1,11 @@
 //! The rules of a view, read from the stored JSON the way Python's model reads them. A rule that
 //! Python may refuse, or change beyond the blanks around a text, is Python's to answer.
 
-use oe_core::{Stop, stored::plain, text::py_strip};
+use oe_core::{
+    Stop,
+    stored::{alike, plain},
+    text::py_strip,
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 
@@ -73,6 +77,7 @@ impl Selector {
         let value = fields.remove("value").unwrap_or_default();
         let filled = |text: &Option<String>| text.as_ref().is_some_and(|text| !text.is_empty());
         sure(filled(&ifc_class) || filled(&property))?;
+        sure(alike(&value))?;
         sure(value.as_str().is_none_or(|text| text.chars().count() <= 4096))?;
         sure(value.as_array().is_none_or(|items| items.len() <= 1024))?;
         sure(match operator.as_deref() {

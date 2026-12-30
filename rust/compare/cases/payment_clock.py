@@ -179,7 +179,7 @@ CASES = [
     Case("notices of another project", NOTICES.format(FOREIGN), expect=404),
     Case("notices and an administrator", NOTICES.format(FOREIGN), who="admin", check=lambda body: len(body) == 1),
     Case("notices of an unknown application", NOTICES.format(ID.format(99)), expect=404),
-    Case("notices of no id", NOTICES.format("x"), expect=422, by="python"),
+    Case("notices of no id", NOTICES.format("x"), expect=400, by="python"),
     Case("the events", EVENTS + "?project_id={shared}", check=lambda body: body[1]["detail"]["share"] == 0.5),
     Case("one kind", EVENTS + "?project_id={shared}&event_type=payment_overdue", check=lambda body: len(body) == 1),
     Case("a page of events", EVENTS + "?project_id={shared}&limit=1&offset=1", check=lambda body: len(body) == 1),
