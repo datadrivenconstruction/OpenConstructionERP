@@ -51,6 +51,8 @@ def size(wanted: int):  # noqa: ANN201
     return lambda body: len(body) == wanted
 
 
+EMPTY = []
+
 CASES = [
     Case("readings, newest period first", SHARED, check=lambda body: body[0]["value"] == "1234567.0500"),
     Case("readings without a slash", ROOT + "?project_id={shared}", check=size(8)),
