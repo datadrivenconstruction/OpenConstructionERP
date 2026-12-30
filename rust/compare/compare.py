@@ -356,7 +356,9 @@ class Run:
             if makes_an_id(case):
                 rows = Counter(GENERATED_ID.sub("(id)", row) for row in rows.elements())
             told.append(rows)
-            wrong += [f"{name}: {text}" for text in not_delivered(changes, by_rust and done)]
+            # A repeat may be refused by Python after Rust has stored the event of the first.
+            told_of = any(one.is_success and one.headers.get(MARK) == "rust" for one in several)
+            wrong += [f"{name}: {text}" for text in not_delivered(changes, told_of)]
             if case.leaves is not None and left(changes) != case.leaves:
                 wrong.append(f"{name} left {left(changes)}, expected {case.leaves}")
         # Who comes first decides, so only the rows tell.
