@@ -24,9 +24,9 @@ WEBHOOK = "oe_integrations_webhook"
 TOOLS = {OUTBOX, WEBHOOK}
 #: Differs from one request to the next.
 MEASURED = {DELIVERY: {"duration_ms"}}
-#: How long nothing may happen before a request counts as finished, and one that was refused or that
-#: leaves nothing behind when it is answered.
-QUIET, SOON = 0.7, 0.25
+#: How long nothing may happen before a request counts as finished: with events on their way, after a
+#: success of Python, and when all is done with the answer. What comes later shows as a difference.
+EVENTS, QUIET, SOON = 0.7, 0.4, 0.15
 TIME = re.compile(r"(\d{4}-\d\d-\d\d)([T ])(\d\d:\d\d:\d\d)(\.\d+)?")
 EVENT_ID = re.compile(r'("event_id": ?)"[0-9a-f-]{36}"')
 
@@ -163,7 +163,7 @@ class Watch:
         """Wait until all has been said, then return the changes and undo them."""
         last, since, give_up = 0, time.monotonic(), time.monotonic() + 20
         while time.monotonic() - since < quiet:
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(0.05)
             row = await self.db.fetchrow(
                 f"SELECT (SELECT count(*) FROM oe_compare.change WHERE tab <> ALL($1)) AS seen,"
                 f" (SELECT count(*) FROM {OUTBOX}) AS waiting,"
@@ -171,7 +171,7 @@ class Watch:
                 list(self.restless),
             )
             if row["told"]:
-                quiet = QUIET
+                quiet = EVENTS
             if row["seen"] != last or (row["waiting"] and time.monotonic() < give_up):
                 last, since = row["seen"], time.monotonic()
         rows = await self.db.fetch("SELECT tab, op, old, new FROM oe_compare.change ORDER BY n")
