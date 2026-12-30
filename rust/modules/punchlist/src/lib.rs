@@ -1,4 +1,4 @@
-//! The punch list: the items of a project and one item.
+//! The punch list: the items of a project, one item, its merge audit and the summary of a project.
 
 use http::StatusCode;
 use oe_core::{
@@ -8,6 +8,9 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
+
+mod audit;
+mod summary;
 
 #[must_use]
 pub fn module() -> Module {
@@ -20,6 +23,9 @@ pub fn module() -> Module {
         .get("list_alias", "/api/v1/punchlist/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/punchlist/items/{item_id}", by_id, State::On, detail)
+        .get("summary", "/api/v1/punchlist/summary/", of_project, State::On, summary::summary)
+        .get("merge_audit", "/api/v1/punchlist/items/{item_id}/merge-audit/", by_id, State::On, audit::merge_audit)
+        .reading(|ctx| audit::page(ctx).map(drop))
 }
 
 #[derive(Serialize, sqlx::FromRow)]
