@@ -13,7 +13,8 @@ PLAN, ITEM, INSPECTION = (f"oe_qms_{name}" for name in ("itp_plan", "itp_item", 
 CALIBRATION, RELEASE = "oe_qms_calibration", "oe_qms_hold_point_release"
 SIGNATURE, ATTACHMENT = "oe_qms_inspection_signature", "oe_qms_inspection_attachment"
 NCR, ACTION, PUNCH, AUDIT = (f"oe_qms_{name}" for name in ("ncr", "ncr_action", "punch_item", "audit"))
-TABLES = [ACTION, NCR, PUNCH, AUDIT, SIGNATURE, *ROWS]
+TEMPLATE, PLAN_TABLE = "oe_qms_itp_template", "oe_qms_itp_plan"
+TABLES = list(dict.fromkeys([ACTION, NCR, PUNCH, AUDIT, SIGNATURE, TEMPLATE, *ROWS]))
 
 MADE = "7c5e0000-0000-4000-8002-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -42,8 +43,63 @@ LISTED = [case for case in GENERATED if not case.name.startswith(MISNAMED)]
 PLACES = ("shared", "own", "foreign", "archived")
 
 
+A_TEMPLATE = MADE.format(40)
+PROJECTS = ("own", "shared", "company", "foreign", "archived")
+
+
+async def to_write(world: World) -> None:
+    """Records to change. Their states are ones the register cases do not count."""
+    stamps = {"created_at": START, "updated_at": START}
+    for project in PROJECTS:
+        of = {"project_id": world.projects[project], **stamps}
+        for name, status in (("punch", "assigned"), ("shut", "closed")):
+            world.objects[f"{name}_{project}"] = await world.add(
+                PUNCH,
+                title="Riegel",
+                status=status,
+                severity="minor",
+                source="manual",
+                photos_json="[]",
+                **of,
+            )
+        for name, status in (("audit", "in_progress"), ("ended", "closed")):
+            world.objects[f"{name}_{project}"] = await world.add(AUDIT, audit_type="internal", status=status, **of)
+        world.objects[f"cal_{project}"] = await world.add(
+            CALIBRATION,
+            instrument_id="W-1",
+            instrument_name="Laser",
+            instrument_type="writing",
+            calibration_date=START.date(),
+            valid_until=START.date().replace(year=2099),
+            status="valid",
+            **of,
+        )
+    world.objects["cal_none"] = await world.add(
+        CALIBRATION,
+        instrument_id="W-0",
+        instrument_name="Waage",
+        instrument_type="writing",
+        calibration_date=START.date(),
+        valid_until=START.date().replace(year=2099),
+        status="valid",
+        **stamps,
+    )
+    await world.add(
+        TEMPLATE,
+        id=A_TEMPLATE,
+        csi_division="03",
+        work_type="writing",
+        name="Beton",
+        items_json='[{"control_point_name": "a"}]',
+        is_active=True,
+        version=2,
+        **stamps,
+    )
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
+    await to_write(world)
     # A hold point nobody has scheduled, and one whose inspection is still to come.
     for at, name in ((0, "leer"), (1, "offen")):
         await world.add(
@@ -365,3 +421,278 @@ EMPTY = [
     Case(f"no {what}", f"{ROOT}{what}?project_id={{shared}}", check=size(0))
     for what in ("inspections", "ncrs", "punch-items", "audits", "itp-plans", "calibrations")
 ] + [Case("no templates", ROOT + "itp-templates", check=size(0))]
+
+
+TEMPLATES, AUDITS, PUNCHES, PLANNED = (ROOT + name for name in ("itp-templates", "audits", "punch-items", "itp-plans"))
+TEMPLATE_AT, AUDIT_AT = f"{TEMPLATES}/{A_TEMPLATE}", AUDITS + "/{audit_shared}"
+PUNCH_AT, CAL_AT = PUNCHES + "/{punch_shared}", CAL + "/{cal_shared}"
+ASSIGN = PUNCH_AT + "/assign?assigned_to=" + UNKNOWN
+
+RECORDS = {
+    ROOT + "audits/{audit_id}": "audit",
+    "PATCH " + ROOT + "punch-items/{punch_id}": "punch",
+    ROOT + "punch-items/{punch_id}/assign": "punch",
+    "PATCH " + ROOT + "calibrations/{cal_id}": "cal",
+    "DELETE " + ROOT + "calibrations/{cal_id}": "cal",
+}
+QUERY = {ROOT + "punch-items/{punch_id}/assign": "?assigned_to=" + UNKNOWN}
+NEW_PLAN = {"project_id": "{shared}", "name": "Plan", "work_type": "concrete"}
+NEW_TEMPLATE = {"csi_division": "09", "work_type": "writing", "name": "Putz"}
+NEW_AUDIT = {"project_id": "{shared}", "planned_date": "2026-03-04T08:30:00Z"}
+NEW_CALIBRATION = {
+    "project_id": "{shared}",
+    "instrument_id": "N-1",
+    "instrument_name": "Level",
+    "instrument_type": "writing",
+    "calibration_date": "2026-01-01",
+    "valid_until": "2027-01-01",
+}
+BODY = {
+    "POST " + PLANNED: {**NEW_PLAN, "project_id": "{project_id}"},
+    "POST " + TEMPLATES: NEW_TEMPLATE,
+    "PATCH " + TEMPLATES + "/{tpl_id}": {"name": "Beton C30"},
+    "POST " + AUDITS: {**NEW_AUDIT, "project_id": "{project_id}"},
+    "PATCH " + AUDITS + "/{audit_id}": {"audit_scope": "Los 1"},
+    "PATCH " + PUNCHES + "/{punch_id}": {"title": "Riegel fest"},
+    "POST " + CAL: {**NEW_CALIBRATION, "project_id": "{project_id}"},
+    "PATCH " + CAL + "/{cal_id}": {"notes": "ok"},
+}
+
+
+def made(table: str, count: int = 1) -> dict[str, int]:
+    return {f"INSERT {table}": count}
+
+
+def changed(table: str, count: int = 1) -> dict[str, int]:
+    return {f"UPDATE {table}": count}
+
+
+def gone(table: str) -> dict[str, int]:
+    return {f"DELETE {table}": 1}
+
+
+def write(method: str, name: str, path: str, expect: int, body: object = None, **how: object) -> Case:
+    how.setdefault("leaves", {})
+    how.setdefault("who", "manager")
+    return Case(name, path, method=method, expect=expect, body=body, **how)
+
+
+def create(what: str, path: str, table: str, base: dict, name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    if expect == 201 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", made(table))
+    return write("POST", f"{what}, {name}", path, expect, {**base, **body}, **how)
+
+
+def edit(name: str, path: str, table: str, body: object, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    if expect == 200 and body and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", changed(table))
+    return write("PATCH", name, path, expect, body, **how)
+
+
+def delete(name: str, path: str, table: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+    if expect == 204 and "together" not in how:
+        how.setdefault("leaves", gone(table))
+    return write("DELETE", name, path, expect, **how)
+
+
+def a_plan(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    return create("a plan", PLANNED, PLAN_TABLE, NEW_PLAN, name, body, expect, **how)
+
+
+def a_template(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    return create("a template", TEMPLATES, TEMPLATE, NEW_TEMPLATE, name, body, expect, **how)
+
+
+def an_audit(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    return create("an audit", AUDITS, AUDIT, NEW_AUDIT, name, body, expect, **how)
+
+
+def a_calibration(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    return create("a calibration", CAL, CALIBRATION, NEW_CALIBRATION, name, body, expect, **how)
+
+
+WRITES = [
+    a_plan("the defaults", {}, check=lambda body: (body["status"], body["version"]) == ("draft", 1)),
+    a_plan("every field", {"name": " Ü ", "wbs_ref": "1.2", "status": "active", "version": 7}),
+    a_plan("version zero", {"version": 0}, 422, by="python"),
+    a_plan("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    a_plan("sent twice", {}, again=201, leaves=made(PLAN_TABLE, 2)),
+    a_plan("sent at once", {}, together=4, leaves=made(PLAN_TABLE, 4)),
+    a_template("the defaults", {}, check=lambda body: body["items_json"] == [] and body["is_active"]),
+    a_template(
+        "every field",
+        {
+            "description": " d ",
+            "standard_ref": "EN",
+            "is_active": False,
+            "version": 3,
+            "items": [
+                {"control_point_name": " Ü "},
+                {
+                    "sequence": 4,
+                    "control_point_name": "b",
+                    "criteria": None,
+                    "frequency": " f ",
+                    "method": "m",
+                    "acceptance_criteria": "a",
+                    "hold_witness_point": "hold",
+                    "responsible_role": "qa",
+                    "signatories_required": 10,
+                    "other": 1,
+                },
+            ],
+        },
+    ),
+    a_template("an item without a name", {"items": [{}]}, 422, by="python"),
+    a_template(
+        "too many signatures", {"items": [{"control_point_name": "a", "signatories_required": 11}]}, 422, by="python"
+    ),
+    a_template("sent at once", {}, together=4, leaves=made(TEMPLATE, 4)),
+    edit("a template", TEMPLATE_AT, TEMPLATE, {"name": "N", "description": None, "is_active": False, "version": 4}),
+    edit("a template, its items", TEMPLATE_AT, TEMPLATE, {"items": [{"control_point_name": "c"}]}),
+    edit("a template, items that are null", TEMPLATE_AT, TEMPLATE, {"items": None}, leaves={}),
+    edit("a template, nothing", TEMPLATE_AT, TEMPLATE, {}),
+    edit("a template, a null name", TEMPLATE_AT, TEMPLATE, {"name": None}, 0, by="python"),
+    edit("a template, unknown", f"{TEMPLATES}/{UNKNOWN}", TEMPLATE, {"name": "x"}, 404),
+    edit(
+        "a template, unknown, German",
+        f"{TEMPLATES}/{UNKNOWN}",
+        TEMPLATE,
+        {"name": "x"},
+        404,
+        headers={"Accept-Language": "de"},
+    ),
+    edit("a template, at once", TEMPLATE_AT, TEMPLATE, {"version": 5}, together=4),
+    delete("a template", TEMPLATE_AT, TEMPLATE),
+    delete("a template, unknown", f"{TEMPLATES}/{UNKNOWN}", TEMPLATE, 404),
+    delete("a template, twice", TEMPLATE_AT, TEMPLATE, again=404),
+    delete("a template, at once", TEMPLATE_AT, TEMPLATE, 0, together=4, statuses=(204, 404), leaves=gone(TEMPLATE)),
+    an_audit("the defaults", {}, check=lambda body: (body["status"], body["audit_type"]) == ("planned", "internal")),
+    an_audit(
+        "every field",
+        {
+            "audit_type": "supplier",
+            "planned_date": "2026-03-04T08:30:05.25+00:00",
+            "auditor_user_id": UNKNOWN,
+            "audit_scope": " s ",
+            "standard_ref": "ISO 9001",
+        },
+    ),
+    an_audit("a time of another zone", {"planned_date": "2026-03-04T08:30:00+02:00"}, by="python"),
+    an_audit("no such type", {"audit_type": "x"}, 422, by="python"),
+    an_audit("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    an_audit("sent at once", {}, together=4, leaves=made(AUDIT, 4)),
+    edit(
+        "an audit",
+        AUDIT_AT,
+        AUDIT,
+        {
+            "audit_type": "external",
+            "planned_date": "2026-01-02T03:04:05.000000Z",
+            "performed_at": None,
+            "auditor_user_id": None,
+            "audit_scope": None,
+            "standard_ref": "x",
+            "status": "closed",
+            "overall_rating": 5,
+        },
+    ),
+    edit("an audit, its own state", AUDIT_AT, AUDIT, {"status": "in_progress"}),
+    edit("an audit, nothing", AUDIT_AT, AUDIT, {}),
+    edit("an audit completed by an edit", AUDIT_AT, AUDIT, {"status": "completed"}, 400),
+    edit("an audit back to planned", AUDIT_AT, AUDIT, {"status": "planned"}, 400),
+    edit("a closed audit", AUDITS + "/{ended_shared}", AUDIT, {"audit_scope": "x"}, 400),
+    edit(
+        "a closed audit, German",
+        AUDITS + "/{ended_shared}",
+        AUDIT,
+        {"audit_scope": "x"},
+        400,
+        headers={"Accept-Language": "de"},
+    ),
+    edit("a closed audit opened again", AUDITS + "/{ended_shared}", AUDIT, {"status": "planned"}, 400),
+    edit("an audit, a rating too high", AUDIT_AT, AUDIT, {"overall_rating": 6}, 422, by="python"),
+    edit("an audit, unknown", f"{AUDITS}/{UNKNOWN}", AUDIT, {"audit_scope": "x"}, 404),
+    edit("an audit of a foreign project", AUDITS + "/{audit_foreign}", AUDIT, {}, 404, who="stranger"),
+    edit("an audit, at once", AUDIT_AT, AUDIT, {"audit_scope": "x"}, together=4),
+    edit("an assignment", ASSIGN, PUNCH, None, leaves=changed(PUNCH)),
+    edit("an assignment twice", ASSIGN, PUNCH, None, again=200, leaves=changed(PUNCH, 2)),
+    edit("an assignment at once", ASSIGN, PUNCH, None, together=4),
+    edit("an assignment of a closed item", PUNCHES + "/{shut_shared}/assign?assigned_to=" + UNKNOWN, PUNCH, None, 400),
+    edit("an assignment to nobody", PUNCH_AT + "/assign?assigned_to=x", PUNCH, None, 422, by="python"),
+    edit("an assignment, unknown", f"{PUNCHES}/{UNKNOWN}/assign?assigned_to={UNKNOWN}", PUNCH, None, 404),
+    edit(
+        "an assignment, foreign project",
+        PUNCHES + "/{punch_foreign}/assign?assigned_to=" + UNKNOWN,
+        PUNCH,
+        None,
+        404,
+        who="stranger",
+    ),
+    edit(
+        "a punch item",
+        PUNCH_AT,
+        PUNCH,
+        {
+            "title": " T ",
+            "description": None,
+            "room_ref": "r",
+            "drawing_ref": None,
+            "bim_element_ref": "b",
+            "status": "in_progress",
+            "severity": "critical",
+            "assigned_to": UNKNOWN,
+            "due_date": "2026-09-10T11:12:13.5Z",
+            "photos_json": [{"b": 1, "a": "ü"}],
+            "category": "finishes",
+        },
+    ),
+    edit("a punch item, nothing", PUNCH_AT, PUNCH, {}),
+    edit("a punch item, a move not allowed", PUNCH_AT, PUNCH, {"status": "closed"}, 400),
+    edit("a closed punch item", PUNCHES + "/{shut_shared}", PUNCH, {"title": "x"}, 400),
+    edit("a punch item, a null title", PUNCH_AT, PUNCH, {"title": None}, 0, by="python"),
+    edit("a punch item, unknown", f"{PUNCHES}/{UNKNOWN}", PUNCH, {"title": "x"}, 404),
+    edit("a punch item, foreign project", PUNCHES + "/{punch_foreign}", PUNCH, {}, 404, who="stranger"),
+    edit("a punch item, at once", PUNCH_AT, PUNCH, {"title": "x"}, together=4),
+    a_calibration("the least", {}),
+    a_calibration(
+        "every field",
+        {
+            "serial_number": " s ",
+            "manufacturer": "m",
+            "calibrated_by": "c",
+            "certificate_url": " https://example.org/c ",
+            "reference_standard": "r",
+            "measurement_uncertainty": "u",
+            "owner_user_id": UNKNOWN,
+            "notes": "n",
+        },
+    ),
+    a_calibration("an empty address", {"certificate_url": " "}, check=lambda body: body["certificate_url"] is None),
+    a_calibration("another scheme", {"certificate_url": "javascript:x"}, 422, by="python"),
+    a_calibration("dates the wrong way", {"valid_until": "2026-01-01"}, 400),
+    a_calibration("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    a_calibration("for the tenant", {"project_id": None}, by="python", leaves=None),
+    a_calibration("sent at once", {}, together=4, leaves=made(CALIBRATION, 4)),
+    edit(
+        "a calibration",
+        CAL_AT,
+        CALIBRATION,
+        {"instrument_name": "N", "serial_number": None, "status": "withdrawn", "certificate_url": ""},
+    ),
+    edit(
+        "a calibration, its dates", CAL_AT, CALIBRATION, {"calibration_date": "2030-01-01", "valid_until": "2031-01-01"}
+    ),
+    edit("a calibration, nothing", CAL_AT, CALIBRATION, {}),
+    edit("a calibration, dates the wrong way", CAL_AT, CALIBRATION, {"valid_until": "2000-01-01"}, 400),
+    edit("a calibration of the tenant", CAL + "/{cal_none}", CALIBRATION, {"notes": "x"}, 0, by="python", leaves=None),
+    edit("a calibration, unknown", f"{CAL}/{UNKNOWN}", CALIBRATION, {"notes": "x"}, 404),
+    edit("a calibration, foreign project", CAL + "/{cal_foreign}", CALIBRATION, {}, 404, who="stranger"),
+    edit("a calibration, at once", CAL_AT, CALIBRATION, {"notes": "x"}, together=4),
+    delete("a calibration", CAL_AT, CALIBRATION),
+    delete("a calibration, unknown", f"{CAL}/{UNKNOWN}", CALIBRATION, 404),
+    delete("a calibration, foreign project", CAL + "/{cal_foreign}", CALIBRATION, 404, who="stranger"),
+    delete("a calibration, twice", CAL_AT, CALIBRATION, again=404),
+    delete("a calibration of the tenant", CAL + "/{cal_none}", CALIBRATION, 0, by="python", leaves=None),
+]
+CASES += WRITES

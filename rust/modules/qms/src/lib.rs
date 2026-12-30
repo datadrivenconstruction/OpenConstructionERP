@@ -15,6 +15,7 @@ use sqlx::{
 
 mod copq;
 mod generated;
+mod write;
 
 use generated::*;
 
@@ -28,7 +29,7 @@ pub fn module() -> Module {
         reason: "the handler checks the project the record belongs to",
     };
     let of_project = |permission| Access::Project { permission: Some(permission), rule: Rule::Shared };
-    generated::declare(Module::new("qms"))
+    write::declare(generated::declare(Module::new("qms")))
         .get("list_inspections", "/api/v1/qms/inspections", of_project(INSPECTION_READ), State::On, list_inspections)
         .reading(|ctx| Paged::read(ctx, INSPECTION_STATES).map(drop))
         .get(
@@ -694,15 +695,19 @@ struct PunchItem {
     updated_at: String,
 }
 
-const PUNCH: (&str, &str) = register_sql!(
-    concat!(
-        "t.id, t.project_id, t.raised_at, t.raised_by, t.title, t.description, t.room_ref, t.drawing_ref, ",
-        "t.bim_element_ref, t.status, t.severity, t.assigned_to, t.due_date, t.closed_at, ",
-        "t.photos_json::text AS photos_json, t.source, t.category, ",
-        times!()
-    ),
-    "oe_qms_punch_item"
-);
+macro_rules! punch_columns {
+    () => {
+        concat!(
+            "t.id, t.project_id, t.raised_at, t.raised_by, t.title, t.description, t.room_ref, t.drawing_ref, ",
+            "t.bim_element_ref, t.status, t.severity, t.assigned_to, t.due_date, t.closed_at, ",
+            "t.photos_json::text AS photos_json, t.source, t.category, ",
+            times!()
+        )
+    };
+}
+
+const PUNCH: (&str, &str) = register_sql!(punch_columns!(), "oe_qms_punch_item");
+const PUNCH_ITEM: &str = concat!("SELECT ", punch_columns!(), " FROM oe_qms_punch_item t WHERE t.id = $1");
 
 async fn list_punch_items(ctx: Ctx, _: Principal) -> Outcome {
     let asked = Paged::read(&ctx, PUNCH_STATES)?;
@@ -725,14 +730,18 @@ struct Audit {
     updated_at: String,
 }
 
-const AUDITS: (&str, &str) = register_sql!(
-    concat!(
-        "t.id, t.project_id, t.audit_type, t.planned_date, t.performed_at, t.auditor_user_id, t.audit_scope, ",
-        "t.standard_ref, t.status, t.overall_rating, ",
-        times!()
-    ),
-    "oe_qms_audit"
-);
+macro_rules! audit_columns {
+    () => {
+        concat!(
+            "t.id, t.project_id, t.audit_type, t.planned_date, t.performed_at, t.auditor_user_id, t.audit_scope, ",
+            "t.standard_ref, t.status, t.overall_rating, ",
+            times!()
+        )
+    };
+}
+
+const AUDITS: (&str, &str) = register_sql!(audit_columns!(), "oe_qms_audit");
+const AUDIT: &str = concat!("SELECT ", audit_columns!(), " FROM oe_qms_audit t WHERE t.id = $1");
 
 async fn list_audits(ctx: Ctx, _: Principal) -> Outcome {
     let asked = Paged::read(&ctx, AUDIT_STATES)?;
