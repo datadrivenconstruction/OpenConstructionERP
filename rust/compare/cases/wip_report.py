@@ -124,7 +124,7 @@ async def contracts(world: World) -> None:
 
 
 async def costs(world: World) -> None:
-    reports = [("shared", "2026-02", "400000.00", "5000.50", "900000.00"), ("shared", "2026-05", "1", "0", "3")]
+    reports = [("shared", "2026-02", "400000.00", "5000.50", "900000.00"), ("shared", "2026-06", "1", "0", "3")]
     reports += [("own", "2026-02", "500.00", "0", "0"), ("company", "2026-02", "200.00", "0", "180.00")]
     for project, period, spent, accrued, forecast in reports:
         report = await world.add(
