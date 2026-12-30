@@ -1940,6 +1940,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-payment_clock"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+ "time",
+]
+
+[[package]]
+name = "oe-mod-payment_release"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-phonelog"
 version = "0.1.0"
 dependencies = [
@@ -2349,6 +2371,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-smart_views"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-solicitations"
 version = "0.1.0"
 dependencies = [
@@ -2659,6 +2692,8 @@ dependencies = [
  "oe-mod-notifications",
  "oe-mod-offers",
  "oe-mod-onboarding",
+ "oe-mod-payment_clock",
+ "oe-mod-payment_release",
  "oe-mod-phonelog",
  "oe-mod-pipelines",
  "oe-mod-plant_register",
@@ -2699,6 +2734,7 @@ dependencies = [
  "oe-mod-site_prep",
  "oe-mod-site_sensors",
  "oe-mod-site_supervision",
+ "oe-mod-smart_views",
  "oe-mod-solicitations",
  "oe-mod-stakeholders",
  "oe-mod-stockpiles",
