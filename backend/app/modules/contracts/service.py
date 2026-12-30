@@ -31,6 +31,7 @@ from app.core.currency_registry import money_quantum
 from app.core.events import event_bus, publish_after_commit
 from app.core.i18n import get_locale
 from app.core.json_merge import merge_metadata
+from app.core.party_names import contact_display_name
 from app.core.validation.engine import ValidationReport, validation_engine
 from app.core.validation.messages import translate
 from app.core.validation.project_context import with_project_context
@@ -964,7 +965,7 @@ def compute_milestone_value(
     zero when neither is provided.
     """
     if value is not None:
-        return Decimal(str(value or 0))
+        return Decimal(str(value or 0)).quantize(Decimal("0.0001"))
     if percent_of_contract is not None:
         base = Decimal(str(contract_value or 0))
         pct = Decimal(str(percent_of_contract or 0))
@@ -8713,16 +8714,13 @@ class ContractsService:
         """Best display label for a contact row (company, then person, then legal)."""
         if contact is None:
             return None
-        company = getattr(contact, "company_name", None)
-        if company:
-            return str(company)
-        first = getattr(contact, "first_name", None) or ""
-        last = getattr(contact, "last_name", None) or ""
-        full = f"{first} {last}".strip()
-        if full:
-            return full
-        legal = getattr(contact, "legal_name", None)
-        return str(legal) if legal else None
+        name = contact_display_name(
+            getattr(contact, "company_name", None),
+            getattr(contact, "legal_name", None),
+            getattr(contact, "first_name", None),
+            getattr(contact, "last_name", None),
+        )
+        return name or None
 
     @staticmethod
     def _subcontractor_display_name(sub: Any) -> str | None:
@@ -8816,7 +8814,31 @@ class ContractsService:
     ) -> list[tuple[ContractParty, str | None]]:
         """List a contract's parties paired with their resolved live names."""
         parties = await self.party_repo.list_for_contract(contract_id)
-        return [(p, await self.resolve_party_name(p)) for p in parties]
+        names = await self._party_names(parties)
+        return [(p, names.get((p.party_type, p.party_id))) for p in parties]
+
+    async def _party_names(self, parties: list[ContractParty]) -> dict[tuple[str, uuid.UUID], str | None]:
+        """Live names keyed by (party_type, party_id), one query per directory."""
+        from app.modules.contacts.models import Contact  # noqa: PLC0415
+        from app.modules.subcontractors.models import Subcontractor  # noqa: PLC0415
+        from app.modules.users.models import User  # noqa: PLC0415
+
+        names: dict[tuple[str, uuid.UUID], str | None] = {}
+        for party_type, model, label in (
+            ("contact", Contact, self._contact_display_name),
+            ("subcontractor", Subcontractor, self._subcontractor_display_name),
+            ("user", User, self._user_display_name),
+        ):
+            ids = {p.party_id for p in parties if p.party_type == party_type and p.party_id is not None}
+            if not ids:
+                continue
+            try:
+                rows = (await self.session.execute(sa_select(model).where(model.id.in_(ids)))).scalars().all()
+            except Exception:
+                logger.debug("contracts: %s name resolution failed", party_type)
+                continue
+            names.update({(party_type, row.id): label(row) for row in rows})
+        return names
 
     async def counterparty_overview(self, contract: Contract) -> dict[str, Any]:
         """Return the contract counterparty plus its resolved display name."""
