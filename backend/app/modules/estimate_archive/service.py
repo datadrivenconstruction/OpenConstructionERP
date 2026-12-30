@@ -1383,7 +1383,7 @@ def render_printout(seal: EstimateSeal) -> bytes:
     from app.core.pdf_fonts import pdf_font, register_pdf_fonts
 
     register_pdf_fonts()
-    font = pdf_font("regular")
+    font = pdf_font("Helvetica")
     styles = getSampleStyleSheet()
     for st in styles.byName.values():
         st.fontName = font
