@@ -2,6 +2,7 @@
 
 mod summary;
 mod tracking;
+mod write;
 
 use std::collections::HashMap;
 
@@ -22,12 +23,13 @@ pub fn module() -> Module {
     let permission = Some("submittals.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the submittal belongs to" };
-    Module::new("submittals")
+    let reads = Module::new("submittals")
         .get("list", "/api/v1/submittals/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/submittals/{submittal_id}", by_id, State::On, detail)
         .get("summary", "/api/v1/submittals/summary/", of_project, State::On, register_summary)
-        .get("attachments", "/api/v1/submittals/{submittal_id}/attachments/", by_id, State::On, attachments)
+        .get("attachments", "/api/v1/submittals/{submittal_id}/attachments/", by_id, State::On, attachments);
+    write::declare(reads)
 }
 
 async fn register_summary(ctx: Ctx, _: Principal) -> Outcome {
