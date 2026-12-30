@@ -50,6 +50,7 @@ on:
       - "backend/app/modules/documents/folder_permissions_models.py"
       - "backend/app/modules/documents/folder_permissions_service.py"
       - "backend/app/modules/equipment/**"
+      - "backend/app/modules/erp_chat/**"
       - "backend/app/modules/fieldreports/**"
       - "backend/app/modules/finance/models.py"
       - "backend/app/modules/geo_hub/**"
