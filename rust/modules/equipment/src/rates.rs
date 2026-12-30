@@ -142,7 +142,7 @@ async fn save_profile(_: Ctx, _: Principal, new: Profile, mut change: Change) ->
 
 async fn delete_profile(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
     let name = ctx.word("name")?;
-    sqlx::query("DELETE FROM oe_equipment_rate_profile WHERE name = $1").bind(&name).execute(change.db()).await?;
+    sqlx::query("DELETE FROM oe_equipment_rate_profile WHERE name = $1").bind(name).execute(change.db()).await?;
     done(change, Reply::nothing())
 }
 
