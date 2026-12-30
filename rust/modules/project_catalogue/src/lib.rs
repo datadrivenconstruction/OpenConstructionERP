@@ -188,23 +188,6 @@ struct Items {
     summary: Summary,
 }
 
-/// Cost items a caller may read: the shared ones, those of its own catalogues, all for an administrator.
-macro_rules! visible {
-    ($item:literal, $user:literal, $admin:literal) => {
-        concat!(
-            "(",
-            $item,
-            ".catalog_id IS NULL OR ",
-            $admin,
-            " OR ",
-            $item,
-            ".catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = ",
-            $user,
-            "))"
-        )
-    };
-}
-
 const ITEMS: &str = concat!(
     "SELECT t.id, t.project_id, t.code, t.description, t.unit, t.item_type, t.rate::text AS rate, t.currency, t.note, \
      t.source_type, t.source_id, t.source_label, t.source_code, t.source_rate::text AS source_rate, \
@@ -217,7 +200,7 @@ const ITEMS: &str = concat!(
     moment!("t.updated_at"),
     " AS updated FROM oe_project_catalogue_item t \
      LEFT JOIN oe_costs_item c ON t.source_type = 'cost_item' AND c.id = t.source_id AND ",
-    visible!("c", "$2", "$3"),
+    oe_core::visible_costs!("c", "$2", "$3"),
     " LEFT JOIN oe_catalog_resource r ON t.source_type = 'catalog_resource' AND r.id = t.source_id \
      WHERE t.project_id = $1 ORDER BY t.code, t.id"
 );
@@ -412,7 +395,7 @@ macro_rules! costs {
             "FROM oe_costs_item t LEFT JOIN oe_costs_catalog g ON g.id = t.catalog_id WHERE t.is_active \
              AND ($1::text IS NULL OR t.code ILIKE $1 OR t.description ILIKE $1) \
              AND ($2::text IS NULL OR t.region = $2) AND ",
-            visible!("t", $user, $admin)
+            oe_core::visible_costs!("t", $user, $admin)
         )
     };
 }
