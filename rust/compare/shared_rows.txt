@@ -6,8 +6,10 @@ bim_hub oe_documents_document 1
 bim_hub oe_schedule_schedule 1
 bim_hub oe_tasks_task 4
 bim_hub oe_validation_report 2
+cde oe_transmittals_transmittal 3
 central_purchasing oe_costmodel_cost_line 12
 changeorders oe_variations_order 125
+construction_control oe_cc_asbuilt_record 3
 construction_control oe_cc_inspection 3
 haul_tickets oe_site_logistics_delivery 6
 hse_advanced oe_safety_incident 1
@@ -27,12 +29,13 @@ schedule_advanced oe_procurement_po 1
 schedule_advanced oe_rfi_rfi 1
 schedule_advanced oe_schedule_schedule 1
 schedule_advanced oe_submittals_submittal 1
-site_logistics oe_boq_boq 1
+site_logistics oe_boq_boq 2
 stakeholders oe_requirements_set 2
 subcontractors oe_contracts_contract 1
 subcontractors oe_finance_invoice 3
 survey_core oe_daily_diary_diary 1
 survey_core oe_documents_document 1
+survey_core oe_documents_photo 1
 survey_core oe_survey_surface 1
 survey_core oe_survey_volume 1
 wip_report oe_changeorders_order 4

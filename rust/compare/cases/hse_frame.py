@@ -98,7 +98,6 @@ async def seed(world: World) -> None:
     # The generated cases of the entry route read `{item_id_<project>}`.
     plain = {"shared": PLAIN, "foreign": FOREIGN, **{name: ident for name, (_, ident) in MORE.items()}}
     ENTRIES.update({f"item_id_{name}": ident for name, ident in plain.items()})
-    await arrive(world)
     await add(
         "oe_hsef_link",
         ID.format(21),

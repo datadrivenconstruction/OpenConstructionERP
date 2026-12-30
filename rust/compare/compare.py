@@ -279,6 +279,8 @@ class Run:
         self.pid: int | None = None
         #: The rows of the projects after the seed of each module.
         self.projects: dict[str, list[asyncpg.Record]] = {}
+        #: Per module: the ids its seed has named. Another module may use the same name.
+        self.objects: dict[str, dict[str, str]] = {}
         #: Per path: the field that carries the time of the answer, and those counted from it, from
         #: MOMENTS in the case files.
         self.moments: dict[str, str | tuple[str, ...]] = {}
@@ -303,6 +305,7 @@ class Run:
         if before and (leave := getattr(self.files[before], "leave", None)):
             await leave(self.world)
         await put_back(self.world, self.projects[name])
+        self.world.objects |= self.objects[name]
         self.inside = name
         if arrive := getattr(self.files[name], "arrive", None):
             await arrive(self.world)
@@ -996,8 +999,10 @@ async def compare(args: argparse.Namespace) -> int:
             await shared.start()
             for name, file in files.items():
                 await put_back(world, bare)
+                named_before = dict(world.objects)
                 try:
                     await file.seed(world)
+                    run.objects[name] = {key: id for key, id in world.objects.items() if named_before.get(key) != id}
                     run.projects[name] = await project_rows(world)
                     strays = await shared.added(name)
                     extra += strays

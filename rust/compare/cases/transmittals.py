@@ -14,7 +14,7 @@ FULL, BARE, FOREIGN, UNKNOWN = (ID.format(i) for i in (1, 2, 3, 99))
 
 
 async def seed(world: World) -> None:
-    for key, project, number in ((FULL, "shared", "TR-001"), (BARE, "shared", "TR-002"), (FOREIGN, "foreign", "X-1")):
+    for key, project, number in ((FULL, "shared", "TM-001"), (BARE, "shared", "TM-002"), (FOREIGN, "foreign", "X-1")):
         await world.add(
             PREFIX + "transmittal",
             id=key,
