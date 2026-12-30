@@ -28,6 +28,8 @@ DIGEST = "/api/v1/notifications/digest/settings/"
 PROJECT_DIGEST = "/api/v1/notifications/digest/projects/"
 READ = "/api/v1/notifications/{note}/read/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+#: A digest sent in the past is due, and the Python server would send it in the middle of the comparison.
+SENT = datetime(2099, 5, 6, 7, 8, 9, tzinfo=UTC)
 #: Every key Python can write, and one it does not know. The list holds 100 at a time.
 KEYS = [*all_template_keys(), *_LEGACY_TITLE_ALIASES, "compare.unknown", ""]
 KINDS = [*_TYPE_TO_ICON, "compare_unknown", ""]
@@ -124,7 +126,7 @@ async def seed_settings(world: World) -> None:
         ai_summary=True,
         project_ids=json.dumps([world.projects["shared"], world.projects["own"]]),
         unsubscribe_token="ann",
-        last_sent_at=START + timedelta(microseconds=120),
+        last_sent_at=SENT + timedelta(microseconds=120),
     )
     await world.add(
         "oe_notification_digest_setting",
@@ -132,7 +134,7 @@ async def seed_settings(world: World) -> None:
         channels="[]",
         project_ids="[]",
         unsubscribe_token="ben",
-        last_sent_at=START,
+        last_sent_at=SENT,
     )
     await world.db.execute(
         "UPDATE oe_users_user SET timezone = 'Europe/Berlin', locale = 'fr' WHERE id = $1", world.people["viewer"]
@@ -161,7 +163,7 @@ async def seed_settings(world: World) -> None:
                 locale="de",
                 ai_summary=True,
                 integration_ids=json.dumps([connector, "gone"]),
-                last_sent_at=START,
+                last_sent_at=SENT,
             )
 
 
