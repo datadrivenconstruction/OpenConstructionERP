@@ -2370,6 +2370,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-monitoring"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-ncr"
 version = "0.1.0"
 dependencies = [
@@ -3613,6 +3624,7 @@ dependencies = [
  "oe-mod-middle_east_pack",
  "oe-mod-mine_survey",
  "oe-mod-moc",
+ "oe-mod-monitoring",
  "oe-mod-ncr",
  "oe-mod-norm_expansion",
  "oe-mod-norms_registry",
