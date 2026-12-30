@@ -1,6 +1,6 @@
 //! Forwards a request to the Python server as it came, and its answer back.
 
-use std::net::IpAddr;
+use std::{net::IpAddr, sync::Arc};
 
 use axum::{body::Body, response::Response};
 use http::{
@@ -45,7 +45,7 @@ fn address(app: &App, uri: &Uri) -> Option<Uri> {
     format!("http://{}{path}", app.settings.upstream).parse().ok()
 }
 
-pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Response {
+pub async fn forward(app: &Arc<App>, peer: IpAddr, mut request: Request<Body>) -> Response {
     let Some(uri) = address(app, request.uri()) else {
         return failure(StatusCode::BAD_REQUEST, "This address cannot be forwarded");
     };
@@ -71,11 +71,25 @@ pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Res
         switch(headers, protocol);
     }
 
-    let answer = app.upstream.request(request).await;
-    // Also after an error: the write may have happened.
-    if let Some(path) = write {
-        app.note_write(&path);
-    }
+    let sent = app.upstream.request(request);
+    let answer = match write {
+        // In a task of its own: a caller that hangs up does not stop Python from writing, and what
+        // the write makes stale is noted when Python has answered.
+        Some(path) => {
+            let app = Arc::clone(app);
+            let noted = tokio::spawn(async move {
+                let answer = sent.await;
+                // Also after an error: the write may have happened.
+                app.note_write(&path);
+                answer
+            });
+            noted.await
+        }
+        None => Ok(sent.await),
+    };
+    let Ok(answer) = answer else {
+        return failure(StatusCode::BAD_GATEWAY, "The application server did not answer");
+    };
     let mut answer = match answer {
         Ok(answer) => answer,
         Err(error) => {

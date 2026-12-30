@@ -567,7 +567,13 @@ async fn answer(
         }
         Err(Stop::Forward(reason)) => return Err(reason),
         Err(Stop::Refuse(refusal)) => {
-            let body = refusal.body();
+            // Python words an unexpected error with the id of the request beside it.
+            let body = match refusal.status {
+                StatusCode::INTERNAL_SERVER_ERROR => {
+                    serde_json::json!({"detail": refusal.detail, "request_id": request_id}).to_string().into_bytes()
+                }
+                _ => refusal.body(),
+            };
             all.extend(refusal.headers);
             (refusal.status, true, respond::pack(body, gzip))
         }
