@@ -143,7 +143,11 @@ async def seed(world: World) -> None:
     for at, start in enumerate(("2", "0", "1", "2", None, "2026-01-01", "", " 3 ")):
         await activity(wbs_code=f"5.{at}", is_critical=True, early_start=start, sort_order=8 - at, total_float=0)
     for text in ("", "abc", "nan", "100", "50.50", " 7 "):
-        await activity(wbs_code="6", progress_pct=text, task_type="unheard of", percent_complete_type="")
+        # Long past: a text that is no number also breaks look-ahead boards of this project that reach it.
+        await activity(
+            wbs_code="6", progress_pct=text, task_type="unheard of", percent_complete_type="",
+            start_date="2025-01-06", end_date="2025-01-17",
+        )  # fmt: skip
     await activity(wbs_code="7", dependencies="null", resources="null", boq_position_ids="null", bim_element_ids="null")
     await activity(wbs_code="8", bim_element_ids=json.dumps(["wall-1"]), parent_id=first, sort_order=-1)
     # The milestones the totals choose from, and every status they count.
