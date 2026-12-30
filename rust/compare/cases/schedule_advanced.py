@@ -126,20 +126,22 @@ async def board_rows(world: World, like: Any) -> None:
         )  # fmt: skip
 
     rfi, submittal, order, receipt = (ID.format(i) for i in range(60, 64))
+    # Dated long ago: the run shares its database, and other modules check which row comes newest.
+    old = datetime(2001, 1, 1, tzinfo=UTC)
     await world.add(
-        "oe_rfi_rfi", id=rfi, project_id=project, rfi_number="RFI-007", subject="s", question="?", raised_by=ann,
+        "oe_rfi_rfi", id=rfi, created_at=old, project_id=project, rfi_number="RFI-SA-7", subject="s", question="?", raised_by=ann,
         status="open", cost_impact=False, schedule_impact=False,
     )  # fmt: skip
     await world.add(
-        "oe_submittals_submittal", id=submittal, project_id=project, submittal_number="S-1", title="Fenster «A»",
+        "oe_submittals_submittal", id=submittal, created_at=old, project_id=project, submittal_number="SA-1", title="Fenster «A»",
         submittal_type="shop_drawing", status="approved", current_revision=1,
     )  # fmt: skip
     await world.add(
-        "oe_procurement_po", id=order, project_id=project, po_number="PO-12", po_type="standard",
+        "oe_procurement_po", id=order, created_at=old, project_id=project, po_number="PO-SA-12", po_type="standard",
         currency_code="EUR", amount_subtotal="0", tax_amount="0", amount_total="0", status="issued", metadata="{}",
     )  # fmt: skip
     await world.add(
-        "oe_procurement_goods_receipt", id=receipt, po_id=order, receipt_date="2026-03-01", status="confirmed",
+        "oe_procurement_goods_receipt", id=receipt, created_at=old, po_id=order, receipt_date="2026-03-01", status="confirmed",
         metadata="{}",
     )  # fmt: skip
 
