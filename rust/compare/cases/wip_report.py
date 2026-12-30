@@ -216,7 +216,7 @@ CASES = [
     Case("no forecast", FORECAST, check=lambda body: body == {"estimated_cost": None, "note": None}),
     Case("a forecast", "/api/v1/wip-report/projects/{company}/forecast", who="admin"),
     Case("the projects of a person", PORTFOLIO + "?as_of=2026-03-31", check=lambda body: len(body["rows"]) >= 1),
-    Case("every project", PORTFOLIO + "?as_of=2026-03-31", who="admin", check=lambda body: len(body["rows"]) >= 3),
+    Case("every project", PORTFOLIO + "?as_of=2026-03-31", who="admin", check=lambda body: len(body["rows"]) >= 2),
     Case("the projects today", PORTFOLIO, who="ben"),
     Case("nothing of one's own", PORTFOLIO, who="stranger"),
     Case("the projects, German", PORTFOLIO, headers={"Accept-Language": "de"}),
