@@ -40,7 +40,14 @@ pub fn declare(module: Module) -> Module {
             State::On,
             update,
         )
-        .write("delete_workflow", Method::DELETE, "/api/v1/enterprise-workflows/{workflow_id}", manage, State::On, delete)
+        .write(
+            "delete_workflow",
+            Method::DELETE,
+            "/api/v1/enterprise-workflows/{workflow_id}",
+            manage,
+            State::On,
+            delete,
+        )
         .write_body(
             "submit_approval_request",
             Method::POST,

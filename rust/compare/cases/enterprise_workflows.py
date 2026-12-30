@@ -34,7 +34,23 @@ async def seed(world: World) -> None:
             current_step=1,
             requested_by=world.people["ben"],
             status="pending",
+            metadata='{"note": "ü"}',
         )
+        for name, status, who in (
+            ("open", "pending", "ben"),
+            ("closed", "approved", "ben"),
+            ("anns", "pending", "ann"),
+        ):
+            world.objects[f"{name}_{i}"] = await world.add(
+                "oe_workflows_request",
+                workflow_id=workflow,
+                entity_type="boq",
+                entity_id=f"{name}-{i}",
+                current_step=1,
+                requested_by=world.people[who],
+                status=status,
+                metadata='{"audit_log": [{"actor": "x", "action": "approve"}]}',
+            )
         world.objects[["for_all", "far_flow"][i]] = workflow
 
 
@@ -185,4 +201,20 @@ CASES += [
     submit("another record type", "{flow}", "{bill}", 400, kind="rfi", by="python"),
     submit("a record id that is none", "{flow}", "first", 404, by="python"),
     submit("submitted twice", "{flow}", "{bill}", again=201, leaves={f"INSERT {ASKED}": 2}),
+]
+
+
+def _cancel(name: str, request: str, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    return Case(name, LIST + f"requests/{{{request}}}/cancel/", method="POST", expect=expect, **how)
+
+
+_GONE = {"UPDATE oe_workflows_request": 1}
+
+CASES += [
+    _cancel("withdraw one's own request", "open_0", who="ben", leaves=_GONE),
+    _cancel("an admin withdraws", "anns_0", who="admin", leaves=_GONE),
+    _cancel("withdraw what is decided", "closed_0", 400, who="ben", leaves={}),
+    _cancel("withdraw somebody else's", "anns_0", 403, who="ben", by="python", leaves={}),
+    _cancel("withdraw, a foreign project", "open_1", 404, who="stranger", leaves={}),
+    _cancel("withdraw, viewer", "open_0", 403, who="viewer", leaves={}),
 ]

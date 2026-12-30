@@ -2543,6 +2543,7 @@ dependencies = [
 name = "oe-mod-pipelines"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

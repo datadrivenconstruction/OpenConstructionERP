@@ -101,8 +101,8 @@ async fn create_set(ctx: Ctx, user: Principal, new: NewSet, mut change: Change) 
     projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     let set = new_id();
     sqlx::query(
-        "INSERT INTO oe_requirements_set (id, created_at, updated_at, project_id, name, description, source_type, \\
-         source_filename, status, vocabulary, gate_status, created_by, metadata) \\
+        "INSERT INTO oe_requirements_set (id, created_at, updated_at, project_id, name, description, source_type, \
+         source_filename, status, vocabulary, gate_status, created_by, metadata) \
          SELECT $1, t, t, $2, $3, $4, $5, $6, 'draft', $7, '{}'::json, $8, $9::text::json FROM clock_timestamp() t",
     )
     .bind(&set)
@@ -214,7 +214,7 @@ async fn create_deliverable(
     let requirement = visible_requirement(&ctx, "requirement_id", &user).await?;
     let deliverable = new_id();
     sqlx::query(
-        "INSERT INTO oe_requirement_deliverable (id, created_at, updated_at, requirement_id, deliverable_type, lod, \\
+        "INSERT INTO oe_requirement_deliverable (id, created_at, updated_at, requirement_id, deliverable_type, lod, \
          loi, due_milestone_id, notes) SELECT $1, t, t, $2, $3, $4, $5, $6, $7 FROM clock_timestamp() t",
     )
     .bind(&deliverable)
