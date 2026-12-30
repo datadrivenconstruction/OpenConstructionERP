@@ -46,7 +46,7 @@ class TakeoffRepository:
             )
         else:
             stmt = select(TakeoffDocument).where(TakeoffDocument.owner_id == owner_id)
-        stmt = stmt.order_by(TakeoffDocument.created_at.desc()).offset(offset).limit(limit)
+        stmt = stmt.order_by(TakeoffDocument.created_at.desc(), TakeoffDocument.id).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
@@ -154,7 +154,7 @@ class MeasurementRepository:
         if measurement_type is not None:
             stmt = stmt.where(TakeoffMeasurement.type == measurement_type)
 
-        stmt = stmt.order_by(TakeoffMeasurement.created_at.desc()).offset(offset).limit(limit)
+        stmt = stmt.order_by(TakeoffMeasurement.created_at.desc(), TakeoffMeasurement.id).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
