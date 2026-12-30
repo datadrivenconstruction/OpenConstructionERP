@@ -3,6 +3,7 @@
 mod money;
 mod orders;
 mod receipts;
+mod rollups;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, stored::failed};
 use serde::Serialize;
@@ -23,6 +24,20 @@ pub fn module() -> Module {
             orders::page(ctx)?;
             orders::search(ctx).map(drop)
         })
+        .get(
+            "committed_by_position",
+            "/api/v1/procurement/project/{project_id}/committed-by-position/",
+            of_project,
+            State::On,
+            rollups::committed,
+        )
+        .get(
+            "schedule_activities",
+            "/api/v1/procurement/requisitions/schedule-activities",
+            of_project,
+            State::On,
+            rollups::activities,
+        )
         .get("next_number", "/api/v1/procurement/next-number/", of_project, State::On, next_number)
         .get("receipts", "/api/v1/procurement/goods-receipts/", by_query, State::On, receipts::list)
         .get("detail", "/api/v1/procurement/{po_id}", by_order, State::On, orders::detail)
