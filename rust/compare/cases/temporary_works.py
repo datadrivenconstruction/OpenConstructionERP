@@ -93,10 +93,10 @@ CASES = [
         for day in ("2026-03-31", "2026-04-01", "2026-06-30", "2026-07-01")
     ),
     Case(
-        "one item bears load without a permit",
+        "two items bear load without a permit to load",
         LOADS + "?as_of=2026-04-02",
         check=lambda body: (
-            len(body["compliance_breaches"]) == 1
+            len(body["compliance_breaches"]) == 2
             and [gate["cleared_to_load"] for gate in body["gate_statuses"]].count(True) == 1
         ),
     ),
