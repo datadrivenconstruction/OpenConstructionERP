@@ -54,6 +54,7 @@ from kit import (  # noqa: E402
     SUCCESS,
     Case,
     World,
+    for_readers,
     for_route,
     project_cases,
     project_path,
@@ -525,19 +526,21 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, 
         return answer.json()["previous_min_role"]
 
     for permission in sorted({route["permission"] for route in routes if route["permission"]}):
-        route = next(route for route in routes if route["permission"] == permission)
+        # A route everybody with the permission may read proves the most, so it goes first.
+        route = min((r for r in routes if r["permission"] == permission), key=lambda r: r["reader"] is not None)
         path = paths[key_of(route)]
         await put_back(run.world, run.projects[route["module"]])
         before = await edit(permission, "manager")
         try:
-            for case in for_route(route, role_cases(path, permission)):
+            for case in for_route(route, for_readers(role_cases(path, permission), route["reader"])):
                 await run.case("matrix", replace(case, name=f"{case.name}, minimum raised to manager"))
             export_path().unlink()
             hidden = Case("no permission export", path, who="viewer", expect=403, by="python")
             await run.case("matrix", *for_route(route, [hidden]))
         finally:
             await edit(permission, before)
-        await run.case("matrix", *for_route(route, [Case("matrix restored", path, who="manager", expect=200)]))
+        restored = [Case("matrix restored", path, who="manager", expect=200)]
+        await run.case("matrix", *for_route(route, for_readers(restored, route["reader"])))
 
 
 def base_path(route: dict[str, Any], paths: list[str]) -> str:
@@ -705,6 +708,7 @@ async def compare(args: argparse.Namespace) -> int:
         if not (file := files.get(route["module"])):
             continue
         route["base"] = getattr(file, "BASE", {}).get(route["path"])
+        route["reader"] = getattr(file, "READERS", {}).get(route["path"])
         # What a route cannot do without, beside the project.
         route["query"] = getattr(file, "QUERY", {}).get(route["path"], "")
         if not (route["query"] or route["base"] or route["project"]):
@@ -788,7 +792,8 @@ async def compare(args: argparse.Namespace) -> int:
                 for route in (route for route in ready if route["module"] == name):
                     path = paths[key_of(route)]
                     cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
-                    for case in for_route(route, cases + (project_cases(route) if route["project"] else [])):
+                    cases += project_cases(route) if route["project"] else []
+                    for case in for_route(route, for_readers(cases, route["reader"])):
                         await run.case(name, case)
                 for case in file.CASES:
                     await run.case(name, case)

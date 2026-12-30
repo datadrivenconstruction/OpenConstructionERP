@@ -22,6 +22,11 @@ port = importlib.util.module_from_spec(SPEC)
 sys.modules["rust_port"] = port
 SPEC.loader.exec_module(port)
 
+KIT_SPEC = importlib.util.spec_from_file_location("rust_kit", FILE.parent / "compare" / "kit.py")
+kit = importlib.util.module_from_spec(KIT_SPEC)
+sys.modules["rust_kit"] = kit
+KIT_SPEC.loader.exec_module(kit)
+
 
 class Colour(StrEnum):
     RED = "red"
@@ -183,3 +188,27 @@ def test_a_seeded_row_names_the_column_its_key_points_at():
     code = port.sample(metadata.tables["reasons"].columns["code"], "shared", 3)
     assert port.sample(deals.columns["reason"], "own", 3) == code
     assert port.sample(deals.columns["by"], "own", 3) == port.row_id("reasons", "shared", 3)
+
+
+def test_a_route_without_a_reader_keeps_its_cases() -> None:
+    cases = kit.standard_cases("/x") + kit.role_cases("/x", None)
+    assert kit.for_readers(cases, None) is cases
+
+
+def test_a_reader_only_turns_answers_to_other_people_into_refusals() -> None:
+    cases = kit.standard_cases("/x") + [kit.Case(who, "/x", who=who) for who in kit.ROLES]
+    reader = kit.Reader(("ann",), refused=404)
+    narrowed = kit.for_readers(cases, reader)
+
+    assert [case.name for case in narrowed] == [case.name for case in cases]
+    for before, after in zip(cases, narrowed, strict=True):
+        if after is before:
+            continue
+        assert before.who is not None
+        assert before.who not in ("ann", "admin")
+        assert (before.by, before.expect in (0, 200)) == ("rust", True)
+        assert (after.by, after.expect) == ("python", 404)
+    for case in narrowed:
+        if case.who is not None and not reader.allows(case.who):
+            assert case.by == "python" or case.expect not in (0, 200), case.name
+    assert not kit.Reader(("ann",), admin=False).allows("admin")
