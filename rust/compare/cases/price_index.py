@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from kit import Case, World
 
@@ -20,6 +21,15 @@ TABLES = [
     "oe_price_index_resource_index",
     "oe_price_index_overhead_norm",
 ]
+#: The notes on the seeded samples, which go when a person writes on the row.
+INDEX_NOTE = (
+    "SAMPLE for demonstration only, not an official value. Replace it with the "
+    "value from the Minstroy quarterly letter for your region and quarter."
+)
+NORM_NOTE = (
+    "SAMPLE for demonstration only, not an official value. Replace it with the "
+    "percentages Minstroy orders 812/pr (NR) and 774/pr (SP) give for this type of work."
+)
 AMOUNTS = (Decimal("1"), Decimal("0"), Decimal("0.000001"), Decimal("123456.789012"), Decimal("-2.5"))
 
 
@@ -41,19 +51,23 @@ async def seed(world: World) -> None:
         )
         world.objects[f"series_{'full' if name == 'full' else 'bare' if name == 'bare' else 'other'}"] = series
         for i in reversed(range(points)):
-            await add("oe_price_index_point", series_id=series, period=f"202{i}-Q1", factor=AMOUNTS[i])
+            point = await add("oe_price_index_point", series_id=series, period=f"202{i}-Q1", factor=AMOUNTS[i])
+            world.objects[f"point_{'full' if name == 'full' else 'other'}"] = point
     for i, code in enumerate(("DE", "AT", "CH", "zz", "")):
-        await add("oe_price_index_location_factor", region_code=code, label=f"region {i} Ü", factor=AMOUNTS[i])
+        factor = await add(
+            "oe_price_index_location_factor", region_code=code, label=f"region {i} Ü", factor=AMOUNTS[i]
+        )
+        world.objects[f"factor_{code.lower() or 'blank'}"] = factor
     for region in ("RU-MOW", "DE"):
         for quarter in ("2026-Q1", "2026-Q2"):
             for i, group in enumerate(("labour", "materials", "machines")):
-                await add(
+                world.objects["index_sample" if i == 0 else "index_plain"] = await add(
                     "oe_price_index_resource_index",
                     region_code=region,
                     quarter=quarter,
                     resource_group=group,
                     index_value=AMOUNTS[i + 1],
-                    source="table",
+                    source=INDEX_NOTE if i == 0 else "table",
                     is_sample=i == 0,
                 )
     chosen = {
@@ -82,13 +96,13 @@ async def seed(world: World) -> None:
         )
     shares = (Decimal("12.5"), Decimal("0"), Decimal("0.0001"), Decimal("12345.6789"), Decimal("-2.5"))
     for i, code in enumerate(("10", "01", "02")):
-        await add(
+        world.objects["norm_sample" if i == 1 else "norm_plain"] = await add(
             "oe_price_index_overhead_norm",
             work_type_code=code,
             label=f"Arbeiten {i}",
             nr_pct=shares[i],
             sp_pct=shares[i + 2],
-            source="",
+            source=NORM_NOTE if i == 1 else "",
             is_sample=i == 1,
         )
 
@@ -102,6 +116,201 @@ def paged(label: str, path: str, total: int) -> list[Case]:
         Case(f"{label}, limit zero", path + "?limit=0", expect=422, by="python"),
     ]
 
+
+ONE_SERIES, ONE_POINT = SERIES + "{series_id}/", SERIES + "{series_id}/points/{point_id}/"
+ONE_FACTOR = FACTORS + "{factor_id}/"
+ONE_INDEX, ONE_NORM = INDICES + "{index_id}/", NORMS + "{norm_id}/"
+NEW_INDEX = {"region_code": "BY", "quarter": "2027-Q1", "resource_group": "labor", "index_value": "1.5"}
+NEW_NORM = {"work_type_code": "99", "nr_pct": "92", "sp_pct": "48.5"}
+BODY = {
+    "POST " + SERIES: {"name": "fresh series"},
+    "PATCH " + ONE_SERIES: {"description": "changed"},
+    "POST " + FACTORS: {"region_code": "BY", "factor": "1.15"},
+    "PATCH " + ONE_FACTOR: {"label": "changed"},
+    "POST " + INDICES: NEW_INDEX,
+    "PATCH " + ONE_INDEX: {"source": "letter"},
+    "POST " + NORMS: NEW_NORM,
+    "PATCH " + ONE_NORM: {"label": "changed"},
+}
+
+
+def write(method: str, table: str, name: str, path: str, body: Any = None, expect: int = 0, **how: Any) -> Case:
+    """A write of one row, unless `leaves` says otherwise. A refusal leaves nothing."""
+    kind = {"POST": "INSERT", "PATCH": "UPDATE", "DELETE": "DELETE"}[method]
+    expect = expect or {"POST": 201, "PATCH": 200, "DELETE": 204}[method]
+    how.setdefault("leaves", {f"{kind} oe_price_index_{table}": 1} if expect < 300 else {})
+    return Case(f"{table} {method}: {name}", path, method=method, body=body, expect=expect, **how)
+
+
+def removal(table: str, path: str, **how: Any) -> list[Case]:
+    """A record removed by its id, `path` with `{}` in the place of the id."""
+
+    def delete(name: str, expect: int = 0, id: str = "", **more: Any) -> Case:
+        return write("DELETE", table, name, path.format(id or how["id"]), None, expect, **more)
+
+    return [
+        delete("one"),
+        delete("unknown", 404, "{none}"),
+        delete("unknown, German", 404, "{none}", headers={"Accept-Language": "de"}),
+        delete("no id", 400, "nothing", by="python"),
+        delete("by a viewer", 403, who="viewer", by="python"),
+        delete("twice", again=404),
+        delete("at once", together=4, statuses=(204, 404)),
+    ]
+
+
+def series_writes() -> list[Case]:
+    def post(name: str, body: Any, expect: int = 0, **how: Any) -> Case:
+        return write("POST", "series", name, SERIES, body, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = "{series_full}", **how: Any) -> Case:
+        return write("PATCH", "series", name, SERIES + id + "/", body, expect, **how)
+
+    every = {
+        "name": "  Baupreise Ü  ", "description": " quarterly\nfigures ", "source_attribution": " office ",
+        "source_url": "https://example.org/a",
+    }  # fmt: skip
+    full = {"DELETE oe_price_index_series": 1, "DELETE oe_price_index_point": 5}
+    return [
+        post("every field", every),
+        post("a name only", {"name": "n"}),
+        post("the name is taken", {"name": "full series"}, 409, by="python"),
+        post("a blank name", {"name": "  "}, 422, by="python"),
+        post("no name", {}, 422, by="python"),
+        post("a long name", {"name": "x" * 256}, 422, by="python"),
+        post("a null", {"name": "a", "source_url": None}, 422, by="python"),
+        post("twice", {"name": "n"}, again=409),
+        post("at once", {"name": "n"}, together=4, statuses=(201, 409)),
+        patch("every field", every),
+        patch("nulls are ignored", dict.fromkeys(every), leaves={}),
+        patch("the same", {"name": "full series", "source_attribution": " office "}, leaves={}),
+        patch("nothing", {}, leaves={}),
+        patch("a series without points", {"name": "b"}, id="{series_bare}"),
+        patch("a name that is taken", {"name": "bare series"}, 409, by="python"),
+        patch("unknown", {"name": "x"}, 404, "{none}"),
+        patch("unknown, German", {"name": "x"}, 404, "{none}", headers={"Accept-Language": "de"}),
+        patch("twice", {"description": "d"}, again=200),
+        patch("at once", {"description": "d"}, together=4),
+        write("DELETE", "series", "with its points", SERIES + "{series_full}/", leaves=full),
+        *removal("series", SERIES + "{}/", id="{series_bare}"),
+    ]
+
+
+def point_writes() -> list[Case]:
+    def delete(name: str, series: str, point: str, expect: int = 0, **how: Any) -> Case:
+        return write("DELETE", "point", name, f"{SERIES}{series}/points/{point}/", None, expect, **how)
+
+    return [
+        delete("one", "{series_full}", "{point_full}"),
+        delete("of another series", "{series_bare}", "{point_full}", 404),
+        delete("under an unknown series", "{none}", "{point_full}", 404),
+        delete("unknown", "{series_full}", "{none}", 404),
+        delete("unknown, German", "{series_full}", "{none}", 404, headers={"Accept-Language": "de"}),
+        delete("by a viewer", "{series_full}", "{point_full}", 403, who="viewer", by="python"),
+        delete("twice", "{series_full}", "{point_full}", again=404),
+        delete("at once", "{series_full}", "{point_full}", together=4, statuses=(204, 404)),
+    ]
+
+
+def factor_writes() -> list[Case]:
+    def post(name: str, body: Any, expect: int = 0, **how: Any) -> Case:
+        return write("POST", "location_factor", name, FACTORS, body, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = "{factor_de}", **how: Any) -> Case:
+        return write("PATCH", "location_factor", name, FACTORS + id + "/", body, expect, **how)
+
+    new = {"region_code": "BY", "factor": "1.15"}
+    written = ("1.15", "2", 3, 0.5, "1.1234565", "999999999999.999999")
+    return [
+        post("every field", {**new, "region_code": "  by ü ", "label": " Bayern "}),
+        *(post(f"factor {value}", {**new, "factor": value}) for value in written),
+        post("zero", {**new, "factor": 0}, 422, by="python"),
+        post("below zero", {**new, "factor": "-1"}, 422, by="python"),
+        post("too large", {**new, "factor": "1000000000000"}, 422, by="python"),
+        post("no factor", {"region_code": "BY"}, 422, by="python"),
+        post("no region", {"factor": 1}, 422, by="python"),
+        post("the region is taken", {**new, "region_code": "DE"}, 409, by="python"),
+        post("twice", new, again=409),
+        post("at once", new, together=4, statuses=(201, 409)),
+        patch("every field", {"region_code": "DE-BY", "label": "Bayern", "factor": "1.2"}),
+        patch("the same value, written shorter", {"factor": "1"}, leaves={}, check=lambda b: b["factor"] == "1"),
+        patch("a long one", {"factor": "2.00000049"}),
+        patch("nulls are ignored", {"region_code": None, "label": None, "factor": None}, leaves={}),
+        patch("nothing", {}, leaves={}),
+        patch("a region that is taken", {"region_code": "AT"}, 409, by="python"),
+        patch("zero", {"factor": 0}, 422, by="python"),
+        patch("unknown", {"label": "x"}, 404, "{none}"),
+        patch("unknown, German", {"label": "x"}, 404, "{none}", headers={"Accept-Language": "de"}),
+        patch("twice", {"label": "x"}, again=200),
+        patch("at once", {"label": "x"}, together=4),
+        *removal("location_factor", FACTORS + "{}/", id="{factor_de}"),
+    ]
+
+
+def index_writes() -> list[Case]:
+    def post(name: str, expect: int = 0, **values: Any) -> Case:
+        how = {key: values.pop(key) for key in ("by", "again", "together", "statuses") if key in values}
+        return write("POST", "resource_index", name, INDICES, {**NEW_INDEX, **values}, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = "{index_sample}", **how: Any) -> Case:
+        return write("PATCH", "resource_index", name, INDICES + id + "/", body, expect, **how)
+
+    return [
+        post("every field", region_code=" by ", quarter=" 2027-q2 ", source=" letter 1 "),
+        *(post(f"value {value}", index_value=value) for value in (7, 8.25, "9.1234565", "999999999999")),
+        post("zero", 422, index_value=0, by="python"),
+        post("too large", 422, index_value="1000000000001", by="python"),
+        post("no such quarter", 422, quarter="2027-Q5", by="python"),
+        post("no such group", 422, resource_group="labour", by="python"),
+        post("twice", again=409),
+        post("at once", together=4, statuses=(201, 409)),
+        patch("a value", {"index_value": "2.5"}, check=lambda b: b["source"] == "" and not b["is_sample"]),
+        patch("a source", {"source": "letter 2"}),
+        patch("both", {"index_value": 3, "source": " letter 3 "}),
+        patch("a value of zero", {"index_value": "0.00000"}, 422, by="python"),
+        patch("the same source", {"source": INDEX_NOTE}, leaves={}),
+        patch("a plain row", {"index_value": "4"}, id="{index_plain}"),
+        patch("nulls are ignored", {"index_value": None, "source": None}, leaves={}),
+        patch("nothing", {}, leaves={}),
+        patch("unknown", {"source": "x"}, 404, "{none}"),
+        patch("unknown, German", {"source": "x"}, 404, "{none}", headers={"Accept-Language": "de"}),
+        patch("twice", {"source": "x"}, again=200),
+        patch("at once", {"source": "x"}, together=4),
+        *removal("resource_index", INDICES + "{}/", id="{index_plain}"),
+    ]
+
+
+def norm_writes() -> list[Case]:
+    def post(name: str, expect: int = 0, **values: Any) -> Case:
+        how = {key: values.pop(key) for key in ("by", "again", "together", "statuses") if key in values}
+        return write("POST", "overhead_norm", name, NORMS, {**NEW_NORM, **values}, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = "{norm_sample}", **how: Any) -> Case:
+        return write("PATCH", "overhead_norm", name, NORMS + id + "/", body, expect, **how)
+
+    return [
+        post("every field", work_type_code=" 12.1 ", label=" Erdarbeiten ", source=" 812/pr "),
+        *(post(f"share {value}", nr_pct=value) for value in (0, 10000, 12.5, "1.23455")),
+        post("below zero", 422, sp_pct=-1, by="python"),
+        post("too large", 422, sp_pct="10000.1", by="python"),
+        post("the code is taken", 409, work_type_code="10", by="python"),
+        post("twice", again=409),
+        post("at once", together=4, statuses=(201, 409)),
+        patch("a share", {"nr_pct": "90"}, check=lambda b: b["source"] == "" and not b["is_sample"]),
+        patch("every field", {"label": " x ", "nr_pct": 1, "sp_pct": "2.00005", "source": "774/pr"}),
+        patch("the same", {"label": "Arbeiten 1", "nr_pct": "0", "source": NORM_NOTE}, leaves={}),
+        patch("a plain row", {"sp_pct": "3"}, id="{norm_plain}"),
+        patch("nulls are ignored", {"label": None, "nr_pct": None}, leaves={}),
+        patch("nothing", {}, leaves={}),
+        patch("unknown", {"label": "x"}, 404, "{none}"),
+        patch("unknown, German", {"label": "x"}, 404, "{none}", headers={"Accept-Language": "de"}),
+        patch("twice", {"label": "x"}, again=200),
+        patch("at once", {"label": "x"}, together=4),
+        *removal("overhead_norm", NORMS + "{}/", id="{norm_plain}"),
+    ]
+
+
+WRITES = [*series_writes(), *point_writes(), *factor_writes(), *index_writes(), *norm_writes()]
 
 EMPTY = [Case("series, no rows", SERIES), Case("factors, no rows", FACTORS), Case("norms, no rows", NORMS)]
 
@@ -129,4 +338,5 @@ CASES = [
     Case("BOQ settings, stored untidy", SETTINGS.format("{boq_rough}"), by="python"),
     Case("BOQ settings, foreign project", SETTINGS.format("{boq_foreign}"), expect=404),
     Case("BOQ settings, unknown id", SETTINGS.format("{none}"), expect=404, by="python"),
+    *WRITES,
 ]

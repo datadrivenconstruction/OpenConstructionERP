@@ -1,6 +1,9 @@
 //! Price index: the series, the regional factors and the reference tables of the resource-index method.
 //! Reference data of everybody, so a sign-in is all it takes.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Stored, failed},
@@ -9,6 +12,8 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::FromRow;
+
+use write::*;
 
 #[must_use]
 pub fn module() -> Module {
@@ -32,6 +37,115 @@ pub fn module() -> Module {
             State::On,
             get_settings,
         )
+        .write_body(
+            "create_series",
+            Method::POST,
+            "/api/v1/price-index/series/",
+            may("a series belongs to no project"),
+            State::On,
+            create_series,
+        )
+        .write_body(
+            "update_series",
+            Method::PATCH,
+            "/api/v1/price-index/series/{series_id}/",
+            may("a series belongs to no project"),
+            State::On,
+            update_series,
+        )
+        .write(
+            "delete_series",
+            Method::DELETE,
+            "/api/v1/price-index/series/{series_id}/",
+            may("a series belongs to no project"),
+            State::On,
+            delete_series,
+        )
+        .write(
+            "delete_point",
+            Method::DELETE,
+            "/api/v1/price-index/series/{series_id}/points/{point_id}/",
+            may("a series belongs to no project"),
+            State::On,
+            delete_point,
+        )
+        .write_body(
+            "create_location_factor",
+            Method::POST,
+            "/api/v1/price-index/location-factors/",
+            may("a regional factor belongs to no project"),
+            State::On,
+            create_location_factor,
+        )
+        .write_body(
+            "update_location_factor",
+            Method::PATCH,
+            "/api/v1/price-index/location-factors/{factor_id}/",
+            may("a regional factor belongs to no project"),
+            State::On,
+            update_location_factor,
+        )
+        .write(
+            "delete_location_factor",
+            Method::DELETE,
+            "/api/v1/price-index/location-factors/{factor_id}/",
+            may("a regional factor belongs to no project"),
+            State::On,
+            delete_location_factor,
+        )
+        .write_body(
+            "create_index",
+            Method::POST,
+            "/api/v1/price-index/resource-index/indices/",
+            may("an index belongs to no project"),
+            State::On,
+            create_index,
+        )
+        .write_body(
+            "update_index",
+            Method::PATCH,
+            "/api/v1/price-index/resource-index/indices/{index_id}/",
+            may("an index belongs to no project"),
+            State::On,
+            update_index,
+        )
+        .write(
+            "delete_index",
+            Method::DELETE,
+            "/api/v1/price-index/resource-index/indices/{index_id}/",
+            may("an index belongs to no project"),
+            State::On,
+            delete_index,
+        )
+        .write_body(
+            "create_norm",
+            Method::POST,
+            "/api/v1/price-index/resource-index/norms/",
+            may("a norm belongs to no project"),
+            State::On,
+            create_norm,
+        )
+        .write_body(
+            "update_norm",
+            Method::PATCH,
+            "/api/v1/price-index/resource-index/norms/{norm_id}/",
+            may("a norm belongs to no project"),
+            State::On,
+            update_norm,
+        )
+        .write(
+            "delete_norm",
+            Method::DELETE,
+            "/api/v1/price-index/resource-index/norms/{norm_id}/",
+            may("a norm belongs to no project"),
+            State::On,
+            delete_norm,
+        )
+}
+
+/// Every write asks for the same right.
+fn may(reason: &'static str) -> Access {
+    Access::NoProject { permission: Some("price_index.manage"), reason }
 }
 
 #[derive(Serialize, FromRow)]
