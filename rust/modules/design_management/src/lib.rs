@@ -1,16 +1,18 @@
 //! Design management: who receives which drawings of a project.
 
+mod write;
+
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     stored::{Id, Stored, failed},
 };
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("design.read"), rule: Rule::Shared };
-    Module::new("design_management").get(
+    write::routes(Module::new("design_management")).get(
         "dist_list",
         "/api/v1/design-management/projects/{project_id}/distribution-rules",
         of_project,
@@ -50,17 +52,31 @@ struct Distribution {
     updated_at: String,
 }
 
-const RULES: &str = concat!(
-    "SELECT t.id, ",
-    isoformat!("t.created_at"),
-    " AS created_at, ",
-    isoformat!("t.updated_at"),
-    " AS updated_at, t.project_id, t.recipient_list_id, t.recipient_role_id, \
+/// `SELECT` of rules from `t`, with what follows it.
+macro_rules! rules {
+    ($tail:literal) => {
+        concat!(
+            "SELECT t.id, ",
+            isoformat!("t.created_at"),
+            " AS created_at, ",
+            isoformat!("t.updated_at"),
+            " AS updated_at, t.project_id, t.recipient_list_id, t.recipient_role_id, \
      t.discipline_codes::text AS discipline_codes, t.form_codes::text AS form_codes, \
      t.phase_codes::text AS phase_codes, t.wbs_node_ids::text AS wbs_node_ids, t.min_suitability, t.purpose, \
      t.format, t.copies_paper, t.ack_required, t.active \
-     FROM oe_design_dist_rule t WHERE t.project_id = $1 ORDER BY t.created_at"
-);
+     FROM oe_design_dist_rule t ",
+            $tail
+        )
+    };
+}
+
+const RULES: &str = rules!("WHERE t.project_id = $1 ORDER BY t.created_at");
+
+/// One rule, as a change answers it.
+async fn distribution(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
+    let row: Distribution = sqlx::query_as(rules!("WHERE t.id = $1")).bind(id).fetch_one(db).await.map_err(failed)?;
+    Reply::json(&row)
+}
 
 #[derive(Serialize)]
 struct Page {

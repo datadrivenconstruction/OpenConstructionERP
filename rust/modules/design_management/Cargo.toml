@@ -10,12 +10,15 @@ publish.workspace = true
 reads = [
     "backend/app/database.py",
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/file_distribution/models.py",
+    "backend/app/modules/project_governance/models.py",
 ]
 
 [lints]
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
