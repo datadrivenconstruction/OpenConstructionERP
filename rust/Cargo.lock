@@ -1365,6 +1365,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-land_parcels"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-legal_entities"
 version = "0.1.0"
 dependencies = [
@@ -1847,6 +1857,7 @@ dependencies = [
  "oe-mod-inspections",
  "oe-mod-integrations",
  "oe-mod-issues",
+ "oe-mod-land_parcels",
  "oe-mod-legal_entities",
  "oe-mod-measurement_book",
  "oe-mod-meetings",

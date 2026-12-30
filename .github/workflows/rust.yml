@@ -95,6 +95,7 @@ on:
       - "backend/app/modules/inspections/**"
       - "backend/app/modules/integrations/**"
       - "backend/app/modules/issues/**"
+      - "backend/app/modules/land_parcels/**"
       - "backend/app/modules/legal_entities/**"
       - "backend/app/modules/legal_entities/access.py"
       - "backend/app/modules/measurement_book/**"
