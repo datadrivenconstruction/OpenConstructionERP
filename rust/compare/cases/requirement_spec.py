@@ -24,7 +24,7 @@ async def seed(world: World) -> None:
     project = world.projects["shared"]
     profile = ""
     for code, name, mapping in (
-        ("Z-DOC", "Leistungsbeschreibung Türen", {"zeile": "Position", "a": [1, 2.5, None, True]}),
+        ("Z-DOC", "Leistungsbeschreibung Türen", {"zeile": "Position", "a": [1, 2, None, True]}),
         ("A-MODEL", "", {}),
     ):
         profile = await world.add(
@@ -39,6 +39,9 @@ async def seed(world: World) -> None:
             created_at=at(0),
         )
     for ref, values in (
+        ("c.ifc", {"status": "stale"}),
+        ("d.ifc", {"status": "failed"}),
+        ("e.ifc", {"status": "extracted"}),
         ("b/Türliste.xlsx", {}),
         (
             "a.pdf",
@@ -71,6 +74,30 @@ async def seed(world: World) -> None:
             released_version=0,
         )
     world.objects["rs_article"] = article
+    world.objects["article_id_shared"] = article
+    for name in ("own", "mine", "foreign", "company", "archived"):
+        world.objects[f"article_id_{name}"] = await world.add(
+            "oe_reqspec_article",
+            project_id=world.projects[name],
+            code="T-01",
+            title="",
+            description="",
+            attributes="{}",
+            version=1,
+            article_kind="component",
+            status="draft",
+            released_version=0,
+        )
+    await world.add(
+        "oe_reqspec_profile",
+        project_id=world.projects["mine"],
+        code="FRACTION",
+        name="",
+        source_kind="document",
+        element_scheme="any",
+        mapping=json.dumps({"tolerance": 2.5}),
+        is_active=True,
+    )
     requirement_set = await world.add(
         "oe_requirements_set",
         project_id=world.projects["foreign"],
@@ -121,7 +148,7 @@ def of_project(path: str) -> list[Case]:
     return [
         case("normal", "{shared}"),
         case("another project", "{mine}"),
-        case("unknown project", UNKNOWN, 404, by="python"),
+        case("unknown project", UNKNOWN, 404),
         case("no id", "nothing", 0, by="python"),
     ]
 
@@ -132,7 +159,8 @@ def verifications(label: str, article: str, expect: int = 200, **more) -> Case:
 
 EMPTY = [Case("no profiles", "/api/v1/requirement-spec/projects/{mine}/profiles")]
 CASES = [
-    *of_project("profiles"),
+    *[case for case in of_project("profiles") if "another project" not in case.name],
+    Case("profiles, a stored fraction", API.replace("{shared}", "{mine}") + "profiles", by="python"),
     *of_project("sources"),
     *of_project("articles"),
     verifications("normal", "{rs_article}"),

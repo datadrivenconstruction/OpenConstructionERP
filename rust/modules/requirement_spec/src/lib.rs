@@ -78,6 +78,32 @@ async fn profiles(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&Items { items })
 }
 
+#[derive(Serialize)]
+struct Finding {
+    code: &'static str,
+    severity: &'static str,
+    r#ref: String,
+}
+
+impl Finding {
+    /// The sources whose extraction cannot be relied on, as Python lists them.
+    fn of(source: &Source) -> Option<Self> {
+        let (code, severity) = match source.status.as_str() {
+            "stale" => ("source_stale", "warning"),
+            "failed" => ("source_failed", "error"),
+            "extracted" => ("source_unreviewed", "warning"),
+            _ => return None,
+        };
+        Some(Self { code, severity, r#ref: source.source_ref.clone() })
+    }
+}
+
+#[derive(Serialize)]
+struct Sources {
+    items: Vec<Source>,
+    findings: Vec<Finding>,
+}
+
 #[derive(FromRow, Serialize)]
 struct Source {
     id: Id,
@@ -102,7 +128,8 @@ async fn sources(ctx: Ctx, _: Principal) -> Outcome {
         ", 'Z', '+00:00') AS reviewed_at, note FROM oe_reqspec_source s WHERE project_id = $1 ORDER BY s.source_ref"
     );
     let items: Vec<Source> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
-    Reply::json(&Items { items })
+    let findings = items.iter().filter_map(Finding::of).collect();
+    Reply::json(&Sources { items, findings })
 }
 
 #[derive(FromRow, Serialize)]

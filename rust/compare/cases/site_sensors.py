@@ -105,7 +105,7 @@ def of_list(path: str) -> list[Case]:
         case("another project", "?project_id={mine}"),
         case("page", OF_SHARED + "&limit=1&offset=1"),
         case("past the end", OF_SHARED + "&offset=99"),
-        case("unknown project", "?project_id=" + UNKNOWN, 404, by="python"),
+        case("unknown project", "?project_id=" + UNKNOWN, 404),
         case("no id", "?project_id=nothing", 422, by="python"),
         case("limit zero", OF_SHARED + "&limit=0", 422, by="python"),
         case("limit high", OF_SHARED + "&limit=101", 422, by="python"),
