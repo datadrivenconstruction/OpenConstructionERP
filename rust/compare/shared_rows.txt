@@ -18,7 +18,6 @@ payment_release oe_contracts_contract 1
 portfolio oe_schedule_schedule 3
 prefab oe_boq_boq 1
 price_index oe_boq_boq 5
-procurement oe_costmodel_cost_line 1
 procurement oe_finance_invoice 7
 quality_concept oe_requirements_set 1
 requirements oe_boq_boq 1

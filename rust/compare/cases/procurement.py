@@ -205,7 +205,7 @@ async def seed(world: World) -> None:
     await world.add(
         "oe_costmodel_cost_line",
         id=COST_LINE,
-        project_id=world.projects["shared"],
+        project_id=world.projects["own"],
         code="03.10",
         boq_position_id=POSITION,
     )
