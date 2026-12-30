@@ -9,7 +9,7 @@ use http::{
 };
 use hyper_util::rt::TokioIo;
 
-use crate::serve::App;
+use crate::serve::{self, App};
 
 const HOP_BY_HOP: &[&str] =
     &["connection", "keep-alive", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade"];
@@ -51,6 +51,8 @@ pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Res
     };
     let write = !matches!(*request.method(), Method::GET | Method::HEAD | Method::OPTIONS);
     let write = write.then(|| request.uri().path().to_owned());
+    // The answer to a preflight speaks of the methods, not of the answers to come.
+    let origin = serve::asks_from(request.headers()).filter(|_| request.method() != Method::OPTIONS);
     *request.uri_mut() = uri;
     *request.version_mut() = http::Version::HTTP_11;
     let upgrade = wants_upgrade(request.headers());
@@ -84,6 +86,7 @@ pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Res
             return failure(StatusCode::BAD_GATEWAY, "The application server is not reachable");
         }
     };
+    app.note_origin(origin, &answer);
     let protocol = answer.headers().get(UPGRADE).cloned();
     strip_hop_by_hop(answer.headers_mut());
     if answer.status() == StatusCode::SWITCHING_PROTOCOLS
@@ -99,7 +102,7 @@ pub async fn forward(app: &App, peer: IpAddr, mut request: Request<Body>) -> Res
         });
     }
     if app.settings.mark {
-        answer.headers_mut().insert(crate::serve::MARK, HeaderValue::from_static("python"));
+        answer.headers_mut().insert(serve::MARK, HeaderValue::from_static("python"));
     }
     answer.map(Body::new)
 }
@@ -117,7 +120,7 @@ pub async fn repeat(app: &App, peer: IpAddr, uri: &Uri, mut headers: HeaderMap) 
     }
 }
 
-fn failure(status: StatusCode, detail: &str) -> Response {
+pub fn failure(status: StatusCode, detail: &str) -> Response {
     let mut response = Response::new(Body::from(serde_json::json!({ "detail": detail }).to_string()));
     *response.status_mut() = status;
     response.headers_mut().insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));

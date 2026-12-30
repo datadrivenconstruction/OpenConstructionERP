@@ -94,6 +94,8 @@ fn parse_env_file(text: &str) -> HashMap<String, String> {
 pub struct Switches {
     pub on: Vec<String>,
     pub off: Vec<String>,
+    /// The only list that switches on a route that changes something.
+    pub writes: Vec<String>,
 }
 
 impl Switches {
@@ -103,7 +105,7 @@ impl Switches {
             let raw = env.own(name).unwrap_or_default();
             raw.split(',').map(str::trim).filter(|v| !v.is_empty()).map(str::to_owned).collect()
         };
-        Self { on: list("OE_RUST_ON"), off: list("OE_RUST_OFF") }
+        Self { on: list("OE_RUST_ON"), off: list("OE_RUST_OFF"), writes: list("OE_RUST_WRITES") }
     }
 }
 

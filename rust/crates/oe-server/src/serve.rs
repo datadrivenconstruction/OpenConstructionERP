@@ -19,13 +19,14 @@ use axum::{
     routing::any,
 };
 use futures_util::FutureExt;
-use http::{HeaderMap, HeaderValue, Method, header, request::Parts};
+use http::{HeaderMap, HeaderValue, Method, StatusCode, header, request::Parts};
+use http_body_util::{BodyExt, Limited};
 use hyper_util::{
     client::legacy::{Client, connect::HttpConnector},
     rt::{TokioExecutor, TokioTimer},
 };
 use oe_core::{
-    Access, Ctx, DATABASE_DOWN, Settings, Stop, auth,
+    Access, Body as Sent, Ctx, DATABASE_DOWN, Settings, Stop, auth, body,
     config::Pools,
     language,
     module::{Handler, segment},
@@ -47,6 +48,10 @@ use crate::{
 /// Says which server answered, when `OE_RUST_MARK=1`.
 pub const MARK: &str = "x-oe-served-by";
 const SLOW: Duration = Duration::from_millis(500);
+/// The longest body of a write that is read here. It is held in memory until the write is done.
+const LONGEST_BODY: usize = 256 * 1024;
+/// How many callers' origins are remembered.
+const ORIGINS: usize = 64;
 /// How long requests go straight to Python after the database could not be reached.
 const PAUSE: Duration = Duration::from_secs(3);
 
@@ -70,6 +75,8 @@ pub struct App {
     writes: HashMap<String, AtomicU64>,
     /// Told after a change that stored events.
     pub events: Notify,
+    /// What Python adds to its answers for a page of this origin, with and without a cookie.
+    origins: Mutex<HashMap<(Vec<u8>, bool), HeaderMap>>,
     /// Per route: when the read was last repeated in Python.
     warmed: Mutex<Vec<Option<Instant>>>,
 }
@@ -100,6 +107,7 @@ impl App {
                 .filter_map(|entry| Some((entry.segment.clone()?, AtomicU64::new(0))))
                 .collect(),
             events: Notify::new(),
+            origins: Mutex::default(),
             warmed: Mutex::new(vec![None; table.entries.len()]),
             settings,
             table,
@@ -141,6 +149,35 @@ impl App {
         if let Ok(mut open) = self.open.write() {
             open.fill(None);
         }
+        // It may come back with other settings.
+        if let Ok(mut origins) = self.origins.lock() {
+            origins.clear();
+        }
+    }
+
+    /// Remember what Python has answered to a page of another origin.
+    pub fn note_origin(&self, asked: Option<(Vec<u8>, bool)>, answer: &Response<impl Sized>) {
+        let Some(asked) = asked else { return };
+        // Only an answer that went through all of Python's middleware tells.
+        let ordinary = !answer.status().is_server_error() && !answer.status().is_informational();
+        if !ordinary || !answer.headers().contains_key("x-api-version") {
+            return;
+        }
+        if let Ok(mut origins) = self.origins.lock() {
+            if origins.len() >= ORIGINS && !origins.contains_key(&asked) {
+                origins.clear();
+            }
+            origins.insert(asked, of_origin(answer.headers()));
+        }
+    }
+
+    /// The headers for a page of another origin, if Python has said them before.
+    fn origin(&self, request: &HeaderMap) -> Result<HeaderMap, &'static str> {
+        if !request.contains_key(header::ORIGIN) {
+            return Ok(HeaderMap::new());
+        }
+        let known = asks_from(request).and_then(|asked| self.origins.lock().ok()?.get(&asked).cloned());
+        known.ok_or("an origin Python has not answered yet")
     }
 
     pub fn learned(&self, index: usize) -> Option<Arc<Learned>> {
@@ -231,9 +268,66 @@ pub fn router(app: Arc<App>) -> Router {
     })
 }
 
+/// The origin of a request and whether it carries a cookie, which is what the headers go by.
+/// Pages without an origin of their own (`null`) are up to Python.
+pub fn asks_from(request: &HeaderMap) -> Option<(Vec<u8>, bool)> {
+    let mut origins = request.get_all(header::ORIGIN).iter();
+    let origin = origins.next().filter(|origin| *origin != "null" && origin.len() <= 200)?;
+    origins.next().is_none().then(|| (origin.as_bytes().to_vec(), request.contains_key(header::COOKIE)))
+}
+
+fn of_origin(answer: &HeaderMap) -> HeaderMap {
+    let mut kept = HeaderMap::new();
+    for (name, value) in answer {
+        if name.as_str().starts_with("access-control-") {
+            kept.insert(name.clone(), value.clone());
+        }
+    }
+    // The compression adds its own word later.
+    let vary = answer.get(header::VARY).and_then(|value| value.to_str().ok()).unwrap_or_default();
+    let vary: Vec<&str> =
+        vary.split(',').map(str::trim).filter(|word| !word.eq_ignore_ascii_case("accept-encoding")).collect();
+    if let Ok(vary) = HeaderValue::from_str(&vary.join(", "))
+        && !vary.is_empty()
+    {
+        kept.insert(header::VARY, vary);
+    }
+    kept
+}
+
+enum Taken {
+    Read(Vec<u8>),
+    /// Not touched, to be forwarded.
+    Left(Body),
+    CutShort,
+}
+
+/// Read the body of a write that may be answered here.
+async fn take(app: &App, index: usize, head: &Parts, body: Body) -> Taken {
+    let length = head.headers.get(header::CONTENT_LENGTH).and_then(|length| length.to_str().ok()?.parse().ok());
+    let length: usize = length.unwrap_or(0);
+    if length == 0 || length > LONGEST_BODY || ready(app, index, head).is_err() {
+        return Taken::Left(body);
+    }
+    match Limited::new(body, LONGEST_BODY).collect().await {
+        Ok(body) => Taken::Read(body.to_bytes().to_vec()),
+        Err(_) => Taken::CutShort,
+    }
+}
+
 async fn handle(app: Arc<App>, index: usize, peer: IpAddr, request: Request) -> Response {
     let (head, body) = request.into_parts();
-    match answer(&app, index, peer, &head).await {
+    let (sent, body) = if app.table.entries[index].route.writes() {
+        match take(&app, index, &head, body).await {
+            Taken::Read(sent) => (Some(sent), Body::empty()),
+            Taken::Left(body) => (None, body),
+            // The caller has gone while sending, so nobody hears this.
+            Taken::CutShort => return proxy::failure(StatusCode::BAD_REQUEST, "The request was cut short"),
+        }
+    } else {
+        (None, body)
+    };
+    match answer(&app, index, peer, &head, sent.as_deref()).await {
         Ok(response) => {
             if response.status().is_success() && app.warm_now(index) {
                 let (uri, headers) = (head.uri, head.headers);
@@ -243,6 +337,7 @@ async fn handle(app: Arc<App>, index: usize, peer: IpAddr, request: Request) -> 
         }
         Err(reason) => {
             tracing::debug!(route = app.table.entries[index].route.path, reason, "forwarded");
+            let body = sent.map_or(body, Body::from);
             proxy::forward(&app, peer, Request::from_parts(head, body)).await
         }
     }
@@ -256,17 +351,18 @@ fn unusual(request: &Parts) -> Option<&'static str> {
     {
         return Some("a write under a condition");
     }
-    if headers.contains_key(header::ORIGIN) {
+    if request.method == Method::GET && headers.contains_key(header::ORIGIN) {
         return Some("a cross-origin request");
     }
     if headers.contains_key("x-api-key") {
         return Some("an API key");
     }
+    let body = headers.get(header::CONTENT_LENGTH).is_some_and(|length| length != "0");
     if headers.contains_key(header::TRANSFER_ENCODING)
-        || headers.get(header::CONTENT_LENGTH).is_some_and(|length| length != "0")
         || headers.contains_key(header::UPGRADE)
+        || body && (request.method == Method::GET || !is_json(headers))
     {
-        return Some("a body or an upgrade");
+        return Some("another body than JSON, or an upgrade");
     }
     if request.uri.path().contains('%') {
         return Some("an encoded path");
@@ -275,24 +371,50 @@ fn unusual(request: &Parts) -> Option<&'static str> {
     odd_language.then_some("an unusual Accept-Language header")
 }
 
+fn is_json(headers: &HeaderMap) -> bool {
+    let kind = headers.get(header::CONTENT_TYPE).and_then(|kind| kind.to_str().ok()).unwrap_or_default();
+    let kind = kind.to_ascii_lowercase().replace(' ', "");
+    matches!(kind.as_str(), "application/json" | "application/json;charset=utf-8")
+        && !headers.contains_key(header::CONTENT_ENCODING)
+}
+
+/// What has to be so before anything is done for a request.
+fn ready(app: &App, index: usize, request: &Parts) -> Result<Arc<Learned>, &'static str> {
+    let learned = app.learned(index).ok_or("Python is not known to serve this route")?;
+    if app.database_is_down() {
+        return Err(DATABASE_DOWN);
+    }
+    unusual(request).map_or(Ok(learned), Err)
+}
+
 fn path_values(pattern: &'static str, path: &str) -> Vec<(&'static str, String)> {
     let name = |part: &'static str| part.strip_prefix('{')?.strip_suffix('}');
     pattern.split('/').zip(path.split('/')).filter_map(|(part, value)| Some((name(part)?, value.to_owned()))).collect()
 }
 
-/// `Err` is the reason why Python has to answer.
-async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> Result<Response, &'static str> {
+/// `Err` is the reason why Python has to answer. Nothing has been changed then.
+async fn answer(
+    app: &Arc<App>,
+    index: usize,
+    peer: IpAddr,
+    request: &Parts,
+    body: Option<&[u8]>,
+) -> Result<Response, &'static str> {
     let started = Instant::now();
     let entry = &app.table.entries[index];
     let pools = app.pools.as_ref().ok_or("no database")?;
-    let learned = app.learned(index).ok_or("Python is not known to serve this route")?;
-    if app.database_is_down() {
-        return Err(DATABASE_DOWN);
-    }
-    if let Some(reason) = unusual(request) {
-        return Err(reason);
-    }
+    let learned = ready(app, index, request)?;
     let headers = &request.headers;
+    if body.is_none() && headers.get(header::CONTENT_LENGTH).is_some_and(|length| length != "0") {
+        return Err("a body that was not read");
+    }
+    // Python reads the text of a body before it looks at the caller.
+    let sent = match Sent::parse(body.unwrap_or_default()) {
+        Ok(sent) => sent,
+        Err(Stop::Forward(reason)) => return Err(reason),
+        Err(Stop::Refuse(_)) => return Err("a body that is refused"),
+    };
+    let from = app.origin(headers)?;
     // A scheme claimed by a caller that is no proxy is ignored, as when it is forwarded.
     let scheme = headers.get("x-forwarded-proto").filter(|_| app.settings.trusted.contains(peer));
     let fixed = match scheme.map(HeaderValue::as_bytes) {
@@ -324,6 +446,9 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
     if matches!(entry.route.access, Access::SignedIn | Access::Permission(_)) && ctx.asks_for_a_project() {
         return Err("a project in the query of a route that does not check one");
     }
+    if matches!(entry.route.access, Access::SignedIn | Access::Permission(_)) && sent.asks_for_a_project() {
+        return Err("a project in the body of a route that does not check one");
+    }
 
     let gzip = respond::takes_gzip(headers);
     let work = async {
@@ -342,8 +467,17 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         if let Some(read) = entry.route.query {
             read(&ctx)?;
         }
-        if let Access::Project { rule, .. } = entry.route.access {
-            projects::check(&pools.door, ctx.project()?, &user, rule).await?;
+        let write = match &entry.route.handler {
+            Handler::Write(prepare) => Some(prepare(&ctx, &sent)?),
+            Handler::Read(_) => None,
+        };
+        match entry.route.access {
+            Access::Project { rule, .. } => projects::check(&pools.door, ctx.project()?, &user, rule).await?,
+            Access::ProjectInBody { rule, .. } => {
+                let project = sent.fields()?.get("project_id", body::id)?.required()?;
+                projects::check(&pools.door, &project, &user, rule).await?;
+            }
+            _ => {}
         }
         match &entry.route.handler {
             Handler::Read(handler) => {
@@ -351,7 +485,8 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
                 let packed = async move { read.await.map(|reply| (reply.status, respond::pack(reply.body, gzip))) };
                 app.room.run(packed).await
             }
-            Handler::Write(handler) => {
+            Handler::Write(_) => {
+                let write = write.ok_or(Stop::Forward("a write without a handler"))?;
                 let agent = headers.get(header::USER_AGENT).map(HeaderValue::to_str).transpose();
                 let agent = agent.map_err(|_| Stop::Forward("an unusual User-Agent header"))?;
                 let origin = Origin {
@@ -367,7 +502,7 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
                         app.events.notify_one();
                     }
                 };
-                let reply = write::run(&pools.change, handler, ctx, user, origin, after).await?;
+                let reply = write::run(&pools.change, write, ctx, user, origin, after).await?;
                 Ok((reply.status, respond::pack(reply.body, gzip)))
             }
         }
@@ -375,6 +510,7 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
     let outcome = AssertUnwindSafe(work).catch_unwind().await.map_err(|_| "the handler panicked")?;
 
     let mut all: HeaderMap = fixed.clone();
+    all.extend(from);
     let (status, (body, packed)) = match outcome {
         Ok(done) => done,
         Err(Stop::Forward(reason)) => return Err(reason),
@@ -412,6 +548,10 @@ mod tests {
         };
         assert_eq!(request("GET", "/a/?x=%20", &[("content-length", "0"), ("accept-language", "de")]), None);
         assert_eq!(request("DELETE", "/a/", &[("content-length", "0")]), None);
+        let json = ("content-type", "application/json; charset=UTF-8");
+        assert_eq!(request("POST", "/a/", &[("content-length", "3"), ("origin", "http://a"), json]), None);
+        assert!(request("POST", "/a/", &[("content-length", "3"), json, ("content-encoding", "gzip")]).is_some());
+        assert!(request("POST", "/a/", &[("content-length", "3"), ("content-type", "text/plain")]).is_some());
         for header in [("idempotency-key", "k"), ("if-match", "3"), ("content-length", "3")] {
             assert!(request("DELETE", "/a/", &[header]).is_some(), "{header:?}");
         }
@@ -419,6 +559,26 @@ mod tests {
         for header in [("origin", "null"), ("x-api-key", "k"), ("content-length", "3"), ("upgrade", "websocket")] {
             assert!(request("GET", "/a/", &[header]).is_some(), "{header:?}");
         }
+    }
+
+    #[test]
+    fn origins() {
+        let headers = |all: &[(&str, &str)]| {
+            let mut headers = HeaderMap::new();
+            for (name, value) in all {
+                headers.append(http::HeaderName::try_from(*name).unwrap(), value.parse().unwrap());
+            }
+            headers
+        };
+        assert!(!asks_from(&headers(&[("origin", "http://a")])).unwrap().1);
+        assert!(asks_from(&headers(&[("origin", "http://a"), ("cookie", "x=1")])).unwrap().1);
+        for other in [&[("origin", "null")][..], &[("origin", "http://a"), ("origin", "http://b")], &[]] {
+            assert_eq!(asks_from(&headers(other)), None);
+        }
+        let allowed = ("access-control-allow-origin", "http://a");
+        let answer = headers(&[allowed, ("vary", "Origin, Accept-Encoding"), ("x-other", "1")]);
+        assert_eq!(of_origin(&answer), headers(&[allowed, ("vary", "Origin")]));
+        assert_eq!(of_origin(&headers(&[("vary", "Accept-Encoding")])), HeaderMap::new());
     }
 
     #[test]

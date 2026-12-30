@@ -53,6 +53,9 @@ pub async fn run(app: Arc<App>) {
         let batch = if app.any_open() { count.div_ceil(ROUND) } else { count };
         for step in 0..batch {
             let index = (next + step) % count;
+            if !app.table.entries[index].enabled {
+                continue;
+            }
             match look(&app, index).await {
                 Ok(learned) => app.set_open(index, learned),
                 Err(No::Answer) => app.set_open(index, None),

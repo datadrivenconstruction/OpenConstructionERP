@@ -117,6 +117,52 @@ pub fn texts(text: &str) -> Result<Vec<String>, Stop> {
     list(text)?.into_iter().map(one).collect()
 }
 
+/// `json.dumps(value)`, the text Python stores in a JSON column. The value is `stored::alike`.
+#[must_use]
+pub fn dumps(value: &Value) -> String {
+    let mut text = String::new();
+    dump(value, &mut text);
+    text
+}
+
+fn dump(value: &Value, text: &mut String) {
+    match value {
+        Value::Array(items) => {
+            text.push('[');
+            for (at, item) in items.iter().enumerate() {
+                text.push_str(if at > 0 { ", " } else { "" });
+                dump(item, text);
+            }
+            text.push(']');
+        }
+        Value::Object(fields) => {
+            text.push('{');
+            for (at, (name, item)) in fields.iter().enumerate() {
+                text.push_str(if at > 0 { ", " } else { "" });
+                quote(name, text);
+                text.push_str(": ");
+                dump(item, text);
+            }
+            text.push('}');
+        }
+        Value::String(value) => quote(value, text),
+        other => text.push_str(&other.to_string()),
+    }
+}
+
+/// Python writes everything beyond ASCII as UTF-16 escapes.
+fn quote(value: &str, text: &mut String) {
+    for char in Value::from(value).to_string().chars() {
+        if char.is_ascii() && char != '\u{7f}' {
+            text.push(char);
+        } else {
+            for unit in char.encode_utf16(&mut [0; 2]) {
+                text.push_str(&format!("\\u{unit:04x}"));
+            }
+        }
+    }
+}
+
 /// `round(value, 1)` in Python, for shares and durations that Python itself keeps as `float`.
 #[must_use]
 pub fn one_decimal(value: f64) -> f64 {
@@ -195,6 +241,13 @@ mod tests {
         assert_eq!(list("null").unwrap(), Vec::<Value>::new());
         assert_eq!(texts(r#"["b","a"]"#).unwrap(), ["b", "a"]);
         assert!(list("{}").is_err() && list("[1.5]").is_err() && texts("[1]").is_err() && texts("[null]").is_err());
+    }
+
+    #[test]
+    fn stored_as_python_stores_it() {
+        let value = json!({"a": [1, 2.5, null, true], "ü": "😀\n\"\u{1}\u{7f}", "e": {}, "l": []});
+        let text = r#"{"a": [1, 2.5, null, true], "\u00fc": "\ud83d\ude00\n\"\u0001\u007f", "e": {}, "l": []}"#;
+        assert_eq!(dumps(&value), text);
     }
 
     #[test]

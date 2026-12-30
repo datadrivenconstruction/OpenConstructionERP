@@ -7,8 +7,8 @@ use std::sync::{
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Activity, Change, Ctx, Event, Events, History, Module, Principal, Refusal, Reply, Settings, State, Stop,
-    Written,
+    Access, Activity, Body, Change, Ctx, Event, Events, History, Module, Principal, Refusal, Reply, Settings, State,
+    Stop, Update, Written,
     config::{Env, Pools},
     module::Handler,
     write::{self, Origin},
@@ -77,6 +77,7 @@ impl Stand {
     {
         let module = Module::new("m").write("w", Method::POST, "/w/", Access::SignedIn, State::On, handler);
         let Handler::Write(handler) = &module.routes[0].handler else { unreachable!() };
+        let handler = handler(&self.ctx, &Body::default()).unwrap_or_else(|_| panic!("it reads no body"));
         let user = Principal { id: "me".into(), role: "editor".into(), metadata: Value::Null };
         let origin = Origin {
             ip_address: Some("203.0.113.9".into()),
@@ -207,7 +208,47 @@ async fn a_change_its_history_and_its_events_are_one() {
     sqlx::raw_sql("ALTER TABLE gone RENAME TO oe_core_event_outbox").execute(&stand.look).await.unwrap();
     assert_eq!((told, stand.rows().await), (0, (2, 1, 2)));
 
-    // Everything else a handler can reach only reads.
+    stand.close().await;
+}
+
+#[tokio::test]
+async fn an_update_names_what_is_new() {
+    let Some(stand) = Stand::new().await else { return };
+    sqlx::raw_sql(
+        "CREATE TABLE note (id varchar(36) PRIMARY KEY, a text, b numeric(9, 2), c jsonb, updated_at timestamptz); \
+         INSERT INTO note VALUES ('1', 'x', 1, '{}', NULL), ('2', 'x', 1, '{}', NULL)",
+    )
+    .execute(&stand.look)
+    .await
+    .unwrap();
+    for new in ["x", "y"] {
+        let (done, _) = stand
+            .run(move |_, _, mut change| async move {
+                let mut update = Update::new("note");
+                update.set("a", &Some("x".to_owned()), Some(new.to_owned()));
+                if update.changes() {
+                    update.put("b", "2.345", "::text::numeric");
+                    update.put("c", "[1]", "::text::json");
+                }
+                update.run("1", change.db()).await?;
+                Ok(change.done(Reply::empty(), History::Silent("test"), Events::Silent("test")))
+            })
+            .await;
+        assert!(done.is_ok());
+        let rows: Vec<String> =
+            sqlx::query_scalar("SELECT concat_ws(' ', id, a, b, c, updated_at IS NOT NULL) FROM note ORDER BY id")
+                .fetch_all(&stand.look)
+                .await
+                .unwrap();
+        let first = if new == "x" { "1 x 1.00 {} f" } else { "1 y 2.35 [1] t" };
+        assert_eq!(rows, [first, "2 x 1.00 {} f"]);
+    }
+    stand.close().await;
+}
+
+#[tokio::test]
+async fn handlers_only_read_elsewhere() {
+    let Some(stand) = Stand::new().await else { return };
     for pool in [&stand.pools.work, &stand.pools.door] {
         assert!(sqlx::query("INSERT INTO thing VALUES (6)").execute(pool).await.is_err());
     }
