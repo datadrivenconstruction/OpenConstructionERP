@@ -14,13 +14,15 @@ pub struct Reply {
     pub body: Vec<u8>,
     /// Whether the answer names JSON as its type.
     pub typed: bool,
+    /// What this answer says beside the headers every answer has.
+    pub headers: Vec<(HeaderName, HeaderValue)>,
 }
 
 impl Reply {
     /// Answer 200 with `value` as compact JSON, the form Python writes.
     pub fn json<T: Serialize>(value: &T) -> Outcome {
         match serde_json::to_vec(value) {
-            Ok(body) => Ok(Self { status: StatusCode::OK, body, typed: true }),
+            Ok(body) => Ok(Self { status: StatusCode::OK, body, typed: true, headers: Vec::new() }),
             Err(_) => Err(Stop::Forward("the answer could not be written as JSON")),
         }
     }
@@ -35,13 +37,13 @@ impl Reply {
     /// 204 of a route that returns `Response(status_code=204)`.
     #[must_use]
     pub const fn empty() -> Self {
-        Self { status: StatusCode::NO_CONTENT, body: Vec::new(), typed: false }
+        Self { status: StatusCode::NO_CONTENT, body: Vec::new(), typed: false, headers: Vec::new() }
     }
 
     /// 204 of a route that returns nothing. FastAPI then still names a type.
     #[must_use]
     pub const fn nothing() -> Self {
-        Self { status: StatusCode::NO_CONTENT, body: Vec::new(), typed: true }
+        Self { status: StatusCode::NO_CONTENT, body: Vec::new(), typed: true, headers: Vec::new() }
     }
 }
 

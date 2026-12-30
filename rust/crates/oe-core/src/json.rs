@@ -75,7 +75,7 @@ impl Writer {
     /// Close the object and answer 200 with it.
     pub fn finish(mut self) -> Outcome {
         self.0.push(b'}');
-        Ok(Reply { status: StatusCode::OK, body: self.0, typed: true })
+        Ok(Reply { status: StatusCode::OK, body: self.0, typed: true, headers: Vec::new() })
     }
 }
 

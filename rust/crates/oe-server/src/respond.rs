@@ -65,7 +65,7 @@ pub fn build(answer: Answer, about: &About) -> Response {
     if typed {
         headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     }
-    if status != StatusCode::NO_CONTENT {
+    if status != StatusCode::NO_CONTENT && status != StatusCode::NOT_MODIFIED {
         headers.insert(header::CONTENT_LENGTH, body.len().into());
     }
     headers.insert(header::CONTENT_LANGUAGE, HeaderValue::from_static(about.language));
