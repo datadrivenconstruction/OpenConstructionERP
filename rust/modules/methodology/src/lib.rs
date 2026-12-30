@@ -1,8 +1,12 @@
 //! Methodology: what a project may choose from, which one is active and its own masters. The templates
-//! are code of Python and one methodology carries a tax rate worked out there.
+//! are code of Python and one methodology carries a tax rate worked out there, so what answers with
+//! one, installs one or needs one stays there.
+
+mod write;
 
 use std::collections::HashMap;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, ask,
     stored::{Id, Record, Stored, failed},
@@ -13,12 +17,69 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("methodology.read"), rule: Rule::Shared };
+    let update = Some("methodology.update");
+    let in_body = Access::ProjectInBody { permission: update, rule: Rule::Shared };
+    let of_record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the query and that the record is of it",
+    };
+    let changing = of_record("methodology.update");
+    let removing = of_record("methodology.delete");
     Module::new("methodology")
         .shipped("list_templates", "/api/v1/methodology/templates", Access::Permission("methodology.read"))
         .get("list_methodologies", "/api/v1/methodology/", of_project, State::On, list_methodologies)
         .get("get_active_methodology", "/api/v1/methodology/active", of_project, State::On, get_active_methodology)
         .get("list_dimensions", "/api/v1/methodology/dimensions", of_project, State::On, list_dimensions)
         .get("list_funding_sources", "/api/v1/methodology/funding-sources", of_project, State::On, list_funding_sources)
+        .write(
+            "delete_methodology",
+            Method::DELETE,
+            "/api/v1/methodology/{methodology_id}",
+            removing,
+            State::On,
+            write::delete_methodology,
+        )
+        .write(
+            "set_active_methodology",
+            Method::PUT,
+            "/api/v1/methodology/active",
+            changing,
+            State::On,
+            write::set_active_methodology,
+        )
+        .reading(write::active_query)
+        .write(
+            "delete_dimension",
+            Method::DELETE,
+            "/api/v1/methodology/dimensions/{dimension_id}",
+            changing,
+            State::On,
+            write::delete_dimension,
+        )
+        .write_body(
+            "create_funding_source",
+            Method::POST,
+            "/api/v1/methodology/funding-sources",
+            in_body,
+            State::On,
+            write::create_funding_source,
+        )
+        .write_body(
+            "update_funding_source",
+            Method::PATCH,
+            "/api/v1/methodology/funding-sources/{funding_source_id}",
+            changing,
+            State::On,
+            write::update_funding_source,
+        )
+        .write(
+            "delete_funding_source",
+            Method::DELETE,
+            "/api/v1/methodology/funding-sources/{funding_source_id}",
+            changing,
+            State::On,
+            write::delete_funding_source,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -141,6 +202,9 @@ struct FundingSource {
     #[serde(rename = "metadata_")]
     metadata: Stored<Record>,
 }
+
+const SOURCE: &str = "SELECT t.id, t.project_id, t.code, t.name, t.sort_order, t.metadata::text AS metadata \
+     FROM oe_funding_source t WHERE t.id = $1";
 
 async fn list_funding_sources(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<FundingSource> = sqlx::query_as(

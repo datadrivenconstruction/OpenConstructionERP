@@ -2211,6 +2211,7 @@ dependencies = [
 name = "oe-mod-methodology"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2863,6 +2864,7 @@ dependencies = [
 name = "oe-mod-service_charges"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

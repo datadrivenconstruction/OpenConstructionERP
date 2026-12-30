@@ -1,9 +1,10 @@
 //! Service charges: associations, keys, budgets, demands and reconciliations as stored, and the
-//! charge of every unit, and the rule check of an association. The export stays in Python.
-
+//! charge of every unit, the rule check of an association, and the changes to budgets and their lines.
+//! The export and the writes that run the rules or raise invoices stay in Python.
 mod check;
 mod split;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -17,6 +18,13 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(read), rule: Rule::Shared };
     let by_record =
         Access::NoProject { permission: Some(read), reason: "the handler checks the project of the record" };
+    let of_record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
+    let creating = of_record("service_charges.create");
+    let changing = of_record("service_charges.update");
+    let removing = of_record("service_charges.delete");
     Module::new("service_charges")
         .get("list_associations", "/api/v1/service-charges/", of_project, State::On, associations)
         .get("get_key", "/api/v1/service-charges/keys/{key_id}", by_record, State::On, key)
@@ -34,6 +42,70 @@ pub fn module() -> Module {
         .get("list_budgets", "/api/v1/service-charges/{association_id}/budgets", by_record, State::On, budgets)
         .get("list_keys", "/api/v1/service-charges/{association_id}/keys", by_record, State::On, keys)
         .get("validate", "/api/v1/service-charges/{association_id}/validate", by_record, State::On, check::validate)
+        .write(
+            "delete_key",
+            Method::DELETE,
+            "/api/v1/service-charges/keys/{key_id}",
+            removing,
+            State::On,
+            write::delete_key,
+        )
+        .write_body(
+            "update_budget",
+            Method::PATCH,
+            "/api/v1/service-charges/budgets/{budget_id}",
+            changing,
+            State::On,
+            write::update_budget,
+        )
+        .write(
+            "delete_budget",
+            Method::DELETE,
+            "/api/v1/service-charges/budgets/{budget_id}",
+            removing,
+            State::On,
+            write::delete_budget,
+        )
+        .write_body(
+            "add_budget_line",
+            Method::POST,
+            "/api/v1/service-charges/budgets/{budget_id}/lines",
+            changing,
+            State::On,
+            write::add_budget_line,
+        )
+        .write_body(
+            "update_budget_line",
+            Method::PATCH,
+            "/api/v1/service-charges/budget-lines/{line_id}",
+            changing,
+            State::On,
+            write::update_budget_line,
+        )
+        .write(
+            "delete_budget_line",
+            Method::DELETE,
+            "/api/v1/service-charges/budget-lines/{line_id}",
+            changing,
+            State::On,
+            write::delete_budget_line,
+        )
+        .write(
+            "delete_association",
+            Method::DELETE,
+            "/api/v1/service-charges/{association_id}",
+            removing,
+            State::On,
+            write::delete_association,
+        )
+        .write_body(
+            "create_budget",
+            Method::POST,
+            "/api/v1/service-charges/{association_id}/budgets",
+            creating,
+            State::On,
+            write::create_budget,
+        )
 }
 
 macro_rules! association_sql {
@@ -65,6 +137,12 @@ macro_rules! budget_sql {
         )
     };
 }
+
+const BUDGET_BY_ID: &str = budget_sql!("WHERE b.id = $1");
+const LINES_OF_BUDGET: &str = "SELECT budget_id, id, category, description, amount::text AS amount, key_id \
+     FROM oe_service_charges_budget_line WHERE budget_id = ANY($1) ORDER BY category";
+
+mod write;
 
 #[derive(FromRow, Serialize)]
 pub(crate) struct Association {
@@ -229,32 +307,30 @@ async fn key(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&found)
 }
 
+fn with_lines_of(row: BudgetRow, lines: Vec<BudgetLine>) -> Budget {
+    Budget {
+        id: row.id,
+        association_id: row.association_id,
+        year: row.year,
+        status: row.status,
+        demand_frequency: row.demand_frequency,
+        default_key_id: row.default_key_id,
+        approved_at: row.approved_at,
+        approved_by: row.approved_by,
+        notes: row.notes,
+        lines,
+        total: row.total,
+    }
+}
+
 async fn with_budget_lines(ctx: &Ctx, rows: Vec<BudgetRow>) -> Result<Vec<Budget>, Stop> {
     let ids: Vec<String> = rows.iter().map(|row| row.id.0.clone()).collect();
-    let mut lines: Vec<BudgetLine> = sqlx::query_as(
-        "SELECT budget_id, id, category, description, amount::text AS amount, key_id \
-         FROM oe_service_charges_budget_line WHERE budget_id = ANY($1) ORDER BY category",
-    )
-    .bind(ids)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    let mut lines: Vec<BudgetLine> =
+        sqlx::query_as(LINES_OF_BUDGET).bind(ids).fetch_all(&ctx.pool).await.map_err(failed)?;
     let budget = |row: BudgetRow| {
         let (own, rest) = std::mem::take(&mut lines).into_iter().partition(|line| line.budget_id == row.id.0);
         lines = rest;
-        Budget {
-            id: row.id,
-            association_id: row.association_id,
-            year: row.year,
-            status: row.status,
-            demand_frequency: row.demand_frequency,
-            default_key_id: row.default_key_id,
-            approved_at: row.approved_at,
-            approved_by: row.approved_by,
-            notes: row.notes,
-            lines: own,
-            total: row.total,
-        }
+        with_lines_of(row, own)
     };
     Ok(rows.into_iter().map(budget).collect())
 }

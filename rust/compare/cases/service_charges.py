@@ -4,6 +4,7 @@ import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal as D
+from typing import Any
 
 from kit import UNKNOWN, Case, World
 
@@ -227,3 +228,282 @@ CASES = [
     case("findings and the currency", "{sc_foreign}/validate", check=lambda body: len(body["results"]) == 3),
     case("validation without keys", "{sc_bare}/validate", check=lambda body: body["checked"] == 2),
 ]
+
+
+# The writes. Their records are made when the comparison reaches this module and taken away when it
+# leaves, so that no list of another case counts them.
+
+APART = "5c000000-0000-4000-8000-000000000800"
+RECORD_PROJECTS = ("shared", "own", "company", "foreign", "archived")
+NAMES = ("association_id", "key_id", "used_key_id", "budget_id", "line_id")
+ASSOCIATION, KEY, BUDGET, LINE = (
+    "oe_service_charges_association",
+    "oe_service_charges_key",
+    "oe_service_charges_budget",
+    "oe_service_charges_budget_line",
+)
+FORWARDS_MISSING = True
+
+
+def made(number: int) -> str:
+    return f"5c000000-0000-4000-8000-{number:012d}"
+
+
+async def arrive(world: World) -> None:
+    await world.project_apart(APART)
+    world.objects.pop("shared")
+    for number, project in enumerate(RECORD_PROJECTS):
+        of = APART if project == "shared" else world.projects[project]
+        ids = {name: made(810 + number * 10 + at) for at, name in enumerate(NAMES)}
+        await world.add(
+            ASSOCIATION,
+            id=ids["association_id"],
+            project_id=of,
+            name="W association",
+            currency="EUR",
+            registration="{}",
+            fiscal_year_start_month=1,
+        )
+        for name, title in (("key_id", "W spare"), ("used_key_id", "W used")):
+            await world.add(
+                KEY,
+                id=ids[name],
+                association_id=ids["association_id"],
+                project_id=of,
+                name=title,
+                method="equal",
+            )
+        await world.add(
+            BUDGET,
+            id=ids["budget_id"],
+            association_id=ids["association_id"],
+            project_id=of,
+            year=2030,
+            status="draft",
+            demand_frequency="quarterly",
+            default_key_id=ids["used_key_id"],
+        )
+        await world.add(
+            LINE,
+            id=ids["line_id"],
+            budget_id=ids["budget_id"],
+            category="W heat",
+            description="",
+            amount=D("100.00"),
+            key_id=ids["used_key_id"],
+        )
+        for name, ident in ids.items():
+            world.objects[f"{name}_{project}"] = ident
+    # A budget that is approved, in an association of its own.
+    held = made(900)
+    await world.add(
+        ASSOCIATION,
+        id=held,
+        project_id=APART,
+        name="W approved",
+        currency="EUR",
+        registration="{}",
+        fiscal_year_start_month=1,
+    )
+    await world.add(KEY, id=made(901), association_id=held, project_id=APART, name="W approved", method="equal")
+    await world.add(
+        BUDGET,
+        id=made(902),
+        association_id=held,
+        project_id=APART,
+        year=2029,
+        status="approved",
+        demand_frequency="annual",
+    )
+    await world.add(
+        LINE, id=made(903), budget_id=made(902), category="W", description="", amount=D("1.00"), key_id=made(901)
+    )
+    world.objects.update(w_held=held, w_held_budget=made(902), w_held_line=made(903), w_held_key=made(901))
+
+
+async def leave(world: World) -> None:
+    for table, column in ((BUDGET, "association_id"), (ASSOCIATION, "id")):
+        await world.db.execute(f"DELETE FROM {table} WHERE {column}::text LIKE '5c000000-%'")
+    for project in RECORD_PROJECTS:
+        for name in NAMES:
+            world.objects.pop(f"{name}_{project}", None)
+    for name in ("w_held", "w_held_budget", "w_held_line", "w_held_key"):
+        world.objects.pop(name, None)
+    await world.clear_apart(APART)
+
+
+ONE_KEY = API + "keys/{key_id}"
+ONE_BUDGET = API + "budgets/{budget_id}"
+NEW_LINE = ONE_BUDGET + "/lines"
+ONE_LINE = API + "budget-lines/{line_id}"
+ONE_ASSOCIATION = API + "{association_id}"
+NEW_BUDGET = ONE_ASSOCIATION + "/budgets"
+RECORDS = {
+    f"DELETE {ONE_KEY}": True,
+    f"PATCH {ONE_BUDGET}": True,
+    f"DELETE {ONE_BUDGET}": True,
+    f"POST {NEW_LINE}": True,
+    f"PATCH {ONE_LINE}": True,
+    f"DELETE {ONE_LINE}": True,
+    f"DELETE {ONE_ASSOCIATION}": True,
+    f"POST {NEW_BUDGET}": True,
+}
+BODY = {
+    f"PATCH {ONE_BUDGET}": {"notes": "W note"},
+    f"POST {NEW_LINE}": {"category": "W water", "amount": "10.50", "key_id": "{key_id}"},
+    f"PATCH {ONE_LINE}": {"description": "W said"},
+    f"POST {NEW_BUDGET}": {"year": 2031},
+}
+
+
+def of(path: str) -> str:
+    """The record of the project apart."""
+    for name in NAMES:
+        path = path.replace("{" + name + "}", "{" + name + "_shared}")
+    return path
+
+
+def send(title: str, method: str, path: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    return Case(title, path, method=method, expect=expect, **how)
+
+
+def line(title: str, expect: int = 201, **values: Any) -> Case:
+    keys = ("by", "who", "leaves", "again", "together", "headers", "check", "statuses")
+    how = {key: values.pop(key) for key in keys if key in values}
+    body = {"category": "W water", "amount": "10.50", "key_id": "{key_id_shared}"} | values
+    return send(title, "POST", of(NEW_LINE), expect, body=body, **how)
+
+
+def line_change(title: str, body: dict, expect: int = 200, **how: Any) -> Case:
+    return send(title, "PATCH", of(ONE_LINE), expect, body=body, **how)
+
+
+def budget_change(title: str, body: dict, expect: int = 200, **how: Any) -> Case:
+    return send(title, "PATCH", of(ONE_BUDGET), expect, body=body, **how)
+
+
+def new_budget(title: str, expect: int = 201, **values: Any) -> Case:
+    keys = ("by", "who", "leaves", "again", "together", "headers", "check", "statuses")
+    how = {key: values.pop(key) for key in keys if key in values}
+    return send(title, "POST", of(NEW_BUDGET), expect, body={"year": 2031} | values, **how)
+
+
+def removal(title: str, path: str, held: str, unknown: str) -> list[Case]:
+    good = of(path)
+    return [
+        send(f"remove {title}", "DELETE", good, 204),
+        send(f"remove {title} twice", "DELETE", good, 204, again=404),
+        send(f"remove {title} four times at once", "DELETE", good, 0, together=4, statuses=(204, 404)),
+        send(f"remove {title}, unknown", "DELETE", path.replace(unknown, APART), 404, by="python"),
+        send(
+            f"remove {title} of somebody else",
+            "DELETE",
+            path.replace(unknown, unknown[:-1] + "_foreign}"),
+            404,
+            who="stranger",
+        ),
+        send(f"remove {title} without the right", "DELETE", good, 403, who="viewer"),
+        send(f"remove {title} that is held", "DELETE", path.replace(unknown, held), 409),
+        send(
+            f"remove {title} that is held, German",
+            "DELETE",
+            path.replace(unknown, held),
+            409,
+            headers={"Accept-Language": "de"},
+        ),
+    ]
+
+
+TWO_LINES = [
+    {"category": " W heat ", "amount": "100.5", "key_id": "{key_id_shared}", "description": " d "},
+    {"category": "W air", "amount": 2.25, "key_id": "{used_key_id_shared}"},
+]
+
+WRITES = [
+    *removal("a key", ONE_KEY, "{w_held_key}", "{key_id}"),
+    *removal("a budget", ONE_BUDGET, "{w_held_budget}", "{budget_id}"),
+    *removal("a line", ONE_LINE, "{w_held_line}", "{line_id}"),
+    *removal("an association", ONE_ASSOCIATION, "{w_held}", "{association_id}"),
+    line("add a line", description="  pipes  ", check=lambda b: b["amount"] == "10.50" and b["description"] == "pipes"),
+    line("add a line with a float", amount=10.5, check=lambda b: b["amount"] == "10.5"),
+    line("add a line of a category that is there", 409, category=" W heat "),
+    line("add a line with a key of another association", 422, key_id="{w_held_key}"),
+    line("add a line with three decimals", 422, amount="1.005", by="python"),
+    line("add a line below nothing", 422, amount="-1", by="python"),
+    send(
+        "add a line to an approved budget",
+        "POST",
+        API + "budgets/{w_held_budget}/lines",
+        409,
+        body={"category": "W x", "amount": "1", "key_id": "{w_held_key}"},
+    ),
+    send(
+        "add a line to an unknown budget",
+        "POST",
+        API + "budgets/{nowhere}/lines",
+        404,
+        by="python",
+        body={"category": "W x", "amount": "1", "key_id": "{key_id_shared}"},
+    ),
+    line("add a line without the right", 403, who="viewer"),
+    line("add a line twice", again=409),
+    line("add a line four at once", 0, together=4, statuses=(201, 409)),
+    line_change(
+        "change every field of a line",
+        {"category": " W new ", "description": "x", "amount": "7.25", "key_id": "{key_id_shared}"},
+        check=lambda b: b["amount"] == "7.25",
+    ),
+    line_change(
+        "change a line to the same",
+        {"category": "W heat", "amount": "100"},
+        leaves={},
+        check=lambda b: b["amount"] == "100",
+    ),
+    line_change("change nothing of a line", {}, leaves={}, check=lambda b: b["amount"] == "100.00"),
+    line_change("a null amount", {"amount": None}, 0, by="python"),
+    line_change("a line with a foreign key", {"key_id": "{w_held_key}"}, 422),
+    line_change("change a line twice", {"description": "x"}, again=200),
+    line_change("change a line four at once", {"description": "x"}, together=4),
+    send("change an approved line", "PATCH", API + "budget-lines/{w_held_line}", 409, body={}),
+    send("change an unknown line", "PATCH", API + "budget-lines/{nowhere}", 404, body={}, by="python"),
+    send("change a line without the right", "PATCH", of(ONE_LINE), 403, who="viewer", body={}),
+    budget_change(
+        "change every field of a budget",
+        {"demand_frequency": "monthly", "default_key_id": "{key_id_shared}", "notes": " n "},
+        check=lambda b: b["notes"] == " n " and b["total"] == "100.00",
+    ),
+    budget_change("clear the key and the notes", {"default_key_id": None, "notes": None}),
+    budget_change("change nothing of a budget", {}, leaves={}),
+    budget_change("a null frequency", {"demand_frequency": None}, 0, by="python"),
+    budget_change("a budget with a foreign key", {"default_key_id": "{w_held_key}"}, 422),
+    budget_change("change a budget twice", {"notes": "x"}, again=200),
+    budget_change("change a budget four at once", {"notes": "x"}, together=4),
+    send("change an approved budget", "PATCH", API + "budgets/{w_held_budget}", 409, body={}),
+    send("change an unknown budget", "PATCH", API + "budgets/{nowhere}", 404, body={}, by="python"),
+    send("change a budget without the right", "PATCH", of(ONE_BUDGET), 403, who="viewer", body={}),
+    new_budget(
+        "plan a year with lines",
+        demand_frequency="annual",
+        default_key_id="{key_id_shared}",
+        notes=" n ",
+        lines=TWO_LINES,
+        check=lambda b: b["total"] == "102.75" and b["lines"][0]["category"] == "W heat",
+    ),
+    new_budget("plan an empty year", check=lambda b: b["total"] == "0" and b["demand_frequency"] == "quarterly"),
+    new_budget("plan a year that is there", 409, year=2030),
+    new_budget("plan with a foreign key", 422, default_key_id="{w_held_key}"),
+    new_budget(
+        "plan with a line of a foreign key", 422, lines=[{"category": "W", "amount": "1", "key_id": "{w_held_key}"}]
+    ),
+    new_budget("plan a category twice", 0, by="python", lines=[TWO_LINES[0], TWO_LINES[0]]),
+    new_budget("plan a year out of range", 422, year=1899, by="python"),
+    new_budget("plan without the right", 403, who="viewer"),
+    new_budget("plan twice", again=409),
+    new_budget("plan four at once", 0, together=4, statuses=(201, 409)),
+    send("plan for an unknown association", "POST", API + "{nowhere}/budgets", 404, body={"year": 2031}, by="python"),
+]
+
+CASES += WRITES
