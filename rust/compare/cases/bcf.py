@@ -1,4 +1,4 @@
-"""BCF: topics with their comments, the OpenCDE projects and the comments of one topic."""
+"""BCF: topics with their comments, the OpenCDE user and projects."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -94,14 +94,6 @@ def topics(project: str) -> str:
     return f"{API}projects/{{{project}}}/topics/"
 
 
-def cde(project: str, tail: str = "") -> str:
-    return f"{API}3.0/projects/{{{project}}}{tail}"
-
-
-def said(project: str, guid: str) -> str:
-    return cde(project, f"/topics/{guid}/comments")
-
-
 CASES = [
     Case("topics with a viewpoint, left to python", topics("shared"), by="python"),
     Case("topics page without the viewpoint", topics("shared") + "?offset=1"),
@@ -122,16 +114,6 @@ CASES = [
     Case("cde projects owner", API + "3.0/projects"),
     Case("cde projects admin", API + "3.0/projects", who="admin"),
     Case("cde projects none", API + "3.0/projects", who="stranger"),
-    Case("cde project", cde("mine")),
-    Case("cde project admin", cde("shared"), who="admin"),
-    Case("cde project of another", cde("shared"), expect=403),
-    Case("cde project unknown", f"{API}3.0/projects/{UNKNOWN}", expect=404),
-    Case("cde extensions", cde("mine", "/extensions")),
-    Case("cde extensions of another", cde("shared", "/extensions"), expect=403),
-    Case("cde comments", said("shared", GUID.format(1)), who="admin"),
-    Case("cde comments none", said("shared", GUID.format(2)), who="admin"),
-    Case("cde comments unknown topic", said("shared", GUID.format(99)), who="admin", expect=404),
-    Case("cde comments of another", said("shared", GUID.format(1)), expect=403),
 ]
 EMPTY = [Case("no topics", API + "projects/{shared}/topics/", check=lambda body: body == [])]
 LARGE = [API + "projects/{mine}/topics/"]

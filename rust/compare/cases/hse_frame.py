@@ -10,7 +10,8 @@ API = "/api/v1/hse-frame/"
 ID = "7c2e0000-0000-4000-8016-{:012d}"
 UNKNOWN = ID.format(999)
 FRAME, THEIRS, LINKED_FRAME = ID.format(1), ID.format(2), ID.format(3)
-PLAIN, DONE, BARE, LINKED, FOREIGN = (ID.format(i) for i in range(11, 16))
+PLAIN, DONE, BARE, LINKED, FOREIGN, OWN, COMPANY, ARCHIVED = (ID.format(i) for i in range(11, 19))
+MORE = {"own": (ID.format(4), OWN), "company": (ID.format(5), COMPANY), "archived": (ID.format(6), ARCHIVED)}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -19,7 +20,12 @@ async def seed(world: World) -> None:
         moment = START + timedelta(minutes=at, microseconds=at * 7)
         await world.add(table, id=ident, created_at=moment, updated_at=START, **values)
 
-    for ident, project in ((FRAME, "shared"), (THEIRS, "foreign"), (LINKED_FRAME, "own")):
+    for ident, project in (
+        (FRAME, "shared"),
+        (THEIRS, "foreign"),
+        (LINKED_FRAME, "mine"),
+        *((f, p) for p, (f, _) in MORE.items()),
+    ):
         await add(
             "oe_hsef_frame",
             ident,
@@ -79,13 +85,18 @@ async def seed(world: World) -> None:
     )
     await item(DONE, 2, "fire", "met", FRAME, "shared", due_date=date(2026, 6, 1), met_on=date(2026, 5, 30))
     await item(BARE, 3, "fire", "waived", FRAME, "shared", waive_reason="n/a", waived_by=UNKNOWN)
-    await item(LINKED, 4, "fire", "open", LINKED_FRAME, "own")
+    await item(LINKED, 4, "fire", "open", LINKED_FRAME, "mine")
     await item(FOREIGN, 5, "fire", "open", THEIRS, "foreign")
+    for at, (name, (frame, ident)) in enumerate(MORE.items(), 6):
+        await item(ident, at, "fire", "open", frame, name)
+    # The generated cases of the entry route read `{item_id_<project>}`.
+    plain = {"shared": PLAIN, "foreign": FOREIGN, **{name: ident for name, (_, ident) in MORE.items()}}
+    world.objects.update({f"item_id_{name}": ident for name, ident in plain.items()})
     await add(
         "oe_hsef_link",
         ID.format(21),
         1,
-        project_id=world.projects["own"],
+        project_id=world.projects["mine"],
         item_id=LINKED,
         link_kind="safety_incident",
         link_id=UNKNOWN,
@@ -125,18 +136,18 @@ CASES = [
     Case("register of a topic", of("shared", "items?topic=fire&status=met")),
     Case("register on a day", of("shared", "items?today=2026-05-01")),
     Case("register past the end", of("shared", "items?offset=10")),
-    Case("register empty", of("mine", "items"), who="viewer"),
-    Case("register with a link", of("own", "items"), who="admin", by="python"),
+    Case("register empty", of("own", "items?topic=welfare"), who="lead"),
+    Case("register with a link", of("mine", "items"), who="admin", by="python"),
     Case("register stranger", of("shared", "items"), who="stranger", expect=404),
     Case("register field worker", of("shared", "items"), who="field_worker", expect=403),
     Case("entry", of("shared", f"items/{PLAIN}")),
     Case("entry done", of("shared", f"items/{DONE}")),
     Case("entry of another project", of("shared", f"items/{FOREIGN}"), expect=404, by="python"),
-    Case("entry with a link", of("own", f"items/{LINKED}"), who="admin", by="python"),
+    Case("entry with a link", of("mine", f"items/{LINKED}"), who="admin", by="python"),
     Case("roles", of("shared", "roles")),
     Case("roles on a day", of("shared", "roles?today=2027-07-01")),
     Case("roles none", of("mine", "roles")),
     Case("roles stranger", of("shared", "roles"), who="stranger", expect=404),
 ]
 EMPTY = [Case("no entries", API + "projects/{shared}/items", check=lambda body: body["total"] == 0)]
-LARGE = [API + "projects/{mine}/items"]
+LARGE = [API + "projects/{shared}/items"]

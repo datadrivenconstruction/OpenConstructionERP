@@ -1,13 +1,9 @@
-//! BCF: topics with their comments, and the OpenCDE reads of the caller, the projects and comments.
+//! BCF: topics with their comments, and the OpenCDE reads of the caller and their projects.
 //!
 //! Viewpoints pass through camera models, so a topic that has one is answered by Python. So are the
 //! OpenCDE topic reads with their headers and filters, the snapshots and the exports.
 
-use http::StatusCode;
-use oe_core::{
-    Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
-    text::py_strip,
-};
+use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -15,24 +11,13 @@ use serde_json::{Value, json};
 pub fn module() -> Module {
     let permission = Some("bcf.read");
     let anyone = Access::Permission("bcf.read");
-    let by_project = Access::NoProject { permission, reason: "the handler lets only the owner and administrators in" };
     let shared = Access::Project { permission, rule: Rule::Shared };
-    let checked = Access::NoProject { permission, reason: "the handler checks the project of the path" };
     Module::new("bcf")
         .get("topics", "/api/v1/bcf/projects/{project_id}/topics/", shared, State::On, topics)
         .reading(|ctx| page(ctx).map(drop))
-        .get("topic", "/api/v1/bcf/projects/{project_id}/topics/{topic_id}", checked, State::On, topic)
+        .get("topic", "/api/v1/bcf/projects/{project_id}/topics/{topic_id}", shared, State::On, topic)
         .get("current_user", "/api/v1/bcf/3.0/current-user", anyone, State::On, current_user)
         .get("projects", "/api/v1/bcf/3.0/projects", anyone, State::On, owned_projects)
-        .get("project", "/api/v1/bcf/3.0/projects/{project_id}", by_project, State::On, project)
-        .get("extensions", "/api/v1/bcf/3.0/projects/{project_id}/extensions", by_project, State::On, extensions)
-        .get(
-            "comments",
-            "/api/v1/bcf/3.0/projects/{project_id}/topics/{topic_guid}/comments",
-            by_project,
-            State::On,
-            comments,
-        )
 }
 
 #[derive(Serialize)]
@@ -75,134 +60,6 @@ async fn owned_projects(ctx: Ctx, user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await?;
     Reply::json(&rows.iter().map(|(id, name)| answer(id, name, &user.role)).collect::<Vec<_>>())
-}
-
-/// The project of the path, for its owner and for administrators only.
-async fn owned<'a>(ctx: &'a Ctx, user: &Principal) -> Result<(&'a str, String), Stop> {
-    let id = ctx.id("project_id")?;
-    let row: Option<(Option<String>, String)> =
-        sqlx::query_as("SELECT owner_id, coalesce(name, '') FROM oe_projects_project WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&ctx.pool)
-            .await?;
-    let Some((owner, name)) = row else {
-        return Err(Refusal::new(StatusCode::NOT_FOUND, format!("Project {id} not found")).into());
-    };
-    if user.role != "admin" && owner.as_deref() != Some(user.id.as_str()) {
-        return Err(Refusal::new(StatusCode::FORBIDDEN, "Access denied: you do not own this project").into());
-    }
-    Ok((id, name))
-}
-
-async fn project(ctx: Ctx, user: Principal) -> Outcome {
-    let (id, name) = owned(&ctx, &user).await?;
-    Reply::json(&answer(id, &name, &user.role))
-}
-
-async fn extensions(ctx: Ctx, user: Principal) -> Outcome {
-    owned(&ctx, &user).await?;
-    Reply::json(&json!({
-        "topic_type": ["Clash", "Issue", "Comment", "Request for Information", "Remark"],
-        "topic_status": ["Open", "In Progress", "Closed"],
-        "topic_label": [],
-        "snippet_type": [],
-        "priority": ["Minor", "Normal", "Major", "Critical"],
-        "user_id_type": ["mailto"],
-        "stage": ["Design", "Construction", "Handover"],
-        "project_actions": ["update", "createTopic"],
-        "topic_actions": [
-            "update",
-            "updateBimSnippet",
-            "updateRelatedTopics",
-            "updateDocumentReferences",
-            "updateFiles",
-            "createComment",
-            "createViewpoint",
-        ],
-        "comment_actions": ["update"],
-    }))
-}
-
-/// A GUID the way the path is cleaned: lower case, no braces around it.
-fn normalized(guid: &str) -> String {
-    py_strip(guid).to_lowercase().trim_matches(['{', '}']).to_owned()
-}
-
-#[derive(sqlx::FromRow)]
-struct Comment {
-    guid: String,
-    date: Option<String>,
-    author: Option<String>,
-    modified_date: Option<String>,
-    modified_author: Option<String>,
-    comment_text: String,
-    viewpoint_guid: Option<String>,
-    reply: Option<String>,
-    reply_kind: Option<String>,
-}
-
-#[derive(Serialize)]
-struct Answer {
-    guid: String,
-    date: Option<String>,
-    author: Option<String>,
-    modified_date: Option<String>,
-    modified_author: Option<String>,
-    comment: String,
-    topic_guid: String,
-    viewpoint_guid: Option<String>,
-    reply_to_comment_guid: Option<String>,
-    authorization: Value,
-}
-
-async fn comments(ctx: Ctx, user: Principal) -> Outcome {
-    let guid = normalized(ctx.id("topic_guid")?);
-    let (project, _) = owned(&ctx, &user).await?;
-    let topic: Option<(String, String)> =
-        sqlx::query_as("SELECT id, guid FROM oe_bcf_topic WHERE project_id = $1 AND guid = $2")
-            .bind(project)
-            .bind(&guid)
-            .fetch_optional(&ctx.pool)
-            .await?;
-    let Some((topic, topic_guid)) = topic else {
-        return Err(Refusal::new(StatusCode::NOT_FOUND, format!("Topic {guid} not found")).into());
-    };
-    let rows: Vec<Comment> = sqlx::query_as(concat!(
-        "SELECT guid, ",
-        moment!("date"),
-        " AS date, author, ",
-        moment!("modified_date"),
-        " AS modified_date, modified_author, comment_text, viewpoint_guid, ",
-        "metadata ->> 'reply_to_comment_guid' AS reply, ",
-        "json_typeof(metadata -> 'reply_to_comment_guid') AS reply_kind ",
-        "FROM oe_bcf_comment WHERE topic_id = $1 ORDER BY oe_bcf_comment.date NULLS FIRST"
-    ))
-    .bind(topic)
-    .fetch_all(&ctx.pool)
-    .await?;
-    let actions: &[&str] = if matches!(user.role.as_str(), "admin" | "manager" | "editor") { &["update"] } else { &[] };
-    let items = rows
-        .into_iter()
-        .map(|row| {
-            if row.reply_kind.is_some_and(|kind| kind != "string" && kind != "null") {
-                return Err(Stop::Forward("a reply reference that is no text"));
-            }
-            let filled = |value: Option<String>| value.filter(|value| !value.is_empty()).map(|v| normalized(&v));
-            Ok(Answer {
-                guid: normalized(&row.guid),
-                date: row.date,
-                author: row.author,
-                modified_date: row.modified_date,
-                modified_author: row.modified_author,
-                comment: row.comment_text,
-                topic_guid: normalized(&topic_guid),
-                viewpoint_guid: filled(row.viewpoint_guid),
-                reply_to_comment_guid: filled(row.reply),
-                authorization: json!({"comment_actions": actions}),
-            })
-        })
-        .collect::<Result<Vec<_>, Stop>>()?;
-    Reply::json(&json!({"items": items}))
 }
 
 /// Most topics one answer lists, also the number listed when nothing is asked.
@@ -256,8 +113,7 @@ async fn topics(ctx: Ctx, _user: Principal) -> Outcome {
     Reply::json(&rows.into_iter().map(plain).collect::<Result<Vec<_>, _>>()?)
 }
 
-async fn topic(ctx: Ctx, user: Principal) -> Outcome {
-    projects::check(&ctx.pool, ctx.project()?, &user, Rule::Shared).await?;
+async fn topic(ctx: Ctx, _user: Principal) -> Outcome {
     let row: Option<(String, bool)> = sqlx::query_as(sqlx::AssertSqlSafe(format!("{TOPIC} AND t.id = $2")))
         .bind(ctx.project()?)
         .bind(ctx.id("topic_id")?)
