@@ -40,12 +40,12 @@ import {
 } from './api';
 import { OfferScheduleEditor } from './OfferScheduleEditor';
 import { renameDefaultInstalments } from './instalmentNames';
-import { DraftChanges, OfferTaxes, OutdatedDownload, ReloadTexts } from './OfferDraftChanges';
+import { DraftChanges, OfferMarkups, OfferTaxes, OutdatedDownload, ReloadTexts } from './OfferDraftChanges';
 import { EmailAction, EmailDeliveries } from './OfferEmail';
 import { OwnTexts, TextChanges } from './OfferOwnTexts';
 import { useServerField } from './useServerField';
 import { ProposalLifecycle } from './ProposalLifecycle';
-import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DiscardRevision, DraftNotice, IssueConfirm, MarkupPreviewTable, MarkupPresentationField, PlaceholderChips, SendAction } from './offerParts';
+import { AcceptDialog, CustomerAddressForm, CustomerEmpty, DiscardRevision, DraftNotice, IssueConfirm, MarkupPreviewTable, PlaceholderChips, SendAction } from './offerParts';
 
 const SECTIONS: OfferSection[] = ['customer', 'details', 'items', 'schedule', 'texts', 'layout'];
 const STATUS_VARIANT: Record<OfferStatus, 'neutral' | 'blue' | 'success' | 'warning' | 'error'> = {
@@ -371,11 +371,7 @@ export function OfferPage() {
                 defaultValue: '{{count}} items · net {{net}}',
               })}
             </p>
-            <MarkupPresentationField
-              value={offer.markup_presentation}
-              readOnly={readOnly}
-              onChange={(m) => save({ markup_presentation: m })}
-            />
+            <OfferMarkups offer={offer} readOnly={readOnly} onSave={save} />
             {markupQ.data && <MarkupPreviewTable preview={markupQ.data} spread={offer.markup_presentation === 'spread'} />}
             <Link className="mt-3 inline-block text-sm underline" to={`/boq/${boqId}`}>
               {t('offers.edit_in_estimate', { defaultValue: 'Edit in estimate' })}

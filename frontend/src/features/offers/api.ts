@@ -303,6 +303,7 @@ export function useRefreshOffer(id: string) {
 export interface OfferChange {
   taxes?: 'apply';
   tax_components?: SalesTax[];
+  markup_presentation?: Offer['markup_presentation'];
 }
 
 export function previewChange(id: string, change: OfferChange) {
