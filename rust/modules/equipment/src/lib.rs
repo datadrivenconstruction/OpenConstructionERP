@@ -3,6 +3,8 @@
 
 mod inspections;
 mod logs;
+mod rates;
+mod write;
 
 use std::collections::HashSet;
 
@@ -24,7 +26,7 @@ pub fn module() -> Module {
     let fleet = Access::Permission(READ);
     let machine = Access::NoProject { permission: Some(READ), reason: "a machine belongs to no project" };
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    Module::new("equipment")
+    let reads = Module::new("equipment")
         .get("types", "/api/v1/equipment/types/", fleet, State::On, types)
         .get("list", "/api/v1/equipment/equipment/", fleet, State::On, list)
         .get("detail", "/api/v1/equipment/equipment/{equipment_id}", machine, State::On, detail)
@@ -38,7 +40,8 @@ pub fn module() -> Module {
         .get("fuel_logs", "/api/v1/equipment/fuel-logs/", fleet, State::On, logs::fuel)
         .get("fuel_efficiency", "/api/v1/equipment/fuel-logs/efficiency", fleet, State::On, logs::efficiency)
         .get("parts_logs", "/api/v1/equipment/parts-logs/", fleet, State::On, logs::parts)
-        .get("damage_reports", "/api/v1/equipment/damage-reports/", fleet, State::On, logs::damage)
+        .get("damage_reports", "/api/v1/equipment/damage-reports/", fleet, State::On, logs::damage);
+    write::routes(rates::routes(reads))
 }
 
 /// Python writes the offset before the limit in this module.
@@ -66,14 +69,20 @@ struct Kind {
     description: Option<String>,
 }
 
-const KINDS: &str = "\
-    SELECT id, code, name, category, default_service_interval_hours, default_service_interval_km, \
-           default_inspection_interval_days, description \
-      FROM oe_equipment_type ORDER BY code";
+macro_rules! kinds {
+    ($rest:literal) => {
+        concat!(
+            "SELECT id, code, name, category, default_service_interval_hours, default_service_interval_km, ",
+            "default_inspection_interval_days, description FROM oe_equipment_type ",
+            $rest
+        )
+    };
+}
+pub(crate) use kinds;
 
 /// The whole list, without pages; the limit states its length.
 async fn types(ctx: Ctx, _: Principal) -> Outcome {
-    let items: Vec<Kind> = sqlx::query_as(KINDS).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let items: Vec<Kind> = sqlx::query_as(kinds!("ORDER BY code")).fetch_all(&ctx.pool).await.map_err(failed)?;
     let total = i64::try_from(items.len()).unwrap_or(i64::MAX);
     Reply::json(&Page { items, total, offset: 0, limit: total })
 }
@@ -334,14 +343,22 @@ struct Rental {
     updated_at: String,
 }
 
-const RENTALS: &str = concat!(
-    "SELECT r.id, r.equipment_id, r.project_id, r.start_date, r.end_date, r.internal_rate_per_day, ",
-    "r.internal_rate_per_hour, r.currency, r.status, r.billing_calculated_at, r.metadata::text AS metadata, ",
-    moment!("r.created_at"),
-    " AS created_at, ",
-    moment!("r.updated_at"),
-    " AS updated_at FROM oe_equipment_rental r WHERE r.project_id = ",
-);
+macro_rules! rentals {
+    () => {
+        concat!(
+            "SELECT r.id, r.equipment_id, r.project_id, r.start_date, r.end_date, r.internal_rate_per_day, ",
+            "r.internal_rate_per_hour, r.currency, r.status, r.billing_calculated_at, r.metadata::text AS metadata, ",
+            moment!("r.created_at"),
+            " AS created_at, ",
+            moment!("r.updated_at"),
+            " AS updated_at FROM oe_equipment_rental r WHERE "
+        )
+    };
+}
+use rentals;
+
+const RENTAL: &str = concat!(rentals!(), "r.id = $1");
+const RENTALS: &str = concat!(rentals!(), "r.project_id = ");
 
 struct RentalFilter<'a> {
     machine: Option<&'a str>,
