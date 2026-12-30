@@ -104,14 +104,14 @@ pub(crate) async fn invoice(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Rate {
-    haulier_name: String,
-    material_code: String,
-    rate_basis: String,
-    rate: Money,
-    currency: String,
-    po_id: Option<Id>,
-    id: Id,
+pub(crate) struct Rate {
+    pub(crate) haulier_name: String,
+    pub(crate) material_code: String,
+    pub(crate) rate_basis: String,
+    pub(crate) rate: Money,
+    pub(crate) currency: String,
+    pub(crate) po_id: Option<Id>,
+    pub(crate) id: Id,
 }
 
 pub(crate) async fn rates(ctx: Ctx, _: Principal) -> Outcome {
@@ -136,15 +136,15 @@ pub(crate) async fn rates(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Material {
-    code: String,
-    name: String,
-    unit: String,
-    haul_type: String,
-    density_t_m3: Option<Money>,
-    waste_code: String,
-    id: Option<Id>,
-    builtin: bool,
+pub(crate) struct Material {
+    pub(crate) code: String,
+    pub(crate) name: String,
+    pub(crate) unit: String,
+    pub(crate) haul_type: String,
+    pub(crate) density_t_m3: Option<Money>,
+    pub(crate) waste_code: String,
+    pub(crate) id: Option<Id>,
+    pub(crate) builtin: bool,
 }
 
 /// Code, name, unit, haul type, density as digits and decimals.
@@ -205,12 +205,12 @@ pub(crate) async fn materials(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 #[derive(Serialize)]
-struct Catalogue {
+pub(crate) struct Catalogue {
     key: &'static str,
     label: &'static str,
 }
 
-const GENERIC: Catalogue = Catalogue { key: "generic", label: "Generic" };
+pub(crate) const GENERIC: Catalogue = Catalogue { key: "generic", label: "Generic" };
 
 #[derive(Serialize)]
 struct Waste {
@@ -244,27 +244,27 @@ pub(crate) async fn catalogues(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 #[derive(sqlx::FromRow)]
-struct Kept {
-    mandatory_fields: Stored<Option<Vec<String>>>,
-    max_gross_t: Option<Money>,
-    capacity_tolerance_pct: i32,
-    price_tolerance_pct: i32,
-    haul_variance_pct: Option<i32>,
-    waste_catalogue: String,
-    currency: String,
+pub(crate) struct Kept {
+    pub(crate) mandatory_fields: Stored<Option<Vec<String>>>,
+    pub(crate) max_gross_t: Option<Money>,
+    pub(crate) capacity_tolerance_pct: i32,
+    pub(crate) price_tolerance_pct: i32,
+    pub(crate) haul_variance_pct: Option<i32>,
+    pub(crate) waste_catalogue: String,
+    pub(crate) currency: String,
 }
 
 #[derive(Serialize)]
-struct Settings {
-    mandatory_fields: Vec<String>,
-    max_gross_t: Option<Money>,
-    capacity_tolerance_pct: i32,
-    price_tolerance_pct: i32,
-    haul_variance_pct: i32,
-    waste_catalogue: String,
-    currency: String,
-    candidates: [&'static str; 15],
-    waste_catalogues: [Catalogue; 1],
+pub(crate) struct Settings {
+    pub(crate) mandatory_fields: Vec<String>,
+    pub(crate) max_gross_t: Option<Money>,
+    pub(crate) capacity_tolerance_pct: i32,
+    pub(crate) price_tolerance_pct: i32,
+    pub(crate) haul_variance_pct: i32,
+    pub(crate) waste_catalogue: String,
+    pub(crate) currency: String,
+    pub(crate) candidates: [&'static str; 15],
+    pub(crate) waste_catalogues: [Catalogue; 1],
 }
 
 pub(crate) async fn settings(ctx: Ctx, _: Principal) -> Outcome {

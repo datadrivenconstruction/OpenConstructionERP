@@ -1,4 +1,6 @@
-//! Site logistics: deleting an area of the site plan.
+//! Site logistics: deleting an area of the site plan, and the writes of gates and laydown zones.
+
+mod write;
 
 use std::sync::LazyLock;
 
@@ -13,7 +15,33 @@ const NAME: &str = "site_logistics";
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new(NAME).write(
+    let of_row = Access::NoProject {
+        permission: Some("site_logistics.write"),
+        reason: "the handler checks the project of the row",
+    };
+    let new = Access::ProjectInBody { permission: Some("site_logistics.write"), rule: Rule::Shared };
+    let gate = "/api/v1/site-logistics/gates/{gate_id}";
+    let module = Module::new(NAME)
+        .write_body("create_gate", Method::POST, "/api/v1/site-logistics/gates/", new, State::On, write::create_gate)
+        .write_body("update_gate", Method::PATCH, gate, of_row, State::On, write::update_gate)
+        .write("delete_gate", Method::DELETE, gate, of_row, State::On, write::delete_gate)
+        .write_body(
+            "create_zone",
+            Method::POST,
+            "/api/v1/site-logistics/laydown-zones/",
+            new,
+            State::On,
+            write::create_zone,
+        )
+        .write(
+            "delete_zone",
+            Method::DELETE,
+            "/api/v1/site-logistics/laydown-zones/{zone_id}",
+            of_row,
+            State::On,
+            write::delete_zone,
+        );
+    module.write(
         "delete_area",
         Method::DELETE,
         "/api/v1/site-logistics/projects/{project_id}/areas/{area_id}",

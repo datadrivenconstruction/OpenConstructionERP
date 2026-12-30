@@ -3,7 +3,7 @@
 use std::sync::LazyLock;
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Rule, Stop, moment, projects,
+    Ctx, Outcome, Principal, Reply, Rule, Stop, projects,
     stored::{Id, Record, Stored, failed},
     text::py_strip,
 };
@@ -15,45 +15,47 @@ static BUILT_IN: LazyLock<Vec<Value>> =
     LazyLock::new(|| serde_json::from_str(include_str!("builtin.json")).expect("builtin.json is a list"));
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Template {
-    id: Id,
-    project_id: Id,
-    name: String,
-    description: Option<String>,
-    report_type: String,
-    fields: Stored<Vec<Record>>,
-    is_active: bool,
+pub(crate) struct Template {
+    pub(crate) id: Id,
+    pub(crate) project_id: Id,
+    pub(crate) name: String,
+    pub(crate) description: Option<String>,
+    pub(crate) report_type: String,
+    pub(crate) fields: Stored<Vec<Record>>,
+    pub(crate) is_active: bool,
     #[sqlx(skip)]
-    is_builtin: bool,
-    created_by: Option<String>,
-    metadata: Stored<Record>,
+    pub(crate) is_builtin: bool,
+    pub(crate) created_by: Option<String>,
+    pub(crate) metadata: Stored<Record>,
     #[sqlx(rename = "created")]
-    created_at: String,
-    updated_at: String,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
 }
 
-macro_rules! rows {
+macro_rules! templates {
     ($rest:literal) => {
         concat!(
             "SELECT id, project_id, name, description, report_type, ",
             "COALESCE(NULLIF(fields::text, 'null'), '[]') AS fields, is_active, created_by, ",
             "metadata::text AS metadata, ",
-            moment!("created_at"),
+            oe_core::moment!("created_at"),
             " AS created, ",
-            moment!("updated_at"),
+            oe_core::moment!("updated_at"),
             " AS updated_at FROM oe_fieldreports_template WHERE ",
             $rest
         )
     };
 }
 
-const OWN: &str = rows!("project_id = $1 ORDER BY created_at DESC");
-const ONE: &str = rows!("id = $1 AND project_id = $2");
+const OWN: &str = templates!("project_id = $1 ORDER BY created_at DESC");
+const ONE: &str = templates!("id = $1 AND project_id = $2");
+
+pub(crate) use templates;
 
 const TYPES: [&str; 6] = ["text", "textarea", "number", "select", "date", "checkbox"];
 
 /// A field with its defaults filled in, or nothing if Python would refuse or change it.
-fn field(stored: &Record) -> Option<Value> {
+pub(crate) fn field(stored: &Record) -> Option<Value> {
     let trimmed = |text: &str| text.trim() == text && py_strip(text) == text;
     let text = |name: &str, default: Option<&'static str>, longest: usize| {
         let text = match stored.get(name) {
@@ -86,7 +88,7 @@ fn field(stored: &Record) -> Option<Value> {
     }))
 }
 
-fn finished(mut template: Template) -> Result<Template, Stop> {
+pub(crate) fn finished(mut template: Template) -> Result<Template, Stop> {
     for stored in &mut template.fields.0 {
         let Some(Value::Object(full)) = field(stored) else {
             return Err(Stop::Forward("a stored template field of another shape"));

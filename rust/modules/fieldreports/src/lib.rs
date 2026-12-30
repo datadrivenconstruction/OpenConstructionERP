@@ -3,8 +3,9 @@
 mod logs;
 mod summary;
 mod templates;
+mod write;
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
     stored::{Fraction, Id, Record, Stored, failed},
@@ -13,12 +14,21 @@ use serde::Serialize;
 use sqlx::PgPool;
 use time::{Date, Month};
 
+const TEMPLATE: &str = "/api/v1/fieldreports/templates/{template_id}";
+const REPORT: &str = "/api/v1/fieldreports/reports/{report_id}";
+
 #[must_use]
 pub fn module() -> Module {
     let permission = Some("fieldreports.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the report belongs to" };
     let template = Access::NoProject { permission, reason: "the handler checks the project the query names" };
+    let writing = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the row",
+    };
+    let new_template = Access::ProjectInBody { permission: Some("fieldreports.create"), rule: Rule::Shared };
+    let (change, delete) = (writing("fieldreports.update"), writing("fieldreports.delete"));
     Module::new("fieldreports")
         .get("summary", "/api/v1/fieldreports/reports/summary/", of_project, State::On, summary::answer)
         .get("calendar", "/api/v1/fieldreports/reports/calendar/", of_project, State::On, calendar)
@@ -28,6 +38,33 @@ pub fn module() -> Module {
         .get("equipment", "/api/v1/fieldreports/reports/{report_id}/equipment/", by_id, State::On, logs::equipment)
         .get("templates", "/api/v1/fieldreports/templates/", of_project, State::On, templates::list)
         .get("template", "/api/v1/fieldreports/templates/{template_id}", template, State::On, templates::detail)
+        .write_body(
+            "create_template",
+            Method::POST,
+            "/api/v1/fieldreports/templates/",
+            new_template,
+            State::On,
+            write::create_template,
+        )
+        .write_body("update_template", Method::PATCH, TEMPLATE, change, State::On, write::update_template)
+        .write("delete_template", Method::DELETE, TEMPLATE, delete, State::On, write::delete_template)
+        .write("delete_report", Method::DELETE, REPORT, delete, State::On, write::delete_report)
+        .write(
+            "delete_workforce_log",
+            Method::DELETE,
+            "/api/v1/fieldreports/workforce/{entry_id}",
+            delete,
+            State::On,
+            write::delete_workforce,
+        )
+        .write(
+            "delete_equipment_log",
+            Method::DELETE,
+            "/api/v1/fieldreports/equipment/{entry_id}",
+            delete,
+            State::On,
+            write::delete_equipment,
+        )
 }
 
 #[derive(Serialize, sqlx::FromRow)]

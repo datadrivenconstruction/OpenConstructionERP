@@ -31,6 +31,16 @@ BASE = {
     ROOT + "/tickets/{ticket_id}": f"{ROOT}/tickets/{FULL}",
     ROOT + "/invoices/{invoice_id}": f"{ROOT}/invoices/{INVOICE}",
 }
+RATES = ROOT + "/projects/{project_id}/rates"
+MATERIALS = ROOT + "/projects/{project_id}/materials"
+SETTINGS = ROOT + "/projects/{project_id}/settings"
+RATE = RATES + "/{rate_id}"
+BASE |= {"DELETE " + RATE: ROOT + "/projects/{shared}/rates/{rate_id_shared}"}
+BODY = {
+    "POST " + RATES: {"haulier_name": "New", "rate": "7.5"},
+    "POST " + MATERIALS: {"code": "new_material"},
+    "PUT " + SETTINGS: {"capacity_tolerance_pct": 5, "currency": "CHF"},
+}
 QUERY = {SCAN: "?code=TRUCK:HD-AB%20123", EXPECTED: "?day=2026-03-04"}
 
 _MANY = """
@@ -204,7 +214,14 @@ async def seed(world: World) -> None:
             **bare,
         )
     rate = {"project_id": world.projects["shared"], "material_code": "gravel", "rate_basis": "t", "currency": "EUR"}
-    await world.add("oe_haul_tickets_rate", haulier_name="Zed", rate=Decimal("0"), **rate)
+    world.objects["rate_id_shared"] = await world.add(
+        "oe_haul_tickets_rate", haulier_name="Zed", rate=Decimal("0"), **rate
+    )
+    for name in ("own", "company", "foreign", "archived"):
+        of = rate | {"project_id": world.projects[name]}
+        world.objects[f"rate_id_{name}"] = await world.add(
+            "oe_haul_tickets_rate", haulier_name="Hauler", rate=Decimal("2.5"), **of
+        )
     await world.add("oe_haul_tickets_rate", haulier_name="abc", rate=Decimal("7.1250"), po_id=UNKNOWN, **rate)
     await world.add("oe_haul_tickets_rate", haulier_name="", rate=Decimal("1234567.0001"), **rate)
     material = {"project_id": world.projects["shared"], "unit": "t", "haul_type": "aggregates", "waste_code": ""}
@@ -307,3 +324,135 @@ def _cases() -> list[Case]:
 
 CASES = _cases()
 EMPTY = [Case("no tickets", f"{ROOT}/projects/{{shared}}/tickets", check=lambda body: body["total"] == 0)]
+
+
+GERMAN = {"Accept-Language": "de"}
+OF_SHARED = ROOT + "/projects/{shared}/"
+RATE_TABLE, MATERIAL_TABLE = "oe_haul_tickets_rate", "oe_haul_tickets_material"
+SET_TABLE = "oe_haul_tickets_settings"
+KEPT = {
+    "mandatory_fields": ["plate", "cost_code", "photos", "time_in", "rate"],
+    "max_gross_t": "38",
+    "capacity_tolerance_pct": 0,
+    "price_tolerance_pct": 2,
+    "waste_catalogue": "generic",
+    "currency": "EUR",
+}
+
+
+def add(kind: str, table: str, name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    plain = expect == 201 and "again" not in how and "together" not in how
+    how.setdefault("leaves", {f"INSERT {table}": 1} if plain else {})
+    return Case(f"{kind}: {name}", OF_SHARED + kind, method="POST", expect=expect, body=body, **how)
+
+
+def rate(name: str, expect: int = 201, how: dict[str, Any] | None = None, **values: Any) -> Case:
+    return add("rates", RATE_TABLE, name, {"haulier_name": "New", "rate": 1, **values}, expect, **(how or {}))
+
+
+def material(what: str, expect: int = 201, how: dict[str, Any] | None = None, **values: Any) -> Case:
+    return add("materials", MATERIAL_TABLE, what, {"code": "new_material", **values}, expect, **(how or {}))
+
+
+def settings(name: str, body: Any, expect: int = 200, of: str = "shared", **how: Any) -> Case:
+    path = f"{ROOT}/projects/{{{of}}}/settings"
+    how.setdefault("leaves", {f"UPDATE {SET_TABLE}": 1} if expect == 200 else {})
+    return Case(f"settings: {name}", path, method="PUT", expect=expect, body=body, **how)
+
+
+def drop(name: str, rate_id: str = "{rate_id_shared}", expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {RATE_TABLE}": 1} if expect == 204 else {})
+    return Case(f"delete rate: {name}", OF_SHARED + "rates/" + rate_id, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    rate(
+        "every field",
+        haulier_name=" M\u00fcller ",
+        material_code="gravel",
+        rate_basis="hour",
+        rate="12.50",
+        currency="EUR",
+        po_id=UNKNOWN,
+        how={"check": lambda body: body["rate"] == "12.50" and body["haulier_name"] == " M\u00fcller "},
+    ),
+    rate("defaults", how={"check": lambda body: (body["rate_basis"], body["po_id"]) == ("t", None)}),
+    rate("no amount", rate=0),
+    rate("more digits than the column", rate="7.123456", how={"check": lambda body: body["rate"] == "7.1235"}),
+    rate("a fraction", rate=0.1, currency=""),
+    rate("a null order", po_id=None),
+    *(
+        rate(f"refused: {name}", 422, {"by": "python"}, **values)
+        for name, values in {
+            "no haulier": {"haulier_name": None},
+            "no rate": {"rate": None},
+            "a negative rate": {"rate": "-1"},
+            "a rate too large": {"rate": "100000000000000"},
+            "a basis that is none": {"rate_basis": "kg"},
+            "a long currency": {"currency": "x" * 11},
+        }.items()
+    ),
+    rate("by a viewer", 403, {"who": "viewer"}),
+    rate("sent twice", how={"again": 201, "leaves": {f"INSERT {RATE_TABLE}": 2}}),
+    rate("sent four times at once", how={"together": 4, "leaves": {f"INSERT {RATE_TABLE}": 4}}),
+    material(
+        "every field",
+        name="Kies 0/32",
+        unit="m3",
+        haul_type="aggregates",
+        density_t_m3="1.8",
+        waste_code="17 05 04",
+        how={"check": lambda body: body["density_t_m3"] == "1.8" and body["builtin"] is False},
+    ),
+    material("defaults", how={"check": lambda body: (body["unit"], body["haul_type"]) == ("t", "other")}),
+    material("no density", density_t_m3=None),
+    material("more digits than the column", density_t_m3=1.23456),
+    material("a code that is there", code="gravel"),
+    *(
+        material(f"refused: {name}", 422, {"by": "python"}, **values)
+        for name, values in {
+            "no code": {"code": ""},
+            "a long code": {"code": "x" * 61},
+            "no density at all": {"density_t_m3": 0},
+            "a unit that is none": {"unit": "kg"},
+            "a type that is none": {"haul_type": "steel"},
+        }.items()
+    ),
+    material("by a viewer", 403, {"who": "viewer"}),
+    material("sent twice", how={"again": 201, "leaves": {f"INSERT {MATERIAL_TABLE}": 2}}),
+    drop("a rate"),
+    drop("an unknown rate", "{nowhere}", 404),
+    drop("an unknown rate, German", "{nowhere}", 404, headers=GERMAN),
+    drop("a rate of another project", "{rate_id_own}", 404),
+    drop("by a viewer", expect=403, who="viewer"),
+    drop("deleted twice", again=404),
+    drop("deleted four times at once", expect=0, together=4, statuses=(204, 404), leaves={f"DELETE {RATE_TABLE}": 1}),
+    settings("what was there, with the variance spelled out", KEPT, who="manager"),
+    settings("the same amount with other digits", {**KEPT, "max_gross_t": "38.000"}, who="manager"),
+    settings("all left to the defaults", {}, who="manager", check=lambda body: body["mandatory_fields"] == []),
+    settings("another limit", {**KEPT, "max_gross_t": 40.5}, who="manager"),
+    settings("no limit", {**KEPT, "max_gross_t": None}, who="manager"),
+    settings(
+        "the first time",
+        {"mandatory_fields": ["plate"], "max_gross_t": "26.5", "haul_variance_pct": 0},
+        of="own",
+        who="lead",
+        leaves={f"INSERT {SET_TABLE}": 1},
+    ),
+    settings("the first time, nothing sent", {}, of="own", who="lead", leaves={f"INSERT {SET_TABLE}": 1}),
+    settings("unknown fields", {"mandatory_fields": ["plate", "x", "y"]}, 422, who="manager"),
+    settings("unknown fields, German", {"mandatory_fields": ["x"]}, 422, who="manager", headers=GERMAN),
+    *(
+        settings(f"refused: {name}", body, 422, who="manager", by="python")
+        for name, body in {
+            "a negative limit": {"max_gross_t": -1},
+            "a large tolerance": {"price_tolerance_pct": 51},
+            "no list": {"mandatory_fields": None},
+            "a number for a name": {"mandatory_fields": [1]},
+        }.items()
+    ),
+    settings("by an editor", KEPT, 403),
+    settings("a foreign project", KEPT, 404, of="foreign", who="stranger"),
+    settings("saved twice", {"currency": "CHF"}, who="manager", again=200),
+    settings("saved four times at once", {"currency": "CHF"}, who="manager", together=4),
+]
