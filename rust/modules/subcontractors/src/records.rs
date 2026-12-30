@@ -1,7 +1,7 @@
 //! The rows the hand written routes answer with, each with the columns it reads.
 
 use oe_core::{
-    Money, moment,
+    Money,
     stored::{Id, Record, Stored},
 };
 use serde::Serialize;
@@ -30,14 +30,15 @@ macro_rules! day {
         concat!("to_char(", $column, ", 'YYYY-MM-DD')")
     };
 }
+pub(crate) use day;
 
 row!(Certificate, certificate:
     id: Id = "t.id",
     subcontractor_id: Id = "t.subcontractor_id",
     cert_type: String = "t.cert_type",
     issued_by: Option<String> = "t.issued_by",
-    issue_date: Option<String> = day!("t.issue_date"),
-    valid_until: Option<String> = day!("t.valid_until"),
+    issue_date: Option<String> = crate::records::day!("t.issue_date"),
+    valid_until: Option<String> = crate::records::day!("t.valid_until"),
     document_url: Option<String> = "t.document_url",
     status: String = "t.status",
     revoked: bool = "t.revoked",
@@ -47,8 +48,8 @@ row!(Certificate, certificate:
     coverage_amount: Option<Money> = "t.coverage_amount",
     coverage_currency: Option<String> = "t.coverage_currency",
     metadata: Stored<Record> = "COALESCE(NULLIF(t.metadata::text, 'null'), '{}')",
-    created_at: String = moment!("t.created_at"),
-    updated_at: String = moment!("t.updated_at"),
+    created_at: String = oe_core::moment!("t.created_at"),
+    updated_at: String = oe_core::moment!("t.updated_at"),
     #[sqlx(skip)]
     review_status: String = "''",
     #[sqlx(skip)]
@@ -67,8 +68,8 @@ row!(Rating, rating:
     cost_score: Money = "t.cost_score",
     overall_score: Money = "t.overall_score",
     basis: Stored<Record> = "COALESCE(NULLIF(t.basis::text, 'null'), '{}')",
-    created_at: String = moment!("t.created_at"),
-    updated_at: String = moment!("t.updated_at"),
+    created_at: String = oe_core::moment!("t.created_at"),
+    updated_at: String = oe_core::moment!("t.updated_at"),
 );
 
 /// The last two are not answered: they decide `hakedis_available`.
@@ -111,36 +112,36 @@ row!(WorkPackage, work_package:
     completion_percent: Money = "t.completion_percent",
     status: String = "t.status",
     contract_line_id: Option<Id> = "t.contract_line_id",
-    created_at: String = moment!("t.created_at"),
-    updated_at: String = moment!("t.updated_at"),
+    created_at: String = oe_core::moment!("t.created_at"),
+    updated_at: String = oe_core::moment!("t.updated_at"),
 );
 
 row!(PaymentApplication, payment_application:
     id: Id = "t.id",
     agreement_id: Id = "t.agreement_id",
     application_number: String = "t.application_number",
-    period_start: Option<String> = day!("t.period_start"),
-    period_end: Option<String> = day!("t.period_end"),
+    period_start: Option<String> = crate::records::day!("t.period_start"),
+    period_end: Option<String> = crate::records::day!("t.period_end"),
     gross_amount: Money = "t.gross_amount",
     retention_amount: Money = "t.retention_amount",
     net_amount: Money = "t.net_amount",
     currency: String = "t.currency",
     status: String = "t.status",
-    submitted_at: Option<String> = moment!("t.submitted_at"),
-    foreman_approved_at: Option<String> = moment!("t.foreman_approved_at"),
+    submitted_at: Option<String> = oe_core::moment!("t.submitted_at"),
+    foreman_approved_at: Option<String> = oe_core::moment!("t.foreman_approved_at"),
     foreman_approved_by: Option<String> = "t.foreman_approved_by",
-    finance_approved_at: Option<String> = moment!("t.finance_approved_at"),
+    finance_approved_at: Option<String> = oe_core::moment!("t.finance_approved_at"),
     finance_approved_by: Option<String> = "t.finance_approved_by",
     approved_gross_amount: Option<Money> = "t.approved_gross_amount",
     approved_retention_amount: Option<Money> = "t.approved_retention_amount",
     approved_net_amount: Option<Money> = "t.approved_net_amount",
-    paid_at: Option<String> = moment!("t.paid_at"),
+    paid_at: Option<String> = oe_core::moment!("t.paid_at"),
     rejection_reason: Option<String> = "t.rejection_reason",
     progress_claim_id: Option<Id> = "t.progress_claim_id",
     created_by: Option<String> = "t.created_by",
     metadata: Stored<Record> = "COALESCE(NULLIF(t.metadata::text, 'null'), '{}')",
-    created_at: String = moment!("t.created_at"),
-    updated_at: String = moment!("t.updated_at"),
+    created_at: String = oe_core::moment!("t.created_at"),
+    updated_at: String = oe_core::moment!("t.updated_at"),
 );
 
 row!(Line, line:
@@ -164,11 +165,11 @@ row!(Retention, retention:
     payment_application_id: Option<Id> = "t.payment_application_id",
     accrued_amount: Money = "t.accrued_amount",
     released_amount: Money = "t.released_amount",
-    released_at: Option<String> = moment!("t.released_at"),
+    released_at: Option<String> = oe_core::moment!("t.released_at"),
     release_reason: Option<String> = "t.release_reason",
     notes: Option<String> = "t.notes",
-    created_at: String = moment!("t.created_at"),
-    updated_at: String = moment!("t.updated_at"),
+    created_at: String = oe_core::moment!("t.created_at"),
+    updated_at: String = oe_core::moment!("t.updated_at"),
     #[sqlx(skip)]
     warnings: Vec<String> = "''",
 );
@@ -182,15 +183,15 @@ row!(LienWaiver, lien_waiver:
     document_url: String = "t.document_url",
     mime_type: Option<String> = "t.mime_type",
     file_size: Option<i32> = "t.file_size",
-    signed_date: Option<String> = day!("t.signed_date"),
-    through_date: Option<String> = day!("t.through_date"),
+    signed_date: Option<String> = crate::records::day!("t.signed_date"),
+    through_date: Option<String> = crate::records::day!("t.through_date"),
     amount: Money = "t.amount",
     currency: String = "t.currency",
     notes: Option<String> = "t.notes",
     uploaded_by: Option<String> = "t.uploaded_by",
     metadata: Stored<Record> = "COALESCE(NULLIF(t.metadata::text, 'null'), '{}')",
-    created_at: String = moment!("t.created_at"),
-    updated_at: String = moment!("t.updated_at"),
+    created_at: String = oe_core::moment!("t.created_at"),
+    updated_at: String = oe_core::moment!("t.updated_at"),
 );
 
 row!(Document, document:
@@ -201,11 +202,11 @@ row!(Document, document:
     filename: String = "t.filename",
     mime_type: Option<String> = "t.mime_type",
     file_size: Option<i32> = "t.file_size",
-    signed_date: Option<String> = day!("t.signed_date"),
-    valid_until: Option<String> = day!("t.valid_until"),
+    signed_date: Option<String> = crate::records::day!("t.signed_date"),
+    valid_until: Option<String> = crate::records::day!("t.valid_until"),
     notes: Option<String> = "t.notes",
     uploaded_by: Option<String> = "t.uploaded_by",
-    created_at: String = moment!("t.created_at"),
+    created_at: String = oe_core::moment!("t.created_at"),
 );
 
 row!(Change, change:
@@ -221,8 +222,8 @@ row!(Change, change:
     back_to_back: bool = "t.back_to_back",
     owner_change_type: Option<String> = "t.owner_change_type",
     owner_change_id: Option<Id> = "t.owner_change_id",
-    submitted_at: Option<String> = moment!("t.submitted_at"),
-    decided_at: Option<String> = moment!("t.decided_at"),
+    submitted_at: Option<String> = oe_core::moment!("t.submitted_at"),
+    decided_at: Option<String> = oe_core::moment!("t.decided_at"),
     decided_by: Option<String> = "t.decided_by",
     decision_note: String = "t.decision_note",
     applied_amount: Option<Money> = "t.applied_amount",
@@ -230,8 +231,8 @@ row!(Change, change:
     markup_pct: Money = "t.markup_pct",
     time_impact_days: i32 = "t.time_impact_days",
     owner_time_days: Option<i32> = "t.owner_time_days",
-    created_at: String = moment!("t.created_at"),
-    updated_at: String = moment!("t.updated_at"),
+    created_at: String = oe_core::moment!("t.created_at"),
+    updated_at: String = oe_core::moment!("t.updated_at"),
 );
 
 #[derive(Debug, Serialize)]

@@ -5,7 +5,7 @@
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
-    stored::{Id, Record, Stored, failed},
+    stored::{Fraction, Id, Record, Stored, failed},
     text::is_id,
 };
 use serde::Serialize;
@@ -33,6 +33,20 @@ pub fn module() -> Module {
             Access::NoProject { permission: None, reason: asked },
             State::On,
             bim_coverage_summary,
+        )
+        .get(
+            "list_federations",
+            "/api/v1/bim-hub/federations/",
+            Access::NoProject { permission, reason: asked },
+            State::On,
+            list_federations,
+        )
+        .get(
+            "get_federation",
+            "/api/v1/bim-hub/federations/{federation_id}",
+            Access::NoProject { permission, reason: "the handler checks the project of the federation" },
+            State::On,
+            get_federation,
         )
 }
 
@@ -355,4 +369,103 @@ async fn bim_coverage_summary(ctx: Ctx, user: Principal) -> Outcome {
         percent_with_tasks: share(found.tasked, total)?,
         percent_with_activities: share(found.planned, total)?,
     })
+}
+
+#[derive(Serialize, FromRow)]
+struct Federation {
+    id: Id,
+    project_id: Id,
+    name: String,
+    description: Option<String>,
+    origin_offset: Stored<Record>,
+    shared_units: String,
+    member_count: i64,
+    version_number: i32,
+    created_at: String,
+    updated_at: String,
+}
+
+macro_rules! federations {
+    ($tail:literal) => {
+        concat!(
+            "SELECT t.id, t.project_id, t.name, t.description, ",
+            "COALESCE(NULLIF(t.origin_offset::text, 'null'), '{}') AS origin_offset, t.shared_units, ",
+            "(SELECT count(*) FROM oe_bim_federation_model m WHERE m.federation_id = t.id) AS member_count, ",
+            "t.version_number, ",
+            moment!("t.created_at"),
+            " AS created_at, ",
+            moment!("t.updated_at"),
+            " AS updated_at FROM oe_bim_federation t ",
+            $tail
+        )
+    };
+}
+
+#[derive(Serialize, FromRow)]
+struct Member {
+    id: Id,
+    federation_id: Id,
+    bim_model_id: Id,
+    discipline: String,
+    color_hint: Option<String>,
+    visible: bool,
+    z_order: i32,
+    opacity: Fraction,
+    pin_mode: String,
+    cde_container_id: Option<Id>,
+    cde_revision_id: Option<Id>,
+    cde_revision_code: Option<String>,
+    update_notice: Option<Stored<Option<Record>>>,
+    created_at: String,
+    updated_at: String,
+}
+
+async fn list_federations(ctx: Ctx, user: Principal) -> Outcome {
+    let project = ask::required(ask::id(&ctx, "project_id")?)?;
+    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(100);
+    may_open(&ctx, &user, project).await?;
+    let items: Vec<Federation> =
+        sqlx::query_as(federations!("WHERE t.project_id = $1 ORDER BY t.created_at DESC, t.id LIMIT $2 OFFSET $3"))
+            .bind(project)
+            .bind(limit)
+            .bind(offset)
+            .fetch_all(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    let total: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_bim_federation WHERE project_id = $1")
+        .bind(project)
+        .fetch_one(&ctx.pool)
+        .await?;
+    Reply::json(&Listed { items, total })
+}
+
+#[derive(Serialize)]
+struct FullFederation {
+    #[serde(flatten)]
+    federation: Federation,
+    members: Vec<Member>,
+}
+
+async fn get_federation(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("federation_id")?;
+    let federation: Option<Federation> =
+        sqlx::query_as(federations!("WHERE t.id = $1")).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let federation = federation.ok_or(Stop::Forward("no such federation"))?;
+    may_open(&ctx, &user, &federation.project_id.0).await?;
+    let members: Vec<Member> = sqlx::query_as(concat!(
+        "SELECT t.id, t.federation_id, t.bim_model_id, t.discipline, t.color_hint, t.visible, t.z_order, t.opacity, ",
+        "t.pin_mode, t.cde_container_id, t.cde_revision_id, t.cde_revision_code, ",
+        "t.update_notice::text AS update_notice, ",
+        moment!("t.created_at"),
+        " AS created_at, ",
+        moment!("t.updated_at"),
+        " AS updated_at FROM oe_bim_federation_model t WHERE t.federation_id = $1 ",
+        "ORDER BY t.z_order, t.created_at, t.id"
+    ))
+    .bind(id)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    Reply::json(&FullFederation { federation, members })
 }
