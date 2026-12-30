@@ -4,7 +4,7 @@
 //! belongs to no tenant.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
     stored::{Fraction, Id, Record, Stored},
 };
 use serde::Serialize;
@@ -16,6 +16,7 @@ const READ: &str = "norms_registry.read";
 #[must_use]
 pub fn module() -> Module {
     let all = Access::Permission(READ);
+    let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let one = Access::NoProject { permission: Some(READ), reason: "norms belong to no project" };
     Module::new("norms_registry")
         .get("stats", "/api/v1/norms-registry/stats", all, State::On, stats)
@@ -28,6 +29,18 @@ pub fn module() -> Module {
         .get("list_drafts", "/api/v1/norms-registry/drafts", all, State::On, list_drafts)
         .reading(|ctx| Drafts::read(ctx).map(drop))
         .get("get_draft", "/api/v1/norms-registry/drafts/{draft_id}", one, State::On, get_draft)
+        .get("search", "/api/v1/norms-registry/search", all, State::On, find::search)
+        .reading(|ctx| find::Search::read(ctx).map(drop))
+        .get("list_links", "/api/v1/norms-registry/links", all, State::On, find::list_links)
+        .reading(|ctx| find::Links::read(ctx).map(drop))
+        .get("list_presets", "/api/v1/norms-registry/presets", all, State::On, find::list_presets)
+        .get(
+            "get_applicability",
+            "/api/v1/norms-registry/projects/{project_id}/applicability",
+            of_project,
+            State::On,
+            find::applicability,
+        )
 }
 
 #[derive(Debug, Serialize, FromRow)]
@@ -202,6 +215,23 @@ async fn clause_tree(ctx: Ctx, _user: Principal) -> Outcome {
     Reply::json(&rows)
 }
 
+macro_rules! found {
+    () => {
+        concat!(
+            "SELECT t.id, d.id AS document_id, t.parent_id, t.number, t.title, t.body, t.summary, t.discipline, ",
+            "COALESCE(NULLIF(t.tags::text, 'null'), '[]') AS tags, ",
+            "COALESCE(NULLIF(t.tables_refs::text, 'null'), '[]') AS tables_refs, ",
+            "COALESCE(NULLIF(t.figures_refs::text, 'null'), '[]') AS figures_refs, ",
+            "d.code, d.edition, d.title AS document_title, d.status AS document_status, d.country ",
+            "FROM oe_norms_registry_clause t JOIN oe_norms_registry_document d ON d.id = t.document_id ",
+            "WHERE d.tenant_id IS NULL "
+        )
+    };
+}
+
+mod find;
+mod fold;
+
 #[derive(Debug, FromRow)]
 struct Found {
     id: Id,
@@ -223,18 +253,8 @@ struct Found {
 }
 
 async fn found(ctx: &Ctx) -> Result<Found, Stop> {
-    let row: Option<Found> = sqlx::query_as(
-        "SELECT t.id, d.id AS document_id, t.parent_id, t.number, t.title, t.body, t.summary, t.discipline, \
-         COALESCE(NULLIF(t.tags::text, 'null'), '[]') AS tags, \
-         COALESCE(NULLIF(t.tables_refs::text, 'null'), '[]') AS tables_refs, \
-         COALESCE(NULLIF(t.figures_refs::text, 'null'), '[]') AS figures_refs, \
-         d.code, d.edition, d.title AS document_title, d.status AS document_status, d.country \
-         FROM oe_norms_registry_clause t JOIN oe_norms_registry_document d ON d.id = t.document_id \
-         WHERE t.id = $1 AND d.tenant_id IS NULL",
-    )
-    .bind(ctx.id("clause_id")?)
-    .fetch_optional(&ctx.pool)
-    .await?;
+    let row: Option<Found> =
+        sqlx::query_as(concat!(found!(), "AND t.id = $1")).bind(ctx.id("clause_id")?).fetch_optional(&ctx.pool).await?;
     row.ok_or(Stop::Forward("no such record"))
 }
 
@@ -265,29 +285,32 @@ fn citation(clause: &Found) -> Result<String, Stop> {
     Ok(written.trim().to_owned())
 }
 
-async fn get_clause(ctx: Ctx, _user: Principal) -> Outcome {
-    let clause = found(&ctx).await?;
-    let written = citation(&clause)?;
-    let link = format!("/norms-registry?document={}&clause={}", clause.document_id.0, clause.id.0);
-    Reply::json(&Clause {
+fn clause(found: Found) -> Result<Clause, Stop> {
+    let written = citation(&found)?;
+    let link = format!("/norms-registry?document={}&clause={}", found.document_id.0, found.id.0);
+    Ok(Clause {
         citation: written,
         deep_link: link,
-        id: clause.id,
-        document_id: clause.document_id,
-        parent_id: clause.parent_id,
-        number: clause.number,
-        title: clause.title,
-        text: clause.body,
-        summary: clause.summary,
-        discipline: clause.discipline,
-        tags: clause.tags,
-        tables_refs: clause.tables_refs,
-        figures_refs: clause.figures_refs,
-        document_code: clause.code,
-        document_title: clause.document_title,
-        document_status: clause.document_status,
-        country: clause.country,
+        id: found.id,
+        document_id: found.document_id,
+        parent_id: found.parent_id,
+        number: found.number,
+        title: found.title,
+        text: found.body,
+        summary: found.summary,
+        discipline: found.discipline,
+        tags: found.tags,
+        tables_refs: found.tables_refs,
+        figures_refs: found.figures_refs,
+        document_code: found.code,
+        document_title: found.document_title,
+        document_status: found.document_status,
+        country: found.country,
     })
+}
+
+async fn get_clause(ctx: Ctx, _user: Principal) -> Outcome {
+    Reply::json(&clause(found(&ctx).await?)?)
 }
 
 #[derive(Debug, Serialize)]
