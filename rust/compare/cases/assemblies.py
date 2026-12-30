@@ -1,4 +1,4 @@
-"""Assemblies: each caller's recipes, their components and uses, the figures and the templates."""
+"""Assemblies: each caller's recipes and their uses, the figures and the templates."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -53,7 +53,7 @@ async def seed(world: World) -> None:
         )
     for number, sort, factor, quantity, cost, total in (
         (11, 2, "1.0", "2.5", "10.00", "25.00"),
-        (12, 1, "0.0125", "1000", "0.000001", "1E+3"),
+        (12, 1, "0.0125", "1000", "0.000001", "1000"),
         (13, 3, "1", "0", "", "0"),
     ):
         await world.add(
@@ -135,8 +135,6 @@ def ids(*numbers: int):  # noqa: ANN201
     return lambda body: [item["id"] for item in body["items"]] == [ID.format(n) for n in numbers]
 
 
-ONE = ROOT + "{}"
-
 EMPTY = [
     Case("no assemblies", ROOT, check=lambda body: body["items"] == [] and body["total"] == 0),
     Case("no figures", STATS, check=lambda body: body["total"] == 0),
@@ -171,11 +169,4 @@ CASES = [
     Case("one template", TEMPLATES + ID.format(71), check=lambda body: body["component_count"] == 2),
     Case("unknown template", TEMPLATES + UNKNOWN, expect=404, by="python"),
     Case("template id that is none", TEMPLATES + "nothing", expect=0, by="python"),
-    Case("one assembly with components", ONE.format(ID.format(1)), check=lambda b: len(b["components"]) == 3),
-    Case("one assembly without", ONE.format(ID.format(2)), check=lambda b: b["components"] == []),
-    Case("somebody else's assembly", ONE.format(ID.format(4)), expect=404, by="python"),
-    Case("an admin opens any", ONE.format(ID.format(4)), who="admin"),
-    Case("an assembly of nobody", ONE.format(ID.format(6)), expect=404, by="python"),
-    Case("unknown assembly", ONE.format(UNKNOWN), expect=404, by="python"),
-    Case("assembly id that is none", ONE.format("nothing"), expect=0, by="python"),
 ]

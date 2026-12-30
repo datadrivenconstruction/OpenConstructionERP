@@ -1,11 +1,10 @@
-//! Assemblies: the caller's recipes with their components, the figures over them and the shipped
+//! Assemblies: the caller's recipes, the figures over them and the shipped
 //! templates. Word search, tag filters and anything that computes stay in Python.
 
 use std::collections::HashMap;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, State, Stop, ask, moment, num,
-    num::{Num, Plain},
     stored::{Id, Record, Stored, failed},
 };
 use serde::{Serialize, Serializer};
@@ -15,20 +14,19 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("assemblies.read");
-    let one = Access::NoProject {
+    let listing = Access::NoProject {
         permission: Some("assemblies.read"),
-        reason: "the handler lets the owner of the assembly and an admin see it",
+        reason: "the handler lists what the caller owns, and all of it for an admin",
     };
     let shipped =
         Access::NoProject { permission: Some("assemblies.read"), reason: "the templates are the same for everybody" };
     Module::new("assemblies")
-        .get("list", "/api/v1/assemblies/", one, State::On, list)
+        .get("list", "/api/v1/assemblies/", listing, State::On, list)
         .reading(|ctx| Asked::read(ctx).map(drop))
         .get("stats", "/api/v1/assemblies/stats/", read, State::On, stats)
         .get("templates", "/api/v1/assemblies/templates/", read, State::On, templates)
         .reading(|ctx| category_page(ctx).map(drop))
         .get("template", "/api/v1/assemblies/templates/{template_id}", shipped, State::On, template)
-        .get("assembly", "/api/v1/assemblies/{assembly_id}", one, State::On, assembly)
 }
 
 /// An admin sees every assembly, everybody else their own.
@@ -40,12 +38,6 @@ fn owner(user: &Principal) -> Option<&str> {
 fn number(text: &str) -> Result<f64, Stop> {
     let value = num::float_of(text)?.ok_or(Stop::Forward("a stored number Python reads itself"))?;
     num::sure(value)
-}
-
-/// A stored amount written as Python writes `format(Decimal(value or "0"), "f")`.
-fn amount(text: &str) -> Result<Plain, Stop> {
-    let text = if text.is_empty() { "0" } else { text };
-    Num::read(text)?.map(Plain).ok_or(Stop::Forward("a stored amount Python reads itself"))
 }
 
 #[derive(FromRow)]
@@ -161,7 +153,6 @@ macro_rules! listed {
 
 const LIST: &str = assembly_rows!(concat!(listed!(), " ORDER BY a.code LIMIT $6 OFFSET $7"));
 const COUNT: &str = concat!("SELECT count(*) FROM oe_assemblies_assembly a WHERE ", listed!());
-const ONE: &str = assembly_rows!("a.id = $1");
 
 struct Asked<'a> {
     category: Option<&'a str>,
@@ -321,118 +312,6 @@ async fn stats(ctx: Ctx, user: Principal) -> Outcome {
     ranked.sort_by_key(|&(_, uses)| std::cmp::Reverse(uses));
     let most_used = ranked.iter().take(5).map(|(name, uses)| json!({"name": name, "usage_count": uses})).collect();
     Reply::json(&Stats { total, most_used, by_category: Counts(by_category) })
-}
-
-#[derive(FromRow)]
-struct ComponentRow {
-    id: Id,
-    assembly_id: Id,
-    cost_item_id: Option<Id>,
-    catalog_resource_id: Option<Id>,
-    description: String,
-    resource_type: Option<String>,
-    factor: String,
-    quantity: String,
-    quantity_formula: Option<String>,
-    tax_code: Option<String>,
-    tax_rate: Option<String>,
-    tax_status: Option<String>,
-    price_includes_tax: Option<bool>,
-    input_tax_treatment: Option<String>,
-    unit: String,
-    unit_cost: String,
-    total: String,
-    sort_order: i32,
-    metadata: Stored<Record>,
-    created_at: String,
-    updated_at: String,
-}
-
-#[derive(Serialize)]
-struct Component {
-    id: Id,
-    assembly_id: Id,
-    cost_item_id: Option<Id>,
-    catalog_resource_id: Option<Id>,
-    description: String,
-    resource_type: Option<String>,
-    factor: f64,
-    quantity: f64,
-    quantity_formula: Option<String>,
-    tax_code: Option<String>,
-    tax_rate: Option<String>,
-    tax_status: Option<String>,
-    price_includes_tax: Option<bool>,
-    input_tax_treatment: Option<String>,
-    unit: String,
-    unit_cost: Plain,
-    total: Plain,
-    sort_order: i32,
-    metadata: Stored<Record>,
-    created_at: String,
-    updated_at: String,
-}
-
-impl ComponentRow {
-    fn answer(self) -> Result<Component, Stop> {
-        Ok(Component {
-            factor: number(&self.factor)?,
-            quantity: number(&self.quantity)?,
-            unit_cost: amount(&self.unit_cost)?,
-            total: amount(&self.total)?,
-            id: self.id,
-            assembly_id: self.assembly_id,
-            cost_item_id: self.cost_item_id,
-            catalog_resource_id: self.catalog_resource_id,
-            description: self.description,
-            resource_type: self.resource_type,
-            quantity_formula: self.quantity_formula,
-            tax_code: self.tax_code,
-            tax_rate: self.tax_rate,
-            tax_status: self.tax_status,
-            price_includes_tax: self.price_includes_tax,
-            input_tax_treatment: self.input_tax_treatment,
-            unit: self.unit,
-            sort_order: self.sort_order,
-            metadata: self.metadata,
-            created_at: self.created_at,
-            updated_at: self.updated_at,
-        })
-    }
-}
-
-const COMPONENTS: &str = concat!(
-    "SELECT c.id, c.assembly_id, c.cost_item_id, c.catalog_resource_id, c.description, c.resource_type, ",
-    "c.factor, c.quantity, c.quantity_formula, c.tax_code, c.tax_rate, c.tax_status, c.price_includes_tax, ",
-    "c.input_tax_treatment, c.unit, c.unit_cost, c.total, c.sort_order, c.metadata::text AS metadata, ",
-    moment!("c.created_at"),
-    " AS created_at, ",
-    moment!("c.updated_at"),
-    " AS updated_at FROM oe_assemblies_component c WHERE c.assembly_id = $1 ORDER BY c.sort_order"
-);
-
-#[derive(Serialize)]
-struct Detail {
-    #[serde(flatten)]
-    assembly: Assembly,
-    components: Vec<Component>,
-    computed_total: f64,
-}
-
-async fn assembly(ctx: Ctx, user: Principal) -> Outcome {
-    let row: Option<Row> =
-        sqlx::query_as(ONE).bind(ctx.id("assembly_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
-    // Unknown and somebody else's are refused alike, in Python's words.
-    let row = row
-        .filter(|row| owner(&user).is_none_or(|me| row.owner_id.as_ref().is_some_and(|id| id.0 == me)))
-        .ok_or(Stop::Forward("Python words this refusal"))?;
-    let components: Vec<ComponentRow> =
-        sqlx::query_as(COMPONENTS).bind(&row.id.0).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let components = components.into_iter().map(ComponentRow::answer).collect::<Result<Vec<_>, _>>()?;
-    // The single read counts neither components nor uses.
-    let assembly = row.answer(0, 0)?;
-    let computed_total = assembly.total_rate;
-    Reply::json(&Detail { assembly, components, computed_total })
 }
 
 #[derive(Serialize, FromRow)]
