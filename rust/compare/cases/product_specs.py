@@ -31,12 +31,41 @@ async def spec(world: World, project: str, code: str, **values) -> str:
     return await world.add("oe_product_specs_spec", project_id=project, code=code, **{**row, **values})
 
 
+async def position(world: World, bill: str, ordinal: str) -> str:
+    return await world.add(
+        "oe_boq_position",
+        boq_id=bill,
+        ordinal=ordinal,
+        description=ordinal,
+        unit="m2",
+        quantity="2",
+        unit_rate="10",
+        total="20",
+        classification="{}",
+        source="manual",
+        cad_element_ids="[]",
+        validation_status="pending",
+        metadata="{}",
+        sort_order=0,
+        version=1,
+    )
+
+
 async def seed(world: World) -> None:
     project, ann = world.projects["shared"], world.people["ann"]
     second = await spec(world, project, "TÜR-02", status="approved")
     first = await spec(world, project, "FEN-01")
     bare = await spec(world, project, "ZZ-03")
-    shared, single = str(uuid.uuid4()), str(uuid.uuid4())
+    bill = await world.add(
+        "oe_boq_boq",
+        project_id=world.projects["foreign"],
+        name="Spec positions",
+        description="",
+        status="draft",
+        is_locked=False,
+        metadata="{}",
+    )
+    shared, single = [await position(world, bill, ordinal) for ordinal in ("01", "02")]
     for of, position in ((second, shared), (first, shared), (second, single)):
         await world.add("oe_product_specs_position_link", spec_id=of, boq_position_id=position)
     item = str(uuid.uuid4())
