@@ -2866,6 +2866,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-teams"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-temporary_works"
 version = "0.1.0"
 dependencies = [
@@ -3207,6 +3218,7 @@ dependencies = [
  "oe-mod-survey_core",
  "oe-mod-tasks",
  "oe-mod-tax_withholding",
+ "oe-mod-teams",
  "oe-mod-temporary_works",
  "oe-mod-tendering",
  "oe-mod-timeline",
