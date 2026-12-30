@@ -78,6 +78,9 @@ const CATALOGUE: &str = all!(
      AND ($2::text IS NULL OR t.country_code = $2 OR t.country_code IS NULL) ORDER BY t.created_at, t.id"
 );
 
+const ALL_DEVELOPMENTS: &str =
+    all!(development_response, "oe_property_dev_development", "ORDER BY t.created_at DESC, t.id LIMIT $1 OFFSET $2");
+
 /// The developments of the live projects the user owns or belongs to.
 const OWN_DEVELOPMENTS: &str = concat!(
     "SELECT ",
@@ -195,19 +198,16 @@ pub fn declare(module: Module) -> Module {
         })
 }
 
-/// An administrator is shown the developments of everybody, which Python does.
+/// An administrator is shown the developments of everybody.
 async fn list_developments(ctx: Ctx, user: Principal) -> Outcome {
-    if user.is_admin() {
-        return Err(Stop::Forward("Python lists for an administrator"));
-    }
     let page = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 200)?;
-    let rows: Vec<DevelopmentResponse> = sqlx::query_as(OWN_DEVELOPMENTS)
-        .bind(&user.id)
-        .bind(page.limit)
-        .bind(page.offset)
-        .fetch_all(&ctx.pool)
-        .await
-        .map_err(failed)?;
+    let query = if user.is_admin() {
+        sqlx::query_as(ALL_DEVELOPMENTS)
+    } else {
+        sqlx::query_as(OWN_DEVELOPMENTS).bind(&user.id)
+    };
+    let rows: Vec<DevelopmentResponse> =
+        query.bind(page.limit).bind(page.offset).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&rows)
 }
 
