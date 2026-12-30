@@ -21,6 +21,10 @@ AMOUNTS = ["0", "1", "100.00", "0.125", "0.135", "1234.565", "3.125", "999999999
 
 CASES = [
     *[
+        Case(part, f"{API}/{part}/")
+        for part in ("config", "states", "apu/structure", "tax/iva", "cfdi", "social-housing", "safety")
+    ],
+    *[
         Case(f"{kind} on {amount}", f"{IVA}?amount={amount}&kind={kind}")
         for kind in ("standard", "border", "zero")
         for amount in AMOUNTS

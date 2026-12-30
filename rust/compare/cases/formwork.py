@@ -26,7 +26,7 @@ async def seed(world: World) -> None:
         await world.add("oe_formwork_system", **row | values)
 
     await system(WALL, "Wandschalung groß", "wall", supplier="Lieferant A", typical_reuses=40, notes="«Rahmen»")
-    await system(SLAB, "Deckentisch", "slab", material="aluminium", rate_basis="hire_per_use", currency=" eur ")
+    await system(SLAB, "Deckentisch", "slab", material="aluminium", rate_basis="hire_per_use", currency="eur")
     await system(TIMBER, "Brettschalung", "beam", material="timber", currency="CHF", unit_rate=Decimal("0.00"))
     await system(IDLE, "Nie benutzt", "wall", currency="")
 
