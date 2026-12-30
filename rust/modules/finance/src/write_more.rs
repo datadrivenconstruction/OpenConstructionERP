@@ -99,7 +99,7 @@ impl Input for AccountSets {
 
 async fn update_account(ctx: Ctx, user: Principal, new: AccountSets, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("account_id")?;
-    let query = "SELECT project_id::text FROM oe_finance_ledger_account WHERE id = $1 FOR UPDATE";
+    let query = "SELECT project_id::text FROM oe_finance_ledger_account WHERE id = $1 FOR NO KEY UPDATE";
     match held(&mut change, query, id).await? {
         Some(project) => projects::check(&ctx.pool, &project, &user, Rule::Shared).await?,
         // The accounts of the whole company are the administrator's.

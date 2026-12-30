@@ -59,7 +59,7 @@ fn system_status(value: &Value) -> Option<String> {
 async fn open(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<String, Stop> {
     let id = ctx.id("system_id")?;
     let project: Option<String> =
-        sqlx::query_scalar("SELECT project_id::text FROM oe_commissioning_system WHERE id = $1 FOR UPDATE")
+        sqlx::query_scalar("SELECT project_id::text FROM oe_commissioning_system WHERE id = $1 FOR NO KEY UPDATE")
             .bind(id)
             .fetch_optional(change.db())
             .await
@@ -155,7 +155,7 @@ impl Input for SystemSets {
             location: fields.get("location", stripped(0, 255))?.sent(),
             description: fields.get("description", stripped(0, usize::MAX))?.sent(),
             status: filled(fields.get("status", system_status)?.sent())?,
-            metadata: fields.get("metadata", record)?.sent().flatten(),
+            metadata: filled(fields.get("metadata", record)?.sent())?,
         })
     }
 }

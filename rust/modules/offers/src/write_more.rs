@@ -84,7 +84,7 @@ impl Input for Role {
 }
 
 const POSITION: &str = "SELECT b.project_id::text, p.metadata::text FROM oe_boq_position p \
-                        JOIN oe_boq_boq b ON b.id = p.boq_id WHERE p.id = $1 FOR UPDATE OF p";
+                        JOIN oe_boq_boq b ON b.id = p.boq_id WHERE p.id = $1 FOR NO KEY UPDATE OF p";
 
 async fn set_role(ctx: Ctx, user: Principal, new: Role, mut change: Change) -> Result<Written, Stop> {
     let position = ctx.id("position_id")?;
@@ -122,7 +122,7 @@ impl Input for Schedule {
 }
 
 const TEMPLATES: &str = "SELECT schedule_templates::text FROM oe_offers_settings WHERE key = 'default'";
-const PROJECT: &str = "SELECT metadata::text FROM oe_projects_project WHERE id = $1 FOR UPDATE";
+const PROJECT: &str = "SELECT metadata::text FROM oe_projects_project WHERE id = $1 FOR NO KEY UPDATE";
 
 /// Whether the company has a payment schedule of that name.
 fn named(templates: Option<&str>, name: &str) -> bool {
