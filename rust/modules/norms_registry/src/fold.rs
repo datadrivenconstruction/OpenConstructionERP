@@ -1,0 +1,6 @@
+//! The accent folding of `app.core.text_search`, as `translate()` takes it: aligned by position.
+
+#[rustfmt::skip]
+pub const FOLD_FROM: &str = "\u{00e0}\u{00e1}\u{00e2}\u{00e3}\u{00e4}\u{00e5}\u{00e7}\u{00e8}\u{00e9}\u{00ea}\u{00eb}\u{00ec}\u{00ed}\u{00ee}\u{00ef}\u{00f1}\u{00f2}\u{00f3}\u{00f4}\u{00f5}\u{00f6}\u{00f9}\u{00fa}\u{00fb}\u{00fc}\u{00fd}\u{00ff}\u{0101}\u{0103}\u{0105}\u{0107}\u{0109}\u{010b}\u{010d}\u{010f}\u{0113}\u{0115}\u{0117}\u{0119}\u{011b}\u{011d}\u{011f}\u{0121}\u{0123}\u{0125}\u{0129}\u{012b}\u{012d}\u{012f}\u{0135}\u{0137}\u{013a}\u{013c}\u{013e}\u{0144}\u{0146}\u{0148}\u{014d}\u{014f}\u{0151}\u{0155}\u{0157}\u{0159}\u{015b}\u{015d}\u{015f}\u{0161}\u{0163}\u{0165}\u{0169}\u{016b}\u{016d}\u{016f}\u{0171}\u{0173}\u{0175}\u{0177}\u{017a}\u{017c}\u{017e}\u{01a1}\u{01b0}\u{01ce}\u{01d0}\u{01d2}\u{01d4}\u{01d6}\u{01d8}\u{01da}\u{01dc}\u{01df}\u{01e1}\u{01e3}\u{01e7}\u{01e9}\u{01eb}\u{01ed}\u{01ef}\u{01f0}\u{01f5}\u{01f9}\u{01fb}\u{01fd}\u{01ff}\u{0201}\u{0203}\u{0205}\u{0207}\u{0209}\u{020b}\u{020d}\u{020f}\u{0211}\u{0213}\u{0215}\u{0217}\u{0219}\u{021b}\u{021f}\u{0227}\u{0229}\u{022b}\u{022d}\u{022f}\u{0231}\u{0233}";
+#[rustfmt::skip]
+pub const FOLD_TO: &str = "aaaaaaceeeeiiiinooooouuuuyyaaaccccdeeeeegggghiiiijklllnnnooorrrssssttuuuuuuwyzzzouaiouuuuuaa\u{00e6}gkoo\u{0292}jgna\u{00e6}\u{00f8}aaeeiioorruusthaeooooy";
