@@ -89,7 +89,7 @@ def of(tail: str) -> str:
     return ROOT + "{shared}/" + tail
 
 
-EMPTY = [Case("no items yet", ROOT + "{own}/items", check=lambda body: body == [])]
+EMPTY = [Case("no items yet", ROOT + "{shared}/items", check=lambda body: body == [])]
 CASES = [
     Case("items", of("items"), check=lambda body: len(body) == 3),
     Case("locations", of("locations"), check=lambda body: len(body) == 2),
