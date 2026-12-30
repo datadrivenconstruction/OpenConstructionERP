@@ -9,6 +9,8 @@ TABLES = ["oe_temp_works_permit", "oe_temp_works_item"]
 ROOT = "/api/v1/temporary-works/projects"
 ITEMS = ROOT + "/{shared}/items"
 PERMITS = ROOT + "/{shared}/permits"
+REGISTER = ROOT + "/{shared}/register"
+LOADS = ROOT + "/{shared}/load-status"
 START = datetime(2026, 1, 1, tzinfo=UTC)
 #: One item of each project. The mobilisation and the temporary works routes both name it
 #: `{item_id}`, and the two case files share these names, so they give the rows the same ids.
@@ -32,6 +34,7 @@ async def seed(world: World) -> None:
             design_check_category=category,
             required_load_date=date(2026, 4, 1 + i),
             sort_order=i % 2,
+            required_strike_date=date(2026, 5, 1) if i == 2 else None,
             twc_user_id=world.people["ben"] if i else None,
             created_at=START + timedelta(minutes=i),
         )
@@ -53,10 +56,12 @@ async def seed(world: World) -> None:
             project_id=world.projects["shared"],
             item_id=world.objects[f"tw{i % 2}"],
             permit_number=f"PTL-{i}",
-            permit_type="load",
+            permit_type="permit_to_strike" if i == 1 else "permit_to_load",
             status=status,
             valid_from=date(2026, 4, 1) if i else None,
+            valid_to=date(2026, 6, 30) if i == 2 else None,
             prereq_design_check_accepted=bool(i),
+            prereq_inspection_passed=i == 2,
             created_at=START + timedelta(minutes=i),
         )
 
@@ -81,4 +86,27 @@ CASES = [
     Case("permits of an unknown item", PERMITS + "?item_id={nothing}", expect=404, by="python"),
     Case("an unknown permit status", PERMITS + "?status=x", expect=422, by="python"),
     Case("no permits", ROOT + "/{own}/permits", who="lead", check=lambda body: body == []),
+    Case("the register today", REGISTER, check=lambda body: body["design_clearance_pct"] == "66.67"),
+    *(
+        Case(f"{report} as of {day}", ROOT + "/{shared}/" + report + "?as_of=" + day)
+        for report in ("register", "load-status")
+        for day in ("2026-03-31", "2026-04-01", "2026-06-30", "2026-07-01")
+    ),
+    Case(
+        "one item bears load without a permit",
+        LOADS + "?as_of=2026-04-02",
+        check=lambda body: (
+            len(body["compliance_breaches"]) == 1
+            and [gate["cleared_to_load"] for gate in body["gate_statuses"]].count(True) == 1
+        ),
+    ),
+    Case(
+        "what is late",
+        REGISTER + "?as_of=2026-05-02",
+        check=lambda body: len(body["overdue_to_load"]) == 1 and len(body["overdue_to_strike"]) == 1,
+    ),
+    Case("an empty register", ROOT + "/{mine}/register", check=lambda body: body["design_clearance_pct"] is None),
+    Case("no load to say", ROOT + "/{mine}/load-status", check=lambda body: body["is_compliant"] is True),
+    Case("the register, German", REGISTER, headers={"Accept-Language": "de"}),
+    Case("the register as of a word", REGISTER + "?as_of=today", expect=422, by="python"),
 ]

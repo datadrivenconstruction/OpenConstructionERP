@@ -1,5 +1,6 @@
 //! Submittals: the register of a project and one submittal, with what follows from their dates today.
 
+mod summary;
 mod tracking;
 
 use std::collections::HashMap;
@@ -25,6 +26,77 @@ pub fn module() -> Module {
         .get("list", "/api/v1/submittals/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/submittals/{submittal_id}", by_id, State::On, detail)
+        .get("summary", "/api/v1/submittals/summary/", of_project, State::On, register_summary)
+        .get("attachments", "/api/v1/submittals/{submittal_id}/attachments/", by_id, State::On, attachments)
+}
+
+async fn register_summary(ctx: Ctx, _: Principal) -> Outcome {
+    let today = OffsetDateTime::now_utc().date();
+    Reply::json(&summary::read(&ctx.pool, ctx.project()?, today, EVERY_ROW).await?)
+}
+
+/// A file linked to a submittal, as its metadata keeps it.
+#[derive(Serialize)]
+struct Attachment {
+    document_id: String,
+    label: String,
+    added_by: String,
+    added_at: String,
+    downloadable: bool,
+    size_bytes: Option<i64>,
+}
+
+/// The entries Python lists, or none of them when one is of a shape it would rewrite.
+fn attached(metadata: &Record) -> Result<Vec<Attachment>, Stop> {
+    const UNSURE: Stop = Stop::Forward("an attachment of another shape");
+    let Some(Value::Array(entries)) = metadata.get("attachments") else { return Ok(Vec::new()) };
+    let text = |entry: &Record, key: &str| match entry.get(key) {
+        None => Ok(String::new()),
+        Some(Value::String(text)) => Ok(text.clone()),
+        Some(_) => Err(UNSURE),
+    };
+    entries
+        .iter()
+        .filter_map(Value::as_object)
+        .map(|entry| {
+            let document_id = text(entry, "document_id")?;
+            if !is_id(&document_id) {
+                return Err(UNSURE);
+            }
+            let size_bytes = match entry.get("size_bytes") {
+                Some(Value::Bool(_)) => return Err(UNSURE),
+                Some(Value::Number(number)) if !number.is_f64() => Some(number.as_i64().ok_or(UNSURE)?),
+                _ => None,
+            };
+            let downloadable = match entry.get("path") {
+                None | Some(Value::Null) => false,
+                Some(Value::String(path)) => !path.is_empty(),
+                Some(_) => return Err(UNSURE),
+            };
+            Ok(Attachment {
+                document_id,
+                label: text(entry, "label")?,
+                added_by: text(entry, "added_by")?,
+                added_at: text(entry, "added_at")?,
+                downloadable,
+                size_bytes,
+            })
+        })
+        .collect()
+}
+
+async fn attachments(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Option<(String, Stored<Record>)> = sqlx::query_as(
+        "SELECT project_id, COALESCE(NULLIF(metadata::text, 'null'), '{}') FROM oe_submittals_submittal \
+         WHERE id = $1",
+    )
+    .bind(ctx.id("submittal_id")?)
+    .fetch_optional(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let (project, metadata) = row.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Submittal not found"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    Reply::json(&attached(&metadata.0)?)
 }
 
 const TYPES: [&str; 9] = [

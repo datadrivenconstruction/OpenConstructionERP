@@ -6,7 +6,7 @@ use serde_json::Value;
 use time::{Date, Duration, Month};
 
 /// The decisions of a reviewer, each with the letter of its usual stamp.
-const STAMPS: [(&str, &str); 4] =
+pub const STAMPS: [(&str, &str); 4] =
     [("approved", "A"), ("approved_as_noted", "B"), ("revise_and_resubmit", "C"), ("rejected", "D")];
 pub const OUTCOMES: [&str; 4] = [STAMPS[0].0, STAMPS[1].0, STAMPS[2].0, STAMPS[3].0];
 
@@ -86,6 +86,23 @@ impl Tracking {
 
     pub fn approval_late(&self) -> bool {
         self.approval_late_days.is_some_and(|days| days > 0)
+    }
+
+    pub fn outcome(&self) -> Option<&str> {
+        self.review_outcome.as_deref()
+    }
+
+    pub fn may_proceed(&self) -> bool {
+        self.may_proceed
+    }
+
+    /// Whether a review period and a day of submission are there to say when it is due.
+    pub fn review_due_known(&self) -> bool {
+        self.review_overdue_days.is_some()
+    }
+
+    pub fn needed_by_known(&self) -> bool {
+        self.approval_needed_by.is_some()
     }
 }
 

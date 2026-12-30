@@ -1,11 +1,25 @@
 """Work in progress: closed periods, with money as exact text."""
 
+import uuid
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_wip_report_period"]
+TABLES = [
+    "oe_wip_report_period",
+    "oe_wip_report_forecast",
+    "oe_contracts_progress_claim",
+    "oe_contracts_contract",
+    "oe_changeorders_order",
+    "oe_cvr_line",
+    "oe_cvr_report",
+    "oe_finance_invoice",
+]
+LIVE = "/api/v1/wip-report/projects/{shared}/live"
+FORECAST = "/api/v1/wip-report/projects/{shared}/forecast"
+PORTFOLIO = "/api/v1/wip-report/portfolio"
 PERIODS = "/api/v1/wip-report/projects/{shared}/periods"
 AMOUNTS = [
     "original_contract_value",
@@ -38,6 +52,127 @@ async def seed(world: World) -> None:
             flags='["loss_job"]' if month == 3 else "[]",
             notes="Abschluss März" if month == 3 else None,
         )
+    await contracts(world)
+    await costs(world)
+
+
+async def contract(world: World, project: str, value: str, **values: Any) -> str:
+    row = {
+        "code": f"C-{uuid.uuid4().hex[:8]}",
+        "title": "Rohbau",
+        "contract_type": "lump_sum",
+        "counterparty_type": "client",
+        "currency": "CHF",
+        "status": "active",
+        "retention_percent": Decimal("0"),
+        "retention_release_event": "completion",
+        "pay_when_paid": False,
+        "terms": "{}",
+        "metadata": "{}",
+        **values,
+    }
+    return await world.add(
+        "oe_contracts_contract", project_id=world.projects[project], total_value=Decimal(value), **row
+    )
+
+
+async def contracts(world: World) -> None:
+    main = await contract(world, "shared", "1000000.00")
+    await contract(world, "shared", "333333.33")
+    await contract(world, "shared", "999.00", status="draft")
+    await contract(world, "shared", "888.00", status="terminated")
+    await contract(world, "shared", "777.00", counterparty_type="subcontractor")
+    await contract(world, "shared", "666.00", parent_contract_id=main)
+    await contract(world, "company", "100.00", currency="EUR")
+    claims = [("250000.00", "approved", 3), ("11.00", "rejected", 3), ("500.00", "submitted", 7), ("7.00", "paid", 0)]
+    for i, (gross, status, month) in enumerate(claims):
+        await world.add(
+            "oe_contracts_progress_claim",
+            contract_id=main,
+            claim_number=f"PC-{i}",
+            gross_amount=Decimal(gross),
+            retention_amount=Decimal("0"),
+            prior_claims_total=Decimal("0"),
+            net_due=Decimal(gross),
+            status=status,
+            currency="CHF",
+            period_to=date(2026, month, 28) if month else None,
+            metadata="{}",
+        )
+    changes = [
+        ("approved", "50000.50", "1.00", "2026-02-10T08:00:00"),
+        ("executed", None, "-1000.25", None),
+        ("approved", "20.00", "20.00", "2026-08-01"),
+        ("draft", "5.00", "5.00", None),
+    ]
+    for i, (status, agreed, impact, when) in enumerate(changes):
+        await world.add(
+            "oe_changeorders_order",
+            project_id=world.projects["shared"],
+            code=f"CO-{i}",
+            title="Nachtrag",
+            description="",
+            reason_category="client_request",
+            status=status,
+            cost_impact=Decimal(impact),
+            approved_amount=None if agreed is None else Decimal(agreed),
+            approved_at=when,
+            schedule_impact_days=0,
+            currency="CHF",
+            metadata="{}",
+        )
+
+
+async def costs(world: World) -> None:
+    reports = [("shared", "2026-02", "400000.00", "5000.50", "900000.00"), ("shared", "2026-05", "1", "0", "3")]
+    reports += [("own", "2026-02", "500.00", "0", "0"), ("company", "2026-02", "200.00", "0", "180.00")]
+    for project, period, spent, accrued, forecast in reports:
+        report = await world.add(
+            "oe_cvr_report",
+            project_id=world.projects[project],
+            period=period,
+            status="draft",
+            currency="CHF",
+            metadata="{}",
+        )
+        for i in range(2):
+            await world.add(
+                "oe_cvr_line",
+                report_id=report,
+                cost_code=f"{i}",
+                description="Beton",
+                cost_to_date=Decimal(spent if i == 0 else "0"),
+                value_to_date=Decimal("0"),
+                accruals=Decimal(accrued if i == 0 else "0"),
+                forecast_cost=Decimal(forecast if i == 0 else "0"),
+                forecast_value=Decimal("0"),
+                sort_order=i,
+                metadata="{}",
+            )
+    await world.add(
+        "oe_wip_report_forecast",
+        project_id=world.projects["company"],
+        estimated_cost=Decimal("150"),
+        note="Schätzung der Bauleitung",
+    )
+    invoices = [("receivable", "approved", "1234.56"), ("receivable", "draft", "9.00"), ("payable", "paid", "8.00")]
+    for i, (direction, status, subtotal) in enumerate(invoices):
+        await world.add(
+            "oe_finance_invoice",
+            project_id=world.projects["shared"],
+            invoice_direction=direction,
+            invoice_number=f"AR-{i}",
+            invoice_date="2026-03-01",
+            currency_code="CHF",
+            amount_subtotal=Decimal(subtotal),
+            tax_amount=Decimal("0"),
+            retention_amount=Decimal("0"),
+            amount_total=Decimal(subtotal),
+            status=status,
+            tax_components="[]",
+            document_ids="[]",
+            metadata="{}",
+        )
 
 
 #: Nothing here can be asked before there are rows to name.
@@ -54,4 +189,36 @@ CASES = [
         who="lead",
         check=lambda body: body["total"] == 0,
     ),
+    Case(
+        "live at the end of March",
+        LIVE + "?as_of=2026-03-31",
+        check=lambda body: (body["contract_value"], body["billed_to_date"]) == ("1382333.58", "251241.56"),
+    ),
+    Case("live today", LIVE),
+    Case(
+        "live at the end of the year", LIVE + "?as_of=2026-12-31", check=lambda body: body["estimated_cost"] == "3.00"
+    ),
+    Case("live before anything", LIVE + "?as_of=2025-01-01", check=lambda body: body["cost_to_date"] == "0.00"),
+    Case(
+        "cost without contract or forecast",
+        "/api/v1/wip-report/projects/{own}/live?as_of=2026-03-31",
+        who="lead",
+        check=lambda body: body["flags"] == ["no_estimate", "no_contract"],
+    ),
+    Case(
+        "a losing job with a forecast of its own",
+        "/api/v1/wip-report/projects/{company}/live?as_of=2026-03-31",
+        who="admin",
+        check=lambda body: body["loss_job"] and body["estimated_cost"] == "150.00",
+    ),
+    Case("live, German", LIVE + "?as_of=2026-03-31", headers={"Accept-Language": "de"}),
+    Case("live as of a word", LIVE + "?as_of=today", expect=422, by="python"),
+    Case("no forecast", FORECAST, check=lambda body: body == {"estimated_cost": None, "note": None}),
+    Case("a forecast", "/api/v1/wip-report/projects/{company}/forecast", who="admin"),
+    Case("the projects of a person", PORTFOLIO + "?as_of=2026-03-31", check=lambda body: len(body["rows"]) >= 1),
+    Case("every project", PORTFOLIO + "?as_of=2026-03-31", who="admin", check=lambda body: len(body["rows"]) >= 3),
+    Case("the projects today", PORTFOLIO, who="ben"),
+    Case("nothing of one's own", PORTFOLIO, who="stranger"),
+    Case("the projects, German", PORTFOLIO, headers={"Accept-Language": "de"}),
+    Case("projects as of a word", PORTFOLIO + "?as_of=x", expect=422, by="python"),
 ]

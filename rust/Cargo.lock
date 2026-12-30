@@ -1057,6 +1057,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-audit"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-authority_submission"
 version = "0.1.0"
 dependencies = [
@@ -2399,7 +2410,9 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -2549,7 +2562,9 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -2653,7 +2668,9 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -2667,6 +2684,7 @@ dependencies = [
  "oe-mod-approval_routes",
  "oe-mod-asia_pac_pack",
  "oe-mod-assemblies",
+ "oe-mod-audit",
  "oe-mod-authority_submission",
  "oe-mod-bcf",
  "oe-mod-bi_dashboards",
