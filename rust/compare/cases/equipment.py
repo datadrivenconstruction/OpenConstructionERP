@@ -125,21 +125,20 @@ DEVICES = f"{ROOT}/telematics/devices/"
 
 
 async def devices(world: World) -> None:
-    """Devices on machines out on hire in a shared and a foreign project, quiet and heard."""
+    """Devices quiet and heard on the one machine with a single rental, and idle ones elsewhere."""
     now = datetime.now(UTC)
-    for equipment, project in ((BARE, "mine"), (BUSY, "foreign")):
-        await world.fill(
-            "oe_equipment_rental",
-            equipment_id=equipment,
-            project_id=world.projects[project],
-            start_date=(now - timedelta(days=30)).date().isoformat(),
-            end_date=None,
-            status="active",
-        )
+    await world.fill(
+        "oe_equipment_rental",
+        equipment_id=BUSY,
+        project_id=world.projects["mine"],
+        start_date=(now - timedelta(days=30)).date().isoformat(),
+        end_date=None,
+        status="active",
+    )
     for minutes, equipment, values in (
-        (1, CRANE, {"last_seen_at": START}),
-        (2, BARE, {"last_seen_at": now - timedelta(days=3, minutes=30)}),
-        (3, BARE, {"last_seen_at": now - timedelta(hours=2)}),
+        (1, CRANE, {"last_seen_at": START, "active": False}),
+        (2, BUSY, {"last_seen_at": now - timedelta(days=3, minutes=30)}),
+        (3, BUSY, {"last_seen_at": now - timedelta(hours=2)}),
         (4, BARE, {"active": False}),
         (5, BUSY, {}),
     ):
@@ -729,7 +728,7 @@ CASES = [
     Case("rental defaults, no machine", RATES + "rental-defaults/", expect=422, by="python"),
     Case("rental defaults, no sign-in", f"{RATES}rental-defaults/?equipment_id={CRANE}", who=None, expect=401),
     Case("devices", DEVICES, check=lambda body: body["total"] == 5),
-    Case("devices of a machine", f"{DEVICES}?equipment_id={BARE}", check=lambda body: body["total"] == 3),
+    Case("devices of a machine", f"{DEVICES}?equipment_id={BUSY}", check=lambda body: body["total"] == 3),
     Case("devices of a project", DEVICES + "?project_id={mine}", check=lambda body: body["total"] == 3),
     Case("devices, a page", DEVICES + "?limit=2&offset=1", check=lambda body: len(body["items"]) == 2),
     Case("devices, too many", DEVICES + "?limit=101", expect=422, by="python"),

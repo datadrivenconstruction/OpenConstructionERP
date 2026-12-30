@@ -64,7 +64,13 @@ pub fn module() -> Module {
             State::On,
             catalogues::detail,
         )
-        .get("list_devices", "/api/v1/equipment/telematics/devices/", fleet, State::On, devices::list)
+        .get(
+            "list_devices",
+            "/api/v1/equipment/telematics/devices/",
+            Access::NoProject { permission: Some(READ), reason: "the handler checks a named project" },
+            State::On,
+            devices::list,
+        )
         .reading(|ctx| devices::Asked::read(ctx).map(drop));
     write::routes(rates::routes(reads))
 }

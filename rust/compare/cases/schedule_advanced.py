@@ -8,7 +8,7 @@ from typing import Any
 
 from generated.schedule_advanced import CASES as WRITTEN
 from generated.schedule_advanced import ROWS
-from kit import Case, World, put
+from kit import Case, Reader, World, put
 
 PREFIX = "oe_schedule_advanced_"
 TABLES = [
@@ -238,6 +238,8 @@ async def board_rows(world: World, like: Any) -> None:
 
 ANALYSIS, BARE, FOREIGN_ANALYSIS, EVENT, SECOND_EVENT = (ID.format(i) for i in range(70, 75))
 PLAN, FOREIGN_PLAN = ID.format(75), ID.format(76)
+#: The planned schedule stands in the project of ann alone.
+READERS = {API + "/{schedule_id}/ppc": Reader(("ann",), refused=404, by="rust")}
 
 
 async def delay(world: World) -> None:

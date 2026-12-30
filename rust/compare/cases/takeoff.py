@@ -11,6 +11,8 @@ API = "/api/v1/takeoff"
 SESSIONS = f"{API}/cad-data/sessions/"
 LINES = f"{API}/scope/boq-lines/?project_id="
 APART = "7c2e0000-0000-4000-8a77-000000000002"
+#: The bills outside the project apart, taken away by their ids.
+BILLS = {name: f"7c2e0000-0000-4000-8a77-0000000000{at}" for at, name in (("e1", "mine"), ("e2", "foreign"))}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -48,7 +50,8 @@ async def sessions(world: World) -> None:
 
 async def lines(world: World) -> None:
     for project, count in (("shared", 3), ("foreign", 1), ("mine", 55)):
-        bill = await world.fill(BOQ, project_id=ids(world, project), name="LV", metadata="{}")
+        extra = {"id": BILLS[project]} if project in BILLS else {}
+        bill = await world.fill(BOQ, **extra, project_id=ids(world, project), name="LV", metadata="{}")
         for n in range(count):
             heading = project == "shared" and n == 0
             await world.fill(
@@ -79,8 +82,8 @@ async def arrive(world: World) -> None:
 async def leave(world: World) -> None:
     await world.db.execute(f"DELETE FROM {CAD}")
     await world.clear_apart(APART, BOQ)
-    for project in ("mine", "foreign"):
-        await world.db.execute(f"DELETE FROM {BOQ} WHERE project_id = $1 AND name = 'LV'", world.projects[project])
+    for bill in BILLS.values():
+        await world.db.execute(f"DELETE FROM {BOQ} WHERE id = $1", bill)
 
 
 def names(*wanted: str):  # noqa: ANN201

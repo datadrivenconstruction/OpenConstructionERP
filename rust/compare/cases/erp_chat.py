@@ -63,8 +63,8 @@ async def rated(world: World, sessions: list[str]) -> None:
     for days, chat, prompt, hit, downs, ups in (
         (1, 2, "  Was kostet der Beton für die Decke? " + "Ä" * 120, True, 2, 0),
         (2, 2, "   ", False, 1, 1),
-        (3, 0, None, None, 0, 1),
-        (40, 0, "alt", True, 1, 0),
+        (3, 1, None, None, 0, 1),
+        (40, 1, "alt", True, 1, 0),
     ):
         moment = now - timedelta(days=days)
         if prompt is not None:
