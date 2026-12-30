@@ -269,7 +269,7 @@ class SubmittalService:
                 project_id, offset=offset, limit=limit, sort=sort, descending=descending, **stored
             )
         today = as_of or self._today()
-        rows = await self.repo.register_rows(project_id, sort=sort, descending=descending, **stored)
+        rows = await self.repo.register_figures(project_id, sort=sort, descending=descending, **stored)
         kept = []
         for row in rows:
             figures = track(row, today)
@@ -277,8 +277,8 @@ class SubmittalService:
                 continue
             if approval_late is not None and figures.approval_late != approval_late:
                 continue
-            kept.append(row)
-        return kept[offset : offset + limit], len(kept)
+            kept.append(row.id)
+        return await self.repo.by_ids(kept[offset : offset + limit]), len(kept)
 
     @staticmethod
     def _today() -> str:

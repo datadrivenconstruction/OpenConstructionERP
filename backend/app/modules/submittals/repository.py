@@ -3,6 +3,7 @@
 """​‌‍⁠​‌‍⁠​‌‍⁠​‌‍⁠Submittals data access layer."""
 
 import uuid
+from typing import Any
 
 from sqlalchemy import Select, and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -127,6 +128,52 @@ class SubmittalRepository:
         stmt = register_order(base, sort, descending).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
+
+    async def register_figures(
+        self,
+        project_id: uuid.UUID,
+        *,
+        status: str | None = None,
+        submittal_type: str | None = None,
+        discipline: str | None = None,
+        review_outcome: str | None = None,
+        review_code: str | None = None,
+        long_lead: bool | None = None,
+        sort: str | None = "submittal_number",
+        descending: bool = False,
+    ) -> list[Any]:
+        """The id and the columns ``track`` reads of the rows ``register_rows`` would return."""
+        stmt = register_filters(
+            select(
+                Submittal.id,
+                Submittal.status,
+                Submittal.review_outcome,
+                Submittal.review_code,
+                Submittal.review_period_days,
+                Submittal.required_on_site_date,
+                Submittal.lead_time_weeks,
+                Submittal.review_history,
+                Submittal.current_revision,
+                Submittal.date_submitted,
+                Submittal.date_returned,
+            ).where(Submittal.project_id == project_id),
+            status=status,
+            submittal_type=submittal_type,
+            discipline=discipline,
+            review_outcome=review_outcome,
+            review_code=review_code,
+            long_lead=long_lead,
+        )
+        stmt = register_order(stmt, sort, descending).limit(MAX_REGISTER_ROWS)
+        return list((await self.session.execute(stmt)).all())
+
+    async def by_ids(self, ids: list[uuid.UUID]) -> list[Submittal]:
+        """Whole rows for ``ids``, in that order."""
+        if not ids:
+            return []
+        found = (await self.session.execute(select(Submittal).where(Submittal.id.in_(ids)))).scalars().all()
+        rows = {row.id: row for row in found}
+        return [rows[i] for i in ids if i in rows]
 
     async def register_rows(
         self,
