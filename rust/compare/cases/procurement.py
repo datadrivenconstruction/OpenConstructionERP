@@ -260,9 +260,12 @@ async def rollups(world: World) -> None:
                 unit_rate="1",
                 amount=amount,
                 cost_line_id=line,
+                sort_order=0,
                 **when(at),
             )
-    schedule = await world.add("oe_schedule_schedule", project_id=mine, name="Bauzeitenplan Süd")
+    schedule = await world.add(
+        "oe_schedule_schedule", project_id=mine, name="Bauzeitenplan Süd", description="", status="draft"
+    )
     for name, start, end in (
         ("Rohbau", "2026-03-01T00:00:00", "2026-05-01T00:00:00"),
         ("Aushub", "2026-02-01", ""),
@@ -276,6 +279,12 @@ async def rollups(world: World) -> None:
             start_date=start,
             end_date=end,
             activity_type="task",
+            description="",
+            duration_days=1,
+            progress_pct="0",
+            status="not_started",
+            color="#000000",
+            sort_order=0,
         )
 
 
