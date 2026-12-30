@@ -7,6 +7,7 @@ use oe_core::{Ctx, Module, Outcome, Principal, Reply, Stop, ask::Select, stored:
 use time::{Date, Duration, OffsetDateTime};
 
 mod generated;
+mod planning;
 mod reads;
 
 use generated::{
@@ -16,7 +17,7 @@ use generated::{
 
 #[must_use]
 pub fn module() -> Module {
-    reads::declare(generated::declare(Module::new("resources")))
+    planning::declare(reads::declare(generated::declare(Module::new("resources"))))
 }
 
 const OF_RESOURCE: &str = concat!(

@@ -1,13 +1,17 @@
 """People and machines: the generated rows and cases, and certificates around today."""
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from generated.resources import CASES as WRITTEN
 from generated.resources import ROWS
 from kit import Case, World, put
 
 TABLES = [
+    "oe_resources_levelling_scenario",
+    "oe_resources_assignment_curve",
     "oe_resources_resource_request",
     "oe_resources_assignment",
     "oe_resources_availability_window",
@@ -149,9 +153,95 @@ async def bookings(world: World) -> None:
     )
 
 
+def levelled(world: World, **changes: Any) -> str:
+    """What the levelling of a window gave, with rows of two projects and one of none."""
+
+    def move(project: str | None, days: int) -> dict[str, Any]:
+        day = {"old_start": "2026-05-01", "old_end": "2026-05-04", "new_start": "2026-05-08", "new_end": "2026-05-12"}
+        return {
+            "task_id": f"t{days}",
+            "kind": "activity",
+            "label": "Kran heben",
+            "project_id": world.projects[project] if project else None,
+            "project_name": project,
+            "assignment_ids": ["a1"],
+            **day,
+            "delay_days": days,
+            "note": "not in the answer",
+        }
+
+    load = {"name": "Kran", "code": "R-CRANE", "capacity_known": True, "peak_before": 150, "peak_after": 99.5}
+    days = {"overload_days_before": 4, "overload_days_after": 0}
+    bucket = {"start": "2026-05-01", "before": 150.0, "after": 12.5, "capacity": 100}
+    found = {
+        "base_hash": "ab" * 32,
+        "params": {"start": "2026-05-01", "project_priority": [], "share": 0.5},
+        "summary": {"tasks": 3, "moved_tasks": 2},
+        "moves": [move("shared", 7), move("own", 3), move(None, 1)],
+        "unresolved": [{"task_id": "u", "label": "Rest", "project_id": world.projects["own"], "reason": "no_capacity"}],
+        "resources": [{"resource_id": world.objects["crane"], **load, **days, "buckets": [bucket]}],
+        "affected_project_ids": [world.projects["shared"], world.projects["own"]],
+        "projects": [{"id": world.projects[name], "name": name, "rank": 1} for name in ("shared", "own")],
+        "findings": [{"rule_id": "r", "severity": "warning", "message": "Größe"}],
+        "can_apply": True,
+    }
+    return json.dumps(found | changes)
+
+
+async def planning(world: World) -> None:
+    """Curves of some bookings, and levellings in every state."""
+    for name, weights in (("shared", "[1, 2.5, 0]"), ("foreign", "[]")):
+        await world.add(
+            "oe_resources_assignment_curve",
+            assignment_id=world.objects[f"booking_{name}"],
+            curve_type="manual" if name == "shared" else "bell",
+            manual_weights=weights,
+        )
+
+    async def scenario(key: str, status: str, params: str, result: str, changes: str = "{}") -> None:
+        world.objects[key] = await world.add(
+            "oe_resources_levelling_scenario",
+            name=f"Abgleich {key}",
+            status=status,
+            params=params,
+            base_hash="ab" * 32,
+            result=result,
+            changes=changes,
+            created_by=world.people["ann"],
+            applied_by=world.people["ben"] if status != "preview" else None,
+            applied_at=at(6, micro=120) if status != "preview" else None,
+        )
+
+    def of(project: str) -> str:
+        return json.dumps({"project_id": world.projects[project], "max_delay_days": 90})
+
+    row = {"id": "x", "project_id": world.projects["shared"]}
+    only = {"moves": [], "unresolved": [], "projects": [], "affected_project_ids": [world.projects["shared"]]}
+    await scenario("applied", "applied", of("shared"), levelled(world), json.dumps({"activities": [row, row]}))
+    await scenario("applied_mine", "applied", "{}", levelled(world, **only), json.dumps({"assignments": [row]}))
+    await scenario("undone", "undone", "{}", levelled(world))
+    await scenario("previewed", "preview", "{}", levelled(world))
+    await scenario("levelled_foreign", "applied", of("foreign"), levelled(world))
+    await scenario("levelled_empty", "undone", "{}", "{}")
+    for hour, share, state in ((0, 60, "confirmed"), (1, 30, "proposed"), (2, 20, "confirmed"), (3, 90, "cancelled")):
+        await world.add(
+            "oe_resources_assignment",
+            resource_id=world.objects["pool"],
+            project_id=world.projects["shared"],
+            start_at=datetime(2031, 5, 1 + hour, tzinfo=UTC),
+            end_at=datetime(2031, 5, 9 - hour, 0, 0, 0, 250, tzinfo=UTC),
+            status=state,
+            allocation_percent=share,
+            priority=1,
+            cost_rate=Decimal("1"),
+            currency="EUR",
+        )
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
     await bookings(world)
+    await planning(world)
     today = datetime.now(UTC)
     for i, days in enumerate((-1, 0, 1, 60, 61, 365, 366)):
         for j, status in enumerate(("valid", "revoked")):
@@ -180,7 +270,14 @@ CASES = [
 ]
 
 #: Otherwise `certifications/expiring` would stand for a certificate.
-BASE = {ROOT + "certifications/{cert_id}": ROOT + "certifications/{cert}"}
+SCENARIOS, BOARD = ROOT + "portfolio/leveling/scenarios/", ROOT + "board/conflicts"
+BASE = {
+    ROOT + "certifications/{cert_id}": ROOT + "certifications/{cert}",
+    BOOKINGS + "{assignment_id}/curve": BOOKINGS + "{booking_shared}/curve",
+    SCENARIOS + "{scenario_id}": SCENARIOS + "{applied}",
+}
+MAY, SPRING = "?start=2026-05-01T00:00:00Z&end=2026-06-01T00:00:00Z", "?start=2031-05-01T00:00:00Z&end="
+QUERY = {BOARD: MAY}
 CERT, LINK, WINDOW = ROOT + "certifications/{cert}", ROOT + "links/{link}", WINDOWS + "{window}"
 BOOKING, REQUEST = BOOKINGS + "{booking_shared}", REQUESTS + "{request_shared}"
 OF_CRANE = BOOKINGS + "?resource_id={crane}"
@@ -264,4 +361,58 @@ CASES += [
     Case("grid rows only", BY_PROJECT + "?project_id={shared}&linked_to_activity=true"),
     Case("grid, a page", BY_PROJECT + "?project_id={shared}&limit=1&offset=1"),
     Case("requests by state", REQUESTS + "?project_id={shared}&status=cancelled"),
+]
+CASES += [
+    Case("curve", BOOKINGS + "{booking_shared}/curve", check=lambda body: body["manual_weights"] == [1.0, 2.5, 0.0]),
+    Case("curve, none", BOOKINGS + "{booking_own}/curve", who="lead", expect=404, by="python"),
+    Case("curve of a foreign project", BOOKINGS + "{booking_foreign}/curve", who="stranger", expect=404),
+    Case("curve of a foreign project, administrator", BOOKINGS + "{booking_foreign}/curve", who="admin"),
+    Case("curve of no booking", BOOKINGS + "{nowhere}/curve", expect=404, by="python"),
+    Case("overbooked in May", BOARD + MAY, check=lambda body: len(body) == 1 and len(body[0]["conflicts"]) > 5),
+    Case(
+        "three that only clash together",
+        BOARD + SPRING + "2031-06-01T00:00:00Z",
+        check=lambda body: [c["total_allocation_percent"] for c in body[0]["conflicts"]] == [110, 110, 110],
+    ),
+    Case("a window the third does not reach", BOARD + SPRING + "2031-05-03T00:00:00Z", check=lambda body: body == []),
+    Case("a quiet year", BOARD + "?start=2040-01-01T00:00:00Z&end=2041-01-01T00:00:00Z", check=lambda b: b == []),
+    Case("a window without an end", BOARD + "?start=2031-05-01T00:00:00Z", expect=422, by="python"),
+    Case("a window that ends first", BOARD + SPRING + "2031-04-01T00:00:00Z", expect=400, by="python"),
+    Case("a window of days", BOARD + "?start=2031-05-01&end=2031-05-02", expect=0, by="python"),
+    Case(
+        "a levelling, without the rows of a project that is not mine",
+        SCENARIOS + "{applied}",
+        check=lambda body: (
+            [m["delay_days"] for m in body["preview"]["moves"]] == [7, 1]
+            and body["preview"]["unresolved"] == []
+            and len(body["preview"]["projects"]) == 1
+            and not body["can_apply"]
+            and body["changed_rows"] == 2
+        ),
+    ),
+    Case(
+        "a levelling, administrator",
+        SCENARIOS + "{applied}",
+        who="admin",
+        check=lambda body: len(body["preview"]["moves"]) == 3 and body["can_apply"],
+    ),
+    Case(
+        "a levelling I may undo",
+        SCENARIOS + "{applied_mine}",
+        who="manager",
+        check=lambda body: body["can_apply"] and body["changed_rows"] == 1,
+    ),
+    Case("a levelling, a viewer", SCENARIOS + "{applied_mine}", who="viewer", check=lambda b: not b["can_apply"]),
+    Case(
+        "a levelling of everything, someone outside",
+        SCENARIOS + "{applied_mine}",
+        who="stranger",
+        check=lambda body: body["preview"]["affected_project_ids"] == [] and not body["can_apply"],
+    ),
+    Case("a levelling taken back", SCENARIOS + "{undone}", check=lambda body: not body["can_apply"]),
+    Case("a levelling not applied yet", SCENARIOS + "{previewed}", by="python"),
+    Case("a levelling of a project, someone outside", SCENARIOS + "{applied}", who="stranger", expect=404, by="python"),
+    Case("a levelling of a foreign project", SCENARIOS + "{levelled_foreign}", who="stranger", expect=404, by="python"),
+    Case("a levelling without a result", SCENARIOS + "{levelled_empty}", expect=0, by="python"),
+    Case("no such levelling", SCENARIOS + "{nowhere}", expect=404, by="python"),
 ]
