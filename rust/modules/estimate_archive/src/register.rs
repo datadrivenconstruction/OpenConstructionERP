@@ -358,6 +358,9 @@ pub(crate) async fn kpis(ctx: Ctx, user: Principal) -> Outcome {
 /// A column read as JSON.
 type Column<T> = oe_core::stored::Stored<T>;
 
+/// What a contract names its form in: metadata, terms, template.
+type Named = (Option<Column<Value>>, Option<Column<Value>>, Option<String>);
+
 const PROFILES: &str = include_str!("../../../../backend/app/core/country_data/estimate_archive.json");
 
 /// The standard form a contract names: in its metadata, its terms or its template, in this order.
@@ -377,7 +380,7 @@ fn form(values: [Option<Column<Value>>; 2], template: Option<String>) -> Result<
 pub(crate) async fn policy(ctx: Ctx, user: Principal) -> Outcome {
     let project = ask::id(&ctx, "project_id")?.ok_or(Stop::Forward("a project is required"))?;
     projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
-    let contract: Option<(Option<Column<Value>>, Option<Column<Value>>, Option<String>)> = sqlx::query_as(
+    let contract: Option<Named> = sqlx::query_as(
         "SELECT (metadata::jsonb -> 'standard_form')::text, (terms::jsonb -> 'standard_form')::text, \
          template_code::text FROM oe_contracts_contract WHERE project_id = $1 AND counterparty_type = 'client' \
          ORDER BY (status IN ('active', 'signed', 'executed', 'in_progress', 'awarded')) DESC, \
