@@ -1160,7 +1160,8 @@ def records(module: str, pairs: list[str], computed: list[str], out: Path | None
             label = f"{schema_name}.{name}"
             key = info.serialization_alias or info.alias or name
             if label in by_field:
-                fields.append((name, key, *by_field[label]))
+                sql, rust = by_field[label]
+                fields.append((name, key, sql.removesuffix(f" AS {name}"), rust))
                 continue
             hint, optional = without_none(info.annotation)
             if hasattr(hint, "__metadata__"):
