@@ -10,7 +10,11 @@ ROOT = "/api/v1/bim-hub/"
 LINKS, MAPS = ROOT + "links/", ROOT + "quantity-maps/"
 GROUPS, COVERAGE = ROOT + "element-groups/", ROOT + "coverage-summary/"
 
+FEDERATIONS = ROOT + "federations/"
+
 TABLES = [
+    "oe_bim_federation_model",
+    "oe_bim_federation",
     "oe_documents_bim_link",
     "oe_documents_document",
     "oe_validation_report",
@@ -29,6 +33,7 @@ QUERY = {
     LINKS: "?boq_position_id={wall}",
     GROUPS: "?project_id={shared}",
     COVERAGE: "?project_id={shared}",
+    FEDERATIONS: "?project_id={shared}",
 }
 START = datetime(2026, 3, 1, 8, 30, 15, 250000, tzinfo=UTC)
 
@@ -215,6 +220,33 @@ async def seed(world: World) -> None:
     for element in ours[:2]:
         await add("oe_documents_bim_link", document_id=document, bim_element_id=element, link_type="manual")
 
+    for i, project in enumerate(("shared", "shared", "foreign")):
+        federation = await add(
+            "oe_bim_federation",
+            project_id=world.projects[project],
+            name=f"Federation Ü {i}",
+            description="Koordination" if i == 0 else None,
+            origin_offset={"x": 0, "y": 1.5, "z": -2},
+            shared_units="m",
+            version_number=i,
+        )
+        world.objects[f"federation_{project}_{i}"] = federation
+        if i == 1:
+            continue
+        for order, model in ((1, "mine"), (0, project)):
+            await add(
+                "oe_bim_federation_model",
+                federation_id=federation,
+                bim_model_id=models[model],
+                discipline="architecture",
+                color_hint="#00ff00" if order else None,
+                visible=bool(order),
+                z_order=order,
+                opacity=0.5 if order else 1.0,
+                pin_mode="pinned",
+                update_notice={"newer": "2"} if order else None,
+            )
+
 
 def listed(expected: int) -> object:
     return lambda body: len(body["items"]) == expected and body["total"] == expected
@@ -270,5 +302,21 @@ CASES = [
     Case("coverage of a foreign project", COVERAGE + "?project_id={foreign}", who="stranger", expect=404, by="python"),
     Case("coverage of no project", COVERAGE + "?project_id={unknown}", expect=404, by="python"),
     Case("coverage without a project", COVERAGE, expect=422, by="python"),
+    Case("federations", FEDERATIONS + "?project_id={shared}", check=listed(2)),
+    Case("federations page", FEDERATIONS + "?project_id={shared}&offset=1&limit=1"),
+    Case("federations of an empty project", FEDERATIONS + "?project_id={company}", who="lead", check=listed(0)),
+    Case(
+        "federations of a foreign project",
+        FEDERATIONS + "?project_id={foreign}",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case("federations, limit too large", FEDERATIONS + "?project_id={shared}&limit=501", expect=422, by="python"),
+    Case("federation", FEDERATIONS + "{federation_shared_0}", check=lambda body: len(body["members"]) == 2),
+    Case("federation without members", FEDERATIONS + "{federation_shared_1}", check=lambda body: body["members"] == []),
+    Case("foreign federation", FEDERATIONS + "{federation_foreign_2}", who="stranger", expect=404, by="python"),
+    Case("no such federation", FEDERATIONS + "{unknown}", expect=404, by="python"),
+    Case("federation, no sign-in", FEDERATIONS + "{federation_shared_0}", who=None, expect=401),
     Case("coverage, no sign-in", COVERAGE + "?project_id={shared}", who=None, expect=401),
 ]
