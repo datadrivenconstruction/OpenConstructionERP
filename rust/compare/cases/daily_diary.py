@@ -1,6 +1,7 @@
-"""Site diary: the days of a project, their entries and photos, and one record of each."""
+"""Site diary: the days of a project, their entries, and what was recorded on site."""
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -8,17 +9,17 @@ from typing import Any
 import shipped
 from kit import Case, World
 
-VIDEO = "oe_daily_diary_video"
-SURVEY = "oe_daily_diary_drone_survey"
-CAPTURE = "oe_daily_diary_reality_capture"
 SIGNATURE = "oe_daily_diary_archive_signature"
-DIARY, ENTRY, PHOTO, WEATHER = TABLES = [
+DIARY, ENTRY, PHOTO, WEATHER, VIDEO, SURVEY, CAPTURE = TABLES = [
     "oe_daily_diary_diary",
     "oe_daily_diary_entry",
     "oe_daily_diary_photo",
     "oe_daily_diary_weather",
+    "oe_daily_diary_video",
+    "oe_daily_diary_drone_survey",
+    "oe_daily_diary_reality_capture",
 ]
-TABLES += [VIDEO, SURVEY, CAPTURE, SIGNATURE]
+TABLES += [SIGNATURE]
 ROOT = "/api/v1/daily-diary/"
 DIARIES, ENTRIES, PHOTOS = ROOT + "diaries/", ROOT + "diary-entries/", ROOT + "photos/"
 ONE_PHOTO, ONE_WEATHER = ROOT + "diary-photos/", ROOT + "weather-records/"
@@ -27,6 +28,38 @@ ID = "7c2e0000-0000-4000-8006-00000000000{}"
 FULL, NULLS, FOREIGN, ODD, BUSY = (ID.format(i) for i in range(5))
 UNKNOWN = ID.format(9)
 CREWS = ID.format(8)
+
+VIDEOS, SURVEYS, CAPTURES = ROOT + "diary-videos/", ROOT + "drone-surveys/", ROOT + "reality-captures/"
+SIGNATURES = ROOT + "archive-signatures/"
+ARCHIVE, UNLOCK = DIARIES + "{diary_id}/archive", DIARIES + "{diary_id}/unlock"
+#: The project of the general cases is in the body of a new record, and else that of the record in the path.
+OF = {"project_id": "{project_id}"}
+BODY = {
+    f"POST {ONE_PHOTO}": {**OF, "taken_at": "2026-06-01T08:00:00Z", "file_url": "/p/1.jpg"},
+    f"POST {VIDEOS}": {**OF, "recorded_at": "2026-06-01T08:00:00Z", "file_url": "/v/1.mp4"},
+    f"POST {SURVEYS}": {**OF, "flown_at": "2026-06-01T08:00:00Z", "area_m2": "120.50"},
+    f"POST {CAPTURES}": {**OF, "captured_at": "2026-06-01T08:00:00Z", "file_url": "/c/1.e57"},
+    f"PATCH {ONE_PHOTO}{{photo_id}}": {"location_label": "Achse B"},
+    f"PATCH {VIDEOS}{{video_id}}": {"duration_seconds": 61},
+    f"PATCH {SURVEYS}{{survey_id}}": {"pilot_name": "Öz"},
+    f"PATCH {CAPTURES}{{ds_id}}": {"accuracy_mm": "2.5"},
+}
+RECORDS = {
+    f"POST {ARCHIVE}": DIARIES + "{signed}/archive",
+    f"POST {UNLOCK}": DIARIES + "{closed}/unlock",
+    **{
+        f"{method} {path}{{{key}}}": path + name
+        for method in ("PATCH", "DELETE")
+        for path, key, name in (
+            (ONE_PHOTO, "photo_id", "{photo}"),
+            (VIDEOS, "video_id", "{video}"),
+            (SURVEYS, "survey_id", "{survey}"),
+            (CAPTURES, "ds_id", "{capture}"),
+        )
+    },
+}
+#: Python translates that there is no such record.
+MISSING = {route: "python" for route in RECORDS if route.split()[1].startswith((ONE_PHOTO, VIDEOS, SURVEYS))}
 
 _DIARIES = """
     INSERT INTO oe_daily_diary_diary (id, created_at, updated_at, project_id, diary_date, labour_count,
@@ -60,6 +93,9 @@ PLAIN = {
         "is_archived": False,
     },
     WEATHER: {"captured_at": START, "source": "manual"},
+    VIDEO: {"recorded_at": START, "file_url": "/v", "duration_seconds": 60, "file_size_bytes": 5},
+    SURVEY: {"flown_at": START},
+    CAPTURE: {"captured_at": START, "capture_type": "mobile_scan", "file_url": "/c"},
 }
 
 
@@ -70,6 +106,48 @@ async def add_odd(world: World) -> None:
     await world.add(ENTRY, **PLAIN[ENTRY], id=ODD, diary_id=ODD, photo_ids=json.dumps([FULL.replace("7c", "7C")]))
     await world.add(PHOTO, **PLAIN[PHOTO], **own, lat=0.00001)
     await world.add(WEATHER, **PLAIN[WEATHER], **own, location_lng=-0.00001)
+
+
+async def to_write(world: World) -> None:
+    """A sealed and a closed day and one record of each kind in every project, all long ago."""
+    long_ago = START - timedelta(days=800)
+
+    async def add(name: str, table: str, project: str, **values: Any) -> str:
+        row = {**PLAIN[table], "created_at": START, "updated_at": START, "project_id": world.projects[project]}
+        world.objects[name] = await world.add(table, **{**row, **values})
+        return world.objects[name]
+
+    for project in ("shared", "own", "foreign", "company", "archived"):
+        await add(f"signed_{project}", DIARY, project, diary_date="1999-01-02", status="signed", version=3)
+        await add(f"closed_{project}", DIARY, project, diary_date="1999-01-03", status="closed")
+        await add(f"photo_{project}", PHOTO, project, taken_at=long_ago, lat=1.5, tags='["a"]')
+        await add(f"video_{project}", VIDEO, project, recorded_at=long_ago, tags='["a"]')
+        await add(
+            f"survey_{project}",
+            SURVEY,
+            project,
+            flown_at=long_ago,
+            elevation_min_m=Decimal("10.5"),
+            elevation_max_m=Decimal(20),
+        )
+        await add(
+            f"capture_{project}",
+            CAPTURE,
+            project,
+            captured_at=long_ago,
+            bbox_min='{"x": 1, "y": -2.5}',
+            accuracy_mm=Decimal("0.5"),
+        )
+    before = {"unlocked_by": None, "unlocked_at": "2024-01-09T07:00:00+00:00", "previous_status": "signed"}
+    notes = {"metadata": json.dumps({"unlock_history": [before], "zone": "Süd"})}
+    await add("opened_before", DIARY, "shared", diary_date="1999-01-04", status="signed", **notes)
+    odd = json.dumps({"unlock_history": {"a": 1}})
+    await add("odd_history", DIARY, "shared", diary_date="1999-01-05", status="signed", metadata=odd)
+    final = await add("in_archive", DIARY, "shared", diary_date="1999-01-06", status="archived")
+    sealed = world.objects["signed_shared"]
+    await add("sealed_photo", PHOTO, "shared", taken_at=long_ago, diary_id=sealed)
+    await add("archived_photo", PHOTO, "shared", taken_at=long_ago, diary_id=final)
+    await add("open_photo", PHOTO, "shared", taken_at=long_ago, diary_id=NULLS)
 
 
 async def seed(world: World) -> None:
@@ -172,6 +250,7 @@ async def seed(world: World) -> None:
         )
     ):
         await add(ENTRY, None, diary_id=CREWS, entry_time=START + timedelta(minutes=minute), metadata=json.dumps(crew))
+    await to_write(world)
 
 
 def ids(*wanted: str):  # noqa: ANN201
@@ -216,10 +295,6 @@ def record_cases(what: str, path: str, missing: str = "rust") -> list[Case]:
         Case(f"a {what} id that is none", path + "nothing", expect=400, by="python"),
         Case(f"a {what} id in capitals", path + FULL.upper(), by="python"),
     ]
-
-
-VIDEOS, SURVEYS = ROOT + "diary-videos/", ROOT + "drone-surveys/"
-CAPTURES, SIGNATURES = ROOT + "reality-captures/", ROOT + "archive-signatures/"
 
 
 async def add_records(world: World) -> None:
@@ -267,7 +342,7 @@ async def add_records(world: World) -> None:
 
 
 def newest(body: list[dict[str, Any]]) -> bool:
-    return [item["id"] for item in body] == [FULL, NULLS]
+    return [item["id"] for item in body][:2] == [FULL, NULLS]
 
 
 def kept_cases(what: str, path: str, missing: str = "python") -> list[Case]:
@@ -310,14 +385,372 @@ RECORD_CASES = [
 ]
 
 
+HEARD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+CHANGED_DAY = {f"UPDATE {DIARY}": 1}
+OPTIONS = ("by", "who", "check", "leaves", "again", "together", "statuses", "headers")
+#: Four at once: each row in its last state, so the update of a delivery is part of its insert.
+FOUR = {"INSERT oe_integrations_delivery": 4}
+
+
+def day(name: str, what: str, expect: int = 200, **how: Any) -> Case:
+    """Archive or open a day again."""
+    how.setdefault("leaves", {**CHANGED_DAY, **HEARD} if expect == 200 else {})
+    return Case(name, DIARIES + what, method="POST", expect=expect, **{"who": "manager", **how})
+
+
+def adder(path: str, table: str, heard: dict[str, int], **least: Any) -> Callable[..., Case]:
+    """Makes the cases of a new record. What is no part of a case goes into the body."""
+
+    def create(name: str, expect: int = 201, **how: Any) -> Case:
+        case = {key: how.pop(key) for key in OPTIONS if key in how}
+        body = {name: value for name, value in {"project_id": "{shared}", **least, **how}.items() if value is not ...}
+        case.setdefault("leaves", {f"INSERT {table}": 1, **heard} if expect == 201 else {})
+        return Case(name, path, method="POST", expect=expect, body=body, **case)
+
+    return create
+
+
+def changer(path: str, table: str, key: str) -> Callable[..., Case]:
+    def change(name: str, body: Any, expect: int = 200, of: str = key, **how: Any) -> Case:
+        how.setdefault("leaves", {f"UPDATE {table}": 1} if expect == 200 else {})
+        return Case(name, path + of, method="PATCH", expect=expect, body=body, **how)
+
+    return change
+
+
+def remove(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return Case(name, path, method="DELETE", expect=expect, **{"who": "manager", **how})
+
+
+def removals(path: str, table: str, key: str, missing: str = "python") -> list[Case]:
+    gone = {f"DELETE {table}": 1}
+    return [
+        remove("a record", path + key, leaves=gone),
+        remove("an unknown record", path + UNKNOWN, 404, by=missing, leaves={}),
+        remove("deleted twice", path + key, again=404, leaves=gone),
+        remove("deleted four times at once", path + key, 0, together=4, statuses=(204, 404), leaves=gone),
+    ]
+
+
+new_photo = adder(ONE_PHOTO, PHOTO, HEARD, taken_at="2026-06-01T08:00:00Z", file_url="/p/1.jpg")
+new_video = adder(VIDEOS, VIDEO, {}, recorded_at="2026-06-01T08:00:00Z", file_url="/v/1.mp4")
+new_survey = adder(SURVEYS, SURVEY, HEARD, flown_at="2026-06-01T08:00:00Z")
+new_capture = adder(CAPTURES, CAPTURE, HEARD, captured_at="2026-06-01T08:00:00Z", file_url="/c/1.e57")
+change_photo = changer(ONE_PHOTO, PHOTO, "{photo_shared}")
+change_video = changer(VIDEOS, VIDEO, "{video_shared}")
+change_survey = changer(SURVEYS, SURVEY, "{survey_shared}")
+change_capture = changer(CAPTURES, CAPTURE, "{capture_shared}")
+
+
+def field(name: str, wanted: Any) -> Callable[[Any], bool]:
+    return lambda body: body[name] == wanted
+
+
+EVENING = "2026-05-03T23:30:00-03:00"
+DAYS = [
+    day("archive a signed day", "{signed_shared}/archive", check=field("status", "archived")),
+    day("archive it twice", "{signed_shared}/archive", again=409),
+    day(
+        "archive it four times at once",
+        "{signed_shared}/archive",
+        0,
+        together=4,
+        statuses=(200, 409),
+        python_repeats=True,
+        leaves={**CHANGED_DAY, "INSERT oe_integrations_delivery": 1},
+    ),
+    day("archive an open day", f"{NULLS}/archive", 409),
+    day("archive a closed day", f"{FULL}/archive", 409),
+    day("archive an archived day", "{in_archive}/archive", 409),
+    day("archive an archived day, German", "{in_archive}/archive", 409, headers={"Accept-Language": "de"}),
+    day("archive an unknown day", f"{UNKNOWN}/archive", 404),
+    day("archive a day whose id is none", "first/archive", 0, by="python"),
+    day("archive a day of a foreign project", "{signed_foreign}/archive", 404, who="stranger"),
+    day("archive without the right", "{signed_shared}/archive", 403, who="ann"),
+    day(
+        "open a closed day",
+        "{closed_shared}/unlock?reason=Foto%20%22fehlt%22%20%C3%96%20%F0%9F%98%80",
+        check=lambda body: body["status"] == "open" and len(body["metadata"]["unlock_history"]) == 1,
+    ),
+    day("open a signed day without a reason", "{signed_shared}/unlock", check=field("version", 3)),
+    day("open a day with an empty reason", "{signed_shared}/unlock?reason="),
+    day(
+        "open a day that was open before",
+        "{opened_before}/unlock?reason=x",
+        check=lambda body: (
+            [*body["metadata"]] == ["unlock_history", "zone"] and len(body["metadata"]["unlock_history"]) == 2
+        ),
+    ),
+    day("open a day with nested notes", f"{FULL}/unlock?reason=x"),
+    day("open a day with an odd history", "{odd_history}/unlock", by="python"),
+    day("open an open day", f"{NULLS}/unlock?reason=x", leaves={}),
+    day("open an archived day", "{in_archive}/unlock", 409),
+    day("open an unknown day", f"{UNKNOWN}/unlock", 404),
+    day("open an unknown day with a long reason", f"{UNKNOWN}/unlock?reason={'x' * 2001}", 422, by="python"),
+    day("open with the longest reason", "{closed_shared}/unlock?reason=" + "x" * 2000),
+    day("open without the right", "{closed_shared}/unlock", 403, who="ann"),
+    day("open a day of a foreign project", "{closed_foreign}/unlock", 404, who="stranger"),
+    day("open it twice", "{closed_shared}/unlock?reason=x", again=200),
+    day(
+        "open it four times at once",
+        "{closed_shared}/unlock?reason=x",
+        together=4,
+        python_repeats=True,
+        leaves={**CHANGED_DAY, "INSERT oe_integrations_delivery": 1},
+    ),
+    day(
+        "open, close, open again and archive in vain",
+        "{closed_shared}/unlock?reason=first",
+        then=(
+            ("POST", DIARIES + "{closed_shared}/close", None, 200),
+            ("POST", DIARIES + "{closed_shared}/unlock?reason=second", None, 200),
+            ("POST", DIARIES + "{closed_shared}/archive", None, 409),
+        ),
+        leaves=None,
+    ),
+]
+PHOTO_WRITES = [
+    new_photo("the least", check=lambda body: body["diary_id"] is None and body["mime_type"] == "image/jpeg"),
+    new_photo(
+        "every field",
+        diary_id=NULLS,
+        taken_at="2026-06-01T08:00:00.12+05:30",
+        photographer_id="{ben}",
+        lat=52,
+        lng=-13.404954,
+        location_label="  Achse \u00a0",
+        file_url=" /p/ö.jpg ",
+        thumbnail_url="/t/1.jpg",
+        mime_type="image/webp",
+        file_size_bytes=209715200,
+        description='Riß "quer"\n\\ 😀',
+        tags=[" Höhe ", "a", ""],
+        is_360=True,
+        is_drone=True,
+        colour="red",
+        check=lambda body: body["lat"] == 52.0 and body["tags"] == ["Höhe", "a", ""],
+    ),
+    new_photo("nulls", diary_id=None, lat=None, thumbnail_url=None, description=None),
+    new_photo("an empty thumbnail", thumbnail_url=" ", check=field("thumbnail_url", None)),
+    new_photo("a file of the web", file_url="HTTPS://files.example/ü.jpg", leaves=None),
+    new_photo("joins its day", taken_at=EVENING, check=field("diary_id", FULL)),
+    new_photo("no zone", taken_at="2026-05-03T10:00:00", check=field("taken_at", "2026-05-03T10:00:00")),
+    new_photo("a sealed day", 409, taken_at="1999-01-02T10:00:00Z"),
+    new_photo("a day named that is sealed", 409, diary_id="{signed_shared}"),
+    new_photo("a day named that is archived", 409, diary_id="{in_archive}"),
+    new_photo("a day named that is closed", diary_id=FULL),
+    new_photo("a space for a T", taken_at="2026-06-01 08:00:00", by="python"),
+    new_photo("seconds since 1970", taken_at=1780000000, by="python"),
+    new_photo("a tiny latitude", lat=0.00001, by="python"),
+    new_photo("a latitude in a text", lat="52.5", by="python"),
+    *(
+        new_photo(f"refused: {name}", 422, by="python", **values)
+        for name, values in {
+            "a script for a file": {"file_url": "javascript:alert(1)"},
+            "an empty file": {"file_url": "  "},
+            "no file": {"file_url": ...},
+            "a script for a thumbnail": {"thumbnail_url": "data:x"},
+            "no moment": {"taken_at": None},
+            "a moment that is none": {"taken_at": "2026-02-30T08:00:00Z"},
+            "a latitude off the earth": {"lat": 90.01},
+            "another kind of file": {"mime_type": "image/svg+xml"},
+            "a file too large": {"file_size_bytes": 209715201},
+            "a long place": {"location_label": "x" * 256},
+            "null tags": {"tags": None},
+            "a number for a tag": {"tags": [1]},
+        }.items()
+    ),
+    new_photo("a foreign project", 404, project_id="{foreign}", who="stranger"),
+    new_photo("sent twice", again=201, leaves={f"INSERT {PHOTO}": 2, **dict.fromkeys(HEARD, 2)}),
+    new_photo("sent four times at once", together=4, leaves={f"INSERT {PHOTO}": 4, **FOUR}),
+    change_photo(
+        "every field",
+        {
+            "diary_id": NULLS,
+            "photographer_id": "{ann}",
+            "lat": -1,
+            "lng": 180,
+            "location_label": " B ",
+            "thumbnail_url": "http://a.example/t",
+            "description": "",
+            "tags": [],
+            "is_360": True,
+            "is_drone": True,
+            "is_archived": True,
+        },
+        check=lambda body: body["location_label"] == "B" and body["lng"] == 180.0,
+    ),
+    change_photo("nulls", dict.fromkeys(("diary_id", "photographer_id", "lat", "location_label", "thumbnail_url"))),
+    change_photo("nothing", {}, leaves={}),
+    change_photo("what it was", {"lat": 1.5, "tags": ["a"]}),
+    change_photo("a field nobody knows", {"file_url": "/other"}, leaves={}),
+    change_photo("a photo of an open day", {"description": "x"}, of="{open_photo}"),
+    change_photo("a photo of a signed day", {"description": "x"}, 409, "{sealed_photo}"),
+    change_photo("a photo of an archived day", {}, 409, "{archived_photo}"),
+    change_photo("a bad address", {"thumbnail_url": "javascript:x"}, 422, by="python"),
+    change_photo("an unknown photo", {}, 404, UNKNOWN, by="python"),
+    change_photo("a photo of a foreign project", {}, 404, "{photo_foreign}", who="stranger"),
+    change_photo("changed twice", {"description": "x"}, again=200, leaves={f"UPDATE {PHOTO}": 2}),
+    change_photo("changed four times at once", {"description": "x"}, together=4),
+    *removals(ONE_PHOTO, PHOTO, "{photo_shared}"),
+    remove("a photo of a signed day", ONE_PHOTO + "{sealed_photo}", 409, leaves={}),
+    remove(
+        "a photo of an archived day, German", ONE_PHOTO + "{archived_photo}", 409, headers={"Accept-Language": "de"}
+    ),
+    remove("a photo of a foreign project", ONE_PHOTO + "{photo_foreign}", 404, who="stranger", leaves={}),
+]
+VIDEO_WRITES = [
+    new_video("the least", check=field("duration_seconds", 0)),
+    new_video(
+        "every field",
+        diary_id=FULL,
+        recorded_at="2026-06-01T08:00:00.000001Z",
+        thumbnail_url="",
+        duration_seconds=86400,
+        file_size_bytes=2147483647,
+        mime_type="video/mp4",
+        description=" x ",
+        tags=["b"],
+        check=field("description", "x"),
+    ),
+    new_video("another kind of file", 422, mime_type="video/ogg", by="python"),
+    new_video("too long", 422, duration_seconds=86401, by="python"),
+    new_video("no address", 422, file_url="v.mp4", by="python"),
+    new_video("a foreign project", 404, project_id="{foreign}", who="stranger"),
+    new_video("sent twice", again=201, leaves={f"INSERT {VIDEO}": 2}),
+    new_video("sent four times at once", together=4, leaves={f"INSERT {VIDEO}": 4}),
+    change_video(
+        "every field",
+        {"diary_id": NULLS, "thumbnail_url": "t.jpg", "duration_seconds": 0, "description": "Öz", "tags": ["ä", "b"]},
+    ),
+    change_video("nulls", {"diary_id": None, "thumbnail_url": None, "description": None}),
+    change_video("nothing", {}, leaves={}),
+    change_video("a negative time", {"duration_seconds": -1}, 422, by="python"),
+    change_video("an unknown video", {}, 404, UNKNOWN, by="python"),
+    change_video("a video of a foreign project", {}, 404, "{video_foreign}", who="stranger"),
+    change_video("changed twice", {"description": "x"}, again=200, leaves={f"UPDATE {VIDEO}": 2}),
+    change_video("changed four times at once", {"description": "x"}, together=4),
+    *removals(VIDEOS, VIDEO, "{video_shared}"),
+]
+SURVEY_WRITES = [
+    new_survey("the least", check=field("area_m2", None)),
+    new_survey(
+        "every field",
+        flown_at="2026-06-01T08:00:00+02:00",
+        pilot_name=" Öz ",
+        drone_model="M",
+        area_m2=1234.565,
+        ortho_file_url="/o.tif",
+        dsm_file_url="https://a.example/d",
+        point_cloud_url=" ",
+        elevation_min_m="-12000",
+        elevation_max_m=10000,
+        notes="n",
+        check=lambda body: body["area_m2"] == "1234.57" and body["elevation_max_m"] == "10000",
+    ),
+    new_survey(
+        "digits as sent", area_m2="7.5", elevation_min_m="1.0", elevation_max_m=1, check=field("area_m2", "7.5")
+    ),
+    new_survey("a flight in the future", 422, flown_at="2999-01-01T00:00:00Z", by="python"),
+    new_survey("upside down", 422, elevation_min_m=2, elevation_max_m=1, by="python"),
+    new_survey("a negative area", 422, area_m2=-1, by="python"),
+    new_survey("too large an area", 422, area_m2="100000000.01", by="python"),
+    new_survey("too deep", 422, elevation_min_m="-12000.01", by="python"),
+    new_survey("a script for a file", 422, dsm_file_url="javascript:x", by="python"),
+    new_survey("a foreign project", 404, project_id="{foreign}", who="stranger"),
+    new_survey("sent twice", again=201, leaves={f"INSERT {SURVEY}": 2, **dict.fromkeys(HEARD, 2)}),
+    new_survey("sent four times at once", together=4, leaves={f"INSERT {SURVEY}": 4, **FOUR}),
+    change_survey(
+        "every field",
+        {
+            "flown_at": "2026-06-02T08:00:00.5",
+            "pilot_name": "P",
+            "drone_model": None,
+            "area_m2": "0.005",
+            "ortho_file_url": "/o",
+            "dsm_file_url": "",
+            "point_cloud_url": None,
+            "elevation_min_m": 1.25,
+            "elevation_max_m": "1.250",
+            "notes": " x ",
+        },
+        check=lambda body: body["area_m2"] == "0.01" and body["flown_at"] == "2026-06-02T08:00:00.500000",
+    ),
+    change_survey("the stored height stays", {"elevation_min_m": 20}, check=field("elevation_max_m", "20.00")),
+    change_survey("above the stored height", {"elevation_min_m": "20.01"}, 422),
+    change_survey("below the stored depth", {"elevation_max_m": 10, "pilot_name": "x"}, 422),
+    change_survey("no height", {"elevation_max_m": None, "elevation_min_m": 9999}),
+    change_survey("both upside down", {"elevation_min_m": 2, "elevation_max_m": 1}, 422, by="python"),
+    change_survey("a flight in the future", {"flown_at": "2999-01-01T00:00:00Z"}, 422, by="python"),
+    change_survey("nothing", {}, leaves={}),
+    change_survey("an unknown survey", {}, 404, UNKNOWN, by="python"),
+    change_survey("a survey of a foreign project", {}, 404, "{survey_foreign}", who="stranger"),
+    change_survey("changed twice", {"notes": "x"}, again=200, leaves={f"UPDATE {SURVEY}": 2}),
+    change_survey("changed four times at once", {"notes": "x"}, together=4),
+    *removals(SURVEYS, SURVEY, "{survey_shared}"),
+]
+CAPTURE_WRITES = [
+    new_capture("the least", check=field("capture_type", "laser_scan")),
+    new_capture(
+        "every field",
+        captured_at="2026-06-01T08:00:00-03:30",
+        capture_type="photogrammetry",
+        point_count_estimate=2000000000,
+        bbox_min={"y": 1, "x": -0.5, "ö": 0},
+        bbox_max={},
+        accuracy_mm=0.125,
+        notes="n",
+        linked_bim_model_ref=UNKNOWN,
+        check=lambda body: body["accuracy_mm"] == "0.13" and [*body["bbox_min"]] == ["y", "x", "ö"],
+    ),
+    new_capture("a corner in texts", bbox_min={"x": "1.5"}, by="python"),
+    new_capture("a tiny corner", bbox_min={"x": 0.00001}, by="python"),
+    new_capture("another kind", 422, capture_type="sketch", by="python"),
+    new_capture("too many points", 422, point_count_estimate=2000000001, by="python"),
+    new_capture("no accuracy at all", 422, accuracy_mm=1000000, by="python"),
+    new_capture("a corner without a number", 422, bbox_max={"x": None}, by="python"),
+    new_capture("a foreign project", 404, project_id="{foreign}", who="stranger"),
+    new_capture("sent twice", again=201, leaves={f"INSERT {CAPTURE}": 2, **dict.fromkeys(HEARD, 2)}),
+    new_capture("sent four times at once", together=4, leaves={f"INSERT {CAPTURE}": 4, **FOUR}),
+    change_capture(
+        "every field",
+        {
+            "captured_at": "2026-06-02T08:00:00Z",
+            "capture_type": "laser_scan",
+            "point_count_estimate": 0,
+            "bbox_min": {"z": 3},
+            "bbox_max": {"z": 4.25},
+            "accuracy_mm": "999999",
+            "notes": "",
+            "linked_bim_model_ref": UNKNOWN,
+        },
+    ),
+    change_capture(
+        "nulls",
+        dict.fromkeys(("point_count_estimate", "bbox_min", "bbox_max", "accuracy_mm", "notes", "linked_bim_model_ref")),
+    ),
+    change_capture("the stored corner stays", {"notes": "x"}, check=field("bbox_min", {"x": 1.0, "y": -2.5})),
+    change_capture("nothing", {}, leaves={}),
+    change_capture("an unknown capture", {}, 404, UNKNOWN),
+    change_capture("a capture of a foreign project", {}, 404, "{capture_foreign}", who="stranger"),
+    change_capture("changed twice", {"notes": "x"}, again=200, leaves={f"UPDATE {CAPTURE}": 2}),
+    change_capture("changed four times at once", {"notes": "x"}, together=4),
+    *removals(CAPTURES, CAPTURE, "{capture_shared}", missing="rust"),
+]
+
 EMPTY = [
     Case("no diaries", DIARIES + SHARED, check=none(100)),
     Case("no photos", PHOTOS + SHARED, check=none(500)),
 ]
 CASES = [
+    *DAYS,
+    *PHOTO_WRITES,
+    *VIDEO_WRITES,
+    *SURVEY_WRITES,
+    *CAPTURE_WRITES,
     Case("the latest day first", DIARIES + SHARED, check=lambda body: body["items"][0]["id"] == FULL),
     *page_cases("diaries", DIARIES + SHARED + "&", 500),
-    Case("diaries by status", DIARIES + SHARED + "&status=closed", check=ids(FULL)),
+    Case("diaries by status", DIARIES + SHARED + "&status=closed&date_from=2026-01-01", check=ids(FULL)),
     Case("diaries by an unknown status", DIARIES + SHARED + "&status=nothing", check=ids()),
     Case("diaries from a day on", DIARIES + SHARED + "&date_from=2026-05-02", check=ids(FULL, NULLS)),
     Case("diaries up to a day", DIARIES + SHARED + "&date_to=2025-12-01&limit=5"),
