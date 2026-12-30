@@ -1954,6 +1954,7 @@ dependencies = [
 name = "oe-mod-finance"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

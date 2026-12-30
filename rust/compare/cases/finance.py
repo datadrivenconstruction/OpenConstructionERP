@@ -213,3 +213,66 @@ CASES = [
     Case("Turkish fields of an invoice of others", fields(FOREIGN_INVOICE), who="stranger", expect=404),
     Case("Turkish fields, unknown invoice", fields(UNKNOWN), expect=404, by="python"),
 ]
+
+# Writes.
+
+SYNC, CONNECTORS, LEDGER = "oe_finance_sync_log", "oe_finance_connector_config", "oe_finance_ledger_account"
+ACCOUNT, COMPANY_ACCOUNT = f"{ACCOUNTS}/{ID.format(985)}", f"{ACCOUNTS}/{ID.format(986)}"
+CHANGED = {f"UPDATE {LEDGER}": 1}
+BODY = {"PATCH /api/v1/finance/gaap/accounts/{account_id}": {"name": "Kasse"}}
+#: An administrator or a manager, who may both change connectors and accounts.
+KEEPER = "admin"
+
+
+def drop(name: str, connector: str, expect: int = 204, leaves: dict | None = None, **how: Any) -> Case:
+    how = {"who": KEEPER, **how}
+    return Case(name, one(connector), method="DELETE", expect=expect, leaves=leaves or {}, **how)
+
+
+def keep(name: str, body: dict[str, Any], path: str = ACCOUNT, leaves: dict | None = None, **how: Any) -> Case:
+    how = {"who": KEEPER, "expect": 200, **how}
+    return Case(name, path, method="PATCH", body=body, leaves=CHANGED if leaves is None else leaves, **how)
+
+
+GONE = {f"DELETE {CONNECTORS}": 1, f"DELETE {SYNC}": 1}
+
+CASES += [
+    drop("a connector removed with its log", CONNECTOR, leaves=GONE),
+    drop("a connector of the company removed", COMPANY_CONNECTOR, leaves={f"DELETE {CONNECTORS}": 1}),
+    drop("a connector removed twice", CONNECTOR, leaves=GONE, again=404),
+    drop("a connector of others removed", FOREIGN_CONNECTOR, 404, who="manager"),
+    drop("an unknown connector removed", UNKNOWN, 404, by="python"),
+    keep("an account renamed", {"name": " Kasse Ü "}, check=lambda b: b["name"] == "Kasse Ü"),
+    keep(
+        "every field of an account",
+        {
+            "name": "Bank",
+            "statement_section": "cash",
+            "is_cash": False,
+            "is_active": False,
+            "currency_code": "CHF",
+            "parent_id": ID.format(986),
+            "metadata": {"z": 1, "a": [True, None, "ü"]},
+        },
+    ),
+    keep("an account without section or parent", {"statement_section": None, "parent_id": None}),
+    keep("an account set as it is", {"is_cash": True}),
+    keep("an account set to nothing", {}, leaves={}),
+    keep("an account of the company", {"name": "Firma"}, COMPANY_ACCOUNT),
+    keep("an account changed twice", {"name": "x"}, again=200),
+    keep("an account changed at once", {"name": "y"}, together=2),
+    keep("an account code is not changed", {"account_code": "1"}, leaves={}),
+    keep(
+        "an account of the company, not for me",
+        {"name": "x"},
+        COMPANY_ACCOUNT,
+        {},
+        who="manager",
+        expect=400,
+        by="python",
+    ),
+    keep("an account of others", {"name": "x"}, f"{ACCOUNTS}/{ID.format(988)}", {}, who="manager", expect=404),
+    keep("an unknown account", {"name": "x"}, f"{ACCOUNTS}/{UNKNOWN}", {}, expect=404, by="python"),
+    keep("an account without its name", {"name": None}, leaves={}, expect=0, by="python"),
+    keep("an account with a blank name", {"name": "  "}, leaves={}, expect=422, by="python"),
+]

@@ -1,5 +1,7 @@
 //! Finance: earned value snapshots, the chart of accounts, accounting connectors and the invoice
-//! inbox. Files, sheets and everything that writes stay with Python.
+//! inbox. Files, sheets and most changes stay with Python.
+
+mod write_more;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -19,7 +21,7 @@ pub fn module() -> Module {
     let named = "the handler checks the project when one is named";
     let connector = by("finance.connector.read", record);
     let mailbox = Access::Project { permission: Some("finance.capture.configure"), rule: Rule::Shared };
-    Module::new("finance")
+    write_more::declare(Module::new("finance"))
         .get("list_evm_snapshots", "/api/v1/finance/evm/", by("finance.read", named), State::On, snapshots)
         .get("list_ledger_accounts", "/api/v1/finance/gaap/accounts", by("finance.gl.read", named), State::On, accounts)
         .get("get_connector_log", "/api/v1/finance/connectors/logs/{log_id}/", connector, State::On, sync_log)
@@ -112,16 +114,27 @@ struct Account {
     updated_at: String,
 }
 
-const ACCOUNTS: &str = concat!(
-    "SELECT a.id, a.project_id, a.account_code, a.name, a.account_type, a.normal_balance, a.parent_id, ",
-    "a.statement_section, a.is_cash, a.is_active, a.currency_code, ",
-    moment!("a.created_at"),
-    " AS created_at, ",
-    moment!("a.updated_at"),
-    " AS updated_at FROM oe_finance_ledger_account a ",
+/// `SELECT` of ledger accounts from `a`, with what follows it.
+macro_rules! ledger_accounts {
+    ($($tail:literal),+) => {
+        concat!(
+            "SELECT a.id, a.project_id, a.account_code, a.name, a.account_type, a.normal_balance, a.parent_id, ",
+            "a.statement_section, a.is_cash, a.is_active, a.currency_code, ",
+            moment!("a.created_at"),
+            " AS created_at, ",
+            moment!("a.updated_at"),
+            " AS updated_at FROM oe_finance_ledger_account a ",
+            $($tail),+
+        )
+    };
+}
+
+const ACCOUNTS: &str = ledger_accounts!(
     "WHERE ($1::text IS NULL OR a.project_id = $1 OR a.project_id IS NULL) ",
     "AND ($2::text IS NULL OR a.account_type = $2) AND (NOT $3 OR a.is_active) ORDER BY a.account_code"
 );
+
+const LEDGER_ACCOUNT: &str = ledger_accounts!("WHERE a.id = $1");
 
 async fn accounts(ctx: Ctx, user: Principal) -> Outcome {
     let project = named(&ctx, &user).await?;
