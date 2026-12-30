@@ -24915,6 +24915,7 @@
         "contracts",
         "costmodel",
         "procurement",
+        "projects",
         "rfq_bidding",
         "subcontractors",
         "tendering"
@@ -51929,6 +51930,7 @@
       "files": [
         "__init__.py",
         "allocations.py",
+        "bond_premium.py",
         "budget_delta_repair.py",
         "data_paths.py",
         "events.py",
@@ -52145,6 +52147,18 @@
               "nullable": true
             },
             {
+              "name": "bond_premium_estimate",
+              "annotation": "Mapped[dict | None]",
+              "sql_type": "JSON",
+              "nullable": true
+            },
+            {
+              "name": "bond_premium_actual",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "MoneyType",
+              "nullable": true
+            },
+            {
               "name": "current_approval_step",
               "annotation": "Mapped[int | None]",
               "sql_type": "Integer",
@@ -52354,6 +52368,41 @@
           "handler": "get_change_order",
           "response_model": "ChangeOrderWithItems",
           "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/{order_id}/bond-premium/",
+          "handler": "get_bond_premium",
+          "response_model": "bond_premium.BondPremiumView",
+          "request_schema": "ChangeOrderService"
+        },
+        {
+          "method": "POST",
+          "path": "/{order_id}/bond-premium/preview/",
+          "handler": "preview_bond_premium",
+          "response_model": "bond_premium.BondPremiumEstimate",
+          "request_schema": "bond_premium.BondPremiumRequest"
+        },
+        {
+          "method": "PUT",
+          "path": "/{order_id}/bond-premium/",
+          "handler": "save_bond_premium",
+          "response_model": "bond_premium.BondPremiumView",
+          "request_schema": "bond_premium.BondPremiumRequest"
+        },
+        {
+          "method": "DELETE",
+          "path": "/{order_id}/bond-premium/",
+          "handler": "clear_bond_premium",
+          "response_model": "bond_premium.BondPremiumView",
+          "request_schema": "ChangeOrderService"
+        },
+        {
+          "method": "PUT",
+          "path": "/{order_id}/bond-premium/actual/",
+          "handler": "save_actual_bond_premium",
+          "response_model": "bond_premium.BondPremiumView",
+          "request_schema": "bond_premium.BondPremiumActual"
         },
         {
           "method": "PATCH",
@@ -53684,6 +53733,7 @@
         "doc_templates",
         "documents",
         "finance",
+        "guarantees",
         "ncr",
         "procurement",
         "projects",
@@ -71200,6 +71250,7 @@
         "certificate_taxes.py",
         "certification.py",
         "claim_context.py",
+        "completion.py",
         "compliance_packs.py",
         "country_defaults.py",
         "data_paths.py",
@@ -71326,6 +71377,30 @@
               "name": "end_date",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "completion_date",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "completion_source",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "completion_day_basis",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "completion_calendar_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
               "nullable": true
             },
             {
@@ -72282,6 +72357,18 @@
             },
             {
               "name": "percent_of_contract",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "performance_cover",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "payment_cover",
               "annotation": "Mapped[Decimal | None]",
               "sql_type": "Numeric",
               "nullable": true
@@ -74032,6 +74119,34 @@
           "handler": "decide_eot_claim",
           "response_model": "EOTClaimResponse",
           "request_schema": "EOTDecisionRequest"
+        },
+        {
+          "method": "GET",
+          "path": "/completion-dates",
+          "handler": "list_completion_dates",
+          "response_model": "ContractCompletionListResponse",
+          "request_schema": "None"
+        },
+        {
+          "method": "GET",
+          "path": "/contracts/{contract_id}/completion",
+          "handler": "get_contract_completion",
+          "response_model": "ContractCompletion",
+          "request_schema": "None"
+        },
+        {
+          "method": "PUT",
+          "path": "/contracts/{contract_id}/completion",
+          "handler": "set_contract_completion",
+          "response_model": "ContractCompletion",
+          "request_schema": "CompletionUpdate"
+        },
+        {
+          "method": "POST",
+          "path": "/contracts/{contract_id}/completion/extensions",
+          "handler": "count_completion_extension",
+          "response_model": "ContractCompletion",
+          "request_schema": "CompletionCountRequest"
         },
         {
           "method": "GET",
@@ -77498,6 +77613,14 @@
               "default": "None"
             },
             {
+              "name": "performance_cover",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "payment_cover",
+              "type": "Decimal18_4 | None"
+            },
+            {
               "name": "notes",
               "type": "str | None",
               "default": "None"
@@ -77555,6 +77678,14 @@
               "name": "document_id",
               "type": "UUID | None",
               "default": "None"
+            },
+            {
+              "name": "performance_cover",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "payment_cover",
+              "type": "Decimal18_4 | None"
             },
             {
               "name": "notes",
@@ -77636,6 +77767,16 @@
             {
               "name": "guarantee_id",
               "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "performance_cover",
+              "type": "Decimal | None",
+              "default": "None"
+            },
+            {
+              "name": "payment_cover",
+              "type": "Decimal | None",
               "default": "None"
             },
             {
@@ -79146,6 +79287,287 @@
               "type": "str"
             }
           ]
+        },
+        {
+          "class_name": "CompletionUpdate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The date the works are due as first agreed. Without a date the record is cleared.",
+          "fields": [
+            {
+              "name": "completion_date",
+              "type": "date | None",
+              "default": "None"
+            },
+            {
+              "name": "source",
+              "type": "str | None"
+            },
+            {
+              "name": "day_basis",
+              "type": "Literal['calendar', 'working']",
+              "default": "'calendar'"
+            },
+            {
+              "name": "calendar_id",
+              "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletionCountRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Count an extension that names no contract on this one, or stop counting it.",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "Literal['change_order', 'variation_order', 'contract_eot', 'variation_eot']"
+            },
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "counted",
+              "type": "bool",
+              "default": "True"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletionCalendar",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A work calendar of the project the extensions can be counted in.",
+          "fields": [
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletionExtension",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One extension of time with the record it comes from.",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "str"
+            },
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "days",
+              "type": "int | None"
+            },
+            {
+              "name": "decided_at",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "also",
+              "type": "list[str]"
+            },
+            {
+              "name": "may_repeat",
+              "type": "list[str]"
+            },
+            {
+              "name": "assigned",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "CompletionForecast",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "When a working schedule finishes, and how many calendar days after the revised date.",
+          "fields": [
+            {
+              "name": "schedule_id",
+              "type": "UUID"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "finish",
+              "type": "str"
+            },
+            {
+              "name": "difference_days",
+              "type": "int | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ContractCompletion",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The contractual completion date as agreed, as extended, and beside the forecast.\n\n``granted_days`` and ``revised_date`` are null while an extension has no\nrecorded figure or the chosen work calendar no longer exists.\n``stated_date`` is the date the latest decision names itself; where it\ndiffers from ``revised_date`` both are shown.",
+          "fields": [
+            {
+              "name": "contract_id",
+              "type": "UUID"
+            },
+            {
+              "name": "completion_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "source",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "day_basis",
+              "type": "str",
+              "default": "'calendar'"
+            },
+            {
+              "name": "calendar_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "calendar_missing",
+              "type": "bool",
+              "default": "False"
+            },
+            {
+              "name": "calendars",
+              "type": "list[CompletionCalendar]"
+            },
+            {
+              "name": "extensions",
+              "type": "list[CompletionExtension]"
+            },
+            {
+              "name": "unassigned",
+              "type": "list[CompletionExtension]"
+            },
+            {
+              "name": "granted_days",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "revised_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "stated_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "stated_source",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "forecasts",
+              "type": "list[CompletionForecast]"
+            }
+          ]
+        },
+        {
+          "class_name": "ContractCompletionLine",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A contract with a completion date, for the schedule page.",
+          "fields": [
+            {
+              "name": "contract_id",
+              "type": "UUID"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "completion_date",
+              "type": "str"
+            },
+            {
+              "name": "granted_days",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "revised_date",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "forecasts",
+              "type": "list[CompletionForecast]"
+            }
+          ]
+        },
+        {
+          "class_name": "ContractCompletionListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One page of contracts with a completion date; ``total`` counts all that state one.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[ContractCompletionLine]"
+            },
+            {
+              "name": "total",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "50"
+            }
+          ]
         }
       ],
       "import_dependencies": [
@@ -79164,6 +79586,7 @@
         "projects",
         "punchlist",
         "schedule",
+        "schedule_advanced",
         "signing",
         "subcontractors",
         "tax_withholding",
@@ -105096,6 +105519,7 @@
         "finance",
         "procurement",
         "projects",
+        "schedule",
         "subcontractors",
         "teams",
         "tendering",
@@ -167917,7 +168341,7 @@
         {
           "class_name": "Guarantee",
           "tablename": "oe_guarantees_guarantee",
-          "docstring": "One bank guarantee or bond.\n\n``amount`` is the current face value; ``original_amount`` is what the bank first\nissued, so a reduced advance guarantee still shows where it started.\n``advance_amount`` and ``advance_recovered`` only mean something on an advance\npayment guarantee: the register reduces ``amount`` to the advance still\noutstanding as interim payments recover it.",
+          "docstring": "One bank guarantee or bond.\n\n``amount`` is the current face value; ``original_amount`` is what the bank first\nissued, so a reduced advance guarantee still shows where it started.\n``advance_amount`` and ``advance_recovered`` only mean something on an advance\npayment guarantee: the register reduces ``amount`` to the advance still\noutstanding as interim payments recover it.\n``performance_cover`` and ``payment_cover`` only mean something on a bond that\ncovers both: what each kind is covered for, empty when it is the face amount.",
           "columns": [
             {
               "name": "project_id",
@@ -168129,6 +168553,36 @@
               "name": "created_by",
               "annotation": "Mapped[str | None]",
               "sql_type": "String",
+              "nullable": true
+            },
+            {
+              "name": "performance_cover",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "payment_cover",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "premium_estimated",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
+              "nullable": true
+            },
+            {
+              "name": "premium_source",
+              "annotation": "Mapped[dict | None]",
+              "sql_type": "JSON",
+              "nullable": true
+            },
+            {
+              "name": "premium_actual",
+              "annotation": "Mapped[Decimal | None]",
+              "sql_type": "Numeric",
               "nullable": true
             },
             {
@@ -168443,6 +168897,19 @@
           "handler": "delete_guarantee"
         },
         {
+          "method": "GET",
+          "path": "/projects/{project_id}/premium-sources",
+          "handler": "premium_sources",
+          "response_model": "PremiumSourceListResponse"
+        },
+        {
+          "method": "POST",
+          "path": "/projects/{project_id}/guarantees/{guarantee_id}/premium-from-estimate",
+          "handler": "premium_from_estimate",
+          "response_model": "GuaranteeResponse",
+          "request_schema": "PremiumFromEstimate"
+        },
+        {
           "method": "POST",
           "path": "/projects/{project_id}/guarantees/{guarantee_id}/transition",
           "handler": "transition_guarantee",
@@ -168598,6 +169065,22 @@
               "default": "None"
             },
             {
+              "name": "performance_cover",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "payment_cover",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "premium_estimated",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "premium_actual",
+              "type": "Decimal18_4 | None"
+            },
+            {
               "name": "notes",
               "type": "str | None",
               "default": "None"
@@ -168743,6 +169226,22 @@
               "default": "None"
             },
             {
+              "name": "performance_cover",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "payment_cover",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "premium_estimated",
+              "type": "Decimal18_4 | None"
+            },
+            {
+              "name": "premium_actual",
+              "type": "Decimal18_4 | None"
+            },
+            {
               "name": "notes",
               "type": "str | None",
               "default": "None"
@@ -168751,6 +169250,84 @@
               "name": "metadata",
               "type": "dict[str, Any] | None",
               "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "PremiumFromEstimate",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The bond line of a bill whose amount becomes the estimated premium.",
+          "fields": [
+            {
+              "name": "markup_id",
+              "type": "UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "PremiumSourceOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "One bond line of the project's bills, and the guarantee it was already used for.",
+          "fields": [
+            {
+              "name": "markup_id",
+              "type": "UUID"
+            },
+            {
+              "name": "boq_id",
+              "type": "UUID"
+            },
+            {
+              "name": "boq_name",
+              "type": "str"
+            },
+            {
+              "name": "name",
+              "type": "str"
+            },
+            {
+              "name": "amount",
+              "type": "Money"
+            },
+            {
+              "name": "currency",
+              "type": "str"
+            },
+            {
+              "name": "used_by",
+              "type": "str | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "PremiumSourceListResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A page of the bond lines a premium can be taken from.",
+          "fields": [
+            {
+              "name": "items",
+              "type": "list[PremiumSourceOut]"
+            },
+            {
+              "name": "total",
+              "type": "int"
+            },
+            {
+              "name": "offset",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "limit",
+              "type": "int",
+              "default": "500"
             }
           ]
         },
@@ -169076,6 +169653,31 @@
             {
               "name": "facility_id",
               "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "performance_cover",
+              "type": "MoneyOpt",
+              "default": "None"
+            },
+            {
+              "name": "payment_cover",
+              "type": "MoneyOpt",
+              "default": "None"
+            },
+            {
+              "name": "premium_estimated",
+              "type": "MoneyOpt",
+              "default": "None"
+            },
+            {
+              "name": "premium_source",
+              "type": "dict[str, Any] | None",
+              "default": "None"
+            },
+            {
+              "name": "premium_actual",
+              "type": "MoneyOpt",
               "default": "None"
             },
             {
@@ -169499,6 +170101,7 @@
         }
       ],
       "import_dependencies": [
+        "boq",
         "contracts",
         "documents",
         "finance",
@@ -212560,7 +213163,7 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "A change to price without saving it: the project's taxes, taxes typed on the draft, or the estimate alone.",
+          "docstring": "A change to price without saving it.\n\nThe project's taxes, taxes typed on the draft, another tax mode or markup presentation, or the estimate alone.",
           "fields": [
             {
               "name": "taxes",
@@ -212570,6 +213173,16 @@
             {
               "name": "tax_components",
               "type": "list[TaxComponentIn] | None",
+              "default": "None"
+            },
+            {
+              "name": "tax_mode",
+              "type": "Literal['standard', 'reverse_charge', 'exempt'] | None",
+              "default": "None"
+            },
+            {
+              "name": "markup_presentation",
+              "type": "Literal['spread', 'lines', 'section'] | None",
               "default": "None"
             }
           ]
@@ -289868,6 +290481,7 @@
       "files": [
         "__init__.py",
         "boq_resources.py",
+        "budget_split.py",
         "comparison.py",
         "constants.py",
         "data_paths.py",
@@ -297179,6 +297793,7 @@
         "baseline_router.py",
         "boq_followup.py",
         "boq_plan.py",
+        "change_models.py",
         "codes_bandtree.py",
         "codes_grouped.py",
         "codes_models.py",
@@ -297201,6 +297816,7 @@
         "evm_snapshot_schemas.py",
         "evm_snapshot_service.py",
         "gantt_pdf.py",
+        "granted_time.py",
         "import_source.py",
         "import_source_router.py",
         "import_source_schemas.py",
@@ -300827,14 +301443,59 @@
           ]
         },
         {
-          "class_name": "ApprovedChange",
+          "class_name": "ChangeRef",
           "bases": [
             "BaseModel"
           ],
-          "docstring": "An approved change order with a time impact, as the planner sees it.",
+          "docstring": "One approved change or granted extension, named by its register and id.",
           "fields": [
             {
-              "name": "change_order_id",
+              "name": "kind",
+              "type": "ChangeKind"
+            },
+            {
+              "name": "id",
+              "type": "UUID"
+            }
+          ]
+        },
+        {
+          "class_name": "ApprovedChangeScope",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "How many items the change adds, removes and changes.",
+          "fields": [
+            {
+              "name": "added",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "removed",
+              "type": "int",
+              "default": "0"
+            },
+            {
+              "name": "changed",
+              "type": "int",
+              "default": "0"
+            }
+          ]
+        },
+        {
+          "class_name": "ApprovedChangeRecord",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Another record of the same extension. Its days are shown and never counted.",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "ChangeKind"
+            },
+            {
+              "name": "id",
               "type": "UUID"
             },
             {
@@ -300847,12 +301508,74 @@
             },
             {
               "name": "days",
-              "type": "int"
+              "type": "int | None"
+            },
+            {
+              "name": "linked",
+              "type": "bool",
+              "default": "False"
+            }
+          ]
+        },
+        {
+          "class_name": "ApprovedChange",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "An approved change or a granted extension of time, as the planner sees it.\n\n``days`` is 0 for a change of scope without extra time and null for an\nextension granted without a recorded figure.",
+          "fields": [
+            {
+              "name": "kind",
+              "type": "ChangeKind"
+            },
+            {
+              "name": "id",
+              "type": "UUID"
+            },
+            {
+              "name": "change_order_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "contract_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "code",
+              "type": "str"
+            },
+            {
+              "name": "title",
+              "type": "str"
+            },
+            {
+              "name": "days",
+              "type": "int | None"
             },
             {
               "name": "approved_at",
               "type": "str | None",
               "default": "None"
+            },
+            {
+              "name": "scope",
+              "type": "ApprovedChangeScope"
+            },
+            {
+              "name": "also",
+              "type": "list[ApprovedChangeRecord]"
+            },
+            {
+              "name": "schedule_id",
+              "type": "UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "schedule_name",
+              "type": "str",
+              "default": "''"
             },
             {
               "name": "handling",
@@ -300866,7 +301589,7 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Approved changes of the project against one schedule.\n\n``working`` is false for a schedule nobody revises (baseline, what-if,\ncompleted, frozen, archived); its lists are empty. ``working_schedules``\ncounts the schedules of the project that show the same list.",
+          "docstring": "Approved changes of the project against one schedule.\n\n``working`` is false for a schedule nobody revises (baseline, what-if,\ncompleted, frozen, archived); its lists are empty. ``awaiting`` holds what\nbelongs to this schedule or to none yet, ``elsewhere`` what the planner\ngave to another working schedule. ``working_schedules`` counts the\nschedules of the project a change can belong to.",
           "fields": [
             {
               "name": "working",
@@ -300882,6 +301605,10 @@
               "type": "list[ApprovedChange]"
             },
             {
+              "name": "elsewhere",
+              "type": "list[ApprovedChange]"
+            },
+            {
               "name": "handled",
               "type": "list[ApprovedChange]"
             }
@@ -300892,8 +301619,12 @@
           "bases": [
             "BaseModel"
           ],
-          "docstring": "Mark approved changes as handled, with one optional note for all of them.",
+          "docstring": "Mark approved changes as handled, with one optional note for all of them.\n\n``change_order_ids`` is the older way to name change orders and still works.",
           "fields": [
+            {
+              "name": "changes",
+              "type": "list[ChangeRef]"
+            },
             {
               "name": "change_order_ids",
               "type": "list[UUID]"
@@ -300901,6 +301632,42 @@
             {
               "name": "note",
               "type": "str | None"
+            }
+          ]
+        },
+        {
+          "class_name": "ApprovedChangeAssignRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Say that a change belongs to this schedule, or with ``assigned: false`` to none in particular.",
+          "fields": [
+            {
+              "name": "change",
+              "type": "ChangeRef"
+            },
+            {
+              "name": "assigned",
+              "type": "bool",
+              "default": "True"
+            }
+          ]
+        },
+        {
+          "class_name": "ApprovedChangeLinkRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Say that ``change`` is the same extension as ``same_as``; null takes the link back.\n\nThe days of ``same_as`` count, those of ``change`` no longer do.",
+          "fields": [
+            {
+              "name": "change",
+              "type": "ChangeRef"
+            },
+            {
+              "name": "same_as",
+              "type": "ChangeRef | None",
+              "default": "None"
             }
           ]
         },
@@ -324373,6 +325140,7 @@
         "manifest.py",
         "models.py",
         "permissions.py",
+        "price_sheet.py",
         "router.py",
         "schemas.py",
         "service.py",
@@ -324809,6 +325577,42 @@
               "annotation": "Mapped[str]",
               "sql_type": "Text",
               "nullable": false
+            },
+            {
+              "name": "storage_key",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "file_name",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "mime_type",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "file_size",
+              "annotation": "Mapped[int | None]",
+              "sql_type": "BigInteger",
+              "nullable": true
+            },
+            {
+              "name": "sha256",
+              "annotation": "Mapped[str]",
+              "sql_type": "String",
+              "nullable": false
+            },
+            {
+              "name": "uploaded_by",
+              "annotation": "Mapped[str | None]",
+              "sql_type": "String",
+              "nullable": true
             }
           ],
           "relationships": []
@@ -324932,6 +325736,12 @@
               "nullable": false,
               "is_fk": true,
               "fk_target": "oe_solicitation_offer.id"
+            },
+            {
+              "name": "line_no",
+              "annotation": "Mapped[int]",
+              "sql_type": "Integer",
+              "nullable": false
             },
             {
               "name": "lot_code",
@@ -325384,6 +326194,12 @@
               "annotation": "Mapped[str]",
               "sql_type": "String",
               "nullable": false
+            },
+            {
+              "name": "source_bond_id",
+              "annotation": "Mapped[uuid.UUID | None]",
+              "sql_type": "GUID",
+              "nullable": true
             }
           ],
           "relationships": []
@@ -325507,6 +326323,38 @@
           "request_schema": "list[OfferLineCreate]"
         },
         {
+          "method": "POST",
+          "path": "/offers/{offer_id}/lines/import/",
+          "handler": "import_lines",
+          "response_model": "PriceSheetOut",
+          "request_schema": "UploadFile"
+        },
+        {
+          "method": "PATCH",
+          "path": "/offer-lines/{offer_line_id}/",
+          "handler": "update_line",
+          "response_model": "OfferLineOut",
+          "request_schema": "OfferLineUpdate"
+        },
+        {
+          "method": "DELETE",
+          "path": "/offer-lines/{offer_line_id}/",
+          "handler": "delete_line",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "GET",
+          "path": "/documents/{document_id}/file/",
+          "handler": "download_document",
+          "request_schema": "SolicitationsService"
+        },
+        {
+          "method": "DELETE",
+          "path": "/documents/{document_id}/",
+          "handler": "delete_document",
+          "request_schema": "SolicitationsService"
+        },
+        {
           "method": "GET",
           "path": "/estimates/{estimate_id}/",
           "handler": "get_estimate",
@@ -325532,6 +326380,13 @@
           "handler": "add_estimate_lines",
           "response_model": "list[EstimateLineOut]",
           "request_schema": "list[EstimateLineCreate]"
+        },
+        {
+          "method": "POST",
+          "path": "/estimates/{estimate_id}/bond-premium/",
+          "handler": "add_bond_premium",
+          "response_model": "EstimateLineOut",
+          "request_schema": "BondPremiumLine"
         },
         {
           "method": "PATCH",
@@ -325667,6 +326522,13 @@
           "handler": "add_document",
           "response_model": "DocumentOut",
           "request_schema": "DocumentCreate"
+        },
+        {
+          "method": "POST",
+          "path": "/{solicitation_id}/files/",
+          "handler": "upload_document",
+          "response_model": "DocumentOut",
+          "request_schema": "UploadFile"
         },
         {
           "method": "GET",
@@ -326526,6 +327388,22 @@
             {
               "name": "solicitation_id",
               "type": "uuid.UUID"
+            },
+            {
+              "name": "file_name",
+              "type": "str"
+            },
+            {
+              "name": "mime_type",
+              "type": "str"
+            },
+            {
+              "name": "file_size",
+              "type": "int | None"
+            },
+            {
+              "name": "created_at",
+              "type": "datetime"
             }
           ]
         },
@@ -326803,7 +327681,7 @@
             },
             {
               "name": "price_kind",
-              "type": "Literal['submitted', 'awarded']",
+              "type": "PriceKind",
               "default": "'submitted'"
             },
             {
@@ -326823,6 +327701,74 @@
           ]
         },
         {
+          "class_name": "OfferLineUpdate",
+          "bases": [
+            "PatchModel"
+          ],
+          "docstring": "A sent null empties a figure: it is unknown or not published, which is not zero.",
+          "fields": [
+            {
+              "name": "REQUIRED",
+              "type": "ClassVar"
+            },
+            {
+              "name": "lot_code",
+              "type": "str | None"
+            },
+            {
+              "name": "item_code",
+              "type": "str | None"
+            },
+            {
+              "name": "description",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "unit",
+              "type": "str | None"
+            },
+            {
+              "name": "quantity",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "unit_price",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "amount",
+              "type": "Money | None",
+              "default": "None"
+            },
+            {
+              "name": "currency",
+              "type": "str | None"
+            },
+            {
+              "name": "price_kind",
+              "type": "PriceKind | None",
+              "default": "None"
+            },
+            {
+              "name": "source_record_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
+            },
+            {
+              "name": "source_page",
+              "type": "int | None"
+            },
+            {
+              "name": "verification",
+              "type": "Verification | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
           "class_name": "OfferLineOut",
           "bases": [
             "OfferLineCreate"
@@ -326836,6 +327782,69 @@
             {
               "name": "offer_id",
               "type": "uuid.UUID"
+            },
+            {
+              "name": "line_no",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "class_name": "SheetNote",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Something the price sheet holds that was not taken over as it stands.",
+          "fields": [
+            {
+              "name": "code",
+              "type": "Literal['not_a_number', 'negative', 'too_long', 'summary_row', 'column_missing']"
+            },
+            {
+              "name": "row",
+              "type": "int | None",
+              "default": "None"
+            },
+            {
+              "name": "sheet",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "column",
+              "type": "str",
+              "default": "''"
+            },
+            {
+              "name": "text",
+              "type": "str",
+              "default": "''"
+            }
+          ]
+        },
+        {
+          "class_name": "PriceSheetOut",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "",
+          "fields": [
+            {
+              "name": "lines",
+              "type": "list[OfferLineCreate]"
+            },
+            {
+              "name": "notes",
+              "type": "list[SheetNote]"
+            },
+            {
+              "name": "existing",
+              "type": "int"
+            },
+            {
+              "name": "document",
+              "type": "DocumentOut | None",
+              "default": "None"
             }
           ]
         },
@@ -327314,6 +328323,19 @@
           ]
         },
         {
+          "class_name": "BondPremiumLine",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "The bid bond whose quoted premium becomes a line of the estimate.",
+          "fields": [
+            {
+              "name": "bond_id",
+              "type": "uuid.UUID"
+            }
+          ]
+        },
+        {
           "class_name": "EstimateLineOut",
           "bases": [
             "EstimateLineCreate"
@@ -327331,6 +328353,11 @@
             {
               "name": "line_no",
               "type": "int"
+            },
+            {
+              "name": "source_bond_id",
+              "type": "uuid.UUID | None",
+              "default": "None"
             },
             {
               "name": "computed_amount",
@@ -327413,6 +328440,7 @@
       ],
       "import_dependencies": [
         "boq",
+        "documents",
         "guarantees",
         "projects",
         "tendering",
@@ -358409,6 +359437,7 @@
         "repository.py",
         "router.py",
         "schemas.py",
+        "scope_edit.py",
         "scope_excerpts.py",
         "sealed.py",
         "section_award.py",
@@ -359467,6 +360496,19 @@
           "handler": "create_package_addendum",
           "response_model": "AddendumResponse",
           "request_schema": "AddendumCreate"
+        },
+        {
+          "method": "POST",
+          "path": "/packages/{package_id}/scope/",
+          "handler": "change_package_scope",
+          "response_model": "ScopeChangeResponse",
+          "request_schema": "ScopeChangeRequest"
+        },
+        {
+          "method": "DELETE",
+          "path": "/addenda/{addendum_id}/",
+          "handler": "discard_package_addendum",
+          "request_schema": "TenderingService"
         },
         {
           "method": "POST",
@@ -361277,6 +362319,10 @@
             {
               "name": "description_before",
               "type": "str | None"
+            },
+            {
+              "name": "component_keys",
+              "type": "list[Annotated[str, Field(min_length=1, max_length=64)]] | None"
             }
           ]
         },
@@ -361332,6 +362378,71 @@
             {
               "name": "source_clarification_id",
               "type": "UUID | None",
+              "default": "None"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeLine",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "A bill line of a package, or some of its resources.",
+          "fields": [
+            {
+              "name": "position_id",
+              "type": "UUID"
+            },
+            {
+              "name": "component_keys",
+              "type": "list[Annotated[str, Field(min_length=1, max_length=64)]] | None"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeChangeRequest",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "Lines and resources to add to a package and to take out of it.",
+          "fields": [
+            {
+              "name": "add",
+              "type": "list[ScopeLine]"
+            },
+            {
+              "name": "remove",
+              "type": "list[ScopeLine]"
+            }
+          ]
+        },
+        {
+          "class_name": "ScopeChangeResponse",
+          "bases": [
+            "BaseModel"
+          ],
+          "docstring": "What a scope change did; ``addendum_id`` is set when it waits for an addendum to be published.",
+          "fields": [
+            {
+              "name": "package_id",
+              "type": "UUID"
+            },
+            {
+              "name": "added",
+              "type": "int"
+            },
+            {
+              "name": "removed",
+              "type": "int"
+            },
+            {
+              "name": "addendum_id",
+              "type": "str | None",
+              "default": "None"
+            },
+            {
+              "name": "revision_no",
+              "type": "int | None",
               "default": "None"
             }
           ]
@@ -376824,6 +377935,7 @@
       "doc_templates",
       "documents",
       "finance",
+      "guarantees",
       "ncr",
       "procurement",
       "projects",
@@ -377011,6 +378123,7 @@
       "projects",
       "punchlist",
       "schedule",
+      "schedule_advanced",
       "signing",
       "subcontractors",
       "tax_withholding",
@@ -377178,6 +378291,7 @@
       "finance",
       "procurement",
       "projects",
+      "schedule",
       "subcontractors",
       "teams",
       "tendering",
@@ -377635,6 +378749,7 @@
       "users"
     ],
     "guarantees": [
+      "boq",
       "contracts",
       "documents",
       "finance",
@@ -378651,6 +379766,7 @@
     ],
     "solicitations": [
       "boq",
+      "documents",
       "guarantees",
       "projects",
       "tendering",
