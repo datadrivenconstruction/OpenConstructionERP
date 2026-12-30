@@ -24,7 +24,7 @@ import logging
 import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -58,6 +58,15 @@ def _iso(value: Any) -> date | None:
         return date.fromisoformat(str(value)[:10])
     except ValueError:
         return None
+
+
+def _percent(value: Any) -> Decimal:
+    """Stored progress text as a number; text that is not a finite number counts as 0."""
+    try:
+        number = Decimal(str(value or "0"))
+    except InvalidOperation:
+        return Decimal("0")
+    return number if number.is_finite() else Decimal("0")
 
 
 def monday(d: date) -> date:
@@ -222,7 +231,7 @@ class LastPlannerService:
                     "start_date": a_start,
                     "end_date": a_end,
                     "week_start": max(monday(a_start), weeks[0]) if weeks else monday(a_start),
-                    "progress_pct": Decimal(str(a.progress_pct or "0")),
+                    "progress_pct": _percent(a.progress_pct),
                     "is_ready": not open_cs,
                     "open_constraints": len(open_cs),
                     "committed": str(a.id) in committed_tasks,

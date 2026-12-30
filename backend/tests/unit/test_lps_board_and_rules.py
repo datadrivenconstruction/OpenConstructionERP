@@ -120,3 +120,11 @@ async def test_rule_set_runs_through_the_engine_and_words_findings() -> None:
     assert "Rebar crew" in failed["last_planner.commitment_constraints_open"].message
     assert "Hindernis" in failed["last_planner.constraint_overdue"].message
     assert report.has_errors
+
+
+@pytest.mark.parametrize("stored", ["", None, "n/a", "50%", "NaN", "Infinity"])
+def test_progress_that_is_no_number_counts_as_zero(stored: str | None) -> None:
+    from app.modules.schedule_advanced.lps import _percent
+
+    assert _percent(stored) == 0
+    assert _percent("42.5") == Decimal("42.5")
