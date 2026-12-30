@@ -62,8 +62,16 @@ async def seed(world: World) -> None:
         await world.add(table, **row)
 
     for at, item_id, project in ((1, FULL, "shared"), (2, FULL, "shared"), (3, FOREIGN, "foreign")):
-        await add(QUOTE, at, item_id, project, source="vendor", enquiry_date=date(2026, 5, at),
-                  lead_weeks_min=at, lead_weeks_max=at + 10)
+        await add(
+            QUOTE,
+            at,
+            item_id,
+            project,
+            source="vendor",
+            enquiry_date=date(2026, 5, at),
+            lead_weeks_min=at,
+            lead_weeks_max=at + 10,
+        )
         await add(SLOT, at, item_id, project)
         await add(SPARE, at, item_id, project, category=f"filter {at}")
         await add(SERVICE, at, item_id, project, kind=f"bms {at}", access_roles="[]")
@@ -91,11 +99,28 @@ async def seed(world: World) -> None:
         created_by=world.people["ben"],
     )
     for at, fee in ((9, "1234567.05"), (10, "0"), (11, "0.10")):
-        await add(SLOT, at, reservation_fee=Decimal(fee), currency="CHF", vendor_name="Zürich", slot_from=date(2027, 1, 1),
-                  fee_credited_to_order=True, convert_by_date=date(2026, 12, 31), vendor_id=UNKNOWN)
+        await add(
+            SLOT,
+            at,
+            reservation_fee=Decimal(fee),
+            currency="CHF",
+            vendor_name="Zürich",
+            slot_from=date(2027, 1, 1),
+            fee_credited_to_order=True,
+            convert_by_date=date(2026, 12, 31),
+            vendor_id=UNKNOWN,
+        )
     await add(SPARE, 9, category="seal", quantity=Decimal("12.5"), unit="Stück", supply_package_id=UNKNOWN)
-    await add(SERVICE, 9, kind="network", needed_from=date(2027, 2, 1), needed_until=date(2027, 3, 1),
-              access_roles='["Ärger", "b"]', cde_container_id=UNKNOWN, needed_from_activity_id=UNKNOWN)
+    await add(
+        SERVICE,
+        9,
+        kind="network",
+        needed_from=date(2027, 2, 1),
+        needed_until=date(2027, 3, 1),
+        access_roles='["Ärger", "b"]',
+        cde_container_id=UNKNOWN,
+        needed_from_activity_id=UNKNOWN,
+    )
 
 
 def count(wanted: int):  # noqa: ANN201

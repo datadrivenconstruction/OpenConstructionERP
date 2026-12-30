@@ -146,11 +146,13 @@ CASES = [
     Case(
         "packages, newest first",
         SHARED,
-        check=lambda body: [item["sealed"] and item["sealed"]["state"] for item in body]
-        == ["opened", "awaiting_second", "sealed", None]
-        and [item["bid_count"] for item in body] == [1, 1, 2, 9]
-        and body[2]["sealed"]["deadline_utc"] == "2026-06-30T10:00:00Z"
-        and body[1]["sealed"]["deadline_utc"] is None,
+        check=lambda body: (
+            [item["sealed"] and item["sealed"]["state"] for item in body]
+            == ["opened", "awaiting_second", "sealed", None]
+            and [item["bid_count"] for item in body] == [1, 1, 2, 9]
+            and body[2]["sealed"]["deadline_utc"] == "2026-06-30T10:00:00Z"
+            and body[1]["sealed"]["deadline_utc"] is None
+        ),
     ),
     Case("a page", MINE + "&limit=3&offset=2", check=count(3)),
     Case("the largest page", MINE + "&limit=100"),

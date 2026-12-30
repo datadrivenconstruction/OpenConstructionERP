@@ -825,7 +825,9 @@ async def compare(args: argparse.Namespace) -> int:
                 await put_back(world, run.projects[route["module"]])
                 reset = getattr(files[route["module"]], "REFRESH", [])
                 try:
-                    times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin, route["permission"])
+                    times[route["path"]] = await timing(
+                        run, paths[key_of(route)], args.rounds, reset, admin, route["permission"]
+                    )
                     timed.append(key_of(route))
                 except Exception as exc:
                     fault(route["module"], "timing", exc)

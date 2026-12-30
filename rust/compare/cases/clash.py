@@ -1,7 +1,7 @@
 """Clash detection: runs, the clashes of a run and the issues of a project."""
 
 import json
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from kit import Case, World
