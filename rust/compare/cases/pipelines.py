@@ -28,6 +28,9 @@ async def seed(world: World) -> None:
     await pipeline(3, "ben", "shared", '{"nodes": null}')
 
 
+#: Nothing here can be asked before there are rows to name.
+EMPTY: list[Case] = []
+
 CASES = [
     Case("my pipelines", LIST, check=lambda body: [p["node_count"] for p in body] == [0, 2]),
     Case("of one project", LIST + "?project_id={shared}", check=lambda body: len(body) == 1),

@@ -51,6 +51,9 @@ async def seed(world: World) -> None:
         world.objects[f"sub{i}"] = submission
 
 
+#: Nothing here can be asked before there are rows to name.
+EMPTY: list[Case] = []
+
 CASES = [
     Case("the library", TEMPLATES, check=lambda body: [t["name"] for t in body] == ["Alpha", "Gamma"]),
     Case("with a project", TEMPLATES + "?project_id={shared}", check=lambda body: len(body) == 3),

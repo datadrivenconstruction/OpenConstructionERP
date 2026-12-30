@@ -30,6 +30,9 @@ async def seed(world: World) -> None:
         )
 
 
+#: Nothing here can be asked before there are rows to name.
+EMPTY: list[Case] = []
+
 CASES = [
     Case("newest first", PERIODS, check=lambda body: body["total"] == 3 and body["items"][0]["period"] == "2026-03"),
     Case("one page", PERIODS + "?limit=1&offset=1", check=lambda body: len(body["items"]) == 1),

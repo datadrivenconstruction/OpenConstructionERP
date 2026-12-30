@@ -52,6 +52,9 @@ async def seed(world: World) -> None:
         )
 
 
+#: Nothing here can be asked before there are rows to name.
+EMPTY: list[Case] = []
+
 CASES = [
     Case("all items", ITEMS, check=lambda body: len(body) == 3),
     Case("one type", ITEMS + "?tw_type=scaffold", check=lambda body: len(body) == 2),
