@@ -155,7 +155,9 @@ CASES = [
     Case("waste", ROOT + "{mine}/reports/waste", check=lambda body: body["waste_ratio"] == "0.011110"),
     Case("waste, with an opening stock", ROOT + "{mine}/reports/waste?opening_stock=12.5&period_days=30"),
     Case("waste, nothing held and no period", ROOT + "{mine}/reports/waste?opening_stock=-1000&period_days=0"),
-    Case("waste, a tiny opening stock", ROOT + "{mine}/reports/waste?opening_stock=1e-7&period_days=1E3"),
+    Case(
+        "waste, numbers with an exponent", ROOT + "{mine}/reports/waste?opening_stock=1e-7&period_days=1E3", by="python"
+    ),
     Case("waste, not a number", ROOT + "{mine}/reports/waste?opening_stock=x", expect=422, by="python"),
     Case("waste of no movements", ROOT + "{own}/reports/waste", who="lead"),
     Case("waste of the shared project", of("reports/waste")),
