@@ -9,6 +9,14 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/photos/logic.py",
+    "backend/app/modules/photos/models.py",
+    "backend/app/modules/photos/repository.py",
+    "backend/app/modules/photos/router.py",
+    "backend/app/modules/photos/schemas.py",
+    "backend/app/modules/photos/service.py",
+    "backend/app/modules/plan_room/schemas.py",
+    "backend/app/modules/plan_room/service.py",
 ]
 
 [lints]
@@ -18,4 +26,5 @@ workspace = true
 http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true

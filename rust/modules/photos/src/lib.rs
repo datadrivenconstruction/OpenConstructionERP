@@ -1,5 +1,7 @@
-//! Photo albums: making one, deleting one and taking photos out of it. Every refusal is translated,
-//! so it is left to Python.
+//! Photos: making an album, deleting one and taking photos out of it, and what is done with a single
+//! photo. Every refusal is translated, so it is left to Python.
+
+mod review;
 
 use http::Method;
 use oe_core::{
@@ -17,7 +19,7 @@ const SILENT: (History, Events) = (History::Silent("Python keeps none"), Events:
 pub fn module() -> Module {
     let in_project = Access::ProjectInBody { permission: PERMISSION, rule: Rule::Shared };
     let album = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the album" };
-    Module::new("photos")
+    let module = Module::new("photos")
         .write_body("create_album", Method::POST, "/api/v1/photos/albums/", in_project, State::On, create_album)
         .write("delete_album", Method::DELETE, "/api/v1/photos/albums/{album_id}/", album, State::On, delete_album)
         .write_body(
@@ -27,7 +29,8 @@ pub fn module() -> Module {
             album,
             State::On,
             remove_album_items,
-        )
+        );
+    review::routes(module)
 }
 
 struct NewAlbum {
