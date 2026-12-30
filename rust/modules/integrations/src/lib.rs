@@ -10,13 +10,7 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let own = Access::NoProject { permission: Some("integrations.read"), reason: "only rows of the signed-in user" };
-    Module::new("integrations").get("list_webhooks", "/api/v1/integrations/webhooks/", own, State::On, webhooks).get(
-        "list_deliveries",
-        "/api/v1/integrations/webhooks/{webhook_id}/deliveries/",
-        own,
-        State::On,
-        deliveries,
-    )
+    Module::new("integrations").get("list_webhooks", "/api/v1/integrations/webhooks/", own, State::On, webhooks)
 }
 
 #[derive(Serialize, FromRow)]
