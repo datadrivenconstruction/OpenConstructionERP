@@ -31,7 +31,7 @@ struct Committed {
 }
 
 /// A stored amount. Nothing is zero; what is no plain number is Python's to read.
-fn stored(text: &str) -> Result<Num, Stop> {
+pub(crate) fn stored(text: &str) -> Result<Num, Stop> {
     let unsure = || Stop::Forward("a stored amount that is no plain number");
     if text.is_empty() {
         return Ok(Num::ZERO);
