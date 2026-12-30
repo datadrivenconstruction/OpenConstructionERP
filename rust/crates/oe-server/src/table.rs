@@ -63,6 +63,7 @@ impl Table {
                     Access::Project { rule: Rule::Owner, .. } => (Some("owner"), None),
                     Access::Project { rule: Rule::Live, .. } => (Some("live"), None),
                     Access::NoProject { reason, .. } => (None, Some(reason)),
+                    Access::Filed { .. } => (None, Some("the project of the record is checked before the permission")),
                     Access::SignedIn | Access::Permission(_) => (None, None),
                 };
                 json!({
