@@ -18,6 +18,7 @@ mod figures;
 mod media;
 mod pairs;
 mod parts;
+mod productivity;
 mod records;
 mod weather;
 
@@ -78,7 +79,7 @@ pub fn module() -> Module {
             State::On,
             records::signature,
         );
-    pairs::add(weather::add(entries::add(days::add(media::add(module)))))
+    productivity::add(pairs::add(weather::add(entries::add(days::add(media::add(module))))))
 }
 
 #[derive(Serialize, FromRow)]

@@ -1236,3 +1236,24 @@ def figure_cases() -> list[Case]:
 
 
 CASES += figure_cases()
+
+
+def productivity(name: str, expect: int = 200, **sent: Any) -> Case:
+    path = "/api/v1/daily-diary/productivity/compute"
+    body = {"trade": "earthworks", **sent}
+    how: dict[str, Any] = {"by": "python"} if expect == 422 else {}
+    return Case(f"productivity: {name}", path, method="POST", expect=expect, body=body, leaves={}, **how)
+
+
+CASES += [
+    productivity("a dry day"),
+    productivity("some rain", rain_hours=3, precipitation_mm=3.5),
+    productivity("rain for longer than the shift", trade="roofing", rain_hours=12, working_hours=6),
+    productivity("too cold", trade="concrete", temperature_c=-2.5),
+    productivity("too warm", trade="concrete", temperature_c=40),
+    productivity("every stop", trade="roofing", temperature_c=0, wind_speed_kmh=80, rain_hours=2, precipitation_mm=7),
+    productivity("a trade nobody lists", trade=" dancing ", rain_hours=1),
+    productivity("a share that does not end", rain_hours=1, working_hours=7),
+    productivity("too many hours", 422, rain_hours=25),
+    productivity("no trade", 422, trade=""),
+]
