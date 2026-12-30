@@ -677,3 +677,140 @@ CASES += [
     solve("one spot", [GRID[0], GRID[0]], 422, by="python"),
     solve("a point without a name", [common("", 0, 0, 0, 0)], 422, by="python"),
 ]
+
+# ── Points, codes, computed points ───────────────────────────
+
+rows_of_the_reads = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """What the reads have, a point of every project under its own name, and two sets nothing uses."""
+    await rows_of_the_reads(world)
+    for name in ("shared", "own", "company", "foreign", "archived"):
+        of = {"project_id": world.projects[name], "e": D("10.0000"), "n": D("20.0000")}
+        record = world.objects[f"set_id_{name}"]
+        world.objects[f"point_id_{name}"] = await world.add("oe_survey_point", **of, point_set_id=record, point_id="P1")
+    shared = world.projects["shared"]
+    for name, epsg in (("free", 25832), ("near", 25832), ("far", 25833)):
+        world.objects[f"{name}_set"] = await world.add(
+            "oe_survey_point_set",
+            project_id=shared,
+            name=name,
+            stored_epsg=epsg,
+            point_count=2 if name == "free" else 0,
+            created_at=at(3),
+        )
+    for name in ("free_a", "free_b"):
+        world.objects[name] = await world.add(
+            "oe_survey_point",
+            project_id=shared,
+            point_set_id=world.objects["free_set"],
+            point_id=name,
+            e=D("356100.0000"),
+            n=D("5812300.0000"),
+            code="ALT",
+        )
+
+
+ONE = ROOT + "points/{free_a}"
+BULK = OF + "points/bulk"
+CODES = OF + "codes"
+COMPUTED = OF + "computed-points"
+_SPOT = {"point_id": "C9", "e": 356100.125, "n": 5812300, "method": "intersection"}
+RECORDS |= dict.fromkeys(
+    (
+        f"PATCH {ROOT}points/{{point_id}}",
+        f"DELETE {ROOT}points/{{point_id}}",
+        f"POST {ROOT}projects/{{project_id}}/points/bulk",
+        f"PUT {ROOT}projects/{{project_id}}/codes",
+        f"POST {ROOT}projects/{{project_id}}/computed-points",
+    ),
+    True,
+)
+BODY |= {
+    f"PATCH {ROOT}points/{{point_id}}": {"code": "NEU"},
+    f"POST {ROOT}projects/{{project_id}}/points/bulk": {"ids": ["{free_a}"], "action": "set_code", "value": "X"},
+    f"PUT {ROOT}projects/{{project_id}}/codes": {"items": [{"code": "ed"}]},
+    f"POST {ROOT}projects/{{project_id}}/computed-points": {"points": [_SPOT]},
+}
+_CHANGED = {"UPDATE oe_survey_point": 1, **AUDITED}
+_REMOVED = {"DELETE oe_survey_point": 1, "UPDATE oe_survey_point_set": 1, **AUDITED}
+
+
+def point(name: str, body: dict[str, Any], expect: int = 200, **how: Any) -> Case:
+    return write("PATCH", f"point, {name}", ONE, body, expect, **{"leaves": _CHANGED if expect == 200 else {}, **how})
+
+
+def many(name: str, action: str, expect: int = 200, **how: Any) -> Case:
+    body = {"ids": ["{free_a}"], "action": action}
+    body |= {key: how.pop(key) for key in ("ids", "value", "target_set_id") if key in how}
+    return write("POST", f"points, {name}", BULK, body, expect, **how)
+
+
+CASES += [
+    point(
+        "every field",
+        {
+            "point_id": " N1 ",
+            "e": 356101.00125,
+            "n": 5812301,
+            "z": 101.5,
+            "code": " WALL ",
+            "kind": "stake",
+            "description": " Süd ",
+            "sigma": 0.00005,
+        },
+    ),
+    point("height removed", {"clear_z": True, "z": 5}, leaves=AUDITED),
+    point("nothing new", {"code": "ALT", "e": 356100}, leaves=AUDITED),
+    point("nothing sent", {}, leaves=AUDITED),
+    point("an unknown kind", {"kind": "x"}, 422, by="python"),
+    write("PATCH", "point, unknown", ROOT + "points/" + UNKNOWN, {}, 404),
+    write("PATCH", "point, a confirmed volume uses it", ROOT + "points/{benchmark}", {"code": "X"}, 409),
+    point("from outside", {"code": "X"}, 404, who="stranger"),
+    point("by a viewer", {"code": "X"}, 403, who="viewer"),
+    write("DELETE", "remove point", ONE, None, 204, leaves=_REMOVED),
+    write("DELETE", "remove point twice", ONE, None, 204, leaves=_REMOVED, again=404),
+    write("DELETE", "remove a locked point", ROOT + "points/{benchmark}", None, 409),
+    write("DELETE", "remove an unknown point", ROOT + "points/" + UNKNOWN, None, 404),
+    many("a code", "set_code", value=" WALL ", leaves=_CHANGED),
+    many("the code they have", "set_code", value="ALT", leaves=AUDITED),
+    many("a kind", "set_kind", value="stake", leaves=_CHANGED),
+    many("an unknown kind", "set_kind", 422, value="x"),
+    many("to a set", "move_to_set", target_set_id="{near_set}",
+         leaves={"UPDATE oe_survey_point": 1, "UPDATE oe_survey_point_set": 2, **AUDITED}),
+    many("to the set they are in", "move_to_set", target_set_id="{free_set}", leaves=AUDITED),
+    many("to another system", "move_to_set", 422, target_set_id="{far_set}"),
+    many("to no set", "move_to_set", 404),
+    many("to an unknown set", "move_to_set", 404, target_set_id=UNKNOWN),
+    many("removed", "delete", leaves=_REMOVED),
+    many("a locked and a free one", "delete", ids=["{benchmark}", "{free_a}"], leaves=_REMOVED),
+    many("an unknown point", "delete", ids=[UNKNOWN], leaves=AUDITED),
+    many("no ids", "delete", 422, ids=[], by="python"),
+    many("removed twice", "delete", leaves=_REMOVED | dict.fromkeys(AUDITED, 2), again=200),
+    write("PUT", "codes, a library", CODES, {"items": [
+        {"code": "ed", "label": "Ränder", "symbol": "x", "line": "open", "smooth": True, "layer": "l",
+         "colour": "topo-2", "more": 1},
+        {"code": "BM"},
+    ]}, leaves={"INSERT oe_survey_code_library": 1}),
+    write("PUT", "codes, twice", CODES, {"items": [{"code": "ed"}]}, again=200,
+          leaves={"INSERT oe_survey_code_library": 1}),
+    write("PUT", "codes, an empty library", CODES, {"items": []}, leaves={"INSERT oe_survey_code_library": 1}),
+    write("PUT", "codes, taken away", CODES, {"items": None}, by="python"),
+    write("PUT", "codes, one twice", CODES, {"items": [{"code": "a"}, {"code": "A"}]}, 422, by="python"),
+    write("PUT", "codes, a bad code", CODES, {"items": [{"code": "1"}]}, 422, by="python"),
+    write("PUT", "codes, from outside", CODES, {"items": []}, 404, who="stranger"),
+    write("PUT", "codes, by a viewer", CODES, {"items": []}, 403, who="viewer"),
+    write("POST", "computed, two points", COMPUTED, {"name": "Neu", "points": [
+        _SPOT,
+        {**_SPOT, "point_id": "C10", "z": 1.5, "kind": "stake", "code": "a", "description": "d",
+         "inputs": {"b": 1, "a": [2.5]}},
+    ]}, 201, leaves={"INSERT oe_survey_point_set": 1, "INSERT oe_survey_point": 2, **AUDITED}),
+    write("POST", "computed, unnamed", COMPUTED, {"points": [_SPOT]}, 201,
+          leaves={"INSERT oe_survey_point_set": 1, "INSERT oe_survey_point": 1, **AUDITED}),
+    write("POST", "computed, more places than are kept", COMPUTED, {"points": [{**_SPOT, "e": 1.000000001}]}, 201,
+          by="python"),
+    write("POST", "computed, none", COMPUTED, {"points": []}, 422, by="python"),
+    write("POST", "computed, from outside", COMPUTED, {"points": [_SPOT]}, 404, who="stranger"),
+    write("POST", "computed, by a viewer", COMPUTED, {"points": [_SPOT]}, 403, who="viewer"),
+]

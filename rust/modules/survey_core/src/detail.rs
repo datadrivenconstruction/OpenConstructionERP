@@ -8,13 +8,14 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
+use sqlx::PgConnection;
 
 #[derive(Serialize, sqlx::FromRow)]
-struct UsedBy {
+pub(crate) struct UsedBy {
     kind: String,
     code: String,
     name: String,
-    locked: bool,
+    pub(crate) locked: bool,
 }
 
 #[derive(sqlx::FromRow)]
@@ -41,7 +42,7 @@ struct Row {
 
 /// `PointDetail`.
 #[derive(Serialize)]
-struct Detail {
+pub(crate) struct Detail {
     id: Id,
     point_set_id: Id,
     point_id: String,
@@ -71,7 +72,7 @@ const SURFACES: &str = "SELECT s.id, s.code, s.name, v.code, v.name, v.status IN
     LEFT JOIN oe_survey_volume v ON v.base_surface_id = s.id OR v.compare_surface_id = s.id \
     WHERE s.point_set_id = $1";
 
-async fn used_by(ctx: &Ctx, point_set: &str) -> Result<Vec<UsedBy>, Stop> {
+pub(crate) async fn used_by(ctx: &Ctx, point_set: &str) -> Result<Vec<UsedBy>, Stop> {
     type Found = (String, String, String, Option<String>, Option<String>, Option<bool>);
     let rows: Vec<Found> = sqlx::query_as(SURFACES).bind(point_set).fetch_all(&ctx.pool).await?;
     let mut surfaces: Vec<&str> = Vec::new();
@@ -101,6 +102,19 @@ async fn used_by(ctx: &Ctx, point_set: &str) -> Result<Vec<UsedBy>, Stop> {
 }
 
 pub(crate) async fn point(ctx: Ctx, user: Principal) -> Outcome {
+    let mut db = ctx.pool.acquire().await?;
+    let row = read(&mut db, ctx.id("point_id")?).await?;
+    projects::check(&ctx.pool, &row.project_id, &user, Rule::Shared).await?;
+    Reply::json(&of_row(&ctx, row).await?)
+}
+
+/// The point as the change sees it, which the user has already been let into.
+pub(crate) async fn detail(ctx: &Ctx, db: &mut PgConnection, id: &str) -> Result<Detail, Stop> {
+    let row = read(db, id).await?;
+    of_row(ctx, row).await
+}
+
+async fn read(db: &mut PgConnection, id: &str) -> Result<Row, Stop> {
     let sql = concat!(
         "SELECT p.project_id, p.id, p.point_set_id, p.point_id, p.e::float8 AS e, p.n::float8 AS n, \
          p.z::float8 AS z, p.code, p.kind, p.sigma::float8 AS sigma, p.description, p.source_line, \
@@ -111,13 +125,14 @@ pub(crate) async fn point(ctx: Ctx, user: Principal) -> Outcome {
         moment!("p.updated_at"),
         " AS updated_at FROM oe_survey_point p JOIN oe_survey_point_set s ON s.id = p.point_set_id WHERE p.id = $1"
     );
-    let row: Option<Row> =
-        sqlx::query_as(sql).bind(ctx.id("point_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
-    let row = row.ok_or(Stop::Forward("Python translates this refusal"))?;
-    projects::check(&ctx.pool, &row.project_id, &user, Rule::Shared).await?;
-    let used_by = used_by(&ctx, &row.point_set_id.0).await?;
+    let row: Option<Row> = sqlx::query_as(sql).bind(id).fetch_optional(db).await.map_err(failed)?;
+    row.ok_or(Stop::Forward("Python translates this refusal"))
+}
+
+async fn of_row(ctx: &Ctx, row: Row) -> Result<Detail, Stop> {
+    let used_by = used_by(ctx, &row.point_set_id.0).await?;
     let locked = used_by.iter().any(|used| used.locked);
-    Reply::json(&Detail {
+    Ok(Detail {
         id: row.id,
         point_set_id: row.point_set_id,
         point_id: row.point_id,

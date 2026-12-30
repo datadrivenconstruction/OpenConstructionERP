@@ -160,6 +160,46 @@ fn writes(module: Module) -> Module {
             write::put_default_profile,
         )
         .write_body(
+            "update_point",
+            Method::PATCH,
+            "/api/v1/survey-core/points/{point_id}",
+            of_record,
+            State::On,
+            write::update_point,
+        )
+        .write(
+            "delete_point",
+            Method::DELETE,
+            "/api/v1/survey-core/points/{point_id}",
+            of_record,
+            State::On,
+            write::delete_point,
+        )
+        .write_body(
+            "bulk_points",
+            Method::POST,
+            "/api/v1/survey-core/projects/{project_id}/points/bulk",
+            of_project,
+            State::On,
+            write::bulk_points,
+        )
+        .write_body(
+            "put_codes",
+            Method::PUT,
+            "/api/v1/survey-core/projects/{project_id}/codes",
+            of_project,
+            State::On,
+            write::put_codes,
+        )
+        .write_body(
+            "save_computed_points",
+            Method::POST,
+            "/api/v1/survey-core/projects/{project_id}/computed-points",
+            of_project,
+            State::On,
+            write::save_computed_points,
+        )
+        .write_body(
             "parse_field_book",
             Method::POST,
             "/api/v1/survey-core/calc/field-book/parse",

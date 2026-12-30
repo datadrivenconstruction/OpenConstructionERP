@@ -22,6 +22,10 @@ use crate::{
     profile,
 };
 
+mod entries;
+
+pub(crate) use entries::*;
+
 const MISSING: Stop = Stop::Forward("Python translates this refusal");
 const NO_EVENT: Events = Events::Silent("Python publishes no event for the survey register");
 const NO_HISTORY: History = History::Silent("Python logs no activity for this");
