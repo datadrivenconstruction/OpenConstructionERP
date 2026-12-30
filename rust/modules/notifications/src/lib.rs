@@ -28,6 +28,14 @@ pub fn module() -> Module {
             State::On,
             digest::of_project,
         )
+        .write_body(
+            "set_preference",
+            Method::POST,
+            "/api/v1/notifications/preferences/",
+            Access::NoProject { permission: None, reason: "only a row of the signed-in user is changed" },
+            State::On,
+            preferences::set,
+        )
         .write(
             "mark_read",
             Method::POST,

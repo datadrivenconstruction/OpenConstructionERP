@@ -198,6 +198,77 @@ def counts(items: int, total: int, unread: int):  # noqa: ANN201
     return lambda body: (len(body["items"]), body["total"], body["unread_count"]) == (items, total, unread)
 
 
+CHOICE = {"event_type": "compare.new", "channel": "inapp"}
+CHOSEN = "INSERT oe_notification_preference"
+REWRITTEN = "UPDATE oe_notification_preference"
+BODY = {"POST " + PREFERENCES: CHOICE}
+
+
+def choose(
+    name: str,
+    body: Any = None,
+    expect: int = 200,
+    who: str = "ann",
+    leaves: Any = None,
+    **rest: Any,
+) -> Case:
+    rest.setdefault("by", "rust" if expect == 200 else "python")
+    sent = CHOICE if body is None else body
+    wrote = leaves if leaves is not None else ({CHOSEN: 1} if expect == 200 else {})
+    return Case(
+        name,
+        PREFERENCES,
+        method="POST",
+        body=sent,
+        who=who,
+        expect=expect,
+        leaves=wrote,
+        **rest,
+    )
+
+
+#: Ann has this one: enabled and in realtime.
+SAVED = {"event_type": "rfi.created", "channel": "inapp"}
+PREFERENCE_WRITES = [
+    choose(
+        "a new preference",
+        check=lambda b: (b["enabled"], b["digest"]) == (True, "realtime"),
+    ),
+    choose(
+        "a new preference with blanks around",
+        {"event_type": " a.ü ", "channel": " none ", "digest": "daily "},
+    ),
+    choose(
+        "a preference of another user is left alone",
+        {"event_type": "a", "channel": "inapp", "enabled": False},
+    ),
+    choose("a preference switched off", {**SAVED, "enabled": False}, leaves={REWRITTEN: 1}),
+    choose("a preference saved as it is", SAVED, leaves={}),
+    choose(
+        "a preference saved twice",
+        {**SAVED, "digest": "hourly"},
+        leaves={REWRITTEN: 1},
+        again=200,
+    ),
+    choose(
+        "a preference saved four times at once",
+        {**SAVED, "digest": "daily"},
+        leaves={REWRITTEN: 1},
+        together=4,
+    ),
+    choose("an unknown channel", {"event_type": "a", "channel": "pigeon"}, 422),
+    choose("an unknown cadence", {**SAVED, "digest": "weekly"}, 422),
+    choose("a blank event", {"event_type": "  ", "channel": "email"}, 422),
+    choose(
+        "an event too long, German",
+        {"event_type": "x" * 81, "channel": "email"},
+        422,
+        headers={"Accept-Language": "de"},
+    ),
+    choose("no token for a preference", expect=401, who=None, by="rust"),
+]
+
+
 EMPTY = [
     Case("nothing there", UNREAD, check=lambda body: body == {"count": 0}),
     Case("an empty list", LIST, check=lambda body: body == {"items": [], "total": 0, "unread_count": 0}),
@@ -287,4 +358,5 @@ CASES = [
         by="python",
         before=digest_row("ben", channels="[]", project_ids="[7]"),
     ),
+    *PREFERENCE_WRITES,
 ]

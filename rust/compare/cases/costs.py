@@ -5,6 +5,7 @@ import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import shipped
 from kit import Case, Intended, Reader, World
@@ -286,6 +287,53 @@ async def one_more(world: World) -> None:
     await asyncio.sleep(6)
 
 
+NEW_CATALOG = {
+    "name": "  Site prices  ",
+    "currency": "chf",
+    "description": "From the yard",
+}
+ADDED = {"INSERT oe_costs_catalog": 1}
+BODY = {"POST " + CATALOGS: {"name": "Compare catalogue", "currency": "EUR"}}
+
+
+def catalog(name: str, body: Any = None, expect: int = 201, who: str = "ann", **rest: Any) -> Case:
+    rest.setdefault("by", "rust" if expect == 201 else "python")
+    rest.setdefault("leaves", ADDED if expect == 201 else {})
+    sent = NEW_CATALOG if body is None else body
+    return Case(name, CATALOGS, method="POST", body=sent, who=who, expect=expect, **rest)
+
+
+CATALOG_WRITES = [
+    catalog(
+        "a new catalogue",
+        check=lambda b: (b["name"], b["currency"], b["item_count"]) == ("Site prices", "CHF", 0),
+    ),
+    catalog("a new catalogue without a description", {"name": "Bare", "currency": "EUR"}),
+    catalog("a catalogue of a manager", who="manager"),
+    catalog("a viewer adds no catalogue", expect=403, who="viewer", by="rust"),
+    catalog("no token for a catalogue", expect=401, who=None, by="rust"),
+    catalog("a name of the own catalogue", {"name": " ANN ", "currency": "EUR"}, 409),
+    catalog("a name of another person's catalogue", {"name": "Ben", "currency": "EUR"}, 409),
+    catalog(
+        "a name in use, German",
+        {"name": "ben", "currency": "EUR"},
+        409,
+        headers={"Accept-Language": "de"},
+    ),
+    catalog("no currency", {"name": "x"}, 422),
+    catalog("a currency of digits", {"name": "x", "currency": "123"}, 422),
+    catalog("an empty name", {"name": "", "currency": "EUR"}, 422),
+    catalog("a name too long", {"name": "x" * 256, "currency": "EUR"}, 422),
+    catalog(
+        "the same name four times at once",
+        together=4,
+        statuses=(201, 409),
+        leaves=ADDED,
+        by="rust",
+    ),
+]
+
+
 EMPTY = [
     *(
         Case("nothing on file", path, check=lambda body: body == [])
@@ -501,5 +549,6 @@ CASES = [
     Case("a job of another kind", JOB + fixed("job other"), expect=404, by="python"),
     Case("a price list job, no sign-in", JOB + fixed("job done"), who=None, expect=401),
     Case("a price list job, a role without the permission", JOB + fixed("job done"), who="nobody", expect=403),
+    *CATALOG_WRITES,
 ]
 CASES += shipped.cases("/api/v1/costs/available-databases/")
