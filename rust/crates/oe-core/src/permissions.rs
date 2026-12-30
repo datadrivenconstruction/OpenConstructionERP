@@ -8,7 +8,7 @@ use std::{
     collections::HashMap,
     fs::Metadata,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{Arc, LazyLock, Mutex},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -70,6 +70,20 @@ impl Role {
             _ => None,
         })
     }
+}
+
+/// Python's refusals by language. A test holds them equal to its catalogues.
+static ROLE_REQUIRED: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("role_required.json")).expect("role_required.json is checked by a test")
+});
+
+/// Let administrators pass, those by title as well.
+pub fn admin(role: &str, language: &str) -> Result<(), Stop> {
+    if Role::parse(role) == Some(Role::Admin) {
+        return Ok(());
+    }
+    let text = ROLE_REQUIRED.get(language).ok_or(Stop::Forward("a refusal in a language not known here"))?;
+    Err(Refusal::new(StatusCode::FORBIDDEN, text.replace("{role}", "admin")).into())
 }
 
 /// The file as Python writes it, see `backend/app/core/permission_export.py`.
@@ -283,6 +297,21 @@ mod tests {
         assert_eq!(ask("costs.read", "1.2.3"), None);
         std::fs::write(dir.0.join("permission_registry.json"), "{").unwrap();
         assert_eq!(ask("costs.read", "1.2.3"), None);
+    }
+
+    #[test]
+    fn administrators() {
+        assert!(admin("admin", "en").is_ok());
+        assert!(admin(" Owner ", "en").is_ok());
+        for role in ["manager", "nobody", ""] {
+            assert!(matches!(admin(role, "de"), Err(Stop::Refuse(_))), "{role}");
+        }
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../backend/app/core/validation/messages/");
+        for language in crate::language::SUPPORTED {
+            let python: serde_json::Value =
+                serde_json::from_str(&std::fs::read_to_string(format!("{dir}{language}.json")).unwrap()).unwrap();
+            assert_eq!(python["errors"]["role_required"], ROLE_REQUIRED[*language], "{language}");
+        }
     }
 
     #[test]

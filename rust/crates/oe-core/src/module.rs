@@ -63,6 +63,12 @@ impl Ctx {
         value.filter(|value| is_id(value)).ok_or(Stop::Forward("the path does not carry an id"))
     }
 
+    /// A plain name from the path, such as `sales_tax`.
+    pub fn word(&self, name: &str) -> Result<&str, Stop> {
+        let value = self.path.iter().find(|(key, _)| *key == name).map(|(_, value)| value.as_str());
+        value.filter(|value| is_word(value)).ok_or(Stop::Forward("the path does not carry a plain name"))
+    }
+
     /// The project of a route with [`Access::Project`], from the path or from `?project_id=`.
     pub fn project(&self) -> Result<&str, Stop> {
         if self.path.iter().any(|(key, _)| *key == PROJECT) {
@@ -80,6 +86,10 @@ impl Ctx {
 
 const PROJECT: &str = "project_id";
 
+fn is_word(text: &str) -> bool {
+    !text.is_empty() && text.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+}
+
 /// Who may call a route. A permission is named by its key; its minimum role comes from Python.
 #[derive(Debug, Clone, Copy)]
 pub enum Access {
@@ -90,6 +100,8 @@ pub enum Access {
     /// Users who may open the project named by `{project_id}` in the path, or by `?project_id=`
     /// when the path has no parameter. The permission, if there is one, is checked first.
     Project { permission: Option<&'static str>, rule: Rule },
+    /// Administrators only, whatever the path names: Python's `RequireRole("admin")`.
+    Admin,
     /// The path has a parameter, or the query names a project, and there is still no project to
     /// check before the handler runs. `reason` says why that is safe.
     NoProject { permission: Option<&'static str>, reason: &'static str },
@@ -99,7 +111,7 @@ impl Access {
     #[must_use]
     pub fn permission(self) -> Option<&'static str> {
         match self {
-            Self::SignedIn => None,
+            Self::SignedIn | Self::Admin => None,
             Self::Permission(key) => Some(key),
             Self::Project { permission, .. } | Self::NoProject { permission, .. } => permission,
         }
@@ -172,7 +184,7 @@ impl Route {
                 Err("Access::Project needs {project_id} in the path, or a path without parameters")
             }
             Access::NoProject { reason, .. } if reason.trim().is_empty() => Err("Access::NoProject needs a reason"),
-            Access::NoProject { .. } if parameters.contains(&"{project_id}") => {
+            Access::NoProject { .. } | Access::Admin if parameters.contains(&"{project_id}") => {
                 Err("a path with {project_id} needs Access::Project")
             }
             _ => Ok(()),
@@ -297,8 +309,18 @@ mod tests {
         assert!(accepted("/a/", project));
         assert!(!accepted("/a/{id}/", project));
         assert!(accepted("/a/{id}/", without("a list without owners")));
+        assert!(accepted("/a/{id}/", Access::Admin));
+        assert!(!accepted("/a/{project_id}/", Access::Admin));
         assert!(!accepted("/a/{id}/", without(" ")));
         assert!(!accepted("/a/{project_id}/", without("no need")));
+    }
+
+    #[test]
+    fn plain_names() {
+        assert!(is_word("sales_tax-2"));
+        for other in ["", "a b", "a%20b", "\u{e4}", "a.b"] {
+            assert!(!is_word(other), "{other}");
+        }
     }
 
     #[test]
