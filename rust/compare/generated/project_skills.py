@@ -807,37 +807,37 @@ ROWS, CASES = written(r"""
   },
   {
    "name": "skill_versions: row 0",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: row 1",
-   "path": "/api/v1/project-skills/b6e7b030-736a-5ea9-87e2-07c8c5e7d40d/versions",
+   "path": "/api/v1/project-skills/0229d86d-3a4b-5c93-b94f-efb88e6e3110/versions",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: row 2",
-   "path": "/api/v1/project-skills/9ed9b244-f17d-5eec-b3af-1fda02e2d851/versions",
+   "path": "/api/v1/project-skills/9ca5fe0c-a015-53e0-9a03-0323a86d7e50/versions",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: row 3",
-   "path": "/api/v1/project-skills/eec42331-d8d2-57e8-81ba-20c2e431025c/versions",
+   "path": "/api/v1/project-skills/0c39c883-a2e6-5cb5-a6c0-71b505eba710/versions",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: row 4",
-   "path": "/api/v1/project-skills/b7986146-3bfc-58a5-8bb8-a1326e9cd3e1/versions",
+   "path": "/api/v1/project-skills/b5880faf-d6d4-5231-b07d-4af9b86fe3ac/versions",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: a row of a foreign project",
-   "path": "/api/v1/project-skills/22dca1e9-df5f-50cb-8d0b-49e2b73b91d4/versions",
+   "path": "/api/v1/project-skills/48f7e62f-c7a9-5f02-82a4-7412da944982/versions",
    "expect": 404,
    "by": "python"
   },
@@ -855,109 +855,109 @@ ROWS, CASES = written(r"""
   },
   {
    "name": "skill_versions: offset = 0",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?offset=0",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?offset=0",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: offset = 2",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?offset=2",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?offset=2",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: offset = 1000",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?offset=1000",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?offset=1000",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: bad offset='-1'",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?offset=-1",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?offset=-1",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: bad offset='x'",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?offset=x",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?offset=x",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: bad offset='1.5'",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?offset=1.5",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?offset=1.5",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: bad offset=''",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?offset=",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?offset=",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: limit = 1",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=1",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=1",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: limit = 2",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=2",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=2",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: limit = 500",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=500",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=500",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: bad limit='0'",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=0",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=0",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: bad limit='501'",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=501",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=501",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: bad limit='x'",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=x",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=x",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: bad limit='1.5'",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=1.5",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=1.5",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: bad limit=''",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=",
    "expect": 422,
    "by": "python"
   },
   {
    "name": "skill_versions: second page of one",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?limit=1&offset=1",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?limit=1&offset=1",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: behind the last page",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?offset=100000",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?offset=100000",
    "expect": 200,
    "by": "rust"
   },
   {
    "name": "skill_versions: an unknown parameter",
-   "path": "/api/v1/project-skills/6ae76d9d-344d-5c94-b7b9-42de0b71b8b6/versions?no_such_parameter=1",
+   "path": "/api/v1/project-skills/783805ab-7acf-5d21-918e-f0902cca53e2/versions?no_such_parameter=1",
    "expect": 200,
    "by": "rust"
   }
