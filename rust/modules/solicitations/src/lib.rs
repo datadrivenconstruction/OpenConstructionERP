@@ -22,6 +22,8 @@ const BY_OFFER: &str =
 const BY_BOND: &str =
     concat!(project_of!("oe_pursuit_bond b JOIN oe_solicitation s ON s.id = b.solicitation_id"), "b.id = $1");
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let of = |param, project| Access::Filed { permission: READ, param, project };
@@ -30,7 +32,7 @@ pub fn module() -> Module {
         reason: "the list leaves out what is filed under a project the user may not open",
     };
     let pursuit = of("solicitation_id", BY_SOLICITATION);
-    Module::new("solicitations")
+    let module = Module::new("solicitations")
         .get("list_solicitations", "/api/v1/solicitations/", listed, State::On, solicitations)
         .get("get_solicitation", "/api/v1/solicitations/{solicitation_id}/", pursuit, State::On, solicitation)
         .get("list_offers", "/api/v1/solicitations/{solicitation_id}/offers/", pursuit, State::On, offers)
@@ -46,7 +48,8 @@ pub fn module() -> Module {
             State::On,
             estimating_cost,
         )
-        .get("list_programs", "/api/v1/solicitations/surety-programs/", Access::Permission(READ), State::On, programs)
+        .get("list_programs", "/api/v1/solicitations/surety-programs/", Access::Permission(READ), State::On, programs);
+    write::routes(module)
 }
 
 #[derive(Serialize)]

@@ -20,6 +20,7 @@ use time::{Date, OffsetDateTime};
 mod checks;
 mod generated;
 mod records;
+mod write;
 
 use generated::{
     CommodityCodeResponse, DiscountAgreementListResponse, DiscountAgreementResponse, ItemAttachmentListResponse,
@@ -42,7 +43,7 @@ pub fn module() -> Module {
     let record = Access::NoProject { permission: CATALOG, reason: "the record belongs to no project" };
     let balances =
         Access::NoProject { permission: Some(WAREHOUSE), reason: "the handler checks the project of the warehouse" };
-    generated::declare(Module::new("supplier_catalogs"))
+    let module = generated::declare(Module::new("supplier_catalogs"))
         .shipped("list_import_presets", "/api/v1/supplier-catalogs/price-list-import-presets", catalog)
         .get("list_catalog_items", "/api/v1/supplier-catalogs/catalog-items", catalog, State::On, list_catalog_items)
         .get(
@@ -86,7 +87,8 @@ pub fn module() -> Module {
             balances,
             State::On,
             list_warehouse_balances,
-        )
+        );
+    write::routes(module)
 }
 
 /// The projects the user may open, archived ones included. `$1` is the user and `$2` whether they

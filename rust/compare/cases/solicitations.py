@@ -7,7 +7,12 @@ from typing import Any
 
 from kit import Case, World
 
-LINE, AWARD, DOCUMENT, BOND, OFFER, PROGRAM, PURSUIT = TABLES = [
+EVENT, REQUIREMENT, ESTIMATE_LINE, ESTIMATE, FACILITY, LINE, AWARD, DOCUMENT, BOND, OFFER, PROGRAM, PURSUIT = TABLES = [
+    "oe_solicitation_event",
+    "oe_solicitation_requirement",
+    "oe_solicitation_estimate_line",
+    "oe_solicitation_estimate",
+    "oe_guarantees_facility",
     "oe_solicitation_offer_line",
     "oe_solicitation_award",
     "oe_solicitation_document",
@@ -23,6 +28,12 @@ LOOSE, SHARED, FOREIGN, ORPHAN = (ID.format(i) for i in range(4))
 OFFER_LOOSE, OFFER_FOREIGN, BOND_LOOSE, BOND_FOREIGN, BOND_SHARED = (ID.format(i) for i in range(10, 15))
 UNKNOWN = ID.format(99)
 BONDS, PROGRAMS = ROOT + "bonds/", ROOT + "surety-programs/"
+ESTIMATES, ESTIMATE_LINES = ROOT + "estimates/", ROOT + "estimate-lines/"
+REQUIREMENTS = ROOT + "requirements/"
+FACILITY_EUR = ID.format(30)
+EST_CLOSED, EST_OPEN, EST_SHARED, EST_FOREIGN = (ID.format(i) for i in range(31, 35))
+FULL, PRICED, BARE, LINE_CLOSED, LINE_SHARED, LINE_FOREIGN = (ID.format(i) for i in range(35, 41))
+ITEM_LOOSE, ITEM_SHARED, ITEM_FOREIGN = (ID.format(i) for i in range(41, 44))
 
 
 def lines(offer: str) -> str:
@@ -157,6 +168,248 @@ async def seed(world: World) -> None:
         capacity_confirmed_on=past,
         facility_id=UNKNOWN,
     )
+    await for_writes(world)
+
+
+async def for_writes(world: World) -> None:
+    await world.fill(FACILITY, id=FACILITY_EUR, currency="EUR")
+    for at, row_id, parent, number, status in (
+        (1, EST_CLOSED, LOOSE, 1, "approved"),
+        (2, EST_OPEN, LOOSE, 2, "draft"),
+        (3, EST_SHARED, SHARED, 1, "submitted"),
+        (4, EST_FOREIGN, FOREIGN, 1, "draft"),
+    ):
+        await world.fill(ESTIMATE, id=row_id, solicitation_id=parent, revision_no=number, status=status, currency="EUR")
+    third, half = Decimal("0.3333"), Decimal("1.5")
+    for row_id, parent, number, values in (
+        (FULL, EST_OPEN, 1, {"kind": "labor", "quantity": third, "unit_cost": half, "description": "d"}),
+        (PRICED, EST_OPEN, 2, {"kind": "material", "amount": Decimal("12.5")}),
+        (BARE, EST_OPEN, 3, {"kind": "other", "quantity": half}),
+        (LINE_CLOSED, EST_CLOSED, 1, {"kind": "labor", "amount": Decimal("1")}),
+        (LINE_SHARED, EST_SHARED, 1, {"kind": "labor", "amount": Decimal("2")}),
+        (LINE_FOREIGN, EST_FOREIGN, 1, {"kind": "labor", "amount": Decimal("3")}),
+    ):
+        await world.fill(ESTIMATE_LINE, id=row_id, estimate_id=parent, line_no=number, attachments="[]", **values)
+    for row_id, parent in ((ITEM_LOOSE, LOOSE), (ITEM_SHARED, SHARED), (ITEM_FOREIGN, FOREIGN)):
+        await world.fill(REQUIREMENT, id=row_id, solicitation_id=parent, title="Nachweis Ü", status="done")
+
+
+def write(method: str, name: str, path: str, body=None, expect: int = 200, leaves=None, **how) -> Case:  # noqa: ANN001
+    """One write. A refusal leaves nothing behind, whoever gives it."""
+    if leaves is None and expect >= 400:
+        leaves = {}
+    return Case(name, path, method=method, body=body, expect=expect, leaves=leaves, **how)
+
+
+def program_writes() -> list[Case]:
+    least = {"surety_name": "S", "currency": "eur"}
+    every = {
+        "surety_name": " Bürge ",
+        "program_name": "p",
+        "currency": "EUR",
+        "aggregate_limit": "1000000.50",
+        "single_job_limit": 250000,
+        "capacity_confirmed_on": "2020-01-01",
+        "facility_id": FACILITY_EUR,
+        "notes": "n\nn",
+    }
+    made = {"INSERT " + PROGRAM: 1}
+
+    def new(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+        return write("POST", "new programme" + name, PROGRAMS, body, expect, made if expect == 201 else None, **how)
+
+    return [
+        new("", least),
+        new(": every field", every),
+        new(": twice", least, again=201),
+        new(": no sign-in", least, 401, who=None),
+        new(": a viewer", least, 403, by="python", who="viewer"),
+        new(": no name", {"currency": "EUR"}, 422, by="python"),
+        new(": two letters", {**least, "currency": "EU"}, 422, by="python"),
+        new(": a negative limit", {**least, "aggregate_limit": "-1"}, 422, by="python"),
+        new(": confirmed in the future", {**least, "capacity_confirmed_on": "2099-01-01"}, 422, by="python"),
+        new(": five places", {**least, "aggregate_limit": "1.00001"}, 422, by="python"),
+        new(": no such credit line", {**least, "facility_id": UNKNOWN}, 404, by="python"),
+        new(": another currency than its line", {**every, "currency": "USD"}, 422, by="python"),
+    ]
+
+
+def bond_writes() -> list[Case]:
+    ask, confirm = "/request-release/", "/confirm-release/"
+    loose, shared, foreign = (BONDS + row for row in (BOND_LOOSE, BOND_SHARED, BOND_FOREIGN))
+    moved = {"UPDATE " + BOND: 1}
+    cases = [
+        write("POST", "release asked", loose + ask, leaves=moved),
+        write("POST", "release asked: twice", loose + ask, again=200),
+        write("POST", "release asked: at once", loose + ask, together=2),
+        write("POST", "release asked: of a released bond", foreign + ask, leaves={}, who="admin"),
+        write("POST", "release confirmed", loose + confirm, {}, leaves=moved, who="manager"),
+        write("POST", "release confirmed: on a day", loose + confirm, {"on": "2026-02-01"}, who="manager"),
+        write("POST", "release confirmed: twice", loose + confirm, {}, who="manager", again=200),
+        write("POST", "release confirmed: at once", loose + confirm, {}, who="manager", together=2),
+        write("POST", "release confirmed: already", foreign + confirm, {}, leaves={}, who="admin"),
+        write(
+            "POST",
+            "release confirmed: in the future",
+            loose + confirm,
+            {"on": "2099-01-01"},
+            422,
+            by="python",
+            who="manager",
+        ),
+        write("POST", "release confirmed: an editor", loose + confirm, {}, 403, by="python"),
+    ]
+    for tail, body in ((ask, None), (confirm, {})):
+        name = "release " + tail.strip("/")
+        cases += [
+            write("POST", name + ": no sign-in", loose + tail, body, 401, who=None),
+            write("POST", name + ": a viewer", loose + tail, body, 403, by="python", who="viewer"),
+            write("POST", name + ": outside", shared + tail, body, 404, who="stranger"),
+            write("POST", name + ": somebody else's", foreign + tail, body, 404, who="manager"),
+            write("POST", name + ": unknown", BONDS + UNKNOWN + tail, body, 404, by="python", who="manager"),
+        ]
+    return cases
+
+
+def record_writes() -> list[Case]:
+    """Documents and checklist items."""
+    loose, shared, foreign = (under("documents", row) for row in (LOOSE, SHARED, FOREIGN))
+    least = {"kind": "bid_tab"}
+    every = {
+        "offer_id": OFFER_LOOSE,
+        "kind": "offer",
+        "title": "Angebot ß",
+        "file_ref": "f",
+        "published_on": "2026-05-04",
+        "notes": "n",
+    }
+    made = {"INSERT " + DOCUMENT: 1}
+    dropped = {"DELETE " + REQUIREMENT: 1, "INSERT " + EVENT: 1}
+    item = REQUIREMENTS + ITEM_LOOSE + "/"
+
+    def document(name: str, path: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+        return write("POST", "new document" + name, path, body, expect, made if expect == 201 else None, **how)
+
+    def drop(name: str, row: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+        how.setdefault("who", "manager")
+        leaves = dropped if expect == 204 else None
+        return write("DELETE", "drop item" + name, REQUIREMENTS + row + "/", None, expect, leaves, **how)
+
+    return [
+        document("", loose, least),
+        document(": every field", loose, every),
+        document(": twice", loose, least, again=201),
+        document(": at once", loose, least, together=2, statuses=(201,)),
+        document(": no kind", loose, {}, 422, by="python"),
+        document(": an offer of another pursuit", loose, {**least, "offer_id": OFFER_FOREIGN}, 404, by="python"),
+        document(": a viewer", loose, least, 403, by="python", who="viewer"),
+        document(": outside", shared, least, 404, who="stranger"),
+        document(": somebody else's", foreign, least, 404),
+        document(": unknown", under("documents", UNKNOWN), least, 404, by="python"),
+        drop("", ITEM_LOOSE),
+        drop(": of a project", ITEM_SHARED),
+        write("DELETE", "drop item: twice", item, expect=204, who="manager", again=404),
+        drop(": an editor", ITEM_LOOSE, 403, by="python", who="ann"),
+        drop(": outside", ITEM_SHARED, 404, who="stranger"),
+        drop(": somebody else's", ITEM_FOREIGN, 404),
+        drop(": unknown", UNKNOWN, 404, by="python"),
+    ]
+
+
+def estimate_writes() -> list[Case]:
+    loose, shared, foreign = (under("estimates", row) for row in (LOOSE, SHARED, FOREIGN))
+    one, closed = ESTIMATES + EST_OPEN + "/", ESTIMATES + EST_CLOSED + "/"
+    changed = {"UPDATE " + ESTIMATE: 1}
+
+    def change(name: str, path: str, body: dict, expect: int = 200, leaves=None, **how) -> Case:  # noqa: ANN001, ANN003
+        return write("PATCH", "change estimate" + name, path, body, expect, leaves, **how)
+
+    def new(name: str, path: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+        return write("POST", "new estimate" + name, path, body, expect, **how)
+
+    return [
+        new(": copied", loose, {}),
+        new(": every field", loose, {"method": "top_down", "currency": "jpy", "assumptions": "a", "notes": "n"}),
+        new(": empty", loose, {"copy_previous": False}),
+        new(": no method such", loose, {"method": "guess"}, 422, by="python"),
+        new(": before the go-ahead", shared, {}, 409, by="python"),
+        new(": a viewer", loose, {}, 403, by="python", who="viewer"),
+        new(": outside", shared, {}, 404, who="stranger"),
+        new(": somebody else's", foreign, {}, 404),
+        new(": unknown", under("estimates", UNKNOWN), {}, 404, by="python"),
+        change("", one, {"method": "bottom_up", "notes": "n"}, leaves=changed),
+        change(": nothing new", one, {}, leaves={}),
+        change(": nulls", one, {"method": None, "notes": None}, leaves={}),
+        change(": of a project", ESTIMATES + EST_SHARED + "/", {"assumptions": "a"}, leaves=changed),
+        change(": twice", one, {"notes": "n"}, again=200),
+        change(": at once", one, {"notes": "n"}, together=2),
+        change(": closed", closed, {"notes": "n"}, 409, by="python"),
+        change(": a viewer", one, {"notes": "n"}, 403, by="python", who="viewer"),
+        change(": outside", ESTIMATES + EST_SHARED + "/", {"notes": "n"}, 404, who="stranger"),
+        change(": somebody else's", ESTIMATES + EST_FOREIGN + "/", {"notes": "n"}, 404),
+        change(": unknown", ESTIMATES + UNKNOWN + "/", {"notes": "n"}, 404, by="python"),
+    ]
+
+
+def line_writes() -> list[Case]:
+    full = ESTIMATE_LINES + FULL + "/"
+    changed = {"UPDATE " + ESTIMATE_LINE: 1}
+    every = {
+        "kind": "equipment",
+        "description": "Kran Ö",
+        "unit": "h",
+        "quantity": "3",
+        "unit_cost": "12.3450",
+        "amount": 40,
+        "assumptions": "a",
+        "attachments": [{"name": "a", "size": 3}],
+        "wbs_code": "1.2",
+        "schedule_ref": "s",
+        "baseline_ref": "b",
+    }
+
+    def change(name: str, path: str, body: dict, expect: int = 200, leaves=None, **how) -> Case:  # noqa: ANN001, ANN003
+        return write("PATCH", "change line" + name, path, body, expect, leaves, **how)
+
+    def drop(name: str, row: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+        how.setdefault("who", "manager")
+        leaves = {"DELETE " + ESTIMATE_LINE: 1} if expect == 204 else None
+        return write("DELETE", "drop line" + name, ESTIMATE_LINES + row + "/", None, expect, leaves, **how)
+
+    return [
+        change("", full, every, leaves=changed),
+        change(": the same numbers", full, {"quantity": "0.33330", "unit_cost": 1.5}, leaves={}),
+        change(": numbers emptied", full, {"quantity": None, "unit_cost": None}, leaves=changed),
+        change(": null text", full, {"description": None, "kind": None}, leaves={}),
+        change(": twice", full, every, again=200),
+        change(": at once", full, every, together=2),
+        change(": no kind such", full, {"kind": "x"}, 422, by="python"),
+        change(": negative", full, {"amount": -1}, 422, by="python"),
+        change(": five places", full, {"quantity": "1.00001"}, 422, by="python"),
+        change(": closed", ESTIMATE_LINES + LINE_CLOSED + "/", {"unit": "m"}, 409, by="python"),
+        change(": a viewer", full, {"unit": "m"}, 403, by="python", who="viewer"),
+        change(": outside", ESTIMATE_LINES + LINE_SHARED + "/", {"unit": "m"}, 404, who="stranger"),
+        change(": somebody else's", ESTIMATE_LINES + LINE_FOREIGN + "/", {"unit": "m"}, 404),
+        change(": unknown", ESTIMATE_LINES + UNKNOWN + "/", {"unit": "m"}, 404, by="python"),
+        drop("", FULL),
+        drop(": of a project", LINE_SHARED),
+        write("DELETE", "drop line: twice", full, expect=204, who="manager", again=404),
+        drop(": closed", LINE_CLOSED, 409, by="python"),
+        drop(": an editor", FULL, 403, by="python", who="ann"),
+        drop(": outside", LINE_SHARED, 404, who="stranger"),
+        drop(": somebody else's", LINE_FOREIGN, 404),
+        drop(": unknown", UNKNOWN, 404, by="python"),
+    ]
+
+
+BODY = {
+    "POST " + PROGRAMS: {"surety_name": "S", "currency": "EUR"},
+    "POST " + BONDS + "{bond_id}/confirm-release/": {},
+    "POST " + ROOT + "{solicitation_id}/documents/": {"kind": "bid_tab"},
+    "POST " + ROOT + "{solicitation_id}/estimates/": {},
+    "PATCH " + ESTIMATES + "{estimate_id}/": {"notes": "n"},
+    "PATCH " + ESTIMATE_LINES + "{line_id}/": {"unit": "m"},
+}
 
 
 def total(wanted: int):  # noqa: ANN201
@@ -264,5 +517,10 @@ CASES = [
     Case("programmes, German", PROGRAMS, headers={"Accept-Language": "de"}),
     Case("programmes, no permission", PROGRAMS, who="nobody", expect=403),
     *pages("programmes", PROGRAMS, 2, 1000),
+    *program_writes(),
+    *bond_writes(),
+    *record_writes(),
+    *estimate_writes(),
+    *line_writes(),
 ]
 LARGE: list[str] = []

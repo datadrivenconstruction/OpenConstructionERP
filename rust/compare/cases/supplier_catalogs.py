@@ -1,5 +1,6 @@
 """Supplier catalogues: net prices under every kind of discount, long price books and stock."""
 
+import json
 import uuid
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -8,10 +9,14 @@ from decimal import Decimal
 import shipped
 from generated.supplier_catalogs import CASES as WRITTEN
 from generated.supplier_catalogs import ROWS
-from kit import Case, World, put
+from kit import UNKNOWN, Case, World, put
 
 P = "oe_supplier_catalogs_"
 TABLES = [
+    "oe_documents_document",
+    P + "pr_line",
+    P + "pr",
+] + [
     P + name
     for name in (
         "item_attachment",
@@ -51,6 +56,195 @@ FROM unnest($2::text[]) WITH ORDINALITY AS b(found, at)
 
 
 TIMED_AS = {ROOT + "tolerance-profiles": "manager"}
+
+KYC_CHECK, PRS, BARE = ROOT + "kyc/check-expiry", ROOT + "prs/", ITEMS + "/{item_bare}"
+NO_DOCUMENT = "00000000-0000-4000-8000-999999999999"
+
+
+async def for_writes(world: World) -> None:
+    """Documents, attachments and old requisitions of a shared and of a foreign project."""
+    for place in ("shared", "foreign"):
+        # The shared project is counted by the cases of other modules, so the own documents go to "mine".
+        project = world.projects["mine" if place == "shared" else place]
+        for key in ("doc", "attached"):
+            world.objects[f"{key}_{place}"] = await world.fill(
+                "oe_documents_document", project_id=project, name=f"Zeichnung {key} ü"
+            )
+        world.objects[f"att_{place}"] = await world.add(
+            P + "item_attachment",
+            catalog_item_id=world.objects["item_bare"],
+            document_id=world.objects[f"attached_{place}"],
+            project_id=project,
+            kind="drawing",
+            title="Zeichnung",
+        )
+    for number, (key, place, status, chain) in enumerate(
+        (
+            ("draft", "shared", "draft", []),
+            ("chain", "shared", "draft", ["{manager}"]),
+            ("waiting", "shared", "approval_pending", ["{manager}"]),
+            ("elsewise", "shared", "approval_pending", ["{ben}"]),
+            ("done", "shared", "rejected", []),
+            ("foreign", "foreign", "draft", []),
+        )
+    ):
+        found = world.objects[f"pr_{key}"] = await world.add(
+            P + "pr",
+            number=f"PR-T-{number}",
+            project_id=world.projects[place],
+            status=status,
+            total_estimate=Decimal("12.50"),
+            currency="EUR",
+            approval_chain_json=json.dumps([world.people[name[1:-1]] for name in chain]),
+        )
+        await world.add(
+            P + "pr_line",
+            pr_id=found,
+            catalog_item_id=world.objects["item_bolt"],
+            description="Bolzen",
+            quantity=Decimal("2.5"),
+            unit_of_measure="pcs",
+            estimated_unit_price=Decimal("5"),
+            estimated_total=Decimal("12.50"),
+        )
+
+
+def write(method: str, name: str, path: str, body=None, expect: int = 200, leaves=None, **how) -> Case:
+    """One write. A refusal leaves nothing behind, whoever gives it."""
+    if leaves is None and expect >= 400:
+        leaves = {}
+    return Case(name, path, method=method, body=body, expect=expect, leaves=leaves, **how)
+
+
+def vendor_writes() -> list[Case]:
+    one, none = VENDORS + "/{vendor_plain}", VENDORS + "/" + UNKNOWN
+    changed = {"UPDATE " + P + "vendor": 1}
+    every = {
+        "name": " Neu ü ",
+        "legal_name": None,
+        "tax_id": "DE1",
+        "contact_id": "c",
+        "currency": " chf ",
+        "payment_terms_days": 0,
+        "country_code": "CH",
+        "region": "ZH",
+        "categories": [" a ", "b"],
+        "preferred_for": None,
+        "contacts": [{"name": " Eva ", "email": "e@example.com", "primary": True}, {"name": "Max", "role": None}],
+        "notes": "n",
+        "tolerance_profile_name": "strict",
+    }
+    rating = {"rating": 5, "comment": "gut"}
+    return [
+        write("PATCH", "update vendor: every field", one, every, 200, changed),
+        write("PATCH", "update vendor: nothing", one, {}, 200, {}),
+        write("PATCH", "update vendor: blank currency", one, {"currency": ""}, 200, changed),
+        write("PATCH", "update vendor: no name", one, {"name": None}, 422, by="python"),
+        write("PATCH", "update vendor: bad currency", one, {"currency": "E1"}, 422, by="python"),
+        write("PATCH", "update vendor: unknown", none, {"name": "x"}, 404, by="python"),
+        write("PATCH", "update vendor: a viewer", one, {"name": "x"}, 403, by="python", who="viewer"),
+        write("POST", "rate vendor", one + "/rating", rating, 200, changed),
+        write("POST", "rate vendor: twice", one + "/rating", {"rating": 1}, 200, changed, again=200),
+        write("POST", "rate vendor: six", one + "/rating", {"rating": 6}, 422, by="python"),
+        write("POST", "rate vendor: unknown", none + "/rating", rating, 404, by="python"),
+        write("POST", "rate vendor: a viewer", one + "/rating", rating, 403, by="python", who="viewer"),
+        write("POST", "kyc check", KYC_CHECK, who="admin"),
+        write("POST", "kyc check: a long look", KYC_CHECK + "?days_ahead=365", who="admin"),
+        write("POST", "kyc check: twice", KYC_CHECK, who="admin", again=200),
+        write("POST", "kyc check: no days", KYC_CHECK + "?days_ahead=0", expect=422, by="python", who="admin"),
+        write("POST", "kyc check: an editor", KYC_CHECK, expect=403, by="python"),
+    ]
+
+
+def item_writes() -> list[Case]:
+    one, none = ITEMS + "/{item_bolt}", ITEMS + "/" + UNKNOWN
+    changed = {"UPDATE " + P + "catalog_item": 1}
+    every = {
+        "name": " Bolzen ü ",
+        "description": None,
+        "category_id": "{category}",
+        "unit_of_measure": "m",
+        "manufacturer": "A",
+        "mpn": None,
+        "spec": {"d": 8, "grade": "8.8", "coated": True},
+        "hazard_class": "",
+        "shelf_life_days": 30,
+        "reorder_point": "5",
+        "gtin": "1",
+        "commodity_code": "31",
+        "commodity_scheme": "eclass",
+        "active": False,
+        "product_url": "",
+    }
+    attach, made = BARE + "/attachments", {"INSERT " + P + "item_attachment": 1}
+    gone = {"DELETE " + P + "item_attachment": 1}
+    new = {"document_id": "{doc_shared}"}
+    return [
+        write("PATCH", "update item: every field", one, every, 200, changed),
+        write("PATCH", "update item: nothing", one, {}, 200, {}),
+        write("PATCH", "update item: empty spec", one, {"spec": None, "shelf_life_days": None}, 200, changed),
+        write("PATCH", "update item: no name", one, {"name": None}, 422, by="python"),
+        write("PATCH", "update item: odd scheme", one, {"commodity_scheme": "x"}, 422, by="python"),
+        write("PATCH", "update item: an address", one, {"product_url": "https://example.com"}, 200, by="python"),
+        write("PATCH", "update item: unknown", none, {"name": "x"}, 404, by="python"),
+        write("PATCH", "update item: a viewer", one, {"name": "x"}, 403, by="python", who="viewer"),
+        write("POST", "attach", attach, new, 201, made),
+        write("POST", "attach: titled", attach, {**new, "kind": "other", "title": "T ü"}, 201, made),
+        write("POST", "attach: twice", attach, new, 201, made, again=201),
+        write("POST", "attach: there already", attach, {"document_id": "{attached_shared}"}, 201, {}),
+        write("POST", "attach: odd kind", attach, {**new, "kind": "x"}, 422, by="python"),
+        write("POST", "attach: no document", attach, {"document_id": NO_DOCUMENT}, 404, by="python"),
+        write("POST", "attach: no item", none + "/attachments", new, 404, by="python"),
+        write("POST", "attach: a foreign document", attach, {"document_id": "{doc_foreign}"}, 404),
+        write("POST", "attach: a person outside", attach, new, 404, who="stranger"),
+        write("DELETE", "detach", attach + "/{att_shared}", expect=204, leaves=gone),
+        write("DELETE", "detach: again", attach + "/{att_shared}", expect=204, again=404),
+        write("DELETE", "detach: of another item", one + "/attachments/{att_shared}", expect=404, by="python"),
+        write("DELETE", "detach: unknown", attach + "/" + UNKNOWN, expect=404, by="python"),
+        write("DELETE", "detach: a person outside", attach + "/{att_shared}", expect=404, who="stranger"),
+        write("DELETE", "detach: of a foreign project", attach + "/{att_foreign}", expect=404),
+    ]
+
+
+def warehouse_and_pr_writes() -> list[Case]:
+    house, far = WAREHOUSES + "/{warehouse_shared}", WAREHOUSES + "/{warehouse_foreign}"
+    moved = {"name": " Halle ", "address": None, "manager_user_id": "{ann}"}
+    stored, filed = {"UPDATE " + P + "warehouse": 1}, {"UPDATE " + P + "pr": 1}
+    cases = [
+        write("PATCH", "update warehouse", house, moved, 200, stored),
+        write("PATCH", "update warehouse: of no project", WAREHOUSES + "/{warehouse_none}", {"name": "x"}, 200, stored),
+        write("PATCH", "update warehouse: nothing", house, {}, 200, {}),
+        write("PATCH", "update warehouse: no name", house, {"name": None}, 422, by="python"),
+        write("PATCH", "update warehouse: unknown", WAREHOUSES + "/" + UNKNOWN, {"name": "x"}, 404),
+        write("PATCH", "update warehouse: a person outside", house, {"name": "x"}, 404, who="stranger"),
+        write("PATCH", "update warehouse: foreign", far, {"name": "x"}, 404),
+        write("PATCH", "update warehouse: a viewer", house, {"name": "x"}, 403, by="python", who="viewer"),
+        write("POST", "submit", PRS + "{pr_draft}/submit", expect=200, leaves=filed),
+        write("POST", "submit: with a chain", PRS + "{pr_chain}/submit", expect=200, leaves=filed),
+        write("POST", "submit: done already", PRS + "{pr_done}/submit", expect=400),
+        write("POST", "submit: twice", PRS + "{pr_draft}/submit", expect=200, again=400),
+        write("POST", "reject", PRS + "{pr_waiting}/reject?reason=zu%20teuer", expect=200, leaves=filed, who="manager"),
+        write("POST", "reject: a draft", PRS + "{pr_draft}/reject", expect=200, leaves=filed, who="manager"),
+        write("POST", "reject: not the next one", PRS + "{pr_elsewise}/reject", expect=403, who="manager"),
+        write("POST", "reject: done already", PRS + "{pr_done}/reject", expect=400, who="manager"),
+        write("POST", "reject: an editor", PRS + "{pr_waiting}/reject", expect=403, by="python"),
+    ]
+    for verb, who in (("submit", "ann"), ("reject", "manager")):
+        cases += [
+            write("POST", f"{verb}: unknown", f"{PRS}{UNKNOWN}/{verb}", expect=404, by="python", who=who),
+            write("POST", f"{verb}: a person outside", PRS + "{pr_draft}/" + verb, expect=404, who="stranger"),
+            write("POST", f"{verb}: foreign", PRS + "{pr_foreign}/" + verb, expect=404, who=who),
+        ]
+    return cases
+
+
+BODY = {
+    "PATCH " + VENDORS + "/{vendor_id}": {"name": "B"},
+    "POST " + VENDORS + "/{vendor_id}/rating": {"rating": 3},
+    "PATCH " + ITEMS + "/{item_id}": {"name": "B"},
+    "POST " + ITEMS + "/{item_id}/attachments": {"document_id": "{doc_shared}"},
+    "PATCH " + WAREHOUSES + "/{warehouse_id}": {"name": "B"},
+}
 
 
 async def seed(world: World) -> None:
@@ -191,6 +385,7 @@ async def seed(world: World) -> None:
                 quantity_reserved=Decimal("0"),
                 cost_state="unknown",
             )
+    await for_writes(world)
     for i, (code, name, parent) in enumerate(
         (("T-31", "Schrauben Ö", None), ("T-3116", "Bolts", "T-31"), ("T-9", "Switched off", None))
     ):
@@ -301,6 +496,9 @@ CASES = [
     Case("stock of a foreign project", WAREHOUSES + "/{warehouse_foreign}/balances", expect=404, by="python"),
     Case("stock of a foreign project, administrator", WAREHOUSES + "/{warehouse_foreign}/balances", who="admin"),
     Case("stock of no warehouse", WAREHOUSES + "/{nothing}/balances", expect=404, by="python"),
+    *vendor_writes(),
+    *item_writes(),
+    *warehouse_and_pr_writes(),
 ]
 
 LARGE = [

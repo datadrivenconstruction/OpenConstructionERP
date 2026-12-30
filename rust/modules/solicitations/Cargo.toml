@@ -5,9 +5,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+build = "../boq/build.rs"
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/currency_registry.py",
     "backend/app/modules/projects/models.py",
 ]
 
@@ -15,6 +17,7 @@ reads = [
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
