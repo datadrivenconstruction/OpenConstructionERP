@@ -231,6 +231,38 @@ def role_cases(path: str, permission: str | None) -> list[Case]:
     ]
 
 
+@dataclass(frozen=True)
+class Reader:
+    """Who may read a route by id that is not open to every holder of its permission.
+
+    A case file names it per route path in `READERS`; the base path of that route must be a record
+    these people may read. `refused` is the status Python gives everyone else.
+    """
+
+    who: tuple[str, ...]
+    refused: int = 403
+    admin: bool = True
+
+    def allows(self, who: str) -> bool:
+        return who in self.who or (self.admin and PEOPLE[who]["role"] == "admin")
+
+
+def for_readers(cases: list[Case], reader: Reader | None) -> list[Case]:
+    """The general cases of a route with a reader.
+
+    Where one of them expected Rust to answer somebody who is not a reader, it now expects Python's
+    own refusal. Every other case, and every case of a route without a reader, is left as it is.
+    """
+    if reader is None:
+        return cases
+    return [
+        replace(case, expect=reader.refused, by="python")
+        if case.who is not None and case.by == "rust" and case.expect in (0, 200) and not reader.allows(case.who)
+        else case
+        for case in cases
+    ]
+
+
 def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
     """The general cases, with the method of the route."""
     if route["method"] == "GET":
