@@ -188,7 +188,7 @@ async def seed(world: World) -> None:
         {"element_id": ours[2]},
         {"element_ref": 7, "element_id": ours[3]},
         {"element_ref": ""},
-        "no object",
+        {"message": "neither"},
     ]
     for kind in ("bim", "boq"):
         await add(
