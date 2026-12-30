@@ -64,6 +64,7 @@ on:
       - "backend/app/modules/norms_registry/**"
       - "backend/app/modules/notifications/**"
       - "backend/app/modules/progress/**"
+      - "backend/app/modules/project_governance/**"
       - "backend/app/modules/projects/**"
       - "backend/app/modules/projects/access.py"
       - "backend/app/modules/projects/models.py"
