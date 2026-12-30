@@ -84,13 +84,15 @@ class ScheduleCodesService:
         rows = await self.session.execute(
             select(CodeDictionary)
             .where(CodeDictionary.project_id == project_id)
-            .order_by(CodeDictionary.sort_order.asc(), CodeDictionary.name.asc())
+            .order_by(CodeDictionary.sort_order.asc(), CodeDictionary.name.asc(), CodeDictionary.id)
         )
         return list(rows.scalars().all())
 
     async def list_library_dictionaries(self) -> list[CodeDictionary]:
         rows = await self.session.execute(
-            select(CodeDictionary).where(CodeDictionary.is_library.is_(True)).order_by(CodeDictionary.name.asc())
+            select(CodeDictionary)
+            .where(CodeDictionary.is_library.is_(True))
+            .order_by(CodeDictionary.name.asc(), CodeDictionary.id)
         )
         return list(rows.scalars().all())
 
@@ -133,7 +135,7 @@ class ScheduleCodesService:
                 await self.session.execute(
                     select(CodeValue)
                     .where(CodeValue.dictionary_id == library.id)
-                    .order_by(CodeValue.depth.asc(), CodeValue.sort_order.asc())
+                    .order_by(CodeValue.depth.asc(), CodeValue.sort_order.asc(), CodeValue.id)
                 )
             )
             .scalars()
@@ -162,7 +164,7 @@ class ScheduleCodesService:
         rows = await self.session.execute(
             select(CodeValue)
             .where(CodeValue.dictionary_id == dictionary_id)
-            .order_by(CodeValue.depth.asc(), CodeValue.sort_order.asc(), CodeValue.code.asc())
+            .order_by(CodeValue.depth.asc(), CodeValue.sort_order.asc(), CodeValue.code.asc(), CodeValue.id)
         )
         return list(rows.scalars().all())
 
@@ -237,6 +239,7 @@ class ScheduleCodesService:
             select(CodeAssignment, CodeValue)
             .join(CodeValue, CodeValue.id == CodeAssignment.value_id, isouter=True)
             .where(CodeAssignment.activity_id == activity_id)
+            .order_by(CodeAssignment.created_at, CodeAssignment.id)
         )
         return [(a, v) for a, v in rows.all()]
 

@@ -210,7 +210,7 @@ class WeeklyWorkPlanRepository(_BaseRepo):
         stmt = (
             select(WeeklyWorkPlan)
             .where(WeeklyWorkPlan.master_schedule_id == master_schedule_id)
-            .order_by(desc(WeeklyWorkPlan.week_start_date))
+            .order_by(desc(WeeklyWorkPlan.week_start_date), desc(WeeklyWorkPlan.id))
             .limit(limit)
         )
         result = await self.session.execute(stmt)
@@ -274,7 +274,7 @@ class WeeklyWorkPlanRepository(_BaseRepo):
             )
             .where(MasterSchedule.project_id == project_id)
             .where(WeeklyWorkPlan.status == "closed")
-            .order_by(desc(WeeklyWorkPlan.week_start_date))
+            .order_by(desc(WeeklyWorkPlan.week_start_date), desc(WeeklyWorkPlan.id))
             .limit(n)
         )
         result = await self.session.execute(stmt)

@@ -175,13 +175,19 @@ class LastPlannerService:
             list(
                 (
                     await self.session.execute(
-                        select(Constraint).where((Constraint.task_ref.in_(ids)) | (Constraint.look_ahead_id == la_id))
+                        select(Constraint)
+                        .where((Constraint.task_ref.in_(ids)) | (Constraint.look_ahead_id == la_id))
+                        .order_by(Constraint.id)
                     )
                 ).scalars()
             )
             if ids
             else list(
-                (await self.session.execute(select(Constraint).where(Constraint.look_ahead_id == la_id))).scalars()
+                (
+                    await self.session.execute(
+                        select(Constraint).where(Constraint.look_ahead_id == la_id).order_by(Constraint.id)
+                    )
+                ).scalars()
             )
         )
         links = await self._linked_labels(constraints)
@@ -205,7 +211,7 @@ class LastPlannerService:
         committed_tasks = {str(c.task_ref) for c in commitments}
 
         tasks = []
-        for a, a_start, a_end in sorted(activities, key=lambda t: (t[1], t[0].name)):
+        for a, a_start, a_end in sorted(activities, key=lambda t: (t[1], t[0].name, str(t[0].id))):
             cs = by_task.get(str(a.id), [])
             open_cs = [c for c in cs if c.status in OPEN_CONSTRAINT_STATES]
             tasks.append(
@@ -259,7 +265,9 @@ class LastPlannerService:
         links = await self._linked_labels(rows)
         names = {str(a.id): a.name for a in await self.project_activities(master.project_id)}
         out = []
-        for c in sorted(rows, key=lambda c: (c.status not in OPEN_CONSTRAINT_STATES, c.target_clear_date or date.max)):
+        for c in sorted(
+            rows, key=lambda c: (c.status not in OPEN_CONSTRAINT_STATES, c.target_clear_date or date.max, str(c.id))
+        ):
             d = _constraint_dict(c, links)
             d["task_name"] = names.get(str(c.task_ref), "")
             out.append(d)
@@ -273,7 +281,7 @@ class LastPlannerService:
                 await self.session.execute(
                     select(WeeklyWorkPlan)
                     .where(WeeklyWorkPlan.master_schedule_id == master_id)
-                    .order_by(WeeklyWorkPlan.week_start_date.desc())
+                    .order_by(WeeklyWorkPlan.week_start_date.desc(), WeeklyWorkPlan.id.desc())
                     .limit(limit)
                 )
             ).scalars()

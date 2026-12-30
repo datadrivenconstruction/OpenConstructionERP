@@ -188,6 +188,8 @@ def _activity_to_response(activity: object) -> ActivityResponse:
         end_date=activity.end_date,
         duration_days=activity.duration_days,
         progress_pct=_str_to_float(activity.progress_pct),
+        actual_start=getattr(activity, "actual_start", None),
+        actual_end=getattr(activity, "actual_end", None),
         status=activity.status,
         activity_type=activity.activity_type,
         dependencies=_normalize_dependencies(activity.dependencies),
