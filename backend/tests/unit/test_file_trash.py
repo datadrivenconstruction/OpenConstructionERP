@@ -22,10 +22,11 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.documents.models import Document  # noqa: F401 — register model
+from app.modules.documents.models import Document, ProjectPhoto
 from app.modules.file_trash.models import FileTrash
 from app.modules.file_trash.service import FileTrashService, purge_expired_trash
 from app.modules.projects.models import Project  # noqa: F401 — register model
+from app.modules.takeoff.models import TakeoffDocument
 from app.modules.users.models import User  # noqa: F401 — register model
 from tests._pg import transactional_session
 
@@ -365,3 +366,68 @@ async def test_stats_counts_only_active_trash(session: AsyncSession) -> None:
     assert total_bytes == 2048
     assert oldest is not None
     assert newest is not None
+
+
+async def _bin_document_then_expire(session: AsyncSession, project_id: uuid.UUID, path: str) -> FileTrash:
+    document = Document(project_id=project_id, name="shared.pdf", file_path=path)
+    session.add(document)
+    await session.flush()
+    entry = await FileTrashService(session).soft_delete(
+        project_id=project_id, kind="document", original_id=str(document.id), canonical_name="shared.pdf"
+    )
+    entry.trashed_at = datetime.now(UTC) - timedelta(days=400)
+    await session.flush()
+    return entry
+
+
+@pytest.fixture
+def removed(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Paths the purge decided to unlink; nothing is touched on disk."""
+    paths: list[str] = []
+    monkeypatch.setattr(
+        "app.modules.file_trash.service._delete_storage_file", lambda path, project_id: paths.append(path) or True
+    )
+    return paths
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sharer", ["photo", "takeoff"])
+async def test_purge_keeps_a_file_another_record_still_uses(
+    session: AsyncSession, removed: list[str], sharer: str
+) -> None:
+    user_id, project_id = await _seed_project(session)
+    path = f"/data/{uuid.uuid4().hex}.pdf"
+    if sharer == "photo":
+        session.add(ProjectPhoto(project_id=project_id, filename="shared.jpg", file_path=path))
+    else:
+        session.add(TakeoffDocument(project_id=project_id, owner_id=user_id, filename="shared.pdf", file_path=path))
+    entry = await _bin_document_then_expire(session, project_id, path)
+    entry_id = entry.id
+
+    assert await purge_expired_trash(session) == 1
+    assert removed == []
+    assert (await session.execute(select(FileTrash.id).where(FileTrash.id == entry_id))).first() is None
+
+
+@pytest.mark.asyncio
+async def test_purge_keeps_a_file_a_younger_bin_entry_can_restore(session: AsyncSession, removed: list[str]) -> None:
+    _, project_id = await _seed_project(session)
+    path = f"/data/{uuid.uuid4().hex}.pdf"
+    await _bin_document_then_expire(session, project_id, path)
+    young = await _bin_document_then_expire(session, project_id, path)
+    young.trashed_at = datetime.now(UTC)
+    await session.flush()
+
+    assert await purge_expired_trash(session) == 1
+    assert removed == []
+
+
+@pytest.mark.asyncio
+async def test_purge_removes_a_shared_file_once_with_its_last_entry(session: AsyncSession, removed: list[str]) -> None:
+    _, project_id = await _seed_project(session)
+    path = f"/data/{uuid.uuid4().hex}.pdf"
+    await _bin_document_then_expire(session, project_id, path)
+    await _bin_document_then_expire(session, project_id, path)
+
+    assert await purge_expired_trash(session) == 2
+    assert removed == [path]
