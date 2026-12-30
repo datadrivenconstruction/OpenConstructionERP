@@ -8,6 +8,7 @@ use oe_core::{
     text::day,
 };
 use serde::Serialize;
+use sqlx::{Postgres, QueryBuilder};
 
 #[must_use]
 pub fn module() -> Module {
@@ -51,39 +52,26 @@ struct Timeline {
     offset: i64,
 }
 
-macro_rules! entries {
-    ($of:expr, $limits:literal) => {
-        concat!(
-            "SELECT id, entity_type, entity_id, action, module, from_status, to_status, parent_entity_type, ",
-            "parent_entity_id, actor_id, reason, COALESCE(NULLIF(metadata::text, 'null'), '{}') AS metadata, ",
-            moment!("created_at"),
-            " AS created FROM oe_activity_log WHERE ",
-            $of,
-            " ORDER BY created_at DESC, id DESC ",
-            $limits
-        )
-    };
-}
+/// The page is cut before its columns are written out, which is work for every row that is read.
+const ENTRIES: &str = concat!(
+    "SELECT id, entity_type, entity_id, action, module, from_status, to_status, parent_entity_type, ",
+    "parent_entity_id, actor_id, reason, COALESCE(NULLIF(metadata::text, 'null'), '{}') AS metadata, ",
+    moment!("created_at"),
+    " AS created FROM (SELECT * FROM oe_activity_log WHERE "
+);
+const TOTAL: &str = "SELECT count(*) FROM oe_activity_log WHERE ";
 
-macro_rules! of_project {
-    () => {
-        "(parent_entity_id = $1 OR entity_id = $1) AND ($2::text[] IS NULL OR module = ANY($2)) \
-         AND ($3::text[] IS NULL OR action = ANY($3)) AND ($4::text IS NULL OR entity_type = $4) \
-         AND ($5::text IS NULL OR actor_id = $5) AND ($6::text IS NULL OR created_at >= $6::text::timestamptz) \
-         AND ($7::text IS NULL OR created_at <= $7::text::timestamptz)"
-    };
+/// One page of the entries that `only` lets through, and how many there are.
+async fn timeline(ctx: &Ctx, limit: i64, offset: i64, only: impl Fn(&mut QueryBuilder<Postgres>)) -> Outcome {
+    let (mut rows, mut count) = (QueryBuilder::new(ENTRIES), QueryBuilder::new(TOTAL));
+    only(&mut rows);
+    only(&mut count);
+    rows.push(" ORDER BY created_at DESC, id DESC LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
+    rows.push(") AS page ORDER BY created_at DESC, id DESC");
+    let entries: Vec<Entry> = rows.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
+    let total: i64 = count.build_query_scalar().fetch_one(&ctx.pool).await?;
+    Reply::json(&Timeline { entries, total, limit, offset })
 }
-
-macro_rules! of_entity {
-    () => {
-        "entity_type = $1 AND entity_id = $2 AND parent_entity_id = $3"
-    };
-}
-
-const PROJECT: &str = entries!(of_project!(), "LIMIT $8 OFFSET $9");
-const PROJECT_TOTAL: &str = concat!("SELECT count(*) FROM oe_activity_log WHERE ", of_project!());
-const ENTITY: &str = entries!(of_entity!(), "LIMIT $4 OFFSET $5");
-const ENTITY_TOTAL: &str = concat!("SELECT count(*) FROM oe_activity_log WHERE ", of_entity!());
 
 fn page(ctx: &Ctx) -> Result<(i64, i64), Stop> {
     Ok((whole(ctx, "limit", 1, 500)?.unwrap_or(100), whole(ctx, "offset", 0, i64::MAX)?.unwrap_or(0)))
@@ -149,48 +137,38 @@ fn is_utc(value: &str) -> bool {
 async fn project(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
     let asked = Filter::read(&ctx)?;
-    let entries: Vec<Entry> = sqlx::query_as(PROJECT)
-        .bind(project)
-        .bind(&asked.modules)
-        .bind(&asked.actions)
-        .bind(asked.entity_type)
-        .bind(asked.actor)
-        .bind(asked.since)
-        .bind(asked.until)
-        .bind(asked.limit)
-        .bind(asked.offset)
-        .fetch_all(&ctx.pool)
-        .await
-        .map_err(failed)?;
-    let total: i64 = sqlx::query_scalar(PROJECT_TOTAL)
-        .bind(project)
-        .bind(&asked.modules)
-        .bind(&asked.actions)
-        .bind(asked.entity_type)
-        .bind(asked.actor)
-        .bind(asked.since)
-        .bind(asked.until)
-        .fetch_one(&ctx.pool)
-        .await?;
-    Reply::json(&Timeline { entries, total, limit: asked.limit, offset: asked.offset })
+    timeline(&ctx, asked.limit, asked.offset, |sql| {
+        sql.push("(parent_entity_id = ").push_bind(project);
+        sql.push(" OR entity_id = ").push_bind(project).push(")");
+        for (test, values) in [(" AND module = ANY(", &asked.modules), (" AND action = ANY(", &asked.actions)] {
+            if let Some(values) = values {
+                sql.push(test).push_bind(values).push(")");
+            }
+        }
+        for (test, value) in [(" AND entity_type = ", asked.entity_type), (" AND actor_id = ", asked.actor)] {
+            if let Some(value) = value {
+                sql.push(test).push_bind(value);
+            }
+        }
+        for (test, value) in [(" AND created_at >= ", asked.since), (" AND created_at <= ", asked.until)] {
+            if let Some(value) = value {
+                sql.push(test).push_bind(value).push("::text::timestamptz");
+            }
+        }
+    })
+    .await
 }
 
 async fn entity(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
     let (kind, record) = (ctx.word("entity_type")?, ctx.word("entity_id")?);
     let (limit, offset) = page(&ctx)?;
-    let entries: Vec<Entry> = sqlx::query_as(ENTITY)
-        .bind(kind)
-        .bind(record)
-        .bind(project)
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(&ctx.pool)
-        .await
-        .map_err(failed)?;
-    let total: i64 =
-        sqlx::query_scalar(ENTITY_TOTAL).bind(kind).bind(record).bind(project).fetch_one(&ctx.pool).await?;
-    Reply::json(&Timeline { entries, total, limit, offset })
+    timeline(&ctx, limit, offset, |sql| {
+        sql.push("entity_type = ").push_bind(kind);
+        sql.push(" AND entity_id = ").push_bind(record);
+        sql.push(" AND parent_entity_id = ").push_bind(project);
+    })
+    .await
 }
 
 #[cfg(test)]
