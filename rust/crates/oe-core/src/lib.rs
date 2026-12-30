@@ -3,6 +3,7 @@
 //! The rule behind every API here: when the Rust side cannot be certain that it would give
 //! the answer Python gives, it returns [`Stop::Forward`] and Python answers instead.
 
+pub mod amounts;
 pub mod answer;
 pub mod ask;
 pub mod auth;
@@ -33,6 +34,7 @@ pub mod texts;
 pub mod version;
 pub mod write;
 
+pub use amounts::Amounts;
 pub use answer::{DATABASE_DOWN, Outcome, Refusal, Reply, Stop};
 pub use auth::Principal;
 pub use body::{Body, Field, Fields, Input};

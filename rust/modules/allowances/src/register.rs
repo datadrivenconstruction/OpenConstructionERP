@@ -1,14 +1,14 @@
 //! The allowances of a register, each with what was drawn from it.
 
 use oe_core::{
-    Ctx, Money, Outcome, Principal, Reply, Rule, Stop, moment, projects,
+    Ctx, Finding, Money, Outcome, Principal, Reply, Rule, Stop, moment, projects,
     stored::{Id, failed},
 };
 use serde::Serialize;
 use sqlx::FromRow;
 
 #[derive(FromRow)]
-struct Stored {
+pub struct Stored {
     id: Id,
     project_id: Id,
     label: String,
@@ -30,9 +30,9 @@ macro_rules! allowances {
         concat!(
             "SELECT a.id, a.project_id, a.label, a.allowance_type, a.held_amount, a.currency, a.notes, d.drawn, \
              a.held_amount - d.drawn AS rest, d.drawdown_count, a.created_by, ",
-            moment!("a.created_at"),
+            oe_core::moment!("a.created_at"),
             " AS created, ",
-            moment!("a.updated_at"),
+            oe_core::moment!("a.updated_at"),
             " AS updated FROM oe_allowances_allowance a \
              LEFT JOIN LATERAL (SELECT COALESCE(sum(CASE WHEN kind = 'release' THEN -amount ELSE amount END), 0) \
                                        AS drawn, count(*) AS drawdown_count \
@@ -40,14 +40,15 @@ macro_rules! allowances {
         )
     };
 }
+pub(crate) use allowances;
 
 #[derive(Serialize)]
-struct Allowance {
+pub struct Allowance {
     id: Id,
     project_id: Id,
     label: String,
     allowance_type: String,
-    held_amount: Money,
+    pub held_amount: Money,
     currency: String,
     notes: Option<String>,
     drawn: Money,
@@ -57,7 +58,8 @@ struct Allowance {
     created_by: Option<String>,
     created_at: String,
     updated_at: String,
-    validation_warnings: [(); 0],
+    /// Only a write has some.
+    pub validation_warnings: Vec<Finding>,
 }
 
 impl From<Stored> for Allowance {
@@ -78,7 +80,7 @@ impl From<Stored> for Allowance {
             created_by: row.created_by,
             created_at: row.created,
             updated_at: row.updated,
-            validation_warnings: [],
+            validation_warnings: Vec::new(),
         }
     }
 }
@@ -106,7 +108,7 @@ pub async fn one(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(Serialize, FromRow)]
-struct Drawdown {
+pub struct Drawdown {
     id: Id,
     allowance_id: Id,
     amount: Money,
@@ -116,7 +118,7 @@ struct Drawdown {
     #[sqlx(rename = "created")]
     created_at: String,
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    pub validation_warnings: Vec<Finding>,
 }
 
 const DRAWDOWNS: &str = concat!(

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -29,6 +30,22 @@ def test_the_export_is_what_the_code_says(export: Path) -> None:
     assert {"locales", "tables", "core/country_data", "modules/project_governance"} <= groups.keys()
     # The front server searches them by their bytes.
     assert all(about["files"] == sorted(about["files"], key=str.encode) for about in groups.values())
+
+
+def test_rust_writes_amounts_into_messages_as_python_does(export: Path) -> None:
+    from app.core.currency_registry import sentence_amount
+
+    example = Path(__file__).parents[3] / "rust/crates/oe-core/src/sentence_amounts.json"
+    sample = json.loads(example.read_text(encoding="utf-8"))
+    assert sample["styles"] == json.loads((export / "tables/number_styles.json").read_text(encoding="utf-8"))
+    assert sample["currencies"].items() <= CURRENCIES.items()
+    assert sample["said"] == {
+        language: [
+            sentence_amount(Decimal(value), currency, decimals, locale=language)
+            for value, currency, decimals in sample["asked"]
+        ]
+        for language in sample["styles"]
+    }
 
 
 def test_every_file_is_json_and_listed(export: Path) -> None:

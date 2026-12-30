@@ -14,6 +14,12 @@ pub fn py_strip(value: &str) -> &str {
     value.trim_matches(is_python_space)
 }
 
+/// `str.rstrip()`.
+#[must_use]
+pub fn py_strip_end(value: &str) -> &str {
+    value.trim_end_matches(is_python_space)
+}
+
 /// The value of a `GUID` column as Python reads it. Such a column may hold any text; Python
 /// rewrites what it can read as an id and keeps the rest.
 pub fn guid(value: String) -> Result<String, Stop> {

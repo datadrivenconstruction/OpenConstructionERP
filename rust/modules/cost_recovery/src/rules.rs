@@ -75,14 +75,13 @@ fn apportionment_totals(subject: &Subject) -> Found {
     }
     let expected = charge.gross.times(charge.part)?;
     let stated = total(shares.iter().map(|share| share.amount))?;
-    if stated.minus(expected)?.abs().compare(CENT)?.is_gt() {
-        return Err(Stop::Forward("Python writes an amount in the way of the language"));
-    }
+    let mut found =
+        Vec::from_iter(Fail::total(&charge.id, "apportionment", stated, expected, &code(&charge.currency))?);
     let parts = total(shares.iter().map(|share| share.part))?;
     if parts.compare(WHOLE)?.is_gt() {
-        return Ok(vec![outside(&charge.id, "share_pct", parts, 1)]);
+        found.push(outside(&charge.id, "share_pct", parts, 1));
     }
-    Ok(Vec::new())
+    Ok(found)
 }
 
 fn values_in_range(subject: &Subject) -> Found {
@@ -200,7 +199,14 @@ mod tests {
 
     #[test]
     fn shares_add_up() {
-        assert!(apportionment_totals(&changed(|s| s.shares[0].amount = num("100.00"))).is_err());
+        let missed = |stated: &str| Fail::total("bc1", "apportionment", num(stated), num("500.000"), "USD").unwrap();
+        let short = changed(|s| s.shares[0].amount = num("100.00"));
+        assert_eq!(apportionment_totals(&short).unwrap(), [missed("300.00").unwrap()]);
+        let both = changed(|s| s.shares = vec![share("s1", "A", "0.7", "350.00"), share("s2", "B", "0.7", "350.00")]);
+        assert_eq!(
+            apportionment_totals(&both).unwrap(),
+            [missed("700.00").unwrap(), outside("bc1", "share_pct", num("1.4"), 1)]
+        );
         let over = changed(|s| s.shares = vec![share("s1", "A", "0.7", "200.00"), share("s2", "B", "0.7", "300.00")]);
         assert_eq!(apportionment_totals(&over).unwrap(), [outside("bc1", "share_pct", num("1.4"), 1)]);
         assert_eq!(apportionment_totals(&changed(|s| s.shares.clear())).unwrap(), []);

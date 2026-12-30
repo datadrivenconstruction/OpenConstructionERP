@@ -20,7 +20,7 @@ use http::StatusCode;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{Ctx, Refusal, Stop, Texts};
+use crate::{Amounts, Ctx, Refusal, Stop, Texts, num::Num};
 
 const TABLE: &str = "tables/validation_rules.json";
 const TEXTS: &str = "core/validation/messages";
@@ -44,8 +44,28 @@ pub struct Fail {
     text: Text,
     element: String,
     severity: Option<Severity>,
-    params: Vec<(&'static str, Value)>,
+    params: Vec<(&'static str, Param)>,
 }
+
+#[derive(Debug)]
+enum Param {
+    Told(Value),
+    /// An amount and its currency, which every language writes in its own way.
+    Amount(Num, String),
+}
+
+/// Equal when Python would write the same.
+impl PartialEq for Param {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Told(a), Self::Told(b)) => a == b,
+            (Self::Amount(a, unit), Self::Amount(b, other)) => (a.to_string(), unit) == (b.to_string(), other),
+            _ => false,
+        }
+    }
+}
+
+impl Eq for Param {}
 
 #[derive(Debug, PartialEq, Eq)]
 enum Text {
@@ -80,14 +100,30 @@ impl Fail {
     /// A value of the text, in the order of the Python call. It is written as `str(value)` writes it.
     #[must_use]
     pub fn with(mut self, name: &'static str, value: impl Display) -> Self {
-        self.params.push((name, Value::String(value.to_string())));
+        self.params.push((name, Param::Told(Value::String(value.to_string()))));
         self
+    }
+
+    /// An amount as `sentence_amount(value, currency)` writes it.
+    #[must_use]
+    pub fn with_amount(mut self, name: &'static str, value: Num, currency: &str) -> Self {
+        self.params.push((name, Param::Amount(value, currency.to_owned())));
+        self
+    }
+
+    /// `MoneyRule.total_mismatch`: a total that is more than a cent away from the sum of its parts.
+    pub fn total(element: &str, label: &str, stated: Num, expected: Num, currency: &str) -> Result<Option<Self>, Stop> {
+        if !stated.minus(expected)?.abs().compare(Num::new(1, 2))?.is_gt() {
+            return Ok(None);
+        }
+        let fail = Self::new("total_matches_lines", element).with("label", label);
+        Ok(Some(fail.with_amount("stated", stated, currency).with_amount("expected", expected, currency)))
     }
 
     /// A detail that is a list. No text shows it.
     #[must_use]
     pub fn with_list(mut self, name: &'static str, values: &[String]) -> Self {
-        self.params.push((name, json!(values)));
+        self.params.push((name, Param::Told(json!(values))));
         self
     }
 }
@@ -107,15 +143,30 @@ struct About {
     suggestion: Option<String>,
 }
 
+/// The language of the answer.
+struct Voice {
+    texts: Texts,
+    amounts: Amounts,
+}
+
 impl About {
-    fn finding(&self, fail: Fail, texts: &Texts) -> Result<Finding, Stop> {
+    fn finding(&self, fail: Fail, voice: &Voice) -> Result<Finding, Stop> {
+        let texts = &voice.texts;
+        let told = |(name, param): (&'static str, Param)| -> Result<(&'static str, Value), Stop> {
+            let value = match param {
+                Param::Told(value) => value,
+                Param::Amount(value, currency) => Value::String(voice.amounts.say(value, &currency, None)?),
+            };
+            Ok((name, value))
+        };
+        let params = fail.params.into_iter().map(told).collect::<Result<Vec<_>, _>>()?;
         let (message, suggestion) = match (fail.text, &self.messages) {
             (Text::Said(message), None) => (message, None),
             (Text::Key(key), Some(section)) => {
                 let own = self.own_messages.is_empty() || self.own_messages.iter().any(|name| name == key);
                 let text = format!("{}.{key}", if own { section.as_str() } else { SHARED });
                 let values: Vec<(&str, &str)> =
-                    fail.params.iter().filter_map(|(name, value)| Some((*name, value.as_str()?))).collect();
+                    params.iter().filter_map(|(name, value)| Some((*name, value.as_str()?))).collect();
                 let suggestion = match &self.suggestion {
                     Some(key) => texts.say(key, &[])?,
                     None => texts.say(&format!("{text}.suggestion"), &[])?,
@@ -130,7 +181,7 @@ impl About {
             rule_name: self.name.clone(),
             severity: fail.severity.unwrap_or(self.severity),
             message,
-            params: fail.params.into_iter().map(|(name, value)| (name.to_owned(), value)).collect(),
+            params: params.into_iter().map(|(name, value)| (name.to_owned(), value)).collect(),
             element_ref: fail.element,
             suggestion,
         })
@@ -212,23 +263,23 @@ impl<S: 'static> RuleSet<S> {
     ) -> Result<(Vec<Finding>, Vec<Finding>), Stop> {
         ctx.state.runs_as_shipped(self.name)?;
         let rules = ctx.registry::<Rules>(TABLE)?;
-        let texts = ctx.texts(TEXTS)?;
-        self.compare(&rules, &texts, new, stored, equal)
+        let voice = Voice { texts: ctx.texts(TEXTS)?, amounts: ctx.amounts()? };
+        self.compare(&rules, &voice, new, stored, equal)
     }
 
     fn compare(
         &self,
         rules: &Rules,
-        texts: &Texts,
+        voice: &Voice,
         new: &S,
         stored: Option<&S>,
         equal: impl Fn(&Finding, &Finding) -> bool,
     ) -> Result<(Vec<Finding>, Vec<Finding>), Stop> {
-        let found = self.judge(rules, texts, new)?;
+        let found = self.judge(rules, voice, new)?;
         let of = |severity: Severity| found.iter().filter(move |finding| finding.severity == severity).cloned();
         let mut blocking: Vec<Finding> = of(Severity::Error).collect();
         if let Some(stored) = stored.filter(|_| !blocking.is_empty()) {
-            let before = self.judge(rules, texts, stored)?;
+            let before = self.judge(rules, voice, stored)?;
             let had = |error: &Finding| before.iter().any(|old| old.severity == Severity::Error && equal(old, error));
             blocking.retain(|error| !had(error));
         }
@@ -236,14 +287,14 @@ impl<S: 'static> RuleSet<S> {
     }
 
     /// Every finding, in the order of the rules in Python.
-    fn judge(&self, rules: &Rules, texts: &Texts, record: &S) -> Result<Vec<Finding>, Stop> {
+    fn judge(&self, rules: &Rules, voice: &Voice, record: &S) -> Result<Vec<Finding>, Stop> {
         let rules = rules.get(self.name).filter(|rules| rules.len() == self.checks.len()).ok_or(UNKNOWN)?;
         let mut found = Vec::new();
         for rule in rules {
             let (_, check) = self.checks.iter().find(|(id, _)| *id == rule.rule_id).ok_or(UNKNOWN)?;
             if rule.enabled {
                 for fail in check(record)? {
-                    found.push(rule.finding(fail, texts)?);
+                    found.push(rule.finding(fail, voice)?);
                 }
             }
         }
@@ -323,20 +374,24 @@ mod tests {
         })
     }
 
-    fn setting(rules: Value) -> (Rules, Texts) {
+    fn setting(rules: Value) -> (Rules, Voice) {
         let english = json!({
             "wood": {"too_short": {"fail": "{length} is below {least}"}, "help": "Buy planks"},
-            "money": {"too_long": {"fail": "{length} is long", "suggestion": "Saw {length}"}},
+            "money": {
+                "too_long": {"fail": "{length} is long", "suggestion": "Saw {length}"},
+                "total_matches_lines": {"fail": "{label}: {stated}, not {expected}", "suggestion": "Add up"},
+            },
         });
         let files = Files::new(&[
             ("core/validation/messages/en.json", english),
             ("core/validation/messages/de.json", json!({"wood": {"too_short": {"fail": "{length} statt {least}"}}})),
         ]);
         let texts = Texts::open(&files.registries(), &running("one", &["core/validation"]), TEXTS, "de").unwrap();
-        (serde_json::from_value(json!({ "planks": rules })).unwrap(), texts)
+        let voice = Voice { texts, amounts: crate::amounts::tests::amounts("de") };
+        (serde_json::from_value(json!({ "planks": rules })).unwrap(), voice)
     }
 
-    fn shipped() -> (Rules, Texts) {
+    fn shipped() -> (Rules, Voice) {
         setting(json!([
             rule("planks.short", true, &[], Some("wood.help")),
             rule("planks.long", true, &["other"], None),
@@ -344,10 +399,10 @@ mod tests {
     }
 
     fn split(new: &[i32], stored: Option<&[i32]>) -> (Vec<Finding>, Vec<Finding>) {
-        let (rules, texts) = shipped();
+        let (rules, voice) = shipped();
         let stored = stored.map(|lengths| Planks(lengths.to_vec()));
         let equal = |a: &Finding, b: &Finding| a.message == b.message;
-        PLANKS.compare(&rules, &texts, &Planks(new.to_vec()), stored.as_ref(), equal).unwrap()
+        PLANKS.compare(&rules, &voice, &Planks(new.to_vec()), stored.as_ref(), equal).unwrap()
     }
 
     fn words() -> Words<'static> {
@@ -403,21 +458,34 @@ mod tests {
         let mut about = rule("planks.short", true, &[], None);
         about["messages"] = Value::Null;
         let about: About = serde_json::from_value(about).unwrap();
-        let (_, texts) = shipped();
+        let (_, voice) = shipped();
         let fail = Fail::said("Plank a is short".to_owned(), "a").with_list("planks", &["a".to_owned()]);
-        let finding = serde_json::to_value(about.finding(fail, &texts).unwrap()).unwrap();
+        let finding = serde_json::to_value(about.finding(fail, &voice).unwrap()).unwrap();
         assert_eq!(finding["message"], "Plank a is short");
         assert_eq!(finding["params"], json!({"planks": ["a"]}));
         assert_eq!(finding["suggestion"], Value::Null);
-        assert!(about.finding(Fail::new("too_short", "a"), &texts).is_err());
+        assert!(about.finding(Fail::new("too_short", "a"), &voice).is_err());
+    }
+
+    #[test]
+    fn a_total_names_both_amounts_as_the_language_writes_them() {
+        let total = |stated: u128| Fail::total("t", "lines", Num::new(stated, 2), Num::new(123_450, 2), "EUR").unwrap();
+        assert_eq!([123_451, 123_449, 123_450].map(total), [None, None, None]);
+        let about: About = serde_json::from_value(rule("planks.total", true, &["other"], None)).unwrap();
+        let finding = about.finding(total(123_452).unwrap(), &shipped().1).unwrap();
+        assert_eq!(finding.message, "lines: 1.234,52 €, not 1.234,50 €");
+        assert_eq!(
+            Value::Object(finding.params),
+            json!({"label": "lines", "stated": "1.234,52 €", "expected": "1.234,50 €"})
+        );
     }
 
     #[test]
     fn other_rules_are_left_to_python() {
         let planks = Planks(vec![-1]);
         let judge = |rules: Value| {
-            let (rules, texts) = setting(rules);
-            PLANKS.judge(&rules, &texts, &planks).map(|found| found.len())
+            let (rules, voice) = setting(rules);
+            PLANKS.judge(&rules, &voice, &planks).map(|found| found.len())
         };
         let long = || rule("planks.long", true, &[], None);
         assert_eq!(judge(json!([rule("planks.short", true, &[], None), long()])).unwrap(), 1);

@@ -1,7 +1,7 @@
 //! Allowances: what a project's register holds, what was drawn, what remains.
 
 mod register;
-
+mod rules;
 mod write;
 
 use http::Method;
@@ -16,10 +16,9 @@ pub fn module() -> Module {
     let permission = Some("allowances.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_row = Access::NoProject { permission, reason: "the handler checks the project of the row" };
-    let removal = Access::NoProject {
-        permission: Some("allowances.write"),
-        reason: "the handler checks the project of the record",
-    };
+    let permission = Some("allowances.write");
+    let new = Access::Project { permission, rule: Rule::Shared };
+    let change = Access::NoProject { permission, reason: "the handler checks the project of the record" };
     Module::new("allowances")
         .get("summary", "/api/v1/allowances/projects/{project_id}/summary", of_project, State::On, summary)
         .get("list_allowances", "/api/v1/allowances/projects/{project_id}", of_project, State::On, register::listed)
@@ -35,9 +34,41 @@ pub fn module() -> Module {
             "delete_allowance",
             Method::DELETE,
             "/api/v1/allowances/items/{allowance_id}",
-            removal,
+            change,
             State::On,
             write::delete,
+        )
+        .write(
+            "delete_drawdown",
+            Method::DELETE,
+            "/api/v1/allowances/drawdowns/{drawdown_id}",
+            change,
+            State::On,
+            write::delete_drawdown,
+        )
+        .write_body(
+            "create_allowance",
+            Method::POST,
+            "/api/v1/allowances/projects/{project_id}",
+            new,
+            State::On,
+            write::create_allowance,
+        )
+        .write_body(
+            "update_allowance",
+            Method::PATCH,
+            "/api/v1/allowances/items/{allowance_id}",
+            change,
+            State::On,
+            write::update_allowance,
+        )
+        .write_body(
+            "create_drawdown",
+            Method::POST,
+            "/api/v1/allowances/items/{allowance_id}/drawdowns",
+            change,
+            State::On,
+            write::create_drawdown,
         )
 }
 

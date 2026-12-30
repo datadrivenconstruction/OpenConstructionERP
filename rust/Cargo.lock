@@ -1071,6 +1071,7 @@ dependencies = [
  "oe-core",
  "rust_decimal",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 

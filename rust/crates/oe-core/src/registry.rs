@@ -161,6 +161,7 @@ impl Registries {
 #[derive(Deserialize)]
 struct Currency {
     decimals: u32,
+    symbol: String,
 }
 
 /// The currencies Python knows, `app/core/currency_registry.py`.
@@ -174,7 +175,17 @@ impl Currencies {
     /// The decimals an amount in this currency has; two when Python does not know it either.
     #[must_use]
     pub fn minor_units(&self, code: &str) -> u32 {
-        self.0.get(&crate::text::py_strip(code).to_uppercase()).map_or(2, |currency| currency.decimals)
+        self.get(code).map_or(2, |currency| currency.decimals)
+    }
+
+    /// The sign of the currency, when it is known and has one.
+    #[must_use]
+    pub fn symbol(&self, code: &str) -> Option<&str> {
+        self.get(code).map(|currency| currency.symbol.as_str()).filter(|symbol| !symbol.is_empty())
+    }
+
+    fn get(&self, code: &str) -> Option<&Currency> {
+        self.0.get(&crate::text::py_strip(code).to_uppercase())
     }
 }
 
@@ -294,5 +305,6 @@ pub(crate) mod tests {
         let files = Files::new(&[(Currencies::FILE, json!({"JPY": {"symbol": "¥", "name": "Yen", "decimals": 0}}))]);
         let currencies = files.registries().read::<Currencies>(&running("one", &["tables"]), Currencies::FILE).unwrap();
         assert_eq!(["JPY", " jpy", "", "XXX"].map(|code| currencies.minor_units(code)), [0, 0, 2, 2]);
+        assert_eq!([" jpy", "XXX"].map(|code| currencies.symbol(code)), [Some("¥"), None]);
     }
 }

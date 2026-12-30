@@ -6,7 +6,7 @@ use http::{Method, StatusCode};
 use serde::de::DeserializeOwned;
 
 use crate::{
-    Body, Change, Db, Input, Outcome, Principal, Reply, Rule, Settings, Stop, Texts, Written,
+    Amounts, Body, Change, Db, Input, Outcome, Principal, Reply, Rule, Settings, Stop, Texts, Written,
     permissions::Export,
     text::is_id,
     write::{Ready, WriteHandler},
@@ -79,6 +79,11 @@ impl Ctx {
     /// The texts of a bundle in the language of the answer, see [`Texts::open`].
     pub fn texts(&self, bundle: &str) -> Result<Texts, Stop> {
         Texts::open(&self.settings.registries, &self.state, bundle, self.language)
+    }
+
+    /// How a text in the language of the answer writes an amount.
+    pub fn amounts(&self) -> Result<Amounts, Stop> {
+        Amounts::open(&self.settings.registries, &self.state, self.language)
     }
 
     /// An id from the path. Any other text there may belong to a sibling route of the Python

@@ -27,6 +27,7 @@ import re
 import shutil
 import sys
 from collections.abc import Callable, Iterator
+from dataclasses import asdict
 from itertools import groupby
 from pathlib import Path
 from typing import Any
@@ -129,6 +130,14 @@ def _local_charge_kinds() -> dict[str, Any]:
     return kinds
 
 
+def _number_styles() -> dict[str, Any]:
+    """How every interface language writes a number."""
+    from app.core.i18n import SUPPORTED_LOCALES
+    from app.core.regional_format import number_style_for_language
+
+    return {language: asdict(number_style_for_language(language)) for language in SUPPORTED_LOCALES}
+
+
 def _phase_capabilities() -> list[str]:
     from app.modules.project_governance.catalogue_kinds import phase_capabilities
 
@@ -203,6 +212,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "hse_frame_catalogues": _hse_frame_catalogues,
     "local_charge_kinds": _local_charge_kinds,
     "lps_transitions": _lps_transitions,
+    "number_styles": _number_styles,
     "phase_capabilities": _phase_capabilities,
     "procurement_profiles": _procurement_profiles,
     "site_logistics_catalogues": _site_logistics_catalogues,
