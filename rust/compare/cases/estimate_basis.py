@@ -70,7 +70,7 @@ async def seed(world: World) -> None:
 
 EMPTY = [Case("no documents", LIST, check=lambda body: body["items"] == [])]
 CASES = [
-    Case("the classes", CLASSES, check=lambda body: len(body["items"]) == 5),
+    Case("the classes", CLASSES, check=lambda body: len(body["items"]) == 9),
     Case(
         "documents of a project",
         LIST,

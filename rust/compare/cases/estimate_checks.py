@@ -25,6 +25,10 @@ async def odd_settings(world: World) -> None:
     await world.db.execute("UPDATE oe_estchk_settings SET settings = $1", '{"min_comparables": "7"}')
 
 
+async def stored_settings(world: World) -> None:
+    await world.db.execute("UPDATE oe_estchk_settings SET settings = $1", json.dumps(STORED))
+
+
 def changed(body: dict) -> bool:
     return body["min_comparables"] == 7 and body["kpis"]["labour_share"] == {
         "enabled": False,
@@ -42,4 +46,5 @@ CASES = [
     Case("nobody else's", PREFERENCE, who="ben", check=lambda body: body == {"display_mode": "badge"}),
     Case("stored settings", SETTINGS, check=changed),
     Case("settings of another shape", SETTINGS, expect=0, by="python", before=odd_settings),
+    Case("stored settings again", SETTINGS, before=stored_settings, check=changed),
 ]
