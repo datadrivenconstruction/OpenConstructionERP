@@ -18,8 +18,17 @@ pub fn module() -> Module {
         reason: "the handler checks the project of the record",
     };
     let of_project = Access::Project { permission, rule: Rule::Shared };
+    let setting = Access::Project { permission: Some("safety.update"), rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
     Module::new("safety")
+        .write_body(
+            "put_sensor_exceedance_setting",
+            Method::PUT,
+            "/api/v1/safety/sensor-exceedance-setting/",
+            setting,
+            State::On,
+            write::put_sensor_exceedance_setting,
+        )
         .write(
             "delete_incident",
             Method::DELETE,

@@ -397,3 +397,24 @@ CASES += [
     change("sent twice", {"status": "closed"}, again=200, leaves={f"UPDATE {OBSERVATION}": 2}),
     change("four at once", {"status": "closed"}, together=4),
 ]
+
+
+def choose_mode(name: str, body: Any, expect: int = 200, path: str = SETTING + SHARED, **how: Any) -> Case:
+    how.setdefault("who", "lead")
+    how.setdefault("leaves", {"UPDATE oe_projects_project": 1} if expect == 200 else {})
+    return Case(name, path, method="PUT", body=body, expect=expect, **how)
+
+
+CASES += [
+    choose_mode("a choice for sensors", {"mode": "incident"}, check=mode("incident")),
+    choose_mode("a choice for sensors, twice", {"mode": "off"}, again=200),
+    choose_mode("a choice for sensors, four at once", {"mode": "off"}, together=4),
+    choose_mode("a sensor choice beside other settings", {"mode": "off"}, path=COMPANY,
+                before=choose('{"a": 1, "hse_sensor_exceedance": "incident", "z": "ü"}')),
+    choose_mode("a sensor choice that is already made", {"mode": "off"}, path=COMPANY, leaves={},
+                before=choose('{"hse_sensor_exceedance": "off"}')),
+    choose_mode("an unknown sensor choice", {"mode": "OFF"}, 422, by="python"),
+    choose_mode("no sensor choice in the body", {}, 422, by="python"),
+    choose_mode("a sensor choice that is no text", {"mode": 1}, 422, by="python"),
+    choose_mode("a sensor choice without the permission", {"mode": "off"}, 403, who="viewer"),
+]

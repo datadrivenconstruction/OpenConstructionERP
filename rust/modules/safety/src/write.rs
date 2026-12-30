@@ -1,11 +1,11 @@
 //! Deleting incidents and observations, and editing an observation. No history is kept of them. The one
-//! event is that of an observation whose risk becomes critical.
+//! event is that of an observation whose risk becomes critical. Also what a sensor exceedance becomes.
 
 use http::StatusCode;
 use oe_core::{
     Change, Ctx, Event, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written,
-    body::{record, stripped, whole},
-    json::dumps,
+    body::{one_of, record, stripped, whole},
+    json::{self, dumps},
     projects,
     stored::{Record, failed},
 };
@@ -173,4 +173,41 @@ pub async fn update_observation(
     }
     let reply = Reply::json(&current)?;
     Ok(done(change, reply, events))
+}
+
+const SENSOR_KEY: &str = "hse_sensor_exceedance";
+
+pub(crate) struct Choice(String);
+
+impl Input for Choice {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        // The body is a record of texts: anything more in it is for Python to judge.
+        fields.only_known(&["mode"])?;
+        Ok(Self(fields.get("mode", one_of(&["off", "observation", "incident"]))?.required()?))
+    }
+}
+
+pub(crate) async fn put_sensor_exceedance_setting(
+    ctx: Ctx,
+    _: Principal,
+    Choice(mode): Choice,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    const HELD: &str = "SELECT metadata::text FROM oe_projects_project WHERE id = $1 FOR UPDATE";
+    const STORE: &str =
+        "UPDATE oe_projects_project SET metadata = $2::text::json, updated_at = clock_timestamp() WHERE id = $1";
+    let project = ctx.project()?;
+    let stored: Option<Option<String>> = sqlx::query_scalar(HELD).bind(project).fetch_optional(change.db()).await?;
+    let stored = stored.ok_or(Stop::Forward("no such project"))?;
+    let mut settings = match stored.as_deref() {
+        None | Some("null") => serde_json::Map::new(),
+        Some(text) => json::record(text)?,
+    };
+    // A record that comes out as it was is no change to Python.
+    if settings.get(SENSOR_KEY).and_then(Value::as_str) != Some(mode.as_str()) {
+        settings.insert(SENSOR_KEY.to_owned(), Value::from(mode.as_str()));
+        sqlx::query(STORE).bind(project).bind(dumps(&Value::Object(settings))).execute(change.db()).await?;
+    }
+    let reply = Reply::json(&json!({ "mode": mode }))?;
+    Ok(done(change, reply, silent()))
 }
