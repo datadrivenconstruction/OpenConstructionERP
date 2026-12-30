@@ -36,6 +36,7 @@ on:
       - "backend/app/middleware/**"
       - "backend/app/modules/ai_agents/**"
       - "backend/app/modules/allowances/**"
+      - "backend/app/modules/approval_routes/**"
       - "backend/app/modules/boq/**"
       - "backend/app/modules/changeorders/**"
       - "backend/app/modules/contacts/models.py"

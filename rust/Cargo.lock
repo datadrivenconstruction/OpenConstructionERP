@@ -1019,6 +1019,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-approval_routes"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-boq"
 version = "0.1.0"
 dependencies = [
@@ -1327,6 +1337,7 @@ dependencies = [
  "oe-core",
  "oe-mod-ai_agents",
  "oe-mod-allowances",
+ "oe-mod-approval_routes",
  "oe-mod-boq",
  "oe-mod-changeorders",
  "oe-mod-correspondence",
