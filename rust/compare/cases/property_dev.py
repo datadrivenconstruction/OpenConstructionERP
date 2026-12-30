@@ -675,7 +675,7 @@ CASES = [
     good("developments/", rows(0), who="stranger"),
     good("developments/", rows(4), who="clerk"),
     good("developments/", rows(1), who="lead"),
-    good("developments/", rows(5), who="admin"),
+    good("developments/", rows(6), who="admin"),
     good("developments/?limit=200", who="admin"),
     denied("developments/?limit=201", who="ann", status=422),
     *one("developments/{dev}"),
