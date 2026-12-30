@@ -8,7 +8,17 @@ from typing import Any
 from kit import Case, World
 
 LOCATION = "oe_locations_location"
-TABLES = [LOCATION]
+TABLES = [
+    "oe_ncr_ncr",
+    "oe_punchlist_item",
+    "oe_rfi_rfi",
+    "oe_inspections_inspection",
+    "oe_cc_asbuilt_record",
+    "oe_progress_entry",
+    "oe_progress_plan",
+    "oe_documents_photo",
+    LOCATION,
+]
 ROOT = "/api/v1/locations/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-800c-0000000000{:02}"
@@ -53,6 +63,21 @@ async def seed(world: World) -> None:
     await add(LOOP, "R", None, sort_order=-1)
     await world.db.execute(f"UPDATE {LOCATION} SET parent_id = id WHERE id = $1", LOOP)
     await add(FOREIGN, "F", None, "foreign")
+    # What points at the tree: at a location itself, below it, and in a project ann may not open.
+    for table, location, project in (
+        ("oe_ncr_ncr", SITE, "shared"),
+        ("oe_punchlist_item", ZONE, "shared"),
+        ("oe_punchlist_item", FLOOR, "shared"),
+        ("oe_rfi_rfi", ZONE, "shared"),
+        ("oe_inspections_inspection", SITE, "shared"),
+        ("oe_cc_asbuilt_record", ZONE, "shared"),
+        ("oe_progress_entry", FLOOR, "shared"),
+        ("oe_progress_plan", FLOOR, "shared"),
+        ("oe_documents_photo", ZONE, "shared"),
+        ("oe_rfi_rfi", FOREIGN, "foreign"),
+    ):
+        owner = "own" if project == "shared" else project
+        await world.fill(table, project_id=world.projects[owner], location_id=location)
 
 
 def paths(*wanted: str):  # noqa: ANN201
@@ -75,4 +100,11 @@ CASES = [
     Case("a location of a foreign project", ROOT + FOREIGN, who="stranger", expect=404),
     Case("a location, unknown", ROOT + UNKNOWN, expect=404, by="python"),
     Case("a location, an id that is none", ROOT + "nothing", expect=400, by="python"),
+    Case("references of a site", ROOT + SITE + "/references", check=lambda body: len(body) == 8),
+    Case("references of a zone", ROOT + ZONE + "/references", check=lambda body: len(body) == 4),
+    Case("references of a loop", ROOT + LOOP + "/references", check=lambda body: body == []),
+    Case("references, someone else's", ROOT + FOREIGN + "/references", who="stranger", expect=404),
+    Case("references, no sign-in", ROOT + SITE + "/references", who=None, expect=401),
+    Case("references, a role without the permission", ROOT + SITE + "/references", who="nobody", expect=403),
+    Case("references, unknown", ROOT + UNKNOWN + "/references", expect=404, by="python"),
 ]

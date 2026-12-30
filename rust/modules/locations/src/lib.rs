@@ -16,13 +16,10 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let by_id =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
-    Module::new("locations").get("list_locations", "/api/v1/locations/", of_project, State::On, locations).get(
-        "get_location",
-        "/api/v1/locations/{location_id}",
-        by_id,
-        State::On,
-        location,
-    )
+    Module::new("locations")
+        .get("list_locations", "/api/v1/locations/", of_project, State::On, locations)
+        .get("get_location", "/api/v1/locations/{location_id}", by_id, State::On, location)
+        .get("location_references", "/api/v1/locations/{location_id}/references", by_id, State::On, references)
 }
 
 #[derive(Serialize, FromRow)]
@@ -113,4 +110,59 @@ async fn location(ctx: Ctx, user: Principal) -> Outcome {
     projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
     let found = tree(&ctx, &project).await?.into_iter().find(|row| row.id.0 == id);
     Reply::json(&found.ok_or(Stop::Forward("the location is gone"))?)
+}
+
+/// The tables that point at a location, under the names the answer gives them.
+const REFERENCING: [(&str, &str); 8] = [
+    ("ncr", "SELECT count(*) FROM oe_ncr_ncr WHERE location_id::text = ANY($1)"),
+    ("punch_item", "SELECT count(*) FROM oe_punchlist_item WHERE location_id::text = ANY($1)"),
+    ("rfi", "SELECT count(*) FROM oe_rfi_rfi WHERE location_id::text = ANY($1)"),
+    ("inspection", "SELECT count(*) FROM oe_inspections_inspection WHERE location_id::text = ANY($1)"),
+    ("as_built", "SELECT count(*) FROM oe_cc_asbuilt_record WHERE location_id::text = ANY($1)"),
+    ("progress_entry", "SELECT count(*) FROM oe_progress_entry WHERE location_id::text = ANY($1)"),
+    ("progress_plan", "SELECT count(*) FROM oe_progress_plan WHERE location_id::text = ANY($1)"),
+    ("photo", "SELECT count(*) FROM oe_documents_photo WHERE location_id::text = ANY($1)"),
+];
+
+#[derive(Serialize)]
+struct Reference {
+    target_kind: &'static str,
+    count: i64,
+}
+
+/// What points at the location or at anything below it.
+async fn references(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("location_id")?;
+    let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_locations_location WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&ctx.pool)
+        .await?;
+    let project = project.ok_or(Stop::Forward("Python words this refusal"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    let below: Vec<(String, Option<String>)> =
+        sqlx::query_as("SELECT id, parent_id FROM oe_locations_location WHERE project_id = $1")
+            .bind(&project)
+            .fetch_all(&ctx.pool)
+            .await?;
+    let mut children: HashMap<&str, Vec<&str>> = HashMap::new();
+    for (child, parent) in &below {
+        if let Some(parent) = parent {
+            children.entry(parent).or_default().push(child);
+        }
+    }
+    let (mut ids, mut seen, mut stack) = (Vec::new(), HashSet::new(), vec![id]);
+    while let Some(at) = stack.pop() {
+        if seen.insert(at) {
+            ids.push(at.to_owned());
+            stack.extend(children.get(at).into_iter().flatten().copied());
+        }
+    }
+    let mut found = Vec::new();
+    for (target_kind, counting) in REFERENCING {
+        let count: i64 = sqlx::query_scalar(counting).bind(&ids).fetch_one(&ctx.pool).await?;
+        if count > 0 {
+            found.push(Reference { target_kind, count });
+        }
+    }
+    Reply::json(&found)
 }

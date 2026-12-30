@@ -3,6 +3,7 @@
 //! Lists end their order in the id: equal dates or times would else change places between reads.
 
 mod dashboard;
+mod delay;
 mod generated;
 mod lps;
 #[macro_use]
@@ -21,11 +22,25 @@ use generated::{
     master_schedule_response, phase_plan_response, rncresponse, weekly_work_plan_response,
 };
 
+const READ: &str = "schedule_advanced.read";
+
 #[must_use]
 pub fn module() -> Module {
     let by_query = Access::Project { permission: None, rule: Rule::Shared };
     let by_record = Access::NoProject { permission: None, reason: "the handler checks the project of the record" };
+    let reads = Access::Project { permission: Some(READ), rule: Rule::Shared };
+    let records = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the record" };
     generated::declare(Module::new("schedule_advanced"))
+        .get("list_delay_analyses", "/api/v1/schedule-advanced/delay-analyses", reads, State::On, delay::analyses)
+        .get(
+            "get_delay_analysis",
+            "/api/v1/schedule-advanced/delay-analyses/{analysis_id}",
+            records,
+            State::On,
+            delay::analysis,
+        )
+        .get("get_weekly_ppc", "/api/v1/schedule-advanced/{schedule_id}/ppc", records, State::On, delay::week)
+        .reading(|ctx| ask::required(ask::day(ctx, "week")?).map(drop))
         .get("list_calendars", "/api/v1/schedule-advanced/calendars/", by_query, State::On, list_calendars)
         .get("get_calendar", "/api/v1/schedule-advanced/calendars/{cid}", by_record, State::On, get_calendar)
         .get(
