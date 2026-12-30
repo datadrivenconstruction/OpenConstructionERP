@@ -1910,7 +1910,7 @@ class MatchElementsService:
         total_stmt = select(func.count()).select_from(stmt.subquery())
         total = (await db.execute(total_stmt)).scalar_one()
 
-        stmt = stmt.order_by(MatchGroup.element_count.desc()).offset(offset).limit(limit)
+        stmt = stmt.order_by(MatchGroup.element_count.desc(), MatchGroup.id).offset(offset).limit(limit)
         rows = (await db.execute(stmt)).scalars().all()
 
         # Status counter for the summary bar.
