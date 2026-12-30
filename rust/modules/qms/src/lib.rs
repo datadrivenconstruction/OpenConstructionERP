@@ -655,12 +655,19 @@ struct Action {
     updated_at: String,
 }
 
-const ACTIONS: &str = concat!(
-    "SELECT t.id, t.ncr_id, t.description, t.responsible_user_id, t.due_date, t.status, t.verification_method, ",
-    "t.verified_by, t.verified_at, t.completed_at, ",
-    times!(),
-    " FROM oe_qms_ncr_action t WHERE t.ncr_id = $1 ORDER BY t.created_at"
-);
+macro_rules! action_columns {
+    () => {
+        concat!(
+            "SELECT t.id, t.ncr_id, t.description, t.responsible_user_id, t.due_date, t.status, ",
+            "t.verification_method, t.verified_by, t.verified_at, t.completed_at, ",
+            times!(),
+            " FROM oe_qms_ncr_action t "
+        )
+    };
+}
+
+const ACTIONS: &str = concat!(action_columns!(), "WHERE t.ncr_id = $1 ORDER BY t.created_at");
+const ACTION: &str = concat!(action_columns!(), "WHERE t.id = $1");
 
 async fn list_ncr_actions(ctx: Ctx, user: Principal) -> Outcome {
     let ncr = owner(&ctx, &user, NCR_PROJECT, "ncr_id").await?;

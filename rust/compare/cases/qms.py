@@ -64,6 +64,45 @@ async def to_write(world: World) -> None:
             )
         for name, status in (("audit", "in_progress"), ("ended", "closed")):
             world.objects[f"{name}_{project}"] = await world.add(AUDIT, audit_type="internal", status=status, **of)
+        world.objects[f"insp_{project}"] = await world.add(
+            INSPECTION, status="in_progress", photos_json="[]", attachment_document_ids="[]", **of
+        )
+        ncr = world.objects[f"ncr_{project}"] = await world.add(
+            NCR,
+            title="Fleck",
+            description="nass",
+            severity="major",
+            status="under_review",
+            cost_impact_currency="",
+            raised_at=TIMES[0],
+            raised_by=world.people["ann"],
+            **of,
+        )
+        for name, state in (("act", "assigned"), ("acted", "done")):
+            world.objects[f"{name}_{project}"] = await world.add(
+                ACTION, ncr_id=ncr, description=name, status=state, **stamps
+            )
+        for name, state, steps in (("over", "closed", 1), ("waiting", "action_pending", 1), ("fresh", "open", 0)):
+            if name == "fresh" and project == "shared":
+                continue  # the register cases count the open ones of the shared project
+            ncr = world.objects[f"{name}_{project}"] = await world.add(
+                NCR,
+                title=name,
+                description="nass",
+                severity="major",
+                status=state,
+                cost_impact_currency="",
+                raised_at=TIMES[0],
+                raised_by=world.people["ann"],
+                **of,
+            )
+            if steps:
+                world.objects[f"{name}_step_{project}"] = await world.add(
+                    ACTION, ncr_id=ncr, description="last", status="assigned", **stamps
+                )
+        world.objects[f"signed_{project}"] = await world.add(
+            INSPECTION, status="failed", photos_json="[]", attachment_document_ids="[]", **of
+        )
         world.objects[f"cal_{project}"] = await world.add(
             CALIBRATION,
             instrument_id="W-1",
@@ -433,6 +472,8 @@ RECORDS = {
     "PATCH " + ROOT + "punch-items/{punch_id}": "punch",
     ROOT + "punch-items/{punch_id}/assign": "punch",
     "PATCH " + ROOT + "calibrations/{cal_id}": "cal",
+    "PATCH " + ROOT + "inspections/{inspection_id}": "insp",
+    "POST " + ROOT + "ncrs/{ncr_id}/actions": "ncr",
     "DELETE " + ROOT + "calibrations/{cal_id}": "cal",
 }
 QUERY = {ROOT + "punch-items/{punch_id}/assign": "?assigned_to=" + UNKNOWN}
@@ -456,6 +497,9 @@ BODY = {
     "PATCH " + PUNCHES + "/{punch_id}": {"title": "Riegel fest"},
     "POST " + CAL: {**NEW_CALIBRATION, "project_id": "{project_id}"},
     "PATCH " + CAL + "/{cal_id}": {"notes": "ok"},
+    "POST " + ROOT + "inspections": {"project_id": "{project_id}"},
+    "PATCH " + ROOT + "inspections/{inspection_id}": {"notes": "ok"},
+    "POST " + ROOT + "ncrs/{ncr_id}/actions": {"description": "Abdichten"},
 }
 
 
@@ -696,3 +740,94 @@ WRITES = [
     delete("a calibration of the tenant", CAL + "/{cal_none}", CALIBRATION, 0, by="python", leaves=None),
 ]
 CASES += WRITES
+
+INSPECT_AT = ROOT + "inspections/{insp_shared}"
+NCRS = ROOT + "ncrs/"
+ACTIONS_OF = NCRS + "{ncr_shared}/actions"
+VERIFY = ACTIONS_OF + "/{act_shared}/verify"
+#: What scheduling and adding write.
+SCHEDULED, ADDED = made(INSPECTION), made(ACTION)
+
+
+def schedule(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    base = {"project_id": "{shared}"}
+    return create("an inspection", ROOT + "inspections", INSPECTION, base, name, body, expect, **how)
+
+
+def step(name: str, body: dict, expect: int = 201, path: str = ACTIONS_OF, **how) -> Case:  # noqa: ANN003
+    return create("an action", path, ACTION, {"description": "Neu"}, name, body, expect, **how)
+
+
+def verify(name: str, path: str, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    if expect == 200 and how.keys().isdisjoint(("together", "leaves")):
+        how["leaves"] = changed(ACTION)
+    return write("POST", f"verified, {name}", path, expect, **how)
+
+
+WRITES_OF_WORK = [
+    schedule("the least", {}, check=lambda body: body["status"] == "scheduled" and body["photos_json"] == []),
+    schedule(
+        "every field",
+        {
+            "location_ref": " Achse ",
+            "inspector_user_id": UNKNOWN,
+            "scheduled_at": "2026-04-05T06:07:08Z",
+            "bim_element_ref": "b",
+            "drawing_ref": "d",
+            "notes": "n",
+            "photos_json": [{"z": 1, "a": "ü"}],
+        },
+    ),
+    schedule("an unknown item", {"itp_item_id": UNKNOWN}, 404),
+    schedule("an item of another project", {"project_id": "{own}", "itp_item_id": ITEMS[0]}, 404, who="lead"),
+    schedule("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    schedule("sent at once", {}, together=4, leaves=made(INSPECTION, 4)),
+    edit(
+        "an inspection",
+        INSPECT_AT,
+        INSPECTION,
+        {
+            "location_ref": None,
+            "inspector_user_id": None,
+            "scheduled_at": "2026-01-02T03:04:05Z",
+            "performed_at": None,
+            "status": "in_progress",
+            "notes": " n ",
+            "photos_json": [{"a": 1}],
+        },
+    ),
+    edit("an inspection, nothing", INSPECT_AT, INSPECTION, {}),
+    edit("an inspection passed by an edit", INSPECT_AT, INSPECTION, {"status": "passed"}, 400),
+    edit("an inspection back", INSPECT_AT, INSPECTION, {"status": "scheduled"}, 400),
+    edit("a passed inspection", ROOT + "inspections/{signed_shared}", INSPECTION, {"notes": "x"}, 400),
+    edit("an inspection, unknown", ROOT + "inspections/" + UNKNOWN, INSPECTION, {"notes": "x"}, 404),
+    edit("an inspection, foreign", ROOT + "inspections/{insp_foreign}", INSPECTION, {}, 404, who="stranger"),
+    edit("an inspection, at once", INSPECT_AT, INSPECTION, {"notes": "x"}, together=4),
+    step("the least", {}, leaves=ADDED),
+    step(
+        "every field",
+        {"responsible_user_id": None, "due_date": "2026-09-01T00:00:00Z", "verification_method": " v "},
+        leaves=ADDED,
+    ),
+    step(
+        "the first of an open one", {}, path=NCRS + "{fresh_own}/actions", who="lead", leaves={**ADDED, **changed(NCR)}
+    ),
+    step("on a closed one", {}, 400, path=NCRS + "{over_shared}/actions"),
+    step("unknown", {}, 404, path=NCRS + UNKNOWN + "/actions"),
+    step("foreign project", {}, 404, path=NCRS + "{ncr_foreign}/actions", who="stranger"),
+    step("sent at once", {}, together=4, leaves=made(ACTION, 4)),
+    verify("one of two", VERIFY),
+    verify(
+        "the last one",
+        NCRS + "{waiting_shared}/actions/{waiting_step_shared}/verify",
+        leaves={**changed(ACTION), **changed(NCR)},
+    ),
+    verify("already", ACTIONS_OF + "/{acted_shared}/verify", 400),
+    verify("on a closed one", NCRS + "{over_shared}/actions/{over_step_shared}/verify", 400),
+    verify("an action of another one", ACTIONS_OF + "/{over_step_shared}/verify", 404),
+    verify("unknown", ACTIONS_OF + "/" + UNKNOWN + "/verify", 404),
+    verify("foreign project", NCRS + "{ncr_foreign}/actions/{act_foreign}/verify", 404, who="stranger"),
+    verify("twice", VERIFY, again=400, leaves=changed(ACTION)),
+    verify("at once", VERIFY, 0, together=4, statuses=(200, 400), leaves=changed(ACTION)),
+]
+CASES += WRITES_OF_WORK

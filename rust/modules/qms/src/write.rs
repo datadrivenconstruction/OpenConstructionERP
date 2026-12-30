@@ -12,7 +12,7 @@ use oe_core::{
 use serde_json::{Map, Value};
 
 use crate::generated::*;
-use crate::{Audit, PunchItem};
+use crate::{Action, Audit, Inspection, PunchItem};
 
 /// The fields the body sends, by name, with what each column gets.
 type Sent = Vec<(&'static str, Option<String>, &'static str)>;
@@ -684,6 +684,246 @@ async fn delete_calibration(ctx: Ctx, user: Principal, mut change: Change) -> Re
     done(change, Reply::nothing())
 }
 
+// ── Inspections ──
+
+const AN_INSPECTION: &str = "SELECT project_id FROM oe_qms_inspection WHERE id = $1 FOR UPDATE";
+const INSPECTION_STATES: [&str; 5] = ["scheduled", "in_progress", "passed", "failed", "conditional"];
+
+async fn inspection(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+    let row: Inspection = sqlx::query_as(crate::INSPECTION).bind(row).fetch_one(change.db()).await.map_err(failed)?;
+    Reply::json(&row)
+}
+
+pub struct NewInspection {
+    project: String,
+    item: Option<String>,
+    inspector: Option<String>,
+    scheduled: Option<String>,
+    texts: Vec<Option<String>>,
+    photos: Value,
+}
+
+impl Input for NewInspection {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut texts = Vec::new();
+        for (name, most) in [("location_ref", 255), ("bim_element_ref", 255), ("drawing_ref", 255), ("notes", 10000)] {
+            texts.push(fields.get(name, stripped(0, most))?.optional());
+        }
+        Ok(Self {
+            project: fields.get("project_id", id)?.required()?,
+            item: fields.get("itp_item_id", id)?.optional(),
+            inspector: fields.get("inspector_user_id", id)?.optional(),
+            scheduled: fields.get("scheduled_at", stored_time)?.optional(),
+            texts,
+            photos: needed(fields.get("photos_json", records)?.sent())?.unwrap_or_else(|| Value::Array(Vec::new())),
+        })
+    }
+}
+
+async fn schedule_inspection(_: Ctx, _: Principal, new: NewInspection, mut change: Change) -> Result<Written, Stop> {
+    if let Some(item) = &new.item {
+        let found: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM oe_qms_itp_item i JOIN oe_qms_itp_plan p ON p.id = i.itp_plan_id \
+             WHERE i.id = $1 AND p.project_id = $2",
+        )
+        .bind(item)
+        .bind(&new.project)
+        .fetch_optional(change.db())
+        .await?;
+        if found.is_none() {
+            return Err(refused(StatusCode::NOT_FOUND, "ITP item not found"));
+        }
+    }
+    let row = new_id();
+    let mut insert = sqlx::query(
+        "INSERT INTO oe_qms_inspection (id, created_at, updated_at, project_id, itp_item_id, inspector_user_id, \
+         scheduled_at, photos_json, location_ref, bim_element_ref, drawing_ref, notes, status, \
+         attachment_document_ids) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, 'scheduled', '[]' \
+         FROM clock_timestamp() t",
+    )
+    .bind(&row)
+    .bind(&new.project)
+    .bind(&new.item)
+    .bind(&new.inspector)
+    .bind(&new.scheduled)
+    .bind(dumps(&new.photos));
+    for text in &new.texts {
+        insert = insert.bind(text);
+    }
+    insert.execute(change.db()).await?;
+    let reply = inspection(&mut change, &row).await?.created();
+    done(change, reply)
+}
+
+pub struct InspectionChange(Sent);
+
+impl Input for InspectionChange {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sent = Sent::new();
+        let same = |text: String| text;
+        put_or_null(fields, &mut sent, "location_ref", stripped(0, 255), same, "")?;
+        put_or_null(fields, &mut sent, "inspector_user_id", id, same, "")?;
+        put_or_null(fields, &mut sent, "scheduled_at", stored_time, same, "")?;
+        put_or_null(fields, &mut sent, "performed_at", stored_time, same, "")?;
+        put(fields, &mut sent, "status", of_these(&INSPECTION_STATES), same, "")?;
+        put_or_null(fields, &mut sent, "bim_element_ref", stripped(0, 255), same, "")?;
+        put_or_null(fields, &mut sent, "drawing_ref", stripped(0, 255), same, "")?;
+        put_or_null(fields, &mut sent, "notes", stripped(0, 10000), same, "")?;
+        put(fields, &mut sent, "photos_json", records, |photos| dumps(&photos), "::text::json")?;
+        Ok(Self(sent))
+    }
+}
+
+async fn update_inspection(
+    ctx: Ctx,
+    user: Principal,
+    new: InspectionChange,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let row = ctx.id("inspection_id")?;
+    of_project(&ctx, &user, &mut change, AN_INSPECTION, row, "Inspection not found").await?;
+    let status: String = sqlx::query_scalar("SELECT status FROM oe_qms_inspection WHERE id = $1")
+        .bind(row)
+        .fetch_one(change.db())
+        .await?;
+    if ["passed", "failed"].contains(&status.as_str()) {
+        let detail = format!("Cannot edit an inspection in terminal status '{status}'");
+        return Err(refused(StatusCode::BAD_REQUEST, &detail));
+    }
+    if let Some(target) = value_of(&new.0, "status")
+        && target != status
+    {
+        if ["passed", "failed", "conditional"].contains(&target) {
+            let detail = "Use the inspection 'complete' action to set a result; it enforces the required sign-offs";
+            return Err(refused(StatusCode::BAD_REQUEST, detail));
+        }
+        let allowed: &[&str] = if status == "scheduled" {
+            &["conditional", "failed", "in_progress", "passed"]
+        } else if status == "in_progress" {
+            &["conditional", "failed", "passed"]
+        } else if status == "conditional" {
+            &["failed", "passed"]
+        } else {
+            &[]
+        };
+        guard("inspection", &status, target, allowed)?;
+    }
+    store(&mut change, "oe_qms_inspection", row, new.0).await?;
+    let reply = inspection(&mut change, row).await?;
+    done(change, reply)
+}
+
+// ── Corrective actions of a non-conformance ──
+
+const AN_NCR: &str = "SELECT project_id FROM oe_qms_ncr WHERE id = $1 FOR UPDATE";
+const NCR_STATE: &str = "SELECT status FROM oe_qms_ncr WHERE id = $1";
+const NCR_OVER: [&str; 2] = ["closed", "cancelled"];
+
+async fn action(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+    let row: Action = sqlx::query_as(crate::ACTION).bind(row).fetch_one(change.db()).await.map_err(failed)?;
+    Reply::json(&row)
+}
+
+async fn move_ncr(change: &mut Change, row: &str, to: &str) -> Result<(), Stop> {
+    let mut update = Update::new("oe_qms_ncr");
+    update.put("status", to.to_owned(), "");
+    update.run(row, change.db()).await?;
+    Ok(())
+}
+
+pub struct NewAction {
+    description: String,
+    responsible: Option<String>,
+    due: Option<String>,
+    method: Option<String>,
+}
+
+impl Input for NewAction {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            description: fields.get("description", stripped(1, 5000))?.required()?,
+            responsible: fields.get("responsible_user_id", id)?.optional(),
+            due: fields.get("due_date", stored_time)?.optional(),
+            method: fields.get("verification_method", stripped(0, 255))?.optional(),
+        })
+    }
+}
+
+async fn add_action(ctx: Ctx, user: Principal, new: NewAction, mut change: Change) -> Result<Written, Stop> {
+    let ncr = ctx.id("ncr_id")?;
+    of_project(&ctx, &user, &mut change, AN_NCR, ncr, "NCR not found").await?;
+    let status: String = sqlx::query_scalar(NCR_STATE).bind(ncr).fetch_one(change.db()).await?;
+    if NCR_OVER.contains(&status.as_str()) {
+        let detail = format!("Cannot add action to NCR in status '{status}'");
+        return Err(refused(StatusCode::BAD_REQUEST, &detail));
+    }
+    let row = new_id();
+    sqlx::query(
+        "INSERT INTO oe_qms_ncr_action (id, created_at, updated_at, ncr_id, description, responsible_user_id, \
+         due_date, status, verification_method) \
+         SELECT $1, t, t, $2, $3, $4, $5, 'assigned', $6 FROM clock_timestamp() t",
+    )
+    .bind(&row)
+    .bind(ncr)
+    .bind(&new.description)
+    .bind(&new.responsible)
+    .bind(&new.due)
+    .bind(&new.method)
+    .execute(change.db())
+    .await?;
+    if status == "open" {
+        move_ncr(&mut change, ncr, "action_pending").await?;
+    }
+    let reply = action(&mut change, &row).await?.created();
+    done(change, reply)
+}
+
+async fn verify_action(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let ncr = ctx.id("ncr_id")?;
+    let row = ctx.id("action_id")?;
+    of_project(&ctx, &user, &mut change, AN_NCR, ncr, "NCR not found").await?;
+    let state: Option<String> =
+        sqlx::query_scalar("SELECT status FROM oe_qms_ncr_action WHERE id = $1 AND ncr_id = $2 FOR UPDATE")
+            .bind(row)
+            .bind(ncr)
+            .fetch_optional(change.db())
+            .await?;
+    let state = state.ok_or_else(|| refused(StatusCode::NOT_FOUND, "Corrective action not found"))?;
+    if state == "done" {
+        return Err(refused(StatusCode::BAD_REQUEST, "Action already verified"));
+    }
+    let status: String = sqlx::query_scalar(NCR_STATE).bind(ncr).fetch_one(change.db()).await?;
+    if NCR_OVER.contains(&status.as_str()) {
+        let detail = format!("Cannot verify an action on an NCR in status '{status}'");
+        return Err(refused(StatusCode::BAD_REQUEST, &detail));
+    }
+    let now: String = sqlx::query_scalar(
+        "SELECT to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"')",
+    )
+    .fetch_one(change.db())
+    .await?;
+    let sent = vec![
+        ("status", Some("done".to_owned()), ""),
+        ("verified_by", Some(user.id.clone()), ""),
+        ("verified_at", Some(now.clone()), ""),
+        ("completed_at", Some(now), ""),
+    ];
+    store(&mut change, "oe_qms_ncr_action", row, sent).await?;
+    if status == "action_pending" {
+        let open: Option<i32> =
+            sqlx::query_scalar("SELECT 1 FROM oe_qms_ncr_action WHERE ncr_id = $1 AND status <> 'done' LIMIT 1")
+                .bind(ncr)
+                .fetch_optional(change.db())
+                .await?;
+        if open.is_none() {
+            move_ncr(&mut change, ncr, "verifying").await?;
+        }
+    }
+    let reply = action(&mut change, row).await?;
+    done(change, reply)
+}
+
 // ── Routes ──
 
 const fn holds(permission: &'static str) -> Access {
@@ -706,7 +946,34 @@ pub(crate) fn declare(module: Module) -> Module {
     let punch = at!("punch-items/{punch_id}");
     let calibration = at!("calibrations/{cal_id}");
     let of_body = |permission| Access::ProjectInBody { permission: Some(permission), rule: Rule::Shared };
+    let inspections = "qms.inspection.write";
+    let ncrs = "qms.ncr.write";
     module
+        .write_body(
+            "schedule_inspection",
+            Method::POST,
+            at!("inspections"),
+            of_body(inspections),
+            State::On,
+            schedule_inspection,
+        )
+        .write_body(
+            "update_inspection",
+            Method::PATCH,
+            at!("inspections/{inspection_id}"),
+            holds(inspections),
+            State::On,
+            update_inspection,
+        )
+        .write_body("add_ncr_action", Method::POST, at!("ncrs/{ncr_id}/actions"), holds(ncrs), State::On, add_action)
+        .write(
+            "verify_ncr_action",
+            Method::POST,
+            at!("ncrs/{ncr_id}/actions/{action_id}/verify"),
+            holds(ncrs),
+            State::On,
+            verify_action,
+        )
         .write_body("create_itp_plan", Method::POST, at!("itp-plans"), of_body("qms.itp.write"), State::On, create_plan)
         .write_body(
             "create_itp_template",
