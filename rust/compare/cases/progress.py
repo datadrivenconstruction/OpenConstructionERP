@@ -8,7 +8,8 @@ from kit import UNKNOWN, Case, World
 
 ROOT = "/api/v1/progress/"
 ENTRY, PLAN = "oe_progress_entry", "oe_progress_plan"
-TABLES = [ENTRY, PLAN]
+BOQ, POSITION = "oe_boq_boq", "oe_boq_position"
+TABLES = [ENTRY, PLAN, POSITION, BOQ]
 MADE = "7c5e0000-0000-4000-800a-0000000000{:02d}"
 ZONE = "7c5e0000-0000-4000-800a-0000000001{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, 1200, tzinfo=UTC)
@@ -47,6 +48,90 @@ async def seed(world: World) -> None:
             location_id=None if at < 3 else ZONE.format(at % 2),
             created_at=START + timedelta(minutes=at),
         )
+    await measured(world)
+
+
+#: A bill of its own, in the archived project: a parent with two levels below, a parent without
+#: quantities, and quantities that are zero or unreadable.
+BILL = "7c5e0000-0000-4000-800a-000000000200"
+ITEM = "7c5e0000-0000-4000-800a-0000000002{:02d}"
+TREE = [
+    (1, None, "01", "0"),
+    (2, 1, "01.001", "10"),
+    (3, 1, "01.002", "0"),
+    (4, 3, "01.002.1", "1234.567"),
+    (5, 3, "01.002.2", " 0.5 "),
+    (6, None, "02", "7"),
+    (7, 6, "02.001", "0"),
+    (8, 6, "02.002", "abc"),
+    (9, None, "03", "100.00"),
+    (10, None, "00", "0"),
+]
+#: position, period, percent; the later of two readings of one period wins.
+READINGS = [
+    (2, "2026-W01", "10"),
+    (2, "2026-W01", "20"),
+    (4, "2026-W02", "33.333"),
+    (5, "2026-W01", "100"),
+    (7, "2026-W02", "50"),
+    (8, "2026-W03", "25.5"),
+    (9, "2026-W03", "0.001"),
+    (10, "2026-W03", "75"),
+    (1, "2026-W04", "99"),
+]
+
+
+async def measured(world: World) -> None:
+    project = world.projects["archived"]
+    await world.add(BOQ, id=BILL, project_id=project, name="Progress", description="", status="draft", metadata="{}")
+    for at, parent, ordinal, amount in TREE:
+        await world.add(
+            POSITION,
+            id=ITEM.format(at),
+            boq_id=BILL,
+            parent_id=None if parent is None else ITEM.format(parent),
+            ordinal=ordinal,
+            description=f"Position {ordinal} über",
+            unit="m2",
+            quantity=amount,
+            unit_rate="0",
+            total="0",
+            classification="{}",
+            source="manual",
+            cad_element_ids="[]",
+            validation_status="pending",
+            metadata="{}",
+            sort_order=at,
+        )
+    for at, (position, period, percent) in enumerate(READINGS):
+        await world.add(
+            ENTRY,
+            seq=910000 + at,
+            project_id=project,
+            boq_position_id=ITEM.format(position),
+            period_label=period,
+            percent_complete=Decimal(percent),
+            recorded_at=START + timedelta(hours=at),
+            photos="[]",
+            metadata="{}",
+            created_at=START + timedelta(minutes=at),
+        )
+    for at, (period, percent) in enumerate((("2026-W02", "15"), ("2026-W06", "90.5"), ("2026-W00", "0"))):
+        await world.add(
+            PLAN,
+            project_id=project,
+            period_label=period,
+            planned_pct=Decimal(percent),
+            created_at=START + timedelta(minutes=at),
+        )
+
+
+def periods(count: int):
+    return lambda body: len(body["periods"]) == count
+
+
+def figures(name: str, path: str, extra: str = "", **how) -> Case:
+    return Case(name, of(path, extra, "archived"), who="lead", **how)
 
 
 def size(count: int):
@@ -94,6 +179,41 @@ CASES = [
     Case("zone entries of a foreign project", of("zones/entries", ZONES, "foreign"), who="stranger", expect=404),
     Case("zone entries, a role that is none", of("zones/entries", ZONES), who="nobody", expect=403),
 ]
+SUMMARY = "position/{}/summary"
+CASES += [
+    Case("cumulative, project level", of("cumulative/"), check=periods(3)),
+    figures("cumulative, weighted by the bill", "cumulative/", check=periods(4)),
+    figures("cumulative of a position", "cumulative/", f"&boq_position_id={ITEM.format(2)}", check=periods(1)),
+    figures("cumulative of nothing", "cumulative/", f"&boq_position_id={UNKNOWN}", check=periods(0)),
+    Case("cumulative, a bad position", of("cumulative/", "&boq_position_id=x"), expect=422, by="python"),
+    Case("cumulative of a foreign project", of("cumulative/", project="foreign"), who="stranger", expect=404),
+    Case("cumulative, no sign-in", of("cumulative/"), who=None, expect=401),
+    *(figures(f"summary of item {at}", SUMMARY.format(ITEM.format(at))) for at in (1, 2, 3, 6, 9, 10)),
+    figures("summary of nothing", SUMMARY.format(UNKNOWN)),
+    Case("summary without a project", ROOT + SUMMARY.format(ITEM.format(1)), expect=422, by="python"),
+    Case(
+        "summary of a foreign project",
+        of(SUMMARY.format(ITEM.format(1)), project="foreign"),
+        who="stranger",
+        expect=404,
+    ),
+    Case("curve", of("s-curve/")),
+    figures("curve with a plan", "s-curve/", check=lambda body: len(body["points"]) == 6),
+    Case("curve of a foreign project", of("s-curve/", project="foreign"), who="stranger", expect=404),
+    figures("variance", "quantity-variance/", check=lambda body: body["rollup"]["position_count"] == 8),
+    Case("variance without a bill", of("quantity-variance/"), check=lambda body: body["positions"] == []),
+    Case("variance, a role that is none", of("quantity-variance/"), who="nobody", expect=403),
+    Case("variance of a foreign project", of("quantity-variance/", project="foreign"), who="stranger", expect=404),
+    figures("positions", "positions/", check=items(10, 10)),
+    figures("positions, a page", "positions/", "&limit=3&offset=2", check=items(3, 10)),
+    figures("positions behind the last", "positions/", "&offset=40", check=items(0, 10)),
+    Case("positions, too many", of("positions/", "&limit=5001"), expect=422, by="python"),
+    Case("positions, a role that is none", of("positions/"), who="nobody", expect=403),
+    Case("positions of a foreign project", of("positions/", project="foreign"), who="stranger", expect=404),
+]
 EMPTY = [Case(f"no {path}", of(path), check=size(0)) for path in ("entries/", "plan/")]
-BASE = {"/api/v1/progress/entries/{entry_id}": ENTRY_AT.format(ENTRIES[0])}
+BASE = {
+    "/api/v1/progress/entries/{entry_id}": ENTRY_AT.format(ENTRIES[0]),
+    "/api/v1/progress/position/{position_id}/summary": of(SUMMARY.format(ITEM.format(1)), project="archived"),
+}
 QUERY = {"/api/v1/progress/zones/entries": ZONES}
