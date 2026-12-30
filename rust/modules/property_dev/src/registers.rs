@@ -8,7 +8,7 @@ use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, Month};
 
-use crate::{READ, allowed, below, fetch, listed, of, one, record, records::*, text, under, wanted};
+use crate::{READ, allowed, fetch, listed, of, one, record, records::*, text, under, wanted};
 
 macro_rules! all {
     ($columns:ident, $table:literal, $rest:literal) => {
