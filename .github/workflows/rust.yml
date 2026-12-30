@@ -98,6 +98,7 @@ on:
       - "backend/app/modules/ncr/models.py"
       - "backend/app/modules/notifications/**"
       - "backend/app/modules/plant_register/**"
+      - "backend/app/modules/prefab/**"
       - "backend/app/modules/preliminaries/**"
       - "backend/app/modules/procurement/**"
       - "backend/app/modules/procurement_concept/**"
