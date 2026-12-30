@@ -769,3 +769,50 @@ CASES += [
     ),
     Case("who decides without settings", ROOT + "{mine}/organisation/who-decides?decision_type=x", expect=404),
 ]
+
+
+def removed(name: str, path: str, expect: int, leaves: dict[str, int] | None = None, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    return Case(f"DELETE {name}", ROOT + path, method="DELETE", expect=expect, leaves=leaves or {}, **how)
+
+
+def removals(what: str, path: str, row: str, expect: int, leaves: dict[str, int]) -> list[Case]:
+    """What every removal of one record is asked."""
+    one, unknown = f"{{shared}}/{path}/{row}", f"{{shared}}/{path}/{UNKNOWN}"
+    return [
+        removed(what, one, expect, leaves),
+        removed(f"{what}, unknown", unknown, 404),
+        removed(f"{what}, unknown, German", unknown, 404, headers=GERMAN),
+        removed(f"{what} of another project", f"{{own}}/{path}/{row}", 404, who="lead"),
+        removed(f"{what}, a foreign project", f"{{foreign}}/{path}/{row}", 404, who="stranger"),
+        removed(f"{what}, a viewer", one, 403, who="viewer"),
+        removed(f"{what}, no sign-in", one, 401, who=None),
+    ]
+
+
+PLAN, EVENT, BODY_ROW, PARTY_ROW = (
+    f"oe_stakeholders_{name}" for name in ("plan_item", "event", "body", "stakeholder")
+)
+FREE_EVENT, PLANNED_EVENT, GONE_EVENT = (ID.format(i) for i in (580, 583, 586))
+
+CASES += [
+    *removals("plan item", "plan-items", MONTHLY, 204, {f"DELETE {PLAN}": 1}),
+    removed("plan item, twice", f"{{shared}}/plan-items/{MONTHLY}", 204, {f"DELETE {PLAN}": 1}, again=404),
+    *removals("event", "events", FREE_EVENT, 204, {f"UPDATE {EVENT}": 1}),
+    removed("event, twice", f"{{shared}}/events/{FREE_EVENT}", 204, {f"UPDATE {EVENT}": 1}, again=404),
+    removed("event that is gone", f"{{shared}}/events/{GONE_EVENT}", 404),
+    Case(
+        "DELETE event of a plan item",
+        ROOT + f"{{shared}}/events/{PLANNED_EVENT}",
+        method="DELETE",
+        who="manager",
+        expect=204,
+        by="python",
+    ),
+    *removals("body", "organisation/bodies", IDLE, 204, {f"DELETE {BODY_ROW}": 1}),
+    removed("body in use", f"{{shared}}/organisation/bodies/{STEERING}", 409),
+    removed("body in use, German", f"{{shared}}/organisation/bodies/{STEERING}", 409, headers=GERMAN),
+    *removals("party", "stakeholders", CLIENT, 200, {f"UPDATE {PARTY_ROW}": 1}),
+    removed("party, twice", f"{{shared}}/stakeholders/{CLIENT}", 200, {f"UPDATE {PARTY_ROW}": 1}, again=200),
+    removed("party, archived before", f"{{shared}}/stakeholders/{PRESS}", 200),
+]

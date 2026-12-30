@@ -25,6 +25,7 @@ reads = [
     "backend/app/modules/project_governance/**",
     "backend/app/modules/requirements/models.py",
     "backend/app/modules/schedule/models.py",
+    "backend/app/modules/stakeholders/messages/**",
     "backend/app/modules/teams/models.py",
     "backend/app/modules/users/models.py",
 ]

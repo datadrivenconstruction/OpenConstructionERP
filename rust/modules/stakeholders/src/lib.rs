@@ -10,6 +10,7 @@ mod organisation;
 mod plan;
 mod recurrence;
 mod register;
+mod write;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, catalogues,
@@ -24,7 +25,7 @@ use crate::framework::{KIND, NAMED};
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("stakeholders.read"), rule: Rule::Shared };
-    Module::new("stakeholders")
+    let reads = Module::new("stakeholders")
         .get(
             "assessments",
             "/api/v1/stakeholders/projects/{project_id}/stakeholders/{stakeholder_id}/assessments",
@@ -167,7 +168,8 @@ pub fn module() -> Module {
             of_project,
             State::On,
             organisation::who_decides,
-        )
+        );
+    write::declare(reads)
 }
 
 async fn list_frameworks(ctx: Ctx, user: Principal) -> Outcome {

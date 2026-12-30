@@ -440,6 +440,7 @@ on:
       - "backend/app/modules/staffing/**"
       - "backend/app/modules/staffing/messages/**"
       - "backend/app/modules/stakeholders/**"
+      - "backend/app/modules/stakeholders/messages/**"
       - "backend/app/modules/stockpiles/**"
       - "backend/app/modules/subcontractors/**"
       - "backend/app/modules/subcontractors/models.py"
