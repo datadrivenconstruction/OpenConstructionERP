@@ -45,7 +45,7 @@ async def seed(world: World) -> None:
         compliance_results=json.dumps({"invoice": {"ok": True}}),
         last_icv=7,
         last_hash="abc=",
-        last_error="Fehler – später",
+        last_error="Fehler - später",
     )
     await unit(2, id=BARE)
     await unit(3, profile_id=OTHER)

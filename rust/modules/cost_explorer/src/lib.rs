@@ -16,14 +16,30 @@ struct Status {
     unindexed_regions: [(); 0],
 }
 
-const COUNTS: &str = "SELECT (SELECT count(*) FROM oe_cost_item_resource), (SELECT count(*) FROM oe_costs_item)";
-const LEFT_OUT: &str = "SELECT EXISTS (SELECT region FROM oe_costs_item WHERE region <> '' \
-     EXCEPT SELECT region FROM oe_cost_item_resource)";
+/// Cost items a caller may read, with the user as `$1` and whether it is an administrator as `$2`.
+macro_rules! visible {
+    () => {
+        "(catalog_id IS NULL OR $2 OR catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = $1))"
+    };
+}
 
-async fn index_status(ctx: Ctx, _: Principal) -> Outcome {
-    let (indexed_edges, cost_items): (i64, i64) = sqlx::query_as(COUNTS).fetch_one(&ctx.pool).await?;
+const COUNTS: &str = concat!(
+    "SELECT (SELECT count(*) FROM oe_cost_item_resource), (SELECT count(*) FROM oe_costs_item WHERE ",
+    visible!(),
+    ")"
+);
+const LEFT_OUT: &str = concat!(
+    "SELECT EXISTS (SELECT region FROM oe_costs_item WHERE region <> '' AND ",
+    visible!(),
+    " EXCEPT SELECT region FROM oe_cost_item_resource)"
+);
+
+async fn index_status(ctx: Ctx, user: Principal) -> Outcome {
+    let (indexed_edges, cost_items): (i64, i64) =
+        sqlx::query_as(COUNTS).bind(&user.id).bind(user.is_admin()).fetch_one(&ctx.pool).await?;
     if indexed_edges > 0 && cost_items > 0 {
-        let left_out: bool = sqlx::query_scalar(LEFT_OUT).fetch_one(&ctx.pool).await?;
+        let left_out: bool =
+            sqlx::query_scalar(LEFT_OUT).bind(&user.id).bind(user.is_admin()).fetch_one(&ctx.pool).await?;
         if left_out {
             return Err(Stop::Forward("a region whose items Python has to look into"));
         }

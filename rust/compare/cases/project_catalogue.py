@@ -88,7 +88,9 @@ async def cost_items(world: World) -> None:
     """Late, because the module of the cost items counts what is on file."""
     await world.db.execute("DELETE FROM oe_costs_item WHERE code LIKE 'PCX-%'")
     await world.db.execute("DELETE FROM oe_costs_catalog WHERE id = $1", CATALOGUE)
-    await world.add("oe_costs_catalog", id=CATALOGUE, name="Katalog Süd", currency="EUR")
+    await world.add(
+        "oe_costs_catalog", id=CATALOGUE, name="Katalog Süd", currency="EUR", created_by=world.people["ann"]
+    )
     for row, code, catalogue, region in ((COST, "PCX-7", CATALOGUE, None), (OVER, "PCX-8", None, "COMPARE_PC")):
         cells = {"description": "Mauerwerk", "unit": "m2", "rate": "45.678", "currency": "EUR", "source": "cwicr"}
         await world.add(
@@ -161,9 +163,17 @@ CASES = [
             == [("Katalog Süd", "45.678"), ("cwicr COMPARE_PC", "45.678")]
         ),
     ),
+    Case("cost items without the catalogue of somebody else", SOURCES + "?q=PCX", who="ben", check=codes("PCX-8")),
+    Case("cost items of an administrator", SOURCES + "?q=PCX", who="admin", check=codes("PCX-7", "PCX-8")),
     Case("cost items of a region", SOURCES + "?region=COMPARE_PC", check=codes("PCX-8")),
     Case("a page of cost items", SOURCES + "?q=PCX&limit=1&offset=1", check=lambda body: body["total"] == 2),
     Case("a rate of its own beside a cost item", ITEMS + "?status=overridden", before=taken, check=codes("B-5")),
+    Case(
+        "a rate from the catalogue of somebody else",
+        ITEMS + "?q=B-5&status=source_missing",
+        who="ben",
+        check=codes("B-5"),
+    ),
     Case("a cost item that is taken", SOURCES + "?q=PCX-7", check=lambda body: body["items"][0]["already_added"]),
     Case("sources of another kind", SOURCES + "?source_type=other", expect=422, by="python"),
     Case("a page of sources that is too long", SOURCES + "?limit=101", expect=422, by="python"),

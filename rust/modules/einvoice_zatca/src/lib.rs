@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, State, Stop, ask, moment,
+    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, State, ask, moment,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
