@@ -1,6 +1,8 @@
 //! Tasks: the list of a project, the user's own tasks and one task.
 
-use http::StatusCode;
+mod write;
+
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop,
     json::{list, one_decimal, record, texts, truthy},
@@ -18,7 +20,35 @@ pub fn module() -> Module {
         permission: Some("tasks.read"),
         reason: "the handler checks the project the task belongs to",
     };
+    let writing = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler takes only the tasks of the user's projects",
+    };
     Module::new("tasks")
+        .write_body(
+            "delete_many",
+            Method::POST,
+            "/api/v1/tasks/batch/delete/",
+            writing("tasks.delete"),
+            State::On,
+            write::delete_many,
+        )
+        .write_body(
+            "move_many",
+            Method::PATCH,
+            "/api/v1/tasks/batch/status/",
+            writing("tasks.update"),
+            State::On,
+            write::move_many,
+        )
+        .write_body(
+            "assign_many",
+            Method::POST,
+            "/api/v1/tasks/batch/assign/",
+            writing("tasks.update"),
+            State::On,
+            write::assign_many,
+        )
         .get("list", "/api/v1/tasks/", of_project, State::On, of_a_project)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("my_tasks", "/api/v1/tasks/my-tasks/", Access::SignedIn, State::On, my_tasks)

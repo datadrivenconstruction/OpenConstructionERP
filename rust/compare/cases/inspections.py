@@ -12,6 +12,7 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8001-00000000000{}"
 FULL, NULLS, FOREIGN, ODD, PERSON, FIRM = (ID.format(i) for i in range(6))
 UNKNOWN = ID.format(9)
+BASE = {"DELETE /api/v1/inspections/{inspection_id}": LIST + NULLS}
 PLACE = "7c2e1111-0000-4000-8000-000000000001"
 
 _MANY = """
@@ -120,4 +121,25 @@ CASES = [
     Case("inspection id in capitals", LIST + FULL.upper(), by="python"),
     Case("a tiny number in the metadata", LIST + "?project_id={own}", who="lead", by="python", before=add_odd),
     Case("an inspection with a tiny number", LIST + ODD, who="lead", by="python"),
+]
+
+
+def remove(name: str, one: str = NULLS, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {TABLES[0]}": 1} if expect == 204 else {})
+    how.setdefault("who", "manager")
+    return Case(f"delete: {name}", LIST + one, method="DELETE", expect=expect, **how)
+
+
+GERMAN = {"Accept-Language": "de"}
+CASES += [
+    remove("a scheduled one"),
+    remove("a completed one", FULL, 409),
+    remove("a completed one, German", FULL, 409, headers=GERMAN),
+    remove("by an editor", expect=403, who="ann"),
+    remove("of others", expect=404, who="stranger"),
+    remove("of a foreign project", FOREIGN, 404, who="stranger"),
+    remove("unknown", UNKNOWN, 404),
+    remove("unknown, German", UNKNOWN, 404, headers=GERMAN),
+    remove("twice", again=404, leaves={f"DELETE {TABLES[0]}": 1}),
+    remove("four at once", expect=0, together=4, statuses=(204, 404), leaves={f"DELETE {TABLES[0]}": 1}),
 ]

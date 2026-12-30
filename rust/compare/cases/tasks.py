@@ -16,6 +16,12 @@ ID = "5e6f0000-0000-4000-8000-00000000000{}"
 FULL, PRIVATE, FOREIGN, FRACTION, PLAIN, ODD = (ID.format(i) for i in range(6))
 UNKNOWN = ID.format(9)
 MEETING = "5e6f1111-0000-4000-8000-000000000001"
+BATCH = LIST + "batch/"
+BODY = {
+    "POST /api/v1/tasks/batch/delete/": {"ids": [FULL]},
+    "PATCH /api/v1/tasks/batch/status/": {"ids": [FULL], "status": "completed"},
+    "POST /api/v1/tasks/batch/assign/": {"ids": [FULL], "assignee_id": "Polier"},
+}
 
 _MANY = """
     INSERT INTO oe_tasks_task (id, created_at, updated_at, project_id, task_type, title, description, status, priority,
@@ -182,4 +188,50 @@ CASES = [
         before=add_task(id=ODD, project_id="company", checklist='["a"]'),
     ),
     Case("a task with a checklist of texts", LIST + ODD, who="lead", expect=0, by="python"),
+]
+
+
+GERMAN = {"Accept-Language": "de"}
+ROW = "oe_tasks_task"
+METHODS = {"delete": "POST", "status": "PATCH", "assign": "POST"}
+
+
+def many(kind: str, name: str, ids: Any, expect: int = 200, who: str = "manager", **how: Any) -> Case:
+    body = {"ids": ids} | {key: how.pop(key) for key in ("status", "assignee_id") if key in how}
+    path = f"{BATCH}{kind}/"
+    return Case(f"{kind} of many: {name}", path, who=who, method=METHODS[kind], expect=expect, body=body, **how)
+
+
+def shared_cases(kind: str, one: str, **values: str) -> list[Case]:
+    """Whose tasks a batch takes, the same for the three."""
+    changed = f"{'DELETE' if kind == 'delete' else 'UPDATE'} {ROW}"
+    return [
+        many(kind, "one of a foreign project among them", [one, FOREIGN], leaves={changed: 1}, **values),
+        many(kind, "of others", [one, FOREIGN], who="stranger", leaves={}, **values),
+        many(kind, "an administrator takes the own projects only", [FOREIGN], who="admin", leaves={}, **values),
+        many(kind, "unknown", [UNKNOWN], leaves={}, **values),
+        many(kind, "by a viewer", [one], 403, who="viewer", leaves={}, **values),
+        many(kind, "a private task of somebody else", [PRIVATE], by="python", **values),
+        many(kind, "no ids", [], 422, by="python", leaves={}, **values),
+        many(kind, "an id that is none", ["x"], 0, by="python", **values),
+        many(kind, "sent twice", [one], again=200, **values),
+        many(kind, "four at once, nothing to change", [UNKNOWN], together=4, leaves={}, **values),
+    ]
+
+
+CASES += [
+    many("delete", "two", [FULL, PLAIN]),
+    many("delete", "one twice over", [FULL, FULL], leaves={f"DELETE {ROW}": 1}),
+    many("delete", "by an editor", [FULL], 403, who="ann", leaves={}),
+    *shared_cases("delete", FULL),
+    many("status", "two", [FULL, PLAIN], status="completed", who="ann", leaves={f"UPDATE {ROW}": 2}),
+    many("status", "a status that is none", [FULL], 400, status="done", leaves={}),
+    many("status", "a status that is none, German", [FULL], 400, status="done", headers=GERMAN, leaves={}),
+    many("status", "a long status", [FULL], 422, status="x" * 51, by="python", leaves={}),
+    many("status", "the own private task", [PRIVATE], status="completed", who="ben", leaves={f"UPDATE {ROW}": 1}),
+    *shared_cases("status", FULL, status="open"),
+    many("assign", "two", [FULL, PLAIN], assignee_id=" Bauleitung ", who="ann", leaves={f"UPDATE {ROW}": 2}),
+    many("assign", "nobody named", [FULL], 422, assignee_id="", by="python", leaves={}),
+    many("assign", "more than the column takes", [FULL], 0, assignee_id="x" * 40, by="python"),
+    *shared_cases("assign", FULL, assignee_id="Polier"),
 ]

@@ -1,6 +1,8 @@
 //! Quality inspections: the register of a project and one inspection.
 
-use http::StatusCode;
+mod write;
+
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, party,
     projects,
@@ -14,7 +16,12 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let by_id =
         Access::NoProject { permission: None, reason: "the handler checks the project the inspection belongs to" };
+    let deleting = Access::NoProject {
+        permission: Some("inspections.delete"),
+        reason: "the handler checks the project the inspection belongs to",
+    };
     Module::new("inspections")
+        .write("delete", Method::DELETE, "/api/v1/inspections/{inspection_id}", deleting, State::On, write::delete)
         .get("list", "/api/v1/inspections/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/inspections/{inspection_id}", by_id, State::On, detail)
