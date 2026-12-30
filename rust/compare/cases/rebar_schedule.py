@@ -29,7 +29,8 @@ async def seed(world: World) -> None:
     for number in ("INS-001", "INS-002"):
         await world.add(
             "oe_cc_inspection",
-            project_id=project,
+            # Not in the project whose inspections the cases of construction control count.
+            project_id=world.projects["company"],
             inspection_number=number,
             inspection_type="rebar",
             title="Bewehrungsabnahme",
@@ -155,6 +156,12 @@ CASES = [
     *both("super-groups"),
     *both("shape-codes"),
     *both("members/options", "?project_id={shared}"),
+    Case(
+        "members/options with inspections",
+        ROOT + "members/options?project_id={company}",
+        who="lead",
+        check=lambda body: [row["inspection_number"] for row in body["inspections"]] == ["INS-002", "INS-001"],
+    ),
     refused("members/options"),
     *both("imports", "?project_id={shared}"),
     *both("bbs", "?project_id={shared}"),

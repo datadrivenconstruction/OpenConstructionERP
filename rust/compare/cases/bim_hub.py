@@ -313,10 +313,11 @@ CASES = [
             elements_costed=3,
             elements_validated=3,
             elements_with_documents=2,
-            elements_with_tasks=3,
             elements_with_activities=2,
         ),
     ),
+    # Tasks of other modules in this project name elements as well.
+    Case("coverage by tasks", COVERAGE + "?project_id={shared}", check=lambda body: body["elements_with_tasks"] >= 3),
     Case("coverage of my project", COVERAGE + "?project_id={mine}", check=covered(elements_linked_to_boq=0)),
     Case(
         "coverage of an empty project", COVERAGE + "?project_id={company}", who="lead", check=covered(elements_total=0)
