@@ -490,11 +490,15 @@ class NormsRegistryService:
             return NormImportDraft.tenant_id.is_(None)
         return NormImportDraft.tenant_id == self.tenant_id
 
-    async def list_drafts(self, status: str | None = None) -> list[NormImportDraft]:
-        stmt = select(NormImportDraft).where(self._draft_visible()).order_by(NormImportDraft.created_at.desc())
+    async def list_drafts(
+        self, status: str | None = None, *, offset: int = 0, limit: int = 200
+    ) -> tuple[list[NormImportDraft], int]:
+        stmt = select(NormImportDraft).where(self._draft_visible())
         if status:
             stmt = stmt.where(NormImportDraft.status == status)
-        return list((await self.session.execute(stmt.limit(200))).scalars())
+        total = (await self.session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+        page = stmt.order_by(NormImportDraft.created_at.desc(), NormImportDraft.id).offset(offset).limit(limit)
+        return list((await self.session.execute(page)).scalars()), total
 
     async def get_draft(self, draft_id: uuid.UUID) -> NormImportDraft:
         draft = (

@@ -311,10 +311,10 @@ async def list_drafts(
     _perm: None = _READ,
     svc: NormsRegistryService = Depends(_service),
 ) -> DraftListResponse:
-    drafts = await svc.list_drafts(status)
+    drafts, total = await svc.list_drafts(status, offset=offset, limit=limit)
     return DraftListResponse(
-        items=[DraftOut.model_validate(d) for d in drafts[offset : offset + limit]],
-        total=len(drafts),
+        items=[DraftOut.model_validate(d) for d in drafts],
+        total=total,
         offset=offset,
         limit=limit,
     )
