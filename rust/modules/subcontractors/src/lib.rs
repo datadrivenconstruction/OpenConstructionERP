@@ -47,6 +47,13 @@ pub fn module() -> Module {
             State::On,
             list_expiring_certificates,
         )
+        .get(
+            "get_firm_location",
+            "/api/v1/subcontractors/subcontractors/{sub_id}/location",
+            of_firm,
+            State::On,
+            terms::firm_location,
+        )
         .get("list_ratings", "/api/v1/subcontractors/ratings/", listed, State::On, list_ratings)
         .get(
             "list_agreements",

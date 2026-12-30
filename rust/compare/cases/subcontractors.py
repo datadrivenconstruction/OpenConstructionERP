@@ -18,6 +18,7 @@ FIRM = ROWS["oe_subcontractors_subcontractor"][0]["id"]
 FIRM_WAIVERS = f"{ROOT}subcontractors/{FIRM}/lien-waivers"
 
 TABLES = [
+    "oe_subcontractors_firm_location",
     "oe_subcontractors_favourite",
     "oe_subcontractors_levy_catalogue",
     "oe_subcontractors_subcontract_levy",
@@ -51,6 +52,15 @@ QUERY = {
 
 async def seed(world: World) -> None:
     await put(world, ROWS)
+    await world.add(
+        "oe_subcontractors_firm_location",
+        subcontractor_id=FIRM,
+        lat=Decimal("48.1374300"),
+        lon=Decimal("0"),
+        source="geocoder",
+        precision="street",
+        located_at=datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC),
+    )
     now = datetime.now(UTC)
     today = now.date()
     at = now.replace(microsecond=0) - timedelta(days=30)
@@ -825,3 +835,13 @@ WRITES = [
     delete("remove a favourite without the right", FAVOURED, 403, who="viewer", leaves={}),
 ]
 CASES += WRITES
+LOCATION = ROOT + "subcontractors/{}/location"
+UNPLACED = ROWS["oe_subcontractors_subcontractor"][1]["id"]
+CASES += [
+    Case("location of a firm", LOCATION.format(FIRM), check=lambda body: body["has_coordinates"]),
+    Case("location, German", LOCATION.format(FIRM), headers={"Accept-Language": "de"}),
+    Case("location, not located", LOCATION.format(UNPLACED), check=lambda body: body["reason"] == "not_located"),
+    Case("location of no firm", LOCATION.format("{none}"), expect=404, by="python"),
+    Case("location, a role without the permission", LOCATION.format(FIRM), who="nobody", expect=403),
+    Case("location, no sign-in", LOCATION.format(FIRM), who=None, expect=401),
+]

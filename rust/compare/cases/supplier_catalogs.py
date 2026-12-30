@@ -310,3 +310,79 @@ LARGE = [
     WAREHOUSES + "/{warehouse_none}/balances",
 ]
 CASES += shipped.cases("/api/v1/supplier-catalogs/price-list-import-presets")
+
+VALIDATION = ROOT + "price-lists/{%s}/validation"
+_broken_seed = seed
+
+
+async def seed_rules(world: World) -> None:
+    """The rows above, and one list that breaks every rule it can."""
+    await _broken_seed(world)
+    vendor = await world.add(
+        P + "vendor", code="T-rules", name="Rules", status="active", currency="EUR", payment_terms_days=30
+    )
+    found = await world.add(P + "price_list", vendor_id=vendor, name="Broken", currency="EUR", status="active")
+    world.objects["list_broken"] = found
+    links = (
+        "https://example.com/a",
+        "http://example.com/" + "x" * 90,
+        "javascript:alert(1)",
+        "https:///no-host",
+        "https://exa mple.com",
+    )
+    for i, link in enumerate(links):
+        item = await world.add(
+            P + "catalog_item",
+            sku=f"ZZ-RULE-{i}",
+            name=f"Rule {i}",
+            unit_of_measure="pcs",
+            reorder_point=Decimal("0"),
+            active=True,
+            product_url=link,
+        )
+        await world.add(
+            P + "catalog_entry",
+            price_list_id=found,
+            catalog_item_id=item,
+            unit_price=Decimal("10.0000"),
+            min_order_qty=Decimal("1"),
+            lead_time_days=7,
+            vendor_sku=(" same ", "SAME", "straße", "STRASSE", None)[i],
+        )
+        if i == 0:
+            await world.add(
+                P + "discount_agreement",
+                vendor_id=vendor,
+                name="Above",
+                catalog_item_id=item,
+                fixed_net_price=Decimal("12"),
+                active=True,
+            )
+    await world.add(
+        P + "discount_agreement", vendor_id=vendor, name="Too much", discount_pct=Decimal("120"), active=False
+    )
+
+
+seed = seed_rules
+
+
+def failed_rules(*names: str):  # noqa: ANN201
+    short = lambda body: {f["rule_id"].split(".")[1] for f in body["results"] if not f["passed"]}  # noqa: E731
+    return lambda body: short(body) == set(names) and body["passed"] == (not names)
+
+
+CASES += [
+    Case(
+        "validation, every rule it can break",
+        VALIDATION % "list_broken",
+        check=failed_rules(
+            "net_not_above_gross", "discount_in_range", "no_duplicate_sku_in_price_list", "product_url_safe"
+        ),
+    ),
+    Case("validation, German", VALIDATION % "list_broken", headers={"Accept-Language": "de"}),
+    Case("validation of a clean list", VALIDATION % "list_fixed"),
+    Case("validation of an empty list", VALIDATION % "list_empty", check=failed_rules()),
+    Case("validation of an old list", VALIDATION % "list_old", check=lambda body: body["expired"]),
+    Case("validation of no list", VALIDATION % "nothing", expect=404, by="python"),
+    Case("validation, a role without the permission", VALIDATION % "list_fixed", who="nobody", expect=403),
+]

@@ -8,9 +8,11 @@ use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
+    text::day,
 };
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
+use time::{Date, OffsetDateTime};
 
 mod write;
 
@@ -41,6 +43,14 @@ pub fn module() -> Module {
         .get("list_eot_claims", "/api/v1/variations/eot-claims/", of_project, State::On, eot_claims)
         .get("list_final_accounts", "/api/v1/variations/final-accounts/", of_project, State::On, final_accounts)
         .get("get_final_account", "/api/v1/variations/final-accounts/{fa_id}", by_id, State::On, final_account)
+        .get("nec4_timer_status", "/api/v1/variations/requests/{vr_id}/nec4-timer", by_id, State::On, nec4_timer)
+        .get(
+            "get_contract_impact",
+            "/api/v1/variations/variation-orders/{vo_id}/contract-impact",
+            by_id,
+            State::On,
+            contract_impact,
+        )
         .get(
             "list_contract_standards",
             "/api/v1/variations/contract-standards",
@@ -652,6 +662,96 @@ async fn final_accounts(ctx: Ctx, _: Principal) -> Outcome {
 
 async fn final_account(ctx: Ctx, user: Principal) -> Outcome {
     one::<FinalAccount>(&ctx, &user, "fa_id", ACCOUNT, |row| &row.project_id).await
+}
+
+#[derive(FromRow)]
+struct Timer {
+    id: Id,
+    project_id: Id,
+    contract_standard: String,
+    contract_clause_ref: String,
+    quotation_due_at: Option<String>,
+    assessment_due_at: Option<String>,
+    submitted_at: Option<String>,
+    decision_at: Option<String>,
+}
+
+const TIMER: &str = "SELECT id, project_id, contract_standard, contract_clause_ref, quotation_due_at, \
+    assessment_due_at, submitted_at, decision_at FROM oe_variations_request WHERE id = $1";
+
+#[derive(Serialize)]
+struct TimerStatus {
+    request_id: Id,
+    contract_standard: String,
+    contract_clause_ref: String,
+    quotation_due_at: Option<String>,
+    assessment_due_at: Option<String>,
+    quotation_overdue: bool,
+    assessment_overdue: bool,
+}
+
+/// The day a stored text starts with; what is clearly no date is none, as in Python.
+fn timer_day(value: Option<&str>) -> Result<Option<Date>, Stop> {
+    let Some(value) = value else { return Ok(None) };
+    let head: String = value.chars().take(10).collect();
+    match day(&head) {
+        Some(day) => Ok(Some(day)),
+        None if head.chars().take(4).all(|c| c.is_ascii_digit()) => Err(Stop::Forward("a date in another spelling")),
+        None => Ok(None),
+    }
+}
+
+/// Today is the UTC date.
+async fn nec4_timer(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Option<Timer> =
+        sqlx::query_as(TIMER).bind(ctx.id("vr_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("Python translates this refusal"))?;
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    let today = OffsetDateTime::now_utc().date();
+    let late = |due: &Option<String>, done: &Option<String>| -> Result<bool, Stop> {
+        let done = timer_day(done.as_deref())?;
+        Ok(timer_day(due.as_deref())?.is_some_and(|due| today > due) && done.is_none())
+    };
+    Reply::json(&TimerStatus {
+        quotation_overdue: late(&row.quotation_due_at, &row.submitted_at)?,
+        assessment_overdue: late(&row.assessment_due_at, &row.decision_at)?,
+        request_id: row.id,
+        contract_standard: row.contract_standard,
+        contract_clause_ref: row.contract_clause_ref,
+        quotation_due_at: row.quotation_due_at,
+        assessment_due_at: row.assessment_due_at,
+    })
+}
+
+#[derive(Serialize, FromRow)]
+struct Impact {
+    variation_order_id: Id,
+    #[serde(skip)]
+    project_id: Id,
+    affected_contract_id: Option<Id>,
+    original_contract_value: String,
+    this_variation: String,
+    current_contract_value: String,
+    applied: bool,
+}
+
+/// A zero is written "0" whatever the scale of its column: Python takes its own zero for it.
+const IMPACT: &str = "SELECT o.id AS variation_order_id, o.project_id, o.affected_contract_id, \
+    CASE WHEN COALESCE(c.original_contract_value, 0) = 0 THEN '0' ELSE c.original_contract_value::text END \
+        AS original_contract_value, \
+    CASE WHEN COALESCE(o.final_cost_impact, 0) = 0 THEN '0' ELSE o.final_cost_impact::text END AS this_variation, \
+    CASE WHEN COALESCE(c.total_value, 0) <> 0 THEN c.total_value::text \
+         WHEN COALESCE(c.original_contract_value, 0) <> 0 THEN c.original_contract_value::text ELSE '0' END \
+        AS current_contract_value, \
+    o.status = 'completed' AS applied \
+    FROM oe_variations_order o LEFT JOIN oe_contracts_contract c ON c.id = o.affected_contract_id WHERE o.id = $1";
+
+async fn contract_impact(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Option<Impact> =
+        sqlx::query_as(IMPACT).bind(ctx.id("vo_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("Python translates this refusal"))?;
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    Reply::json(&row)
 }
 
 /// The sorted keys of the clause table in the Python service.

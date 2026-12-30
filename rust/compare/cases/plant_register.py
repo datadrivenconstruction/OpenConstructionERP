@@ -16,6 +16,7 @@ QUOTE, SLOT, LIMIT, SPARE, SERVICE, ITEM = TABLES = [
     "oe_plant_item",
 ]
 TABLES.append("oe_plant_settings")
+TABLES.append("oe_plant_decision_paper")
 ROOT = "/api/v1/plant-register/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 #: The items the cases of who may open a project name have the ids of those of site_prep and temporary_works.
@@ -87,6 +88,25 @@ async def seed(world: World) -> None:
         await add(SLOT, at, item_id, project)
         await add(SPARE, at, item_id, project, category=f"filter {at}")
         await add(SERVICE, at, item_id, project, kind=f"bms {at}", access_roles="[]")
+    options = (
+        '[{"code": "a", "title": "Ä", "scores": {"price": "5", "time": 2}}, '
+        '{"code": "b", "scores": {"price": "1"}}, {"title": "no code"}]'
+    )
+    criteria = '[{"code": "price", "weight": "2"}, {"code": "time"}, {"title": "unnamed"}]'
+    for at, item_id, project in ((1, FULL, "shared"), (2, FULL, "shared"), (3, FOREIGN, "foreign")):
+        await add(
+            "oe_plant_decision_paper",
+            at,
+            item_id,
+            project,
+            question=f"Which? {at}",
+            options=options if at != 2 else "[]",
+            criteria=criteria if at != 2 else "[]",
+            recommendation="a",
+            rationale="",
+            status="draft",
+            snapshot='{"scores": {"a": "4.0000"}}' if at == 2 else None,
+        )
     for step in ("supply", "Install", "äbnahme"):
         await add(LIMIT, 1, step=step)
     await add(LIMIT, 1, FOREIGN, "foreign", step="supply")
@@ -168,3 +188,11 @@ CASES = [
 ]
 PINNED = ROOT + "{}/catalogue"
 CASES += catalogues.pinned("oe_plant_settings", PINNED, 200)
+CASES += item_cases("decision-paper", 2)
+CASES.append(
+    Case(
+        "decision-paper, weighted scores",
+        of(FULL, "decision-paper"),
+        check=lambda body: body["items"][0]["scores"] == {"a": "4.0000", "b": "0.6667", "None": "0.0000"},
+    )
+)

@@ -17,6 +17,7 @@ use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, OffsetDateTime};
 
+mod checks;
 mod generated;
 mod records;
 
@@ -64,6 +65,13 @@ pub fn module() -> Module {
             record,
             State::On,
             list_price_list_entries,
+        )
+        .get(
+            "validate_price_list",
+            "/api/v1/supplier-catalogs/price-lists/{price_list_id}/validation",
+            record,
+            State::On,
+            checks::validate_price_list,
         )
         .get(
             "list_warehouses",

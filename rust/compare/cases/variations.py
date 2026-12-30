@@ -29,6 +29,7 @@ FULL, NULLS, FOREIGN, ORIGIN = (ID.format(i) for i in range(4))
 ENCODED = f"{NOTICES}by-source/Baustelle%3A%20S%C3%BCd%20100%25/{ORIGIN}?project_id={{mine}}"
 UNKNOWN = ID.format(9)
 COST, SCHEDULE, LINE = "oe_variations_cost_impact", "oe_variations_schedule_impact", "oe_variations_daywork_line"
+CONTRACT = ID.format(8)
 SHARED = "?project_id={shared}"
 
 #: What a row cannot do without.
@@ -241,6 +242,23 @@ async def seed_writes(world: World) -> None:
 async def seed(world: World) -> None:
     await seed_writes(world)
 
+    # A contract of another module's table, in a project whose contracts no other check counts.
+    await world.add(
+        "oe_contracts_contract",
+        id=CONTRACT,
+        project_id=world.projects["own"],
+        code="VAR-IMPACT",
+        title="Impact",
+        contract_type="lump_sum",
+        counterparty_type="client",
+        total_value=Decimal("5000.5"),
+        original_contract_value=Decimal("0"),
+        currency="EUR",
+        retention_percent=Decimal("0"),
+        retention_release_event="completion",
+        status="draft",
+    )
+
     async def add(table: str, at: int, project: str = "shared", **values: Any) -> None:
         row = {
             **PLAIN[table],
@@ -319,7 +337,15 @@ async def seed(world: World) -> None:
         source_page=0,
         metadata=json.dumps({"n": [1.5, None]}),
     )
-    await add(REQUEST, 2, id=NULLS, code="VR-0002", description="nulls")
+    await add(
+        REQUEST,
+        2,
+        id=NULLS,
+        code="VR-0002",
+        description="nulls",
+        quotation_due_at="2000-01-01",
+        assessment_due_at="2999-01-01T12:00:00",
+    )
     await add(REQUEST, 3, "foreign", id=FOREIGN, code="VR-0001")
     await add(
         ORDER,
@@ -335,7 +361,7 @@ async def seed(world: World) -> None:
         signed_by=world.people["ben"],
         status="in_progress",
         reference_change_order_id=UNKNOWN,
-        affected_contract_id=UNKNOWN,
+        affected_contract_id=CONTRACT,
         contract_standard="NEC4_ECC",
         contract_clause_ref="60.1",
         implementation_started_at="2026-05-06",
@@ -833,4 +859,27 @@ CASES += [
     *created_lines(),
     *changed_lines(),
     *kept(),
+]
+
+TIMER = ROOT + "requests/{}/nec4-timer"
+IMPACT = ORDERS + "{}/contract-impact"
+
+
+def overdue(quotation: bool, assessment: bool):  # noqa: ANN201
+    return lambda body: (body["quotation_overdue"], body["assessment_overdue"]) == (quotation, assessment)
+
+
+CASES += [
+    Case("timer, answered in time", TIMER.format(FULL), check=overdue(False, False)),
+    Case("timer, a quotation that is late", TIMER.format(NULLS), who="admin", check=overdue(True, False)),
+    Case("timer of a foreign project", TIMER.format(FOREIGN), who="stranger", expect=404),
+    Case("timer, unknown", TIMER.format(UNKNOWN), expect=404, by="python"),
+    Case("timer, a role without the permission", TIMER.format(FULL), who="nobody", expect=403),
+    Case("timer, no sign-in", TIMER.format(FULL), who=None, expect=401),
+    # The original value is zero and written "0"; the current one comes from the contract.
+    Case("impact", IMPACT.format(FULL), check=lambda body: body["original_contract_value"] == "0"),
+    Case("impact without a contract", IMPACT.format(NULLS), who="admin", check=lambda body: not body["applied"]),
+    Case("impact of a foreign project", IMPACT.format(FOREIGN), who="stranger", expect=404),
+    Case("impact, unknown", IMPACT.format(UNKNOWN), expect=404, by="python"),
+    Case("impact, a role without the permission", IMPACT.format(FULL), who="nobody", expect=403),
 ]

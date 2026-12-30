@@ -5,9 +5,11 @@ use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     catalogues::{self, Named, Pin},
     moment,
-    stored::{Id, Stored, failed},
+    num::Num,
+    stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
+use serde_json::{Map, Value};
 use sqlx::{FromRow, postgres::PgRow};
 
 const KIND: &str = "plant_register";
@@ -66,6 +68,13 @@ pub fn module() -> Module {
             of_project,
             State::On,
             spares,
+        )
+        .get(
+            "list_papers",
+            "/api/v1/plant-register/projects/{project_id}/items/{item_id}/decision-paper",
+            of_project,
+            State::On,
+            papers,
         )
         .get(
             "list_it_services",
@@ -235,6 +244,101 @@ const SPARES: &str = of_item!(
 
 async fn spares(ctx: Ctx, _: Principal) -> Outcome {
     all(of_item::<Spare>(&ctx, SPARES).await?)
+}
+
+#[derive(Serialize, FromRow)]
+struct Paper {
+    id: Id,
+    plant_item_id: Id,
+    question: String,
+    options: Stored<Vec<Record>>,
+    criteria: Stored<Vec<Record>>,
+    #[sqlx(skip)]
+    scores: Map<String, Value>,
+    recommendation: String,
+    rationale: String,
+    approval_instance_id: Option<Id>,
+    status: String,
+    snapshot: Option<Stored<Option<Record>>>,
+    supersedes_id: Option<Id>,
+    submitted_by: Option<Id>,
+    decided_at: Option<String>,
+    created_at: String,
+}
+
+const PAPERS: &str = of_item!(
+    concat!(
+        "s.id, s.plant_item_id, s.question, s.options::text AS options, s.criteria::text AS criteria, ",
+        "s.recommendation, s.rationale, s.approval_instance_id, s.status, s.snapshot::text AS snapshot, ",
+        "s.supersedes_id, s.submitted_by, ",
+        moment!("s.decided_at"),
+        " AS decided_at, ",
+        moment!("s.created_at"),
+        " AS created_at"
+    ),
+    "oe_plant_decision_paper",
+    "s.created_at"
+);
+
+const ODD_SCORES: Stop = Stop::Forward("weights or scores Python reads its own way");
+
+fn number(value: Option<&Value>, missing: Num) -> Result<Num, Stop> {
+    match value {
+        None => Ok(missing),
+        Some(Value::String(text)) => Num::read(text)?.ok_or(ODD_SCORES),
+        Some(Value::Number(number)) if number.is_i64() => Num::read(&number.to_string())?.ok_or(ODD_SCORES),
+        Some(_) => Err(ODD_SCORES),
+    }
+}
+
+fn code(value: Option<&Value>) -> Result<Option<&str>, Stop> {
+    match value {
+        None => Ok(None),
+        Some(Value::String(text)) => Ok(Some(text)),
+        Some(_) => Err(ODD_SCORES),
+    }
+}
+
+/// The weighted mean score per option code, to four places (`calc.weighted_scores`).
+fn weighted(options: &[Record], criteria: &[Record]) -> Result<Map<String, Value>, Stop> {
+    let mut weights: Vec<(&str, Num)> = Vec::new();
+    for criterion in criteria {
+        let Some(name) = code(criterion.get("code"))?.filter(|name| !name.is_empty()) else { continue };
+        let weight = number(criterion.get("weight"), Num::ONE)?;
+        match weights.iter_mut().find(|(known, _)| *known == name) {
+            Some(known) => known.1 = weight,
+            None => weights.push((name, weight)),
+        }
+    }
+    let mut total = Num::ZERO;
+    for (_, weight) in &weights {
+        total = total.plus(*weight)?;
+    }
+    let mut out = Map::new();
+    for option in options {
+        let scores = match option.get("scores") {
+            None | Some(Value::Null) => None,
+            Some(Value::Object(scores)) => Some(scores),
+            Some(_) => return Err(ODD_SCORES),
+        };
+        let mut sum = Num::ZERO;
+        for (name, weight) in &weights {
+            let score = number(scores.and_then(|scores| scores.get(*name)), Num::ZERO)?;
+            sum = sum.plus(weight.times(score)?)?;
+        }
+        let mean = if total.is_zero() { Num::ZERO } else { sum.over(total)?.round_even(4)? };
+        let name = code(option.get("code"))?.unwrap_or("None");
+        out.insert(name.to_owned(), Value::String(mean.to_string()));
+    }
+    Ok(out)
+}
+
+async fn papers(ctx: Ctx, _: Principal) -> Outcome {
+    let mut rows = of_item::<Paper>(&ctx, PAPERS).await?;
+    for row in &mut rows {
+        row.scores = weighted(&row.options.0, &row.criteria.0)?;
+    }
+    all(rows)
 }
 
 #[derive(Serialize, FromRow)]

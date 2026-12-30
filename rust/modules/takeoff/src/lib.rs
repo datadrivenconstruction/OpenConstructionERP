@@ -1,7 +1,8 @@
 //! The saved CAD extraction sessions, what can be asked about their elements, the bill lines a
-//! drawing can be scoped to and the plain changes. Uploading, converting, measuring and everything
+//! drawing can be scoped to, the past table imports and the plain changes. Uploading, converting, measuring and everything
 //! that calls a model stay with Python.
 
+mod batches;
 mod cad;
 mod write;
 
@@ -21,11 +22,13 @@ const READ: &str = "takeoff.read";
 pub fn module() -> Module {
     // Both take the project from the query, so the handler checks it itself.
     let read = Access::NoProject { permission: Some(READ), reason: "the handler checks a named project" };
+    let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let module = Module::new("takeoff")
         .get("cad_data_list_sessions", "/api/v1/takeoff/cad-data/sessions/", read, State::On, sessions)
         .reading(|ctx| Listing::read(ctx).map(drop))
         .get("scope_boq_lines", "/api/v1/takeoff/scope/boq-lines/", read, State::On, boq_lines)
-        .reading(|ctx| Search::read(ctx).map(drop));
+        .reading(|ctx| Search::read(ctx).map(drop))
+        .get("import_batches", "/api/v1/takeoff/import/batches/", of_project, State::On, batches::import_batches);
     write::routes(cad::routes(module))
 }
 

@@ -1,7 +1,8 @@
 //! What a subcontract deducts, what it has billed per work package, and the favourite firms.
 
 use oe_core::{
-    Ctx, Money, Outcome, Principal, Reply, Stop, ask,
+    Ctx, Money, Outcome, Principal, Reply, Stop, ask, moment,
+    num::Num,
     stored::{Id, failed},
 };
 use serde::Serialize;
@@ -220,5 +221,58 @@ pub async fn get_sov_summary(ctx: Ctx, user: Principal) -> Outcome {
         currency: agreement.currency,
         rows,
         totals,
+    })
+}
+
+#[derive(FromRow)]
+struct Located {
+    subcontractor_id: Id,
+    lat: Option<String>,
+    lon: Option<String>,
+    source: Option<String>,
+    precision: Option<String>,
+    located_at: Option<String>,
+}
+
+const LOCATION: &str = concat!(
+    "SELECT s.id AS subcontractor_id, l.lat::text AS lat, l.lon::text AS lon, l.source, l.precision, ",
+    moment!("l.located_at"),
+    " AS located_at FROM oe_subcontractors_subcontractor s \
+       LEFT JOIN oe_subcontractors_firm_location l ON l.subcontractor_id = s.id WHERE s.id = $1"
+);
+
+#[derive(Serialize)]
+struct FirmLocation {
+    subcontractor_id: Id,
+    has_coordinates: bool,
+    lat: Option<Num>,
+    lon: Option<Num>,
+    source: Option<String>,
+    precision: Option<String>,
+    located_at: Option<String>,
+    reason: Option<&'static str>,
+}
+
+/// A coordinate as `str()` of its `Decimal` writes it, a zero included.
+fn coordinate(text: Option<String>) -> Result<Option<Num>, Stop> {
+    let Some(text) = text else { return Ok(None) };
+    Num::read(&text)?.map(Some).ok_or(Stop::Forward("a coordinate Python reads its own way"))
+}
+
+/// Where the firm is, or that it was not located.
+pub(crate) async fn firm_location(ctx: Ctx, _: Principal) -> Outcome {
+    let row: Option<Located> =
+        sqlx::query_as(LOCATION).bind(ctx.id("sub_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("no such firm, which Python says"))?;
+    let found = row.lat.is_some();
+    Reply::json(&FirmLocation {
+        subcontractor_id: row.subcontractor_id,
+        has_coordinates: found,
+        lat: coordinate(row.lat)?,
+        lon: coordinate(row.lon)?,
+        source: row.source,
+        precision: row.precision,
+        located_at: row.located_at,
+        reason: (!found).then_some("not_located"),
     })
 }

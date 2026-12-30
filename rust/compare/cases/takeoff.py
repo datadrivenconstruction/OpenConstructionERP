@@ -1,7 +1,10 @@
-"""CAD sessions of two people, the bill lines of a shared and a foreign project, AI runs, scope items."""
+"""CAD sessions of two people, the bill lines of a shared and a foreign project, AI runs, scope items,
+the past table imports."""
 
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
 
 from kit import ADMINS, UNKNOWN, Case, Reader, World
 
@@ -11,6 +14,8 @@ TABLES = [CAD, POSITION, BOQ]
 API = "/api/v1/takeoff"
 SESSIONS = f"{API}/cad-data/sessions/"
 LINES = f"{API}/scope/boq-lines/?project_id="
+IMPORTS = f"{API}/import/batches/"
+BATCHES = IMPORTS + "?project_id={shared}"
 APART = "7c2e0000-0000-4000-8a77-000000000002"
 #: The bills outside the project apart, taken away by their ids.
 BILLS = {name: f"7c2e0000-0000-4000-8a77-0000000000{at}" for at, name in (("e1", "mine"), ("e2", "foreign"))}
@@ -157,6 +162,35 @@ async def changing(world: World) -> None:
         )
 
 
+async def imports(world: World) -> None:
+    """Three imports, a row drawn by hand and one without a stamp."""
+
+    async def add(batch: Any, group: str, project: str = "shared", source: str = "table_import", **more: Any) -> None:
+        stamp = {"batch_id": batch, "file_name": f"{batch}.csv", "file_sha256": "ab" * 32}
+        stamp["imported_at"] = {"one": "2026-01-02T03:04:05+00:00", "two": "2026-02-02T03:04:05+00:00"}.get(batch)
+        await world.add(
+            MEASURE,
+            project_id=ids(world, project),
+            page=1,
+            type="area",
+            group_name=group,
+            measurement_value=Decimal("1.5"),
+            measurement_unit="m2",
+            source=source,
+            metadata=json.dumps({"import": stamp} if batch else {}),
+            created_by=world.people["ann"],
+            **more,
+        )
+
+    for group in ("Walls", "Äußen", "walls", "Walls"):
+        await add("one", group)
+    await add("one", "Walls", linked_boq_position_id="7c2e0000-0000-4000-8007-000000000001")
+    await add("two", "Floors")
+    await add(None, "No stamp")
+    await add("one", "Drawn", source="manual")
+    await add("far", "Theirs", "foreign")
+
+
 async def seed(world: World) -> None:
     """Nothing: the rows are only there while these cases run."""
 
@@ -166,6 +200,7 @@ async def arrive(world: World) -> None:
     await sessions(world)
     await lines(world)
     await changing(world)
+    await imports(world)
 
 
 async def leave(world: World) -> None:
@@ -173,6 +208,7 @@ async def leave(world: World) -> None:
     await world.db.execute(f"DELETE FROM {PROFILE} WHERE key = 'compare_profile'")
     await world.db.execute(f"DELETE FROM {RUN} WHERE id = $1", world.objects["far_run"])
     await world.db.execute(f"DELETE FROM {BASIS} WHERE title = 'LV basis'")
+    await world.db.execute(f"DELETE FROM {MEASURE} WHERE group_name = 'Theirs'")
     await world.clear_apart(APART, BOQ, MEASURE, RUN, SCOPE)
     for bill in BILLS.values():
         await world.db.execute(f"DELETE FROM {BOQ} WHERE id = $1", bill)
@@ -186,7 +222,14 @@ def found(count: int, truncated: bool = False):  # noqa: ANN201
     return lambda body: len(body["items"]) == count and body["truncated"] is truncated
 
 
-EMPTY = [Case("no sessions", SESSIONS, check=lambda body: body == [])]
+def batches(*names: str):  # noqa: ANN201
+    return lambda body: [b["batch_id"] for b in body["items"]] == list(names) and body["total"] == len(names)
+
+
+EMPTY = [
+    Case("no sessions", SESSIONS, check=lambda body: body == []),
+    Case("no batches yet", BATCHES, check=lambda body: body == {"items": [], "total": 0}),
+]
 
 CASES = [
     Case("sessions", SESSIONS, check=names("in-anns-project", "live", "kept")),
@@ -351,3 +394,15 @@ WRITES = [
     post("accept, a viewer", ACCEPT, {}, 403, who="viewer", leaves={}),
 ]
 CASES += WRITES
+CASES += [
+    Case("batches, newest first", BATCHES, check=batches("two", "one")),
+    Case("batches, a group once", BATCHES, check=lambda b: b["items"][1]["groups"] == ["Walls", "walls", "Äußen"]),
+    Case("batches, German", BATCHES, headers={"Accept-Language": "de"}),
+    Case("batches, a project without any", IMPORTS + "?project_id={mine}", check=batches()),
+    Case("batches of a foreign project", IMPORTS + "?project_id={foreign}", who="stranger", expect=404),
+    Case("batches of a foreign project, administrator", IMPORTS + "?project_id={foreign}", who="admin"),
+    Case("batches, no project", IMPORTS, expect=422, by="python"),
+    Case("batches, not a project", IMPORTS + "?project_id=seven", expect=400, by="python"),
+    Case("batches, a role without the permission", BATCHES, who="nobody", expect=403),
+    Case("batches, no sign-in", BATCHES, who=None, expect=401),
+]
