@@ -26,8 +26,9 @@ pub fn module() -> Module {
         .reading(|ctx| register::Filter::read(ctx).map(drop))
         .get("containers_bare", "/api/v1/cde/containers", of_project, State::On, register::containers)
         .reading(|ctx| register::Filter::read(ctx).map(drop))
-        .get("stats", "/api/v1/cde/stats/", of_project, State::On, register::stats)
-        .get("stats_bare", "/api/v1/cde/stats", of_project, State::On, register::stats)
+        // Off: Python groups without an order, and two disciplines can share the key "other".
+        .get("stats", "/api/v1/cde/stats/", of_project, State::Off, register::stats)
+        .get("stats_bare", "/api/v1/cde/stats", of_project, State::Off, register::stats)
         .get("readiness", "/api/v1/cde/readiness/", of_project, State::On, register::readiness)
         .get("readiness_bare", "/api/v1/cde/readiness", of_project, State::On, register::readiness)
         .get("container", "/api/v1/cde/containers/{container_id}", by_id, State::On, register::container)
