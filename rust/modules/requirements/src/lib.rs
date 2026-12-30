@@ -1,7 +1,7 @@
 //! Requirement registers: the sets, their requirements, gate results, priced positions and the
 //! deliverables owed for them.
 //!
-//! The vocabulary, the exports and the similarity search stay in Python.
+//! One whole set, the vocabulary, the exports and the similarity search stay in Python.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -28,7 +28,6 @@ pub fn module() -> Module {
         .get("stats", "/api/v1/requirements/stats/", of_project, State::On, stats)
         .get("by_element", "/api/v1/requirements/by-bim-element/", of_project, State::On, by_element)
         .reading(|ctx| ask::required(ctx.query("bim_element_id")).map(drop))
-        .get("set", "/api/v1/requirements/{set_id}", by_id, State::On, one_set)
         .get("gates", "/api/v1/requirements/{set_id}/gates/", by_id, State::On, gates)
         .get("links", "/api/v1/requirements/{set_id}/requirements/{req_id}/positions/", by_id, State::On, links)
         .get("of_position", "/api/v1/requirements/positions/{position_id}/requirements/", by_id, State::On, of_position)
@@ -52,13 +51,12 @@ pub fn module() -> Module {
 }
 
 macro_rules! sets_of {
-    ($inside:literal, $rest:literal) => {
+    ($rest:literal) => {
         concat!(
             "SELECT json_build_object('id', t.id, 'project_id', t.project_id, 'name', t.name, ",
             "'description', t.description, 'source_type', t.source_type, ",
             "'source_filename', t.source_filename, 'status', t.status, 'vocabulary', t.vocabulary, ",
             "'gate_status', t.gate_status, 'metadata', t.metadata, ",
-            $inside,
             "'created_at', ",
             moment!("t.created_at"),
             ", 'updated_at', ",
@@ -188,7 +186,6 @@ async fn sets(ctx: Ctx, _: Principal) -> Outcome {
         return Err(Stop::Forward("a filter that the database refuses"));
     }
     let rows: Vec<String> = sqlx::query_scalar(sets_of!(
-        "",
         "WHERE t.project_id = $1 AND ($2::text IS NULL OR t.status = $2) ORDER BY t.created_at DESC \
          LIMIT $3 OFFSET $4"
     ))
@@ -269,33 +266,22 @@ async fn gates_of_set(ctx: &Ctx, set_id: &str) -> Result<Vec<Gate>, Stop> {
 }
 
 /// The set of the path, once the caller may see its project.
-async fn visible_set(ctx: &Ctx, user: &Principal) -> Result<(String, Record), Stop> {
+async fn visible_set<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
     let id = ctx.id("set_id")?;
-    let found: Option<(String, String)> =
-        sqlx::query_as("SELECT project_id, id FROM oe_requirements_set WHERE id = $1")
-            .bind(id)
-            .fetch_optional(&ctx.pool)
-            .await?;
-    let Some((project, id)) = found else {
+    let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_requirements_set WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&ctx.pool)
+        .await?;
+    let Some(project) = project else {
         return Err(Refusal::new(StatusCode::NOT_FOUND, "Requirement set not found").into());
     };
     projects::check(&ctx.pool, &project, user, Rule::Shared).await?;
-    let row = texts(ctx, sets_of!("'requirements', NULL, 'gate_results', NULL, ", "WHERE t.id = $1"), &id).await?;
-    let row = row.first().ok_or(Stop::Forward("a set that is gone"))?;
-    Ok((id, set(row)?))
-}
-
-async fn one_set(ctx: Ctx, user: Principal) -> Outcome {
-    let (id, mut row) = visible_set(&ctx, &user).await?;
-    let items = texts(&ctx, items_of!("WHERE t.requirement_set_id = $1 ORDER BY t.created_at"), &id).await?;
-    row.insert("requirements".to_owned(), json!(requirements(&items)?));
-    row.insert("gate_results".to_owned(), json!(gates_of_set(&ctx, &id).await?));
-    Reply::json(&row)
+    Ok(id)
 }
 
 async fn gates(ctx: Ctx, user: Principal) -> Outcome {
-    let (id, _) = visible_set(&ctx, &user).await?;
-    Reply::json(&gates_of_set(&ctx, &id).await?)
+    let id = visible_set(&ctx, &user).await?;
+    Reply::json(&gates_of_set(&ctx, id).await?)
 }
 
 /// The requirement of the path under `name`, once the caller may see its project.
