@@ -11,16 +11,16 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+mod write_more;
+
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("survey.read"), rule: Rule::Shared };
     let one = Access::NoProject { permission: Some("survey.read"), reason: "the project is that of the row" };
     let writing = Access::Project { permission: Some("survey.write"), rule: Rule::Shared };
-    let by_record = Access::NoProject {
-        permission: Some("survey.write"),
-        reason: "the handler checks the project of the request",
-    };
-    Module::new("setting_out")
+    let by_record =
+        Access::NoProject { permission: Some("survey.write"), reason: "the handler checks the project of the request" };
+    write_more::routes(Module::new("setting_out"))
         .write_body(
             "create_profile",
             Method::POST,
@@ -119,6 +119,7 @@ macro_rules! requests {
         )
     };
 }
+pub(crate) use requests;
 
 #[derive(Serialize)]
 struct Listing<T> {

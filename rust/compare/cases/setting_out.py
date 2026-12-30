@@ -200,3 +200,100 @@ CASES += [
     refused("DELETE", "delete a request as viewer", ONE, None, 403, who="viewer"),
     refused("DELETE", "delete no request", ROOT + "requests/" + NOBODY, None, 404),
 ]
+
+# A new request, an edit of one and a stake added to it.
+MADE, POINTS = "oe_setting_out_request", "oe_setting_out_point"
+LOGS = ("oe_core_audit_log", "oe_activity_log")
+EMPTIED, BARE = ROOT + "requests/{stakeout_bare}", ROOT + "requests/{stakeout_small}"
+STAKES, BARE_STAKES = EMPTIED + "/stakes", BARE + "/stakes"
+FULL_REQUEST = {
+    "name": "  Achse Ü ",
+    "item_type": "wall",
+    "tol_h_mm": 5,
+    "tol_v_mm": 2.25,
+    "element_ref_type": "bim",
+    "element_ref_id": "e-1",
+    "element_ref_label": "Wand",
+    "instrument": "TS16",
+    "control_ref": "PP1",
+    "note": "n",
+}
+FULL_STAKE = {
+    "point_id": " A1 ",
+    "e": 500000.12345,
+    "n": -0.00005,
+    "z": 12.5,
+    "chainage": 7,
+    "offset_m": -0.25,
+    "code": "c",
+}
+
+
+def logged_once(table: str, verb: str, times: int = 1) -> dict[str, int]:
+    rows = {f"INSERT {log}": times for log in LOGS}
+    return rows | {f"{verb} {table}": times} if table else rows
+
+
+def sent(method: str, name: str, path: str, body: object, expect: int, **how) -> Case:
+    return Case(name, path, method=method, body=body, expect=expect, **({"who": "ann", "leaves": {}} | how))
+
+
+def left(method: str, name: str, path: str, body: object, expect: int, **how) -> Case:
+    return sent(method, name, path, body, expect, **({"by": "python"} | how))
+
+
+def created(name: str, body: object, **how) -> Case:
+    return sent("POST", name, REQUESTS, body, 201, **({"leaves": logged_once(MADE, "INSERT")} | how))
+
+
+def edited(name: str, body: object, changed: bool = True, **how) -> Case:
+    rows = logged_once(MADE if changed else "", "UPDATE")
+    return sent("PATCH", name, ONE, body, 200, **({"leaves": rows} | how))
+
+
+def staked(name: str, body: object, **how) -> Case:
+    return sent("POST", name, STAKES, body, 201, **({"leaves": logged_once(POINTS, "INSERT")} | how))
+
+
+CASES += [
+    created("new request", FULL_REQUEST),
+    created("new request, defaults", {"name": "x"}),
+    created("new request, nulls", {"name": "x", "tol_h_mm": None, "tol_v_mm": None}),
+    created("new request, halves", {"name": "x", "tol_h_mm": 0.25, "tol_v_mm": 0.35}),
+    created("new request twice", {"name": "x"}, again=201, leaves=logged_once(MADE, "INSERT", 2)),
+    created("new request with a profile", {"name": "x", "tolerance_key": "demo"}, by="python"),
+    left("POST", "new request without a name", REQUESTS, {"name": "  "}, 422),
+    left("POST", "new request of no kind", REQUESTS, {"name": "x", "item_type": "roof"}, 422),
+    left("POST", "new request, no tolerance", REQUESTS, {"name": "x", "tol_h_mm": 0}, 422),
+    left("POST", "new request, bad reference", REQUESTS, {"name": "x", "element_ref_type": "ifc"}, 422),
+    left("POST", "new request as viewer", REQUESTS, {"name": "x"}, 403, who="viewer"),
+    left("POST", "new request from outside", ROOT + "projects/{foreign}/requests", {"name": "x"}, 404),
+    edited("edit a request", {"name": " Neu ", "tol_h_mm": 7.25, "tol_v_mm": 1, "note": "n", "instrument": "i"}),
+    edited("edit the references", {"element_ref_id": "e", "element_ref_label": "l", "control_ref": "c"}),
+    edited("clear the tolerances", {"tol_h_mm": None, "tol_v_mm": None}),
+    edited("a request as it is", {"tol_h_mm": 5, "note": ""}, changed=False),
+    edited("edit with nothing", {}, changed=False),
+    edited("edit with a null name", {"name": None}, changed=False),
+    edited("edit a request at once", {"name": "z"}, together=3, leaves=None),
+    edited("edit the kind", {"item_type": "wall"}, by="python", leaves=None),
+    left("PATCH", "edit to no name", ONE, {"name": ""}, 422),
+    left("PATCH", "edit to too wide", ONE, {"tol_h_mm": 10001}, 422),
+    left("PATCH", "edit as viewer", ONE, {"name": "y"}, 403, who="viewer"),
+    left("PATCH", "edit a foreign request", ROOT + "requests/{stakeout_foreign}", {"name": "y"}, 404),
+    left("PATCH", "edit an unknown request", ROOT + "requests/{none}", {"name": "y"}, 404),
+    staked("new stake", FULL_STAKE),
+    staked("new stake, only a place", {"point_id": "A1", "e": 1, "n": 2}),
+    sent("POST", "new stake after others", BARE_STAKES, {"point_id": "A1", "e": 1, "n": 2}, 201, leaves=None),
+    left("POST", "a stake id taken", BARE_STAKES, {"point_id": "P01", "e": 1, "n": 2}, 409),
+    staked("new stake twice", {"point_id": "A1", "e": 1, "n": 2}, again=409),
+    left("POST", "a stake with no place", STAKES, {"point_id": "A1", "e": 1}, 422),
+    left("POST", "a stake with no id", STAKES, {"e": 1, "n": 2}, 422),
+    left("POST", "a stake as viewer", STAKES, {"point_id": "A1", "e": 1, "n": 2}, 403, who="viewer"),
+    left(
+        "POST",
+        "a stake on a foreign request",
+        ROOT + "requests/{stakeout_foreign}/stakes",
+        {"point_id": "A1", "e": 1, "n": 2},
+        404,
+    ),
+]
