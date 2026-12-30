@@ -72,6 +72,8 @@ SHAPES = {
     "x-response-time": re.compile(r"\d+\.\d{3}s"),
 }
 GENERATED_ID = re.compile(r"\b[0-9a-f]{16}\b")
+#: How Python writes the moment of an answer. It leaves out a fraction of zero.
+MOMENT = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{6})?\+00:00"
 DEFAULT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "identity", "User-Agent": "compare"}
 
 # In MB, for a server that shares a machine of 3 GB with Python and PostgreSQL.
@@ -171,8 +173,19 @@ def body_differences(python: bytes, rust: bytes) -> list[str]:
     return [f"body {text}" for text in found[:MOST] + more]
 
 
-def differences(case: Case, python: httpx.Response, rust: httpx.Response) -> list[tuple[str, str]]:
-    """What differs, as pairs of a field and a text."""
+def without_moment(body: bytes, field: str) -> bytes:
+    """The body with "(now)" for the moment it was written, if that is well formed and was just now."""
+    pattern = f'"{field}":"({MOMENT})"'.encode()
+    found = re.findall(pattern, body)
+    if len(found) != 1 or abs(datetime.now(UTC) - datetime.fromisoformat(found[0].decode())) > timedelta(minutes=1):
+        return body
+    return re.sub(pattern, f'"{field}":"(now)"'.encode(), body)
+
+
+def differences(
+    case: Case, python: httpx.Response, rust: httpx.Response, moment: str | None = None
+) -> list[tuple[str, str]]:
+    """What differs, as pairs of a field and a text. `moment` names a field with the time of the answer."""
     found = []
     if python.status_code != rust.status_code:
         found.append(("status", f"status: python {python.status_code}, rust {rust.status_code}"))
@@ -193,6 +206,8 @@ def differences(case: Case, python: httpx.Response, rust: httpx.Response) -> lis
     bodies = [response.content for response in (python, rust)]
     if generated:
         bodies = [GENERATED_ID.sub("(id)", body.decode()).encode() for body in bodies]
+    if moment:
+        bodies = [without_moment(body, moment) for body in bodies]
     if bodies[0] != bodies[1]:
         found += [("body", text) for text in body_differences(*bodies)]
     return found
@@ -230,6 +245,10 @@ class Run:
         self.pid: int | None = None
         #: The rows of the projects after the seed of each module.
         self.projects: dict[str, list[asyncpg.Record]] = {}
+        #: Per path: the field that carries the time of the answer, from MOMENTS in the case files.
+        self.moments: dict[str, str] = {}
+        self.files: dict[str, Any] = {}
+        self.inside: str | None = None
         self.intended: list[str] = []
         self.different: list[str] = []
         #: Per path: how many compared answers came from Rust, and how many of those were a success.
@@ -237,6 +256,18 @@ class Run:
         self.answered: Counter[tuple[str, str]] = Counter()
         #: The first case with these differences, by path and text.
         self.seen: dict[tuple[str, ...], str] = {}
+
+    async def enter(self, name: str) -> None:
+        """The projects as the seed of this module has left them, and rows that only its cases may see.
+
+        A case file adds those rows in `arrive` and removes them in `leave`, if it has the two.
+        """
+        if self.inside and (leave := getattr(self.files[self.inside], "leave", None)):
+            await leave(self.world)
+        await put_back(self.world, self.projects[name])
+        if arrive := getattr(self.files[name], "arrive", None):
+            await arrive(self.world)
+        self.inside = name
 
     async def case(self, group: str, case: Case) -> None:
         """Compare one case. One that cannot be run is a failure of its own and does not end the run."""
@@ -285,7 +316,7 @@ class Run:
             path = case.path.split("?")[0]
             self.by_rust[path] += 1
             self.answered[case.method, path] += rust.is_success
-        found = differences(case, python, rust) + changed
+        found = differences(case, python, rust, self.moments.get(case.path.split("?")[0])) + changed
         wrong += expectations(case, rust)
         if case.intended and found:
             named = [text for name, text in found if name in case.intended.fields]
@@ -527,7 +558,7 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, 
     for permission in sorted({route["permission"] for route in routes if route["permission"]}):
         route = next(route for route in routes if route["permission"] == permission)
         path = paths[key_of(route)]
-        await put_back(run.world, run.projects[route["module"]])
+        await run.enter(route["module"])
         before = await edit(permission, "manager")
         try:
             for case in for_route(route, role_cases(path, permission)):
@@ -740,6 +771,9 @@ async def compare(args: argparse.Namespace) -> int:
         ):
             run = Run(world, python, rust, routes)
             run.pid = process.pid
+            for file in files.values():
+                run.moments |= getattr(file, "MOMENTS", {})
+            run.files = files
             # The comparison takes longer than a token lasts.
             refresher = Case("refresh", "/", who="admin", claims={"exp": int(time.time()) + 4 * 3600})
             admin = {"Authorization": f"Bearer {token_for(refresher, world)}"}
@@ -784,7 +818,7 @@ async def compare(args: argparse.Namespace) -> int:
             ready = [route for route in routes if route["module"] in seeded and key_of(route) in paths]
             await refresh()
             for name, file in seeded.items() if args.cases else []:
-                await put_back(world, run.projects[name])
+                await run.enter(name)
                 for route in (route for route in ready if route["module"] == name):
                     path = paths[key_of(route)]
                     cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
@@ -819,7 +853,7 @@ async def compare(args: argparse.Namespace) -> int:
                 # Timing an answer that was not compared says nothing.
                 if args.cases and not successes(run, route):
                     continue
-                await put_back(world, run.projects[route["module"]])
+                await run.enter(route["module"])
                 reset = getattr(files[route["module"]], "REFRESH", [])
                 try:
                     times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin)
@@ -827,7 +861,7 @@ async def compare(args: argparse.Namespace) -> int:
                 except Exception as exc:
                     fault(route["module"], "timing", exc)
             for name, file in seeded.items() if args.timing else []:
-                await put_back(world, run.projects[name])
+                await run.enter(name)
                 for path in getattr(file, "LARGE", []):
                     try:
                         if args.time is not None and name not in args.time:
