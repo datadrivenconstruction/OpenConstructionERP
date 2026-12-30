@@ -163,7 +163,7 @@ impl Input for Draft {
 
 async fn insert(change: &mut Change, user: &Principal, new: Draft) -> Result<Variation, Stop> {
     let agreement: Option<(String, String, Option<String>)> = sqlx::query_as(
-        "SELECT status, project_id, currency FROM oe_subcontractors_agreement WHERE id = $1 FOR UPDATE",
+        "SELECT status, project_id, currency FROM oe_subcontractors_agreement WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(&new.agreement)
     .fetch_optional(change.db())
@@ -302,6 +302,12 @@ async fn spawn(ctx: Ctx, user: Principal, new: Spawn, mut change: Change) -> Res
     let value = Num::read(&found.value)?.ok_or(Stop::Forward("a value that is no number"))?;
     let time = found.days.map(i64::from);
     let alone = new.lines.len() == 1;
+    // All locked in one order, so two requests naming them the other way round cannot deadlock.
+    let agreements: Vec<&str> = new.lines.iter().map(|line| line.agreement.as_str()).collect();
+    sqlx::query("SELECT id FROM oe_subcontractors_agreement WHERE id = ANY($1) ORDER BY id FOR NO KEY UPDATE")
+        .bind(agreements)
+        .execute(change.db())
+        .await?;
     let mut made = Vec::with_capacity(new.lines.len());
     for line in new.lines {
         let taken = line.share.or_else(|| alone.then_some(value));
@@ -429,9 +435,8 @@ async fn update(ctx: Ctx, user: Principal, new: Sets, mut change: Change) -> Res
         && new.back_to_back.unwrap_or(held.back_to_back)
         && let Some(value) = new.owner_amount.as_ref().unwrap_or(&held.owner_amount)
     {
-        let read = |text: &str| -> Result<Num, Stop> {
-            Num::read(text)?.ok_or(Stop::Forward("a value that is no number"))
-        };
+        let read =
+            |text: &str| -> Result<Num, Stop> { Num::read(text)?.ok_or(Stop::Forward("a value that is no number")) };
         let markup = read(new.markup.as_deref().unwrap_or(&held.markup_pct))?;
         amount = Some(passed(read(value)?, markup)?.to_string());
     }

@@ -121,10 +121,8 @@ async fn create_certificate(_: Ctx, _: Principal, new: NewCertificate, mut chang
             .await
             .map_err(failed)?;
     // Python answers with the amount as it was sent, not with what the column made of it.
-    row.coverage_amount = sqlx::query_scalar::<_, Option<Money>>("SELECT $1::text::numeric")
-        .bind(&amount)
-        .fetch_one(change.db())
-        .await?;
+    row.coverage_amount =
+        sqlx::query_scalar::<_, Option<Money>>("SELECT $1::text::numeric").bind(&amount).fetch_one(change.db()).await?;
     let reply = Reply::json(&reviewed(row)?)?.created();
     done(change, reply)
 }

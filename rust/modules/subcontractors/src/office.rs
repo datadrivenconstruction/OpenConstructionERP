@@ -266,10 +266,7 @@ fn degrees(most: u128) -> impl Fn(&Value) -> Option<Num> {
 
 impl Input for Point {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        Ok(Self {
-            lat: fields.get("lat", degrees(90))?.required()?,
-            lon: fields.get("lon", degrees(180))?.required()?,
-        })
+        Ok(Self { lat: fields.get("lat", degrees(90))?.required()?, lon: fields.get("lon", degrees(180))?.required()? })
     }
 }
 
@@ -367,11 +364,7 @@ fn levy(value: &Value) -> Option<Levy> {
             .ok()?
             .or("each_invoice".to_owned())
             .ok()?,
-        base: fields
-            .get("levy_base", one_of(&["gross", "net_after_retention"]))
-            .ok()?
-            .or("gross".to_owned())
-            .ok()?,
+        base: fields.get("levy_base", one_of(&["gross", "net_after_retention"])).ok()?.or("gross".to_owned()).ok()?,
     })
 }
 

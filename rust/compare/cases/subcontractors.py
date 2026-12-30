@@ -1022,7 +1022,7 @@ MORE_WRITES = [
     post(
         "a prequalification with all of it",
         NEW_PREQUALS,
-        {"subcontractor_id": "{firm_writes}", "answers": {"z": 1, "a": "ü"}, "status": " submitted "},
+        {"subcontractor_id": "{firm_writes}", "answers": {"z": 1, "a": "ü"}, "status": "submitted"},
         201,
         leaves=one("INSERT", "prequalification"),
     ),

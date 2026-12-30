@@ -95,9 +95,8 @@ pub struct PackageSets {
 
 /// From 0 to 100, both as sent and as rounded. The rest is Python's.
 fn percent(value: &serde_json::Value) -> Option<Num> {
-    let within = |number: &Num| {
-        !number.is_negative() && number.compare(Num::HUNDRED).is_ok_and(std::cmp::Ordering::is_le)
-    };
+    let within =
+        |number: &Num| !number.is_negative() && number.compare(Num::HUNDRED).is_ok_and(std::cmp::Ordering::is_le);
     amount(value).filter(within).and_then(|_| decimal(5, 2)(value)).filter(within)
 }
 
@@ -114,12 +113,7 @@ impl Input for PackageSets {
     }
 }
 
-async fn update_work_package(
-    ctx: Ctx,
-    user: Principal,
-    new: PackageSets,
-    mut change: Change,
-) -> Result<Written, Stop> {
+async fn update_work_package(ctx: Ctx, user: Principal, new: PackageSets, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("wp_id")?;
     let agreement: Option<String> =
         sqlx::query_scalar("SELECT agreement_id FROM oe_subcontractors_work_package WHERE id = $1")
