@@ -13,7 +13,6 @@ SLASH = LIST + "/"
 FULL, BARE, ODD = (f"7d090000-0000-4000-8000-00000000000{i}" for i in range(1, 4))
 UNKNOWN = "7d090000-0000-4000-8000-000000000009"
 BASE = {SLASH + "{job_id}": SLASH + FULL}
-TIMED_AS = {LIST: "admin", SLASH: "admin", SLASH + "{job_id}": "admin"}
 START = datetime(2026, 5, 6, 7, 8, 9, 120000, tzinfo=UTC)
 
 

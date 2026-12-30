@@ -49,7 +49,7 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    through `moment!`. Forward what the Python validation would refuse.
 4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`,
    and for a route that needs more to answer 200 `QUERY` (what follows its path) or `BASE` (a whole path).
-   `OWNED` lists the routes whose `BASE` is a row only ann and an administrator may see.
+   `READERS` names, per route, who may read it when its permission alone does not decide.
 5. Run `python rust/sync_modules.py`, commit the lock file and workflow it updates, then compare.
 
 ### Let the generator write the repetitive part
