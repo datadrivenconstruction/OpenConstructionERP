@@ -1,9 +1,9 @@
 //! The alerts of a forecast and the removal of a measurement. These routes are for the owner of the
 //! project and administrators; every refusal is worded by Python.
 
-use http::Method;
+use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, State, Stop, Written,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State, Stop, Written,
     body::whole,
     json::merged,
     moment,
