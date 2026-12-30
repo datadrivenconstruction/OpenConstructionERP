@@ -26,7 +26,7 @@ pub fn module() -> Module {
     let forms = Access::NoProject { permission: Some(READ), reason: "forms that are the same for everybody" };
     let visible = Access::NoProject { permission: Some(READ), reason: "the query keeps to the projects of the user" };
     let record = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the notice" };
-    Module::new("site_notices")
+    let module = Module::new("site_notices")
         .get("list_presets", "/api/v1/site-notices/presets", Access::Permission(READ), State::On, list_presets)
         .get("get_one_preset", "/api/v1/site-notices/presets/{code}", forms, State::On, one_preset)
         .get("list_notices", "/api/v1/site-notices/", visible, State::On, list)
@@ -34,7 +34,8 @@ pub fn module() -> Module {
         .get("list_candidates", "/api/v1/site-notices/candidates", project, State::On, sources::candidates)
         .reading(sources::query)
         .get("get_notice", "/api/v1/site-notices/{notice_id}", record, State::On, one)
-        .get("issue_problems", "/api/v1/site-notices/{notice_id}/problems", record, State::On, problems)
+        .get("issue_problems", "/api/v1/site-notices/{notice_id}/problems", record, State::On, problems);
+    write::declare(module)
 }
 
 #[derive(Serialize)]
@@ -186,6 +187,8 @@ macro_rules! visible {
     };
 }
 
+mod write;
+
 const LIST: &str = notices!(
     visible!(),
     "AND ($4::text IS NULL OR t.status = $4) AND ($5::text IS NULL OR t.kind = $5) \
@@ -194,9 +197,14 @@ const LIST: &str = notices!(
      ORDER BY t.created_at DESC LIMIT 500"
 );
 
-async fn with_remarks(ctx: &Ctx, mut notices: Vec<Notice>) -> Result<Vec<Notice>, Stop> {
+async fn with_remarks(ctx: &Ctx, notices: Vec<Notice>) -> Result<Vec<Notice>, Stop> {
     let ids: Vec<&str> = notices.iter().map(|notice| notice.id.0.as_str()).collect();
     let rows: Vec<Remark> = sqlx::query_as(REMARKS).bind(ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Ok(attach(notices, rows))
+}
+
+/// Give each notice its remarks and what is counted from them.
+fn attach(mut notices: Vec<Notice>, rows: Vec<Remark>) -> Vec<Notice> {
     let mut by: HashMap<String, Vec<Remark>> = HashMap::new();
     for row in rows {
         by.entry(row.notice_id.0.clone()).or_default().push(row);
@@ -206,7 +214,7 @@ async fn with_remarks(ctx: &Ctx, mut notices: Vec<Notice>) -> Result<Vec<Notice>
         notice.is_overdue = notice.remarks.iter().any(|remark| remark.is_overdue);
         notice.open_remarks = notice.remarks.iter().filter(|remark| remark.status != "verified").count();
     }
-    Ok(notices)
+    notices
 }
 
 /// The project named in the query, once the user may open it.

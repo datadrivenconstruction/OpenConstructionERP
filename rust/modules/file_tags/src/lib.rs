@@ -9,8 +9,11 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("file_tags.read"), rule: Rule::Shared };
-    Module::new("file_tags").get("list_project_tags", "/api/v1/file-tags/", read, State::On, list_tags)
+    let module = Module::new("file_tags").get("list_project_tags", "/api/v1/file-tags/", read, State::On, list_tags);
+    write::declare(module)
 }
+
+mod write;
 
 #[derive(sqlx::FromRow, Serialize)]
 struct Tag {

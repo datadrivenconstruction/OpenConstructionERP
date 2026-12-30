@@ -14,14 +14,13 @@ const READ: &str = "portfolio.read";
 pub fn module() -> Module {
     let of_schedule =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the schedule" };
-    Module::new("portfolio").get("tree", "/api/v1/portfolio/tree/", Access::Permission(READ), State::On, tree).get(
-        "cross_links",
-        "/api/v1/portfolio/cross-links/",
-        of_schedule,
-        State::On,
-        cross_links,
-    )
+    let module = Module::new("portfolio")
+        .get("tree", "/api/v1/portfolio/tree/", Access::Permission(READ), State::On, tree)
+        .get("cross_links", "/api/v1/portfolio/cross-links/", of_schedule, State::On, cross_links);
+    write::declare(module)
 }
+
+mod write;
 
 #[derive(sqlx::FromRow)]
 struct Row {

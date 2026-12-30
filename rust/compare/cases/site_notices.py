@@ -122,8 +122,10 @@ async def seed(world: World) -> None:
         )
 
     draft = await notice(shared, 1, "draft", recipient_name="  ", kind="nonconformance_notice", preset="DE")
-    await remark(shared, draft, 1)
-    await remark(shared, draft, 2, norm_ref="DIN 1045", required_action="Verpressen", due_date=date(2026, 5, 5))
+    world.objects["remark_first"] = await remark(shared, draft, 1)
+    world.objects["remark_second"] = await remark(
+        shared, draft, 2, norm_ref="DIN 1045", required_action="Verpressen", due_date=date(2026, 5, 5)
+    )
     late = await notice(
         shared,
         2,
@@ -249,3 +251,90 @@ CASES = [
     Case("nothing is lacking once sent", ROOT + "{notice_late}/problems", check=lambda body: body["problems"] == []),
     Case("what a draft lacks, stranger", ROOT + "{notice_draft}/problems", who="stranger", expect=404),
 ]
+
+# ── Writes ──
+
+NOTICE = ROOT + "{notice_id}"
+REMARK = NOTICE + "/remarks/{remark_id}"
+DRAFT, SENT = ROOT + "{notice_draft}", ROOT + "{notice_late}"
+FIRST, SECOND = DRAFT + "/remarks/{remark_first}", DRAFT + "/remarks/{remark_second}"
+BASE = {
+    "PATCH " + NOTICE: DRAFT,
+    "DELETE " + NOTICE: DRAFT,
+    "PATCH " + REMARK: SECOND,
+    "DELETE " + REMARK: SECOND,
+}
+BODY = {"PATCH " + NOTICE: {"subject": "Neu"}, "PATCH " + REMARK: {"description": "Neu"}}
+
+
+def write(method: str, name: str, path: str, expect: int, rows: dict[str, int], body: Any = None, **how: Any) -> Case:
+    """A write that leaves `rows`, and nothing when it is refused."""
+    how.setdefault("who", "manager")
+    how.setdefault("leaves", rows if expect < 300 else {})
+    return Case(name, path, method=method, expect=expect, body=body, **how)
+
+
+SET = {"UPDATE oe_site_notices_notice": 1}
+CHANGED = {"UPDATE oe_site_notices_remark": 1}
+# The draft is seeded without its day, so the first change of a remark writes it.
+BOTH = {**CHANGED, **SET}
+FULL = {
+    "kind": "stop_work_order",
+    "preset": "kz",
+    "language": " ru ",
+    "subject": " Стоп ",
+    "recipient_name": "Bau",
+    "recipient_email": "b@example.com",
+    "recipient_contact_id": NOBODY,
+    "recipient_user_ids": [NOBODY],
+    "sender_name": "Aufsicht",
+    "require_photo_evidence": True,
+}
+
+WRITES = [
+    write("PATCH", "draft: every field", DRAFT, 200, SET, FULL),
+    write("PATCH", "draft: a form of no market", DRAFT, 200, SET, {"preset": "xx"}),
+    write("PATCH", "draft: no form", DRAFT, 200, SET, {"preset": ""}),
+    write("PATCH", "draft: what it holds already", DRAFT, 200, {}, {"subject": "Mangel 1", "preset": "de"}),
+    write("PATCH", "draft: nulls", DRAFT, 200, {}, {"subject": None, "recipient_email": None}),
+    write("PATCH", "draft: an unknown kind", DRAFT, 422, {}, {"kind": "odd"}, by="python"),
+    write("PATCH", "sent: no change", SENT, 409, {}, {"subject": "x"}),
+    write("PATCH", "draft: stranger", DRAFT, 404, {}, {"subject": "x"}, who="stranger"),
+    write("PATCH", "no notice to change", ROOT + NOBODY, 404, {}, {"subject": "x"}),
+    write(
+        "DELETE",
+        "draft: removed",
+        DRAFT,
+        204,
+        {"DELETE oe_site_notices_notice": 1, "DELETE oe_site_notices_remark": 2},
+    ),
+    write("DELETE", "sent: stays", SENT, 409, {}),
+    write("DELETE", "draft: removed by a stranger", DRAFT, 404, {}, who="stranger"),
+    write("DELETE", "draft: removed by an editor", DRAFT, 403, {}, who="ann"),
+    write("PATCH", "remark: text", FIRST, 200, BOTH, {"description": " Neu ", "location": "Süd"}),
+    write("PATCH", "remark: a later day", SECOND, 200, BOTH, {"due_date": "2026-06-01", "required_action": ""}),
+    write("PATCH", "remark: a norm by hand", SECOND, 200, BOTH, {"norm_ref": "EN 206"}),
+    write("PATCH", "remark: a null norm", SECOND, 200, SET, {"norm_ref": None, "due_date": None}),
+    write(
+        "PATCH",
+        "remark: an unknown clause",
+        SECOND,
+        200,
+        SET,
+        {"norm_clause_id": NOBODY},
+        by="python",
+    ),
+    write("PATCH", "remark: unknown", DRAFT + "/remarks/" + NOBODY, 404, {}, {"location": "x"}),
+    write("PATCH", "remark: of a sent notice", SENT + "/remarks/{remark_first}", 409, {}, {"location": "x"}),
+    write(
+        "DELETE",
+        "remark: the first goes",
+        FIRST,
+        200,
+        {"DELETE oe_site_notices_remark": 1, **BOTH},
+    ),
+    write("DELETE", "remark: the last goes", SECOND, 200, {"DELETE oe_site_notices_remark": 1}),
+    write("DELETE", "remark: unknown to delete", DRAFT + "/remarks/" + NOBODY, 404, {}),
+    write("DELETE", "remark: by a stranger", SECOND, 404, {}, who="stranger"),
+]
+CASES += WRITES
