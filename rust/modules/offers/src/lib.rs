@@ -10,10 +10,12 @@ mod contract;
 
 const READ: &str = "boq.read";
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let listed = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    Module::new("offers")
+    write::declare(Module::new("offers"))
         .get("list_offers", "/api/v1/offers/", listed, State::On, list_offers)
         .get("number_check", "/api/v1/offers/number-check", Access::Permission(READ), State::On, number_check)
         .get(

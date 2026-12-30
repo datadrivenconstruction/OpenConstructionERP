@@ -12,11 +12,13 @@ use sqlx::FromRow;
 const READ: &str = "leasing.read";
 const STATUSES: [&str; 4] = ["draft", "active", "notice", "ended"];
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let by_id = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the lease" };
-    Module::new("leasing")
+    write::declare(Module::new("leasing"))
         .get("list_leases", "/api/v1/leasing/", of_project, State::On, leases)
         .get("get_lease", "/api/v1/leasing/{lease_id}", by_id, State::On, lease)
         .get("get_schedule", "/api/v1/leasing/{lease_id}/schedule", by_id, State::On, schedule)

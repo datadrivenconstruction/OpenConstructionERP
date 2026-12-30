@@ -191,3 +191,21 @@ CASES = [
     Case("lines for an unknown rate", POSITIONS.format(UNKNOWN), expect=404, by="python"),
 ]
 LARGE = [ITEMS.replace("shared", "mine") + "?limit=500"]
+
+ONE_ITEM = ROOT + "items/{}"
+BASE["DELETE " + ONE_ITEM.format("{item_id}")] = ONE_ITEM.format(SAME)
+
+
+def remove(name: str, item: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {"DELETE oe_project_catalogue_item": 1} if expect == 204 else {})
+    return Case(name, ONE_ITEM.format(item), method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    remove("remove a rate", SAME),
+    remove("remove an own rate", OWN, who="lead"),
+    remove("a rate of a foreign project", FOREIGN, 404),
+    remove("an outsider removes a rate", SAME, 404, who="stranger"),
+    remove("remove an unknown rate", UNKNOWN, 404, by="python"),
+    remove("a rate removed twice", SAME, again=404),
+]

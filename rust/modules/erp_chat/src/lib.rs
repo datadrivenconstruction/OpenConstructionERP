@@ -13,10 +13,12 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::FromRow;
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let own = Access::NoProject { permission: None, reason: "only the chats of the signed-in user are read" };
-    Module::new("erp_chat")
+    write::declare(Module::new("erp_chat"))
         .get("list_sessions", "/api/v1/erp-chat/sessions/", Access::SignedIn, State::On, sessions)
         .get("get_messages", "/api/v1/erp-chat/sessions/{session_id}/messages/", own, State::On, messages)
         .get(

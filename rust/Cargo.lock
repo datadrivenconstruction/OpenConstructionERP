@@ -1759,6 +1759,7 @@ dependencies = [
 name = "oe-mod-erp_chat"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1851,6 +1852,16 @@ dependencies = [
 
 [[package]]
 name = "oe-mod-file_distribution"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-file_references"
 version = "0.1.0"
 dependencies = [
  "http",
@@ -2148,6 +2159,7 @@ dependencies = [
 name = "oe-mod-leasing"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2369,6 +2381,7 @@ dependencies = [
 name = "oe-mod-offers"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2614,6 +2627,7 @@ dependencies = [
 name = "oe-mod-project_catalogue"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3012,6 +3026,7 @@ dependencies = [
 name = "oe-mod-site_inventory"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3512,6 +3527,7 @@ dependencies = [
  "oe-mod-file_approvals",
  "oe-mod-file_comments",
  "oe-mod-file_distribution",
+ "oe-mod-file_references",
  "oe-mod-file_saved_views",
  "oe-mod-file_tags",
  "oe-mod-file_transmittals",

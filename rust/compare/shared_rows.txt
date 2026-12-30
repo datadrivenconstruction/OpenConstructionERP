@@ -44,3 +44,4 @@ wip_report oe_contracts_contract 6
 wip_report oe_cvr_report 2
 wip_report oe_finance_invoice 3
 enterprise_workflows oe_boq_boq 1
+file_references oe_file_reference 1

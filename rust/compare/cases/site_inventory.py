@@ -163,3 +163,68 @@ CASES = [
     Case("waste of the shared project", of("reports/waste")),
     Case("waste of a foreign project", ROOT + "{foreign}/reports/waste", who="stranger", expect=404),
 ]
+
+PLACE, THING = "oe_site_inventory_location", "oe_site_inventory_item"
+MOVE = "oe_site_inventory_movement"
+PLACES = ROOT + "{}/locations"
+ONE_PLACE = ROOT + "{}/locations/{}"
+ONE_THING = ROOT + "{}/items/{}"
+FREE, FAR_PLACE, FREE_THING, FAR_THING = (f"51000000-0000-4000-8000-{n:012d}" for n in range(1, 5))
+BODY = {"POST " + PLACES.format("{project_id}"): {"name": "Lager"}}
+BASE = {
+    "DELETE " + ONE_PLACE.format("{project_id}", "{location_id}"): ONE_PLACE.format("{own}", FREE),
+    "DELETE " + ONE_THING.format("{project_id}", "{item_id}"): ONE_THING.format("{own}", FREE_THING),
+}
+
+rows_first = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await rows_first(world)
+    for project, place, thing in (("own", FREE, FREE_THING), ("foreign", FAR_PLACE, FAR_THING)):
+        owner = world.projects[project]
+        await world.add(PLACE, id=place, project_id=owner, name="frei", is_active=True, metadata="{}")
+        await world.add(
+            THING, id=thing, project_id=owner, name="frei", unit="kg", currency="EUR", is_active=True, metadata="{}"
+        )
+
+
+def make(name: str, body: dict, expect: int = 201, project: str = "shared", **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {PLACE}": 1} if expect == 201 else {})
+    return Case(name, PLACES.format("{" + project + "}"), method="POST", body=body, expect=expect, **how)
+
+
+def remove(name: str, path: str, table: str, expect: int = 204, who: str = "lead", **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {table}": 1} if expect == 204 else {})
+    return Case(name, path, method="DELETE", who=who, expect=expect, **how)
+
+
+FULL_PLACE = {
+    "name": " Lager «Ü» ",
+    "code": "",
+    "latitude": "52.520007",
+    "longitude": "-0.5",
+    "address": " Am Hof ",
+    "is_active": False,
+    "metadata": {"z": " x ", "a": [1.5, None]},
+}
+
+CASES += [
+    make("a location with every field", FULL_PLACE),
+    make("a location by name", {"name": "n", "code": None, "latitude": None}),
+    make("a long coordinate", {"name": "n", "latitude": "52.5200071234"}, by="python"),
+    make("a coordinate that is none", {"name": "n", "latitude": "north"}, 422, by="python"),
+    make("a blank name", {"name": "  "}, 422, by="python"),
+    make("a location in a foreign project", {"name": "n"}, 404, project="foreign"),
+    make("an outsider adds a location", {"name": "n"}, 404, who="stranger"),
+    make("a location twice", {"name": "n"}, again=201, leaves={f"INSERT {PLACE}": 2}),
+    remove("remove a free location", ONE_PLACE.format("{own}", FREE), PLACE),
+    remove("remove a free item", ONE_THING.format("{own}", FREE_THING), THING),
+    remove("remove a used location", ONE_PLACE.format("{shared}", "{stock_bay}"), PLACE, 409, "ann", by="python"),
+    remove("remove a moved item", ONE_THING.format("{shared}", "{stock_item}"), THING, 409, "ann", by="python"),
+    remove("a location of another project", ONE_PLACE.format("{own}", FAR_PLACE), PLACE, 404, by="python"),
+    remove("an item of another project", ONE_THING.format("{own}", FAR_THING), THING, 404, by="python"),
+    remove("an outsider removes a location", ONE_PLACE.format("{own}", FREE), PLACE, 404, "stranger"),
+    remove("a location removed twice", ONE_PLACE.format("{own}", FREE), PLACE, again=404),
+    remove("an item removed twice", ONE_THING.format("{own}", FREE_THING), THING, again=404),
+]

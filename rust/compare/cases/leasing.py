@@ -222,3 +222,22 @@ CASES = [
     validate("a role without the permission", 1, who="nobody", expect=403),
     Case("a schedule of a foreign project", f"{ROOT}{FOREIGN}/schedule", who="stranger", expect=404),
 ]
+
+BASE = {"DELETE " + ROOT + "{lease_id}": ROOT + BARE}
+
+
+def remove(name: str, lease: str, expect: int = 204, who: str = "manager", **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {LEASE}": 1} if expect == 204 else {})
+    return Case(name, ROOT + lease, method="DELETE", who=who, expect=expect, **how)
+
+
+CASES += [
+    remove("remove a draft", BARE),
+    remove("remove a draft with documents", TWO, leaves={f"DELETE {LEASE}": 1, f"DELETE {LINK}": 2}),
+    remove("remove an active lease", FULL, 409),
+    remove("an outsider removes", BARE, 404, who="stranger"),
+    remove("remove a foreign lease", FOREIGN, 404),
+    remove("remove an unknown lease", UNKNOWN, 404, by="python"),
+    remove("removed twice", BARE, again=404),
+    remove("removed at once", BARE, 0, together=4, statuses=(204, 404), leaves={f"DELETE {LEASE}": 1}),
+]

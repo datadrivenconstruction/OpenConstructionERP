@@ -7,7 +7,7 @@ from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_offers_offer", "oe_signing_session"]
+TABLES = ["oe_offers_offer", "oe_signing_session", "oe_offers_text_block"]
 ROOT = "/api/v1/offers/"
 LIST = ROOT + "?project_id={shared}"
 CHECK = ROOT + "number-check"
@@ -101,3 +101,83 @@ CASES = [
     Case("no accepted offer", OF_MINE, expect=0, by="python", before=no_offer),
 ]
 LARGE = [LIST + "&limit=500"]
+
+TEXT = "oe_offers_text_block"
+TEXTS = ROOT + "texts"
+ONE_TEXT = TEXTS + "/{}"
+COMPANY, OF_SHARED, OF_FAR, SECOND = (f"7c1c0d0e-0000-4000-8000-{n:012d}" for n in range(10, 14))
+NO_TEXT = "7c1c0d0e-0000-4000-8000-000000000099"
+BODY = {"POST " + TEXTS: {"kind": "intro"}, ONE_TEXT.format("{block_id}"): {"kind": "intro", "body": "x"}}
+BASE = {
+    "PATCH " + ONE_TEXT.format("{block_id}"): ONE_TEXT.format(COMPANY),
+    "DELETE " + ONE_TEXT.format("{block_id}"): ONE_TEXT.format(COMPANY),
+}
+
+rows_first = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await rows_first(world)
+    for row, scope, project, default in (
+        (COMPANY, "company", None, True),
+        (OF_SHARED, "project", "shared", True),
+        (OF_FAR, "project", "foreign", True),
+        (SECOND, "company", None, False),
+    ):
+        await world.add(
+            TEXT,
+            id=row,
+            scope=scope,
+            project_id=world.projects[project] if project else None,
+            kind="intro",
+            name="Kopf «Ü»",
+            language="de",
+            body="Guten Tag",
+            is_default=default,
+            position="intro",
+        )
+
+
+def make(name: str, body: dict, expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {TEXT}": 1} if expect == 201 else {})
+    return Case(name, TEXTS, method="POST", body=body, expect=expect, **how)
+
+
+def change(name: str, row: str, body: dict, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {TEXT}": 1} if expect == 200 else {})
+    return Case(name, ONE_TEXT.format(row), method="PATCH", body=body, expect=expect, **how)
+
+
+def remove(name: str, row: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {TEXT}": 1} if expect == 204 else {})
+    return Case(name, ONE_TEXT.format(row), method="DELETE", expect=expect, **how)
+
+
+FIELDS = {"kind": "intro", "name": "n", "language": "de", "body": "Ü", "is_default": False, "position": "closing"}
+ALL_OF_PROJECT = {"kind": "intro", "language": "de", "scope": "project", "project_id": "{shared}", "is_default": True}
+
+CASES += [
+    make("a company text", FIELDS),
+    make("defaults only", {"kind": "warranty"}),
+    make("a new default", {**FIELDS, "is_default": True}, leaves={f"INSERT {TEXT}": 1, f"UPDATE {TEXT}": 1}),
+    make("a new project default", ALL_OF_PROJECT, leaves={f"INSERT {TEXT}": 1, f"UPDATE {TEXT}": 1}),
+    make("a text of one's own", {"kind": "custom", "name": "Mein", "is_default": True}),
+    make("one's own without a title", {"kind": "custom", "name": " "}, 422, by="python"),
+    make("an unknown kind", {"kind": "other"}, 422, by="python"),
+    make("an unknown placeholder", {"kind": "intro", "body": "{nothing}"}, 422, by="python"),
+    make("a project text without a project", {"kind": "intro", "scope": "project"}, 422, by="python"),
+    make("a text in a foreign project", {**ALL_OF_PROJECT, "project_id": "{foreign}"}, 404),
+    change("change every field", SECOND, {**FIELDS, "language": "en"}),
+    change("change to the same", SECOND, {"kind": "intro", "name": "Kopf «Ü»", "language": "de", "body": "Guten Tag", "position": "intro"}, leaves={}),
+    change("make it the default", SECOND, {**FIELDS, "is_default": True}, leaves={f"UPDATE {TEXT}": 2}),
+    change("change a foreign text", OF_FAR, FIELDS, 404),
+    change("move towards a foreign project", SECOND, {**FIELDS, "project_id": "{foreign}"}, 404),
+    change("an outsider changes a text", OF_SHARED, FIELDS, 404, who="stranger"),
+    change("change an unknown text", NO_TEXT, FIELDS, 404, by="python"),
+    remove("remove a company text", COMPANY),
+    remove("remove a project text", OF_SHARED),
+    remove("remove a foreign text", OF_FAR, 404),
+    remove("an outsider removes a text", OF_SHARED, 404, who="stranger"),
+    remove("remove an unknown text", NO_TEXT, 404, by="python"),
+    remove("a text removed twice", COMPANY, again=404),
+]

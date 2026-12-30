@@ -12,10 +12,12 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some("site_inventory.read"), rule: Rule::Shared };
-    Module::new("site_inventory")
+    write::declare(Module::new("site_inventory"))
         .get("list_items", "/api/v1/site-inventory/projects/{project_id}/items", project, State::On, items)
         .get("list_locations", "/api/v1/site-inventory/projects/{project_id}/locations", project, State::On, locations)
         .get("list_movements", "/api/v1/site-inventory/projects/{project_id}/movements", project, State::On, movements)

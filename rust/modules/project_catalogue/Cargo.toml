@@ -10,9 +10,16 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 sqlx.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/modules/project_catalogue/router.py",
+    "backend/app/modules/project_catalogue/service.py",
+]

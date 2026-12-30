@@ -3,6 +3,7 @@
 import json
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from kit import Case, World
 
@@ -96,7 +97,7 @@ CASES = [
     Case("chats of a document", SESSIONS + "?document_kind=pdf&document_id=doc-1", check=lambda b: b["total"] == 1),
     Case("chats of half a document", SESSIONS + "?document_kind=pdf", check=lambda body: body["total"] == 2),
     Case("chats of a long kind", SESSIONS + "?document_kind=" + "a" * 33, expect=422, by="python"),
-    Case("messages", SESSIONS + "{chat}/messages/", check=lambda body: len(body) == 3),
+    Case("messages", SESSIONS + "{chat}/messages/", check=lambda body: len(body) == 5),
     Case("messages of another person", SESSIONS + "{other_chat}/messages/", check=lambda body: body == []),
     Case("statistics", STATS, who="admin", check=lambda body: body["total_thumbs_down"] == 3),
     Case("statistics of two days", STATS + "?window_days=2", who="admin", check=lambda b: b["total_messages"] == 1),
@@ -110,4 +111,63 @@ CASES = [
     Case("statistics, no sign-in", STATS, who=None, expect=401),
     Case("statistics, a manager", STATS, who="lead"),
     Case("statistics, not a manager", STATS, expect=403),
+]
+
+CHAT, SAID, RATED = "oe_erp_chat_session", "oe_erp_chat_message", "oe_erp_chat_turn_feedback"
+ONE_CHAT = SESSIONS + "{}/"
+RATE = "/api/v1/erp-chat/messages/{}/feedback/"
+NO_CHAT = "aaaaaaaa-0000-4000-8000-000000000999"
+BODY = {"POST " + SESSIONS: {"title": "x"}, RATE.format("{message_id}"): {"rating": 1}}
+BASE = {
+    "DELETE " + ONE_CHAT.format("{session_id}"): ONE_CHAT.format("{chat}"),
+    "POST " + RATE.format("{message_id}"): RATE.format("{answer}"),
+}
+
+rows_first = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await rows_first(world)
+    said = (("answer", "chat", "assistant"), ("question", "chat", "user"), ("far", "other_chat", "assistant"))
+    for name, chat, role in said:
+        world.objects[name] = await world.add(
+            SAID, session_id=world.objects[chat], role=role, content=name, tokens_used=0, created_at=at(9)
+        )
+
+
+def start(name: str, body: dict, expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {CHAT}": 1} if expect == 201 else {})
+    return Case(name, SESSIONS, method="POST", body=body, expect=expect, **how)
+
+
+def end(name: str, chat: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    return Case(name, ONE_CHAT.format(chat), method="DELETE", expect=expect, **how)
+
+
+def rate(name: str, said: str, body: dict, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {RATED}": 1} if expect == 200 else {})
+    return Case(name, RATE.format(said), method="POST", body=body, expect=expect, **how)
+
+
+ALL_OF_CHAT = {f"DELETE {CHAT}": 1, f"DELETE {SAID}": 5}
+
+CASES += [
+    start("a chat", {}),
+    start("a chat of a project", {"project_id": "{shared}", "title": "Ü", "document_id": "d"}),
+    start("a chat of a foreign project", {"project_id": "{foreign}"}, 404),
+    start("a chat about a document", {"document_kind": "pdf", "document_id": "d"}, by="python"),
+    start("a title that is null", {"title": None}, 422, by="python"),
+    end("end a chat", "{chat}", leaves=ALL_OF_CHAT),
+    end("end a chat of another person", "{other_chat}", 404, by="python"),
+    end("end an unknown chat", NO_CHAT, 404, by="python"),
+    end("ended twice", "{chat}", again=404, leaves=ALL_OF_CHAT),
+    rate("thumbs up", "{answer}", {"rating": 1, "comment": " gut "}),
+    rate("thumbs down", "{answer}", {"rating": -1}),
+    rate("rated twice", "{answer}", {"rating": 1}, again=200),
+    rate("rated at once", "{answer}", {"rating": 1}, 0, together=4, statuses=(200,), leaves={f"INSERT {RATED}": 1}),
+    rate("rate a question", "{question}", {"rating": 1}, 400),
+    rate("rate the answer of another person", "{far}", {"rating": 1}, 404),
+    rate("rate nothing", NO_CHAT, {"rating": 1}, 404),
+    rate("no rating of zero", "{answer}", {"rating": 0}, 422, by="python"),
 ]

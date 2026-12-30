@@ -10,8 +10,15 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
 time.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/modules/erp_chat/router.py",
+    "backend/app/modules/erp_chat/service.py",
+]

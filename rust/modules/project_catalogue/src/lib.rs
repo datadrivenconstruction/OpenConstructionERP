@@ -14,11 +14,13 @@ use serde::Serialize;
 
 const READ: &str = "project_catalogue.read";
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let of_item = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the rate" };
-    Module::new("project_catalogue")
+    write::declare(Module::new("project_catalogue"))
         .get("list_items", "/api/v1/project-catalogue/projects/{project_id}/items", of_project, State::On, list_items)
         .reading(|ctx| ItemQuery::read(ctx).map(drop))
         .get(
