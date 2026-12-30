@@ -56,8 +56,8 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
 ### Add a write
 
 `python rust/rank_writes.py --out writes.jsonl` sorts the writes of Python into simple, medium and hard, with reasons.
-Leave to Python what runs the rule engine, handles files, clears a cache of the process, starts
-work of its own or commits in parts.
+Leave to Python what handles files, clears a cache of the process, starts work of its own or commits
+in parts.
 
 `Module::write` is for a route that reads no body. `Module::write_body` reads one with an `Input`,
 whose fields follow the pydantic schema (`oe_core::body`). It takes what is certain to be accepted;
@@ -68,6 +68,13 @@ of the Python service; `event_outbox.py` delivers those. It locks the row it cha
 UPDATE`, uses `Update` to change only what is new, and `projects::check` for the project of a
 record. Until the commit any doubt is `Stop::Forward`: all is undone and Python gets the request.
 A write whose outcome is unknown is never sent again.
+
+A write that runs a rule set of the validation engine names it in `SETS` of
+`backend/app/core/validation/front_rules.py` and writes only the checks here, one function per rule
+id in a `rules::RuleSet` (`oe_core::rules`). Order, names, severities and texts come from Python.
+`gate` stands for `run_gate`, `gate_quality` for `gate_rule_set`; both give the 422 of Python or the
+warnings. While a country pack or an own rule changes the set, Python answers. Give every check a
+test with the examples of the Python tests.
 
 `State::On` says that the comparison holds. A write still runs only where `OE_RUST_WRITES` names
 its module or the route.

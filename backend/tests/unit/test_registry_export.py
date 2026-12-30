@@ -63,6 +63,12 @@ def test_tables_say_what_python_says(export: Path) -> None:
     assert table("vat_rates")["ZA"]["standard"] == str(get_vat_rate("ZA"))
     assert table("hse_frame_catalogues").keys() == shipped_catalogues().keys()
     assert {body["body"]["id"] for body in table("site_logistics_catalogues").values()} >= {"neutral"}
+    rules = table("validation_rules")["temporary_works"]
+    assert [rule["rule_id"] for rule in rules][:2] == [
+        "temporary_works.independent_check",
+        "temporary_works.coordinator_assigned",
+    ]
+    assert {rule["suggestion"] for rule in rules} == {"temporary_works.suggestion"}
     assert table("phase_capabilities") == sorted(phase_capabilities())
     assert table("abort_parameter_fields").keys() == {
         item["id"] for item in table("catalogues/abort_basis")["items"]

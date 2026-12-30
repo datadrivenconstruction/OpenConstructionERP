@@ -186,6 +186,12 @@ def _vat_rates() -> dict[str, dict[str, str]]:
     return rates
 
 
+def _validation_rules() -> dict[str, Any]:
+    from app.core.validation.front_rules import exported
+
+    return exported()
+
+
 #: Name of the file and what makes its content.
 TABLES: dict[str, Callable[[], Any]] = {
     "abort_parameter_fields": _abort_parameter_fields,
@@ -201,6 +207,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "procurement_profiles": _procurement_profiles,
     "site_logistics_catalogues": _site_logistics_catalogues,
     "subcontract_documents": _subcontract_documents,
+    "validation_rules": _validation_rules,
     "vat_rates": _vat_rates,
 }
 

@@ -1,0 +1,62 @@
+# DDC-CWICR-OE: DataDrivenConstruction · OpenConstructionERP
+# Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
+"""The rule sets the Rust front server can run itself, and whether they are what this server runs.
+
+The checks of a set in ``SETS`` are written a second time in the Rust module of the same name. All
+else about its rules is exported from here: order, id, name, severity and where the texts are.
+A country pack or a module can add a rule to a set at run time, or put its own in place of one.
+``as_shipped`` then leaves the set out, and the front server leaves the writes to this server.
+"""
+
+from __future__ import annotations
+
+import importlib
+from functools import cache
+from typing import Any
+
+from app.core.validation.engine import ValidationRule, rule_registry
+
+#: Rule set, the module with its rules, and the name of the rule classes in the order of registration.
+SETS: dict[str, tuple[str, str]] = {
+    "accommodation": ("app.modules.accommodation.validators", "ACCOMMODATION_RULES"),
+    "temporary_works": ("app.modules.temporary_works.validators", "TEMPORARY_WORKS_RULES"),
+}
+
+
+@cache
+def shipped(rule_set: str) -> tuple[ValidationRule, ...]:
+    """The rules of a set as the code has them, without a look at the registry."""
+    module, name = SETS[rule_set]
+    return tuple(rule() for rule in getattr(importlib.import_module(module), name))
+
+
+def _about(rule: Any) -> dict[str, Any]:
+    return {
+        "rule_id": rule.rule_id,
+        "name": rule.name,
+        "severity": rule.severity.value,
+        "enabled": rule.enabled,
+        "messages": rule.message_section,
+        "own_messages": sorted(rule.own_message_keys),
+        "suggestion": rule.suggestion_key,
+    }
+
+
+def exported() -> dict[str, list[dict[str, Any]]]:
+    """What the front server has to know about the rules of every set, in their order."""
+    return {rule_set: [_about(rule) for rule in shipped(rule_set)] for rule_set in SETS}
+
+
+def as_shipped() -> list[str]:
+    """The sets that are registered in this process exactly as the code ships them."""
+
+    def same(running: ValidationRule, ours: ValidationRule) -> bool:
+        return type(running) is type(ours) and vars(running) == vars(ours)
+
+    found = []
+    for rule_set in SETS:
+        running = rule_registry.get_rules_for_sets([rule_set])
+        # A module that is switched off has no rules here, and is not imported for them.
+        if running and len(running) == len(shipped(rule_set)) and all(map(same, running, shipped(rule_set))):
+            found.append(rule_set)
+    return found

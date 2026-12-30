@@ -100,6 +100,8 @@ struct File {
     registries: Option<HashMap<String, String>>,
     #[serde(default)]
     active_pack: Option<String>,
+    #[serde(default)]
+    rule_sets: Vec<String>,
 }
 
 /// Settings of the Python server.
@@ -122,6 +124,7 @@ pub struct Export {
     pub registries: Option<HashMap<String, String>>,
     /// Only told together with the registries, see [`Export::active_pack`].
     active_pack: Option<String>,
+    rule_sets: Vec<String>,
 }
 
 impl Export {
@@ -131,6 +134,15 @@ impl Export {
             Some(_) => Ok(self.active_pack.as_deref()),
             None => Err(Stop::Forward("Python has not told the active pack yet")),
         }
+    }
+
+    /// Whether the server runs the rules of this set as its code has them: none added by a country
+    /// pack or a module, none replaced, none switched off. Only then are they known here.
+    pub fn runs_as_shipped(&self, rule_set: &str) -> Result<(), Stop> {
+        if self.rule_sets.iter().any(|known| known == rule_set) {
+            return Ok(());
+        }
+        Err(Stop::Forward("a rule set that Python has not told to be the shipped one"))
     }
 
     fn read(path: &Path) -> Option<Self> {
@@ -146,6 +158,7 @@ impl Export {
             settings: file.settings,
             registries: file.registries,
             active_pack: file.active_pack,
+            rule_sets: file.rule_sets,
         })
     }
 
@@ -165,6 +178,7 @@ impl Export {
             },
             registries: Some(registries),
             active_pack: None,
+            rule_sets: Vec::new(),
         }
     }
 }
@@ -335,6 +349,15 @@ mod tests {
         assert_eq!(ask("costs.read", "1.2.3"), None);
         std::fs::write(dir.0.join("permission_registry.json"), "{").unwrap();
         assert_eq!(ask("costs.read", "1.2.3"), None);
+    }
+
+    #[test]
+    fn only_shipped_rules_are_run() {
+        let mut export = Export::stating(HashMap::new());
+        assert!(export.runs_as_shipped("accommodation").is_err());
+        export.rule_sets.push("accommodation".to_owned());
+        assert!(export.runs_as_shipped("accommodation").is_ok());
+        assert!(export.runs_as_shipped("temporary_works").is_err());
     }
 
     #[test]

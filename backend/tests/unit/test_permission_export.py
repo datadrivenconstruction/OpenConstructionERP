@@ -24,6 +24,7 @@ def registry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> PermissionRegis
     monkeypatch.setattr(permission_export, "_pending", False)
     monkeypatch.setattr(permission_export, "_registries", None)
     monkeypatch.setattr(permission_export, "_reading", None)
+    monkeypatch.setattr(permission_export, "_rule_sets", [])
     registry = PermissionRegistry()
     registry.register_module_permissions("m", {"m.read": Role.VIEWER, "permissions.admin": Role.ADMIN})
     return registry
@@ -67,6 +68,7 @@ def test_describes_the_running_server(registry: PermissionRegistry, monkeypatch:
         },
         "registries": None,
         "active_pack": None,
+        "rule_sets": [],
     }
     assert "secret" not in permission_export.export_path().read_text(encoding="utf-8")
 
@@ -89,6 +91,42 @@ def test_the_active_pack_is_told_with_the_registries(
         discovery.reset_cache()
         assert exported()["active_pack"] == told
         assert exported()["fingerprint"] == before
+
+
+def test_a_rule_set_is_told_while_it_runs_as_shipped(
+    registry: PermissionRegistry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.validation import front_rules
+    from app.core.validation.engine import RuleRegistry
+
+    rules = RuleRegistry()
+    monkeypatch.setattr(front_rules, "rule_registry", rules)
+    monkeypatch.setattr(permission_export, "_registries", {"core/data": "abc"})
+    shipped = [type(rule) for rule in front_rules.shipped("accommodation")]
+
+    class Stricter(shipped[0]):
+        """A rule of a pack in place of the shipped one, under the same id."""
+
+    class Added(shipped[0]):
+        rule_id = "pack.added"
+
+    def told() -> list[str]:
+        assert permission_export.running_fingerprint() == exported()["fingerprint"]
+        return exported()["rule_sets"]
+
+    install(registry)
+    assert told() == []
+    for rule in shipped:
+        rules.register(rule(), ["accommodation"])
+    assert told() == ["accommodation"]
+    for other in (Stricter, Added):
+        rules.register(other(), ["accommodation"])
+        assert told() == []
+        rules.register(shipped[0](), ["accommodation"])
+        rules._rule_sets["accommodation"] = [rule.rule_id for rule in shipped]
+        assert told() == ["accommodation"]
+    rules.get_rule(shipped[1].rule_id).enabled = False
+    assert told() == []
 
 
 def test_stored_overrides_are_applied_except_a_lowered_lockout(registry: PermissionRegistry, tmp_path: Path) -> None:

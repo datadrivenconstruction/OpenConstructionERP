@@ -9,7 +9,7 @@ reader that finds no file must ask this server. A file that could not be removed
 its fingerprint, which this server also states to the front server, from memory, on request.
 
 The digests of ``registry_export`` are part of it once a front server has asked for the first time,
-and with them the active country pack.
+and with them the active country pack and the rule sets that run as the code ships them.
 """
 
 from __future__ import annotations
@@ -40,6 +40,8 @@ _registry: PermissionRegistry | None = None
 _pending = False
 _registries: dict[str, str] | None = None
 _reading: asyncio.Task[None] | None = None
+#: The rule sets as last written. Nobody tells this module when a rule is registered.
+_rule_sets: list[str] = []
 
 
 def export_path() -> Path:
@@ -70,6 +72,16 @@ def _active_pack() -> str | None:
     return None if pack is None else pack.slug
 
 
+def _shipped_rule_sets() -> list[str]:
+    from app.core.validation.front_rules import as_shipped
+
+    try:
+        return as_shipped()
+    except Exception:
+        logger.exception("The rule sets could not be compared, the front server leaves them to this server")
+        return []
+
+
 def _content(registry: PermissionRegistry) -> dict[str, Any]:
     from app.config import get_settings
     from app.core import permission_overrides
@@ -90,6 +102,7 @@ def _content(registry: PermissionRegistry) -> dict[str, Any]:
         },
         "registries": _registries,
         "active_pack": None if _registries is None else _active_pack(),
+        "rule_sets": [] if _registries is None else _shipped_rule_sets(),
     }
     # Keyed, so that it tells a stranger nothing about the matrix.
     text = "oe-permissions:" + json.dumps(content, sort_keys=True)
@@ -102,7 +115,10 @@ def running_fingerprint() -> str | None:
     if _registry is None:
         return None
     _read_registries()
-    return _content(_registry)["fingerprint"]
+    content = _content(_registry)
+    if content["rule_sets"] != _rule_sets:
+        republish()
+    return content["fingerprint"]
 
 
 def _read_registries() -> None:
@@ -131,8 +147,10 @@ def _read_registries() -> None:
 
 def write(registry: PermissionRegistry) -> None:
     """Write the matrix as it is now, by temporary file and rename."""
+    global _rule_sets
     with _lock:
         payload = _content(registry)
+        _rule_sets = payload["rule_sets"]
         try:
             path = export_path()
             tmp = path.with_name(f"{EXPORT_FILENAME}.{os.getpid()}.tmp")
