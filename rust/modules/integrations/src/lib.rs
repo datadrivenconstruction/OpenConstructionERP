@@ -1,4 +1,4 @@
-//! Integrations: the webhooks and connectors of the signed-in user.
+//! Integrations: the webhooks and connectors of the signed-in user and what was delivered to the webhooks.
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, moment,
@@ -11,13 +11,10 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let own = Access::NoProject { permission: Some("integrations.read"), reason: "only rows of the signed-in user" };
-    Module::new("integrations").get("list_webhooks", "/api/v1/integrations/webhooks/", own, State::On, webhooks).get(
-        "list_configs",
-        "/api/v1/integrations/configs/",
-        own,
-        State::On,
-        configs,
-    )
+    Module::new("integrations")
+        .get("list_webhooks", "/api/v1/integrations/webhooks/", own, State::On, webhooks)
+        .get("list_deliveries", "/api/v1/integrations/webhooks/{webhook_id}/deliveries/", own, State::On, deliveries)
+        .get("list_configs", "/api/v1/integrations/configs/", own, State::On, configs)
 }
 
 #[derive(Serialize, FromRow)]
@@ -128,4 +125,48 @@ async fn configs(ctx: Ctx, user: Principal) -> Outcome {
     }
     let total = items.len();
     Reply::json(&json!({"items": items, "total": total}))
+}
+
+#[derive(Serialize, FromRow)]
+struct Delivery {
+    id: Id,
+    webhook_id: Id,
+    event_type: String,
+    payload: Stored<Record>,
+    status_code: Option<i32>,
+    response_body: Option<String>,
+    duration_ms: Option<i32>,
+    attempt: i32,
+    next_retry_at: Option<String>,
+    status: String,
+    last_error: String,
+    #[sqlx(rename = "created")]
+    created_at: String,
+}
+
+const DELIVERIES: &str = concat!(
+    "SELECT d.id, d.webhook_id, d.event_type, d.payload::text AS payload, d.status_code, d.response_body, ",
+    "d.duration_ms, d.attempt, ",
+    moment!("d.next_retry_at"),
+    " AS next_retry_at, d.status, d.last_error, ",
+    moment!("d.created_at"),
+    " AS created FROM oe_integrations_delivery d WHERE d.webhook_id = $1 ORDER BY d.created_at DESC LIMIT 50"
+);
+
+async fn deliveries(ctx: Ctx, user: Principal) -> Outcome {
+    let webhook = ctx.id("webhook_id")?;
+    let owner: Option<String> = sqlx::query_scalar("SELECT user_id::text FROM oe_integrations_webhook WHERE id = $1")
+        .bind(webhook)
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    if owner.as_deref() != Some(user.id.as_str()) {
+        return Err(Stop::Forward("no webhook of this user, which Python says in the reader's language"));
+    }
+    let rows: Vec<Delivery> = sqlx::query_as(DELIVERIES).bind(webhook).fetch_all(&ctx.pool).await.map_err(failed)?;
+    // Python refuses to answer a row whose status it does not know.
+    if rows.iter().any(|row| !["pending", "delivered", "retrying", "dead"].contains(&row.status.as_str())) {
+        return Err(Stop::Forward("a delivery status Python does not know"));
+    }
+    Reply::json(&rows)
 }

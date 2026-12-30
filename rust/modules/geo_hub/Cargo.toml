@@ -6,6 +6,15 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[package.metadata.python]
+reads = [
+    "backend/app/modules/daily_diary/models.py",
+    "backend/app/modules/projects/models.py",
+    "backend/app/modules/punchlist/models.py",
+    "backend/app/modules/safety/models.py",
+    "backend/app/modules/teams/access.py",
+]
+
 [lints]
 workspace = true
 

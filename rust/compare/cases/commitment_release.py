@@ -12,6 +12,7 @@ TABLES = [
     "oe_commitment_release",
     "oe_commitment_abort_terms",
     "oe_commitment_scenario",
+    "oe_commitment_link",
     "oe_commitment_item",
     "oe_commitment_matrix",
     *catalogues.TABLES,
@@ -48,20 +49,29 @@ async def item(world: World, project: str, code: str, **more: str) -> str:
 
 
 async def seed_items(world: World) -> None:
-    await world.add(
-        "oe_commitment_matrix",
-        project_id=world.projects["shared"],
-        schedule_id="neutral",
-        schedule_version=1,
-        schedule_source="shipped",
-        enforcement="warn",
-        require_link=False,
-        fx_policy="fx_service_rate_set",
-        tier_routes="{}",
-        generated_routes="{}",
-    )
+    for project in ("shared", "foreign"):
+        await world.add(
+            "oe_commitment_matrix",
+            project_id=world.projects[project],
+            schedule_id="neutral",
+            schedule_version=1,
+            schedule_source="shipped",
+            enforcement="warn",
+            require_link=False,
+            fx_policy="fx_service_rate_set",
+            tier_routes="{}",
+            generated_routes="{}",
+        )
     for made, project, code in ((ITEM, "shared", "C-1"), (BARE, "shared", "C-2"), (FOREIGN_ITEM, "foreign", "C-1")):
         await item(world, project, code, id=made)
+    # A document holds this item to its project.
+    await world.add(
+        "oe_commitment_link",
+        project_id=world.projects["shared"],
+        item_id=ITEM,
+        kind="contract",
+        target_id="7c5e0000-0000-4000-800f-0000000000aa",
+    )
     for project, of_item in (("shared", ITEM), ("foreign", FOREIGN_ITEM)):
         of = {"project_id": world.projects[project], "item_id": of_item}
         for attempt, amount, decided in ((2, "1250000.5", True), (1, "0", False)):
@@ -195,3 +205,17 @@ EMPTY = [
     Case("capabilities with nothing", CAPABILITIES),
     Case("no assignments", PATH, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0}),
 ]
+
+TARGETS = f"{ROOT}/{{shared}}/items/{BARE}/transfer-targets"
+CASES += [
+    Case("where an item may go", TARGETS, who="manager", check=lambda body: body["items"][0]["same_project"]),
+    Case("where an item may go, administrator", TARGETS, who="admin", check=lambda body: body["total"] == 2),
+    Case("where a linked item may go", f"{ITEMS}/{ITEM}/transfer-targets", who="admin",
+         check=lambda body: body["items"][1]["can"]["reason"] == "transfer_links_stay_in_project"),
+    Case("targets, editor", TARGETS, expect=403),
+    Case("targets, no sign-in", TARGETS, who=None, expect=401),
+    Case("targets of no item", f"{ROOT}/{{shared}}/items/{{nowhere}}/transfer-targets", who="manager", expect=404,
+         by="python"),
+    Case("targets, someone else's project", f"{ROOT}/{{foreign}}/items/{FOREIGN_ITEM}/transfer-targets",
+         who="lead", expect=404),
+]  # fmt: skip

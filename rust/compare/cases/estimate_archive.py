@@ -1,4 +1,4 @@
-"""Cases for sealed estimates: the register, its figures and the custody logs.
+"""Cases for sealed estimates: the register, its figures, the custody logs and the openings.
 
 The database refuses to delete a seal, so no table is emptied.
 """
@@ -95,8 +95,25 @@ async def seed(world: World) -> None:
         "oe_estimate_archive_event", seal_id=ELSEWHERE, event_type="sealed", actor_id=world.people["lead"],
         actor_name="L", actor_organisation="", detail="{}", created_at=START - timedelta(days=1),
     )  # fmt: skip
+    openings = (
+        (MINE, "requested", "ann", "LV 01 Δ", 0),
+        (MINE, "open", "lead", "", 1),
+        (MINE, "closed", None, "LV 02", 2),
+        (FOREIGN, "open", "ben", "not for ann", 3),
+    )
+    for seal, state, who, label, at in openings:
+        await world.add(
+            "oe_estimate_archive_opening", seal_id=seal, requested_by=world.people[who] if who else None,
+            reason="other", reference_type="", reference_label=label, scope="positions",
+            scope_ordinals='["01.01"]', attendees='[{"name": "A"}, {"name": "B", "organisation": "Ü"}]',
+            one_party_reason="", status=state, requested_at=START + timedelta(days=at),
+            opened_at=None if state == "requested" else START + timedelta(days=at, hours=1),
+            closed_at=START + timedelta(days=at, hours=2) if state == "closed" else None,
+            positions_viewed="[]",
+        )  # fmt: skip
 
 
+OPENINGS = "/api/v1/estimate-archive/openings"
 EMPTY: list[Case] = []
 
 CASES = [
@@ -149,3 +166,16 @@ CASES += [
 ]
 
 BASE = {API + "/{seal_id}/events": EVENTS}
+
+CASES += [
+    Case("openings", OPENINGS, check=lambda body: "not for ann" not in str(body) and body["total"] == 5),
+    Case("openings, German", OPENINGS, headers={"Accept-Language": "de"}),
+    Case("openings, administrator", OPENINGS, who="admin", check=lambda body: body["total"] == 7),
+    Case("openings of a stranger", OPENINGS, who="stranger", check=lambda body: body["total"] == 0),
+    Case("openings of a seal", OPENINGS + f"?seal_id={MINE}&status=open", check=lambda body: body["total"] == 1),
+    Case("openings of a project", OPENINGS + "?project_id={shared}&status=", check=lambda body: body["total"] == 5),
+    Case("openings of someone else's seal", OPENINGS + f"?seal_id={FOREIGN}", expect=404),
+    Case("openings of someone else's project", OPENINGS + "?project_id={foreign}", who="stranger", expect=404),
+    Case("openings of no seal", OPENINGS + f"?seal_id={ID.format(8)}", expect=404, by="python"),
+    Case("openings, no sign-in", OPENINGS, who=None, expect=401),
+]

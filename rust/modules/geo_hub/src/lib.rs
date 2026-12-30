@@ -11,6 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 
+mod mapped;
 mod pins;
 
 const READ: &str = "geo_hub.read";
@@ -39,6 +40,23 @@ pub fn module() -> Module {
         .get("list_raster_overlays", "/api/v1/geo-hub/raster-overlays/", owned, State::On, list_rasters)
         .get("get_raster_overlay", "/api/v1/geo-hub/raster-overlays/{overlay_id}", owned, State::On, get_raster)
         .get("list_anchored_projects", "/api/v1/geo-hub/projects", owned, State::On, pins::list_anchored_projects)
+        .get("get_map_config", "/api/v1/geo-hub/map-config/{project_id}", owned, State::On, mapped::config)
+        .get("get_map_summary", "/api/v1/geo-hub/map-summary/{project_id}", owned, State::On, mapped::summary)
+        .get("list_hse_pins", "/api/v1/geo-hub/projects/{project_id}/hse-pins", owned, State::On, mapped::incidents)
+        .get(
+            "list_punchlist_pins",
+            "/api/v1/geo-hub/projects/{project_id}/punchlist-pins",
+            owned,
+            State::On,
+            mapped::snags,
+        )
+        .get(
+            "list_diary_photo_pins",
+            "/api/v1/geo-hub/projects/{project_id}/diary-photo-pins",
+            owned,
+            State::On,
+            mapped::photos,
+        )
 }
 
 /// A record that belongs to a project.

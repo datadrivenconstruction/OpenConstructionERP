@@ -2,6 +2,7 @@
 //! what was decided on an item, the terms of stopping it and the saved what-if runs.
 
 mod history;
+mod targets;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
@@ -49,6 +50,13 @@ pub fn module() -> Module {
             of_project,
             State::On,
             history::abort_terms,
+        )
+        .get(
+            "transfer_targets",
+            "/api/v1/commitment-release/projects/{project_id}/items/{item_id}/transfer-targets",
+            Access::Project { permission: Some("commitment.manage"), rule: Rule::Shared },
+            State::On,
+            targets::transfer_targets,
         )
         .get(
             "list_scenarios",

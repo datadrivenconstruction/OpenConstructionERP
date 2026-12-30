@@ -1,8 +1,10 @@
 //! What is kept about the AI features: the workspace settings, the assistant settings and the
-//! estimate jobs of the signed-in user.
+//! estimate jobs of the signed-in user, listed and one by one.
 //!
 //! Which provider a request would reach is decided from stored keys and server settings, so those
 //! reads stay with Python, as does everything that calls a model.
+
+mod job;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment,
@@ -53,6 +55,7 @@ pub fn module() -> Module {
         .get("get_assistant_settings", "/api/v1/ai/assistant-settings/", settings, State::On, assistant)
         .get("list_estimate_jobs", "/api/v1/ai/estimates/", estimate, State::On, estimates)
         .reading(|ctx| Asked::read(ctx).map(drop))
+        .get("get_estimate_job", "/api/v1/ai/estimate/{job_id}", estimate, State::On, job::job)
 }
 
 #[derive(FromRow)]

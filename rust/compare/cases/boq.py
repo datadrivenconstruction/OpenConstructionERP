@@ -10,6 +10,8 @@ from kit import Case, World
 
 TABLES = [
     "oe_boq_layout",
+    "oe_boq_position_copilot_message",
+    "oe_boq_quantity_history",
     "oe_boq_quantity_link",
     "oe_boq_activity_log",
     "oe_boq_markup",
@@ -283,7 +285,29 @@ async def seed(world: World) -> None:
     )
     await add.quantity("old", projection_mode=None, element_source="", metadata={"health": "?"})
     await add.quantity("of the copy", position_id=fixed("wall.copy"), status="stale")
+    await panel_rows(add)
     await world.db.execute("ANALYZE oe_boq_position")
+
+
+async def panel_rows(add: Seed) -> None:
+    """The history and the copilot thread of one line, and one of each on a line of someone else."""
+    ann = add.world.people["ann"]
+    for of, bill_name, project in (("wall", "base", "shared"), ("own line", "own bill", "own")):
+        for step, (source, who) in enumerate((("manual", ann), ("measurement", None), ("drawing_group", ann))):
+            values = {"position_id": fixed(of), "boq_id": fixed(bill_name), "old_quantity": str(step)}
+            more = {"new_quantity": "12.500", "unit": "m2", "source": source, "source_ref": "", "note": ""}
+            await add.add("oe_boq_quantity_history", f"history {of} {step}", {**values, **more, "changed_by": who})
+        proposal = {"action_type": "set_quantity", "payload": {"quantity": 2.5}, "confidence": 0.9}
+        cited = {"action_type": "set_unit_rate", "source": {"code": "Ü-1", "unit_rate": 185.0}, "status": "applied"}
+        for step, actions in enumerate((None, [proposal, cited], [])):
+            values = {"position_id": fixed(of), "boq_id": fixed(bill_name), "project_id": add.world.projects[project]}
+            more = {"role": "user" if actions is None else "assistant", "content": f"turn {step} Δ"}
+            stored = None if actions is None else json.dumps(actions)
+            await add.add(
+                "oe_boq_position_copilot_message",
+                f"turn {of} {step}",
+                {**values, **more, "actions": stored, "created_by": None if step else ann},
+            )
 
 
 def refused(name: str, path: str, expect: int = 404, **how: Any) -> Case:
@@ -439,3 +463,26 @@ CASES = [
     refused("no code", CODE, 422),
 ]  # fmt: skip
 CASES += shipped.cases("/api/v1/boq/price-analysis/presets/")
+
+HISTORY = "/quantity-history/"
+THREAD = "/copilot/"
+TEMPLATES = f"{ROOT}/boqs/trade-templates/"
+CASES += [
+    Case("history of a line", line("wall", HISTORY), check=lambda body: body["total"] == 3),
+    Case(
+        "history, one change", line("wall", HISTORY + "?limit=1&offset=1"), check=lambda body: len(body["items"]) == 1
+    ),
+    Case("history of a line without one", line("blank", HISTORY), check=lambda body: body["items"] == []),
+    refused("history, page too large", line("wall", HISTORY + "?limit=501"), 422),
+    Case("copilot thread", line("wall", THREAD), check=lambda body: len(body[1]["actions"]) == 2),
+    Case("copilot, no thread", line("blank", THREAD), check=lambda body: body == []),
+    *line_access(HISTORY),
+    *line_access(THREAD),
+    Case("trade templates", TEMPLATES, check=lambda body: body["total"] == len(body["items"]) > 0),
+    Case("trade templates of a market", TEMPLATES + "?country=de"),
+    Case("trade templates of no market", TEMPLATES + "?country=ZZ"),
+    Case("trade templates, a page", TEMPLATES + "?limit=1&offset=1&country="),
+    refused("trade templates, a long country", TEMPLATES + "?country=DEU", 422),
+    refused("trade templates, page too large", TEMPLATES + "?limit=501", 422),
+    Case("trade templates, no sign-in", TEMPLATES, who=None, expect=401),
+]

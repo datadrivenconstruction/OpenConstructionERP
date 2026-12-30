@@ -1,5 +1,6 @@
-//! Sealed estimates: the register, its figures and the custody logs.
+//! Sealed estimates: the register, its figures, the custody logs and the recorded openings.
 
+mod openings;
 mod register;
 
 use oe_core::{
@@ -16,7 +17,7 @@ pub fn module() -> Module {
     };
     let listed = Access::NoProject {
         permission: Some("estimate_archive.read"),
-        reason: "the handler lists the seals of the projects the caller can reach",
+        reason: "the handler lists what is in the projects the caller can reach",
     };
     Module::new("estimate_archive")
         .get("seal_events", "/api/v1/estimate-archive/seals/{seal_id}/events", by_record, State::On, seal_events)
@@ -27,6 +28,7 @@ pub fn module() -> Module {
         .get("policy", "/api/v1/estimate-archive/policy", listed, State::On, register::policy)
         .get("kpis", "/api/v1/estimate-archive/kpis", listed, State::On, register::kpis)
         .reading(|ctx| ask::id(ctx, "project_id").map(drop))
+        .get("list_openings", "/api/v1/estimate-archive/openings", listed, State::On, openings::openings)
 }
 
 #[derive(sqlx::FromRow)]

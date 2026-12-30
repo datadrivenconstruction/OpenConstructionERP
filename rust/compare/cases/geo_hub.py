@@ -151,6 +151,45 @@ async def seed(world: World) -> None:
             world.objects.setdefault(f"raster_{name}", raster)
             if i == 2:
                 world.objects[f"gone_{name}"] = raster
+    # Pins of other registers, outside the shared project so that their modules count nothing new.
+    for name in ("own", "foreign"):
+        for i in range(3):
+            project = world.projects[name]
+            placed = i != 2
+            await world.fill(
+                "oe_safety_incident",
+                project_id=project,
+                incident_number=f"INC-{3 - i:03}",
+                title="" if i else "Sturz Δ",
+                incident_type="near_miss",
+                severity="minor" if i else "major",
+                status="reported",
+                geo_lat=52.52 if placed else None,
+                geo_lon=13.405 + i if placed else None,
+            )
+            await world.fill(
+                "oe_punchlist_item",
+                project_id=project,
+                title=f"Mangel {i}",
+                priority="high" if i else "low",
+                status="open",
+                category=None if i else "paint",
+                geo_lat=48.1 if placed else None,
+                geo_lon=11.0 if placed else None,
+                created_at=at(5 - i),
+            )
+            await world.fill(
+                "oe_daily_diary_photo",
+                project_id=project,
+                taken_at=at(1 + i),
+                lat=-33.8688 if placed else None,
+                lng=151.2093 if placed else None,
+                file_url=f"/files/{i}.jpg",
+                thumbnail_url=None if i else "/files/0-small.jpg",
+                is_360=i == 1,
+                is_drone=False,
+                is_archived=False,
+            )
     for i, name in enumerate(("Zeta", "Alpha", "Welt")):
         await world.add(
             "oe_geo_hub_terrain_source",
@@ -206,3 +245,36 @@ CASES += [
     Case("pins, the newest two", PINS + "?limit=2", who="admin"),
     Case("pins, limit of none", PINS + "?limit=0", expect=422, by="python"),
 ]
+
+# The map of one project. "own" has no anchor and an address, "company" the same in texts.
+MAP = {"/api/v1/geo-hub/map-config/{project_id}": ROOT + "map-config/{shared}"}
+MAP |= {"/api/v1/geo-hub/map-summary/{project_id}": ROOT + "map-summary/{shared}"}
+PINNED = ("hse-pins", "punchlist-pins", "diary-photo-pins")
+MAP |= {f"/api/v1/geo-hub/projects/{{project_id}}/{kind}": ROOT + f"projects/{{shared}}/{kind}" for kind in PINNED}
+BASE = MAP
+
+PARTS = [ROOT + "map-config/{}", ROOT + "map-summary/{}", *(ROOT + "projects/{}/" + kind for kind in PINNED)]
+for part in PARTS:
+    label = part.removeprefix(ROOT)
+    CASES += [
+        Case(f"{label}, shared", part.format("{shared}")),
+        Case(f"{label}, team member", part.format("{shared}"), who="manager"),
+        Case(f"{label}, foreign", part.format("{foreign}"), who="stranger", expect=404, by="python"),
+        Case(f"{label}, no sign-in", part.format("{shared}"), who=None, expect=401),
+        Case(f"{label}, unknown project", part.format("{nowhere}"), who="lead", expect=404, by="python"),
+        Case(f"{label}, foreign, administrator", part.format("{foreign}"), who="admin"),
+    ]
+CASES += [
+    Case("summary with pins", ROOT + "map-summary/{own}", who="lead", check=lambda body: body["hse_pins"]["total"] == 2),
+    Case("summary of an address", ROOT + "map-summary/{company}", who="lead"),
+    Case("config of an address", ROOT + "map-config/{own}", who="lead", by="python"),
+    Case("config of a development", ROOT + "map-config/{shared}?development_id={nowhere}", expect=404, by="python"),
+    Case("config of no anchor and no address", ROOT + "map-config/{mine}"),
+]
+for pin in PINNED:
+    path = ROOT + "projects/{own}/" + pin
+    CASES += [
+        Case(f"{pin}, placed ones", path, who="lead", check=lambda body: len(body) == 2),
+        Case(f"{pin}, one", path + "?limit=1", who="lead", check=lambda body: len(body) == 1),
+        Case(f"{pin}, too many", path + "?limit=2001", who="lead", expect=422, by="python"),
+    ]

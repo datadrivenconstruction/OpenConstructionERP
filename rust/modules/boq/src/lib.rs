@@ -9,6 +9,7 @@ mod links;
 mod lookup;
 mod markups;
 mod money;
+mod panels;
 mod positions;
 mod stored;
 
@@ -28,6 +29,21 @@ pub fn module() -> Module {
         .get("layouts", "/api/v1/boq/boq-layouts/", READ, State::On, layouts::list)
         .reading(|ctx| layouts::page(ctx).map(drop))
         .get("limits", "/api/v1/boq/limits/", READ, State::On, limits)
+        .get("list_trade_template_infos", "/api/v1/boq/boqs/trade-templates/", READ, State::On, panels::trade_templates)
+        .get(
+            "quantity_history",
+            "/api/v1/boq/positions/{position_id}/quantity-history/",
+            BILL,
+            State::On,
+            panels::history,
+        )
+        .get(
+            "list_position_copilot_messages",
+            "/api/v1/boq/positions/{position_id}/copilot/",
+            BILL,
+            State::On,
+            panels::copilot,
+        )
         .get("list", "/api/v1/boq/boqs/", PROJECT, State::Off, bills::list)
         .get("detail", "/api/v1/boq/boqs/{boq_id}", BILL, State::Off, bills::detail)
         .get("structured", "/api/v1/boq/boqs/{boq_id}/structured/", BILL, State::Off, bills::structured)

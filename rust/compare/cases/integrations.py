@@ -1,11 +1,11 @@
-"""Integrations: a person's own webhooks and connectors."""
+"""Integrations: a person's own webhooks, their deliveries and the connectors."""
 
 import json
 from datetime import UTC, datetime, timedelta
 
 from kit import Case, World
 
-TABLES = ["oe_integrations_webhook", "oe_integrations_config"]
+TABLES = ["oe_integrations_delivery", "oe_integrations_webhook", "oe_integrations_config"]
 ROOT = "/api/v1/integrations/webhooks/"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
 ID = "c5c5c5c5-0000-4000-8000-0000000000{:02}"
@@ -29,6 +29,24 @@ async def seed(world: World) -> None:
             is_active=id != BARE,
             failure_count=minutes,
             metadata="{}",
+        )
+    for minutes, (hook, status, code) in enumerate(
+        ((SIGNED, "delivered", 200), (SIGNED, "retrying", None), (SIGNED, "dead", 500), (OTHERS, "pending", None))
+    ):
+        await world.add(
+            "oe_integrations_delivery",
+            webhook_id=hook,
+            created_at=START + timedelta(minutes=minutes, microseconds=minutes),
+            updated_at=START,
+            event_type="boq.created",
+            payload=json.dumps({"name": "Büro", "n": [1, 2.5, None]}) if minutes else "{}",
+            status_code=code,
+            response_body=None if code is None else "ok",
+            duration_ms=None if code is None else 12,
+            attempt=minutes,
+            next_retry_at=START + timedelta(hours=1) if status == "retrying" else None,
+            status=status,
+            last_error="" if code == 200 else "timeout",
         )
 
     configs = [
@@ -54,6 +72,9 @@ async def seed(world: World) -> None:
 
 
 CONFIGS = "/api/v1/integrations/configs/"
+DELIVERIES = ROOT + "{}/deliveries/"
+BASE = {ROOT + "{webhook_id}/deliveries/": DELIVERIES.format(SIGNED)}
+
 CASES = [
     Case("own connectors", CONFIGS, check=lambda body: body["total"] == 2),
     Case("own connectors of one kind", CONFIGS + "?integration_type=slack", check=lambda body: body["total"] == 1),
@@ -68,6 +89,14 @@ CASES = [
         ),
     ),
     Case("someone else's webhooks", ROOT, who="ben", check=lambda body: body[0]["secret"] is None),
+    Case(
+        "deliveries, newest first",
+        DELIVERIES.format(SIGNED),
+        check=lambda body: [row["status"] for row in body] == ["dead", "retrying", "delivered"],
+    ),
+    Case("no deliveries", DELIVERIES.format(BARE), check=lambda body: body == []),
+    Case("deliveries of someone else's webhook", DELIVERIES.format(OTHERS), expect=404, by="python"),
+    Case("deliveries of no webhook", DELIVERIES.format(ID.format(99)), expect=404, by="python"),
 ]
 EMPTY = [
     Case("no webhooks", ROOT, check=lambda body: body == []),
