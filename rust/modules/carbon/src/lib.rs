@@ -1,4 +1,4 @@
-//! Carbon: the registers of a project, of an inventory and of the company.
+//! Carbon: the registers and summaries of a project, of an inventory and of the company.
 //!
 //! Every paged order ends in the id. A list Python does not order comes in the order the database
 //! holds the rows, as it does there.
@@ -9,6 +9,7 @@ use oe_core::{
 
 mod generated;
 mod records;
+mod summaries;
 
 use generated::{
     CarbonInventoryResponse, CarbonTargetResponse, EmbodiedCarbonEntryResponse, LifeCycleCostEntryResponse,
@@ -22,13 +23,13 @@ use records::{SustainabilityReportResponse, sustainability_report_response};
 
 #[must_use]
 pub fn module() -> Module {
-    generated::declare(Module::new("carbon")).get(
+    summaries::declare(generated::declare(Module::new("carbon")).get(
         "list_sustainability_reports",
         "/api/v1/carbon/reports",
         Access::Project { permission: None, rule: Rule::Shared },
         State::On,
         list_sustainability_reports,
-    )
+    ))
 }
 
 /// The stages of EN 15978 as they are stored. Python reads more spellings and refuses the rest.
