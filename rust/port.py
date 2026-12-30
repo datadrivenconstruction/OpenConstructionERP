@@ -1314,6 +1314,20 @@ def seeds(plans: list[Plan]) -> dict[str, list[dict[str, Any]]]:
     return tables
 
 
+def holder(one: Plan, parameter: str) -> Any:
+    """The column that holds the id of the path, or nothing when that id is the record's own."""
+    columns = one.answer.record.model.__table__.columns
+    held = columns.get(parameter) if parameter != "id" else None
+    if one.answer.shape == "one":
+        return held if held is not None and parent(held) is not None else None
+    if held is None:
+        ending = [column for column in columns if column.name.endswith(f"_{parameter}")]
+        if len(ending) != 1:
+            raise Refused(f"{one.read.name}: which rows {parameter} names is not known: write the cases by hand")
+        held = ending[0]
+    return held
+
+
 def cases(one: Plan, rows: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
     """Filters, pages, bad values and ids. Sign-in, roles and projects are compared for every route anyway."""
     table = one.answer.record.model.__tablename__
@@ -1336,13 +1350,23 @@ def cases(one: Plan, rows: dict[str, list[dict[str, Any]]]) -> list[dict[str, An
 
     if parameters:
         hole = f"{{{parameters[0]}}}"
-        for at in range(ROWS):
-            add(f"row {at}", base.replace(hole, row_id(table, "shared", at)))
-        if one.rule == "record" and one.answer.record.model.__table__.columns.get("project_id") is not None:
-            add("a row of a foreign project", base.replace(hole, row_id(table, "own", 0)), expect=404, by="python")
+        model = one.answer.record.model.__table__
+        column = holder(one, parameters[0])
+        # A list under a parent record is asked for by the parent's id, not by the id of a row.
+        above = None if column is None else parent(column)
+        if column is None:
+            ids = [row_id(table, "shared", at) for at in range(ROWS)]
+        else:
+            ids = [str(row[column.name]) for row in rows[table][:ROWS] if row[column.name] is not None]
+        for at, value in enumerate(ids):
+            add(f"row {at}", base.replace(hole, value))
+        scoped = model if above is None else above
+        if one.rule == "record" and scoped.columns.get("project_id") is not None:
+            foreign = row_id(scoped.name, "own", 0)
+            add("a row of a foreign project", base.replace(hole, foreign), expect=404, by="python")
         add("an unknown id", base.replace(hole, row_id(table, "nowhere", 0)), expect=404, by="python")
         add("no id", base.replace(hole, "nothing"), expect=400, by="python")
-        base = base.replace(hole, row_id(table, "shared", 0))
+        base = base.replace(hole, ids[0])
     else:
         add("all rows")
     for ask in one.query:
