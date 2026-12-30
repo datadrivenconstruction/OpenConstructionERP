@@ -61,15 +61,11 @@ pub async fn run(app: Arc<App>) {
             if !app.table.entries[index].enabled {
                 continue;
             }
-            match look(&app, index).await {
-                Ok(learned) => {
-                    late[index] = false;
-                    app.set_open(index, learned);
-                }
-                Err(No::Answer) if late_again(&mut late[index]) => app.set_open(index, None),
-                Err(No::Answer) => {}
+            match judge(look(&app, index).await, &mut late[index]) {
+                Verdict::Known(learned) => app.set_open(index, learned),
+                Verdict::Unchanged => {}
                 // The other routes would say the same.
-                Err(No::Server) => {
+                Verdict::Gone => {
                     app.close_all();
                     break;
                 }
@@ -80,10 +76,23 @@ pub async fn run(app: Arc<App>) {
     }
 }
 
+enum Verdict {
+    /// What the route is known by from now on, or that it stays with Python.
+    Known(Option<Learned>),
+    Unchanged,
+    Gone,
+}
+
 /// One late answer only says that Python is busy, and more requests would not help it. A route is
-/// given up when the next look at it is late too.
-fn late_again(late: &mut bool) -> bool {
-    std::mem::replace(late, true)
+/// given up when the next look at it is late too. Any other answer counts at once.
+fn judge(seen: Result<Option<Learned>, No>, late: &mut bool) -> Verdict {
+    let before = std::mem::replace(late, matches!(seen, Err(No::Answer)));
+    match seen {
+        Ok(learned) => Verdict::Known(learned),
+        Err(No::Answer) if before => Verdict::Known(None),
+        Err(No::Answer) => Verdict::Unchanged,
+        Err(No::Server) => Verdict::Gone,
+    }
 }
 
 enum No {
@@ -168,13 +177,32 @@ fn fixed(mut headers: HeaderMap) -> HeaderMap {
 mod tests {
     use super::*;
 
+    fn learned() -> Learned {
+        Learned { http: HeaderMap::new(), https: HeaderMap::new() }
+    }
+
     #[test]
-    fn gives_a_route_up_at_the_second_late_answer() {
+    fn gives_a_route_up_at_the_second_late_look_in_a_row() {
         let mut late = false;
-        assert!(!late_again(&mut late));
-        assert!(late_again(&mut late));
-        late = false;
-        assert!(!late_again(&mut late));
+        assert!(matches!(judge(Err(No::Answer), &mut late), Verdict::Unchanged));
+        assert!(matches!(judge(Ok(Some(learned())), &mut late), Verdict::Known(Some(_))));
+        assert!(matches!(judge(Err(No::Answer), &mut late), Verdict::Unchanged));
+        assert!(matches!(judge(Err(No::Answer), &mut late), Verdict::Known(None)));
+    }
+
+    #[test]
+    fn gives_a_route_up_at_once_for_another_answer() {
+        for mut late in [false, true] {
+            assert!(matches!(judge(Ok(None), &mut late), Verdict::Known(None)));
+            assert!(!late);
+        }
+    }
+
+    #[test]
+    fn closes_every_route_at_once_without_a_server() {
+        for mut late in [false, true] {
+            assert!(matches!(judge(Err(No::Server), &mut late), Verdict::Gone));
+        }
     }
 
     #[test]
