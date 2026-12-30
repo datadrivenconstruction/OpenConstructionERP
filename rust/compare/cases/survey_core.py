@@ -1,6 +1,7 @@
 """Survey register: points, sets, traverses, profiles, control, and what the plan editor reads."""
 
 import json
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal as D
 from typing import Any
@@ -153,6 +154,7 @@ async def seed(world: World) -> None:
     world.objects["point_id"] = benchmark
     world.objects["traverse_id"] = ring
     await linked(world, project, first, ring)
+    await records_to_link(world)
 
     async def edit(entity_type: str, entity_id: str, rev: int, minutes: int, after: Any, before: Any = None) -> None:
         await add(
@@ -180,6 +182,23 @@ async def seed(world: World) -> None:
     await edit("sketch", "s-a", 2, 5, {"geometry": None, "properties": None})
     await edit("sketch", "s-c", 1, 6, {"geometry": line})
     await edit("sketch", "s-c", 2, 7, None, before={"geometry": line})
+
+
+async def records_to_link(world: World) -> None:
+    """One traverse and one point set of every project under one id, for the cases of each project."""
+    for name in ("shared", "own", "company", "foreign", "archived"):
+        project, record = world.projects[name], str(uuid.uuid4())
+        await world.add("oe_survey_point_set", id=record, project_id=project, name=name, created_at=at(0))
+        await world.add(
+            "oe_survey_traverse",
+            id=record,
+            project_id=project,
+            name=name,
+            legs="[]",
+            length_m=D("0"),
+            created_at=at(0),
+        )
+        world.objects[f"target_id_{name}"] = record
 
 
 async def linked(world: World, project: str, point_set: str, traverse: str) -> None:
@@ -261,7 +280,7 @@ async def linked(world: World, project: str, point_set: str, traverse: str) -> N
         conventions=json.dumps({"axis": "NE", "linearUnit": "yard", "angleDecimals": 2, "other": 1}),
     )
     await world.db.execute(
-        "UPDATE oe_projects_project SET country_code = 'US' WHERE id = $1", world.projects["company"]
+        "UPDATE oe_projects_project SET country_code = 'CH' WHERE id = $1", world.projects["company"]
     )
 
 
@@ -344,7 +363,7 @@ CASES = [
     case("own code library", ROOT + "projects/{own}/codes", who="lead"),
     case("own conventions", ROOT + "projects/{own}/plan-settings", who="lead"),
     case("conventions of a country", ROOT + "projects/{company}/plan-settings", who="lead"),
-    case("codes of a country with its own", ROOT + "projects/{company}/codes", who="lead", by="python"),
+    case("codes of a country without its own", ROOT + "projects/{company}/codes", who="lead"),
     case("one point", ROOT + "points/{point_id}", check=lambda body: body["locked"]),
     case("point, stranger", ROOT + "points/{point_id}", 404, who="stranger"),
     case("point, unknown", ROOT + f"points/{UNKNOWN}", 404, by="python"),
