@@ -37,6 +37,7 @@ on:
       - "backend/app/core/validation/messages/en.json"
       - "backend/app/core/validation/money_rules.py"
       - "backend/app/core/validation/rules/commercial_control.py"
+      - "backend/app/core/validation/site_rules.py"
       - "backend/app/dependencies.py"
       - "backend/app/main.py"
       - "backend/app/middleware/**"

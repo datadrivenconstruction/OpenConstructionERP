@@ -2,19 +2,27 @@
 
 use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment, projects,
+    Access, Change, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment,
+    projects,
     stored::{Fraction, Id, Record, Stored, failed},
     text,
 };
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 
+mod days;
+mod media;
+
+const NAME: &str = "daily_diary";
+/// Refusals that Python takes from its catalogue of texts.
+const TRANSLATED: Stop = Stop::Forward("Python translates this refusal");
+
 #[must_use]
 pub fn module() -> Module {
     let permission = Some("daily_diary.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
-    Module::new("daily_diary")
+    let module = Module::new(NAME)
         .get("diaries", "/api/v1/daily-diary/diaries/", of_project, State::On, diaries)
         .reading(|ctx| Days::read(ctx).map(drop))
         .get("diary", "/api/v1/daily-diary/diaries/{diary_id}", by_id, State::On, diary)
@@ -23,7 +31,8 @@ pub fn module() -> Module {
         .get("photos", "/api/v1/daily-diary/photos/", of_project, State::On, photos)
         .reading(|ctx| Taken::read(ctx).map(drop))
         .get("photo", "/api/v1/daily-diary/diary-photos/{photo_id}", by_id, State::On, photo)
-        .get("weather", "/api/v1/daily-diary/weather-records/{weather_id}", by_id, State::On, weather)
+        .get("weather", "/api/v1/daily-diary/weather-records/{weather_id}", by_id, State::On, weather);
+    days::add(media::add(module))
 }
 
 #[derive(Serialize, FromRow)]
@@ -75,6 +84,7 @@ macro_rules! wanted_diaries {
 const DIARY_COUNT: &str = concat!("SELECT count(*) FROM oe_daily_diary_diary d WHERE ", wanted_diaries!());
 const DIARIES: &str = diary_rows!(concat!(wanted_diaries!(), " ORDER BY d.diary_date DESC LIMIT $5 OFFSET $6"));
 const DIARY: &str = diary_rows!("d.id = $1");
+const DIARY_TO_CHANGE: &str = diary_rows!("d.id = $1 FOR UPDATE");
 
 #[derive(Serialize, FromRow)]
 struct Entry {
@@ -173,6 +183,7 @@ macro_rules! wanted_photos {
 const PHOTO_COUNT: &str = concat!("SELECT count(*) FROM oe_daily_diary_photo p WHERE ", wanted_photos!());
 const PHOTOS: &str = photo_rows!(concat!(wanted_photos!(), " ORDER BY p.taken_at DESC LIMIT $4 OFFSET $5"));
 const PHOTO: &str = photo_rows!("p.id = $1");
+const PHOTO_TO_CHANGE: &str = photo_rows!("p.id = $1 FOR UPDATE");
 
 #[derive(Serialize, FromRow)]
 struct Weather {
@@ -253,6 +264,41 @@ impl<'a> Taken<'a> {
             to: day(ctx, "date_to")?,
         })
     }
+}
+
+/// A record that belongs to a project.
+trait OfProject {
+    fn project(&self) -> &str;
+}
+
+macro_rules! of_project {
+    ($($record:ty),*) => {
+        $(impl OfProject for $record {
+            fn project(&self) -> &str {
+                &self.project_id.0
+            }
+        })*
+    };
+}
+
+of_project!(Diary, Photo, media::Video, media::Survey, media::Capture);
+
+/// The record a path names, if the user may open its project. It stays locked until the change is done.
+async fn locked<T>(
+    ctx: &Ctx,
+    user: &Principal,
+    change: &mut Change,
+    query: &'static str,
+    key: &str,
+    missing: Stop,
+) -> Result<T, Stop>
+where
+    T: OfProject + for<'r> FromRow<'r, PgRow> + Send + Sync + Unpin,
+{
+    let row: Option<T> = sqlx::query_as(query).bind(ctx.id(key)?).fetch_optional(change.db()).await.map_err(failed)?;
+    let row = row.ok_or(missing)?;
+    projects::check(&ctx.pool, row.project(), user, Rule::Shared).await?;
+    Ok(row)
 }
 
 /// The record a path names, or the answer that there is none.
@@ -343,7 +389,7 @@ async fn photos(ctx: Ctx, _: Principal) -> Outcome {
 async fn photo(ctx: Ctx, user: Principal) -> Outcome {
     let row: Option<Photo> =
         sqlx::query_as(PHOTO).bind(ctx.id("photo_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
-    let row = row.ok_or(Stop::Forward("Python translates this refusal"))?;
+    let row = row.ok_or(TRANSLATED)?;
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
     Reply::json(&row)
 }
