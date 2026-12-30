@@ -69,6 +69,8 @@ def size(wanted: int):  # noqa: ANN201
     return lambda body: len(body) == wanted
 
 
+EMPTY = []
+
 CASES = [
     Case("cycles, newest first", SHARED, check=lambda body: body[0]["overdue"] and body[1]["days_remaining"] == 10),
     Case("cycles in a state", SHARED + "&status=submitted", check=size(2)),

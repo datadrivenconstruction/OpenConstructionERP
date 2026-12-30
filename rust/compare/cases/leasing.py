@@ -116,6 +116,8 @@ def codes(*wanted: str):  # noqa: ANN201
 
 ONE = ROOT + FULL
 
+EMPTY = []
+
 CASES = [
     Case("leases by code", SHARED, check=codes("L-1", "L-2", "L-3")),
     Case("leases in a state", SHARED + "&status=active", check=codes("L-1")),

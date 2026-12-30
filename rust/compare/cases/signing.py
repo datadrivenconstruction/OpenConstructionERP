@@ -82,6 +82,8 @@ def names(*wanted: str):  # noqa: ANN201
 ONE = f"{LIST}{FULL}/"
 STALE = f"{LIST}{FULL}/stale"
 
+EMPTY = []
+
 CASES = [
     Case(
         "sessions, newest first",

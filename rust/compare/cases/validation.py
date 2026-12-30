@@ -58,6 +58,8 @@ def size(wanted: int):  # noqa: ANN201
     return lambda body: len(body) == wanted
 
 
+EMPTY = []
+
 CASES = [
     Case("reports, newest first", SHARED, check=lambda body: body[0]["total_rules"] == 15 and len(body) == 8),
     Case("reports of a kind", SHARED + "&target_type=document", check=size(1)),

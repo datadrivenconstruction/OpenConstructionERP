@@ -59,6 +59,8 @@ def paths(*wanted: str):  # noqa: ANN201
     return lambda body: [row["path"] for row in body] == list(wanted)
 
 
+EMPTY = []
+
 CASES = [
     Case("locations, in order", SHARED, check=paths("R", "SITE", "SITE / L02", "SITE / L02 / Z1")),
     Case("locations, German", SHARED, headers={"Accept-Language": "de"}),
