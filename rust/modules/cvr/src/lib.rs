@@ -36,12 +36,12 @@ pub fn module() -> Module {
             cash::application,
         )
         .get("list_reports", "/api/v1/cvr/reports", of_project, State::On, reports)
-        .get("list_reports", "/api/v1/cvr/reports/", of_project, State::On, reports)
+        .get("list_reports_slash", "/api/v1/cvr/reports/", of_project, State::On, reports)
         .get("list_cashflow_points", "/api/v1/cvr/cashflow", of_project, State::On, cash::points)
-        .get("list_cashflow_points", "/api/v1/cvr/cashflow/", of_project, State::On, cash::points)
+        .get("list_cashflow_points_slash", "/api/v1/cvr/cashflow/", of_project, State::On, cash::points)
         .get("list_payment_applications", "/api/v1/cvr/payment-applications", of_project, State::On, cash::applications)
         .get(
-            "list_payment_applications",
+            "list_payment_applications_slash",
             "/api/v1/cvr/payment-applications/",
             of_project,
             State::On,
@@ -190,7 +190,7 @@ async fn one_report(ctx: &Ctx, user: &Principal, id: &str) -> Result<ReportRow, 
 
 async fn report(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("report_id")?;
-    Reply::json(&one_report(&ctx, &user, &id).await?.out()?)
+    Reply::json(&one_report(&ctx, &user, id).await?.out()?)
 }
 
 #[derive(FromRow)]
@@ -291,8 +291,8 @@ async fn of_report(ctx: &Ctx, id: &str) -> Result<Vec<LineRow>, Stop> {
 
 async fn lines(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("report_id")?;
-    one_report(&ctx, &user, &id).await?;
-    let rows = of_report(&ctx, &id).await?;
+    one_report(&ctx, &user, id).await?;
+    let rows = of_report(&ctx, id).await?;
     Reply::json(&rows.into_iter().map(LineRow::out).collect::<Result<Vec<_>, _>>()?)
 }
 
@@ -340,8 +340,8 @@ fn percent(margin: Decimal, base: Decimal) -> Result<Decimal, Stop> {
 
 async fn summary(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("report_id")?;
-    let report = one_report(&ctx, &user, &id).await?;
-    let lines = of_report(&ctx, &id).await?;
+    let report = one_report(&ctx, &user, id).await?;
+    let lines = of_report(&ctx, id).await?;
     // cost, value, accruals, forecast cost, forecast value, budget, committed
     let mut totals = [Decimal::ZERO; 7];
     let mut warnings = Vec::new();
