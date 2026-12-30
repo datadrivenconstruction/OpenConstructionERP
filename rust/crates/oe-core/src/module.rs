@@ -66,6 +66,16 @@ impl Ctx {
         value.filter(|value| is_id(value)).ok_or(Stop::Forward("the path does not carry an id"))
     }
 
+    /// Any other text from the path, decoded as Python reads it.
+    pub fn word(&self, name: &str) -> Result<String, Stop> {
+        let raw = self.path.iter().find(|(key, _)| *key == name).map(|(_, value)| value.as_str());
+        let quoted = format!("x={}", raw.unwrap_or_default().replace('+', "%2B").replace('&', "%26"));
+        let word = form_urlencoded::parse(quoted.as_bytes()).next().map(|(_, value)| value.into_owned());
+        // Python splits the path after decoding it, and keeps no NUL in the database.
+        word.filter(|word| !word.is_empty() && !word.contains(['/', '\0', '\u{fffd}']))
+            .ok_or(Stop::Forward("a text in the path that Python may read otherwise"))
+    }
+
     /// The project of a route with [`Access::Project`], from the path or from `?project_id=`.
     pub fn project(&self) -> Result<&str, Stop> {
         if self.path.iter().any(|(key, _)| *key == PROJECT) {
