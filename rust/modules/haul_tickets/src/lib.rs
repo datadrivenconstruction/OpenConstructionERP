@@ -84,6 +84,17 @@ pub fn module() -> Module {
             State::On,
             write::put_settings,
         )
+        .write(
+            "delete_invoice",
+            Method::DELETE,
+            "/api/v1/haul-tickets/invoices/{invoice_id}",
+            Access::NoProject {
+                permission: Some("haul_tickets.write"),
+                reason: "the handler checks the project of the invoice",
+            },
+            State::On,
+            write::delete_invoice,
+        )
 }
 
 fn paged(ctx: &oe_core::Ctx, default: i64) -> Result<PageQuery, Stop> {

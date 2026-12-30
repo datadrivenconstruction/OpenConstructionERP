@@ -1,12 +1,13 @@
-//! Rates, materials and the limits of a project. No history is kept of them and nobody is told.
+//! Rates, materials, the limits of a project and the removal of an invoice. No history is kept of them and nobody is told.
 
 use http::StatusCode;
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Money, Principal, Refusal, Reply, Stop, Update, Written,
+    Change, Ctx, Events, Fields, History, Input, Money, Principal, Refusal, Reply, Rule, Stop, Update, Written,
     body::{amount, decimal, id, list, one_of, text, whole},
     json::dumps,
     new_id,
     num::Num,
+    projects,
     stored::{Id, Stored, failed},
 };
 use serde_json::{Value, json};
@@ -116,6 +117,23 @@ pub async fn delete_rate(ctx: Ctx, _: Principal, mut change: Change) -> Result<W
     }
     sqlx::query("DELETE FROM oe_haul_tickets_rate WHERE id = $1").bind(rate).execute(change.db()).await?;
     Ok(done(change, Reply::empty()))
+}
+
+pub async fn delete_invoice(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let invoice = ctx.id("invoice_id")?;
+    let (project, status): (String, String) =
+        sqlx::query_as("SELECT project_id, status FROM oe_haul_tickets_invoice WHERE id = $1 FOR UPDATE")
+            .bind(invoice)
+            .fetch_optional(change.db())
+            .await?
+            .ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Invoice not found"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    if status == "accepted" {
+        return Err(Refusal::new(StatusCode::CONFLICT, "An accepted invoice cannot be deleted.").into());
+    }
+    sqlx::query("DELETE FROM oe_haul_tickets_invoice WHERE id = $1").bind(invoice).execute(change.db()).await?;
+    let history = History::Silent("invoices keep no history");
+    Ok(change.done(Reply::empty(), history, Events::Silent("and their removal publishes no event")))
 }
 
 pub struct NewMaterial {

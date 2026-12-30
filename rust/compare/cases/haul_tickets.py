@@ -254,6 +254,14 @@ async def seed(world: World) -> None:
             **invoice,
             **bare,
         )
+    accepted = world.objects["accepted_invoice"] = ID.format(19)
+    await world.add(
+        "oe_haul_tickets_invoice",
+        id=accepted,
+        project_id=world.projects["own"],
+        created_at=START,
+        **(invoice | bare | {"status": "accepted"}),
+    )
     rate = {
         "project_id": world.projects["shared"],
         "material_code": "gravel",
@@ -618,4 +626,23 @@ CASES += [
     settings("a foreign project", KEPT, 404, of="foreign", who="stranger"),
     settings("saved twice", {"currency": "CHF"}, who="manager", again=200),
     settings("saved four times at once", {"currency": "CHF"}, who="manager", together=4),
+]
+
+
+def removal(name: str, invoice_id: str, expect: int, **how: Any) -> Case:
+    how.setdefault("leaves", {"DELETE oe_haul_tickets_invoice": 1} if expect == 204 else {})
+    how.setdefault("who", "manager")
+    path = f"{ROOT}/invoices/{invoice_id}"
+    return Case(f"delete invoice: {name}", path, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    removal("one", INVOICE, 204),
+    removal("twice", INVOICE, 204, again=404, leaves={"DELETE oe_haul_tickets_invoice": 1}),
+    removal("accepted", "{accepted_invoice}", 409, who="lead"),
+    removal("accepted, German", "{accepted_invoice}", 409, who="lead", headers={"Accept-Language": "de"}),
+    removal("of a foreign project", FOREIGN_INVOICE, 404),
+    removal("unknown", ID.format(998), 404),
+    removal("by a viewer", INVOICE, 403, who="viewer"),
+    removal("without a sign-in", INVOICE, 401, who=None),
 ]
