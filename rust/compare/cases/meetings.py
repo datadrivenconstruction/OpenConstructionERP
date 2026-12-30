@@ -146,7 +146,7 @@ async def writes(world: World) -> None:
         )
     for id, term, project in ((REBAR, "Bewehrung", "shared"), (FORMWORK, "Schalung", "shared")):
         await glossary(world, id, term, project)
-    await glossary(world, THEIR_TERM, "Estrich", "foreign")
+    await glossary(world, THEIR_TERM, "Mörtel", "foreign")
     world.objects |= {"term_id_shared": REBAR, "term_id_foreign": THEIR_TERM}
     for number, place in enumerate(("own", "company", "archived"), 10):
         world.objects[f"term_id_{place}"] = TERM.format(number)

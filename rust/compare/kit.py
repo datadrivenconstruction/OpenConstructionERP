@@ -304,7 +304,7 @@ def as_holder(route: dict[str, Any], cases: list[Case]) -> list[Case]:
     holder = "manager" if allowed("manager", permission) else "admin"
     return [
         replace(case, who=holder)
-        if case.who in ("ann", "manager") and case.expect != 403 and not allowed(case.who, permission)
+        if case.who in ("ann", "manager") and case.expect not in (401, 403) and not allowed(case.who, permission)
         else case
         for case in cases
     ]
