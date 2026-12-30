@@ -11,6 +11,7 @@ import asyncio
 import re
 import time
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -23,8 +24,9 @@ WEBHOOK = "oe_integrations_webhook"
 TOOLS = {OUTBOX, WEBHOOK}
 #: Differs from one request to the next.
 MEASURED = {DELIVERY: {"duration_ms"}}
-#: How long nothing may happen before a request counts as finished.
-QUIET = 0.7
+#: How long nothing may happen before a request counts as finished, and one that was refused or that
+#: leaves nothing behind when it is answered.
+QUIET, SOON = 0.7, 0.25
 TIME = re.compile(r"(\d{4}-\d\d-\d\d)([T ])(\d\d:\d\d:\d\d)(\.\d+)?")
 EVENT_ID = re.compile(r'("event_id": ?)"[0-9a-f-]{36}"')
 
@@ -157,16 +159,19 @@ class Watch:
         # The address refuses every event, and Python gives up on such a webhook after a while.
         await self.db.execute(f"UPDATE {WEBHOOK} SET is_active = true, failure_count = 0 WHERE name = 'compare'")
 
-    async def finish(self) -> list[Change]:
+    async def finish(self, quiet: float = QUIET) -> list[Change]:
         """Wait until all has been said, then return the changes and undo them."""
-        last, since, give_up = -1, time.monotonic(), time.monotonic() + 20
-        while time.monotonic() - since < QUIET:
+        last, since, give_up = 0, time.monotonic(), time.monotonic() + 20
+        while time.monotonic() - since < quiet:
             await asyncio.sleep(0.1)
             row = await self.db.fetchrow(
                 f"SELECT (SELECT count(*) FROM oe_compare.change WHERE tab <> ALL($1)) AS seen,"
-                f" (SELECT count(*) FROM {OUTBOX}) AS waiting",
+                f" (SELECT count(*) FROM {OUTBOX}) AS waiting,"
+                f" EXISTS (SELECT 1 FROM oe_compare.change WHERE tab = '{OUTBOX}') AS told",
                 list(self.restless),
             )
+            if row["told"]:
+                quiet = QUIET
             if row["seen"] != last or (row["waiting"] and time.monotonic() < give_up):
                 last, since = row["seen"], time.monotonic()
         rows = await self.db.fetch("SELECT tab, op, old, new FROM oe_compare.change ORDER BY n")
@@ -202,8 +207,20 @@ class Watch:
                         change.old,
                     )
 
-    def told(self, changes: list[Change], since: datetime) -> Counter[str]:
-        """The changes as text, without what is new in every request. The outbox is the way, not the result."""
+    def net(self, changes: list[Change]) -> list[Change]:
+        """One change per row: from what it was to what it is in the end."""
+        rows: dict[tuple[str, ...], Change] = {}
+        for change in changes:
+            table = self.tables[change.table]
+            row = dict(zip(table.columns, fields(change.new or change.old or ""), strict=True))
+            key = (change.table, *(str(row[name]) for name in table.key))
+            old = rows[key].old if key in rows else change.old
+            kind = "INSERT" if old is None else "UPDATE" if change.new is not None else "DELETE"
+            rows[key] = Change(change.table, kind, old, change.new)
+        return [change for change in rows.values() if change.old != change.new]
+
+    def without_new(self, changes: list[Change], since: datetime) -> Callable[[str], str]:
+        """Takes out of a text what is new in every request: the ids of new rows and the time."""
         fresh: dict[str, str] = {}
         for change in changes:
             if change.kind == "INSERT" and "id" in self.tables[change.table].columns:
@@ -215,13 +232,19 @@ class Watch:
             recent = since - timedelta(seconds=2) <= at <= datetime.now(UTC) + timedelta(seconds=1)
             return f"(now{match[2]})" if recent else match[0]
 
-        def plain(value: str | None) -> str:
-            if value is None:
-                return "NULL"
+        def plain(value: str) -> str:
             value = EVENT_ID.sub(r"\1(event)", TIME.sub(moment, value))
             for new, name in fresh.items():
                 value = value.replace(new, name)
-            return repr(value)
+            return value
+
+        return plain
+
+    def told(self, changes: list[Change], without_new: Callable[[str], str]) -> Counter[str]:
+        """The changes as text. The outbox is the way, not the result."""
+
+        def plain(value: str | None) -> str:
+            return "NULL" if value is None else repr(without_new(value))
 
         found: Counter[str] = Counter()
         for change in changes:

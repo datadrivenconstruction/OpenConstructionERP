@@ -85,9 +85,11 @@ class World:
     def path(self, text: str, who: str | None = None) -> str:
         """A path with the names of people, projects and objects replaced by their ids.
 
-        "{me}" stands for the person who asks, for records that only their owner may read.
+        "{me}" stands for the person who asks, and "{case_me}" for the object "case_ann" when ann does.
         """
-        known = self.people | self.projects | self.objects | {"me": self.people[who or "ann"]}
+        who = who or "ann"
+        known = self.people | self.projects | self.objects | {"me": self.people[who]}
+        known |= {f"{name.removesuffix(who)}me": id for name, id in self.objects.items() if name.endswith(f"_{who}")}
         return re.sub(r"{(\w+)}", lambda match: known.get(match[1], UNKNOWN), text)
 
     async def add(self, table: str, **values: Any) -> str:
@@ -175,6 +177,14 @@ class Case:
     check: Callable[[Any], bool] | None = None
     #: For a write: how many changes it leaves, by kind and table: {"UPDATE oe_x_y": 1}.
     leaves: dict[str, int] | None = None
+    #: The body: something JSON can hold, or a text that is sent as it is. Names in braces work as in the path.
+    body: Any = None
+    #: Send the request again when it is answered. This is the status expected then, or SUCCESS.
+    again: int = 0
+    #: How many of these requests are sent at once. The rows are compared as they are in the end.
+    together: int = 1
+    #: What those may answer when it depends on who comes first. Otherwise the answers have to be equal.
+    statuses: tuple[int, ...] = ()
 
 
 Rows = dict[str, list[dict[str, Any]]]
@@ -263,6 +273,44 @@ def standard_cases(path: str, anonymous: bool = False) -> list[Case]:
     ]
 
 
+#: What of the above is asked of every write of a module but the first.
+ESSENTIAL = {
+    "no token",
+    "expired token, German",
+    "unknown user",
+    "live session",
+    "German",
+    "compressed",
+    "module switched off",
+    "cross-origin",
+}
+
+
+def write_cases(path: str, body: bool) -> list[Case]:
+    """What only a write is asked: pages of another origin, and bodies that are none."""
+    page, other = {"Origin": "http://localhost:5173"}, {"Origin": "https://elsewhere.example"}
+    cases = [
+        Case("a page of an allowed origin", path, headers=page),
+        Case("a page of an allowed origin, refused", path, who=None, expect=401, headers=page),
+        Case("a page of an allowed origin, with a cookie", path, headers={**page, "Cookie": "seen=1"}),
+        Case("a page of another origin", path, headers=other),
+    ]
+    if not body:
+        return [*cases, Case("a body nobody asked for", path, body={"a": [1]})]
+    form = {"Content-Type": "application/x-www-form-urlencoded"}
+    return [
+        *cases,
+        Case("a body that is no JSON", path, expect=422, by="python", body="{"),
+        Case("a body that is no JSON, no token", path, who=None, expect=0, by="python", body="{"),
+        Case("a body that is a list", path, expect=422, by="python", body="[]"),
+        Case("a body that is null", path, expect=422, by="python", body="null"),
+        Case("no body", path, expect=422, by="python", body=""),
+        Case("no body, no token", path, who=None, expect=401, body=""),
+        Case("a form", path, expect=422, by="python", body="a=1", headers=form),
+        Case("NaN", path, expect=422, by="python", body='{"a": NaN}'),
+    ]
+
+
 def role_cases(path: str, permission: str | None) -> list[Case]:
     """Every role level, against the minimum role the running Python server exports."""
     return [
@@ -320,15 +368,31 @@ def for_readers(cases: list[Case], reader: Reader | None, stand_in: bool = False
 
 
 def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
-    """The general cases, with the method of the route."""
+    """The general cases, with the method and the body of the route."""
     if route["method"] == "GET":
         return cases
-    return [
-        replace(case, method=route["method"], expect=SUCCESS if case.expect == 200 else case.expect)
-        if case.method == "GET"
-        else case
-        for case in cases
-    ]
+
+    def fit(case: Case) -> Case:
+        if case.method != "GET":
+            return case
+        body = example(route, "{shared}") if case.body is None else case.body
+        return replace(case, method=route["method"], body=body, expect=SUCCESS if case.expect == 200 else case.expect)
+
+    return [fit(case) for case in cases]
+
+
+def example(route: dict[str, Any], project: str) -> Any:
+    """The body the case file names for a route, for one project. See `for_project`."""
+    body = route.get("example")
+    if body is None or not (route.get("project_in_body") or route.get("record")):
+        return body
+    return json.loads(for_project(json.dumps(body), project))
+
+
+def for_project(text: str, project: str) -> str:
+    """Put a project in: "{project_id}" becomes the project, and "{area_id}" becomes "{area_id_shared}"."""
+    name = project.strip("{}")
+    return re.sub(r"{(\w+)}", lambda match: project if match[1] == "project_id" else f"{{{match[1]}_{name}}}", text)
 
 
 def allowed(who: str, permission: str) -> bool:
@@ -350,10 +414,15 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
     refused = 403 if live else 404
 
     def case(name: str, who: str | None, project: str, expect: int, **how: Any) -> Case:
-        return Case(name, project_path(route, project), who=who, expect=expect, **how)
+        return Case(name, project_path(route, project), who=who, expect=expect, body=example(route, project), **how)
 
     untranslated = {"by": "python"} if strict else {}
     refusal = {"by": "python"} if live else {}
+    # The id of a record says nothing about how its project was written.
+    ids = [
+        case("project id in capitals", "lead", "0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11", 0, by="python"),
+        case("project id that is none", "lead", "nothing", 0, by="python"),
+    ]
     return [
         case("own project", "lead", "{own}", 200),
         case("team member", "manager", "{shared}", 200),
@@ -369,8 +438,7 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
         case("unknown project", "lead", "{unknown}", 404, **untranslated),
         case("unknown project, administrator", "admin", "{unknown}", 404, **untranslated),
         case("no token for a foreign project", None, "{foreign}", 401),
-        case("project id in capitals", "lead", "0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11", 0, by="python"),
-        case("project id that is none", "lead", "nothing", 0, by="python"),
+        *([] if route.get("record") else ids),
     ]
 
 
@@ -401,12 +469,11 @@ def owner_cases(route: dict[str, Any]) -> list[Case]:
 def project_path(route: dict[str, Any], project: str | None = None) -> str:
     """The path of a route for one project, by default one that ann may open.
 
-    An `{area_id}` in it becomes `{area_id_shared}`, see World.objects.
+    An `{area_id}` in it becomes `{area_id_shared}`, see World.objects. A route with the project in its
+    body has it only there.
     """
     project = project or ("{mine}" if route["project"] == "owner" else "{shared}")
     path = route["path"]
-    if "{project_id}" in path:
-        name = project.strip("{}")
-        path = re.sub(r"{(\w+)}", lambda match: project if match[1] == "project_id" else f"{{{match[1]}_{name}}}", path)
-        return path + route.get("query", "")
+    if "{project_id}" in path or route.get("record") or route.get("project_in_body"):
+        return for_project(path, project) + route.get("query", "")
     return f"{path}?project_id={project}{route.get('query', '')}"
