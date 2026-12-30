@@ -334,8 +334,8 @@ pub(crate) async fn dashboard(ctx: Ctx, user: Principal) -> Outcome {
     let block: Vec<String> = missing(&certs, today)?
         .iter()
         .map(|one| {
-            let what = if one.state == "missing" { "missing" } else { "expired_or_revoked" };
-            format!("{what}_required_certificate:{}", one.document_type)
+            let what = if one.state == "missing" { "missing_required" } else { "expired_or_revoked" };
+            format!("{what}_certificate:{}", one.document_type)
         })
         .collect();
     Reply::json(&Dashboard {
@@ -618,13 +618,14 @@ fn said(value: Option<&Stored<Value>>) -> Result<Option<&str>, Stop> {
     }
 }
 
+// Both lists come in the order the database gives them, as in Python.
 pub(crate) async fn unlinked_twins(ctx: Ctx, user: Principal) -> Outcome {
     let project = ask::id(&ctx, "project_id")?.ok_or(Stop::Forward("a project is required"))?;
     crate::of_project(&ctx, &user, project).await?;
     let agreements: Vec<Agreement> = sqlx::query_as(
         "SELECT id::text, subcontractor_id::text AS firm, title, status, currency, total_value, \
          contract_id::text AS contract_id, (metadata::jsonb -> 'unlinked_twin_dismissed')::text AS dismissed \
-         FROM oe_subcontractors_agreement WHERE project_id = $1 ORDER BY created_at, id",
+         FROM oe_subcontractors_agreement WHERE project_id = $1",
     )
     .bind(project)
     .fetch_all(&ctx.pool)
@@ -634,8 +635,7 @@ pub(crate) async fn unlinked_twins(ctx: Ctx, user: Principal) -> Outcome {
         "SELECT id::text, code, title, status, currency, total_value, counterparty_id::text AS counterparty_id, \
          (metadata::jsonb -> 'counterparty_contact_id')::text AS contact, \
          (metadata::jsonb -> 'counterparty_name')::text AS name \
-         FROM oe_contracts_contract WHERE project_id = $1 AND counterparty_type = 'subcontractor' \
-         ORDER BY created_at, id",
+         FROM oe_contracts_contract WHERE project_id = $1 AND counterparty_type = 'subcontractor'",
     )
     .bind(project)
     .fetch_all(&ctx.pool)

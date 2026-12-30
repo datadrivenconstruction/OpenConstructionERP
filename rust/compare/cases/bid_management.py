@@ -647,7 +647,6 @@ CASES = [
         RESOLVE.format("oe_rfq_rfq", OLD_THEIRS),
         who="stranger",
         expect=404,
-        by="python",
     ),
     Case("an old id nothing was copied from", RESOLVE.format("oe_rfq_rfq", ID.format(999)), expect=404, by="python"),
     Case("an old id of the other table", RESOLVE.format("oe_rfq_rfq", OLD_TENDER), expect=404, by="python"),

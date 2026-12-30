@@ -180,6 +180,8 @@ def of(project: str, tail: str) -> str:
     return f"{API}projects/{{{project}}}/{tail}"
 
 
+# The link picker always names what it looks through.
+QUERY = {API + "projects/{project_id}/link-candidates": "?kind=safety_incident"}
 CASES = [
     Case("register", of("shared", "items")),
     Case("register page", of("shared", "items?offset=1&limit=1")),
