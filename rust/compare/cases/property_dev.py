@@ -224,7 +224,7 @@ async def seed(world: World) -> None:
 
     for name, project in (
         ("dev", "shared"),
-        ("bare", "shared"),
+        ("bare_plot", "shared"),
         ("own_dev", "mine"),
         ("far_dev", "foreign"),
         ("firm_dev", "company"),
@@ -678,14 +678,14 @@ CASES = [
         for screen in ("dashboard", "sales-dashboard", "inventory-map/")
         for case in [
             good("developments/{dev}/" + screen),
-            good("developments/{bare}/" + screen),
+            good("developments/{bare_plot}/" + screen),
             denied("developments/{dev}/" + screen),
             denied("developments/{nothing}/" + screen, who="ann"),
         ]
     ],
     good("developments/{dev}/reservation-calendar?period_start=2026-04-01&period_end=2026-05-10"),
     good("developments/{dev}/reservation-calendar?period_start=2026-05-10&period_end=2026-05-10"),
-    good("developments/{bare}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"),
+    good("developments/{bare_plot}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"),
     denied("developments/{dev}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"),
     denied(
         "developments/{dev}/reservation-calendar?period_start=2026-01-01",
