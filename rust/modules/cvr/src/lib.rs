@@ -29,7 +29,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(read), rule: Rule::Shared };
     let by_record =
         Access::NoProject { permission: Some(read), reason: "the handler checks the project of the record" };
-    Module::new("cvr")
+    write_more::routes(Module::new("cvr"))
         .write_body(
             "create_report",
             Method::POST,
@@ -334,6 +334,8 @@ macro_rules! line_sql {
 }
 
 mod write;
+// Declared after the SQL macros, which it uses.
+mod write_more;
 
 async fn of_report(ctx: &Ctx, id: &str) -> Result<Vec<LineRow>, Stop> {
     sqlx::query_as(line_sql!("WHERE report_id = $1 ORDER BY l.sort_order, l.created_at"))

@@ -155,26 +155,26 @@ pub(crate) async fn series(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 #[derive(FromRow)]
-struct ApplicationRow {
-    id: Id,
-    project_id: String,
-    period: String,
-    application_number: Option<String>,
-    gross_value: String,
-    retention: String,
-    net_value: String,
-    currency: String,
-    status: String,
-    notes: Option<String>,
-    progress_claim_id: Option<Id>,
-    created_by: Option<String>,
-    metadata: String,
-    created_at: String,
-    updated_at: String,
+pub(crate) struct ApplicationRow {
+    pub(crate) id: Id,
+    pub(crate) project_id: String,
+    pub(crate) period: String,
+    pub(crate) application_number: Option<String>,
+    pub(crate) gross_value: String,
+    pub(crate) retention: String,
+    pub(crate) net_value: String,
+    pub(crate) currency: String,
+    pub(crate) status: String,
+    pub(crate) notes: Option<String>,
+    pub(crate) progress_claim_id: Option<Id>,
+    pub(crate) created_by: Option<String>,
+    pub(crate) metadata: String,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
 }
 
 #[derive(Serialize)]
-struct Application {
+pub(crate) struct Application {
     id: Id,
     project_id: String,
     period: String,
@@ -193,7 +193,7 @@ struct Application {
 }
 
 impl ApplicationRow {
-    fn out(self) -> Result<Application, Stop> {
+    pub(crate) fn out(self) -> Result<Application, Stop> {
         Ok(Application {
             metadata: json::record(&self.metadata)?,
             id: self.id,
@@ -227,6 +227,12 @@ macro_rules! application_sql {
             $tail
         )
     };
+}
+
+/// The application, locked until the change is done.
+pub(crate) async fn held_application(db: &mut PgConnection, id: &str) -> Result<Option<ApplicationRow>, Stop> {
+    let sql = application_sql!("WHERE id = $1 FOR UPDATE OF a");
+    sqlx::query_as(sql).bind(id).fetch_optional(db).await.map_err(failed)
 }
 
 pub(crate) async fn applications(ctx: Ctx, _: Principal) -> Outcome {

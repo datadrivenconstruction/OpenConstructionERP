@@ -132,7 +132,7 @@ async def seed(world: World) -> None:
             {"claim_date": "2026-07-01T00:00:00"},
         )
     ):
-        await world.add(
+        world.objects["cvr_claim"] = await world.add(
             "oe_contracts_progress_claim",
             contract_id=contract,
             claim_number=f"AZ-{minute}",
@@ -148,6 +148,25 @@ async def seed(world: World) -> None:
     drafted = await report(world, "2025-12", currency="EUR")
     world.objects["cvr_open_line"] = await line(world, drafted, 1, "1 2 3 4 5", cost_code="1")
     world.objects["cvr_draft"] = drafted
+    spine = await line(
+        world,
+        zero,
+        2,
+        "10 20 0 30 40",
+        cost_code="SP",
+        metadata=json.dumps({"source": "cost_spine", "overrides": ["value_to_date"], "n": 1}),
+    )
+    linked = await world.add(
+        "oe_cvr_payment_application",
+        project_id=world.projects["mine"],
+        period="2026-03",
+        gross_value=D("10"),
+        retention=D("1"),
+        net_value=D("9"),
+        currency="EUR",
+        status="draft",
+    )
+    world.objects.update(cvr_spine=spine, cvr_linked=linked)
     world.objects.update(
         cvr_full=full, cvr_bare=bare, cvr_zero=zero, cvr_line=first, cvr_point=points[1], cvr_app=apps[0]
     )
@@ -347,4 +366,76 @@ CASES += [
     drop("delete a line of a final report, German", "lines/{cvr_line}", LINE_TABLE, 400, headers=GERMAN),
     *removals("cashflow", "{cvr_point}", POINT_TABLE),
     *removals("payment-applications", "{cvr_app}", APP_TABLE),
+]
+
+
+# Changing lines and payment applications, and raising one by hand.
+APPS = API + "payment-applications/"
+
+
+def edit(name: str, path: str, table: str, body: dict, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    method, kind = ("POST", "INSERT") if path == APPS else ("PATCH", "UPDATE")
+    rows = {f"{kind} {table}": 1} if expect < 300 else {}
+    how = {"leaves": rows} | ({} if expect < 300 else {"by": "python"}) | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def on_line(name: str, body: dict, expect: int = 200, of: str = "{cvr_spine}", **how) -> Case:  # noqa: ANN003
+    return edit(name, API + "lines/" + of, LINE_TABLE, body, expect, **how)
+
+
+def on_app(name: str, body: dict, expect: int = 200, of: str = "{cvr_app}", **how) -> Case:  # noqa: ANN003
+    return edit(name, APPS + of, APP_TABLE, body, expect, **how)
+
+
+RAISED = {"project_id": "{shared}", "period": "2026-06"}
+
+
+def raised(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    return edit(name, APPS, APP_TABLE, RAISED | body, expect, **how)
+
+
+CASES += [
+    on_line("change a line", {"description": "  Stahl «Ü»  ", "cost_to_date": "12.345", "sort_order": 9}),
+    on_line(
+        "change every figure of a line",
+        {"value_to_date": 1, "accruals": "0.005", "forecast_cost": "0", "forecast_value": "7.5", "budget_cost": 3},
+    ),
+    on_line("change what the cost spine filled in", {"committed_cost": "8", "metadata": {"note": "x"}}),
+    on_line("change the text of a spine line", {"cost_code": "SP-2", "wbs_id": UNKNOWN, "currency": "chf"}),
+    on_line("change a line, metadata only", {"metadata": {"positions": 3}}, of="{cvr_spine}"),
+    on_line("change a line, nothing", {}, leaves={}),
+    on_line("change a line to another currency", {"currency": "USD"}, 400),
+    on_line("change a line of a final report", {"description": "x"}, 400, of="{cvr_line}"),
+    on_line("change a line, negative", {"accruals": "-1"}, 422),
+    on_line("change a line, someone else", {"description": "x"}, 404, who="stranger"),
+    on_line("change a line, viewer", {"description": "x"}, 403, who="viewer"),
+    on_line("change an unknown line", {"description": "x"}, 404, of=UNKNOWN),
+    on_app("change an application", {"status": "certified", "notes": "geprüft", "metadata": {"a": 1}}),
+    on_app("change the sums of an application", {"gross_value": "200.005", "currency": "chf"}),
+    on_app("retain more than the gross", {"retention": "5000"}),
+    on_app("clear the number of an application", {"application_number": None, "progress_claim_id": None}),
+    on_app("link a claim", {"progress_claim_id": "{cvr_claim}"}, of="{cvr_linked}"),
+    on_app("link a claim of another project", {"progress_claim_id": "{cvr_claim}"}, 400),
+    on_app("change an application, nothing", {}, leaves={}),
+    on_app("change an application, bad status", {"status": "void"}, 422),
+    on_app("change an application, someone else", {"status": "paid"}, 404, who="stranger"),
+    on_app("change an unknown application", {"status": "paid"}, 404, of=UNKNOWN),
+    raised("raise an application", {}),
+    raised(
+        "raise an application, every field",
+        {
+            "application_number": "AR-9",
+            "gross_value": "100.005",
+            "retention": 5,
+            "currency": "eur",
+            "status": "submitted",
+            "notes": " n ",
+            "metadata": {"a": "Ü"},
+        },
+    ),
+    raised("raise an application, bad period", {"period": "2026-13"}, 422),
+    raised("raise an application, negative", {"gross_value": -1}, 422),
+    raised("raise an application, viewer", {}, 403, who="viewer"),
+    raised("raise an application for a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
 ]
