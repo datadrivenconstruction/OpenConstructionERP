@@ -42,5 +42,10 @@
       "fail": "Odabrana ponuda ne cijeni nijednu stavku odjeljka",
       "suggestion": "Odaberite tvrtku koja je cijenila ovaj odjeljak"
     }
+  },
+  "errors": {
+    "package_not_found": "Tenderski paket nije pronađen u ovom projektu.",
+    "rfq_not_found": "Zahtjev za ponudu nije pronađen u ovom projektu.",
+    "addendum_not_found": "Dodatak nije pronađen."
   }
 }

@@ -42,5 +42,10 @@
       "fail": "Oferta aleasă nu prețuiește niciun rând al secțiunii",
       "suggestion": "Alegeți o firmă care a prețuit această secțiune"
     }
+  },
+  "errors": {
+    "package_not_found": "Pachetul de licitație nu a fost găsit în acest proiect.",
+    "rfq_not_found": "Cererea de ofertă nu a fost găsită în acest proiect.",
+    "addendum_not_found": "Suplimentul nu a fost găsit."
   }
 }

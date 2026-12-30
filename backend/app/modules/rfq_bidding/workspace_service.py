@@ -56,6 +56,7 @@ from app.modules.rfq_bidding.workspace_schemas import (
     WorkspaceSaveResponse,
 )
 from app.modules.rfq_bidding.workspace_validators import RFQ_BUDGET_RULE_SET, RFQ_WORKSPACE_RULE_SET
+from app.modules.tendering.messages import translate as tender_message
 from app.modules.tendering.package_contents import (
     SCOPE_KEY,
     SCOPE_KINDS,
@@ -605,7 +606,10 @@ class RequestWorkspaceService:
                     )
                 ).scalar_one_or_none()
                 if row is None or row.project_id != project_id:
-                    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="RFQ not found")
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=tender_message("errors.rfq_not_found", locale=get_locale()),
+                    )
                 if row.status != "draft":
                     raise refuse("tender_scope.rfq_published", name=f"{row.rfq_number} {row.title}")
                 if len(row.lines) + len(draft.lines) > MAX_LINES_PER_RFQ:
@@ -613,7 +617,10 @@ class RequestWorkspaceService:
             else:
                 row = await ScopeEditor(self.session).lock(draft.target_id)
                 if row.project_id != project_id:
-                    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tender package not found")
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=tender_message("errors.package_not_found", locale=get_locale()),
+                    )
                 if row.status not in EDITABLE_STATES or (row.metadata_ or {}).get("cancelled_at"):
                     raise refuse("tender_scope.closed", name=row.name)
                 if row.boq_id != boq_id:

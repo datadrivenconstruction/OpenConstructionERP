@@ -20,6 +20,8 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.i18n import get_locale
+from app.modules.tendering.messages import translate as tender_message
 from app.modules.tendering.models import TenderPackage
 from app.modules.tendering.package_contents import (
     SCOPE_KEY,
@@ -270,7 +272,10 @@ class ScopeEditor:
         )
         package = row.unique().scalar_one_or_none()
         if package is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tender package not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=tender_message("errors.package_not_found", locale=get_locale()),
+            )
         return package
 
     async def change(

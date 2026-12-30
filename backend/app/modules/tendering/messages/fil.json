@@ -42,5 +42,10 @@
       "fail": "Walang presyo ang napiling bid para sa kahit isang linya ng section",
       "suggestion": "Pumili ng firm na nagpresyo sa section na ito"
     }
+  },
+  "errors": {
+    "package_not_found": "Hindi nakita sa proyektong ito ang tender package.",
+    "rfq_not_found": "Hindi nakita sa proyektong ito ang kahilingan para sa quotation.",
+    "addendum_not_found": "Hindi nakita ang addendum."
   }
 }

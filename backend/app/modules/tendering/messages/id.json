@@ -42,5 +42,10 @@
       "fail": "Penawaran yang dipilih tidak memberi harga pada baris mana pun di bagian ini",
       "suggestion": "Pilih perusahaan yang telah memberi harga untuk bagian ini"
     }
+  },
+  "errors": {
+    "package_not_found": "Paket tender tidak ditemukan dalam proyek ini.",
+    "rfq_not_found": "Permintaan penawaran tidak ditemukan dalam proyek ini.",
+    "addendum_not_found": "Addendum tidak ditemukan."
   }
 }

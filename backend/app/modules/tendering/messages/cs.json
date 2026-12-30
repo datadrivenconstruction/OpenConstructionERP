@@ -42,5 +42,10 @@
       "fail": "Vybraná nabídka neoceňuje žádný řádek oddílu",
       "suggestion": "Vyberte firmu, která tento oddíl ocenila"
     }
+  },
+  "errors": {
+    "package_not_found": "Zakázkový balík nebyl v tomto projektu nalezen.",
+    "rfq_not_found": "Poptávka nebyla v tomto projektu nalezena.",
+    "addendum_not_found": "Dodatek nebyl nalezen."
   }
 }

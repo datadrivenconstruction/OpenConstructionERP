@@ -42,5 +42,10 @@
       "fail": "所选投标未对该分部的任何行报价",
       "suggestion": "选择对该分部报过价的供应商"
     }
+  },
+  "errors": {
+    "package_not_found": "本项目中未找到招标包。",
+    "rfq_not_found": "本项目中未找到询价。",
+    "addendum_not_found": "未找到附录。"
   }
 }

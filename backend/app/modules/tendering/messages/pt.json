@@ -42,5 +42,10 @@
       "fail": "A proposta escolhida não orça nenhuma linha da seção",
       "suggestion": "Escolha uma empresa que tenha orçado esta seção"
     }
+  },
+  "errors": {
+    "package_not_found": "Pacote de licitação não encontrado neste projeto.",
+    "rfq_not_found": "Pedido de cotação não encontrado neste projeto.",
+    "addendum_not_found": "Adendo não encontrado."
   }
 }

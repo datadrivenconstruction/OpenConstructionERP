@@ -42,5 +42,10 @@
       "fail": "Seçilen teklif bölümün hiçbir satırını fiyatlamamış",
       "suggestion": "Bu bölümü fiyatlamış bir firma seçin"
     }
+  },
+  "errors": {
+    "package_not_found": "Bu projede ihale paketi bulunamadı.",
+    "rfq_not_found": "Bu projede teklif talebi bulunamadı.",
+    "addendum_not_found": "Ek bulunamadı."
   }
 }

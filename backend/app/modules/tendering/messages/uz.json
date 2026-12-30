@@ -42,5 +42,10 @@
       "fail": "Tanlangan taklif bo’limning hech bir qatorini narxlamagan",
       "suggestion": "Shu bo’limni narxlagan firmani tanlang"
     }
+  },
+  "errors": {
+    "package_not_found": "Ushbu loyihada tender paketi topilmadi.",
+    "rfq_not_found": "Ushbu loyihada narx soʻrovi topilmadi.",
+    "addendum_not_found": "Qoʻshimcha topilmadi."
   }
 }
