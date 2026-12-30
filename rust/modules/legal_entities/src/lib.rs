@@ -1,0 +1,89 @@
+//! The company picker state and the members of a company. Answers that word validation
+//! findings stay in Python.
+
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
+    stored::{Id, failed},
+};
+use serde::Serialize;
+
+#[must_use]
+pub fn module() -> Module {
+    let company = Access::NoProject { permission: None, reason: "a company belongs to no project" };
+    Module::new("legal_entities")
+        .get("ui_state", "/api/v1/legal-entities/ui-state", Access::SignedIn, State::On, ui_state)
+        .get("list_members", "/api/v1/legal-entities/entities/{entity_id}/members/", company, State::On, list_members)
+}
+
+#[derive(Serialize)]
+struct UiState {
+    active_entity_count: i64,
+    multi_company: bool,
+    my_entity_ids: Vec<Id>,
+    default_entity_id: Option<Id>,
+}
+
+async fn ui_state(ctx: Ctx, user: Principal) -> Outcome {
+    let active: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_legal_entities_entity WHERE is_active")
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    let default: Option<(Id,)> = sqlx::query_as("SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1")
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    let mine: Vec<(Id,)> =
+        sqlx::query_as("SELECT legal_entity_id FROM oe_legal_entities_member WHERE user_id::text = $1")
+            .bind(&user.id)
+            .fetch_all(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    Reply::json(&UiState {
+        active_entity_count: active,
+        multi_company: active >= 2,
+        my_entity_ids: mine.into_iter().map(|(id,)| id).collect(),
+        default_entity_id: default.map(|(id,)| id),
+    })
+}
+
+#[derive(sqlx::FromRow, Serialize)]
+struct Member {
+    id: Id,
+    legal_entity_id: Id,
+    user_id: Id,
+    role: String,
+    email: String,
+    full_name: String,
+}
+
+#[derive(Serialize)]
+struct Members {
+    items: Vec<Member>,
+    any_members: bool,
+}
+
+async fn list_members(ctx: Ctx, _: Principal) -> Outcome {
+    let entity = ctx.id("entity_id")?;
+    let known: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_legal_entities_entity WHERE id::text = $1)")
+        .bind(entity)
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    if !known {
+        return Err(Stop::Forward("no such company, which Python says"));
+    }
+    let items: Vec<Member> = sqlx::query_as(
+        "SELECT m.id, m.legal_entity_id, m.user_id, m.role, COALESCE(u.email, '') AS email, \
+         COALESCE(u.full_name, '') AS full_name FROM oe_legal_entities_member m \
+         JOIN oe_users_user u ON u.id = m.user_id WHERE m.legal_entity_id::text = $1 ORDER BY u.full_name, u.email",
+    )
+    .bind(entity)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let any_members: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_legal_entities_member)")
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&Members { items, any_members })
+}
