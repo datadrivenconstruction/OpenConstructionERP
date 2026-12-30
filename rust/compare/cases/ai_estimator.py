@@ -85,8 +85,8 @@ async def seed(world: World) -> None:
         row = {
             "project_id": world.projects[project],
             "user_id": world.people["ben"],
-            "status": "ready",
-            "current_stage": "match",
+            "status": "review",
+            "current_stage": "matching",
             "created_at": START + timedelta(minutes=at),
             "updated_at": START + timedelta(minutes=at),
             **values,
@@ -148,7 +148,7 @@ async def seed(world: World) -> None:
         (FOREIGN, 0, "thought", "null", {}),
     )
     for at, (of, index, role, content, values) in enumerate(steps):
-        row = {"run_id": of, "step_idx": index, "role": role, "content": content, "stage": "match", **values}
+        row = {"run_id": of, "step_idx": index, "role": role, "content": content, "stage": "matching", **values}
         await world.fill(STEP, id=ID.format(20 + at), created_at=START + timedelta(seconds=at), **row)
 
 

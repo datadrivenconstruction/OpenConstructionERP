@@ -199,9 +199,9 @@ CASES = [
     Case("the scan address", INTAKE + MINE, check=lambda b: b["address"] == "scan@example.test"),
     Case("the scan address of a project of others", INTAKE + MINE, who="stranger", expect=404),
     Case("the scan address of the server", INTAKE, by="python"),
-    Case("the mailbox", MAILBOX + MINE, who="lead", check=lambda b: b["has_password"] is True),
+    Case("the mailbox", MAILBOX + MINE, who="manager", check=lambda b: b["has_password"] is True),
     Case("the mailbox, none saved", MAILBOX + "?project_id={mine}", who="admin", check=lambda b: b["port"] == 993),
-    Case("the mailbox of a project of others", MAILBOX + MINE, who="stranger", expect=403),
+    Case("the mailbox of a project of others", MAILBOX + MINE, who="stranger", expect=404),
     Case("the mailbox, no project", MAILBOX, who="lead", expect=422, by="python"),
     Case("Turkish fields", fields(INVOICE), check=lambda b: len(b["line_ids"]) == 1),
     Case(
