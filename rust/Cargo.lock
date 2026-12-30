@@ -1100,6 +1100,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-deadlines"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-dispatch"
 version = "0.1.0"
 dependencies = [
@@ -1197,6 +1208,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-inbound_capture"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-india_pack"
 version = "0.1.0"
 dependencies = [
@@ -1247,6 +1268,16 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-letter_templates"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1359,6 +1390,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-project_tax"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-projects"
 version = "0.1.0"
 dependencies = [
@@ -1388,6 +1430,16 @@ dependencies = [
  "oe-core",
  "serde",
  "sqlx",
+]
+
+[[package]]
+name = "oe-mod-reconciliation"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -1497,6 +1549,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-timeline"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-uk_pack"
 version = "0.1.0"
 dependencies = [
@@ -1554,6 +1615,7 @@ dependencies = [
  "oe-mod-dach_pack",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
+ "oe-mod-deadlines",
  "oe-mod-dispatch",
  "oe-mod-einvoice",
  "oe-mod-equipment",
@@ -1564,12 +1626,14 @@ dependencies = [
  "oe-mod-file_tags",
  "oe-mod-file_transmittals",
  "oe-mod-formwork",
+ "oe-mod-inbound_capture",
  "oe-mod-india_pack",
  "oe-mod-inspections",
  "oe-mod-issues",
  "oe-mod-latam_pack",
  "oe-mod-legal_entities",
  "oe-mod-lessons_learned",
+ "oe-mod-letter_templates",
  "oe-mod-list_views",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
@@ -1581,9 +1645,11 @@ dependencies = [
  "oe-mod-notifications",
  "oe-mod-onboarding",
  "oe-mod-phonelog",
+ "oe-mod-project_tax",
  "oe-mod-projects",
  "oe-mod-punchlist",
  "oe-mod-rate_feedback",
+ "oe-mod-reconciliation",
  "oe-mod-resources",
  "oe-mod-rfi",
  "oe-mod-risk",
@@ -1594,6 +1660,7 @@ dependencies = [
  "oe-mod-site_logistics",
  "oe-mod-submittals",
  "oe-mod-tasks",
+ "oe-mod-timeline",
  "oe-mod-uk_pack",
  "oe-mod-us_pack",
  "oe-mod-us_pr_pack",
