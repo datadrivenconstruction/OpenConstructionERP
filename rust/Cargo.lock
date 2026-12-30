@@ -1131,6 +1131,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-certified_payroll"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-changeorders"
 version = "0.1.0"
 dependencies = [
@@ -1271,6 +1281,16 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-cutting"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -2392,6 +2412,7 @@ dependencies = [
  "oe-mod-capital_plan",
  "oe-mod-carbon",
  "oe-mod-cde",
+ "oe-mod-certified_payroll",
  "oe-mod-changeorders",
  "oe-mod-clash",
  "oe-mod-commissioning",
@@ -2406,6 +2427,7 @@ dependencies = [
  "oe-mod-costs",
  "oe-mod-credentials",
  "oe-mod-crm",
+ "oe-mod-cutting",
  "oe-mod-dach_pack",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
