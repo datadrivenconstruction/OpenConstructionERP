@@ -148,12 +148,13 @@ impl Input for Settings {
 /// The settings live in the metadata of the project, which is written only when they differ.
 async fn put_settings(ctx: Ctx, _: Principal, new: Settings, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
-    let text: Option<String> =
-        sqlx::query_scalar("SELECT COALESCE(metadata::text, '{}') FROM oe_projects_project WHERE id = $1 FOR UPDATE")
-            .bind(project)
-            .fetch_optional(change.db())
-            .await
-            .map_err(failed)?;
+    let text: Option<String> = sqlx::query_scalar(
+        "SELECT COALESCE(metadata::text, '{}') FROM oe_projects_project WHERE id = $1 FOR NO KEY UPDATE",
+    )
+    .bind(project)
+    .fetch_optional(change.db())
+    .await
+    .map_err(failed)?;
     let text = text.ok_or_else(|| refused(StatusCode::NOT_FOUND, "Project not found"))?;
     let mut metadata: Map<String, Value> = serde_json::from_str::<Value>(&text)
         .ok()

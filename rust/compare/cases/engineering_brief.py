@@ -47,6 +47,9 @@ async def brief(world: World, project: str, requirement_set: str | None = None, 
 
 
 # The sets belong to the requirements module, so their project is one its cases do not list.
+REQUIREMENT = "9c000000-0000-4000-8000-00000000000{}"
+
+
 async def requirements(world: World) -> tuple[str, list[str]]:
     of_set = await world.add(
         "oe_requirements_set",
@@ -63,6 +66,7 @@ async def requirements(world: World) -> tuple[str, list[str]]:
         ids.append(
             await world.add(
                 "oe_requirements_item",
+                id=REQUIREMENT.format(at),
                 requirement_set_id=of_set,
                 entity=entity,
                 attribute="U-value",
@@ -358,6 +362,14 @@ WRITES = [
     write("PATCH", "item: what it holds already", OPEN_AT, 200, LOG, {"title": "Tragwerk"}),
     write("PATCH", "item: no requirements", OPEN_AT, 200, ITEM_SET, {"requirement_ids": []}),
     write("PATCH", "item: a decision taken back", AGREED_AT, 200, ITEM_SET, {"decision": "  "}),
+    write(
+        "PATCH",
+        "item: a requirement named twice, out of order",
+        OPEN_AT,
+        200,
+        ITEM_SET,
+        {"requirement_ids": [REQUIREMENT.format(at) for at in (1, 0, 1)]},
+    ),
     write("PATCH", "item: an unknown requirement", OPEN_AT, 422, {}, {"requirement_ids": [OPEN_ITEM]}),
     write("PATCH", "item: a title that is null", OPEN_AT, 422, {}, {"title": None}),
     write("PATCH", "item: an unknown field", OPEN_AT, 422, {}, {"odd": 1}),
