@@ -92,6 +92,8 @@ async def seed(world: World) -> None:
         await world.add("oe_activity_log", id=id, **values, **scope)
 
 
+EMPTY = [Case("a project without changes", ROOT.format("{shared}") + "?subject_ref=a")]
+
 CASES = [
     Case(
         "the pack",

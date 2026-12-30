@@ -74,6 +74,8 @@ async def seed(world: World) -> None:
     )
 
 
+EMPTY = [Case("no contract", ROOT.format(FULL), expect=404)]
+
 CASES = [
     Case(
         "terms that are set",
