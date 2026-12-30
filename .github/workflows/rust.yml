@@ -162,6 +162,7 @@ on:
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/site_logistics/models.py"
       - "backend/app/modules/site_prep/**"
+      - "backend/app/modules/site_sensors/**"
       - "backend/app/modules/site_supervision/**"
       - "backend/app/modules/solicitations/**"
       - "backend/app/modules/stakeholders/**"
