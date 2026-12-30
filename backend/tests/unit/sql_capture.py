@@ -18,6 +18,12 @@ class _Empty:
     def all(self) -> list[Any]:
         return []
 
+    def first(self) -> None:
+        return None
+
+    def __iter__(self) -> Any:
+        return iter(())
+
     def one(self) -> tuple[int, int]:
         return (0, 0)
 
