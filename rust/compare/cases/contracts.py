@@ -318,6 +318,9 @@ FEES, GAINS, CLAUSES = "fee-structures", "gainshare-configurations", "ld-clauses
 #: Records in the contract of "shared" that the writes refuse or treat apart.
 REGISTERED_BOND, GRANTED, SUBMITTED = (ID.format(i) for i in range(50, 53))
 SENT, WAIVED, RULED, AGREED, AGREED_IN, FRAMEWORK = (ID.format(i) for i in range(53, 59))
+# Further states, each a record of the shared project.
+DISPUTED_FINAL, DISPUTED_IN, CLOSED_FINAL, CLOSED_IN = (ID.format(i) for i in range(60, 64))
+EOT_PART, EOT_NO, EOT_GONE, EOT_REVIEW, REJECTED = (ID.format(i) for i in range(64, 69))
 
 
 async def to_write(world: World) -> None:
@@ -369,6 +372,22 @@ async def to_write(world: World) -> None:
     await contract(world, AGREED_IN, "shared", "W-agreed", 110)
     await world.add("oe_contracts_final_account", id=AGREED, contract_id=AGREED_IN, status="agreed", **final)
     await contract(world, FRAMEWORK, "shared", "W-framework", 111, contract_type="framework")
+    for id, within, status, at in (
+        (DISPUTED_FINAL, DISPUTED_IN, "disputed", 112),
+        (CLOSED_FINAL, CLOSED_IN, "closed", 113),
+    ):
+        await contract(world, within, "shared", f"W-{status}", at)
+        await world.add("oe_contracts_final_account", id=id, contract_id=within, status=status, **final)
+    for id, status in (
+        (EOT_PART, "partially_granted"),
+        (EOT_NO, "rejected"),
+        (EOT_GONE, "withdrawn"),
+        (EOT_REVIEW, "under_review"),
+    ):
+        number = f"EOT-{status}"
+        await world.add("oe_contracts_eot_claim", id=id, eot_number=number, status=status, **shared, **extension)
+    values = {**nothing, "claim_number": "PC-rejected", "status": "rejected"}
+    await world.add("oe_contracts_progress_claim", id=REJECTED, **shared, **values)
 
 
 async def seed(world: World) -> None:
@@ -942,8 +961,28 @@ SETTLING = [
     *refused("agreed, another amount", "PATCH", f"{_A}/{AGREED}", 409, {"total_paid": "10.5001"}),
     *refused("agreed, back to draft", "PATCH", f"{_A}/{AGREED}", 409, {"status": "draft"}),
     *refused("agreed, deleted", "DELETE", f"{_A}/{AGREED}", 409),
+    patch("disputed, agreed", f"{_A}/{DISPUTED_FINAL}", {"status": "agreed"}, "final_account"),
+    patch("disputed, closed", f"{_A}/{DISPUTED_FINAL}", {"status": "closed"}, "final_account"),
+    *refused("a draft, closed", "PATCH", f"{_A}/{{account_id_shared}}", 409, {"status": "closed"}),
+    *refused("closed, disputed", "PATCH", f"{_A}/{CLOSED_FINAL}", 409, {"status": "disputed"}),
+    *refused("closed, another amount", "PATCH", f"{_A}/{CLOSED_FINAL}", 409, {"total_paid": "1"}),
+    *refused("closed, deleted", "DELETE", f"{_A}/{CLOSED_FINAL}", 409),
+    patch("closed, a note", f"{_A}/{CLOSED_FINAL}", {"notes": "Ablage"}, "final_account"),
     *removed(_A, "account_id", "final_account"),
+    # Claims and extensions in the states that take nothing more.
+    *refused("a rejected claim", "DELETE", f"{_C}/{REJECTED}", 422),
+    *refused("a rejected claim, a waiver", "POST", f"{_C}/{REJECTED}/lien-waivers", 409, _WAIVER),
+    *[
+        case
+        for name, id in (("partly granted", EOT_PART), ("rejected", EOT_NO), ("withdrawn", EOT_GONE))
+        for case in (
+            *refused(f"{name}, changed", "PATCH", f"{_E}/{id}", 409, {"days_claimed": 1}),
+            *refused(f"{name}, deleted", "DELETE", f"{_E}/{id}", 409),
+            *refused(f"{name}, decided", "POST", f"{_E}/{id}/decide", 400, _GRANT),
+        )
+    ],
     # Decisions.
+    decide("under review", _GRANT, claim=EOT_REVIEW),
     decide("granted", {**_GRANT, "decision_date": "2026-05-01", "revised_completion_date": "2027-03-31"}),
     decide("defaults", {"decision": " granted "}, check=shows(days_granted=0)),
     decide("more than claimed", {"decision": "partially_granted", "days_granted": 400}, check=shows(days_granted=9)),
