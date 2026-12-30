@@ -168,7 +168,7 @@ async fn list_documents(ctx: Ctx, _user: Principal) -> Outcome {
 }
 
 async fn document(ctx: &Ctx) -> Result<Document, Stop> {
-    let row: Option<Document> = sqlx::query_as(concat!(document!(), "AND t.id = $1::uuid"))
+    let row: Option<Document> = sqlx::query_as(concat!(document!(), "AND t.id = $1"))
         .bind(ctx.id("document_id")?)
         .fetch_optional(&ctx.pool)
         .await?;
@@ -194,7 +194,7 @@ async fn clause_tree(ctx: Ctx, _user: Principal) -> Outcome {
     let document = document(&ctx).await?;
     let rows: Vec<Node> = sqlx::query_as(
         "SELECT t.id, t.parent_id, t.number, t.title, t.depth, t.discipline, t.body IS NOT NULL AS has_text \
-         FROM oe_norms_registry_clause t WHERE t.document_id = $1::uuid ORDER BY t.sort_key",
+         FROM oe_norms_registry_clause t WHERE t.document_id = $1 ORDER BY t.sort_key",
     )
     .bind(&document.id.0)
     .fetch_all(&ctx.pool)
@@ -230,7 +230,7 @@ async fn found(ctx: &Ctx) -> Result<Found, Stop> {
          COALESCE(NULLIF(t.figures_refs::text, 'null'), '[]') AS figures_refs, \
          d.code, d.edition, d.title AS document_title, d.status AS document_status, d.country \
          FROM oe_norms_registry_clause t JOIN oe_norms_registry_document d ON d.id = t.document_id \
-         WHERE t.id = $1::uuid AND d.tenant_id IS NULL",
+         WHERE t.id = $1 AND d.tenant_id IS NULL",
     )
     .bind(ctx.id("clause_id")?)
     .fetch_optional(&ctx.pool)
@@ -376,9 +376,7 @@ async fn list_drafts(ctx: Ctx, _user: Principal) -> Outcome {
 }
 
 async fn get_draft(ctx: Ctx, _user: Principal) -> Outcome {
-    let row: Option<Draft> = sqlx::query_as(concat!(draft!(), "AND t.id = $1::uuid"))
-        .bind(ctx.id("draft_id")?)
-        .fetch_optional(&ctx.pool)
-        .await?;
+    let row: Option<Draft> =
+        sqlx::query_as(concat!(draft!(), "AND t.id = $1")).bind(ctx.id("draft_id")?).fetch_optional(&ctx.pool).await?;
     Reply::json(&row.ok_or(Stop::Forward("no such record"))?)
 }

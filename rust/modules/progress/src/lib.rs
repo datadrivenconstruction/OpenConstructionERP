@@ -103,7 +103,7 @@ async fn list_entries(ctx: Ctx, _user: Principal) -> Outcome {
     let asked = Entries::read(&ctx)?;
     let rows: Vec<Entry> = sqlx::query_as(concat!(
         entry!(),
-        "WHERE t.project_id = $1 AND ($2::text IS NULL OR t.boq_position_id = $2::uuid) ",
+        "WHERE t.project_id = $1 AND ($2::text IS NULL OR t.boq_position_id = $2) ",
         "AND ($3::text IS NULL OR t.period_label = $3) ORDER BY t.recorded_at, t.seq LIMIT $4 OFFSET $5"
     ))
     .bind(ctx.project()?)
@@ -117,7 +117,7 @@ async fn list_entries(ctx: Ctx, _user: Principal) -> Outcome {
 }
 
 async fn get_entry(ctx: Ctx, user: Principal) -> Outcome {
-    let row: Option<Entry> = sqlx::query_as(concat!(entry!(), "WHERE t.id = $1::uuid"))
+    let row: Option<Entry> = sqlx::query_as(concat!(entry!(), "WHERE t.id = $1"))
         .bind(ctx.id("entry_id")?)
         .fetch_optional(&ctx.pool)
         .await?;
@@ -190,7 +190,7 @@ async fn zone_entries(ctx: Ctx, _user: Principal) -> Outcome {
     let project = ctx.project()?;
     let rows: Vec<Entry> = sqlx::query_as(concat!(
         entry!(),
-        "WHERE t.project_id = $1 AND t.location_id = $2::uuid ORDER BY t.seq DESC LIMIT $3 OFFSET $4"
+        "WHERE t.project_id = $1 AND t.location_id = $2 ORDER BY t.seq DESC LIMIT $3 OFFSET $4"
     ))
     .bind(project)
     .bind(location)
@@ -199,7 +199,7 @@ async fn zone_entries(ctx: Ctx, _user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await?;
     let total: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM oe_progress_entry WHERE project_id = $1 AND location_id = $2::uuid")
+        sqlx::query_scalar("SELECT count(*) FROM oe_progress_entry WHERE project_id = $1 AND location_id = $2")
             .bind(project)
             .bind(location)
             .fetch_one(&ctx.pool)

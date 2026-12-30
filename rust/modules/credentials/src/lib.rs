@@ -64,9 +64,9 @@ const TYPES: [Label; 20] = [
     ["registration", "Registration", "Registrierung", "Registro", "Регистрация"],
     ["training", "Training record", "Schulungsnachweis", "Registro de formación", "Обучение"],
     ["accreditation", "Accreditation", "Akkreditierung", "Acreditación", "Аккредитация"],
-    ["wsl_clearance", "wsl_clearance", "wsl_clearance", "wsl_clearance", "wsl_clearance"],
-    ["wsib_clearance", "wsib_clearance", "wsib_clearance", "wsib_clearance", "wsib_clearance"],
-    ["wcb_clearance", "wcb_clearance", "wcb_clearance", "wcb_clearance", "wcb_clearance"],
+    ["wsl_clearance", "Wsl Clearance", "Wsl Clearance", "Wsl Clearance", "Wsl Clearance"],
+    ["wsib_clearance", "Wsib Clearance", "Wsib Clearance", "Wsib Clearance", "Wsib Clearance"],
+    ["wcb_clearance", "Wcb Clearance", "Wcb Clearance", "Wcb Clearance", "Wcb Clearance"],
     [
         "attestation_revenu_quebec",
         "attestation_revenu_quebec",
@@ -224,7 +224,7 @@ async fn list_credentials(ctx: Ctx, _user: Principal) -> Outcome {
         " AND ($2::text IS NULL OR ",
         derived!(),
         " = $2) AND ($3::text IS NULL OR t.credential_type = $3) ",
-        "AND ($4::text IS NULL OR t.holder_user_id = $4::uuid) ",
+        "AND ($4::text IS NULL OR t.holder_user_id = $4) ",
         "ORDER BY t.valid_until IS NULL, t.valid_until ASC"
     ))
     .bind(ctx.project()?)
@@ -255,7 +255,7 @@ async fn list_expiring_soon(ctx: Ctx, _user: Principal) -> Outcome {
 
 async fn get_credential(ctx: Ctx, user: Principal) -> Outcome {
     let row: Option<CredentialResponse> =
-        sqlx::query_as(concat!(credential!(), "WHERE t.id = $1::uuid AND ", in_register!()))
+        sqlx::query_as(concat!(credential!(), "WHERE t.id = $1 AND ", in_register!()))
             .bind(ctx.id("credential_id")?)
             .fetch_optional(&ctx.pool)
             .await?;
