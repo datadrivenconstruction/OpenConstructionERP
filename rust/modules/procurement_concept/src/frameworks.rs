@@ -16,7 +16,7 @@ use crate::{NAMED, all, answer};
 const MANAGE: &str = "procurement_concept.frameworks.manage";
 
 #[derive(Serialize, FromRow)]
-struct Framework {
+pub(crate) struct Framework {
     id: Id,
     code: String,
     title: String,
@@ -32,7 +32,7 @@ struct Framework {
     end_date: String,
     call_off_mode: String,
     source_procedure_ref: String,
-    state: String,
+    pub(crate) state: String,
     #[serde(skip)]
     tenant_id: String,
 }
@@ -48,13 +48,13 @@ async fn of_company(ctx: &Ctx, tenant: &str, id: Option<&str>) -> Result<Vec<Fra
 }
 
 /// Only the company that made an agreement finds it.
-async fn own(ctx: &Ctx, user: &Principal) -> Result<Framework, Stop> {
+pub(crate) async fn own(ctx: &Ctx, user: &Principal) -> Result<Framework, Stop> {
     let found = of_company(ctx, &user.id, Some(ctx.id("framework_id")?)).await?.pop();
     found.ok_or_else(|| NAMED.not_found(ctx, "framework_not_found"))
 }
 
 /// `FRAMEWORK_FSM`.
-fn next(state: &str) -> &'static [&'static str] {
+pub(crate) fn next(state: &str) -> &'static [&'static str] {
     match state {
         "draft" | "exhausted" => &["active", "terminated"],
         "active" => &["expired", "exhausted", "terminated"],
@@ -114,7 +114,7 @@ struct Package {
     project_id: Id,
     estimated_value: Option<String>,
     currency: String,
-    state: String,
+    pub(crate) state: String,
 }
 
 const PACKAGES: &str = "SELECT id, project_id, estimated_value::text AS estimated_value, currency, state \

@@ -5,6 +5,7 @@ mod frameworks;
 mod plan;
 mod profiles;
 mod write;
+mod write_more;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
@@ -24,7 +25,7 @@ pub fn module() -> Module {
         permission: Some("procurement_concept.read"),
         reason: "an agreement belongs to the company that made it, and only that company finds it",
     };
-    write::declare(Module::new("procurement_concept"))
+    write_more::routes(write::declare(Module::new("procurement_concept")))
         .get(
             "cost_refs",
             "/api/v1/procurement-concept/projects/{project_id}/cost-refs",

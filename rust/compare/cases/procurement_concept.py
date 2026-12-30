@@ -65,6 +65,7 @@ async def seed(world: World) -> None:
         )
     await agreements(world)
     await confirmations(world)
+    await steered(world)
     project = world.projects["company"]
     for number, name in ((1, "Rohbau Süd"), (2, "Ausbau")):
         await world.add(
@@ -682,4 +683,115 @@ CASES += [
     drop("revoke an unknown one", CONFIRMATIONS + UNKNOWN, CONFIRMED, 404, who="manager", by="python"),
     drop("an editor may not revoke", CONFIRMATIONS + MINE, CONFIRMED, 403),
     drop("revoked twice", CONFIRMATIONS + MINE, CONFIRMED, who="manager", again=404),
+]
+
+# Removing a candidate, the sounding log and the state of an agreement.
+HELD_CANDIDATE, HELD_SOUNDING, FAR_HELD, OUR_AGREEMENT = (ID.format(i) for i in (701, 702, 703, 704))
+CANDIDATE_TABLE, SOUNDING_TABLE = "oe_procurement_concept_candidate", "oe_procurement_concept_sounding"
+AGREEMENT_TABLE = "oe_procurement_concept_framework"
+
+
+async def steered(world: World) -> None:
+    """A candidate and a sounding of "shared", a candidate of "foreign" and an agreement of the manager."""
+    for key, name in ((HELD_CANDIDATE, "shared"), (FAR_HELD, "foreign")):
+        await world.fill(CANDIDATE_TABLE, id=key, project_id=world.projects[name])
+    await world.fill(
+        SOUNDING_TABLE,
+        id=HELD_SOUNDING,
+        project_id=world.projects["shared"],
+        package_ids="[]",
+        participant_candidate_ids=f'["{HELD_CANDIDATE}"]',
+        trade="Rohbau",
+        held_on="2026-03-02",
+        method="meeting",
+        capacity_signal="tight",
+        price_signal="unknown",
+    )
+    await world.fill(
+        AGREEMENT_TABLE,
+        id=OUR_AGREEMENT,
+        tenant_id=world.people["manager"],
+        code="FA-9",
+        title="Rahmen «Ü»",
+        state="draft",
+        currency="EUR",
+    )
+
+
+def sent(name: str, path: str, table: str, method: str, expect: int, body: Any = None, **how: Any) -> Case:
+    kind = {"POST": "INSERT", "PATCH": "UPDATE", "DELETE": "DELETE"}[method]
+    rows = {f"{kind} {table}": 1, "INSERT oe_activity_log": 1} if expect < 300 else {}
+    how = {"leaves": rows} | ({} if expect < 300 else {"by": "python"}) | how
+    return Case(name, path, method=method, expect=expect, body=body, **how)
+
+
+HELD_PATH = ROOT + "{shared}/candidates/" + HELD_CANDIDATE
+LOGGED = ROOT + "{shared}/market-soundings"
+ONE = LOGGED + "/" + HELD_SOUNDING
+SOUNDED = {"held_on": "2026-03-05"}
+WHOLE = SOUNDED | {
+    "trade": "  Ausbau «Ü»  ",
+    "method": "rfi",
+    "participant_candidate_ids": [HELD_CANDIDATE, HELD_CANDIDATE],
+    "findings": "zwei Anbieter",
+    "capacity_signal": "insufficient",
+    "price_signal": "above_estimate",
+    "lead_time_signal_days": 40,
+    "mitigation": "",
+    "resplit": False,
+}
+
+
+def removed(name: str, expect: int = 204, path: str = HELD_PATH, **how: Any) -> Case:
+    return sent(name, path, CANDIDATE_TABLE, "DELETE", expect, **({"who": "manager"} | how))
+
+
+def noted(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    return sent(name, LOGGED, SOUNDING_TABLE, "POST", expect, body, **how)
+
+
+def patched(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return sent(name, ONE, SOUNDING_TABLE, "PATCH", expect, body, **how)
+
+
+def moved(name: str, target: str, expect: int = 200, key: str = OUR_AGREEMENT, **how: Any) -> Case:
+    path = f"{AGREEMENTS}/{key}/state"
+    how = (
+        {"who": "manager"}
+        | ({"leaves": {f"UPDATE {AGREEMENT_TABLE}": 1, "INSERT oe_activity_log": 1}} if expect == 200 else {})
+        | how
+    )
+    return sent(name, path, AGREEMENT_TABLE, "POST", expect, {"target": target}, **how)
+
+
+CASES += [
+    removed("remove a candidate"),
+    removed("remove a candidate twice", again=404),
+    removed("remove a candidate as one who does not steer", 403, who="ann"),
+    removed("remove a candidate of another project", 404, ROOT + "{shared}/candidates/" + FAR_HELD),
+    removed("remove a candidate, viewer", 403, who="viewer"),
+    noted("note a sounding", SOUNDED),
+    noted("note a sounding, every field", WHOLE),
+    noted("note a sounding without a day", {}, 422),
+    noted("note a sounding with a null", SOUNDED | {"trade": None}, 422),
+    noted("note a sounding with an unknown field", SOUNDED | {"other": 1}, 422),
+    noted("note a sounding with an unknown package", SOUNDED | {"package_ids": [UNKNOWN]}, 404),
+    noted(
+        "note a sounding with a candidate of another project", SOUNDED | {"participant_candidate_ids": [FAR_HELD]}, 404
+    ),
+    noted("note a sounding, viewer", SOUNDED, 403, who="viewer"),
+    patched("change a sounding", {"mitigation": "zweiter Aufruf", "lead_time_signal_days": 12}),
+    patched("change a sounding to what it is", {"trade": "Rohbau"}, leaves={"INSERT oe_activity_log": 1}),
+    patched("change the people of a sounding", {"participant_candidate_ids": []}),
+    patched("clear the days of a sounding", {"lead_time_signal_days": None}, leaves={"INSERT oe_activity_log": 1}),
+    patched("change nothing", {}, leaves={"INSERT oe_activity_log": 1}),
+    patched("change a sounding with a null", {"findings": None}, 422),
+    patched("change a sounding, too many days", {"lead_time_signal_days": 1501}, 422),
+    moved("activate an agreement", "active"),
+    moved("end an agreement", "terminated"),
+    moved("expire a draft agreement", "expired", 409),
+    moved("activate an agreement twice", "active", again=409),
+    moved("move the agreement of another company", "terminated", 404, LEADS),
+    moved("move an agreement as an editor", "terminated", 403, ANNS, who="ann"),
+    moved("move an agreement to draft", "draft", 422),
 ]
