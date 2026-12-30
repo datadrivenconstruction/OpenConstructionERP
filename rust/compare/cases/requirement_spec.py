@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 from kit import UNKNOWN, Case, World
 
@@ -11,6 +12,7 @@ TABLES = [
     "oe_reqspec_source",
     "oe_reqspec_article",
     "oe_reqspec_profile",
+    "oe_reqspec_target",
 ]
 API = "/api/v1/requirement-spec/projects/{shared}/"
 VERIFICATIONS = API + "articles/{rs_article}/verifications"
@@ -19,6 +21,28 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 def at(minutes: int, microsecond: int = 0) -> datetime:
     return START + timedelta(minutes=minutes, microseconds=microsecond)
+
+
+async def targets(world: World, requirement: str) -> None:
+    """One requirement addressed to the article twice, one of them already confirmed."""
+    project, article = world.projects["shared"], world.objects["rs_article"]
+    for name, confirmed in (("open", None), ("done", world.people["ann"])):
+        world.objects[f"target_{name}"] = await world.fill(
+            "oe_reqspec_target",
+            project_id=project,
+            article_id=article,
+            requirement_id=requirement,
+            selector_kind="any",
+            selector_ref=name,
+            link_source="ai",
+            confidence=Decimal("0.875") if confirmed is None else None,
+            confirmed_by=str(confirmed) if confirmed else None,
+        )
+    for ref in ("e.ifc", "a.pdf"):
+        world.objects[f"source_{ref[0]}"] = str(
+            await world.db.fetchval("SELECT id FROM oe_reqspec_source WHERE source_ref = $1", ref)
+        )
+    world.objects["profile_on"] = str(await world.db.fetchval("SELECT id FROM oe_reqspec_profile WHERE code = 'Z-DOC'"))
 
 
 async def seed(world: World) -> None:
@@ -127,6 +151,7 @@ async def seed(world: World) -> None:
         created_by="",
         metadata="{}",
     )
+    await targets(world, requirement)
     for minute, note in ((3, "Maß i.O."), (1, "")):
         await world.add(
             "oe_reqspec_verification",
@@ -194,4 +219,61 @@ CASES = [
         expect=404,
         by="python",
     ),
+]
+
+_, _, SOURCE, _, PROFILE, TARGET = TABLES
+ACTIVITY = "oe_activity_log"
+SWITCH = API + "profiles/{profile_on}"
+CHECK = API + "sources/check"
+REVIEW = API + "sources/{source_e}/review"
+CONFIRM = API + "targets/{target_open}/confirm"
+REMOVE = API + "targets/{target_open}"
+HELD = {"profile_code": "A-MODEL", "source_ref": "a.pdf", "source_hash": "new"}
+
+
+def logged(table: str, verb: str = "UPDATE", times: int = 1) -> dict[str, int]:
+    return {f"{verb} {table}": 1, f"INSERT {ACTIVITY}": times}
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how) -> Case:
+    how = {"who": "ann", "leaves": {}} | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def refused(method: str, name: str, path: str, body: object, expect: int, **how) -> Case:
+    return write(method, name, path, body, expect, **({"by": "python"} | how))
+
+
+def foreign(path: str) -> str:
+    return path.replace("{shared}", "{foreign}")
+
+
+CASES += [
+    write("PATCH", "switch a profile off", SWITCH, {"is_active": False}, leaves=logged(PROFILE)),
+    write("PATCH", "switch on what is on", SWITCH, {"is_active": True}, leaves={f"INSERT {ACTIVITY}": 1}),
+    write("PATCH", "switch off at once", SWITCH, {"is_active": False}, together=3, leaves=logged(PROFILE, times=3)),
+    refused("PATCH", "switch no profile", API + "profiles/" + UNKNOWN, {"is_active": True}, 404),
+    refused("PATCH", "switch as viewer", SWITCH, {"is_active": True}, 403, who="viewer"),
+    refused("PATCH", "switch from outside", foreign(SWITCH), {"is_active": True}, 404, who="stranger"),
+    write("POST", "a source that changed", CHECK, HELD, leaves={f"UPDATE {SOURCE}": 1}),
+    write("POST", "a source as it was", CHECK, HELD | {"source_hash": "0f" * 32}),
+    write("POST", "a change seen twice", CHECK, HELD, again=200, leaves={f"UPDATE {SOURCE}": 1}),
+    refused("POST", "a source nobody has", CHECK, HELD | {"source_ref": "z"}, 404),
+    refused("POST", "check as viewer", CHECK, HELD, 403, who="viewer"),
+    refused("POST", "check from outside", foreign(CHECK), HELD, 404, who="stranger"),
+    write("POST", "review a source", REVIEW, again=409, leaves=logged(SOURCE)),
+    refused("POST", "review a reviewed source", API + "sources/{source_a}/review", None, 409),
+    refused("POST", "review no source", API + f"sources/{UNKNOWN}/review", None, 404),
+    refused("POST", "review as viewer", REVIEW, None, 403, who="viewer"),
+    refused("POST", "review from outside", foreign(REVIEW), None, 404, who="stranger"),
+    write("POST", "confirm a target", CONFIRM, leaves=logged(TARGET)),
+    write("POST", "confirm a target at once", CONFIRM, together=3, leaves=logged(TARGET)),
+    write("POST", "confirm a confirmed target", API + "targets/{target_done}/confirm"),
+    refused("POST", "confirm no target", API + f"targets/{UNKNOWN}/confirm", None, 404),
+    refused("POST", "confirm as viewer", CONFIRM, None, 403, who="viewer"),
+    refused("POST", "confirm from outside", foreign(CONFIRM), None, 404, who="stranger"),
+    write("DELETE", "remove a target", REMOVE, expect=204, again=404, leaves=logged(TARGET, "DELETE")),
+    refused("DELETE", "remove no target", API + "targets/" + UNKNOWN, None, 404),
+    refused("DELETE", "remove as viewer", REMOVE, None, 403, who="viewer"),
+    refused("DELETE", "remove from outside", foreign(REMOVE), None, 404, who="stranger"),
 ]

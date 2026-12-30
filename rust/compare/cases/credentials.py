@@ -70,7 +70,7 @@ async def seed(world: World) -> None:
             created_at=START,
         )
     for at, (held, applies, kind, blocking, grace) in enumerate(DEMANDED):
-        await world.add(
+        world.objects[f"demand{at}"] = await world.add(
             REQUIREMENT,
             project_id=world.projects["shared"],
             credential_type=held,
@@ -135,3 +135,63 @@ BASE = {
 }
 
 EMPTY = [Case("no credentials", of(""), check=size(0)), Case("nothing expiring", of("expiring-soon/"), check=size(0))]
+
+DEMANDS = ROOT + "requirements/"
+DEMAND = ROOT + "requirements/{demand0}/"
+WANTED = {"project_id": "{shared}", "credential_type": "accreditation", "applies_to": " crane ", "metadata": {"a": "ü"}}
+MADE_ONE = {f"INSERT {REQUIREMENT}": 1}
+CHANGED = {f"UPDATE {REQUIREMENT}": 1}
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how) -> Case:
+    how = {"who": "ann", "leaves": {}} | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def refused(method: str, name: str, path: str, body: object, expect: int, **how) -> Case:
+    return write(method, name, path, body, expect, **({"by": "python"} | how))
+
+
+CASES += [
+    write("POST", "new requirement", DEMANDS, WANTED, 201, leaves=MADE_ONE),
+    write("POST", "new requirement twice", DEMANDS, WANTED, 201, again=409, leaves=MADE_ONE),
+    write("POST", "new requirements at once", DEMANDS, WANTED, 201, together=3, statuses=(201, 409), leaves=MADE_ONE),
+    refused("POST", "a requirement for a personnel document", DEMANDS, WANTED | {"credential_type": "visa"}, 400),
+    refused("POST", "a requirement of no type", DEMANDS, WANTED | {"credential_type": "nothing"}, 422),
+    refused("POST", "new requirement as viewer", DEMANDS, WANTED, 403, who="viewer"),
+    refused("POST", "new requirement from outside", DEMANDS, WANTED | {"project_id": "{foreign}"}, 404, who="stranger"),
+    write("PATCH", "amend a requirement", DEMAND, {"grace_days": 14, "metadata": {"b": 1}}, leaves=CHANGED),
+    write("PATCH", "amend nothing", DEMAND, {}, leaves=CHANGED),
+    write("PATCH", "move a requirement", DEMAND, {"applies_to": "crane"}, leaves=CHANGED),
+    write("PATCH", "amend at once", DEMAND, {"is_active": False}, together=3, leaves=CHANGED),
+    refused(
+        "PATCH", "onto a scope that is taken", DEMAND, {"credential_type": "training", "applies_to": "welding"}, 409
+    ),
+    refused("PATCH", "amend as viewer", DEMAND, {"grace_days": 1}, 403, who="viewer"),
+    refused("PATCH", "amend from outside", DEMAND, {"grace_days": 1}, 404, who="stranger"),
+    refused("PATCH", "amend no requirement", ROOT + f"requirements/{UNKNOWN}/", {"grace_days": 1}, 404),
+    write(
+        "DELETE",
+        "delete a requirement",
+        DEMAND,
+        expect=204,
+        who="manager",
+        again=404,
+        leaves={f"DELETE {REQUIREMENT}": 1},
+    ),
+    refused("DELETE", "delete a requirement as editor", DEMAND, None, 403),
+    refused("DELETE", "delete a requirement from outside", DEMAND, None, 404, who="stranger"),
+    write(
+        "DELETE",
+        "delete a credential",
+        ONE.format(CREDENTIALS[0]),
+        expect=204,
+        who="manager",
+        again=404,
+        leaves={f"DELETE {CREDENTIAL}": 1},
+    ),
+    refused("DELETE", "delete a personnel document", ONE.format(CREDENTIALS[8]), None, 404, who="manager"),
+    refused("DELETE", "delete a credential as editor", ONE.format(CREDENTIALS[0]), None, 403),
+    refused("DELETE", "delete a credential from outside", ONE.format(MADE.format(40)), None, 404, who="manager"),
+    refused("DELETE", "delete no credential", ONE.format(UNKNOWN), None, 404, who="manager"),
+]

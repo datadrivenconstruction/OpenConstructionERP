@@ -1,6 +1,9 @@
 //! Setting out: the settings of a project, its requests with their stakes, what was measured on a
 //! stake and the counts of the project.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Fraction, Id, Record, Stored, failed},
@@ -12,7 +15,36 @@ use sqlx::FromRow;
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("survey.read"), rule: Rule::Shared };
     let one = Access::NoProject { permission: Some("survey.read"), reason: "the project is that of the row" };
+    let writing = Access::Project { permission: Some("survey.write"), rule: Rule::Shared };
+    let by_record = Access::NoProject {
+        permission: Some("survey.write"),
+        reason: "the handler checks the project of the request",
+    };
     Module::new("setting_out")
+        .write_body(
+            "create_profile",
+            Method::POST,
+            "/api/v1/setting-out/projects/{project_id}/profiles",
+            writing,
+            State::On,
+            write::create_profile,
+        )
+        .write_body(
+            "set_settings",
+            Method::PUT,
+            "/api/v1/setting-out/projects/{project_id}/settings",
+            writing,
+            State::On,
+            write::set_settings,
+        )
+        .write(
+            "delete_request",
+            Method::DELETE,
+            "/api/v1/setting-out/requests/{request_id}",
+            by_record,
+            State::On,
+            write::delete_request,
+        )
         .get("get_settings", "/api/v1/setting-out/projects/{project_id}/settings", read, State::On, get_settings)
         .get("list_requests", "/api/v1/setting-out/projects/{project_id}/requests", read, State::On, list_requests)
         .reading(|ctx| page(ctx).map(drop))

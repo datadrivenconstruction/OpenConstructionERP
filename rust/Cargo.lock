@@ -1508,6 +1508,7 @@ dependencies = [
 name = "oe-mod-credentials"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2312,6 +2313,7 @@ dependencies = [
 name = "oe-mod-moc"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "sqlx",
@@ -2784,6 +2786,7 @@ dependencies = [
 name = "oe-mod-requirement_spec"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2983,6 +2986,7 @@ dependencies = [
 name = "oe-mod-setting_out"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

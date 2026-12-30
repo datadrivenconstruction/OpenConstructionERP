@@ -1,10 +1,13 @@
 //! Requirement specifications: the source profiles, sources, articles and verification records
 //! as stored. What is computed across them stays in Python.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, json, moment,
     stored::{Id, alike, failed},
 };
+mod write;
+
 use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::FromRow;
@@ -12,7 +15,48 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("requirement_spec.read"), rule: Rule::Shared };
+    let edit = Access::Project { permission: Some("requirement_spec.edit"), rule: Rule::Shared };
     Module::new("requirement_spec")
+        .write_body(
+            "set_profile_active",
+            Method::PATCH,
+            "/api/v1/requirement-spec/projects/{project_id}/profiles/{profile_id}",
+            edit,
+            State::On,
+            write::set_profile_active,
+        )
+        .write_body(
+            "check_source",
+            Method::POST,
+            "/api/v1/requirement-spec/projects/{project_id}/sources/check",
+            edit,
+            State::On,
+            write::check_source,
+        )
+        .write(
+            "review_source",
+            Method::POST,
+            "/api/v1/requirement-spec/projects/{project_id}/sources/{source_id}/review",
+            edit,
+            State::On,
+            write::review_source,
+        )
+        .write(
+            "confirm_target",
+            Method::POST,
+            "/api/v1/requirement-spec/projects/{project_id}/targets/{target_id}/confirm",
+            edit,
+            State::On,
+            write::confirm_target,
+        )
+        .write(
+            "remove_target",
+            Method::DELETE,
+            "/api/v1/requirement-spec/projects/{project_id}/targets/{target_id}",
+            edit,
+            State::On,
+            write::remove_target,
+        )
         .get("list_profiles", "/api/v1/requirement-spec/projects/{project_id}/profiles", read, State::On, profiles)
         .get("list_sources", "/api/v1/requirement-spec/projects/{project_id}/sources", read, State::On, sources)
         .get("list_articles", "/api/v1/requirement-spec/projects/{project_id}/articles", read, State::On, articles)
@@ -59,6 +103,19 @@ struct Profile {
     is_active: bool,
 }
 
+/// The mapping is a stored value, which may be one Python writes differently.
+fn profile(row: ProfileRow) -> Result<Profile, Stop> {
+    Ok(Profile {
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        source_kind: row.source_kind,
+        element_scheme: row.element_scheme,
+        mapping: json::record(&row.mapping)?,
+        is_active: row.is_active,
+    })
+}
+
 async fn profiles(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<ProfileRow> = sqlx::query_as(
         "SELECT id, code, name, source_kind, element_scheme, mapping::text AS mapping, is_active \
@@ -68,20 +125,7 @@ async fn profiles(ctx: Ctx, _: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let items = rows
-        .into_iter()
-        .map(|row| {
-            Ok(Profile {
-                id: row.id,
-                code: row.code,
-                name: row.name,
-                source_kind: row.source_kind,
-                element_scheme: row.element_scheme,
-                mapping: json::record(&row.mapping)?,
-                is_active: row.is_active,
-            })
-        })
-        .collect::<Result<Vec<_>, Stop>>()?;
+    let items = rows.into_iter().map(profile).collect::<Result<Vec<_>, Stop>>()?;
     Reply::json(&Items { items })
 }
 
@@ -125,15 +169,24 @@ struct Source {
     note: String,
 }
 
+/// Python writes these times with its own isoformat, "+00:00" rather than "Z".
+macro_rules! source_select {
+    () => {
+        concat!(
+            "SELECT s.id, s.profile_id, s.source_ref, s.source_hash, s.status, s.requirement_set_id, ",
+            "s.requirement_count, replace(",
+            oe_core::moment!("s.extracted_at"),
+            ", 'Z', '+00:00') AS extracted_at, replace(",
+            oe_core::moment!("s.reviewed_at"),
+            ", 'Z', '+00:00') AS reviewed_at, s.note FROM oe_reqspec_source s "
+        )
+    };
+}
+
+pub(crate) use source_select;
+
 async fn sources(ctx: Ctx, _: Principal) -> Outcome {
-    // Python writes these times with its own isoformat, "+00:00" rather than "Z".
-    let sql = concat!(
-        "SELECT id, profile_id, source_ref, source_hash, status, requirement_set_id, requirement_count, replace(",
-        moment!("extracted_at"),
-        ", 'Z', '+00:00') AS extracted_at, replace(",
-        moment!("reviewed_at"),
-        ", 'Z', '+00:00') AS reviewed_at, note FROM oe_reqspec_source s WHERE project_id = $1 ORDER BY s.source_ref"
-    );
+    let sql = concat!(source_select!(), "WHERE s.project_id = $1 ORDER BY s.source_ref");
     let items: Vec<Source> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
     let findings = items.iter().filter_map(Finding::of).collect();
     Reply::json(&Sources { items, findings })

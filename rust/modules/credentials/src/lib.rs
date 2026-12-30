@@ -5,6 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Id, Record, Stored},
@@ -14,6 +15,7 @@ use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
 mod generated;
+mod write;
 
 use generated::*;
 
@@ -24,7 +26,44 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let of_record =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the credential" };
+    let by_record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
+    let new = Access::ProjectInBody { permission: Some("credentials.create"), rule: Rule::Shared };
     generated::declare(Module::new("credentials"))
+        .write_body(
+            "create_requirement",
+            Method::POST,
+            "/api/v1/credentials/requirements/",
+            new,
+            State::On,
+            write::create_requirement,
+        )
+        .write_body(
+            "update_requirement",
+            Method::PATCH,
+            "/api/v1/credentials/requirements/{requirement_id}/",
+            by_record("credentials.update"),
+            State::On,
+            write::update_requirement,
+        )
+        .write(
+            "delete_requirement",
+            Method::DELETE,
+            "/api/v1/credentials/requirements/{requirement_id}/",
+            by_record("credentials.delete"),
+            State::On,
+            write::delete_requirement,
+        )
+        .write(
+            "delete_credential",
+            Method::DELETE,
+            "/api/v1/credentials/{credential_id}/",
+            by_record("credentials.delete"),
+            State::On,
+            write::delete_credential,
+        )
         .get("get_meta", "/api/v1/credentials/meta", Access::Permission(READ), State::On, get_meta)
         .get("list_credentials", "/api/v1/credentials/", of_project, State::On, list_credentials)
         .reading(|ctx| ask::id(ctx, "holder_user_id").map(drop))
@@ -163,6 +202,8 @@ macro_rules! in_register {
          'visa', 'occupational_health', 'right_to_work_check', 'posting_certificate')"
     };
 }
+
+pub(crate) use in_register;
 
 macro_rules! credential {
     () => {

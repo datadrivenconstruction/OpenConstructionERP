@@ -38,8 +38,9 @@ async def seed(world: World) -> None:
             created_at=start + timedelta(minutes=i),
             **row,
         )
+        world.objects[f"moc{i}"] = found
         for j in range(3 if i % 5 == 0 else 0):
-            await world.add(
+            world.objects[f"moc{i}_impact{j}"] = await world.add(
                 "oe_moc_impact",
                 moc_entry_id=found,
                 impact_area="cost",
@@ -69,3 +70,32 @@ CASES = [
     Case("entries, foreign", ROOT + "?project_id={foreign}", who="stranger", expect=404),
 ]
 LARGE = [LIST + "&limit=200"]
+
+I, E = TABLES
+#: Proposed, with three impacts.
+FULL = ROOT + "{moc5}"
+IMPACT = FULL + "/impacts/{moc5_impact0}"
+
+
+def write(method: str, name: str, path: str, expect: int = 204, **how) -> Case:
+    how = {"who": "manager", "leaves": {}} | how
+    return Case(name, path, method=method, expect=expect, **how)
+
+
+def refused(name: str, path: str, expect: int, **how) -> Case:
+    return write("DELETE", name, path, expect, **({"by": "python"} | how))
+
+
+CASES += [
+    write("DELETE", "delete an entry", FULL, again=404, leaves={f"DELETE {E}": 1, f"DELETE {I}": 3}),
+    write("DELETE", "delete a bare entry", ROOT + BARE, leaves={f"DELETE {E}": 1}),
+    refused("delete an approved entry", ONE, 409),
+    refused("delete an entry as editor", FULL, 403, who="ann"),
+    refused("delete an entry from outside", FULL, 404, who="stranger"),
+    refused("delete no entry", ROOT + "{nothing}", 404),
+    write("DELETE", "delete an impact", IMPACT, again=404, who="ann", leaves={f"DELETE {I}": 1}),
+    refused("delete an impact of another entry", FULL + "/impacts/{moc10_impact0}", 404, who="ann"),
+    refused("delete an impact as viewer", IMPACT, 403, who="viewer"),
+    refused("delete an impact from outside", IMPACT, 404, who="stranger"),
+    refused("delete no impact", FULL + "/impacts/{nothing}", 404, who="ann"),
+]

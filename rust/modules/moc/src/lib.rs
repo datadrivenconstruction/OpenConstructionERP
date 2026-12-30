@@ -1,5 +1,8 @@
 //! Management of change: the entries of a project and their impacts.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Id, Record, Stored, failed},
@@ -12,7 +15,24 @@ const READ: &str = "moc.read";
 pub fn module() -> Module {
     let listed = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let of_entry = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the entry" };
+    let delete = Access::NoProject {
+        permission: Some("moc.delete"),
+        reason: "the handler checks the project of the entry",
+    };
+    let update = Access::NoProject {
+        permission: Some("moc.update"),
+        reason: "the handler checks the project of the entry",
+    };
     Module::new("moc")
+        .write("delete_moc_entry", Method::DELETE, "/api/v1/moc/{entry_id}", delete, State::On, write::delete_moc_entry)
+        .write(
+            "delete_moc_impact",
+            Method::DELETE,
+            "/api/v1/moc/{entry_id}/impacts/{impact_id}",
+            update,
+            State::On,
+            write::delete_moc_impact,
+        )
         .get("list_moc_entries", "/api/v1/moc/", listed, State::On, list_moc_entries)
         .get("get_moc_entry", "/api/v1/moc/{entry_id}", of_entry, State::On, get_moc_entry)
         .get("list_moc_impacts", "/api/v1/moc/{entry_id}/impacts", of_entry, State::On, list_moc_impacts)

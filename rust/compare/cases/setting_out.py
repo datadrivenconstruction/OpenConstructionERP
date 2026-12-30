@@ -17,6 +17,7 @@ TABLES = [
     "oe_setting_out_point",
     "oe_setting_out_request",
     "oe_setting_out_settings",
+    "oe_setting_out_tolerance_profile",
 ]
 MEASURES = (Decimal("500000.1234"), Decimal("0"), Decimal("-12.5"), Decimal("0.001"), Decimal("7"))
 
@@ -125,4 +126,77 @@ CASES = [
     Case("records, none yet", ROOT + "stakes/{stake_full_bare}/records", check=lambda b: b["total"] == 0),
     Case("records, foreign project", ROOT + "stakes/{stake_foreign_bare}/records", expect=404),
     Case("records, unknown id", ROOT + "stakes/{none}/records", expect=404, by="python"),
+]
+
+RECORD, POINT, REQUEST, KEPT, PROFILE = TABLES
+AUDIT, ACTIVITY = "oe_core_audit_log", "oe_activity_log"
+NOBODY = "00000000-0000-4000-8000-000000000000"
+PROFILES = ROOT + "projects/{shared}/profiles"
+MINE = ROOT + "projects/{mine}/settings"
+NEW_PROFILE = {"name": "Büro", "reference": "§ 2", "items": {"wall": {"h_mm": 5, "v_mm": 2.5}, "default": {"h_mm": 10}}}
+
+
+def logged(times: int = 1) -> dict[str, int]:
+    return {f"INSERT {AUDIT}": times, f"INSERT {ACTIVITY}": times}
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how) -> Case:
+    how = {"who": "ann", "leaves": {}} | how
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def refused(method: str, name: str, path: str, body: object, expect: int, **how) -> Case:
+    return write(method, name, path, body, expect, **({"by": "python"} | how))
+
+
+CASES += [
+    write("POST", "new profile", PROFILES, NEW_PROFILE, 201, leaves=logged() | {f"INSERT {PROFILE}": 1}),
+    write(
+        "POST", "new profile twice", PROFILES, NEW_PROFILE, 201, again=201, leaves=logged(2) | {f"INSERT {PROFILE}": 2}
+    ),
+    write(
+        "POST",
+        "new profiles at once",
+        PROFILES,
+        NEW_PROFILE,
+        201,
+        together=3,
+        leaves=logged(3) | {f"INSERT {PROFILE}": 3},
+    ),
+    refused("POST", "a profile without tolerances", PROFILES, {"name": "x", "items": {}}, 422),
+    refused("POST", "a tolerance of nothing", PROFILES, {"name": "x", "items": {"wall": {"h_mm": 0}}}, 422),
+    refused("POST", "new profile as viewer", PROFILES, NEW_PROFILE, 403, who="viewer"),
+    refused("POST", "new profile from outside", ROOT + "projects/{foreign}/profiles", NEW_PROFILE, 404, who="stranger"),
+    write("PUT", "switch a setting", SETTINGS, {"auto_ncr": False}, leaves=logged() | {f"UPDATE {KEPT}": 1}),
+    write("PUT", "clear the profile", SETTINGS, {"default_tolerance_key": ""}, leaves=logged() | {f"UPDATE {KEPT}": 1}),
+    write("PUT", "the settings as they are", SETTINGS, {"auto_ncr": True}, leaves=logged()),
+    write("PUT", "nothing sent", SETTINGS, {}, leaves=logged()),
+    write("PUT", "first settings", MINE, {"auto_ncr": True}, leaves=logged() | {f"INSERT {KEPT}": 1}),
+    write(
+        "PUT", "settings at once", SETTINGS, {"auto_ncr": False}, together=3, leaves=logged(3) | {f"UPDATE {KEPT}": 1}
+    ),
+    write(
+        "PUT",
+        "the demo profile",
+        SETTINGS,
+        {"default_tolerance_key": "demo"},
+        by="python",
+        leaves=logged() | {f"UPDATE {KEPT}": 1},
+    ),
+    refused("PUT", "a profile nobody made", SETTINGS, {"default_tolerance_key": "project:" + NOBODY}, 422),
+    refused("PUT", "settings as viewer", SETTINGS, {"auto_ncr": False}, 403, who="viewer"),
+    refused(
+        "PUT", "settings from outside", ROOT + "projects/{foreign}/settings", {"auto_ncr": True}, 404, who="stranger"
+    ),
+    write("DELETE", "delete a request", ONE, expect=204, again=404, leaves=None),
+    write(
+        "DELETE",
+        "delete an empty request",
+        ROOT + "requests/{stakeout_bare}",
+        expect=204,
+        leaves=logged() | {f"DELETE {REQUEST}": 1},
+    ),
+    refused("DELETE", "delete a request of another project", ROOT + "requests/{stakeout_foreign}", None, 404),
+    refused("DELETE", "delete a request as viewer", ONE, None, 403, who="viewer"),
+    refused("DELETE", "delete no request", ROOT + "requests/" + NOBODY, None, 404),
 ]
