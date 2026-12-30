@@ -1,13 +1,15 @@
 //! Common data environment: containers, revisions, the audit trail, organisations and readiness.
 //!
 //! An organisation's work in progress is shown to its own people, the project owner and
-//! administrators. Settings, the go-live gate and the approval presets write on a read and stay
-//! in Python, as do the routes of the naming mask that need its engine.
+//! administrators. Reading the settings, the go-live gate and the approval presets writes, so those
+//! reads stay in Python, as do the routes of the naming mask that need its engine.
 
 mod organisations;
 mod reference;
 mod register;
+mod write;
 
+use http::Method;
 use oe_core::{Access, Module, Rule, State};
 
 #[must_use]
@@ -16,6 +18,8 @@ pub fn module() -> Module {
     let read = Access::Permission("cde.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the container" };
+    let update = Access::Project { permission: Some("cde.update"), rule: Rule::Shared };
+    let naming = Access::Project { permission: Some("cde.naming.manage"), rule: Rule::Shared };
     Module::new("cde")
         .shipped("list_functional_roles", "/api/v1/cde/functional-roles/", Access::SignedIn)
         .or_anonymous()
@@ -25,6 +29,23 @@ pub fn module() -> Module {
         .or_anonymous()
         .shipped("list_suitability_codes_bare", "/api/v1/cde/suitability-codes", Access::SignedIn)
         .or_anonymous()
+        .write_body("update_cde_settings", Method::PATCH, "/api/v1/cde/settings/", update, State::On, write::settings)
+        .write_body(
+            "update_cde_settings_bare",
+            Method::PATCH,
+            "/api/v1/cde/settings",
+            update,
+            State::On,
+            write::settings,
+        )
+        .write(
+            "delete_folder_naming",
+            Method::DELETE,
+            "/api/v1/cde/naming/folders/{folder_id}",
+            naming,
+            State::On,
+            write::delete_folder_naming,
+        )
         .get("naming_presets", "/api/v1/cde/naming/presets/", read, State::On, reference::naming_presets)
         .get("organisation_roles", "/api/v1/cde/organisations/roles/", read, State::On, reference::organisation_roles)
         .get("organisations", "/api/v1/cde/organisations/", of_project, State::On, organisations::list)

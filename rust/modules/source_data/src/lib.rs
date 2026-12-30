@@ -1,5 +1,6 @@
 //! The documents a project waits for before work may start, and its checklist of them.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -8,6 +9,7 @@ use serde::Serialize;
 use sqlx::FromRow;
 
 mod words;
+mod write;
 
 const READ: &str = "source_data.read";
 
@@ -15,6 +17,11 @@ const READ: &str = "source_data.read";
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let record = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the document" };
+    let by_id = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
+    let create = Access::ProjectInBody { permission: Some("source_data.create"), rule: Rule::Shared };
     Module::new("source_data")
         .get("get_meta", "/api/v1/source-data/meta", Access::Permission(READ), State::On, meta)
         .get("list_documents", "/api/v1/source-data/documents", project, State::On, documents)
@@ -25,6 +32,38 @@ pub fn module() -> Module {
         .get("get_document", "/api/v1/source-data/documents/{document_id}", record, State::On, document)
         .get("get_checklist_summary", "/api/v1/source-data/checklist/summary", project, State::On, summary)
         .get("list_checklist", "/api/v1/source-data/checklist", project, State::On, checklist)
+        .write_body(
+            "create_checklist_item",
+            Method::POST,
+            "/api/v1/source-data/checklist",
+            create,
+            State::On,
+            write::create_item,
+        )
+        .write_body(
+            "update_checklist_item",
+            Method::PATCH,
+            "/api/v1/source-data/checklist/{item_id}",
+            by_id("source_data.update"),
+            State::On,
+            write::update_item,
+        )
+        .write(
+            "delete_checklist_item",
+            Method::DELETE,
+            "/api/v1/source-data/checklist/{item_id}",
+            by_id("source_data.delete"),
+            State::On,
+            write::delete_item,
+        )
+        .write(
+            "delete_document",
+            Method::DELETE,
+            "/api/v1/source-data/documents/{document_id}",
+            by_id("source_data.delete"),
+            State::On,
+            write::delete_document,
+        )
 }
 
 #[derive(Serialize)]

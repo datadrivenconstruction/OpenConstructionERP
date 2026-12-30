@@ -1,6 +1,7 @@
 """Source documents with their expiry, the checklist and the notice drawn from both."""
 
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 from kit import Case, World
 
@@ -8,6 +9,11 @@ TABLES = ["oe_source_data_checklist_item", "oe_source_data_document"]
 ROOT = "/api/v1/source-data"
 NOBODY = "00000000-0000-4000-8000-000000000000"
 LARGE = [ROOT + "/documents?project_id={mine}"]
+ITEMS = ROOT + "/checklist"
+ITEM = ITEMS + "/{item_id}"
+PAPER = ROOT + "/documents/{document_id}"
+RECORDS = {ITEM: True, f"DELETE {PAPER}": True}
+BODY = {f"POST {ITEMS}": {"project_id": "{project_id}", "label": "Plan"}, ITEM: {"label": "Neu"}}
 
 
 def at(day: int) -> datetime:
@@ -53,7 +59,9 @@ async def seed(world: World) -> None:
     await document(
         world, shared, 4, "Baugrund", "expiring_soon", doc_type="geotech", valid_until=today + timedelta(days=9)
     )
-    await document(world, shared, 5, "Grundbuch", "verified", doc_type="title_deed")
+    world.objects["document_id_shared"] = await document(
+        world, shared, 5, "Grundbuch", "verified", doc_type="title_deed"
+    )
     await document(world, shared, 6, "Alt", "superseded", superseded_by_id=first, valid_until=today)
     for order, (label, required, status, kind) in enumerate(
         [
@@ -64,7 +72,7 @@ async def seed(world: World) -> None:
             ("Access road", True, "pending", None),
         ]
     ):
-        await world.add(
+        world.objects[f"item_{order}"] = await world.add(
             "oe_source_data_checklist_item",
             project_id=shared,
             label=label,
@@ -75,13 +83,116 @@ async def seed(world: World) -> None:
             created_at=at(order + 1),
             updated_at=at(order + 1),
         )
-    await document(world, world.projects["foreign"], 7, "Fremd", "received", valid_until=today)
+    world.objects["item_id_shared"] = world.objects["item_1"]
+    world.objects["document_id_foreign"] = await document(
+        world, world.projects["foreign"], 7, "Fremd", "received", valid_until=today
+    )
+    for project in ("own", "company", "foreign", "archived"):
+        if project != "foreign":
+            world.objects[f"document_id_{project}"] = await document(world, world.projects[project], 7, "P", "received")
+        world.objects[f"item_id_{project}"] = await world.add(
+            "oe_source_data_checklist_item",
+            project_id=world.projects[project],
+            label="P",
+            required=True,
+            status="pending",
+        )
     for number in range(world.scale // 10):
         await document(
             world, world.projects["mine"], 8, f"D{number}", "received", valid_until=today + timedelta(days=number)
         )
     world.objects["source_doc"] = first
 
+
+ITEM_TABLE = "oe_source_data_checklist_item"
+PAPERS = "oe_source_data_document"
+NEW_ITEM = {"project_id": "{shared}", "label": "Plan"}
+
+
+def create(what: str, expect: int = 201, **how: Any) -> Case:
+    """A new checklist item. What is no part of a case goes into the body."""
+    case = {key: how.pop(key) for key in ("by", "who", "check", "leaves", "again", "together") if key in how}
+    case.setdefault("leaves", {f"INSERT {ITEM_TABLE}": 1} if expect == 201 else {})
+    return Case(what, ITEMS, method="POST", expect=expect, body=NEW_ITEM | how, **case)
+
+
+def change(what: str, body: Any, expect: int = 200, of: str = "item_id_shared", **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {ITEM_TABLE}": 1} if expect == 200 else {})
+    return Case(what, ITEMS + f"/{{{of}}}", method="PATCH", expect=expect, body=body, **how)
+
+
+def remove(what: str, path: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    return Case(what, path, method="DELETE", expect=expect, **how)
+
+
+ONE_ITEM = ITEMS + "/{item_id_shared}"
+ONE_PAPER = ROOT + "/documents/{document_id_shared}"
+
+WRITES = [
+    create("an item", check=lambda body: body["status"] == "pending" and body["required"]),
+    create(
+        "every field of an item",
+        label="  Baugrund  ",
+        required=False,
+        doc_type="geotech",
+        satisfied_by_id="{document_id_shared}",
+        status="waived",
+        check=lambda body: body["label"] == "Baugrund",
+    ),
+    create("an unknown kind", 422, doc_type="nothing", by="python"),
+    create("no label", 422, label=" ", by="python"),
+    create("a long label", 422, label="x" * 256, by="python"),
+    create("satisfied by a document that is not there", 0, satisfied_by_id=NOBODY, by="python"),
+    create("an item sent twice", again=201, leaves={f"INSERT {ITEM_TABLE}": 2}),
+    create("an item sent four times at once", together=4, leaves={f"INSERT {ITEM_TABLE}": 4}),
+    change(
+        "named by a document",
+        {"satisfied_by_id": "{document_id_shared}"},
+        check=lambda body: body["status"] == "satisfied",
+    ),
+    change(
+        "named by a document and still open",
+        {"satisfied_by_id": "{document_id_shared}", "status": "pending"},
+        check=lambda body: body["status"] == "pending",
+    ),
+    change("another label", {"label": " Neu ", "required": False, "doc_type": "survey", "status": "waived"}),
+    change("the kind taken away", {"doc_type": None}),
+    change("nothing of an item", {}, leaves={}),
+    change("the same label", {"label": "Soil report", "satisfied_by_id": None}, leaves={}),
+    change("a label that is null", {"label": None}, 0, by="python"),
+    change("an unknown item", {}, 404, of="none"),
+    change("an item of someone else", {}, 404, of="item_id_foreign", who="stranger"),
+    change("an item changed twice", {"label": "x"}, again=200),
+    change("an item changed four times at once", {"label": "x"}, together=4),
+    remove("an item removed", ONE_ITEM, leaves={f"DELETE {ITEM_TABLE}": 1}),
+    remove("an unknown item removed", ITEMS + "/{none}", 404, leaves={}),
+    remove("an item removed twice", ONE_ITEM, again=404, leaves={f"DELETE {ITEM_TABLE}": 1}),
+    remove(
+        "an item removed four times at once",
+        ONE_ITEM,
+        0,
+        together=4,
+        statuses=(204, 404),
+        leaves={f"DELETE {ITEM_TABLE}": 1},
+    ),
+    remove("a document removed", ONE_PAPER, leaves={f"DELETE {PAPERS}": 1}),
+    remove(
+        "a document others point at",
+        ROOT + "/documents/{source_doc}",
+        leaves={f"DELETE {PAPERS}": 1, f"UPDATE {PAPERS}": 1, f"UPDATE {ITEM_TABLE}": 1},
+    ),
+    remove("an unknown document removed", ROOT + "/documents/{none}", 404, leaves={}),
+    remove("a document removed twice", ONE_PAPER, again=404, leaves={f"DELETE {PAPERS}": 1}),
+    remove(
+        "a document removed four times at once",
+        ONE_PAPER,
+        0,
+        together=4,
+        statuses=(204, 404),
+        leaves={f"DELETE {PAPERS}": 1},
+    ),
+]
 
 P = "?project_id={shared}"
 EMPTY = [
@@ -122,4 +233,5 @@ CASES = [
     Case("no document", ROOT + "/documents/" + NOBODY, expect=404, by="python"),
     Case("checklist", ROOT + "/checklist" + P, check=lambda body: len(body) == 5 and not body[-1]["required"]),
     Case("summary", ROOT + "/checklist/summary" + P, check=lambda body: body["missing_required"][0] == "Access road"),
+    *WRITES,
 ]

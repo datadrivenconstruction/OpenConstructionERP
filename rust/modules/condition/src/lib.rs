@@ -1,7 +1,9 @@
 //! Condition assessments of a project's elements and the actions that follow from them.
 
 mod records;
+mod write;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::failed};
 use records::{ActionResponse, AssessmentResponse, action_response, assessment_response};
 use serde::Serialize;
@@ -28,11 +30,41 @@ impl<T: Serialize> All<T> {
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("condition.read"), rule: Rule::Shared };
+    let by_id = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
+    let create = Access::ProjectInBody { permission: Some("condition.create"), rule: Rule::Shared };
     Module::new("condition")
         .get("assessments", "/api/v1/condition/assessments", of_project, State::On, assessments)
         .reading(|ctx| asked(ctx).map(drop))
         .get("actions", "/api/v1/condition/actions", of_project, State::On, actions)
         .reading(|ctx| wanted_status(ctx).map(drop))
+        .write(
+            "delete_assessment",
+            Method::DELETE,
+            "/api/v1/condition/assessments/{assessment_id}",
+            by_id("condition.delete"),
+            State::On,
+            write::delete_assessment,
+        )
+        .write_body("create_action", Method::POST, "/api/v1/condition/actions", create, State::On, write::create)
+        .write_body(
+            "update_action",
+            Method::PATCH,
+            "/api/v1/condition/actions/{action_id}",
+            by_id("condition.update"),
+            State::On,
+            write::update,
+        )
+        .write(
+            "delete_action",
+            Method::DELETE,
+            "/api/v1/condition/actions/{action_id}",
+            by_id("condition.delete"),
+            State::On,
+            write::delete,
+        )
 }
 
 type Asked<'a> = (Option<&'a str>, Option<&'a str>, Option<&'a str>);

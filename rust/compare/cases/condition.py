@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from kit import Case, World
 
@@ -9,6 +10,19 @@ TABLES = ["oe_condition_action", "oe_condition_assessment"]
 ASSESSMENTS = "/api/v1/condition/assessments?project_id={shared}"
 ACTIONS = "/api/v1/condition/actions?project_id={shared}"
 START = datetime(2026, 1, 1, tzinfo=UTC)
+RATING = "/api/v1/condition/assessments/{assessment_id}"
+ACTION = "/api/v1/condition/actions/{action_id}"
+NEW = "/api/v1/condition/actions"
+RECORDS = {RATING: True, ACTION: True}
+BODY = {
+    f"POST {NEW}": {
+        "project_id": "{project_id}",
+        "element_name": "Dach",
+        "action_type": "repair",
+        "first_year": 2030,
+    },
+    ACTION: {"priority": 2},
+}
 
 
 async def seed(world: World) -> None:
@@ -29,7 +43,7 @@ async def seed(world: World) -> None:
             photos='[{"id": "p1", "caption": "Riss"}]' if i == 0 else "[]",
             created_at=START + timedelta(minutes=i),
         )
-        await world.add(
+        action = await world.add(
             "oe_condition_action",
             project_id=world.projects["shared"],
             assessment_id=assessment,
@@ -43,6 +57,113 @@ async def seed(world: World) -> None:
             status="proposed" if i < 2 else "approved",
             created_at=START + timedelta(minutes=i),
         )
+        if i == 0:
+            world.objects["assessment_id_shared"], world.objects["action_id_shared"] = assessment, action
+        if i == 2:
+            world.objects["approved_action"] = action
+    for project in ("own", "company", "foreign", "archived"):
+        row = {"project_id": world.projects[project], "element_name": "Dach", "created_at": START}
+        world.objects[f"assessment_id_{project}"] = await world.add("oe_condition_assessment", rating=2, **row)
+        world.objects[f"action_id_{project}"] = await world.add(
+            "oe_condition_action", action_type="repair", description="", first_year=2030, priority=3, **row
+        )
+
+
+RATED = "oe_condition_assessment"
+ACT = "oe_condition_action"
+NOBODY = "00000000-0000-4000-8000-000000000000"
+
+
+def create(what: str, expect: int = 201, **how: Any) -> Case:
+    """A new action. What is no part of a case goes into the body."""
+    case = {key: how.pop(key) for key in ("by", "who", "check", "leaves", "again", "together") if key in how}
+    body = {"project_id": "{shared}", "element_name": "Dach", "action_type": "repair", "first_year": 2030, **how}
+    case.setdefault("leaves", {f"INSERT {ACT}": 1} if expect == 201 else {})
+    return Case(what, NEW, method="POST", expect=expect, body=body, **case)
+
+
+def change(what: str, body: Any, expect: int = 200, of: str = "action_id_shared", **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {ACT}": 1} if expect == 200 else {})
+    return Case(what, NEW + f"/{{{of}}}", method="PATCH", expect=expect, body=body, **how)
+
+
+def remove(what: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return Case(what, path, method="DELETE", expect=expect, **how)
+
+
+ONE_ACTION = NEW + "/{action_id_shared}"
+ONE_RATING = "/api/v1/condition/assessments/{assessment_id_shared}"
+UNRATED = {f"DELETE {RATED}": 1, f"UPDATE {ACT}": 1}
+
+WRITES = [
+    create("an action", check=lambda b: (b["status"], b["source"], b["priority"]) == ("approved", "manual", 3)),
+    create(
+        "every field of an action",
+        assessment_id="{assessment_id_shared}",
+        asset_kind=" plant_item ",
+        asset_ref="P-1",
+        element_name="  Pumpe  ",
+        area="Keller",
+        description="Dichtung",
+        interval_years=5,
+        quantity="12.5000",
+        unit="m2",
+        unit_cost=99.5,
+        currency="EUR",
+        priority=1,
+        notes="später",
+        check=lambda b: (b["quantity"], b["unit_cost"], b["element_name"]) == ("12.5", "99.5", "Pumpe"),
+    ),
+    create("on a rating of another project", 404, assessment_id="{assessment_id_own}"),
+    create("on an unknown rating", 404, assessment_id=NOBODY),
+    create("an unknown type", 422, action_type="paint", by="python"),
+    create("no element", 422, element_name="  ", by="python"),
+    create("too early a year", 422, first_year=1899, by="python"),
+    create("a negative quantity", 422, quantity=-1, by="python"),
+    create("a quantity of five places", 422, quantity="1.00001", by="python"),
+    create("a cost of three places", 422, unit_cost="1.001", by="python"),
+    create("a small currency", 422, currency="eur", by="python"),
+    create("an action sent twice", again=201, leaves={f"INSERT {ACT}": 2}),
+    create("an action sent four times at once", together=4, leaves={f"INSERT {ACT}": 4}),
+    change("another priority", {"priority": 4}),
+    change("another description", {"description": " neu ", "notes": "n", "interval_years": 3}),
+    change("nothing of an action", {}, leaves={}),
+    change("the same figures", {"quantity": "12.500", "unit_cost": "0.00", "priority": 1}, leaves={}),
+    change("figures taken away", {"quantity": None, "unit_cost": None}),
+    change("done", {"status": "done"}),
+    change("decided by who may not", {"status": "approved"}, 403, by="python"),
+    change("decided by a manager", {"status": "rejected"}, who="manager"),
+    change("decided as it is", {"status": "approved"}, of="approved_action", leaves={}),
+    change("a priority that is null", {"priority": None}, 0, by="python"),
+    change("an unknown action", {}, 404, of="none"),
+    change("an action of someone else", {}, 404, of="action_id_foreign", who="stranger"),
+    change("an action changed twice", {"priority": 2}, again=200),
+    change("an action changed four times at once", {"priority": 2}, together=4),
+    remove("an action removed", ONE_ACTION, who="manager", leaves={f"DELETE {ACT}": 1}),
+    remove("an unknown action removed", NEW + "/{none}", 404, who="manager", leaves={}),
+    remove("an action removed twice", ONE_ACTION, who="manager", again=404, leaves={f"DELETE {ACT}": 1}),
+    remove(
+        "an action removed four times at once",
+        ONE_ACTION,
+        0,
+        who="manager",
+        together=4,
+        statuses=(204, 404),
+        leaves={f"DELETE {ACT}": 1},
+    ),
+    remove("a rating removed", ONE_RATING, who="manager", leaves=UNRATED),
+    remove("an unknown rating removed", "/api/v1/condition/assessments/{none}", 404, who="manager", leaves={}),
+    remove("a rating removed twice", ONE_RATING, who="manager", again=404, leaves=UNRATED),
+    remove(
+        "a rating removed four times at once",
+        ONE_RATING,
+        0,
+        who="manager",
+        together=4,
+        statuses=(204, 404),
+        leaves=UNRATED,
+    ),
+]
 
 
 #: Nothing here can be asked before there are rows to name.
@@ -64,4 +185,5 @@ CASES = [
     Case("actions by year", ACTIONS, check=lambda body: body["total"] == 3),
     Case("approved actions", ACTIONS + "&status=approved", check=lambda body: body["total"] == 1),
     Case("an unknown status", ACTIONS + "&status=nothing", expect=422, by="python"),
+    *WRITES,
 ]

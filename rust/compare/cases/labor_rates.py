@@ -53,6 +53,25 @@ async def seed(world: World) -> None:
     await member(DINAR, 2, 4, "9", "BHD")
 
 
+MEMBERS = "oe_labor_rates_crew_member"
+
+
+def gone(what: str, crew: str = CREW, count: int = 3, **how: Any) -> Case:
+    """A crew removed. Python answers 204 also when nothing was there to remove."""
+    how.setdefault("leaves", {f"DELETE {MEMBERS}": count} if count else {})
+    return Case(what, CREWS + crew, method="DELETE", expect=204, **how)
+
+
+WRITES = [
+    gone("a crew removed"),
+    gone("an idle crew removed", IDLE, 1),
+    gone("a crew of somebody else removed", count=0, who="ben"),
+    gone("a crew of somebody else removed by an administrator", who="admin"),
+    gone("an unknown crew removed", UNKNOWN, 0),
+    gone("a crew removed twice", again=204),
+    gone("a crew removed four times at once", together=4),
+]
+
 NOBODY = {"headcount": 0, "total_cost_per_hour": "0.00", "blended_hourly_rate": "0.00", "members": []}
 EMPTY = [Case("no templates", TEMPLATES, check=lambda body: body == [])]
 CASES = [
@@ -84,4 +103,5 @@ CASES = [
     Case(
         "a crew of somebody else, administrator", CREWS + CREW, who="admin", check=lambda body: body["headcount"] == 4
     ),
+    *WRITES,
 ]

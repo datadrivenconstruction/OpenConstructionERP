@@ -1,8 +1,10 @@
 //! Labour rates: the templates of a user with the rate they add up to, and one crew.
 
+mod write;
+
 use std::collections::HashMap;
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Refusal, Reply, State, Stop, moment,
     num::{Num, Plain},
@@ -22,6 +24,14 @@ pub fn module() -> Module {
         .get("list_templates", "/api/v1/labor-rates/templates/", Access::Permission(READ), State::On, list_templates)
         .get("get_template", "/api/v1/labor-rates/templates/{template_id}", owned, State::On, get_template)
         .get("get_crew", "/api/v1/labor-rates/crews/{crew_id}", owned, State::On, get_crew)
+        .write(
+            "delete_crew",
+            Method::DELETE,
+            "/api/v1/labor-rates/crews/{crew_id}",
+            Access::NoProject { permission: Some("labor_rates.delete"), reason: "only the rows of the user go" },
+            State::On,
+            write::delete_crew,
+        )
 }
 
 fn places(currency: &str) -> u32 {

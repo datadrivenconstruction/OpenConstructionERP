@@ -15,6 +15,7 @@ TABLES = [
     "oe_cde_container",
     "oe_cde_project_org",
     "oe_cde_naming_rule",
+    "oe_cde_settings",
 ]
 ROOT = "/api/v1/cde/"
 LIST = ROOT + "containers/"
@@ -36,6 +37,8 @@ _MANY = """
 
 async def seed(world: World) -> None:
     people, projects = world.people, world.projects
+    for project in ("shared", "own", "company", "foreign", "archived"):
+        await world.add("oe_cde_settings", project_id=projects[project], role_assignments="{}")
 
     async def org(
         number: int, code: str, members: dict[str, str] | None, project: str = "shared", **values: Any
@@ -214,6 +217,67 @@ async def masked(world: World) -> None:
     )
 
 
+SETUP = ROOT + "settings/"
+SETUP_BARE = ROOT + "settings"
+FOLDER = "cde00000-0000-4000-8000-000000000999"
+MASK = ROOT + "naming/folders/" + FOLDER
+BODY = {SETUP: {"setup_step": 2}, SETUP_BARE: {"setup_step": 2}}
+
+
+async def folder_mask(world: World) -> None:
+    """A mask of one folder of the shared project."""
+    await world.add(
+        "oe_cde_naming_rule",
+        project_id=world.projects["shared"],
+        scope_key=FOLDER,
+        mode="warn",
+        preset_id="custom",
+    )
+
+
+def save(what: str, body: Any, expect: int = 200, path: str = SETUP, project: str = SHARED, **how: Any) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_cde_settings": 1} if expect == 200 else {})
+    return Case(what, path + project, method="PATCH", expect=expect, body=body, **how)
+
+
+def unmask(what: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    return Case(what, MASK + SHARED, method="DELETE", expect=expect, **how)
+
+
+DROPPED = {"DELETE oe_cde_naming_rule": 1}
+WRITES = [
+    save("a step saved", {"setup_step": 3}, check=lambda body: body["setup_step"] == 3),
+    save("a step saved without the slash", {"setup_step": 3}, path=SETUP_BARE),
+    save(
+        "every field of the setup",
+        {
+            "naming_convention": "  ISO 19650  ",
+            "suitability_set": "uk",
+            "review_preset_key": "two_step",
+            "go_live_gate_enabled": True,
+            "min_readiness_level": "operational",
+            "setup_completed": True,
+            "setup_step": 20,
+        },
+        check=lambda body: body["naming_convention"] == "ISO 19650" and body["role_assignments"] == {},
+    ),
+    save("nothing of the setup", {}, leaves={}),
+    save("the setup as it is", {"setup_step": 0, "review_preset_key": None}, leaves={}),
+    save("an unknown level", {"min_readiness_level": "nothing"}, 422, by="python"),
+    save("a step too far", {"setup_step": 21}, 422, by="python"),
+    save("a role map", {"role_assignments": {}}, by="python", leaves={}),
+    save("a step that is null", {"setup_step": None}, 0, by="python"),
+    save("the setup of someone else", {}, 404, project="?project_id={foreign}", who="stranger"),
+    save("the setup saved twice", {"setup_step": 4}, again=200),
+    save("the setup saved four times at once", {"setup_step": 4}, together=4),
+    unmask("a folder mask removed", before=folder_mask, leaves=DROPPED),
+    unmask("a folder without a mask", leaves={}),
+    unmask("a folder mask removed by who may not", 403, who="ann", before=folder_mask, leaves={}),
+    unmask("a folder mask removed twice", before=folder_mask, again=204, leaves=DROPPED),
+    unmask("a folder mask removed four times at once", before=folder_mask, together=4, leaves=DROPPED),
+]
+
 PAGE = LIST + SHARED + "&limit=10"
 NOT_FOUND = {"expect": 404}
 EMPTY = [
@@ -353,6 +417,7 @@ CASES = [
     Case("organisation roles", ORGS + "roles/", check=lambda b: len(b) == 3),
     Case("naming presets", ROOT + "naming/presets/", check=lambda b: len(b["items"]) > 0),
     Case("organisations with a naming mask", ORGS + "?project_id={own}", who="lead", by="python", before=masked),
+    *WRITES,
 ]
 CASES += shipped.cases(
     "/api/v1/cde/functional-roles/",
