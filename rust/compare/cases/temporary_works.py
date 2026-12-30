@@ -5,9 +5,9 @@ from datetime import UTC, date, datetime, timedelta
 from kit import Case, World
 
 TABLES = ["oe_temp_works_permit", "oe_temp_works_item"]
-BASE = "/api/v1/temporary-works/projects"
-ITEMS = BASE + "/{shared}/items"
-PERMITS = BASE + "/{shared}/permits"
+ROOT = "/api/v1/temporary-works/projects"
+ITEMS = ROOT + "/{shared}/items"
+PERMITS = ROOT + "/{shared}/permits"
 START = datetime(2026, 1, 1, tzinfo=UTC)
 
 
@@ -58,15 +58,15 @@ CASES = [
     Case("one status", ITEMS + "?status=loaded", check=lambda body: len(body) == 2),
     Case("one check category", ITEMS + "?category=2", check=lambda body: len(body) == 1),
     Case("all filters", ITEMS + "?tw_type=formwork&status=loaded&category=2", check=lambda body: len(body) == 1),
-    Case("no items", BASE + "/{mine}/items", check=lambda body: body == []),
+    Case("no items", ROOT + "/{mine}/items", check=lambda body: body == []),
     Case("an unknown type", ITEMS + "?tw_type=nothing", expect=422, by="python"),
     Case("one item", ITEMS + "/{tw1}", check=lambda body: body["reference"] == "TW-001"),
     Case("an unknown item", ITEMS + "/{nothing}", expect=404, by="python"),
-    Case("an item of another project", BASE + "/{own}/items/{tw1}", who="lead", expect=404, by="python"),
+    Case("an item of another project", ROOT + "/{own}/items/{tw1}", who="lead", expect=404, by="python"),
     Case("all permits", PERMITS, check=lambda body: len(body) == 3),
     Case("permits of an item", PERMITS + "?item_id={tw0}", check=lambda body: len(body) == 2),
     Case("issued permits of an item", PERMITS + "?item_id={tw0}&status=issued", check=lambda body: len(body) == 1),
     Case("permits of an unknown item", PERMITS + "?item_id={nothing}", expect=404, by="python"),
     Case("an unknown permit status", PERMITS + "?status=x", expect=422, by="python"),
-    Case("no permits", BASE + "/{own}/permits", who="lead", check=lambda body: body == []),
+    Case("no permits", ROOT + "/{own}/permits", who="lead", check=lambda body: body == []),
 ]

@@ -5,10 +5,10 @@ from datetime import UTC, datetime, timedelta
 from kit import Case, World
 
 TABLES = ["oe_forms_submission", "oe_forms_template"]
-BASE = "/api/v1/forms/"
-TEMPLATES = BASE + "templates"
-SUBMISSIONS = BASE + "submissions?project_id={shared}"
-CATEGORIES = BASE + "categories"
+ROOT = "/api/v1/forms/"
+TEMPLATES = ROOT + "templates"
+SUBMISSIONS = ROOT + "submissions?project_id={shared}"
+CATEGORIES = ROOT + "categories"
 START = datetime(2026, 1, 1, tzinfo=UTC)
 FIELDS = '[{"key": "h", "type": "section", "label": "Kopf"}, {"key": "a", "type": "text"}, {"key": "b"}]'
 
@@ -79,7 +79,7 @@ CASES = [
         check=lambda body: len(body) == 2,
     ),
     Case("a page of submissions", SUBMISSIONS + "&limit=1&offset=1", check=lambda body: len(body) == 1),
-    Case("no submissions", BASE + "submissions?project_id={own}", who="lead", check=lambda body: body == []),
-    Case("one submission", BASE + "submissions/{sub1}", check=lambda body: body["answers"]["a"] == "Ja"),
-    Case("an unknown submission", BASE + "submissions/{nothing}", expect=404, by="python"),
+    Case("no submissions", ROOT + "submissions?project_id={own}", who="lead", check=lambda body: body == []),
+    Case("one submission", ROOT + "submissions/{sub1}", check=lambda body: body["answers"]["a"] == "Ja"),
+    Case("an unknown submission", ROOT + "submissions/{nothing}", expect=404, by="python"),
 ]
