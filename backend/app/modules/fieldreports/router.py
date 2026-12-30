@@ -1328,7 +1328,11 @@ async def list_workforce_logs(
     # IDOR guard: the parent report must belong to a project the caller owns.
     await _verify_report_access(report_id, user_id, session, service)
 
-    stmt = select(SiteWorkforceLog).where(SiteWorkforceLog.field_report_id == report_id)
+    stmt = (
+        select(SiteWorkforceLog)
+        .where(SiteWorkforceLog.field_report_id == report_id)
+        .order_by(SiteWorkforceLog.created_at, SiteWorkforceLog.id)
+    )
     result = await session.execute(stmt)
     entries = list(result.scalars().all())
     return [SiteWorkforceLogResponse.model_validate(e) for e in entries]
@@ -1466,7 +1470,11 @@ async def list_equipment_logs(
     # IDOR guard: the parent report must belong to a project the caller owns.
     await _verify_report_access(report_id, user_id, session, service)
 
-    stmt = select(SiteEquipmentLog).where(SiteEquipmentLog.field_report_id == report_id)
+    stmt = (
+        select(SiteEquipmentLog)
+        .where(SiteEquipmentLog.field_report_id == report_id)
+        .order_by(SiteEquipmentLog.created_at, SiteEquipmentLog.id)
+    )
     result = await session.execute(stmt)
     entries = list(result.scalars().all())
     return [SiteEquipmentLogResponse.model_validate(e) for e in entries]

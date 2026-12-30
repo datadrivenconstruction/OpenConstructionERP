@@ -102,12 +102,24 @@ class FieldReportService:
         from sqlalchemy import select
 
         crew = (
-            (await self.session.execute(select(SiteWorkforceLog).where(SiteWorkforceLog.field_report_id == report_id)))
+            (
+                await self.session.execute(
+                    select(SiteWorkforceLog)
+                    .where(SiteWorkforceLog.field_report_id == report_id)
+                    .order_by(SiteWorkforceLog.created_at, SiteWorkforceLog.id)
+                )
+            )
             .scalars()
             .all()
         )
         kit = (
-            (await self.session.execute(select(SiteEquipmentLog).where(SiteEquipmentLog.field_report_id == report_id)))
+            (
+                await self.session.execute(
+                    select(SiteEquipmentLog)
+                    .where(SiteEquipmentLog.field_report_id == report_id)
+                    .order_by(SiteEquipmentLog.created_at, SiteEquipmentLog.id)
+                )
+            )
             .scalars()
             .all()
         )
@@ -585,7 +597,11 @@ class FieldReportService:
 
         rows: list[dict[str, Any]] = []
 
-        stmt = select(SiteWorkforceLog).where(SiteWorkforceLog.field_report_id == report.id)
+        stmt = (
+            select(SiteWorkforceLog)
+            .where(SiteWorkforceLog.field_report_id == report.id)
+            .order_by(SiteWorkforceLog.created_at, SiteWorkforceLog.id)
+        )
         result = await self.session.execute(stmt)
         structured = list(result.scalars().all())
 

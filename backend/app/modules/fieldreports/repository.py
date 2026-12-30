@@ -53,7 +53,11 @@ class FieldReportRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(FieldReport.report_date.desc()).offset(offset).limit(limit)
+        stmt = (
+            base.order_by(FieldReport.report_date.desc(), FieldReport.created_at.desc(), FieldReport.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
 
@@ -85,7 +89,7 @@ class FieldReportRepository:
                 FieldReport.report_date >= first_day,
                 FieldReport.report_date < last_day,
             )
-            .order_by(FieldReport.report_date.asc())
+            .order_by(FieldReport.report_date.asc(), FieldReport.created_at.asc(), FieldReport.id.asc())
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())

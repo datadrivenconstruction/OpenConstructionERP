@@ -10,7 +10,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field
 
 # Bound ints at PostgreSQL INT4 max.
 _INT32_MAX = 2_147_483_647
@@ -330,9 +330,15 @@ class SiteWorkforceLogResponse(BaseModel):
     overtime_hours: str
     wbs_id: str | None
     cost_category: str | None
-    metadata: dict[str, Any] = Field(default_factory=dict, alias="metadata_")
+    metadata_: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def metadata(self) -> dict[str, Any]:
+        """The usual name; ``metadata_`` stays for one release."""
+        return self.metadata_
 
 
 # ── Site Equipment Log schemas ────────────────────────────────────────
@@ -380,9 +386,15 @@ class SiteEquipmentLogResponse(BaseModel):
     hours_standby: str
     hours_breakdown: str
     operator_name: str | None
-    metadata: dict[str, Any] = Field(default_factory=dict, alias="metadata_")
+    metadata_: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def metadata(self) -> dict[str, Any]:
+        """The usual name; ``metadata_`` stays for one release."""
+        return self.metadata_
 
 
 # ── Report Template schemas ───────────────────────────────────────────
