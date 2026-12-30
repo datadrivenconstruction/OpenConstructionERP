@@ -671,3 +671,61 @@ CASES += [
     ),
     post("snapshot, stranger", bill("moving", "/snapshots/"), 404, who="stranger", body={}, by="python", leaves={}),
 ]
+
+
+COLUMNS = bill("base", "/columns/")
+REORDER = bill("moving", "/positions/reorder/")
+CHANGED = {"UPDATE oe_boq_boq": 1}
+
+
+def column(title: str, expect: int = 201, **body: Any) -> Case:
+    leaves = body.pop("leaves", CHANGED if expect == 201 else {})
+    by = body.pop("by", "rust")
+    of = body.pop("of", "moving")
+    again = body.pop("again", 0)
+    return post(title, bill(of, "/columns/"), expect, body=body, leaves=leaves, by=by, again=again)
+
+
+def order(title: str, *names: str, expect: int = 200, **how: Any) -> Case:
+    ids = [fixed(name) for name in names]
+    return post(title, how.pop("path", REORDER), expect, body={"position_ids": ids}, **how)
+
+
+CASES += [
+    column("column added", name=" Cost Group "),
+    column("column with a formula", name="margin", column_type="calculated", formula="unit_rate * 2", decimals=9),
+    column(
+        "column of roles",
+        name="lohn",
+        display_name="Lohn-EP",
+        derived="resource_sum",
+        resource_role=["labor"],
+        options=["a"],
+        sort_order=7,
+    ),
+    column("column added twice", name="x", again=400),
+    column("column with a reserved name", 400, name="Unit Rate"),
+    column("column with an odd name", 400, name="a-b", by="python"),
+    column("column of an unknown type", 422, name="x", column_type="money", by="python"),
+    column("column with an unknown field", 422, name="x", column_typ="text", by="python"),
+    column("column in a locked bill", 409, of="base", name="x", by="python"),
+    removal("column removed", COLUMNS + "zone", 409, by="python", leaves={}),
+    removal("column removed from an open bill", bill("moving", "/columns/nothing"), leaves=CHANGED),
+    removal("column, stranger", bill("moving", "/columns/zone"), 404, who="stranger", by="python", leaves={}),
+    order(
+        "lines in a new order", "n", "m", "m1", leaves={"UPDATE oe_boq_position": 3, "INSERT oe_boq_activity_log": 1}
+    ),
+    order(
+        "lines of another bill are passed over",
+        "wall",
+        "n",
+        leaves={"UPDATE oe_boq_position": 1, "INSERT oe_boq_activity_log": 1},
+    ),
+    order("no lines", leaves={"INSERT oe_boq_activity_log": 1}),
+    order("a line named twice", "n", "n", by="python"),
+    order(
+        "lines of a locked bill", "wall", path=bill("base", "/positions/reorder/"), expect=409, by="python", leaves={}
+    ),
+    order("lines, stranger", "n", who="stranger", expect=404, by="python", leaves={}),
+    post("lines that are no ids", REORDER, 422, body={"position_ids": ["first"]}, by="python", leaves={}),
+]

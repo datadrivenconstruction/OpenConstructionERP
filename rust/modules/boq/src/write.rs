@@ -1,12 +1,11 @@
-//! The writes of a bill that publish no event, and what they share. `boq_writes` of the port notes
-//! what the other writes still need.
+//! The writes of a bill that publish no event.
 //!
 //! A refusal that Python translates is forwarded: the transaction is rolled back and Python answers.
 
 use http::Method;
 use oe_core::{Access, Change, Events, History, Module, Reply, Rule, State, Stop, Written};
 
-use crate::{edit, remove, state};
+use crate::{columns, edit, remove, state};
 
 /// The project is found through the row in the path, and checked by the handler.
 const fn by_row(permission: &'static str) -> Access {
@@ -20,6 +19,30 @@ pub(crate) fn declare(module: Module) -> Module {
     let update = by_row("boq.update");
     let of_project = Access::Project { permission: Some("boq.update"), rule: Rule::Shared };
     module
+        .write_body(
+            "add_custom_column",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/columns/",
+            update,
+            State::On,
+            columns::add,
+        )
+        .write(
+            "delete_custom_column",
+            Method::DELETE,
+            "/api/v1/boq/boqs/{boq_id}/columns/{column_name}",
+            update,
+            State::On,
+            columns::remove,
+        )
+        .write_body(
+            "reorder_positions",
+            Method::POST,
+            "/api/v1/boq/boqs/{boq_id}/positions/reorder/",
+            update,
+            State::On,
+            columns::reorder,
+        )
         .write("unlock_boq", Method::POST, "/api/v1/boq/boqs/{boq_id}/unlock/", update, State::On, state::unlock)
         .write_body(
             "create_snapshot",

@@ -3,12 +3,14 @@
 
 mod access;
 mod bills;
+mod columns;
 mod composition;
 mod edit;
 mod feed;
 mod guard;
 mod layouts;
 mod links;
+mod log;
 mod lookup;
 mod markups;
 mod money;
