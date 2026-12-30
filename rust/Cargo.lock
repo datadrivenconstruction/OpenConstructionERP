@@ -1290,6 +1290,7 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1497,6 +1498,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-dashboards"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-deadlines"
 version = "0.1.0"
 dependencies = [
@@ -1601,6 +1613,7 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -2766,6 +2779,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-staffing"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-stakeholders"
 version = "0.1.0"
 dependencies = [
@@ -3072,6 +3095,7 @@ dependencies = [
  "oe-mod-dach_pack",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
+ "oe-mod-dashboards",
  "oe-mod-deadlines",
  "oe-mod-defects_liability",
  "oe-mod-delivery_model",
@@ -3198,6 +3222,7 @@ dependencies = [
  "oe-mod-smart_views",
  "oe-mod-solicitations",
  "oe-mod-source_data",
+ "oe-mod-staffing",
  "oe-mod-stakeholders",
  "oe-mod-stockpiles",
  "oe-mod-subcontractors",

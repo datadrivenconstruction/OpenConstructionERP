@@ -1,4 +1,7 @@
-//! Commitment release: who fills each project role of the authority matrix.
+//! Commitment release: who fills each project role of the authority matrix, what was decided on
+//! an item, the terms of stopping it and the saved what-if runs.
+
+mod history;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
@@ -11,13 +14,42 @@ const PERMISSION: Option<&str> = Some("commitment.read");
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
-    Module::new("commitment_release").get(
-        "list_assignments",
-        "/api/v1/commitment-release/projects/{project_id}/assignments",
-        of_project,
-        State::On,
-        assignments,
-    )
+    Module::new("commitment_release")
+        .get(
+            "list_assignments",
+            "/api/v1/commitment-release/projects/{project_id}/assignments",
+            of_project,
+            State::On,
+            assignments,
+        )
+        .get(
+            "project_capabilities",
+            "/api/v1/commitment-release/projects/{project_id}/capabilities",
+            of_project,
+            State::On,
+            history::capabilities,
+        )
+        .get(
+            "release_history",
+            "/api/v1/commitment-release/projects/{project_id}/items/{item_id}/releases",
+            of_project,
+            State::On,
+            history::releases,
+        )
+        .get(
+            "get_abort_terms",
+            "/api/v1/commitment-release/projects/{project_id}/items/{item_id}/abort-terms",
+            of_project,
+            State::On,
+            history::abort_terms,
+        )
+        .get(
+            "list_scenarios",
+            "/api/v1/commitment-release/projects/{project_id}/scenarios",
+            of_project,
+            State::On,
+            history::scenarios,
+        )
 }
 
 #[derive(Serialize, sqlx::FromRow)]
