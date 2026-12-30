@@ -9,6 +9,7 @@ import { documentLocaleName } from '@/shared/lib/documentExport';
 import { taxesText, type SalesTax } from '@/shared/lib/salesTaxes';
 import { useToastStore } from '@/stores/useToastStore';
 import { formatCurrency } from '@/shared/lib/money';
+import { MarkupPresentationField } from './offerParts';
 import { previewChange, useRefreshOffer, useReloadOfferTexts, type Offer, type OfferChange, type OfferPatch, type OfferTotals } from './api';
 
 /** The taxes an offer charges, a single rate included. */
@@ -176,6 +177,23 @@ export function OfferTaxes({ offer, readOnly, onSave }: { offer: Offer; readOnly
       />
       {dialog}
     </div>
+  );
+}
+
+/** Another presentation rebuilds the lines from the estimate, so a draft that fell behind shows the totals first. */
+export function OfferMarkups({ offer, readOnly, onSave }: { offer: Offer; readOnly: boolean; onSave: (p: OfferPatch) => void | Promise<boolean> }) {
+  const { t } = useTranslation();
+  const { ask, dialog } = useChangePreview(offer);
+  const change = (markup_presentation: Offer['markup_presentation']) => {
+    const save = () => void onSave({ markup_presentation });
+    if (!offer.boq_changed || markup_presentation === offer.markup_presentation) return save();
+    void ask(t('offers.boq_apply', { defaultValue: 'Update prices' }), { markup_presentation }, save);
+  };
+  return (
+    <>
+      <MarkupPresentationField value={offer.markup_presentation} readOnly={readOnly} onChange={change} />
+      {dialog}
+    </>
   );
 }
 

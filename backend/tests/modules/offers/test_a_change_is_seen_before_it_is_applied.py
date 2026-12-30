@@ -53,6 +53,24 @@ async def test_the_preview_of_a_typed_tax_saves_nothing(db_session) -> None:  # 
     assert [t["label"] for t in offer.tax_components] == ["GST", "QST"]
 
 
+async def test_an_unrelated_save_leaves_the_prices_of_a_stale_draft(db_session) -> None:  # noqa: F811
+    _, boq, offer = await _draft(db_session)
+    service = OfferService(db_session)
+    line = (await db_session.execute(select(Position).where(Position.boq_id == boq.id))).scalar_one()
+    line.unit_rate = line.total = "10000"
+    await db_session.flush()
+
+    saved = await service.update(offer.id, OfferUpdate(reference="PO 7"))
+    assert (saved.reference, saved.totals["net"], saved.totals["gross"]) == ("PO 7", "8425.28", "9686.96")
+    assert (await service.response(saved)).boq_changed
+
+    typed = ChangePreviewRequest(tax_mode="exempt")
+    preview = await service.preview_change(offer.id, typed)
+    assert (preview.changed["net"], preview.changed["gross"]) == ("8425.28", "8425.28")
+    switched = await service.update(offer.id, OfferUpdate(tax_mode="exempt"))
+    assert (switched.totals["gross"], switched.lines[0]["total"]) == ("8425.28", "8425.28")
+
+
 def _split_findings(rate: str, components: list, market: list) -> list:
     offer = {"status": "draft", "tax_mode": "standard", "tax_rate": rate, "tax_components": components}
     return validators._tax_split(offer, {}, {"market_taxes": market})
@@ -150,7 +168,7 @@ async def test_a_project_starts_its_offers_with_its_own_schedule(db_session) -> 
     line = (await db_session.execute(select(Position).where(Position.boq_id == boq.id))).scalar_one()
     line.unit_rate = line.total = "9000"
     await db_session.flush()
-    updated = await service.update(offer.id, OfferUpdate(reference="x"))
+    updated = await service.refresh(offer.id, RefreshRequest(boq=True))
     assert [dec(r["value"]) for r in updated.instalments] == [dec("1000"), dec("8000")]
     assert first.id != offer.id
 

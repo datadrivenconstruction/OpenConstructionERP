@@ -183,10 +183,15 @@ class RefreshRequest(BaseModel):
 
 
 class ChangePreviewRequest(BaseModel):
-    """A change to price without saving it: the project's taxes, taxes typed on the draft, or the estimate alone."""
+    """A change to price without saving it.
+
+    The project's taxes, taxes typed on the draft, another tax mode or markup presentation, or the estimate alone.
+    """
 
     taxes: Literal["apply"] | None = None
     tax_components: list[TaxComponentIn] | None = None
+    tax_mode: Literal["standard", "reverse_charge", "exempt"] | None = None
+    markup_presentation: Literal["spread", "lines", "section"] | None = None
 
     @field_validator("tax_components")
     @classmethod
