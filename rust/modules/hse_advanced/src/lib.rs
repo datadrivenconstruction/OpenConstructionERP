@@ -11,6 +11,7 @@ use time::OffsetDateTime;
 mod edit;
 mod escalation;
 mod generated;
+mod records;
 mod write;
 
 use generated::*;
@@ -22,7 +23,7 @@ pub fn module() -> Module {
     let of_record =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    let root = edit::declare(write::declare(generated::declare(Module::new("hse_advanced"))));
+    let root = records::declare(edit::declare(write::declare(generated::declare(Module::new("hse_advanced")))));
     root.get(
         "escalation_matrix",
         "/api/v1/hse-advanced/incident-escalation-matrix",

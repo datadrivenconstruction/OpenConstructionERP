@@ -16,7 +16,8 @@ FINDING, INVESTIGATION = "oe_hse_advanced_audit_finding", "oe_hse_advanced_incid
 INCIDENT = "oe_safety_incident"
 ATTENDANCE = "oe_hse_advanced_toolbox_attendance"
 TOPIC, TEMPLATE = "oe_hse_advanced_toolbox_topic", "oe_hse_advanced_jsa_template"
-TABLES = [ATTENDANCE, FINDING, INVESTIGATION, *ROWS, INCIDENT]
+ACTION = "oe_hse_corrective_action"
+TABLES = [ATTENDANCE, FINDING, INVESTIGATION, ACTION, *ROWS, INCIDENT]
 
 # A column the generator fills with an object holds a list in the application.
 for at, row in enumerate(ROWS[CAPA]):
@@ -185,6 +186,7 @@ async def to_write(world: World) -> None:
             )
     for project in PROJECTS:
         await to_edit(world, project, then)
+        await to_investigate(world, project, then)
     await world.add(
         ATTENDANCE,
         toolbox_talk_id=world.objects["talk_shared"],
@@ -271,8 +273,44 @@ async def to_edit(world: World, project: str, then: datetime) -> None:
     )
 
 
+async def to_investigate(world: World, project: str, then: datetime) -> None:
+    """An incident of one project, with an investigation in progress and a completed one."""
+    stamps = {"created_at": then, "updated_at": then}
+    # The shared project has its one incident already, and other checks count what is in it.
+    if project == "shared":
+        incident = world.objects["incident4"]
+    else:
+        incident = await world.add(
+            INCIDENT,
+            project_id=world.projects[project],
+            incident_number=f"W-{project}",
+            title="write",
+            incident_date="2026-02-03",
+            incident_type="injury",
+            severity="minor",
+            description="?",
+            days_lost=0,
+            reported_to_regulator=False,
+            status="reported",
+            **stamps,
+        )
+    world.objects[f"incident_{project}"] = incident
+    for name, status in (("inv", "in_progress"), ("ended", "completed")):
+        world.objects[f"{name}_{project}"] = await world.add(
+            INVESTIGATION,
+            incident_ref=incident,
+            started_at=then,
+            completed_at=then if status == "completed" else None,
+            method="5_whys",
+            findings="Sturz",
+            recommendations="",
+            status=status,
+            **stamps,
+        )
+
+
 # The cases for roles need an investigation of a project that everybody here may open.
-BASE = {f"{ROOT}investigations/{{item_id}}": f"{ROOT}investigations/{MINE.format(24)}"}
+BASE = {f"GET {ROOT}investigations/{{item_id}}": f"{ROOT}investigations/{MINE.format(24)}"}
 
 
 def records(path: str, table: str, tail: str = "") -> list[Case]:
@@ -385,6 +423,11 @@ RECORDS = {
     "DELETE " + ROOT + "jsa/{item_id}": "draft",
     "PATCH " + ROOT + "capas/{item_id}": "capa",
     "DELETE " + ROOT + "capas/{item_id}": "capa",
+    "PATCH " + ROOT + "investigations/{item_id}": "inv",
+    ROOT + "investigations/{item_id}/complete": "inv",
+    ROOT + "investigations/{item_id}/abandon": "inv",
+    ROOT + "toolbox-talks/{item_id}/attendance": "talk",
+    ROOT + "capas/{item_id}/cancel": "capa",
 }
 NEW_TOPIC = {"code": "W-NEW", "title": "Gerüst"}
 NEW_TEMPLATE = {"trade": "writing", "name": "Wand", "task_description": "Mauern"}
@@ -410,6 +453,10 @@ BODY = {
     "PATCH " + ROOT + "permits/{item_id}": {"location": "Schacht 2"},
     "PATCH " + ROOT + "jsa/{item_id}": {"location": "Achse B"},
     "PATCH " + ROOT + "capas/{item_id}": {"description": "Netz spannen"},
+    "POST " + ROOT + "investigations/": {"incident_ref": "{incident_shared}", "started_at": "2026-03-04T08:00:00Z"},
+    "PATCH " + ROOT + "investigations/{item_id}": {"findings": "Leiter"},
+    "POST " + ROOT + "corrective-actions/": {"incident_id": "{incident_shared}", "description": "Netz"},
+    "POST " + ROOT + "toolbox-talks/{item_id}/attendance": [{"attendee_name": "Ada"}],
 }
 
 
@@ -833,6 +880,202 @@ WRITES_OF_PROJECTS = [
     delete("a closed action", CAPAS + "{done_shared}", CAPA, 409),
 ]
 CASES += WRITES_OF_PROJECTS
+
+ACTIONS, INVESTIGATION_AT = ROOT + "corrective-actions/", INVESTIGATIONS + "{inv_shared}"
+ENDED_AT = INVESTIGATIONS + "{ended_shared}"
+ATTENDANCE_AT = ROOT + "toolbox-talks/{talk_shared}/attendance"
+NEW_INVESTIGATION = {"incident_ref": "{incident_shared}", "started_at": "2026-03-04T08:30:00Z"}
+NEW_ACTION = {"incident_id": "{incident_shared}", "description": "Netz"}
+
+
+def investigation_of(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect == 201 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", made(INVESTIGATION))
+    body = {**NEW_INVESTIGATION, **body}
+    return write("POST", f"an investigation, {name}", INVESTIGATIONS, expect, body, **how)
+
+
+def action_of(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect == 201 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", made(ACTION))
+    return write("POST", f"an incident action, {name}", ACTIONS, expect, {**NEW_ACTION, **body}, **how)
+
+
+def attendance(name: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    if expect == 200 and how.keys().isdisjoint(("again", "together", "alone")):
+        how.setdefault("leaves", {**made(ATTENDANCE, len(body)), **changed(TALK)})
+    return write("POST", f"attendance, {name}", how.pop("path", ATTENDANCE_AT), expect, body, **how)
+
+
+def moves(name: str, path: str, table: str, expect: int = 200, **how: Any) -> Case:
+    """A change of state, with its line in the history."""
+    if expect == 200 and how.keys().isdisjoint(("together",)):
+        how.setdefault("leaves", {**changed(table), **made(LOG)})
+    return write("POST", name, path, expect, **how)
+
+
+def ending(verb: str) -> list[Case]:
+    at = INVESTIGATION_AT + "/" + verb
+    return [
+        moves(f"{verb}", at, INVESTIGATION, check=lambda body: body["completed_at"] is not None),
+        moves(f"{verb}, ended already", ENDED_AT + "/" + verb, INVESTIGATION, 409),
+        moves(f"{verb}, ended, German", ENDED_AT + "/" + verb, INVESTIGATION, 409, headers={"Accept-Language": "de"}),
+        moves(f"{verb}, unknown", INVESTIGATIONS + UNKNOWN + "/" + verb, INVESTIGATION, 404),
+        moves(f"{verb}, foreign", INVESTIGATIONS + "{inv_foreign}/" + verb, INVESTIGATION, 404, who="stranger"),
+        moves(f"{verb}, twice", at, INVESTIGATION, again=409),
+        moves(
+            f"{verb}, at once",
+            at,
+            INVESTIGATION,
+            0,
+            together=4,
+            statuses=(200, 409),
+            python_repeats=True,
+            leaves={**changed(INVESTIGATION), **made(LOG)},
+        ),
+    ]
+
+
+WRITES_OF_INCIDENTS = [
+    investigation_of(
+        "the defaults", {}, check=lambda body: (body["method"], body["status"]) == ("5_whys", "in_progress")
+    ),
+    investigation_of(
+        "every field",
+        {
+            "investigation_lead": None,
+            "started_at": "2026-03-04T08:30:05.25+00:00",
+            "method": "fishbone",
+            "findings": " Ü ",
+            "recommendations": "r",
+            "status": "completed",
+            "report_url": "https://example.org/r.pdf",
+        },
+    ),
+    investigation_of("an incident that is not there", {"incident_ref": UNKNOWN}),
+    investigation_of("a foreign incident", {"incident_ref": "{incident_foreign}"}, 404, who="stranger"),
+    investigation_of("a lead who is not there", {"investigation_lead": UNKNOWN}, 0, by="python", leaves=None),
+    investigation_of("no time", {"started_at": None}, 422, by="python"),
+    investigation_of("no such method", {"method": "x"}, 422, by="python"),
+    investigation_of("another scheme", {"report_url": "javascript:x"}, 422, by="python"),
+    investigation_of("sent twice", {}, again=201, leaves=made(INVESTIGATION, 2)),
+    investigation_of("sent at once", {}, together=4, leaves=made(INVESTIGATION, 4)),
+    edit(
+        "an investigation, every field",
+        INVESTIGATION_AT,
+        INVESTIGATION,
+        {
+            "investigation_lead": None,
+            "completed_at": "2026-03-05T10:00:00Z",
+            "method": "swot",
+            "findings": " f ",
+            "recommendations": "r",
+            "status": "in_progress",
+            "report_url": None,
+        },
+    ),
+    edit("an investigation, what it has", INVESTIGATION_AT, INVESTIGATION, {"findings": "Sturz"}),
+    edit("an investigation, nothing", INVESTIGATION_AT, INVESTIGATION, {}),
+    edit("an investigation, a null method", INVESTIGATION_AT, INVESTIGATION, {"method": None}, 0, by="python"),
+    edit("a completed investigation, its text", ENDED_AT, INVESTIGATION, {"findings": "x"}, 409),
+    edit(
+        "a completed investigation, German",
+        ENDED_AT,
+        INVESTIGATION,
+        {"findings": "x"},
+        409,
+        headers={"Accept-Language": "de"},
+    ),
+    edit("a completed investigation, reopened", ENDED_AT, INVESTIGATION, {"status": "in_progress"}),
+    edit("an investigation, unknown", INVESTIGATIONS + UNKNOWN, INVESTIGATION, {"findings": "x"}, 404),
+    edit(
+        "an investigation, foreign",
+        INVESTIGATIONS + "{inv_foreign}",
+        INVESTIGATION,
+        {"findings": "x"},
+        404,
+        who="stranger",
+    ),
+    edit("an investigation, at once", INVESTIGATION_AT, INVESTIGATION, {"findings": "x"}, together=4),
+    *ending("complete"),
+    *ending("abandon"),
+    action_of("the defaults", {}, check=lambda body: (body["status"], body["due_date"]) == ("pending", None)),
+    action_of(
+        "every field",
+        {"description": " d ", "assigned_to_user_id": None, "due_date": "2027-01-31", "status": "closed"},
+        check=lambda body: body["status"] == "pending",
+    ),
+    action_of("an incident that is not there", {"incident_id": UNKNOWN}),
+    action_of("a foreign incident", {"incident_id": "{incident_foreign}"}, 404, who="stranger"),
+    action_of("no text", {"description": " "}, 422, by="python"),
+    action_of("no such state", {"status": "x"}, 422, by="python"),
+    action_of("sent twice", {}, again=201, leaves=made(ACTION, 2)),
+    action_of("sent at once", {}, together=4, leaves=made(ACTION, 4)),
+    attendance("one", [{"attendee_name": "Ada"}]),
+    attendance(
+        "every field",
+        [
+            {
+                "attendee_name": "Bö",
+                "attendee_company": "C",
+                "attendee_role": "foreman",
+                "signature_ref": "s",
+                "signed_at": "2026-03-04T08:30:00Z",
+                "attendance_status": "late",
+            },
+            {"attendee_name": "Cy", "attendee_company": None, "attendance_status": "absent"},
+        ],
+    ),
+    attendance("nobody", [], leaves=changed(TALK)),
+    attendance("no name", [{"attendee_name": ""}], 422, by="python"),
+    attendance("no such role", [{"attendee_name": "a", "attendee_role": "boss"}], 422, by="python"),
+    attendance("no list", {"attendee_name": "a"}, 422, by="python", leaves={}),
+    attendance(
+        "an unknown talk",
+        [{"attendee_name": "a"}],
+        404,
+        path=ROOT + "toolbox-talks/" + UNKNOWN + "/attendance",
+    ),
+    attendance(
+        "a foreign talk",
+        [{"attendee_name": "a"}],
+        404,
+        path=ROOT + "toolbox-talks/{talk_foreign}/attendance",
+        who="stranger",
+    ),
+    attendance("sent twice", [{"attendee_name": "a"}], again=200, leaves={**made(ATTENDANCE, 2), **changed(TALK)}),
+    # Python counts from the number it read, so of several at once it loses some.
+    attendance(
+        "sent at once",
+        [{"attendee_name": "a"}],
+        together=4,
+        alone=(200, 200, 200, 200),
+        leaves={**made(ATTENDANCE, 4), **changed(TALK)},
+    ),
+    moves("cancel an action", CAPA_AT + "/cancel", CAPA, check=lambda body: body["status"] == "cancelled"),
+    moves("cancel a closed action", CAPAS + "{done_shared}/cancel", CAPA, 409),
+    moves(
+        "cancel a closed action, German",
+        CAPAS + "{done_shared}/cancel",
+        CAPA,
+        409,
+        headers={"Accept-Language": "de"},
+    ),
+    moves("cancel an unknown action", CAPAS + UNKNOWN + "/cancel", CAPA, 404),
+    moves("cancel a foreign action", CAPAS + "{capa_foreign}/cancel", CAPA, 404, who="stranger"),
+    moves("cancel an action, twice", CAPA_AT + "/cancel", CAPA, again=409),
+    moves(
+        "cancel an action, at once",
+        CAPA_AT + "/cancel",
+        CAPA,
+        0,
+        together=4,
+        statuses=(200, 409),
+        python_repeats=True,
+        leaves={**changed(CAPA), **made(LOG)},
+    ),
+]
+CASES += WRITES_OF_INCIDENTS
 
 EMPTY = [
     Case(f"no {what}", f"{ROOT}{what}/?project_id={{shared}}", check=found(0))

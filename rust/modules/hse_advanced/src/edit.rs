@@ -18,7 +18,7 @@ use crate::write::{
 };
 
 /// The fields the body sends, by name, with what each column gets.
-type Sent = Vec<(&'static str, Option<String>, &'static str)>;
+pub(crate) type Sent = Vec<(&'static str, Option<String>, &'static str)>;
 
 fn history(
     change: Change,
@@ -32,7 +32,7 @@ fn history(
     Ok(change.done(reply, History::Rows(vec![activity]), Events::Silent("Python publishes no event for this change")))
 }
 
-fn silent(change: Change, reply: Reply) -> Result<Written, Stop> {
+pub(crate) fn silent(change: Change, reply: Reply) -> Result<Written, Stop> {
     let history = History::Silent("Python writes no history for this change");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
@@ -54,11 +54,16 @@ fn edited(
     history(change, reply, entity_type, row, "updated", metadata)
 }
 
-fn about(pairs: Vec<(&str, String)>) -> Map<String, Value> {
+pub(crate) fn about(pairs: Vec<(&str, String)>) -> Map<String, Value> {
     pairs.into_iter().map(|(name, value)| (name.to_owned(), Value::String(value))).collect()
 }
 
-async fn store(change: &mut Change, table: &'static str, row: &str, sent: Sent) -> Result<Vec<&'static str>, Stop> {
+pub(crate) async fn store(
+    change: &mut Change,
+    table: &'static str,
+    row: &str,
+    sent: Sent,
+) -> Result<Vec<&'static str>, Stop> {
     let mut update = Update::new(table);
     let names = sent.iter().map(|(name, ..)| *name).collect();
     for (column, value, cast) in sent {
@@ -69,7 +74,7 @@ async fn store(change: &mut Change, table: &'static str, row: &str, sent: Sent) 
 }
 
 /// A UTC time written out, the one form that is read here.
-fn moment(value: &Value) -> Option<String> {
+pub(crate) fn moment(value: &Value) -> Option<String> {
     let text = value.as_str()?;
     let bare = text.strip_suffix('Z').or_else(|| text.strip_suffix("+00:00"))?;
     let (date, time) = bare.split_once('T')?;
@@ -88,7 +93,7 @@ fn moment(value: &Value) -> Option<String> {
 }
 
 /// A field the column takes as text, where a null is Python's to answer.
-fn put<T>(
+pub(crate) fn put<T>(
     fields: &Fields,
     sent: &mut Sent,
     name: &'static str,
@@ -104,7 +109,7 @@ fn put<T>(
 }
 
 /// A field whose column takes a null.
-fn put_or_null<T>(
+pub(crate) fn put_or_null<T>(
     fields: &Fields,
     sent: &mut Sent,
     name: &'static str,
@@ -232,7 +237,7 @@ pub struct NewFinding {
 }
 
 /// `_validate_safe_url`: a web address or a path, nothing with another scheme.
-fn address(value: &Value) -> Option<Option<String>> {
+pub(crate) fn address(value: &Value) -> Option<Option<String>> {
     let text = text(0, 1000)(value)?;
     let bare = stripped(0, 1000)(&Value::from(text))?;
     if bare.is_empty() {
