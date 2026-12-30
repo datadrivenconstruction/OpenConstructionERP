@@ -66,7 +66,13 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "currency": "",
     },
     "house_type_variant": {"name": "", "modifier_pct": ZERO},
-    "plot": {"area_m2": ZERO, "price_base": ZERO, "currency": "", "status": "planned", "construction_status_percent": ZERO},
+    "plot": {
+        "area_m2": ZERO,
+        "price_base": ZERO,
+        "currency": "",
+        "status": "planned",
+        "construction_status_percent": ZERO,
+    },
     "buyer_option_group": {
         "name": "",
         "group_type": "extras",
@@ -74,8 +80,21 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "allow_multiple": False,
         "freeze_offset_days_before_handover": 60,
     },
-    "buyer_option": {"name": "", "price_delta": ZERO, "currency": "", "lead_time_days": 0, "is_active": True},
-    "buyer": {"full_name": "", "email": "", "language": "en", "status": "lead", "contract_value": ZERO, "currency": ""},
+    "buyer_option": {
+        "name": "",
+        "price_delta": ZERO,
+        "currency": "",
+        "lead_time_days": 0,
+        "is_active": True,
+    },
+    "buyer": {
+        "full_name": "",
+        "email": "",
+        "language": "en",
+        "status": "lead",
+        "contract_value": ZERO,
+        "currency": "",
+    },
     "buyer_selection": {"status": "draft", "total_options_value": ZERO},
     "handover": {"snag_count_at_handover": 0, "final_check_passed": False},
     "handover_doc": {"title": "", "is_required": False, "is_delivered": False},
@@ -90,7 +109,12 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "language": "en",
         "currency": "",
     },
-    "reservation": {"deposit_amount": ZERO, "currency": "", "cooling_off_days": 7, "status": "active"},
+    "reservation": {
+        "deposit_amount": ZERO,
+        "currency": "",
+        "cooling_off_days": 7,
+        "status": "active",
+    },
     "sales_contract": {
         "governing_law": "",
         "language": "en",
@@ -115,7 +139,11 @@ DEFAULTS: dict[str, dict[str, Any]] = {
         "status": "pending",
         "late_fee_accrued": ZERO,
     },
-    "contract_party": {"ownership_pct": ZERO, "party_role": "primary", "signing_order": 0},
+    "contract_party": {
+        "ownership_pct": ZERO,
+        "party_role": "primary",
+        "signing_order": 0,
+    },
     "phase": {"name": "", "sequence": 0, "status": "planned"},
     "block": {"name": "", "levels_count": 1, "units_per_level": 1, "status": "planned"},
     "broker": {
@@ -202,52 +230,145 @@ async def seed(world: World) -> None:
         ("firm_dev", "company"),
         ("old_dev", "archived"),
     ):
-        await add("development", name, project_id=world.projects[project], code=name, name=f"Gärten {name}")
+        await add(
+            "development",
+            name,
+            project_id=world.projects[project],
+            code=name,
+            name=f"Gärten {name}",
+        )
     await world.db.execute(
         f"UPDATE {PREFIX}development SET currency = 'EUR', total_area_m2 = 1250.50, latitude = 48.1372,"
-        " start_date = '2026-03-01', metadata = '{\"note\": \"ü\", \"n\": 3}' WHERE id = $1",
+        ' start_date = \'2026-03-01\', metadata = \'{"note": "ü", "n": 3}\' WHERE id = $1',
         ids["dev"],
     )
     dev = ids["dev"]
 
-    await add("house_type", "ht", development_id=dev, code="B", bedrooms=3, total_area_m2=Decimal("120.50"),
-              base_price=Decimal("450000.00"), currency="EUR")
+    await add(
+        "house_type",
+        "ht",
+        development_id=dev,
+        code="B",
+        bedrooms=3,
+        total_area_m2=Decimal("120.50"),
+        base_price=Decimal("450000.00"),
+        currency="EUR",
+    )
     await add("house_type", development_id=dev, code="A")
-    await add("house_type_variant", "variant", house_type_id=ids["ht"], code="V2", modifier_pct=Decimal("-2.50"))
+    await add(
+        "house_type_variant",
+        "variant",
+        house_type_id=ids["ht"],
+        code="V2",
+        modifier_pct=Decimal("-2.50"),
+    )
     await add("house_type_variant", house_type_id=ids["ht"], code="V1")
 
     await add("phase", "phase", development_id=dev, code="P1", sequence=2)
     await add("phase", development_id=dev, code="P0", sequence=1)
     await add("block", "block", phase_id=ids["phase"], code="B2", name="Nord")
-    await add("block", "block_a", phase_id=ids["phase"], code="A1", name="Süd", levels_count=4)
+    await add(
+        "block", "block_a", phase_id=ids["phase"], code="A1", name="Süd", levels_count=4
+    )
 
     plots = [
-        ("p1", "01", "sold", "block", 2, "04", "EUR", "350000.00", "85.25", "2026-05-10"),
-        ("p2", "02", "handed_over", "block", 2, "02", "", "0.00", "0.00", "2026-05-09T23:00:00"),
+        (
+            "p1",
+            "01",
+            "sold",
+            "block",
+            2,
+            "04",
+            "EUR",
+            "350000.00",
+            "85.25",
+            "2026-05-10",
+        ),
+        (
+            "p2",
+            "02",
+            "handed_over",
+            "block",
+            2,
+            "02",
+            "",
+            "0.00",
+            "0.00",
+            "2026-05-09T23:00:00",
+        ),
         ("p3", "03", "ready", "block", -1, None, "GBP", "199999.99", "40.00", None),
         ("p4", "04", "planned", "block_a", None, " ", "", "1.50", "1.00", ""),
         ("p5", "05", "reserved", None, 3, "1", "", "10.00", "2.00", "2027-01-01"),
         ("p6", "06", "held", None, None, None, "", "0.00", "0.00", None),
     ]
-    for name, number, status, block, level, position, currency, price, area, deadline in plots:
-        await add("plot", name, development_id=dev, plot_number=number, status=status,
-                  block_id=ids[block] if block else None, level_in_block=level, position_on_floor=position,
-                  currency=currency, price_base=Decimal(price), area_m2=Decimal(area), bedrooms=2,
-                  reservation_deadline=deadline, house_type_id=ids["ht"], house_type_label="Typ B")
+    for (
+        name,
+        number,
+        status,
+        block,
+        level,
+        position,
+        currency,
+        price,
+        area,
+        deadline,
+    ) in plots:
+        await add(
+            "plot",
+            name,
+            development_id=dev,
+            plot_number=number,
+            status=status,
+            block_id=ids[block] if block else None,
+            level_in_block=level,
+            position_on_floor=position,
+            currency=currency,
+            price_base=Decimal(price),
+            area_m2=Decimal(area),
+            bedrooms=2,
+            reservation_deadline=deadline,
+            house_type_id=ids["ht"],
+            house_type_label="Typ B",
+        )
     await add("plot", "far_plot", development_id=ids["far_dev"], plot_number="F1")
 
-    await add("buyer_option_group", "group", development_id=dev, code="floor", display_order=2)
+    await add(
+        "buyer_option_group", "group", development_id=dev, code="floor", display_order=2
+    )
     await add("buyer_option_group", development_id=dev, code="bath", display_order=1)
-    await add("buyer_option", "option", group_id=ids["group"], code="oak", price_delta=Decimal("1500.00"),
-              currency="EUR")
-    await add("buyer_option", group_id=ids["group"], code="ash", price_delta=Decimal("-100.00"), is_active=False)
+    await add(
+        "buyer_option",
+        "option",
+        group_id=ids["group"],
+        code="oak",
+        price_delta=Decimal("1500.00"),
+        currency="EUR",
+    )
+    await add(
+        "buyer_option",
+        group_id=ids["group"],
+        code="ash",
+        price_delta=Decimal("-100.00"),
+        is_active=False,
+    )
 
     ids["person"] = await world.add(
-        "oe_contacts_contact", contact_type="client", is_platform_user=False, is_active=True, first_name="Zoë",
-        last_name="Muster", primary_email="z@example.com", country_code="DE", module_tags=json.dumps(["property_dev"]),
+        "oe_contacts_contact",
+        contact_type="client",
+        is_platform_user=False,
+        is_active=True,
+        first_name="Zoë",
+        last_name="Muster",
+        primary_email="z@example.com",
+        country_code="DE",
+        module_tags=json.dumps(["property_dev"]),
     )
     ids["firm"] = await world.add(
-        "oe_contacts_contact", contact_type="client", is_platform_user=False, is_active=True, company_name="Muster"
+        "oe_contacts_contact",
+        contact_type="client",
+        is_platform_user=False,
+        is_active=True,
+        company_name="Muster",
     )
     buyers = [
         ("buyer", "p1", "contracted", "1234567.89", "EUR", "person", "2026-05-20"),
@@ -256,19 +377,50 @@ async def seed(world: World) -> None:
         ("buyer4", "p5", "reserved", "5.00", "", None, None),
     ]
     for name, plot, status, value, currency, contact, freeze in buyers:
-        await add("buyer", name, development_id=dev, plot_id=ids[plot], status=status, contract_value=Decimal(value),
-                  currency=currency, full_name=f"Käufer {name}", email=f"{name}@example.com",
-                  contact_id=ids[contact] if contact else None, freeze_deadline=freeze,
-                  contract_signed_at="2026-04-01T10:00:00" if name == "buyer3" else None)
-    await add("buyer_selection", "selection", buyer_id=ids["buyer"], total_options_value=Decimal("1500.00"))
+        await add(
+            "buyer",
+            name,
+            development_id=dev,
+            plot_id=ids[plot],
+            status=status,
+            contract_value=Decimal(value),
+            currency=currency,
+            full_name=f"Käufer {name}",
+            email=f"{name}@example.com",
+            contact_id=ids[contact] if contact else None,
+            freeze_deadline=freeze,
+            contract_signed_at="2026-04-01T10:00:00" if name == "buyer3" else None,
+        )
+    await add(
+        "buyer_selection",
+        "selection",
+        buyer_id=ids["buyer"],
+        total_options_value=Decimal("1500.00"),
+    )
     await add("buyer_selection", buyer_id=ids["buyer"], status="locked")
 
-    await add("handover", "handover", plot_id=ids["p1"], completed_at="2024-02-29T10:00:00",
-              scheduled_at="2024-02-28", final_check_passed=True)
+    await add(
+        "handover",
+        "handover",
+        plot_id=ids["p1"],
+        completed_at="2024-02-29T10:00:00",
+        scheduled_at="2024-02-28",
+        final_check_passed=True,
+    )
     await add("handover", "handover2", plot_id=ids["p2"], scheduled_at="2026-09-01")
-    for doc_type, required, delivered in (("warranty", True, False), ("manual", True, True), ("plan", False, False)):
-        await add("handover_doc", handover_id=ids["handover"], doc_type=doc_type, is_required=required,
-                  is_delivered=delivered, title=doc_type)
+    for doc_type, required, delivered in (
+        ("warranty", True, False),
+        ("manual", True, True),
+        ("plan", False, False),
+    ):
+        await add(
+            "handover_doc",
+            handover_id=ids["handover"],
+            doc_type=doc_type,
+            is_required=required,
+            is_delivered=delivered,
+            title=doc_type,
+        )
     await add("snag", "snag", handover_id=ids["handover"], description="Kratzer")
     await add("snag", handover_id=ids["handover"], status="fixed", severity="major")
     for name, category, raised, status, severity in (
@@ -277,53 +429,175 @@ async def seed(world: World) -> None:
         ("claim3", "structural", "2033-12-31", "accepted", "major"),
         ("claim4", "mep", None, "under_review", "minor"),
     ):
-        await add("warranty_claim", name, plot_id=ids["p1"], buyer_id=ids["buyer"], handover_id=ids["handover"],
-                  category=category, raised_at=raised, status=status, severity=severity)
+        await add(
+            "warranty_claim",
+            name,
+            plot_id=ids["p1"],
+            buyer_id=ids["buyer"],
+            handover_id=ids["handover"],
+            category=category,
+            raised_at=raised,
+            status=status,
+            severity=severity,
+        )
 
-    await add("lead", "lead", development_id=dev, full_name="Interessent", email="l@example.com", source="web",
-              contact_id=ids["person"], lead_score=Decimal("7.50"), assigned_agent_user_id=world.people["ben"])
+    await add(
+        "lead",
+        "lead",
+        development_id=dev,
+        full_name="Interessent",
+        email="l@example.com",
+        source="web",
+        contact_id=ids["person"],
+        lead_score=Decimal("7.50"),
+        assigned_agent_user_id=world.people["ben"],
+    )
     await add("lead", development_id=dev, status="qualified")
-    await add("reservation", "reservation", plot_id=ids["p5"], reservation_number="R-1",
-              deposit_amount=Decimal("5000.00"), currency="EUR", buyer_id=ids["buyer4"], lead_id=ids["lead"])
-    await add("reservation", plot_id=ids["p5"], reservation_number="R-0", status="expired")
-    await add("sales_contract", "contract", plot_id=ids["p1"], contract_number="C-1",
-              reservation_id=ids["reservation"], total_value=Decimal("1234567.89"), currency="EUR")
-    await add("sales_contract", "contract2", plot_id=ids["p2"], contract_number="C-2", status="signed")
-    await add("payment_schedule", "schedule", sales_contract_id=ids["contract"], currency="EUR",
-              total_amount=Decimal("1234567.89"), late_fee_pct=Decimal("1.25"))
+    await add(
+        "reservation",
+        "reservation",
+        plot_id=ids["p5"],
+        reservation_number="R-1",
+        deposit_amount=Decimal("5000.00"),
+        currency="EUR",
+        buyer_id=ids["buyer4"],
+        lead_id=ids["lead"],
+    )
+    await add(
+        "reservation", plot_id=ids["p5"], reservation_number="R-0", status="expired"
+    )
+    await add(
+        "sales_contract",
+        "contract",
+        plot_id=ids["p1"],
+        contract_number="C-1",
+        reservation_id=ids["reservation"],
+        total_value=Decimal("1234567.89"),
+        currency="EUR",
+    )
+    await add(
+        "sales_contract",
+        "contract2",
+        plot_id=ids["p2"],
+        contract_number="C-2",
+        status="signed",
+    )
+    await add(
+        "payment_schedule",
+        "schedule",
+        sales_contract_id=ids["contract"],
+        currency="EUR",
+        total_amount=Decimal("1234567.89"),
+        late_fee_pct=Decimal("1.25"),
+    )
     await add("payment_schedule", sales_contract_id=ids["contract2"], status="draft")
-    await add("instalment", "instalment", schedule_id=ids["schedule"], sequence=2, amount=Decimal("1000000.00"))
-    await add("instalment", schedule_id=ids["schedule"], sequence=1, amount=Decimal("234567.89"),
-              amount_paid=Decimal("234567.89"), status="paid")
-    await add("contract_party", sales_contract_id=ids["contract"], buyer_id=ids["buyer"],
-              ownership_pct=Decimal("60.00"), signing_order=2)
-    await add("contract_party", sales_contract_id=ids["contract"], buyer_id=ids["buyer2"],
-              ownership_pct=Decimal("40.00"), signing_order=1)
+    await add(
+        "instalment",
+        "instalment",
+        schedule_id=ids["schedule"],
+        sequence=2,
+        amount=Decimal("1000000.00"),
+    )
+    await add(
+        "instalment",
+        schedule_id=ids["schedule"],
+        sequence=1,
+        amount=Decimal("234567.89"),
+        amount_paid=Decimal("234567.89"),
+        status="paid",
+    )
+    await add(
+        "contract_party",
+        sales_contract_id=ids["contract"],
+        buyer_id=ids["buyer"],
+        ownership_pct=Decimal("60.00"),
+        signing_order=2,
+    )
+    await add(
+        "contract_party",
+        sales_contract_id=ids["contract"],
+        buyer_id=ids["buyer2"],
+        ownership_pct=Decimal("40.00"),
+        signing_order=1,
+    )
 
-    await add("broker", "broker", name="Makler", license_number="L1", default_commission_pct=Decimal("3.00"))
+    await add(
+        "broker",
+        "broker",
+        name="Makler",
+        license_number="L1",
+        default_commission_pct=Decimal("3.00"),
+    )
     await add("broker", "idle_broker", name="Still", license_number="L2")
     for number, until in (("B", "2027-01-01"), ("A", None), ("C", "2025-01-01")):
-        await add("broker_licence", broker_id=ids["broker"], licence_number=number, valid_to=until)
-    await add("commission_agreement", "agreement", broker_id=ids["broker"], development_id=dev, status="active",
-              effective_from="2026-01-01", effective_to="2026-12-31", currency="EUR")
-    await add("commission_agreement", broker_id=ids["broker"], status="active", effective_from="2026-06-01")
+        await add(
+            "broker_licence",
+            broker_id=ids["broker"],
+            licence_number=number,
+            valid_to=until,
+        )
+    await add(
+        "commission_agreement",
+        "agreement",
+        broker_id=ids["broker"],
+        development_id=dev,
+        status="active",
+        effective_from="2026-01-01",
+        effective_to="2026-12-31",
+        currency="EUR",
+    )
+    await add(
+        "commission_agreement",
+        broker_id=ids["broker"],
+        status="active",
+        effective_from="2026-06-01",
+    )
     for state, amount in (("accrued", "300.00"), ("paid", "0.00")):
-        await add("commission_accrual", agreement_id=ids["agreement"], broker_id=ids["broker"], state=state,
-                  commission_amount=Decimal(amount), net_payable=Decimal(amount), currency="EUR")
+        await add(
+            "commission_accrual",
+            agreement_id=ids["agreement"],
+            broker_id=ids["broker"],
+            state=state,
+            commission_amount=Decimal(amount),
+            net_payable=Decimal(amount),
+            currency="EUR",
+        )
 
-    await add("escrow_account", "account", development_id=dev, currency="EUR", regulator_ref="rera")
+    await add(
+        "escrow_account",
+        "account",
+        development_id=dev,
+        currency="EUR",
+        regulator_ref="rera",
+    )
     await add("escrow_account", "empty_account", development_id=dev, currency="CHF")
     for direction, amount, day, state in (
         ("credit", "1000.00", "2026-01-10", "reconciled"),
         ("credit", "0.10", "2026-02-10", "unreconciled"),
         ("debit", "1000.10", "2026-03-10", "unreconciled"),
     ):
-        await add("escrow_transaction", "transaction", escrow_account_id=ids["account"], direction=direction,
-                  amount=Decimal(amount), transaction_date=day, reconciliation_state=state, currency="EUR")
+        await add(
+            "escrow_transaction",
+            "transaction",
+            escrow_account_id=ids["account"],
+            direction=direction,
+            amount=Decimal(amount),
+            transaction_date=day,
+            reconciliation_state=state,
+            currency="EUR",
+        )
 
-    await add("price_matrix", "matrix", development_id=dev, base_price_per_m2=Decimal("5200.00"), currency="EUR",
-              effective_from="2026-01-01")
-    await add("price_matrix", development_id=dev, effective_from="2026-01-01", version=2)
+    await add(
+        "price_matrix",
+        "matrix",
+        development_id=dev,
+        base_price_per_m2=Decimal("5200.00"),
+        currency="EUR",
+        effective_from="2026-01-01",
+    )
+    await add(
+        "price_matrix", development_id=dev, effective_from="2026-01-01", version=2
+    )
     await add("price_list", "price_list", development_id=dev, name="2026")
     await add("price_list", development_id=dev, name="2027")
     for name, priority, active, starts, ends, most, used in (
@@ -332,14 +606,38 @@ async def seed(world: World) -> None:
         ("spent", 1, True, "2026-01-01", None, 1, 1),
         ("off", 0, False, "2026-01-01", None, None, 0),
     ):
-        await add("pricing_rule", price_list_id=ids["price_list"], name=name, priority=priority, active=active,
-                  rule_type="early_bird", adjustment_pct=Decimal("-2.50"), effective_from=starts, effective_to=ends,
-                  max_uses=most, times_used=used)
+        await add(
+            "pricing_rule",
+            price_list_id=ids["price_list"],
+            name=name,
+            priority=priority,
+            active=active,
+            rule_type="early_bird",
+            adjustment_pct=Decimal("-2.50"),
+            effective_from=starts,
+            effective_to=ends,
+            max_uses=most,
+            times_used=used,
+        )
 
-    await add("house_type_catalogue", "preset", code="T1", country_code="DE", is_preset=True, name="Reihenhaus")
+    await add(
+        "house_type_catalogue",
+        "preset",
+        code="T1",
+        country_code="DE",
+        is_preset=True,
+        name="Reihenhaus",
+    )
     await add("house_type_catalogue", code="T2", is_preset=True)
-    await add("house_type_catalogue", "tenant_entry", code="T1", country_code="DE",
-              project_id=world.projects["shared"], is_preset=False, name="Eigenes")
+    await add(
+        "house_type_catalogue",
+        "tenant_entry",
+        code="T1",
+        country_code="DE",
+        project_id=world.projects["shared"],
+        is_preset=False,
+        name="Eigenes",
+    )
 
 
 def rows(count: int) -> Any:
@@ -355,7 +653,9 @@ def good(path: str, check: Any = None, who: str = "ann", name: str = "") -> Case
 
 
 def denied(path: str, who: str = "stranger", status: int = 404) -> Case:
-    return Case(f"refused to {who}: {path}", ROOT + path, who=who, expect=status, by="python")
+    return Case(
+        f"refused to {who}: {path}", ROOT + path, who=who, expect=status, by="python"
+    )
 
 
 def one(path: str) -> list[Case]:
@@ -393,12 +693,28 @@ CASES = [
             denied("developments/{nothing}/" + screen, who="ann"),
         ]
     ],
-    good("developments/{dev}/reservation-calendar?period_start=2026-04-01&period_end=2026-05-10"),
-    good("developments/{dev}/reservation-calendar?period_start=2026-05-10&period_end=2026-05-10"),
-    good("developments/{bare}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"),
-    denied("developments/{dev}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"),
-    denied("developments/{dev}/reservation-calendar?period_start=2026-01-01", who="ann", status=422),
-    denied("developments/{dev}/reservation-calendar?period_start=x&period_end=y", who="ann", status=422),
+    good(
+        "developments/{dev}/reservation-calendar?period_start=2026-04-01&period_end=2026-05-10"
+    ),
+    good(
+        "developments/{dev}/reservation-calendar?period_start=2026-05-10&period_end=2026-05-10"
+    ),
+    good(
+        "developments/{bare}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"
+    ),
+    denied(
+        "developments/{dev}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"
+    ),
+    denied(
+        "developments/{dev}/reservation-calendar?period_start=2026-01-01",
+        who="ann",
+        status=422,
+    ),
+    denied(
+        "developments/{dev}/reservation-calendar?period_start=x&period_end=y",
+        who="ann",
+        status=422,
+    ),
     *listing("developments/{dev}/price-lists/", 2),
     *listing("plots/?development_id={dev}", 6),
     good("plots/?development_id={dev}&status=sold", rows(1)),
@@ -446,7 +762,9 @@ CASES = [
     good("snags/?handover_id={handover}&status=open", rows(1)),
     *one("snags/{snag}"),
     good("warranty-claims/?development_id={dev}", rows(4)),
-    good("warranty-claims/?development_id={dev}&category=defect&severity=major", rows(1)),
+    good(
+        "warranty-claims/?development_id={dev}&category=defect&severity=major", rows(1)
+    ),
     good("warranty-claims/?development_id={dev}&status=accepted", rows(1)),
     good("warranty-claims/?buyer_id={buyer}&category=defect", rows(4)),
     good("warranty-claims/?plot_id={p1}&status=raised", rows(1)),
@@ -463,7 +781,10 @@ CASES = [
     *listing("blocks/?phase_id={phase}", 2),
     *one("blocks/{block}"),
     *listing("leads/?development_id={dev}", 2),
-    good("leads/?development_id={dev}&status=new&source=web&assigned_agent_user_id={ben}", rows(1)),
+    good(
+        "leads/?development_id={dev}&status=new&source=web&assigned_agent_user_id={ben}",
+        rows(1),
+    ),
     good("leads/?development_id={dev}&limit=1&offset=1", rows(1)),
     *one("leads/{lead}"),
     *one("leads/{lead}/contact"),
@@ -506,18 +827,30 @@ CASES = [
     *listing("escrow-accounts/?development_id={dev}", 2),
     *one("escrow-accounts/{account}"),
     *one("escrow-accounts/{account}/balance"),
-    good("escrow-accounts/{account}/balance?as_of_date=2026-02-10", field("balance", "1000.10")),
+    good(
+        "escrow-accounts/{account}/balance?as_of_date=2026-02-10",
+        field("balance", "1000.10"),
+    ),
     good("escrow-accounts/{empty_account}/balance", field("balance", "0")),
     *listing("escrow-transactions/?escrow_account_id={account}", 3),
-    good("escrow-transactions/?escrow_account_id={account}&unreconciled_only=true", rows(2)),
+    good(
+        "escrow-transactions/?escrow_account_id={account}&unreconciled_only=true",
+        rows(2),
+    ),
     good("escrow-transactions/?escrow_account_id={account}&limit=2&offset=2", rows(1)),
     *one("escrow-transactions/{transaction}"),
     *listing("price-matrices/?development_id={dev}", 2),
     *one("price-matrices/{matrix}"),
     *listing("price-lists/{price_list}/rules/", 4),
     good("price-lists/{price_list}/rules/effective/"),
-    good("price-lists/{price_list}/rules/effective/?date=2026-06-30", lambda body: len(body["rules"]) == 1),
-    good("price-lists/{price_list}/rules/effective/?date=2027-01-01", lambda body: len(body["rules"]) == 1),
+    good(
+        "price-lists/{price_list}/rules/effective/?date=2026-06-30",
+        lambda body: len(body["rules"]) == 1,
+    ),
+    good(
+        "price-lists/{price_list}/rules/effective/?date=2027-01-01",
+        lambda body: len(body["rules"]) == 1,
+    ),
     denied("price-lists/{price_list}/rules/effective/"),
     denied("price-lists/{nothing}/rules/", who="ann"),
 ]
