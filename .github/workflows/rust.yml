@@ -52,6 +52,8 @@ on:
       - "backend/app/core/permission_export.py"
       - "backend/app/core/permission_overrides.py"
       - "backend/app/core/permissions.py"
+      - "backend/app/core/regional_packages.py"
+      - "backend/app/core/registry_export.py"
       - "backend/app/core/sanitize.py"
       - "backend/app/core/subdivisions.py"
       - "backend/app/core/tenant_scope.py"
@@ -353,6 +355,7 @@ on:
       - "backend/locales/**"
       - "backend/tests/unit/test_event_outbox.py"
       - "backend/tests/unit/test_permission_export.py"
+      - "backend/tests/unit/test_registry_export.py"
       # End of the written part.
       - "backend/tests/unit/test_rust_pack_configs.py"
       - "backend/tests/unit/test_rust_port.py"
@@ -557,6 +560,7 @@ jobs:
             tests/unit/test_permission_export.py \
             tests/unit/test_permission_registry.py \
             tests/unit/test_rust_pack_configs.py \
+            tests/unit/test_registry_export.py \
             tests/unit/test_rust_port.py \
             tests/modules/users/test_sidebar_preferences_read.py
       - &python-log

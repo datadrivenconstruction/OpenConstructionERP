@@ -1,0 +1,55 @@
+"""The exported registries are exactly what the code ships, and a difference is told."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from app.core import registry_export
+from app.core.currency_registry import CURRENCIES
+
+
+@pytest.fixture(scope="module")
+def export(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    target = tmp_path_factory.mktemp("registries")
+    registry_export.write(target)
+    return target
+
+
+def test_the_export_is_what_the_code_says(export: Path) -> None:
+    assert registry_export.differences(export) == []
+    groups = json.loads((export / "index.json").read_text(encoding="utf-8"))["groups"]
+    assert {group: about["digest"] for group, about in groups.items()} == registry_export.digests()
+    assert {"locales", "tables", "core/country_data", "modules/project_governance"} <= groups.keys()
+    # The front server searches them by their bytes.
+    assert all(about["files"] == sorted(about["files"], key=str.encode) for about in groups.values())
+
+
+def test_every_file_is_json_and_listed(export: Path) -> None:
+    groups = json.loads((export / "index.json").read_text(encoding="utf-8"))["groups"]
+    listed = {name for about in groups.values() for name in about["files"]}
+    assert {path.relative_to(export).as_posix() for path in export.rglob("*.json")} == {*listed, "index.json"}
+    for name in listed:
+        json.loads((export / name).read_text(encoding="utf-8"))
+
+
+def test_tables_say_what_python_says(export: Path) -> None:
+    assert json.loads((export / "tables/currencies.json").read_text(encoding="utf-8")) == CURRENCIES
+
+
+def test_a_changed_table_or_file_is_found(export: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    with monkeypatch.context() as patch:
+        patch.setitem(registry_export.TABLES, "currencies", dict)
+        assert registry_export.differences(export) == ["tables"]
+    file = export / "locales" / "de.json"
+    before = file.read_bytes()
+    file.write_bytes(b"{}")
+    assert registry_export.differences(export) == ["locales"]
+    file.write_bytes(before)
+    assert registry_export.differences(export) == []
+
+
+def test_an_empty_directory_has_nothing(tmp_path: Path) -> None:
+    assert registry_export.differences(tmp_path) == sorted(registry_export.digests())

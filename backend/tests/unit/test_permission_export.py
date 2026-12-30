@@ -21,6 +21,8 @@ def registry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> PermissionRegis
     monkeypatch.setattr(permission_overrides, "_seen_mtime_ns", None)
     monkeypatch.setattr(permission_export, "_registry", None)
     monkeypatch.setattr(permission_export, "_pending", False)
+    monkeypatch.setattr(permission_export, "_registries", None)
+    monkeypatch.setattr(permission_export, "_reading", None)
     registry = PermissionRegistry()
     registry.register_module_permissions("m", {"m.read": Role.VIEWER, "permissions.admin": Role.ADMIN})
     return registry
@@ -62,6 +64,7 @@ def test_describes_the_running_server(registry: PermissionRegistry, monkeypatch:
             "demo_read_only": False,
             "trusted_proxies": "10.0.0.0/8",
         },
+        "registries": None,
     }
     assert "secret" not in permission_export.export_path().read_text(encoding="utf-8")
 
@@ -114,3 +117,20 @@ def test_inside_the_server_the_file_is_gone_until_the_change_is_complete(registr
     asyncio.run(edit())
     assert exported()["permissions"]["m.read"] == "manager"
     assert exported()["overrides_mtime_ns"] == permission_overrides.applied_mtime_ns()
+
+
+def test_the_registries_are_stated_once_a_front_server_has_asked(
+    registry: PermissionRegistry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.core.registry_export.digests", lambda: {"core/data": "abc"})
+    install(registry)
+
+    async def ask() -> None:
+        before = permission_export.running_fingerprint()
+        assert exported()["registries"] is None
+        await permission_export._reading
+        await asyncio.sleep(0)
+        assert permission_export.running_fingerprint() != before
+
+    asyncio.run(ask())
+    assert exported()["registries"] == {"core/data": "abc"}
