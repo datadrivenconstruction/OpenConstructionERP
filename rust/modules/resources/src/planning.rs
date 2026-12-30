@@ -346,7 +346,7 @@ pub(crate) const OPEN: &str = "SELECT p.id FROM oe_projects_project p WHERE p.id
                      (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1))))";
 
 /// The rows of one kind that applying the levelling changed.
-fn changed<'a>(changes: &'a Record, kind: &str) -> Result<&'a [Value], Stop> {
+pub(crate) fn changed<'a>(changes: &'a Record, kind: &str) -> Result<&'a [Value], Stop> {
     match changes.get(kind) {
         None => Ok(&[]),
         Some(Value::Array(rows)) if rows.iter().all(Value::is_object) => Ok(rows),
@@ -355,7 +355,7 @@ fn changed<'a>(changes: &'a Record, kind: &str) -> Result<&'a [Value], Stop> {
 }
 
 /// A project named in stored data: none when missing or empty, else an id.
-fn named(project: Option<&Value>) -> Result<Option<&str>, Stop> {
+pub(crate) fn named(project: Option<&Value>) -> Result<Option<&str>, Stop> {
     match project {
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(id)) if id.is_empty() => Ok(None),

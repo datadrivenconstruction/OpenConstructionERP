@@ -66,12 +66,14 @@ async def bookings(world: World) -> None:
             level=level,
             acquired_at="2025-01-31",
         )
-    for kind, rate, start, end in (
-        ("cost", "0", date(2026, 1, 1), date(2026, 3, 31)),
-        ("cost", "150.25", date(2026, 4, 1), None),
-        ("billing", "0.0001", date(2026, 1, 1), None),
+    for n, (kind, rate, start, end) in enumerate(
+        (
+            ("cost", "0", date(2026, 1, 1), date(2026, 3, 31)),
+            ("cost", "150.25", date(2026, 4, 1), None),
+            ("billing", "0.0001", date(2026, 1, 1), None),
+        )
     ):
-        await world.add(
+        world.objects[f"rate_{n}"] = await world.add(
             "oe_resources_rate",
             resource_id=crane,
             rate=Decimal(rate),
@@ -268,10 +270,41 @@ async def planning(world: World) -> None:
         )
 
 
+async def writables(world: World) -> None:
+    """A resource with nothing on it and one with a booking in every state, far from the reads."""
+    for code, key in (("R-SPARE", "spare"), ("R-WORKED", "worked")):
+        world.objects[key] = await world.add(
+            "oe_resources_resource",
+            code=code,
+            name=code,
+            resource_type="person",
+            status="active",
+            default_cost_rate=Decimal("5"),
+            metadata='{"keep": 1, "swap": {"a": 1}}',
+        )
+    states = (("confirmed", "shared"), ("in_progress", "shared"), ("completed", "shared"), ("cancelled", "shared"))
+    for i, (state, project) in enumerate((*states, ("confirmed", "foreign"))):
+        world.objects[state if project == "shared" else "confirmed_foreign"] = await world.add(
+            "oe_resources_assignment",
+            resource_id=world.objects["worked"],
+            project_id=world.projects[project],
+            start_at=datetime(2045, 3, 1 + i, 8, tzinfo=UTC),
+            end_at=datetime(2045, 3, 20, 8, tzinfo=UTC),
+            status=state,
+            allocation_percent=10,
+            units=Decimal("1.5"),
+            notes="on site",
+            priority=3,
+            cost_rate=Decimal("1"),
+            currency="EUR",
+        )
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
     await bookings(world)
     await planning(world)
+    await writables(world)
     today = datetime.now(UTC)
     for i, days in enumerate((-1, 0, 1, 60, 61, 365, 366)):
         for j, status in enumerate(("valid", "revoked")):
@@ -486,4 +519,326 @@ CASES += [
         for query in ("&bucket=day", "&hours_per_day=0", "&hours_per_day=25", "&rate_type=" + "x" * 17)
     ),
     Case("load without an end", LOAD + "?start=2031-05-01T00:00:00Z", expect=422, by="python"),
+]
+
+SKILL_IDS = [row["id"] for row in ROWS["oe_resources_skill"]]
+UNIT, SPARE = UNITS + "{resource_id}", UNITS + "{spare}"
+SKILL, FREE_SKILL = SKILLS + "{skill_id}", SKILLS + SKILL_IDS[3]
+ATTACH = UNITS + "{resource_id}/skills"
+DETACH = ATTACH + "/{skill_id}"
+CERTS, ONE_CERT = ROOT + "certifications/", ROOT + "certifications/{cert_id}"
+ONE_WINDOW = WINDOWS + "{window_id}"
+LINKS, ONE_LINK = ROOT + "links/", ROOT + "links/{link_id}"
+RATES, ONE_RATE = ROOT + "rates/", ROOT + "rates/{rate_id}"
+ONE_BOOKING = BOOKINGS + "{assignment_id}"
+COMPLETE, CANCEL = ONE_BOOKING + "/complete", ONE_BOOKING + "/cancel"
+CURVE, UNITS_OF = ONE_BOOKING + "/curve", ONE_BOOKING + "/units"
+ONE_REQUEST = REQUESTS + "{request_id}"
+SCENARIO = SCENARIOS + "{scenario_id}"
+CONFIRMED, PROPOSED = BOOKINGS + "{confirmed}", BOOKINGS + "{booking_shared}"
+
+BASE |= {
+    "PATCH " + UNIT: SPARE,
+    "DELETE " + UNIT: SPARE,
+    "PATCH " + SKILL: SKILLS + SKILL_IDS[2],
+    "DELETE " + SKILL: FREE_SKILL,
+    "POST " + ATTACH: SPARE + "/skills",
+    "DELETE " + DETACH: MINE + "/skills/" + SKILL_IDS[0],
+    "PATCH " + ONE_CERT: CERT,
+    "DELETE " + ONE_CERT: CERT,
+    "PATCH " + ONE_WINDOW: WINDOW,
+    "DELETE " + ONE_WINDOW: WINDOW,
+    "PATCH " + ONE_LINK: LINK,
+    "DELETE " + ONE_LINK: LINK,
+    "DELETE " + ONE_RATE: RATES + "{rate_0}",
+    "DELETE " + ONE_BOOKING: PROPOSED,
+    "POST " + COMPLETE: CONFIRMED + "/complete",
+    "POST " + CANCEL: CONFIRMED + "/cancel?reason=rain",
+    "PUT " + CURVE: PROPOSED + "/curve",
+    "DELETE " + CURVE: PROPOSED + "/curve",
+    "PATCH " + UNITS_OF: PROPOSED + "/units",
+    "PATCH " + ONE_REQUEST: REQUEST,
+    "DELETE " + ONE_REQUEST: REQUEST,
+    "DELETE " + SCENARIO: SCENARIOS + "{levelled_empty}",
+}
+NEW_WINDOW = {"resource_id": "{spare}", "start_at": "2045-06-01T08:00:00Z", "end_at": "2045-06-02T08:00:00Z"}
+NEW_BOOKING = {**NEW_WINDOW, "project_id": "{shared}"}
+BODY = {
+    "POST " + UNITS: {"code": "R-NEW", "name": "New"},
+    "PATCH " + UNIT: {"name": " Renamed "},
+    "POST " + SKILLS: {"code": "S-NEW", "name": "New"},
+    "PATCH " + SKILL: {"name": "Renamed"},
+    "POST " + ATTACH: {"skill_id": SKILL_IDS[2]},
+    "POST " + CERTS: {"resource_id": "{spare}", "cert_type": "crane"},
+    "PATCH " + ONE_CERT: {"notes": "seen"},
+    "POST " + WINDOWS: NEW_WINDOW,
+    "PATCH " + ONE_WINDOW: {"note": "moved"},
+    "POST " + LINKS: {"primary_resource_id": "{spare}", "secondary_resource_id": "{crane}"},
+    "PATCH " + ONE_LINK: {"notes": "pair"},
+    "POST " + RATES: {"resource_id": "{spare}", "effective_from": "2045-01-01"},
+    "POST " + BOOKINGS: NEW_BOOKING,
+    "PUT " + CURVE: {"curve_type": "bell"},
+    "PATCH " + UNITS_OF: {"units": 2.5},
+    "PATCH " + ONE_REQUEST: {"title": "Changed"},
+}
+
+
+def post(name: str, path: str, body: Any = None, expect: int = 201, **how: Any) -> Case:
+    return Case(name, path, method="POST", expect=expect, body=body, **how)
+
+
+def patch(name: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method="PATCH", expect=expect, body=body, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return Case(name, path, method="DELETE", expect=expect, **{"who": "manager", **how})
+
+
+def put_(name: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method="PUT", expect=expect, body=body, **how)
+
+
+def row(kind: str, table: str) -> dict[str, int]:
+    return {f"{kind} oe_resources_{table}": 1}
+
+
+def has(**wanted: Any):  # noqa: ANN201
+    return lambda body: all(body[name] == value for name, value in wanted.items())
+
+
+NOWHERE = "{nowhere}"
+CASES += [
+    # Resources.
+    post("a new resource", UNITS, {"code": "R-NEW", "name": "New"}, leaves=row("INSERT", "resource")),
+    post(
+        "a resource with all of it",
+        UNITS,
+        {
+            "code": " R-ALL ",
+            "name": "Kran Ö",
+            "resource_type": "equipment",
+            "home_project_id": "{shared}",
+            "contact_id": None,
+            "payroll_ref": "",
+            "default_cost_rate": "12.34567",
+            "currency": "EUR",
+            "capacity_percent": 80,
+            "status": "on_leave",
+            "avatar_url": None,
+            "notes": " n ",
+            "metadata": {"z": [1.5, None], "a": "ü"},
+        },
+        check=has(code="R-ALL", default_cost_rate="12.3457", payroll_ref=None),
+        leaves=row("INSERT", "resource"),
+    ),
+    post("a resource that is there", UNITS, {"code": "R-CRANE", "name": "x"}, 409, leaves={}),
+    post("a resource twice", UNITS, {"code": "R-TWICE", "name": "x"}, again=409),
+    post("a resource at once", UNITS, {"code": "R-ONCE", "name": "x"}, together=4, statuses=(201, 409)),
+    post("a resource below zero", UNITS, {"code": "c", "name": "x", "default_cost_rate": -1}, 422, by="python"),
+    patch(
+        "rename a resource", SPARE, {"name": " Renamed "}, check=has(name="Renamed"), leaves=row("UPDATE", "resource")
+    ),
+    patch("the same code again", SPARE, {"code": "R-SPARE"}, leaves=row("UPDATE", "resource")),
+    patch("merge the metadata", SPARE, {"metadata": {"swap": {"b": 2}, "new": None}}, leaves=row("UPDATE", "resource")),
+    patch(
+        "empty what may be empty",
+        MINE,
+        {"home_project_id": None, "capacity_percent": None, "payroll_ref": "", "default_cost_rate": "7.00005"},
+        leaves=row("UPDATE", "resource"),
+    ),
+    patch("change nothing of a resource", SPARE, {}, leaves={}),
+    patch("rename nobody", UNITS + NOWHERE, {"name": "x"}, 404, by="python", leaves={}),
+    delete("delete a spare resource", SPARE, leaves=row("DELETE", "resource")),
+    delete("delete a resource that worked", UNITS + "{worked}", 409, leaves={}),
+    delete("delete nobody", UNITS + NOWHERE, 404, by="python", leaves={}),
+    delete("delete a resource twice", SPARE, again=404),
+    delete("delete a resource, an editor", SPARE, 403, who="ann", by="python", leaves={}),
+    # Skills.
+    post("a new skill", SKILLS, {"code": "S-NEW", "name": " Sägen "}, leaves=row("INSERT", "skill")),
+    post("a skill twice", SKILLS, {"code": "S-2", "name": "x"}, again=409),
+    post("a skill of no category", SKILLS, {"code": "c", "name": "x", "category": "x"}, 422, by="python"),
+    patch("merge a skill", SKILLS + SKILL_IDS[2], {"metadata": {"k": 1}}, leaves=row("UPDATE", "skill")),
+    patch("change an unknown skill", SKILLS + NOWHERE, {"name": "x"}, 404, leaves={}),
+    delete("delete a skill", FREE_SKILL, leaves=row("DELETE", "skill")),
+    delete("delete an unknown skill", SKILLS + NOWHERE, 404, leaves={}),
+    post(
+        "attach a skill",
+        SPARE + "/skills",
+        {"skill_id": SKILL_IDS[2], "level": "expert", "acquired_at": "2026-02-30", "notes": " as sent "},
+        check=has(notes=" as sent "),
+        leaves=row("INSERT", "resource_skill"),
+    ),
+    post("attach it again", MINE + "/skills", {"skill_id": SKILL_IDS[0]}, leaves=row("UPDATE", "resource_skill")),
+    post("attach an unknown skill", SPARE + "/skills", {"skill_id": NOWHERE}, 404, leaves={}),
+    post("attach to nobody", UNITS + NOWHERE + "/skills", {"skill_id": NOWHERE}, 404, by="python", leaves={}),
+    delete("detach a skill", MINE + "/skills/" + SKILL_IDS[0], who="ann", leaves=row("DELETE", "resource_skill")),
+    delete("detach what is not there", SPARE + "/skills/" + SKILL_IDS[0], who="ann", leaves={}),
+    # Certifications.
+    post(
+        "a certificate that ran out",
+        CERTS,
+        {"resource_id": "{spare}", "cert_type": "crane", "valid_until": "2020-01-01", "issue_date": "2019-01-01"},
+        check=has(status="expired"),
+        leaves=row("INSERT", "certification"),
+    ),
+    post(
+        "a certificate of a day that is none",
+        CERTS,
+        {"resource_id": "{spare}", "cert_type": "c", "valid_until": "2020-02-30", "status": "expired"},
+        check=has(status="valid"),
+    ),
+    post("a certificate of nobody", CERTS, {"resource_id": NOWHERE, "cert_type": "c"}, 404, by="python", leaves={}),
+    patch("revoke a certificate", CERT, {"status": "revoked"}, check=has(status="revoked")),
+    patch("a certificate runs out", CERT, {"valid_until": "2020-01-01", "status": None}, check=has(status="expired")),
+    patch("touch a certificate", CERT, {}, leaves=row("UPDATE", "certification")),
+    patch("an unknown certificate", CERTS + NOWHERE, {}, 404, leaves={}),
+    delete("delete a certificate", CERT, leaves=row("DELETE", "certification")),
+    delete("delete an unknown certificate", CERTS + NOWHERE, 404, leaves={}),
+    # Windows.
+    post(
+        "a window with an offset",
+        WINDOWS,
+        {**NEW_WINDOW, "start_at": "2045-06-01T08:00:00+02:00", "end_at": "2045-06-01T07:00:00Z", "note": " Urlaub "},
+        check=has(start_at="2045-06-01T08:00:00+02:00", note="Urlaub"),
+        leaves=row("INSERT", "availability_window"),
+    ),
+    post("a window that ends first", WINDOWS, {**NEW_WINDOW, "end_at": "2045-05-01T08:00:00Z"}, 400, leaves={}),
+    post("a window of nobody", WINDOWS, {**NEW_WINDOW, "resource_id": NOWHERE}, 404, by="python", leaves={}),
+    patch(
+        "move a window",
+        WINDOW,
+        {"start_at": "2045-06-03T08:00:00+02:00", "recurrence_rule": None},
+        leaves=row("UPDATE", "availability_window"),
+    ),
+    patch("an unknown window", WINDOWS + NOWHERE, {}, 404, leaves={}),
+    delete("delete a window", WINDOW, leaves=row("DELETE", "availability_window")),
+    delete("delete an unknown window", WINDOWS + NOWHERE, 404, leaves={}),
+    # Links.
+    post(
+        "a new link",
+        LINKS,
+        {"primary_resource_id": "{spare}", "secondary_resource_id": "{crane}", "link_type": "operator"},
+        leaves=row("INSERT", "resource_link"),
+    ),
+    post("a link to itself", LINKS, {"primary_resource_id": "{spare}", "secondary_resource_id": "{spare}"}, 400),
+    post(
+        "a link to nobody",
+        LINKS,
+        {"primary_resource_id": "{spare}", "secondary_resource_id": NOWHERE},
+        404,
+        by="python",
+    ),
+    patch("change a link", LINK, {"link_type": "crew_member"}, leaves=row("UPDATE", "resource_link")),
+    patch("an unknown link", LINKS + NOWHERE, {}, 404, leaves={}),
+    delete("delete a link", LINK, leaves=row("DELETE", "resource_link")),
+    delete("delete an unknown link", LINKS + NOWHERE, 404, leaves={}),
+    # Rates.
+    post(
+        "a new rate",
+        RATES,
+        {"resource_id": "{spare}", "rate": "5.50", "effective_from": "2045-01-01", "effective_to": "2045-02-01"},
+        check=has(rate="5.50"),
+        leaves=row("INSERT", "rate"),
+    ),
+    post(
+        "a rate that ends first",
+        RATES,
+        {"resource_id": "{spare}", "effective_from": "2045-01-01", "effective_to": "2045-01-01"},
+        400,
+        leaves={},
+    ),
+    post("a rate of nobody", RATES, {"resource_id": NOWHERE, "effective_from": "2045-01-01"}, 404, by="python"),
+    post(
+        "a rate with a word too many",
+        RATES,
+        {"resource_id": "{spare}", "effective_from": "2045-01-01", "x": 1},
+        422,
+        by="python",
+    ),
+    delete("delete a rate", RATES + "{rate_0}", leaves=row("DELETE", "rate")),
+    delete("delete an unknown rate", RATES + NOWHERE, 404, leaves={}),
+    # Bookings.
+    post("a new booking", BOOKINGS, NEW_BOOKING, leaves=row("INSERT", "assignment")),
+    post(
+        "a booking with all of it",
+        BOOKINGS,
+        {
+            **NEW_BOOKING,
+            "activity_id": "{activity_shared}",
+            "work_order_id": "WO-9",
+            "allocation_percent": 40,
+            "planned_effort_h": "7.5555",
+            "cost_rate": 12.5,
+            "currency": "EUR",
+            "notes": " Kran ",
+            "metadata": {"a": 1},
+        },
+        leaves=row("INSERT", "assignment"),
+    ),
+    post("a confirmed booking", BOOKINGS, {**NEW_BOOKING, "status": "confirmed"}, who="manager"),
+    post("confirmed, an editor", BOOKINGS, {**NEW_BOOKING, "status": "confirmed"}, 403, by="python", leaves={}),
+    post("a booking of a foreign project", BOOKINGS, NEW_BOOKING, 404, who="stranger", leaves={}),
+    post("a booking of no project", BOOKINGS, {**NEW_WINDOW, "resource_id": "{spare}"}),
+    post("a booking that ends first", BOOKINGS, {**NEW_BOOKING, "end_at": "2045-05-01T08:00:00Z"}, 400, leaves={}),
+    post("a booking of nobody", BOOKINGS, {**NEW_BOOKING, "resource_id": NOWHERE}, 404, by="python", leaves={}),
+    delete("delete a booking", PROPOSED, leaves=row("DELETE", "assignment")),
+    delete("delete work in progress", BOOKINGS + "{in_progress}", 409, leaves={}),
+    delete("delete work done", BOOKINGS + "{completed}", 409, leaves={}),
+    delete("delete a foreign booking", BOOKINGS + "{confirmed_foreign}", 404, who="stranger", leaves={}),
+    delete("delete an unknown booking", BOOKINGS + NOWHERE, 404, leaves={}),
+    post("complete", CONFIRMED + "/complete", expect=200, leaves=row("UPDATE", "assignment")),
+    post("complete earlier", CONFIRMED + "/complete?actual_end=2045-03-10T12:00:00Z", expect=200),
+    post("complete before it began", CONFIRMED + "/complete?actual_end=2045-01-01T00:00:00Z", expect=400, leaves={}),
+    post("complete a proposal", PROPOSED + "/complete", expect=409, leaves={}),
+    post("complete twice", CONFIRMED + "/complete", expect=200, again=409),
+    post("complete a foreign booking", BOOKINGS + "{confirmed_foreign}/complete", None, 404, who="stranger"),
+    post("cancel with a reason", CONFIRMED + "/cancel?reason=Regen%20", expect=200, leaves=row("UPDATE", "assignment")),
+    post("cancel without", PROPOSED + "/cancel", expect=200),
+    post("cancel what is cancelled", BOOKINGS + "{cancelled}/cancel?reason=x", expect=200, leaves={}),
+    post("cancel work done", BOOKINGS + "{completed}/cancel", expect=409, leaves={}),
+    post("cancel a foreign booking", BOOKINGS + "{confirmed_foreign}/cancel", None, 404, who="stranger", leaves={}),
+    # Curves and units.
+    put_("a first curve", BOOKINGS + "{booking_own}/curve", {"manual_weights": [1, 2.5]}, who="lead"),
+    put_("another curve", PROPOSED + "/curve", {"curve_type": "bell"}, leaves=row("UPDATE", "assignment_curve")),
+    put_("a curve of a kind that is none", PROPOSED + "/curve", {"curve_type": "manual"}, 422, by="python", leaves={}),
+    put_("a curve of a foreign booking", BOOKINGS + "{booking_foreign}/curve", {}, 404, who="stranger", leaves={}),
+    put_("a curve of no booking", BOOKINGS + NOWHERE + "/curve", {}, 404, leaves={}),
+    delete("delete a curve", PROPOSED + "/curve", who="ann", leaves=row("DELETE", "assignment_curve")),
+    delete("delete no curve", CONFIRMED + "/curve", who="ann", leaves={}),
+    delete("delete a foreign curve", BOOKINGS + "{booking_foreign}/curve", 404, who="stranger", leaves={}),
+    patch(
+        "set units", PROPOSED + "/units", {"units": 2.5, "unit_kind": "material"}, leaves=row("UPDATE", "assignment")
+    ),
+    patch("take units away", CONFIRMED + "/units", {"units": None}, leaves=row("UPDATE", "assignment")),
+    patch("the same units", CONFIRMED + "/units", {"units": 1.5, "unit_kind": None}, leaves={}),
+    patch("no units sent", CONFIRMED + "/units", {}, check=has(units=1.5), leaves={}),
+    patch("units of a foreign booking", BOOKINGS + "{booking_foreign}/units", {}, 404, who="stranger", leaves={}),
+    patch("units below zero", CONFIRMED + "/units", {"units": -1}, 422, by="python", leaves={}),
+    # Requests.
+    patch(
+        "change a request",
+        REQUEST,
+        {"title": " Neu ", "required_skills": [], "quantity": 3, "start_at": "2045-01-01T00:00:00+01:00"},
+        check=has(title="Neu", required_skills=[]),
+        leaves=row("UPDATE", "resource_request"),
+    ),
+    patch("change nothing of a request", REQUEST, {}, leaves={}),
+    patch("a foreign request", REQUESTS + "{request_foreign}", {}, 404, who="stranger", leaves={}),
+    patch("an unknown request", REQUESTS + NOWHERE, {}, 404, leaves={}),
+    delete("delete a request", REQUEST, leaves=row("DELETE", "resource_request")),
+    delete("delete a foreign request", REQUESTS + "{request_foreign}", 404, who="stranger", leaves={}),
+    delete("delete an unknown request", REQUESTS + NOWHERE, 404, leaves={}),
+    # Levellings.
+    delete(
+        "delete an empty levelling",
+        SCENARIOS + "{levelled_empty}",
+        who="ann",
+        leaves=row("DELETE", "levelling_scenario"),
+    ),
+    delete("delete a preview, administrator", SCENARIOS + "{previewed}", who="admin"),
+    delete("delete a preview that moves others", SCENARIOS + "{previewed}", 403, who="ann", by="python", leaves={}),
+    delete("delete an applied levelling", SCENARIOS + "{applied_mine}", 409, by="python", leaves={}),
+    delete("delete a foreign levelling", SCENARIOS + "{levelled_foreign}", 404, who="stranger", by="python", leaves={}),
+    delete("delete an unknown levelling", SCENARIOS + NOWHERE, 404, by="python", leaves={}),
 ]

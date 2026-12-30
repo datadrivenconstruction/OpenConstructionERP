@@ -49,7 +49,7 @@ pub(crate) fn declare(module: Module) -> Module {
 }
 
 #[derive(Debug, Serialize, FromRow)]
-struct Resource {
+pub(crate) struct Resource {
     id: Id,
     code: String,
     name: String,
@@ -69,7 +69,7 @@ struct Resource {
 }
 
 #[derive(Debug, Serialize, FromRow)]
-struct ResourceSkill {
+pub(crate) struct ResourceSkill {
     id: Id,
     resource_id: Id,
     skill_id: Id,
@@ -95,7 +95,7 @@ struct Rate {
 }
 
 #[derive(Debug, Serialize, FromRow)]
-struct Window {
+pub(crate) struct Window {
     id: Id,
     resource_id: Id,
     window_type: String,
@@ -109,7 +109,7 @@ struct Window {
 }
 
 #[derive(Debug, Serialize, FromRow)]
-struct Assignment {
+pub(crate) struct Assignment {
     id: Id,
     resource_id: Id,
     project_id: Option<Id>,
@@ -139,7 +139,7 @@ struct Assignment {
 }
 
 #[derive(Debug, Serialize, FromRow)]
-struct Request {
+pub(crate) struct Request {
     id: Id,
     project_id: Id,
     requested_by: Option<String>,
@@ -200,13 +200,13 @@ macro_rules! stamped {
     };
 }
 
-const RESOURCES: &str = concat!(
+pub(crate) const RESOURCES: &str = concat!(
     "SELECT t.id, t.code, t.name, t.resource_type, t.home_project_id, t.contact_id, t.payroll_ref, \
      t.default_cost_rate, t.currency, t.capacity_percent, t.status, t.avatar_url, t.notes, \
      t.metadata::text AS metadata, ",
     stamped!("oe_resources_resource")
 );
-const SKILLS_OF: &str = concat!(
+pub(crate) const SKILLS_OF: &str = concat!(
     "SELECT t.id, t.resource_id, t.skill_id, t.level, t.acquired_at, t.expires_at, t.notes, ",
     stamped!("oe_resources_resource_skill"),
     "WHERE t.resource_id = $1"
@@ -217,7 +217,7 @@ const RATES: &str = concat!(
     stamped!("oe_resources_rate"),
     "WHERE t.resource_id = $1 ORDER BY t.rate_type, t.effective_from, t.created_at, t.id"
 );
-const WINDOWS: &str = concat!(
+pub(crate) const WINDOWS: &str = concat!(
     "SELECT t.id, t.resource_id, t.window_type, ",
     moment!("t.start_at"),
     " AS start_at, ",
@@ -225,7 +225,7 @@ const WINDOWS: &str = concat!(
     " AS end_at, t.recurrence_rule, t.note, t.metadata::text AS metadata, ",
     stamped!("oe_resources_availability_window")
 );
-const ASSIGNMENTS: &str = concat!(
+pub(crate) const ASSIGNMENTS: &str = concat!(
     "SELECT t.id, t.resource_id, t.project_id, ''::text AS project_name, t.task_id, ''::text AS task_name, \
      t.activity_id, t.work_order_id, ",
     moment!("t.start_at"),
@@ -236,7 +236,7 @@ const ASSIGNMENTS: &str = concat!(
      t.metadata::text AS metadata, ",
     stamped!("oe_resources_assignment")
 );
-const REQUESTS: &str = concat!(
+pub(crate) const REQUESTS: &str = concat!(
     "SELECT t.id, t.project_id, t.requested_by, t.title, t.description, t.required_skills::text AS required_skills, ",
     moment!("t.start_at"),
     " AS start_at, ",
@@ -244,12 +244,12 @@ const REQUESTS: &str = concat!(
     " AS end_at, t.quantity, t.priority, t.status, t.fulfilled_assignment_id, t.metadata::text AS metadata, ",
     stamped!("oe_resources_resource_request")
 );
-const CERTIFICATIONS: &str = concat!(
+pub(crate) const CERTIFICATIONS: &str = concat!(
     "SELECT t.id, t.resource_id, t.cert_type, t.cert_number, t.issued_by, t.issue_date, t.valid_until, \
      t.document_url, t.status, t.notes, t.metadata::text AS metadata, ",
     stamped!("oe_resources_certification")
 );
-const LINKS: &str = concat!(
+pub(crate) const LINKS: &str = concat!(
     "SELECT t.id, t.primary_resource_id, t.secondary_resource_id, t.link_type, t.notes, \
      t.metadata::text AS metadata, ",
     stamped!("oe_resources_resource_link")
@@ -482,7 +482,7 @@ async fn list_requests(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 /// Python writes the stored skills as ids.
-fn skills_are_ids(rows: Vec<Request>) -> Result<Vec<Request>, Stop> {
+pub(crate) fn skills_are_ids(rows: Vec<Request>) -> Result<Vec<Request>, Stop> {
     if rows.iter().all(|row| row.required_skills.0.iter().all(|skill| text::is_id(skill))) {
         Ok(rows)
     } else {

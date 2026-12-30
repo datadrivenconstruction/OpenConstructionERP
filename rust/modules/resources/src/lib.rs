@@ -10,6 +10,7 @@ mod generated;
 mod histogram;
 mod planning;
 mod reads;
+mod write;
 
 use generated::{
     CertificationResponse, ListCertificationsForResource, ListExpiringCertifications, ListLinksForResource, ListSkills,
@@ -19,7 +20,7 @@ use generated::{
 #[must_use]
 pub fn module() -> Module {
     let module = reads::declare(generated::declare(Module::new("resources")));
-    histogram::declare(planning::declare(module))
+    write::declare(histogram::declare(planning::declare(module)))
 }
 
 const OF_RESOURCE: &str = concat!(
