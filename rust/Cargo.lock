@@ -1115,6 +1115,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-compliance_docs"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-construction_control"
 version = "0.1.0"
 dependencies = [
@@ -1297,6 +1307,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-measurement_book"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-meetings"
 version = "0.1.0"
 dependencies = [
@@ -1355,6 +1375,17 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-preliminaries"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "rust_decimal",
+ "serde",
  "sqlx",
 ]
 
@@ -1664,6 +1695,7 @@ dependencies = [
  "oe-mod-changeorders",
  "oe-mod-clash",
  "oe-mod-commitment_release",
+ "oe-mod-compliance_docs",
  "oe-mod-construction_control",
  "oe-mod-contracts",
  "oe-mod-correspondence",
@@ -1681,12 +1713,14 @@ dependencies = [
  "oe-mod-hse_advanced",
  "oe-mod-i18n_foundation",
  "oe-mod-inspections",
+ "oe-mod-measurement_book",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
  "oe-mod-mexico_pack",
  "oe-mod-ncr",
  "oe-mod-notifications",
  "oe-mod-plant_register",
+ "oe-mod-preliminaries",
  "oe-mod-procurement",
  "oe-mod-procurement_concept",
  "oe-mod-projects",

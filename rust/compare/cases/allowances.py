@@ -1,11 +1,20 @@
 """Allowances: the roll-up of a project's register."""
 
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from kit import Case, World
 
 TABLES = ["oe_allowances_drawdown", "oe_allowances_allowance"]
-SUMMARY = "/api/v1/allowances/projects/{shared}/summary"
+ROOT = "/api/v1/allowances"
+SUMMARY = ROOT + "/projects/{shared}/summary"
+ID = "c4c4c4c4-0000-4000-8000-0000000000{:02}"
+FIRST, FOREIGN = ID.format(0), ID.format(50)
+BASE = {
+    ROOT + "/items/{allowance_id}": f"{ROOT}/items/{FIRST}",
+    ROOT + "/items/{allowance_id}/drawdowns": f"{ROOT}/items/{FIRST}/drawdowns",
+}
+START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
 
 #: Type, currency, held, and what was drawn (a negative amount is a release).
 REGISTER = [
@@ -22,19 +31,22 @@ REGISTER = [
 
 
 async def seed(world: World) -> None:
-    for project, register in (("shared", REGISTER), ("foreign", REGISTER[:1])):
-        for kind, currency, held, drawn in register:
+    for project, register, first in (("shared", REGISTER, 0), ("foreign", REGISTER[:1], 50)):
+        for order, (kind, currency, held, drawn) in enumerate(register):
             allowance = await world.add(
                 "oe_allowances_allowance",
+                id=ID.format(first + order),
+                created_at=START + timedelta(minutes=order),
                 project_id=world.projects[project],
                 label="compare",
                 allowance_type=kind,
                 currency=currency,
                 held_amount=Decimal(held),
             )
-            for amount in map(Decimal, drawn):
+            for minutes, amount in enumerate(map(Decimal, drawn)):
                 await world.add(
                     "oe_allowances_drawdown",
+                    created_at=START + timedelta(minutes=minutes),
                     allowance_id=allowance,
                     amount=abs(amount),
                     kind="release" if amount < 0 else "drawdown",
@@ -63,4 +75,13 @@ EMPTY = [
 CASES = [
     Case("a register in several currencies", SUMMARY, check=rolled_up),
     Case("another project", SUMMARY.replace("shared", "foreign"), who="ben", check=lambda b: b["allowance_count"] == 1),
+    Case("the list", ROOT + "/projects/{shared}", check=lambda body: len(body) == len(REGISTER)),
+    Case("an overdrawn record", f"{ROOT}/items/{FIRST}", check=lambda body: body["remaining"] == "-0.00"),
+    Case("a record with a release", f"{ROOT}/items/{ID.format(1)}", check=lambda body: body["drawdown_count"] == 2),
+    Case("nothing drawn", f"{ROOT}/items/{ID.format(2)}", check=lambda body: body["drawn"] == "0.00"),
+    Case("its drawdowns", f"{ROOT}/items/{ID.format(1)}/drawdowns", check=lambda body: len(body) == 2),
+    Case("no drawdowns", f"{ROOT}/items/{ID.format(2)}/drawdowns", check=lambda body: body == []),
+    Case("someone else's record", f"{ROOT}/items/{FOREIGN}", expect=404),
+    Case("someone else's drawdowns", f"{ROOT}/items/{FOREIGN}/drawdowns", expect=404),
+    Case("unknown record", f"{ROOT}/items/{ID.format(99)}", expect=404, by="python"),
 ]

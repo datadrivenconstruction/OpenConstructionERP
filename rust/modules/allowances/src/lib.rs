@@ -1,5 +1,7 @@
 //! Allowances: what a project's register holds, what was drawn, what remains.
 
+mod register;
+
 use std::collections::BTreeMap;
 
 use oe_core::{Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State};
@@ -8,13 +10,20 @@ use serde::Serialize;
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new("allowances").get(
-        "summary",
-        "/api/v1/allowances/projects/{project_id}/summary",
-        Access::Project { permission: Some("allowances.read"), rule: Rule::Shared },
-        State::On,
-        summary,
-    )
+    let permission = Some("allowances.read");
+    let of_project = Access::Project { permission, rule: Rule::Shared };
+    let by_row = Access::NoProject { permission, reason: "the handler checks the project of the row" };
+    Module::new("allowances")
+        .get("summary", "/api/v1/allowances/projects/{project_id}/summary", of_project, State::On, summary)
+        .get("list_allowances", "/api/v1/allowances/projects/{project_id}", of_project, State::On, register::listed)
+        .get("get_allowance", "/api/v1/allowances/items/{allowance_id}", by_row, State::On, register::one)
+        .get(
+            "list_drawdowns",
+            "/api/v1/allowances/items/{allowance_id}/drawdowns",
+            by_row,
+            State::On,
+            register::drawdowns,
+        )
 }
 
 /// The known types in the order they are shown. Any other type follows, by name.
