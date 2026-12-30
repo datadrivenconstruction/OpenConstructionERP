@@ -5,6 +5,7 @@
 //! Coordinates are floats in the answer of Python too.
 
 mod write;
+mod write_more;
 
 use http::Method;
 use oe_core::{
@@ -16,7 +17,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 #[must_use]
 pub fn module() -> Module {
@@ -29,7 +30,7 @@ pub fn module() -> Module {
     let of_fence =
         Access::NoProject { permission: Some(supervising), reason: "the handler checks the project of the fence" };
     let purging = Access::Project { permission: Some(supervising), rule: Rule::Shared };
-    Module::new("field_time")
+    let reads = Module::new("field_time")
         .shipped(
             "list_working_time_regimes",
             "/api/v1/field-time/timesheets/working-time-regimes/",
@@ -115,7 +116,32 @@ pub fn module() -> Module {
             in_body("field_time.clock"),
             State::On,
             write::set_clock_consent,
+        );
+    writes(reads)
+}
+
+fn writes(module: Module) -> Module {
+    let reason = "the handler checks the project the record belongs to";
+    let update = Access::NoProject { permission: Some("field_time.update"), reason };
+    let delete = Access::NoProject { permission: Some("field_time.delete"), reason };
+    let create = Access::ProjectInBody { permission: Some("field_time.create"), rule: Rule::Shared };
+    let sheet = "/api/v1/field-time/timesheets/{timesheet_id}/";
+    let lines = "/api/v1/field-time/timesheets/{timesheet_id}/lines/";
+    let line = "/api/v1/field-time/timesheets/{timesheet_id}/lines/{line_id}/";
+    module
+        .write_body(
+            "create_timesheet",
+            Method::POST,
+            "/api/v1/field-time/timesheets/",
+            create,
+            State::On,
+            write_more::create,
         )
+        .write_body("update_timesheet", Method::PATCH, sheet, update, State::On, write_more::update)
+        .write("delete_timesheet", Method::DELETE, sheet, delete, State::On, write_more::remove)
+        .write_body("add_line", Method::POST, lines, update, State::On, write_more::add_line)
+        .write_body("update_line", Method::PATCH, line, update, State::On, write_more::update_line)
+        .write("delete_line", Method::DELETE, line, update, State::On, write_more::remove_line)
 }
 
 /// A list envelope as this module writes it: the offset before the limit.
@@ -295,9 +321,9 @@ fn rollup(lines: &[Line], step: Option<Num>) -> Result<(Num, Num), Stop> {
     Ok((labour.round_even(2)?, plant.round_even(2)?))
 }
 
-async fn answered(ctx: &Ctx, rows: Vec<SheetRow>) -> Result<Vec<Sheet>, Stop> {
+async fn answered(db: &mut PgConnection, rows: Vec<SheetRow>) -> Result<Vec<Sheet>, Stop> {
     let ids: Vec<&str> = rows.iter().map(|row| row.id.0.as_str()).collect();
-    let lines: Vec<Line> = sqlx::query_as(LINES).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let lines: Vec<Line> = sqlx::query_as(LINES).bind(&ids).fetch_all(db).await.map_err(failed)?;
     let mut of: std::collections::HashMap<String, Vec<Line>> = std::collections::HashMap::new();
     for line in lines {
         of.entry(line.timesheet_id.0.clone()).or_default().push(line);
@@ -361,7 +387,8 @@ async fn timesheets(ctx: Ctx, _: Principal) -> Outcome {
         .fetch_all(&ctx.pool)
         .await
         .map_err(failed)?;
-    Reply::json(&Listed { items: answered(&ctx, rows).await?, total, offset, limit })
+    let mut db = ctx.pool.acquire().await?;
+    Reply::json(&Listed { items: answered(&mut db, rows).await?, total, offset, limit })
 }
 
 async fn timesheet(ctx: Ctx, user: Principal) -> Outcome {
@@ -369,7 +396,8 @@ async fn timesheet(ctx: Ctx, user: Principal) -> Outcome {
     let row: Option<SheetRow> = sqlx::query_as(SHEET).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let row = row.ok_or(Stop::Forward("Python words this refusal"))?;
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
-    let sheet = answered(&ctx, vec![row]).await?.pop().ok_or(Stop::Forward("no timesheet"))?;
+    let mut db = ctx.pool.acquire().await?;
+    let sheet = answered(&mut db, vec![row]).await?.pop().ok_or(Stop::Forward("no timesheet"))?;
     Reply::json(&sheet)
 }
 

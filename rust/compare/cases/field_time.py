@@ -696,3 +696,175 @@ WRITES = [
 ]
 
 CASES += WRITES
+# ── Writes to a draft ────────────────────────────────────────────────────
+
+rows_of_the_reads = seed
+TABLES.append("oe_payroll_period")
+AFAR = ("own", "company", "foreign", "archived")
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    """What the reads have, and in every project a draft with one untimed line."""
+    await rows_of_the_reads(world)
+    for name in ("shared", *AFAR):
+        sheet = await world.add(
+            SHEET,
+            project_id=world.projects[name],
+            reference="FT-000400",
+            date=date(2026, 6, 1),
+            status="draft",
+            metadata='{"keep": 1, "b": "x"}',
+        )
+        line = await world.add(
+            LINE, timesheet_id=sheet, hours=Decimal("8"), resource_id=WORKER, cost_code="01", hour_type="regular"
+        )
+        world.objects[f"timesheet_id_{name}"], world.objects[f"line_id_{name}"] = sheet, line
+
+
+async def locked(world: World) -> None:
+    await world.add(
+        "oe_payroll_period",
+        project_id=world.projects["shared"],
+        label="June",
+        period_start=date(2026, 6, 1),
+        period_end=date(2026, 6, 30),
+        status="locked",
+    )
+
+
+DRAFT = SHEETS + "{timesheet_id_shared}/"
+ADD = DRAFT + "lines/"
+ONE_LINE = ADD + "{line_id_shared}/"
+_SHEET = SHEETS + "{timesheet_id}/"
+_LINE = _SHEET + "lines/{line_id}/"
+RECORDS |= dict.fromkeys(
+    (f"PATCH {_SHEET}", f"DELETE {_SHEET}", f"POST {_SHEET}lines/", f"PATCH {_LINE}", f"DELETE {_LINE}"), True
+)
+_WORK = {"resource_id": WORKER, "hours": "7.5"}
+BODY |= {
+    f"POST {SHEETS}": {"project_id": "{shared}", "date": "2026-06-02"},
+    f"PATCH {_SHEET}": {"note": "neu"},
+    f"POST {_SHEET}lines/": _WORK,
+    f"PATCH {_LINE}": {"note": "neu"},
+}
+MADE = {f"INSERT {SHEET}": 1}
+ADDED = {f"INSERT {LINE}": 1}
+CHANGED = {f"UPDATE {SHEET}": 1}
+LINED = {f"UPDATE {LINE}": 1}
+
+
+def draft(name: str, method: str, path: str, expect: int = 200, leaves: dict | None = None, **how: Any) -> Case:
+    return Case(name, path, method=method, expect=expect, leaves=leaves or {}, **how)
+
+
+_EVERY = {
+    "project_id": "{shared}",
+    "date": "2026-06-02",
+    "note": " Süd ",
+    "metadata": {"a": [1, 2.5], "created_by": "me"},
+    "working_time_regime": " milog ",
+    "lines": [
+        {
+            "resource_id": WORKER,
+            "hours": 8,
+            "cost_code": " 03 ",
+            "wbs": "1",
+            "note": "n",
+            "is_daywork": True,
+            "break_minutes": 30,
+            "employer_kind": "own",
+            "hour_type": "night",
+            "boq_position_id": UNKNOWN,
+            "variation_id": UNKNOWN,
+            "employer_subcontractor_id": UNKNOWN,
+        },
+        {"resource_id": WORKER, "hours": "0.1250"},
+        {"resource_id": WORKER},
+    ],
+}
+CASES += [
+    draft("enter a day: every field", "POST", SHEETS, 201, {**MADE, f"INSERT {LINE}": 3}, body=_EVERY),
+    draft("enter a day: bare", "POST", SHEETS, 201, MADE, body=BODY[f"POST {SHEETS}"]),
+    draft("enter a day twice", "POST", SHEETS, 201, {f"INSERT {SHEET}": 2}, body=BODY[f"POST {SHEETS}"], again=201),
+    draft("enter a line of nobody", "POST", SHEETS, 422, body={**BODY[f"POST {SHEETS}"], "lines": [{"hours": 1}]}),
+    draft(
+        "enter clock times",
+        "POST",
+        SHEETS,
+        0,
+        None,
+        by="python",
+        body={
+            **BODY[f"POST {SHEETS}"],
+            "lines": [{**_WORK, "started_at": "2026-06-02T07:00:00Z", "ended_at": "2026-06-02T15:00:00Z"}],
+        },
+    ),
+    draft(
+        "enter hours with five places",
+        "POST",
+        SHEETS,
+        422,
+        by="python",
+        body={**BODY[f"POST {SHEETS}"], "lines": [{**_WORK, "hours": "1.00001"}]},
+    ),
+    draft("enter into a locked period", "POST", SHEETS, 409, body=BODY[f"POST {SHEETS}"], before=locked, by="python"),
+    draft("enter from outside", "POST", SHEETS, 404, body=BODY[f"POST {SHEETS}"], who="stranger"),
+    draft("enter as a viewer", "POST", SHEETS, 403, body=BODY[f"POST {SHEETS}"], who="viewer"),
+    draft(
+        "change a day: every field",
+        "PATCH",
+        DRAFT,
+        200,
+        CHANGED,
+        body={"date": "2026-06-03", "note": " x ", "metadata": {"b": 2, "c": None}, "working_time_regime": "milog"},
+    ),
+    draft("change a day: cleared", "PATCH", DRAFT, 200, CHANGED, body={"note": None, "working_time_regime": None}),
+    draft("change a day: nothing sent", "PATCH", DRAFT, 200, body={}),
+    draft("change a day: the same note", "PATCH", DRAFT, 200, CHANGED, body={"note": None}),
+    draft("change a locked day", "PATCH", DRAFT, 409, body={"note": "x"}, before=locked, by="python"),
+    draft("change an approved day", "PATCH", SHEETS + FULL + "/", 400, body={"note": "x"}, by="python"),
+    draft("change an unknown day", "PATCH", SHEETS + UNKNOWN + "/", 404, body={"note": "x"}),
+    draft("change a day from outside", "PATCH", DRAFT, 404, body={"note": "x"}, who="stranger"),
+    draft("remove a day", "DELETE", DRAFT, 204, {f"DELETE {SHEET}": 1, f"DELETE {LINE}": 1}, who="manager"),
+    draft(
+        "remove a day twice",
+        "DELETE",
+        DRAFT,
+        204,
+        {f"DELETE {SHEET}": 1, f"DELETE {LINE}": 1},
+        who="manager",
+        again=404,
+    ),
+    draft("remove a day as an editor", "DELETE", DRAFT, 403),
+    draft("remove an approved day", "DELETE", SHEETS + FULL + "/", 400, who="manager", by="python"),
+    draft("add a line", "POST", ADD, 200, ADDED, body=_WORK),
+    draft("add a line of no hours", "POST", ADD, 200, ADDED, body={"resource_id": WORKER}),
+    draft("add a line twice", "POST", ADD, 200, {f"INSERT {LINE}": 2}, body=_WORK, again=200),
+    draft("add a line of both", "POST", ADD, 422, body={**_WORK, "equipment_id": UNKNOWN}),
+    draft(
+        "change a line",
+        "PATCH",
+        ONE_LINE,
+        200,
+        LINED,
+        body={
+            "hours": "3.5",
+            "cost_code": " 9 ",
+            "wbs": None,
+            "note": "n",
+            "is_daywork": True,
+            "break_minutes": 15,
+            "hour_type": "travel",
+            "employer_kind": "own",
+            "boq_position_id": UNKNOWN,
+        },
+    ),
+    draft("change a line: the break", "PATCH", ONE_LINE, 200, LINED, body={"break_minutes": None}),
+    draft("change a line: nothing sent", "PATCH", ONE_LINE, 200, body={}),
+    draft("change a line: a null kind of hour", "PATCH", ONE_LINE, 200, body={"hour_type": None}),
+    draft("change a line: nobody left", "PATCH", ONE_LINE, 422, body={"resource_id": None}),
+    draft("change a line of another day", "PATCH", ADD + "{line_id_own}/", 404, body={"note": "x"}),
+    draft("remove a line", "DELETE", ONE_LINE, 200, {f"DELETE {LINE}": 1}),
+    draft("remove a line twice", "DELETE", ONE_LINE, 200, {f"DELETE {LINE}": 1}, again=404),
+    draft("remove an unknown line", "DELETE", ADD + UNKNOWN + "/", 404),
+]
