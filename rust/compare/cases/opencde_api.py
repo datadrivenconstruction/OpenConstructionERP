@@ -122,3 +122,46 @@ CASES = [
     Case("viewpoints, topic of another project", VIEWS.format("{shared}", ID.format(4)), expect=404, by="python"),
     Case("viewpoints of an unknown topic", VIEWS.format("{shared}", UNKNOWN), expect=404, by="python"),
 ]
+
+
+ADDED = {"INSERT oe_collaboration_comment": 1}
+EDITED = {"UPDATE oe_collaboration_comment": 1}
+SHARED_TOPICS = TOPICS.format("{shared}")
+
+
+def write(name: str, method: str, path: str, body: dict, expect: int, **how: object) -> Case:
+    good = ADDED if method == "POST" else EDITED
+    how.setdefault("leaves", good if expect < 300 else {})
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+WRITES = [
+    write("a topic with a title only", "POST", SHARED_TOPICS, {"title": " Riss "}, 201),
+    write(
+        "a topic with every field",
+        "POST",
+        SHARED_TOPICS,
+        {"title": "t", "description": "d", "topic_type": "Issue", "topic_status": "", "priority": "Low",
+         "assigned_to": "ü@example.com", "labels": ["a", "a"]},
+        201,
+    ),
+    write("a topic without a title", "POST", SHARED_TOPICS, {}, 422, by="python"),
+    write("a topic by a viewer", "POST", SHARED_TOPICS, {"title": "t"}, 403, who="viewer"),
+    write("a topic in somebody else's project", "POST", SHARED_TOPICS, {"title": "t"}, 404, who="stranger"),
+    write("an edited topic", "PUT", TOPIC.format("{shared}", ID.format(11)),
+          {"title": "neu", "labels": [], "description": "d", "priority": None}, 200),
+    write("an edit with no field", "PUT", TOPIC.format("{shared}", ID.format(1)), {}, 200),
+    write("an edit of a deleted topic", "PUT", TOPIC.format("{shared}", ID.format(12)), {}, 404),
+    write("an edit of an unknown topic", "PUT", TOPIC.format("{shared}", UNKNOWN), {}, 404),
+    write("an edit by a viewer", "PUT", TOPIC.format("{shared}", ID.format(1)), {}, 403, who="viewer"),
+    write("a comment", "POST", REMARKS.format("{shared}", ID.format(1)), {"comment": "ok"}, 201),
+    write("a comment on a viewpoint", "POST", REMARKS.format("{shared}", ID.format(1)),
+          {"comment": "ok", "viewpoint_guid": "v-9"}, 201),
+    write("a comment on a deleted topic", "POST", REMARKS.format("{shared}", ID.format(12)), {"comment": "ok"}, 201),
+    write("a comment on a topic of another project", "POST", REMARKS.format("{shared}", ID.format(2)),
+          {"comment": "ok"}, 404),
+    write("an empty comment", "POST", REMARKS.format("{shared}", ID.format(1)), {"comment": ""}, 422, by="python"),
+    write("a comment by a viewer", "POST", REMARKS.format("{shared}", ID.format(1)), {"comment": "x"}, 403,
+          who="viewer"),
+]
+CASES += WRITES

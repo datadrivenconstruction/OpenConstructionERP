@@ -3,6 +3,7 @@
 
 mod views;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment,
     stored::{Id, Record, Stored, failed},
@@ -14,6 +15,7 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("bcf.read"), rule: Rule::Shared };
+    let creating = Access::Project { permission: Some("bcf.create"), rule: Rule::Shared };
     Module::new("opencde_api")
         .get(
             "current_user",
@@ -51,6 +53,30 @@ pub fn module() -> Module {
             of_project,
             State::On,
             comments,
+        )
+        .write_body(
+            "bcf_create_topic",
+            Method::POST,
+            "/api/v1/opencde-api/bcf/3.0/projects/{project_id}/topics/",
+            creating,
+            State::On,
+            write::create_topic,
+        )
+        .write_body(
+            "bcf_update_topic",
+            Method::PUT,
+            "/api/v1/opencde-api/bcf/3.0/projects/{project_id}/topics/{topic_guid}",
+            Access::Project { permission: Some("bcf.update"), rule: Rule::Shared },
+            State::On,
+            write::update_topic,
+        )
+        .write_body(
+            "bcf_create_comment",
+            Method::POST,
+            "/api/v1/opencde-api/bcf/3.0/projects/{project_id}/topics/{topic_guid}/comments/",
+            creating,
+            State::On,
+            write::create_comment,
         )
 }
 
@@ -118,6 +144,8 @@ macro_rules! comment_rows {
         )
     };
 }
+
+mod write;
 
 const TOPICS: &str = comment_rows!(
     "c.entity_type = 'bcf_topic' AND c.entity_id = $1 AND c.parent_comment_id IS NULL \
