@@ -1,8 +1,10 @@
-//! Bills of quantities: the reads behind the bill list, the editor and its side panels.
+//! Bills of quantities: the reads behind the bill list, the editor and its side panels, and the writes
+//! that publish no event.
 
 mod access;
 mod bills;
 mod composition;
+mod edit;
 mod feed;
 mod layouts;
 mod links;
@@ -11,7 +13,9 @@ mod markups;
 mod money;
 mod panels;
 mod positions;
+mod remove;
 mod stored;
+mod write;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State};
 use serde::Serialize;
@@ -24,7 +28,7 @@ const PROJECT: Access = Access::Project { permission: Some("boq.read"), rule: Ru
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new("boq")
+    let module = Module::new("boq")
         .shipped("list_price_analysis_presets", "/api/v1/boq/price-analysis/presets/", READ)
         .get("layouts", "/api/v1/boq/boq-layouts/", READ, State::On, layouts::list)
         .reading(|ctx| layouts::page(ctx).map(drop))
@@ -70,7 +74,8 @@ pub fn module() -> Module {
             PROJECT,
             State::On,
             lookup::resource,
-        )
+        );
+    write::declare(module)
 }
 
 #[derive(Serialize)]

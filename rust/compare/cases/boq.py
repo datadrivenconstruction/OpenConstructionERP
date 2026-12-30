@@ -17,6 +17,11 @@ TABLES = [
     "oe_boq_markup",
     "oe_boq_position",
     "oe_boq_boq",
+    "oe_boq_template",
+    "oe_boq_rate_card",
+    "oe_boq_snapshot",
+    "oe_boq_branch",
+    "oe_projects_project",
 ]
 ROOT = "/api/v1/boq"
 START = datetime(2026, 3, 1, 8, 30, 15, 250000, tzinfo=UTC)
@@ -286,6 +291,7 @@ async def seed(world: World) -> None:
     await add.quantity("old", projection_mode=None, element_source="", metadata={"health": "?"})
     await add.quantity("of the copy", position_id=fixed("wall.copy"), status="stale")
     await panel_rows(add)
+    await rows_to_write(add)
     await world.db.execute("ANALYZE oe_boq_position")
 
 
@@ -308,6 +314,31 @@ async def panel_rows(add: Seed) -> None:
                 f"turn {of} {step}",
                 {**values, **more, "actions": stored, "created_by": None if step else ann},
             )
+
+
+async def rows_to_write(add: Seed) -> None:
+    """What the writes change or remove. The reads above see none of it."""
+    ann = add.world.people["ann"]
+    await add.world.fill("oe_boq_layout", id=fixed("unused layout"), owner_id=add.world.people["lead"], name="x")
+    await add.world.fill("oe_boq_template", id=fixed("own template"), owner_id=ann, name="mine")
+    for name, status in (("draft card", "draft"), ("reviewed card", "reviewed")):
+        card = {"family_id": fixed(name), "version": 1, "name": name, "currency": "EUR", "status": status}
+        await add.world.fill("oe_boq_rate_card", id=fixed(name), bands="[]", valid_from=START.date(), **card)
+    await add.bill("moving", "mine")
+    for name, parent in (("m", None), ("m1", "m"), ("m11", "m1"), ("n", None)):
+        await add.line(name, "moving", parent_id=parent and fixed(parent))
+    await add.line("measured", "moving", sort_order=900)
+    link = {"position_id": fixed("measured"), "boq_id": fixed("moving"), "model_id": fixed("model")}
+    await add.world.fill("oe_boq_quantity_link", id=fixed("unused link"), element_stable_ids="[]", **link)
+    for name in ("old state", "branched state"):
+        await add.world.fill("oe_boq_snapshot", id=fixed(name), boq_id=fixed("moving"), name=name)
+    branch = {
+        "boq_id": fixed("moving"),
+        "main_boq_id": fixed("moving"),
+        "base_snapshot_id": fixed("branched state"),
+        "status": "open",
+    }
+    await add.world.fill("oe_boq_branch", id=fixed("open branch"), **branch)
 
 
 def refused(name: str, path: str, expect: int = 404, **how: Any) -> Case:
@@ -485,4 +516,109 @@ CASES += [
     refused("trade templates, a long country", TEMPLATES + "?country=DEU", 422),
     refused("trade templates, page too large", TEMPLATES + "?limit=501", 422),
     Case("trade templates, no sign-in", TEMPLATES, who=None, expect=401),
+]
+
+
+def removal(name: str, path: str, expect: int = 204, who: str = "ann", **how: Any) -> Case:
+    return Case(name, path, method="DELETE", who=who, expect=expect, **how)
+
+
+def removals(of: str, path: str, table: str, who: str = "ann") -> list[Case]:
+    once = {f"DELETE {table}": 1}
+    return [
+        removal(f"{of} removed", path, who=who, leaves=once),
+        removal(f"{of} removed twice", path, who=who, again=404, leaves=once),
+    ]
+
+
+NOTHING = str(uuid.UUID(int=0))
+LAYOUT = f"{LAYOUTS}{fixed('unused layout')}/"
+TEMPLATE = f"{ROOT}/boqs/templates/{fixed('own template')}/"
+CARDS = f"{ROOT}/rate-cards/"
+SNAPSHOTS = bill("moving", "/snapshots/")
+LINKS = line("measured", "/quantity-links/")
+MOVE = bill("moving", "/positions/move/")
+PDF = f"{ROOT}/projects/{{shared}}/pdf-details/"
+
+
+def move(name: str, position: str, parent: str | None = None, index: int = 0, **how: Any) -> Case:
+    body = {"position_id": fixed(position), "parent_id": parent and fixed(parent), "index": index}
+    return Case(name, how.pop("path", MOVE), method="POST", body=how.pop("body", body), **how)
+
+
+def card(title: str, expect: int = 201, **changes: Any) -> Case:
+    body = {"name": " Bond 2026 ", "currency": "eur", "valid_from": "2026-01-01", "bands": [{"percentage": "1.50"}]}
+    how = {"by": changes.pop("by", "rust"), "who": changes.pop("who", "ann")}
+    how["leaves"] = {"INSERT oe_boq_rate_card": 1} if expect == 201 else {}
+    return Case(title, CARDS, method="POST", expect=expect, body=body | changes, **how)
+
+
+MOVED = {"UPDATE oe_boq_position": 5}
+TIERS = [{"up_to": "100000.00", "percentage": "02.50"}, {"up_to": None, "percentage": 1}]
+CASES += [
+    *removals("layout", LAYOUT, "oe_boq_layout", who="lead"),
+    removal("layout of someone else", LAYOUT, 404, by="python", leaves={}),
+    *removals("template", TEMPLATE, "oe_boq_template"),
+    removal("template of someone else", TEMPLATE, 404, who="lead", leaves={}),
+    removal("template of nobody", f"{ROOT}/boqs/templates/{NOTHING}/", 404, leaves={}),
+    removal("built-in template", f"{ROOT}/boqs/templates/residential/", 403, by="python", leaves={}),
+    *removals("draft rate card", CARDS + fixed("draft card"), "oe_boq_rate_card"),
+    removal("reviewed rate card", CARDS + fixed("reviewed card"), 409, by="python", leaves={}),
+    removal("rate card of nothing", CARDS + NOTHING, 404, by="python", leaves={}),
+    removal("rate card, viewer", CARDS + fixed("draft card"), 403, who="viewer", by="python", leaves={}),
+    *removals("snapshot", SNAPSHOTS + fixed("old state"), "oe_boq_snapshot"),
+    removal("snapshot a branch starts at", SNAPSHOTS + fixed("branched state"), 409, by="python", leaves={}),
+    removal("snapshot of nothing", SNAPSHOTS + NOTHING, 404, leaves={}),
+    removal("snapshot, stranger", SNAPSHOTS + fixed("old state"), 404, who="stranger", by="python", leaves={}),
+    *removals("quantity link", LINKS + fixed("unused link"), "oe_boq_quantity_link"),
+    removal("quantity link of another line", line("n", "/quantity-links/") + fixed("unused link"), 404, leaves={}),
+    removal("quantity link, stranger", LINKS + fixed("unused link"), 404, who="stranger", by="python", leaves={}),
+    move("moved to the top", "n", leaves=MOVED),
+    move("moved past the end", "m", index=99, leaves=MOVED),
+    move("moved under another line", "n", "m1", leaves=MOVED),
+    move("moved under a line without lines", "m11", "n", leaves=MOVED),
+    move("moved under itself", "m", "m", expect=422, by="python", leaves={}),
+    move("moved under its own line", "m", "m11", expect=422, by="python", leaves={}),
+    move("moved under a line of another bill", "n", "wall", expect=422, by="python", leaves={}),
+    move("moved, unknown line", "wall", expect=404, by="python", leaves={}),
+    move("moved below zero", "n", index=-1, expect=422, by="python", leaves={}),
+    move("moved in a locked bill", "wall", path=bill("base", "/positions/move/"), expect=409, by="python", leaves={}),
+    move("moved by a stranger", "n", who="stranger", expect=404, by="python", leaves={}),
+    Case(
+        "pdf details",
+        PDF,
+        method="PUT",
+        leaves={"UPDATE oe_projects_project": 1},
+        body={
+            "client_name": "  Stadt\t Graben  ",
+            "client_address": "Hauptstr. 1 \r\nGraben\n\n",
+            "footer_note": "x" * 400,
+            "payment_terms": None,
+            "hidden_columns": ["rate", "rate", "total", 5],
+            "unknown": 1,
+        },
+    ),
+    Case("pdf details, nothing sent", PDF, method="PUT", body={}, leaves={"UPDATE oe_projects_project": 1}),
+    Case("pdf details, columns that are no list", PDF, method="PUT", body={"hidden_columns": "rate"}),
+    Case("pdf details, stranger", PDF, method="PUT", who="stranger", body={}, expect=404, leaves={}),
+    card("rate card"),
+    card(
+        "rate card with tiers",
+        bands=TIERS,
+        rounding_step="0.050",
+        minimum_amount=250,
+        valid_to="2026-12-31",
+        category="insurance",
+        issuer=" Insurer ",
+        source="letter",
+        notes="n",
+    ),
+    card("rate card, tiers that fall", 422, by="python", bands=[TIERS[0], TIERS[0]]),
+    card("rate card, open tier first", 422, by="python", bands=TIERS[::-1]),
+    card("rate card of a hundred percent", 422, by="python", bands=[{"percentage": "100"}]),
+    card("rate card with a step of zero", 422, by="python", rounding_step="0"),
+    card("rate card, ends before it starts", 422, by="python", valid_to="2025-12-31"),
+    card("rate card, currency of digits", 422, by="python", currency="978"),
+    card("rate card without a name", 422, by="python", name=" "),
+    card("rate card by a viewer", 403, by="python", who="viewer"),
 ]
