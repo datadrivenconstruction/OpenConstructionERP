@@ -406,6 +406,7 @@ WRITES = [
     post("an asset twice", ASSETS, BODY["POST " + ASSETS], again=201),
     post("an asset at once", ASSETS, BODY["POST " + ASSETS], together=3, statuses=(201,)),
     post("an asset of no type", ASSETS, {"contract_id": "{contract_shared}"}, 422, by="python"),
+    patch("change an asset to a padded key", ASSETS + "{asset_shared}", {"metadata": {" k ": 1}}, by="python"),
     patch("change an asset", ASSETS + "{asset_shared}", {"name": "n", "location": None, "metadata": {"k": 1}}),
     patch("change nothing of an asset", ASSETS + "{asset_shared}", {}, leaves={}),
     patch("a foreign asset", ASSETS + "{asset_foreign}", {"name": "x"}, 404, leaves={}),

@@ -6,12 +6,13 @@ use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
     Written,
-    body::{decimal, flag, id, list, one_of, record, stripped, whole},
+    body::{self, decimal, flag, id, list, one_of, stripped, whole},
     json::dumps,
     new_id,
     num::Num,
     projects,
     stored::{self, failed},
+    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -39,6 +40,12 @@ const RECURRING: &str =
     concat!("SELECT ", recurring_schedule_response!(), "FROM oe_service_recurring_schedule t WHERE t.id = $1");
 const SLA: &str = concat!("SELECT ", sladefinition_response!(), "FROM oe_service_sla_definition t WHERE t.id = $1");
 const CHECKLIST: &str = concat!("SELECT ", asset_checklist_response!(), "FROM oe_service_checklist t WHERE t.id = $1");
+
+/// `dict[str, Any]` of a schema that strips its texts. A key that stripping would change is Python's.
+fn record(value: &Value) -> Option<Map<String, Value>> {
+    let fields = body::record(value)?;
+    fields.keys().all(|key| key.trim() == key && py_strip(key) == key).then_some(fields)
+}
 
 /// A record that is changed or removed: its table, its parameter, its refusal when it is not there
 /// and the statement that says which project it belongs to.
