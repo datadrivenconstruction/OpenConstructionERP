@@ -85,6 +85,7 @@ on:
       - "backend/app/modules/us_pack/billing_forms.py"
       - "backend/app/modules/users/**"
       - "backend/app/modules/users/models.py"
+      - "backend/app/modules/validation/**"
       - "backend/app/modules/variations/**"
       - "backend/app/modules/variations/models.py"
       - "backend/locales/**"
