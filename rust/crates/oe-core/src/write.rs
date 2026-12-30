@@ -135,17 +135,44 @@ pub struct Activity {
 pub enum History {
     Rows(Vec<Activity>),
     /// One row of a change of state: `log_activity` with `from_status` and `to_status`.
-    Moved { row: Activity, from: String, to: String },
+    Moved {
+        row: Activity,
+        from: String,
+        to: String,
+    },
+    /// Rows that also name the record they are filed under: `parent_entity_type` and `parent_entity_id`.
+    Under {
+        kind: &'static str,
+        id: String,
+        history: Box<History>,
+    },
     /// Python writes none for this change either. The text says so.
     Silent(&'static str),
 }
 
+type Rows = Vec<(Activity, Option<(String, String)>)>;
+
 impl History {
+    /// The same rows, filed under a parent record.
+    #[must_use]
+    pub fn under(self, kind: &'static str, id: impl Into<String>) -> Self {
+        Self::Under { kind, id: id.into(), history: Box::new(self) }
+    }
+
+    /// The parent of the rows, when they name one, and the rows.
+    fn filed(self) -> (Option<(&'static str, String)>, Rows) {
+        match self {
+            Self::Under { kind, id, history } => (Some((kind, id)), history.rows()),
+            other => (None, other.rows()),
+        }
+    }
+
     /// The rows to add, each with the states it moved between.
-    fn rows(self) -> Vec<(Activity, Option<(String, String)>)> {
+    fn rows(self) -> Rows {
         match self {
             Self::Rows(rows) => rows.into_iter().map(|row| (row, None)).collect(),
             Self::Moved { row, from, to } => vec![(row, Some((from, to)))],
+            Self::Under { history, .. } => history.rows(),
             Self::Silent(_) => Vec::new(),
         }
     }
@@ -238,8 +265,9 @@ async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply,
         tracing::error!("a write handler has ended its own transaction");
         return Err(outcome_unknown());
     }
-    for (row, states) in history.rows() {
-        add_activity(&mut tx, &row, states, actor, origin).await?;
+    let (parent, rows) = history.filed();
+    for (row, states) in rows {
+        add_activity(&mut tx, &row, states, parent.as_ref(), actor, origin).await?;
     }
     if let Events::Send(events) = events {
         add_events(&mut tx, &events, origin).await?;
@@ -316,6 +344,7 @@ async fn add_activity(
     tx: &mut PgConnection,
     row: &Activity,
     states: Option<(String, String)>,
+    parent: Option<&(&'static str, String)>,
     actor: &str,
     origin: &Origin,
 ) -> Result<(), sqlx::Error> {
@@ -323,8 +352,8 @@ async fn add_activity(
     // Python stores a missing state as the JSON value null, not as NULL.
     sqlx::query(
         "INSERT INTO oe_activity_log (id, created_at, updated_at, actor_id, entity_type, entity_id, action, \
-         metadata, ip_address, user_agent, request_id, module, from_status, to_status, before_state, after_state) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, 'null'::json, 'null'::json \
+         metadata, ip_address, user_agent, request_id, module, from_status, to_status, parent_entity_type, parent_entity_id, before_state, after_state) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, $14, 'null'::json, 'null'::json \
          FROM clock_timestamp() t",
     )
     .bind(new_id())
@@ -339,6 +368,8 @@ async fn add_activity(
     .bind(row.module)
     .bind(from)
     .bind(to)
+    .bind(parent.map(|(kind, _)| *kind))
+    .bind(parent.map(|(_, id)| id.as_str()))
     .execute(tx)
     .await?;
     Ok(())
@@ -396,5 +427,13 @@ mod tests {
         assert_eq!(moved[0].1, Some(("open".into(), "cancelled".into())));
         assert!(History::Rows(vec![row()]).rows()[0].1.is_none());
         assert!(History::Silent("none").rows().is_empty());
+    }
+
+    #[test]
+    fn a_parent_is_kept_with_the_rows() {
+        let (parent, rows) = History::Rows(vec![row()]).under("project", "p").filed();
+        assert_eq!(parent, Some(("project", "p".to_string())));
+        assert_eq!(rows.len(), 1);
+        assert!(History::Rows(vec![row()]).filed().0.is_none());
     }
 }
