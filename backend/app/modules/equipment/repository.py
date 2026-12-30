@@ -164,12 +164,18 @@ class MaintenanceScheduleRepository(_BaseRepository):
 
     async def list_for_equipment(self, equipment_id: uuid.UUID) -> list[MaintenanceSchedule]:
         result = await self.session.execute(
-            select(MaintenanceSchedule).where(MaintenanceSchedule.equipment_id == equipment_id)
+            select(MaintenanceSchedule)
+            .where(MaintenanceSchedule.equipment_id == equipment_id)
+            .order_by(MaintenanceSchedule.next_due_date, MaintenanceSchedule.id)
         )
         return list(result.scalars().all())
 
     async def list_active(self) -> list[MaintenanceSchedule]:
-        result = await self.session.execute(select(MaintenanceSchedule).where(MaintenanceSchedule.active.is_(True)))
+        result = await self.session.execute(
+            select(MaintenanceSchedule)
+            .where(MaintenanceSchedule.active.is_(True))
+            .order_by(MaintenanceSchedule.next_due_date, MaintenanceSchedule.id)
+        )
         return list(result.scalars().all())
 
 
@@ -195,7 +201,11 @@ class WorkOrderRepository(_BaseRepository):
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(desc(MaintenanceWorkOrder.created_at)).offset(offset).limit(limit)
+        stmt = (
+            base.order_by(desc(MaintenanceWorkOrder.created_at), desc(MaintenanceWorkOrder.id))
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -239,7 +249,11 @@ class InspectionRepository(_BaseRepository):
     model = Inspection
 
     async def list_for_equipment(self, equipment_id: uuid.UUID) -> list[Inspection]:
-        result = await self.session.execute(select(Inspection).where(Inspection.equipment_id == equipment_id))
+        result = await self.session.execute(
+            select(Inspection)
+            .where(Inspection.equipment_id == equipment_id)
+            .order_by(Inspection.valid_until, Inspection.id)
+        )
         return list(result.scalars().all())
 
     async def expiring_within(self, today: str, days: int) -> list[Inspection]:
@@ -256,7 +270,7 @@ class InspectionRepository(_BaseRepository):
             select(Inspection)
             .where(Inspection.valid_until >= today)
             .where(Inspection.valid_until <= cutoff)
-            .order_by(Inspection.valid_until)
+            .order_by(Inspection.valid_until, Inspection.id)
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
@@ -295,7 +309,11 @@ class RentalRepository(_BaseRepository):
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(desc(EquipmentRental.start_date)).offset(offset).limit(limit)
+        stmt = (
+            base.order_by(desc(EquipmentRental.start_date), desc(EquipmentRental.created_at), desc(EquipmentRental.id))
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -319,7 +337,11 @@ class FuelLogRepository(_BaseRepository):
         base = select(FuelLog).where(FuelLog.equipment_id == equipment_id)
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
-        stmt = base.order_by(desc(FuelLog.logged_at)).offset(offset).limit(limit)
+        stmt = (
+            base.order_by(desc(FuelLog.logged_at), desc(FuelLog.created_at), desc(FuelLog.id))
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -331,16 +353,16 @@ class FuelLogRepository(_BaseRepository):
     ) -> dict[str, Decimal]:
         """Return {liters, cost} for fuel logs in the period."""
         stmt = (
-            select(FuelLog)
+            select(
+                func.coalesce(func.sum(FuelLog.fuel_liters), 0),
+                func.coalesce(func.sum(FuelLog.cost), 0),
+            )
             .where(FuelLog.equipment_id == equipment_id)
             .where(FuelLog.logged_at >= period_start)
             .where(FuelLog.logged_at <= period_end)
         )
-        result = await self.session.execute(stmt)
-        rows = list(result.scalars().all())
-        total_l = sum((r.fuel_liters or Decimal("0") for r in rows), Decimal("0"))
-        total_cost = sum((r.cost or Decimal("0") for r in rows), Decimal("0"))
-        return {"liters": total_l, "cost": total_cost}
+        liters, cost = (await self.session.execute(stmt)).one()
+        return {"liters": Decimal(str(liters)), "cost": Decimal(str(cost))}
 
     async def cost_in_range(
         self,
@@ -374,7 +396,7 @@ class PartsLogRepository(_BaseRepository):
         base = select(PartsLog).where(PartsLog.equipment_id == equipment_id)
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
-        stmt = base.order_by(desc(PartsLog.created_at)).offset(offset).limit(limit)
+        stmt = base.order_by(desc(PartsLog.created_at), desc(PartsLog.id)).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -399,7 +421,11 @@ class DamageReportRepository(_BaseRepository):
             base = base.where(DamageReport.status == status)
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
-        stmt = base.order_by(desc(DamageReport.reported_at)).offset(offset).limit(limit)
+        stmt = (
+            base.order_by(desc(DamageReport.reported_at), desc(DamageReport.created_at), desc(DamageReport.id))
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
