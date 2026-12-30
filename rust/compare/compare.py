@@ -54,6 +54,7 @@ from kit import (  # noqa: E402
     SUCCESS,
     Case,
     World,
+    admin_only,
     for_route,
     project_cases,
     project_path,
@@ -360,10 +361,10 @@ def memory(pid: int | None) -> dict[str, float]:
 
 
 async def timing(
-    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str]
+    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str], who: str = "ann"
 ) -> dict[str, float]:
     """Median and more, per side. `reset` empties the caches behind the route before each cold read."""
-    headers = request_headers(Case("timing", path), run.world)
+    headers = request_headers(Case("timing", path, who=who), run.world)
     row: dict[str, float] = {}
     for name, client in (("python", run.python), ("rust", run.rust)):
 
@@ -788,6 +789,8 @@ async def compare(args: argparse.Namespace) -> int:
                 for route in (route for route in ready if route["module"] == name):
                     path = paths[key_of(route)]
                     cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
+                    if getattr(file, "ADMIN_ONLY", False):
+                        cases = admin_only(cases)
                     for case in for_route(route, cases + (project_cases(route) if route["project"] else [])):
                         await run.case(name, case)
                 for case in file.CASES:
@@ -822,7 +825,8 @@ async def compare(args: argparse.Namespace) -> int:
                 await put_back(world, run.projects[route["module"]])
                 reset = getattr(files[route["module"]], "REFRESH", [])
                 try:
-                    times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin)
+                    who = "admin" if getattr(files[route["module"]], "ADMIN_ONLY", False) else "ann"
+                    times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin, who)
                     timed.append(key_of(route))
                 except Exception as exc:
                     fault(route["module"], "timing", exc)

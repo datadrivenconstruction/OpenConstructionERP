@@ -231,6 +231,24 @@ def role_cases(path: str, permission: str | None) -> list[Case]:
     ]
 
 
+def admin_only(cases: list[Case]) -> list[Case]:
+    """The general cases for the routes of a case file that says `ADMIN_ONLY`.
+
+    Such a route refuses everybody but an administrator, in words only Python has. What one person
+    would be answered is asked of the administrator, and everybody else is answered by Python. The
+    refusals before sign-in stay as they are: a signed-out session belongs to its own user.
+    """
+
+    def turned(case: Case) -> Case:
+        if case.who is None or case.by != "rust" or case.expect not in (0, 200):
+            return case
+        if case.who == "ann":
+            return replace(case, who="admin")
+        return case if case.who == "admin" else replace(case, by="python")
+
+    return [turned(case) for case in cases]
+
+
 def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
     """The general cases, with the method of the route."""
     if route["method"] == "GET":
