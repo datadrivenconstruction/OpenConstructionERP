@@ -44,6 +44,7 @@ on:
       - "backend/app/modules/allowances/**"
       - "backend/app/modules/approval_routes/**"
       - "backend/app/modules/asia_pac_pack/**"
+      - "backend/app/modules/assemblies/**"
       - "backend/app/modules/authority_submission/**"
       - "backend/app/modules/bi_dashboards/**"
       - "backend/app/modules/bid_management/**"
