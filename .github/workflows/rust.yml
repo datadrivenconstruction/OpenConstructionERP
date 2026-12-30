@@ -199,6 +199,7 @@ on:
       - "backend/app/modules/doc_templates/models.py"
       - "backend/app/modules/doc_templates/service.py"
       - "backend/app/modules/document_tables/**"
+      - "backend/app/modules/documents/**"
       - "backend/app/modules/documents/folder_permissions_models.py"
       - "backend/app/modules/documents/folder_permissions_service.py"
       - "backend/app/modules/documents/models.py"
