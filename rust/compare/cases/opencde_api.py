@@ -62,8 +62,8 @@ def ids(*numbers: int):  # noqa: ANN201
 
 EMPTY = [Case("no topics", TOPICS.format("{shared}"), check=lambda body: body == [])]
 CASES = [
-    Case("oneself", ME, check=lambda body: body["name"] == "ann"),
-    Case("oneself as another", ME, who="viewer", check=lambda body: body["name"] == "viewer"),
+    Case("oneself", ME, check=lambda body: body["email"].startswith("ann-")),
+    Case("oneself as another", ME, who="viewer", check=lambda body: body["email"].startswith("viewer-")),
     Case("one project", PROJECT.format("{shared}")),
     Case("a foreign project", PROJECT.format("{foreign}"), who="stranger", expect=404),
     Case("topics newest first", TOPICS.format("{shared}"), check=ids(11, 1)),
