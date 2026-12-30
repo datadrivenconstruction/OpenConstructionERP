@@ -1,0 +1,83 @@
+"""OpenCDE: the signed-in user, and the BCF projects, topics and comments."""
+
+import json
+from datetime import UTC, datetime, timedelta
+
+from kit import Case, World
+
+TABLES = ["oe_collaboration_comment"]
+ROOT = "/api/v1/opencde-api/"
+ME = ROOT + "foundation/1.1/current-user/"
+PROJECT = ROOT + "bcf/3.0/projects/{}"
+TOPICS = PROJECT + "/topics/"
+TOPIC = TOPICS + "{}"
+REMARKS = TOPIC + "/comments/"
+START = datetime(2026, 4, 2, 8, 0, 0, 230000, tzinfo=UTC)
+ID = "bcf00000-0000-4000-8000-{:012d}"
+UNKNOWN = ID.format(999)
+
+
+async def seed(world: World) -> None:
+    ann, ben = world.people["ann"], world.people["ben"]
+
+    async def comment(number: int, project: str, **more) -> None:  # noqa: ANN003
+        values = {
+            "entity_type": "bcf_topic",
+            "entity_id": world.projects[project],
+            "author_id": ann,
+            "text": f"Stütze «{number}»\n",
+            "comment_type": "comment",
+            "parent_comment_id": None,
+            "is_deleted": False,
+            "metadata": json.dumps({}),
+            "created_at": START + timedelta(hours=number),
+            **more,
+        }
+        await world.add("oe_collaboration_comment", id=ID.format(number), **values)
+
+    # The project cases read the topic of each project by this name.
+    for number, project in enumerate(("shared", "own", "company", "foreign", "archived"), 1):
+        world.objects[f"topic_guid_{project}"] = ID.format(number)
+        await comment(number, project)
+    full = {
+        "bcf_topic_type": "Issue",
+        "bcf_topic_status": "Closed",
+        "bcf_priority": "High",
+        "bcf_assigned_to": "ben@example.com",
+        "bcf_labels": ["Ö", "b"],
+        "bcf_description": "Zeile",
+        "bcf_modified_author": ben,
+    }
+    await comment(11, "shared", metadata=json.dumps(full), author_id=ben)
+    await comment(12, "shared", is_deleted=True)
+    reply = {"parent_comment_id": ID.format(1)}
+    await comment(22, "shared", metadata=json.dumps({"bcf_viewpoint_guid": "v-1"}), **reply)
+    await comment(21, "shared", author_id=ben, **reply)
+    await comment(23, "shared", is_deleted=True, **reply)
+
+
+def ids(*numbers: int):  # noqa: ANN201
+    return lambda body: [item["guid"] for item in body] == [ID.format(n) for n in numbers]
+
+
+EMPTY = [Case("no topics", TOPICS.format("{shared}"), check=lambda body: body == [])]
+CASES = [
+    Case("oneself", ME, check=lambda body: body["name"] == "ann"),
+    Case("oneself as another", ME, who="viewer", check=lambda body: body["name"] == "viewer"),
+    Case("one project", PROJECT.format("{shared}")),
+    Case("a foreign project", PROJECT.format("{foreign}"), who="stranger", expect=404),
+    Case("topics newest first", TOPICS.format("{shared}"), check=ids(11, 1)),
+    Case("topics of a project without any", TOPICS.format("{mine}"), check=ids()),
+    Case("topics of a foreign project", TOPICS.format("{foreign}"), who="stranger", expect=404),
+    Case("one topic", TOPIC.format("{shared}", ID.format(1))),
+    Case("a topic with every field", TOPIC.format("{shared}", ID.format(11))),
+    Case("a reply read as a topic", TOPIC.format("{shared}", ID.format(21))),
+    Case("a deleted topic", TOPIC.format("{shared}", ID.format(12)), expect=404, by="python"),
+    Case("a topic of another project", TOPIC.format("{shared}", ID.format(2)), expect=404, by="python"),
+    Case("unknown topic", TOPIC.format("{shared}", UNKNOWN), expect=404, by="python"),
+    Case("topic id that is none", TOPIC.format("{shared}", "nothing"), expect=0, by="python"),
+    Case("comments oldest first", REMARKS.format("{shared}", ID.format(1)), check=ids(21, 22)),
+    Case("no comments", REMARKS.format("{shared}", ID.format(11)), check=ids()),
+    Case("comments of a deleted topic", REMARKS.format("{shared}", ID.format(12)), check=ids()),
+    Case("comments of an unknown topic", REMARKS.format("{shared}", UNKNOWN), expect=404, by="python"),
+]

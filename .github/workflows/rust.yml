@@ -189,6 +189,7 @@ on:
       - "backend/app/modules/notifications/**"
       - "backend/app/modules/offers/**"
       - "backend/app/modules/onboarding/**"
+      - "backend/app/modules/opencde_api/**"
       - "backend/app/modules/openings/**"
       - "backend/app/modules/payment_clock/**"
       - "backend/app/modules/payment_release/**"
