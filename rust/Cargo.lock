@@ -1030,6 +1030,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-ai_estimator"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-allowances"
 version = "0.1.0"
 dependencies = [
@@ -1390,6 +1400,7 @@ name = "oe-mod-cost_explorer"
 version = "0.1.0"
 dependencies = [
  "oe-core",
+ "rust_decimal",
  "serde",
  "sqlx",
 ]
@@ -1748,6 +1759,17 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-finance"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sha1",
  "sqlx",
 ]
 
@@ -2505,6 +2527,7 @@ name = "oe-mod-reporting"
 version = "0.1.0"
 dependencies = [
  "oe-core",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sqlx",
@@ -3026,6 +3049,7 @@ dependencies = [
  "oe-mod-accommodation",
  "oe-mod-agent_rules",
  "oe-mod-ai_agents",
+ "oe-mod-ai_estimator",
  "oe-mod-allowances",
  "oe-mod-approval_routes",
  "oe-mod-asia_pac_pack",
@@ -3098,6 +3122,7 @@ dependencies = [
  "oe-mod-file_saved_views",
  "oe-mod-file_tags",
  "oe-mod-file_transmittals",
+ "oe-mod-finance",
  "oe-mod-forms",
  "oe-mod-formwork",
  "oe-mod-framework_agreements",

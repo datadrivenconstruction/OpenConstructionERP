@@ -11,5 +11,14 @@ workspace = true
 
 [dependencies]
 oe-core.workspace = true
+rust_decimal.workspace = true
 serde.workspace = true
 sqlx.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/modules/catalog/models.py",
+    "backend/app/modules/costs/base_registry.py",
+    "backend/app/modules/costs/cwicr_v3_catalogue.py",
+    "backend/app/modules/costs/region_currency.py",
+]

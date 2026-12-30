@@ -9,6 +9,7 @@ use serde::Serialize;
 use sqlx::FromRow;
 
 mod generated;
+mod retainage;
 
 use generated::{
     GeneratedReportResponse, KPISnapshotResponse, ListKpiHistory, ListReports, generated_report_response,
@@ -31,6 +32,13 @@ pub fn module() -> Module {
             Access::SignedIn,
             State::On,
             list_scheduled_templates,
+        )
+        .get(
+            "get_po_retainage_reconciliation",
+            "/api/v1/reporting/po-retainage-reconciliation/",
+            Access::Project { permission: Some("reporting.read"), rule: Rule::Shared },
+            State::On,
+            retainage::reconciliation,
         )
 }
 
