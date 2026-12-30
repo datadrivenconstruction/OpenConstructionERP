@@ -6,6 +6,7 @@ bim_hub oe_documents_document 1
 bim_hub oe_schedule_schedule 1
 bim_hub oe_tasks_task 4
 bim_hub oe_validation_report 2
+central_purchasing oe_costmodel_cost_line 12
 changeorders oe_variations_order 125
 construction_control oe_cc_inspection 3
 haul_tickets oe_site_logistics_delivery 6
@@ -16,6 +17,7 @@ measurement_book oe_boq_boq 1
 payment_release oe_contracts_contract 1
 prefab oe_boq_boq 1
 price_index oe_boq_boq 5
+procurement oe_costmodel_cost_line 1
 procurement oe_finance_invoice 7
 quality_concept oe_requirements_set 1
 requirements oe_boq_boq 1
@@ -32,3 +34,6 @@ survey_core oe_daily_diary_diary 1
 survey_core oe_documents_document 1
 survey_core oe_survey_surface 1
 survey_core oe_survey_volume 1
+wip_report oe_changeorders_order 4
+wip_report oe_contracts_contract 6
+wip_report oe_finance_invoice 3
