@@ -209,7 +209,7 @@ const RESOURCES: &str = concat!(
 const SKILLS_OF: &str = concat!(
     "SELECT t.id, t.resource_id, t.skill_id, t.level, t.acquired_at, t.expires_at, t.notes, ",
     stamped!("oe_resources_resource_skill"),
-    "WHERE t.resource_id = $1 ORDER BY t.created_at, t.id"
+    "WHERE t.resource_id = $1"
 );
 const RATES: &str = concat!(
     "SELECT t.id, t.resource_id, t.rate, t.rate_type, to_char(t.effective_from, 'YYYY-MM-DD') AS effective_from, \

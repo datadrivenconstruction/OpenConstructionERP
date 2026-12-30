@@ -37,7 +37,8 @@ def at(day: int, hour: int = 8, micro: int = 0) -> datetime:
 
 async def bookings(world: World) -> None:
     """A crane with a price history, a calendar and bookings in every project."""
-    skill = await world.add("oe_resources_skill", code="Z-RIG", name='Anschläger "A"', metadata='{"b": 1, "a": 2}')
+    # Skills the written rows already have, so that the catalogue keeps its own.
+    skill, other = (row["id"] for row in ROWS["oe_resources_skill"][:2])
     for i, (code, home) in enumerate((("R-CRANE", "shared"), ("R-POOL", None), ("R-AWAY", "foreign"))):
         unit = await world.add(
             "oe_resources_resource",
@@ -56,7 +57,7 @@ async def bookings(world: World) -> None:
         await world.add(
             "oe_resources_resource_skill",
             resource_id=crane,
-            skill_id=skill if level == "expert" else await world.add("oe_resources_skill", code=level, name=level),
+            skill_id=skill if level == "expert" else other,
             level=level,
             acquired_at="2025-01-31",
         )

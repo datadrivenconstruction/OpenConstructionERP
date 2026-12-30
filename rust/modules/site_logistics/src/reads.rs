@@ -120,7 +120,7 @@ macro_rules! zones {
 
 async fn list_gates(ctx: Ctx, user: Principal) -> Outcome {
     let can = changes(&ctx, &user)?;
-    let mut rows: Vec<Gate> = sqlx::query_as(gates!("WHERE t.project_id = $1 ORDER BY t.name, t.created_at, t.id"))
+    let mut rows: Vec<Gate> = sqlx::query_as(gates!("WHERE t.project_id = $1 ORDER BY t.name"))
         .bind(ctx.project()?)
         .fetch_all(&ctx.pool)
         .await
@@ -143,7 +143,7 @@ async fn get_gate(ctx: Ctx, user: Principal) -> Outcome {
 
 async fn list_zones(ctx: Ctx, user: Principal) -> Outcome {
     let can = changes(&ctx, &user)?;
-    let mut rows: Vec<Zone> = sqlx::query_as(zones!("WHERE t.project_id = $1 ORDER BY t.name, t.created_at, t.id"))
+    let mut rows: Vec<Zone> = sqlx::query_as(zones!("WHERE t.project_id = $1 ORDER BY t.name"))
         .bind(ctx.project()?)
         .fetch_all(&ctx.pool)
         .await
