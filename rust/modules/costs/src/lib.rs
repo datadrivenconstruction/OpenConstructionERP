@@ -7,6 +7,7 @@ mod item;
 mod jobs;
 mod number;
 mod rates;
+mod usage;
 mod words;
 
 use std::time::Duration;
@@ -47,6 +48,23 @@ pub fn module() -> Module {
         .or_anonymous()
         .get("certainty", "/api/v1/costs/{item_id}/certainty/", ITEM, State::On, rates::certainty)
         .or_anonymous()
+        .write_body(
+            "get_cost_item_certainty_batch",
+            Method::POST,
+            "/api/v1/costs/certainty/batch/",
+            Access::NoProject { permission: None, reason: "Python checks no owner of the items" },
+            State::On,
+            usage::badges,
+        )
+        .or_anonymous()
+        .write_body(
+            "record_cost_item_usage",
+            Method::POST,
+            "/api/v1/costs/{item_id}/record-usage/",
+            Access::NoProject { permission: Some("costs.read"), reason: "the handler checks the project of the body" },
+            State::On,
+            usage::record,
+        )
         .get("regional_adjust", "/api/v1/costs/regional-adjust/", Access::SignedIn, State::On, rates::regional_adjust)
         .or_anonymous()
         .get(

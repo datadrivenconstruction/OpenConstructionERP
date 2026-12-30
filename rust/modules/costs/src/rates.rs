@@ -10,7 +10,8 @@ use crate::{
 };
 
 #[derive(sqlx::FromRow)]
-struct Use {
+pub struct Use {
+    pub id: String,
     source: String,
     rate: String,
     price_as_of: Option<String>,
@@ -20,18 +21,25 @@ struct Use {
     age: Option<i64>,
 }
 
-const USE: &str = concat!(
-    "SELECT i.source, i.rate, to_char(i.price_as_of, 'YYYY-MM-DD') AS price_as_of, ",
-    "CASE WHEN i.price_as_of IS NOT NULL ",
-    "THEN greatest(0, (now() AT TIME ZONE 'UTC')::date - i.price_as_of) END AS price_age, u.frequency, ",
-    moment!("u.last_used"),
-    " AS last_used, ",
-    "CASE WHEN u.last_used IS NOT NULL ",
-    "THEN greatest(0, floor(extract(epoch FROM now() - u.last_used) / 86400))::bigint END AS age ",
-    "FROM oe_costs_item i CROSS JOIN LATERAL (SELECT count(*) AS frequency, max(used_at) AS last_used ",
-    "FROM oe_cost_item_usage WHERE cost_item_id = i.id) u WHERE i.id = $3 AND ",
-    oe_core::visible_costs!("i", "$1", "$2")
-);
+/// What a badge is made of, for the cost items its condition names.
+macro_rules! uses {
+    () => {
+        concat!(
+            "SELECT i.id, i.source, i.rate, to_char(i.price_as_of, 'YYYY-MM-DD') AS price_as_of, ",
+            "CASE WHEN i.price_as_of IS NOT NULL ",
+            "THEN greatest(0, (now() AT TIME ZONE 'UTC')::date - i.price_as_of) END AS price_age, u.frequency, ",
+            moment!("u.last_used"),
+            " AS last_used, ",
+            "CASE WHEN u.last_used IS NOT NULL ",
+            "THEN greatest(0, floor(extract(epoch FROM now() - u.last_used) / 86400))::bigint END AS age ",
+            "FROM oe_costs_item i CROSS JOIN LATERAL (SELECT count(*) AS frequency, max(used_at) AS last_used ",
+            "FROM oe_cost_item_usage WHERE cost_item_id = i.id) u "
+        )
+    };
+}
+
+const USE: &str = concat!(uses!(), "WHERE i.id = $3 AND ", oe_core::visible_costs!("i", "$1", "$2"));
+pub const USES: &str = concat!(uses!(), "WHERE i.id = ANY($1)");
 
 const NEVER_USED: i64 = 999_999;
 /// Days after which a price is due for a new look; a first hint comes after three quarters.
@@ -81,11 +89,11 @@ fn escalated(rate: Decimal, age: i32) -> Result<Option<Money>, Stop> {
 }
 
 #[derive(Serialize)]
-struct Certainty<'a> {
-    cost_item_id: &'a str,
+pub struct Certainty {
+    cost_item_id: String,
     frequency: i64,
     age_days: i64,
-    source: &'a str,
+    source: String,
     confidence_badge: &'static str,
     last_used_at: Option<String>,
     price_as_of: Option<String>,
@@ -96,22 +104,18 @@ struct Certainty<'a> {
     suggested_reprice_value: Option<Money>,
 }
 
-pub async fn certainty(ctx: Ctx, user: Principal) -> Outcome {
-    let id = ctx.id("item_id")?;
-    let row: Option<Use> =
-        sqlx::query_as(USE).bind(&user.id).bind(user.is_admin()).bind(id).fetch_optional(&ctx.pool).await?;
-    let row = row.ok_or_else(|| not_found(format!("CostItem {id} not found")))?;
+pub fn badge(row: Use) -> Result<Certainty, Stop> {
     let age_days = row.age.unwrap_or(NEVER_USED);
     let due = row.price_age.filter(|age| *age >= HORIZON);
     let suggested = match due {
         None => None,
         Some(age) => escalated(plain(&row.rate).ok_or(Stop::Forward("a rate in another spelling"))?, age)?,
     };
-    Reply::json(&Certainty {
-        cost_item_id: id,
+    Ok(Certainty {
+        cost_item_id: row.id,
         frequency: row.frequency,
         age_days,
-        source: if row.source.is_empty() { "manual" } else { &row.source },
+        source: if row.source.is_empty() { "manual".to_owned() } else { row.source },
         confidence_badge: use_band(row.frequency, age_days),
         last_used_at: row.last_used,
         price_as_of: row.price_as_of,
@@ -121,6 +125,14 @@ pub async fn certainty(ctx: Ctx, user: Principal) -> Outcome {
         staleness_horizon_days: HORIZON,
         suggested_reprice_value: suggested,
     })
+}
+
+pub async fn certainty(ctx: Ctx, user: Principal) -> Outcome {
+    let id = ctx.id("item_id")?;
+    let row: Option<Use> =
+        sqlx::query_as(USE).bind(&user.id).bind(user.is_admin()).bind(id).fetch_optional(&ctx.pool).await?;
+    let row = row.ok_or_else(|| not_found(format!("CostItem {id} not found")))?;
+    Reply::json(&badge(row)?)
 }
 
 /// A required text of 2 to 64 characters. Python writes the refusal of any other.

@@ -552,3 +552,50 @@ CASES = [
     *CATALOG_WRITES,
 ]
 CASES += shipped.cases("/api/v1/costs/available-databases/")
+
+
+# The badges of a list page, and the note that a rate was applied.
+BADGES = f"{COSTS}/certainty/batch/"
+USAGE = f"{COSTS}/{{item_id}}/record-usage/"
+RECORD = f"{COSTS}/{fixed('variants')}/record-usage/"
+_APPLIED = {"project_id": "{mine}", "unit_rate_at_use": "1.50"}
+RECORDS = {f"POST {USAGE}": True}
+BASE = {f"POST {BADGES}": BADGES, f"POST {USAGE}": RECORD}
+BODY |= {f"POST {BADGES}": {"ids": [fixed("full")]}, f"POST {USAGE}": _APPLIED}
+
+
+def badges(name: str, ids: list[str], expect: int = 200, **how) -> Case:  # noqa: ANN003
+    return Case(f"badges: {name}", BADGES, method="POST", body={"ids": ids}, expect=expect, leaves={}, **how)
+
+
+def applied(name: str, body: dict, expect: int = 201, path: str = RECORD, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {"INSERT oe_cost_item_usage": 1} if expect == 201 else {})
+    return Case(f"applied: {name}", path, method="POST", body=_APPLIED | body, expect=expect, **how)
+
+
+CASES += [
+    badges("in the order asked", [fixed(name) for name in ("price due soon", "full", "very old")]),
+    badges("asked twice", [fixed("full"), fixed("full")], check=lambda body: len(body) == 1),
+    badges("unknown ones are dropped", [fixed("nothing"), fixed("full")], check=lambda body: len(body) == 1),
+    badges("only unknown ones", [fixed("nothing")], check=lambda body: body == []),
+    badges("of the catalogue of somebody else", [fixed("of ben")], check=lambda body: len(body) == 1),
+    badges("a price with an exponent", [fixed("rate with an exponent")], by="python"),
+    badges("none", [], 422, by="python"),
+    badges("too many", [fixed("full")] * 201, 422, by="python"),
+    badges("no id", ["nothing"], 422, by="python"),
+    badges("without sign-in", [fixed("full")], who=None, by="python"),
+    applied("a rate", {"context": "tender", "currency_at_use": " chf "}),
+    applied("a blank currency", {"currency_at_use": "  "}, check=lambda body: body["currency_at_use"] is None),
+    applied("no currency", {"currency_at_use": None, "unit_rate_at_use": 0}),
+    applied("more places than the column", {"unit_rate_at_use": "1.000005"}),
+    applied("twice", {}, again=201, leaves={"INSERT oe_cost_item_usage": 2}),
+    applied("of the catalogue of somebody else", {}, path=f"{COSTS}/{fixed('of ben')}/record-usage/"),
+    applied("of an unknown item", {}, 404, path=f"{COSTS}/{fixed('nothing')}/record-usage/"),
+    applied("in a project of someone else", {"project_id": "{foreign}"}, 404),
+    applied("in an unknown project", {"project_id": fixed("no project")}, 404),
+    applied("a rate below zero", {"unit_rate_at_use": -1}, 422, by="python"),
+    applied("no number", {"unit_rate_at_use": "x"}, 422, by="python"),
+    applied("another context", {"context": "site"}, 422, by="python"),
+    applied("a currency too long", {"currency_at_use": "x" * 11}, 422, by="python"),
+    applied("by an outsider", {"project_id": "{shared}"}, 404, who="stranger"),
+]
