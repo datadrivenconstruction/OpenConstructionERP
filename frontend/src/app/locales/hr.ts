@@ -25129,6 +25129,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Nacrt pokazuje {{plan}}, tablica kaže {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Neke oznake na nacrtu su nesigurne",
     "takeoff_schedules.widen": "Proširi panel",
+    "takeoff_schedules.pages_unread": "Tablice na ovim listovima nisu pročitane jer su listovi preteški: {{pages}}. Izvezite iskaz iz CAD programa na zaseban list i učitajte tu datoteku.",
+    "takeoff_schedules.tags_not_counted": "Oznake na nacrtima nisu prebrojane: komplet sadrži previše teksta.",
     "takeoff_compare.create_variation_disabled": "Odaberite dva dokumenta s barem jednom promjenom za pokretanje izmjene.",
     "takeoff_compare.variation_created": "Nacrt izmjene {{code}} stvoren",
     "takeoff_compare.variation_created_hint": "Pregledajte je i potvrdite u modulu izmjena prije slanja.",

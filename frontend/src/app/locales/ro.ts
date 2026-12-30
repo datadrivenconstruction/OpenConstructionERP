@@ -25447,6 +25447,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Planul arată {{plan}}, tabelul indică {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Unele marcaje de pe plan sunt incerte",
     "takeoff_schedules.widen": "Lărgește panoul",
+    "takeoff_schedules.pages_unread": "Tabelele de pe aceste planșe nu au fost citite, planșele sunt prea încărcate: {{pages}}. Exportați tabelul din programul CAD pe o planșă separată și încărcați acel fișier.",
+    "takeoff_schedules.tags_not_counted": "Etichetele de pe planuri nu au fost numărate: setul conține prea mult text.",
     "takeoff_compare.create_variation_disabled": "Alege două documente cu cel puțin o modificare pentru a ridica o variație.",
     "takeoff_compare.variation_created": "Variație ciornă {{code}} creată",
     "takeoff_compare.variation_created_hint": "Revizuiește-o și confirm-o în modulul de variații înainte de trimitere.",

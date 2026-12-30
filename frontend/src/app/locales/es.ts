@@ -13845,6 +13845,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "El plano muestra {{plan}}, el cuadro indica {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Algunas marcas del plano son dudosas",
     "takeoff_schedules.widen": "Ampliar panel",
+    "takeoff_schedules.pages_unread": "No se leyeron las tablas de estas hojas, son demasiado pesadas: {{pages}}. Exporte la tabla desde su programa CAD a una hoja propia y suba ese archivo.",
+    "takeoff_schedules.tags_not_counted": "No se contaron las marcas en los planos: este juego tiene demasiado texto.",
     "takeoff_compare.create_variation_disabled": "Elija dos documentos con al menos un cambio para generar una variación.",
     "takeoff_compare.variation_created": "Variación borrador {{code}} creada",
     "takeoff_compare.variation_created_hint": "Revísela y confírmela en el módulo Variaciones antes de enviarla.",

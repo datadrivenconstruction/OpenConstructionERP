@@ -25605,6 +25605,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "A planta mostra {{plan}}, o quadro indica {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Algumas marcas na planta são incertas",
     "takeoff_schedules.widen": "Alargar painel",
+    "takeoff_schedules.pages_unread": "Não foram lidas as tabelas destas folhas, são demasiado pesadas: {{pages}}. Exporte o quadro do seu programa CAD para uma folha própria e carregue esse ficheiro.",
+    "takeoff_schedules.tags_not_counted": "As marcas nas plantas não foram contadas: este conjunto tem demasiado texto.",
     "takeoff_compare.create_variation_disabled": "Escolha dois documentos com pelo menos uma alteração para abrir uma variação.",
     "takeoff_compare.variation_created": "Rascunho de variação {{code}} criado",
     "takeoff_compare.variation_created_hint": "Revise e confirme no módulo Aditivos antes de enviar.",

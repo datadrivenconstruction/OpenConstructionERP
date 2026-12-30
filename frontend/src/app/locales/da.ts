@@ -25428,6 +25428,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Planen viser {{plan}}, skemaet siger {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Nogle mærker på planen er usikre",
     "takeoff_schedules.widen": "Gør panelet bredere",
+    "takeoff_schedules.pages_unread": "Tabellerne på disse tegninger blev ikke læst, de er for tunge: {{pages}}. Eksportér skemaet fra dit CAD-program på sit eget ark, og upload den fil.",
+    "takeoff_schedules.tags_not_counted": "Mærker på planerne blev ikke talt: sættet indeholder for meget tekst.",
     "takeoff_compare.create_variation_disabled": "Vælg to dokumenter med mindst én ændring for at oprette et ekstraarbejde.",
     "takeoff_compare.variation_created": "Udkast til ekstraarbejde {{code}} oprettet",
     "takeoff_compare.variation_created_hint": "Gennemgå og bekræft det i modulet Ekstraarbejder før indsendelse.",

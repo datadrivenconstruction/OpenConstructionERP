@@ -25325,6 +25325,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Plán ukazuje {{plan}}, tabulka uvádí {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Některé značky na plánu jsou nejisté",
     "takeoff_schedules.widen": "Rozšířit panel",
+    "takeoff_schedules.pages_unread": "Tabulky na těchto listech nebyly přečteny, listy jsou příliš náročné: {{pages}}. Exportujte výpis z CAD programu na samostatný list a nahrajte tento soubor.",
+    "takeoff_schedules.tags_not_counted": "Značky na výkresech nebyly spočítány: sada obsahuje příliš mnoho textu.",
     "takeoff_compare.create_variation_disabled": "Vyberte dva dokumenty s alespoň jednou změnou pro vyvolání změny.",
     "takeoff_compare.variation_created": "Koncept změny {{code}} vytvořen",
     "takeoff_compare.variation_created_hint": "Před odesláním ji posuďte a potvrďte v modulu změn.",

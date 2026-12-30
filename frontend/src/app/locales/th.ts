@@ -25213,6 +25213,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "แบบแสดง {{plan}} ตารางระบุ {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "เครื่องหมายบางอันบนแบบไม่แน่ใจ",
     "takeoff_schedules.widen": "ขยายแผง",
+    "takeoff_schedules.pages_unread": "ไม่ได้อ่านตารางในแผ่นงานเหล่านี้เพราะมีข้อมูลหนักเกินไป: {{pages}} ส่งออกตารางจากโปรแกรม CAD เป็นแผ่นงานแยกแล้วอัปโหลดไฟล์นั้น",
+    "takeoff_schedules.tags_not_counted": "ไม่ได้นับแท็กบนแปลน เพราะชุดแบบนี้มีข้อความมากเกินไป",
     "takeoff_compare.create_variation_disabled": "เลือกสองเอกสารที่มีการเปลี่ยนแปลงอย่างน้อยหนึ่งจุดเพื่อสร้างการเปลี่ยนแปลงงาน",
     "takeoff_compare.variation_created": "สร้างร่างการเปลี่ยนแปลงงาน {{code}} แล้ว",
     "takeoff_compare.variation_created_hint": "ตรวจสอบและยืนยันในโมดูลการเปลี่ยนแปลงงานก่อนส่ง",

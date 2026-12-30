@@ -24054,6 +24054,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Η κάτοψη δείχνει {{plan}}, ο πίνακας {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Ορισμένες σημάνσεις στην κάτοψη είναι αβέβαιες",
     "takeoff_schedules.widen": "Διεύρυνση πάνελ",
+    "takeoff_schedules.pages_unread": "Οι πίνακες σε αυτά τα φύλλα δεν διαβάστηκαν, τα φύλλα είναι πολύ βαριά: {{pages}}. Εξαγάγετε τον πίνακα από το πρόγραμμα CAD σε ξεχωριστό φύλλο και ανεβάστε εκείνο το αρχείο.",
+    "takeoff_schedules.tags_not_counted": "Οι ετικέτες στις κατόψεις δεν μετρήθηκαν: το σετ περιέχει πάρα πολύ κείμενο.",
     "takeoff_compare.create_variation_disabled": "Επιλέξτε δύο έγγραφα με τουλάχιστον μία αλλαγή για να δημιουργήσετε μεταβολή.",
     "takeoff_compare.variation_created": "Δημιουργήθηκε προσχέδιο μεταβολής {{code}}",
     "takeoff_compare.variation_created_hint": "Ελέγξτε και επιβεβαιώστε το στην ενότητα Μεταβολές πριν την υποβολή.",

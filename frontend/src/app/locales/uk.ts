@@ -25682,6 +25682,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "На плані {{plan}}, у специфікації {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Деякі позначки на плані невизначені",
     "takeoff_schedules.widen": "Розширити панель",
+    "takeoff_schedules.pages_unread": "Таблиці на цих аркушах не прочитано, аркуші надто важкі: {{pages}}. Вивантажте відомість із CAD-програми на окремий аркуш і завантажте цей файл.",
+    "takeoff_schedules.tags_not_counted": "Марки на планах не підраховано: у комплекті забагато тексту.",
     "takeoff_compare.create_variation_disabled": "Виберіть два документи з принаймні однією зміною, щоб оформити варіацію.",
     "takeoff_compare.variation_created": "Створено чернетку варіації {{code}}",
     "takeoff_compare.variation_created_hint": "Перегляньте й підтвердьте її в модулі варіацій перед поданням.",

@@ -24067,6 +24067,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "پلان {{plan}} دکھاتا ہے، شیڈول {{sched}} کہتا ہے",
     "takeoff_schedules.warn_uncertain_tags": "پلان کے کچھ ٹیگ غیر یقینی ہیں",
     "takeoff_schedules.widen": "پینل چوڑا کریں",
+    "takeoff_schedules.pages_unread": "ان شیٹس کے ٹیبل نہیں پڑھے گئے کیونکہ یہ بہت بھاری ہیں: {{pages}}۔ اپنے CAD پروگرام سے شیڈول کو الگ شیٹ پر ایکسپورٹ کریں اور وہ فائل اپ لوڈ کریں۔",
+    "takeoff_schedules.tags_not_counted": "پلان پر ٹیگ شمار نہیں کیے گئے: اس سیٹ میں متن بہت زیادہ ہے۔",
     "takeoff_compare.create_variation_disabled": "کوئی ویری ایشن اٹھانے کے لیے کم از کم ایک تبدیلی والی دو دستاویزات چنیں۔",
     "takeoff_compare.variation_created": "مسودہ ویری ایشن {{code}} بن گیا",
     "takeoff_compare.variation_created_hint": "جمع کرانے سے پہلے ویری ایشنز ماڈیول میں اس کا جائزہ لیں اور تصدیق کریں۔",

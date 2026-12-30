@@ -12,6 +12,7 @@ scale. A page that carries no text layer comes back with no words and
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Iterable, Iterator
 from typing import Any
 
@@ -142,8 +143,18 @@ def _shape_of(c: dict[str, Any], ox: float, oy: float) -> Shape | None:
     return None
 
 
-def read_pdf_pages(path: str, *, pages: Iterable[int] | None = None, max_pages: int | None = None) -> Iterator[Page]:
-    """Yield one ``Page`` per sheet. Runs in the extraction worker, never on the event loop."""
+def read_pdf_pages(
+    path: str,
+    *,
+    pages: Iterable[int] | None = None,
+    max_pages: int | None = None,
+    deadline: float | None = None,
+) -> Iterator[Page]:
+    """Yield one ``Page`` per sheet. Runs in the extraction worker, never on the event loop.
+
+    A sheet not reached by ``deadline`` (``time.monotonic``) comes back empty with
+    ``unread`` set, so a long set still returns what was read.
+    """
     import pdfplumber
 
     wanted = set(pages) if pages is not None else None
@@ -153,6 +164,9 @@ def read_pdf_pages(path: str, *, pages: Iterable[int] | None = None, max_pages: 
         for i in range(limit):
             number = i + 1
             if wanted is not None and number not in wanted:
+                continue
+            if deadline is not None and time.monotonic() > deadline:
+                yield Page(number, 1.0, 1.0, [], [], [], unread="time")
                 continue
             pg = pdf.pages[i]
             try:

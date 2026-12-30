@@ -25400,6 +25400,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Plattegrond toont {{plan}}, tabel zegt {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Sommige markeringen op de plattegrond zijn onzeker",
     "takeoff_schedules.widen": "Paneel verbreden",
+    "takeoff_schedules.pages_unread": "Op deze bladen zijn geen tabellen gelezen, ze zijn te zwaar: {{pages}}. Exporteer de staat vanuit uw CAD-programma op een eigen blad en upload dat bestand.",
+    "takeoff_schedules.tags_not_counted": "De merken op de plattegronden zijn niet geteld: deze set bevat te veel tekst.",
     "takeoff_compare.create_variation_disabled": "Kies twee documenten met ten minste één wijziging om een meerwerk op te stellen.",
     "takeoff_compare.variation_created": "Meerwerk {{code}} als concept aangemaakt",
     "takeoff_compare.variation_created_hint": "Beoordeel en bevestig deze in de module Meerwerken voordat u indient.",

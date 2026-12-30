@@ -25803,6 +25803,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "المخطط يُظهر {{plan}}، والجدول يذكر {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "بعض العلامات على المخطط غير مؤكدة",
     "takeoff_schedules.widen": "توسيع اللوحة",
+    "takeoff_schedules.pages_unread": "لم تتم قراءة الجداول في هذه اللوحات لأنها ثقيلة جدًا: {{pages}}. صدّر الجدول من برنامج CAD في لوحة مستقلة وارفع ذلك الملف.",
+    "takeoff_schedules.tags_not_counted": "لم يتم عدّ الرموز في المخططات: هذه المجموعة تحتوي على نص كثير جدًا.",
     "takeoff_compare.create_variation_disabled": "اختر مستندين بينهما تغيير واحد على الأقل لإنشاء طلب تغيير.",
     "takeoff_compare.variation_created": "تم إنشاء مسودة طلب التغيير {{code}}",
     "takeoff_compare.variation_created_hint": "راجعه وأكّده في وحدة الأعمال الإضافية قبل الإرسال.",

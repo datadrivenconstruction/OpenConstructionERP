@@ -25452,6 +25452,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "В плана е {{plan}}, таблицата казва {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Някои маркировки на плана са несигурни",
     "takeoff_schedules.widen": "Разшири панела",
+    "takeoff_schedules.pages_unread": "Таблиците на тези листове не са прочетени, защото листовете са твърде тежки: {{pages}}. Експортирайте спецификацията от CAD програмата на отделен лист и качете този файл.",
+    "takeoff_schedules.tags_not_counted": "Марките по плановете не са преброени: комплектът съдържа твърде много текст.",
     "takeoff_compare.create_variation_disabled": "Изберете два документа с поне една промяна, за да подадете изменение.",
     "takeoff_compare.variation_created": "Създадено чернова изменение {{code}}",
     "takeoff_compare.variation_created_hint": "Прегледайте и потвърдете в модула за изменения преди подаване.",

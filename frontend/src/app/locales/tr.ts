@@ -25797,6 +25797,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Plan {{plan}} gösteriyor, tablo {{sched}} diyor",
     "takeoff_schedules.warn_uncertain_tags": "Plandaki bazı işaretler emin değil",
     "takeoff_schedules.widen": "Paneli genişlet",
+    "takeoff_schedules.pages_unread": "Bu paftalardaki tablolar okunmadı, paftalar çok ağır: {{pages}}. Listeyi CAD programınızdan ayrı bir pafta olarak dışa aktarın ve o dosyayı yükleyin.",
+    "takeoff_schedules.tags_not_counted": "Planlardaki etiketler sayılmadı: bu sette çok fazla metin var.",
     "takeoff_compare.create_variation_disabled": "İlave iş açmak için en az bir değişiklik içeren iki belge seçin.",
     "takeoff_compare.variation_created": "Taslak ilave iş {{code}} oluşturuldu",
     "takeoff_compare.variation_created_hint": "Göndermeden önce İlave İşler modülünde gözden geçirin ve onaylayın.",

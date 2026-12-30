@@ -25299,6 +25299,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "平面图显示 {{plan}}，明细表为 {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "平面图上部分标记不确定",
     "takeoff_schedules.widen": "加宽面板",
+    "takeoff_schedules.pages_unread": "以下图纸内容过重，未读取表格：{{pages}}。请在 CAD 软件中将明细表单独导出为一张图纸，然后上传该文件。",
+    "takeoff_schedules.tags_not_counted": "未统计平面图上的标记：这套图纸文字过多。",
     "takeoff_compare.create_variation_disabled": "选择两个至少存在一处变化的文档以发起变更增项。",
     "takeoff_compare.variation_created": "变更增项草稿 {{code}} 已创建",
     "takeoff_compare.variation_created_hint": "提交前请在变更增项模块中复核并确认。",

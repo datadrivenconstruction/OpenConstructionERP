@@ -25214,6 +25214,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Planen viser {{plan}}, tabellen sier {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Noen merker på plantegningen er usikre",
     "takeoff_schedules.widen": "Utvid panelet",
+    "takeoff_schedules.pages_unread": "Tabellene på disse tegningene ble ikke lest, de er for tunge: {{pages}}. Eksporter skjemaet fra CAD-programmet på et eget ark og last opp den filen.",
+    "takeoff_schedules.tags_not_counted": "Merkene på planene ble ikke talt: settet inneholder for mye tekst.",
     "takeoff_compare.create_variation_disabled": "Velg to dokumenter med minst én endring for å opprette et endringsarbeid.",
     "takeoff_compare.variation_created": "Utkast til endringsarbeid {{code}} opprettet",
     "takeoff_compare.variation_created_hint": "Gjennomgå og bekreft det i Endringsarbeider før innsending.",

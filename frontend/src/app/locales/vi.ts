@@ -25019,6 +25019,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Mặt bằng ghi {{plan}}, bảng ghi {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Một số ký hiệu trên mặt bằng chưa chắc",
     "takeoff_schedules.widen": "Mở rộng bảng",
+    "takeoff_schedules.pages_unread": "Chưa đọc bảng trên các tờ này vì tờ quá nặng: {{pages}}. Hãy xuất bảng thống kê từ phần mềm CAD ra một tờ riêng rồi tải tệp đó lên.",
+    "takeoff_schedules.tags_not_counted": "Chưa đếm ký hiệu trên mặt bằng: bộ bản vẽ có quá nhiều chữ.",
     "takeoff_compare.create_variation_disabled": "Chọn hai tài liệu có ít nhất một thay đổi để lập phát sinh.",
     "takeoff_compare.variation_created": "Đã tạo bản nháp phát sinh {{code}}",
     "takeoff_compare.variation_created_hint": "Xem lại và xác nhận trong mô-đun Công việc phát sinh trước khi gửi.",

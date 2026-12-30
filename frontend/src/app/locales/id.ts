@@ -24952,6 +24952,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Denah menunjukkan {{plan}}, tabel menyebut {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Beberapa tanda di denah tidak pasti",
     "takeoff_schedules.widen": "Lebarkan panel",
+    "takeoff_schedules.pages_unread": "Tabel pada lembar berikut tidak dibaca karena terlalu berat: {{pages}}. Ekspor daftar dari program CAD Anda ke lembar tersendiri lalu unggah file tersebut.",
+    "takeoff_schedules.tags_not_counted": "Tag pada denah tidak dihitung: set ini berisi terlalu banyak teks.",
     "takeoff_compare.create_variation_disabled": "Pilih dua dokumen dengan minimal satu perubahan untuk membuat variasi.",
     "takeoff_compare.variation_created": "Draf variasi {{code}} dibuat",
     "takeoff_compare.variation_created_hint": "Tinjau dan konfirmasi di modul variasi sebelum mengirim.",

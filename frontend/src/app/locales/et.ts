@@ -24926,6 +24926,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "Plaanil {{plan}}, tabelis {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "Mõned plaani märgised on ebakindlad",
     "takeoff_schedules.widen": "Laienda paneeli",
+    "takeoff_schedules.pages_unread": "Nende lehtede tabeleid ei loetud, lehed on liiga mahukad: {{pages}}. Eksportige spetsifikatsioon CAD-programmist eraldi lehele ja laadige see fail üles.",
+    "takeoff_schedules.tags_not_counted": "Plaanidel olevaid tähiseid ei loendatud: komplektis on liiga palju teksti.",
     "takeoff_compare.create_variation_disabled": "Valige kaks dokumenti, kus on vähemalt üks muudatus, et tõsta muudatust.",
     "takeoff_compare.variation_created": "Loodud mustandmuudatus {{code}}",
     "takeoff_compare.variation_created_hint": "Vaadake see üle ja kinnitage muudatuste moodulis enne esitamist.",

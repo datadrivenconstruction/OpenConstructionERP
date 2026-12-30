@@ -25378,6 +25378,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "प्लान पर {{plan}} है, तालिका में {{sched}} लिखा है",
     "takeoff_schedules.warn_uncertain_tags": "प्लान पर कुछ टैग अनिश्चित हैं",
     "takeoff_schedules.widen": "पैनल चौड़ा करें",
+    "takeoff_schedules.pages_unread": "इन शीटों की तालिकाएँ नहीं पढ़ी गईं, ये बहुत भारी हैं: {{pages}}। अपने CAD प्रोग्राम से शेड्यूल को अलग शीट पर निर्यात करें और वह फ़ाइल अपलोड करें।",
+    "takeoff_schedules.tags_not_counted": "प्लान पर टैग नहीं गिने गए: इस सेट में बहुत अधिक पाठ है।",
     "takeoff_compare.create_variation_disabled": "अतिरिक्त कार्य दर्ज करने के लिए कम से कम एक बदलाव वाले दो दस्तावेज़ चुनें।",
     "takeoff_compare.variation_created": "ड्राफ़्ट अतिरिक्त कार्य {{code}} बनाया गया",
     "takeoff_compare.variation_created_hint": "सबमिट करने से पहले अतिरिक्त कार्य मॉड्यूल में इसकी समीक्षा करें और पुष्टि करें।",
