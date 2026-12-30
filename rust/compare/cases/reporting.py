@@ -34,7 +34,7 @@ async def seed(world: World) -> None:
             recipients=json.dumps(["a@example.test"] if i % 2 else []),
             is_scheduled=i != 6,
             last_run_at=None if i % 2 else "2026-03-01T08:00:00",
-            next_run_at=None if i % 3 == 0 else f"2099-04-0{i}T08:00:00",
+            next_run_at=None if i == 0 else f"2099-04-0{i}T08:00:00",
             project_id_scope=world.projects[scope] if scope else None,
             created_at=start + timedelta(seconds=i),
             updated_at=start + timedelta(seconds=i),
