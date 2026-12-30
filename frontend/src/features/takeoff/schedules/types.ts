@@ -155,6 +155,8 @@ export interface ScheduleAnalysis {
   hardware: { sets: Record<string, unknown>; lines: HardwareLine[] };
   proposals: Proposal[];
   stats: { seconds: number; words: number; schedules: number; tag_pages_skipped: number };
+  /** Sheets whose tables could not all be read; absent on results saved before this was recorded. */
+  unread_pages?: { page: number; reason: 'heavy' | 'time' }[];
   overrides: Record<string, ScheduleOverride>;
   applied: Record<string, string>;
 }

@@ -17,15 +17,18 @@ the columns.
 
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from statistics import median
 
 from app.modules.takeoff.schedules.geometry import Box, Frame, Page, Segment, Word, union_all
 from app.modules.takeoff.schedules.lexicon import match_kind
 
-# Hard limits so one pathological sheet cannot stall a worker.
-MAX_SEGMENTS = 6000
+# Hard limits so one pathological sheet cannot stall a worker. A sheet that hits
+# one is reported as not read, never as having no table.
+MAX_SEGMENTS = 60_000
+MAX_CELLS = 20_000  # unit cells of one ruled grid
+MAX_CROSSING_CHECKS = 3_000_000
 MAX_WORDS = 120_000
 MAX_TABLES = 60
 
@@ -184,8 +187,12 @@ def _axis_segments(segs: list[Segment], page_w: float, page_h: float, frame: Fra
     return hs, vs
 
 
-def _components(hs: list, vs: list) -> list[tuple[list, list]]:
-    """Connected groups of rules. Two rules are connected when they touch or cross."""
+def _components(hs: list, vs: list) -> list[tuple[list, list]] | None:
+    """Connected groups of rules. Two rules are connected when they touch or cross.
+
+    ``None`` when the linework is so tangled that pairing it would take too long.
+    """
+    checks = 0
     n_h = len(hs)
     dsu = _DSU(n_h + len(vs))
     # horizontal x vertical crossings via a coarse bucket grid
@@ -205,6 +212,9 @@ def _components(hs: list, vs: list) -> list[tuple[list, list]]:
                 if i in seen:
                     continue
                 seen.add(i)
+                checks += 1
+                if checks > MAX_CROSSING_CHECKS:
+                    return None
                 u, va, vb = vs[i]
                 if a - _JOIN_TOL <= u <= b + _JOIN_TOL and va - _JOIN_TOL <= v <= vb + _JOIN_TOL:
                     dsu.union(j, n_h + i)
@@ -223,10 +233,10 @@ def _components(hs: list, vs: list) -> list[tuple[list, list]]:
 
 
 def _covered(rules: list[tuple[float, float, float]], coord: float, a: float, b: float) -> float:
-    """Length of [a, b] covered by rules at ``coord``."""
-    spans = sorted(
-        (max(a, ra), min(b, rb)) for c, ra, rb in rules if abs(c - coord) <= _COORD_TOL and rb > a and ra < b
-    )
+    """Length of [a, b] covered by rules at ``coord``. ``rules`` must be sorted."""
+    lo = bisect_left(rules, (coord - _COORD_TOL,))
+    hi = bisect_left(rules, (coord + _COORD_TOL + 1e-6,))
+    spans = sorted((max(a, ra), min(b, rb)) for _, ra, rb in rules[lo:hi] if rb > a and ra < b)
     total = 0.0
     end = a
     for s, e in spans:
@@ -243,6 +253,10 @@ def _ruled_table(page: Page, frame: Frame, hs: list, vs: list, words: list[_W]) 
     if len(ys) < 3 or len(xs) < 3:
         return None
     n_r, n_c = len(ys) - 1, len(xs) - 1
+    if n_r * n_c > MAX_CELLS:
+        page.unread = "heavy"
+        return None
+    hs, vs = sorted(hs), sorted(vs)
     dsu = _DSU(n_r * n_c)
     idx = lambda i, j: i * n_c + j  # noqa: E731
     # an absent inner edge joins the two unit cells on either side of it
@@ -511,7 +525,10 @@ def _overlaps_any(box: Box, boxes: list[Box]) -> bool:
 
 def find_tables(page: Page) -> list[Table]:
     """Every table on the sheet, ruled first, then those found by alignment."""
+    if page.dense:
+        page.unread = "heavy"
     if len(page.words) > MAX_WORDS:
+        page.unread = "heavy"
         return []
     by_angle: dict[int, list[Word]] = {}
     for w in page.words:
@@ -526,9 +543,13 @@ def find_tables(page: Page) -> list[Table]:
         ruled: list[Table] = []
         hs: list = []
         vs: list = []
-        if not page.dense and page.segments and len(page.segments) <= MAX_SEGMENTS:
+        if not page.dense and page.segments:
             hs, vs = _axis_segments(page.segments, page.width, page.height, frame)
-            for comp_h, comp_v in _components(hs, vs):
+            components = _components(hs, vs) if len(hs) + len(vs) <= MAX_SEGMENTS else None
+            if components is None:
+                page.unread = "heavy"
+                hs, vs, components = [], [], []
+            for comp_h, comp_v in components:
                 t = _ruled_table(page, frame, comp_h, comp_v, rw)
                 if t is not None:
                     _caption_for(t, words, frame)

@@ -61,7 +61,37 @@ export function SchedulesTab({ analysis, busy, canEdit, focusId, onFocusChange, 
     [t],
   );
 
+  const unread = analysis.unread_pages ?? [];
+  const notes: string[] = [];
+  if (unread.length > 0) {
+    notes.push(
+      t('takeoff_schedules.pages_unread', {
+        defaultValue:
+          'Tables were not read on these sheets, they are too heavy: {{pages}}. Export the schedule from your CAD program on a sheet of its own and upload that file.',
+        pages: unread.map((u) => u.page).join(', '),
+      }),
+    );
+  }
+  if (analysis.stats.tag_pages_skipped > 0) {
+    notes.push(
+      t('takeoff_schedules.tags_not_counted', {
+        defaultValue: 'Tags were not counted on the plans: this set holds too much text.',
+      }),
+    );
+  }
+  const unreadNote = notes.length > 0 && (
+    <div role="status" className="flex gap-2 p-3 text-xs text-semantic-warning" data-testid="schedules-unread">
+      <AlertTriangle size={14} className="shrink-0" aria-hidden="true" />
+      <div className="space-y-1">
+        {notes.map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+      </div>
+    </div>
+  );
+
   if (!active) {
+    if (unread.length > 0) return unreadNote;
     return (
       <p className="p-6 text-center text-xs text-content-tertiary" data-testid="schedules-none">
         {t('takeoff_schedules.no_schedules', { defaultValue: 'No schedule or legend table was found in this set.' })}
@@ -73,6 +103,7 @@ export function SchedulesTab({ analysis, busy, canEdit, focusId, onFocusChange, 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {unreadNote}
       <div className="shrink-0 space-y-2 border-b border-border-light p-3">
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">

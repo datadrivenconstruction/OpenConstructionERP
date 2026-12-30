@@ -13634,6 +13634,8 @@ const resource = {
     "takeoff_schedules.warn_qty_mismatch": "A terven {{plan}} szerepel, a táblázat szerint {{sched}}",
     "takeoff_schedules.warn_uncertain_tags": "A terven néhány jelölés bizonytalan",
     "takeoff_schedules.widen": "Panel szélesítése",
+    "takeoff_schedules.pages_unread": "Ezeken a lapokon a táblázatok nem lettek beolvasva, mert a lapok túl nagyok: {{pages}}. Exportálja a kimutatást a CAD programból külön lapra, és töltse fel azt a fájlt.",
+    "takeoff_schedules.tags_not_counted": "A tervjelek nincsenek megszámolva: a tervkészlet túl sok szöveget tartalmaz.",
     "takeoff_compare.create_variation_disabled": "Válasszon két dokumentumot legalább egy eltéréssel a pótmunka létrehozásához.",
     "takeoff_compare.variation_created": "{{code}} pótmunka piszkozata létrehozva",
     "takeoff_compare.variation_created_hint": "Tekintse át és erősítse meg a Pótmunkák modulban, mielőtt beküldi.",

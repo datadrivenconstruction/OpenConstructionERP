@@ -105,6 +105,7 @@ class Page:
     shapes: list[Shape]
     source: str = "text"  # "text" | "ocr"
     dense: bool = False  # the vector budget was hit; rulings were not read
+    unread: str = ""  # why its tables could not all be read: "heavy", "time" or ""
 
 
 _QUARTER = {0: 0, 90: 1, 180: 2, 270: 3}
