@@ -1,0 +1,87 @@
+"""Templates of labour rates and the rate of a crew."""
+
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from kit import Case, World
+
+TABLES = ["oe_labor_rates_crew_member", "oe_labor_rates_oncost", "oe_labor_rates_template"]
+TEMPLATES = "/api/v1/labor-rates/templates/"
+CREWS = "/api/v1/labor-rates/crews/"
+ID = "7d070000-0000-4000-8000-00000000000{}"
+FULL, YEN, BARE, OF_BEN, OF_NOBODY = (ID.format(i) for i in range(1, 6))
+CREW, IDLE, DINAR = (ID.format(i) for i in range(6, 9))
+UNKNOWN = ID.format(9)
+BASE = {TEMPLATES + "{template_id}": TEMPLATES + FULL, CREWS + "{crew_id}": CREWS + CREW}
+OWNED = [TEMPLATES + "{template_id}"]
+START = datetime(2026, 5, 6, 7, 8, 9, 120000, tzinfo=UTC)
+
+
+async def seed(world: World) -> None:
+    async def template(at: int, row: str, wage: str, currency: str, who: str | None = "ann", **values: Any) -> None:
+        plain = {"name": f"template {at}", "description": "", "created_at": START + timedelta(minutes=at), **values}
+        owner = world.people[who] if who else None
+        money = {"base_wage": Decimal(wage), "currency": currency}
+        await world.add("oe_labor_rates_template", id=row, owner_id=owner, **money, **plain)
+
+    async def oncost(of: str, order: int, kind: str, value: str) -> None:
+        cost = {"label": f"Zuschlag {order}", "kind": kind, "value": Decimal(value), "sort_order": order}
+        await world.add("oe_labor_rates_oncost", template_id=of, **cost)
+
+    async def member(crew: str, order: int, count: int, rate: str, currency: str = "EUR") -> None:
+        row = {"trade": f"Maurer {order}", "count": count, "all_in_rate": Decimal(rate), "currency": currency}
+        await world.add(
+            "oe_labor_rates_crew_member", owner_id=world.people["ann"], crew_id=crew, sort_order=order, **row
+        )
+
+    await template(1, FULL, "20.125", "EUR", name="Maurer Köln", description="Тариф")
+    await oncost(FULL, 3, "fixed", "1.005")
+    await oncost(FULL, 1, "percentage", "21.75")
+    await oncost(FULL, 2, "percentage", "-3.3333")
+    await template(2, YEN, "2500.5", "JPY")
+    await oncost(YEN, 1, "percentage", "10.05")
+    await template(3, BARE, "0", "")
+    await template(4, OF_BEN, "31.4", "BHD", "ben")
+    await oncost(OF_BEN, 1, "percentage", "12.34")
+    await template(5, OF_NOBODY, "1", "EUR", None)
+    await member(CREW, 2, 3, "33.335")
+    await member(CREW, 1, 1, "45.5", "")
+    await member(CREW, 3, 0, "12")
+    await member(IDLE, 1, 0, "12.5", "JPY")
+    await member(DINAR, 1, 3, "10.12345", "BHD")
+    await member(DINAR, 2, 4, "9", "BHD")
+
+
+NOBODY = {"headcount": 0, "total_cost_per_hour": "0.00", "blended_hourly_rate": "0.00", "members": []}
+EMPTY = [Case("no templates", TEMPLATES, check=lambda body: body == [])]
+CASES = [
+    Case(
+        "the own templates, newest first",
+        TEMPLATES,
+        check=lambda body: [row["name"] for row in body] == ["template 3", "template 2", "Maurer Köln"],
+    ),
+    Case("templates of everybody", TEMPLATES, who="admin", check=lambda body: len(body) == 5),
+    Case("templates of a reader", TEMPLATES, who="viewer", check=lambda body: body == []),
+    Case(
+        "a template",
+        TEMPLATES + FULL,
+        check=lambda body: (
+            [row["sort_order"] for row in body["components"]] == [1, 2, 3] and body["base_wage"] == "20.1250"
+        ),
+    ),
+    Case("a template in yen", TEMPLATES + YEN, check=lambda body: "." not in body["all_in_rate"]),
+    Case("a template without anything", TEMPLATES + BARE, check=lambda body: body["components"] == []),
+    Case("a template of somebody else", TEMPLATES + OF_BEN, expect=404),
+    Case("a template of somebody else, administrator", TEMPLATES + OF_BEN, who="admin"),
+    Case("a template of nobody", TEMPLATES + OF_NOBODY, expect=404),
+    Case("an unknown template", TEMPLATES + UNKNOWN, expect=404),
+    Case("a template id that is none", TEMPLATES + "nothing", expect=0, by="python"),
+    Case("a crew", CREWS + CREW, check=lambda body: body["headcount"] == 4 and body["currency"] == "EUR"),
+    Case("an idle crew", CREWS + IDLE, check=lambda body: body["headcount"] == 0 and len(body["members"]) == 1),
+    Case("a crew in dinar", CREWS + DINAR, check=lambda body: len(body["blended_hourly_rate"].partition(".")[2]) == 3),
+    Case("a crew of somebody else", CREWS + CREW, who="ben", check=lambda body: NOBODY.items() <= body.items()),
+    Case(
+        "a crew of somebody else, administrator", CREWS + CREW, who="admin", check=lambda body: body["headcount"] == 4
+    ),
+]
