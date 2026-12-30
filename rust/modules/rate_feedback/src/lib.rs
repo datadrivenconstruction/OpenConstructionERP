@@ -126,10 +126,7 @@ async fn proposals(ctx: Ctx, user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let items = rows
-        .into_iter()
-        .map(Proposal::from)
-        .collect();
+    let items = rows.into_iter().map(Proposal::from).collect();
     Reply::json(&Proposals { items, total, offset, limit })
 }
 
@@ -147,7 +144,7 @@ impl Input for Rejection {
 async fn reject(ctx: Ctx, user: Principal, asked: Rejection, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("proposal_id")?;
     let status: Option<String> =
-        sqlx::query_scalar("SELECT status FROM oe_rate_feedback_proposal WHERE id = $1 FOR UPDATE")
+        sqlx::query_scalar("SELECT status FROM oe_rate_feedback_proposal WHERE id = $1 FOR NO KEY UPDATE")
             .bind(id)
             .fetch_optional(change.db())
             .await?;

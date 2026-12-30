@@ -3,7 +3,7 @@
 use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, State, Stop, Written,
-    body::{amount, list, one_of, stripped, text},
+    body::{amount, list, one_of, text},
     new_id,
     stored::failed,
     text::py_strip,
@@ -68,11 +68,12 @@ struct Connection {
 impl Connection {
     async fn locked(ctx: &Ctx, change: &mut Change) -> Result<Self, Stop> {
         let id = ctx.id("connection_id")?;
-        let found: Option<(String, Option<String>)> =
-            sqlx::query_as("SELECT chart_template, country_code FROM oe_acctsync_connection WHERE id = $1 FOR UPDATE")
-                .bind(id)
-                .fetch_optional(change.db())
-                .await?;
+        let found: Option<(String, Option<String>)> = sqlx::query_as(
+            "SELECT chart_template, country_code FROM oe_acctsync_connection WHERE id = $1 FOR NO KEY UPDATE",
+        )
+        .bind(id)
+        .fetch_optional(change.db())
+        .await?;
         let Some((chart, country)) = found else {
             return Err(Refusal::new(StatusCode::NOT_FOUND, "Connection not found").into());
         };
@@ -243,7 +244,7 @@ struct Chosen {
 
 impl Input for Chosen {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        Ok(Self { key: fields.get("chart_template", stripped(0, 40))?.required()? })
+        Ok(Self { key: fields.get("chart_template", text(0, 40))?.required()? })
     }
 }
 

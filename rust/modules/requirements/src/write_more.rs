@@ -147,7 +147,8 @@ impl Input for Patch {
 async fn update_set(ctx: Ctx, user: Principal, patch: Patch, mut change: Change) -> Result<Written, Stop> {
     let set = ctx.id("set_id")?;
     let found: Option<(String, String)> = sqlx::query_as(
-        "SELECT project_id::text, COALESCE(metadata::text, 'null') FROM oe_requirements_set WHERE id = $1 FOR UPDATE",
+        "SELECT project_id::text, COALESCE(metadata::text, 'null') FROM oe_requirements_set \
+         WHERE id = $1 FOR NO KEY UPDATE",
     )
     .bind(set)
     .fetch_optional(change.db())

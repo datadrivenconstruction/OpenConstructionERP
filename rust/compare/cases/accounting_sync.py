@@ -63,6 +63,7 @@ CASES += [
     _send("save, not an admin", MAPPINGS, ROWS, 403, who="ann", leaves={}),
     _send("fill from the neutral chart", CHART, {"chart_template": "generic"}, method="POST"),
     _send("fill from no chart", CHART, {"chart_template": "nope"}, 422, method="POST", leaves={}),
+    _send("fill from a padded chart key", CHART, {"chart_template": " generic "}, 422, method="POST", leaves={}),
     _send("fill from a country's chart", CHART, {"chart_template": "DE-SKR04"}, method="POST"),
     _send("fill a connection without a country", MAPPINGS.replace(CONNECTION, BARE) + "/template",
           {"chart_template": "generic"}, method="POST"),

@@ -30,7 +30,7 @@ async fn cancel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     let found: Option<(Option<String>, String, String, String, i32)> = sqlx::query_as(
         "SELECT w.project_id::text, r.status, r.requested_by::text, COALESCE(r.metadata::text, 'null'), \
          r.current_step FROM oe_workflows_request r JOIN oe_workflows_approval w ON w.id = r.workflow_id \
-         WHERE r.id = $1 FOR UPDATE OF r",
+         WHERE r.id = $1 FOR NO KEY UPDATE OF r",
     )
     .bind(id)
     .fetch_optional(change.db())
