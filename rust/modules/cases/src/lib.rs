@@ -1,8 +1,10 @@
 //! Cases that users wrote, and the cases a user pinned to a project.
 
-use http::StatusCode;
+mod write;
+
+use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, ask, json, moment, projects,
+    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, ask, json, projects,
     stored::{Id, failed},
     text::py_strip,
 };
@@ -16,19 +18,48 @@ const PERMISSION: &str = "cases.read";
 pub fn module() -> Module {
     let own = Access::NoProject { permission: Some(PERMISSION), reason: "a case belongs to its author" };
     let pins = Access::NoProject { permission: Some(PERMISSION), reason: "the handler checks a project that is named" };
+    let write = Some("cases.write");
+    let of_project = Access::Project { permission: write, rule: Rule::Shared };
+    let in_project = Access::ProjectInBody { permission: write, rule: Rule::Shared };
+    let case = Access::NoProject { permission: write, reason: "a case belongs to its author" };
     Module::new("cases")
         .get("list_my_pins", "/api/v1/cases/pins/", pins, State::On, pinned)
         .get("list_my_cases", "/api/v1/cases/", Access::Permission(PERMISSION), State::On, listed)
         .get("read_case", "/api/v1/cases/{case_id}", own, State::On, one)
+        .write_body("pin_case", Method::POST, "/api/v1/cases/pins/", in_project, State::On, write::pin)
+        .write("unpin_case", Method::DELETE, "/api/v1/cases/pins/", of_project, State::On, write::unpin)
+        .reading(|ctx| write::named(ctx).map(drop))
+        .write_body(
+            "reorder_my_pins",
+            Method::POST,
+            "/api/v1/cases/pins/reorder",
+            in_project,
+            State::On,
+            write::reorder,
+        )
+        .write("remove_case", Method::DELETE, "/api/v1/cases/{case_id}", case, State::On, write::delete)
+        .write_body("fork_case", Method::POST, "/api/v1/cases/{case_id}/duplicate", case, State::On, write::duplicate)
 }
 
-const PINS: &str = concat!(
-    "SELECT t.id, t.user_id, t.project_id, t.case_source, t.case_id, t.sort_order, t.note, ",
-    moment!("t.created_at"),
-    " AS created_at, ",
-    moment!("t.updated_at"),
-    " AS updated_at FROM oe_cases_pin t WHERE t.user_id = $1 AND ($2::text IS NULL OR t.project_id = $2) ",
-    "ORDER BY t.sort_order, t.created_at"
+macro_rules! pin {
+    ($start:literal, $rest:literal) => {
+        concat!(
+            $start,
+            " t.id, t.user_id, t.project_id, t.case_source, t.case_id, t.sort_order, t.note, ",
+            oe_core::moment!("t.created_at"),
+            " AS created_at, ",
+            oe_core::moment!("t.updated_at"),
+            " AS updated_at ",
+            $rest
+        )
+    };
+}
+use pin;
+
+const PINS: &str = pin!(
+    "SELECT",
+    "FROM oe_cases_pin t WHERE t.user_id = $1 AND ($2::text IS NULL OR t.project_id = $2) \
+     ORDER BY t.sort_order, t.created_at"
 );
 
 #[derive(Serialize, FromRow)]
@@ -60,14 +91,15 @@ macro_rules! cases {
             "SELECT t.id, t.owner_id, t.title, t.description, t.long_description, t.category, ",
             "t.company_types::text AS company_types, t.roles::text AS roles, t.stage, t.est_minutes, t.icon, ",
             "t.steps::text AS steps, t.source_playbook_id, t.is_shared, ",
-            moment!("t.created_at"),
+            oe_core::moment!("t.created_at"),
             " AS created_at, ",
-            moment!("t.updated_at"),
+            oe_core::moment!("t.updated_at"),
             " AS updated_at FROM oe_cases_user_case t WHERE ",
             $rest
         )
     };
 }
+use cases;
 
 #[derive(FromRow)]
 struct Row {
