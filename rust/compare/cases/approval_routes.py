@@ -16,7 +16,11 @@ TABLES = [
 API = "/api/v1/approval-routes/"
 ROUTES = API + "routes?project_id={shared}"
 INSTANCES = API + "instances?project_id={shared}"
-BASE = {API + "routes/{route_id}": ROUTES, API + "instances/{instance_id}": INSTANCES}
+BASE = {
+    API + "routes/{route_id}": ROUTES,
+    API + "instances/{instance_id}": INSTANCES,
+    API + "instances/{instance_id}/timeline": INSTANCES,
+}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -167,6 +171,12 @@ CASES = [
     case("route without steps", "routes/{ap_empty}"),
     *of_record("instances/{instance_id}", "{ap_done}", "{instance_id}"),
     case("instance without states", "instances/{ap_running}"),
+    case("timeline, finished", "instances/{ap_done}/timeline"),
+    case("timeline, running", "instances/{ap_running}/timeline"),
+    case("timeline, no project", "instances/{ap_far}/timeline", 404, who="stranger"),
+    case("timeline, someone else", "instances/{ap_done}/timeline", 404, who="stranger"),
+    case("timeline, unknown", f"instances/{UNKNOWN}/timeline", 404, by="python"),
+    case("timeline, no id", "instances/nothing/timeline", 0, by="python"),
     case("delegations of mine", "delegations"),
     case("delegations of mine, all", "delegations?include_inactive=true"),
     case("delegations covering", "delegations?role=covering"),

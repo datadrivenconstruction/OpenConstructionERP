@@ -1,0 +1,134 @@
+"""Surfaces and volumes: the surfaces, the history of a calculation, the summary and the bill search."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal as D
+
+from kit import UNKNOWN, Case, World
+
+TABLES = ["oe_survey_volume_event", "oe_survey_volume", "oe_survey_surface"]
+API = "/api/v1/surfaces-volumes/"
+OF = API + "projects/{mine}/"
+HISTORY = API + "volumes/{volume_id}/history"
+BASE = {HISTORY: API + "projects/{mine}/surfaces"}
+START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+
+
+def at(minutes: int, microsecond: int = 0) -> datetime:
+    return START + timedelta(minutes=minutes, microseconds=microsecond)
+
+
+async def seed(world: World) -> None:
+    project, ann = world.projects["mine"], world.people["ann"]
+    surfaces = []
+    for code, values in (
+        ("SV-S2", {"breaklines": json.dumps([[[0, 0, 0], [1, 1, 1]]]), "area_m2": D("1234.567"), "epsg": 25832}),
+        ("SV-S1", {"z_min": D("-1.2500"), "z_max": D("101.5"), "note": "Baugrube Süd", "accuracy_tier": "fine"}),
+        ("SV-S3", {"breaklines": "null", "source": "landxml", "source_filename": "Gelände.xml", "point_count": 9}),
+    ):
+        surfaces.append(
+            await world.add(
+                "oe_survey_surface", project_id=project, code=code, name=code, vertices="[]", faces="[]", **values
+            )
+        )
+    volumes = []
+    for code, status, cut, fill, area, covered, pct, tier, reason in (
+        ("SV-V1", "confirmed", "100.105", "0.1", "200", "150.5", "75.25", "coarse", ""),
+        ("SV-V2", "sent", "0.2", "33.333", "10.005", "10.005", "100", "LOA10", "Sichtprüfung"),
+        ("SV-V3", "draft", "7", "3", "50", "0.2", "0.4", None, ""),
+    ):
+        volumes.append(
+            await world.add(
+                "oe_survey_volume",
+                project_id=project,
+                code=code,
+                name=code,
+                status=status,
+                base_surface_id=surfaces[0],
+                compare_surface_id=surfaces[1] if code != "SV-V3" else surfaces[0],
+                cut_m3=D(cut),
+                fill_m3=D(fill),
+                calc_area_m2=D(area),
+                covered_area_m2=D(covered),
+                coverage_pct=D(pct),
+                accuracy_tier=tier,
+                override_reason=reason,
+            )
+        )
+    for minute, action, quantity, details in (
+        (2, "confirmed", D("100.105"), {"acknowledged": ["VOL-004"]}),
+        (1, "computed", None, {"cell_size_m": 0.5, "method": "grid", "boundary": None}),
+    ):
+        await world.add(
+            "oe_survey_volume_event",
+            project_id=project,
+            volume_id=volumes[0],
+            action=action,
+            quantity=quantity,
+            details=json.dumps(details),
+            user_id=ann if quantity else None,
+            user_name="Änn" if quantity else "",
+            created_at=at(minute, 1000 * minute),
+        )
+    bill = await world.add(
+        "oe_boq_boq",
+        project_id=project,
+        name="Erdarbeiten",
+        description="",
+        status="draft",
+        is_locked=False,
+        metadata="{}",
+    )
+    for order, unit, description in ((2, "m3", "Aushub Baugrube"), (1, "M³", "Verfüllung"), (3, "m2", "Planum")):
+        await world.add(
+            "oe_boq_position",
+            boq_id=bill,
+            ordinal=f"0{order}",
+            description=description,
+            unit=unit,
+            quantity="12.50",
+            unit_rate="10",
+            total="125",
+            classification="{}",
+            source="manual",
+            cad_element_ids="[]",
+            validation_status="pending",
+            metadata="{}",
+            sort_order=order,
+            version=1,
+        )
+    world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1])
+
+
+def of_project(path: str, *queries: str) -> list[Case]:
+    def case(label: str, url: str, expect: int = 200, **how) -> Case:
+        return Case(f"{path}, {label}", url, expect=expect, **how)
+
+    return [
+        case("normal", OF + path),
+        case("nothing there", API + "projects/{shared}/" + path),
+        case("unknown project", API + f"projects/{UNKNOWN}/" + path, 404),
+        case("no id", API + "projects/nothing/" + path, 0, by="python"),
+        *[case(query, OF + path + query) for query in queries],
+    ]
+
+
+def history(label: str, volume: str, query: str = "", expect: int = 200, **how) -> Case:
+    return Case(f"history, {label}", HISTORY.replace("{volume_id}", volume) + query, expect=expect, **how)
+
+
+PAGES = ("?limit=1&offset=1", "?offset=99")
+EMPTY = [Case("no surfaces", OF + "surfaces"), Case("no figures", OF + "summary")]
+CASES = [
+    *of_project("surfaces", *PAGES),
+    *of_project("summary"),
+    *of_project("boq-positions", *PAGES, "?q=aus", "?q=%20verf%20", "?unit=", "?unit=m2", "?unit=M3&q=0"),
+    Case("boq-positions, long unit", OF + "boq-positions?unit=abcdefghijk", expect=422, by="python"),
+    Case("surfaces, limit zero", OF + "surfaces?limit=0", expect=422, by="python"),
+    history("normal", "{sv_volume}"),
+    history("page", "{sv_volume}", "?limit=1&offset=1"),
+    history("none", "{sv_bare}"),
+    history("someone else", "{sv_volume}", expect=404, who="stranger"),
+    history("unknown", UNKNOWN, expect=404, by="python"),
+    history("no id", "nothing", expect=0, by="python"),
+]

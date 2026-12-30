@@ -7,10 +7,16 @@ from decimal import Decimal as D
 
 from kit import UNKNOWN, Case, World
 
-TABLES = ["oe_product_specs_event", "oe_product_specs_position_link", "oe_product_specs_spec"]
+TABLES = [
+    "oe_product_specs_evidence",
+    "oe_product_specs_candidate",
+    "oe_product_specs_event",
+    "oe_product_specs_position_link",
+    "oe_product_specs_spec",
+]
 API = "/api/v1/product-specs/"
 POSITIONS = API + "positions/specs?project_id={shared}"
-BASE = {API + "specs/{spec_id}/events": POSITIONS}
+BASE = {API + path: POSITIONS for path in ("specs/{spec_id}", "specs/{spec_id}/events")}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -51,6 +57,51 @@ async def bill_position(world: World, bill: str, ordinal: str) -> str:
     )
 
 
+async def candidates(world: World, of: str, ann: str) -> None:
+    await world.db.execute(
+        "UPDATE oe_product_specs_spec SET required_params = $1, benchmark_unit_rate = $2, derived_rules = $3, "
+        "approved_at = $4, client_approval = $5 WHERE id = $6",
+        json.dumps(
+            [
+                {"name": "U-Wert", "constraint": "max", "value": 1.3, "evidence_type": " Datasheet "},
+                {"name": "Brand", "value": "T30", "evidence_type": "certificate", "mandatory": False},
+                {"name": "Schall", "value": [32, 37], "evidence_type": "test_report"},
+                {"name": "Farbe", "value": None, "evidence_type": ""},
+            ]
+        ),
+        D("12.5"),
+        json.dumps([{"derived_code": "SCR", "factor": "2.6000", "basis": "per_m2"}]),
+        at(9, 120000),
+        "pending",
+        of,
+    )
+    for minute, sku in ((2, "B-2"), (1, "A-1")):
+        candidate = await world.add(
+            "oe_product_specs_candidate",
+            spec_id=of,
+            item_sku=sku,
+            item_name=f"Fenster {sku}",
+            unit_rate=D("99.9") if minute == 1 else None,
+            currency="EUR",
+            compliance=json.dumps({"U-Wert": {"ok": True, "got": 1.1}}),
+            confidence=D("0.875") if minute == 1 else None,
+            added_by=ann,
+            decision="pending",
+            decided_at=at(20) if minute == 2 else None,
+            created_at=at(minute),
+        )
+        if minute == 1:
+            for order, kind, until in ((1, "datasheet", None), (2, "Test_Report", at(0).date())):
+                await world.add(
+                    "oe_product_specs_evidence",
+                    candidate_id=candidate,
+                    evidence_type=kind,
+                    ref=f"Nr. {order}",
+                    valid_until=until,
+                    created_at=at(order),
+                )
+
+
 async def seed(world: World) -> None:
     project, ann = world.projects["shared"], world.people["ann"]
     second = await spec(world, project, "TÜR-02", status="approved")
@@ -87,6 +138,7 @@ async def seed(world: World) -> None:
             created_at=at(minute, 500 * minute),
         )
     await spec(world, world.projects["foreign"], "F-1")
+    await candidates(world, first, ann)
     world.objects.update(ps_spec=first, ps_bare=bare)
 
 
@@ -97,6 +149,15 @@ def case(name: str, path: str, expect: int = 200, **how) -> Case:
 EVENTS = "specs/{ps_spec}/events"
 EMPTY = [case("no specs", "positions/specs?project_id={mine}")]
 CASES = [
+    case("list", "specs/?project_id={shared}"),
+    case("list by status", "specs/?project_id={shared}&status=approved"),
+    case("list, empty status", "specs/?project_id={shared}&status="),
+    case("list, none", "specs/?project_id={mine}"),
+    case("spec", "specs/{ps_spec}"),
+    case("spec without candidates", "specs/{ps_bare}"),
+    case("spec, someone else", "specs/{ps_spec}", 404, who="stranger"),
+    case("spec, unknown", f"specs/{UNKNOWN}", 404, by="python"),
+    case("spec, no id", "specs/nothing", 0, by="python"),
     case("positions", "positions/specs?project_id={shared}"),
     case("positions, none", "positions/specs?project_id={mine}"),
     case("settings by default", "settings?project_id={shared}"),

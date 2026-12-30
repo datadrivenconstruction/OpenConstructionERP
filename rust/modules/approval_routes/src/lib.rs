@@ -1,6 +1,8 @@
-//! Approval routes: the templates, the running approvals and the caller's own hand-offs. What
-//! depends on the clock (timeline, escalation, analytics) and a route with amount bands, whose
-//! findings the rules write, stay in Python.
+//! Approval routes: the templates, the running approvals, the held time of each step and the
+//! caller's own hand-offs. Escalation, analytics and a route with amount bands, whose findings the
+//! rules write, stay in Python.
+
+mod timeline;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -45,6 +47,13 @@ pub fn module() -> Module {
         .get("get_route", "/api/v1/approval-routes/routes/{route_id}", by_record, State::On, route)
         .get("list_instances", "/api/v1/approval-routes/instances", of_project, State::On, instances)
         .get("get_instance", "/api/v1/approval-routes/instances/{instance_id}", by_record, State::On, instance)
+        .get(
+            "get_instance_timeline",
+            "/api/v1/approval-routes/instances/{instance_id}/timeline",
+            by_record,
+            State::On,
+            timeline::read,
+        )
         .get(
             "list_delegations",
             "/api/v1/approval-routes/delegations",

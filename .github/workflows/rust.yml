@@ -216,6 +216,7 @@ on:
       - "backend/app/modules/subcontractors/models.py"
       - "backend/app/modules/submittals/**"
       - "backend/app/modules/supplier_catalogs/**"
+      - "backend/app/modules/surfaces_volumes/**"
       - "backend/app/modules/survey_core/**"
       - "backend/app/modules/tasks/**"
       - "backend/app/modules/tasks/models.py"
