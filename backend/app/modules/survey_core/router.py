@@ -40,6 +40,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, Field
 
 from app.core.active_markets import ActiveMarkets
+from app.core.content_disposition import attachment_disposition
 from app.dependencies import (
     CurrentUserId,
     RequirePermission,
@@ -360,7 +361,7 @@ _DELIMITER = r"^(,|;|\t|\||\s)$"
 def download(text: str, fmt: str, base: str, findings: list[Finding]) -> Response:
     """The export as an attachment; warnings travel as rule ids, the screen words them."""
     headers = {
-        "Content-Disposition": f'attachment; filename="{export_filename(base, fmt)}"',
+        "Content-Disposition": attachment_disposition(export_filename(base, fmt)),
         "Access-Control-Expose-Headers": "Content-Disposition, X-Survey-Warnings",
     }
     if findings:
