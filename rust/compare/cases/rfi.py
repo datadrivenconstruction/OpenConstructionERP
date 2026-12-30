@@ -466,3 +466,22 @@ CASES += [
     many("sent twice", [PLAIN], status="closed", again=200),
     many("four at once", [PLAIN], status="closed", together=4),
 ]
+
+
+def preset(name: str, expect: int = 200, code: str = "general_construction", of: str = "shared", **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    path = f"{TYPES}presets/{code}/load/?project_id={{{of}}}"
+    return Case(f"load preset: {name}", path, method="POST", expect=expect, **how)
+
+
+CASES += [
+    preset("general", check=lambda body: "TQ" not in body["created"]),
+    preset("oil and gas", code="epc_oil_gas", check=lambda body: "TQ" in body["skipped"]),
+    preset("into an empty catalogue", who="lead", of="own", check=lambda body: body["skipped"] == []),
+    preset("twice", again=200),
+    preset("an unknown one", 404, code="nothing", leaves={}),
+    preset("an unknown one, German", 404, code="nothing", leaves={}, headers={"Accept-Language": "de"}),
+    preset("into a foreign project", 404, of="foreign", leaves={}),
+    preset("by a viewer", 403, who="viewer", leaves={}),
+    preset("without a sign-in", 401, who=None, leaves={}),
+]

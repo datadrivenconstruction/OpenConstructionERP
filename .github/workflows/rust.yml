@@ -402,6 +402,7 @@ on:
       - "backend/app/modules/review_authority/**"
       - "backend/app/modules/rfi/**"
       - "backend/app/modules/rfi/models.py"
+      - "backend/app/modules/rfi/presets/**"
       - "backend/app/modules/rfq_bidding/**"
       - "backend/app/modules/rfq_bidding/comparison.py"
       - "backend/app/modules/rfq_bidding/models.py"
