@@ -81,7 +81,8 @@ async fn pinned_catalogue(ctx: Ctx, _: Principal) -> Outcome {
     .fetch_optional(&ctx.pool)
     .await?;
     let pin = pin.ok_or_else(|| NAMED.not_found(&ctx, "concept_missing"))?;
-    catalogues::answer(&catalogues::pinned(&ctx, KIND, &pin, NAMED)?)
+    let body = catalogues::pinned(&ctx, KIND, &pin, NAMED)?;
+    catalogues::answer(&body)
 }
 
 #[derive(Serialize)]

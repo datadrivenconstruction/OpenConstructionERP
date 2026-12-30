@@ -118,10 +118,30 @@ def _answer(route: Any) -> bytes:
     return json.dumps(jsonable_encoder(found), ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
 
 
+def answer_routes(module: str) -> dict[str, Any]:
+    """The routes of a module that ``ANSWERS`` names, by handler, also those of a nested router.
+
+    A router that is included says nothing about its routes, so every router of the package is asked.
+    """
+    from fastapi import APIRouter
+
+    importlib.import_module(f"app.modules.{module}.router")
+    package = f"app.modules.{module}."
+    files = [vars(file) for name, file in sorted(sys.modules.items()) if name.startswith(package) and file]
+    routers = {id(value): value for file in files for value in file.values() if isinstance(value, APIRouter)}
+    routes = [route for router in routers.values() for route in router.routes if hasattr(route, "response_model")]
+    found = {}
+    for name in ANSWERS[module]:
+        handlers = {id(route.endpoint): route for route in routes if route.endpoint.__name__ == name}
+        if len(handlers) != 1:
+            raise ValueError(f"{module} has {len(handlers)} handlers called {name}")
+        found[name] = next(iter(handlers.values()))
+    return found
+
+
 def _answers() -> Iterator[tuple[str, str, bytes]]:
     for module, names in sorted(ANSWERS.items()):
-        router = importlib.import_module(f"app.modules.{module}.router").router
-        routes = {route.endpoint.__name__: route for route in router.routes if hasattr(route, "response_model")}
+        routes = answer_routes(module)
         for name in sorted(names):
             yield f"answers/{module}", f"answers/{module}/{name}.json", _answer(routes[name])
 
