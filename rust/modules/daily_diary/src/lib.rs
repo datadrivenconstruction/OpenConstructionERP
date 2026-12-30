@@ -71,7 +71,13 @@ pub fn module() -> Module {
             figures::workforce,
         )
         .get("weather_today", "/api/v1/daily-diary/weather/today", of_project, State::On, figures::weather_today)
-        .get("signature", "/api/v1/daily-diary/archive-signatures/{signature_id}", by_id, State::On, records::signature);
+        .get(
+            "signature",
+            "/api/v1/daily-diary/archive-signatures/{signature_id}",
+            by_id,
+            State::On,
+            records::signature,
+        );
     pairs::add(weather::add(entries::add(days::add(media::add(module)))))
 }
 

@@ -1,9 +1,9 @@
 """Risks: the register and one risk."""
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from collections.abc import Callable
 
 from kit import Case, World
 
