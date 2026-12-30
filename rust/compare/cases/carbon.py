@@ -56,8 +56,14 @@ FROM generate_series(0, $3::int - 1) AS i
 
 
 #: The generated cases take the id of an entry for the one of its inventory.
-ENTRIES = ("list_embodied:", "list_life_cycle_cost:", "list_operational_carbon:", "list_scope1:", "list_scope2:",
-           "list_scope3:")
+ENTRIES = (
+    "list_embodied:",
+    "list_life_cycle_cost:",
+    "list_operational_carbon:",
+    "list_scope1:",
+    "list_scope2:",
+    "list_scope3:",
+)
 UUID = "[0-9a-f]{8}-[0-9a-f-]{27}"
 
 
@@ -154,7 +160,9 @@ async def seed(world: World) -> None:
 
 
 def years(*wanted: int) -> object:
-    return lambda body: [row["reporting_year"] for row in body["items"] if row["reporting_year"] >= 2040] == list(wanted)
+    return lambda body: (
+        [row["reporting_year"] for row in body["items"] if row["reporting_year"] >= 2040] == list(wanted)
+    )
 
 
 EMPTY = [
@@ -168,6 +176,7 @@ BASE = {
     "/api/v1/carbon/limits": LIMITS + "?country=DK&building_type=new_building_over_150m2&on_date=2026-01-01",
     "/api/v1/carbon/company/activities": ACTIVITIES + "?year=2030",
 }
+
 
 def own_and_shared(body: list) -> bool:
     custom = [row["id"] for row in body if row["source"] == "custom" and row["id"] == OWN_EPD]

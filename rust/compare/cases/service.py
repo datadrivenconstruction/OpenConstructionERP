@@ -171,10 +171,7 @@ CASES = [
         Case(f"{what} of a foreign project, administrator", path % "foreign", who="admin")
         for what, path in (ONE | LISTS).items()
     ),
-    *(
-        Case(f"{what}: unknown", path % "nothing", expect=404, by="python")
-        for what, path in ONE.items()
-    ),
+    *(Case(f"{what}: unknown", path % "nothing", expect=404, by="python") for what, path in ONE.items()),
     Case("contracts of everything open", CONTRACTS, check=numbers("contract_number", "SC-shared", "SC-none")),
     Case(
         "contracts, administrator, nothing archived",
@@ -184,7 +181,9 @@ CASES = [
     ),
     Case("contracts of a project", CONTRACTS + "?project_id={shared}", check=numbers("contract_number", "SC-shared")),
     Case("contracts of a project, status left out", CONTRACTS + "?project_id={shared}&status=draft"),
-    Case("contracts of a foreign project", CONTRACTS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case(
+        "contracts of a foreign project", CONTRACTS + "?project_id={foreign}", who="stranger", expect=404, by="python"
+    ),
     Case("contracts of a customer", CONTRACTS + f"?customer_id={CUSTOMER}&status=active", who="admin"),
     Case("contracts, a page", CONTRACTS + "?limit=1&offset=1", who="admin", check=lambda body: len(body) == 1),
     Case("contracts, too long a page", CONTRACTS + "?limit=201", expect=422, by="python"),
@@ -204,21 +203,27 @@ CASES = [
     Case("orders of a technician", ORDERS + "?technician_id={ben}&status=billed", who="admin"),
     Case("orders of a foreign project", ORDERS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
     Case("recurring of a project", RECURRING + "?project_id={shared}"),
-    Case("recurring, switched off", RECURRING + "?project_id={shared}&enabled=false", check=lambda body: not any(r["enabled"] for r in body)),
+    Case(
+        "recurring, switched off",
+        RECURRING + "?project_id={shared}&enabled=false",
+        check=lambda body: not any(r["enabled"] for r in body),
+    ),
     Case("recurring, no project", RECURRING, who="admin", by="python"),
     Case(
         "dashboard numbers",
         CONTRACTS + "{contract_shared}/dashboard",
         check=lambda body: (
-            body["open_tickets"],
-            body["sla_breaches"],
-            body["scheduled_work_orders"],
-            body["completed_work_orders_30d"],
-            body["billed_amount_total"],
-            body["monthly_revenue"],
-            body["upcoming_ppm_30d"],
-        )
-        == (3, 2, 2, 1, "120.55", "71.43", 2),
+            (
+                body["open_tickets"],
+                body["sla_breaches"],
+                body["scheduled_work_orders"],
+                body["completed_work_orders_30d"],
+                body["billed_amount_total"],
+                body["monthly_revenue"],
+                body["upcoming_ppm_30d"],
+            )
+            == (3, 2, 2, 1, "120.55", "71.43", 2)
+        ),
     ),
 ]
 

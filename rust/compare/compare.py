@@ -840,7 +840,7 @@ async def compare(args: argparse.Namespace) -> int:
                             # Not timed, but its memory counts.
                             await load(run, path)
                             continue
-                        times[path] = await timing(run, path, 5 if args.only else 20, [], admin, None)
+                        times[path] = await timing(run, path, 5 if args.only else 20, [], admin)
                         short[path] = await beside(run, path)
                     except Exception as exc:
                         fault(name, "timing of long answers", exc)

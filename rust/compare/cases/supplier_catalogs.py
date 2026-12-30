@@ -157,9 +157,7 @@ async def seed(world: World) -> None:
         )
 
     for i, days in enumerate((date(2027, 1, 1), None, date(2026, 1, 1))):
-        await add(
-            "kyc_document", vendor_id=vendors["fixed"], doc_type="vat" if i else "insurance", expires_on=days
-        )
+        await add("kyc_document", vendor_id=vendors["fixed"], doc_type="vat" if i else "insurance", expires_on=days)
     for year in (2024, 2026, 2025):
         await add(
             "scorecard",
@@ -227,6 +225,7 @@ def asked_by(case: Case) -> Case:
     if case.name.startswith("list_tolerance_profiles:") and case.who == "ann":
         return replace(case, who="manager")
     return case
+
 
 EMPTY = [
     Case(

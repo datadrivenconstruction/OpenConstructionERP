@@ -267,9 +267,7 @@ async def seed(world: World) -> None:
     await add("phase", "phase", development_id=dev, code="P1", sequence=2)
     await add("phase", development_id=dev, code="P0", sequence=1)
     await add("block", "block", phase_id=ids["phase"], code="B2", name="Nord")
-    await add(
-        "block", "block_a", phase_id=ids["phase"], code="A1", name="Süd", levels_count=4
-    )
+    await add("block", "block_a", phase_id=ids["phase"], code="A1", name="Süd", levels_count=4)
 
     plots = [
         (
@@ -332,9 +330,7 @@ async def seed(world: World) -> None:
         )
     await add("plot", "far_plot", development_id=ids["far_dev"], plot_number="F1")
 
-    await add(
-        "buyer_option_group", "group", development_id=dev, code="floor", display_order=2
-    )
+    await add("buyer_option_group", "group", development_id=dev, code="floor", display_order=2)
     await add("buyer_option_group", development_id=dev, code="bath", display_order=1)
     await add(
         "buyer_option",
@@ -463,9 +459,7 @@ async def seed(world: World) -> None:
         buyer_id=ids["buyer4"],
         lead_id=ids["lead"],
     )
-    await add(
-        "reservation", plot_id=ids["p5"], reservation_number="R-0", status="expired"
-    )
+    await add("reservation", plot_id=ids["p5"], reservation_number="R-0", status="expired")
     await add(
         "sales_contract",
         "contract",
@@ -595,9 +589,7 @@ async def seed(world: World) -> None:
         currency="EUR",
         effective_from="2026-01-01",
     )
-    await add(
-        "price_matrix", development_id=dev, effective_from="2026-01-01", version=2
-    )
+    await add("price_matrix", development_id=dev, effective_from="2026-01-01", version=2)
     await add("price_list", "price_list", development_id=dev, name="2026")
     await add("price_list", development_id=dev, name="2027")
     for name, priority, active, starts, ends, most, used in (
@@ -653,9 +645,7 @@ def good(path: str, check: Any = None, who: str = "ann", name: str = "") -> Case
 
 
 def denied(path: str, who: str = "stranger", status: int = 404) -> Case:
-    return Case(
-        f"refused to {who}: {path}", ROOT + path, who=who, expect=status, by="python"
-    )
+    return Case(f"refused to {who}: {path}", ROOT + path, who=who, expect=status, by="python")
 
 
 def one(path: str) -> list[Case]:
@@ -693,18 +683,10 @@ CASES = [
             denied("developments/{nothing}/" + screen, who="ann"),
         ]
     ],
-    good(
-        "developments/{dev}/reservation-calendar?period_start=2026-04-01&period_end=2026-05-10"
-    ),
-    good(
-        "developments/{dev}/reservation-calendar?period_start=2026-05-10&period_end=2026-05-10"
-    ),
-    good(
-        "developments/{bare}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"
-    ),
-    denied(
-        "developments/{dev}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"
-    ),
+    good("developments/{dev}/reservation-calendar?period_start=2026-04-01&period_end=2026-05-10"),
+    good("developments/{dev}/reservation-calendar?period_start=2026-05-10&period_end=2026-05-10"),
+    good("developments/{bare}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"),
+    denied("developments/{dev}/reservation-calendar?period_start=2026-01-01&period_end=2026-12-31"),
     denied(
         "developments/{dev}/reservation-calendar?period_start=2026-01-01",
         who="ann",
@@ -762,9 +744,7 @@ CASES = [
     good("snags/?handover_id={handover}&status=open", rows(1)),
     *one("snags/{snag}"),
     good("warranty-claims/?development_id={dev}", rows(4)),
-    good(
-        "warranty-claims/?development_id={dev}&category=defect&severity=major", rows(1)
-    ),
+    good("warranty-claims/?development_id={dev}&category=defect&severity=major", rows(1)),
     good("warranty-claims/?development_id={dev}&status=accepted", rows(1)),
     good("warranty-claims/?buyer_id={buyer}&category=defect", rows(4)),
     good("warranty-claims/?plot_id={p1}&status=raised", rows(1)),
