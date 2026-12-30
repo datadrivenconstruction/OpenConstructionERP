@@ -39,6 +39,11 @@ OWN_EPD = "6f1c0d0e-0000-4000-8000-000000000001"
 SHARED_EPD = "6f1c0d0e-0000-4000-8000-000000000002"
 LIMITS = ROOT + "limits"
 ACTIVITIES = ROOT + "company/activities"
+TAKEN = {row["inventory_id"] for table in ROWS.values() for row in table if "inventory_id" in row}
+#: An inventory of the shared project with nothing booked on it.
+BARE = next(
+    row["id"] for row in ROWS["oe_carbon_inventory"] if row["project_id"] == "{shared}" and row["id"] not in TAKEN
+)
 #: Spellings of a stage that only Python reads or refuses.
 ODD = ("stage=%C3%BC", "stage=no%20such%20text", "stage=%25", "stage=")
 
@@ -167,7 +172,7 @@ COMPUTED = [
     Case("totals of an inventory", TOTALS, check=lambda body: len(body["basis"]) == 10 and body["total"] != "0"),
     Case(
         "totals of an empty inventory",
-        ROOT + f"inventories/{ROWS['oe_carbon_inventory'][7]['id']}/totals",
+        ROOT + f"inventories/{BARE}/totals",
         check=lambda body: body["total"] == "0" and body["embodied_a1a5"] == "0",
     ),
     Case("totals, foreign", TOTALS, who="stranger", expect=404, by="python"),
