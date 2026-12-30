@@ -71696,7 +71696,7 @@ const resource = {
     "offers.schedule.empty": "Aucun échéancier. Le client règle le total selon les conditions de la facture.",
     "offers.schedule.use_30_40_30": "Utiliser 30 / 40 / 30",
     "offers.schedule.completion": "100 % à l'achèvement",
-    "offers.schedule.instalment": "Échéance",
+    "offers.schedule.instalment": "Versement",
     "offers.schedule.due_when": "Exigible",
     "offers.schedule.amount_net": "Montant (net)",
     "offers.schedule.name_deposit": "Acompte",
