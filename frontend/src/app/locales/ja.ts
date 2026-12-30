@@ -19415,6 +19415,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "不適合 {{count}} 件",
     "project.widget.sub-insurance.blocked_payments": "保険ゲートにより保留中の支払 {{count}} 件",
     "project.widget.sub-insurance.description": "協力会社の保険適合状況と、ゲートで保留された支払",
+    "project.widget.guided-route.description": "図面から顧客への提案までの手順と各手順の進み具合",
     "bim.surveyor_snap.label_vertex": "スナップ：頂点",
     "bim.surveyor_snap.label_edge_midpoint": "スナップ：エッジ中点",
     "bim.surveyor_snap.label_edge_perp": "スナップ：エッジ",

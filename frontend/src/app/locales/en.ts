@@ -6658,6 +6658,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} non-compliant",
     "project.widget.sub-insurance.blocked_payments": "{{count}} payments held by the insurance gate",
     "project.widget.sub-insurance.description": "Insurance compliance of subcontractors and payments held by the gate",
+    "project.widget.guided-route.description": "Steps from drawings to client proposal and how far each one is",
     "demo.import_demo": "Import Demo",
     "demo.install": "Install",
     "demo.install_error": "Failed to install demo project. Please try again.",

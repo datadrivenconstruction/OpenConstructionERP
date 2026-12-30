@@ -19869,6 +19869,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} sin cumplir",
     "project.widget.sub-insurance.blocked_payments": "{{count}} pagos retenidos por el control de seguros",
     "project.widget.sub-insurance.description": "Cumplimiento de seguros de los subcontratistas y pagos retenidos por el control",
+    "project.widget.guided-route.description": "Pasos desde los planos hasta la propuesta al cliente y el avance de cada uno",
     "bim.surveyor_snap.label_vertex": "Ajuste: vértice",
     "bim.surveyor_snap.label_edge_midpoint": "Ajuste: punto medio de arista",
     "bim.surveyor_snap.label_edge_perp": "Ajuste: arista",

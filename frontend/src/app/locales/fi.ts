@@ -18909,6 +18909,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} ei kunnossa",
     "project.widget.sub-insurance.blocked_payments": "{{count}} maksua pidätetty vakuutustarkastuksessa",
     "project.widget.sub-insurance.description": "Aliurakoitsijoiden vakuutustilanne ja tarkastuksen pidättämät maksut",
+    "project.widget.guided-route.description": "Vaiheet piirustuksista asiakastarjoukseen ja kunkin eteneminen",
     "bim.surveyor_snap.label_vertex": "Tartu: kärkipiste",
     "bim.surveyor_snap.label_edge_midpoint": "Tartu: reunan keskipiste",
     "bim.surveyor_snap.label_edge_perp": "Tartu: reuna",

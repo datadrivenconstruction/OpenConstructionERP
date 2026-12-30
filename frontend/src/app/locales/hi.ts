@@ -19151,6 +19151,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} अनुपालन में नहीं",
     "project.widget.sub-insurance.blocked_payments": "बीमा जाँच ने {{count}} भुगतान रोके हैं",
     "project.widget.sub-insurance.description": "उप-ठेकेदारों का बीमा अनुपालन और जाँच द्वारा रोके गए भुगतान",
+    "project.widget.guided-route.description": "ड्रॉइंग से ग्राहक प्रस्ताव तक के चरण और हर चरण की प्रगति",
     "bim.surveyor_snap.label_vertex": "स्नैप: शीर्ष",
     "bim.surveyor_snap.label_edge_midpoint": "स्नैप: किनारे का मध्य",
     "bim.surveyor_snap.label_edge_perp": "स्नैप: किनारा",

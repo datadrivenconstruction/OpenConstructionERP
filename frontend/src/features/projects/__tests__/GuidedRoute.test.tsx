@@ -10,6 +10,7 @@ vi.mock('@/shared/lib/api', () => ({ apiGet: vi.fn(), getErrorMessage: () => 'er
 import { projectsApi } from '../api';
 import { apiGet } from '@/shared/lib/api';
 import { GuidedRouteStepper } from '../GuidedRouteStepper';
+import { PROJECT_WIDGET_IDS } from '../projectWidgetRegistry';
 import { confirmationPatch, currentGuidedStep, deriveGuidedSteps, GUIDED_STEPS } from '../guidedRoute';
 
 function wrap(ui) {
@@ -46,6 +47,12 @@ describe('deriveGuidedSteps', () => {
 
   it('every step points at a route', () => {
     expect(GUIDED_STEPS.every((x) => x.to.startsWith('/'))).toBe(true);
+  });
+});
+
+describe('the guided route as a project page widget', () => {
+  it('is offered for hiding, above the phase ribbon by default', () => {
+    expect(PROJECT_WIDGET_IDS.indexOf('guided-route')).toBe(PROJECT_WIDGET_IDS.indexOf('phase-ribbon') - 1);
   });
 });
 

@@ -19698,6 +19698,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} non in regola",
     "project.widget.sub-insurance.blocked_payments": "{{count}} pagamenti trattenuti dal controllo assicurativo",
     "project.widget.sub-insurance.description": "Conformità assicurativa dei subappaltatori e pagamenti trattenuti dal controllo",
+    "project.widget.guided-route.description": "I passi dai disegni all'offerta al cliente e a che punto è ciascuno",
     "bim.surveyor_snap.label_vertex": "Snap: vertice",
     "bim.surveyor_snap.label_edge_midpoint": "Snap: punto medio spigolo",
     "bim.surveyor_snap.label_edge_perp": "Snap: spigolo",

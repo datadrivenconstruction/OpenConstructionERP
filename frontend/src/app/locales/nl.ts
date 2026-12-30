@@ -18326,6 +18326,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} niet in orde",
     "project.widget.sub-insurance.blocked_payments": "{{count}} betalingen ingehouden door de verzekeringscontrole",
     "project.widget.sub-insurance.description": "Verzekeringsstatus van onderaannemers en door de controle ingehouden betalingen",
+    "project.widget.guided-route.description": "Stappen van tekeningen tot klantofferte en hoe ver elke stap is",
     "bim.surveyor_snap.label_vertex": "Snap: hoekpunt",
     "bim.surveyor_snap.label_edge_midpoint": "Snap: kantmiddelpunt",
     "bim.surveyor_snap.label_edge_perp": "Snap: kant",

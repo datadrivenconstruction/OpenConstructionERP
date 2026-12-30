@@ -18826,6 +18826,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} tidak sesuai",
     "project.widget.sub-insurance.blocked_payments": "{{count}} pembayaran ditahan oleh pemeriksaan asuransi",
     "project.widget.sub-insurance.description": "Kepatuhan asuransi subkontraktor dan pembayaran yang ditahan oleh pemeriksaan",
+    "project.widget.guided-route.description": "Langkah dari gambar hingga penawaran klien dan kemajuan tiap langkah",
     "bim.surveyor_snap.label_vertex": "Snap: titik sudut",
     "bim.surveyor_snap.label_edge_midpoint": "Snap: titik tengah tepi",
     "bim.surveyor_snap.label_edge_perp": "Snap: tepi",
