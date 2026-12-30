@@ -51,7 +51,7 @@ found: dict[str, list[tuple[str, str]]] = {}
 
 TABLES = ["oe_activity_log", "oe_value_time_factor"]
 # Around the turn of a year, where the week of a day belongs to another year than the day.
-MOMENTS = ("2025-12-29T00:00:00", "2025-12-31T23:59:59", "2026-01-01T00:00:00", "2026-03-15T12:00:00")
+TIMES = ("2025-12-29T00:00:00", "2025-12-31T23:59:59", "2026-01-01T00:00:00", "2026-03-15T12:00:00")
 DONE = (
     ("rfi", "rfi_answered", 7),
     ("changeorders", "change_order_logged", 3),
@@ -69,7 +69,7 @@ async def seed(world: World) -> None:
     n = 0
     for module, action, times in DONE:
         for _ in range(times):
-            moment = datetime.fromisoformat(MOMENTS[n % 4]).replace(tzinfo=UTC) + timedelta(microseconds=n)
+            moment = datetime.fromisoformat(TIMES[n % 4]).replace(tzinfo=UTC) + timedelta(microseconds=n)
             # Some rows name the project as their parent, some as the entity itself.
             await world.add(
                 "oe_activity_log",
