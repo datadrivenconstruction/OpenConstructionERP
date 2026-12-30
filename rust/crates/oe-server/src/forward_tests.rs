@@ -18,7 +18,7 @@ use oe_core::{
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::{TcpListener, TcpStream},
+    net::{TcpListener, TcpSocket, TcpStream},
 };
 
 use crate::{serve, table::Table};
@@ -29,6 +29,15 @@ async fn listen(router: Router) -> SocketAddr {
     let service = router.into_make_service_with_connect_info::<SocketAddr>();
     tokio::spawn(async move { axum::serve(listener, service).await });
     address
+}
+
+/// An address that refuses connections. The port stays bound while the socket lives, so no
+/// listener of this or another test can be given it in the meantime.
+fn dead() -> (TcpSocket, SocketAddr) {
+    let socket = TcpSocket::new_v4().unwrap();
+    socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let address = socket.local_addr().unwrap();
+    (socket, address)
 }
 
 async fn echo(request: Request) -> Response {
@@ -172,7 +181,7 @@ async fn joins_the_two_ends_of_a_socket() {
 
 #[tokio::test]
 async fn says_when_python_is_gone() {
-    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap();
+    let (_held, closed) = dead();
     let answer = raw(front(&closed.to_string()).await, "GET / HTTP/1.1\r\nHost: h\r\nConnection: close\r\n\r\n").await;
     assert!(answer.starts_with("HTTP/1.1 502"), "{answer}");
 }
@@ -187,7 +196,7 @@ async fn opens_a_route_only_while_python_refuses_strangers() {
     let table = || Table::new(oe_modules::all(), &switches).unwrap();
     let paths: Vec<&str> = table().entries.iter().map(|entry| entry.route.path).collect();
     let last = *paths.last().unwrap();
-    let closed = TcpListener::bind("127.0.0.1:0").await.unwrap().local_addr().unwrap();
+    let (_held, closed) = dead();
     let upstreams = [
         (listen(Router::new().fallback(refusal)).await, paths.clone()),
         (listen(Router::new().route(last, any(refusal))).await, vec![last]),
