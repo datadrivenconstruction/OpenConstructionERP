@@ -1236,10 +1236,11 @@ fn ncr_moves(from: &str) -> &'static [&'static str] {
 
 /// An amount of `NCRUpdate`: rounded to the column, not negative and below `_MONEY_MAX`.
 fn cost(value: &Value) -> Option<Num> {
-    amount(value).filter(|sent| {
-        !sent.is_negative() && sent.compare(Num::new(10u128.pow(15), 0)).is_ok_and(std::cmp::Ordering::is_lt)
-    })?;
-    decimal(18, 2)(value)
+    // Python bounds the rounded amount, which can reach the limit where the sent one does not.
+    let most = Num::new(10u128.pow(15), 0);
+    let below = |number: &Num| number.compare(most).is_ok_and(std::cmp::Ordering::is_lt);
+    amount(value).filter(|sent| !sent.is_negative() && below(sent))?;
+    decimal(18, 2)(value).filter(below)
 }
 
 pub struct NcrChange(Sent);

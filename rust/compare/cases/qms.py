@@ -1040,6 +1040,7 @@ def ncr_cases() -> list[Case]:
         edit_ncr("a variation of another project", {"linked_variation_id": VAR_AWAY}, 404),
         edit_ncr("a negative amount", {"cost_impact_amount": "-1"}, 422, by="python"),
         edit_ncr("an amount too large", {"cost_impact_amount": "1000000000000000"}, 422, by="python"),
+        edit_ncr("an amount that rounds too large", {"cost_impact_amount": "999999999999999.995"}, 422, by="python"),
         edit_ncr("a null title", {"title": None}, 0, by="python"),
         edit_ncr("unknown", {"title": "x"}, 404, path=NCRS + UNKNOWN),
         edit_ncr("foreign", {"title": "x"}, 404, path=NCRS + "{ncr_foreign}", who="stranger"),
