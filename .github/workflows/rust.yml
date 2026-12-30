@@ -61,6 +61,7 @@ on:
       - "backend/app/modules/ncr/**"
       - "backend/app/modules/ncr/models.py"
       - "backend/app/modules/notifications/**"
+      - "backend/app/modules/progress/**"
       - "backend/app/modules/projects/**"
       - "backend/app/modules/projects/access.py"
       - "backend/app/modules/projects/models.py"
