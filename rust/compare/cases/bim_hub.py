@@ -13,6 +13,7 @@ GROUPS, COVERAGE = ROOT + "element-groups/", ROOT + "coverage-summary/"
 FEDERATIONS = ROOT + "federations/"
 
 TABLES = [
+    "oe_bim_federation_version",
     "oe_bim_federation_model",
     "oe_bim_federation",
     "oe_documents_bim_link",
@@ -235,6 +236,7 @@ async def seed(world: World) -> None:
             continue
         for order, model in ((1, "mine"), (0, project)):
             await add(
+                "oe_bim_federation_version",
                 "oe_bim_federation_model",
                 federation_id=federation,
                 bim_model_id=models[model],
@@ -246,6 +248,21 @@ async def seed(world: World) -> None:
                 pin_mode="pinned",
                 update_notice={"newer": "2"} if order else None,
             )
+
+    for number, composition in enumerate(({"members": [{"a": 1}, {"a": 2}]}, {"members": []}, {}), start=1):
+        await add(
+            "oe_bim_federation_version",
+            federation_id=world.objects["federation_shared_0"],
+            version_number=number,
+            label="Stand Ü" if number == 1 else None,
+            note=None,
+            created_by=world.people["ann"] if number < 3 else None,
+            composition=composition,
+        )
+
+
+def paged(rows: int, total: int) -> object:
+    return lambda body: len(body["items"]) == rows and body["total"] == total
 
 
 def listed(expected: int) -> object:
@@ -318,5 +335,19 @@ CASES = [
     Case("foreign federation", FEDERATIONS + "{federation_foreign_2}", who="stranger", expect=404, by="python"),
     Case("no such federation", FEDERATIONS + "{unknown}", expect=404, by="python"),
     Case("federation, no sign-in", FEDERATIONS + "{federation_shared_0}", who=None, expect=401),
+    Case("versions", FEDERATIONS + "{federation_shared_0}/versions", check=paged(3, 3)),
+    Case("versions page", FEDERATIONS + "{federation_shared_0}/versions?offset=1&limit=1", check=paged(1, 3)),
+    Case("versions of a federation without any", FEDERATIONS + "{federation_shared_1}/versions", check=paged(0, 0)),
+    Case(
+        "versions of a foreign federation",
+        FEDERATIONS + "{federation_foreign_2}/versions",
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case("versions of no federation", FEDERATIONS + "{unknown}/versions", expect=404, by="python"),
+    Case(
+        "versions, limit too large", FEDERATIONS + "{federation_shared_0}/versions?limit=501", expect=422, by="python"
+    ),
     Case("coverage, no sign-in", COVERAGE + "?project_id={shared}", who=None, expect=401),
 ]
