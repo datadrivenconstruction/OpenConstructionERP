@@ -883,3 +883,209 @@ CASES += [
     Case("impact, unknown", IMPACT.format(UNKNOWN), expect=404, by="python"),
     Case("impact, a role without the permission", IMPACT.format(FULL), who="nobody", expect=403),
 ]
+
+
+# -- changes of records and the final account --------------------------------
+
+
+def changes() -> list[Case]:
+    kinds: list[tuple[str, str, str, str, dict[str, Any]]] = [
+        (
+            NOTICES,
+            "notice_id",
+            NOTICE,
+            "notice",
+            {
+                "title": " Frost ",
+                "description": "Boden gefroren",
+                "recipient_type": "engineer",
+                "recipient_name": "R. Ost",
+                "target_response_date": None,
+                "response_received_at": "2026-05-02",
+                "response_summary": "ok",
+                "status": "issued",
+                "metadata": {"a": 1},
+            },
+        ),
+        (
+            REQUESTS,
+            "vr_id",
+            REQUEST,
+            "request",
+            {
+                "title": "Neu",
+                "classification": "regulatory",
+                "urgency": "high",
+                "estimated_cost_impact": "-12.50",
+                "estimated_schedule_days": -5,
+                "currency": "CHF",
+                "decision_notes": "x",
+                "source_page": 3,
+                "source_revision": " B ",
+                "response_due_date": None,
+                "metadata": {},
+            },
+        ),
+        (
+            ORDERS,
+            "vo_id",
+            ORDER,
+            "order",
+            {
+                "title": "Neu",
+                "final_schedule_days": 3650,
+                "currency": "USD",
+                "agreed_at": "2026-05-02",
+                "status": "issued",
+                "implementation_started_at": None,
+                "metadata": {"b": [1, 2]},
+            },
+        ),
+        (
+            DAYWORKS,
+            "sheet_id",
+            DAYWORK,
+            "sheet",
+            {
+                "work_date": "2026-05-02",
+                "description": " Regie ",
+                "currency": "CHF",
+                "owner_signature_ref": "S-1",
+                "markup_percent": "7.5",
+            },
+        ),
+        (
+            DISRUPTIONS,
+            "claim_id",
+            DISRUPTION,
+            "disruption",
+            {
+                "description": "Neu",
+                "root_cause": "Frost",
+                "cost_amount": "1234.565",
+                "schedule_days": 12,
+                "currency": "EUR",
+                "evidence_refs": [" a ", "b"],
+                "decision_at": None,
+                "decided_amount": "10",
+                "notes": "n",
+                "status": "submitted",
+            },
+        ),
+        (
+            EXTENSIONS,
+            "claim_id",
+            EXTENSION,
+            "extension",
+            {
+                "description": "Neu",
+                "root_cause_category": "concurrent",
+                "requested_days": 14,
+                "critical_path_impact": True,
+                "status": "submitted",
+            },
+        ),
+    ]
+    cases = []
+    for path, name, table, what, body in kinds:
+        one, gone = f"{path}{{{name}_shared}}", f"{path}{UNKNOWN}"
+        how: dict[str, Any] = {"who": "manager", "leaves": leaves(f"UPDATE {table}")}
+        cases += [
+            patch(f"changing a {what}", one, body, **how),
+            patch(f"changing a {what}, twice", one, body, again=200, **how),
+            patch(f"changing a {what}, at once", one, body, together=3, **how),
+            patch(f"changing nothing of a {what}", one, {}, who="manager", leaves={}),
+            *refused(f"changing an unknown {what}", "PATCH", gone, 404, body),
+            *refused(f"changing a {what} without the right", "PATCH", one, 403, body, who="viewer"),
+            *refused(f"changing a {what} of a foreign project", "PATCH", f"{path}{{{name}_foreign}}", 404, body),
+        ]
+    python: list[tuple[str, str, int, dict[str, Any]]] = [
+        ("closing a notice by editing it", NOTICES + "{notice_id_shared}", 422, {"status": "closed"}),
+        ("approving a request by editing it", REQUESTS + "{vr_id_shared}", 422, {"status": "approved"}),
+        ("changing a converted request", REQUESTS + CONVERTED, 409, {"title": "x"}),
+        ("changing a rejected request", REQUESTS + REJECTED, 409, {"title": "x"}),
+        ("changing a completed order", ORDERS + COMPLETED, 409, {"title": "x"}),
+        ("changing a voided order", ORDERS + VOIDED, 409, {"title": "x"}),
+        ("completing an order by editing it", ORDERS + "{vo_id_shared}", 422, {"status": "completed"}),
+        ("linking an unknown contract", ORDERS + "{vo_id_shared}", 422, {"affected_contract_id": UNKNOWN}),
+        ("linking an unknown change order", ORDERS + "{vo_id_shared}", 422, {"reference_change_order_id": UNKNOWN}),
+        ("changing a billed sheet", DAYWORKS + BILLED, 409, {"description": "x"}),
+        ("billing a sheet by editing it", DAYWORKS + "{sheet_id_shared}", 422, {"status": "billed"}),
+        ("changing an agreed claim", DISRUPTIONS + AGREED_DISRUPTION, 409, {"notes": "x"}),
+        ("changing a granted extension", EXTENSIONS + GRANTED_EOT, 409, {"description": "x"}),
+        ("writing a decision of an extension", EXTENSIONS + "{claim_id_shared}", 422, {"granted_days": None}),
+        ("agreeing a claim by editing it", DISRUPTIONS + "{claim_id_shared}", 422, {"status": "agreed"}),
+    ]
+    for what, path, expect, body in python:
+        cases += refused(what, "PATCH", path, expect, body)
+    cases += [
+        patch("a disputed sheet back to draft", DAYWORKS + DISPUTED, {"status": "draft"}, who="manager"),
+        patch(
+            "a new holder of the ball",
+            NOTICES + "{notice_id_shared}",
+            {"ball_in_court": UNKNOWN},
+            who="manager",
+            by="python",
+        ),
+        patch(
+            "a new cost of an order", ORDERS + "{vo_id_shared}", {"final_cost_impact": "5"}, who="manager", by="python"
+        ),
+    ]
+    return cases
+
+
+def accounts() -> list[Case]:
+    one, new = (
+        ACCOUNTS + "{fa_id_shared}",
+        {
+            "project_id": "{own}",
+            "original_contract_value": "100000.005",
+            "currency": " EUR ",
+            "retention_held": "500",
+            "retention_released": "100",
+        },
+    )
+    body = {
+        "original_contract_value": "250000",
+        "retention_held": "10.5",
+        "currency": "EUR",
+        "status": "agreed",
+        "agreed_at": None,
+    }
+    how: dict[str, Any] = {"who": "manager", "leaves": leaves(f"UPDATE {ACCOUNT}")}
+    open_one = {"project_id": "{mine}"}
+    return [
+        # "mine" is a project the seed leaves without an account.
+        post("opening a final account", ACCOUNTS, open_one, who="admin", leaves={f"INSERT {ACCOUNT}": 1}),
+        post(
+            "opening a final account, twice",
+            ACCOUNTS,
+            open_one,
+            who="admin",
+            again=409,
+            leaves={f"INSERT {ACCOUNT}": 1},
+        ),
+        post(
+            "opening a final account, at once",
+            ACCOUNTS,
+            open_one,
+            who="admin",
+            together=3,
+            statuses=(201, 409),
+            leaves={f"INSERT {ACCOUNT}": 1},
+        ),
+        *refused("opening a second account", "POST", ACCOUNTS, 409, {"project_id": "{shared}"}),
+        *refused("opening an account without the right", "POST", ACCOUNTS, 403, open_one, who="viewer"),
+        *refused("opening an account of a foreign project", "POST", ACCOUNTS, 404, {"project_id": "{foreign}"}),
+        patch("changing a final account", one, body, **how),
+        patch("changing a final account, twice", one, body, again=200, **how),
+        patch("changing a final account, at once", one, body, together=3, **how),
+        patch("changing nothing of a final account", one, {}, who="manager", leaves={}),
+        *refused("changing an unknown account", "PATCH", ACCOUNTS + UNKNOWN, 404, body),
+        *refused("changing an account without the right", "PATCH", one, 403, body, who="viewer"),
+        *refused("changing a foreign account", "PATCH", ACCOUNTS + "{fa_id_foreign}", 404, body),
+        *refused("closing an account by editing it", "PATCH", one, 409, {"status": "closed"}),
+    ]
+
+
+CASES += [*changes(), *accounts()]

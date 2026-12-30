@@ -15,6 +15,7 @@ use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, OffsetDateTime};
 
 mod write;
+mod write_more;
 
 #[must_use]
 pub fn module() -> Module {
@@ -23,7 +24,7 @@ pub fn module() -> Module {
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
     let update = Access::NoProject { permission: Some("variations.update"), reason: CHECKED };
     let remove = Access::NoProject { permission: Some("variations.delete"), reason: CHECKED };
-    Module::new("variations")
+    let module = Module::new("variations")
         .get("list_notices", "/api/v1/variations/notices/", of_project, State::On, list_notices)
         .get(
             "notices_for_field_event",
@@ -201,7 +202,8 @@ pub fn module() -> Module {
             update,
             State::On,
             write::delete_daywork_line,
-        )
+        );
+    write_more::routes(module)
 }
 
 const CHECKED: &str = "the handler checks the project of the record it changes";

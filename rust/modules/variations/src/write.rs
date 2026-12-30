@@ -17,24 +17,24 @@ use sqlx::FromRow;
 
 use crate::Measurement;
 
-const MISSING: Stop = Stop::Forward("Python translates this refusal");
+pub(crate) const MISSING: Stop = Stop::Forward("Python translates this refusal");
 
 const CATEGORIES: [&str; 6] = ["labor", "material", "equipment", "subcontractor", "overhead", "profit"];
 const SOURCES: [&str; 3] = ["manual", "from_bom", "from_estimate"];
 const LINE_TYPES: [&str; 3] = ["labor", "material", "equipment"];
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     change.done(reply, History::Silent("Python logs no activity for these"), Events::Silent("and publishes no event"))
 }
 
 // What the fields of a body may hold. Each returns nothing when Python may refuse or read otherwise.
 
-fn choice(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn choice(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
     move |value| stripped(0, 64)(value).filter(|text| allowed.contains(&text.as_str()))
 }
 
 /// `FiniteDecimal`: below 1e22 in size, every digit kept.
-fn finite(value: &Value) -> Option<Num> {
+pub(crate) fn finite(value: &Value) -> Option<Num> {
     let limit = Num::new(10_u128.pow(22), 0);
     amount(value).filter(|number| number.abs().compare(limit).is_ok_and(std::cmp::Ordering::is_lt))
 }
@@ -44,14 +44,14 @@ fn days(value: &Value) -> Option<i32> {
 }
 
 /// A field of a change whose column takes no `null`: Python fails on one in its own way.
-fn sent<T>(field: Field<T>) -> Result<Option<T>, Stop> {
+pub(crate) fn sent<T>(field: Field<T>) -> Result<Option<T>, Stop> {
     match field.sent() {
         Some(None) => Err(Stop::Forward("a null for a column that takes none")),
         other => Ok(other.flatten()),
     }
 }
 
-fn put<'t, T>(update: &mut Update, column: &'static str, value: Option<T>)
+pub(crate) fn put<'t, T>(update: &mut Update, column: &'static str, value: Option<T>)
 where
     T: sqlx::Encode<'t, sqlx::Postgres> + sqlx::Type<sqlx::Postgres>,
 {
@@ -60,7 +60,7 @@ where
     }
 }
 
-fn put_number(update: &mut Update, column: &'static str, value: Option<Num>) {
+pub(crate) fn put_number(update: &mut Update, column: &'static str, value: Option<Num>) {
     if let Some(value) = value {
         update.put(column, value.to_string(), "::text::numeric");
     }
@@ -77,7 +77,7 @@ fn line_total(quantity: Num, rate: Num) -> Result<Num, Stop> {
 
 /// The record a query finds by the id in the path, if the user may open its project. The query locks
 /// it and selects the project and the column that decides whether it may still be changed.
-async fn locked(
+pub(crate) async fn locked(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
