@@ -1,13 +1,15 @@
 //! Multi-year capital plans with their envelopes and scenarios, which belong to no project.
 //!
-//! Items, comparisons and summaries stay with Python, as do a plan that is not on file and a
-//! list narrowed to a portfolio node.
+//! Comparisons and summaries stay with Python, as do a plan or a scenario that is not on file and
+//! a list narrowed to a portfolio node.
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, ask, moment,
-    stored::{Id, Record, Stored, failed},
+    num::Num,
+    stored::{Id, Record, Shape, Stored, failed},
 };
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::FromRow;
 
 const READ: &str = "capital_plan.read";
@@ -20,6 +22,13 @@ pub fn module() -> Module {
         .get("get_plan", "/api/v1/capital-plan/plans/{plan_id}/", portfolio, State::On, get_plan)
         .get("list_envelopes", "/api/v1/capital-plan/plans/{plan_id}/envelopes/", portfolio, State::On, list_envelopes)
         .get("list_scenarios", "/api/v1/capital-plan/plans/{plan_id}/scenarios/", portfolio, State::On, list_scenarios)
+        .get(
+            "list_items",
+            "/api/v1/capital-plan/scenarios/{scenario_id}/items/",
+            Access::NoProject { permission: Some(READ), reason: "the handler leaves out items of other projects" },
+            State::On,
+            list_items,
+        )
 }
 
 #[derive(Serialize)]
@@ -62,6 +71,49 @@ struct Scenario {
     notes: String,
     created_at: String,
     updated_at: String,
+}
+
+#[derive(Serialize, FromRow)]
+struct Item {
+    id: Id,
+    scenario_id: Id,
+    project_id: Option<Id>,
+    title: String,
+    priority: i32,
+    start_year: i32,
+    duration_years: i32,
+    total_cost: Money,
+    phasing: Stored<Vec<Share>>,
+    status: String,
+    score: Option<i32>,
+}
+
+/// The cost of one year, which is stored as a text.
+#[derive(Serialize)]
+#[serde(transparent)]
+struct Share(Num);
+
+impl Shape for Share {
+    fn read(value: Value) -> Option<Self> {
+        value.as_str().and_then(|text| Num::read(text).ok().flatten()).map(Self)
+    }
+}
+
+/// The items of the scenario `$1` that the user `$2` sees, or an administrator, which `$3` says.
+macro_rules! seen {
+    ($what:literal, $tail:literal) => {
+        concat!(
+            "SELECT ",
+            $what,
+            " FROM oe_capital_plan_item t WHERE t.scenario_id = $1 AND ($3::bool OR t.project_id IS NULL \
+             OR t.project_id IN (SELECT j.id FROM oe_projects_project j WHERE j.owner_id = $2 \
+             OR j.id IN (SELECT g.project_id FROM oe_teams_membership m JOIN oe_teams_team g ON g.id = m.team_id \
+                         WHERE m.user_id = $2) \
+             OR COALESCE(j.legal_entity_id, (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)) \
+                IN (SELECT legal_entity_id FROM oe_legal_entities_member WHERE user_id = $2))) ",
+            $tail
+        )
+    };
 }
 
 /// `SELECT` of plans from `t`, with what follows it.
@@ -154,6 +206,40 @@ async fn list_scenarios(ctx: Ctx, _: Principal) -> Outcome {
     .map_err(failed)?;
     let total: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_capital_plan_scenario WHERE plan_id = $1")
         .bind(id)
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&Page { items, total, offset, limit })
+}
+
+async fn list_items(ctx: Ctx, user: Principal) -> Outcome {
+    let (offset, limit) = window(&ctx, 1000, 5000)?;
+    let id = ctx.id("scenario_id")?;
+    let known: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_capital_plan_scenario WHERE id = $1)")
+        .bind(id)
+        .fetch_one(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    if !known {
+        return Err(Stop::Forward("no such scenario"));
+    }
+    let items: Vec<Item> = sqlx::query_as(seen!(
+        "t.id, t.scenario_id, t.project_id, t.title, t.priority, t.start_year, t.duration_years, t.total_cost, \
+         t.phasing_json::text AS phasing, t.status, t.score",
+        "ORDER BY t.priority, t.start_year, t.title, t.id OFFSET $4 LIMIT $5"
+    ))
+    .bind(id)
+    .bind(&user.id)
+    .bind(user.is_admin())
+    .bind(offset)
+    .bind(limit)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let total: i64 = sqlx::query_scalar(seen!("count(*)", ""))
+        .bind(id)
+        .bind(&user.id)
+        .bind(user.is_admin())
         .fetch_one(&ctx.pool)
         .await
         .map_err(failed)?;

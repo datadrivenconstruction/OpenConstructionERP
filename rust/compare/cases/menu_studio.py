@@ -86,8 +86,9 @@ CASES = [
     Case(
         "versions of this company with what each changed",
         VERSIONS,
-        check=lambda body: [(row["version"], row["added"], row["removed"]) for row in body["items"]]
-        == [(2, 3, 1), (1, 2, 0)],
+        check=lambda body: (
+            [(row["version"], row["added"], row["removed"]) for row in body["items"]] == [(2, 3, 1), (1, 2, 0)]
+        ),
     ),
     Case("versions, viewer", VERSIONS, who="viewer"),
     Case("my own settings, none", ME, check=lambda body: body == NOBODY),
@@ -175,7 +176,9 @@ CASES = [
         check=lambda body: body["effective"]["items"] == [],
     ),
     Case("empty parts", COMPANY, before=published(5, {"items": None, "roles": None, "labels": []})),
-    Case("versions with empty menus", VERSIONS, check=lambda body: [r["added"] for r in body["items"]] == [0, 0, 0, 3, 2]),
+    Case(
+        "versions with empty menus", VERSIONS, check=lambda body: [r["added"] for r in body["items"]] == [0, 0, 0, 3, 2]
+    ),
     Case(
         "a fraction in the menu", COMPANY, by="python", before=published(6, {"items": [{"route": "/", "order": 1.5}]})
     ),

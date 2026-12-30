@@ -27,6 +27,8 @@ macro_rules! mine {
     };
 }
 
+mod boards;
+mod journey;
 mod money;
 mod pricing;
 mod records;
@@ -210,5 +212,6 @@ pub fn module() -> Module {
             "/api/v1/property-dev/payment-schedule-templates/",
             Access::Permission("property_dev.read"),
         );
-    screens::declare(pricing::declare(money::declare(registers::declare(module))))
+    let module = screens::declare(pricing::declare(money::declare(registers::declare(module))));
+    boards::declare(journey::declare(module))
 }

@@ -1,7 +1,8 @@
-//! The recorded sets of exchange rates.
+//! The recorded sets of exchange rates and the currency policy of a project.
 
+use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, moment,
+    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, ask, moment,
     num::Num,
     stored::{Id, failed},
 };
@@ -40,6 +41,71 @@ pub fn module() -> Module {
             State::On,
             rate_set,
         )
+        .get(
+            "get_fx_policy",
+            "/api/v1/fx/policies/{project_id}/",
+            Access::Project { permission: Some("fx.read"), rule: Rule::Shared },
+            State::On,
+            policy,
+        )
+}
+
+#[derive(Serialize)]
+struct Policy {
+    project_id: Id,
+    estimating_currency: String,
+    procurement_currency: String,
+    reporting_currency: String,
+    rate_mode: String,
+    pinned_rate_set_id: Option<Id>,
+    pinned_rate_set: Option<RateSet>,
+    max_rate_age_days: i32,
+    note: String,
+}
+
+#[derive(sqlx::FromRow)]
+struct Kept {
+    project_id: Id,
+    estimating_currency: String,
+    procurement_currency: String,
+    reporting_currency: String,
+    rate_mode: String,
+    pinned_rate_set_id: Option<Id>,
+    max_rate_age_days: i32,
+    note: String,
+}
+
+async fn policy(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let kept: Option<Kept> = sqlx::query_as(
+        "SELECT project_id, estimating_currency, procurement_currency, reporting_currency, rate_mode, \
+         pinned_rate_set_id, max_rate_age_days, note FROM oe_fx_policy WHERE project_id = $1",
+    )
+    .bind(project)
+    .fetch_optional(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let kept = kept.ok_or_else(|| {
+        Refusal::new(StatusCode::NOT_FOUND, format!("No FX policy is configured for project {project}"))
+    })?;
+    if !matches!(kept.rate_mode.as_str(), "live" | "pinned") {
+        return Err(Stop::Forward("a rate mode Python does not know"));
+    }
+    let pinned_rate_set = match &kept.pinned_rate_set_id {
+        Some(Id(id)) => sqlx::query_as(ONE_SET).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?,
+        None => None,
+    };
+    Reply::json(&Policy {
+        project_id: kept.project_id,
+        estimating_currency: kept.estimating_currency,
+        procurement_currency: kept.procurement_currency,
+        reporting_currency: kept.reporting_currency,
+        rate_mode: kept.rate_mode,
+        pinned_rate_set_id: kept.pinned_rate_set_id,
+        pinned_rate_set,
+        max_rate_age_days: kept.max_rate_age_days,
+        note: kept.note,
+    })
 }
 
 #[derive(Serialize)]
@@ -62,18 +128,19 @@ fn rate_text(stored: &str) -> Result<String, Stop> {
     Ok(rate.round(12 + zeros)?.to_string())
 }
 
-async fn rate_set(ctx: Ctx, _: Principal) -> Outcome {
-    const SQL: &str = concat!(
-        "SELECT s.id, s.base_currency, to_char(s.rate_date, 'YYYY-MM-DD') AS rate_date, s.source, s.source_ref, ",
-        moment!("s.fetched_at"),
-        " AS fetched_at, s.is_locked, s.note, \
+const ONE_SET: &str = concat!(
+    "SELECT s.id, s.base_currency, to_char(s.rate_date, 'YYYY-MM-DD') AS rate_date, s.source, s.source_ref, ",
+    moment!("s.fetched_at"),
+    " AS fetched_at, s.is_locked, s.note, \
          (SELECT count(*) FROM oe_fx_rate_quote q WHERE q.rate_set_id = s.id) AS quote_count, \
          ARRAY(SELECT q.currency::text FROM oe_fx_rate_quote q WHERE q.rate_set_id = s.id \
                ORDER BY q.currency COLLATE \"C\") AS currencies \
          FROM oe_fx_rate_set s WHERE s.id = $1"
-    );
+);
+
+async fn rate_set(ctx: Ctx, _: Principal) -> Outcome {
     let id = ctx.id("rate_set_id")?;
-    let summary: Option<RateSet> = sqlx::query_as(SQL).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let summary: Option<RateSet> = sqlx::query_as(ONE_SET).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let summary = summary.ok_or(Stop::Forward("no such rate set, which Python says"))?;
     let quotes: Vec<(String, String)> = sqlx::query_as(
         "SELECT upper(currency), rate::text FROM oe_fx_rate_quote WHERE rate_set_id = $1 \

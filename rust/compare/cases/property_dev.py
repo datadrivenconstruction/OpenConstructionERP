@@ -1,5 +1,6 @@
 """Property development: one development with everything under it, and a few beside it."""
 
+import hashlib
 import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -42,7 +43,7 @@ NAMES = [
     "house_type",
     "development",
 ]
-TABLES = [PREFIX + name for name in NAMES] + ["oe_contacts_contact"]
+TABLES = ["oe_propdev_portal_token"] + [PREFIX + name for name in NAMES] + ["oe_contacts_contact"]
 ROOT = "/api/v1/property-dev/"
 ZERO = Decimal("0")
 START = datetime(2026, 1, 1, 8, tzinfo=UTC)
@@ -631,6 +632,157 @@ async def seed(world: World) -> None:
         is_preset=False,
         name="Eigenes",
     )
+    await sales(world, add)
+    await links(world)
+
+
+async def sales(world: World, add: Any) -> None:
+    """Sales for the boards: of ann, of somebody else and of an archived project."""
+    ids = world.objects
+    await add("broker", "gone_broker", name="Zoë & Söhne", license_number="L3", active=False)
+    await add("broker", "blank_broker", license_number="L4")
+    await add("commission_agreement", "gone_agreement", broker_id=ids["gone_broker"], status="active")
+    for state, amount, currency in (("approved", "12.50", "CHF"), ("cancelled", "99.00", "EUR"), ("paid", "1.00", "")):
+        await add(
+            "commission_accrual",
+            agreement_id=ids["gone_agreement"],
+            broker_id=ids["gone_broker"],
+            state=state,
+            commission_amount=Decimal(amount),
+            currency=currency,
+        )
+
+    def on(day: str) -> datetime:
+        return datetime.fromisoformat(day).replace(tzinfo=UTC)
+
+    # Development, plot, source, cost, broker, met, reserved, status, metadata, signed, status, value, currency, handed.
+    rows: list[tuple[Any, ...]] = [
+        ("own_dev", "S1", "web_form", "100.00", "broker", "2025-01-05", "2025-01-20T09:00:00.000120", "converted", {},
+         "2025-02-20", "signed", "250000.00", "EUR", "2025-09-01T10:00:00"),
+        ("own_dev", "S2", "web_form", "33.35", "gone_broker", "2025-01-10", "2025-01-31T23:30:00", "converted", {},
+         "2025-03-01", "countersigned", "250000.00", "CHF", None),
+        ("own_dev", "S3", "walk_in", None, "broker", "2025-02-01", "2025-02-02", "cancelled",
+         {"cancelled_at": "2025-03-20T08:00:00"}, None, None, None, None, None),
+        ("own_dev", "S4", None, None, None, None, "2025-02-03", "expired", {"expired_at": "unbekannt"},
+         "", "registered", "7.00", "", "2024-01-01"),
+        ("own_dev", "S5", "referral", None, "idle_broker", "2026-02-01", None, None, None,
+         None, None, None, None, None),
+        ("far_dev", "S6", "portal", "5.00", "gone_broker", "2025-01-02", "2025-01-03", "converted", {},
+         "2025-01-04", "signed", "9000000.00", "EUR", "2025-01-05"),
+        ("old_dev", "S7", "broker", "5.00", None, "2025-01-02", "2025-01-03", "converted", {},
+         "2025-01-04", "signed", "8000000.00", "USD", "2025-01-05"),
+    ]  # fmt: skip
+    for dev, number, source, cost, broker, met, reserved, state, meta, *sale in rows:
+        signed, sealed, value, currency, handed = sale
+        plot = await add("plot", f"plot_{number}", development_id=ids[dev], plot_number=number)
+        lead = reservation = None
+        if source:
+            lead = await add(
+                "lead",
+                f"lead_{number}",
+                development_id=ids[dev],
+                source=source,
+                source_cost=Decimal(cost) if cost else None,
+                broker_id=ids[broker] if broker else None,
+                email="o@example.com",
+                created_at=on(met),
+            )
+        if reserved:
+            reservation = await add(
+                "reservation",
+                f"reservation_{number}",
+                plot_id=plot,
+                lead_id=lead,
+                reservation_number=f"R-{number}",
+                status=state,
+                metadata=json.dumps(meta),
+                created_at=on(reserved),
+            )
+        if sealed:
+            await add(
+                "sales_contract",
+                f"contract_{number}",
+                plot_id=plot,
+                reservation_id=reservation,
+                contract_number=f"C-{number}",
+                signing_date=signed,
+                status=sealed,
+                total_value=Decimal(value),
+                currency=currency,
+            )
+        if handed:
+            await add("handover", f"handover_{number}", plot_id=plot, scheduled_at=handed[:10], completed_at=handed)
+
+    await add(
+        "buyer",
+        "own_buyer",
+        development_id=ids["own_dev"],
+        plot_id=ids["plot_S1"],
+        full_name="Käufer Ö",
+        email="o@example.com",
+        status="contracted",
+    )
+    await world.db.execute(
+        f"UPDATE {PREFIX}reservation SET buyer_id = $1, deposit_amount = 10.50, currency = 'EUR',"
+        " deposit_paid_at = '2025-01-21T10:00:00.5+00' WHERE id = $2",
+        ids["own_buyer"],
+        ids["reservation_S1"],
+    )
+    await add("reservation", plot_id=ids["plot_S1"], buyer_id=ids["own_buyer"], reservation_number="R-9")
+    for contract, share in (("contract_S1", "60.00"), ("contract_S4", "0.00")):
+        await add(
+            "contract_party",
+            sales_contract_id=ids[contract],
+            buyer_id=ids["own_buyer"],
+            ownership_pct=Decimal(share),
+        )
+    await add("payment_schedule", "own_schedule", sales_contract_id=ids["contract_S1"], currency="EUR")
+    await add("payment_schedule", "paid_schedule", sales_contract_id=ids["contract_S4"])
+    for schedule, order, status, due in (
+        ("own_schedule", 1, "paid", "2025-04-01"),
+        ("own_schedule", 2, "pending", "2025-03-01"),
+        ("own_schedule", 3, "pending", ""),
+        ("paid_schedule", 1, "paid", None),
+    ):
+        await add("instalment", schedule_id=ids[schedule], sequence=order, status=status, due_date=due)
+    for status, reported in (("fixed", "2025-09-01"), ("open", "2025-09-02T07:00:00"), ("open", None)):
+        await add("snag", handover_id=ids["handover_S1"], status=status, reported_at=reported)
+    for raised, closed in (("2025-11-01", "2025-12-01"), ("2025-11-02", None), (None, "2025-12-02"), ("", "")):
+        await add(
+            "warranty_claim",
+            plot_id=ids["plot_S1"],
+            buyer_id=ids["own_buyer"],
+            category="mep",
+            raised_at=raised,
+            closed_at=closed,
+        )
+    await add("buyer", "far_buyer", development_id=ids["far_dev"], full_name="Fremd")
+
+
+async def links(world: World) -> None:
+    ids = world.objects
+    later, past = datetime(2099, 1, 1, tzinfo=UTC), datetime(2025, 1, 1, tzinfo=UTC)
+    for number, (buyer, until, revoked) in enumerate(
+        (
+            ("buyer", later, None),
+            ("buyer", later, past),
+            ("buyer", past, None),
+            ("buyer", later, None),
+            ("far_buyer", later, None),
+        )
+    ):
+        await world.add(
+            "oe_propdev_portal_token",
+            buyer_id=ids[buyer],
+            sales_contract_id=ids["contract"] if number == 0 else None,
+            jwt_id=f"compare-{number}",
+            issued_at=START + timedelta(days=number, microseconds=number),
+            expires_at=until,
+            revoked_at=revoked,
+            last_used_at=past if number == 3 else None,
+            last_used_ip="192.0.2.7" if number == 3 else None,
+            issued_by_user_id=world.people["ann"] if number else None,
+        )
 
 
 def rows(count: int) -> Any:
@@ -659,7 +811,90 @@ def listing(path: str, count: int) -> list[Case]:
     return [good(path, rows(count)), denied(path)]
 
 
+#: The tag of the board of a person without a development, who knows it already.
+KNOWN: dict[str, str] = {}
+
+
+async def know(world: World) -> None:
+    board = {"since": None, "until": None, "closed_sales": 0, "stages": []}
+    text = json.dumps({"u": world.people["stranger"], "p": board}, sort_keys=True)
+    KNOWN["If-None-Match"] = f'"{hashlib.sha256(text.encode()).hexdigest()[:16]}"'
+
+
+BOARD = "dashboards/"
+SPAN = "/?since=2025-01-01&until=2025-01-31"
+BOARDS = [
+    case
+    for board in ("cohort-retention", "time-to-close", "lead-source-attribution", "broker-performance")
+    for case in [
+        *(
+            good(BOARD + board + tail, who="admin")
+            for tail in ("/", SPAN, "/?since=2025-02-03", "/?until=2025-02-20", "/?since=2031-01-01")
+        ),
+        denied(BOARD + board + "/?since=2025-02-30", who="admin", status=422),
+        denied(BOARD + board + "/?until=2025-1-1", who="admin", status=422),
+        denied(BOARD + board + "/?until=", who="ann", status=422),
+    ]
+] + [
+    case
+    for board in ("cohort-retention", "time-to-close", "lead-source-attribution")
+    for who in ("ann", "ben", "clerk", "lead", "stranger")
+    for case in (good(BOARD + board + "/", who=who), good(BOARD + board + SPAN, who=who))
+]
+
+
 CASES = [
+    *BOARDS,
+    good(
+        BOARD + "lead-source-attribution/?until=2025-12-31",
+        lambda body: not {"portal", "broker"} & {row["source"] for row in body["rows"]},
+        name="ann does not see the sales of others",
+    ),
+    good(
+        BOARD + "time-to-close/",
+        lambda body: body["closed_sales"] == 0 and body["stages"] == [],
+        who="stranger",
+        name="nothing for a person without a development",
+    ),
+    good(
+        BOARD + "time-to-close/",
+        lambda body: body["closed_sales"] >= 1,
+        who="clerk",
+        name="somebody else sees the sales of their own project",
+    ),
+    good(BOARD + "cohort-retention/?cohort_period=month"),
+    denied(BOARD + "cohort-retention/?cohort_period=week", who="ann", status=422),
+    *(
+        Case(f"brokers for {who}", ROOT + BOARD + "broker-performance/", who=who, by="python")
+        for who in ("ann", "stranger")
+    ),
+    Case(
+        "a board that is known already",
+        ROOT + BOARD + "time-to-close/",
+        who="stranger",
+        expect=304,
+        headers=KNOWN,
+        before=know,
+    ),
+    Case(
+        "a board known by another tag",
+        ROOT + BOARD + "time-to-close/",
+        headers={"If-None-Match": 'W/"0000000000000000"'},
+    ),
+    *(good(BOARD + "buyer-journey?buyer_id={" + buyer + "}") for buyer in ("buyer", "buyer2", "buyer3", "buyer4")),
+    good(BOARD + "buyer-journey?buyer_id={own_buyer}", field("event_count", 15)),
+    denied(BOARD + "buyer-journey?buyer_id={own_buyer}"),
+    denied(BOARD + "buyer-journey?buyer_id={own_buyer}", who="admin"),
+    denied(BOARD + "buyer-journey?buyer_id={far_buyer}", who="ann"),
+    denied(BOARD + "buyer-journey?buyer_id={nothing}", who="ann"),
+    denied(BOARD + "buyer-journey", who="ann", status=422),
+    denied(BOARD + "buyer-journey?buyer_id=x", who="ann", status=422),
+    good("portal/buyer-links/{buyer}/", rows(2)),
+    good("portal/buyer-links/{buyer2}/", rows(0)),
+    denied("portal/buyer-links/{buyer}/"),
+    denied("portal/buyer-links/{buyer}/", who="admin"),
+    denied("portal/buyer-links/{far_buyer}/", who="ann"),
+    denied("portal/buyer-links/{nothing}/", who="ann"),
     good("developments/", rows(3)),
     good("developments/?limit=1&offset=1", rows(1)),
     good("developments/?offset=50", rows(0)),

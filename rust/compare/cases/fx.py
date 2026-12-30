@@ -1,12 +1,13 @@
-"""Exchange rates: the recorded sets."""
+"""Exchange rates: the recorded sets and the currency policy of a project."""
 
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from kit import Case, World
 
-TABLES = ["oe_fx_rate_quote", "oe_fx_rate_set"]
+TABLES = ["oe_fx_policy", "oe_fx_rate_quote", "oe_fx_rate_set"]
 SETS = "/api/v1/fx/rate-sets/"
+POLICY = "/api/v1/fx/policies/"
 #: Rates written every way the answer knows: whole, with six decimals, and too small for six.
 RATES = [
     ("IRR", "0.0000123456"),
@@ -36,10 +37,22 @@ async def seed(world: World) -> None:
             world.objects["rate_set"] = rate_set
             for currency, rate in RATES:
                 await world.add("oe_fx_rate_quote", rate_set_id=rate_set, currency=currency, rate=Decimal(rate))
+    for project in ("shared", "mine", "company", "foreign", "archived"):
+        pinned = project == "shared"
+        await world.add(
+            "oe_fx_policy",
+            project_id=world.projects[project],
+            estimating_currency="EUR",
+            procurement_currency="USD" if pinned else "EUR",
+            reporting_currency="CHF",
+            rate_mode="pinned" if pinned else "live",
+            pinned_rate_set_id=world.objects["rate_set"] if pinned else None,
+            max_rate_age_days=45,
+            note="Vertrag §7" if pinned else "",
+        )
 
 
-#: Nothing here can be asked before there are rows to name.
-EMPTY: list[Case] = []
+EMPTY: list[Case] = [Case("no policy", POLICY + "{shared}/", expect=404)]
 
 CASES = [
     Case("all sets", SETS, check=lambda body: body["total"] == 4),
@@ -59,5 +72,9 @@ CASES = [
         ),
     ),
     Case("one set, German", SETS + "{rate_set}/", headers={"Accept-Language": "de"}),
+    Case("a pinned policy", POLICY + "{shared}/", check=lambda body: body["pinned_rate_set"]["quote_count"] == 10),
+    Case("a live policy", POLICY + "{mine}/", check=lambda body: body["pinned_rate_set"] is None),
+    Case("the policy of somebody else", POLICY + "{shared}/", who="stranger", expect=404),
+    Case("the policy of an unknown project", POLICY + "{unknown}/", expect=404),
     Case("no such set", SETS + "{nothing}/", expect=404, by="python"),
 ]

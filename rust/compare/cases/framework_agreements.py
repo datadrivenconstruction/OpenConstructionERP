@@ -2,13 +2,14 @@
 
 import json
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from kit import Case, World
 
 TABLES = [
+    "oe_framework_rate_period",
     "oe_finance_invoice",
     "oe_contracts_progress_claim",
     "oe_contracts_contract_line",
@@ -24,6 +25,8 @@ FULL, DRAFT, SIGNED, CLOSED, OPEN, THEIRS = (ID.format(i) for i in range(1, 7))
 FIRST, SECOND, THIRD, DROPPED = (ID.format(i) for i in range(11, 15))
 ITEM, UNUSED = ID.format(21), ID.format(22)
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+#: What the live period states for one item instead of its own rate.
+OVERRIDES = '{"R1": "13.50", "R9": 7}'
 
 
 async def own_project(world: World) -> None:
@@ -125,6 +128,54 @@ async def seed(world: World) -> None:
         base_rate=Decimal("12.5"),
         max_qty=Decimal("1000"),
     )
+
+    await add(
+        "oe_framework_rate_item",
+        ID.format(23),
+        2,
+        agreement_id=FULL,
+        code="R2",
+        description="Überstunden",
+        unit="h",
+        base_rate=Decimal("33.335"),
+        estimated_qty=Decimal("10.5"),
+        classification="23.10",
+        surcharge_flags='["night", "far away"]',
+        escalation_group="labour",
+        is_active=False,
+        sort_order=-1,
+    )
+
+    async def period(n: int, agreement: str, method: str, start: str, end: str | None, **more: Any) -> None:
+        row = {
+            "agreement_id": agreement,
+            "label": f"Jahr {n}",
+            "effective_from": date.fromisoformat(start),
+            "effective_to": date.fromisoformat(end) if end else None,
+            "method": method,
+            "series_refs": "[]",
+            "rate_overrides": "{}",
+            "status": "active",
+        }
+        await add("oe_framework_rate_period", ID.format(600 + n), n, **{**row, **more})
+
+    await period(1, FULL, "fixed_table", "2020-01-01", None, fixed_factor=Decimal("1.045"), rate_overrides=OVERRIDES)
+    await period(2, FULL, "none", "2019-01-01", "2019-12-31", fixed_part=Decimal("0.15"), template_code="T")
+    await period(3, FULL, "index_ratio", "2098-01-01", None, status="draft", series_refs='[{"series": "x"}]')
+    await period(4, SIGNED, "index_ratio", "2020-01-01", None)
+    await period(5, CLOSED, "formula", "2020-01-01", None, base_period="2019-12", fixed_price_until=date(2098, 1, 1))
+    await period(6, OPEN, "index_ratio", "2020-01-01", None, base_period="2019-12", series_refs='[{"series": "x"}]')
+    for n, agreement in ((24, SIGNED), (25, CLOSED), (26, OPEN), (27, THEIRS)):
+        await add(
+            "oe_framework_rate_item",
+            ID.format(n),
+            n,
+            agreement_id=agreement,
+            code="R1",
+            description="",
+            unit="m3",
+            base_rate=Decimal("12.5"),
+        )
 
     async def line(n: int, order: str, qty: str, rate: str, measured: str | None = None, **more: Any) -> None:
         row = {
@@ -243,6 +294,32 @@ CASES = [
     Case("adjustments", of(FULL, "adjustments")),
     Case("adjustments none", of(DRAFT, "adjustments")),
     Case("adjustments stranger", of(FULL, "adjustments"), who="stranger", expect=404),
+    Case(
+        "items",
+        of(FULL, "items"),
+        check=lambda body: (
+            [(row["code"], row["effective_rate"]) for row in body["items"]] == [("R2", "34.84"), ("R1", "14.11")]
+        ),
+    ),
+    Case("items of an agreement without a base month", of(SIGNED, "items")),
+    Case("items at a price that is still fixed", of(CLOSED, "items")),
+    Case("items priced by an index", of(OPEN, "items"), by="python"),
+    Case("periods", of(FULL, "periods"), check=lambda body: len(body["items"]) == 3),
+    Case("periods without a base month", of(SIGNED, "periods")),
+    Case("periods at a price that is still fixed", of(CLOSED, "periods")),
+    Case("periods priced by an index", of(OPEN, "periods"), by="python"),
+    *(
+        case
+        for part in ("items", "periods")
+        for case in (
+            Case(f"{part} none", of(DRAFT, part)),
+            Case(f"{part} viewer", of(FULL, part), who="viewer"),
+            Case(f"{part} stranger", of(FULL, part), who="stranger", expect=404),
+            Case(f"{part} of somebody else", of(THEIRS, part), expect=404),
+            Case(f"{part} of an order", of(FIRST, part), expect=404),
+            Case(f"{part} unknown", of(UNKNOWN, part), expect=404),
+        )
+    ),
     Case("breakdown by site", of(FULL, "breakdown")),
     Case("breakdown by item", of(FULL, "breakdown?by=item")),
     Case("breakdown by month", of(FULL, "breakdown?by=month")),

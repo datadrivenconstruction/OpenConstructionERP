@@ -1,9 +1,11 @@
-//! AI agents: the run history, the user's own agents, the drafts waiting for review and the
-//! feedback counts. Nothing here calls a model. What reads the registries of agents and tools
-//! stays in Python, as do the scoreboard and everything derived from the text of a run.
+//! AI agents: the run history, what the runs say, how sure they rightly were, the user's own
+//! agents, the drafts waiting for review and the feedback counts. Nothing here calls a model. What
+//! reads the registries of agents and tools or the keys of a provider stays in Python.
 
+mod accuracy;
 mod custom;
 mod feedback;
+mod results;
 mod runs;
 
 use oe_core::{Access, Module, Rule, State};
@@ -24,6 +26,9 @@ pub fn module() -> Module {
         .get("list_runs", "/api/v1/ai-agents/runs/", own_rows, State::On, runs::own)
         .get("list_automated_runs", "/api/v1/ai-agents/runs/automated", anyone, State::On, runs::automated)
         .get("get_run", "/api/v1/ai-agents/runs/{run_id}", own_run, State::On, runs::one)
+        .get("get_run_proposals", "/api/v1/ai-agents/runs/{run_id}/proposals", own_run, State::On, results::proposals)
+        .get("project_insights", "/api/v1/ai-agents/insights", own_rows, State::On, results::insights)
+        .get("get_accuracy_scoreboard", "/api/v1/ai-agents/accuracy/", own_rows, State::On, accuracy::board)
         .get("list_custom", "/api/v1/ai-agents/custom/", anyone, State::On, custom::list)
         .get("get_custom", "/api/v1/ai-agents/custom/{agent_id}", own_agent, State::On, custom::one)
         .get("get_schedule", "/api/v1/ai-agents/custom/{agent_id}/schedule", own_agent, State::On, custom::schedule)
