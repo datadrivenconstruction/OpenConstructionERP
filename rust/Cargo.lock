@@ -2600,6 +2600,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-value"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-variations"
 version = "0.1.0"
 dependencies = [
@@ -2799,6 +2809,7 @@ dependencies = [
  "oe-mod-us_pr_pack",
  "oe-mod-users",
  "oe-mod-validation",
+ "oe-mod-value",
  "oe-mod-variations",
  "oe-mod-waste_factors",
  "oe-mod-webhook_leads",
