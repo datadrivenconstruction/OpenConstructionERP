@@ -36,7 +36,7 @@ async def seed(world: World) -> None:
             ("CON-001", 1, {"title": "Façade", "decision": "timber", "status": "agreed", "requirement_ids": "[]"}),
             ("CON-000", 1, {"title": "", "requirement_ids": "[]"}),
         ):
-            await world.add("oe_engbrief_concept", code=code, sort_order=order, **concept, **extra)
+            await world.add("oe_engbrief_concept", code=code, sort_order=order, **{**concept, **extra})
         for code, order, quantity, basis in (
             ("PRG-001", 0, "1250.5", "Raumprogramm"),
             ("PRG-002", 1, "0", ""),
