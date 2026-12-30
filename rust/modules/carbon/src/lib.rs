@@ -1,8 +1,10 @@
-//! Carbon: the registers and summaries of a project, of an inventory and of the company.
+//! Carbon: the registers and summaries of a project, of an inventory and of the company, and the
+//! writes of the registers.
 //!
 //! Every paged order ends in the id. A list Python does not order comes in the order the database
 //! holds the rows, as it does there.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask::Select, projects, stored::failed,
 };
@@ -10,6 +12,7 @@ use oe_core::{
 mod generated;
 mod records;
 mod summaries;
+mod write;
 
 use generated::{
     CarbonInventoryResponse, CarbonTargetResponse, EmbodiedCarbonEntryResponse, LifeCycleCostEntryResponse,
@@ -23,6 +26,10 @@ use records::{SustainabilityReportResponse, sustainability_report_response};
 
 #[must_use]
 pub fn module() -> Module {
+    writes(reads())
+}
+
+fn reads() -> Module {
     summaries::declare(generated::declare(Module::new("carbon")).get(
         "list_sustainability_reports",
         "/api/v1/carbon/reports",
@@ -30,6 +37,180 @@ pub fn module() -> Module {
         State::On,
         list_sustainability_reports,
     ))
+}
+
+/// The writes of the registers, and the removal of an inventory's entries.
+fn writes(module: Module) -> Module {
+    let project = |permission| Access::ProjectInBody { permission: Some(permission), rule: Rule::Shared };
+    let record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
+    let register = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "a register without a project, the handler checks whose record it is",
+    };
+    module
+        .write_body(
+            "create_epd",
+            Method::POST,
+            "/api/v1/carbon/epd",
+            Access::Permission("carbon.import_epd"),
+            State::On,
+            write::create_epd,
+        )
+        .write_body(
+            "update_epd",
+            Method::PATCH,
+            "/api/v1/carbon/epd/{epd_id}",
+            register("carbon.update"),
+            State::On,
+            write::update_epd,
+        )
+        .write(
+            "delete_epd",
+            Method::DELETE,
+            "/api/v1/carbon/epd/{epd_id}",
+            register("carbon.delete"),
+            State::On,
+            write::delete_epd,
+        )
+        .write_body(
+            "create_factor",
+            Method::POST,
+            "/api/v1/carbon/material-factors",
+            Access::Permission("carbon.create"),
+            State::On,
+            write::create_factor,
+        )
+        .write_body(
+            "update_factor",
+            Method::PATCH,
+            "/api/v1/carbon/material-factors/{factor_id}",
+            register("carbon.update"),
+            State::On,
+            write::update_factor,
+        )
+        .write(
+            "delete_factor",
+            Method::DELETE,
+            "/api/v1/carbon/material-factors/{factor_id}",
+            register("carbon.delete"),
+            State::On,
+            write::delete_factor,
+        )
+        .write_body(
+            "create_inventory",
+            Method::POST,
+            "/api/v1/carbon/inventories",
+            project("carbon.create"),
+            State::On,
+            write::create_inventory,
+        )
+        .write_body(
+            "update_inventory",
+            Method::PATCH,
+            "/api/v1/carbon/inventories/{inventory_id}",
+            record("carbon.update"),
+            State::On,
+            write::update_inventory,
+        )
+        .write(
+            "delete_inventory",
+            Method::DELETE,
+            "/api/v1/carbon/inventories/{inventory_id}",
+            record("carbon.delete"),
+            State::On,
+            write::delete_inventory,
+        )
+        .write_body(
+            "create_target",
+            Method::POST,
+            "/api/v1/carbon/targets",
+            project("carbon.set_targets"),
+            State::On,
+            write::create_target,
+        )
+        .write_body(
+            "update_target",
+            Method::PATCH,
+            "/api/v1/carbon/targets/{target_id}",
+            record("carbon.set_targets"),
+            State::On,
+            write::update_target,
+        )
+        .write(
+            "delete_target",
+            Method::DELETE,
+            "/api/v1/carbon/targets/{target_id}",
+            record("carbon.delete"),
+            State::On,
+            write::delete_target,
+        )
+        .write_body(
+            "create_report",
+            Method::POST,
+            "/api/v1/carbon/reports",
+            project("carbon.generate_report"),
+            State::On,
+            write::create_report,
+        )
+        .write_body(
+            "update_report",
+            Method::PATCH,
+            "/api/v1/carbon/reports/{report_id}",
+            record("carbon.update"),
+            State::On,
+            write::update_report,
+        )
+        .write(
+            "delete_report",
+            Method::DELETE,
+            "/api/v1/carbon/reports/{report_id}",
+            record("carbon.delete"),
+            State::On,
+            write::delete_report,
+        )
+        .write(
+            "delete_embodied",
+            Method::DELETE,
+            "/api/v1/carbon/embodied/{entry_id}",
+            record("carbon.delete"),
+            State::On,
+            write::delete_embodied,
+        )
+        .write(
+            "delete_scope1",
+            Method::DELETE,
+            "/api/v1/carbon/scope1/{entry_id}",
+            record("carbon.delete"),
+            State::On,
+            write::delete_scope1,
+        )
+        .write(
+            "delete_operational_carbon",
+            Method::DELETE,
+            "/api/v1/carbon/operational-carbon/{entry_id}",
+            record("carbon.delete"),
+            State::On,
+            write::delete_operational_carbon,
+        )
+        .write(
+            "delete_life_cycle_cost",
+            Method::DELETE,
+            "/api/v1/carbon/life-cycle-cost/{entry_id}",
+            record("carbon.delete"),
+            State::On,
+            write::delete_life_cycle_cost,
+        )
+        .write(
+            "delete_activity",
+            Method::DELETE,
+            "/api/v1/carbon/company/activities/{activity_id}",
+            register("carbon.delete"),
+            State::On,
+            write::delete_activity,
+        )
 }
 
 /// The stages of EN 15978 as they are stored. Python reads more spellings and refuses the rest.

@@ -1,14 +1,15 @@
-"""Carbon: the generated rows and cases, long lists, the stage filter, and the reports."""
+"""Carbon: the generated rows and cases, long lists, the stage filter, the reports, and the writes."""
 
 import json
 import re
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from generated.carbon import CASES as WRITTEN
 from generated.carbon import ROWS
-from kit import Case, World, put
+from kit import UNKNOWN, Case, Reader, World, put
 
 TABLES = [
     "oe_carbon_report",
@@ -73,6 +74,135 @@ def of_the_inventory(case: Case) -> Case:
     return replace(case, path=re.sub(f"inventories/{UUID}/", f"inventories/{INVENTORY}/", case.path))
 
 
+#: The record of each project: one id for every table, each under the name its route has in the path.
+RECORD = {
+    project: f"ca4b0000-0000-4000-8000-00000000000{number}"
+    for number, project in enumerate(("own", "shared", "company", "foreign", "archived"), 1)
+}
+NAMES = ("inventory_id", "target_id", "report_id", "entry_id")
+FROZEN = "ca4b0000-0000-4000-8000-000000000010"
+FACTOR = "ca4b0000-0000-4000-8000-000000000020"
+MANAGERS_EPD = "ca4b0000-0000-4000-8000-000000000030"
+BENS_EPD = "ca4b0000-0000-4000-8000-000000000031"
+MANAGERS_ACTIVITY = "ca4b0000-0000-4000-8000-000000000040"
+ANNS_ACTIVITY = "ca4b0000-0000-4000-8000-000000000041"
+
+
+async def records(world: World) -> None:
+    day = date(2026, 1, 1)
+    early = datetime(2019, 1, 1, tzinfo=UTC)
+    for project, id in RECORD.items():
+        of = {"project_id": world.projects[project], "created_at": early, "updated_at": early}
+        await world.add(
+            "oe_carbon_inventory",
+            id=id,
+            name="To write",
+            scope="cradle_to_gate",
+            status="draft",
+            totals="{}",
+            metadata='{"keep": "x", "b": 1}',
+            **of,
+        )
+        await world.add(
+            "oe_carbon_target",
+            id=id,
+            name="To write",
+            target_type="absolute",
+            baseline_value=Decimal(10),
+            target_value=Decimal(5),
+            baseline_year=2020,
+            target_year=2030,
+            scope_set='["scope1"]',
+            status="active",
+            metadata='{"keep": "x", "b": 1}',
+            **of,
+        )
+        await world.add(
+            "oe_carbon_report",
+            id=id,
+            period_start=day,
+            period_end=day,
+            framework="gri",
+            totals="{}",
+            metadata='{"keep": "x", "b": 1}',
+            **of,
+        )
+        entry = {"id": id, "inventory_id": id, "metadata": "{}"}
+        await world.fill("oe_carbon_embodied_entry", stage="a1a3", source="manual", unit="kg", **entry)
+        await world.fill("oe_carbon_scope1_entry", fuel_type="diesel", source="manual", **entry)
+        await world.fill("oe_carbon_operational_entry", stage="b6", status="draft", **entry)
+        await world.fill("oe_carbon_lcc_entry", currency="EUR", status="draft", **entry)
+    await world.add(
+        "oe_carbon_inventory",
+        id=FROZEN,
+        project_id=world.projects["shared"],
+        name="Frozen",
+        scope="cradle_to_gate",
+        status="archived",
+        totals="{}",
+        metadata="{}",
+        created_at=early,
+    )
+    await world.add(
+        "oe_carbon_material_factor",
+        id=FACTOR,
+        unit_for_factor="kg",
+        region="AT",
+        confidence="low",
+        manual_override_factor=Decimal("1.5"),
+        metadata='{"keep": "x", "b": 1}',
+        created_at=early,
+    )
+    for id, who in ((MANAGERS_EPD, "manager"), (BENS_EPD, "ben")):
+        await world.add(
+            "oe_carbon_epd_record",
+            id=id,
+            epd_id=f"OWN-{who}",
+            source="custom",
+            tenant_id=world.people[who],
+            material_class="timber",
+            product_name="Holz",
+            region="AT",
+            declared_unit="m3",
+            gwp_a1a3=Decimal(1),
+            metadata='{"keep": "x", "b": 1}',
+            created_at=early,
+        )
+    for id, who in ((MANAGERS_ACTIVITY, "manager"), (ANNS_ACTIVITY, "ann")):
+        await world.fill(
+            "oe_carbon_company_activity",
+            id=id,
+            reporting_year=2031,
+            scope=1,
+            category="office",
+            activity_unit="kWh",
+            data_quality="calculated",
+            source_module="manual",
+            status="confirmed",
+            created_by=world.people[who],
+        )
+
+
+#: What the names stood for before the cases of this module, which other modules use too.
+_BEFORE: dict[str, str | None] = {}
+
+
+async def arrive(world: World) -> None:
+    for project, id in RECORD.items():
+        for name in NAMES:
+            key = f"{name}_{project}"
+            _BEFORE[key] = world.objects.get(key)
+            world.objects[key] = id
+
+
+async def leave(world: World) -> None:
+    for key, id in _BEFORE.items():
+        if id is None:
+            world.objects.pop(key, None)
+        else:
+            world.objects[key] = id
+
+
 async def seed(world: World) -> None:
     # Python sorts company reports by year alone, so two of one year come in no fixed order.
     for at, row in enumerate(ROWS["oe_carbon_company_report"]):
@@ -83,6 +213,7 @@ async def seed(world: World) -> None:
         row["totals"] = json.dumps(stored if at else stored | {"total": "0.750000"})
     ROWS["oe_carbon_target"][0] |= {"baseline_value": {"decimal": "3"}, "target_value": {"decimal": "1"}}
     await put(world, ROWS)
+    await records(world)
     await world.add(
         "oe_carbon_inventory",
         id=BARE,
@@ -209,14 +340,473 @@ COMPUTED = [
     Case("confirmed activities, a page", ACTIVITIES + "?year=2030&status=confirmed&limit=1&offset=1", who="admin"),
 ]
 
+# The writes.
+
+ONE_EPD = ROOT + "epd/{epd_id}"
+FACTORS = ROOT + "material-factors"
+ONE_FACTOR = FACTORS + "/{factor_id}"
+INVENTORIES = ROOT + "inventories"
+ONE_INVENTORY = INVENTORIES + "/{inventory_id}"
+TARGETS = ROOT + "targets"
+ONE_TARGET = TARGETS + "/{target_id}"
+ALL_REPORTS = ROOT + "reports"
+ONE_REPORT = ALL_REPORTS + "/{report_id}"
+ENTRY_ROOTS = (
+    ("embodied", "oe_carbon_embodied_entry"),
+    ("scope1", "oe_carbon_scope1_entry"),
+    ("operational-carbon", "oe_carbon_operational_entry"),
+    ("life-cycle-cost", "oe_carbon_lcc_entry"),
+)
+ONE_ACTIVITY = ACTIVITIES + "/{activity_id}"
+
+_NEW_EPD = {"epd_id": "NEW-1", "material_class": "steel", "product_name": "Stahl"}
+_NEW_TARGET = {"project_id": "{project_id}"}
+_NEW_REPORT = {"project_id": "{project_id}", "period_start": "2026-01-01", "period_end": "2026-12-31"}
+
+BODY = {
+    f"POST {EPD}": _NEW_EPD,
+    f"PATCH {ONE_EPD}": {"product_name": "neu"},
+    f"POST {FACTORS}": {},
+    f"PATCH {ONE_FACTOR}": {"region": "CH"},
+    f"POST {INVENTORIES}": {"project_id": "{project_id}"},
+    f"PATCH {ONE_INVENTORY}": {"name": "neu"},
+    f"POST {TARGETS}": _NEW_TARGET,
+    f"PATCH {ONE_TARGET}": {"name": "neu"},
+    f"POST {ALL_REPORTS}": _NEW_REPORT,
+    f"PATCH {ONE_REPORT}": {"narrative": "neu"},
+}
+RECORDS = {
+    **{f"{method} {path}": True for path in (ONE_INVENTORY, ONE_TARGET, ONE_REPORT) for method in ("PATCH", "DELETE")},
+    **{f"DELETE {ROOT}{root}/{{entry_id}}": True for root, _ in ENTRY_ROOTS},
+}
+BASE |= {
+    f"PATCH {ONE_FACTOR}": f"{FACTORS}/{FACTOR}",
+    f"DELETE {ONE_FACTOR}": f"{FACTORS}/{FACTOR}",
+    f"DELETE {ONE_ACTIVITY}": f"{ACTIVITIES}/{MANAGERS_ACTIVITY}",
+}
+READERS = {f"DELETE {ONE_ACTIVITY}": Reader(("manager",), refused=404, by="rust")}
+GERMAN = {"Accept-Language": "de"}
+
+
+def post(name: str, path: str, body: dict[str, Any], table: str, expect: int = 201, **how: Any) -> Case:
+    leaves = {f"INSERT {table}": 1} if expect == 201 else {}
+    return Case(name, path, method="POST", body=body, expect=expect, **{"leaves": leaves, **how})
+
+
+def patch(name: str, path: str, body: dict[str, Any], table: str, expect: int = 200, **how: Any) -> Case:
+    leaves = {f"UPDATE {table}": 1} if expect == 200 else {}
+    return Case(name, path, method="PATCH", body=body, expect=expect, **{"leaves": leaves, **how})
+
+
+def delete(name: str, path: str, table: str, expect: int = 204, **how: Any) -> Case:
+    leaves = {f"DELETE {table}": 1} if expect == 204 else {}
+    how.setdefault("who", "manager")
+    return Case(name, path, method="DELETE", expect=expect, **{"leaves": leaves, **how})
+
+
+def removed(root: str, id: str, table: str, **how: Any) -> list[Case]:
+    one = f"{root}/{id}"
+    return [
+        delete(f"{table}: deleted", one, table, **how),
+        delete(f"{table}: deleted twice", one, table, again=404, **how),
+        delete(f"{table}: deleted at once", one, table, together=3, statuses=(204, 404), **how),
+        delete(f"{table}: unknown", f"{root}/{UNKNOWN}", table, 404),
+        delete(f"{table}: unknown, German", f"{root}/{UNKNOWN}", table, 404, headers=GERMAN),
+        delete(f"{table}: not an id", f"{root}/nothing", table, 0, by="python"),
+    ]
+
+
+def altered(
+    root: str,
+    id: str,
+    table: str,
+    full: dict[str, Any],
+    cleared: dict[str, Any],
+    bad: dict[str, Any],
+    holed: dict[str, Any],
+    **how: Any,
+) -> list[Case]:
+    """What every change is asked. `full` names every field, `holed` sends a null no column takes."""
+    one = f"{root}/{id}"
+    return [
+        patch(f"{table}: every field", one, full, table, **how),
+        patch(f"{table}: the same twice", one, full, table, again=200, leaves={f"UPDATE {table}": 2}, **how),
+        patch(f"{table}: the same at once", one, full, table, together=3, **how),
+        patch(f"{table}: nulls", one, cleared, table, **how),
+        patch(f"{table}: nothing sent", one, {}, table, leaves={}, **how),
+        patch(f"{table}: a field nobody knows", one, {"nothing": 1}, table, leaves={}, **how),
+        patch(f"{table}: a bad value", one, bad, table, 422, by="python", **how),
+        patch(f"{table}: a null no column takes", one, holed, table, 0, by="python", leaves=None, **how),
+        patch(f"{table}: unknown", f"{root}/{UNKNOWN}", full, table, 404, **how),
+        patch(f"{table}: unknown, German", f"{root}/{UNKNOWN}", full, table, 404, headers=GERMAN, **how),
+    ]
+
+
+_EPD = {
+    "supplier_catalog_item_id": "ca4b0000-0000-4000-8000-000000000050",
+    "epd_format": " ILCD ",
+    "source": "custom",
+    "material_class": " timber ",
+    "product_name": "Brettschichtholz Ü",
+    "manufacturer": "Müller",
+    "region": "AT",
+    "declared_unit": "m3",
+    "gwp_a1a3": "-712.1234567",
+    "gwp_a4": 12.5,
+    "gwp_a5": "0.000001",
+    "gwp_b_total": 0,
+    "gwp_c_total": "3",
+    "gwp_d_credits": "-1.50",
+    "validity_until": "2031-02-28",
+    "document_url": "https://example.org/epd.pdf",
+    "metadata": {"b": "neu", "c": [1, 2.5]},
+}
+_FACTOR = {
+    "factor_set": " Satz ",
+    "factor_set_year": 2025,
+    "cost_item_id": "ca4b0000-0000-4000-8000-000000000051",
+    "epd_id": SHARED_EPD,
+    "manual_override_factor": "2.1234567",
+    "unit_for_factor": "m3",
+    "region": "CH",
+    "last_reviewed_at": "2026-06-30",
+    "confidence": "high",
+    "notes": " geprüft ",
+    "metadata": {"b": "neu", "c": [1, 2.5]},
+}
+_INVENTORY = {
+    "name": " Bestand Süd ",
+    "scope": "cradle_to_grave",
+    "as_of_date": "2026-05-04",
+    "status": "current",
+    "notes": " Stand Mai ",
+    "metadata": {"b": "neu", "c": [1, 2.5]},
+}
+_TARGET = {
+    "name": " Ziel 2035 ",
+    "target_type": "intensity_per_m2",
+    "baseline_value": "812.5",
+    "target_value": 400.1234567,
+    "baseline_year": 2021,
+    "target_year": 2035,
+    "scope_set": [" scope1 ", "scope2"],
+    "status": "met",
+    "notes": " Beschluss ",
+    "metadata": {"b": "neu", "c": [1, 2.5]},
+}
+_REPORT = {
+    "inventory_id": INVENTORY,
+    "period_start": "2026-01-01",
+    "period_end": "2025-12-31",
+    "framework": "issb",
+    "totals": {"total": "12.50", "n": 3},
+    "narrative": " Über das Jahr ",
+    "metadata": {"b": "neu", "c": [1, 2.5]},
+}
+
+
+def without(body: dict[str, Any], *names: str) -> dict[str, Any]:
+    return {name: value for name, value in body.items() if name not in names}
+
+
+def own(body: dict[str, Any]) -> dict[str, Any]:
+    return {"project_id": "{shared}", **without(body, "status")}
+
+
+WRITES = [
+    # Declarations.
+    post("epd: every field", EPD, {"epd_id": " NEW-2 ", **_EPD}, "oe_carbon_epd_record", who="manager"),
+    post("epd: defaults", EPD, _NEW_EPD, "oe_carbon_epd_record", who="manager"),
+    post("epd: not one's own", EPD, {**_NEW_EPD, "source": "ice"}, "oe_carbon_epd_record", who="manager"),
+    post("epd: twice", EPD, _NEW_EPD, "oe_carbon_epd_record", who="manager", again=409),
+    post("epd: at once", EPD, _NEW_EPD, "oe_carbon_epd_record", who="manager", together=3, statuses=(201, 409)),
+    post(
+        "epd: id of another tenant",
+        EPD,
+        {**_NEW_EPD, "epd_id": "OWN-ben"},
+        "oe_carbon_epd_record",
+        409,
+        who="manager",
+        by="python",
+    ),
+    post(
+        "epd: a bad source", EPD, {**_NEW_EPD, "source": "x"}, "oe_carbon_epd_record", 422, who="manager", by="python"
+    ),
+    *altered(
+        EPD,
+        MANAGERS_EPD,
+        "oe_carbon_epd_record",
+        _EPD,
+        {"epd_format": None, "manufacturer": None, "gwp_a4": None, "validity_until": None},
+        {"gwp_a1a3": "much"},
+        {"product_name": None},
+        who="manager",
+    ),
+    patch("epd: a shared one", f"{EPD}/{SHARED_EPD}", {"region": "PL"}, "oe_carbon_epd_record", who="manager"),
+    patch(
+        "epd: a shared one hidden",
+        f"{EPD}/{SHARED_EPD}",
+        {"source": "custom"},
+        "oe_carbon_epd_record",
+        404,
+        who="manager",
+        by="python",
+        leaves=None,
+    ),
+    patch("epd: of another tenant", f"{EPD}/{BENS_EPD}", {"region": "PL"}, "oe_carbon_epd_record", 404, who="manager"),
+    *removed(EPD, MANAGERS_EPD, "oe_carbon_epd_record"),
+    delete("epd: another tenant deletes", f"{EPD}/{BENS_EPD}", "oe_carbon_epd_record", 404),
+    # Material factors.
+    post("factor: every field", FACTORS, _FACTOR, "oe_carbon_material_factor"),
+    post("factor: defaults", FACTORS, {}, "oe_carbon_material_factor"),
+    post(
+        "factor: twice",
+        FACTORS,
+        _FACTOR,
+        "oe_carbon_material_factor",
+        again=201,
+        leaves={"INSERT oe_carbon_material_factor": 2},
+    ),
+    post(
+        "factor: at once",
+        FACTORS,
+        {},
+        "oe_carbon_material_factor",
+        together=3,
+        leaves={"INSERT oe_carbon_material_factor": 3},
+    ),
+    post(
+        "factor: no such declaration",
+        FACTORS,
+        {"epd_id": UNKNOWN},
+        "oe_carbon_material_factor",
+        0,
+        by="python",
+        leaves={},
+    ),
+    post("factor: a bad year", FACTORS, {"factor_set_year": 1889}, "oe_carbon_material_factor", 422, by="python"),
+    *altered(
+        FACTORS,
+        FACTOR,
+        "oe_carbon_material_factor",
+        _FACTOR,
+        {"factor_set": None, "manual_override_factor": None, "last_reviewed_at": None, "notes": None},
+        {"confidence": "sure"},
+        {"region": None},
+    ),
+    *removed(FACTORS, FACTOR, "oe_carbon_material_factor"),
+    # Inventories.
+    post("inventory: every field", INVENTORIES, {"project_id": "{shared}", **_INVENTORY}, "oe_carbon_inventory"),
+    post("inventory: defaults", INVENTORIES, {"project_id": "{shared}"}, "oe_carbon_inventory"),
+    post(
+        "inventory: twice",
+        INVENTORIES,
+        {"project_id": "{shared}"},
+        "oe_carbon_inventory",
+        again=201,
+        leaves={"INSERT oe_carbon_inventory": 2},
+    ),
+    post(
+        "inventory: at once",
+        INVENTORIES,
+        {"project_id": "{shared}"},
+        "oe_carbon_inventory",
+        together=3,
+        leaves={"INSERT oe_carbon_inventory": 3},
+    ),
+    post(
+        "inventory: a bad scope",
+        INVENTORIES,
+        {"project_id": "{shared}", "scope": "x"},
+        "oe_carbon_inventory",
+        422,
+        by="python",
+    ),
+    *altered(
+        INVENTORIES,
+        RECORD["shared"],
+        "oe_carbon_inventory",
+        _INVENTORY,
+        {"as_of_date": None, "notes": None},
+        {"status": "gone"},
+        {"name": None},
+    ),
+    patch("inventory: archived", f"{INVENTORIES}/{FROZEN}", {"name": "x"}, "oe_carbon_inventory", 409),
+    patch(
+        "inventory: archived, German",
+        f"{INVENTORIES}/{FROZEN}",
+        {"status": "draft"},
+        "oe_carbon_inventory",
+        409,
+        headers=GERMAN,
+    ),
+    patch(
+        "inventory: of someone else",
+        f"{INVENTORIES}/{RECORD['shared']}",
+        {"name": "x"},
+        "oe_carbon_inventory",
+        404,
+        who="stranger",
+    ),
+    delete("inventory: archived, deleted", f"{INVENTORIES}/{FROZEN}", "oe_carbon_inventory", 409),
+    delete(
+        "inventory: archived, deleted, German", f"{INVENTORIES}/{FROZEN}", "oe_carbon_inventory", 409, headers=GERMAN
+    ),
+    delete(
+        "inventory: deleted with its entries",
+        f"{INVENTORIES}/{RECORD['shared']}",
+        "oe_carbon_inventory",
+        leaves={f"DELETE {table}": 1 for _, table in ENTRY_ROOTS} | {"DELETE oe_carbon_inventory": 1},
+    ),
+    delete(
+        "inventory: deleted twice", f"{INVENTORIES}/{RECORD['shared']}", "oe_carbon_inventory", again=404, leaves=None
+    ),
+    delete(
+        "inventory: deleted at once",
+        f"{INVENTORIES}/{RECORD['shared']}",
+        "oe_carbon_inventory",
+        together=3,
+        statuses=(204, 404),
+        leaves=None,
+    ),
+    delete("inventory: unknown", f"{INVENTORIES}/{UNKNOWN}", "oe_carbon_inventory", 404),
+    delete(
+        "inventory: of someone else, deleted",
+        f"{INVENTORIES}/{RECORD['shared']}",
+        "oe_carbon_inventory",
+        404,
+        who="stranger",
+    ),
+    # Targets.
+    post("target: every field", TARGETS, {"project_id": "{shared}", **_TARGET}, "oe_carbon_target", who="manager"),
+    post("target: defaults", TARGETS, {"project_id": "{shared}"}, "oe_carbon_target", who="manager"),
+    post(
+        "target: twice",
+        TARGETS,
+        own(_TARGET),
+        "oe_carbon_target",
+        who="manager",
+        again=201,
+        leaves={"INSERT oe_carbon_target": 2},
+    ),
+    post(
+        "target: at once",
+        TARGETS,
+        own(_TARGET),
+        "oe_carbon_target",
+        who="manager",
+        together=3,
+        leaves={"INSERT oe_carbon_target": 3},
+    ),
+    post(
+        "target: a bad year",
+        TARGETS,
+        {"project_id": "{shared}", "target_year": 3000},
+        "oe_carbon_target",
+        422,
+        who="manager",
+        by="python",
+    ),
+    *altered(
+        TARGETS,
+        RECORD["shared"],
+        "oe_carbon_target",
+        _TARGET,
+        {"notes": None},
+        {"baseline_value": "much"},
+        {"scope_set": None},
+        who="manager",
+    ),
+    patch(
+        "target: of someone else",
+        f"{TARGETS}/{RECORD['shared']}",
+        {"name": "x"},
+        "oe_carbon_target",
+        404,
+        who="stranger",
+    ),
+    *removed(TARGETS, RECORD["shared"], "oe_carbon_target"),
+    delete(
+        "target: of someone else, deleted", f"{TARGETS}/{RECORD['shared']}", "oe_carbon_target", 404, who="stranger"
+    ),
+    # Reports.
+    post("report: every field", ALL_REPORTS, {"project_id": "{shared}", **_REPORT}, "oe_carbon_report"),
+    post("report: defaults", ALL_REPORTS, {**_NEW_REPORT, "project_id": "{shared}"}, "oe_carbon_report"),
+    post(
+        "report: twice",
+        ALL_REPORTS,
+        {"project_id": "{shared}", **_REPORT},
+        "oe_carbon_report",
+        again=201,
+        leaves={"INSERT oe_carbon_report": 2},
+    ),
+    post(
+        "report: at once",
+        ALL_REPORTS,
+        {"project_id": "{shared}", **_REPORT},
+        "oe_carbon_report",
+        together=3,
+        leaves={"INSERT oe_carbon_report": 3},
+    ),
+    post(
+        "report: no such inventory",
+        ALL_REPORTS,
+        {**_NEW_REPORT, "project_id": "{shared}", "inventory_id": UNKNOWN},
+        "oe_carbon_report",
+        0,
+        by="python",
+        leaves={},
+    ),
+    post(
+        "report: a bad day",
+        ALL_REPORTS,
+        {**_NEW_REPORT, "project_id": "{shared}", "period_end": "2026-02-30"},
+        "oe_carbon_report",
+        422,
+        by="python",
+    ),
+    *altered(
+        ALL_REPORTS,
+        RECORD["shared"],
+        "oe_carbon_report",
+        _REPORT,
+        {"inventory_id": None, "narrative": None},
+        {"framework": "x"},
+        {"period_start": None},
+    ),
+    patch(
+        "report: of someone else",
+        f"{ALL_REPORTS}/{RECORD['shared']}",
+        {"narrative": "x"},
+        "oe_carbon_report",
+        404,
+        who="stranger",
+    ),
+    *removed(ALL_REPORTS, RECORD["shared"], "oe_carbon_report"),
+    delete(
+        "report: of someone else, deleted", f"{ALL_REPORTS}/{RECORD['shared']}", "oe_carbon_report", 404, who="stranger"
+    ),
+    # The entries of an inventory.
+    *(case for root, table in ENTRY_ROOTS for case in removed(ROOT + root, RECORD["shared"], table)),
+    *(
+        delete(f"{table}: of someone else", f"{ROOT}{root}/{RECORD['shared']}", table, 404, who="stranger")
+        for root, table in ENTRY_ROOTS
+    ),
+    # The company's activities.
+    *removed(ACTIVITIES, MANAGERS_ACTIVITY, "oe_carbon_company_activity"),
+    delete("activity: of someone else", f"{ACTIVITIES}/{ANNS_ACTIVITY}", "oe_carbon_company_activity", 404),
+    delete("activity: an administrator", f"{ACTIVITIES}/{ANNS_ACTIVITY}", "oe_carbon_company_activity", who="admin"),
+]
+
 CASES = [
     *COMPUTED,
+    *WRITES,
     *(of_the_inventory(case) for case in WRITTEN if not case.path.endswith(ODD)),
     *(Case(f"stage left to Python: {query}", f"{EMBODIED}?{query}", expect=400, by="python") for query in ODD),
     Case("stage in capitals", EMBODIED + "?stage=A4", by="python"),
     Case("one stage, a page", EMBODIED + "?stage=a4&limit=50&offset=10", check=lambda body: len(body) == 50),
     Case("largest page of entries", EMBODIED + "?limit=2000", check=lambda body: len(body) >= 600),
-    Case("sustainability reports", REPORTS, check=lambda body: len(body) == 3 and body[2]["narrative"] == "Über alles"),
+    Case("sustainability reports", REPORTS, check=lambda body: len(body) == 4 and body[2]["narrative"] == "Über alles"),
     Case("sustainability reports, foreign", ROOT + "reports?project_id={foreign}", who="stranger", expect=404),
     Case("own company reports", COMPANY, check=years(2041, 2040)),
     Case("every company report", COMPANY, who="admin", check=years(2042, 2041, 2040)),

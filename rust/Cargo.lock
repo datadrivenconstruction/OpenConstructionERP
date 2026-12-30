@@ -1196,6 +1196,7 @@ dependencies = [
 name = "oe-mod-carbon"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
