@@ -9,7 +9,9 @@ mod lps;
 #[macro_use]
 mod records;
 mod takt;
+mod write;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, stored::failed};
 use records::Calendar;
 use serde::Serialize;
@@ -30,7 +32,7 @@ pub fn module() -> Module {
     let by_record = Access::NoProject { permission: None, reason: "the handler checks the project of the record" };
     let reads = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let records = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the record" };
-    generated::declare(Module::new("schedule_advanced"))
+    writes(generated::declare(Module::new("schedule_advanced")))
         .get("list_delay_analyses", "/api/v1/schedule-advanced/delay-analyses", reads, State::On, delay::analyses)
         .get(
             "get_delay_analysis",
@@ -120,6 +122,170 @@ pub fn module() -> Module {
             by_record,
             State::On,
             takt::list_takt_activities,
+        )
+}
+
+/// What changes a programme. See `write`.
+fn writes(module: Module) -> Module {
+    let create = Some("schedule_advanced.create");
+    let in_project = Access::ProjectInBody { permission: create, rule: Rule::Shared };
+    let under = Access::NoProject { permission: create, reason: "the handler checks the project of the parent" };
+    let of_record = "the handler checks the project of the record";
+    let change = Access::NoProject { permission: Some("schedule_advanced.update"), reason: of_record };
+    let remove = Access::NoProject { permission: Some("schedule_advanced.delete"), reason: of_record };
+    module
+        .write_body(
+            "create_master_schedule",
+            Method::POST,
+            "/api/v1/schedule-advanced/master-schedules/",
+            in_project,
+            State::On,
+            write::create_master,
+        )
+        .write_body(
+            "update_master_schedule",
+            Method::PATCH,
+            "/api/v1/schedule-advanced/master-schedules/{master_id}",
+            change,
+            State::On,
+            write::update_master,
+        )
+        .write(
+            "delete_master_schedule",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/master-schedules/{master_id}",
+            remove,
+            State::On,
+            write::delete_master,
+        )
+        .write_body(
+            "create_phase_plan",
+            Method::POST,
+            "/api/v1/schedule-advanced/phase-plans/",
+            under,
+            State::On,
+            write::create_phase,
+        )
+        .write(
+            "delete_phase_plan",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/phase-plans/{phase_id}",
+            remove,
+            State::On,
+            write::delete_phase,
+        )
+        .write(
+            "start_phase",
+            Method::POST,
+            "/api/v1/schedule-advanced/phase-plans/{phase_id}/start",
+            change,
+            State::On,
+            write::start_phase,
+        )
+        .write_body(
+            "create_look_ahead",
+            Method::POST,
+            "/api/v1/schedule-advanced/look-aheads/",
+            under,
+            State::On,
+            write::create_look_ahead,
+        )
+        .write(
+            "delete_look_ahead",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/look-aheads/{la_id}",
+            remove,
+            State::On,
+            write::delete_look_ahead,
+        )
+        .write_body(
+            "create_constraint",
+            Method::POST,
+            "/api/v1/schedule-advanced/constraints/",
+            under,
+            State::On,
+            write::create_constraint,
+        )
+        .write(
+            "delete_constraint",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/constraints/{cid}",
+            remove,
+            State::On,
+            write::delete_constraint,
+        )
+        .write_body(
+            "create_weekly_work_plan",
+            Method::POST,
+            "/api/v1/schedule-advanced/weekly-work-plans/",
+            under,
+            State::On,
+            write::create_week,
+        )
+        .write(
+            "delete_weekly_work_plan",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/weekly-work-plans/{wp_id}",
+            remove,
+            State::On,
+            write::delete_week,
+        )
+        .write_body(
+            "create_commitment",
+            Method::POST,
+            "/api/v1/schedule-advanced/commitments/",
+            under,
+            State::On,
+            write::create_commitment,
+        )
+        .write(
+            "delete_commitment",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/commitments/{cid}",
+            remove,
+            State::On,
+            write::delete_commitment,
+        )
+        .write_body("create_rnc", Method::POST, "/api/v1/schedule-advanced/rncs/", under, State::On, write::create_rnc)
+        .write(
+            "delete_rnc",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/rncs/{rid}",
+            remove,
+            State::On,
+            write::delete_rnc,
+        )
+        .write_body(
+            "create_calendar",
+            Method::POST,
+            "/api/v1/schedule-advanced/calendars/",
+            in_project,
+            State::On,
+            write::create_calendar,
+        )
+        .write(
+            "delete_calendar",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/calendars/{cid}",
+            remove,
+            State::On,
+            write::delete_calendar,
+        )
+        .write(
+            "delete_takt_schedule",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/takt-schedules/{takt_id}",
+            remove,
+            State::On,
+            write::delete_takt,
+        )
+        .write(
+            "delete_takt_activity",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/takt-schedules/{takt_id}/activities/{activity_id}",
+            remove,
+            State::On,
+            write::delete_takt_activity,
         )
 }
 

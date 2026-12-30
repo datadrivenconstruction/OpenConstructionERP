@@ -367,6 +367,7 @@ async def seed(world: World) -> None:
     await like("master_schedule", id=ID.format(40), project_id=world.projects["shared"], name="bare", status="x")
     for table, key in (("takt_schedule", FOREIGN_TAKT), ("baseline", FOREIGN_KEPT)):
         await world.add(PREFIX + table, id=key, master_schedule_id=MASTER, name="foreign", **PLAIN[table])
+    await writes_rows(world, like)
 
     async def calendar(key: str | None, project: str, name: str, **values: Any) -> None:
         row = {
@@ -432,6 +433,451 @@ def as_answered(case: Case) -> Case:
     if case.name == "get_master_schedule: a row of a foreign project":
         return replace(case, by="rust")
     return case
+
+
+# ── Writes ─────────────────────────────────────────────────────────────────
+
+W = "1ea0f000-0000-4000-8000-0000000000{:02d}"
+W_MASTER, W_PLANNING, W_PULLED, W_ACTIVE, W_DONE, W_AHEAD, W_HELD, W_WEEK = (W.format(i) for i in range(1, 9))
+W_PROMISE, W_REASON, W_CALENDAR, W_TAKT, W_TAKT2, W_TRADE, W_TRADE2, FOREIGN_TRADE = (W.format(i) for i in range(9, 17))
+OLD_MASTER, OLD_PHASE = W.format(20), W.format(21)
+
+MASTERS, PHASES, AHEADS = f"{API}/master-schedules/", f"{API}/phase-plans/", f"{API}/look-aheads/"
+HOLDS, WEEKS, PROMISES = f"{API}/constraints/", f"{API}/weekly-work-plans/", f"{API}/commitments/"
+REASONS, CALENDARS, TAKTS = f"{API}/rncs/", f"{API}/calendars/", f"{API}/takt-schedules/"
+DAYS = {"planned_start": "2026-03-02", "planned_finish": "2026-03-27"}
+
+
+async def writes_rows(world: World, like: Any) -> None:
+    """One chain in the shared project that the writes change. Dated long ago, away from the charts."""
+    old = datetime(2019, 1, 7, tzinfo=UTC)
+    shared = world.projects["shared"]
+    await like("master_schedule", id=W_MASTER, project_id=shared, name="writes", status="active", created_at=old)
+    states = {W_PLANNING: "in_planning", W_PULLED: "pulled", W_ACTIVE: "active", W_DONE: "completed"}
+    for key, state in states.items():
+        await like("phase_plan", id=key, master_schedule_id=W_MASTER, pulled_status=state)
+    await like(
+        "look_ahead", id=W_AHEAD, master_schedule_id=W_MASTER, period_start=date(2019, 1, 7),
+        period_end=date(2019, 2, 3),
+    )  # fmt: skip
+    await like("constraint", id=W_HELD, look_ahead_id=W_AHEAD, linked_type=None, linked_id=None)
+    await like(
+        "weekly_plan", id=W_WEEK, master_schedule_id=W_MASTER, week_start_date=date(2019, 1, 7),
+        week_end_date=date(2019, 1, 13), status="draft",
+    )  # fmt: skip
+    await like("commitment", id=W_PROMISE, week_plan_id=W_WEEK)
+    await like("rnc", id=W_REASON, commitment_id=W_PROMISE)
+    for key in (W_TAKT, W_TAKT2):
+        await world.add(
+            PREFIX + "takt_schedule", id=key, master_schedule_id=W_MASTER, name="writes", created_at=old,
+            **PLAIN["takt_schedule"],
+        )  # fmt: skip
+    await world.add(
+        PREFIX + "takt_location", takt_schedule_id=W_TAKT, sequence_order=1, name="ground", description="",
+        work_area_sqm=None,
+    )  # fmt: skip
+    for key, takt in ((W_TRADE, W_TAKT), (W_TRADE2, W_TAKT2), (FOREIGN_TRADE, FOREIGN_TAKT)):
+        await world.add(
+            PREFIX + "takt_activity", id=key, takt_schedule_id=takt, name="trade", activity_code="",
+            sequence_order=1, planned_cycle_duration_days=5, crew_size=4, crew_skill_codes="[]",
+            buffer_days_before=0, status="planned",
+        )  # fmt: skip
+    await world.add(
+        PREFIX + "calendar", id=W_CALENDAR, project_id=shared, name="zz writes", work_days="[0, 1]",
+        work_hours_per_day=Decimal("8"), holidays="[]", special_shifts="{}", is_default=False,
+    )  # fmt: skip
+    archived = world.projects["archived"]
+    await like("master_schedule", id=OLD_MASTER, project_id=archived, name="archived", created_at=old)
+    await like("phase_plan", id=OLD_PHASE, master_schedule_id=OLD_MASTER, pulled_status="pulled")
+
+
+GOOD: dict[str, dict[str, Any]] = {
+    "master_schedule": {"project_id": "{project_id}", "name": "Rohbau"},
+    "phase_plan": {"master_schedule_id": W_MASTER, "name": "Ausbau"},
+    "look_ahead": {"master_schedule_id": W_MASTER, "period_start": "2026-03-02", "period_end": "2026-04-12"},
+    "constraint": {"look_ahead_id": W_AHEAD, "task_ref": W.format(40), "constraint_type": "material"},
+    "weekly_plan": {"master_schedule_id": W_MASTER, "week_start_date": "2026-03-02", "week_end_date": "2026-03-08"},
+    "commitment": {"week_plan_id": W_WEEK, "task_ref": W.format(40)},
+    "rnc": {"commitment_id": W_PROMISE, "category": "weather"},
+    "calendar": {"project_id": "{project_id}", "name": "Winter"},
+}
+PATHS = {
+    "master_schedule": MASTERS,
+    "phase_plan": PHASES,
+    "look_ahead": AHEADS,
+    "constraint": HOLDS,
+    "weekly_plan": WEEKS,
+    "commitment": PROMISES,
+    "rnc": REASONS,
+    "calendar": CALENDARS,
+}
+BODY = {"POST " + PATHS[table]: body for table, body in GOOD.items()}
+BODY["PATCH " + MASTERS + "{master_id}"] = {"notes": "seen"}
+BASE |= {
+    "PATCH " + MASTERS + "{master_id}": MASTERS + W_MASTER,
+    "DELETE " + MASTERS + "{master_id}": MASTERS + W_MASTER,
+    "DELETE " + PHASES + "{phase_id}": PHASES + W_PLANNING,
+    PHASES + "{phase_id}/start": PHASES + W_PULLED + "/start",
+    "DELETE " + AHEADS + "{la_id}": AHEADS + W_AHEAD,
+    "DELETE " + HOLDS + "{cid}": HOLDS + W_HELD,
+    "DELETE " + WEEKS + "{wp_id}": WEEKS + W_WEEK,
+    "DELETE " + PROMISES + "{cid}": PROMISES + W_PROMISE,
+    "DELETE " + REASONS + "{rid}": REASONS + W_REASON,
+    "DELETE " + CALENDARS + "{cid}": CALENDARS + W_CALENDAR,
+    "DELETE " + TAKTS + "{takt_id}": TAKTS + W_TAKT,
+    TAKTS + "{takt_id}/activities/{activity_id}": f"{TAKTS}{W_TAKT}/activities/{W_TRADE}",
+}
+
+
+def new(name: str, table: str, expect: int = 201, leaves: dict[str, int] | None = None, **how: Any) -> Case:
+    """A create with the good body, changed by `with_` and without the fields in `without`."""
+    body = {**GOOD[table], **how.pop("with_", {})}
+    body = {key: value for key, value in body.items() if key not in how.pop("without", ())}
+    if body.get("project_id") == "{project_id}":
+        body["project_id"] = "{shared}"
+    if leaves is None:
+        leaves = {f"INSERT {PREFIX}{table}": 1} if expect == 201 else {}
+    return Case(name, PATHS[table], method="POST", body=body, expect=expect, leaves=leaves, **how)
+
+
+def bad(what: str, table: str, /, **changes: Any) -> Case:
+    return new(what, table, 422, by="python", with_=changes)
+
+
+def forwarded(what: str, table: str, /, **changes: Any) -> Case:
+    """A body Python accepts and this server does not dare to read."""
+    return new(what, table, by="python", with_=changes)
+
+
+def patch(name: str, body: Any, expect: int = 200, changes: int = 1, key: str = W_MASTER, **how: Any) -> Case:
+    leaves = {f"UPDATE {PREFIX}master_schedule": changes} if changes else {}
+    how.setdefault("leaves", leaves)
+    return Case(name, MASTERS + key, method="PATCH", body=body, expect=expect, **how)
+
+
+def start(name: str, key: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {PREFIX}phase_plan": 1} if expect == 200 else {})
+    return Case(name, f"{PHASES}{key}/start", method="POST", expect=expect, **how)
+
+
+def gone(tables: dict[str, int], kept: int = 0) -> dict[str, int]:
+    found = {f"DELETE {PREFIX}{table}": count for table, count in tables.items()}
+    return found | ({f"UPDATE {PREFIX}constraint": kept} if kept else {})
+
+
+def removals(what: str, path: str, own: str, foreign: str, leaves: dict[str, int]) -> list[Case]:
+    """The same questions for every removal. `path` has a place for the id."""
+
+    def case(name: str, key: str, expect: int, who: str = "manager", **how: Any) -> Case:
+        how.setdefault("leaves", leaves if expect == 204 else {})
+        return Case(f"{what}: {name}", path.format(key), method="DELETE", who=who, expect=expect, **how)
+
+    return [
+        case("removed", own, 204),
+        case("unknown", UNKNOWN, 404),
+        case("unknown, German", UNKNOWN, 404, headers={"Accept-Language": "de"}),
+        case("of a foreign project", foreign, 404),
+        case("of a foreign project, by a stranger", foreign, 404, who="stranger"),
+        case("by an editor", own, 403, who="ann"),
+        case("no id", "first", 422, by="python"),
+        case("twice", own, 204, again=404),
+        case("at once", own, 0, together=4, statuses=(204, 404), leaves=leaves),
+    ]
+
+
+def under(what: str, table: str, parent: str, foreign: str) -> list[Case]:
+    """What every create below a parent record is asked."""
+    return [
+        new(f"{what}: unknown parent", table, 404, with_={parent: UNKNOWN}),
+        new(f"{what}: unknown parent, German", table, 404, with_={parent: UNKNOWN}, headers={"Accept-Language": "de"}),
+        new(f"{what}: parent of a foreign project", table, 404, with_={parent: foreign}),
+        new(f"{what}: by a viewer", table, 403, who="viewer"),
+        bad(f"{what}: parent that is no id", table, **{parent: "first"}),
+        new(f"{what}: without a parent", table, 422, by="python", without=(parent,)),
+        new(f"{what}: twice", table, again=201, leaves={f"INSERT {PREFIX}{table}": 2}),
+        new(f"{what}: at once", table, together=3, leaves={f"INSERT {PREFIX}{table}": 3}),
+    ]
+
+
+DEFAULTED = {f"INSERT {PREFIX}calendar": 1, f"UPDATE {PREFIX}calendar": 1}
+WRITES = [
+    new(
+        "a programme, every field",
+        "master_schedule",
+        with_={"name": " Rohbau Süd ", "baseline_date": "2026-01-05", **DAYS, "status": "archived", "notes": " n\n"},
+        check=lambda body: body["name"] == "Rohbau Süd" and body["notes"] == "n" and body["created_by"],
+    ),
+    new("a programme, defaults", "master_schedule", check=lambda body: body["status"] == "active"),
+    new("a programme, nulls", "master_schedule", with_=dict.fromkeys(("baseline_date", *DAYS))),
+    new("a programme of a foreign project", "master_schedule", 404, with_={"project_id": "{foreign}"}),
+    new("a programme of an unknown project", "master_schedule", 404, with_={"project_id": UNKNOWN}),
+    bad("a programme without a name", "master_schedule", name="  "),
+    bad("a programme with a long name", "master_schedule", name="x" * 256),
+    bad("a programme of no state", "master_schedule", status="done"),
+    bad("a programme with null notes", "master_schedule", notes=None),
+    bad("a programme on no day", "master_schedule", planned_start="2026-02-30"),
+    new("a programme, twice", "master_schedule", again=201, leaves={f"INSERT {PREFIX}master_schedule": 2}),
+    new("a programme, at once", "master_schedule", together=3, leaves={f"INSERT {PREFIX}master_schedule": 3}),
+    patch(
+        "every field changed",
+        {"name": " Neu ", "baseline_date": "2026-01-05", **DAYS, "status": "archived", "notes": "x"},
+        check=lambda body: body["name"] == "Neu" and body["planned_finish"] == "2026-03-27",
+    ),
+    patch("days taken away", dict.fromkeys(("baseline_date", *DAYS))),
+    patch("an empty name", {"name": " "}),
+    patch("the same name", {"name": "writes"}),
+    patch("nothing sent", {}, changes=0),
+    patch("an unknown field", {"project_id": "{foreign}"}, changes=0),
+    patch("a null name", {"name": None}, 0, 0, by="python"),
+    patch("a null state", {"status": None}, 0, 0, by="python"),
+    patch("null notes", {"notes": None}, 0, 0, by="python"),
+    patch("a state that is none", {"status": "done"}, 422, 0, by="python"),
+    patch("an unknown programme", {"notes": "x"}, 404, 0, key=UNKNOWN),
+    patch("an unknown programme, German", {"notes": "x"}, 404, 0, key=UNKNOWN, headers={"Accept-Language": "de"}),
+    patch("a foreign programme", {"notes": "x"}, 404, 0, key=MASTER),
+    patch("a programme changed by a viewer", {"notes": "x"}, 403, 0, who="viewer"),
+    patch("changed twice", {"notes": "x"}, changes=2, again=200),
+    patch("changed at once", {"notes": "x"}, changes=4, together=4),
+    new(
+        "a phase, every field",
+        "phase_plan",
+        with_={
+            **DAYS,
+            "milestone_target_id": W.format(41),
+            "pulled_status": "pulled",
+            "facilitator_id": "{ann}",
+            "notes": "Takt",
+        },
+        check=lambda body: body["facilitator_id"] and body["pull_session_at"] is None,
+    ),
+    new("a phase, defaults", "phase_plan", check=lambda body: body["pulled_status"] == "in_planning"),
+    new("a phase, nulls", "phase_plan", with_={"facilitator_id": None, "pull_session_at": None, **dict.fromkeys(DAYS)}),
+    forwarded("a phase with a session", "phase_plan", pull_session_at="2026-03-02T10:00:00+02:00"),
+    bad("a phase of no state", "phase_plan", pulled_status="done"),
+    bad("a phase without a name", "phase_plan", name=""),
+    new("a phase of an unknown person", "phase_plan", 0, by="python", with_={"facilitator_id": UNKNOWN}, leaves={}),
+    *under("phase", "phase_plan", "master_schedule_id", MASTER),
+    start("a pulled phase starts", W_PULLED, check=lambda body: body["pulled_status"] == "active"),
+    start("an active phase starts again", W_ACTIVE),
+    start("a phase in planning does not start", W_PLANNING, 400),
+    start("a completed phase does not start", W_DONE, 400),
+    start("a completed phase does not start, German", W_DONE, 400, headers={"Accept-Language": "de"}),
+    start("an unknown phase", UNKNOWN, 404),
+    start("a foreign phase", PHASE, 404),
+    start("a phase of an archived project, a stranger", OLD_PHASE, 404, who="stranger"),
+    start("a phase of an archived project", OLD_PHASE, 0, who="lead", leaves=None),
+    start("a phase started by a viewer", W_PULLED, 403, who="viewer"),
+    start("a phase that is no id", "first", 422, by="python"),
+    start("started twice", W_PULLED, again=200, leaves={f"UPDATE {PREFIX}phase_plan": 2}),
+    start("started at once", W_PULLED, together=4, leaves={f"UPDATE {PREFIX}phase_plan": 4}),
+    new(
+        "a window, every field",
+        "look_ahead",
+        with_={"window_weeks": 24, "status": "published", "generated_at": None},
+        check=lambda body: body["window_weeks"] == 24,
+    ),
+    new("a window, defaults", "look_ahead", check=lambda body: (body["window_weeks"], body["status"]) == (6, "draft")),
+    new("a window that ends first", "look_ahead", with_={"period_end": "2026-01-01"}),
+    forwarded("a window generated", "look_ahead", generated_at="2026-03-02T10:00:00Z"),
+    forwarded("a window as text", "look_ahead", window_weeks="6"),
+    bad("a window too long", "look_ahead", window_weeks=25),
+    bad("a window of no weeks", "look_ahead", window_weeks=0),
+    bad("a window of null weeks", "look_ahead", window_weeks=None),
+    bad("a window without a day", "look_ahead", period_start=None),
+    *under("window", "look_ahead", "master_schedule_id", MASTER),
+    new(
+        "a constraint, every field",
+        "constraint",
+        with_={
+            "description": " Rebar ",
+            "owner_user_id": "{ann}",
+            "target_clear_date": "2026-03-20",
+            "status": "escalated",
+            "linked_type": "rfi",
+            "linked_id": W.format(42),
+        },
+        check=lambda body: body["description"] == "Rebar" and body["linked_type"] == "rfi",
+    ),
+    new("a constraint, defaults", "constraint", check=lambda body: body["status"] == "open"),
+    new("a constraint, nulls", "constraint", with_=dict.fromkeys(("owner_user_id", "linked_type", "linked_id"))),
+    new("a constraint of a null window", "constraint", 422, with_={"look_ahead_id": None}),
+    new(
+        "a constraint of no window, German",
+        "constraint",
+        422,
+        without=("look_ahead_id",),
+        headers={"Accept-Language": "de"},
+    ),
+    bad("a constraint of no kind", "constraint", constraint_type="money"),
+    bad("a constraint of no link kind", "constraint", linked_type="invoice"),
+    new("a constraint unknown window", "constraint", 404, with_={"look_ahead_id": UNKNOWN}),
+    new("a constraint foreign window", "constraint", 404, with_={"look_ahead_id": AHEAD}),
+    new("a constraint by a viewer", "constraint", 403, who="viewer"),
+    new("a constraint of an unknown owner", "constraint", 0, by="python", with_={"owner_user_id": UNKNOWN}, leaves={}),
+    new("a constraint, twice", "constraint", again=201, leaves={f"INSERT {PREFIX}constraint": 2}),
+    new("a constraint, at once", "constraint", together=3, leaves={f"INSERT {PREFIX}constraint": 3}),
+    new(
+        "a week, every field",
+        "weekly_plan",
+        with_={"facilitator_id": "{ann}", "status": "committed", "notes": " KW 10 "},
+        check=lambda body: body["notes"] == "KW 10" and body["ppc_percent"] is None,
+    ),
+    new("a week, defaults", "weekly_plan", check=lambda body: body["status"] == "draft"),
+    new("a week, nulls", "weekly_plan", with_={"facilitator_id": None}),
+    bad("a week of no state", "weekly_plan", status="open"),
+    bad("a week without an end", "weekly_plan", week_end_date=None),
+    *under("week", "weekly_plan", "master_schedule_id", MASTER),
+    new(
+        "a promise, every field",
+        "commitment",
+        with_={
+            "worker_or_crew": " Maurer ",
+            "promised_qty": "12.5",
+            "unit": "m2",
+            **DAYS,
+            "status": "committed",
+            "made_by_user_id": "{ann}",
+            "made_at": None,
+            "subcontractor_id": W.format(43),
+            "target_progress_pct": 40,
+        },
+        check=lambda body: (body["promised_qty"], body["target_progress_pct"]) == ("12.5", "40"),
+    ),
+    new("a promise, defaults", "commitment", check=lambda body: body["promised_qty"] == "0"),
+    new("a promise, nulls", "commitment", with_=dict.fromkeys(("made_by_user_id", "target_progress_pct"))),
+    new(
+        "a promise with more digits",
+        "commitment",
+        with_={"promised_qty": "1.23456", "target_progress_pct": "33.335"},
+        check=lambda body: (body["promised_qty"], body["target_progress_pct"]) == ("1.235", "33.34"),
+    ),
+    new("a promise of a float", "commitment", with_={"promised_qty": 0.1, "target_progress_pct": 100}),
+    new("a negative promise", "commitment", with_={"promised_qty": "-3"}),
+    bad("a promise too large", "commitment", promised_qty="1000000000000"),
+    bad("a null promise", "commitment", promised_qty=None),
+    bad("a share above all", "commitment", target_progress_pct=101),
+    bad("a share below none", "commitment", target_progress_pct=-1),
+    bad("a promise of no state", "commitment", status="done"),
+    new("a promise with a long unit", "commitment", 0, by="python", with_={"unit": "x" * 33}, leaves=None),
+    forwarded("a promise with a moment", "commitment", made_at="2026-03-02T10:00:00Z"),
+    *under("promise", "commitment", "week_plan_id", WEEK),
+    new(
+        "a reason, every field",
+        "rnc",
+        with_={"description": " Regen ", "recorded_at": None, "root_cause_notes": "n"},
+        check=lambda body: body["description"] == "Regen" and body["recorded_at"] and body["recorded_by"],
+    ),
+    new("a reason, defaults", "rnc"),
+    forwarded("a reason with a moment", "rnc", recorded_at="2026-03-02T10:00:00Z"),
+    bad("a reason of no kind", "rnc", category="money"),
+    *under("reason", "rnc", "commitment_id", PROMISE),
+    new(
+        "a calendar, every field",
+        "calendar",
+        with_={
+            "name": " Sommer ",
+            "work_days": [5, 0, 0],
+            "work_hours_per_day": "7.5",
+            "holidays": ["2026-12-25", "2027-01-01"],
+            "special_shifts": {"sat": {"hours": 4.5}, "a": ["Ä", None]},
+            "is_default": False,
+        },
+        check=lambda body: (
+            (body["name"], body["work_hours_per_day"], body["work_days"]) == ("Sommer", "7.5", [5, 0, 0])
+        ),
+    ),
+    new(
+        "a calendar, defaults",
+        "calendar",
+        check=lambda body: (
+            (body["work_hours_per_day"], body["work_days"], body["is_default"]) == ("8", [0, 1, 2, 3, 4], False)
+        ),
+    ),
+    new("a default calendar", "calendar", with_={"is_default": True}, leaves=DEFAULTED),
+    new(
+        "a default calendar, twice",
+        "calendar",
+        with_={"is_default": True},
+        again=201,
+        leaves={f"INSERT {PREFIX}calendar": 2, f"UPDATE {PREFIX}calendar": 2},
+    ),
+    new(
+        "hours with more digits",
+        "calendar",
+        with_={"work_hours_per_day": "7.125"},
+        check=lambda b: b["work_hours_per_day"] == "7.13",
+    ),
+    new("no work days", "calendar", with_={"work_days": [], "holidays": []}),
+    forwarded("a holiday with a time", "calendar", holidays=["2026-12-25T00:00:00"]),
+    forwarded("a work day as text", "calendar", work_days=["1"]),
+    forwarded("a shift with a padded key", "calendar", special_shifts={" sat ": 1}),
+    bad("a holiday in another order", "calendar", holidays=["01/05/2026"]),
+    bad("an eighth day", "calendar", work_days=[7]),
+    bad("hours too many", "calendar", work_hours_per_day="1000"),
+    bad("null hours", "calendar", work_hours_per_day=None),
+    bad("a calendar without a name", "calendar", name=" "),
+    bad("a default that is no flag", "calendar", is_default="perhaps"),
+    new("a calendar of a foreign project", "calendar", 404, with_={"project_id": "{foreign}"}),
+    new("a calendar by a viewer", "calendar", 403, who="viewer"),
+    new("a calendar, twice", "calendar", again=201, leaves={f"INSERT {PREFIX}calendar": 2}),
+    new("a calendar, at once", "calendar", together=3, leaves={f"INSERT {PREFIX}calendar": 3}),
+    *removals(
+        "programme",
+        MASTERS + "{}",
+        W_MASTER,
+        MASTER,
+        gone(
+            {
+                "master_schedule": 1,
+                "phase_plan": 4,
+                "look_ahead": 1,
+                "weekly_plan": 1,
+                "commitment": 1,
+                "rnc": 1,
+                "takt_schedule": 2,
+                "takt_location": 1,
+                "takt_activity": 2,
+            },
+            kept=1,
+        ),
+    ),
+    *removals("phase", PHASES + "{}", W_PLANNING, PHASE, gone({"phase_plan": 1})),
+    *removals("window", AHEADS + "{}", W_AHEAD, AHEAD, gone({"look_ahead": 1}, kept=1)),
+    *removals("constraint", HOLDS + "{}", W_HELD, HELD, gone({"constraint": 1})),
+    *removals("week", WEEKS + "{}", W_WEEK, WEEK, gone({"weekly_plan": 1, "commitment": 1, "rnc": 1})),
+    *removals("promise", PROMISES + "{}", W_PROMISE, PROMISE, gone({"commitment": 1, "rnc": 1})),
+    *removals("reason", REASONS + "{}", W_REASON, REASON, gone({"rnc": 1})),
+    *removals("calendar", CALENDARS + "{}", W_CALENDAR, FOREIGN_CALENDAR, gone({"calendar": 1})),
+    *removals(
+        "takt schedule",
+        TAKTS + "{}",
+        W_TAKT,
+        FOREIGN_TAKT,
+        gone({"takt_schedule": 1, "takt_location": 1, "takt_activity": 1}),
+    ),
+    *removals("trade", TAKTS + W_TAKT + "/activities/{}", W_TRADE, W_TRADE2, gone({"takt_activity": 1}))[1:3],
+    Case(
+        "trade: removed",
+        f"{TAKTS}{W_TAKT}/activities/{W_TRADE}",
+        method="DELETE",
+        who="manager",
+        expect=204,
+        leaves=gone({"takt_activity": 1}),
+        again=404,
+    ),
+    *(
+        Case(name, f"{TAKTS}{takt}/activities/{trade}", method="DELETE", who=who, expect=expect, leaves={}, **how)
+        for name, takt, trade, who, expect, how in (
+            ("trade of another schedule", W_TAKT, W_TRADE2, "manager", 404, {}),
+            ("trade of a foreign schedule by an own one", W_TAKT, FOREIGN_TRADE, "manager", 404, {}),
+            ("trade of a foreign schedule", FOREIGN_TAKT, FOREIGN_TRADE, "manager", 404, {}),
+            ("trade of an unknown schedule", UNKNOWN, W_TRADE, "manager", 404, {}),
+            ("trade by an editor", W_TAKT, W_TRADE, "ann", 403, {}),
+            ("trade that is no id", UNKNOWN, "first", "manager", 422, {"by": "python"}),
+        )
+    ),
+    Case("a constraint of no window is nobody's", HOLDS + LOOSE, method="DELETE", who="admin", expect=404, leaves={}),
+]
 
 
 CASES = [
@@ -510,4 +956,5 @@ CASES = [
     Case("a week, unknown schedule", f"{API}/{UNKNOWN}/ppc?week=2026-05-04", expect=404, by="python"),
     Case("a week, no day", f"{API}/{PLAN}/ppc", expect=422, by="python"),
     Case("a week, a day that is none", f"{API}/{PLAN}/ppc?week=2026-13-01", expect=422, by="python"),
+    *WRITES,
 ]
