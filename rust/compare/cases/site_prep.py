@@ -1,0 +1,62 @@
+"""Mobilisation: the plan of a project and its readiness items."""
+
+from datetime import UTC, date, datetime, timedelta
+
+from kit import Case, World
+
+TABLES = ["oe_site_prep_item", "oe_site_prep_plan"]
+BASE = "/api/v1/site-prep/projects"
+ITEMS = BASE + "/{shared}/items"
+START = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+async def seed(world: World) -> None:
+    plan = await world.add(
+        "oe_site_prep_plan",
+        project_id=world.projects["shared"],
+        target_start_date=date(2026, 3, 1),
+        notes="Zufahrt über den Hof",
+        created_by=world.people["ben"],
+    )
+    for i, (category, status) in enumerate(
+        [("access", "not_started"), ("other", "ready"), ("access", "blocked"), ("temporary_works", "ready")]
+    ):
+        item = await world.add(
+            "oe_site_prep_item",
+            project_id=world.projects["shared"],
+            plan_id=plan if i % 2 == 0 else None,
+            category=category,
+            status=status,
+            title=f"Bauzaun {i} – Prüfung",
+            due_date=date(2026, 2, 1 + i) if i else None,
+            completed_date=date(2026, 1, 15) if status == "ready" else None,
+            is_gate=i % 2 == 0,
+            sort_order=3 - i // 2,
+            created_at=START + timedelta(minutes=i),
+        )
+        if i == 0:
+            world.objects["readiness_item"] = item
+    world.objects["item_id_shared"] = world.objects["readiness_item"]
+    # The cases of who may open a project ask each project for its plan and one item of its own.
+    for name in ("own", "company", "foreign", "archived"):
+        await world.add("oe_site_prep_plan", project_id=world.projects[name])
+        world.objects[f"item_id_{name}"] = await world.add(
+            "oe_site_prep_item", project_id=world.projects[name], title="Zaun"
+        )
+
+
+CASES = [
+    Case("the plan", BASE + "/{shared}/plan", check=lambda body: body["notes"] == "Zufahrt über den Hof"),
+    Case("no plan", BASE + "/{mine}/plan", expect=404, by="python"),
+    Case("all items in their order", ITEMS, check=lambda body: len(body) == 4),
+    Case("one category", ITEMS + "?category=access", check=lambda body: len(body) == 2),
+    Case("one status", ITEMS + "?status=ready", check=lambda body: len(body) == 2),
+    Case("both filters", ITEMS + "?category=access&status=blocked", check=lambda body: len(body) == 1),
+    Case("nothing matches", ITEMS + "?category=logistics_laydown", check=lambda body: body == []),
+    Case("no items", BASE + "/{mine}/items", check=lambda body: body == []),
+    Case("an unknown category", ITEMS + "?category=nothing", expect=422, by="python"),
+    Case("an empty status", ITEMS + "?status=", expect=422, by="python"),
+    Case("one item", ITEMS + "/{readiness_item}", check=lambda body: body["is_gate"] is True),
+    Case("an unknown item", ITEMS + "/{nothing}", expect=404, by="python"),
+    Case("an item of another project", BASE + "/{own}/items/{readiness_item}", who="lead", expect=404, by="python"),
+]

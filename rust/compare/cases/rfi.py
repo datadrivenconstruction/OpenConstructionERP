@@ -7,7 +7,7 @@ from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_rfi_rfi"]
+TABLES = ["oe_activity_log", "oe_rfi_rfi"]
 LIST = "/api/v1/rfi/"
 STATS = "/api/v1/rfi/stats/"
 #: Half a day off, so that no count of days turns over during the run.
@@ -198,4 +198,38 @@ CASES = [
     ),
     Case("a request with a deadline in another form", LIST + ODD_DATE, who="lead", by="python"),
     Case("totals with a deadline in another form", STATS + "?project_id={company}", who="lead", by="python"),
+]
+
+
+async def with_history(world: World) -> None:
+    """The register as above, and three entries in the journal of one request."""
+    await seed_register(world)
+    for i, action in enumerate(["created", "status_changed", "status_changed"]):
+        await world.add(
+            "oe_activity_log",
+            entity_type="rfi",
+            entity_id=FULL,
+            action=action,
+            actor_id=world.people["ben"] if i else None,
+            from_status="draft" if i else None,
+            to_status="open" if i else None,
+            reason="Rückfrage" if i == 2 else None,
+            metadata='{"n": 1}',
+            created_at=START + timedelta(minutes=i),
+        )
+
+
+seed_register, seed = seed, with_history
+ACTIVITY = LIST + FULL + "/activity/"
+
+CASES += [
+    Case(
+        "the journal of a request",
+        ACTIVITY,
+        check=lambda body: body["total"] == 3 and body["items"][0]["action"] == "created",
+    ),
+    Case("a page of the journal", ACTIVITY + "?limit=1&offset=1", check=lambda body: len(body["items"]) == 1),
+    Case("behind its end", ACTIVITY + "?offset=9", check=lambda body: body["items"] == [] and body["total"] == 3),
+    Case("too large a page", ACTIVITY + "?limit=101", expect=422, by="python"),
+    Case("the journal of an unknown request", LIST + UNKNOWN + "/activity/", expect=404, by="python"),
 ]
