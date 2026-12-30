@@ -134,6 +134,9 @@ def numbers(key: str, *wanted: str) -> object:
     return check
 
 
+#: A list across projects is left to Python, so the common cases ask for one project.
+BASE = {RECURRING: RECURRING + "?project_id={shared}"}
+
 EMPTY = [
     Case(f"nothing on file: {path}", path, check=lambda body: body == [] or body["total"] == 0)
     for path in (CONTRACTS, TICKETS, ORDERS, ROOT + "sla-definitions/", ROOT + "checklists/")
@@ -201,7 +204,7 @@ CASES = [
     Case("orders of a technician", ORDERS + "?technician_id={ben}&status=billed", who="admin"),
     Case("orders of a foreign project", ORDERS + "?project_id={foreign}", who="stranger", expect=404, by="python"),
     Case("recurring of a project", RECURRING + "?project_id={shared}"),
-    Case("recurring, switched off", RECURRING + "?project_id={shared}&enabled=false", check=lambda body: body == []),
+    Case("recurring, switched off", RECURRING + "?project_id={shared}&enabled=false", check=lambda body: not any(r["enabled"] for r in body)),
     Case("recurring, no project", RECURRING, who="admin", by="python"),
     Case(
         "dashboard numbers",

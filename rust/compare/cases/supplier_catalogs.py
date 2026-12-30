@@ -1,6 +1,7 @@
 """Supplier catalogues: net prices under every kind of discount, long price books and stock."""
 
 import uuid
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
@@ -209,15 +210,36 @@ def nets(body: object) -> bool:
 
 
 #: The generated cases that take the id of a discount or an attachment for the one of its owner.
-REPLACED = ("list_item_attachments:", "list_vendor_discounts:")
+REPLACED = (
+    "list_item_attachments:",
+    "list_vendor_discounts:",
+    "list_vendor_kyc: an unknown id",
+    "list_vendor_scorecards: an unknown id",
+)
+
+
+def asked_by(case: Case) -> Case:
+    """Tolerance profiles take a permission an editor lacks."""
+    if case.name.startswith("list_tolerance_profiles:") and case.who == "ann":
+        return replace(case, who="manager")
+    return case
 
 EMPTY = [
-    Case(f"nothing on file: {path}", ROOT + path, check=lambda body: body == [] or body["total"] == 0)
+    Case(
+        f"nothing on file: {path}",
+        ROOT + path,
+        who="manager",
+        check=lambda body: body == [] or body["total"] == 0,
+    )
     for path in ("categories", "commodity-codes", "tolerance-profiles", "vendors", "catalog-items", "warehouses")
 ]
 
 CASES = [
-    *(case for case in WRITTEN if not case.name.startswith(REPLACED)),
+    *(asked_by(case) for case in WRITTEN if not case.name.startswith(REPLACED)),
+    *(
+        Case(f"{what} of no vendor", VENDORS + "/{nothing}/" + what, check=lambda body: body == [])
+        for what in ("kyc", "scorecards")
+    ),
     Case("attachments one may open", ITEM + "attachments", check=lambda body: body["total"] == 2),
     Case("attachments, administrator", ITEM + "attachments", who="admin", check=lambda body: body["total"] == 5),
     Case("attachments, one who is in no project", ITEM + "attachments", who="stranger"),
