@@ -274,3 +274,22 @@ CASES = [
     Case("terms of a foreign document", TERMS.format(ID.format(31)), who="stranger", expect=404),
     Case("terms of an unknown document", TERMS.format(UNKNOWN), expect=404, by="python"),
 ]
+
+
+PROFILE = "oe_einvoice_clearance_profile"
+BASE = {"DELETE " + PROFILES + "{profile_id}": PROFILES + ID.format(2)}
+
+
+def remove(name: str, number: int, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {PROFILE}": 1} if expect == 204 else {})
+    return Case(name, PROFILES + ID.format(number), method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    remove("remove an unused registration", 2),
+    remove("remove one with two documents", 1, 409),
+    remove("remove one with a document, German", 3, 409, headers={"Accept-Language": "de"}),
+    remove("remove an unknown registration", 999, 404),
+    remove("removed twice", 2, again=404),
+    remove("removed at once", 2, 0, together=4, statuses=(204, 404), leaves={f"DELETE {PROFILE}": 1}),
+]

@@ -1700,6 +1700,7 @@ dependencies = [
 name = "oe-mod-einvoice_clearance"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1735,6 +1736,7 @@ dependencies = [
 name = "oe-mod-enterprise_workflows"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1913,6 +1915,7 @@ dependencies = [
 name = "oe-mod-forms"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2577,6 +2580,7 @@ dependencies = [
 name = "oe-mod-procurement_concept"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2589,6 +2593,7 @@ dependencies = [
 name = "oe-mod-product_specs"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

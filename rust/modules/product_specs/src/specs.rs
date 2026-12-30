@@ -7,7 +7,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 macro_rules! spec_sql {
     ($tail:literal) => {
@@ -29,7 +29,7 @@ macro_rules! spec_sql {
 }
 
 #[derive(FromRow)]
-struct SpecRow {
+pub(crate) struct SpecRow {
     id: String,
     project_id: String,
     code: String,
@@ -59,7 +59,7 @@ struct SpecRow {
 }
 
 #[derive(Serialize)]
-struct Spec {
+pub(crate) struct Spec {
     id: String,
     project_id: String,
     code: String,
@@ -181,12 +181,12 @@ fn missing(params: &Value, evidence: &[Evidence]) -> Result<Vec<String>, Stop> {
     Ok(wanted)
 }
 
-async fn assemble(ctx: &Ctx, rows: Vec<SpecRow>) -> Result<Vec<Spec>, Stop> {
+async fn assemble(db: &mut PgConnection, rows: Vec<SpecRow>) -> Result<Vec<Spec>, Stop> {
     let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
     let links: Vec<(String, String)> =
         sqlx::query_as("SELECT spec_id, boq_position_id FROM oe_product_specs_position_link WHERE spec_id = ANY($1)")
             .bind(&ids)
-            .fetch_all(&ctx.pool)
+            .fetch_all(&mut *db)
             .await
             .map_err(failed)?;
     let sql = concat!(
@@ -198,7 +198,7 @@ async fn assemble(ctx: &Ctx, rows: Vec<SpecRow>) -> Result<Vec<Spec>, Stop> {
         moment!("c.created_at"),
         " AS created_at FROM oe_product_specs_candidate c WHERE spec_id = ANY($1) ORDER BY c.created_at"
     );
-    let candidates: Vec<CandidateRow> = sqlx::query_as(sql).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let candidates: Vec<CandidateRow> = sqlx::query_as(sql).bind(&ids).fetch_all(&mut *db).await.map_err(failed)?;
     let owners: Vec<&str> = candidates.iter().map(|row| row.id.as_str()).collect();
     let sql = concat!(
         "SELECT id, candidate_id, evidence_type, ref AS reference, issuer, \
@@ -207,7 +207,7 @@ async fn assemble(ctx: &Ctx, rows: Vec<SpecRow>) -> Result<Vec<Spec>, Stop> {
         " AS created_at, COALESCE(valid_until >= (now() AT TIME ZONE 'UTC')::date, TRUE) AS valid \
          FROM oe_product_specs_evidence e WHERE candidate_id = ANY($1) ORDER BY e.created_at"
     );
-    let mut evidence: Vec<Evidence> = sqlx::query_as(sql).bind(&owners).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut evidence: Vec<Evidence> = sqlx::query_as(sql).bind(&owners).fetch_all(&mut *db).await.map_err(failed)?;
     let mut candidates = candidates;
     let mut specs = Vec::with_capacity(rows.len());
     for row in rows {
@@ -284,7 +284,7 @@ pub(crate) async fn list(ctx: Ctx, _: Principal) -> Outcome {
             .fetch_all(&ctx.pool)
             .await
             .map_err(failed)?;
-    let items = assemble(&ctx, rows).await?;
+    let items = assemble(&mut *ctx.pool.acquire().await?, rows).await?;
     let total = items.len();
     Reply::json(&Page { items, total, offset: 0, limit: total })
 }
@@ -297,5 +297,12 @@ pub(crate) async fn one(ctx: Ctx, user: Principal) -> Outcome {
         .map_err(failed)?;
     let row = row.ok_or(Stop::Forward("Python translates this refusal"))?;
     projects::check(&ctx.pool, &row.project_id, &user, Rule::Shared).await?;
-    Reply::json(&assemble(&ctx, vec![row]).await?.pop())
+    Reply::json(&assemble(&mut *ctx.pool.acquire().await?, vec![row]).await?.pop())
+}
+
+/// The spec a write answers with, as its transaction has left it.
+pub(crate) async fn written(db: &mut PgConnection, id: &str) -> Result<Option<Spec>, Stop> {
+    let rows: Vec<SpecRow> =
+        sqlx::query_as(spec_sql!("WHERE id = $1")).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    Ok(assemble(db, rows).await?.pop())
 }

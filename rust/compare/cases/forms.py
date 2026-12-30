@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime, timedelta
 
+from typing import Any
+
 from kit import Case, World
 
 TABLES = ["oe_forms_submission", "oe_forms_template"]
@@ -85,4 +87,62 @@ CASES = [
     Case("no submissions", ROOT + "submissions?project_id={own}", who="lead", check=lambda body: body == []),
     Case("one submission", ROOT + "submissions/{sub1}", check=lambda body: body["answers"]["a"] == "Ja"),
     Case("an unknown submission", ROOT + "submissions/{nothing}", expect=404, by="python"),
+]
+
+
+FORM, FILLED = "oe_forms_template", "oe_forms_submission"
+NOTHING = "f0000000-0000-4000-8000-000000000999"
+ONE, COPY = TEMPLATES + "/{}", TEMPLATES + "/{}/duplicate"
+SENT = ROOT + "submissions/{}"
+BODY = {SENT.format("{submission_id}"): {"title": "x"}}
+BASE = {
+    "POST " + COPY.format("{template_id}"): COPY.format("{local}"),
+    "DELETE " + ONE.format("{template_id}"): ONE.format("{local}"),
+    "PATCH " + SENT.format("{submission_id}"): SENT.format("{sub0}"),
+    "DELETE " + SENT.format("{submission_id}"): SENT.format("{sub0}"),
+}
+
+
+def copy(name: str, template: str, expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {FORM}": 1} if expect == 201 else {})
+    return Case(name, COPY.format(template), method="POST", expect=expect, **how)
+
+
+def drop(name: str, path: str, table: str, expect: int = 204, who: str = "manager", **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {table}": 1} if expect == 204 else {})
+    return Case(name, path, method="DELETE", expect=expect, who=who, **how)
+
+
+def save(name: str, filled: str, body: dict, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {FILLED}": 1} if expect == 200 else {})
+    return Case(name, SENT.format(filled), method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    copy("copy a template", "{local}"),
+    copy("copy one of the library", "{library}"),
+    copy("copy a foreign template", "{far}", 404),
+    copy("an outsider copies", "{local}", 404, who="stranger"),
+    copy("copy an unknown template", NOTHING, 404),
+    copy("copied twice", "{local}", again=201, leaves={f"INSERT {FORM}": 2}),
+    drop("delete a used template", ONE.format("{local}"), FORM, leaves={f"DELETE {FORM}": 1, f"UPDATE {FILLED}": 1}),
+    drop("delete a foreign template", ONE.format("{far}"), FORM, 404),
+    drop("an outsider deletes a template", ONE.format("{local}"), FORM, 404, who="stranger"),
+    drop("delete an unknown template", ONE.format(NOTHING), FORM, 404),
+    drop("a template deleted twice", ONE.format("{far}"), FORM, who="admin", again=404),
+    save("save every field", "{sub0}", {"title": " T ", "location": "Ü", "answers": {"n": 4}, "metadata": {"a": 1}}),
+    save("answers are merged", "{sub2}", {"answers": {"n": 9, "new": [1.5, None]}}),
+    save("clear title and place", "{sub2}", {"title": None, "location": None}),
+    save("null answers change nothing", "{sub2}", {"answers": None, "metadata": None}, leaves={}),
+    save("save nothing", "{sub2}", {}, leaves={}),
+    save("save the same", "{sub2}", {"title": "Kontrolle"}),
+    save("save a completed one", "{sub1}", {"title": "x"}, 400),
+    save("an outsider saves", "{sub0}", {"title": "x"}, 404, who="stranger"),
+    save("save an unknown one", NOTHING, {"title": "x"}, 404),
+    save("a title too long", "{sub0}", {"title": "x" * 301}, 422, by="python"),
+    save("saved twice", "{sub0}", {"title": "x"}, again=200),
+    drop("delete a submission", SENT.format("{sub0}"), FILLED),
+    drop("an outsider deletes a submission", SENT.format("{sub0}"), FILLED, 404, who="stranger"),
+    drop("delete an unknown submission", SENT.format(NOTHING), FILLED, 404),
+    drop("a submission deleted twice", SENT.format("{sub2}"), FILLED, again=404),
 ]

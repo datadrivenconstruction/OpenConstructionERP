@@ -169,13 +169,15 @@ struct Category {
     template_count: i64,
 }
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let permission = Some("forms.read");
     let library = Access::NoProject { permission, reason: "the handler checks the project the query names" };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the record" };
     let of_project = Access::Project { permission, rule: Rule::Shared };
-    Module::new("forms")
+    write::declare(Module::new("forms"))
         .get("templates", "/api/v1/forms/templates", library, State::On, templates)
         .reading(|ctx| TemplateFilter::read(ctx).map(drop))
         .get("categories", "/api/v1/forms/categories", library, State::On, categories)

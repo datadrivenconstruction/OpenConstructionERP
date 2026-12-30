@@ -2,8 +2,10 @@
 
 mod lifecycle;
 
+use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
+    Access, Change, Ctx, Events, History, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, Written, ask,
+    moment, projects,
     stored::{Id, Record, Stored, failed},
     text,
 };
@@ -39,6 +41,17 @@ pub fn module() -> Module {
         )
         .get("document", "/api/v1/einvoice-clearance/documents/{document_id}", by_id, State::On, document)
         .get("events", "/api/v1/einvoice-clearance/documents/{document_id}/events", by_id, State::On, events)
+        .write(
+            "remove_registration",
+            Method::DELETE,
+            "/api/v1/einvoice-clearance/profiles/{profile_id}",
+            Access::NoProject {
+                permission: Some("einvoice_clearance.write"),
+                reason: "a registration belongs to the installation, not to a project",
+            },
+            State::On,
+            remove_registration,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -265,4 +278,28 @@ async fn events(ctx: Ctx, user: Principal) -> Outcome {
     let document = opened(&ctx, &user).await?;
     let rows: Vec<Event> = sqlx::query_as(EVENTS).bind(&document.id.0).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&rows)
+}
+
+/// A registration with nothing filed under it. The lock keeps a document from being filed meanwhile.
+async fn remove_registration(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
+    let profile = ctx.id("profile_id")?;
+    let found: Option<i32> = sqlx::query_scalar("SELECT 1 FROM oe_einvoice_clearance_profile WHERE id = $1 FOR UPDATE")
+        .bind(profile)
+        .fetch_optional(change.db())
+        .await?;
+    found.ok_or_else(|| Stop::from(Refusal::new(StatusCode::NOT_FOUND, "Registration not found")))?;
+    let filed: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_einvoice_clearance_document WHERE profile_id = $1")
+        .bind(profile)
+        .fetch_one(change.db())
+        .await?;
+    if filed > 0 {
+        let detail = format!(
+            "{filed} document(s) were filed under this registration, and it is the only record of the identity \
+             they were sent with. Deactivate it instead."
+        );
+        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
+    }
+    sqlx::query("DELETE FROM oe_einvoice_clearance_profile WHERE id = $1").bind(profile).execute(change.db()).await?;
+    let history = History::Silent("registrations have no history");
+    Ok(change.done(Reply::nothing(), history, Events::Silent("and publish no event")))
 }

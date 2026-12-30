@@ -4,6 +4,7 @@ import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal as D
+from typing import Any
 
 from kit import UNKNOWN, Case, World
 
@@ -273,4 +274,92 @@ CASES = [
     case("events, unknown", f"specs/{UNKNOWN}/events", 404, by="python"),
     case("events, no id", "specs/nothing/events", 0, by="python"),
     case("events, no token", EVENTS, 401, who=None),
+]
+
+
+SPEC, CAND, EVID = "oe_product_specs_spec", "oe_product_specs_candidate", "oe_product_specs_evidence"
+ONE = API + "specs/{}"
+REJECT = ONE + "/candidates/{}/reject"
+PROOF = ONE + "/candidates/{}/evidence/{}"
+SIGN = ONE + "/client-approval"
+BODY = {
+    REJECT.format("{spec_id}", "{candidate_id}"): {"reason": "zu teuer"},
+    SIGN.format("{spec_id}"): {"reference": "Mail 4"},
+}
+BASE |= {
+    "DELETE " + ONE.format("{spec_id}"): ONE.format("{ps_bare}"),
+    "POST " + REJECT.format("{spec_id}", "{candidate_id}"): REJECT.format("{ps_spec}", "{ps_cand}"),
+    "DELETE " + PROOF.format("{spec_id}", "{candidate_id}", "{evidence_id}"): PROOF.format(
+        "{ps_spec}", "{ps_cand}", "{ps_proof}"
+    ),
+    "POST " + SIGN.format("{spec_id}"): SIGN.format("{ps_spec}"),
+}
+
+rows_first = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await rows_first(world)
+    world.objects["ps_cand"] = str(
+        await world.db.fetchval(
+            "SELECT id FROM oe_product_specs_candidate WHERE spec_id = $1 AND item_sku = 'A-1'",
+            world.objects["ps_spec"],
+        )
+    )
+    world.objects["ps_proof"] = str(
+        await world.db.fetchval(
+            "SELECT id FROM oe_product_specs_evidence WHERE candidate_id = $1 AND ref = 'Nr. 1'",
+            world.objects["ps_cand"],
+        )
+    )
+
+
+def write(name: str, path: str, method: str, expect: int = 200, who: str = "ann", **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    return Case(name, path, method=method, expect=expect, who=who, **how)
+
+
+ALL_OF_IT = {f"DELETE {SPEC}": 1, f"DELETE {CAND}": 2, f"DELETE {EVID}": 2}
+ALL_OF_IT |= {"DELETE oe_product_specs_event": 3, "DELETE oe_product_specs_position_link": 1}
+WHY, REF = {"reason": " zu teuer "}, {"reference": "Mail «4»"}
+REJECTED = REJECT.format("{ps_spec}", "{ps_cand}")
+PROVED = PROOF.format("{ps_spec}", "{ps_cand}", "{ps_proof}")
+SIGNED = SIGN.format("{ps_spec}")
+
+CASES += [
+    write("delete a bare spec", ONE.format("{ps_bare}"), "DELETE", 204, leaves={f"DELETE {SPEC}": 1}),
+    write("delete a spec with all", ONE.format("{ps_spec}"), "DELETE", 204, leaves=ALL_OF_IT),
+    write("an outsider deletes", ONE.format("{ps_bare}"), "DELETE", 404, who="stranger"),
+    write("delete an unknown spec", ONE.format(UNKNOWN), "DELETE", 404),
+    write("deleted twice", ONE.format("{ps_bare}"), "DELETE", 204, again=404, leaves={f"DELETE {SPEC}": 1}),
+    write("reject", REJECTED, "POST", body=WHY, leaves={f"UPDATE {CAND}": 1}),
+    write("an outsider rejects", REJECTED, "POST", 404, who="stranger", body=WHY),
+    write("reject an unknown candidate", REJECT.format("{ps_spec}", UNKNOWN), "POST", 404, body=WHY),
+    write("reject under another spec", REJECT.format("{ps_bare}", "{ps_cand}"), "POST", 404, body=WHY),
+    write("reject without a reason", REJECTED, "POST", 422, body={"reason": ""}, by="python"),
+    write("rejected twice", REJECTED, "POST", body=WHY, again=200, leaves={f"UPDATE {CAND}": 1}),
+    write("remove evidence", PROVED, "DELETE", leaves={f"DELETE {EVID}": 1}),
+    write("an outsider removes evidence", PROVED, "DELETE", 404, who="stranger"),
+    write("remove unknown evidence", PROOF.format("{ps_spec}", "{ps_cand}", UNKNOWN), "DELETE", 404),
+    write("evidence removed twice", PROVED, "DELETE", again=404, leaves={f"DELETE {EVID}": 1}),
+    write(
+        "the client signs",
+        SIGNED,
+        "POST",
+        who="manager",
+        body=REF,
+        leaves={f"UPDATE {SPEC}": 1, "INSERT oe_product_specs_event": 1},
+    ),
+    write("nothing to sign", SIGN.format("{ps_bare}"), "POST", 409, who="manager", body=REF),
+    write("an outsider signs", SIGNED, "POST", 404, who="stranger", body=REF),
+    write("an editor may not sign", SIGNED, "POST", 403, body=REF),
+    write(
+        "signed twice",
+        SIGNED,
+        "POST",
+        who="manager",
+        body=REF,
+        again=409,
+        leaves={f"UPDATE {SPEC}": 1, "INSERT oe_product_specs_event": 1},
+    ),
 ]

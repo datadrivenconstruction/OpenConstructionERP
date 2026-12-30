@@ -12,6 +12,9 @@ from kit import Case, Reader, World
 
 # The bills go into the project of another company: other case files look into the shared one.
 TABLES = [
+    "oe_procurement_concept_reference",
+    "oe_procurement_concept_candidate",
+    "oe_procurement_concept_sounding",
     "oe_procurement_concept_rule_override",
     "oe_procurement_concept_rule_snapshot",
     "oe_procurement_concept_prequal_profile",
@@ -574,4 +577,107 @@ CASES += [
     ),
     Case("bidder profiles, own project", ROOT + "{mine}/prequal-profiles"),
     Case("bidder profiles, German", PREQUAL, headers=GERMAN),
+
+REFERENCE, SOUNDING = "oe_procurement_concept_reference", "oe_procurement_concept_sounding"
+CONFIRMED = "oe_procurement_concept_profile_confirmation"
+CANDIDATE, FAR_CANDIDATE, A_REFERENCE, A_SOUNDING, FAR_SOUNDING, MINE, THEIRS = (ID.format(n) for n in range(300, 307))
+REFERENCES = ROOT + "{shared}/candidates/" + CANDIDATE + "/references"
+SOUNDINGS = ROOT + "{shared}/market-soundings/"
+CONFIRMATIONS = "/api/v1/procurement-concept/profiles/confirmations/"
+BODY = {
+    "POST " + ROOT + "{project_id}/candidates/{candidate_id}/references": {"project_name": "Schule"},
+}
+BASE |= {
+    "POST " + ROOT + "{project_id}/candidates/{candidate_id}/references": REFERENCES,
+    "DELETE " + ROOT + "{project_id}/candidates/{candidate_id}/references/{reference_id}": REFERENCES
+    + "/"
+    + A_REFERENCE,
+    "DELETE " + ROOT + "{project_id}/market-soundings/{sounding_id}": SOUNDINGS + A_SOUNDING,
+    "DELETE " + CONFIRMATIONS + "{confirmation_id}": CONFIRMATIONS + MINE,
+}
+
+rows_first = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await rows_first(world)
+    for row, project in ((CANDIDATE, "shared"), (FAR_CANDIDATE, "foreign")):
+        await world.fill(
+            "oe_procurement_concept_candidate",
+            id=row,
+            project_id=world.projects[project],
+            package_id=ID.format(310),
+            free_name="Bau «Ü»",
+            source="own_list",
+            list_kind="long",
+        )
+    await world.fill("oe_procurement_concept_reference", id=A_REFERENCE, candidate_id=CANDIDATE, project_name="Halle")
+    for row, project in ((A_SOUNDING, "shared"), (FAR_SOUNDING, "foreign")):
+        await world.fill(
+            "oe_procurement_concept_sounding",
+            id=row,
+            project_id=world.projects[project],
+            package_ids="[]",
+            held_on="2026-03-01",
+            participant_candidate_ids="[]",
+        )
+    for row, who in ((MINE, "manager"), (THEIRS, "lead")):
+        await world.fill(
+            "oe_procurement_concept_profile_confirmation",
+            id=row,
+            tenant_id=str(world.people[who]),
+            jurisdiction="DE",
+            path=f"p.{who}",
+            value_hash="a" * 64,
+        )
+
+
+def refer(name: str, path: str, body: dict, expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {REFERENCE}": 1} if expect == 201 else {})
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def drop(name: str, path: str, table: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {table}": 1} if expect == 204 else {})
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+FULL = {
+    "project_name": " Schule «Ü» ",
+    "client": "Stadt",
+    "value": "1234.50",
+    "currency": "EUR",
+    "year": 2024,
+    "role": "GU",
+    "contact": "x",
+    "verified": True,
+}
+ONE_REFERENCE = REFERENCES + "/" + A_REFERENCE
+FAR_REFERENCES = ROOT + "{shared}/candidates/" + FAR_CANDIDATE + "/references"
+
+CASES += [
+    refer("a reference with every field", REFERENCES, FULL, check=lambda b: b["verified"] is True),
+    refer("a reference by name only", REFERENCES, {"project_name": "n"}),
+    refer("no value and year", REFERENCES, {"project_name": "n", "value": None, "year": None}),
+    refer("a value as a number", REFERENCES, {"project_name": "n", "value": 12.5}),
+    refer("a negative value", REFERENCES, {"project_name": "n", "value": "-1"}, 422, by="python"),
+    refer("three decimals", REFERENCES, {"project_name": "n", "value": "1.005"}, 422, by="python"),
+    refer("an unknown field", REFERENCES, {"project_name": "n", "note": "x"}, 422, by="python"),
+    refer("a null client", REFERENCES, {"project_name": "n", "client": None}, 422, by="python"),
+    refer("a candidate of another project", FAR_REFERENCES, {"project_name": "n"}, 404, by="python"),
+    refer("an outsider adds", REFERENCES, {"project_name": "n"}, 404, who="stranger"),
+    refer("added twice", REFERENCES, {"project_name": "n"}, again=201, leaves={f"INSERT {REFERENCE}": 2}),
+    drop("delete a reference", ONE_REFERENCE, REFERENCE),
+    drop("delete an unknown reference", REFERENCES + "/" + UNKNOWN, REFERENCE, 404, by="python"),
+    drop("an outsider deletes a reference", ONE_REFERENCE, REFERENCE, 404, who="stranger"),
+    drop("a reference deleted twice", ONE_REFERENCE, REFERENCE, again=404),
+    drop("delete a sounding", SOUNDINGS + A_SOUNDING, SOUNDING),
+    drop("a sounding of another project", SOUNDINGS + FAR_SOUNDING, SOUNDING, 404, by="python"),
+    drop("an outsider deletes a sounding", SOUNDINGS + A_SOUNDING, SOUNDING, 404, who="stranger"),
+    drop("a sounding deleted twice", SOUNDINGS + A_SOUNDING, SOUNDING, again=404),
+    drop("revoke my confirmation", CONFIRMATIONS + MINE, CONFIRMED, who="manager"),
+    drop("revoke one of another tenant", CONFIRMATIONS + THEIRS, CONFIRMED, 404, who="manager", by="python"),
+    drop("revoke an unknown one", CONFIRMATIONS + UNKNOWN, CONFIRMED, 404, who="manager", by="python"),
+    drop("an editor may not revoke", CONFIRMATIONS + MINE, CONFIRMED, 403),
+    drop("revoked twice", CONFIRMATIONS + MINE, CONFIRMED, who="manager", again=404),
 ]

@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -19,6 +20,8 @@ time.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/modules/procurement_concept/router.py",
+    "backend/app/modules/procurement_concept/service.py",
     "backend/app/modules/boq/models.py",
     "backend/app/modules/boq/service.py",
     "backend/app/core/partner_pack/**",

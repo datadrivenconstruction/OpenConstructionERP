@@ -1,5 +1,7 @@
 """Approval workflows: the generated rows and cases, and who sees which workflow."""
 
+from typing import Any
+
 import shipped
 from generated.enterprise_workflows import CASES as WRITTEN
 from generated.enterprise_workflows import ROWS
@@ -62,3 +64,125 @@ CASES = [
     Case("requests of an unknown workflow", REQUESTS + "?workflow_id={nothing}", expect=404, by="python"),
 ]
 CASES += shipped.cases("/api/v1/enterprise-workflows/entity-types/")
+
+
+FLOW, ASKED = "oe_workflows_approval", "oe_workflows_request"
+NOTHING = "aaaaaaaa-0000-4000-8000-000000000999"
+STEPS = [{"order": 1, "role": "manager", "action_type": "approve", "note": "Prüfen"}, {"role": " QS ", "n": 1.5}]
+NEW = {"entity_type": "boq", "name": " Freigabe neu ", "steps": STEPS, "metadata": {"b": 1, "a": None}}
+BODY = {
+    "POST " + LIST: {"project_id": "{shared}", "entity_type": "boq", "name": "new"},
+    LIST + "{workflow_id}": {"name": "renamed"},
+    "POST " + REQUESTS: {"workflow_id": "{flow}", "entity_type": "boq", "entity_id": "{bill}"},
+}
+BASE = {
+    "PATCH " + LIST + "{workflow_id}": LIST + "{flow}",
+    "DELETE " + LIST + "{workflow_id}": LIST + "{flow}",
+}
+
+
+async def seed_writes(world: World) -> None:
+    for name, project in (("flow", "shared"), ("open_flow", None), ("foreign_flow", "foreign")):
+        world.objects[name] = await world.add(
+            "oe_workflows_approval",
+            project_id=world.projects[project] if project else None,
+            entity_type="boq",
+            name=name,
+            steps="[]",
+            is_active=True,
+            metadata='{"keep": 1, "b": 2}',
+        )
+    for name, project in (("bill", "shared"), ("far_bill", "foreign")):
+        world.objects[name] = await world.add(
+            "oe_boq_boq",
+            project_id=world.projects[project],
+            name=name,
+            description="",
+            status="draft",
+            is_locked=False,
+            metadata="{}",
+        )
+    await world.add(
+        "oe_workflows_request",
+        workflow_id=world.objects["flow"],
+        entity_type="boq",
+        entity_id=world.objects["bill"],
+        current_step=1,
+        requested_by=world.people["ben"],
+        status="pending",
+    )
+
+
+rows_first = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await rows_first(world)
+    await seed_writes(world)
+
+
+def make(name: str, body: dict, expect: int = 201, who: str = "manager", **how: Any) -> Case:
+    how.setdefault("leaves", {f"INSERT {FLOW}": 1} if expect == 201 else {})
+    return Case(name, LIST, method="POST", body=body, expect=expect, who=who, **how)
+
+
+def change(name: str, flow: str, body: dict, expect: int = 200, who: str = "manager", **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {FLOW}": 1} if expect == 200 else {})
+    return Case(name, LIST + flow, method="PATCH", body=body, expect=expect, who=who, **how)
+
+
+def drop(name: str, flow: str, expect: int = 204, who: str = "manager", **how: Any) -> Case:
+    how.setdefault("leaves", {f"DELETE {FLOW}": 1} if expect == 204 else {})
+    return Case(name, LIST + flow, method="DELETE", expect=expect, who=who, **how)
+
+
+def submit(name: str, flow: str, record: str, expect: int = 201, **how: Any) -> Case:
+    body = {"workflow_id": flow, "entity_type": how.pop("kind", "boq"), "entity_id": record}
+    body |= {"metadata": {"note": "bitte"}}
+    how.setdefault("leaves", {f"INSERT {ASKED}": 1} if expect == 201 else {})
+    return Case(name, REQUESTS, method="POST", body=body, expect=expect, **how)
+
+
+CASES += [
+    make("a new route", {**NEW, "project_id": "{shared}", "description": "x", "is_active": False}),
+    make("a route for all, defaults", {"entity_type": "rfi", "name": "n"}),
+    make("a route in a foreign project", {**NEW, "project_id": "{foreign}"}, 404),
+    make("a route of an outsider", {**NEW, "project_id": "{shared}"}, 404, who="stranger"),
+    make("an unknown role", {**NEW, "steps": [{"role": "<script>"}]}, 400, by="python"),
+    make("an unknown action", {**NEW, "steps": [{"action_type": "run"}]}, 400, by="python"),
+    make("too many steps", {**NEW, "steps": [{}] * 33}, 400, by="python"),
+    make("no name", {"entity_type": "boq"}, 422, by="python"),
+    make("a route twice", NEW, again=201, leaves={f"INSERT {FLOW}": 2}),
+    change(
+        "every field",
+        "{flow}",
+        {"name": "n2", "entity_type": "rfi", "description": None, "steps": STEPS, "is_active": False},
+    ),
+    change("metadata is merged", "{flow}", {"metadata": {"b": 3, "c": [1]}}),
+    change("nothing sent", "{flow}", {}, leaves={}),
+    change("the same name", "{flow}", {"name": "flow"}),
+    change("a move", "{flow}", {"project_id": "{shared}"}, 0, by="python", leaves=None),
+    change("a null name", "{flow}", {"name": None}, 0, by="python", leaves=None),
+    change("a foreign route", "{foreign_flow}", {"name": "x"}, 404),
+    change("an outsider changes", "{flow}", {"name": "x"}, 404, who="stranger"),
+    change("an unknown route", NOTHING, {"name": "x"}, 404),
+    change("changed twice", "{flow}", {"name": "x"}, again=200),
+    drop("delete with its requests", "{flow}", leaves={f"DELETE {FLOW}": 1, f"DELETE {ASKED}": 1}),
+    drop("delete a route for all", "{open_flow}"),
+    drop("delete a foreign route", "{foreign_flow}", 404),
+    drop("an outsider deletes", "{flow}", 404, who="stranger"),
+    drop("delete an unknown route", NOTHING, 404),
+    drop("deleted twice", "{open_flow}", again=404),
+    drop("deleted at once", "{open_flow}", 0, together=4, statuses=(204, 404), leaves={f"DELETE {FLOW}": 1}),
+    submit("submit a bill", "{flow}", "{bill}"),
+    submit("submit into a route for all", "{open_flow}", "{bill}"),
+    submit("a record of a foreign project", "{open_flow}", "{far_bill}", 404),
+    submit("a record of another project", "{flow}", "{far_bill}", 404),
+    submit("an unknown record", "{flow}", NOTHING, 404),
+    submit("a foreign route to submit into", "{foreign_flow}", "{far_bill}", 404),
+    submit("an outsider submits", "{flow}", "{bill}", 404, who="stranger"),
+    submit("an unknown route to submit into", NOTHING, "{bill}", 404),
+    submit("another record type", "{flow}", "{bill}", 400, kind="rfi", by="python"),
+    submit("a record id that is none", "{flow}", "first", 404, by="python"),
+    submit("submitted twice", "{flow}", "{bill}", again=201, leaves={f"INSERT {ASKED}": 2}),
+]

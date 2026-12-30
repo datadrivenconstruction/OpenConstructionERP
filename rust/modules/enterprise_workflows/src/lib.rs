@@ -1,6 +1,7 @@
 //! Approval workflows and the requests that run through them.
 
 mod generated;
+mod write;
 
 use generated::{
     ApprovalRequestListResponse, ApprovalRequestResponse, ListApprovalRequests, WorkflowResponse,
@@ -14,7 +15,7 @@ use sqlx::{Postgres, QueryBuilder};
 pub fn module() -> Module {
     let permission = Some("enterprise_workflows.read");
     let listed = Access::NoProject { permission, reason: "the handler narrows the list to the projects of the user" };
-    generated::declare(Module::new("enterprise_workflows"))
+    write::declare(generated::declare(Module::new("enterprise_workflows")))
         .shipped(
             "list_entity_types",
             "/api/v1/enterprise-workflows/entity-types/",
