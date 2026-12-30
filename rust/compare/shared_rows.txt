@@ -14,6 +14,7 @@ hse_advanced oe_safety_incident 1
 leasing oe_documents_document 2
 match_elements oe_bim_model 2
 measurement_book oe_boq_boq 1
+notifications oe_integrations_config 1
 payment_release oe_contracts_contract 1
 portfolio oe_schedule_schedule 3
 prefab oe_boq_boq 1
@@ -37,4 +38,5 @@ survey_core oe_survey_surface 1
 survey_core oe_survey_volume 1
 wip_report oe_changeorders_order 4
 wip_report oe_contracts_contract 6
+wip_report oe_cvr_report 2
 wip_report oe_finance_invoice 3
