@@ -198,7 +198,7 @@ pub fn declare(module: Module) -> Module {
         })
 }
 
-/// An administrator is shown the developments of everybody.
+/// An administrator is shown the developments of every live project.
 async fn list_developments(ctx: Ctx, user: Principal) -> Outcome {
     let page = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 200)?;
     let query = if user.is_admin() {
