@@ -1,5 +1,7 @@
 //! Safety: the incidents and observations of a project, and what a sensor exceedance becomes.
 
+mod figures;
+
 use http::StatusCode;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
@@ -21,6 +23,19 @@ pub fn module() -> Module {
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("observation", "/api/v1/safety/observations/{observation_id}", by_id, State::On, observation)
         .get("sensor_setting", "/api/v1/safety/sensor-exceedance-setting/", of_project, State::On, sensor_setting)
+        .get("safety_stats", "/api/v1/safety/stats/", of_project, State::On, figures::stats)
+        .get("safety_trends", "/api/v1/safety/trends/", of_project, State::On, figures::trends)
+        .reading(|ctx| figures::weekly(ctx).map(drop))
+        .get(
+            "safety_trends_extended",
+            "/api/v1/safety/trends/extended/",
+            of_project,
+            State::On,
+            figures::trends_extended,
+        )
+        .reading(|ctx| figures::weekly(ctx).map(drop))
+        .get("safety_indicators", "/api/v1/safety/indicators/", of_project, State::On, figures::indicators)
+        .reading(|ctx| figures::period(ctx).map(drop))
 }
 
 #[derive(Serialize, sqlx::FromRow)]
