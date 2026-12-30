@@ -33,7 +33,13 @@ pub fn module() -> Module {
     Module::new("fx")
         .get("rate_sets", "/api/v1/fx/rate-sets/", Access::Permission("fx.read"), State::On, rate_sets)
         .reading(|ctx| Asked::read(ctx).map(drop))
-        .get("rate_set", "/api/v1/fx/rate-sets/{rate_set_id}/", Access::Permission("fx.read"), State::On, rate_set)
+        .get(
+            "rate_set",
+            "/api/v1/fx/rate-sets/{rate_set_id}/",
+            Access::NoProject { permission: Some("fx.read"), reason: "an exchange rate set belongs to no project" },
+            State::On,
+            rate_set,
+        )
 }
 
 #[derive(Serialize)]
