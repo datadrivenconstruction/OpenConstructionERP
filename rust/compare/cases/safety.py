@@ -9,6 +9,8 @@ from kit import Case, World
 INCIDENT, OBSERVATION = TABLES = ["oe_safety_incident", "oe_safety_observation"]
 ROOT = "/api/v1/safety/"
 INCIDENTS, OBSERVATIONS, SETTING = ROOT + "incidents/", ROOT + "observations/", ROOT + "sensor-exceedance-setting/"
+STATS, TRENDS, INDICATORS = ROOT + "stats/", ROOT + "trends/", ROOT + "indicators/"
+EXTENDED = TRENDS + "extended/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8003-00000000000{}"
 FULL, NULLS, FOREIGN, TINY = (ID.format(i) for i in range(4))
@@ -47,6 +49,30 @@ PLAIN_OBSERVATION = {
     "risk_score": 1,
     "status": "open",
 }
+
+
+# Day, kind, treatment, days lost, metadata and corrective actions of the incidents behind the figures.
+FIGURES: list[tuple[str, str, str | None, int, Any, Any]] = [
+    ("2024-12-30", "injury", "medical", 0, {"man_hours_total": 1000}, []),
+    ("2025-05-31", "injury", "hospital", 3, {"man_hours_total": 12345.6}, [{"status": "open"}, {"status": "closed"}]),
+    ("2026-01-01", "injury", "fatality", 0, {"man_hours_total": "8000"}, [{"status": "completed"}, {"status": ""}]),
+    ("2026-01-15", "near_miss", "medical", 5, {"man_hours_total": " 40.25 "}, [{"status": "verified"}, "open", 5]),
+    ("2026-02-28", "injury", "first_aid", 0, {"man_hours_total": True}, [{"status": "in_progress"}]),
+    ("2026-03-02", "illness", None, 1, {"man_hours_total": 5000.1}, [{"status": "other"}, {"status": 7}]),
+    ("2026-03-08", "injury", None, 0, {"man_hours_total": -5}, None),
+    ("2026-04-05T10:00:00+02:00", "injury", "medical", 2, {"man_hours_total": 640}, {"status": "open"}),
+    ("01.05.2026", "environmental", "hospital", 9, {"man_hours_total": "many"}, []),
+    ("2026/05/04", "injury", "medical", 0, {"man_hours_total": 0.1}, []),
+    ("2026.05.11", "injury", "medical", 1, {"man_hours_total": 0.2}, []),
+    ("9999-99-99", "injury", "hospital", 1, {"man_hours_total": 77}, []),
+    ("someday", "property_damage", None, 0, {"man_hours_total": [1]}, []),
+    ("", "injury", None, 0, {}, []),
+]
+
+
+async def add_endless_hours(world: World) -> None:
+    about = {"project_id": world.projects["own"], "incident_number": "T-2"}
+    await world.add(INCIDENT, **PLAIN_INCIDENT, **about, metadata='{"man_hours_total": "nan"}')
 
 
 async def add_tiny(world: World) -> None:
@@ -140,6 +166,27 @@ async def seed(world: World) -> None:
         await add(OBSERVATION, at, risk_score=score)
     await add(OBSERVATION, 9, "foreign", id=FOREIGN)
 
+    for at, (day, kind, treatment, days_lost, metadata, actions) in enumerate(FIGURES, 20):
+        await add(
+            INCIDENT,
+            at,
+            "mine",
+            incident_date=day,
+            incident_type=kind,
+            treatment_type=treatment,
+            days_lost=days_lost,
+            metadata=json.dumps(metadata),
+            corrective_actions=json.dumps(actions),
+            osha_recordable=at % 7 == 5,
+            status="closed" if at % 3 else "reported",
+        )
+    for at, (kind, status, score) in enumerate(
+        [("near_miss", "open", 25), ("unsafe_act", "in_progress", 3), ("positive", "closed", 12), ("near_miss", "x", 7)]
+    ):
+        created = START - timedelta(days=at * 40)
+        row = {"observation_type": kind, "status": status, "risk_score": score, "created_at": created}
+        await add(OBSERVATION, 20 + at, "mine", **row)
+
 
 def only(*descriptions: str):  # noqa: ANN201
     def check(body: Any) -> bool:
@@ -160,6 +207,10 @@ NONE = {"items": [], "total": 0, "offset": 0, "limit": 50}
 EMPTY = [
     Case("no incidents", INCIDENTS + SHARED, check=lambda body: body == NONE),
     Case("no observations", OBSERVATIONS + SHARED, check=lambda body: body == []),
+    Case("no figures", STATS + SHARED, check=lambda body: body["days_without_incident_status"] == "none"),
+    Case("no trend", TRENDS + SHARED, check=lambda body: body == {"period_type": "monthly", "entries": []}),
+    Case("no rates", EXTENDED + SHARED, check=lambda body: body["trend_direction"] == "unknown"),
+    Case("no indicators", INDICATORS + SHARED, check=lambda body: body["leading"]["observations_total"] == 0),
 ]
 
 
@@ -200,6 +251,39 @@ def mode(wanted: str):  # noqa: ANN201
     return lambda body: body == {"mode": wanted}
 
 
+def figure_cases() -> list[Case]:
+    mine, shared = "?project_id={mine}", SHARED
+    return [
+        Case("figures", STATS + mine, check=lambda b: b["unparseable_incident_dates"] == 2 and b["ltifr"] is not None),
+        Case("trends by month", TRENDS + mine, check=lambda body: body["entries"][-1]["period"] == "unknown"),
+        Case(
+            "trends by week", TRENDS + mine + "&period=weekly", check=lambda b: b["entries"][0]["period"] == "2025-W01"
+        ),
+        Case("rates by month", EXTENDED + mine, check=lambda body: body["rolling_12_month_ltifr"] is not None),
+        Case("rates by week", EXTENDED + mine + "&period=weekly", check=lambda b: b["trend_direction"] != "unknown"),
+        Case("indicators", INDICATORS + mine, check=lambda body: body["lagging"]["severity_rate"] is not None),
+        *(
+            Case(f"indicators with {query}", f"{INDICATORS}{mine}&{query}")
+            for query in (
+                "period_start=2026-01-01",
+                "period_end=2026-01-01",
+                "period_start=2026-01-01&period_end=2026-03-08",
+                "period_start=2030-01-01",
+            )
+        ),
+        *(Case(f"{path.split('/')[-2]} of many", path + shared) for path in (STATS, TRENDS, EXTENDED, INDICATORS)),
+        *(
+            Case(f"{path.split('/')[-2]} with {query}", f"{path}{mine}&{query}", expect=422, by="python")
+            for path, query in (
+                (TRENDS, "period=daily"),
+                (EXTENDED, "period="),
+                (INDICATORS, "period_start=x"),
+                (INDICATORS, "period_end=2026-02-30"),
+            )
+        ),
+    ]
+
+
 COMPANY = SETTING + "?project_id={company}"
 CASES = [
     Case("incidents, newest first", INCIDENTS + SHARED, check=lambda body: body["items"][1]["days_lost"] == 4),
@@ -225,4 +309,6 @@ CASES = [
     Case("a tiny coordinate", INCIDENTS + "?project_id={own}", who="lead", by="python", before=add_tiny),
     Case("an incident with a tiny coordinate", INCIDENTS + TINY, who="lead", by="python"),
     Case("a tiny number in the metadata", OBSERVATIONS + TINY, who="lead", by="python"),
+    *figure_cases(),
+    Case("endless hours", STATS + "?project_id={own}", who="lead", by="python", before=add_endless_hours),
 ]
