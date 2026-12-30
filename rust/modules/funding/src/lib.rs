@@ -2,6 +2,7 @@
 //!
 //! Amounts travel as the text the database writes and are added as decimals, never as floats. The
 //! detail of one application stays in Python, because it runs the validation engine.
+//! The writes are in `write.rs`.
 
 use std::cmp::Ordering;
 
@@ -25,31 +26,51 @@ pub fn module() -> Module {
     let one = Access::NoProject { permission, reason: "the catalogue of programmes belongs to no project" };
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the application" };
-    Module::new("funding")
-        .get("programmes", "/api/v1/funding/programmes/", catalogue, State::On, programmes)
-        .reading(|ctx| Catalogue::read(ctx).map(drop))
-        .get("programme", "/api/v1/funding/programmes/{programme_id}", one, State::On, programme)
-        .get("applications", "/api/v1/funding/applications/", of_project, State::On, applications)
-        .get("summary", "/api/v1/funding/applications/{application_id}/summary", by_id, State::On, summary)
-        .reading(|ctx| today(ctx).map(drop))
-        .get(
-            "disbursements",
-            "/api/v1/funding/applications/{application_id}/disbursements/",
-            by_id,
-            State::On,
-            disbursements,
-        )
-        .reading(|ctx| paged(ctx).map(drop))
-        .get("proofs", "/api/v1/funding/applications/{application_id}/proofs/", by_id, State::On, proofs)
-        .reading(|ctx| paged(ctx).map(drop))
-        .get("obligations", "/api/v1/funding/applications/{application_id}/obligations/", by_id, State::On, obligations)
-        .reading(|ctx| today(ctx).and_then(|_| paged(ctx)).map(drop))
-        .get("calendar", "/api/v1/funding/obligations/", of_project, State::On, calendar)
-        .reading(|ctx| today(ctx).and_then(|_| ask::flag(ctx, "open_only")).map(drop))
-        .get("allocations", "/api/v1/funding/applications/{application_id}/allocations/", by_id, State::On, allocations)
-        .reading(|ctx| paged(ctx).map(drop))
-        .get("project_summary", "/api/v1/funding/projects/{project_id}/summary", of_project, State::On, project_summary)
-        .reading(|ctx| today(ctx).map(drop))
+    write::routes(
+        Module::new("funding")
+            .get("programmes", "/api/v1/funding/programmes/", catalogue, State::On, programmes)
+            .reading(|ctx| Catalogue::read(ctx).map(drop))
+            .get("programme", "/api/v1/funding/programmes/{programme_id}", one, State::On, programme)
+            .get("applications", "/api/v1/funding/applications/", of_project, State::On, applications)
+            .get("summary", "/api/v1/funding/applications/{application_id}/summary", by_id, State::On, summary)
+            .reading(|ctx| today(ctx).map(drop))
+            .get(
+                "disbursements",
+                "/api/v1/funding/applications/{application_id}/disbursements/",
+                by_id,
+                State::On,
+                disbursements,
+            )
+            .reading(|ctx| paged(ctx).map(drop))
+            .get("proofs", "/api/v1/funding/applications/{application_id}/proofs/", by_id, State::On, proofs)
+            .reading(|ctx| paged(ctx).map(drop))
+            .get(
+                "obligations",
+                "/api/v1/funding/applications/{application_id}/obligations/",
+                by_id,
+                State::On,
+                obligations,
+            )
+            .reading(|ctx| today(ctx).and_then(|_| paged(ctx)).map(drop))
+            .get("calendar", "/api/v1/funding/obligations/", of_project, State::On, calendar)
+            .reading(|ctx| today(ctx).and_then(|_| ask::flag(ctx, "open_only")).map(drop))
+            .get(
+                "allocations",
+                "/api/v1/funding/applications/{application_id}/allocations/",
+                by_id,
+                State::On,
+                allocations,
+            )
+            .reading(|ctx| paged(ctx).map(drop))
+            .get(
+                "project_summary",
+                "/api/v1/funding/projects/{project_id}/summary",
+                of_project,
+                State::On,
+                project_summary,
+            )
+            .reading(|ctx| today(ctx).map(drop)),
+    )
 }
 
 /// One row as a JSON object, ready to be read by [`shaped`].
@@ -171,6 +192,8 @@ macro_rules! allocations_of {
         )
     };
 }
+
+mod write;
 
 /// The stored row with every text stripped, as the answer models of Python read it.
 fn shaped(text: &str) -> Result<Record, Stop> {
