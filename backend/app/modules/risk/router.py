@@ -17,6 +17,7 @@ Endpoints:
 
 import logging
 import uuid
+from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -62,6 +63,17 @@ def _as_float(value: object, default: float = 0.0) -> float:
         return default
 
 
+def _as_amount(value: object) -> Decimal:
+    """A stored amount as written; in float form (``250000.0``) whenever that loses no digit."""
+    number = _as_float(value)
+    try:
+        exact = Decimal(str(value).strip())
+    except InvalidOperation:
+        return Decimal(str(number))
+    short = Decimal(str(number))
+    return short if exact == short or not exact.is_finite() else exact
+
+
 def _risk_to_response(item: object) -> RiskResponse:
     """Build a RiskResponse from a RiskItem ORM object.
 
@@ -87,7 +99,7 @@ def _risk_to_response(item: object) -> RiskResponse:
         description=item.description,  # type: ignore[attr-defined]
         category=item.category,  # type: ignore[attr-defined]
         probability=probability,
-        impact_cost=_as_float(item.impact_cost),  # type: ignore[attr-defined]
+        impact_cost=_as_amount(item.impact_cost),  # type: ignore[attr-defined]
         impact_schedule_days=item.impact_schedule_days,  # type: ignore[attr-defined]
         impact_severity=item.impact_severity,  # type: ignore[attr-defined]
         risk_score=canonical_score,
@@ -100,7 +112,7 @@ def _risk_to_response(item: object) -> RiskResponse:
         contingency_plan=item.contingency_plan,  # type: ignore[attr-defined]
         owner_name=item.owner_name,  # type: ignore[attr-defined]
         owner_user_id=getattr(item, "owner_user_id", None),
-        response_cost=_as_float(item.response_cost),  # type: ignore[attr-defined]
+        response_cost=_as_amount(item.response_cost),  # type: ignore[attr-defined]
         currency=item.currency,  # type: ignore[attr-defined]
         escalated=bool(getattr(item, "escalated", False)),
         escalated_at=getattr(item, "escalated_at", None),

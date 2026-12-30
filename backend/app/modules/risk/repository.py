@@ -18,7 +18,8 @@ from sqlalchemy.sql.elements import ClauseElement
 from app.modules.risk.models import RiskItem
 
 # Numeric values are kept as strings in these columns, so they are cast for
-# ordering; "" on legacy rows sorts as 0 instead of failing the cast.
+# ordering; "" or any other text that is no number sorts as 0 instead of failing the cast.
+_NUMBER_TEXT = r"^\s*[+-]?((\d+(\.\d*)?|\.\d+)([eE][+-]?\d{1,2})?|[Nn]a[Nn]|[Ii]nf(inity)?)\s*$"
 _NUMERIC_SORT = ("risk_score", "probability", "impact_cost", "response_cost")
 _PLAIN_SORT = (
     "created_at",
@@ -39,7 +40,7 @@ def _order_clause(sort_by: str | None, sort_order: str) -> ClauseElement:
     desc = sort_order == "desc"
     if sort_by in _NUMERIC_SORT:
         col = getattr(RiskItem, sort_by)
-        key = case((col == "", 0), else_=cast(col, Float))
+        key = case((col.regexp_match(_NUMBER_TEXT), cast(col, Float)), else_=0)
     elif sort_by in _PLAIN_SORT:
         key = getattr(RiskItem, sort_by)
     else:
