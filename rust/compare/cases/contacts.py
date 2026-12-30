@@ -64,7 +64,8 @@ async def seed(world: World) -> None:
 
 
 def ids(*numbers: int):  # noqa: ANN201
-    return lambda body: [item["id"] for item in body["items"]] == [ID.format(n) for n in numbers]
+    """An admin also sees the contacts that belong to nobody, which other modules seed."""
+    return lambda body: [i["id"] for i in body["items"] if i["id"][:8] == ID[:8]] == [ID.format(n) for n in numbers]
 
 
 EMPTY = [
@@ -106,7 +107,7 @@ CASES = [
     Case("a company that is none", COMPANY + "?company_name=nobody", check=ids()),
     Case("no company named", COMPANY, expect=422, by="python"),
     Case("figures", STATS, check=lambda b: b["total"] == 6 and b["with_expiring_prequalification"] == 2),
-    Case("figures of an admin", STATS, who="admin", check=lambda b: b["total"] == 7),
+    Case("figures of an admin", STATS, who="admin", check=lambda b: b["total"] >= 7),
     Case("figures of a project", STATS + "?project_id={shared}", check=lambda b: b["total"] == 2),
     Case("figures of a foreign project", STATS + "?project_id={foreign}", who="stranger", expect=404),
     Case(
