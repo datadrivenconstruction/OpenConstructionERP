@@ -1,5 +1,8 @@
 //! Compliance documents: certificates and policies of a project and when they run out.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -13,11 +16,23 @@ const PERMISSION: Option<&str> = Some("compliance_docs.read");
 pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_row = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the row" };
+    let removal = Access::NoProject {
+        permission: Some("compliance_docs.delete"),
+        reason: "the handler checks the project of the record",
+    };
     Module::new("compliance_docs")
         .get("list_compliance_docs", "/api/v1/compliance-docs/", of_project, State::On, documents)
         .get("list_expiring_soon", "/api/v1/compliance-docs/expiring-soon/", of_project, State::On, expiring)
         .reading(|ctx| most(ctx).map(drop))
         .get("get_compliance_doc", "/api/v1/compliance-docs/{doc_id}/", by_row, State::On, document)
+        .write(
+            "delete_compliance_doc",
+            Method::DELETE,
+            "/api/v1/compliance-docs/{doc_id}/",
+            removal,
+            State::On,
+            write::delete,
+        )
 }
 
 #[derive(Serialize, FromRow)]

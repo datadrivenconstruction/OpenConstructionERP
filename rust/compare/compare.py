@@ -55,6 +55,7 @@ from kit import (  # noqa: E402
     SUCCESS,
     Case,
     World,
+    as_holder,
     for_route,
     project_cases,
     project_path,
@@ -581,7 +582,8 @@ async def matrix_check(run: Run, routes: list[dict[str, Any]], paths: dict[str, 
             await run.case("matrix", *for_route(route, [hidden]))
         finally:
             await edit(permission, before)
-        await run.case("matrix", *for_route(route, [Case("matrix restored", path, who="manager", expect=200)]))
+        restored = [Case("matrix restored", path, who="manager", expect=200)]
+        await run.case("matrix", *for_route(route, as_holder(route, restored)))
 
 
 def base_path(route: dict[str, Any], paths: list[str]) -> str:
@@ -1006,7 +1008,8 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
         if route["permission"] in permissions:
             roles = [case for case in roles if case.who in ("viewer", "admin", "nobody")]
         permissions.add(route["permission"])
-    return for_route(route, cases + roles + (project_cases(route) if route["project"] else []))
+    cases += roles + (project_cases(route) if route["project"] else [])
+    return for_route(route, as_holder(route, cases))
 
 
 def names(text: str) -> list[str]:

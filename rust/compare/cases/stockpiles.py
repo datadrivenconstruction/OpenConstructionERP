@@ -3,9 +3,9 @@
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, World
+from kit import Case, World, removal_cases
 
-TABLES = ["oe_stockpile_adjustment", "oe_stockpile_survey", "oe_stockpile"]
+TABLES = ["oe_core_audit_log", "oe_stockpile_adjustment", "oe_stockpile_survey", "oe_stockpile"]
 ROOT = "/api/v1/stockpiles"
 LIST = ROOT + "/projects/{project_id}/stockpiles"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
@@ -101,6 +101,11 @@ async def seed(world: World) -> None:
         id = ID.replace("5a5d5a5d", f"{number:08x}")
         await pile(world, id.format(70), "foreign", f"M-{number}", book_tonnes=Decimal("1.500"))
         await survey(world, id.format(71), id.format(70), "foreign", 3, 0, **compared("1.500", "158.50", "9999.99"))
+    world.objects |= {"survey_id_shared": SURVEYS[2], "survey_id_foreign": SURVEYS[5]}
+    for number, place in enumerate(("own", "company", "archived"), 60):
+        await pile(world, ID.format(number), place, "SP-900")
+        world.objects[f"survey_id_{place}"] = ID.format(number + 10)
+        await survey(world, ID.format(number + 10), ID.format(number), place, 5, number)
 
 
 EMPTY = [
@@ -144,4 +149,23 @@ CASES = [
     Case("the totals", SHARED + "/summary", check=lambda body: body["surveyed_stockpiles"] == 2),
     Case("a book of nothing", ROOT + "/projects/{mine}/summary", check=lambda body: body["variance_pct"] is None),
     Case("the totals of another user", ROOT + "/projects/{foreign}/summary", who="ben"),
+]
+
+
+ONE = ROOT + "/surveys/{}"
+RECORDS = {"DELETE " + ROOT + "/surveys/{survey_id}": True}
+BASE["DELETE " + ROOT + "/surveys/{survey_id}"] = ONE.format(SURVEYS[2])
+# No case of several at once: Python then writes one audit row for each of them.
+CASES += removal_cases(ONE, SURVEYS[2], SURVEYS[5], without="viewer")
+CASES += [
+    Case("a survey with its adjustments removed", ONE.format(SURVEYS[0]), method="DELETE", expect=204),
+    Case("removal of a booked survey", ONE.format(SURVEYS[1]), method="DELETE", expect=409, leaves={}),
+    Case(
+        "removal of a booked survey, German",
+        ONE.format(SURVEYS[1]),
+        method="DELETE",
+        expect=409,
+        headers={"Accept-Language": "de"},
+        leaves={},
+    ),
 ]

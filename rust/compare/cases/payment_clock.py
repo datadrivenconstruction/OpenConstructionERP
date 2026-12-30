@@ -4,7 +4,7 @@ import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, World
+from kit import Case, World, at_once, removal_cases
 
 TABLES = [
     "oe_payment_clock_event",
@@ -138,6 +138,10 @@ async def seed(world: World) -> None:
         id = ID.replace("c10cc10c", f"{number:08x}").format(9)
         await application(world, id, "foreign", 1 + number % 28, number, reference=f"R-{number}")
         await event(world, id, -number)
+    world.objects |= {"application_id_shared": FULL, "application_id_foreign": FOREIGN}
+    for number, place in enumerate(("own", "company", "archived"), 40):
+        world.objects[f"application_id_{place}"] = ID.format(number)
+        await application(world, ID.format(number), place, 2, number)
 
 
 EMPTY = [
@@ -187,3 +191,20 @@ CASES = [
     Case("too many events", EVENTS + "?project_id={shared}&limit=1001", expect=422, by="python"),
     Case("a long kind", EVENTS + "?project_id={shared}&event_type=" + "x" * 49, expect=422, by="python"),
 ]
+
+
+ONE = APPLICATIONS + "{}"
+RECORDS = {"DELETE " + APPLICATIONS + "{application_id}": True}
+BASE["DELETE " + APPLICATIONS + "{application_id}"] = ONE.format(FULL)
+CASES += removal_cases(ONE, FULL, FOREIGN)
+CASES.append(at_once(ONE, BARE))
+CASES.append(
+    Case(
+        "a clock without notices closed",
+        ONE.format("{application_id_own}"),
+        method="DELETE",
+        who="lead",
+        expect=204,
+        leaves={"DELETE oe_payment_clock_application": 1},
+    )
+)

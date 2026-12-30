@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, at_once, removal_cases
 
 TABLES = [
     "oe_variations_order",
@@ -183,6 +183,9 @@ async def seed(world: World) -> None:
     await variation(world, "F-1", "issued", FOREIGN, "foreign")
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
+    world.objects |= {"order_id_shared": BARE, "order_id_foreign": FOREIGN, "order_id_archived": ARCHIVED}
+    for place in ("own", "company"):
+        world.objects[f"order_id_{place}"] = await order(world, place, "W-1")
 
 
 def size(wanted: int):  # noqa: ANN201
@@ -254,4 +257,23 @@ CASES = [
     Case("an order with odd values", f"{ROOT}/{ODD}", who="lead", expect=0, by="python", before=add_odd),
     Case("a register with odd values", LIST + "{company}", who="lead", expect=0, by="python"),
     Case("totals with an odd rate", TOTALS + "{company}", who="lead", expect=0, by="python"),
+]
+
+
+ONE = ROOT + "/{}"
+RECORDS = {"DELETE " + ROOT + "/{order_id}": True}
+BASE["DELETE " + ROOT + "/{order_id}"] = ONE.format(BARE)
+CASES += removal_cases(ONE, BARE, FOREIGN)
+CASES.append(at_once(ONE, BARE))
+CASES += [
+    Case("removal of an approved order", ONE.format(FULL), method="DELETE", who="manager", expect=400, leaves={}),
+    Case(
+        "removal of a rejected order, German",
+        ONE.format(REJECTED),
+        method="DELETE",
+        who="manager",
+        expect=400,
+        headers={"Accept-Language": "de"},
+        leaves={},
+    ),
 ]

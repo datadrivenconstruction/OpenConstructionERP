@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, at_once, removal_cases
 
 TABLES = ["oe_ncr_ncr"]
 LIST = "/api/v1/ncr/"
@@ -94,6 +94,11 @@ async def seed(world: World) -> None:
         location_anchor="null",
     )
     await ncr(3, "foreign", id=FOREIGN)
+    world.objects |= {"ncr_id_shared": FULL, "ncr_id_foreign": FOREIGN}
+    for at, place in enumerate(("own", "company", "archived"), 900):
+        world.objects[f"ncr_id_{place}"] = await ncr(at, place)
+    for at, status in enumerate(("closed", "void"), 910):
+        world.objects[status] = await ncr(at, "own", status=status)
 
 
 def titles(*wanted: str):  # noqa: ANN201
@@ -132,4 +137,15 @@ CASES = [
     Case("report id in capitals", LIST + FULL.upper(), by="python"),
     Case("a fraction in the metadata", LIST + "?project_id={own}", who="lead", by="python", before=add_fraction),
     Case("a report with a fraction", LIST + FRACTION, who="lead", by="python"),
+]
+
+
+RECORDS = {"DELETE " + LIST + "{ncr_id}": True}
+ONCE = {"DELETE oe_ncr_ncr": 1}
+CASES += removal_cases(LIST + "{}", FULL, FOREIGN, ONCE)
+CASES.append(at_once(LIST + "{}", FULL, ONCE))
+CASES += [
+    Case(f"removal of a {status} report{note}", LIST + f"{{{status}}}", method="DELETE", who="lead", expect=409, **how)
+    for status in ("closed", "void")
+    for note, how in (("", {"leaves": {}}), (", German", {"leaves": {}, "headers": {"Accept-Language": "de"}}))
 ]

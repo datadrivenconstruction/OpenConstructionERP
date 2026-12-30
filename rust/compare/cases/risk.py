@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from collections.abc import Callable
 
 from kit import Case, World
 
@@ -265,5 +266,59 @@ CASES = [
         who="lead",
         by="python",
         before=add_late(UNKNOWN[:-2] + "b1", probability="1e-1"),
+    ),
+]
+
+
+REMOVE, MOVE = LIST + "batch/delete/", LIST + "batch/status/"
+BODY = {"POST " + REMOVE: {"ids": [FULL]}, "PATCH " + MOVE: {"ids": [FULL], "status": "closed"}}
+
+
+def left(changed: str, wanted: int, removed: int) -> Callable[[Any], bool]:
+    return lambda body: (body["requested"], body[changed]) == (wanted, removed)
+
+
+def batch(name: str, path: str, ids: list[str], did: int, who: str = "manager", **how: Any) -> Case:
+    """A batch of risks. `did` is how many of them the person may reach."""
+    removing = path == REMOVE
+    body = how.pop("body", {"ids": ids} if removing else {"ids": ids, "status": "closed"})
+    how.setdefault("expect", 200)
+    if how["expect"] == 200 and "again" not in how and "together" not in how:
+        table = f"{'DELETE' if removing else 'UPDATE'} oe_risk_register"
+        how.setdefault("leaves", {table: did} if did else {})
+        how.setdefault("check", left("deleted" if removing else "updated", len(ids), did))
+    else:
+        how.setdefault("leaves", {} if how["expect"] >= 400 else None)
+    method = "POST" if removing else "PATCH"
+    return Case(name, path, method=method, body=body, who=who, **how)
+
+
+for path, word in ((REMOVE, "removed"), (MOVE, "moved")):
+    CASES += [
+        batch(f"two risks {word}", path, [FULL, BLANK], 2),
+        batch(f"a risk {word} and a foreign one", path, [FULL, FOREIGN], 1),
+        batch(f"a risk named twice {word}", path, [FULL, FULL], 1),
+        batch(f"an unknown risk {word}", path, [UNKNOWN], 0),
+        batch(f"risks {word} from outside the project", path, [FULL, BLANK], 0, "stranger"),
+        batch(f"a foreign risk {word} by an administrator", path, [FOREIGN], 1, "admin"),
+        batch(f"no risks {word}", path, [], 0, expect=422, by="python"),
+        batch(f"no id {word}", path, ["first"], 0, expect=422, by="python"),
+        batch(f"risks {word} twice", path, [FULL], 1, again=200),
+        batch(f"risks {word} four times at once", path, [FULL, BLANK], 2, together=4, expect=0),
+    ]
+CASES += [
+    batch("risks removed without the right", REMOVE, [FULL], 0, "ann", expect=403),
+    batch("risks moved without the right", MOVE, [FULL], 0, "viewer", expect=403),
+    batch("risks moved by an editor", MOVE, [FULL, BLANK], 2, "ann"),
+    batch("risks moved to where they are", MOVE, [FULL], 1, body={"ids": [FULL], "status": "mitigating"}),
+    batch("no such status", MOVE, [FULL], 0, body={"ids": [FULL], "status": "done"}, expect=400),
+    batch(
+        "no such status, German",
+        MOVE,
+        [FULL],
+        0,
+        body={"ids": [FULL], "status": "done"},
+        expect=400,
+        headers={"Accept-Language": "de"},
     ),
 ]

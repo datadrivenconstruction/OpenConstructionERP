@@ -296,6 +296,48 @@ def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
     return [fit(case) for case in cases]
 
 
+def as_holder(route: dict[str, Any], cases: list[Case]) -> list[Case]:
+    """For a write ann may not do: the cases that expect success are asked by somebody who may."""
+    permission = route["permission"]
+    if route["method"] == "GET" or not permission or allowed("ann", permission):
+        return cases
+    holder = "manager" if allowed("manager", permission) else "admin"
+    return [
+        replace(case, who=holder)
+        if case.who in ("ann", "manager") and case.expect in (0, SUCCESS, 200) and not allowed(case.who, permission)
+        else case
+        for case in cases
+    ]
+
+
+def removal_cases(
+    of: str, record: str, foreign: str, leaves: dict[str, int] | None = None, without: str = "ann", who: str = "manager"
+) -> list[Case]:
+    """What every delete of a record by its id is asked. `record` is in the shared project, "{}" is `of`."""
+
+    def case(name: str, id: str, expect: int, person: str = who, **how: Any) -> Case:
+        return Case(f"{of.split('/')[3]} {name}", of.format(id), method="DELETE", who=person, expect=expect, **how)
+
+    unknown = "00000000-0000-4000-8000-00000000dead"
+    return [
+        case("removed", record, 204, leaves=leaves),
+        case("removal without the right", record, 403, without, leaves={}),
+        case("removal from outside the project", record, 404, "stranger", leaves={}),
+        case("removal of a foreign record", foreign, 404, leaves={}),
+        case("removal of nothing", unknown, 404, leaves={}),
+        case("removal of nothing, German", unknown, 404, headers={"Accept-Language": "de"}, leaves={}),
+        case("removal of no id", "first", 0, by="python"),
+        case("removed twice", record, 204, again=404, leaves=leaves),
+    ]
+
+
+def at_once(of: str, record: str, leaves: dict[str, int] | None = None, who: str = "manager") -> Case:
+    """Four removals of one record. Python answers some of them after the record has gone."""
+    name = f"{of.split('/')[3]} removed four times at once"
+    path = of.format(record)
+    return Case(name, path, method="DELETE", who=who, expect=0, together=4, statuses=(204, 404), leaves=leaves)
+
+
 def example(route: dict[str, Any], project: str) -> Any:
     """The body the case file names for a route, for one project. See `for_project`."""
     body = route.get("example")
