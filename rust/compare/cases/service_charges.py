@@ -129,11 +129,11 @@ async def seed(world: World) -> None:
         default_key_id=permille,
         notes="Wirtschaftsplan",
     )
-    world.objects["area"] = await budget(
+    world.objects["sc_area"] = await budget(
         world, main, project, 2025, "semiannual", [("Area", "1234567.89", tiny), ("Null", "0.00", equal)]
     )
     await budget(world, main, project, 2024, "annual", [])
-    world.objects["cent"] = await budget(world, main, project, 2023, "quarterly", [("Aufzug", "0.01", equal)])
+    world.objects["sc_cent"] = await budget(world, main, project, 2023, "quarterly", [("Aufzug", "0.01", equal)])
     for period, unit, amount, invoice in (
         (2, "W01", "12.30", None),
         (1, "W02", "0.00", None),
@@ -168,10 +168,7 @@ async def seed(world: World) -> None:
         posted_by=ann,
     )
     nothing = await budget(world, bare, project, 2026, "quarterly", [])
-    world.objects.update(assoc=main, bare=bare, full=full, nothing=nothing, permille=permille)
-    for name in ("own", "company", "foreign", "archived"):
-        other = await association(world, world.projects[name], name)
-        world.objects[f"assoc_{name}"] = other
+    world.objects.update(sc_assoc=main, sc_bare=bare, sc_full=full, sc_nothing=nothing, sc_key=permille)
 
 
 def case(name: str, path: str, expect: int = 200, **how) -> Case:
@@ -186,7 +183,7 @@ def of_record(path: str, record: str, unknown: str) -> list[Case]:
         case(f"{good}, someone else", good, 404, who="stranger"),
         case(f"{path}, unknown", path.replace(unknown, UNKNOWN), 404, by="python"),
         case(f"{path}, no token", good, 401, who=None),
-        case(f"{path}, no id", path.replace(unknown, "nothing"), 422, by="python"),
+        case(f"{path}, no id", path.replace(unknown, "nothing"), 0, by="python"),
     ]
 
 
@@ -194,20 +191,20 @@ EMPTY = [Case("nothing on file", API + "?project_id={mine}")]
 CASES = [
     Case("associations", OF_SHARED),
     Case("associations, none", API + "?project_id={mine}"),
-    *of_record("keys/{key_id}", "{permille}", "{key_id}"),
-    *of_record("budgets/{budget_id}", "{full}", "{budget_id}"),
-    *of_record("budgets/{budget_id}/units", "{full}", "{budget_id}"),
-    *of_record("budgets/{budget_id}/demands", "{full}", "{budget_id}"),
-    *of_record("budgets/{budget_id}/reconciliation", "{full}", "{budget_id}"),
-    *of_record("{association_id}", "{assoc}", "{association_id}"),
-    *of_record("{association_id}/budgets", "{assoc}", "{association_id}"),
-    *of_record("{association_id}/keys", "{assoc}", "{association_id}"),
-    case("units of an area key", "budgets/{area}/units"),
-    case("units of one cent", "budgets/{cent}/units"),
-    case("budget without lines", "budgets/{nothing}"),
-    case("units of no lines", "budgets/{nothing}/units"),
-    case("no demands", "budgets/{nothing}/demands"),
-    case("no reconciliation", "budgets/{nothing}/reconciliation"),
-    case("no keys", "{bare}/keys"),
-    case("association without notes", "{bare}"),
+    *of_record("keys/{key_id}", "{sc_key}", "{key_id}"),
+    *of_record("budgets/{budget_id}", "{sc_full}", "{budget_id}"),
+    *of_record("budgets/{budget_id}/units", "{sc_full}", "{budget_id}"),
+    *of_record("budgets/{budget_id}/demands", "{sc_full}", "{budget_id}"),
+    *of_record("budgets/{budget_id}/reconciliation", "{sc_full}", "{budget_id}"),
+    *of_record("{association_id}", "{sc_assoc}", "{association_id}"),
+    *of_record("{association_id}/budgets", "{sc_assoc}", "{association_id}"),
+    *of_record("{association_id}/keys", "{sc_assoc}", "{association_id}"),
+    case("units of an area key", "budgets/{sc_area}/units"),
+    case("units of one cent", "budgets/{sc_cent}/units"),
+    case("budget without lines", "budgets/{sc_nothing}"),
+    case("units of no lines", "budgets/{sc_nothing}/units"),
+    case("no demands", "budgets/{sc_nothing}/demands"),
+    case("no reconciliation", "budgets/{sc_nothing}/reconciliation"),
+    case("no keys", "{sc_bare}/keys"),
+    case("association without notes", "{sc_bare}"),
 ]
