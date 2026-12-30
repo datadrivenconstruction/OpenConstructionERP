@@ -683,6 +683,28 @@ def free_port() -> int:
         return int(probe.getsockname()[1])
 
 
+async def stop_timed_jobs(python: httpx.AsyncClient, admin: dict[str, str]) -> None:
+    """Switch off what Python does by the clock: it would write rows in the middle of a case."""
+
+    async def ask(method: str, path: str) -> Any:
+        answer = await python.request(method, f"/api/v1/processes/{path}", headers=admin)
+        if answer.status_code != 200:
+            raise Setup(f"{method} processes/{path}: {answer.status_code} {answer.text[:200]}")
+        return answer.json()
+
+    def timed(job: dict[str, Any]) -> bool:
+        return job["category"] in ("scheduler", "sync", "maintenance") and job["start_mode"] == "boot"
+
+    jobs = [job for job in (await ask("GET", ""))["processes"] if timed(job)]
+    free = [job["id"] for job in jobs if job["stoppable"] and not (job["required"] or job["env_locked"])]
+    for name in free:
+        await ask("POST", f"{name}/disable")
+    if "notification_worker" not in free:
+        raise Setup("the notification worker of Python cannot be stopped")
+    kept = sorted(job["id"] for job in jobs if job["id"] not in free and job["enabled"])
+    print(f"timed jobs of Python stopped: {', '.join(sorted(free))}; left as they are: {', '.join(kept) or 'none'}")
+
+
 async def start(server: str, python: str, on: str, changes: str, off: str = "") -> tuple[subprocess.Popen[bytes], str]:
     """Start oe-server and wait until it answers for itself, or until it forwards when switched off."""
     port = free_port()
@@ -861,13 +883,10 @@ async def compare(args: argparse.Namespace) -> int:
                         if answer.status_code >= 400 and answer.status_code != 404:
                             extra.append(f"{name}: {method} {path}: {answer.status_code}")
 
+            await stop_timed_jobs(python, admin)
             await refresh()
             if args.cases:
                 if any(route["method"] != "GET" for route in routes):
-                    # Its digests go out every few minutes and would write rows in the middle of a case.
-                    stop = "/api/v1/processes/notification_worker/disable"
-                    if (answer := await python.post(stop, headers=admin)).status_code != 200:
-                        raise Setup(f"{stop}: {answer.status_code} {answer.text[:200]}")
                     await run.watch.install(world.people["admin"])
                     # What Python does once while it starts is not what it does on its own later.
                     await run.watch.settle(5, 90)
