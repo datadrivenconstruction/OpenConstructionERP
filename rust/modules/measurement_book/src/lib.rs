@@ -1,5 +1,7 @@
 //! Measurement book: the dimensions taken on site against the positions of a bill.
 
+mod book;
+
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, ask, moment,
     stored::{Id, failed},
@@ -13,6 +15,10 @@ pub fn module() -> Module {
     Module::new("measurement_book")
         .get("list_entries", "/api/v1/measurement-book/entries/", of_project, State::On, entries)
         .reading(|ctx| ask::id(ctx, "boq_position_id").map(drop))
+        .get("list_positions", "/api/v1/measurement-book/positions/", of_project, State::On, book::positions)
+        .get("running_bill", "/api/v1/measurement-book/running-bill/", of_project, State::On, book::running_bill)
+        .get("validate_book", "/api/v1/measurement-book/validation/", of_project, State::On, book::validation)
+        .reading(|ctx| book::threshold(ctx).map(drop))
 }
 
 #[derive(Serialize, FromRow)]
