@@ -18,6 +18,7 @@ CALIBRATION = API + "mixes/{mix_id}/calibration"
 MATURITY = API + "devices/{device_id}/maturity"
 READINGS = API + "devices/{device_id}/readings"
 AUDIT = READINGS + "/audit"
+STRUCK = API + "strips/bim-status/"
 #: The route of one mix takes the roles and the rest of the standard cases from the list.
 BASE = dict.fromkeys((CALIBRATION, MATURITY, READINGS, AUDIT), API + "mixes/" + OF_SHARED)
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -214,6 +215,10 @@ CASES = [
     *of_list("strips/"),
     Case("mixes/, no project", API + "mixes/", by="python"),
     *of_calibration(),
+    Case("bim status", STRUCK + OF_SHARED, check=lambda body: len(body) > 0),
+    Case("bim status, another project", STRUCK + "?project_id={mine}"),
+    Case("bim status, foreign project", STRUCK + "?project_id={foreign}", expect=404),
+    Case("bim status, stranger", STRUCK + OF_SHARED, who="stranger", expect=404),
     *of_device(MATURITY),
     *of_device(READINGS),
     *of_device(AUDIT),

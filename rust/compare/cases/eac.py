@@ -7,6 +7,9 @@ from decimal import Decimal as D
 from kit import UNKNOWN, Case, World
 
 TABLES = [
+    "oe_eac_block_connection",
+    "oe_eac_block",
+    "oe_eac_block_graph",
     "oe_eac_run_result_item",
     "oe_eac_run",
     "oe_eac_rule",
@@ -23,6 +26,7 @@ BY_RECORD = (
     "runs/{run_id}/status",
     "aliases/{alias_id}",
     "aliases/{alias_id}/usages",
+    "graphs/{graph_id}",
 )
 BASE = {API + path: API + "rules" for path in BY_RECORD}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -69,6 +73,7 @@ async def aliases(world: World, ann: str) -> tuple[str, str, str]:
 
 
 async def seed(world: World) -> None:
+    await graphs(world)
     ann, ben, project = world.people["ann"], world.people["ben"], world.projects["shared"]
     length, area, unused = await aliases(world, ann)
     rulesets = []
@@ -161,6 +166,55 @@ async def seed(world: World) -> None:
     )
 
 
+async def graphs(world: World) -> None:
+    """A canvas with two blocks and a wire, a bare one and somebody else's."""
+    ann, ben = world.people["ann"], world.people["ben"]
+    finding = {"rule_id": "eac_graph.wired", "severity": "warning", "message": "Über", "details": {"n": 1}}
+    for key, tenant, values in (
+        ("eac_graph", ann, {"description": "Wände", "tags": json.dumps(["F90"]), "validation_score": 0.75,
+                            "validation_findings": json.dumps([finding]), "validation_status": "warnings"}),
+        ("eac_bare_graph", ann, {}),
+        ("eac_their_graph", ben, {}),
+    ):  # fmt: skip
+        world.objects[key] = await world.add(
+            "oe_eac_block_graph",
+            tenant_id=tenant,
+            name=key,
+            created_at=at(1),
+            updated_at=at(2, 500),
+            **{"output_mode": "boolean", "tags": "[]", "revision": 3, "validation_findings": "[]", **values},
+        )
+    slot = {"id": "out", "label": "Ausgang", "direction": "output", "dataType": "predicate"}
+    for ordinal, client, slots, params in (
+        (2, "b", [{"id": "in", "direction": "input", "dataType": "any", "multi": True}], {}),
+        (1, "a", [slot], {"value": "F90", "depth": 2.5}),
+    ):
+        await world.add(
+            "oe_eac_block",
+            graph_id=world.objects["eac_graph"],
+            client_id=client,
+            ordinal=ordinal,
+            kind="triplet",
+            color="logic",
+            title=f"Block {client}",
+            position_x=12.5,
+            position_y=-3.0,
+            slots=json.dumps(slots),
+            params=json.dumps(params),
+        )
+    await world.add(
+        "oe_eac_block_connection",
+        graph_id=world.objects["eac_graph"],
+        client_id="w1",
+        ordinal=0,
+        source_block_client_id="a",
+        source_slot_id="out",
+        target_block_client_id="b",
+        target_slot_id="in",
+        data_type="predicate",
+    )
+
+
 def case(name: str, path: str, expect: int = 200, **how) -> Case:
     return Case(name, API + path, expect=expect, **how)
 
@@ -187,6 +241,9 @@ def of_record(path: str, record: str, unknown: str) -> list[Case]:
 
 EMPTY = [case("no rules", "rules", who="stranger"), case("no runs", "runs", who="stranger")]
 CASES = [
+    *of_record("graphs/{graph_id}", "{eac_graph}", "{graph_id}"),
+    case("a bare graph", "graphs/{eac_bare_graph}"),
+    case("a graph of somebody else", "graphs/{eac_their_graph}", 404, by="python"),
     *of_list(
         "rules",
         "ruleset_id={eac_ruleset}",

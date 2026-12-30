@@ -4,6 +4,7 @@ mod access;
 mod bills;
 mod composition;
 mod feed;
+mod layouts;
 mod links;
 mod lookup;
 mod markups;
@@ -24,6 +25,8 @@ const PROJECT: Access = Access::Project { permission: Some("boq.read"), rule: Ru
 pub fn module() -> Module {
     Module::new("boq")
         .shipped("list_price_analysis_presets", "/api/v1/boq/price-analysis/presets/", READ)
+        .get("layouts", "/api/v1/boq/boq-layouts/", Access::SignedIn, State::On, layouts::list)
+        .reading(|ctx| layouts::page(ctx).map(drop))
         .get("limits", "/api/v1/boq/limits/", READ, State::On, limits)
         .get("list", "/api/v1/boq/boqs/", PROJECT, State::Off, bills::list)
         .get("detail", "/api/v1/boq/boqs/{boq_id}", BILL, State::Off, bills::detail)

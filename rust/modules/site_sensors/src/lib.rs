@@ -25,6 +25,7 @@ pub fn module() -> Module {
         .get("list_mixes", "/api/v1/site-sensors/mixes/", of_project, State::On, mixes)
         .get("get_calibration", "/api/v1/site-sensors/mixes/{mix_id}/calibration", by_record, State::On, calibration)
         .get("list_strips", "/api/v1/site-sensors/strips/", of_project, State::On, strips)
+        .get("strip_bim_status", "/api/v1/site-sensors/strips/bim-status/", of_project, State::On, struck)
         .get("get_maturity", "/api/v1/site-sensors/devices/{device_id}/maturity", by_device, State::On, maturity::read)
         .get("get_readings", "/api/v1/site-sensors/devices/{device_id}/readings", by_device, State::On, readings::read)
         .get(
@@ -174,4 +175,19 @@ async fn strips(ctx: Ctx, _: Principal) -> Outcome {
     );
     let rows: Vec<Strip> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
     page(rows, cut)
+}
+
+/// The status of the strips drawn on a model, the latest strip of an element winning.
+async fn struck(ctx: Ctx, _: Principal) -> Outcome {
+    let rows: Vec<(String, String)> = sqlx::query_as(
+        "SELECT bim_element_id::text, status FROM oe_site_sensors_strip \
+         WHERE project_id = $1 AND bim_element_id IS NOT NULL ORDER BY created_at",
+    )
+    .bind(ctx.project()?)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let out: serde_json::Map<String, serde_json::Value> =
+        rows.into_iter().map(|(element, status)| (element, status.into())).collect();
+    Reply::json(&out)
 }
