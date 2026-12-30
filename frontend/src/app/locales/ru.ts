@@ -21367,6 +21367,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} не в порядке",
     "project.widget.sub-insurance.blocked_payments": "{{count}} платежей удержано страховым контролем",
     "project.widget.sub-insurance.description": "Страховое соответствие субподрядчиков и платежи, удержанные контролем",
+    "project.widget.guided-route.description": "Шаги от чертежей до предложения клиенту и ход каждого из них",
     "bim.surveyor_snap.label_vertex": "Привязка: вершина",
     "bim.surveyor_snap.label_edge_midpoint": "Привязка: середина ребра",
     "bim.surveyor_snap.label_edge_perp": "Привязка: ребро",

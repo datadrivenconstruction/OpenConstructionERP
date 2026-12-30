@@ -19210,6 +19210,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} hindi sumusunod",
     "project.widget.sub-insurance.blocked_payments": "{{count}} bayad ang pinigil ng insurance gate",
     "project.widget.sub-insurance.description": "Pagsunod sa insurance ng mga subcontractor at mga bayaring pinigil ng gate",
+    "project.widget.guided-route.description": "Mga hakbang mula drawing hanggang alok sa kliyente at kung nasaan na ang bawat isa",
     "bim.surveyor_snap.label_vertex": "Kapit: Vertex",
     "bim.surveyor_snap.label_edge_midpoint": "Kapit: Gitna ng Gilid",
     "bim.surveyor_snap.label_edge_perp": "Kapit: Gilid",

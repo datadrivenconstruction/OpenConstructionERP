@@ -7043,6 +7043,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} шайкеш эмес",
     "project.widget.sub-insurance.blocked_payments": "Камсыздандыруу текшерүүсү {{count}} төлөмдү кармап турат",
     "project.widget.sub-insurance.description": "Кошумча подрядчылардын камсыздандыруу шайкештиги жана текшерүү кармаган төлөмдөр",
+    "project.widget.guided-route.description": "Чиймелерден кардарга сунушка чейинки кадамдар жана ар биринин абалы",
     "demo.import_demo": "Демо импорттоо",
     "demo.install": "Орнотуу",
     "demo.install_error": "Демо долбоорду орнотуу мүмкүн болбоду. Кайра аракет кылыңыз.",

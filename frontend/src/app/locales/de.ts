@@ -20149,6 +20149,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} nicht in Ordnung",
     "project.widget.sub-insurance.blocked_payments": "{{count}} Zahlungen durch die Versicherungssperre gesperrt",
     "project.widget.sub-insurance.description": "Versicherungsstatus der Nachunternehmer und durch die Sperre gesperrte Zahlungen",
+    "project.widget.guided-route.description": "Schritte von den Plänen bis zum Kundenangebot und ihr jeweiliger Stand",
     "bim.surveyor_snap.label_vertex": "Fang: Eckpunkt",
     "bim.surveyor_snap.label_edge_midpoint": "Fang: Kantenmittelpunkt",
     "bim.surveyor_snap.label_edge_perp": "Fang: Kante",

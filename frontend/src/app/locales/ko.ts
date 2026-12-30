@@ -19415,6 +19415,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "부적합 {{count}}건",
     "project.widget.sub-insurance.blocked_payments": "보험 확인에서 보류된 지급 {{count}}건",
     "project.widget.sub-insurance.description": "협력업체 보험 적합 여부와 보험 확인에서 보류된 지급",
+    "project.widget.guided-route.description": "도면부터 고객 제안까지의 단계와 각 단계의 진행 상황",
     "bim.surveyor_snap.label_vertex": "스냅: 꼭짓점",
     "bim.surveyor_snap.label_edge_midpoint": "스냅: 모서리 중점",
     "bim.surveyor_snap.label_edge_perp": "스냅: 모서리",

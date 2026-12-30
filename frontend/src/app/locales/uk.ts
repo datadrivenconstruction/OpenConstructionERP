@@ -20507,6 +20507,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} не у порядку",
     "project.widget.sub-insurance.blocked_payments": "{{count}} платежів утримано страховим контролем",
     "project.widget.sub-insurance.description": "Страхова відповідність субпідрядників і платежі, утримані контролем",
+    "project.widget.guided-route.description": "Кроки від креслень до пропозиції клієнту та стан кожного з них",
     "bim.surveyor_snap.label_vertex": "Прилипання: вершина",
     "bim.surveyor_snap.label_edge_midpoint": "Прилипання: середина ребра",
     "bim.surveyor_snap.label_edge_perp": "Прилипання: ребро",

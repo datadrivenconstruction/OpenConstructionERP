@@ -19686,6 +19686,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} לא תקינים",
     "project.widget.sub-insurance.blocked_payments": "{{count}} תשלומים עוכבו על ידי בקרת הביטוח",
     "project.widget.sub-insurance.description": "עמידת קבלני המשנה בדרישות הביטוח ותשלומים שעוכבו על ידי הבקרה",
+    "project.widget.guided-route.description": "השלבים מהתוכניות ועד ההצעה ללקוח וההתקדמות של כל אחד",
     "bim.surveyor_snap.label_vertex": "הצמדה: קודקוד",
     "bim.surveyor_snap.label_edge_midpoint": "הצמדה: אמצע קצה",
     "bim.surveyor_snap.label_edge_perp": "הצמדה: קצה",

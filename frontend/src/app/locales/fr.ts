@@ -19335,6 +19335,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} non conformes",
     "project.widget.sub-insurance.blocked_payments": "{{count}} paiements retenus par le contrôle d'assurance",
     "project.widget.sub-insurance.description": "Conformité d'assurance des sous-traitants et paiements retenus par le contrôle",
+    "project.widget.guided-route.description": "Les étapes des plans à l'offre client et l'avancement de chacune",
     "bim.surveyor_snap.label_vertex": "Accrochage : sommet",
     "bim.surveyor_snap.label_edge_midpoint": "Accrochage : milieu d'arête",
     "bim.surveyor_snap.label_edge_perp": "Accrochage : arête",

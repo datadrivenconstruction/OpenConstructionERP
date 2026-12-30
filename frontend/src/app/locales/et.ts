@@ -20291,6 +20291,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} ei vasta nõuetele",
     "project.widget.sub-insurance.blocked_payments": "{{count}} makset kinni peetud kindlustuskontrolli poolt",
     "project.widget.sub-insurance.description": "Alltöövõtjate kindlustuse vastavus ja kontrolli poolt kinni peetud maksed",
+    "project.widget.guided-route.description": "Sammud joonistest kliendi pakkumiseni ja iga sammu seis",
     "bim.surveyor_snap.label_vertex": "Haardumine: tippsõlm",
     "bim.surveyor_snap.label_edge_midpoint": "Haardumine: serva keskpunkt",
     "bim.surveyor_snap.label_edge_perp": "Haardumine: serv",

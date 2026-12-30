@@ -2362,7 +2362,7 @@ export function ProjectDetailPage() {
         <ProjectLocationPanel project={project} />
       )}
 
-      <GuidedRouteStepper project={project} />
+      {!isWidgetHidden('guided-route') && <GuidedRouteStepper project={project} />}
 
       {!isWidgetHidden('phase-ribbon') && (
         /* ── Phase Ribbon ────────────────────────────────────────────── */

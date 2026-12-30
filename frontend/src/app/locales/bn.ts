@@ -19252,6 +19252,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} অসম্মত",
     "project.widget.sub-insurance.blocked_payments": "বিমা যাচাই {{count}} পেমেন্ট আটকে রেখেছে",
     "project.widget.sub-insurance.description": "সাব-কন্ট্রাক্টরদের বিমা সম্মতি এবং যাচাইয়ে আটকে রাখা পেমেন্ট",
+    "project.widget.guided-route.description": "ড্রয়িং থেকে ক্লায়েন্ট প্রস্তাব পর্যন্ত ধাপগুলো ও প্রতিটির অগ্রগতি",
     "bim.surveyor_snap.label_vertex": "স্ন্যাপ: ভার্টেক্স",
     "bim.surveyor_snap.label_edge_midpoint": "স্ন্যাপ: প্রান্তের মধ্যবিন্দু",
     "bim.surveyor_snap.label_edge_perp": "স্ন্যাপ: প্রান্ত",

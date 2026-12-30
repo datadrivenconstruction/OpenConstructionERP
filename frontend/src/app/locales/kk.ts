@@ -19568,6 +19568,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} сәйкес емес",
     "project.widget.sub-insurance.blocked_payments": "Сақтандыру тексеруі {{count}} төлемді ұстап тұр",
     "project.widget.sub-insurance.description": "Қосалқы мердігерлердің сақтандыру сәйкестігі және тексеру ұстап тұрған төлемдер",
+    "project.widget.guided-route.description": "Сызбалардан тапсырыс берушіге ұсынысқа дейінгі қадамдар және әрқайсысының барысы",
     "bim.surveyor_snap.label_vertex": "Ілу: төбе",
     "bim.surveyor_snap.label_edge_midpoint": "Ілу: қырдың ортасы",
     "bim.surveyor_snap.label_edge_perp": "Ілу: қыр",

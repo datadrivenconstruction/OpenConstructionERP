@@ -19576,6 +19576,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} غیر موافق",
     "project.widget.sub-insurance.blocked_payments": "انشورنس چیک نے {{count}} ادائیگیاں روک رکھی ہیں",
     "project.widget.sub-insurance.description": "ذیلی ٹھیکیداروں کی انشورنس تعمیل اور چیک کی روکی ہوئی ادائیگیاں",
+    "project.widget.guided-route.description": "نقشوں سے کلائنٹ کی پیشکش تک مراحل اور ہر ایک کی پیش رفت",
     "bim.surveyor_snap.label_vertex": "سنیپ: ورٹیکس",
     "bim.surveyor_snap.label_edge_midpoint": "Snap: edge کا وسط",
     "bim.surveyor_snap.label_edge_perp": "سنیپ: کنارہ",

@@ -20111,6 +20111,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} niezgodnych",
     "project.widget.sub-insurance.blocked_payments": "{{count}} płatności wstrzymanych przez kontrolę ubezpieczeń",
     "project.widget.sub-insurance.description": "Zgodność ubezpieczeń podwykonawców i płatności wstrzymane przez kontrolę",
+    "project.widget.guided-route.description": "Kroki od rysunków po ofertę dla klienta i stan każdego z nich",
     "bim.surveyor_snap.label_vertex": "Przyciąg: wierzchołek",
     "bim.surveyor_snap.label_edge_midpoint": "Przyciąg: środek krawędzi",
     "bim.surveyor_snap.label_edge_perp": "Przyciąg: krawędź",

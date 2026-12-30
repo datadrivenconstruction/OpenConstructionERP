@@ -19617,6 +19617,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} μη συμμορφούμενοι",
     "project.widget.sub-insurance.blocked_payments": "{{count}} πληρωμές παρακρατήθηκαν από τον έλεγχο ασφάλισης",
     "project.widget.sub-insurance.description": "Ασφαλιστική συμμόρφωση υπεργολάβων και πληρωμές που παρακρατούνται από τον έλεγχο",
+    "project.widget.guided-route.description": "Τα βήματα από τα σχέδια έως την πρόταση στον πελάτη και η πρόοδος του καθενός",
     "bim.surveyor_snap.label_vertex": "Πρόσδεση: κορυφή",
     "bim.surveyor_snap.label_edge_midpoint": "Πρόσδεση: μέσο ακμής",
     "bim.surveyor_snap.label_edge_perp": "Πρόσδεση: ακμή",

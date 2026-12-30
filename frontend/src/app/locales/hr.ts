@@ -18968,6 +18968,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} nije u redu",
     "project.widget.sub-insurance.blocked_payments": "{{count}} plaćanja zadržano zbog kontrole osiguranja",
     "project.widget.sub-insurance.description": "Usklađenost osiguranja podizvođača i plaćanja zadržana kontrolom",
+    "project.widget.guided-route.description": "Koraci od nacrta do ponude klijentu i dokle je svaki stigao",
     "bim.surveyor_snap.label_vertex": "Hvatanje: tjeme",
     "bim.surveyor_snap.label_edge_midpoint": "Hvatanje: središte brida",
     "bim.surveyor_snap.label_edge_perp": "Hvatanje: brid",

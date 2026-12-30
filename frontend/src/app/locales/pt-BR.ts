@@ -17781,6 +17781,7 @@ const resource = {
     "project.widget.ai-insights.empty": "Nenhuma sugestão IA de momento.",
     "project.widget.ai-insights.open": "Abrir agentes",
     "project.widget.view_all": "Ver todos",
+    "project.widget.guided-route.description": "Etapas dos desenhos à proposta ao cliente e o andamento de cada uma",
     "bim.surveyor_snap.label_vertex": "Snap: vértice",
     "bim.surveyor_snap.label_edge_midpoint": "Snap: ponto médio de aresta",
     "bim.surveyor_snap.label_edge_perp": "Snap: aresta",

@@ -19218,6 +19218,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} neconforme",
     "project.widget.sub-insurance.blocked_payments": "{{count}} plăți reținute de controlul asigurărilor",
     "project.widget.sub-insurance.description": "Conformitatea asigurărilor subcontractorilor și plățile reținute de control",
+    "project.widget.guided-route.description": "Pașii de la planșe la oferta pentru client și stadiul fiecăruia",
     "bim.surveyor_snap.label_vertex": "Ancorare: vertex",
     "bim.surveyor_snap.label_edge_midpoint": "Ancorare: mijloc muchie",
     "bim.surveyor_snap.label_edge_perp": "Ancorare: muchie",

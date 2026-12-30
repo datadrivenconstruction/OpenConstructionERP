@@ -19001,6 +19001,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} ไม่เป็นไปตามเงื่อนไข",
     "project.widget.sub-insurance.blocked_payments": "ระงับการจ่ายเงิน {{count}} รายการโดยด่านตรวจประกันภัย",
     "project.widget.sub-insurance.description": "สถานะประกันภัยของผู้รับเหมาช่วงและการจ่ายเงินที่ถูกด่านตรวจระงับไว้",
+    "project.widget.guided-route.description": "ขั้นตอนตั้งแต่แบบจนถึงข้อเสนอลูกค้า และความคืบหน้าของแต่ละขั้น",
     "bim.surveyor_snap.label_vertex": "Snap: จุดยอด",
     "bim.surveyor_snap.label_edge_midpoint": "Snap: จุดกึ่งกลางขอบ",
     "bim.surveyor_snap.label_edge_perp": "Snap: ขอบ",

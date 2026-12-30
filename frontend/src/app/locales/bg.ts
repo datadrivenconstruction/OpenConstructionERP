@@ -19267,6 +19267,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} не са в ред",
     "project.widget.sub-insurance.blocked_payments": "{{count}} плащания задържани от застрахователния контрол",
     "project.widget.sub-insurance.description": "Застрахователно съответствие на подизпълнителите и плащания, задържани от контрола",
+    "project.widget.guided-route.description": "Стъпките от чертежите до офертата за клиента и докъде е всяка",
     "bim.surveyor_snap.label_vertex": "Захващане: връх",
     "bim.surveyor_snap.label_edge_midpoint": "Захващане: средна точка на ребро",
     "bim.surveyor_snap.label_edge_perp": "Захващане: ребро",

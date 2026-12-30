@@ -18835,6 +18835,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} không đạt yêu cầu",
     "project.widget.sub-insurance.blocked_payments": "{{count}} khoản thanh toán bị giữ bởi chốt kiểm tra bảo hiểm",
     "project.widget.sub-insurance.description": "Tình trạng bảo hiểm của nhà thầu phụ và các khoản thanh toán bị chốt kiểm tra giữ lại",
+    "project.widget.guided-route.description": "Các bước từ bản vẽ đến đề xuất cho khách hàng và tiến độ từng bước",
     "bim.surveyor_snap.label_vertex": "Bắt điểm: đỉnh",
     "bim.surveyor_snap.label_edge_midpoint": "Bắt điểm: trung điểm cạnh",
     "bim.surveyor_snap.label_edge_perp": "Bắt điểm: cạnh",

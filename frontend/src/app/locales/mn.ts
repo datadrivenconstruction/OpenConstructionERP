@@ -19292,6 +19292,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} нийцээгүй",
     "project.widget.sub-insurance.blocked_payments": "Даатгалын шалгалт {{count}} төлбөрийг саатуулсан байна",
     "project.widget.sub-insurance.description": "Туслан гүйцэтгэгчдийн даатгалын нийцэл ба шалгалтаар саатуулсан төлбөр",
+    "project.widget.guided-route.description": "Зургаас захиалагчийн санал хүртэлх алхмууд ба тус бүрийн явц",
     "bim.surveyor_snap.label_vertex": "Snap: оройн цэг",
     "bim.surveyor_snap.label_edge_midpoint": "Snap: ирмэгийн дундаж цэг",
     "bim.surveyor_snap.label_edge_perp": "Snap: ирмэг",

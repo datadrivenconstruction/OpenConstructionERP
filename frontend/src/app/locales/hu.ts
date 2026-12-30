@@ -19601,6 +19601,7 @@ const resource = {
     "project.widget.sub-insurance.non_compliant": "{{count}} nem megfelelő",
     "project.widget.sub-insurance.blocked_payments": "{{count}} kifizetést tartott vissza a biztosítási ellenőrzés",
     "project.widget.sub-insurance.description": "Az alvállalkozók biztosítási megfelelősége és az ellenőrzés által visszatartott kifizetések",
+    "project.widget.guided-route.description": "A lépések a tervrajzoktól az ügyfélajánlatig, és hogy hol tart mindegyik",
     "bim.surveyor_snap.label_vertex": "Illesztés: csúcspont",
     "bim.surveyor_snap.label_edge_midpoint": "Illesztés: élfelezőpont",
     "bim.surveyor_snap.label_edge_perp": "Illesztés: él",

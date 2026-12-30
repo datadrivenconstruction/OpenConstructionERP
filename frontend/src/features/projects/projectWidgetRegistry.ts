@@ -40,6 +40,7 @@ import {
   Receipt,
   GitBranch,
   AlertTriangle,
+  Route,
 } from 'lucide-react';
 
 export type ProjectWidgetCategory =
@@ -88,6 +89,15 @@ export const PROJECT_WIDGETS: readonly ProjectWidgetMeta[] = [
     descKey: 'project.widget.location.description',
     descDefault: 'Site map plus today’s weather at the address',
     icon: Map,
+    category: 'overview',
+  },
+  {
+    id: 'guided-route',
+    labelKey: 'guided_route.heading',
+    labelDefault: 'Guided route',
+    descKey: 'project.widget.guided-route.description',
+    descDefault: 'Steps from drawings to client proposal and how far each one is',
+    icon: Route,
     category: 'overview',
   },
   {
