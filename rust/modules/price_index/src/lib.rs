@@ -1,6 +1,8 @@
 //! Price index: the series, the regional factors and the reference tables of the resource-index method.
 //! Reference data of everybody, so a sign-in is all it takes.
 
+mod points;
+mod rules;
 mod write;
 
 use http::Method;
@@ -13,6 +15,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::FromRow;
 
+use points::{add_point, update_point};
 use write::*;
 
 #[must_use]
@@ -60,6 +63,22 @@ pub fn module() -> Module {
             may("a series belongs to no project"),
             State::On,
             delete_series,
+        )
+        .write_body(
+            "add_point",
+            Method::POST,
+            "/api/v1/price-index/series/{series_id}/points/",
+            may("a series belongs to no project"),
+            State::On,
+            add_point,
+        )
+        .write_body(
+            "update_point",
+            Method::PATCH,
+            "/api/v1/price-index/series/{series_id}/points/{point_id}/",
+            may("a series belongs to no project"),
+            State::On,
+            update_point,
         )
         .write(
             "delete_point",

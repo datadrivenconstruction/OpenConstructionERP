@@ -170,5 +170,109 @@ CASES = [
         expect=404,
     ),
 ]
+
+# ── Writes, with the rules of the module ──
+
+ONE = ROOT + "{project_id}/back-charges/{back_charge_id}"
+BODY = {
+    "PATCH " + ONE: {"description": "Geändert"},
+    "PUT " + ONE + "/apportionment": {"shares": [{"party": "Nord", "share_pct": "1"}]},
+}
+GERMAN = {"Accept-Language": "de"}
+AGREED, SPLIT, SWISS, WAIVED, ABSORBED, RECOVERED, DISPUTED = (ID.format(i) for i in range(21, 28))
+CHANGED = {"UPDATE " + CHARGE: 1}
+
+
+def patch(name: str, row_id: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("leaves", CHANGED if expect < 300 else {})
+    path = how.pop("project", MINE) + "back-charges/" + row_id
+    return Case(f"change a charge: {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def split(name: str, row_id: str, shares: Any, expect: int = 200, gone: int = 0, **how: Any) -> Case:
+    if expect < 300:
+        how.setdefault("leaves", {"INSERT " + SHARE: len(shares)} | ({"DELETE " + SHARE: gone} if gone else {}))
+    path = how.pop("project", MINE) + f"back-charges/{row_id}/apportionment"
+    how.setdefault("leaves", {})
+    return Case(f"split a charge: {name}", path, method="PUT", body={"shares": shares}, expect=expect, **how)
+
+
+def share(party: Any, pct: Any, **more: Any) -> dict[str, Any]:
+    return {"party": party, "share_pct": pct, **more}
+
+
+HALVES = [share("Nord", "0.5"), share("Süd", 0.5)]
+WRITES = [
+    patch(
+        "every field, recovered",
+        AGREED,
+        {
+            "responsible_party": " Neu ",
+            "description": "Riss\nim Estrich",
+            "basis": "§ 13",
+            "gross_amount": "1200.5",
+            "chargeable_pct": "0.75",
+            "recovered_amount": 120,
+            "status": "recovered",
+        },
+        check=lambda b: b["outstanding"] == "0.00" and not b["is_open"] and b["recovered_at"],
+    ),
+    patch("more digits than the columns keep", AGREED, {"gross_amount": 1000.125, "chargeable_pct": "0.99995"}),
+    patch("the same, written longer", FULL, {"gross_amount": "1000.050"}, project=ROOT + "{shared}/", leaves={}),
+    patch("nothing", AGREED, {}, leaves={}),
+    patch("a dispute", AGREED, {"status": "disputed"}, headers=GERMAN),
+    patch("agreed, though it never named a party", DISPUTED, {"status": "agreed"}, check=lambda b: b["agreed_at"]),
+    patch("a status of old", ABSORBED, {"description": "x"}),
+    patch("a split charge", SPLIT, {"basis": "contract, 4.2"}),
+    patch("a split charge, another amount", SPLIT, {"gross_amount": "500"}, 422, by="python"),
+    patch("a closed one is agreed", WAIVED, {"status": "agreed"}, 422),
+    patch("a closed one is agreed, German", RECOVERED, {"status": "agreed"}, 422, headers=GERMAN),
+    patch("agreed becomes proposed", AGREED, {"status": "proposed"}, 422),
+    patch("more comes back than is charged", AGREED, {"recovered_amount": "1200"}, 422),
+    patch("below zero, German", AGREED, {"gross_amount": "-5"}, 422, headers=GERMAN),
+    patch("more than all of it", SWISS, {"chargeable_pct": "1.5"}, 422),
+    patch("too large", SWISS, {"gross_amount": "1000000000001"}, 422),
+    patch("no party", AGREED, {"responsible_party": "  "}, 422),
+    patch("the link to the firm goes", AGREED, {"subcontractor_id": None}, by="python"),
+    patch("an unknown firm", AGREED, {"subcontractor_id": UNKNOWN}, 400, by="python"),
+    patch("a status that is none", AGREED, {"status": "absorbed"}, 422, by="python"),
+    patch("an amount that is none", AGREED, {"gross_amount": "much"}, 422, by="python"),
+    patch("unknown", UNKNOWN, {"basis": "x"}, 404),
+    patch("of another project", FULL, {"basis": "x"}, 404, headers=GERMAN),
+    patch("an id that is none", "nothing", {"basis": "x"}, 400, by="python"),
+    patch("a role without the permission", AGREED, {"basis": "x"}, 403, who="viewer"),
+    patch("from outside", FOREIGN, {"basis": "x"}, 404, project=ROOT + "{foreign}/", who="stranger"),
+    patch("sent again", AGREED, {"basis": "x"}, again=200),
+    patch("at once", AGREED, {"basis": "x"}, together=4),
+    split("two parties", AGREED, HALVES, check=lambda b: b["share_total"] == "999.99"),
+    split(
+        "what rounding leaves over",
+        AGREED,
+        [share(party, "0.3333") for party in "ABC"],
+        check=lambda b: [s["share_amount"] for s in b["shares"]] == ["333.39", "333.30", "333.30"],
+    ),
+    split("a new split", SPLIT, HALVES, gone=3),
+    split(
+        "a party named twice, and none",
+        AGREED,
+        [share(" Nord ", "0.3"), {"share_pct": "0.4", "basis": " § 4 "}, share("Nord", 0.3, basis="LV")],
+        leaves={"INSERT " + SHARE: 2},
+        check=lambda b: [s["party"] for s in b["shares"]] == ["Nord", "unassigned"],
+    ),
+    split("the charge names no party", ABSORBED, HALVES, 422),
+    split("the charge names no party, German", DISPUTED, HALVES, 422, headers=GERMAN),
+    split("a charge of more than all", OVER, HALVES, 422, project=ROOT + "{shared}/", by="python"),
+    split("not the whole", AGREED, [share("Nord", "0.9")], 422, by="python"),
+    split("a part below zero", AGREED, [share("Nord", "1.5"), share("Süd", "-0.5")], 422, by="python"),
+    split("no party", AGREED, [], 422, by="python"),
+    split("no list", AGREED, "Nord", 422, by="python"),
+    split("unknown", UNKNOWN, HALVES, 404),
+    split("of another project", FULL, HALVES, 404, headers=GERMAN),
+    split("a role without the permission", AGREED, HALVES, 403, who="viewer"),
+    split("from outside", FOREIGN, HALVES, 404, project=ROOT + "{foreign}/", who="stranger"),
+    split("sent again", AGREED, HALVES, again=200, leaves={"INSERT " + SHARE: 4, "DELETE " + SHARE: 2}),
+]
+CASES += WRITES
+
 EMPTY = []
 LARGE = []

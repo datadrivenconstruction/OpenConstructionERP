@@ -15,7 +15,7 @@ use sqlx::FromRow;
 
 use crate::{IndexValue, Norm, Series, quarter};
 
-const SILENT: (History, Events) =
+pub(crate) const SILENT: (History, Events) =
     (History::Silent("Python writes no history for this change"), Events::Silent("nor does it publish an event"));
 const GROUPS: [&str; 4] = ["labor", "machine", "operator_wages", "material"];
 /// The notes the seeder puts on its sample rows.
@@ -48,16 +48,16 @@ macro_rules! norm_columns {
     };
 }
 
-fn absent(detail: &str) -> Stop {
+pub(crate) fn absent(detail: &str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, detail).into()
 }
 
-fn differs(old: Num, new: Num) -> Result<bool, Stop> {
+pub(crate) fn differs(old: Num, new: Num) -> Result<bool, Stop> {
     Ok(new.compare(old)?.is_ne())
 }
 
 /// `Decimal18_6` above zero.
-fn factor(value: &Value) -> Option<Num> {
+pub(crate) fn factor(value: &Value) -> Option<Num> {
     decimal(18, 6)(value).filter(|number| number.is_positive())
 }
 

@@ -1,10 +1,13 @@
 //! Back-charges of a project and how one is shared out. The database does the decimal
 //! arithmetic; its rounding of a `numeric` is half away from zero, as Python rounds here.
 
+mod rules;
 mod summaries;
+mod write;
 
+use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    Access, Ctx, Finding, Module, Outcome, Principal, Reply, Rule, State, Stop,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -16,6 +19,7 @@ const READ: &str = "cost_recovery.read";
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
+    let change = Access::Project { permission: Some("cost_recovery.write"), rule: Rule::Shared };
     Module::new("cost_recovery")
         .get(
             "list_back_charges",
@@ -59,6 +63,22 @@ pub fn module() -> Module {
             State::On,
             summaries::portfolio,
         )
+        .write_body(
+            "update_back_charge",
+            Method::PATCH,
+            "/api/v1/cost-recovery/projects/{project_id}/back-charges/{back_charge_id}",
+            change,
+            State::On,
+            write::update_back_charge,
+        )
+        .write_body(
+            "apportion_back_charge",
+            Method::PUT,
+            "/api/v1/cost-recovery/projects/{project_id}/back-charges/{back_charge_id}/apportionment",
+            change,
+            State::On,
+            write::apportion_back_charge,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -86,7 +106,7 @@ struct BackCharge {
     ncr_id: Option<Id>,
     punch_item_id: Option<Id>,
     #[sqlx(skip)]
-    validation_warnings: Vec<Record>,
+    validation_warnings: Vec<Finding>,
     #[serde(skip_serializing)]
     metadata: Stored<Record>,
 }
@@ -98,28 +118,47 @@ macro_rules! chargeable {
     };
 }
 
-const BACK_CHARGES: &str = concat!(
-    "SELECT s.id, s.project_id, s.source_ref, s.responsible_party, s.description, s.basis, ",
-    "s.gross_amount::text AS gross_amount, s.chargeable_pct::text AS chargeable_pct, ",
-    chargeable!(),
-    "::text AS chargeable_amount, s.currency, s.status, s.recovered_amount::text AS recovered_amount, ",
-    "(CASE WHEN s.status IN ('recovered', 'waived') THEN 0.00 ELSE round(GREATEST(",
-    chargeable!(),
-    " - s.recovered_amount, 0), 2) END)::text AS outstanding, ",
-    "s.status NOT IN ('recovered', 'waived') AS is_open, s.agreed_at, s.recovered_at, s.subcontractor_id, ",
-    "s.contact_id, s.ncr_id, s.punch_item_id, s.metadata::text AS metadata ",
-    "FROM oe_cost_recovery_back_charge s WHERE s.project_id = $1 ORDER BY s.created_at"
-);
+use chargeable;
 
-async fn back_charges(ctx: Ctx, _: Principal) -> Outcome {
-    let mut rows: Vec<BackCharge> =
-        sqlx::query_as(BACK_CHARGES).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
-    for row in &mut rows {
-        row.traceability_band = match row.metadata.0.get("traceability_band") {
+macro_rules! back_charges {
+    ($rest:literal) => {
+        concat!(
+            "SELECT s.id, s.project_id, s.source_ref, s.responsible_party, s.description, s.basis, ",
+            "s.gross_amount::text AS gross_amount, s.chargeable_pct::text AS chargeable_pct, ",
+            crate::chargeable!(),
+            "::text AS chargeable_amount, s.currency, s.status, s.recovered_amount::text AS recovered_amount, ",
+            "(CASE WHEN s.status IN ('recovered', 'waived') THEN 0.00 ELSE round(GREATEST(",
+            crate::chargeable!(),
+            " - s.recovered_amount, 0), 2) END)::text AS outstanding, ",
+            "s.status NOT IN ('recovered', 'waived') AS is_open, s.agreed_at, s.recovered_at, s.subcontractor_id, ",
+            "s.contact_id, s.ncr_id, s.punch_item_id, s.metadata::text AS metadata ",
+            "FROM oe_cost_recovery_back_charge s WHERE s.project_id = $1 ",
+            $rest
+        )
+    };
+}
+use back_charges;
+
+impl BackCharge {
+    /// How well the charge can be proven, which a linked change has left in its fields.
+    fn read_band(&mut self) -> Result<(), Stop> {
+        self.traceability_band = match self.metadata.0.get("traceability_band") {
             None | Some(Value::Null) => String::new(),
             Some(Value::String(band)) => band.clone(),
             Some(_) => return Err(Stop::Forward("a stored value Python writes its own way")),
         };
+        Ok(())
+    }
+}
+
+async fn back_charges(ctx: Ctx, _: Principal) -> Outcome {
+    let mut rows: Vec<BackCharge> = sqlx::query_as(back_charges!("ORDER BY s.created_at"))
+        .bind(ctx.project()?)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    for row in &mut rows {
+        row.read_band()?;
     }
     Reply::json(&rows)
 }

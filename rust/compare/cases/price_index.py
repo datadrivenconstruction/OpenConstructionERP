@@ -53,6 +53,14 @@ async def seed(world: World) -> None:
         for i in reversed(range(points)):
             point = await add("oe_price_index_point", series_id=series, period=f"202{i}-Q1", factor=AMOUNTS[i])
             world.objects[f"point_{'full' if name == 'full' else 'other'}"] = point
+    # Months, for the rules: November 2026 to change, December without a value.
+    months = await add(
+        "oe_price_index_series", name="Monate", description="", source_attribution="office", source_url=""
+    )
+    world.objects["series_months"] = months
+    for period, value in (("2027-01", "120"), ("2026-11", "119"), ("2026-10", "118.2")):
+        point = await add("oe_price_index_point", series_id=months, period=period, factor=Decimal(value))
+        world.objects[f"point_{period[5:]}"] = point
     for i, code in enumerate(("DE", "AT", "CH", "zz", "")):
         factor = await add("oe_price_index_location_factor", region_code=code, label=f"region {i} Ü", factor=AMOUNTS[i])
         world.objects[f"factor_{code.lower() or 'blank'}"] = factor
@@ -123,6 +131,8 @@ NEW_NORM = {"work_type_code": "99", "nr_pct": "92", "sp_pct": "48.5"}
 BODY = {
     "POST " + SERIES: {"name": "fresh series"},
     "PATCH " + ONE_SERIES: {"description": "changed"},
+    "POST " + SERIES + "{series_id}/points/": {"period": "2031-05", "factor": "101.5"},
+    "PATCH " + ONE_POINT: {"factor": "102.25"},
     "POST " + FACTORS: {"region_code": "BY", "factor": "1.15"},
     "PATCH " + ONE_FACTOR: {"label": "changed"},
     "POST " + INDICES: NEW_INDEX,
@@ -198,7 +208,55 @@ def point_writes() -> list[Case]:
     def delete(name: str, series: str, point: str, expect: int = 0, **how: Any) -> Case:
         return write("DELETE", "point", name, f"{SERIES}{series}/points/{point}/", None, expect, **how)
 
+    def post(name: str, period: Any, factor: Any, expect: int = 0, series: str = "{series_months}", **how: Any) -> Case:
+        body = {"period": period, "factor": factor}
+        return write("POST", "point", name, f"{SERIES}{series}/points/", body, expect, **how)
+
+    def patch(
+        name: str, body: Any, expect: int = 0, point: str = "{point_11}", series: str = "{series_months}", **how: Any
+    ) -> Case:
+        return write("PATCH", "point", name, f"{SERIES}{series}/points/{point}/", body, expect, **how)
+
+    def warns(*rules: str) -> Any:
+        return lambda body: [w["rule_id"] for w in body["validation_warnings"]] == [f"price_index.{r}" for r in rules]
+
+    german = {"Accept-Language": "de"}
     return [
+        post("the missing month", " 2026-12 ", "119.5", check=warns()),
+        post("a month later on", "2027-03", 121, check=warns("no_gaps")),
+        post("a slipped point", "2027-02", "1210", check=warns("no_gaps", "monthly_jump")),
+        post("a slipped point, German", "2027-02", "12.1", headers=german, check=warns("no_gaps", "monthly_jump")),
+        post("a long factor", "2026-12", "119.1234565", check=lambda b: b["factor"] == "119.123457"),
+        post("many months missing", "2028-01", "125", check=warns("no_gaps")),
+        post("the first value", "2026-01", "1", series="{series_bare}", check=warns()),
+        post("beside old values out of range", "2026-01", "1", series="{series_full}", check=warns()),
+        post("a month that has a value", "2026-11", "119", 422),
+        post("a month that has a value, German", "2026-11", "119", 422, headers=german),
+        post("a month that is none", "2026-13", "1", 422, by="python"),
+        post("a quarter", "2026-Q1", "1", 422, by="python"),
+        post("zero", "2026-12", 0, 422, by="python"),
+        post("too large", "2026-12", "1000000000000", 422, by="python"),
+        post("a null", "2026-12", None, 422, by="python"),
+        post("under an unknown series", "2026-12", "1", 404, "{none}"),
+        post("by a viewer", "2026-12", "1", 403, who="viewer", by="python"),
+        post("twice", "2026-12", "119.5", again=422),
+        post("at once", "2026-12", "119.5", together=4, statuses=(201, 409, 422)),
+        patch("a factor", {"factor": "119.25"}, check=warns("no_gaps")),
+        patch("a slipped point", {"factor": "1190"}, headers=german, check=warns("no_gaps", "monthly_jump")),
+        patch("both", {"period": "2026-12", "factor": 119.5}, check=warns("no_gaps")),
+        patch("the month of another", {"period": "2026-10"}, 422),
+        patch("the month of a later one, German", {"period": "2027-01"}, 422, headers=german),
+        patch("the same, written longer", {"period": "2026-11", "factor": "119.00"}, leaves={}),
+        patch("nulls are ignored", {"period": None, "factor": None}, leaves={}),
+        patch("nothing", {}, leaves={}),
+        patch("an old value out of range", {"factor": "2"}, point="{point_full}", series="{series_full}"),
+        patch("zero", {"factor": 0}, 422, by="python"),
+        patch("a month that is none", {"period": "2026-00"}, 422, by="python"),
+        patch("of another series", {"factor": 2}, 404, series="{series_bare}"),
+        patch("unknown", {"factor": 2}, 404, point="{none}"),
+        patch("by a viewer", {"factor": 2}, 403, who="viewer", by="python"),
+        patch("twice", {"factor": "119.25"}, again=200),
+        patch("at once", {"factor": "119.25"}, together=4),
         delete("one", "{series_full}", "{point_full}"),
         delete("of another series", "{series_bare}", "{point_full}", 404),
         delete("under an unknown series", "{none}", "{point_full}", 404),
@@ -313,7 +371,7 @@ WRITES = [*series_writes(), *point_writes(), *factor_writes(), *index_writes(), 
 EMPTY = [Case("series, no rows", SERIES), Case("factors, no rows", FACTORS), Case("norms, no rows", NORMS)]
 
 CASES = [
-    Case("series", SERIES, check=lambda b: sorted(x["point_count"] for x in b) == [0, 2, 5]),
+    Case("series", SERIES, check=lambda b: sorted(x["point_count"] for x in b) == [0, 2, 3, 5]),
     Case("series, any role", SERIES, who="viewer"),
     Case("series, no token", SERIES, who=None, expect=401),
     Case("one series", ONE, check=lambda b: [p["factor"] for p in b["points"]][:2] == ["1.000000", "0.000000"]),
