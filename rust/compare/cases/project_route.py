@@ -1,5 +1,7 @@
 """Delivery route: the generated rows and cases, the rows at distinct times."""
 
+from dataclasses import replace
+
 from generated.project_route import CASES as WRITTEN
 from generated.project_route import ROWS
 from kit import Case, World, put
@@ -16,4 +18,5 @@ async def seed(world: World) -> None:
 #: Nothing here can be asked before there are rows to name.
 EMPTY: list[Case] = []
 
-CASES = WRITTEN
+# Rust words the refusal of a project itself, which the generator does not know.
+CASES = [replace(case, by="rust") if "a row of a foreign project" in case.name else case for case in WRITTEN]

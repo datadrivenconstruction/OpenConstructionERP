@@ -53,10 +53,10 @@ CASES = [
     Case("of one project", LIST + "?project_id={shared}", check=lambda body: "Freigabe 0" not in names(body)),
     Case("of one kind, inactive", LIST + "?entity_type=invoice&is_active=false", check=lambda body: body["total"] == 1),
     Case("a page of workflows", LIST + "?limit=2&offset=1", check=lambda body: len(body["items"]) == 2),
-    Case("of a foreign project", LIST + "?project_id={foreign}", expect=404, by="python"),
+    Case("of a foreign project", LIST + "?project_id={foreign}", expect=404),
     Case("too large a page", LIST + "?limit=101", expect=422, by="python"),
     Case("a workflow for all", LIST + "{for_all}", who="stranger", check=lambda body: body["project_id"] is None),
     Case("requests I may see", REQUESTS + "?entity_type=invoice", check=lambda body: body["total"] == 1),
-    Case("requests of a foreign workflow", REQUESTS + "?workflow_id={far_flow}", expect=404, by="python"),
+    Case("requests of a foreign workflow", REQUESTS + "?workflow_id={far_flow}", expect=404),
     Case("requests of an unknown workflow", REQUESTS + "?workflow_id={nothing}", expect=404, by="python"),
 ]

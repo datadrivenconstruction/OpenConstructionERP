@@ -1,5 +1,6 @@
 """Temporary works: items and permits of a project."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from kit import Case, World
@@ -9,6 +10,12 @@ ROOT = "/api/v1/temporary-works/projects"
 ITEMS = ROOT + "/{shared}/items"
 PERMITS = ROOT + "/{shared}/permits"
 START = datetime(2026, 1, 1, tzinfo=UTC)
+#: One item of each project. The mobilisation and the temporary works routes both name it
+#: `{item_id}`, and the two case files share these names, so they give the rows the same ids.
+ITEM = {
+    name: f"7e3b0000-0000-4000-8000-00000000000{i}"
+    for i, name in enumerate(("shared", "own", "company", "foreign", "archived"))
+}
 
 
 async def seed(world: World) -> None:
@@ -16,6 +23,7 @@ async def seed(world: World) -> None:
     for i, (kind, status, category) in enumerate(kinds):
         item = await world.add(
             "oe_temp_works_item",
+            id=ITEM["shared"] if i == 1 else str(uuid.uuid4()),
             project_id=world.projects["shared"],
             reference=f"TW-{i:03}",
             title=f"Gerüst Süd {i}",
@@ -33,6 +41,7 @@ async def seed(world: World) -> None:
     for name in ("own", "company", "foreign", "archived"):
         world.objects[f"item_id_{name}"] = await world.add(
             "oe_temp_works_item",
+            id=ITEM[name],
             project_id=world.projects[name],
             reference="TW-900",
             title="Schalung",

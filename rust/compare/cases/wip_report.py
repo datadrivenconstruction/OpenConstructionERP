@@ -21,7 +21,7 @@ async def seed(world: World) -> None:
             period=f"2026-{month:02}",
             as_of=date(2026, month, 28),
             currency="CHF",
-            **dict.fromkeys(AMOUNTS, value),
+            **dict.fromkeys(AMOUNTS, value) | {"percent_complete": Decimal("45.5") if month == 2 else Decimal("0")},
             previous_gross_profit=None if month == 1 else value,
             fade=value if month == 3 else None,
             loss_job=month == 3,
