@@ -122,7 +122,7 @@ async fn get_entry(ctx: Ctx, user: Principal) -> Outcome {
         .fetch_optional(&ctx.pool)
         .await?;
     let row = row.ok_or(Stop::Forward("no such record"))?;
-    projects::check(&ctx.pool, row.project_id.as_ref(), &user, Rule::Shared).await?;
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
     Reply::json(&row)
 }
 

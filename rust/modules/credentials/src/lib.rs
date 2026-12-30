@@ -261,7 +261,7 @@ async fn get_credential(ctx: Ctx, user: Principal) -> Outcome {
             .await?;
     let row = row.ok_or(Stop::Forward("no such record"))?;
     // Python says the same for a credential that is not there and one of a project out of reach.
-    projects::check(&ctx.pool, row.project_id.as_ref(), &user, Rule::Shared)
+    projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared)
         .await
         .map_err(|_| Stop::Forward("Python refuses in its own words"))?;
     Reply::json(&row)
@@ -469,7 +469,7 @@ async fn get_compliance(ctx: Ctx, _user: Principal) -> Outcome {
     let mut places: HashMap<String, usize> = HashMap::new();
     for held in &credentials {
         let key = match &held.holder_user_id {
-            Some(user) => format!("user\n{}", user.as_ref()),
+            Some(user) => format!("user\n{}", user.0),
             None => format!("name\n{}:{}", held.holder_kind, folded(held.holder_name.trim())?),
         };
         let at = *places.entry(key).or_insert(holders.len());
