@@ -10,7 +10,7 @@ ROOT = "/api/v1/setting-out/"
 SETTINGS = ROOT + "projects/{shared}/settings"
 REQUESTS = ROOT + "projects/{shared}/requests"
 SUMMARY = ROOT + "projects/{shared}/summary"
-ONE, RECORDS = ROOT + "requests/{request_full}", ROOT + "stakes/{stake_full}/records"
+ONE, RECORDS = ROOT + "requests/{stakeout_full}", ROOT + "stakes/{stake_full}/records"
 
 TABLES = [
     "oe_setting_out_record",
@@ -49,7 +49,7 @@ async def seed(world: World) -> None:
             alignment=json.dumps({"name": "A1", "start": 0.0, "parts": [1, 2.5]}) if full else None,
             note="",
         )
-        world.objects[f"request_{name}"] = row
+        world.objects[f"stakeout_{name}"] = row
         for i in range(points):
             point = await add(
                 "oe_setting_out_point",
@@ -117,8 +117,8 @@ CASES = [
     Case("counts", SUMMARY, check=lambda b: b["requests"] == 3 and b["ncr_drafts"] > 0),
     Case("counts, foreign project", ROOT + "projects/{foreign}/summary", expect=404),
     Case("request", ONE, check=lambda b: len(b["stakes"]) == 9),
-    Case("request, no stakes", ROOT + "requests/{request_bare}", check=lambda b: b["stakes"] == []),
-    Case("request, foreign project", ROOT + "requests/{request_foreign}", expect=404),
+    Case("request, no stakes", ROOT + "requests/{stakeout_bare}", check=lambda b: b["stakes"] == []),
+    Case("request, foreign project", ROOT + "requests/{stakeout_foreign}", expect=404),
     Case("request, unknown id", ROOT + "requests/{none}", expect=404, by="python"),
     Case("records", RECORDS, check=lambda b: b["total"] == 3),
     Case("records, several", ROOT + "stakes/{stake_full}/records?limit=1", check=lambda b: len(b["items"]) == 1),
