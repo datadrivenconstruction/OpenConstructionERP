@@ -19,6 +19,7 @@ decide nothing on their own.
 from __future__ import annotations
 
 import uuid
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import and_, false, or_, select
@@ -58,6 +59,16 @@ def entity_project_ids_select(user_id: uuid.UUID, *, live_only: bool = False) ->
     return stmt
 
 
+@lru_cache(maxsize=1)
+def _entity_test() -> tuple[Any, Any, ColumnElement[bool]]:
+    """The aliases of :func:`entity_membership_exists`, built once: every list asks, and each alias copies a table."""
+    from app.modules.projects.models import Project
+
+    inner = aliased(Project)
+    member = aliased(LegalEntityMember)
+    return inner, member, _owns(inner, member)
+
+
 def entity_membership_exists(project_id_column: ColumnElement[Any], user_id: uuid.UUID | None) -> ColumnElement[bool]:
     """A boolean column: does *user_id* reach the project in *project_id_column* through an entity.
 
@@ -66,14 +77,11 @@ def entity_membership_exists(project_id_column: ColumnElement[Any], user_id: uui
     """
     if user_id is None:
         return false()
-    from app.modules.projects.models import Project
-
-    inner = aliased(Project)
-    member = aliased(LegalEntityMember)
+    inner, member, owns = _entity_test()
     return (
         select(member.id)
         .select_from(inner)
-        .join(member, _owns(inner, member))
+        .join(member, owns)
         .where(inner.id == project_id_column, member.user_id == user_id)
         .correlate_except(inner, member, LegalEntity)
         .exists()
