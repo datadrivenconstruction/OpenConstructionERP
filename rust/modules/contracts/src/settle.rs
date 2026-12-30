@@ -16,7 +16,7 @@ use crate::{
     records::{Claim, EXTENSION, Extension, FINAL_ACCOUNT, FinalAccount, SCHEDULE, SECURITY, Schedule, Security},
     write::{
         MISSING, SECURITY_STATUSES, SECURITY_TYPES, amounted, changed, choice, created, dated, locked, may_change,
-        money, new_meta, next_number, owed, percent, put, remove, same_contract, stored, word,
+        meta, money, new_meta, next_number, owed, percent, put, remove, same_contract, stored, word,
     },
 };
 
@@ -621,4 +621,129 @@ pub async fn attach_lien_waiver(ctx: Ctx, user: Principal, new: Waiver, mut chan
     };
     let reply = Reply::json(&waiver)?;
     Ok(told(change, reply, event))
+}
+
+/// Claim metadata that certification writes and a patch leaves as it was.
+const CERTIFIED: [&str; 7] = [
+    "outside_sov_retention_version",
+    "certified_at",
+    "certified_by",
+    "certified_amount",
+    "certified_basis",
+    "certified_reduction_reason",
+    "line_sources",
+];
+const CLAIM_STATUSES: [&str; 6] = ["draft", "submitted", "approved", "certified", "paid", "rejected"];
+
+pub struct ClaimChange {
+    number: Option<Option<String>>,
+    start: Option<Option<String>>,
+    end: Option<Option<String>>,
+    claimed_on: Option<Option<String>>,
+    status: Option<Option<String>>,
+    currency: Option<Option<String>>,
+    milestone: Option<Option<String>>,
+    metadata: Option<Option<Record>>,
+}
+
+impl Input for ClaimChange {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            number: fields.get("claim_number", stripped(0, 40))?.sent(),
+            start: fields.get("period_start", dated)?.sent(),
+            end: fields.get("period_end", dated)?.sent(),
+            claimed_on: fields.get("claim_date", dated)?.sent(),
+            status: fields.get("status", choice(&CLAIM_STATUSES))?.sent(),
+            currency: fields.get("currency", stripped(0, 3))?.sent(),
+            milestone: fields.get("milestone_id", id)?.sent(),
+            metadata: fields.get("metadata", meta)?.sent(),
+        })
+    }
+}
+
+/// The stored metadata with the sent keys on top, save those a patch may not change.
+fn claim_metadata(stored: &Record, sent: Record) -> Record {
+    let mut merged = stored.clone();
+    merged.extend(sent);
+    for key in CERTIFIED {
+        // Python takes the key out and puts it back at the end.
+        merged.shift_remove(key);
+        if let Some(value) = stored.get(key) {
+            merged.insert(key.into(), value.clone());
+        }
+    }
+    if let Some(prior) = stored.get("prior_claim_ids") {
+        merged.insert("prior_claim_ids".into(), prior.clone());
+    }
+    merged
+}
+
+pub async fn update_progress_claim(
+    ctx: Ctx,
+    user: Principal,
+    sent: ClaimChange,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let id = locked(&ctx, &user, &mut change, CLAIMS, "claim_id").await?;
+    let claim: Claim = stored(&mut change, crate::CLAIM, &id).await?;
+    if sent.status.as_ref().is_some_and(|status| status.as_ref() != Some(&claim.status)) {
+        return Err(MISSING);
+    }
+    if claim.status != "draft" {
+        let differs = |sent: &Option<Option<String>>, held: Option<&str>| {
+            sent.as_ref().is_some_and(|sent| sent.as_deref().unwrap_or("") != held.unwrap_or(""))
+        };
+        if differs(&sent.start, claim.period_start.as_deref())
+            || differs(&sent.end, claim.period_end.as_deref())
+            || differs(&sent.number, Some(&claim.claim_number))
+            || differs(&sent.currency, Some(&claim.currency))
+            || differs(&sent.milestone, claim.milestone_id.as_ref().map(|id| id.0.as_str()))
+        {
+            return Err(MISSING);
+        }
+    }
+    let number = sent.number.map(|number| number.ok_or(Stop::Forward("a claim number of null"))).transpose()?;
+    if let Some(number) = number.as_ref().filter(|number| !number.is_empty())
+        && number != py_strip(&claim.claim_number)
+    {
+        let others: Vec<String> = sqlx::query_scalar(
+            "SELECT claim_number FROM oe_contracts_progress_claim WHERE contract_id = $1 AND id <> $2",
+        )
+        .bind(&claim.contract_id.0)
+        .bind(&id)
+        .fetch_all(change.db())
+        .await?;
+        // Python folds the case of both, which `to_lowercase` only matches in ASCII.
+        let wanted = number.to_lowercase();
+        let taken = |other: &String| !other.is_ascii() || py_strip(other).to_lowercase() == wanted;
+        if !number.is_ascii() || others.iter().any(taken) {
+            return Err(MISSING);
+        }
+    }
+    let mut update = Update::new(CLAIMS);
+    put(&mut update, "claim_number", number, "");
+    for (column, dates, value) in [
+        ("period_start", "period_from", sent.start),
+        ("period_end", "period_to", sent.end),
+        ("claim_date", "application_date", sent.claimed_on),
+    ] {
+        if let Some(value) = value {
+            update.put(dates, value.as_deref().and_then(day).map(str::to_owned), "::text::date");
+            update.put(column, value, "");
+        }
+    }
+    if let Some(currency) = sent.currency {
+        update.put("currency", currency.ok_or(Stop::Forward("a currency of null"))?, "");
+    }
+    put(&mut update, "milestone_id", sent.milestone, "");
+    if let Some(patch) = sent.metadata {
+        let patch = patch.ok_or(Stop::Forward("a metadata of null"))?;
+        let merged = claim_metadata(&claim.metadata.0, patch);
+        update.put("metadata", json::dumps(&Value::Object(merged)), "::text::json");
+    }
+    if !update.changes() {
+        let reply = Reply::json(&claim)?;
+        return Ok(silent(change, reply));
+    }
+    changed::<Claim>(change, update, crate::CLAIM, &id).await
 }

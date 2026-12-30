@@ -611,6 +611,25 @@ pub async fn delete_contract_milestone(ctx: Ctx, user: Principal, change: Change
     delete(ctx, user, change, MILESTONES, "milestone_id").await
 }
 
+// Lines of the schedule of values. A line may go while its contract is a draft and no claim bills it.
+
+pub async fn delete_contract_line(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = locked(&ctx, &user, &mut change, "oe_contracts_contract_line", "line_id").await?;
+    let free: bool = sqlx::query_scalar(
+        "SELECT c.status = 'draft' \
+         AND NOT EXISTS (SELECT 1 FROM oe_contracts_progress_claim_line b WHERE b.contract_line_id = l.id) \
+         FROM oe_contracts_contract_line l JOIN oe_contracts_contract c ON c.id = l.contract_id WHERE l.id = $1",
+    )
+    .bind(&id)
+    .fetch_one(change.db())
+    .await?;
+    if !free {
+        return Err(MISSING);
+    }
+    remove(&mut change, "oe_contracts_contract_line", &id).await?;
+    Ok(done(change, Reply::nothing()))
+}
+
 // Securities. A row the guarantees register writes is left to Python where the register has a say.
 
 pub struct SecurityChange {

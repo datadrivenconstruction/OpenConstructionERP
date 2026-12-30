@@ -2,6 +2,7 @@
 //!
 //! A record Python would not find is left to Python, which words that refusal in the user's language.
 
+mod payment;
 mod records;
 mod schedule;
 mod settle;
@@ -248,6 +249,38 @@ fn writes(module: Module) -> Module {
             State::On,
             write::delete_contract_milestone,
         )
+        .write(
+            "delete_contract_line",
+            remove.clone(),
+            "/api/v1/contracts/contracts/lines/{line_id}",
+            delete,
+            State::On,
+            write::delete_contract_line,
+        )
+        .write_body(
+            "create_contract_milestone",
+            post,
+            "/api/v1/contracts/contracts/{contract_id}/milestones",
+            create,
+            State::On,
+            payment::create_contract_milestone,
+        )
+        .write_body(
+            "update_contract_milestone",
+            patch,
+            "/api/v1/contracts/contracts/milestones/{milestone_id}",
+            update,
+            State::On,
+            payment::update_contract_milestone,
+        )
+        .write_body(
+            "link_contract_milestone_activity",
+            Method::PUT,
+            "/api/v1/contracts/contracts/milestones/{milestone_id}/activity",
+            update,
+            State::On,
+            payment::link_contract_milestone_activity,
+        )
 }
 
 /// The writes that settle a contract: its claims, retention, final account and securities.
@@ -272,6 +305,14 @@ fn settling(module: Module) -> Module {
             may("contracts.delete"),
             State::On,
             settle::delete_progress_claim,
+        )
+        .write_body(
+            "update_progress_claim",
+            Method::PATCH,
+            "/api/v1/contracts/progress-claims/{claim_id}",
+            may("contracts.update"),
+            State::On,
+            settle::update_progress_claim,
         )
         .write_body(
             "create_retention_schedule",
@@ -577,7 +618,7 @@ async fn extensions(ctx: Ctx, user: Principal) -> Outcome {
 
 const MILESTONES: &str =
     rows!(milestone_columns!(), "oe_contracts_milestone", "t.contract_id = $1 ORDER BY t.planned_date, t.code");
-const MILESTONE: &str = rows!(milestone_columns!(), "oe_contracts_milestone", "t.id = $1");
+pub(crate) const MILESTONE: &str = rows!(milestone_columns!(), "oe_contracts_milestone", "t.id = $1");
 
 async fn milestones(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("contract_id")?;

@@ -25,6 +25,8 @@ TABLES = [
     "oe_contracts_contract",
     "oe_subcontractors_subcontractor",
     "oe_contacts_contact",
+    "oe_schedule_schedule",
+    "oe_schedule_activity",
 ]
 ROOT = "/api/v1/contracts"
 CONTRACTS = ROOT + "/contracts"
@@ -321,6 +323,7 @@ SENT, WAIVED, RULED, AGREED, AGREED_IN, FRAMEWORK = (ID.format(i) for i in range
 # Further states, each a record of the shared project.
 DISPUTED_FINAL, DISPUTED_IN, CLOSED_FINAL, CLOSED_IN = (ID.format(i) for i in range(60, 64))
 EOT_PART, EOT_NO, EOT_GONE, EOT_REVIEW, REJECTED = (ID.format(i) for i in range(64, 69))
+BILLED_IN, BILLED_LINE, BILLED_CLAIM = (ID.format(i) for i in range(69, 72))
 
 
 async def to_write(world: World) -> None:
@@ -390,8 +393,63 @@ async def to_write(world: World) -> None:
     await world.add("oe_contracts_progress_claim", id=REJECTED, **shared, **values)
 
 
+async def to_plan(world: World) -> None:
+    """A line of each contract written in, a billed one, and a schedule for the instalments of "own"."""
+    line = {"code": "09", "description": "Putz", "line_type": "work", "unit": "m2", "order_index": 1}
+    for project in WRITTEN_IN:
+        world.objects[f"line_id_{project}"] = await world.fill(
+            "oe_contracts_contract_line", contract_id=WC[project], **line
+        )
+    await contract(world, BILLED_IN, "shared", "W-billed", 120)
+    await world.fill("oe_contracts_contract_line", id=BILLED_LINE, contract_id=BILLED_IN, **line)
+    await world.fill(
+        "oe_contracts_progress_claim", id=BILLED_CLAIM, contract_id=BILLED_IN, claim_number="B-1", status="draft"
+    )
+    await world.fill("oe_contracts_progress_claim_line", progress_claim_id=BILLED_CLAIM, contract_line_id=BILLED_LINE)
+    plan = await world.fill("oe_schedule_schedule", project_id=world.projects["own"], name="Bau")
+    for key, kind, status, progress, told in (
+        ("open", "milestone", "not_started", "0", "{}"),
+        ("done", "finish_milestone", "completed", "100", '{"milestone_reached_at": "2026-05-04"}'),
+        ("full", "start_milestone", "in_progress", "100.0", "{}"),
+        ("task", "task", "completed", "100", "{}"),
+    ):
+        world.objects[f"activity_{key}"] = await world.fill(
+            "oe_schedule_activity",
+            schedule_id=plan,
+            name=key,
+            activity_type=kind,
+            status=status,
+            progress_pct=progress,
+            start_date="2026-04-01",
+            end_date="2026-04-30",
+            metadata=told,
+        )
+    for key, trigger, status, contract_id in (
+        ("due", "completion", "pending", WC["own"]),
+        ("fixed", "date", "pending", WC["own"]),
+        ("done", "completion", "reached", WC["own"]),
+    ):
+        world.objects[f"instalment_{key}"] = await world.fill(
+            "oe_contracts_milestone",
+            contract_id=contract_id,
+            code=key,
+            name=key,
+            trigger=trigger,
+            status=status,
+            planned_date="2026-06-15",
+            lag_days=3,
+            reached_at="2026-03-01" if status == "reached" else None,
+        )
+    await world.db.execute(
+        "UPDATE oe_contracts_contract SET status = 'active', terms = $2::json WHERE id = $1",
+        WC["own"],
+        '{"payment_terms": {"payment_period_days": "30"}}',
+    )
+
+
 async def seed(world: World) -> None:
     await to_write(world)
+    await to_plan(world)
     await people(world)
     many = min(world.scale, 5000)
     await world.db.execute(_MANY, START, world.projects["shared"], many)
@@ -574,7 +632,9 @@ _RECORDS = {
     f"{CONTRACTS}/documents/{{document_id}}": "PD",
     f"{CONTRACTS}/securities/{{security_id}}": "PD",
     f"{CONTRACTS}/eot-claims/{{eot_id}}": "PD",
-    f"{CONTRACTS}/milestones/{{milestone_id}}": "D",
+    f"{CONTRACTS}/milestones/{{milestone_id}}": "PD",
+    f"{CONTRACTS}/lines/{{line_id}}": "D",
+    f"{ROOT}/progress-claims/{{claim_id}}": "P",
 }
 _METHODS = {"P": "PATCH", "D": "DELETE"}
 RECORDS = {f"{_METHODS[letter]} {path}": True for path, letters in _RECORDS.items() for letter in letters}
@@ -587,6 +647,11 @@ BASE |= {
     # The claim the reads take is granted, which takes no change.
     f"PATCH {CONTRACTS}/eot-claims/{{eot_id}}": f"{CONTRACTS}/eot-claims/{{eot_id_shared}}",
     f"DELETE {CONTRACTS}/eot-claims/{{eot_id}}": f"{CONTRACTS}/eot-claims/{{eot_id_shared}}",
+    f"POST {CONTRACTS}/{{contract_id}}/milestones": f"{_NESTED}/milestones",
+    f"PATCH {CONTRACTS}/milestones/{{milestone_id}}": f"{CONTRACTS}/milestones/{{milestone_id_shared}}",
+    f"PUT {CONTRACTS}/milestones/{{milestone_id}}/activity": f"{CONTRACTS}/milestones/{{instalment_due}}/activity",
+    f"DELETE {CONTRACTS}/lines/{{line_id}}": f"{CONTRACTS}/lines/{{line_id_shared}}",
+    f"PATCH {ROOT}/progress-claims/{{claim_id}}": f"{ROOT}/progress-claims/{{claim_id_shared}}",
 }
 BODY = {
     f"POST {ROOT}/{FEES}/": {"contract_id": _WC, "fee_percent": "2.5"},
@@ -600,6 +665,10 @@ BODY = {
     f"PATCH {CONTRACTS}/documents/{{document_id}}": {"title": "neu"},
     f"PATCH {CONTRACTS}/securities/{{security_id}}": {"notes": "neu"},
     f"PATCH {CONTRACTS}/eot-claims/{{eot_id}}": {"days_claimed": 3},
+    f"POST {CONTRACTS}/{{contract_id}}/milestones": {"contract_id": _WC, "name": "Abschlag"},
+    f"PATCH {CONTRACTS}/milestones/{{milestone_id}}": {"name": "neu"},
+    f"PUT {CONTRACTS}/milestones/{{milestone_id}}/activity": {"activity_id": "{activity_open}"},
+    f"PATCH {ROOT}/progress-claims/{{claim_id}}": {"currency": "CHF"},
 }
 GERMAN = {"Accept-Language": "de"}
 
@@ -1023,3 +1092,161 @@ SETTLING = [
     *refused("a draft claim", "POST", f"{_C}/{{claim_id_shared}}/lien-waivers", 409, _WAIVER),
 ]
 CASES += SETTLING
+
+_LINES = f"{CONTRACTS}/lines"
+_MILESTONES = f"{CONTRACTS}/milestones"
+_INSTALMENT = {
+    "code": " M-9 ",
+    "name": "Rohbau fertig",
+    "planned_date": "2026-09-30",
+    "value": "12500.5",
+    "percent_of_contract": "12.5",
+    "trigger": "completion",
+    "status": "reached",
+    "kind": "final",
+    "lag_days": 7,
+    "payment_terms_days": 14,
+    "client_visible": True,
+    "metadata": {"z": 1, "a": "Ü"},
+}
+
+
+def instalment(name: str, key: str, body: dict[str, Any], rows: int = 2, expect: int = 200, **how: Any) -> Case:
+    """A change of an instalment of "own": the fields, what a status dates, and the forecast."""
+    how.setdefault("who", "lead")
+    how.setdefault("leaves", {"UPDATE oe_contracts_milestone": rows} if expect == 200 else {})
+    return Case(f"instalment: {name}", f"{_MILESTONES}/{key}", method="PATCH", body=body, expect=expect, **how)
+
+
+def linked(name: str, key: str, activity: str | None, rows: int = 2, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "lead")
+    how.setdefault("leaves", {"UPDATE oe_contracts_milestone": rows} if expect == 200 else {})
+    path = f"{_MILESTONES}/{key}/activity"
+    return Case(f"link: {name}", path, method="PUT", body={"activity_id": activity}, expect=expect, **how)
+
+
+def claimed(name: str, body: dict[str, Any], claim: str = "{claim_id_shared}", expect: int = 200, **how: Any) -> Case:
+    leaves = {"UPDATE oe_contracts_progress_claim": 1} if expect == 200 else {}
+    how = {"leaves": leaves, **how}
+    return Case(f"claim: {name}", f"{_C}/{claim}", method="PATCH", body=body, expect=expect, **how)
+
+
+_NEW_PLAN = f"{_NESTED}/milestones"
+_PLANNED = {"INSERT oe_contracts_milestone": 1, "UPDATE oe_contracts_milestone": 1}
+_LEAST = {"contract_id": _WC}
+_FULL_PLAN = {**_LEAST, **_INSTALMENT}
+
+PLAN_WRITES = [
+    # Lines of the schedule of values.
+    delete("line: deleted", f"{_LINES}/{{line_id_shared}}", "contract_line"),
+    delete("line: deleted twice", f"{_LINES}/{{line_id_shared}}", "contract_line", again=404),
+    delete("line: of a contract in force", f"{_LINES}/{{line_id_own}}", "contract_line", 409, who="lead", by="python"),
+    delete("line: billed", f"{_LINES}/{BILLED_LINE}", "contract_line", 409, by="python"),
+    delete("line: unknown", f"{_LINES}/{UNKNOWN}", "contract_line", 404, by="python"),
+    delete("line: unknown, German", f"{_LINES}/{UNKNOWN}", "contract_line", 404, by="python", headers=GERMAN),
+    delete("line: of someone else", f"{_LINES}/{{line_id_shared}}", "contract_line", 404, who="stranger"),
+    delete("line: by a viewer", f"{_LINES}/{{line_id_shared}}", "contract_line", 403, who="viewer", by="python"),
+    # A new instalment.
+    post("instalment: every field", _NEW_PLAN, _FULL_PLAN, "milestone", leaves=_PLANNED),
+    post("instalment: defaults", _NEW_PLAN, _LEAST, "milestone", leaves=_PLANNED),
+    post(
+        "instalment: on a contract with payment terms",
+        f"{CONTRACTS}/{WC['own']}/milestones",
+        {"contract_id": WC["own"], "planned_date": "2026-12-20"},
+        "milestone",
+        leaves=_PLANNED,
+        who="lead",
+        check=shows(forecast_due_date="2027-01-19"),
+    ),
+    post("instalment: twice", _NEW_PLAN, _LEAST, "milestone", again=201, leaves=dict.fromkeys(_PLANNED, 2)),
+    post("instalment: three at once", _NEW_PLAN, _LEAST, "milestone", together=3, leaves=dict.fromkeys(_PLANNED, 3)),
+    *(
+        post(f"instalment: bad {name}", _NEW_PLAN, {**_LEAST, **bad}, "milestone", 422, by="python")
+        for name, bad in {
+            "share": {"percent_of_contract": "100.00001"},
+            "value": {"value": "100000000000000"},
+            "trigger": {"trigger": "never"},
+            "status": {"status": "lost"},
+            "lag": {"lag_days": 366},
+            "terms": {"payment_terms_days": -1},
+            "day": {"planned_date": "1.9.2026"},
+            "metadata": {"metadata": None},
+        }.items()
+    ),
+    *refused("instalment: another contract in the path", "POST", f"{_OTHER}/milestones", 400, _LEAST),
+    *outside(f"{CONTRACTS}/{{of}}/milestones", "milestone", {}),
+    # Changes of an instalment.
+    instalment("every field", "{instalment_fixed}", _INSTALMENT, 3),
+    instalment("another name", "{instalment_due}", {"name": "neu"}),
+    instalment("nothing sent", "{instalment_due}", {}, 1),
+    instalment("nulls that are dropped", "{instalment_due}", {"code": None, "status": None, "lag_days": None}, 1),
+    instalment(
+        "nulls that clear",
+        "{instalment_due}",
+        {"value": None, "percent_of_contract": None, "payment_terms_days": None, "planned_date": None},
+        check=shows(forecast_due_date=None, planned_date=None),
+    ),
+    instalment("reached", "{instalment_due}", {"status": "reached"}, 3),
+    instalment("moved back", "{instalment_done}", {"status": "pending"}, 3, check=shows(reached_at=None)),
+    instalment("invoiced", "{instalment_done}", {"status": "invoiced"}),
+    instalment("merged metadata", "{instalment_due}", {"metadata": {"b": 2}}),
+    instalment(
+        "changed twice", "{instalment_due}", {"name": "x"}, again=200, leaves={"UPDATE oe_contracts_milestone": 4}
+    ),
+    instalment("a bad share", "{instalment_due}", {"percent_of_contract": 101}, expect=422, by="python"),
+    instalment("unknown", UNKNOWN, {"name": "x"}, expect=404, by="python"),
+    instalment("of someone else", "{instalment_due}", {"name": "x"}, expect=404, who="stranger"),
+    instalment("by a viewer", "{instalment_due}", {"name": "x"}, expect=403, who="viewer", by="python"),
+    # The link to the schedule.
+    linked("an open milestone", "{instalment_due}", "{activity_open}", check=shows(warnings=[], status="pending")),
+    linked("a finished one", "{instalment_due}", "{activity_done}", 3, check=shows(reached_at="2026-05-04")),
+    linked("full progress", "{instalment_due}", "{activity_full}", 3, check=shows(reached_at="2026-04-30")),
+    linked(
+        "a fixed date",
+        "{instalment_fixed}",
+        "{activity_done}",
+        check=shows(warnings=["date_trigger_ignores_schedule"], status="pending"),
+    ),
+    linked("already reached", "{instalment_done}", "{activity_open}"),
+    linked("taken away", "{instalment_due}", None),
+    linked("twice", "{instalment_due}", "{activity_open}", again=200, leaves={"UPDATE oe_contracts_milestone": 4}),
+    linked("a task", "{instalment_due}", "{activity_task}", expect=422, by="python"),
+    linked("an unknown activity", "{instalment_due}", UNKNOWN, expect=404, by="python"),
+    linked("of another project", "{milestone_id_shared}", "{activity_open}", expect=404, by="python", who="manager"),
+    linked("unknown instalment", UNKNOWN, None, expect=404, by="python"),
+    linked("of someone else", "{instalment_due}", None, expect=404, who="stranger"),
+    Case(
+        "link: nothing sent",
+        f"{_MILESTONES}/{{instalment_due}}/activity",
+        method="PUT",
+        body={},
+        who="lead",
+        expect=422,
+        by="python",
+        leaves={},
+    ),
+    # A claim.
+    claimed("every field", _CLAIM),
+    claimed("nothing sent", {}, leaves={}),
+    claimed("the same status", {"status": "draft"}, leaves={}),
+    claimed("another status", {"status": "paid"}, expect=400, by="python"),
+    claimed("its own number", {"claim_number": " PC-0004 "}),
+    claimed("an empty number", {"claim_number": ""}),
+    claimed("a taken number", {"claim_number": "pc-0001"}, expect=409, by="python"),
+    claimed("dates taken away", {"period_start": None, "period_end": None, "claim_date": None, "milestone_id": None}),
+    claimed(
+        "keys of certification",
+        {"metadata": {"certified_by": "x", "line_sources": {}, "outside_sov_retention_version": 9, "note": "a"}},
+    ),
+    claimed("a note on a sent claim", {"claim_date": "2026-05-05", "metadata": {"note": "Ü"}}, SENT),
+    claimed("the same number on a sent claim", {"claim_number": "PC-0001"}, SENT),
+    claimed("a period on a sent claim", {"period_start": "2026-01-01"}, SENT, 409, by="python"),
+    claimed("a currency on a sent claim, German", {"currency": "USD"}, SENT, 409, by="python", headers=GERMAN),
+    claimed("changed twice", {"currency": "CHF"}, again=200, leaves={"UPDATE oe_contracts_progress_claim": 2}),
+    claimed("changed at once", {"currency": "CHF"}, together=3, leaves={"UPDATE oe_contracts_progress_claim": 3}),
+    claimed("a long currency", {"currency": "EURO"}, expect=422, by="python"),
+    claimed("unknown", {"currency": "CHF"}, UNKNOWN, 404, by="python"),
+    claimed("of someone else", {"currency": "CHF"}, expect=404, who="stranger"),
+    claimed("by a viewer", {"currency": "CHF"}, expect=403, who="viewer", by="python"),
+]
+CASES += PLAN_WRITES
