@@ -765,6 +765,7 @@ RECORDS = {
     for method, path in (
         ("DELETE", ONE),
         ("POST", ONE + "/publish"),
+        ("POST", ONE + "/close"),
         ("POST", ONE + "/cancel"),
         ("DELETE", ITEM),
         ("DELETE", BIDDER),
