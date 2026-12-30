@@ -395,11 +395,13 @@ class ClashRepository:
             ordered = base.order_by(
                 self._severity_rank(),
                 ClashResult.penetration_m.desc(),
+                ClashResult.id,
             )
         else:  # default / legacy ordering
             ordered = base.order_by(
                 ClashResult.clash_type,
                 ClashResult.penetration_m.desc(),
+                ClashResult.id,
             )
         rows = (await self.session.execute(ordered.offset(offset).limit(limit))).scalars().all()
         return list(rows), int(total)
