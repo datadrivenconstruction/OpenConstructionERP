@@ -37,7 +37,8 @@ pub(crate) async fn unlock(ctx: Ctx, user: Principal, mut change: Change) -> Res
         module: None,
         metadata: Map::from_iter([("actor_role".to_owned(), Value::from(user.role.clone()))]),
     };
-    let history = History::Moved { row, from: "final".to_owned(), to: "draft".to_owned() }.because("Unlocked via /boqs/{id}/unlock");
+    let history = History::Moved { row, from: "final".to_owned(), to: "draft".to_owned() }
+        .because("Unlocked via /boqs/{id}/unlock");
     Ok(change.done(reply, history, Events::Silent("Python publishes no event")))
 }
 

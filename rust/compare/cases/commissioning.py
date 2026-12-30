@@ -337,3 +337,104 @@ WRITES = [
     write("DELETE", "issue: foreign", ISSUE_SHARED, 404, {}, who="stranger"),
 ]
 CASES += WRITES
+
+# Writes of systems and new checklists.
+
+SYSTEM_ROWS = "oe_commissioning_system"
+BOILER, CHILLER = ONE.format(ID.format(1)), ONE.format(ID.format(3))
+LISTS = CHECKLISTS.format(ID.format(1))
+MADE, CHANGED = {f"INSERT {SYSTEM_ROWS}": 1}, {f"UPDATE {SYSTEM_ROWS}": 1}
+LISTED = {"INSERT oe_commissioning_checklist": 1}
+NEW_SYSTEM = {"project_id": "{shared}", "name": "Pumps"}
+BODY |= {
+    "POST /api/v1/commissioning/systems/": {"project_id": "{shared}", "name": "Pumps"},
+    "PATCH /api/v1/commissioning/systems/{system_id}": {"name": "Pumps"},
+    "POST /api/v1/commissioning/systems/{system_id}/checklists/": {"title": "Start up"},
+}
+
+
+def send(name: str, method: str, path: str, body: object, expect: int, leaves: dict, **how: object) -> Case:
+    return Case(name, path, method=method, body=body, expect=expect, leaves=leaves, **how)
+
+
+def add(name: str, body: object, expect: int = 201, leaves: dict = MADE, **how: object) -> Case:
+    return send(name, "POST", SYSTEMS + "/", body, expect, leaves, **how)
+
+
+def change(
+    name: str, body: object, expect: int = 200, leaves: dict = CHANGED, path: str = BOILER, **how: object
+) -> Case:
+    return send(name, "PATCH", path, body, expect, leaves, **how)
+
+
+def checklist(
+    name: str, body: object, expect: int = 201, leaves: dict = LISTED, path: str = LISTS, **how: object
+) -> Case:
+    return send(name, "POST", path, body, expect, leaves, **how)
+
+
+FULL_SYSTEM = {
+    **NEW_SYSTEM,
+    "name": " Lüftung «Süd» ",
+    "system_type": "fire",
+    "tag": " F-1 ",
+    "location": "Dach",
+    "description": " Zwei Stränge\n",
+    "status": "in_progress",
+    "metadata": {"z": 1, "a": {"b": [True, None, 0.5, "ü"]}},
+}
+
+CASES += [
+    add("a system with the defaults", NEW_SYSTEM, check=lambda body: body["readiness"]["applicable"] == 0),
+    add("a system with every field", FULL_SYSTEM, check=lambda body: body["tag"] == "F-1"),
+    add("a system born commissioned", {**NEW_SYSTEM, "status": "commissioned"}),
+    add("a system born tested", {**NEW_SYSTEM, "status": "tests_complete"}, 422, {}, by="python"),
+    add("a system with a plant item", {**NEW_SYSTEM, "plant_item_id": UNKNOWN}, 0, {}, by="python"),
+    add("a system without a name", {"project_id": "{shared}"}, 422, {}, by="python"),
+    add("a system of an unknown kind", {**NEW_SYSTEM, "system_type": "lift"}, 422, {}, by="python"),
+    send("a system from outside the project", "POST", SYSTEMS + "/", NEW_SYSTEM, 404, {}, who="stranger"),
+    add("a system twice", NEW_SYSTEM, again=201),
+    change("a system renamed", {"name": " Kessel "}, check=lambda body: body["name"] == "Kessel"),
+    change("a system with every field changed", {k: v for k, v in FULL_SYSTEM.items() if k != "project_id"}),
+    change("a system emptied", {"tag": None, "location": None, "description": None, "plant_item_id": None}),
+    change("the record of a system merged", {"metadata": {"b": 2, "c": "ü"}}),
+    change("a system with a null record", {"metadata": None}, leaves={}),
+    change("a system set to nothing", {}, leaves={}),
+    change("a system given an unknown state", {"status": "functional_testing"}, 422, {}, by="python"),
+    change("a system commissioned by patch", {"status": "commissioned"}, 400, {}),
+    change("a system tested by patch", {"status": "tests_complete"}, 0, {}, by="python"),
+    change("a system given a plant item", {"plant_item_id": UNKNOWN}, 0, {}, by="python"),
+    change("a system without its name", {"name": None}, 0, {}, by="python"),
+    change("a system changed twice", {"tag": "B-1"}, again=200),
+    change("a system changed at once", {"tag": "B-2"}, together=2),
+    change("an unknown system changed", {"name": "x"}, 404, {}, path=ONE.format(UNKNOWN)),
+    send("a system changed from outside", "PATCH", BOILER, {"name": "x"}, 404, {}, who="stranger"),
+    send(
+        "a system removed with all under it",
+        "DELETE",
+        CHILLER,
+        None,
+        204,
+        {
+            f"DELETE {SYSTEM_ROWS}": 1,
+            "DELETE oe_commissioning_checklist": 1,
+            "DELETE oe_commissioning_checklist_item": 1,
+            "DELETE oe_commissioning_issue": 1,
+        },
+    ),
+    send("an unknown system removed", "DELETE", ONE.format(UNKNOWN), None, 404, {}),
+    send("a system removed from outside", "DELETE", BOILER, None, 404, {}, who="stranger"),
+    send(
+        "a system removed twice", "DELETE", ONE.format(ID.format(4)), None, 204, {f"DELETE {SYSTEM_ROWS}": 1}, again=404
+    ),
+    checklist("a checklist with the defaults", {"title": " Start up "}, check=lambda b: b["kind"] == "prefunctional"),
+    checklist(
+        "a checklist with every field",
+        {"title": "Lauf", "kind": "functional", "stage_code": "L4", "description": " Ü ", "metadata": {"a": [1]}},
+    ),
+    checklist("a checklist twice", {"title": "Start up"}, again=201),
+    checklist("a checklist without a title", {}, 422, {}, by="python"),
+    checklist("a checklist of an unknown kind", {"title": "x", "kind": "final"}, 422, {}, by="python"),
+    checklist("a checklist of an unknown system", {"title": "x"}, 404, {}, path=CHECKLISTS.format(UNKNOWN)),
+    checklist("a checklist from outside", {"title": "x"}, 404, {}, who="stranger"),
+]

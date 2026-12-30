@@ -1,6 +1,7 @@
 //! Commissioning: the systems of a project with their readiness, checklists, items and issues.
 
 mod readiness;
+mod write_more;
 
 use std::collections::HashMap;
 
@@ -19,7 +20,7 @@ pub fn module() -> Module {
     let permission = Some("commissioning.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: OWNER };
-    let module = Module::new("commissioning")
+    let module = write_more::declare(Module::new("commissioning"))
         .get("stats", "/api/v1/commissioning/stats", of_project, State::On, stats)
         .get("stats_slash", "/api/v1/commissioning/stats/", of_project, State::On, stats)
         .get("systems", "/api/v1/commissioning/systems", of_project, State::On, systems)
