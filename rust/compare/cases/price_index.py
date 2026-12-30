@@ -53,13 +53,14 @@ async def seed(world: World) -> None:
                     source="table",
                     is_sample=i == 0,
                 )
+    shares = (Decimal("12.5"), Decimal("0"), Decimal("0.0001"), Decimal("12345.6789"), Decimal("-2.5"))
     for i, code in enumerate(("10", "01", "02")):
         await add(
             "oe_price_index_overhead_norm",
             work_type_code=code,
             label=f"Arbeiten {i}",
-            nr_pct=AMOUNTS[i],
-            sp_pct=AMOUNTS[i + 2],
+            nr_pct=shares[i],
+            sp_pct=shares[i + 2],
             source="",
             is_sample=i == 1,
         )

@@ -17,6 +17,7 @@ TABLES = ["oe_reporting_kpi_snapshot", "oe_reporting_generated", "oe_reporting_t
 async def seed(world: World) -> None:
     await put(world, ROWS)
     start = datetime(2026, 3, 1, 8, 0, 0, 120000, tzinfo=UTC)
+    # Far ahead: the scheduler of Python moves on a schedule that is due.
     scopes = (None, "shared", "mine", "own", "foreign", "archived", None)
     for i, scope in enumerate(scopes):
         await world.add(
@@ -33,7 +34,7 @@ async def seed(world: World) -> None:
             recipients=json.dumps(["a@example.test"] if i % 2 else []),
             is_scheduled=i != 6,
             last_run_at=None if i % 2 else "2026-03-01T08:00:00",
-            next_run_at=None if i % 3 == 0 else f"2026-04-0{i}T08:00:00",
+            next_run_at=None if i % 3 == 0 else f"2099-04-0{i}T08:00:00",
             project_id_scope=world.projects[scope] if scope else None,
             created_at=start + timedelta(seconds=i),
             updated_at=start + timedelta(seconds=i),
