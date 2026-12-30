@@ -77,6 +77,7 @@ on:
       - "backend/app/modules/rfi/models.py"
       - "backend/app/modules/risk/**"
       - "backend/app/modules/safety/**"
+      - "backend/app/modules/setting_out/**"
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/subcontractors/**"
       - "backend/app/modules/submittals/**"
