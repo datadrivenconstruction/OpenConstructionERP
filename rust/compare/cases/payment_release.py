@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from kit import Case, World
 
-TABLES = ["oe_payment_release_terms", "oe_contracts_contract"]
+TABLES = ["oe_payment_release_terms", "oe_contracts_contract", "oe_payment_release_invoice", "oe_finance_invoice"]
 ROOT = "/api/v1/payment-release/contracts/{}/terms/"
 #: Before every contract of the project, so that the first page of its list stays as it is.
 START = datetime(2006, 3, 4, 5, 6, 7, tzinfo=UTC)
@@ -73,6 +73,7 @@ async def seed(world: World) -> None:
         final_due_days=None,
         metadata='{"release_certificates_enforcement": "always"}',
     )
+    await releases(world)
 
 
 EMPTY = [Case("no contract", ROOT.format(FULL), expect=404)]
@@ -92,3 +93,100 @@ CASES = [
     Case("an unknown contract", ROOT.format(ID.format(99)), expect=404),
     Case("no id", ROOT.format("x"), expect=400, by="python"),
 ]
+
+
+PAID, DONE, KEPT, CHARGED, ELSEWHERE, NOWHERE = (ID.format(i) for i in range(11, 17))
+ADDED = {"INSERT oe_payment_release_invoice": 1}
+CHANGED = {"UPDATE oe_payment_release_invoice": 1}
+
+
+async def invoice(world: World, id: str, project: str, direction: str = "payable") -> None:
+    await world.add(
+        "oe_finance_invoice",
+        id=id,
+        project_id=world.projects[project],
+        invoice_direction=direction,
+        invoice_number=f"PR-{id[-2:]}",
+        invoice_date="2006-03-04",
+        currency_code="EUR",
+        amount_subtotal=Decimal("10"),
+        tax_amount=Decimal("0"),
+        retention_amount=Decimal("0"),
+        amount_total=Decimal("10"),
+        status="approved",
+        created_at=START,
+        updated_at=START,
+    )
+
+
+async def releases(world: World) -> None:
+    await invoice(world, PAID, "own")
+    await invoice(world, DONE, "own")
+    await invoice(world, KEPT, "own")
+    await invoice(world, CHARGED, "own", "receivable")
+    await invoice(world, ELSEWHERE, "foreign")
+    for of, status in ((DONE, "released"), (KEPT, "open")):
+        await world.add(
+            "oe_payment_release_invoice",
+            invoice_id=of,
+            project_id=world.projects["own"],
+            kind="final",
+            status=status,
+            net_deduction=Decimal("5.00"),
+            gross_deduction=Decimal("0"),
+            net_deduction_note="kept",
+            snapshot="{}",
+            created_at=START,
+            updated_at=START,
+        )
+
+
+def update(
+    name: str, of: str, body: dict, expect: int = 200, leaves: dict | None = None, who: str = "lead", **how: object
+) -> Case:
+    return Case(
+        name,
+        f"/api/v1/payment-release/invoices/{of}/",
+        method="PATCH",
+        body=body,
+        expect=expect,
+        leaves={} if leaves is None else leaves,
+        who=who,
+        **how,
+    )
+
+
+EVERY = {
+    "kind": "daywork",
+    "contract_id": BARE,
+    "net_deduction": "12.50",
+    "net_deduction_note": "scaffold",
+    "gross_deduction": 3,
+    "gross_deduction_note": "",
+}
+
+WRITES = [
+    update("an invoice not yet in a release", PAID, {}, leaves=ADDED),
+    update("every field of a new release", PAID, EVERY, leaves=ADDED),
+    update("a new release, sent twice", PAID, {"kind": "final"}, again=200, leaves=ADDED),
+    update("another kind", KEPT, {"kind": "credit_note"}, leaves=CHANGED),
+    update("the values it has", KEPT, {"kind": "final", "net_deduction": "5", "net_deduction_note": "kept"}),
+    update("nulls that leave things be", KEPT, {"kind": None, "net_deduction": None, "gross_deduction": None}),
+    update("a note taken away", KEPT, {"net_deduction_note": None}, leaves=CHANGED),
+    update("a contract named", KEPT, {"contract_id": BARE}, leaves=CHANGED),
+    update("no contract", KEPT, {"contract_id": ""}),
+    update("an unknown contract", KEPT, {"contract_id": NOWHERE}, 404),
+    update("a client contract", PAID, {"contract_id": CLIENT}, 409),
+    update("a contract of a foreign project", KEPT, {"contract_id": FOREIGN}, 409),
+    update("a contract id that is none", KEPT, {"contract_id": "x"}, 422, by="python"),
+    update("a released invoice", DONE, {"kind": "final"}, 409),
+    update("an invoice to a client", CHARGED, {}, 409),
+    update("an unknown invoice", NOWHERE, {}, 404),
+    update("an invoice of a foreign project", ELSEWHERE, {}, 404),
+    update("a field it does not know", KEPT, {"status": "open"}, 422, by="python"),
+    update("a negative deduction", KEPT, {"net_deduction": "-1"}, 422, by="python"),
+    update("three decimals", KEPT, {"gross_deduction": "1.005"}, 422, by="python"),
+    update("a kind that is none", KEPT, {"kind": "advance"}, 422, by="python"),
+    update("without the permission", KEPT, {}, 403, who="viewer"),
+]
+CASES += WRITES

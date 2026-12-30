@@ -1,6 +1,8 @@
 //! Payment release: the payment terms of a contract, or the defaults while nobody has set them.
 
-use http::StatusCode;
+mod write;
+
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, json as stored_json,
     num::Num,
@@ -18,13 +20,20 @@ pub fn module() -> Module {
         permission: Some("payment_release.read"),
         reason: "the handler checks the project of the contract",
     };
-    Module::new("payment_release").get(
-        "get_terms",
-        "/api/v1/payment-release/contracts/{contract_id}/terms/",
-        by_contract,
-        State::On,
-        terms,
-    )
+    let by_invoice = Access::NoProject {
+        permission: Some("payment_release.write"),
+        reason: "the handler checks the project of the invoice",
+    };
+    Module::new("payment_release")
+        .get("get_terms", "/api/v1/payment-release/contracts/{contract_id}/terms/", by_contract, State::On, terms)
+        .write_body(
+            "update_invoice",
+            Method::PATCH,
+            "/api/v1/payment-release/invoices/{invoice_id}/",
+            by_invoice,
+            State::On,
+            write::update_invoice,
+        )
 }
 
 const CONTRACT: &str = "\
