@@ -4,6 +4,7 @@
 //! Money and quantities are read as the text of their `NUMERIC` column, which is how Python writes
 //! a `Decimal`: every digit of the column's scale, never an exponent.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -11,11 +12,15 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let permission = Some("variations.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
+    let update = Access::NoProject { permission: Some("variations.update"), reason: CHECKED };
+    let remove = Access::NoProject { permission: Some("variations.delete"), reason: CHECKED };
     Module::new("variations")
         .get("list_notices", "/api/v1/variations/notices/", of_project, State::On, list_notices)
         .get(
@@ -43,7 +48,153 @@ pub fn module() -> Module {
             State::On,
             contract_standards,
         )
+        .write(
+            "delete_notice",
+            Method::DELETE,
+            "/api/v1/variations/notices/{notice_id}",
+            remove,
+            State::On,
+            write::delete_notice,
+        )
+        .write(
+            "delete_variation_request",
+            Method::DELETE,
+            "/api/v1/variations/variation-requests/{vr_id}",
+            remove,
+            State::On,
+            write::delete_variation_request,
+        )
+        .write(
+            "delete_variation_order",
+            Method::DELETE,
+            "/api/v1/variations/variation-orders/{vo_id}",
+            remove,
+            State::On,
+            write::delete_variation_order,
+        )
+        .write_body(
+            "update_site_measurement",
+            Method::PATCH,
+            "/api/v1/variations/site-measurements/{sm_id}",
+            update,
+            State::On,
+            write::update_site_measurement,
+        )
+        .write(
+            "delete_site_measurement",
+            Method::DELETE,
+            "/api/v1/variations/site-measurements/{sm_id}",
+            remove,
+            State::On,
+            write::delete_site_measurement,
+        )
+        .write(
+            "delete_daywork_sheet",
+            Method::DELETE,
+            "/api/v1/variations/daywork-sheets/{sheet_id}",
+            remove,
+            State::On,
+            write::delete_daywork_sheet,
+        )
+        .write(
+            "delete_disruption_claim",
+            Method::DELETE,
+            "/api/v1/variations/disruption-claims/{claim_id}",
+            remove,
+            State::On,
+            write::delete_disruption_claim,
+        )
+        .write(
+            "delete_eot_claim",
+            Method::DELETE,
+            "/api/v1/variations/eot-claims/{claim_id}",
+            remove,
+            State::On,
+            write::delete_eot_claim,
+        )
+        .write(
+            "delete_final_account",
+            Method::DELETE,
+            "/api/v1/variations/final-accounts/{fa_id}",
+            remove,
+            State::On,
+            write::delete_final_account,
+        )
+        .write_body(
+            "create_cost_impact",
+            Method::POST,
+            "/api/v1/variations/variation-cost-impacts/",
+            update,
+            State::On,
+            write::create_cost_impact,
+        )
+        .write_body(
+            "update_cost_impact",
+            Method::PATCH,
+            "/api/v1/variations/variation-cost-impacts/{line_id}",
+            update,
+            State::On,
+            write::update_cost_impact,
+        )
+        .write(
+            "delete_cost_impact",
+            Method::DELETE,
+            "/api/v1/variations/variation-cost-impacts/{line_id}",
+            update,
+            State::On,
+            write::delete_cost_impact,
+        )
+        .write_body(
+            "create_schedule_impact",
+            Method::POST,
+            "/api/v1/variations/variation-schedule-impacts/",
+            update,
+            State::On,
+            write::create_schedule_impact,
+        )
+        .write_body(
+            "update_schedule_impact",
+            Method::PATCH,
+            "/api/v1/variations/variation-schedule-impacts/{line_id}",
+            update,
+            State::On,
+            write::update_schedule_impact,
+        )
+        .write(
+            "delete_schedule_impact",
+            Method::DELETE,
+            "/api/v1/variations/variation-schedule-impacts/{line_id}",
+            update,
+            State::On,
+            write::delete_schedule_impact,
+        )
+        .write_body(
+            "create_daywork_line",
+            Method::POST,
+            "/api/v1/variations/daywork-sheet-lines/",
+            update,
+            State::On,
+            write::create_daywork_line,
+        )
+        .write_body(
+            "update_daywork_line",
+            Method::PATCH,
+            "/api/v1/variations/daywork-sheet-lines/{line_id}",
+            update,
+            State::On,
+            write::update_daywork_line,
+        )
+        .write(
+            "delete_daywork_line",
+            Method::DELETE,
+            "/api/v1/variations/daywork-sheet-lines/{line_id}",
+            update,
+            State::On,
+            write::delete_daywork_line,
+        )
 }
+
+const CHECKED: &str = "the handler checks the project of the record it changes";
 
 /// The columns of a table, named `s`, and what follows them.
 macro_rules! rows {
@@ -233,13 +384,20 @@ struct Measurement {
     updated_at: String,
 }
 
+macro_rules! measurement_columns {
+    () => {
+        "s.recorded_at, s.recorded_by, s.location, s.item_description, s.unit, \
+         s.measured_quantity::text AS measured_quantity, s.agreed_with_owner_at, s.owner_signature_ref, \
+         s.photos::text AS photos, s.notes, s.contract_line_id, s.variation_order_id"
+    };
+}
+
 const MEASUREMENTS: &str = rows!(
     "oe_variations_site_measurement",
-    "s.recorded_at, s.recorded_by, s.location, s.item_description, s.unit, \
-     s.measured_quantity::text AS measured_quantity, s.agreed_with_owner_at, s.owner_signature_ref, \
-     s.photos::text AS photos, s.notes, s.contract_line_id, s.variation_order_id",
+    measurement_columns!(),
     "s.project_id = $1 ORDER BY s.created_at DESC LIMIT $2 OFFSET $3"
 );
+const MEASUREMENT: &str = rows!("oe_variations_site_measurement", measurement_columns!(), "s.id = $1");
 const MEASUREMENT_COUNT: &str = "SELECT count(*) FROM oe_variations_site_measurement WHERE project_id = $1";
 
 #[derive(Serialize, FromRow)]

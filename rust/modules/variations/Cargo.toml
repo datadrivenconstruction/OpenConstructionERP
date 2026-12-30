@@ -9,6 +9,7 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/core/db_types.py",
+    "backend/app/core/decimal_types.py",
     "backend/app/modules/projects/models.py",
 ]
 
@@ -16,6 +17,8 @@ reads = [
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true
