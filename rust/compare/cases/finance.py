@@ -89,7 +89,8 @@ async def arrive(world: World) -> None:
         (FOREIGN_CONNECTOR, foreign, {}),
     )
     for row_id, project, values in connectors:
-        row = {"project_id": project, "name": "DATEV", "connector_type": "datev", "metadata": "{}", **values}
+        name = f"DATEV {row_id[-2:]}"
+        row = {"project_id": project, "name": name, "connector_type": "datev", "metadata": "{}", **values}
         await world.fill("oe_finance_connector_config", id=row_id, **row)
     logs = (
         (LOG, APART, CONNECTOR, {"warnings": json.dumps(["ä"]), "details": json.dumps({"k": {"v": 1}})}),
