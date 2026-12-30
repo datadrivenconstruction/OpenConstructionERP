@@ -34,10 +34,13 @@ import {
   ModuleGuideButton,
   MoneyDisplay,
   Skeleton,
+  flagsFromMissingRates,
+  IncompleteTotalNotice,
 } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui/PageHeader';
 import { openInNewTab } from '@/shared/lib/desktop';
 import { reportingGuide } from './reportingGuide';
+import { fmtSumsByCurrency, type CurrencySum } from '@/shared/lib/sumsByCurrency';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
 import {
@@ -167,6 +170,11 @@ interface ProcurementStats {
   total_pos: number;
   by_status: Record<string, number>;
   total_committed: number | string;
+  currency?: string;
+  /** Orders with no project rate; they are not in the total. */
+  fx_missing?: CurrencySum[];
+  /** Filled instead of the total when the project has no currency. */
+  by_currency?: CurrencySum[];
   pending_delivery_count: number;
 }
 
@@ -1736,7 +1744,23 @@ function FinanceDashboardView({
               <StatBlock label={t('reporting.total_pos', { defaultValue: 'Total POs' })} value={procurementStats.total_pos} />
               <StatBlock
                 label={t('reporting.committed', { defaultValue: 'Committed' })}
-                value={<MoneyDisplay amount={procurementStats.total_committed} currency={procurementCurrency} showCode />}
+                value={
+                  procurementStats.by_currency?.length ? (
+                    fmtSumsByCurrency(procurementStats.by_currency)
+                  ) : (
+                    <>
+                      <MoneyDisplay
+                        amount={procurementStats.total_committed}
+                        currency={procurementStats.currency || procurementCurrency}
+                        showCode
+                      />
+                      <IncompleteTotalNotice
+                        flags={flagsFromMissingRates(procurementStats.fx_missing)}
+                        projectId={project.id}
+                      />
+                    </>
+                  )
+                }
               />
               <StatBlock
                 label={t('reporting.pending_delivery', { defaultValue: 'Pending Delivery' })}

@@ -829,6 +829,13 @@ class GRListResponse(BaseModel):
 # ── Stats ────────────────────────────────────────────────────────────────
 
 
+class CurrencySum(BaseModel):
+    """An amount in one currency."""
+
+    currency: str
+    amount: Decimal
+
+
 class ProcurementStatsResponse(BaseModel):
     """Aggregate statistics for procurement within a project."""
 
@@ -837,8 +844,11 @@ class ProcurementStatsResponse(BaseModel):
     total_committed: str = "0"
     #: The currency of ``total_committed``.
     currency: str = ""
-    #: Order currencies with no project rate; those orders are not in the total.
-    unconverted_currencies: list[str] = Field(default_factory=list)
+    #: Orders with no project rate, per currency; they are not in the total.
+    fx_missing: list[CurrencySum] = Field(default_factory=list)
+    #: Filled instead of the total when the project has no currency and the
+    #: orders use several.
+    by_currency: list[CurrencySum] = Field(default_factory=list)
     total_received: int = 0
     pending_delivery_count: int = 0
 

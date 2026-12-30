@@ -648,6 +648,13 @@ class ApplicationSummary(BaseModel):
         return _serialize_money_string(value)
 
 
+class CurrencySum(BaseModel):
+    """An amount in one currency."""
+
+    currency: str
+    amount: Decimal
+
+
 class ProjectFundingSummary(BaseModel):
     """Every application on one project, added up.
 
@@ -661,6 +668,13 @@ class ProjectFundingSummary(BaseModel):
     currency: str = "EUR"
     #: Currencies with no project rate; their amounts are in none of the totals.
     unconverted_currencies: list[str] = Field(default_factory=list)
+    approved_fx_missing: list[CurrencySum] = Field(default_factory=list)
+    received_fx_missing: list[CurrencySum] = Field(default_factory=list)
+    #: Filled instead of the totals when the project has no currency and the
+    #: applications use several.
+    approved_by_currency: list[CurrencySum] = Field(default_factory=list)
+    received_by_currency: list[CurrencySum] = Field(default_factory=list)
+    outstanding_by_currency: list[CurrencySum] = Field(default_factory=list)
     application_count: int = 0
     approved_count: int = 0
     approved_amount: Decimal = Decimal("0")

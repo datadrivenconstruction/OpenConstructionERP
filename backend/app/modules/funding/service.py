@@ -530,14 +530,24 @@ class FundingService:
         money = ProjectRates(
             getattr(project, "currency", ""),
             getattr(project, "fx_rates", None),
-            fallback=applications[0].currency if applications else "EUR",
+            codes=[row.currency for row in applications],
         )
         currency_of = {row.id: row.currency for row in applications}
 
-        approved_total = money.total([(Decimal(str(row.approved_amount or 0)), row.currency) for row in approved_rows])
-        received_total = money.total(
-            [(Decimal(str(row.amount_received or 0)), currency_of.get(row.application_id)) for row in draws]
-        )
+        approved = [(Decimal(str(row.approved_amount or 0)), row.currency) for row in approved_rows]
+        received = [(Decimal(str(row.amount_received or 0)), currency_of.get(row.application_id)) for row in draws]
+        approved_total = money.total(approved)
+        received_total = money.total(received)
+        approved_by_currency = money.by_currency(approved)
+        received_by_currency = money.by_currency(received)
+        drawn = {row["currency"]: row["amount"] for row in received_by_currency}
+        outstanding_by_currency = [
+            {
+                "currency": row["currency"],
+                "amount": max(row["amount"] - drawn.get(row["currency"], Decimal("0")), Decimal("0")),
+            }
+            for row in approved_by_currency
+        ]
         # The base is the largest eligible base any live application declares,
         # not their sum. Two programmes funding the same building are looking
         # at the same costs, and adding the bases would halve the intensity
@@ -560,8 +570,13 @@ class FundingService:
 
         return {
             "project_id": project_id,
-            "currency": money.base,
+            "currency": money.base if applications else (money.base or "EUR"),
             "unconverted_currencies": sorted(money.missing),
+            "approved_fx_missing": money.left_out(approved),
+            "received_fx_missing": money.left_out(received),
+            "approved_by_currency": approved_by_currency,
+            "received_by_currency": received_by_currency,
+            "outstanding_by_currency": outstanding_by_currency,
             "application_count": len(applications),
             "approved_count": len(approved_rows),
             "approved_amount": approved_total,

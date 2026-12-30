@@ -207,7 +207,7 @@ class PurchaseOrderRepository:
         money = ProjectRates(
             rates_row[0] if rates_row else "",
             rates_row[1] if rates_row else None,
-            fallback=min((code for _amount, code in amounts if code), default=""),
+            codes=[code for _amount, code in amounts],
         )
         total_committed = money.total(amounts)
 
@@ -237,7 +237,8 @@ class PurchaseOrderRepository:
             "by_status": by_status,
             "total_committed": str(total_committed),
             "currency": money.base,
-            "unconverted_currencies": sorted(money.missing),
+            "fx_missing": money.left_out(amounts),
+            "by_currency": money.by_currency(amounts),
             "total_received": total_received,
             "pending_delivery_count": pending_delivery,
         }

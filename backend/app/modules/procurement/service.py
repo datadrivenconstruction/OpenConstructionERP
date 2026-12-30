@@ -3119,7 +3119,8 @@ class ProcurementService:
             by_status=raw["by_status"],
             total_committed=raw["total_committed"],
             currency=raw.get("currency", ""),
-            unconverted_currencies=raw.get("unconverted_currencies", []),
+            fx_missing=raw.get("fx_missing", []),
+            by_currency=raw.get("by_currency", []),
             total_received=raw["total_received"],
             pending_delivery_count=raw["pending_delivery_count"],
         )

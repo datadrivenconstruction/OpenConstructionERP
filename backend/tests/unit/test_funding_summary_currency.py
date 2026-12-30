@@ -44,3 +44,5 @@ async def test_amounts_of_another_currency_are_not_added_as_they_are() -> None:
     assert summary["currency"] == "EUR"
     assert summary["approved_amount"] == Decimal("190")
     assert summary["unconverted_currencies"] == ["CHF"]
+    assert summary["approved_fx_missing"] == [{"currency": "CHF", "amount": Decimal("100")}]
+    assert summary["approved_by_currency"] == []

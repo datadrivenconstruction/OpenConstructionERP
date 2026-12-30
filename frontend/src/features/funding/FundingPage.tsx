@@ -38,6 +38,8 @@ import {
   Card,
   CollapsibleSection,
   EmptyState,
+  flagsFromMissingRates,
+  IncompleteTotalNotice,
   ModuleGuideButton,
   SkeletonTable,
   StatCard,
@@ -47,6 +49,7 @@ import { InsightsPanel, InsightsToggleButton, useModuleInsights } from '@/featur
 import { fetchProjectList } from '@/shared/lib/projectList';
 import { fmtDate } from '@/shared/lib/formatters';
 import { formatCurrency } from '@/shared/lib/money';
+import { fmtSumsByCurrency } from '@/shared/lib/sumsByCurrency';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { useToastStore } from '@/stores/useToastStore';
 
@@ -305,6 +308,16 @@ export function FundingPage() {
     return formatCurrency(value, currency);
   }
 
+  /** Several sums are longer than a card line, so they wrap instead of being cut. */
+  function wrapped(text: string) {
+    return <span className="whitespace-normal break-words">{text}</span>;
+  }
+
+  // A project with no currency of its own gets each currency's sum, never one figure.
+  const separate = (summary?.approved_by_currency?.length ?? 0) > 0;
+  const intensityIncomplete = (summary?.unconverted_currencies?.length ?? 0) > 0;
+  const intensityShown = capDeclared && !separate && !intensityIncomplete;
+
   /**
    * A stored date as the reader reads dates.
    *
@@ -409,39 +422,60 @@ export function FundingPage() {
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label={t('funding.kpi_approved', { defaultValue: 'Approved' })}
-          value={money(summary?.approved_amount)}
-          sub={t('funding.kpi_approved_sub', {
-            count: summary?.approved_count ?? 0,
-            defaultValue_one: 'across {{count}} application',
-            defaultValue_other: 'across {{count}} applications',
-          })}
+          value={separate ? wrapped(fmtSumsByCurrency(summary?.approved_by_currency ?? [])) : money(summary?.approved_amount)}
+          sub={
+            <>
+              {t('funding.kpi_approved_sub', {
+                count: summary?.approved_count ?? 0,
+                defaultValue_one: 'across {{count}} application',
+                defaultValue_other: 'across {{count}} applications',
+              })}
+              <IncompleteTotalNotice
+                flags={flagsFromMissingRates(summary?.approved_fx_missing)}
+                projectId={projectId}
+              />
+            </>
+          }
           icon={Banknote}
           tone="success"
         />
         <StatCard
           label={t('funding.kpi_received', { defaultValue: 'Received' })}
-          value={money(summary?.received_amount)}
-          sub={t('funding.kpi_outstanding', {
-            amount: money(summary?.outstanding_amount),
-            defaultValue: '{{amount}} still to draw',
-          })}
+          value={separate ? wrapped(fmtSumsByCurrency(summary?.received_by_currency ?? []) || '—') : money(summary?.received_amount)}
+          sub={
+            <>
+              {t('funding.kpi_outstanding', {
+                amount: separate
+                  ? fmtSumsByCurrency(summary?.outstanding_by_currency ?? [])
+                  : money(summary?.outstanding_amount),
+                defaultValue: '{{amount}} still to draw',
+              })}
+              <IncompleteTotalNotice
+                flags={flagsFromMissingRates(summary?.received_fx_missing)}
+                projectId={projectId}
+              />
+            </>
+          }
           icon={CheckCircle2}
           tone="blue"
         />
         <StatCard
           label={t('funding.kpi_intensity', { defaultValue: 'Aid intensity' })}
-          value={capDeclared ? percentText(summary?.aid_intensity_percent ?? 0) : '—'}
+          value={intensityShown ? percentText(summary?.aid_intensity_percent ?? 0) : '—'}
           sub={
-            capDeclared
-              ? t('funding.kpi_intensity_cap', {
-                  cap: percentText(summary?.aid_intensity_cap_percent),
-                  defaultValue: 'ceiling {{cap}}',
-                })
-              : t('funding.kpi_intensity_none', { defaultValue: 'no programme declares a ceiling' })
+            <>
+              {capDeclared
+                ? t('funding.kpi_intensity_cap', {
+                    cap: percentText(summary?.aid_intensity_cap_percent),
+                    defaultValue: 'ceiling {{cap}}',
+                  })
+                : t('funding.kpi_intensity_none', { defaultValue: 'no programme declares a ceiling' })}
+              <IncompleteTotalNotice flags={{ is_total_complete: !intensityIncomplete }} projectId={projectId} />
+            </>
           }
           icon={Percent}
-          tone={capDeclared && intensity > cap ? 'danger' : 'default'}
-          tintValue={capDeclared && intensity > cap}
+          tone={intensityShown && intensity > cap ? 'danger' : 'default'}
+          tintValue={intensityShown && intensity > cap}
         />
         <StatCard
           label={t('funding.kpi_deadlines', { defaultValue: 'Open deadlines' })}

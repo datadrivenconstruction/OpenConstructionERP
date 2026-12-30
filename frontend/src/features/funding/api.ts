@@ -23,6 +23,7 @@
 // converts at the point of display or arithmetic, where `toMoney` below is
 // the single place it happens.
 
+import type { CurrencySum } from '@/shared/lib/sumsByCurrency';
 import { apiDelete, apiGet, apiPatch, apiPost } from '@/shared/lib/api';
 import { fmtPercent } from '@/shared/lib/formatters';
 
@@ -255,6 +256,14 @@ export interface ApplicationSummary {
 export interface ProjectFundingSummary {
   project_id: string;
   currency: string;
+  /** Currencies with no project rate; their amounts are in none of the totals. */
+  unconverted_currencies?: string[];
+  approved_fx_missing?: CurrencySum[];
+  received_fx_missing?: CurrencySum[];
+  /** Filled instead of the totals when the project has no currency. */
+  approved_by_currency?: CurrencySum[];
+  received_by_currency?: CurrencySum[];
+  outstanding_by_currency?: CurrencySum[];
   application_count: number;
   approved_count: number;
   approved_amount: string;
