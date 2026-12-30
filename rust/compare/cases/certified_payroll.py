@@ -78,12 +78,13 @@ def of(tail: str) -> str:
     return ROOT + "{shared}/" + tail
 
 
-EMPTY = [Case("no weeks yet", of("weeks/"), check=lambda body: body == [])]
+# Reading payroll needs a manager.
+EMPTY = [Case("no weeks yet", of("weeks/"), who="manager", check=lambda body: body == [])]
 CASES = [
-    Case("determinations", of("determinations/"), check=lambda body: len(body) == 3),
-    Case("determinations from the second", of("determinations/?offset=1&limit=1")),
-    Case("assignments", of("assignments/"), check=lambda body: len(body) == 2),
-    Case("weeks", of("weeks/"), check=lambda body: len(body) == 3),
-    Case("one week of the list", of("weeks/?limit=1")),
-    Case("too many weeks", of("weeks/?limit=501"), expect=422, by="python"),
+    Case("determinations", of("determinations/"), who="manager", check=lambda body: len(body) == 3),
+    Case("determinations from the second", of("determinations/?offset=1&limit=1"), who="manager"),
+    Case("assignments", of("assignments/"), who="manager", check=lambda body: len(body) == 2),
+    Case("weeks", of("weeks/"), who="manager", check=lambda body: len(body) == 3),
+    Case("one week of the list", of("weeks/?limit=1"), who="manager"),
+    Case("too many weeks", of("weeks/?limit=501"), who="manager", expect=422, by="python"),
 ]

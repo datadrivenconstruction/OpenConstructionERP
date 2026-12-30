@@ -87,6 +87,6 @@ CASES = [
     Case("jobs of an unknown kind", ROOT + "?project_id={shared}&kind=round", expect=422, by="python"),
     Case("plans of a job", ROOT + "{cut_job}/plans", check=lambda body: body["total"] == 2),
     Case("plans of a job, team member", ROOT + "{cut_job}/plans", who="manager"),
-    Case("plans of a job, stranger", ROOT + "{cut_job}/plans", who="stranger", expect=404, by="python"),
+    Case("plans of a job, stranger", ROOT + "{cut_job}/plans", who="stranger", expect=404),
     Case("plans of no job", ROOT + NOBODY + "/plans", expect=404, by="python"),
 ]
