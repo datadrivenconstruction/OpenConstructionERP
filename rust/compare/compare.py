@@ -57,6 +57,7 @@ from kit import (  # noqa: E402
     for_route,
     project_cases,
     project_path,
+    allowed,
     role_cases,
     standard_cases,
 )
@@ -360,10 +361,12 @@ def memory(pid: int | None) -> dict[str, float]:
 
 
 async def timing(
-    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str]
+    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str], permission: str | None
 ) -> dict[str, float]:
     """Median and more, per side. `reset` empties the caches behind the route before each cold read."""
-    headers = request_headers(Case("timing", path), run.world)
+    # A route that asks for more than the usual person holds is timed as a manager.
+    who = "ann" if permission is None or allowed("ann", permission) else "manager"
+    headers = request_headers(Case("timing", path, who=who), run.world)
     row: dict[str, float] = {}
     for name, client in (("python", run.python), ("rust", run.rust)):
 
@@ -822,7 +825,7 @@ async def compare(args: argparse.Namespace) -> int:
                 await put_back(world, run.projects[route["module"]])
                 reset = getattr(files[route["module"]], "REFRESH", [])
                 try:
-                    times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin)
+                    times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin, route["permission"])
                     timed.append(key_of(route))
                 except Exception as exc:
                     fault(route["module"], "timing", exc)
@@ -834,7 +837,7 @@ async def compare(args: argparse.Namespace) -> int:
                             # Not timed, but its memory counts.
                             await load(run, path)
                             continue
-                        times[path] = await timing(run, path, 5 if args.only else 20, [], admin)
+                        times[path] = await timing(run, path, 5 if args.only else 20, [], admin, None)
                         short[path] = await beside(run, path)
                     except Exception as exc:
                         fault(name, "timing of long answers", exc)
