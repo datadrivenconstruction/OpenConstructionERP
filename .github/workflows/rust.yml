@@ -39,7 +39,6 @@ on:
       - "backend/app/modules/bim_hub/**"
       - "backend/app/modules/boq/**"
       - "backend/app/modules/catalog/**"
-      - "backend/app/modules/central_purchasing/**"
       - "backend/app/modules/changeorders/**"
       - "backend/app/modules/contacts/models.py"
       - "backend/app/modules/contracts/country_defaults.py"
