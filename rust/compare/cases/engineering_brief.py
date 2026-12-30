@@ -1,7 +1,8 @@
 """Engineering brief: the concept items, the space programme, the gates and the issues of the specification."""
 
 import json
-from datetime import UTC, datetime, timedelta
+import uuid
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -12,12 +13,20 @@ TABLES = [
     "oe_engbrief_issue",
     "oe_engbrief_concept",
     "oe_engbrief_programme",
+    "oe_engbrief_study",
+    "oe_engbrief_milestone",
+    "oe_documents_document",
     "oe_engbrief_brief",
     "oe_requirements_item",
     "oe_requirements_set",
     *catalogues.TABLES,
 ]
 OWN = "ca7a0002-0000-4000-8000-00000000000{}"
+#: The rows that are changed by name.
+RECORD = "ca7a0003-0000-4000-8000-0000000000{}"
+OPEN_ITEM, AGREED_ITEM, BARE_ITEM, FOREIGN_ITEM = (RECORD.format(n) for n in (11, 12, 13, 21))
+EARLY, PROOF = RECORD.format(31), RECORD.format(32)
+PLAIN_STUDY, FILED_STUDY, REPORT = RECORD.format(41), RECORD.format(42), RECORD.format(51)
 ROOT = "/api/v1/engineering-brief/projects"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
 
@@ -92,7 +101,12 @@ async def seed(world: World) -> None:
             ),
             ("CON-000", 1, {"title": "", "requirement_ids": "[]"}),
         ):
-            await world.add("oe_engbrief_concept", code=code, sort_order=order, **{**concept, **extra})
+            row = {"CON-002": OPEN_ITEM, "CON-001": AGREED_ITEM, "CON-000": BARE_ITEM}[code]
+            if project == "foreign":
+                row = FOREIGN_ITEM if code == "CON-002" else str(uuid.uuid4())
+            await world.add("oe_engbrief_concept", id=row, code=code, sort_order=order, **{**concept, **extra})
+        if project == "shared":
+            await registers(world, of)
         for code, order, quantity, basis in (
             ("PRG-001", 0, "1250.5", "Raumprogramm"),
             ("PRG-002", 1, "0", ""),
@@ -110,6 +124,25 @@ async def seed(world: World) -> None:
                 created_at=START,
                 **of,
             )
+
+
+async def registers(world: World, of: dict[str, str]) -> None:
+    """The studies and the milestones of the shared project."""
+    for row, code, successor in ((PROOF, "M-02", None), (EARLY, "M-01", PROOF)):
+        await world.fill(
+            "oe_engbrief_milestone", id=row, code=code, kind_code="gate", name=code, successor_id=successor, **of
+        )
+    for row, code, extra in (
+        (PLAIN_STUDY, "ST-1", {}),
+        (FILED_STUDY, "ST-2", {"study_date": date(2026, 4, 1), "document_id": REPORT}),
+    ):
+        study = {"kind": "suitability", "title": "Lage " + code, "scope": "", "author": "", "result": ""}
+        await world.fill("oe_engbrief_study", id=row, code=code, conclusion="open", **study, **extra, **of)
+
+
+async def with_report(world: World) -> None:
+    """The document a study can name. Other modules count the documents, so it is not seeded."""
+    await world.fill("oe_documents_document", id=REPORT, project_id=world.projects["shared"])
 
 
 CASES = [
@@ -264,3 +297,96 @@ CASES += [
     Case("specification, stranger", TOLD, who="stranger", expect=404),
     Case("nothing specified", SPECIFICATION.format("{mine}"), check=lambda b: b["detail"] == "not_issued"),
 ]
+
+# ── Writes ──
+
+OF = ROOT + "/{project_id}/"
+ITEM_PATH, STUDY_PATH = OF + "concept/{concept_id}", OF + "studies/{study_id}"
+MILESTONE_PATH, STATE_PATH = OF + "milestones/{milestone_id}", ITEM_PATH + "/status"
+AT = ROOT + "/{shared}/"
+CONCEPT_AT, STUDY_AT, MILESTONE_AT = AT + "concept/", AT + "studies/", AT + "milestones/"
+BASE = {
+    "PATCH " + ITEM_PATH: CONCEPT_AT + OPEN_ITEM,
+    "DELETE " + ITEM_PATH: CONCEPT_AT + BARE_ITEM,
+    "POST " + STATE_PATH: CONCEPT_AT + AGREED_ITEM + "/status",
+    "PATCH " + STUDY_PATH: STUDY_AT + PLAIN_STUDY,
+    "DELETE " + STUDY_PATH: STUDY_AT + PLAIN_STUDY,
+    "DELETE " + MILESTONE_PATH: MILESTONE_AT + EARLY,
+}
+BODY = {
+    "PATCH " + ITEM_PATH: {"title": "Neu"},
+    "POST " + STATE_PATH: {"status": "open"},
+    "PATCH " + STUDY_PATH: {"title": "Neu"},
+}
+LOG = {"INSERT oe_activity_log": 1}
+
+
+def write(method: str, name: str, path: str, expect: int, rows: dict[str, int], body: Any = None, **how: Any) -> Case:
+    """A write that leaves `rows`, and nothing when it is refused."""
+    how.setdefault("leaves", rows if expect < 300 else {})
+    if expect >= 400:
+        how.setdefault("by", "python")
+    return Case(name, path, method=method, expect=expect, body=body, **how)
+
+
+def brief_is(status: str):
+    async def change(world: World) -> None:
+        sql = "UPDATE oe_engbrief_brief SET status = $2 WHERE project_id = $1"
+        await world.db.execute(sql, world.projects["shared"], status)
+
+    return change
+
+
+ITEM_SET = {"UPDATE oe_engbrief_concept": 1, **LOG}
+STUDY_SET = {"UPDATE oe_engbrief_study": 1, **LOG}
+OPEN_AT, AGREED_AT = CONCEPT_AT + OPEN_ITEM, CONCEPT_AT + AGREED_ITEM
+FILED_AT, PLAIN_AT = STUDY_AT + FILED_STUDY, STUDY_AT + PLAIN_STUDY
+IN_REVIEW = brief_is("in_review")
+FULL_STUDY = {
+    "kind": "site_analysis",
+    "title": " Boden ",
+    "scope": "s",
+    "author": "a",
+    "study_date": "2026-05-06",
+    "result": "r",
+    "conclusion": "conditional",
+    "document_id": REPORT,
+}
+
+WRITES = [
+    write("PATCH", "item: its texts", OPEN_AT, 200, ITEM_SET, {"title": " Neu ", "description": "d", "decision": "x"}),
+    write("PATCH", "item: what it holds already", OPEN_AT, 200, LOG, {"title": "Tragwerk"}),
+    write("PATCH", "item: no requirements", OPEN_AT, 200, ITEM_SET, {"requirement_ids": []}),
+    write("PATCH", "item: a decision taken back", AGREED_AT, 200, ITEM_SET, {"decision": "  "}),
+    write("PATCH", "item: an unknown requirement", OPEN_AT, 422, {}, {"requirement_ids": [OPEN_ITEM]}),
+    write("PATCH", "item: a title that is null", OPEN_AT, 422, {}, {"title": None}),
+    write("PATCH", "item: an unknown field", OPEN_AT, 422, {}, {"odd": 1}),
+    write("PATCH", "item: of another project", CONCEPT_AT + FOREIGN_ITEM, 404, {}, {"title": "x"}),
+    write("PATCH", "item: brief in review", OPEN_AT, 409, {}, {"title": "x"}, before=IN_REVIEW),
+    write("PATCH", "item: stranger", OPEN_AT, 404, {}, {"title": "x"}, who="stranger", by="rust"),
+    write("PATCH", "item: viewer", OPEN_AT, 403, {}, {"title": "x"}, who="viewer", by="rust"),
+    write("POST", "state: agreed without a decision", OPEN_AT + "/status", 422, {}, {"status": "agreed"}),
+    write("POST", "state: reopened", AGREED_AT + "/status", 200, ITEM_SET, {"status": "open"}),
+    write("POST", "state: the one it is in", AGREED_AT + "/status", 409, {}, {"status": "agreed"}),
+    write("POST", "state: in review", AGREED_AT + "/status", 409, {}, {"status": "open"}, before=IN_REVIEW),
+    write("DELETE", "item: removed", CONCEPT_AT + BARE_ITEM, 204, {"DELETE oe_engbrief_concept": 1, **LOG}),
+    write("DELETE", "item: removal of another's", CONCEPT_AT + FOREIGN_ITEM, 404, {}),
+    write(
+        "DELETE",
+        "milestone: the one others lead to",
+        MILESTONE_AT + PROOF,
+        204,
+        {"DELETE oe_engbrief_milestone": 1, "UPDATE oe_engbrief_milestone": 1, **LOG},
+    ),
+    write("DELETE", "milestone: unknown", MILESTONE_AT + OPEN_ITEM, 404, {}),
+    write("PATCH", "study: every field", PLAIN_AT, 200, STUDY_SET, FULL_STUDY, before=with_report),
+    write("PATCH", "study: unlinked", FILED_AT, 200, STUDY_SET, {"study_date": None, "document_id": None}),
+    write("PATCH", "study: what it holds already", FILED_AT, 200, LOG, {"study_date": "2026-04-01"}),
+    write("PATCH", "study: while in review", PLAIN_AT, 200, STUDY_SET, {"author": "b"}, before=IN_REVIEW),
+    write("PATCH", "study: a document that is none", PLAIN_AT, 422, {}, {"document_id": OPEN_ITEM}),
+    write("PATCH", "study: a kind that is null", PLAIN_AT, 422, {}, {"kind": None}),
+    write("PATCH", "study: unknown", STUDY_AT + OPEN_ITEM, 404, {}, {"title": "x"}),
+    write("DELETE", "study: removed", PLAIN_AT, 204, {"DELETE oe_engbrief_study": 1, **LOG}),
+    write("DELETE", "study: unknown", STUDY_AT + OPEN_ITEM, 404, {}),
+]
+CASES += WRITES

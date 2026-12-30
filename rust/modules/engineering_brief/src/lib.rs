@@ -3,6 +3,7 @@
 
 mod requirements;
 mod specification;
+mod write;
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State,
@@ -20,7 +21,7 @@ const NAMED: Named = Named { module: "engineering_brief", prefix: "engineering_b
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
-    Module::new("engineering_brief")
+    let module = Module::new("engineering_brief")
         .get(
             "list_concepts",
             "/api/v1/engineering-brief/projects/{project_id}/concept",
@@ -63,7 +64,8 @@ pub fn module() -> Module {
             of_project,
             State::On,
             specification::issues,
-        )
+        );
+    write::declare(module)
 }
 
 async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
