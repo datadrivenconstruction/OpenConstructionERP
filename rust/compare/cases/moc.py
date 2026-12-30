@@ -66,6 +66,6 @@ CASES = [
     Case("an entry, foreign", ONE, who="stranger", expect=404, by="python"),
     Case("impacts, foreign", ONE + "/impacts", who="stranger", expect=404, by="python"),
     Case("no such entry", ROOT + "{nothing}", expect=404, by="python"),
-    Case("entries, foreign", ROOT + "?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case("entries, foreign", ROOT + "?project_id={foreign}", who="stranger", expect=404),
 ]
 LARGE = [LIST + "&limit=200"]

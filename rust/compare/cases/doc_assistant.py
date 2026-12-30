@@ -20,5 +20,5 @@ CASES = [
     *WRITTEN,
     Case("another person's answers", SAVED, who="ben", check=lambda body: body["total"] < 20),
     Case("no answers of one's own", SAVED, who="admin", check=lambda body: body["total"] == 0),
-    Case("answers, foreign", "/api/v1/doc-assistant/saved?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case("answers, foreign", "/api/v1/doc-assistant/saved?project_id={foreign}", who="stranger", expect=404),
 ]

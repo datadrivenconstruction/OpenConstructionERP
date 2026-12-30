@@ -1,6 +1,6 @@
 //! Estimate checks: how a user wants the findings shown.
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, State, stored::failed};
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, stored::failed};
 use serde::Serialize;
 
 #[must_use]
@@ -25,5 +25,9 @@ async fn get_preference(ctx: Ctx, user: Principal) -> Outcome {
         .fetch_optional(&ctx.pool)
         .await
         .map_err(failed)?;
-    Reply::json(&Preference { display_mode: mode.unwrap_or_else(|| "badge".to_owned()) })
+    let display_mode = mode.unwrap_or_else(|| "badge".to_owned());
+    if !["all", "issues", "badge", "off"].contains(&display_mode.as_str()) {
+        return Err(Stop::Forward("a mode that Python refuses"));
+    }
+    Reply::json(&Preference { display_mode })
 }

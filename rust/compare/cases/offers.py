@@ -40,7 +40,7 @@ EMPTY = [
 CASES = [
     Case("offers", LIST, check=lambda body: body["total"] == 60 and len(body["items"]) == 50),
     Case("offers of one bill", LIST + "&boq_id=" + BOQ + "&limit=4&offset=2", check=lambda body: body["total"] == 15),
-    Case("offers, foreign", ROOT + "?project_id={foreign}", who="stranger", expect=404, by="python"),
+    Case("offers, foreign", ROOT + "?project_id={foreign}", who="stranger", expect=404),
     Case("a number that is taken", CHECK + "?number=A-002", check=lambda body: body["taken"] is True),
     Case("a number of one's own group", CHECK + "?number=A-001&group_id=" + GROUP, check=lambda body: not body["taken"]),
     Case("a free number", CHECK + "?number=Z%C3%BC", check=lambda body: body["taken"] is False),
