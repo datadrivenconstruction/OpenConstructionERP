@@ -183,6 +183,42 @@ async def costs(world: World, bill: str) -> None:
     await world.add("oe_product_specs_position_link", spec_id=odd, boq_position_id=metres)
 
 
+async def proofs(world: World) -> None:
+    """Specs of "mine" and "foreign" that take evidence, outside every list read above."""
+    for name in ("mine", "foreign"):
+        of = await spec(world, world.projects[name], f"PR-{name}")
+        item = str(uuid.uuid4())
+        await world.add(
+            "oe_supplier_catalogs_catalog_item",
+            id=item,
+            sku=f"PR-{name}",
+            name="Fenster",
+            spec_json="{}",
+            unit_of_measure="pcs",
+            reorder_point=D("0"),
+            active=True,
+        )
+        world.objects[f"pr_spec_{name}"] = of
+        world.objects[f"pr_cand_{name}"] = await world.add(
+            "oe_product_specs_candidate",
+            spec_id=of,
+            catalog_item_id=item,
+            item_sku=f"PR-{name}",
+            item_name="Fenster",
+            currency="EUR",
+            compliance="{}",
+            decision="pending",
+        )
+        world.objects[f"pr_file_{name}"] = await world.add(
+            "oe_supplier_catalogs_item_attachment",
+            catalog_item_id=item,
+            document_id=str(uuid.uuid4()),
+            project_id=world.projects[name],
+            title="Datenblatt",
+            kind="datasheet",
+        )
+
+
 async def seed(world: World) -> None:
     project, ann = world.projects["shared"], world.people["ann"]
     second = await spec(world, project, "TÜR-02", status="approved")
@@ -222,6 +258,7 @@ async def seed(world: World) -> None:
     await candidates(world, first, ann)
     await costs(world, bill)
     world.objects.update(ps_spec=first, ps_bare=bare)
+    await proofs(world)
 
 
 def case(name: str, path: str, expect: int = 200, **how) -> Case:
@@ -362,4 +399,65 @@ CASES += [
         again=409,
         leaves={f"UPDATE {SPEC}": 1, "INSERT oe_product_specs_event": 1},
     ),
+]
+
+# Evidence on a candidate and the settings of a project.
+PROOFS = API + "specs/{pr_spec_mine}/candidates/{pr_cand_mine}/evidence"
+FAR_PROOFS = API + "specs/{pr_spec_foreign}/candidates/{pr_cand_foreign}/evidence"
+NEW_PROOF = "oe_product_specs_evidence"
+SHARED_SETTINGS = API + "settings?project_id={shared}"
+MINE_SETTINGS = API + "settings?project_id={mine}"
+SHEET = {"evidence_type": " DataSheet ", "ref": " DS-1 ", "issuer": "ift Ü", "valid_until": "2027-05-01"}
+
+
+def proof(name: str, body: object, path: str = PROOFS, expect: int = 200, **how) -> Case:
+    rows = {f"INSERT {NEW_PROOF}": 1} if expect == 200 else {}
+    how = {"who": "ann", "leaves": rows} | ({} if expect == 200 else {"by": "python"}) | how
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def kept(name: str, body: object, path: str = MINE_SETTINGS, expect: int = 200, **how) -> Case:
+    rows = {"UPDATE oe_projects_project": 1} if expect == 200 else {}
+    how = {"who": "ann", "leaves": rows} | ({} if expect == 200 else {"by": "python"}) | how
+    return Case(name, path, method="PUT", body=body, expect=expect, **how)
+
+
+CASES += [
+    proof("evidence", SHEET),
+    proof("evidence, only its kind", {"evidence_type": "certificate"}),
+    proof("evidence, nulls", {"evidence_type": "x", "issuer": None, "valid_until": None, "attachment_id": None}),
+    proof("evidence with a file", {"evidence_type": "x", "attachment_id": "{pr_file_mine}"}),
+    proof("evidence twice", {"evidence_type": "x"}, again=200, leaves={f"INSERT {NEW_PROOF}": 2}),
+    proof("evidence at once", {"evidence_type": "x"}, together=3, leaves={f"INSERT {NEW_PROOF}": 3}),
+    proof(
+        "evidence with a file of another item", {"evidence_type": "x", "attachment_id": "{pr_file_foreign}"}, expect=400
+    ),
+    proof("evidence without a kind", {"evidence_type": "  "}, expect=422),
+    proof("evidence with a bad day", {"evidence_type": "x", "valid_until": "soon"}, expect=422),
+    proof(
+        "evidence on a candidate of another spec",
+        {"evidence_type": "x"},
+        API + "specs/{pr_spec_mine}/candidates/{pr_cand_foreign}/evidence",
+        404,
+    ),
+    proof("evidence on a foreign spec", {"evidence_type": "x"}, FAR_PROOFS, 404),
+    proof("evidence as viewer", {"evidence_type": "x"}, expect=403, who="viewer"),
+    kept(
+        "save settings",
+        {
+            "price_unconfirmed_at_benchmark": False,
+            "cutoff_stage": "design",
+            "client_approval_threshold_pct": "3.50",
+            "public_procurement": True,
+        },
+    ),
+    kept("save settings, defaults", {}),
+    kept("save a whole share", {"client_approval_threshold_pct": 100}),
+    kept("save a third place", {"client_approval_threshold_pct": "2.005"}),
+    kept("save settings twice", {}, again=200),
+    kept("save settings of a shared project", {}, SHARED_SETTINGS),
+    kept("save a share above all", {"client_approval_threshold_pct": "100.01"}, expect=422),
+    kept("save an unknown stage", {"cutoff_stage": "later"}, expect=422),
+    kept("save settings as viewer", {}, SHARED_SETTINGS, 403, who="viewer"),
+    kept("save settings from outside", {}, API + "settings?project_id={foreign}", 404),
 ]

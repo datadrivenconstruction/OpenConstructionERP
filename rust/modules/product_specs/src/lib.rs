@@ -14,13 +14,14 @@ use sqlx::FromRow;
 mod exposure;
 mod specs;
 mod write;
+mod write_more;
 
 #[must_use]
 pub fn module() -> Module {
     let read = "product_specs.read";
     let of_project = Access::Project { permission: Some(read), rule: Rule::Shared };
     let by_record = Access::NoProject { permission: Some(read), reason: "the handler checks the project of the spec" };
-    write::declare(Module::new("product_specs"))
+    write::declare(write_more::declare(Module::new("product_specs")))
         .get("list_specs", "/api/v1/product-specs/specs/", of_project, State::On, specs::list)
         .get("get_spec", "/api/v1/product-specs/specs/{spec_id}", by_record, State::On, specs::one)
         .get("list_events", "/api/v1/product-specs/specs/{spec_id}/events", by_record, State::On, events)
