@@ -72,8 +72,9 @@ async fn list_frameworks(ctx: Ctx, user: Principal) -> Outcome {
 
 async fn shipped_framework(ctx: Ctx, _: Principal) -> Outcome {
     let version = ask::whole(&ctx, "version", 0, i64::MAX)?;
-    let body = catalogues::body(&ctx, KIND, ctx.word("framework_id")?, version)?;
-    catalogues::answer(&body.ok_or_else(|| NAMED.not_found(&ctx, "unknown_catalogue"))?)
+    let found = catalogues::body(&ctx, KIND, ctx.word("framework_id")?, version)?;
+    let body = found.ok_or_else(|| NAMED.not_found(&ctx, "unknown_catalogue"))?;
+    catalogues::answer(&body)
 }
 
 async fn diff_framework(ctx: Ctx, user: Principal) -> Outcome {
