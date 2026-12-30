@@ -1,7 +1,7 @@
 """Property development: one development with everything under it, and a few beside it."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -212,14 +212,14 @@ async def seed(world: World) -> None:
     ids = world.objects
     made = 0
 
-    async def add(table: str, name: str = "", **values: Any) -> str:
+    async def add(table: str, key: str = "", **values: Any) -> str:
         nonlocal made
         made += 1
         at = START + timedelta(minutes=made)
         row = {**DEFAULTS[table], "created_at": at, "updated_at": at, **values}
         row_id = await world.add(PREFIX + table, **row)
-        if name:
-            ids[name] = row_id
+        if key:
+            ids[key] = row_id
         return row_id
 
     for name, project in (
