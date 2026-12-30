@@ -26,6 +26,7 @@ rust_decimal = { version = "1.43", default-features = false, features = ["std", 
 serde = { version = "1.0.230", features = ["derive"] }
 # Python keeps the order of stored fields and reads fractions exactly.
 serde_json = { version = "1.0.157", features = ["float_roundtrip", "preserve_order"] }
+sha1 = "0.11"
 sha2 = "0.11"
 sqlx = { version = "0.9.1", default-features = false, features = ["derive", "postgres", "runtime-tokio", "tls-rustls-ring-native-roots", "time", "rust_decimal"] }
 time = "0.3.55"

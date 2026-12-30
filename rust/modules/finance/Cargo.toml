@@ -1,0 +1,23 @@
+[package]
+name = "oe-mod-finance"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+oe-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sqlx.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/modules/einvoice/tr_mapper.py",
+    "backend/app/modules/projects/models.py",
+]

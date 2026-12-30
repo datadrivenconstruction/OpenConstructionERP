@@ -22,6 +22,9 @@ pub fn module() -> Module {
         .get("get_session", "/api/v1/signing/sessions/{session_id}/", by_id, State::On, session)
         .get("get_stale", "/api/v1/signing/sessions/{session_id}/stale", by_id, State::On, stale)
         .get("expiring_certs", "/api/v1/signing/expiring-certs", of_project, State::On, expiring)
+        .get("get_meta", "/api/v1/signing/meta", Access::Permission(READ), State::On, meta)
+        .get("get_certificate", "/api/v1/signing/sessions/{session_id}/certificate", by_id, State::On, certificate)
+        .get("get_manifest", "/api/v1/signing/sessions/{session_id}/manifest", by_id, State::On, manifest)
 }
 
 #[derive(Serialize, FromRow)]
@@ -221,4 +224,220 @@ async fn expiring(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<Expiry> =
         sqlx::query_as(EXPIRING).bind(ctx.project()?).bind(within).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&rows)
+}
+
+/// `signed_at` as `isoformat()` writes it.
+fn iso(moment: &str) -> String {
+    moment.replace('Z', "+00:00")
+}
+
+#[derive(Serialize)]
+struct Signed<'a> {
+    signatory_name: &'a str,
+    signatory_role: &'a str,
+    typed_name: Option<&'a str>,
+    method: &'a str,
+    status: &'a str,
+    signed_at: String,
+    content_hash: &'a str,
+    valid: bool,
+    consent_given: bool,
+    signer_ip: Option<&'a str>,
+    signer_user_agent: Option<&'a str>,
+}
+
+#[derive(Serialize)]
+struct Certificate<'a> {
+    session_id: &'a str,
+    document_ref: &'a str,
+    document_content_hash: &'a str,
+    hash_algorithm: &'static str,
+    hash_covers: &'static str,
+    status: &'a str,
+    locked: bool,
+    capability: &'static str,
+    signatures: Vec<Signed<'a>>,
+}
+
+const COVERS: &str = "The canonical serialisation of the document record as it stood when the last signature was \
+    recorded. Any later change gives a different hash.";
+
+async fn certificate(ctx: Ctx, user: Principal) -> Outcome {
+    let (row, signatures) = one(&ctx, &user).await?;
+    let current = row.document_content_hash.as_str();
+    Reply::json(&Certificate {
+        session_id: &row.id.0,
+        document_ref: &row.document_ref,
+        document_content_hash: current,
+        hash_algorithm: "SHA-256",
+        hash_covers: COVERS,
+        status: &row.status,
+        locked: row.status == "fully_signed",
+        capability: "simple_electronic",
+        signatures: signatures
+            .iter()
+            .map(|s| Signed {
+                signatory_name: &s.signatory_name,
+                signatory_role: &s.signatory_role,
+                typed_name: s.typed_name.as_deref(),
+                method: &s.method,
+                status: &s.status,
+                signed_at: iso(&s.signed_at),
+                content_hash: &s.content_hash,
+                valid: s.status == "signed" && s.content_hash == current,
+                consent_given: s.consent_given,
+                signer_ip: s.signer_ip.as_deref(),
+                signer_user_agent: s.signer_user_agent.as_deref(),
+            })
+            .collect(),
+    })
+}
+
+async fn manifest(ctx: Ctx, user: Principal) -> Outcome {
+    let (row, signatures) = one(&ctx, &user).await?;
+    let current = row.document_content_hash.as_str();
+    let mut issued = serde_json::Map::new();
+    if !row.document_ref.is_empty() && !current.is_empty() {
+        issued.insert(row.document_ref.clone(), current.into());
+    }
+    let listed: Vec<Value> = signatures
+        .iter()
+        .map(|s| {
+            json!({
+                "signatory_name": s.signatory_name,
+                "signatory_role": s.signatory_role,
+                "status": s.status,
+                "content_hash": s.content_hash,
+                "matches_current": s.status == "signed" && s.content_hash == current,
+                "signed_at": iso(&s.signed_at),
+            })
+        })
+        .collect();
+    Reply::json(&json!({
+        "session_id": row.id.0,
+        "document_ref": row.document_ref,
+        "document_content_hash": current,
+        "provider_capability": row.provider_capability,
+        "delivered_capability": row.delivered_capability,
+        "status": row.status,
+        "manifest": issued,
+        "provider_artifact": {
+            "available": signatures.iter().any(|s| s.status == "signed"),
+            "provider_name": "null",
+            "manifest": issued,
+            "certificate": null,
+        },
+        "signatures": listed,
+    }))
+}
+
+const CAPABILITIES: &[(&str, [&str; 4])] = &[
+    (
+        "qualified_electronic",
+        [
+            "Qualified electronic signature",
+            "Qualifizierte elektronische Signatur",
+            "Firma electrónica cualificada",
+            "Квалифицированная электронная подпись",
+        ],
+    ),
+    (
+        "advanced_electronic",
+        [
+            "Advanced electronic signature",
+            "Fortgeschrittene elektronische Signatur",
+            "Firma electrónica avanzada",
+            "Усиленная электронная подпись",
+        ],
+    ),
+    (
+        "simple_electronic",
+        [
+            "Simple electronic signature",
+            "Einfache elektronische Signatur",
+            "Firma electrónica simple",
+            "Простая электронная подпись",
+        ],
+    ),
+    (
+        "digital_certificate",
+        [
+            "Digital-certificate signature",
+            "Signatur mit digitalem Zertifikat",
+            "Firma con certificado digital",
+            "Подпись цифровым сертификатом",
+        ],
+    ),
+];
+const STATUSES: &[(&str, [&str; 4])] = &[
+    ("draft", ["Draft", "Entwurf", "Borrador", "Черновик"]),
+    (
+        "awaiting_signatures",
+        ["Awaiting signatures", "Warten auf Unterschriften", "Esperando firmas", "Ожидает подписей"],
+    ),
+    ("partially_signed", ["Partially signed", "Teilweise unterzeichnet", "Parcialmente firmado", "Частично подписан"]),
+    ("fully_signed", ["Fully signed", "Vollständig unterzeichnet", "Totalmente firmado", "Полностью подписан"]),
+    ("declined", ["Declined", "Abgelehnt", "Rechazado", "Отклонён"]),
+    ("expired", ["Expired", "Abgelaufen", "Vencido", "Истёк"]),
+];
+
+/// The language of a route that takes `LangDep`, among those the label tables speak.
+fn column(ctx: &Ctx) -> usize {
+    let asked = ctx.query("locale").map(|value| value.trim().to_lowercase()).filter(|value| !value.is_empty());
+    let code = asked.unwrap_or_else(|| {
+        let first = ctx.accept_language.as_deref().unwrap_or("").split(',').next().unwrap_or("");
+        let code = first.split(';').next().unwrap_or("").trim().split('-').next().unwrap_or("").to_lowercase();
+        if code.chars().all(char::is_alphabetic) { code } else { String::new() }
+    });
+    let short: String = code.chars().take(2).collect();
+    match short.split(['-', '_']).next() {
+        Some("de") => 1,
+        Some("es") => 2,
+        Some("ru") => 3,
+        _ => 0,
+    }
+}
+
+#[derive(Serialize)]
+struct Label {
+    code: &'static str,
+    label: &'static str,
+}
+
+fn labels(table: &'static [(&'static str, [&'static str; 4])], column: usize) -> Vec<Label> {
+    table.iter().map(|(code, spoken)| Label { code, label: spoken[column] }).collect()
+}
+
+/// What the provider shipped with the platform says about itself.
+#[derive(Serialize)]
+struct Provider {
+    name: &'static str,
+    capability: &'static str,
+    cryptographic_verification: bool,
+    records_attestations: bool,
+    accepts_keys_or_passwords: bool,
+    description: &'static str,
+}
+
+async fn meta(ctx: Ctx, _: Principal) -> Outcome {
+    #[derive(Serialize)]
+    struct Meta {
+        capabilities: Vec<Label>,
+        statuses: Vec<Label>,
+        default_provider: Provider,
+    }
+    let column = column(&ctx);
+    Reply::json(&Meta {
+        capabilities: labels(CAPABILITIES, column),
+        statuses: labels(STATUSES, column),
+        default_provider: Provider {
+            name: "null",
+            capability: "simple_electronic",
+            cryptographic_verification: false,
+            records_attestations: true,
+            accepts_keys_or_passwords: false,
+            description: "Attestation-only provider. Records who signed what and when; performs no \
+                cryptography and stores no credentials.",
+        },
+    })
 }

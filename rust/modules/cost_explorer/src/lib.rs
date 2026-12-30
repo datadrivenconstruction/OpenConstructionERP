@@ -3,10 +3,20 @@
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, State, Stop};
 use serde::Serialize;
 
+mod prices;
+
 #[must_use]
 pub fn module() -> Module {
     let access = Access::Permission("cost_explorer.read");
-    Module::new("cost_explorer").get("index_status", "/api/v1/cost-explorer/status", access, State::On, index_status)
+    Module::new("cost_explorer")
+        .get("index_status", "/api/v1/cost-explorer/status", access, State::On, index_status)
+        .get(
+            "price_intelligence",
+            "/api/v1/cost-explorer/price-intelligence/{resource_code}",
+            access,
+            State::On,
+            prices::price_intelligence,
+        )
 }
 
 #[derive(Serialize)]
