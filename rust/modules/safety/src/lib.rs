@@ -2,7 +2,7 @@
 
 mod figures;
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
     stored::{Fraction, Id, Record, Stored, failed},
@@ -13,9 +13,37 @@ use serde_json::Value;
 #[must_use]
 pub fn module() -> Module {
     let permission = Some("safety.read");
+    let writing = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
     Module::new("safety")
+        .write(
+            "delete_incident",
+            Method::DELETE,
+            "/api/v1/safety/incidents/{incident_id}",
+            writing("safety.delete"),
+            State::On,
+            write::delete_incident,
+        )
+        .write(
+            "delete_observation",
+            Method::DELETE,
+            "/api/v1/safety/observations/{observation_id}",
+            writing("safety.delete"),
+            State::On,
+            write::delete_observation,
+        )
+        .write_body(
+            "update_observation",
+            Method::PATCH,
+            "/api/v1/safety/observations/{observation_id}",
+            writing("safety.update"),
+            State::On,
+            write::update_observation,
+        )
         .get("incidents", "/api/v1/safety/incidents/", of_project, State::On, incidents)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("incident", "/api/v1/safety/incidents/{incident_id}", by_id, State::On, incident)
@@ -148,6 +176,8 @@ const INCIDENT: &str = incident_rows!("s.id = $1");
 const OBSERVATIONS: &str = observation_rows!(concat!(of_type!("observation_type"), page!()));
 const OBSERVATION: &str = observation_rows!("s.id = $1");
 const SETTINGS: &str = "SELECT metadata::text FROM oe_projects_project WHERE id = $1";
+
+mod write;
 
 struct Filter<'a> {
     page: PageQuery,

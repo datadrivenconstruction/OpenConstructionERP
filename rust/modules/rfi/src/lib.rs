@@ -2,8 +2,9 @@
 
 mod clock;
 mod stats;
+mod write;
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop,
     json::{record, texts},
@@ -19,7 +20,35 @@ pub fn module() -> Module {
     let permission = Some("rfi.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the request belongs to" };
+    let writing = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the projects of the records",
+    };
     Module::new("rfi")
+        .write(
+            "delete_type",
+            Method::DELETE,
+            "/api/v1/rfi/types/{type_id}",
+            writing("rfi.types.manage"),
+            State::On,
+            write::delete_type,
+        )
+        .write_body(
+            "delete_many",
+            Method::POST,
+            "/api/v1/rfi/batch/delete/",
+            writing("rfi.delete"),
+            State::On,
+            write::delete_many,
+        )
+        .write_body(
+            "move_many",
+            Method::PATCH,
+            "/api/v1/rfi/batch/status/",
+            writing("rfi.update"),
+            State::On,
+            write::move_many,
+        )
         .get("list", "/api/v1/rfi/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("stats", "/api/v1/rfi/stats/", of_project, State::On, stats::stats)

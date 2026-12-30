@@ -7,7 +7,7 @@ from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_rfi_rfi"]
+TABLES = ["oe_rfi_rfi", "oe_rfi_request_type"]
 LIST = "/api/v1/rfi/"
 STATS = "/api/v1/rfi/stats/"
 #: Half a day off, so that no count of days turns over during the run.
@@ -17,6 +17,13 @@ ID = "4f190000-0000-4000-8000-00000000000{}"
 FULL, FOREIGN, FRACTION, ODD_DATE, PLAIN = (ID.format(i) for i in range(5))
 UNKNOWN = ID.format(9)
 PLACE = "4f191111-0000-4000-8000-000000000001"
+MINE, USED, SPARE = (f"4f192222-0000-4000-8000-00000000000{i}" for i in range(3))
+TYPES, BATCH = LIST + "types/", LIST + "batch/"
+BASE = {"DELETE /api/v1/rfi/types/{type_id}": TYPES + SPARE}
+BODY = {
+    "POST /api/v1/rfi/batch/delete/": {"ids": [PLAIN]},
+    "PATCH /api/v1/rfi/batch/status/": {"ids": [PLAIN], "status": "closed"},
+}
 
 _MANY = """
     INSERT INTO oe_rfi_rfi (id, created_at, updated_at, project_id, rfi_number, request_type, subject, question,
@@ -116,6 +123,22 @@ async def seed(world: World) -> None:
     await rfi(20, ball_in_court="Architect", assigned_to="", location_anchor="null", request_type="")
     await rfi(1, "foreign", id=FOREIGN)
     await rfi(2, "own", status="closed", responded_at=START.replace(microsecond=0).isoformat())
+    # The request types are those of a project whose register no case reads.
+    await rfi(30, "mine", id=MINE, request_type="SQ")
+    for type_id, code in ((USED, "SQ"), (SPARE, "ZZ")):
+        await world.add(
+            "oe_rfi_request_type",
+            id=type_id,
+            project_id=world.projects["mine"],
+            code=code,
+            name_i18n="{}",
+            description_i18n="{}",
+            number_prefix=code,
+            number_digits=4,
+            required_fields="[]",
+            is_active=True,
+            sort_order=0,
+        )
 
 
 def subjects(*wanted: str):  # noqa: ANN201
@@ -198,4 +221,57 @@ CASES = [
     ),
     Case("a request with a deadline in another form", LIST + ODD_DATE, who="lead", by="python"),
     Case("totals with a deadline in another form", STATS + "?project_id={company}", who="lead", by="python"),
+]
+
+
+GERMAN = {"Accept-Language": "de"}
+ROW = "oe_rfi_rfi"
+
+
+def drop(name: str, one: str = SPARE, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {"DELETE oe_rfi_request_type": 1} if expect == 204 else {})
+    how.setdefault("who", "manager")
+    return Case(f"delete type: {name}", TYPES + one, method="DELETE", expect=expect, **how)
+
+
+def many(name: str, ids: Any, expect: int = 200, status: str | None = None, **how: Any) -> Case:
+    path, method = (BATCH + "status/", "PATCH") if status else (BATCH + "delete/", "POST")
+    body = {"ids": ids} | ({"status": status} if status else {})
+    how.setdefault("who", "manager")
+    return Case(
+        f"{'status' if status else 'delete'} of many: {name}", path, method=method, expect=expect, body=body, **how
+    )
+
+
+CASES += [
+    drop("one no request has"),
+    drop("one in use", USED, 409),
+    drop("one in use, German", USED, 409, headers=GERMAN),
+    drop("by an editor", expect=403, who="ann"),
+    drop("of others", expect=404, who="stranger"),
+    drop("unknown", UNKNOWN, 404),
+    drop("unknown, German", UNKNOWN, 404, headers=GERMAN),
+    drop("twice", again=404, leaves={"DELETE oe_rfi_request_type": 1}),
+    drop("four at once", expect=0, together=4, statuses=(204, 404), leaves={"DELETE oe_rfi_request_type": 1}),
+    many("two", [PLAIN, FULL], leaves={f"DELETE {ROW}": 2}),
+    many("one twice over", [PLAIN, PLAIN], leaves={f"DELETE {ROW}": 1}),
+    many("one of a foreign project among them", [PLAIN, FOREIGN], leaves={f"DELETE {ROW}": 1}),
+    many("of others", [PLAIN, FOREIGN], who="stranger", leaves={}),
+    many("an administrator", [PLAIN, FOREIGN], who="admin", leaves={f"DELETE {ROW}": 2}),
+    many("unknown", [UNKNOWN], leaves={}),
+    many("by an editor", [PLAIN], 403, who="ann", leaves={}),
+    many("no ids", [], 422, by="python", leaves={}),
+    many("an id that is none", ["x"], 0, by="python"),
+    many("sent twice", [PLAIN], again=200),
+    many("four at once, nothing to delete", [UNKNOWN], together=4, leaves={}),
+    many("one", [PLAIN], status="answered", who="ann", leaves={f"UPDATE {ROW}": 1}),
+    many("void", [PLAIN, FULL], status="void", leaves={f"UPDATE {ROW}": 2}),
+    many("of others", [PLAIN, FOREIGN], status="open", who="stranger", leaves={}),
+    many("an administrator", [PLAIN, FOREIGN], status="draft", who="admin", leaves={f"UPDATE {ROW}": 2}),
+    many("a status that is none", [PLAIN], 400, status="done", leaves={}),
+    many("a status that is none, German", [PLAIN], 400, status="done", headers=GERMAN, leaves={}),
+    many("a long status", [PLAIN], 422, status="x" * 51, by="python", leaves={}),
+    many("by a viewer", [PLAIN], 403, status="open", who="viewer", leaves={}),
+    many("sent twice", [PLAIN], status="closed", again=200),
+    many("four at once", [PLAIN], status="closed", together=4),
 ]

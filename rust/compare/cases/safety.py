@@ -15,6 +15,13 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8003-00000000000{}"
 FULL, NULLS, FOREIGN, TINY = (ID.format(i) for i in range(4))
 UNKNOWN = ID.format(9)
+LOW = ID.format(4)
+BASE = {
+    "DELETE /api/v1/safety/incidents/{incident_id}": INCIDENTS + FULL,
+    "DELETE /api/v1/safety/observations/{observation_id}": OBSERVATIONS + FULL,
+    "PATCH /api/v1/safety/observations/{observation_id}": OBSERVATIONS + FULL,
+}
+BODY = {"PATCH /api/v1/safety/observations/{observation_id}": {"status": "closed"}}
 
 _INCIDENTS = """
     INSERT INTO oe_safety_incident (id, created_at, updated_at, project_id, incident_number, title, incident_date,
@@ -165,6 +172,9 @@ async def seed(world: World) -> None:
     for at, score in enumerate((15, 11, 10, 6, 5, 0, -3), 2):
         await add(OBSERVATION, at, risk_score=score)
     await add(OBSERVATION, 9, "foreign", id=FOREIGN)
+    # One below the critical score, for the writes. Older than every other row.
+    low = {"severity": 3, "likelihood": 5, "risk_score": 15, "metadata": json.dumps({"b": 1, "a": 2})}
+    await add(OBSERVATION, -900000, "own", id=LOW, **low)
 
     for at, (day, kind, treatment, days_lost, metadata, actions) in enumerate(FIGURES, 20):
         await add(
@@ -311,4 +321,79 @@ CASES = [
     Case("a tiny number in the metadata", OBSERVATIONS + TINY, who="lead", by="python"),
     *figure_cases(),
     Case("endless hours", STATS + "?project_id={own}", who="lead", by="python", before=add_endless_hours),
+]
+
+
+GERMAN = {"Accept-Language": "de"}
+
+
+def change(name: str, body: Any, expect: int = 200, path: str = OBSERVATIONS + LOW, **how: Any) -> Case:
+    how.setdefault("leaves", {f"UPDATE {OBSERVATION}": 1} if expect == 200 else {})
+    how.setdefault("who", "lead")
+    return Case(f"change observation: {name}", path, method="PATCH", expect=expect, body=body, **how)
+
+
+def removals(path: str, table: str) -> list[Case]:
+    what, one, gone = path.split("/")[-2], path + FULL, {f"DELETE {table}": 1}
+
+    def remove(name: str, where: str = one, expect: int = 204, **how: Any) -> Case:
+        how.setdefault("leaves", gone if expect == 204 else {})
+        how.setdefault("who", "manager")
+        return Case(f"delete {what}: {name}", where, method="DELETE", expect=expect, **how)
+
+    return [
+        remove("one"),
+        remove("by an editor", expect=403, who="ann"),
+        remove("of others", expect=404, who="stranger"),
+        remove("of a foreign project, German", path + FOREIGN, 404, who="stranger", headers=GERMAN),
+        remove("unknown", path + UNKNOWN, 404),
+        remove("unknown, German", path + UNKNOWN, 404, headers=GERMAN),
+        remove("twice", again=404, leaves=gone),
+        remove("four at once", expect=0, together=4, statuses=(204, 404), leaves=gone),
+    ]
+
+
+CASES += [
+    *removals(INCIDENTS, INCIDENT),
+    *removals(OBSERVATIONS, OBSERVATION),
+    change("another status", {"status": "closed"}, check=lambda body: body["risk_score"] == 15),
+    change(
+        "every field that is no score",
+        {
+            "observation_type": "near_miss",
+            "description": "  Gerüst offen ",
+            "location": "Achse 4",
+            "immediate_action": "gesperrt",
+            "corrective_action": None,
+            "status": "in_progress",
+            "metadata": {"c": None, "b": 9},
+        },
+        check=lambda body: list(body["metadata"].items()) == [("b", 9), ("a", 2), ("c", None)],
+    ),
+    change("nothing", {}, leaves={}),
+    change("a null location", {"location": None}),
+    change("over the critical score", {"likelihood": 5, "severity": 4}, leaves=None),
+    change(
+        "still below it", {"severity": 2}, check=lambda body: (body["risk_score"], body["risk_tier"]) == (10, "medium")
+    ),
+    change("a critical one stays critical", {"severity": 5}, path=OBSERVATIONS + FULL, who="ann"),
+    *(
+        change(f"refused: {name}", body, 422, by="python")
+        for name, body in {
+            "a score of six": {"severity": 6},
+            "a score of nothing": {"likelihood": 0},
+            "an empty description": {"description": " "},
+            "a status that is none": {"status": "done"},
+            "a kind that is none": {"observation_type": "other"},
+            "a long location": {"location": "x" * 501},
+        }.items()
+    ),
+    change("a status that is null", {"status": None}, 0, by="python"),
+    change("unknown", {}, 404, OBSERVATIONS + UNKNOWN),
+    change("unknown, German", {}, 404, OBSERVATIONS + UNKNOWN, headers=GERMAN),
+    change("of others", {}, 404, who="stranger"),
+    change("of another project", {}, 404, who="ann"),
+    change("by a viewer", {}, 403, who="viewer"),
+    change("sent twice", {"status": "closed"}, again=200),
+    change("four at once", {"status": "closed"}, together=4),
 ]
