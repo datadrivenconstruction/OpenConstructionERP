@@ -37,7 +37,10 @@ struct Location {
     sort_order: i32,
     sheet_document_id: Option<String>,
     sheet_page: Option<i32>,
-    polygon: Option<Stored<Vec<Vec<f64>>>>,
+    #[serde(skip_serializing)]
+    polygon_text: Option<String>,
+    #[sqlx(skip)]
+    polygon: Option<Vec<Vec<f64>>>,
     bim_storey: Option<String>,
     bim_group_id: Option<Id>,
     bim_element_ids: Stored<Vec<String>>,
@@ -52,7 +55,7 @@ struct Location {
 
 const LOCATIONS: &str = concat!(
     "SELECT s.id, s.project_id, s.parent_id, s.kind, s.code, s.name, s.description, s.sort_order, ",
-    "s.sheet_document_id, s.sheet_page, NULLIF(s.polygon::text, 'null') AS polygon, s.bim_storey, ",
+    "s.sheet_document_id, s.sheet_page, NULLIF(s.polygon::text, 'null') AS polygon_text, s.bim_storey, ",
     "s.bim_group_id, s.bim_element_ids::text AS bim_element_ids, s.takt_location_id, ",
     "s.area_sqm::text AS area_sqm, s.metadata::text AS metadata, ",
     moment!("s.created_at"),
@@ -80,9 +83,14 @@ fn paths(rows: &[Location]) -> Vec<String> {
 
 async fn tree(ctx: &Ctx, project: &str) -> Result<Vec<Location>, Stop> {
     let mut rows: Vec<Location> = sqlx::query_as(LOCATIONS).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let written = |point: &Vec<f64>| point.iter().all(|&value| plain(value));
-    if rows.iter().filter_map(|row| row.polygon.as_ref()).any(|polygon| !polygon.0.iter().all(written)) {
-        return Err(Stop::Forward("a number the two sides write differently"));
+    for row in &mut rows {
+        let Some(text) = &row.polygon_text else { continue };
+        let points: Vec<Vec<f64>> =
+            serde_json::from_str(text).map_err(|_| Stop::Forward("a stored shape Python reads its own way"))?;
+        if !points.iter().flatten().all(|&value| plain(value)) {
+            return Err(Stop::Forward("a number the two sides write differently"));
+        }
+        row.polygon = Some(points);
     }
     let paths = paths(&rows);
     for (row, path) in rows.iter_mut().zip(paths) {
