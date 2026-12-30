@@ -35,9 +35,66 @@ pub struct Origin {
 /// An open transaction. Dropping it undoes everything.
 pub struct Change {
     tx: Transaction<'static, Postgres>,
+    origin: Origin,
+}
+
+/// One call of `audit_log` in Python (`app/core/audit.py`).
+#[derive(Debug, Clone, Default)]
+pub struct Audit {
+    pub action: &'static str,
+    pub entity_type: &'static str,
+    pub entity_id: Option<String>,
+    pub user_id: Option<String>,
+    /// Only what the caller passes to `audit_log`. The history row falls back to the request's.
+    pub ip_address: Option<String>,
+    pub details: Map<String, Value>,
 }
 
 impl Change {
+    /// Write one audit entry here and now, as `audit_log` does: its row in `oe_core_audit_log`,
+    /// then the copy in `oe_activity_log`. Call it where Python does, after the rows written before
+    /// that call. The details have to be written by Python as they are here.
+    pub async fn audit(&mut self, entry: &Audit) -> Result<(), Stop> {
+        let details = Value::Object(entry.details.clone());
+        if !crate::stored::alike(&details) {
+            return Err(Stop::Forward("a number Python writes another way"));
+        }
+        let details = crate::json::dumps(&details);
+        sqlx::query(
+            "INSERT INTO oe_core_audit_log \
+             (id, created_at, updated_at, action, entity_type, entity_id, user_id, ip_address, details) \
+             SELECT $1, t, t, $2, $3, $4, $5, $6, $7::text::json FROM clock_timestamp() t",
+        )
+        .bind(new_id())
+        .bind(entry.action)
+        .bind(entry.entity_type)
+        .bind(&entry.entity_id)
+        .bind(&entry.user_id)
+        .bind(&entry.ip_address)
+        .bind(&details)
+        .execute(&mut *self.tx)
+        .await?;
+        // The copy has the request's address and agent, and no states, reason or parent.
+        sqlx::query(
+            "INSERT INTO oe_activity_log (id, created_at, updated_at, actor_id, entity_type, entity_id, action, \
+             metadata, ip_address, user_agent, request_id, module, before_state, after_state) \
+             SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, 'audit_legacy_shim', 'null'::json, \
+             'null'::json FROM clock_timestamp() t",
+        )
+        .bind(new_id())
+        .bind(&entry.user_id)
+        .bind(entry.entity_type)
+        .bind(&entry.entity_id)
+        .bind(entry.action)
+        .bind(&details)
+        .bind(entry.ip_address.as_ref().or(self.origin.ip_address.as_ref()))
+        .bind(&self.origin.user_agent)
+        .bind(&self.origin.request_id)
+        .execute(&mut *self.tx)
+        .await?;
+        Ok(())
+    }
+
     /// The connection of the transaction.
     pub fn db(&mut self) -> &mut PgConnection {
         &mut self.tx
@@ -144,7 +201,7 @@ async fn carry(
     let actor = user.id.clone();
     let mut tx = pool.begin().await?;
     sqlx::query(OPEN).execute(&mut *tx).await?;
-    let written = handler(ctx, user, Change { tx }).await?;
+    let written = handler(ctx, user, Change { tx, origin: origin.clone() }).await?;
     // A task inside the task, to tell a panic of the commit from one of the handler.
     let finished = tokio::spawn(async move {
         let events = matches!(&written.events, Events::Send(list) if !list.is_empty());

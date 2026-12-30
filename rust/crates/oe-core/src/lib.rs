@@ -45,4 +45,4 @@ pub use projects::Rule;
 pub use registry::Registries;
 pub use room::Room;
 pub use texts::Texts;
-pub use write::{Activity, Change, Event, Events, History, Update, Written, new_id};
+pub use write::{Activity, Audit, Change, Event, Events, History, Update, Written, new_id};
