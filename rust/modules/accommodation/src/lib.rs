@@ -1,6 +1,6 @@
 //! Workers' housing: the houses, their rooms, the stays in them and what is charged for a stay.
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Refusal, Reply, State, Stop, ask, moment,
     page::Page,
@@ -9,6 +9,8 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 use time::Date;
+
+mod write;
 
 const READ: &str = "accommodation.read";
 
@@ -36,7 +38,34 @@ pub fn module() -> Module {
         )
         .get("get_booking", "/api/v1/accommodation/bookings/{booking_id}", record, State::On, stay)
         .get("list_charges", "/api/v1/accommodation/bookings/{booking_id}/charges", record, State::On, charges)
+        .write(
+            "delete_accommodation",
+            Method::DELETE,
+            "/api/v1/accommodation/{accommodation_id}",
+            checked("accommodation.delete"),
+            State::On,
+            write::delete_house,
+        )
+        .write(
+            "delete_charge",
+            Method::DELETE,
+            "/api/v1/accommodation/charges/{charge_id}",
+            checked("accommodation.charge.delete"),
+            State::On,
+            write::delete_charge,
+        )
+        .write_body(
+            "suggest_from_hr",
+            Method::POST,
+            "/api/v1/accommodation/bookings/suggest-from-hr",
+            checked("accommodation.suggest_from_hr"),
+            State::On,
+            write::suggest,
+        )
 }
+
+const fn checked(permission: &'static str) -> Access {
+    Access::NoProject { permission: Some(permission), reason: "the handler checks the project of the house" }
 
 #[derive(Serialize, FromRow)]
 struct House {
@@ -188,6 +217,8 @@ async fn open(ctx: &Ctx, user: &Principal, sql: &'static str, id: &str) -> Resul
 }
 
 const OF_HOUSE: &str = "SELECT project_id FROM oe_accommodation_accommodation WHERE id = $1 AND deleted_at IS NULL";
+const OF_HOUSE_LOCKED: &str =
+    "SELECT project_id FROM oe_accommodation_accommodation WHERE id = $1 AND deleted_at IS NULL FOR UPDATE";
 const OF_ROOM: &str = "\
     SELECT h.project_id FROM oe_accommodation_room r \
       JOIN oe_accommodation_accommodation h ON h.id = r.accommodation_id \

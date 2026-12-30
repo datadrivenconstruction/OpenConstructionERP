@@ -11,6 +11,7 @@ TABLES = [
     "oe_accommodation_booking",
     "oe_accommodation_room",
     "oe_accommodation_accommodation",
+    "oe_contacts_contact",
 ]
 ROOT = "/api/v1/accommodation/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
@@ -64,7 +65,7 @@ async def seed(world: World) -> None:
     empty = await house(mine, 2)
     gone = await house(mine, 3, deleted_at=datetime(2026, 2, 4, tzinfo=UTC))
     theirs = await house(shared, 4)
-    await house(own, 5)
+    of_lead = await house(own, 5)
 
     first = await room(
         main, "B-2", capacity=4, base_rate=Decimal("35.5"), base_rate_currency="EUR", bim_element_id="x7"
@@ -109,7 +110,35 @@ async def seed(world: World) -> None:
         ),
     ):
         await world.add("oe_accommodation_charge", booking_id=kept, **at(day), **values)
+    lead = world.people["lead"]
+    own_room = await room(of_lead, "L-1")
+    own_stay = await stay(own_room, 3)
+    for name, values in (
+        ("charge_open", {"status": "pending"}),
+        ("charge_billed", {"status": "invoiced"}),
+        ("charge_paid", {"status": "paid"}),
+        ("charge_waived", {"status": "waived"}),
+    ):
+        fields = {"kind": "rent", "amount": Decimal("10"), "currency": "EUR", **at(3), **values}
+        world.objects[name] = await world.add("oe_accommodation_charge", booking_id=own_stay, **fields)
+
+    async def person(name: str, **values: Any) -> None:
+        world.objects[name] = await world.add(
+            "oe_contacts_contact",
+            contact_type="subcontractor",
+            first_name=name,
+            is_platform_user=False,
+            is_active=True,
+            **values,
+        )
+
+    await person("worker", created_by=ann)
+    await person("worker_of_tenant", tenant_id=ann, created_by=world.people["ben"])
+    await person("worker_of_lead", created_by=lead)
+    await person("worker_elsewhere", tenant_id=world.people["ben"], created_by=ann)
+
     world.objects |= {
+        "house_own": of_lead,
         "house": main,
         "house_empty": empty,
         "house_gone": gone,
@@ -184,4 +213,80 @@ CASES = [
     Case("charges", ROOT + "bookings/{house_stay}/charges", check=lambda body: body[0]["amount"] == "0.00"),
     Case("charges of others", ROOT + "bookings/{house_stay_theirs}/charges", expect=404),
     Case("charges of no stay", ROOT + "bookings/" + NOBODY + "/charges", expect=404, by="python"),
+]
+
+
+HOUSES = "oe_accommodation_accommodation"
+CHARGES = "oe_accommodation_charge"
+SUGGEST = ROOT + "bookings/suggest-from-hr"
+CHARGE = ROOT + "charges/"
+
+
+def drop(name: str, path: str, who: str = "admin", expect: int = 204, **how: Any) -> Case:
+    if expect != 204 and "together" not in how:
+        how.setdefault("leaves", {})
+    return Case(name, path, who=who, expect=expect, method="DELETE", **how)
+
+
+def suggest(name: str, contact: str, who: str = "ann", expect: int = 200, **how: Any) -> Case:
+    body = {"employee_contact_id": contact, "start_date": "2026-03-02"}
+    how.setdefault("leaves", {})
+    how.setdefault("body", body)
+    return Case(name, SUGGEST, who=who, expect=expect, method="POST", **how)
+
+
+GONE_HOUSE = {f"UPDATE {HOUSES}": 1}
+GONE_CHARGE = {f"DELETE {CHARGES}": 1}
+
+CASES += [
+    drop("delete a house", ROOT + "{house}", leaves=GONE_HOUSE),
+    drop("delete a house, its owner who is a manager", ROOT + "{house_own}", "lead", leaves=GONE_HOUSE),
+    drop("delete a house, an editor", ROOT + "{house}", "ann", 403),
+    drop("delete a house of somebody else", ROOT + "{house}", "lead", 404),
+    drop("delete a house of a team", ROOT + "{house_theirs}", "manager", 404),
+    drop("delete a house that is gone", ROOT + "{house_gone}", expect=404),
+    drop("delete no house", ROOT + NOBODY, expect=404),
+    drop("delete a house, twice", ROOT + "{house}", again=404, leaves=GONE_HOUSE),
+    drop(
+        "delete a house, at once",
+        ROOT + "{house}",
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        python_repeats=True,
+        leaves=GONE_HOUSE,
+    ),
+    drop("delete a charge", CHARGE + "{charge_open}", "lead", leaves=GONE_CHARGE),
+    drop("delete a billed charge", CHARGE + "{charge_billed}", leaves=GONE_CHARGE),
+    drop("delete a paid charge", CHARGE + "{charge_paid}", "lead", 409, by="python"),
+    drop("delete a waived charge", CHARGE + "{charge_waived}", "lead", 409, by="python"),
+    drop("delete a charge, an editor", CHARGE + "{charge_open}", "ann", 403),
+    drop("delete a charge of somebody else", CHARGE + "{charge_open}", "stranger", 404),
+    drop("delete a paid charge of somebody else", CHARGE + "{charge_paid}", "stranger", 404),
+    drop("delete no charge", CHARGE + NOBODY, expect=404),
+    drop("delete a charge, twice", CHARGE + "{charge_open}", again=404, leaves=GONE_CHARGE),
+    drop(
+        "delete a charge, at once",
+        CHARGE + "{charge_open}",
+        expect=0,
+        together=4,
+        statuses=(204, 404),
+        python_repeats=True,
+        leaves=GONE_CHARGE,
+    ),
+    suggest("suggest a room", "{worker}", check=lambda body: body["room_label"] == "B-2"),
+    suggest("suggest, a contact of the tenant", "{worker_of_tenant}"),
+    suggest("suggest, an administrator and any contact", "{worker_of_lead}", "admin"),
+    suggest(
+        "suggest, a manager and only their own rooms",
+        "{worker_of_lead}",
+        "lead",
+        check=lambda body: body["room_label"] == "L-1",
+    ),
+    suggest("suggest, a contact of somebody else", "{worker_of_lead}", expect=404),
+    suggest("suggest, a contact of another tenant", "{worker_elsewhere}", expect=404),
+    suggest("suggest, no contact", NOBODY, expect=404),
+    suggest("suggest, a viewer", "{worker}", "viewer", 403),
+    suggest("suggest, no day", "{worker}", expect=422, by="python", body={"employee_contact_id": NOBODY}),
+    suggest("suggest, at once", "{worker}", together=4),
 ]
