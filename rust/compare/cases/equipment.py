@@ -865,8 +865,13 @@ WRITES = [
     post("schedules at once", SCHEDULES, BODY["POST " + SCHEDULES], together=3),
     # Old readings.
     post("prune old readings", PRUNE + "?keep_days=3650", expect=200, leaves=OLD_READING, check=is_(removed=1)),
-    post("prune of a project", PRUNE + "?project_id={foreign}&keep_days=3650", expect=200, who="admin",
-         leaves=OLD_READING),
+    post(
+        "prune of a project",
+        PRUNE + "?project_id={foreign}&keep_days=3650",
+        expect=200,
+        who="admin",
+        leaves=OLD_READING,
+    ),
     post("prune of my project", PRUNE + "?project_id={own}", expect=200, who="lead", leaves=OLD_READING),
     post("prune of another project", PRUNE + "?project_id={shared}&keep_days=3650", expect=200, leaves={}),
     post("prune a project that is not mine", PRUNE + "?project_id={foreign}", expect=404, who="stranger", leaves={}),
@@ -879,8 +884,13 @@ WRITES = [
     post(
         "change a layout",
         PROFILES,
-        {"name": " mine layout ", "layout_key": "x", "mapping": {"b": "2", "a": "1"}, "decimal_comma": True,
-         "percent_fields": []},
+        {
+            "name": " mine layout ",
+            "layout_key": "x",
+            "mapping": {"b": "2", "a": "1"},
+            "decimal_comma": True,
+            "percent_fields": [],
+        },
         leaves=one("UPDATE", "rate_profile"),
     ),
     post(
@@ -894,8 +904,9 @@ WRITES = [
     post("a layout without a name", PROFILES, {}, 422, by="python"),
     delete("delete a layout", PROFILES + "plain", leaves=one("DELETE", "rate_profile")),
     # A path with an escape in it is Python's.
-    delete("delete a layout with a space", PROFILES + "mine%20layout", leaves=one("DELETE", "rate_profile"),
-           by="python"),
+    delete(
+        "delete a layout with a space", PROFILES + "mine%20layout", leaves=one("DELETE", "rate_profile"), by="python"
+    ),
     delete("delete an unknown layout", PROFILES + "nothing", leaves={}),
     delete("delete a layout twice", PROFILES + "plain", again=204),
     delete("delete a layout at once", PROFILES + "plain", together=3, statuses=(204,)),
@@ -1070,8 +1081,12 @@ MORE_WRITES = [
     *removals(FUEL_LOGS, "fuel_log", DOOMED_FUEL),
     *removals(DAMAGE, "damage_report", DOOMED_DAMAGE, 404),
     # Rate tables and their machines.
-    patch("rename a table", CATALOGUES + TABLE_ID + "/", BODY["PATCH " + TABLE_PATH],
-          leaves=one("UPDATE", "rate_catalogue")),
+    patch(
+        "rename a table",
+        CATALOGUES + TABLE_ID + "/",
+        BODY["PATCH " + TABLE_PATH],
+        leaves=one("UPDATE", "rate_catalogue"),
+    ),
     patch(
         "change all of a table",
         CATALOGUES + TABLE_ID + "/",
