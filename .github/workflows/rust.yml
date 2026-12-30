@@ -90,6 +90,7 @@ on:
       - "backend/app/modules/documents/folder_permissions_models.py"
       - "backend/app/modules/documents/folder_permissions_service.py"
       - "backend/app/modules/documents/models.py"
+      - "backend/app/modules/einvoice_clearance/**"
       - "backend/app/modules/engineering_brief/**"
       - "backend/app/modules/enterprise_workflows/**"
       - "backend/app/modules/equipment/**"

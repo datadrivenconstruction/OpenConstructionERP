@@ -1322,6 +1322,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-einvoice_clearance"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-engineering_brief"
 version = "0.1.0"
 dependencies = [
@@ -2402,6 +2411,7 @@ dependencies = [
  "oe-mod-dashboard",
  "oe-mod-dispatch",
  "oe-mod-doc_assistant",
+ "oe-mod-einvoice_clearance",
  "oe-mod-engineering_brief",
  "oe-mod-enterprise_workflows",
  "oe-mod-equipment",
