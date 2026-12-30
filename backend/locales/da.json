@@ -2278,7 +2278,7 @@
       "link_help": "Knappen nedenfor åbner tilbudslisten. Indtast jeres enhedspriser online, gem en kladde, når I vil, og afgiv tilbuddet inden fristen. I behøver ingen konto.",
       "link_personal": "Linket er personligt til jeres virksomhed. Del det venligst ikke videre.",
       "cta": "Åbn tilbudslisten og indtast priser",
-      "no_link": "Gennemgå venligst oplysningerne om pakken, og send jeres tilbud inden tilbudsfristen ovenfor.",
+      "no_link": "Svar ved at besvare denne e-mail med jeres priser inden tilbudsfristen.",
       "reminder": "Påmindelse: fristen for indlevering nærmer sig, og vi har endnu ikke modtaget Deres tilbud."
     },
     "notification_email": {

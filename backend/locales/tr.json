@@ -2257,7 +2257,7 @@
       "link_help": "Aşağıdaki düğme keşif cetvelini açar. Birim fiyatlarınızı çevrimiçi girebilir, taslağı istediğiniz zaman kaydedebilir ve son tarihten önce teklifinizi sunabilirsiniz. Hesap gerekmez.",
       "link_personal": "Bu bağlantı firmanıza özeldir. Lütfen başkalarına iletmeyiniz.",
       "cta": "Cetveli aç ve fiyatları gir",
-      "no_link": "Lütfen paket ayrıntılarını inceleyiniz ve yukarıda belirtilen son tarihten önce teklifinizi iletiniz.",
+      "no_link": "Yanıt vermek için son teslim tarihinden önce fiyatlarınızı bu e-postayı yanıtlayarak gönderin.",
       "reminder": "Hatırlatma: teklif sunma son tarihi yaklaşmaktadır ve teklifinizi henüz almadık."
     },
     "notification_email": {
