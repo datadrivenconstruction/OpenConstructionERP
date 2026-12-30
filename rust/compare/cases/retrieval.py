@@ -21,8 +21,29 @@ FINDINGS = [
     {"rule_id": "retrieval.text", "severity": "info", "message": "short", "extra": 1},
 ]
 
+ROOT = "/api/v1/retrieval/saved-searches/"
+ID = "5a7ed000-0000-4000-8000-0000000000{:02}"
+MINE, TWICE, DROP, BENS, FLAGGED = (ID.format(i) for i in range(1, 6))
+ADDED = datetime(2026, 4, 2, 3, 4, 5, 60000, tzinfo=UTC)
+FINDING = '[{"rule_id": "r", "severity": "warning", "message": "m"}]'
+
+
+#: In a project that none of the lists below asks for.
+async def seed_writes(world: World) -> None:
+    for at, (saved, who, findings) in enumerate(
+        ((MINE, "ann", "[]"), (TWICE, "ann", "[]"), (DROP, "ann", "[]"), (BENS, "ben", "[]"), (FLAGGED, "ann", FINDING))
+    ):
+        await world.add(
+            "oe_retrieval_saved_search", id=saved, created_at=ADDED, updated_at=ADDED, user_id=world.people[who],
+            project_id=world.projects["foreign"], label=f"search {at} Δ", text="Beton", party="", record_type="",
+            date_from="2026-01-01", date_to="", entity="", signature=f"signature-{at}", use_count=at,
+            last_used_at=None, validation_status="passed", validation_findings=findings,
+        )  # fmt: skip
+
 
 async def seed(world: World) -> None:
+    await seed_writes(world)
+
     async def pin(who: str, project: str, label: str, minute: int, used: int | None, **values: Any) -> None:
         await world.add(
             SEARCH,
@@ -70,4 +91,25 @@ CASES = [
     Case("searches in a project of somebody else", OF.format("{own}"), expect=404),
     Case("searches, stranger", OF.format("{shared}"), who="stranger", expect=404),
     Case("searches without a project", SAVED, expect=422, by="python"),
+]
+
+
+def use(saved: str) -> str:
+    return ROOT + saved + "/use"
+
+
+USE, GONE = {"UPDATE oe_retrieval_saved_search": 1}, {"DELETE oe_retrieval_saved_search": 1}
+BASE = {"POST " + ROOT + "{saved_id}/use": use(MINE), "DELETE " + ROOT + "{saved_id}": ROOT + DROP}
+CASES += [
+    Case("a use", use(MINE), method="POST", leaves=USE, check=lambda body: body["use_count"] == 1),
+    Case("a use twice", use(TWICE), method="POST", leaves=USE, again=200),
+    Case("uses at once", use(TWICE), method="POST", together=4, statuses=(200,)),
+    Case("a use of someone else's search", use(BENS), method="POST", expect=404, leaves={}),
+    Case("a use of no search", use(ID.format(99)), method="POST", expect=404, leaves={}),
+    Case("a use of a search with findings", use(FLAGGED), method="POST", by="python"),
+    Case("a use, no sign-in", use(MINE), method="POST", who=None, expect=401),
+    Case("delete", ROOT + DROP, method="DELETE", expect=204, leaves=GONE, again=404),
+    Case("delete at once", ROOT + DROP, method="DELETE", expect=204, together=4, statuses=(204, 404)),
+    Case("delete someone else's", ROOT + BENS, method="DELETE", expect=404, leaves={}),
+    Case("delete none, German", ROOT + ID.format(99), method="DELETE", expect=404, headers={"Accept-Language": "de"}),
 ]

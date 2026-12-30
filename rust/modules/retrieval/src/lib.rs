@@ -1,5 +1,7 @@
 //! Retrieval: the searches a person keeps for a project. Nobody else sees them.
 
+mod write;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment,
     stored::{Id, Record, Stored, failed},
@@ -11,13 +13,14 @@ use sqlx::{FromRow, Row as _, postgres::PgRow};
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
-    Module::new("retrieval").get(
+    let module = Module::new("retrieval").get(
         "list_saved_searches",
         "/api/v1/retrieval/saved-searches",
         of_project,
         State::On,
         saved_searches,
-    )
+    );
+    write::routes(module)
 }
 
 #[derive(Serialize, FromRow)]

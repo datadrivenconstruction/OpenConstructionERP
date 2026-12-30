@@ -1,7 +1,10 @@
-//! Cost benchmarks: the records a user keeps.
+//! Cost benchmarks: the records a user keeps, adding one and deleting one.
+
+mod write;
 
 use std::sync::LazyLock;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, ask,
     stored::{Id, failed},
@@ -15,14 +18,28 @@ pub fn module() -> Module {
         permission: Some("cost_benchmarks.read"),
         reason: "the query takes the user's own records only and names no project",
     };
+    let changes = Access::NoProject {
+        permission: Some("cost_benchmarks.write"),
+        reason: "a record belongs to the user who keeps it",
+    };
+    let path = "/api/v1/cost-benchmarks/records/";
     Module::new("cost_benchmarks")
-        .get("list_records", "/api/v1/cost-benchmarks/records/", own, State::On, list_records)
+        .get("list_records", path, own, State::On, list_records)
         .get(
             "reference",
             "/api/v1/cost-benchmarks/reference/",
             Access::Permission("cost_benchmarks.read"),
             State::On,
             reference,
+        )
+        .write_body("create_record", Method::POST, path, changes, State::On, write::create)
+        .write(
+            "delete_record",
+            Method::DELETE,
+            "/api/v1/cost-benchmarks/records/{record_id}",
+            changes,
+            State::On,
+            write::delete,
         )
 }
 

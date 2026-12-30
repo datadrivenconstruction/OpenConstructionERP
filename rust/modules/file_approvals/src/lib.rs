@@ -1,5 +1,8 @@
-//! File approvals: the stamp templates.
+//! File approvals: the stamp templates and withdrawing a workflow.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, failed},
@@ -13,7 +16,25 @@ pub fn module() -> Module {
         reason: "a project is optional, and the handler checks it",
     };
     let path = "/api/v1/file-approvals/stamp-templates/";
-    Module::new("file_approvals").get("list_stamp_templates", path, access, State::On, list_stamp_templates)
+    let stamps = Access::NoProject {
+        permission: Some("file_approvals.manage_stamps"),
+        reason: "a project is optional, and the handler checks it",
+    };
+    let withdraw = Access::NoProject {
+        permission: Some("file_approvals.submit"),
+        reason: "the handler checks the project of the workflow",
+    };
+    Module::new("file_approvals")
+        .get("list_stamp_templates", path, access, State::On, list_stamp_templates)
+        .write_body("create_stamp_template", Method::POST, path, stamps, State::On, write::create_template)
+        .write(
+            "withdraw_workflow",
+            Method::POST,
+            "/api/v1/file-approvals/{workflow_id}/withdraw/",
+            withdraw,
+            State::On,
+            write::withdraw,
+        )
 }
 
 #[derive(Serialize, sqlx::FromRow)]

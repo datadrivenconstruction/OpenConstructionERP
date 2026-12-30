@@ -66,3 +66,19 @@ CASES = [
     Case("a set of a foreign project", f"{ROOT}{FOREIGN}/", who="stranger", expect=404, by="python"),
     Case("an unknown set", f"{ROOT}{UNKNOWN}/", expect=404, by="python"),
 ]
+
+
+def drop(name: str, set_id: str, expect: int = 204, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, ROOT + set_id + "/", method="DELETE", expect=expect, **how)
+
+
+GONE = {"DELETE oe_bim_requirement_set": 1, "DELETE oe_bim_requirement": 2}
+CASES += [
+    drop("delete a set", FULL, leaves=GONE, again=404),
+    drop("delete an empty set", BARE, leaves={"DELETE oe_bim_requirement_set": 1}),
+    drop("delete at once", BARE, together=4, statuses=(204, 404)),
+    drop("delete someone else's set", FOREIGN, 404, who="stranger", leaves={}),
+    drop("delete no set", "7d030000-0000-4000-8000-0000000000ff", 404, leaves={}),
+    drop("delete, viewer", FULL, 403, who="viewer", leaves={}),
+    drop("delete, no sign-in", FULL, 401, who=None),
+]

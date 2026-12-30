@@ -1,0 +1,24 @@
+[package]
+name = "oe-mod-file_favorites"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/modules/file_favorites/models.py",
+    "backend/app/modules/file_favorites/router.py",
+    "backend/app/modules/file_favorites/schemas.py",
+    "backend/app/modules/file_favorites/service.py",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+http.workspace = true
+oe-core.workspace = true
+serde.workspace = true
+sqlx.workspace = true

@@ -21,11 +21,20 @@ async def seed(world: World) -> None:
             file_id=ID.format(90), author_id=world.people["lead"], body=body,
         )  # fmt: skip
         await world.add(
-            "oe_file_comment_mention", comment_id=ID.format(at), mentioned_user_id=world.people["ann"],
+            "oe_file_comment_mention", id=ID.format(20 + at), comment_id=ID.format(at), mentioned_user_id=world.people["ann"],
             notified_at=START if at == 4 else None, created_at=START + timedelta(minutes=at),
         )  # fmt: skip
+    await world.add(
+        "oe_file_comment_mention", id=ID.format(13), comment_id=ID.format(2), mentioned_user_id=world.people["ben"],
+        notified_at=None, created_at=START,
+    )  # fmt: skip
+
+def ack(name: str, at: int, expect: int = 204, **how: object) -> Case:
+    path = f"/api/v1/file-comments/mentions/{ID.format(at)}/acknowledge/"
+    return Case(name, path, method="POST", expect=expect, **how)
 
 
+BASE = {"POST /api/v1/file-comments/mentions/{mention_id}/acknowledge/": f"/api/v1/file-comments/mentions/{ID.format(20)}/acknowledge/"}
 EMPTY = [Case("no mentions", API, check=lambda body: body == {"items": [], "total": 0})]
 
 CASES = [
@@ -34,4 +43,12 @@ CASES = [
     Case("of another", API, who="lead", check=lambda body: body["total"] == 0),
     Case("too many", f"{API}?limit=201", expect=422, by="python"),
     Case("without a sign-in", API, who=None, expect=401),
+]
+CASES += [
+    ack("read a mention", 20, leaves={"UPDATE oe_file_comment_mention": 1}, again=204),
+    ack("read one already read", 24, leaves={}),
+    ack("read at once", 20, together=4, statuses=(204,)),
+    ack("a mention of someone else", 13, 404, leaves={}),
+    ack("no such mention", 99, 404, leaves={}),
+    ack("read, no sign-in", 20, 401, who=None),
 ]

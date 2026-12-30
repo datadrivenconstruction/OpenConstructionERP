@@ -1,7 +1,8 @@
-//! The mentions of a user that nobody has read yet.
+//! The mentions of a user: those nobody has read yet, and marking one as read.
 
+use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, ask,
+    Access, Change, Ctx, Events, History, Module, Outcome, Principal, Refusal, Reply, State, Stop, Written, ask,
     stored::{Id, failed},
 };
 use serde::Serialize;
@@ -16,6 +17,39 @@ pub fn module() -> Module {
         State::On,
         mentions,
     )
+    .write(
+        "acknowledge_my_mention",
+        Method::POST,
+        "/api/v1/file-comments/mentions/{mention_id}/acknowledge/",
+        read,
+        State::On,
+        acknowledge,
+    )
+}
+
+async fn acknowledge(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("mention_id")?;
+    let unread: Option<bool> = sqlx::query_scalar(
+        "SELECT notified_at IS NULL FROM oe_file_comment_mention WHERE id = $1 AND mentioned_user_id = $2 FOR UPDATE",
+    )
+    .bind(id)
+    .bind(&user.id)
+    .fetch_optional(change.db())
+    .await?;
+    let Some(unread) = unread else {
+        return Err(Refusal::new(StatusCode::NOT_FOUND, "Mention not found").into());
+    };
+    if unread {
+        sqlx::query(
+            "UPDATE oe_file_comment_mention SET notified_at = clock_timestamp(), updated_at = clock_timestamp() \
+             WHERE id = $1",
+        )
+        .bind(id)
+        .execute(change.db())
+        .await?;
+    }
+    let history = History::Silent("reading a mention is not logged");
+    Ok(change.done(Reply::nothing(), history, Events::Silent("and publishes no event")))
 }
 
 #[derive(sqlx::FromRow, Serialize)]

@@ -9,12 +9,17 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/core/db_types.py",
+    "backend/app/modules/retrieval/models.py",
+    "backend/app/modules/retrieval/repository.py",
+    "backend/app/modules/retrieval/router.py",
+    "backend/app/modules/retrieval/schemas.py",
 ]
 
 [lints]
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true

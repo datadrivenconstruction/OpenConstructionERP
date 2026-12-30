@@ -1,7 +1,10 @@
-//! Information requirements for models: the sets of a project and one set with its requirements.
+//! Information requirements for models: the sets of a project, one set with its requirements and
+//! deleting a set.
 
+use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
+    Access, Change, Ctx, Events, History, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, Written, ask,
+    moment, projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -12,10 +15,33 @@ const READ: &str = "bim_requirements.read";
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let of_set = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the set" };
+    let remove = Access::NoProject {
+        permission: Some("bim_requirements.delete"),
+        reason: "the handler checks the project of the set",
+    };
     Module::new("bim_requirements")
         .get("list_sets", "/api/v1/bim-requirements/sets/", of_project, State::On, list_sets)
         .reading(|ctx| page(ctx).map(drop))
         .get("get_set", "/api/v1/bim-requirements/sets/{set_id}/", of_set, State::On, get_set)
+        .write("delete_set", Method::DELETE, "/api/v1/bim-requirements/sets/{set_id}/", remove, State::On, delete_set)
+}
+
+async fn delete_set(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("set_id")?;
+    let project: Option<Option<String>> =
+        sqlx::query_scalar("SELECT project_id::text FROM oe_bim_requirement_set WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(change.db())
+            .await?;
+    let Some(project) = project else {
+        return Err(Refusal::new(StatusCode::NOT_FOUND, "BIM requirement set not found").into());
+    };
+    let project = project.ok_or(Stop::Forward("a set of no project"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    // The requirements go with their set, by the foreign key.
+    sqlx::query("DELETE FROM oe_bim_requirement_set WHERE id = $1").bind(id).execute(change.db()).await?;
+    let history = History::Silent("requirement sets have no history");
+    Ok(change.done(Reply::nothing(), history, Events::Silent("and publish no event")))
 }
 
 fn page(ctx: &Ctx) -> Result<(i64, i64), Stop> {

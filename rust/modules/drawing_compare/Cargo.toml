@@ -1,0 +1,25 @@
+[package]
+name = "oe-mod-drawing_compare"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/modules/drawing_compare/models.py",
+    "backend/app/modules/drawing_compare/repository.py",
+    "backend/app/modules/drawing_compare/router.py",
+    "backend/app/modules/drawing_compare/schemas.py",
+    "backend/app/modules/drawing_compare/service.py",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+http.workspace = true
+oe-core.workspace = true
+serde.workspace = true
+sqlx.workspace = true
