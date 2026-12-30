@@ -3,6 +3,7 @@
 
 mod bbs;
 mod lists;
+mod options;
 
 use std::sync::LazyLock;
 
@@ -29,6 +30,8 @@ pub fn module() -> Module {
         .reading(|ctx| lists::imports_page(ctx).map(drop))
         .get("list_bbs", "/api/v1/rebar-schedule/bbs", of_project, State::On, bbs::list)
         .get("list_bbs_slash", "/api/v1/rebar-schedule/bbs/", of_project, State::On, bbs::list)
+        .get("member_options", "/api/v1/rebar-schedule/members/options", of_project, State::On, options::members)
+        .get("member_options_slash", "/api/v1/rebar-schedule/members/options/", of_project, State::On, options::members)
         .get("get_import", "/api/v1/rebar-schedule/imports/{import_id}", of_import, State::On, lists::import)
         .get("list_shapes", "/api/v1/rebar-schedule/imports/{import_id}/shapes", of_import, State::On, lists::shapes)
         .get("cutting", "/api/v1/rebar-schedule/imports/{import_id}/cutting", of_import, State::On, lists::cutting)

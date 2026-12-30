@@ -13,6 +13,7 @@ on:
       - "backend/app/core/commercial_checks.py"
       - "backend/app/core/cost_scope.py"
       - "backend/app/core/cost_types.py"
+      - "backend/app/core/country_data/**"
       - "backend/app/core/country_data/subdivisions.json"
       - "backend/app/core/country_data/unit_systems.json"
       - "backend/app/core/country_resolver.py"

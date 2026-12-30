@@ -155,6 +155,8 @@ async def seed(world: World) -> None:
         created_at=at(9),
     )
     await world.add("oe_qconcept_concept", **concept_row(project_id=world.projects["own"], state="binding"))
+    for name in ("company", "foreign", "archived"):
+        await world.add("oe_qconcept_concept", **concept_row(project_id=world.projects[name]))
 
 
 TAILS = ("standards", "stages", "expert-reports", "concept/revisions", "requirements")
@@ -164,11 +166,13 @@ def case(name: str, project: str, tail: str, **how) -> Case:
     return Case(name, f"{ROOT}{{{project}}}/{tail}", **how)
 
 
-EMPTY = [case(f"nothing yet, {tail}", "shared", tail) for tail in TAILS if tail != "requirements"]
+EMPTY = [
+    *(case(f"nothing yet, {tail}", "shared", tail) for tail in TAILS if tail != "requirements"),
+    case("no concept yet, requirements", "shared", "requirements", expect=404, by="python"),
+]
 CASES = [
     *(case(tail, "shared", tail) for tail in TAILS),
     *(case(f"{tail} for a manager", "shared", tail, who="admin") for tail in TAILS),
     *(case(f"{tail} of a binding concept", "own", tail, who="admin") for tail in TAILS),
-    case("no concept, requirements", "foreign", "requirements", who="admin", expect=404, by="python"),
-    case("no concept, standards", "foreign", "standards", who="admin"),
+    case("a concept in draft, standards", "foreign", "standards", who="admin"),
 ]

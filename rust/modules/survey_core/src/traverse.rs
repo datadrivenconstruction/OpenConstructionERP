@@ -107,7 +107,7 @@ fn label(leg: &Map<String, Value>, name: &str) -> Result<String, Stop> {
 fn number(leg: &Map<String, Value>, name: &str) -> Result<f64, Stop> {
     match leg.get(name) {
         Some(Value::Number(number)) => match number.as_f64() {
-            Some(value) if value == 0.0 => Ok(0.0),
+            Some(0.0) => Ok(0.0),
             Some(value) => sure(value),
             None => Err(ODD),
         },
