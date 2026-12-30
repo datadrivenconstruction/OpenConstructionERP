@@ -5,6 +5,7 @@ use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Written,
     body::{id, one_of, record, stripped},
     json, moment, new_id, projects,
+    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -56,8 +57,10 @@ impl Input for Mapping {
         let target = fields.get("target", one_of(&["boq", "requirements", "procurement"]))?.required()?;
         let columns = fields.get("column_map", record)?.or(Map::new())?;
         let allowed = TARGETS.iter().find(|(name, _)| *name == target).map_or(&[][..], |(_, fields)| *fields);
-        let sure = columns.iter().all(|(column, field)| {
-            column.trim() == column && field.as_str().is_some_and(|field| allowed.contains(&field))
+        // `{field of the target: header of the table}`, both stripped by the schema.
+        let sure = columns.iter().all(|(field, header)| {
+            allowed.contains(&field.as_str())
+                && header.as_str().is_some_and(|header| header.trim() == header && py_strip(header) == header)
         });
         if !sure {
             return Err(Stop::Forward("a column Python may refuse or strip"));

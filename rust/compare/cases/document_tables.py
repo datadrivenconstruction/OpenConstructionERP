@@ -36,7 +36,7 @@ async def seed(world: World) -> None:
     for id, project in ((MINE, "mine"), (THEIRS, "foreign")):
         await world.add(
             MAPPING, id=id, project_id=world.projects[project], name="Usual", target="boq",
-            column_map='{"Pos": "ordinal", "Text": "description"}', created_by=world.people["ann"],
+            column_map='{"ordinal": "Pos", "description": "Text"}', created_by=world.people["ann"],
         )  # fmt: skip
 
 
@@ -58,7 +58,7 @@ EMPTY = [Case("no mappings yet", of("shared"), check=lambda body: body["total"] 
 LARGE = [of("mine")]
 
 ONE = API + "{template_id}"
-NEW = {"project_id": "{project_id}", "name": "New", "target": "boq", "column_map": {"Menge": "quantity"}}
+NEW = {"project_id": "{project_id}", "name": "New", "target": "boq", "column_map": {"quantity": "Menge"}}
 BASE = {"DELETE " + ONE: API + MINE}
 BODY = {"POST " + API: NEW}
 
@@ -77,11 +77,11 @@ def delete(name: str, id: str = MINE, expect: int = 204, who: str = "manager", *
 
 ADDED, CHANGED, GONE = {f"INSERT {MAPPING}": 1}, {f"UPDATE {MAPPING}": 1}, {f"DELETE {MAPPING}": 1}
 CASES += [
-    save("a new mapping", {"name": " Ü ", "column_map": {"b": "unit", "a": "quantity"}}, leaves=ADDED),
+    save("a new mapping", {"name": " Ü ", "column_map": {"unit": "b", "quantity": "a"}}, leaves=ADDED),
     save("without columns", {"column_map": {}}, leaves=ADDED),
     save("saved over", {"name": "Usual"}, leaves=CHANGED),
-    save("saved as it was", {"name": "Usual", "column_map": {"Text": "description", "Pos": "ordinal"}}, leaves={}),
-    save("an unknown field", {"column_map": {"a": "nothing"}}, 422, by="python"),
+    save("saved as it was", {"name": "Usual", "column_map": {"description": "Text", "ordinal": "Pos"}}, leaves={}),
+    save("an unknown field", {"column_map": {"nothing": "a"}}, 422, by="python"),
     save("another key", {"owner": "x"}, 422, by="python"),
     save("in a foreign project", {"project_id": "{foreign}"}, 404),
     save("saved twice", {}, again=201),
