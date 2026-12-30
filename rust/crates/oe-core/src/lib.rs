@@ -24,6 +24,7 @@ pub mod rows;
 pub mod sanitize;
 pub mod stored;
 pub mod text;
+pub mod version;
 pub mod write;
 
 pub use answer::{DATABASE_DOWN, Outcome, Refusal, Reply, Stop};

@@ -306,6 +306,44 @@ impl Module {
         self
     }
 
+    /// The same for a route whose body is a list of records. The handler checks how many there are.
+    #[must_use]
+    pub fn write_rows<T, F, R>(
+        mut self,
+        name: &'static str,
+        method: Method,
+        path: &'static str,
+        access: Access,
+        state: State,
+        handler: F,
+    ) -> Self
+    where
+        T: Input,
+        F: Fn(Ctx, Principal, Vec<T>, Change) -> R + Send + Sync + 'static,
+        R: Future<Output = Result<Written, Stop>> + Send + 'static,
+    {
+        let handler = Arc::new(handler);
+        let handler = Handler::Write(Arc::new(move |ctx: &Ctx, body: &Body| {
+            let rows = body.rows()?.iter().map(|row| T::read(ctx, row)).collect::<Result<Vec<T>, Stop>>()?;
+            let handler = handler.clone();
+            let ready: Ready = Box::new(move |ctx, user, change| Box::pin(handler(ctx, user, rows, change)));
+            Ok(ready)
+        }));
+        self.routes.push(Route {
+            name,
+            method,
+            path,
+            access,
+            state,
+            handler,
+            warm: None,
+            query: None,
+            anonymous: false,
+            body: true,
+        });
+        self
+    }
+
     /// For the route added last: reading it also fills a cache in the Python process that other
     /// Python routes rely on. The request is repeated there in the background, at most this often.
     #[must_use]
