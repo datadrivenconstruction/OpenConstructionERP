@@ -13,7 +13,7 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let any = Access::NoProject { permission: None, reason: "the catalogue belongs to no project" };
-    Module::new("catalog").get("used_by", "/api/v1/catalog/{resource_id}/used-by/", any, State::Off, used_by).get(
+    Module::new("catalog").get("used_by", "/api/v1/catalog/{resource_id}/used-by/", any, State::On, used_by).get(
         "get_resource",
         "/api/v1/catalog/{resource_id}",
         any,

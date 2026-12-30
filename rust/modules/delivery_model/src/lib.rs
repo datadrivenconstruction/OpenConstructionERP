@@ -13,7 +13,7 @@ const READ: &str = "delivery_model.read";
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     Module::new("delivery_model")
-        .get("list_packages", "/api/v1/delivery-model/projects/{project_id}/packages", project, State::Off, packages)
+        .get("list_packages", "/api/v1/delivery-model/projects/{project_id}/packages", project, State::On, packages)
         .reading(|ctx| Doing::asked(ctx).map(|_| ()))
         .get("current_decision", "/api/v1/delivery-model/projects/{project_id}/decision", project, State::On, decision)
         .get(

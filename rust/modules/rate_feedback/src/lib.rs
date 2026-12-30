@@ -9,7 +9,7 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("rate_feedback.read");
-    Module::new("rate_feedback").get("list_proposals", "/api/v1/rate-feedback/proposals", read, State::Off, proposals)
+    Module::new("rate_feedback").get("list_proposals", "/api/v1/rate-feedback/proposals", read, State::On, proposals)
 }
 
 #[derive(sqlx::FromRow)]
