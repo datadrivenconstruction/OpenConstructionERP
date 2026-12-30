@@ -8,12 +8,14 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+mod write;
+
 const READ: &str = "interface_management.read";
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    Module::new("interface_management")
+    let reads = Module::new("interface_management")
         .get(
             "get_interface",
             "/api/v1/interface-management/projects/{project_id}/interfaces/{interface_id}",
@@ -27,7 +29,8 @@ pub fn module() -> Module {
             of_project,
             State::On,
             history,
-        )
+        );
+    write::declare(reads)
 }
 
 /// The interface `s` of project `$2`, when user `$3` may see it: the owner of the project, an

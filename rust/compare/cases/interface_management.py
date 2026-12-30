@@ -11,7 +11,8 @@ HISTORY = "oe_interface_mgmt_history"
 TEAM = "oe_teams_team"
 MEMBER = "oe_teams_membership"
 VISIBLE = "oe_teams_visibility"
-TABLES = [HISTORY, INTERFACE]
+ACTION = "oe_interface_mgmt_action"
+TABLES = [ACTION, HISTORY, INTERFACE]
 ROOT = "/api/v1/interface-management/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8013-0000000000{:02}"
@@ -71,6 +72,22 @@ async def seed(world: World) -> None:
             comment=None,
             changed_at=START + timedelta(hours=at),
         )
+    for key, interface_id, project in (
+        ("open", OPEN, "shared"),
+        ("theirs", THEIRS, "shared"),
+        ("own", ID.format(6), "own"),
+    ):
+        world.objects[f"action_{key}"] = await world.add(
+            ACTION,
+            project_id=world.projects[project],
+            interface_id=interface_id,
+            description="Schnittstelle klären",
+            action_party="Ausbau",
+            due_date=date(2026, 6, 1),
+            status="open",
+            created_at=START,
+            updated_at=START,
+        )
 
 
 ONE = BASE_PATH + OPEN
@@ -98,6 +115,73 @@ CASES = [
     Case("history of another team, the owner", f"{BASE_PATH}{THEIRS}/history", who="ben"),
     Case("history with limit=0", ONE + "/history?limit=0", expect=422, by="python"),
     Case("history, a role without the permission", ONE + "/history", who="nobody", expect=403),
+]
+
+
+def write(method: str, name: str, path: str, expect: int, body: object = None, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    how.setdefault("leaves", {})
+    return Case(f"{method} {name}", path, method=method, expect=expect, body=body, **how)
+
+
+ACTIONS = ONE + "/actions"
+NEW = {"description": "  Rücksprache  ", "action_party": " TGA ", "due_date": "2026-07-01", "status": "done"}
+MADE = {f"INSERT {ACTION}": 1}
+CHANGED = {f"UPDATE {ACTION}": 1}
+MINE = ROOT + "{shared}/actions/{action_open}"
+GERMAN = {"Accept-Language": "de"}
+
+CASES += [
+    write("POST", "action", ACTIONS, 201, {**NEW, "completed_date": "2026-07-02"}, leaves=MADE),
+    write("POST", "action, the least", ACTIONS, 201, {"description": "x"}, leaves=MADE),
+    write(
+        "POST", "action, nulls", ACTIONS, 201, {"description": "x", "action_party": None, "due_date": None}, leaves=MADE
+    ),
+    write("POST", "action, twice", ACTIONS, 201, NEW, again=201, leaves={f"INSERT {ACTION}": 2}),
+    write("POST", "action, no description", ACTIONS, 422, {"status": "open"}, by="python"),
+    write("POST", "action, bad state", ACTIONS, 422, {"description": "x", "status": "late"}, by="python"),
+    write("POST", "action of another team", BASE_PATH + THEIRS + "/actions", 404, NEW, by="python"),
+    write("POST", "action, another project", BASE_PATH + FOREIGN + "/actions", 404, NEW, by="python"),
+    write("POST", "action, unknown, German", BASE_PATH + UNKNOWN + "/actions", 404, NEW, by="python", headers=GERMAN),
+    write(
+        "POST",
+        "action, a foreign project",
+        ROOT + "{foreign}/interfaces/" + FOREIGN + "/actions",
+        404,
+        NEW,
+        who="stranger",
+    ),
+    write("POST", "action, a viewer", ACTIONS, 403, NEW, who="viewer"),
+    write("POST", "action, no sign-in", ACTIONS, 401, NEW, who=None),
+    write("PATCH", "action", MINE, 200, {**NEW, "completed_date": "2026-07-03"}, leaves=CHANGED),
+    write("PATCH", "action, emptied", MINE, 200, {"action_party": None, "due_date": None}, leaves=CHANGED),
+    write("PATCH", "action, nothing", MINE, 200, {}),
+    write("PATCH", "action, the same", MINE, 200, {"status": "open", "due_date": "2026-06-01"}),
+    write("PATCH", "action, twice", MINE, 200, {"status": "done"}, again=200, leaves=CHANGED),
+    write("PATCH", "action, unknown", ROOT + "{shared}/actions/" + UNKNOWN, 404, {"status": "done"}, by="python"),
+    write("PATCH", "action of another project", ROOT + "{shared}/actions/{action_own}", 404, {}, by="python"),
+    write("PATCH", "action of another team", ROOT + "{shared}/actions/{action_theirs}", 404, {}, by="python"),
+    write("PATCH", "action, a viewer", MINE, 403, {}, who="viewer"),
+    write(
+        "DELETE",
+        "interface",
+        ONE,
+        204,
+        leaves={f"DELETE {INTERFACE}": 1, f"DELETE {ACTION}": 1, f"DELETE {HISTORY}": 3},
+    ),
+    write(
+        "DELETE",
+        "interface, twice",
+        ONE,
+        204,
+        again=404,
+        leaves={f"DELETE {INTERFACE}": 1, f"DELETE {ACTION}": 1, f"DELETE {HISTORY}": 3},
+    ),
+    write("DELETE", "interface of another team", BASE_PATH + THEIRS, 404, by="python"),
+    write("DELETE", "interface of another team, an administrator", BASE_PATH + THEIRS, 204, who="admin", leaves=None),
+    write("DELETE", "interface of another project", BASE_PATH + FOREIGN, 404, by="python"),
+    write("DELETE", "interface, unknown", BASE_PATH + UNKNOWN, 404, by="python"),
+    write("DELETE", "interface, a viewer", ONE, 403, who="viewer"),
 ]
 EMPTY = []
 LARGE = []
