@@ -21,6 +21,13 @@ pub fn module() -> Module {
         .get("open_actions", "/api/v1/meetings/open-actions/", of_project, State::On, open_actions)
         .get("minutes_settings", "/api/v1/meetings/minutes-settings/", of_project, State::On, minutes_settings)
         .get("detail", "/api/v1/meetings/{meeting_id}", by_id, State::On, detail)
+        .get("stats", "/api/v1/meetings/stats/", of_project, State::On, stats)
+        .get("glossary", "/api/v1/meetings/glossary/", of_project, State::On, glossary)
+        .get("attendance", "/api/v1/meetings/{meeting_id}/attendance/", by_id, State::On, attendance)
+        .get("minutes", "/api/v1/meetings/{meeting_id}/minutes/", by_id, State::On, minutes)
+        .get("revisions", "/api/v1/meetings/{meeting_id}/minutes/revisions/", by_id, State::On, revisions)
+        .reading(|ctx| revision_page(ctx).map(drop))
+        .get("recordings", "/api/v1/meetings/{meeting_id}/recordings/", by_id, State::On, recordings)
 }
 
 #[derive(Serialize, sqlx::FromRow)]
