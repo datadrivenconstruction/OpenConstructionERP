@@ -71,7 +71,7 @@ async def seed(world: World) -> None:
     await view(world, OF_BEN, "user", world.people["ben"], "ben", 5)
     await view(world, ARCHIVED, "project", world.projects["archived"], "lead", 6)
     await view(world, ID.format(7), "federation", FOREIGN_FEDERATION, "ben", 7)
-    for number in range(world.scale * 20):
+    for number in range(200):
         id = ID.replace("5a175a17", f"{number:08x}").format(9)
         await view(world, id, "user", world.people["ben"], "ben", -number, rules=json.dumps(RULES))
 

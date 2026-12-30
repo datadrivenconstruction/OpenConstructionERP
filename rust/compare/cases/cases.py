@@ -74,7 +74,7 @@ async def seed(world: World) -> None:
     await add(world, SHARED, "ben", 2, [STEP], is_shared=True, category="site", source_playbook_id="first-boq")
     await add(world, PRIVATE, "ben", 3)
     await add(world, OWN_SHARED, "ann", 4, is_shared=True, est_minutes=600)
-    for number in range(world.scale * 50):
+    for number in range(200):
         await add(world, ID.replace("ca5eca5e", f"{number:08x}").format(9), "ben", -number, [STEP], is_shared=True)
     await pin(world, "ann", "shared", 2, 1)
     await pin(world, "ann", "shared", 1, 3, note="Montag")

@@ -134,7 +134,7 @@ async def seed(world: World) -> None:
     await event(world, FULL, 1, **late, detail=detail, consequence="Payable in full")
     await event(world, BARE, 2, event_type="payment_overdue", severity="warning")
     await event(world, FOREIGN, 3)
-    for number in range(world.scale * 50):
+    for number in range(1000):
         id = ID.replace("c10cc10c", f"{number:08x}").format(9)
         await application(world, id, "foreign", 1 + number % 28, number, reference=f"R-{number}")
         await event(world, id, -number)

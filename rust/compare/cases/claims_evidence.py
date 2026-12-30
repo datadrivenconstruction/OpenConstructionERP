@@ -85,7 +85,7 @@ async def seed(world: World) -> None:
     await activity(world, 5, -second, "own", module="tasks", action="eot_granted", entity_id=world.projects["own"])
     await activity(world, 6, second, "mine", module=" ")
     await activity(world, 7, second, "foreign", module="ncr")
-    for number in range(world.scale * 100):
+    for number in range(2100):
         id = ID.replace("ec1de0ce", f"{number:08x}").format(9)
         values = {"entity_type": "rfi", "action": f"step {number % 7}", "module": "rfi", "metadata": "{}"}
         scope = {"parent_entity_id": world.projects["foreign"], "created_at": START - timedelta(minutes=number)}
