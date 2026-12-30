@@ -54,7 +54,7 @@ async def seed(world: World) -> None:
     now = datetime.now(UTC)
     today = now.date()
     at = now.replace(microsecond=0) - timedelta(days=30)
-    for i, days in enumerate((-1, 0, 7, 8, 30, 31, 60, 61, 365)):
+    for i, days in enumerate((-2, 2, 7, 8, 30, 31, 60, 61, 365)):
         world.objects[f"cert_{i}"] = await world.add(
             "oe_subcontractors_certificate",
             subcontractor_id=FIRM,
@@ -677,6 +677,8 @@ WRITES = [
     patch("change all of a certificate", CERT % 1, FULL_CERTIFICATE, leaves=one("UPDATE", "certificate")),
     patch("revoke a certificate", CERT % 1, {"revoked": True}, check=is_(status="revoked", review_status="revoked")),
     patch("a certificate that ran out", CERT % 8, {"valid_until": "2020-01-01"}, check=is_(status="expired")),
+    patch("a certificate that ends today", CERT % 3, {"valid_until": f"{datetime.now(UTC).date()}"}, by="python"),
+    patch("a coverage that is rounded", CERT % 1, {"coverage_amount": "1000.005"}),
     patch("a certificate without an end", CERT % 0, {"valid_until": None}, check=is_(status="valid")),
     patch("a new document ends the review", CERT % 1, {"document_url": "uploads/b.pdf"}, check=is_(verified_by=None)),
     patch("a note keeps the review", CERT % 1, {"notes": "n"}, check=is_(verified_by="x")),

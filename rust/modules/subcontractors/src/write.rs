@@ -166,24 +166,28 @@ async fn answer_certificate(mut change: Change, id: &str) -> Result<Written, Sto
     done(change, reply)
 }
 
-fn today() -> String {
-    written(OffsetDateTime::now_utc().date())
-}
-
-fn status_of(revoked: bool, valid_until: Option<&str>) -> &'static str {
+/// Python judges expiry by the server's local day, at most a day either side of UTC's. An end date
+/// that falls between those days is Python's to judge.
+fn status_of(revoked: bool, valid_until: Option<&str>) -> Result<&'static str, Stop> {
     if revoked {
-        "revoked"
-    } else if valid_until.is_some_and(|until| until < today().as_str()) {
-        "expired"
+        return Ok("revoked");
+    }
+    let Some(until) = valid_until else { return Ok("valid") };
+    let today = OffsetDateTime::now_utc().date();
+    let yesterday = today.previous_day().map(written).ok_or(Stop::Forward("a day without one before it"))?;
+    if until < yesterday.as_str() {
+        Ok("expired")
+    } else if until > written(today).as_str() {
+        Ok("valid")
     } else {
-        "valid"
+        Err(Stop::Forward("an end date that depends on the server's time zone"))
     }
 }
 
 async fn verify_certificate(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("certificate_id")?;
     let held = held(&mut change, id).await?;
-    if status_of(held.revoked, held.valid_until.as_deref()) != "valid" {
+    if status_of(held.revoked, held.valid_until.as_deref())? != "valid" {
         let detail = "An expired or revoked certificate cannot be verified";
         return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
     }
@@ -315,7 +319,7 @@ async fn update_certificate(ctx: Ctx, _: Principal, new: CertificateSets, mut ch
     let status = status_of(
         new.revoked.unwrap_or(held.revoked),
         new.valid_until.as_ref().unwrap_or(&held.valid_until).as_deref(),
-    );
+    )?;
     let mut update = Update::new("oe_subcontractors_certificate");
     if let Some(value) = new.cert_type {
         update.put("cert_type", value, "");
