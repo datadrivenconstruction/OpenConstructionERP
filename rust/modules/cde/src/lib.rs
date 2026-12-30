@@ -17,6 +17,14 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the container" };
     Module::new("cde")
+        .shipped("list_functional_roles", "/api/v1/cde/functional-roles/", Access::SignedIn)
+        .or_anonymous()
+        .shipped("list_functional_roles_bare", "/api/v1/cde/functional-roles", Access::SignedIn)
+        .or_anonymous()
+        .shipped("list_suitability_codes", "/api/v1/cde/suitability-codes/", Access::SignedIn)
+        .or_anonymous()
+        .shipped("list_suitability_codes_bare", "/api/v1/cde/suitability-codes", Access::SignedIn)
+        .or_anonymous()
         .get("naming_presets", "/api/v1/cde/naming/presets/", read, State::On, reference::naming_presets)
         .get("organisation_roles", "/api/v1/cde/organisations/roles/", read, State::On, reference::organisation_roles)
         .get("organisations", "/api/v1/cde/organisations/", of_project, State::On, organisations::list)

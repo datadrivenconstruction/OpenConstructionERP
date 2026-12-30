@@ -3,6 +3,7 @@
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
+import shipped
 from generated.project_skills import CASES as WRITTEN
 from generated.project_skills import ROWS
 from kit import Case, World, put
@@ -52,3 +53,4 @@ CASES = [
     Case("versions, limit too high", VERSIONS + "?limit=501", expect=422, by="python"),
     Case("versions, limit zero", VERSIONS + "?limit=0", expect=422, by="python"),
 ]
+CASES += shipped.cases("/api/v1/project-skills/presets")

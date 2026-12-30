@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal as D
 from typing import Any
 
+import shipped
 from kit import UNKNOWN, Case, World
 
 TABLES = [
@@ -427,3 +428,7 @@ CASES = [
     ),
     case("points of another project", ROOT + "projects/{own}/points", 404),
 ]
+CASES += shipped.cases(
+    "/api/v1/survey-core/calc/demo",
+    "/api/v1/survey-core/calc/field-book/demo/riverside",
+)

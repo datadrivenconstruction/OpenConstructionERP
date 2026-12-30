@@ -17,6 +17,8 @@ use serde_json::Value;
 #[must_use]
 pub fn module() -> Module {
     Module::new("costs")
+        .shipped("list_available_databases", "/api/v1/costs/available-databases/", Access::SignedIn)
+        .or_anonymous()
         .get("region_stats", "/api/v1/costs/regions/stats/", Access::SignedIn, State::On, region_stats)
         // The cost search takes its totals from the cache this read fills.
         .warming(Duration::from_secs(30))

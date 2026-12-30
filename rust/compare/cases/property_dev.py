@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 PREFIX = "oe_property_dev_"
@@ -839,3 +840,7 @@ EMPTY = [
     Case(f"nothing on file: {path}", ROOT + path, check=rows(0))
     for path in ("developments/", "broker-licences/", "house-type-catalogue/")
 ]
+CASES += shipped.cases(
+    "/api/v1/property-dev/jurisdictions",
+    "/api/v1/property-dev/payment-schedule-templates/",
+)

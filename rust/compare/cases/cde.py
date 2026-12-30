@@ -4,6 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 TABLES = [
@@ -353,3 +354,9 @@ CASES = [
     Case("naming presets", ROOT + "naming/presets/", check=lambda b: len(b["items"]) > 0),
     Case("organisations with a naming mask", ORGS + "?project_id={own}", who="lead", by="python", before=masked),
 ]
+CASES += shipped.cases(
+    "/api/v1/cde/functional-roles/",
+    "/api/v1/cde/functional-roles",
+    "/api/v1/cde/suitability-codes/",
+    "/api/v1/cde/suitability-codes",
+)

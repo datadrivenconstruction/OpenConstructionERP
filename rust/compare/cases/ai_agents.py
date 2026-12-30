@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 
+import shipped
 from kit import UNKNOWN, Case, World
 
 TABLES = [
@@ -174,3 +175,4 @@ CASES = [
     *(refused(path) for path in ("runs/?limit=0", "runs/?limit=201", "runs/automated?limit=x")),
     *(refused(path) for path in (DRAFTS + "?limit=501", HISTORY + "?offset=-1")),
 ]
+CASES += shipped.cases("/api/v1/ai-agents/triggers/")

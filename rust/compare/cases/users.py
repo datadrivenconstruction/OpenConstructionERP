@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 TABLES = ["oe_users_webauthn_credential"]
@@ -245,3 +246,8 @@ CASES = [
         for path in (SIDEBAR, ONBOARDING, BLOCKS, MODE, PREFERENCES)
     ),
 ]
+CASES += shipped.cases(
+    "/api/v1/users/onboarding-presets/",
+    "/api/v1/users/onboarding-presets/core/",
+    "/api/v1/users/onboarding-presets/sizes/",
+)

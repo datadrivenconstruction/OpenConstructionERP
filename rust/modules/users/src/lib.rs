@@ -14,6 +14,12 @@ use serde_json::{Map, Value};
 pub fn module() -> Module {
     let own = Access::SignedIn;
     Module::new("users")
+        .shipped("get_onboarding_presets", "/api/v1/users/onboarding-presets/", Access::SignedIn)
+        .or_anonymous()
+        .shipped("get_onboarding_core_modules", "/api/v1/users/onboarding-presets/core/", Access::SignedIn)
+        .or_anonymous()
+        .shipped("get_onboarding_size_presets", "/api/v1/users/onboarding-presets/sizes/", Access::SignedIn)
+        .or_anonymous()
         .get("sidebar_preferences", "/api/v1/users/me/sidebar-preferences/", own, State::On, sidebar_preferences)
         .get("onboarding", "/api/v1/users/me/onboarding/", own, State::On, onboarding)
         .get("info_blocks", "/api/v1/users/me/info-blocks/", own, State::On, info_blocks)

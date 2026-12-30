@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 
+import shipped
 from kit import Case, World
 
 ROOT = "/api/v1/methodology/"
@@ -99,3 +100,4 @@ CASES = [
     Case("dimensions of none", DIMENSIONS + ASKED + "&methodology_slug=", check=lambda b: b == []),
     Case("funding sources", SOURCES + ASKED, check=lambda b: len(b) == 3),
 ]
+CASES += shipped.cases("/api/v1/methodology/templates")

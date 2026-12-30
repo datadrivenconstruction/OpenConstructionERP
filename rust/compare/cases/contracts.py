@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 TABLES = [
@@ -477,3 +478,7 @@ CASES = [
     ),
     Case("types", ROOT + "/type-configurations/", check=size(2)),
 ]
+CASES += shipped.cases(
+    "/api/v1/contracts/compliance-rule-packs/",
+    "/api/v1/contracts/price-adjustment/regimes/",
+)
