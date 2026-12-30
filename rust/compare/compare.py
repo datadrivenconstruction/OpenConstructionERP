@@ -54,6 +54,7 @@ from kit import (  # noqa: E402
     SUCCESS,
     Case,
     World,
+    admin_only,
     allowed,
     for_route,
     project_cases,
@@ -808,6 +809,8 @@ async def compare(args: argparse.Namespace) -> int:
                 for route in (route for route in ready if route["module"] == name):
                     path = paths[key_of(route)]
                     cases = standard_cases(path, route["anonymous"]) + role_cases(path, route["permission"])
+                    if getattr(file, "ADMIN_ONLY", False):
+                        cases = admin_only(cases)
                     for case in for_route(route, cases + (project_cases(route) if route["project"] else [])):
                         await run.case(name, case)
                 for case in file.CASES:
@@ -845,6 +848,8 @@ async def compare(args: argparse.Namespace) -> int:
                 # case file names.
                 holds = route["permission"] is None or allowed("ann", route["permission"])
                 usual = "ann" if holds else "manager"
+                if getattr(files[route["module"]], "ADMIN_ONLY", False):
+                    usual = "admin"
                 who = getattr(files[route["module"]], "TIMED_AS", {}).get(route["path"], usual)
                 try:
                     times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin, who)
