@@ -55,6 +55,20 @@ def _engineering_brief_words() -> dict[str, list[str]]:
     return catalogue_words()
 
 
+def _lps_transitions() -> dict[str, dict[str, list[str]]]:
+    from app.modules.schedule_advanced import service
+
+    machines = {
+        "phase": service._PHASE_TRANSITIONS,
+        "look_ahead": service._LOOK_AHEAD_TRANSITIONS,
+        "constraint": service._CONSTRAINT_TRANSITIONS,
+        "commitment": service._COMMITMENT_TRANSITIONS,
+        "weekly": service._WEEKLY_TRANSITIONS,
+        "baseline": service._BASELINE_TRANSITIONS,
+    }
+    return {name: {state: sorted(next_) for state, next_ in moves.items()} for name, moves in machines.items()}
+
+
 def _procurement_profiles() -> dict[str, Any]:
     from app.modules.procurement_concept.profile_service import exported_profiles
 
@@ -182,6 +196,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "guarantee_defaults": _guarantee_defaults,
     "hse_frame_catalogues": _hse_frame_catalogues,
     "local_charge_kinds": _local_charge_kinds,
+    "lps_transitions": _lps_transitions,
     "phase_capabilities": _phase_capabilities,
     "procurement_profiles": _procurement_profiles,
     "site_logistics_catalogues": _site_logistics_catalogues,
@@ -398,9 +413,7 @@ def differences(target: Path) -> list[str]:
     except (OSError, ValueError, KeyError):
         return sorted(ours)
     theirs = _index(written(), lambda _name, _data: None)["groups"]
-    return sorted(
-        group for group in {*ours, *stated} if not ours.get(group) == stated.get(group) == theirs.get(group)
-    )
+    return sorted(group for group in {*ours, *stated} if not ours.get(group) == stated.get(group) == theirs.get(group))
 
 
 def main() -> int:

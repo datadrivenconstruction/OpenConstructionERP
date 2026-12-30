@@ -4,10 +4,12 @@
 
 mod dashboard;
 mod delay;
+mod delay_write;
 mod generated;
 mod lps;
 #[macro_use]
 mod records;
+mod patch;
 mod takt;
 mod write;
 
@@ -32,7 +34,7 @@ pub fn module() -> Module {
     let by_record = Access::NoProject { permission: None, reason: "the handler checks the project of the record" };
     let reads = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let records = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the record" };
-    writes(generated::declare(Module::new("schedule_advanced")))
+    delay_write::declare(patch::declare(writes(generated::declare(Module::new("schedule_advanced")))))
         .get("list_delay_analyses", "/api/v1/schedule-advanced/delay-analyses", reads, State::On, delay::analyses)
         .get(
             "get_delay_analysis",
@@ -278,6 +280,14 @@ fn writes(module: Module) -> Module {
             remove,
             State::On,
             write::delete_takt,
+        )
+        .write(
+            "delete_baseline",
+            Method::DELETE,
+            "/api/v1/schedule-advanced/baselines/{bid}",
+            remove,
+            State::On,
+            write::delete_baseline,
         )
         .write(
             "delete_takt_activity",

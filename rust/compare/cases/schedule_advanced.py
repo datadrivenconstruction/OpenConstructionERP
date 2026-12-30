@@ -35,6 +35,8 @@ TABLES = [
     "oe_schedule_advanced_fragnet",
     "oe_schedule_advanced_delay_event",
     "oe_schedule_advanced_delay_analysis",
+    "oe_variations_eot_claim",
+    "oe_activity_log",
     "oe_rfi_rfi",
     "oe_submittals_submittal",
     "oe_procurement_goods_receipt",
@@ -441,6 +443,9 @@ W = "1ea0f000-0000-4000-8000-0000000000{:02d}"
 W_MASTER, W_PLANNING, W_PULLED, W_ACTIVE, W_DONE, W_AHEAD, W_HELD, W_WEEK = (W.format(i) for i in range(1, 9))
 W_PROMISE, W_REASON, W_CALENDAR, W_TAKT, W_TAKT2, W_TRADE, W_TRADE2, FOREIGN_TRADE = (W.format(i) for i in range(9, 17))
 OLD_MASTER, OLD_PHASE = W.format(20), W.format(21)
+W_BASELINE, W_DRAFT, W_COMPUTED, W_ISSUED, W_CLAIMED, W_EVENT, W_OTHER_EVENT, W_CLAIM = (
+    W.format(i) for i in range(22, 30)
+)
 
 MASTERS, PHASES, AHEADS = f"{API}/master-schedules/", f"{API}/phase-plans/", f"{API}/look-aheads/"
 HOLDS, WEEKS, PROMISES = f"{API}/constraints/", f"{API}/weekly-work-plans/", f"{API}/commitments/"
@@ -486,6 +491,33 @@ async def writes_rows(world: World, like: Any) -> None:
         PREFIX + "calendar", id=W_CALENDAR, project_id=shared, name="zz writes", work_days="[0, 1]",
         work_hours_per_day=Decimal("8"), holidays="[]", special_shifts="{}", is_default=False,
     )  # fmt: skip
+    await world.add(
+        PREFIX + "baseline", id=W_BASELINE, master_schedule_id=W_MASTER, name="writes", captured_at=old,
+        snapshot="{}", notes="", status="active", created_at=old,
+    )  # fmt: skip
+    for key, status, claim in (
+        (W_DRAFT, "draft", None),
+        (W_COMPUTED, "computed", None),
+        (W_ISSUED, "issued", None),
+        (W_CLAIMED, "computed", W_CLAIM),
+    ):
+        await world.add(
+            PREFIX + "delay_analysis", id=key, project_id=shared, method="tia", name="writes", status=status,
+            total_entitlement_days=12, eot_claim_id=claim, created_at=old,
+        )  # fmt: skip
+    await world.add(
+        "oe_variations_eot_claim", id=W_CLAIM, project_id=world.projects["own"], description="", root_cause_category="neutral",
+        requested_days=1, critical_path_impact=False, status="draft", decision_notes="",
+    )  # fmt: skip
+    for key, analysis in ((W_EVENT, W_DRAFT), (W_OTHER_EVENT, W_COMPUTED)):
+        await world.add(
+            PREFIX + "delay_event", id=key, analysis_id=analysis, title="Regen", responsibility="neutral",
+            created_at=old,
+        )  # fmt: skip
+    await world.add(
+        PREFIX + "fragnet", delay_event_id=W_EVENT, insert_mode="lengthen_activity", insert_at_activity_ref="A",
+        added_duration_days=2, fragnet_activities="[]", rewires="[]",
+    )  # fmt: skip
     archived = world.projects["archived"]
     await like("master_schedule", id=OLD_MASTER, project_id=archived, name="archived", created_at=old)
     await like("phase_plan", id=OLD_PHASE, master_schedule_id=OLD_MASTER, pulled_status="pulled")
@@ -526,6 +558,56 @@ BASE |= {
     "DELETE " + CALENDARS + "{cid}": CALENDARS + W_CALENDAR,
     "DELETE " + TAKTS + "{takt_id}": TAKTS + W_TAKT,
     TAKTS + "{takt_id}/activities/{activity_id}": f"{TAKTS}{W_TAKT}/activities/{W_TRADE}",
+}
+
+
+BASE |= {
+    PHASES + "{phase_id}/complete": PHASES + W_ACTIVE + "/complete",
+    "PATCH " + PHASES + "{phase_id}": PHASES + W_PLANNING,
+    "PATCH " + AHEADS + "{la_id}": AHEADS + W_AHEAD,
+    AHEADS + "{la_id}/publish": AHEADS + W_AHEAD + "/publish",
+    "PATCH " + HOLDS + "{cid}": HOLDS + W_HELD,
+    HOLDS + "{cid}/escalate": HOLDS + W_HELD + "/escalate",
+    HOLDS + "{cid}/cannot-clear": HOLDS + W_HELD + "/cannot-clear",
+    "PATCH " + WEEKS + "{wp_id}": WEEKS + W_WEEK,
+    WEEKS + "{wp_id}/commit": WEEKS + W_WEEK + "/commit",
+    "PATCH " + PROMISES + "{cid}": PROMISES + W_PROMISE,
+    "PATCH " + REASONS + "{rid}": REASONS + W_REASON,
+    "PATCH " + API + "/baselines/{bid}": f"{API}/baselines/{W_BASELINE}",
+    "DELETE " + API + "/baselines/{bid}": f"{API}/baselines/{W_BASELINE}",
+    "PATCH " + CALENDARS + "{cid}": CALENDARS + W_CALENDAR,
+    "PATCH " + TAKTS + "{takt_id}": TAKTS + W_TAKT,
+    "PATCH " + TAKTS + "{takt_id}/activities/{activity_id}": f"{TAKTS}{W_TAKT}/activities/{W_TRADE}",
+    "PATCH " + API + "/delay-analyses/{analysis_id}": f"{API}/delay-analyses/{W_DRAFT}",
+    "DELETE " + API + "/delay-analyses/{analysis_id}": f"{API}/delay-analyses/{W_DRAFT}",
+    API + "/delay-analyses/{analysis_id}/raise-eot-claim": f"{API}/delay-analyses/{W_COMPUTED}/raise-eot-claim",
+    API + "/delay-analyses/{analysis_id}/events": f"{API}/delay-analyses/{W_DRAFT}/events",
+    "PATCH "
+    + API
+    + "/delay-analyses/{analysis_id}/events/{event_id}": f"{API}/delay-analyses/{W_DRAFT}/events/{W_EVENT}",
+    "DELETE "
+    + API
+    + "/delay-analyses/{analysis_id}/events/{event_id}": f"{API}/delay-analyses/{W_DRAFT}/events/{W_EVENT}",
+    API
+    + "/delay-analyses/{analysis_id}/events/{event_id}/fragnet": f"{API}/delay-analyses/{W_DRAFT}/events/{W_EVENT}/fragnet",
+    TAKTS + "{takt_id}/locations": TAKTS + W_TAKT + "/locations",
+}
+BODY |= {
+    "PATCH " + PHASES + "{phase_id}": {"notes": "x"},
+    "PATCH " + AHEADS + "{la_id}": {"window_weeks": 8},
+    "PATCH " + HOLDS + "{cid}": {"description": "x"},
+    "PATCH " + WEEKS + "{wp_id}": {"notes": "x"},
+    "PATCH " + PROMISES + "{cid}": {"unit": "m2"},
+    "PATCH " + REASONS + "{rid}": {"description": "x"},
+    "PATCH " + API + "/baselines/{bid}": {"notes": "x"},
+    "PATCH " + CALENDARS + "{cid}": {"name": "x"},
+    "PATCH " + TAKTS + "{takt_id}": {"description": "x"},
+    "PATCH " + TAKTS + "{takt_id}/activities/{activity_id}": {"crew_size": 6},
+    "PATCH " + API + "/delay-analyses/{analysis_id}": {"name": "Neu"},
+    API + "/delay-analyses/{analysis_id}/events": {"title": "Frost"},
+    "PATCH " + API + "/delay-analyses/{analysis_id}/events/{event_id}": {"title": "x"},
+    API + "/delay-analyses/{analysis_id}/events/{event_id}/fragnet": {"insert_at_activity_ref": "A"},
+    TAKTS + "{takt_id}/locations": {"sequence_order": 2, "name": "first"},
 }
 
 
@@ -880,6 +962,397 @@ WRITES = [
 ]
 
 
+def change(name: str, path: str, body: Any, expect: int = 200, table: str = "", rows: int = 1, **how: Any) -> Case:
+    """A `PATCH` that writes `rows` records of `table` when it is taken."""
+    how.setdefault("leaves", {f"UPDATE {PREFIX}{table}": rows} if expect == 200 and table and rows else {})
+    return Case(name, path, method="PATCH", body=body, expect=expect, **how)
+
+
+def act(name: str, path: str, expect: int = 200, leaves: dict[str, int] | None = None, **how: Any) -> Case:
+    return Case(name, path, method=how.pop("method", "POST"), expect=expect, leaves=leaves or {}, **how)
+
+
+#: What every `PATCH` of one record is asked: path, table, a change, a record of a foreign chain.
+PATCHED = [
+    ("phase", PHASES + W_PLANNING, "phase_plan", {"notes": "x"}, PHASES + PHASE),
+    ("window", AHEADS + W_AHEAD, "look_ahead", {"window_weeks": 8}, AHEADS + AHEAD),
+    ("constraint", HOLDS + W_HELD, "constraint", {"description": "x"}, HOLDS + HELD),
+    ("week", WEEKS + W_WEEK, "weekly_plan", {"notes": "x"}, WEEKS + WEEK),
+    ("promise", PROMISES + W_PROMISE, "commitment", {"unit": "m2"}, PROMISES + PROMISE),
+    ("reason", REASONS + W_REASON, "rnc", {"description": "x"}, REASONS + REASON),
+    ("baseline", f"{API}/baselines/{W_BASELINE}", "baseline", {"notes": "x"}, f"{API}/baselines/{FOREIGN_KEPT}"),
+    ("calendar", CALENDARS + W_CALENDAR, "calendar", {"name": "x"}, CALENDARS + FOREIGN_CALENDAR),
+    ("takt", TAKTS + W_TAKT, "takt_schedule", {"description": "x"}, TAKTS + FOREIGN_TAKT),
+    (
+        "trade", f"{TAKTS}{W_TAKT}/activities/{W_TRADE}", "takt_activity", {"crew_size": 6},
+        f"{TAKTS}{FOREIGN_TAKT}/activities/{FOREIGN_TRADE}",
+    ),
+]  # fmt: skip
+
+
+def patched() -> list[Case]:
+    found = []
+    for what, path, table, body, foreign in PATCHED:
+        unknown = path.rsplit("/", 1)[0] + "/" + UNKNOWN
+        found += [
+            change(f"{what}: changed", path, body, table=table),
+            change(f"{what}: unknown", unknown, body, 404),
+            change(f"{what}: unknown, German", unknown, body, 404, headers={"Accept-Language": "de"}),
+            change(f"{what}: of a foreign project", foreign, body, 404),
+            change(f"{what}: by a viewer", path, body, 403, who="viewer"),
+            change(f"{what}: changed twice", path, body, table=table, rows=2, again=200),
+        ]
+    return found
+
+
+MOVES = [
+    change(
+        "phase: every field",
+        PHASES + W_PLANNING,
+        {
+            "name": " Neu ",
+            **DAYS,
+            "milestone_target_id": W.format(41),
+            "pulled_status": "pulled",
+            "facilitator_id": "{ann}",
+            "notes": "n",
+            "pull_session_at": "2026-03-02T10:00:00+02:00",
+        },
+        table="phase_plan",
+        check=lambda b: b["name"] == "Neu" and b["pulled_status"] == "pulled",
+    ),
+    change("phase: days taken away", PHASES + W_PLANNING, dict.fromkeys(DAYS), table="phase_plan"),
+    change("phase: a state it cannot reach", PHASES + W_PLANNING, {"pulled_status": "completed"}, 400),
+    change("phase: a null name", PHASES + W_PLANNING, {"name": None}, 0, by="python"),
+    change("phase: nothing sent", PHASES + W_PLANNING, {}, table="phase_plan", rows=0),
+    change(
+        "window: every field",
+        AHEADS + W_AHEAD,
+        {
+            "period_start": "2026-03-02",
+            "period_end": "2026-04-12",
+            "generated_at": "2026-03-01T08:00:00Z",
+            "status": "reviewed",
+        },
+        table="look_ahead",
+    ),
+    change("window: a state it cannot reach", AHEADS + W_AHEAD, {"status": "published"}, 400),
+    change("window: too many weeks", AHEADS + W_AHEAD, {"window_weeks": 25}, 422, by="python"),
+    change(
+        "constraint: every field",
+        HOLDS + W_HELD,
+        {
+            "look_ahead_id": W_AHEAD,
+            "constraint_type": "permit",
+            "owner_user_id": "{ann}",
+            "target_clear_date": "2026-03-09",
+            "cleared_at": "2026-03-10T09:30:00",
+            "cleared_by": "{ann}",
+            "status": "cleared",
+            "linked_type": "rfi",
+            "linked_id": W.format(42),
+        },
+        table="constraint",
+        check=lambda b: b["status"] == "cleared",
+    ),
+    change("constraint: a state that is none", HOLDS + W_HELD, {"status": "done"}, 422, by="python"),
+    change(
+        "week: every field",
+        WEEKS + W_WEEK,
+        {
+            "week_start_date": "2026-03-02",
+            "week_end_date": "2026-03-08",
+            "facilitator_id": "{ann}",
+            "status": "committed",
+        },
+        table="weekly_plan",
+    ),
+    change("week: a state it cannot reach", WEEKS + W_WEEK, {"status": "closed"}, 400),
+    change(
+        "promise: numbers",
+        PROMISES + W_PROMISE,
+        {
+            "promised_qty": "12.3456",
+            "actual_qty": 3,
+            "target_progress_pct": 55.555,
+            "completed_at": "2026-03-10T09:30:00Z",
+            "subcontractor_id": None,
+        },
+        table="commitment",
+    ),
+    change("promise: over the whole", PROMISES + W_PROMISE, {"target_progress_pct": 100.01}, 422, by="python"),
+    change("promise: a null quantity", PROMISES + W_PROMISE, {"promised_qty": None}, 0, by="python"),
+    change("reason: its category", REASONS + W_REASON, {"category": "quality"}, table="rnc"),
+    change("baseline: superseded", f"{API}/baselines/{W_BASELINE}", {"status": "superseded"}, table="baseline"),
+    change(
+        "calendar: every field",
+        CALENDARS + W_CALENDAR,
+        {
+            "name": " Sommer ",
+            "work_days": [0, 1, 2],
+            "work_hours_per_day": "7.5",
+            "holidays": ["2026-12-25"],
+            "special_shifts": {"sat": {"hours": 4}},
+            "is_default": False,
+        },
+        table="calendar",
+        check=lambda b: b["work_hours_per_day"] == "7.50",
+    ),
+    change(
+        "calendar: the only default",
+        CALENDARS + W_CALENDAR,
+        {"is_default": True},
+        table="calendar",
+        rows=2,
+        check=lambda b: b["is_default"],
+    ),
+    change("calendar: a day that is none", CALENDARS + W_CALENDAR, {"work_days": [7]}, 422, by="python"),
+    change(
+        "takt: every field",
+        TAKTS + W_TAKT,
+        {
+            "name": "Takt",
+            "target_cycle_days": 7,
+            "takt_rhythm_tolerance_days": 2,
+            "status": "active",
+        },
+        table="takt_schedule",
+        check=lambda b: len(b["locations"]) == 1,
+    ),
+    change(
+        "trade: every field",
+        f"{TAKTS}{W_TAKT}/activities/{W_TRADE}",
+        {
+            "name": "Estrich",
+            "activity_code": "E1",
+            "sequence_order": 3,
+            "planned_cycle_duration_days": 4,
+            "crew_skill_codes": [" a "],
+            "buffer_days_before": 1,
+            "actual_cycle_duration_days": 4.25,
+            "status": "completed",
+        },
+        table="takt_activity",
+        check=lambda b: b["crew_skill_codes"] == ["a"],
+    ),
+    change("trade: of another schedule", f"{TAKTS}{W_TAKT}/activities/{W_TRADE2}", {"crew_size": 2}, 404),
+    change("trade: unknown", f"{TAKTS}{W_TAKT}/activities/{UNKNOWN}", {"crew_size": 2}, 404),
+    act(
+        "phase completed, with its history",
+        f"{PHASES}{W_ACTIVE}/complete",
+        200,
+        {f"UPDATE {PREFIX}phase_plan": 1, "INSERT oe_activity_log": 1},
+    ),
+    act(
+        "phase completed again, with its history",
+        f"{PHASES}{W_DONE}/complete",
+        200,
+        {f"UPDATE {PREFIX}phase_plan": 1, "INSERT oe_activity_log": 1},
+    ),
+    act("phase completed too early", f"{PHASES}{W_PLANNING}/complete", 400),
+    act("phase completed: of a foreign project", f"{PHASES}{PHASE}/complete", 404),
+    act("phase completed: by a viewer", f"{PHASES}{W_ACTIVE}/complete", 403, who="viewer"),
+    act("window published too early", f"{AHEADS}{W_AHEAD}/publish", 400),
+    act("window published: of a foreign project", f"{AHEADS}{AHEAD}/publish", 404),
+    act("window published: by a viewer", f"{AHEADS}{W_AHEAD}/publish", 403, who="viewer"),
+    act("window published: unknown", f"{AHEADS}{UNKNOWN}/publish", 404),
+    *(
+        case
+        for verb, done in (("escalate", "escalated"), ("cannot-clear", "cannot_clear"))
+        for case in (
+            act(f"constraint: {verb}", f"{HOLDS}{W_HELD}/{verb}", 0, {f"UPDATE {PREFIX}constraint": 1}),
+            act(f"constraint: {verb}, of a foreign project", f"{HOLDS}{HELD}/{verb}", 404),
+            act(f"constraint: {verb}, by a viewer", f"{HOLDS}{W_HELD}/{verb}", 403, who="viewer"),
+            act(f"constraint: {verb}, unknown", f"{HOLDS}{UNKNOWN}/{verb}", 404),
+        )
+    ),
+    act("week committed", f"{WEEKS}{W_WEEK}/commit", 200, {f"UPDATE {PREFIX}weekly_plan": 1}),
+    act("week committed twice", f"{WEEKS}{W_WEEK}/commit", 200, {f"UPDATE {PREFIX}weekly_plan": 1}, again=200),
+    act("week committed: of a foreign project", f"{WEEKS}{WEEK}/commit", 404),
+    act("week committed: by a viewer", f"{WEEKS}{W_WEEK}/commit", 403, who="viewer"),
+    *removals(
+        "baseline",
+        f"{API}/baselines/{{}}",
+        W_BASELINE,
+        FOREIGN_KEPT,
+        gone({"baseline": 1}),
+    ),
+]
+
+ANALYSES = f"{API}/delay-analyses"
+HERE = f"{ANALYSES}?project_id={{shared}}"
+DRAFT = f"{ANALYSES}/{W_DRAFT}"
+EVENTS, ONE = f"{DRAFT}/events", f"{DRAFT}/events/{W_EVENT}"
+CLAIM = "/raise-eot-claim"
+SCHEDULES = f"{API}/{{}}/commitments"
+WEEKLY = {"activity_id": W.format(43), "week_start": "2026-03-02"}
+PLANNED = f"INSERT {PREFIX}weekly_commitment"
+FRAGNET = {"insert_at_activity_ref": "A-10", "added_duration_days": 3}
+LOCATED = {f"INSERT {PREFIX}takt_location": 1, f"UPDATE {PREFIX}takt_schedule": 1}
+GONE_EVENT = {f"DELETE {PREFIX}delay_event": 1, f"DELETE {PREFIX}fragnet": 1}
+RAISED = {"INSERT oe_variations_eot_claim": 1, f"UPDATE {PREFIX}delay_analysis": 1}
+
+
+def post(name: str, path: str, body: Any, expect: int = 201, leaves: dict[str, int] | None = None, **how: Any) -> Case:
+    return Case(name, path, method=how.pop("method", "POST"), body=body, expect=expect, leaves=leaves or {}, **how)
+
+
+def analysis(what: str, expect: int = 201, **body: Any) -> Case:
+    how = {key: body.pop(key) for key in ("who", "by", "check", "headers") if key in body}
+    leaves = {f"INSERT {PREFIX}delay_analysis": 1} if expect == 201 else {}
+    return post(what, HERE, {"name": "Winter", **body}, expect, leaves, **how)
+
+
+DELAYS = [
+    analysis("analysis: defaults", check=lambda b: b["status"] == "draft" and b["events"] == []),
+    analysis(
+        "analysis: every field",
+        method="windows",
+        description=" d ",
+        oos_mode="progress_override",
+        apportionment_method="none",
+        data_date="2026-03-01",
+        as_planned_baseline_id=W_BASELINE,
+        as_built_snapshot_id=None,
+        schedule_id=None,
+    ),
+    analysis("analysis: a schedule of another project", 404, schedule_id=FOREIGN_PLAN),
+    analysis("analysis: an unknown schedule", 404, schedule_id=UNKNOWN),
+    analysis("analysis: no name", 422, name=" ", by="python"),
+    analysis("analysis: no method", 422, method="guess", by="python"),
+    analysis("analysis: by a viewer", 403, who="viewer"),
+    post("analysis: of a foreign project", f"{ANALYSES}?project_id={{foreign}}", {"name": "x"}, 404),
+    change("analysis patched", DRAFT, {"name": "Neu", "data_date": "2026-03-01"}, table="delay_analysis"),
+    change("analysis patched with what it holds", DRAFT, {"name": "writes"}, table="delay_analysis", rows=0),
+    change("analysis computed is not patched", f"{ANALYSES}/{W_COMPUTED}", {"name": "x"}, 409),
+    change("analysis patched: foreign", f"{ANALYSES}/{FOREIGN_ANALYSIS}", {"name": "x"}, 404),
+    change("analysis patched: unknown", f"{ANALYSES}/{UNKNOWN}", {"name": "x"}, 404),
+    change("analysis patched: by a viewer", DRAFT, {"name": "x"}, 403, who="viewer"),
+    *removals(
+        "analysis",
+        f"{ANALYSES}/{{}}",
+        W_DRAFT,
+        FOREIGN_ANALYSIS,
+        GONE_EVENT | {f"DELETE {PREFIX}delay_analysis": 1},
+    ),
+    act("analysis: an issued one stays", f"{ANALYSES}/{W_ISSUED}", 409, method="DELETE", who="manager"),
+    act("analysis: a claimed one stays", f"{ANALYSES}/{W_CLAIMED}", 409, method="DELETE", who="manager"),
+    act(
+        "claim raised",
+        f"{ANALYSES}/{W_COMPUTED}{CLAIM}",
+        200,
+        RAISED,
+        check=lambda b: b["requested_days"] == 12,
+    ),
+    act("claim raised from an issued one", f"{ANALYSES}/{W_ISSUED}{CLAIM}", 200, RAISED),
+    act("claim raised twice", f"{ANALYSES}/{W_COMPUTED}{CLAIM}", 200, RAISED, again=409),
+    act("claim raised at once", f"{ANALYSES}/{W_COMPUTED}{CLAIM}", 0, RAISED, together=3, statuses=(200, 409)),
+    act("claim of a draft", f"{DRAFT}{CLAIM}", 409),
+    act("claim there already", f"{ANALYSES}/{W_CLAIMED}{CLAIM}", 409),
+    act("claim: foreign", f"{ANALYSES}/{FOREIGN_ANALYSIS}{CLAIM}", 404),
+    act("claim: by a viewer", f"{ANALYSES}/{W_COMPUTED}{CLAIM}", 403, who="viewer"),
+    post("event: defaults", EVENTS, {"title": "Frost"}, leaves={f"INSERT {PREFIX}delay_event": 1}),
+    post(
+        "event: every field",
+        EVENTS,
+        {
+            "title": " Frost ",
+            "code": "D1",
+            "description": "d",
+            "root_cause": "r",
+            "responsibility": "shared",
+            "risk_event_category": "weather",
+            "is_concurrent": True,
+            "concurrency_group": "g",
+            "is_pacing": True,
+            "source_ref_type": "rfi",
+            "source_ref_id": W.format(42),
+            "insert_at_activity_ref": "A-10",
+            "event_start": "2026-03-02",
+            "event_end": "2026-03-06",
+            "start_workday": 3,
+            "end_workday": 7,
+        },
+        leaves={f"INSERT {PREFIX}delay_event": 1},
+        check=lambda b: b["title"] == "Frost" and b["fragnets"] == [],
+    ),
+    post("event: no title", EVENTS, {"title": " "}, 422, by="python"),
+    post("event: of a computed one", f"{ANALYSES}/{W_COMPUTED}/events", {"title": "x"}, 409),
+    post("event: foreign", f"{ANALYSES}/{FOREIGN_ANALYSIS}/events", {"title": "x"}, 404),
+    post("event: by a viewer", EVENTS, {"title": "x"}, 403, who="viewer"),
+    change(
+        "event patched",
+        ONE,
+        {"title": "Schnee", "start_workday": 2},
+        table="delay_event",
+        check=lambda b: len(b["fragnets"]) == 1,
+    ),
+    change("event patched with what it holds", ONE, {"title": "Regen"}, table="delay_event", rows=0),
+    change("event patched: of another analysis", f"{EVENTS}/{W_OTHER_EVENT}", {"title": "x"}, 404),
+    change("event patched: unknown", f"{EVENTS}/{UNKNOWN}", {"title": "x"}, 404),
+    change("event patched: computed", f"{ANALYSES}/{W_COMPUTED}/events/{W_OTHER_EVENT}", {"title": "x"}, 409),
+    act("event removed", ONE, 204, GONE_EVENT, method="DELETE", again=404),
+    act("event removed: of another analysis", f"{EVENTS}/{W_OTHER_EVENT}", 404, method="DELETE"),
+    post(
+        "fragnet set",
+        f"{ONE}/fragnet",
+        {
+            **FRAGNET,
+            "insert_mode": "insert_after",
+            "fragnet_activities": [{"id": "n1", "duration": 2.5}],
+            "rewires": [{"op": "add", "lag": 0}],
+            "applies_in_window": 1,
+        },
+        200,
+        {f"DELETE {PREFIX}fragnet": 1, f"INSERT {PREFIX}fragnet": 1},
+        method="PUT",
+    ),
+    post("fragnet: no place", f"{ONE}/fragnet", {}, 422, by="python", method="PUT"),
+    post("fragnet: of another analysis", f"{EVENTS}/{W_OTHER_EVENT}/fragnet", FRAGNET, 404, method="PUT"),
+    post("fragnet: by a viewer", f"{ONE}/fragnet", FRAGNET, 403, who="viewer", method="PUT"),
+    post(
+        "location added",
+        f"{TAKTS}{W_TAKT}/locations",
+        {"sequence_order": 2, "name": " first "},
+        leaves=LOCATED,
+        check=lambda b: b["work_area_sqm"] is None,
+    ),
+    post(
+        "location with an area",
+        f"{TAKTS}{W_TAKT}/locations",
+        {"sequence_order": 2, "name": "x", "description": "d", "work_area_sqm": "12.5"},
+        leaves=LOCATED,
+        check=lambda b: b["work_area_sqm"] == "12.5",
+    ),
+    post("location: no order", f"{TAKTS}{W_TAKT}/locations", {"sequence_order": 0, "name": "x"}, 422, by="python"),
+    post("location: foreign", f"{TAKTS}{FOREIGN_TAKT}/locations", {"sequence_order": 1, "name": "x"}, 404),
+    post("location: unknown", f"{TAKTS}{UNKNOWN}/locations", {"sequence_order": 1, "name": "x"}, 404),
+    post("location: by a viewer", f"{TAKTS}{W_TAKT}/locations", {"sequence_order": 1, "name": "x"}, 403, who="viewer"),
+    *(
+        post(
+            f"week: {what}",
+            SCHEDULES.format(PLAN),
+            {**WEEKLY, **numbers},
+            leaves={PLANNED: 1},
+            check=lambda b, ppc=ppc: b["ppc"] == ppc,
+        )
+        for what, numbers, ppc in (
+            ("nothing promised", {}, "0.0000"),
+            ("a third", {"planned_complete_pct": "0.3", "actual_complete_pct": "0.1"}, "0.3333"),
+            ("more than promised", {"planned_complete_pct": 0.5, "actual_complete_pct": 1}, "1.0000"),
+            ("a half at the fifth place", {"planned_complete_pct": "0.8", "actual_complete_pct": "0.0001"}, "0.0001"),
+            ("zero spelled long", {"planned_complete_pct": "0.00", "actual_complete_pct": "0.5"}, "0.0000"),
+            ("long numbers", {"planned_complete_pct": "0.33333", "actual_complete_pct": 0.12345}, "0.3705"),
+        )
+    ),
+    post("week: over the whole", SCHEDULES.format(PLAN), {**WEEKLY, "actual_complete_pct": 1.01}, 422, by="python"),
+    post("week: no day", SCHEDULES.format(PLAN), {"activity_id": W.format(43)}, 422, by="python"),
+    post("week: foreign schedule", SCHEDULES.format(FOREIGN_PLAN), WEEKLY, 404),
+    post("week: unknown schedule", SCHEDULES.format(UNKNOWN), WEEKLY, 404),
+    post("week: by a viewer", SCHEDULES.format(PLAN), WEEKLY, 403, who="viewer"),
+]
+
+
 CASES = [
     *map(as_answered, WRITTEN),
     *(
@@ -957,4 +1430,7 @@ CASES = [
     Case("a week, no day", f"{API}/{PLAN}/ppc", expect=422, by="python"),
     Case("a week, a day that is none", f"{API}/{PLAN}/ppc?week=2026-13-01", expect=422, by="python"),
     *WRITES,
+    *patched(),
+    *MOVES,
+    *DELAYS,
 ]

@@ -9,7 +9,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 const ANALYSES: &str = concat!(
     "SELECT id, project_id, schedule_id, method, name, status, total_entitlement_days, window_count, issued_at ",
@@ -30,7 +30,7 @@ struct Listed {
 }
 
 #[derive(Serialize, FromRow)]
-struct Analysis {
+pub(crate) struct Analysis {
     id: Id,
     project_id: Id,
     schedule_id: Option<Id>,
@@ -65,7 +65,7 @@ const ANALYSIS: &str = concat!(
 );
 
 #[derive(Serialize, FromRow)]
-struct Event {
+pub(crate) struct Event {
     id: Id,
     analysis_id: Id,
     code: String,
@@ -85,18 +85,25 @@ struct Event {
     start_workday: Option<i32>,
     end_workday: Option<i32>,
     #[sqlx(skip)]
-    fragnets: Vec<Fragnet>,
+    pub(crate) fragnets: Vec<Fragnet>,
 }
 
-const EVENTS: &str = concat!(
-    "SELECT id, analysis_id, code, title, description, root_cause, responsibility, risk_event_category, ",
-    "is_concurrent, concurrency_group, is_pacing, source_ref_type, source_ref_id, insert_at_activity_ref, ",
-    "event_start, event_end, start_workday, end_workday FROM oe_schedule_advanced_delay_event ",
-    "WHERE analysis_id = $1 ORDER BY created_at"
-);
+macro_rules! events {
+    ($rest:literal) => {
+        concat!(
+            "SELECT id, analysis_id, code, title, description, root_cause, responsibility, risk_event_category, ",
+            "is_concurrent, concurrency_group, is_pacing, source_ref_type, source_ref_id, insert_at_activity_ref, ",
+            "event_start, event_end, start_workday, end_workday FROM oe_schedule_advanced_delay_event ",
+            "event_start, event_end, start_workday, end_workday FROM oe_schedule_advanced_delay_event ",
+            $rest
+        )
+    };
+}
+
+const EVENTS: &str = events!("WHERE analysis_id = $1 ORDER BY created_at");
 
 #[derive(Serialize, FromRow)]
-struct Fragnet {
+pub(crate) struct Fragnet {
     id: Id,
     delay_event_id: Id,
     insert_mode: String,
@@ -107,12 +114,18 @@ struct Fragnet {
     applies_in_window: Option<i32>,
 }
 
-const FRAGNETS: &str = concat!(
-    "SELECT f.id, f.delay_event_id, f.insert_mode, f.insert_at_activity_ref, f.added_duration_days, ",
-    "f.fragnet_activities::text AS fragnet_activities, f.rewires::text AS rewires, f.applies_in_window ",
-    "FROM oe_schedule_advanced_fragnet f JOIN oe_schedule_advanced_delay_event e ON e.id = f.delay_event_id ",
-    "WHERE e.analysis_id = $1 ORDER BY f.created_at"
-);
+macro_rules! fragnets {
+    ($rest:literal) => {
+        concat!(
+            "SELECT f.id, f.delay_event_id, f.insert_mode, f.insert_at_activity_ref, f.added_duration_days, ",
+            "f.fragnet_activities::text AS fragnet_activities, f.rewires::text AS rewires, f.applies_in_window ",
+            "FROM oe_schedule_advanced_fragnet f JOIN oe_schedule_advanced_delay_event e ON e.id = f.delay_event_id ",
+            $rest
+        )
+    };
+}
+
+const FRAGNETS: &str = fragnets!("WHERE e.analysis_id = $1 ORDER BY f.created_at");
 
 #[derive(Serialize, FromRow)]
 struct Window {
@@ -149,13 +162,44 @@ pub(crate) async fn analysis(ctx: Ctx, user: Principal) -> Outcome {
     projects::check(&ctx.pool, &found.project_id.0, &user, Rule::Shared).await?;
     found.events = sqlx::query_as(EVENTS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
     let fragnets: Vec<Fragnet> = sqlx::query_as(FRAGNETS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    attach(&mut found, fragnets);
+    found.windows = sqlx::query_as(WINDOWS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&found)
+}
+
+fn attach(found: &mut Analysis, fragnets: Vec<Fragnet>) {
     for fragnet in fragnets {
         if let Some(event) = found.events.iter_mut().find(|event| event.id.0 == fragnet.delay_event_id.0) {
             event.fragnets.push(fragnet);
         }
     }
-    found.windows = sqlx::query_as(WINDOWS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
-    Reply::json(&found)
+}
+
+// The same records as a change sees them.
+
+pub(crate) async fn full(db: &mut PgConnection, id: &str) -> Result<Analysis, Stop> {
+    let mut found: Analysis = sqlx::query_as(ANALYSIS).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
+    found.events = sqlx::query_as(EVENTS).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    let fragnets: Vec<Fragnet> = sqlx::query_as(FRAGNETS).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    attach(&mut found, fragnets);
+    found.windows = sqlx::query_as(WINDOWS).bind(id).fetch_all(db).await.map_err(failed)?;
+    Ok(found)
+}
+
+/// One event with its fragnets.
+pub(crate) async fn event_of(db: &mut PgConnection, id: &str) -> Result<Event, Stop> {
+    let mut found: Event =
+        sqlx::query_as(events!("WHERE id = $1")).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
+    found.fragnets = sqlx::query_as(fragnets!("WHERE f.delay_event_id = $1 ORDER BY f.created_at"))
+        .bind(id)
+        .fetch_all(db)
+        .await
+        .map_err(failed)?;
+    Ok(found)
+}
+
+pub(crate) async fn fragnet_of(db: &mut PgConnection, id: &str) -> Result<Fragnet, Stop> {
+    sqlx::query_as(fragnets!("WHERE f.id = $1")).bind(id).fetch_one(db).await.map_err(failed)
 }
 
 #[derive(Serialize)]

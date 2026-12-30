@@ -22,6 +22,7 @@ use crate::{
         CommitmentResponse, ConstraintResponse, LookAheadResponse, MasterScheduleResponse, PhasePlanResponse,
         RNCResponse, WeeklyWorkPlanResponse,
     },
+    patch::BASELINE_OF,
     records::{self, Calendar},
 };
 
@@ -38,28 +39,28 @@ const REASON: [&str; 9] =
     ["manpower", "material", "equipment", "info", "weather", "predecessor", "changes", "quality", "other"];
 
 // The project of a record, by the chain Python walks.
-const MASTER_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_master_schedule m WHERE m.id = $1";
-const PHASE_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_phase_plan c \
+pub(crate) const MASTER_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_master_schedule m WHERE m.id = $1";
+pub(crate) const PHASE_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_phase_plan c \
     JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE c.id = $1";
-const LOOK_AHEAD_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_look_ahead c \
+pub(crate) const LOOK_AHEAD_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_look_ahead c \
     JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE c.id = $1";
-const CONSTRAINT_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_constraint k \
+pub(crate) const CONSTRAINT_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_constraint k \
     JOIN oe_schedule_advanced_look_ahead c ON c.id = k.look_ahead_id \
     JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE k.id = $1";
-const WEEK_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_weekly_plan c \
+pub(crate) const WEEK_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_weekly_plan c \
     JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE c.id = $1";
-const COMMITMENT_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_commitment k \
+pub(crate) const COMMITMENT_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_commitment k \
     JOIN oe_schedule_advanced_weekly_plan c ON c.id = k.week_plan_id \
     JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE k.id = $1";
-const RNC_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_rnc r \
+pub(crate) const RNC_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_rnc r \
     JOIN oe_schedule_advanced_commitment k ON k.id = r.commitment_id \
     JOIN oe_schedule_advanced_weekly_plan c ON c.id = k.week_plan_id \
     JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE r.id = $1";
-const CALENDAR_OF: &str = "SELECT c.project_id FROM oe_schedule_advanced_calendar c WHERE c.id = $1";
-const TAKT_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_takt_schedule c \
+pub(crate) const CALENDAR_OF: &str = "SELECT c.project_id FROM oe_schedule_advanced_calendar c WHERE c.id = $1";
+pub(crate) const TAKT_OF: &str = "SELECT m.project_id FROM oe_schedule_advanced_takt_schedule c \
     JOIN oe_schedule_advanced_master_schedule m ON m.id = c.master_schedule_id WHERE c.id = $1";
 
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     change.done(
         reply,
         History::Silent("lean planning keeps no history of this"),
@@ -67,12 +68,12 @@ fn done(change: Change, reply: Reply) -> Written {
     )
 }
 
-fn missing(detail: &'static str) -> Stop {
+pub(crate) fn missing(detail: &'static str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, detail).into()
 }
 
 /// Let the user pass if the record is there and its project is open to them.
-async fn opened(
+pub(crate) async fn opened(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
@@ -86,7 +87,7 @@ async fn opened(
 }
 
 /// The record `id` as this change sees it.
-async fn stored<T>(change: &mut Change, sql: &'static str, id: &str) -> Result<T, Stop>
+pub(crate) async fn stored<T>(change: &mut Change, sql: &'static str, id: &str) -> Result<T, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
 {
@@ -108,7 +109,7 @@ fn open_answer<T: Serialize>(row: &T) -> Result<Value, Stop> {
 }
 
 /// `date`, kept as it was written.
-fn date(value: &Value) -> Option<String> {
+pub(crate) fn date(value: &Value) -> Option<String> {
     day(value)?;
     value.as_str().map(str::to_owned)
 }
@@ -119,18 +120,18 @@ fn moment(_: &Value) -> Option<()> {
 }
 
 /// A holiday in the one spelling Python stores. It reads the others itself.
-fn holiday(value: &Value) -> Option<String> {
+pub(crate) fn holiday(value: &Value) -> Option<String> {
     let written = value.as_str()?;
     text::day(written).map(|_| written.to_owned())
 }
 
 /// A dictionary whose keys Python does not strip.
-fn shifts(value: &Value) -> Option<Map<String, Value>> {
+pub(crate) fn shifts(value: &Value) -> Option<Map<String, Value>> {
     record(value).filter(|shifts| shifts.keys().all(|key| key.trim() == key && text::py_strip(key) == key))
 }
 
 /// A share from 0 to 100 with two decimals.
-fn percent(value: &Value) -> Option<Num> {
+pub(crate) fn percent(value: &Value) -> Option<Num> {
     let within = |number: &Num| !number.is_negative() && number.compare(Num::HUNDRED).is_ok_and(|o| o.is_le());
     amount(value).filter(within)?;
     decimal(5, 2)(value).filter(within)
@@ -199,7 +200,7 @@ pub struct MasterChange {
 }
 
 /// A field the table does not take a `null` for: Python fails on it in its own way.
-fn kept<T>(field: Option<Option<T>>) -> Result<Option<T>, Stop> {
+pub(crate) fn kept<T>(field: Option<Option<T>>) -> Result<Option<T>, Stop> {
     match field {
         Some(None) => Err(Stop::Forward("a null the table refuses")),
         other => Ok(other.flatten()),
@@ -690,6 +691,7 @@ removal!(delete_commitment, "cid", COMMITMENT_OF, "Commitment not found", "commi
 removal!(delete_rnc, "rid", RNC_OF, "RNC not found", "rnc");
 removal!(delete_calendar, "cid", CALENDAR_OF, "Calendar not found", "calendar");
 removal!(delete_takt, "takt_id", TAKT_OF, "TaktSchedule not found", "takt_schedule");
+removal!(delete_baseline, "bid", BASELINE_OF, "Baseline not found", "baseline");
 
 pub async fn delete_takt_activity(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let takt = ctx.id("takt_id")?;

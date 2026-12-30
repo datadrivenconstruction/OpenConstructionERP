@@ -8,6 +8,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
+use sqlx::PgConnection;
 
 use super::{OF_MASTER, opened};
 
@@ -46,7 +47,7 @@ struct BaselineRow {
 }
 
 #[derive(Serialize)]
-struct Baseline {
+pub(crate) struct Baseline {
     id: Id,
     master_schedule_id: Id,
     name: String,
@@ -138,7 +139,7 @@ struct TaktRow {
 }
 
 #[derive(Serialize)]
-struct Takt {
+pub(crate) struct Takt {
     id: Id,
     master_schedule_id: Id,
     name: String,
@@ -154,7 +155,7 @@ struct Takt {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Location {
+pub(crate) struct Location {
     id: Id,
     takt_schedule_id: Id,
     sequence_order: i32,
@@ -165,27 +166,34 @@ struct Location {
     updated_at: String,
 }
 
+macro_rules! locations {
+    ($rest:literal) => {
+        concat!(
+            "SELECT l.id, l.takt_schedule_id, l.sequence_order, l.name, l.description, l.work_area_sqm, ",
+            oe_core::moment!("l.created_at"),
+            " AS created_at, ",
+            oe_core::moment!("l.updated_at"),
+            " AS updated_at FROM oe_schedule_advanced_takt_location l ",
+            $rest
+        )
+    };
+}
+
+const LOCATIONS: &str = locations!("WHERE l.takt_schedule_id = ANY($1) ORDER BY l.sequence_order, l.id");
+
 /// The schedules with the locations of each.
 async fn with_locations(pool: &Db, rows: Vec<TaktRow>) -> Result<Vec<Takt>, Stop> {
     let ids: Vec<&str> = rows.iter().map(|k| k.id.0.as_str()).collect();
-    let found: Vec<Location> = sqlx::query_as(concat!(
-        "SELECT l.id, l.takt_schedule_id, l.sequence_order, l.name, l.description, l.work_area_sqm, ",
-        oe_core::moment!("l.created_at"),
-        " AS created_at, ",
-        oe_core::moment!("l.updated_at"),
-        " AS updated_at FROM oe_schedule_advanced_takt_location l WHERE l.takt_schedule_id = ANY($1) \
-         ORDER BY l.sequence_order, l.id"
-    ))
-    .bind(ids)
-    .fetch_all(pool)
-    .await
-    .map_err(failed)?;
+    let found: Vec<Location> = sqlx::query_as(LOCATIONS).bind(ids).fetch_all(pool).await.map_err(failed)?;
+    Ok(assembled(rows, found))
+}
+
+fn assembled(rows: Vec<TaktRow>, found: Vec<Location>) -> Vec<Takt> {
     let mut by_takt: HashMap<String, Vec<Location>> = HashMap::new();
     for location in found {
         by_takt.entry(location.takt_schedule_id.0.clone()).or_default().push(location);
     }
-    Ok(rows
-        .into_iter()
+    rows.into_iter()
         .map(|k| Takt {
             locations: by_takt.remove(&k.id.0).unwrap_or_default(),
             id: k.id,
@@ -200,7 +208,7 @@ async fn with_locations(pool: &Db, rows: Vec<TaktRow>) -> Result<Vec<Takt>, Stop
             created_at: k.created_at,
             updated_at: k.updated_at,
         })
-        .collect())
+        .collect()
 }
 
 pub async fn list_takt_schedules(ctx: Ctx, user: Principal) -> Outcome {
@@ -242,7 +250,7 @@ struct TradeRow {
 }
 
 #[derive(Serialize)]
-struct Trade {
+pub(crate) struct Trade {
     id: Id,
     takt_schedule_id: Id,
     name: String,
@@ -259,45 +267,77 @@ struct Trade {
     updated_at: String,
 }
 
+macro_rules! trades {
+    ($rest:literal) => {
+        concat!(
+            "SELECT a.id, a.takt_schedule_id, a.name, a.activity_code, a.sequence_order, a.planned_cycle_duration_days, ",
+            "a.crew_size, a.crew_skill_codes::text AS crew_skill_codes, a.buffer_days_before, ",
+            "a.sequence_predecessor_activity_id, a.status, a.actual_cycle_duration_days, ",
+            oe_core::moment!("a.created_at"),
+            " AS created_at, ",
+            oe_core::moment!("a.updated_at"),
+            " AS updated_at FROM oe_schedule_advanced_takt_activity a ",
+            $rest
+        )
+    };
+}
+
 pub async fn list_takt_activities(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("takt_id")?;
     opened(&ctx, &user, OF_TAKT, id).await?;
-    let rows: Vec<TradeRow> = sqlx::query_as(concat!(
-        "SELECT a.id, a.takt_schedule_id, a.name, a.activity_code, a.sequence_order, a.planned_cycle_duration_days, ",
-        "a.crew_size, a.crew_skill_codes::text AS crew_skill_codes, a.buffer_days_before, ",
-        "a.sequence_predecessor_activity_id, a.status, a.actual_cycle_duration_days, ",
-        oe_core::moment!("a.created_at"),
-        " AS created_at, ",
-        oe_core::moment!("a.updated_at"),
-        " AS updated_at FROM oe_schedule_advanced_takt_activity a WHERE a.takt_schedule_id = $1 \
-         ORDER BY a.sequence_order, a.created_at, a.id"
-    ))
-    .bind(id)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
-    let trades = rows.into_iter().map(|row| {
-        Ok::<_, Stop>(Trade {
-            // A stored `null` is Python's to refuse or to word.
-            crew_skill_codes: if row.crew_skill_codes == "null" {
-                return Err(Stop::Forward("a stored null for a list"));
-            } else {
-                json::texts(&row.crew_skill_codes)?
-            },
-            id: row.id,
-            takt_schedule_id: row.takt_schedule_id,
-            name: row.name,
-            activity_code: row.activity_code,
-            sequence_order: row.sequence_order,
-            planned_cycle_duration_days: row.planned_cycle_duration_days,
-            crew_size: row.crew_size,
-            buffer_days_before: row.buffer_days_before,
-            sequence_predecessor_activity_id: row.sequence_predecessor_activity_id,
-            status: row.status,
-            actual_cycle_duration_days: row.actual_cycle_duration_days,
-            created_at: row.created_at,
-            updated_at: row.updated_at,
-        })
-    });
-    Reply::json(&trades.collect::<Result<Vec<_>, _>>()?)
+    let rows: Vec<TradeRow> =
+        sqlx::query_as(trades!("WHERE a.takt_schedule_id = $1 ORDER BY a.sequence_order, a.created_at, a.id"))
+            .bind(id)
+            .fetch_all(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    Reply::json(&rows.into_iter().map(trade).collect::<Result<Vec<_>, _>>()?)
+}
+
+fn trade(row: TradeRow) -> Result<Trade, Stop> {
+    Ok(Trade {
+        // A stored `null` is Python's to refuse or to word.
+        crew_skill_codes: if row.crew_skill_codes == "null" {
+            return Err(Stop::Forward("a stored null for a list"));
+        } else {
+            json::texts(&row.crew_skill_codes)?
+        },
+        id: row.id,
+        takt_schedule_id: row.takt_schedule_id,
+        name: row.name,
+        activity_code: row.activity_code,
+        sequence_order: row.sequence_order,
+        planned_cycle_duration_days: row.planned_cycle_duration_days,
+        crew_size: row.crew_size,
+        buffer_days_before: row.buffer_days_before,
+        sequence_predecessor_activity_id: row.sequence_predecessor_activity_id,
+        status: row.status,
+        actual_cycle_duration_days: row.actual_cycle_duration_days,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+    })
+}
+
+// The same records as a change sees them.
+
+pub(crate) async fn baseline_of(db: &mut PgConnection, id: &str) -> Result<Baseline, Stop> {
+    let row: BaselineRow =
+        sqlx::query_as(baselines!("WHERE b.id = $1")).bind(id).fetch_one(db).await.map_err(failed)?;
+    baseline(row)
+}
+
+pub(crate) async fn schedule_of(db: &mut PgConnection, id: &str) -> Result<Takt, Stop> {
+    let rows: Vec<TaktRow> =
+        sqlx::query_as(takts!("WHERE k.id = $1")).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    let found = sqlx::query_as(LOCATIONS).bind(vec![id]).fetch_all(db).await.map_err(failed)?;
+    assembled(rows, found).pop().ok_or(Stop::Forward("no such takt schedule, which Python says"))
+}
+
+pub(crate) async fn trade_of(db: &mut PgConnection, id: &str) -> Result<Trade, Stop> {
+    let row: TradeRow = sqlx::query_as(trades!("WHERE a.id = $1")).bind(id).fetch_one(db).await.map_err(failed)?;
+    trade(row)
+}
+
+pub(crate) async fn location_of(db: &mut PgConnection, id: &str) -> Result<Location, Stop> {
+    sqlx::query_as(locations!("WHERE l.id = $1")).bind(id).fetch_one(db).await.map_err(failed)
 }
