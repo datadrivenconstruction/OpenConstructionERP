@@ -146,6 +146,11 @@ pub enum History {
         id: String,
         history: Box<History>,
     },
+    /// Rows that keep what the user gave as the cause: the `reason` of `log_activity`.
+    Because {
+        reason: String,
+        history: Box<History>,
+    },
     /// Python writes none for this change either. The text says so.
     Silent(&'static str),
 }
@@ -159,10 +164,25 @@ impl History {
         Self::Under { kind, id: id.into(), history: Box::new(self) }
     }
 
+    /// The same rows, each with this reason.
+    #[must_use]
+    pub fn because(self, reason: impl Into<String>) -> Self {
+        Self::Because { reason: reason.into(), history: Box::new(self) }
+    }
+
+    fn reason(&self) -> Option<&str> {
+        match self {
+            Self::Because { reason, .. } => Some(reason),
+            Self::Under { history, .. } => history.reason(),
+            _ => None,
+        }
+    }
+
     /// The parent of the rows, when they name one, and the rows.
     fn filed(self) -> (Option<(&'static str, String)>, Rows) {
         match self {
             Self::Under { kind, id, history } => (Some((kind, id)), history.rows()),
+            Self::Because { history, .. } => history.filed(),
             other => (None, other.rows()),
         }
     }
@@ -172,7 +192,7 @@ impl History {
         match self {
             Self::Rows(rows) => rows.into_iter().map(|row| (row, None)).collect(),
             Self::Moved { row, from, to } => vec![(row, Some((from, to)))],
-            Self::Under { history, .. } => history.rows(),
+            Self::Under { history, .. } | Self::Because { history, .. } => history.rows(),
             Self::Silent(_) => Vec::new(),
         }
     }
@@ -265,9 +285,10 @@ async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply,
         tracing::error!("a write handler has ended its own transaction");
         return Err(outcome_unknown());
     }
+    let reason = history.reason().map(str::to_owned);
     let (parent, rows) = history.filed();
     for (row, states) in rows {
-        add_activity(&mut tx, &row, states, parent.as_ref(), actor, origin).await?;
+        add_activity(&mut tx, &row, states, parent.as_ref(), reason.as_deref(), actor, origin).await?;
     }
     if let Events::Send(events) = events {
         add_events(&mut tx, &events, origin).await?;
@@ -345,6 +366,7 @@ async fn add_activity(
     row: &Activity,
     states: Option<(String, String)>,
     parent: Option<&(&'static str, String)>,
+    reason: Option<&str>,
     actor: &str,
     origin: &Origin,
 ) -> Result<(), sqlx::Error> {
@@ -352,8 +374,8 @@ async fn add_activity(
     // Python stores a missing state as the JSON value null, not as NULL.
     sqlx::query(
         "INSERT INTO oe_activity_log (id, created_at, updated_at, actor_id, entity_type, entity_id, action, \
-         metadata, ip_address, user_agent, request_id, module, from_status, to_status, parent_entity_type, parent_entity_id, before_state, after_state) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, $14, 'null'::json, 'null'::json \
+         metadata, ip_address, user_agent, request_id, module, from_status, to_status, parent_entity_type, parent_entity_id, reason, before_state, after_state) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'null'::json, 'null'::json \
          FROM clock_timestamp() t",
     )
     .bind(new_id())
@@ -370,6 +392,7 @@ async fn add_activity(
     .bind(to)
     .bind(parent.map(|(kind, _)| *kind))
     .bind(parent.map(|(_, id)| id.as_str()))
+    .bind(reason)
     .execute(tx)
     .await?;
     Ok(())
@@ -427,6 +450,15 @@ mod tests {
         assert_eq!(moved[0].1, Some(("open".into(), "cancelled".into())));
         assert!(History::Rows(vec![row()]).rows()[0].1.is_none());
         assert!(History::Silent("none").rows().is_empty());
+    }
+
+    #[test]
+    fn a_reason_is_kept_with_the_rows() {
+        let noted = History::Rows(vec![row()]).under("project", "p").because("sold");
+        assert_eq!(noted.reason(), Some("sold"));
+        let (parent, rows) = noted.filed();
+        assert_eq!((parent, rows.len()), (Some(("project", "p".to_string())), 1));
+        assert!(History::Rows(vec![row()]).reason().is_none());
     }
 
     #[test]
