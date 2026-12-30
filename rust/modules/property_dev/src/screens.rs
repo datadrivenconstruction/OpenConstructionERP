@@ -80,7 +80,7 @@ pub fn declare(module: Module) -> Module {
 }
 
 /// An object whose keys keep the order they were counted in.
-struct InOrder<T>(Vec<(String, T)>);
+pub(crate) struct InOrder<T>(pub(crate) Vec<(String, T)>);
 
 impl<T: Serialize> Serialize for InOrder<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {

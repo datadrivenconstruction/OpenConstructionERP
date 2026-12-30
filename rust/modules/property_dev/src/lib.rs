@@ -30,9 +30,11 @@ macro_rules! mine {
 mod boards;
 mod journey;
 mod money;
+mod offers;
 mod pricing;
 mod records;
 mod registers;
+mod sales;
 mod screens;
 
 /// Whether the record `$1`, which hangs off a record of a development, is of a project of the
@@ -207,5 +209,5 @@ fn text<'a>(ctx: &'a Ctx, name: &str) -> Result<Option<&'a str>, Stop> {
 pub fn module() -> Module {
     let module = Module::new("property_dev");
     let module = screens::declare(pricing::declare(money::declare(registers::declare(module))));
-    boards::declare(journey::declare(module))
+    boards::declare(offers::declare(sales::declare(journey::declare(module))))
 }

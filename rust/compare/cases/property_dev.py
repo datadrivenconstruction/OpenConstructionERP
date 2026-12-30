@@ -11,6 +11,8 @@ from kit import Case, World
 PREFIX = "oe_property_dev_"
 #: Children first, so that the rows can be removed in this order.
 NAMES = [
+    "price_list_entry",
+    "buyer_selection_item",
     "instalment",
     "payment_schedule",
     "contract_party",
@@ -42,6 +44,11 @@ NAMES = [
     "house_type",
     "development",
 ]
+#: The quote says when it was made.
+MOMENTS = {
+    "/api/v1/property-dev/price-lists/{price_list}/quote/": "computed_at",
+    "/api/v1/property-dev/price-lists/{own_list}/quote/": "computed_at",
+}
 TABLES = ["oe_propdev_portal_token"] + [PREFIX + name for name in NAMES] + ["oe_contacts_contact"]
 ROOT = "/api/v1/property-dev/"
 ZERO = Decimal("0")
@@ -206,6 +213,8 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     "house_type_catalogue": {"name": ""},
     "price_list": {"name": ""},
     "pricing_rule": {"name": ""},
+    "price_list_entry": {},
+    "buyer_selection_item": {"quantity": 1, "currency": "", "included_in_production": False},
 }
 
 
@@ -394,7 +403,7 @@ async def seed(world: World) -> None:
         buyer_id=ids["buyer"],
         total_options_value=Decimal("1500.00"),
     )
-    await add("buyer_selection", buyer_id=ids["buyer"], status="locked")
+    await add("buyer_selection", "locked_selection", buyer_id=ids["buyer"], status="locked")
 
     await add(
         "handover",
@@ -632,6 +641,7 @@ async def seed(world: World) -> None:
         name="Eigenes",
     )
     await sales(world, add)
+    await offers(world, add)
     await links(world)
 
 
@@ -758,6 +768,238 @@ async def sales(world: World, add: Any) -> None:
     await add("buyer", "far_buyer", development_id=ids["far_dev"], full_name="Fremd")
 
 
+async def offers(world: World, add: Any) -> None:
+    """What ann has on offer: units by building, how long they wait, their prices and the money due."""
+    ids = world.objects
+    own, now = ids["own_dev"], datetime.now(UTC)
+    await world.db.execute(
+        f'UPDATE {PREFIX}development SET metadata = \'{{"currency": "CHF"}}\' WHERE id = $1',
+        own,
+    )
+    await add("phase", "own_phase", development_id=own, code="P1", name="Erste", sequence=2, status="active")
+    await add("phase", development_id=own, code="P2", sequence=1)
+    await add("block", "own_block", phase_id=ids["own_phase"], code="b", name="Süd", levels_count=0, orientation="S")
+    await add("block", phase_id=ids["own_phase"], code="B", name="Nord", levels_count=3, units_per_level=2)
+    await add("house_type", "own_type", development_id=own, code="X", name="Eckhaus")
+    await add(
+        "house_type_variant", "own_variant", house_type_id=ids["own_type"], code="V", modifier_pct=Decimal("3.33")
+    )
+    await add("house_type", "far_type", development_id=ids["far_dev"], code="F", name="Fremd")
+    await add(
+        "plot", development_id=ids["far_dev"], plot_number="F2", house_type_id=ids["far_type"], house_type_label="Fremd"
+    )
+    await add("lead", development_id=ids["far_dev"], preferred_house_type_id=ids["far_type"], status="visited")
+
+    # Number, block, level, position, status, days on offer, price, area, metadata.
+    plots: list[tuple[Any, ...]] = [
+        ("Q1", True, 2, "b", "ready", 0, "123456.75", "88.88", {"view": "park", "corner": True, "phase_code": "P1"}),
+        ("Q2", True, 2, "a", "ready", 29, "100000.00", "50.00", {"view": "sea", "floor": 4}),
+        ("Q3", True, None, "z", "planned", 30, "0.00", "0.00", {"is_corner": "Yes"}),
+        ("Q4", True, -1, None, "held", 59, "1.05", "10.10", {}),
+        ("Q5", False, 5, None, "ready", 60, "2.00", "1.00", {}),
+        ("Q6", False, 1, None, "reserved", 90, "3.00", "1.00", {"note": "ü"}),
+        ("Q7", False, 1, None, "sold", 400, "4.00", "1.00", {}),
+        ("Q8", False, 1, None, "reserved", 5, "5.00", "1.00", {}),
+    ]
+    for number, inside, level, position, status, days, price, area, noted in plots:
+        await add(
+            "plot",
+            f"plot_{number}",
+            development_id=own,
+            plot_number=number,
+            block_id=ids["own_block"] if inside else None,
+            level_in_block=level,
+            position_on_floor=position,
+            status=status,
+            price_base=Decimal(price),
+            area_m2=Decimal(area),
+            currency="CHF" if inside else "",
+            metadata=json.dumps(noted),
+            house_type_id=ids["own_type"] if number in ("Q1", "Q5") else None,
+            house_type_variant_id=ids["own_variant"] if number == "Q1" else None,
+            orientation="S" if number == "Q1" else None,
+            view_type=" Sea " if number == "Q2" else None,
+            created_at=now - timedelta(days=days),
+        )
+
+    # A plot waits for its contract while its reservation lives and no contract is open.
+    for number, status, until, contract in (
+        ("Q5", "active", None, None),
+        ("Q6", "active", "2099-01-01", "cancelled"),
+        ("Q8", "active", "2099-01-01", "draft"),
+        ("Q3", "active", "2020-01-01", None),
+        ("Q2", "expired", None, None),
+    ):
+        await add(
+            "reservation",
+            f"held_{number}",
+            plot_id=ids[f"plot_{number}"],
+            reservation_number=f"H-{number}",
+            status=status,
+            expires_at=until,
+            created_at=now - timedelta(days=3),
+        )
+        if contract:
+            await add(
+                "sales_contract",
+                f"sale_{number}",
+                plot_id=ids[f"plot_{number}"],
+                contract_number=f"K-{number}",
+                status=contract,
+                created_at=now - timedelta(days=2),
+            )
+    for number, signed, value, currency in (
+        ("Q7", (now - timedelta(days=1)).date().isoformat(), "10.05", "CHF"),
+        ("Q1", "2024-12-30", "20.10", ""),
+        ("Q4", "2024-12-29", "0.05", "EUR"),
+    ):
+        await add(
+            "sales_contract",
+            f"sale_{number}",
+            plot_id=ids[f"plot_{number}"],
+            contract_number=f"K-{number}",
+            status="signed",
+            signing_date=signed,
+            total_value=Decimal(value),
+            currency=currency,
+            created_at=now - timedelta(days=2),
+        )
+    await add("handover", plot_id=ids["plot_Q7"], completed_at=now.isoformat())
+    for status in ("new", "qualified", "new"):
+        await add("lead", development_id=own, status=status, created_at=now - timedelta(days=1))
+    # Bought without a contract on file, with one, and without a plot.
+    for name, plot, signed, value in (
+        ("early_buyer", "plot_Q2", "2025-05-05T10:00:00", "99.99"),
+        ("twice_buyer", "plot_Q1", "2025-06-05", "77.77"),
+        ("loose_buyer", None, "2025-05-31", "1.01"),
+    ):
+        await add(
+            "buyer",
+            name,
+            development_id=own,
+            plot_id=ids[plot] if plot else None,
+            contract_signed_at=signed,
+            contract_value=Decimal(value),
+            currency="USD",
+            metadata=json.dumps({"tags": ["VIP ", "", "ff"]} if name == "early_buyer" else {}),
+        )
+    await add(
+        "reservation", plot_id=ids["plot_Q2"], reservation_number="H-2", buyer_id=ids["early_buyer"], status="converted"
+    )
+
+    await add("payment_schedule", "due_schedule", sales_contract_id=ids["sale_Q1"])
+    await add("payment_schedule", "dead_schedule", sales_contract_id=ids["sale_Q6"])
+    await add("payment_schedule", "void_schedule", sales_contract_id=ids["sale_Q7"], status="cancelled")
+    for schedule, order, status, due, amount in (
+        ("due_schedule", 1, "paid", "2025-03-15", "100.10"),
+        ("due_schedule", 2, "pending", "2025-03-31T00:00:00", "0.05"),
+        ("due_schedule", 3, "waived", "2025-03-01", "7.00"),
+        ("due_schedule", 4, "pending", "2025-04-01", "5.00"),
+        ("due_schedule", 5, "pending", "2025", "6.00"),
+        ("dead_schedule", 1, "pending", "2025-03-01", "8.00"),
+        ("void_schedule", 1, "pending", "2025-03-01", "9.00"),
+    ):
+        await add(
+            "instalment", schedule_id=ids[schedule], sequence=order, status=status, due_date=due, amount=Decimal(amount)
+        )
+    await add("escrow_account", "own_account", development_id=own, currency="AED")
+    for direction, day, amount, currency in (
+        ("credit", "2025-03-02", "40.00", ""),
+        ("debit", "2025-03-03", "15.50", "AED"),
+        ("credit", "2025-02-28", "1.00", "EUR"),
+        ("credit", "2025-12-31", "2.00", "EUR"),
+    ):
+        await add(
+            "escrow_transaction",
+            escrow_account_id=ids["own_account"],
+            direction=direction,
+            transaction_date=day,
+            amount=Decimal(amount),
+            currency=currency,
+        )
+
+    for selection, total in (("locked_selection", "1500.00"), ("locked_selection", "-0.55"), ("selection", "9.00")):
+        await add(
+            "buyer_selection_item",
+            selection_id=ids[selection],
+            option_id=ids["option"],
+            unit_price_snapshot=Decimal(total),
+            total_price=Decimal(total),
+            currency="EUR",
+        )
+
+    def rule(kind: str, multiplier: Any = None, **condition: Any) -> dict[str, Any]:
+        return {"factor_type": kind, "condition": condition, "multiplier": multiplier}
+
+    rules = [
+        rule("floor", "1.050", min=2),
+        rule("floor", 1.25, max=-1),
+        rule("floor", 9, min=2, max=1),
+        rule("orientation", "1.10", value="S"),
+        rule("launch_discount", "0.95", before="2026-02-01"),
+        rule("floor"),
+        rule("garden", 3),
+        {"condition": {}, "multiplier": 3},
+    ]
+    noted = [
+        rule("view", 1.07, value="park"),
+        rule("view", 5),
+        rule("corner", "1.3333", value=True),
+        rule("corner", 1.5, value=False),
+        rule("phase_escalator", "1.01", phase_code="P1"),
+    ]
+    for name, development, found in (
+        ("own_matrix", own, rules),
+        ("noted_matrix", own, rules + noted),
+        ("far_matrix", ids["far_dev"], []),
+    ):
+        await add(
+            "price_matrix",
+            name,
+            development_id=development,
+            base_price_per_m2=Decimal("5200.55"),
+            currency="CHF",
+            effective_from="2026-01-01",
+            rules=json.dumps(found),
+        )
+
+    await add("price_list", "own_list", development_id=own, name="Liste", currency="CHF")
+    await add("price_list", "far_list", development_id=ids["far_dev"], name="Fremd")
+    await add(
+        "price_list_entry", price_list_id=ids["own_list"], plot_id=ids["plot_Q2"], base_price=Decimal("250000.05")
+    )
+    for order, (kind, condition, percent, fixed) in enumerate(
+        (
+            ("early_bird", {"before": "2026-02-01"}, "-5.000", None),
+            ("view_premium", {"values": ["Sea", "park"]}, "2.500", None),
+            ("floor_premium", {"min_floor": 2}, "0.333", "100.00"),
+            ("floor_premium", {"floor": 1}, "50.000", None),
+            ("corner_premium", {}, "1.005", None),
+            ("size_premium", {"min_area_m2": "50", "max_area_m2": 80.5}, "0", "-10.55"),
+            ("size_premium", {}, "50.000", None),
+            ("promo_code", {"code": " Launch25 "}, "-25.000", None),
+            ("friends_family", {"buyer_tag": "vip"}, "-1.000", "-0.01"),
+            ("loyalty", {"prior_purchases_min": 1}, "-2.000", None),
+            ("bulk_buy", {}, "50.000", None),
+            ("bulk_buy", {"min_plots": 1}, "0", None),
+        )
+    ):
+        await add(
+            "pricing_rule",
+            price_list_id=ids["own_list"],
+            name="" if kind == "loyalty" else f"{kind} {order}",
+            rule_type=kind,
+            condition_json=json.dumps(condition),
+            adjustment_pct=Decimal(percent),
+            adjustment_fixed=Decimal(fixed) if fixed else None,
+            # Zero counts as a hundred.
+            priority=0 if kind == "early_bird" else 20 - order,
+            active=True,
+            effective_from="",
+            times_used=0,
+        )
+
+
 async def links(world: World) -> None:
     ids = world.objects
     later, past = datetime(2099, 1, 1, tzinfo=UTC), datetime(2025, 1, 1, tzinfo=UTC)
@@ -842,8 +1084,181 @@ BOARDS = [
 ]
 
 
+SALES = (
+    [
+        case
+        for board, tails in {
+            "inventory-heatmap": ("",),
+            "sales-velocity": ("", "&granularity=week", "&granularity=quarter"),
+            "cashflow-waterfall": ("", "&start_month=2025-03&months=1", "&start_month=2025-01&months=12", "&months=60"),
+            "inventory-ageing": ("",),
+            "funnel-conversion": ("", "&period_days=1", "&period_days=365"),
+        }.items()
+        for case in [
+            *(
+                good(f"{BOARD}{board}?dev_id={{{development}}}{tail}")
+                for development in ("own_dev", "dev", "bare_plot")
+                for tail in tails
+            ),
+            good(BOARD + board + "?dev_id={far_dev}", who="clerk"),
+            good(BOARD + board + "?dev_id={firm_dev}", who="lead"),
+            denied(BOARD + board + "?dev_id={own_dev}"),
+            denied(BOARD + board + "?dev_id={far_dev}", who="ann"),
+            denied(BOARD + board + "?dev_id={nothing}", who="ann"),
+            denied(BOARD + board, who="ann", status=422),
+        ]
+    ]
+    + [
+        denied(BOARD + tail, who="ann", status=422)
+        for tail in (
+            "sales-velocity?dev_id={own_dev}&granularity=day",
+            "cashflow-waterfall?dev_id={own_dev}&start_month=2025-3",
+            "cashflow-waterfall?dev_id={own_dev}&months=61",
+            "funnel-conversion?dev_id={own_dev}&period_days=0",
+            "conversion-funnel/?since=2025-02-30",
+            "conversion-funnel/?dev_id=x",
+        )
+    ]
+    + [
+        good(
+            BOARD + "sales-velocity?dev_id={own_dev}&granularity=week",
+            lambda body: (
+                [row["period"] for row in body["series"]][:2] == ["2024-W52", "2025-W01"]
+                and "USD" in body["currencies"]
+            ),
+            name="a week of the turn of the year",
+        ),
+        good(
+            BOARD + "cashflow-waterfall?dev_id={own_dev}&start_month=2025-03&months=1",
+            lambda body: (
+                body["totals"]["scheduled"][0] == {"currency": "", "amount": "100.15"}
+                and body["totals"]["actual_collected"] == [{"currency": "AED", "amount": "40.00"}]
+                and body["totals"]["actual_disbursed"] == [{"currency": "AED", "amount": "15.50"}]
+            ),
+            name="the money of one month",
+        ),
+        good(
+            BOARD + "inventory-ageing?dev_id={own_dev}",
+            lambda body: (
+                {row["plot_number"] for row in body["buckets"][4]["plots"]} >= {"Q5", "Q6"}
+                and {row["plot_number"] for row in body["buckets"][1]["plots"]} >= {"Q3", "Q4"}
+            ),
+            name="plots that wait for a contract",
+        ),
+        good(
+            BOARD + "inventory-heatmap?dev_id={own_dev}",
+            lambda body: (
+                body["currency"] == "CHF"
+                and [phase["code"] for phase in body["phases"]] == ["P2", "P1", "-"]
+                and [unit["plot_number"] for unit in body["phases"][1]["blocks"][1]["units"]]
+                == ["Q4", "Q3", "Q2", "Q1"]
+            ),
+            name="units in the order of their building",
+        ),
+        *(
+            good(BOARD + "conversion-funnel/" + tail, who=who)
+            for who in ("ann", "admin", "clerk", "lead", "stranger")
+            for tail in (
+                "",
+                "?since=2025-01-01&until=2025-01-31",
+                "?plot_type=Typ%20B",
+                "?plot_type=",
+                "?since=2031-01-01",
+            )
+        ),
+        *(good(BOARD + "conversion-funnel/?dev_id={" + name + "}") for name in ("own_dev", "dev", "bare_plot")),
+        good(BOARD + "conversion-funnel/?dev_id={far_dev}", who="clerk"),
+        denied(BOARD + "conversion-funnel/?dev_id={own_dev}"),
+        denied(BOARD + "conversion-funnel/?dev_id={far_dev}", who="ann"),
+        good(
+            BOARD + "conversion-funnel/?plot_type=Fremd",
+            lambda body: body["steps"][0]["count"] == 0,
+            name="ann does not count the leads of others",
+        ),
+        good(
+            BOARD + "conversion-funnel/?plot_type=Fremd",
+            lambda body: body["steps"][0]["count"] == body["steps"][1]["count"] == 1,
+            who="clerk",
+            name="somebody else counts their own lead",
+        ),
+    ]
+)
+
+QUOTE = "price-lists/{own_list}/quote/?plot_id={plot_"
+OFFERS = [
+    *one("plots/{p1}/configurator"),
+    *(good("plots/{" + name + "}/configurator") for name in ("p6", "plot_Q1", "plot_Q4", "plot_S1", "plot_S3")),
+    good("plots/{far_plot}/configurator", who="clerk"),
+    denied("plots/{far_plot}/configurator", who="ann"),
+    good(
+        "plots/{p1}/configurator",
+        lambda body: body["pricing"]["selections_total"] == "1499.45" and len(body["current_items"]) == 2,
+        name="the choices of the latest selection",
+    ),
+    good(
+        "plots/{plot_Q1}/configurator",
+        lambda body: body["pricing"]["variant_modifier_value"] == "4111.109775",
+        name="the share of a variant",
+    ),
+    *(
+        good("price-matrices/{own_matrix}/preview-on-plot/{" + plot + "}" + day)
+        for plot in ("plot_Q1", "plot_Q2", "plot_Q3", "plot_Q4", "p1")
+        for day in ("", "?on_date=2026-01-31", "?on_date=2026-02-01", "?on_date=2026-02-31")
+    ),
+    *(
+        good("price-matrices/{noted_matrix}/preview-on-plot/{" + plot + "}")
+        for plot in ("plot_Q1", "plot_Q2", "plot_Q6")
+    ),
+    good(
+        "price-matrices/{noted_matrix}/preview-on-plot/{plot_Q1}",
+        lambda body: len(body["applied_rules"]) == 6,
+        name="six rules hold for a plot",
+    ),
+    good("price-matrices/{matrix}/preview-on-plot/{p1}", field("applied_rules", [])),
+    denied("price-matrices/{own_matrix}/preview-on-plot/{plot_Q1}"),
+    denied("price-matrices/{own_matrix}/preview-on-plot/{far_plot}", who="ann"),
+    denied("price-matrices/{far_matrix}/preview-on-plot/{plot_Q1}", who="ann"),
+    denied("price-matrices/{own_matrix}/preview-on-plot/{nothing}", who="ann"),
+    denied("price-matrices/{nothing}/preview-on-plot/{plot_Q1}", who="ann"),
+    denied("price-matrices/{own_matrix}/preview-on-plot/{plot_Q1}?on_date=2026-1-1", who="ann", status=422),
+    *(
+        good(QUOTE + plot + "}" + tail)
+        for plot in ("Q1", "Q2", "Q3", "Q4", "Q6")
+        for tail in ("", "&quote_date=2026-01-31", "&promo_code=LAUNCH25%20&quote_date=2026-02-01", "&promo_code=")
+    ),
+    good(
+        QUOTE + "Q2}&buyer_id={early_buyer}&promo_code=launch25",
+        lambda body: (
+            [line["rule_type"] for line in body["lines"]]
+            == [
+                "base",
+                "bulk_buy",
+                "loyalty",
+                "friends_family",
+                "promo_code",
+                "size_premium",
+                "floor_premium",
+                "view_premium",
+            ]
+        ),
+        name="a loyal friend with a code",
+    ),  # fmt: skip
+    good(QUOTE + "Q2}&buyer_id={loose_buyer}", name="a buyer for the first time"),
+    good("price-lists/{price_list}/quote/?plot_id={p1}&quote_date=2026-01-01"),
+    denied(QUOTE + "Q1}"),
+    denied("price-lists/{far_list}/quote/?plot_id={far_plot}", who="ann"),
+    denied("price-lists/{own_list}/quote/?plot_id={far_plot}", who="ann"),
+    denied("price-lists/{own_list}/quote/?plot_id={p1}", who="ann"),
+    denied("price-lists/{nothing}/quote/?plot_id={plot_Q1}", who="ann"),
+    denied("price-lists/{own_list}/quote/", who="ann", status=422),
+    denied(QUOTE + "Q1}&quote_date=soon", who="ann", status=422),
+]
+
+
 CASES = [
     *BOARDS,
+    *SALES,
+    *OFFERS,
     good(
         BOARD + "lead-source-attribution/?until=2025-12-31",
         lambda body: not {"portal", "broker"} & {row["source"] for row in body["rows"]},

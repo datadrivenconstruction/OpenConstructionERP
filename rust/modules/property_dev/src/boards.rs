@@ -170,6 +170,13 @@ pub fn declare(module: Module) -> Module {
             State::On,
             brokers,
         )
+        .get(
+            "dashboard_conversion_funnel",
+            "/api/v1/property-dev/dashboards/conversion-funnel/",
+            read,
+            State::On,
+            conversion_funnel,
+        )
 }
 
 /// `json.dumps(value, sort_keys=True)`, of a value whose keys are sorted already.
@@ -279,15 +286,19 @@ fn tenths(top: i64, bottom: i64) -> Money {
     if bottom == 0 {
         return Money(Decimal::ZERO);
     }
-    let (whole, rest) = (top / bottom, top % bottom);
-    Money(Decimal::new(whole + i64::from(rest * 2 > bottom || (rest * 2 == bottom && whole % 2 == 1)), 1))
+    let (whole, rest) = (top.abs() / bottom, top.abs() % bottom);
+    let whole = whole + i64::from(rest * 2 > bottom || (rest * 2 == bottom && whole % 2 == 1));
+    let mut value = Decimal::new(whole, 1);
+    // A share below zero that rounds to zero keeps its sign.
+    value.set_sign_negative(top < 0);
+    Money(value)
 }
 
-fn percent(part: i64, whole: i64) -> Money {
+pub(crate) fn percent(part: i64, whole: i64) -> Money {
     tenths(part * 1000, whole)
 }
 
-fn cents(value: Decimal) -> Decimal {
+pub(crate) fn cents(value: Decimal) -> Decimal {
     let mut value = value.round_dp(2);
     value.rescale(2);
     value
@@ -720,6 +731,106 @@ async fn brokers(ctx: Ctx, user: Principal) -> Outcome {
     board(&ctx, &user, &Leaders { rows, since: span.since, total_brokers, until: span.until })
 }
 
+/// The leads of a time, `$3` the developments or all, `$4` the kind of plot they want or any, and
+/// how many of them came how far.
+const STEPS: &str = concat!(
+    "WITH leads AS (SELECT l.id, l.status FROM oe_property_dev_lead l WHERE ",
+    within!("l.created_at"),
+    " AND ($3::text[] IS NULL OR l.development_id = ANY($3)) AND ($4::text IS NULL OR l.preferred_house_type_id IN \
+        (SELECT house_type_id FROM oe_property_dev_plot WHERE house_type_label = $4))), \
+     kept AS (SELECT r.id FROM oe_property_dev_reservation r WHERE r.lead_id IN (SELECT id FROM leads)), \
+     sold AS (SELECT s.id, s.plot_id FROM oe_property_dev_sales_contract s \
+        WHERE s.reservation_id IN (SELECT id FROM kept) AND s.status IN ('signed', 'countersigned', 'registered')) \
+     SELECT ARRAY[(SELECT count(*) FROM leads), \
+     (SELECT count(*) FROM leads WHERE status IN \
+        ('qualified', 'viewing_scheduled', 'visited', 'quotation_sent', 'negotiating', 'converted')), \
+     (SELECT count(*) FROM kept), (SELECT count(*) FROM sold), \
+     (SELECT count(*) FROM oe_property_dev_handover h \
+        WHERE h.completed_at IS NOT NULL AND h.plot_id IN (SELECT plot_id FROM sold))]"
+);
+
+#[derive(Serialize)]
+struct Step {
+    code: &'static str,
+    conversion_from_top_pct: Money,
+    count: i64,
+    drop_pct: Money,
+    label: &'static str,
+}
+
+#[derive(Serialize)]
+struct Steps<'a> {
+    dev_id: Option<&'a str>,
+    overall_conversion_pct: Money,
+    plot_type: Option<&'a str>,
+    since: Option<&'a str>,
+    steps: Vec<Step>,
+    until: Option<&'a str>,
+}
+
+/// How far the leads came. Python takes a share of the step before, and none of the first.
+fn steps(counts: &[i64]) -> Vec<Step> {
+    let names = [
+        ("leads", "Leads"),
+        ("qualified", "Qualified"),
+        ("reservation", "Reservation"),
+        ("sale", "Sale"),
+        ("handover", "Handover"),
+    ];
+    let top = counts.first().copied().unwrap_or_default();
+    let mut before = 0;
+    let step = |((code, label), count): ((&'static str, &'static str), &i64)| {
+        let drop_pct = percent(before - count, before);
+        before = *count;
+        Step { code, conversion_from_top_pct: percent(*count, top), count: *count, drop_pct, label }
+    };
+    names.into_iter().zip(counts).map(step).collect()
+}
+
+async fn conversion_funnel(ctx: Ctx, user: Principal) -> Outcome {
+    let span = Span::read(&ctx)?;
+    let dev_id = ask::id(&ctx, "dev_id")?;
+    let plot_type = crate::text(&ctx, "plot_type")?;
+    if plot_type.is_some_and(|kind| kind.chars().count() > 120) {
+        return Err(Stop::Forward("a kind of plot that is too long"));
+    }
+    let reach = match dev_id {
+        Some(id) => {
+            crate::allowed(&ctx, &user, crate::of::DEVELOPMENT, id).await?;
+            Some(vec![id.to_owned()])
+        }
+        None => reach(&ctx, &user).await?,
+    };
+    let counts: Vec<i64> = if nothing(reach.as_ref()) {
+        Vec::new()
+    } else {
+        sqlx::query_scalar(STEPS)
+            .bind(span.since)
+            .bind(span.until)
+            .bind(&reach)
+            .bind(plot_type.filter(|kind| !kind.is_empty()))
+            .fetch_one(&ctx.pool)
+            .await
+            .map_err(failed)?
+    };
+    let overall = match counts[..] {
+        [top, .., last] => percent(last, top),
+        _ => Money(Decimal::ZERO),
+    };
+    board(
+        &ctx,
+        &user,
+        &Steps {
+            dev_id,
+            overall_conversion_pct: overall,
+            plot_type,
+            since: span.since,
+            steps: steps(&counts),
+            until: span.until,
+        },
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -744,6 +855,8 @@ mod tests {
         assert_eq!(text(percent(3, 16)), "18.8");
         assert_eq!(text(percent(2, 2)), "100.0");
         assert_eq!(text(percent(1, 0)), "0");
+        assert_eq!((text(percent(-1, 16)), text(percent(0, 5))), ("-6.2".into(), "0.0".into()));
+        assert_eq!(percent(-1, 9_999).to_string(), "-0.0");
     }
 
     #[test]

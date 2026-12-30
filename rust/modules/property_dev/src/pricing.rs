@@ -6,7 +6,7 @@ use time::OffsetDateTime;
 
 use crate::{READ, allowed, below, listed, of, one, record, records::*, registers::all, under};
 
-const MATRIX: &str = all!(price_matrix_response, "oe_property_dev_price_matrix", "WHERE t.id = $1");
+pub(crate) const MATRIX: &str = all!(price_matrix_response, "oe_property_dev_price_matrix", "WHERE t.id = $1");
 const MATRICES: &str = all!(
     price_matrix_response,
     "oe_property_dev_price_matrix",
@@ -17,7 +17,7 @@ const LISTS: &str = all!(
     "oe_property_dev_price_list",
     "WHERE t.development_id = $1 ORDER BY t.created_at DESC, t.id"
 );
-const RULES: &str = all!(
+pub(crate) const RULES: &str = all!(
     pricing_rule_response,
     "oe_property_dev_pricing_rule",
     "WHERE t.price_list_id = $1 ORDER BY t.priority, t.name, t.id"

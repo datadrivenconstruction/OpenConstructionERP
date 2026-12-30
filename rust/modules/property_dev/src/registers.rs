@@ -18,19 +18,20 @@ macro_rules! all {
 pub(crate) use all;
 
 const DEVELOPMENT: &str = all!(development_response, "oe_property_dev_development", "WHERE t.id = $1");
-const PLOT: &str = all!(plot_response, "oe_property_dev_plot", "WHERE t.id = $1");
+pub(crate) const PLOT: &str = all!(plot_response, "oe_property_dev_plot", "WHERE t.id = $1");
 const PLOTS: &str = all!(plot_response, "oe_property_dev_plot", "");
-const HOUSE_TYPE: &str = all!(house_type_response, "oe_property_dev_house_type", "WHERE t.id = $1");
+pub(crate) const HOUSE_TYPE: &str = all!(house_type_response, "oe_property_dev_house_type", "WHERE t.id = $1");
 const HOUSE_TYPES: &str =
     all!(house_type_response, "oe_property_dev_house_type", "WHERE t.development_id = $1 ORDER BY t.code, t.id");
-const VARIANT: &str = all!(house_type_variant_response, "oe_property_dev_house_type_variant", "WHERE t.id = $1");
+pub(crate) const VARIANT: &str =
+    all!(house_type_variant_response, "oe_property_dev_house_type_variant", "WHERE t.id = $1");
 const VARIANTS: &str = all!(
     house_type_variant_response,
     "oe_property_dev_house_type_variant",
     "WHERE t.house_type_id = $1 ORDER BY t.code, t.id"
 );
 const GROUP: &str = all!(buyer_option_group_response, "oe_property_dev_buyer_option_group", "WHERE t.id = $1");
-const GROUPS: &str = all!(
+pub(crate) const GROUPS: &str = all!(
     buyer_option_group_response,
     "oe_property_dev_buyer_option_group",
     "WHERE t.development_id = $1 ORDER BY t.display_order, t.code, t.id"
@@ -38,7 +39,7 @@ const GROUPS: &str = all!(
 const OPTION: &str = all!(buyer_option_response, "oe_property_dev_buyer_option", "WHERE t.id = $1");
 const OPTIONS: &str =
     all!(buyer_option_response, "oe_property_dev_buyer_option", "WHERE t.group_id = $1 ORDER BY t.code, t.id");
-const ACTIVE_OPTIONS: &str = all!(
+pub(crate) const ACTIVE_OPTIONS: &str = all!(
     buyer_option_response,
     "oe_property_dev_buyer_option",
     "WHERE t.group_id = $1 AND t.is_active ORDER BY t.code, t.id"
