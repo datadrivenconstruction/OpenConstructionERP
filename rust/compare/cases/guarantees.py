@@ -1,0 +1,227 @@
+"""Guarantees: the register, summary and exposure, the portfolio, credit lines and the payment gate."""
+
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+
+from kit import Case, World
+
+TABLES = [
+    "oe_guarantees_document",
+    "oe_guarantees_guarantee",
+    "oe_guarantees_facility",
+    "oe_contracts_security",
+    "oe_contracts_contract",
+]
+API = "/api/v1/guarantees/"
+ID = "7c2e0000-0000-4000-8014-{:012d}"
+UNKNOWN = ID.format(999)
+SUBCONTRACTOR = ID.format(500)
+LINE, SPENT, EMPTY_LINE = (ID.format(i) for i in range(601, 604))
+BARE_GATE, NEEDS, HELD, LEGACY, FOREIGN_CONTRACT = (ID.format(i) for i in range(701, 706))
+START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
+TODAY = datetime.now(UTC).date()
+
+
+def money(text: str | None) -> Decimal | None:
+    return None if text is None else Decimal(text)
+
+
+async def seed(world: World) -> None:
+    async def add(table: str, ident: str, at: int, **values: Any) -> None:
+        moment = START + timedelta(minutes=at, microseconds=at * 7)
+        await world.add(table, id=ident, created_at=moment, updated_at=START, **values)
+
+    for ident, name, bank, currency, limit, expiry in (
+        (LINE, "bond line", "Alpha Bank", "EUR", "100000", date(2027, 1, 31)),
+        (SPENT, "usd line", "Alpha Bank", "USD", "3000", None),
+        (EMPTY_LINE, "unused", "Zed Bank", "EUR", "0", None),
+    ):
+        await add(
+            "oe_guarantees_facility",
+            ident,
+            1,
+            name=name,
+            bank_name=bank,
+            currency=currency,
+            limit_amount=money(limit),
+            expiry_date=expiry,
+        )
+
+    async def contract(ident: str, code: str, project: str, terms: str) -> None:
+        await add(
+            "oe_contracts_contract",
+            ident,
+            1,
+            code=code,
+            title=code,
+            contract_type="lump_sum",
+            counterparty_type="client",
+            project_id=world.projects[project],
+            total_value=money("1000"),
+            currency="EUR",
+            retention_percent=money("5"),
+            retention_release_event="substantial_completion",
+            status="active",
+            terms=terms,
+            metadata="{}",
+        )
+
+    await contract(BARE_GATE, "G-1", "mine", "{}")
+    await contract(NEEDS, "G-2", "mine", '{"performance_security_required": true}')
+    await contract(HELD, "G-3", "mine", '{"performance_security_required": false}')
+    await contract(LEGACY, "G-4", "mine", "{}")
+    await contract(FOREIGN_CONTRACT, "G-5", "foreign", "{}")
+    await add(
+        "oe_contracts_security",
+        ID.format(801),
+        1,
+        contract_id=LEGACY,
+        security_type="performance_bond",
+        provider_name="bank",
+        amount=money("10"),
+        currency="EUR",
+        status="active",
+        metadata="{}",
+    )
+
+    async def bond(n: int, project: str, kind: str, status: str, value: str, days: int | None, **more: Any) -> None:
+        row = {
+            "project_id": world.projects[project],
+            "reference": f"GR-{n:03d}",
+            "guarantee_type": kind,
+            "direction": "given",
+            "status": status,
+            "issuer_bank": "Alpha Bank",
+            "beneficiary": "client",
+            "applicant": "we",
+            "amount": money(value),
+            "original_amount": money(value),
+            "currency": "EUR",
+            "expiry_date": None if days is None else TODAY + timedelta(days=days),
+            "auto_extend": False,
+            "advance_recovered": money("0"),
+            "replaces_cash_retention": False,
+            "metadata": "{}",
+        }
+        await add("oe_guarantees_guarantee", ID.format(n), n, **{**row, **more})
+
+    await bond(
+        1,
+        "shared",
+        "performance_bond",
+        "issued",
+        "12500.5",
+        45,
+        bank_reference="AB/77 Δ",
+        percent_of_contract=money("10"),
+        contract_value=money("125005"),
+        issue_date=date(2026, 3, 1),
+        claim_period_days=28,
+        defects_period_months=12,
+        commission_rate_pct=money("1.25"),
+        form_code="F-1",
+        facility_id=LINE,
+        notes="first\nbond",
+        metadata='{"source": "bank", "n": [1, 2]}',
+    )
+    await bond(
+        2,
+        "shared",
+        "advance_payment",
+        "extended",
+        "4000",
+        25,
+        advance_amount=money("4000"),
+        advance_recovered=money("1500.25"),
+        advance_recovery_pct=money("25"),
+        facility_id=LINE,
+    )
+    await bond(
+        3,
+        "shared",
+        "advance_payment",
+        "reduced",
+        "100",
+        5,
+        currency="USD",
+        facility_id=SPENT,
+        advance_amount=money("100"),
+        advance_recovered=money("250"),
+    )
+    await bond(4, "shared", "advance_payment", "draft", "0", 200, advance_amount=money("0"), issuer_bank="")
+    await bond(5, "shared", "warranty_bond", "expired", "70", -3, extension_months=6, auto_extend=True)
+    await bond(
+        6,
+        "shared",
+        "retention_bond",
+        "issued",
+        "900",
+        None,
+        direction="received",
+        subcontractor_id=SUBCONTRACTOR,
+        replaces_cash_retention=True,
+    )
+    await bond(7, "foreign", "payment_bond", "issued", "555", 10, subcontractor_id=SUBCONTRACTOR)
+    await bond(8, "own", "bid_bond", "issued", "33.3333", 0, tender_id=UNKNOWN, bid_id=UNKNOWN)
+    await bond(9, "mine", "performance_bond", "issued", "10", 90, contract_id=HELD)
+    await add(
+        "oe_guarantees_document",
+        ID.format(900),
+        1,
+        guarantee_id=ID.format(1),
+        document_id=UNKNOWN,
+        kind="original",
+        title="bond.pdf",
+    )
+
+
+def of(project: str, tail: str) -> str:
+    return f"{API}projects/{{{project}}}/{tail}"
+
+
+def gate(contract: str) -> str:
+    return f"{API}contracts/{contract}/payment-gate"
+
+
+SUB = f"{API}subcontractors/{SUBCONTRACTOR}/guarantees"
+
+CASES = [
+    Case("register", of("shared", "guarantees")),
+    Case("register page", of("shared", "guarantees?offset=1&limit=2")),
+    Case("register by type", of("shared", "guarantees?guarantee_type=advance_payment&status=reduced")),
+    Case("register received", of("shared", "guarantees?direction=received")),
+    Case("register of a contract", of("mine", f"guarantees?contract_id={HELD}")),
+    Case("register on a day", of("shared", "guarantees?as_of=2030-01-01")),
+    Case("register viewer", of("mine", "guarantees"), who="viewer"),
+    Case("register stranger", of("shared", "guarantees"), who="stranger", expect=404),
+    Case("register field worker", of("shared", "guarantees"), who="field_worker", expect=403),
+    Case("register bad status", of("shared", "guarantees?status=lost"), expect=422, by="python"),
+    Case("exposure of a project", of("shared", "exposure")),
+    Case("exposure on a day", of("shared", "exposure?as_of=2030-01-01")),
+    Case("exposure of nothing", of("company", "exposure"), who="admin"),
+    Case("exposure stranger", of("shared", "exposure"), who="stranger", expect=404),
+    Case("summary", of("shared", "summary")),
+    Case("summary of mine", of("mine", "summary")),
+    Case("summary stranger", of("shared", "summary"), who="stranger", expect=404),
+    Case("company exposure", API + "exposure"),
+    Case("company exposure admin", API + "exposure", who="admin"),
+    Case("company exposure stranger", API + "exposure", who="stranger"),
+    Case("company exposure field worker", API + "exposure", who="field_worker", expect=403),
+    Case("portfolio", API + "portfolio"),
+    Case("portfolio admin page", API + "portfolio?offset=1&limit=2", who="admin"),
+    Case("portfolio stranger", API + "portfolio", who="stranger"),
+    Case("subcontractor", SUB),
+    Case("subcontractor admin", SUB, who="admin"),
+    Case("subcontractor none", f"{API}subcontractors/{UNKNOWN}/guarantees"),
+    Case("facilities", API + "facilities"),
+    Case("facilities page", API + "facilities?offset=1&limit=1", who="viewer"),
+    Case("gate without a bond asked", gate(BARE_GATE)),
+    Case("gate missing bond", gate(NEEDS)),
+    Case("gate with a bond", gate(HELD)),
+    Case("gate with an earlier security", gate(LEGACY)),
+    Case("gate stranger", gate(HELD), who="stranger", expect=404),
+    Case("gate unknown contract", gate(UNKNOWN), expect=404),
+]
+EMPTY = [Case("no credit lines", API + "facilities", check=lambda body: body["total"] == 0)]
+LARGE = [API + "projects/{mine}/guarantees"]
