@@ -173,7 +173,7 @@ class InventoryRepository(_BaseRepo):
         project_id: uuid.UUID,
         *,
         offset: int = 0,
-        limit: int = 100,
+        limit: int | None = 100,
     ) -> tuple[list[CarbonInventory], int]:
         base = select(CarbonInventory).where(CarbonInventory.project_id == project_id)
         count = (

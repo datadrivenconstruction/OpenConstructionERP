@@ -2008,7 +2008,7 @@ class CarbonService:
         """Compute progress of a target vs current inventory totals."""
         target = await self.get_target(target_id)
         # Sum all current/baseline inventories for the project.
-        inventories, _ = await self.inventory_repo.list_for_project(target.project_id)
+        inventories, _ = await self.inventory_repo.list_for_project(target.project_id, limit=None)
         latest = None
         for inv in inventories:
             if inv.status in {"baseline", "current"}:
@@ -3244,7 +3244,7 @@ class CarbonService:
                 )
             totals = await self.compute_inventory_totals_fresh(inventory_id)
         else:
-            inventories, _ = await self.inventory_repo.list_for_project(project_id)
+            inventories, _ = await self.inventory_repo.list_for_project(project_id, limit=None)
             totals = {
                 "scope1": "0",
                 "scope2": "0",
@@ -3316,7 +3316,7 @@ class CarbonService:
         self,
         project_id: uuid.UUID,
     ) -> dict[str, Any]:
-        inventories, _ = await self.inventory_repo.list_for_project(project_id)
+        inventories, _ = await self.inventory_repo.list_for_project(project_id, limit=None)
         targets, _ = await self.list_targets(project_id)
         reports, _ = await self.list_reports(project_id)
 
