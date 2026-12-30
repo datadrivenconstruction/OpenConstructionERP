@@ -520,7 +520,7 @@ class ResourcePriceService:
                 await self.session.execute(
                     select(ResourcePrice)
                     .where(*conds)
-                    .order_by(ResourcePrice.resource_type, ResourcePrice.resource_name)
+                    .order_by(ResourcePrice.resource_type, ResourcePrice.resource_name, ResourcePrice.id)
                     .limit(limit)
                     .offset(offset)
                 )

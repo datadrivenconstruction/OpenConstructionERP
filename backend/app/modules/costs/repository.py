@@ -356,7 +356,7 @@ class CostItemRepository:
         total = (await self.session.execute(count_stmt)).scalar_one()
 
         # Fetch
-        stmt = base.order_by(CostItem.code).offset(offset).limit(limit)
+        stmt = base.order_by(CostItem.code, CostItem.id).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
 

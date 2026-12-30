@@ -8233,7 +8233,7 @@ async def export_cost_database(
     # Fetch in batches to avoid loading 50K+ rows into memory at once
     batch_size = 1000
     offset = 0
-    base_stmt = select(CostItem).where(CostItem.is_active.is_(True)).order_by(CostItem.code)
+    base_stmt = select(CostItem).where(CostItem.is_active.is_(True)).order_by(CostItem.code, CostItem.id)
 
     while True:
         result = await session.execute(base_stmt.offset(offset).limit(batch_size))
