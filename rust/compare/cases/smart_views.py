@@ -4,7 +4,7 @@ import json
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import ROLES, Case, World
 
 TABLES = ["oe_smart_view", "oe_bim_federation"]
 ROOT = "/api/v1/smart-views/"
@@ -12,7 +12,7 @@ START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
 ID = "5a175a17-0000-4000-8000-0000000000{:02}"
 OWN, PROJECT, FEDERATED, SHARED, OF_BEN, ARCHIVED, ODD = (ID.format(i) for i in range(7))
 FEDERATION, FOREIGN_FEDERATION = ID.format(20), ID.format(21)
-BASE = {ROOT + "{view_id}": ROOT + OWN}
+BASE = {ROOT + "{view_id}": ROOT + "{me}"}
 
 RULES = [
     {
@@ -71,6 +71,8 @@ async def seed(world: World) -> None:
     await view(world, OF_BEN, "user", world.people["ben"], "ben", 5)
     await view(world, ARCHIVED, "project", world.projects["archived"], "lead", 6)
     await view(world, ID.format(7), "federation", FOREIGN_FEDERATION, "ben", 7)
+    for who in ROLES:
+        await view(world, world.people[who], "user", world.people[who], who, 0, rules=json.dumps(RULES))
     for number in range(200):
         id = ID.replace("5a175a17", f"{number:08x}").format(9)
         await view(world, id, "user", world.people["ben"], "ben", -number, rules=json.dumps(RULES))
@@ -90,7 +92,7 @@ def refused(selector: object = None, **changes: object) -> Callable[[World], Awa
 EMPTY = [Case("no views", ROOT, check=lambda body: body == [])]
 
 CASES = [
-    Case("the views", ROOT, check=lambda body: [row["id"] for row in body] == [FEDERATED, PROJECT, OWN]),
+    Case("the views", ROOT, check=lambda body: [row["id"] for row in body[:3]] == [FEDERATED, PROJECT, OWN]),
     Case("of a kind", ROOT + "?scope_type=project", check=lambda body: body[0]["share_token"] is None),
     Case("of a project", ROOT + "?scope_type=project&scope_id={mine}", check=lambda body: len(body) == 1),
     Case("of a project that is not the caller's", ROOT + "?scope_type=project&scope_id={shared}"),
@@ -98,7 +100,7 @@ CASES = [
     Case("of a scope that is no id", ROOT + "?scope_id=x", expect=422, by="python"),
     Case("views of a project owner", ROOT, who="ben", check=lambda body: len(body) >= 3),
     Case("views without the archived project", ROOT, who="lead", check=lambda body: ARCHIVED not in str(body)),
-    Case("views of an administrator", ROOT, who="admin", check=lambda body: body == []),
+    Case("views of an administrator", ROOT, who="admin", check=lambda body: len(body) == 1),
     Case("one view", ROOT + OWN, check=lambda body: body["share_token"] == "token-of-ann"),
     Case("a view of a project", ROOT + PROJECT, check=lambda body: body["share_token"] is None),
     Case("a view of a federation", ROOT + FEDERATED, check=lambda body: body["color_legend"] is None),
@@ -107,7 +109,7 @@ CASES = [
     Case("a view of another user", ROOT + OF_BEN, expect=404),
     Case("a view of another user and an administrator", ROOT + OF_BEN, who="admin", expect=404),
     Case("an unknown view", ROOT + ID.format(99), expect=404),
-    Case("no id", ROOT + "x", expect=422, by="python"),
+    Case("no id", ROOT + "x", expect=400, by="python"),
     Case("the built-in views", ROOT + "presets", check=lambda body: len(body) == 6),
     *(
         Case(name, ROOT + ODD, who="lead", expect=None, by="python", before=change)

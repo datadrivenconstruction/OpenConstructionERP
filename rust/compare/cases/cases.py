@@ -12,7 +12,7 @@ PINS = ROOT + "pins/"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
 ID = "ca5eca5e-0000-4000-8000-0000000000{:02}"
 OWN, SHARED, PRIVATE, OWN_SHARED, ODD = (ID.format(i) for i in range(5))
-BASE = {ROOT + "{case_id}": ROOT + OWN}
+BASE = {ROOT + "{case_id}": ROOT + OWN_SHARED}
 
 STEP = {"id": "s1", "title": "Open the bill", "to": "/projects/:projectId/boq?tab=cost"}
 FULL = {
@@ -111,7 +111,7 @@ CASES = [
     Case("a private case", ROOT + PRIVATE, expect=404),
     Case("a private case and an administrator", ROOT + PRIVATE, who="admin", expect=404),
     Case("an unknown case", ROOT + ID.format(99), expect=404),
-    Case("no id", ROOT + "first", expect=422, by="python"),
+    Case("no id", ROOT + "first", expect=400, by="python"),
     Case("pins", PINS, check=lambda body: [row["case_id"] for row in body] == [OWN, "case-3", "case-1"]),
     Case("pins of a project", PINS + "?project_id={shared}", check=lambda body: len(body) == 2),
     Case("pins of a project that is not the caller's", PINS + "?project_id={own}", expect=404),

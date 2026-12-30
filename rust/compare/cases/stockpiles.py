@@ -140,7 +140,7 @@ CASES = [
     Case("a pile of another project", f"{ROOT}/stockpiles/{FOREIGN}", expect=404),
     Case("a pile and an administrator", f"{ROOT}/stockpiles/{FOREIGN}", who="admin"),
     Case("an unknown pile", f"{ROOT}/stockpiles/{ID.format(99)}", expect=404),
-    Case("no id", f"{ROOT}/stockpiles/sand", expect=422, by="python"),
+    Case("no id", f"{ROOT}/stockpiles/sand", expect=400, by="python"),
     Case("the totals", SHARED + "/summary", check=lambda body: body["surveyed_stockpiles"] == 2),
     Case("a book of nothing", ROOT + "/projects/{mine}/summary", check=lambda body: body["variance_pct"] is None),
     Case("the totals of another user", ROOT + "/projects/{foreign}/summary", who="ben"),

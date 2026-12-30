@@ -4,11 +4,12 @@ mod rules;
 
 use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, State, Stop, ask, json, moment,
-    stored::{Id, Record, failed},
+    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, State, Stop, ask, moment,
+    stored::{Id, Record, alike, failed},
 };
 use rules::Rule;
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::FromRow;
 
 const PERMISSION: &str = "smart_views.read";
@@ -82,9 +83,15 @@ struct View {
     share_token: Option<String>,
 }
 
+fn record(text: &str) -> Result<Record, Stop> {
+    let legend: Record = serde_json::from_str(text).map_err(|_| Stop::Forward("a legend of another shape"))?;
+    if legend.values().all(alike) { Ok(legend) } else { Err(Stop::Forward("a number Python may write otherwise")) }
+}
+
 fn view(row: Row) -> Result<View, Stop> {
-    if row.rules == "null" {
-        return Err(Stop::Forward("a view without a list of rules"));
+    let rules: Vec<Value> = serde_json::from_str(&row.rules).map_err(|_| Stop::Forward("a view without rules"))?;
+    if rules.len() > 64 {
+        return Err(Stop::Forward("Python refuses that many rules"));
     }
     let legend = row.color_legend.filter(|text| text != "null");
     Ok(View {
@@ -94,9 +101,9 @@ fn view(row: Row) -> Result<View, Stop> {
         name: row.name,
         description: row.description,
         folder: row.folder,
-        rules: json::list(&row.rules)?.into_iter().map(Rule::read).collect::<Result<_, _>>()?,
+        rules: rules.into_iter().map(Rule::read).collect::<Result<_, _>>()?,
         default_action: row.default_action,
-        color_legend: legend.map(|text| json::record(&text)).transpose()?,
+        color_legend: legend.map(|text| record(&text)).transpose()?,
         created_by: row.created_by,
         created_at: row.created_at,
         updated_at: row.updated_at,
