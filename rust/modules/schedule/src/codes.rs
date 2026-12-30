@@ -9,14 +9,14 @@ use serde::Serialize;
 use super::opened;
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Dictionary {
-    id: Id,
-    project_id: Option<Id>,
-    is_library: bool,
-    name: String,
-    description: String,
-    color_band: bool,
-    sort_order: i32,
+pub struct Dictionary {
+    pub id: Id,
+    pub project_id: Option<Id>,
+    pub is_library: bool,
+    pub name: String,
+    pub description: String,
+    pub color_band: bool,
+    pub sort_order: i32,
 }
 
 macro_rules! dictionaries {
@@ -28,6 +28,7 @@ macro_rules! dictionaries {
         )
     };
 }
+pub(crate) use dictionaries;
 
 pub async fn list_code_dictionaries(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
@@ -49,15 +50,15 @@ pub async fn list_library_dictionaries(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct CodeValue {
-    id: Id,
-    dictionary_id: Id,
-    parent_id: Option<Id>,
-    code: String,
-    label: String,
-    color: String,
-    depth: i32,
-    sort_order: i32,
+pub struct CodeValue {
+    pub id: Id,
+    pub dictionary_id: Id,
+    pub parent_id: Option<Id>,
+    pub code: String,
+    pub label: String,
+    pub color: String,
+    pub depth: i32,
+    pub sort_order: i32,
 }
 
 pub async fn list_code_values(ctx: Ctx, user: Principal) -> Outcome {
@@ -117,25 +118,41 @@ pub async fn list_activity_codes(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(sqlx::FromRow)]
-struct UdfRow {
-    id: Id,
-    project_id: Id,
-    key: String,
-    label: String,
-    value_type: String,
-    enum_values: String,
-    sort_order: i32,
+pub struct UdfRow {
+    pub id: Id,
+    pub project_id: Id,
+    pub key: String,
+    pub label: String,
+    pub value_type: String,
+    pub enum_values: String,
+    pub sort_order: i32,
 }
 
 #[derive(Serialize)]
-struct Udf {
-    id: Id,
-    project_id: Id,
-    key: String,
-    label: String,
-    value_type: String,
-    enum_values: Vec<String>,
-    sort_order: i32,
+pub struct Udf {
+    pub id: Id,
+    pub project_id: Id,
+    pub key: String,
+    pub label: String,
+    pub value_type: String,
+    pub enum_values: Vec<String>,
+    pub sort_order: i32,
+}
+
+/// The field as the answer shows it.
+pub fn udf(row: UdfRow) -> Result<Udf, Stop> {
+    if row.enum_values == "null" {
+        return Err(Stop::Forward("a stored null for a list"));
+    }
+    Ok(Udf {
+        enum_values: json::texts(&row.enum_values)?,
+        id: row.id,
+        project_id: row.project_id,
+        key: row.key,
+        label: row.label,
+        value_type: row.value_type,
+        sort_order: row.sort_order,
+    })
 }
 
 pub async fn list_udfs(ctx: Ctx, _: Principal) -> Outcome {
@@ -148,21 +165,7 @@ pub async fn list_udfs(ctx: Ctx, _: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let fields = rows.into_iter().map(|row| {
-        if row.enum_values == "null" {
-            return Err(Stop::Forward("a stored null for a list"));
-        }
-        Ok(Udf {
-            enum_values: json::texts(&row.enum_values)?,
-            id: row.id,
-            project_id: row.project_id,
-            key: row.key,
-            label: row.label,
-            value_type: row.value_type,
-            sort_order: row.sort_order,
-        })
-    });
-    Reply::json(&fields.collect::<Result<Vec<_>, _>>()?)
+    Reply::json(&rows.into_iter().map(udf).collect::<Result<Vec<_>, _>>()?)
 }
 
 /// Weight and share are no money: Python answers them as `float`.

@@ -8,7 +8,7 @@ from typing import Any
 
 from generated.schedule import CASES as WRITTEN
 from generated.schedule import ROWS
-from kit import Case, World, put
+from kit import Case, Reader, World, put
 
 TABLES = [
     "oe_schedule_progress_entry",
@@ -45,6 +45,12 @@ PATHS = {
     "work orders": f"{API}/work-orders/?schedule_id={{}}",
 }
 BY_ELEMENT = f"{API}/activities/by-bim-element/"
+VALUES = [f"5c4ed000-0000-4000-8000-000000000{i}" for i in range(110, 114)]
+LIBRARY_VALUES = [ID.format(i) for i in range(60, 63)]
+# Records of the project "mine", which no list case counts, and the layouts.
+DRAFT, SENT, DONE, FROZEN, PIECE = (ID.format(i) for i in range(70, 75))
+LAYOUT, THEIRS, LOOSE, ELSEWHERE = (ID.format(i) for i in range(75, 79))
+BENS = ID.format(98)
 QUERY = {BY_ELEMENT: "&element_id=wall-1"}
 LARGE = [PATHS["activities"].format(LONG), f"{API}/stats/?project_id={{shared}}"]
 
@@ -196,6 +202,7 @@ async def seed(world: World) -> None:
     await order(first, 1, planned_cost="1234.50", actual_cost="abc", planned_start="2026-03-02")
     await order(first, 2, planned_cost="0.1", actual_cost="100000", metadata=json.dumps({"k": [1, "ü"]}))
     await order(first, 3)
+    await to_write(world)
 
 
 async def coded(world: World, activity: str, foreign: str) -> None:
@@ -212,7 +219,7 @@ async def coded(world: World, activity: str, foreign: str) -> None:
             "oe_schedule_code_dictionary", id=key, project_id=None if project is None else world.projects[project],
             is_library=project is None, name=name, description="", color_band=at == 1, sort_order=at, metadata="{}",
         )  # fmt: skip
-    values = [f"5c4ed000-0000-4000-8000-000000000{i}" for i in range(110, 114)]
+    values = VALUES
     for at, (code, depth, under) in enumerate((("B", 0, None), ("A", 0, None), ("a.1", 1, 1), ("Ü", 0, None))):
         await world.add(
             "oe_schedule_code_value", id=values[at], dictionary_id=DICTIONARY,
@@ -223,7 +230,7 @@ async def coded(world: World, activity: str, foreign: str) -> None:
         "oe_schedule_code_assignment", activity_id=activity, dictionary_id=DICTIONARY, value_id=values[2]
     )  # fmt: skip
     for key, at, options in (("zone", 1, '["north", "süd"]'), ("crew", 1, "[]"), ("note", 0, "[]")):
-        await world.add(
+        world.objects[f"udf_{key}"] = await world.add(
             "oe_schedule_udf", project_id=world.projects["shared"], key=key, label=key.title(), value_type="enum",
             enum_values=options, sort_order=at, metadata="{}",
         )  # fmt: skip
@@ -388,6 +395,399 @@ async def leave(world: World) -> None:
         ("oe_boq_boq", "id", BILL),
     ):
         await world.db.execute(f"DELETE FROM {table} WHERE {column} = $1", key)
+#: The baseline and the progress update the generated rows file under each project.
+GENERATED = {
+    "baseline_id": {
+        "shared": "055046d4-8775-5e92-ba9a-13d228d79f28",
+        "own": "9bcf0817-e4ad-5e87-ad76-5cb4d56ef26d",
+        "foreign": "d23908e3-82e2-5391-997f-dd392309c3c6",
+        "archived": "2c77835e-02e8-5e7e-b6d6-d0c8e76a4f55",
+    },
+    "update_id": {
+        "shared": "82254705-18a5-5ace-9cdc-66bfdef5868b",
+        "own": "21a757f8-8695-5b3e-afb2-eafd3cc65077",
+        "foreign": "80ac63b0-2f73-5ea7-9401-25da60e07e61",
+        "archived": "bc7767d2-04f4-58ab-b5bd-edd6318ad291",
+    },
+}
+
+
+async def to_write(world: World) -> None:
+    """A record of every kind in every project, records of "mine" in every state, and layouts."""
+    for name, projects in GENERATED.items():
+        world.objects |= {f"{name}_{project}": id for project, id in projects.items()}
+
+    async def baseline(id: str, project: str) -> None:
+        await world.add(
+            "oe_schedule_baseline", id=id, project_id=world.projects[project], name="frozen", baseline_date="2026-03-01",
+            snapshot_data="{}", is_active=True, metadata="{}",
+        )  # fmt: skip
+
+    async def progress(id: str, project: str, status: str, **values: Any) -> None:
+        await world.add(
+            "oe_schedule_progress", id=id, project_id=world.projects[project], update_date="2026-03-05",
+            status=status, metadata="{}", **values,
+        )  # fmt: skip
+
+    world.objects["baseline_id_company"], world.objects["update_id_company"] = ID.format(68), ID.format(69)
+    await baseline(ID.format(68), "company")
+    await progress(ID.format(69), "company", "draft")
+    await baseline(FROZEN, "mine")
+    dates = {"actual_start": "2026-03-05", "actual_finish": "2026-03-09"}
+    await progress(DRAFT, "mine", "draft", progress_pct="10", notes="as filed", remaining_duration="3", **dates)
+    await progress(SENT, "mine", "submitted", actual_start="2026-03-05")
+    await progress(DONE, "mine", "approved", notes="signed")
+    await world.add(
+        "oe_schedule_activity", id=PIECE, schedule_id=MINE, name="piece", description="", wbs_code="1",
+        start_date="2026-03-02", end_date="2026-03-13", duration_days=10, progress_pct="0", status="not_started",
+        activity_type="task", color="#0071e3", sort_order=0,
+    )  # fmt: skip
+
+    world.objects["dict_id_shared"], world.objects["value_id_shared"] = DICTIONARY, VALUES[3]
+    world.objects["udf_id_shared"] = world.objects["udf_zone"]
+    world.objects["dict_id_foreign"] = FOREIGN_DICTIONARY
+    for at, project in enumerate(("own", "company", "foreign", "archived")):
+        if project != "foreign":
+            world.objects[f"dict_id_{project}"] = await world.add(
+                "oe_schedule_code_dictionary", project_id=world.projects[project], is_library=False, name=f"Kind {at}",
+                description="", color_band=True, sort_order=0, metadata="{}",
+            )  # fmt: skip
+        world.objects[f"value_id_{project}"] = await world.add(
+            "oe_schedule_code_value", dictionary_id=world.objects[f"dict_id_{project}"], code="1", label="one",
+            color="", depth=0, sort_order=0,
+        )  # fmt: skip
+        world.objects[f"udf_id_{project}"] = await world.add(
+            "oe_schedule_udf", project_id=world.projects[project], key="zone", label="Zone", value_type="text",
+            enum_values="[]", sort_order=0, metadata="{}",
+        )  # fmt: skip
+    for at, (code, under) in enumerate((("L1", None), ("L2", 0), ("L3", 1))):
+        await world.add(
+            "oe_schedule_code_value", id=LIBRARY_VALUES[at], dictionary_id=LIBRARY, code=code, label=f"level {at}",
+            parent_id=None if under is None else LIBRARY_VALUES[under], color="#00ff00", depth=at, sort_order=at,
+        )  # fmt: skip
+
+    world.objects["layout_id_shared"] = LAYOUT
+    for id, owner, project, schedule in (
+        (LAYOUT, "ann", "shared", LONG),
+        (THEIRS, "ben", "shared", LONG),
+        (LOOSE, "ann", None, LONG),
+        (ELSEWHERE, "ann", "foreign", FOREIGN),
+    ):
+        await world.add(
+            "oe_schedule_layout", id=id, owner_id=world.people[owner], schedule_id=schedule,
+            project_id=None if project is None else world.projects[project], name=f"layout {id[-2:]}",
+            share_scope="project", is_default=False, spec="{}", metadata="{}",
+        )  # fmt: skip
+
+
+IN_PROJECT = f"{API}/projects/{{project_id}}"
+NEW_DICTIONARY = f"{IN_PROJECT}/code-dictionaries/"
+IMPORT = f"{IN_PROJECT}/code-dictionaries/import-library"
+ONE_DICTIONARY = f"{API}/code-dictionaries/{{dict_id}}"
+NEW_VALUE = f"{ONE_DICTIONARY}/values/"
+ONE_VALUE = f"{API}/code-values/{{value_id}}"
+NEW_UDF = f"{IN_PROJECT}/udfs/"
+ONE_UDF = f"{API}/udfs/{{udf_id}}"
+BASELINES = f"{API}/baselines/"
+ONE_BASELINE = f"{API}/baselines/{{baseline_id}}"
+UPDATES = f"{API}/progress-updates/"
+ONE_UPDATE = f"{API}/progress-updates/{{update_id}}"
+ONE_LAYOUT = f"{API}/layouts/{{layout_id}}"
+
+NEW_BASELINE = {"name": "Vertrag", "baseline_date": "2026-03-05", "snapshot_data": {"activities": []}}
+BODY = {
+    "POST " + NEW_DICTIONARY: {"name": "Abschnitt"},
+    "POST " + IMPORT: {"library_dictionary_id": LIBRARY},
+    "PATCH " + ONE_DICTIONARY: {"description": "changed"},
+    "POST " + NEW_VALUE: {"code": "N1"},
+    "PATCH " + ONE_VALUE: {"label": "changed"},
+    "POST " + NEW_UDF: {"key": "fresh"},
+    "PATCH " + ONE_UDF: {"label": "changed"},
+    "POST " + BASELINES: {"project_id": "{project_id}", **NEW_BASELINE},
+    "PATCH " + ONE_BASELINE: {"is_active": False},
+    "POST " + UPDATES: {"project_id": "{shared}", "update_date": "2026-03-05"},
+    "PATCH " + ONE_UPDATE: {"notes": "seen", "actual_start": "2026-03-02", "actual_finish": "2026-03-09"},
+}
+RECORDS = dict.fromkeys(
+    (
+        "PATCH " + ONE_DICTIONARY,
+        "POST " + NEW_VALUE,
+        "PATCH " + ONE_VALUE,
+        "PATCH " + ONE_UDF,
+        "PATCH " + ONE_BASELINE,
+        "PATCH " + ONE_UPDATE,
+        "DELETE " + ONE_UPDATE,
+    ),
+    True,
+)
+BASE = {
+    "DELETE " + ONE_BASELINE: ONE_BASELINE.replace("{baseline_id}", "{baseline_id_shared}"),
+    "DELETE " + ONE_LAYOUT: ONE_LAYOUT.replace("{layout_id}", "{layout_id_shared}"),
+}
+READERS = {
+    # An admin permission, and a layout only its owner writes.
+    "DELETE " + ONE_BASELINE: Reader((), by="rust"),
+    "DELETE " + ONE_LAYOUT: Reader(("ann",), refused=404, by="rust", admin=False),
+}
+
+
+def write(method: str, table: str, name: str, path: str, body: Any = None, expect: int = 0, **how: Any) -> Case:
+    """A write of one row, unless `leaves` says otherwise. A refusal leaves nothing."""
+    kind = {"POST": "INSERT", "PATCH": "UPDATE", "DELETE": "DELETE"}[method]
+    expect = expect or {"POST": 201, "PATCH": 200, "DELETE": 204}[method]
+    how.setdefault("leaves", {f"{kind} oe_schedule_{table}": 1} if expect < 300 else {})
+    return Case(f"{table} {method}: {name}", path, method=method, body=body, expect=expect, **how)
+
+
+def dictionaries() -> list[Case]:
+    def post(name: str, body: Any, expect: int = 0, project: str = "{shared}", **how: Any) -> Case:
+        return write("POST", "code_dictionary", name, NEW_DICTIONARY.format(project_id=project), body, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = DICTIONARY, **how: Any) -> Case:
+        return write("PATCH", "code_dictionary", name, f"{API}/code-dictionaries/{id}", body, expect, **how)
+
+    def copy(name: str, library: str = LIBRARY, expect: int = 0, project: str = "{shared}", **how: Any) -> Case:
+        both = {"INSERT oe_schedule_code_dictionary": 1, "INSERT oe_schedule_code_value": 3}
+        how.setdefault("leaves", both if expect == 0 else {})
+        body = {"library_dictionary_id": library}
+        return write("POST", "code_dictionary", name, IMPORT.format(project_id=project), body, expect, **how)
+
+    every = {"name": "Los", "description": 'Ein "Los"\n', "color_band": False, "sort_order": 100000}
+    return [
+        post("every field", every),
+        post("a name with blanks", {"name": " Gewerk "}),
+        post("the name is taken", {"name": "Gewerk"}, 409, by="python"),
+        post("the name of another project", {"name": "Kind 0"}),
+        post("no name", {}, 422, by="python"),
+        post("a long name", {"name": "x" * 256}, 422, by="python"),
+        post("a null", {"name": "a", "description": None}, 422, by="python"),
+        post("an unknown field", {"name": "a", "colour": 1}, 422, by="python"),
+        post("an order as text", {"name": "a", "sort_order": "1"}, by="python"),
+        post("a foreign project", {"name": "a"}, 404, "{foreign}"),
+        post("sent twice", {"name": "Los"}, again=409),
+        post("at once", {"name": "Los"}, together=4, statuses=(201, 409)),
+        patch("every field", every),
+        patch("its own name", {"name": "Gewerk"}, leaves={}),
+        patch("nothing", {}, leaves={}),
+        patch("a name that is taken", {"name": "Bauteil"}, 409, by="python"),
+        patch("a null", {"name": None}, 0, by="python", leaves={}),
+        patch("of a library", {"name": "x"}, 404, LIBRARY),
+        patch("unknown", {"name": "x"}, 404, UNKNOWN),
+        patch("unknown, German", {"name": "x"}, 404, UNKNOWN, headers={"Accept-Language": "de"}),
+        patch("someone else's", {"name": "x"}, 404, FOREIGN_DICTIONARY),
+        patch("twice", {"sort_order": 9}, again=200),
+        patch("at once", {"description": "d"}, together=4),
+        copy("a whole tree"),
+        copy("not a library", DICTIONARY, 404),
+        copy("unknown", UNKNOWN, 404),
+        copy("unknown, German", UNKNOWN, 404, headers={"Accept-Language": "de"}),
+        copy("into a foreign project", expect=404, project="{foreign}"),
+        copy("twice", again=409),
+        copy("at once", together=4, statuses=(201, 409)),
+    ]
+
+
+def code_values() -> list[Case]:
+    def post(name: str, body: Any, expect: int = 0, id: str = DICTIONARY, **how: Any) -> Case:
+        return write("POST", "code_value", name, NEW_VALUE.format(dict_id=id), body, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = VALUES[3], **how: Any) -> Case:
+        return write("PATCH", "code_value", name, ONE_VALUE.format(value_id=id), body, expect, **how)
+
+    every = {"code": "C.1", "label": "Ü ß", "color": "#123456", "sort_order": 7}
+    return [
+        post("every field", {**every, "parent_id": VALUES[2]}, check=lambda body: body["depth"] == 2),
+        post("at the root", every),
+        post("a null parent", {"code": "n", "parent_id": None}),
+        post("a parent of elsewhere", {"code": "n", "parent_id": LIBRARY_VALUES[0]}, 422),
+        post("an unknown parent, German", {"code": "n", "parent_id": UNKNOWN}, 422, headers={"Accept-Language": "de"}),
+        post("the code of a sibling", {"code": "A"}, 409, by="python"),
+        post("the code of a child at the root", {"code": "a.1"}),
+        post("no code", {"code": ""}, 422, by="python"),
+        post("into a library", {"code": "n"}, 404, LIBRARY),
+        post("into someone else's", {"code": "n"}, 404, FOREIGN_DICTIONARY),
+        post("into nothing", {"code": "n"}, 404, UNKNOWN),
+        post("twice", {"code": "n"}, again=409),
+        post("at once", {"code": "n", "parent_id": VALUES[1]}, together=4, statuses=(201, 409)),
+        patch("every field", every),
+        patch("the same", {"code": "Ü", "sort_order": 0}, leaves={}),
+        patch("nothing", {}, leaves={}),
+        patch("the code of a sibling", {"code": "A"}, 409, by="python"),
+        patch("a null", {"label": None}, 0, by="python", leaves={}),
+        patch("unknown", {"label": "x"}, 404, UNKNOWN),
+        patch("unknown, German", {"label": "x"}, 404, UNKNOWN, headers={"Accept-Language": "de"}),
+        patch("of a library", {"label": "x"}, 404, LIBRARY_VALUES[0]),
+        patch("twice", {"label": "x"}, again=200),
+        patch("at once", {"label": "x"}, together=4),
+    ]
+
+
+def fields_of_users() -> list[Case]:
+    def post(name: str, body: Any, expect: int = 0, project: str = "{shared}", **how: Any) -> Case:
+        return write("POST", "udf", name, NEW_UDF.format(project_id=project), body, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = "{udf_id_shared}", **how: Any) -> Case:
+        return write("PATCH", "udf", name, ONE_UDF.format(udf_id=id), body, expect, **how)
+
+    every = {"key": "crane_2", "label": "Kran", "value_type": "enum", "enum_values": ["a", "ü", ""], "sort_order": 3}
+    return [
+        post("every field", every),
+        post("the key is taken", {"key": "zone"}, 409, by="python"),
+        post("a key with a capital", {"key": "Zone"}, 422, by="python"),
+        post("a key from a digit", {"key": "1a"}, 422, by="python"),
+        post("no such type", {"key": "a", "value_type": "list"}, 422, by="python"),
+        post("too many choices", {"key": "a", "enum_values": ["x"] * 501}, 422, by="python"),
+        post("a number for a choice", {"key": "a", "enum_values": [1]}, 422, by="python"),
+        post("a foreign project", {"key": "a"}, 404, "{foreign}"),
+        post("twice", {"key": "a"}, again=409),
+        post("at once", {"key": "a"}, together=4, statuses=(201, 409)),
+        patch("every field", {"label": "Zone ß", "enum_values": ["süd", "north"], "sort_order": 9}),
+        patch("the same", {"label": "Zone", "enum_values": ["north", "süd"], "sort_order": 1}, leaves={}),
+        patch("no choices", {"enum_values": []}),
+        patch("nothing", {}, leaves={}),
+        patch("its key", {"key": "other"}, 422, by="python"),
+        patch("a null", {"enum_values": None}, 0, by="python", leaves={}),
+        patch("unknown", {"label": "x"}, 404, UNKNOWN),
+        patch("unknown, German", {"label": "x"}, 404, UNKNOWN, headers={"Accept-Language": "de"}),
+        patch("someone else's", {"label": "x"}, 404, "{udf_id_foreign}"),
+        patch("twice", {"label": "x"}, again=200),
+        patch("at once", {"label": "x"}, together=4),
+    ]
+
+
+def baselines() -> list[Case]:
+    def post(what: str, expect: int = 0, project: str = "{mine}", **values: Any) -> Case:
+        how = {key: values.pop(key) for key in ("by", "who", "again", "together", "leaves", "headers") if key in values}
+        body = {"project_id": project, **NEW_BASELINE, **values}
+        return write("POST", "baseline", what, BASELINES, body, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = FROZEN, **how: Any) -> Case:
+        return write("PATCH", "baseline", name, ONE_BASELINE.format(baseline_id=id), body, expect, **how)
+
+    def delete(name: str, expect: int = 0, id: str = FROZEN, **how: Any) -> Case:
+        how.setdefault("who", "admin")
+        return write("DELETE", "baseline", name, ONE_BASELINE.format(baseline_id=id), None, expect, **how)
+
+    snapshot = {"b": [1, 2.5, None, True], "a": {" deep ": " kept "}, "ü": "ß"}
+    return [
+        post(
+            "every field", schedule_id=MINE, name="  Vertrag  ", baseline_date=" 2026-03-05 ", snapshot_data=snapshot,
+            is_active=False, created_by=UNKNOWN, metadata={"k": "v"},
+        ),  # fmt: skip
+        post("no schedule", schedule_id=None, snapshot_data={}),
+        post("a schedule of another project", 404, schedule_id=MAIN),
+        post("an unknown schedule, German", 404, schedule_id=UNKNOWN, headers={"Accept-Language": "de"}),
+        post("a key with blanks", snapshot_data={" a ": 1}, by="python"),
+        post("a blank name", 422, name="   ", by="python"),
+        post("no snapshot", 422, snapshot_data=None, by="python"),
+        post("a null flag", 422, is_active=None, by="python"),
+        post("an author that is none", 422, created_by="me", by="python"),
+        post("a foreign project", 404, "{foreign}"),
+        post("twice", again=201, leaves={"INSERT oe_schedule_baseline": 2}),
+        post("at once", together=4, leaves={"INSERT oe_schedule_baseline": 4}),
+        patch("off", {"is_active": False}),
+        patch("as it is", {"is_active": True}),
+        patch("nothing", {}, leaves={}),
+        patch("a name is not taken", {"name": "x"}, leaves={}),
+        patch("a null", {"is_active": None}, 0, by="python", leaves={}),
+        patch("unknown", {}, 404, UNKNOWN, by="python"),
+        patch("unknown, German", {}, 404, UNKNOWN, by="python", headers={"Accept-Language": "de"}),
+        patch("someone else's", {"is_active": False}, 404, "{baseline_id_foreign}"),
+        patch("twice", {"is_active": False}, again=200),
+        patch("at once", {"is_active": False}, together=4),
+        delete("by an administrator"),
+        delete("by the owner of the project", 403, who="ann"),
+        delete("unknown", 404, UNKNOWN, by="python"),
+        delete("twice", again=404),
+        delete("at once", together=4, statuses=(204, 404)),
+    ]
+
+
+def progress_updates() -> list[Case]:
+    def post(what: str, expect: int = 0, project: str = "{mine}", **values: Any) -> Case:
+        how = {key: values.pop(key) for key in ("by", "who", "again", "together", "leaves", "headers") if key in values}
+        body = {"project_id": project, "update_date": "2026-03-05", **values}
+        return write("POST", "progress", what, UPDATES, body, expect, **how)
+
+    def patch(name: str, body: Any, expect: int = 0, id: str = DRAFT, **how: Any) -> Case:
+        return write("PATCH", "progress", name, ONE_UPDATE.format(update_id=id), body, expect, **how)
+
+    def delete(name: str, expect: int = 0, id: str = DRAFT, **how: Any) -> Case:
+        return write("DELETE", "progress", name, ONE_UPDATE.format(update_id=id), None, expect, **how)
+
+    every = {
+        "progress_pct": "12.345", "actual_start": " 2026-03-02 ", "actual_finish": "2026-03-09",
+        "remaining_duration": 5, "notes": "  Büro \n", "status": "submitted", "metadata": {"k": [1, "ü"]},
+    }  # fmt: skip
+    return [
+        post("every field", activity_id=PIECE, **every, submitted_by=UNKNOWN, approved_by=UNKNOWN),
+        post(
+            "nulls", activity_id=None, progress_pct=None, actual_start=None, actual_finish=None,
+            remaining_duration=None, notes=None,
+        ),  # fmt: skip
+        *(post(f"progress {value}", progress_pct=value) for value in (0, 100, 50.5, "0.005", "99.995", "7.10")),
+        post("more than all", 422, progress_pct="100.1", by="python"),
+        post("less than nothing", 422, progress_pct=-1, by="python"),
+        post("an exponent", progress_pct="1e1", by="python"),
+        post("a finish before the start", 422, actual_start="2026-03-09", actual_finish="2026-03-02", by="python"),
+        post("a day that is none", 422, actual_start="2026-02-30", by="python"),
+        post("a moment for a day", actual_start="2026-03-02T10:00:00Z", by="python"),
+        post("a day far ahead", 422, update_date="2999-01-01", by="python"),
+        post("a null status", 422, status=None, by="python"),
+        post("an activity of another project", 404, activity_id=CODED),
+        post("an unknown activity, German", 404, activity_id=UNKNOWN, headers={"Accept-Language": "de"}),
+        post("approved without the right", 403, status="approved", by="python"),
+        post("approved by an administrator", status="approved", who="admin"),
+        post("a foreign project", 404, "{foreign}"),
+        post("approved and foreign, without the right", 403, "{foreign}", status="approved", by="python"),
+        post("twice", again=201, leaves={"INSERT oe_schedule_progress": 2}),
+        post("at once", together=4, leaves={"INSERT oe_schedule_progress": 4}),
+        patch("every field", every),
+        patch("cleared", dict.fromkeys(("progress_pct", "actual_start", "actual_finish", "remaining_duration", "notes"))),
+        patch("as it is", {"notes": "as filed"}),
+        patch("nothing", {}, leaves={}),
+        patch("unknown fields only", {"colour": "red"}, leaves={}),
+        patch("moved", {"project_id": UNKNOWN}, 422, by="python"),
+        patch("a null status", {"status": None}, 0, by="python", leaves={}),
+        patch("a finish before the stored start", {"actual_finish": "2026-03-01"}, 422),
+        patch("a start after the stored finish", {"actual_start": "2026-03-10"}, 422),
+        patch("approved without the right", {"status": "approved"}, 403, SENT, by="python"),
+        patch("approved by an administrator", {"status": "approved"}, id=SENT, who="admin"),
+        patch("notes of an approved one", {"notes": "later"}, id=DONE),
+        patch("an approved one", {"progress_pct": 1}, 409, DONE),
+        patch("an approved one, German", {"status": "approved"}, 409, DONE, headers={"Accept-Language": "de"}),
+        patch("unknown", {}, 404, UNKNOWN),
+        patch("someone else's", {"notes": "x"}, 404, "{update_id_foreign}"),
+        patch("twice", {"notes": "x"}, again=200),
+        patch("at once", {"notes": "x"}, together=4),
+        delete("a draft"),
+        delete("an approved one", id=DONE),
+        delete("unknown", 404, UNKNOWN),
+        delete("unknown, German", 404, UNKNOWN, headers={"Accept-Language": "de"}),
+        delete("someone else's", 404, "{update_id_foreign}"),
+        delete("twice", again=404),
+        delete("at once", together=4, statuses=(204, 404)),
+    ]
+
+
+def layouts() -> list[Case]:
+    def delete(name: str, expect: int = 0, id: str = LAYOUT, **how: Any) -> Case:
+        return write("DELETE", "layout", name, ONE_LAYOUT.format(layout_id=id), None, expect, **how)
+
+    return [
+        delete("of the owner"),
+        delete("of no project", id=LOOSE),
+        delete("of another person", 404, THEIRS),
+        delete("by an administrator", 404, who="admin"),
+        delete("in a project now closed to the owner", 404, ELSEWHERE),
+        delete("unknown", 404, UNKNOWN),
+        delete("unknown, German", 404, UNKNOWN, headers={"Accept-Language": "de"}),
+        delete("twice", again=404),
+        delete("at once", together=4, statuses=(204, 404)),
+    ]
+
+
+WRITES = [*dictionaries(), *code_values(), *fields_of_users(), *baselines(), *progress_updates(), *layouts()]
 
 
 def nothing(body: Any) -> bool:
@@ -587,4 +987,5 @@ CASES = [
     Case("element", f"{BY_ELEMENT}?project_id={{shared}}&element_id=wall-1", check=lambda body: len(body) == 2),
     Case("element of nothing", f"{BY_ELEMENT}?project_id={{shared}}&element_id=roof", check=nothing),
     Case("element not named", f"{BY_ELEMENT}?project_id={{shared}}", expect=422, by="python"),
+    *WRITES,
 ]

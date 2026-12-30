@@ -2809,6 +2809,7 @@ dependencies = [
 name = "oe-mod-schedule"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

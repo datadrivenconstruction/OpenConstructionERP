@@ -5,12 +5,18 @@
 mod activity;
 mod clean;
 mod codes;
+mod codes_write;
 mod generated;
+mod plan_write;
 mod reads;
 mod stats;
 mod wbs;
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, room, stored::failed};
+use http::Method;
+use oe_core::{
+    Access, Ctx, Events, History, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, room,
+    stored::failed,
+};
 use serde::Serialize;
 
 use activity::{ActivityRow, activity};
@@ -24,7 +30,7 @@ pub fn module() -> Module {
     let permission = Some("schedule.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_record = Access::NoProject { permission, reason: "the handler checks the project of the record" };
-    generated::declare(Module::new("schedule"))
+    let module = generated::declare(Module::new("schedule"))
         .get("get_schedule", "/api/v1/schedule/schedules/{schedule_id}", by_record, State::On, get_schedule)
         .get(
             "list_activities",
@@ -154,6 +160,138 @@ pub fn module() -> Module {
             by_record,
             State::On,
             reads::progress_history,
+        );
+    writes(module)
+}
+
+/// Neither these changes nor their Python handlers leave a history row or an event.
+const SILENT: (History, Events) =
+    (History::Silent("Python writes no history for this change"), Events::Silent("nor does it publish an event"));
+
+fn writes(module: Module) -> Module {
+    let update = Some("schedule.update");
+    let in_project = Access::Project { permission: update, rule: Rule::Shared };
+    let by_record = Access::NoProject { permission: update, reason: "the handler checks the project of the record" };
+    let removal = Access::NoProject {
+        permission: Some("schedule.delete"),
+        reason: "the handler checks the project of the record",
+    };
+    module
+        .write_body(
+            "create_code_dictionary",
+            Method::POST,
+            "/api/v1/schedule/projects/{project_id}/code-dictionaries/",
+            in_project,
+            State::On,
+            codes_write::create_code_dictionary,
+        )
+        .write_body(
+            "patch_code_dictionary",
+            Method::PATCH,
+            "/api/v1/schedule/code-dictionaries/{dict_id}",
+            by_record,
+            State::On,
+            codes_write::patch_code_dictionary,
+        )
+        .write_body(
+            "import_library_dictionary",
+            Method::POST,
+            "/api/v1/schedule/projects/{project_id}/code-dictionaries/import-library",
+            in_project,
+            State::On,
+            codes_write::import_library_dictionary,
+        )
+        .write_body(
+            "add_code_value",
+            Method::POST,
+            "/api/v1/schedule/code-dictionaries/{dict_id}/values/",
+            by_record,
+            State::On,
+            codes_write::add_code_value,
+        )
+        .write_body(
+            "patch_code_value",
+            Method::PATCH,
+            "/api/v1/schedule/code-values/{value_id}",
+            by_record,
+            State::On,
+            codes_write::patch_code_value,
+        )
+        .write_body(
+            "create_udf",
+            Method::POST,
+            "/api/v1/schedule/projects/{project_id}/udfs/",
+            in_project,
+            State::On,
+            codes_write::create_udf,
+        )
+        .write_body(
+            "patch_udf",
+            Method::PATCH,
+            "/api/v1/schedule/udfs/{udf_id}",
+            by_record,
+            State::On,
+            codes_write::patch_udf,
+        )
+        .write_body(
+            "create_baseline",
+            Method::POST,
+            "/api/v1/schedule/baselines/",
+            Access::ProjectInBody { permission: update, rule: Rule::Shared },
+            State::On,
+            plan_write::create_baseline,
+        )
+        .write_body(
+            "update_baseline",
+            Method::PATCH,
+            "/api/v1/schedule/baselines/{baseline_id}",
+            by_record,
+            State::On,
+            plan_write::update_baseline,
+        )
+        .write(
+            "delete_baseline",
+            Method::DELETE,
+            "/api/v1/schedule/baselines/{baseline_id}",
+            Access::NoProject {
+                permission: Some("schedule.baselines.delete"),
+                reason: "the handler checks the project of the record",
+            },
+            State::On,
+            plan_write::delete_baseline,
+        )
+        .write_body(
+            "create_progress_update",
+            Method::POST,
+            "/api/v1/schedule/progress-updates/",
+            // Python asks for the approval permission before the project, so the handler does both.
+            Access::NoProject { permission: update, reason: "the handler checks the project of the body" },
+            State::On,
+            plan_write::create_progress_update,
+        )
+        .write_body(
+            "update_progress_update",
+            Method::PATCH,
+            "/api/v1/schedule/progress-updates/{update_id}",
+            by_record,
+            State::On,
+            plan_write::update_progress_update,
+        )
+        .write(
+            "delete_progress_update",
+            Method::DELETE,
+            "/api/v1/schedule/progress-updates/{update_id}",
+            removal,
+            State::On,
+            plan_write::delete_progress_update,
+        )
+        .write(
+            "delete_layout",
+            Method::DELETE,
+            "/api/v1/schedule/layouts/{layout_id}",
+            removal,
+            State::On,
+            plan_write::delete_layout,
         )
 }
 
