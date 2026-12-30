@@ -39,11 +39,8 @@ OWN_EPD = "6f1c0d0e-0000-4000-8000-000000000001"
 SHARED_EPD = "6f1c0d0e-0000-4000-8000-000000000002"
 LIMITS = ROOT + "limits"
 ACTIVITIES = ROOT + "company/activities"
-TAKEN = {row["inventory_id"] for table in ROWS.values() for row in table if "inventory_id" in row}
 #: An inventory of the shared project with nothing booked on it.
-BARE = next(
-    row["id"] for row in ROWS["oe_carbon_inventory"] if row["project_id"] == "{shared}" and row["id"] not in TAKEN
-)
+BARE = "6f1c0d0e-0000-4000-8000-000000000003"
 #: Spellings of a stage that only Python reads or refuses.
 ODD = ("stage=%C3%BC", "stage=no%20such%20text", "stage=%25", "stage=")
 
@@ -80,6 +77,15 @@ async def seed(world: World) -> None:
         row["totals"] = json.dumps(stored if at else stored | {"total": "0.750000"})
     ROWS["oe_carbon_target"][0] |= {"baseline_value": {"decimal": "3"}, "target_value": {"decimal": "1"}}
     await put(world, ROWS)
+    await world.add(
+        "oe_carbon_inventory",
+        id=BARE,
+        project_id=world.projects["shared"],
+        name="Nothing booked",
+        scope="cradle_to_gate",
+        status="draft",
+        created_at=datetime(2020, 1, 1, tzinfo=UTC),
+    )
     start = datetime(2025, 1, 1, tzinfo=UTC)
     # One statement for them all: a row at a time does not fit the time of the run.
     await world.db.execute(_BULK, INVENTORY, start, min(max(world.scale, 600), 20000))
