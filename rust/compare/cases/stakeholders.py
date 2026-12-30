@@ -790,9 +790,7 @@ def removals(what: str, path: str, row: str, expect: int, leaves: dict[str, int]
     ]
 
 
-PLAN, EVENT, BODY_ROW, PARTY_ROW = (
-    f"oe_stakeholders_{name}" for name in ("plan_item", "event", "body", "stakeholder")
-)
+PLAN, EVENT, BODY_ROW, PARTY_ROW = (f"oe_stakeholders_{name}" for name in ("plan_item", "event", "body", "stakeholder"))
 FREE_EVENT, PLANNED_EVENT, GONE_EVENT = (ID.format(i) for i in (580, 583, 586))
 
 CASES += [
