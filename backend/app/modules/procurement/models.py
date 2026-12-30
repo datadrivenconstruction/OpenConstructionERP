@@ -29,6 +29,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    select,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -148,6 +149,7 @@ class PurchaseOrder(Base):
         back_populates="purchase_order",
         cascade="all, delete-orphan",
         lazy="selectin",
+        order_by="(PurchaseOrderItem.sort_order, PurchaseOrderItem.created_at, PurchaseOrderItem.id)",
     )
     goods_receipts: Mapped[list["GoodsReceipt"]] = relationship(
         back_populates="purchase_order",
@@ -336,6 +338,14 @@ class GoodsReceipt(Base):
         back_populates="goods_receipt",
         cascade="all, delete-orphan",
         lazy="selectin",
+        # A receipt line has no number of its own: it follows the order line it answers.
+        order_by=lambda: (
+            select(PurchaseOrderItem.sort_order)
+            .where(PurchaseOrderItem.id == GoodsReceiptItem.po_item_id)
+            .scalar_subquery(),
+            GoodsReceiptItem.created_at,
+            GoodsReceiptItem.id,
+        ),
     )
 
     def __repr__(self) -> str:

@@ -126,7 +126,7 @@ class PurchaseOrderRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(PurchaseOrder.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(PurchaseOrder.created_at.desc(), PurchaseOrder.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
 
@@ -471,7 +471,7 @@ class GoodsReceiptRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(GoodsReceipt.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(GoodsReceipt.created_at.desc(), GoodsReceipt.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         items = list(result.scalars().all())
 
@@ -515,7 +515,7 @@ class GoodsReceiptRepository:
 
         stmt = (
             base.options(selectinload(GoodsReceipt.items).selectinload(GoodsReceiptItem.certificates))
-            .order_by(GoodsReceipt.created_at.desc())
+            .order_by(GoodsReceipt.created_at.desc(), GoodsReceipt.id.desc())
             .offset(offset)
             .limit(limit)
         )
@@ -595,6 +595,10 @@ class PORetainageReleaseRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(PORetainageRelease.release_date.desc()).offset(offset).limit(limit)
+        stmt = (
+            base.order_by(PORetainageRelease.release_date.desc(), PORetainageRelease.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
