@@ -19,6 +19,7 @@ use time::Date;
 use crate::{Ctx, Stop, num::Num, stored, text};
 
 const UNSURE: Stop = Stop::Forward("a body that Python may refuse");
+const NO_RECORD: Stop = Stop::Forward("the body is missing, or of another shape");
 
 /// What a write needs from its body, read before the project is checked, as in Python.
 pub trait Input: Sized + Send + 'static {
@@ -27,10 +28,10 @@ pub trait Input: Sized + Send + 'static {
 
 /// The body of a request, or none.
 #[derive(Debug, Default)]
-pub struct Body(Option<Map<String, Value>>);
+pub struct Body(Option<Value>);
 
 impl Body {
-    /// Python reads the text before it looks at the caller, so what is no record is left to it.
+    /// Python reads the text before it looks at the caller, so what is no record and no list is left to it.
     pub fn parse(bytes: &[u8]) -> Result<Self, Stop> {
         if bytes.is_empty() {
             return Ok(Self(None));
@@ -40,7 +41,7 @@ impl Body {
             return Err(UNSURE);
         }
         match serde_json::from_slice(bytes) {
-            Ok(Value::Object(fields)) => Ok(Self(Some(fields))),
+            Ok(sent @ (Value::Object(_) | Value::Array(_))) => Ok(Self(Some(sent))),
             _ => Err(UNSURE),
         }
     }
@@ -48,11 +49,20 @@ impl Body {
     /// Whether the body speaks of a project.
     #[must_use]
     pub fn asks_for_a_project(&self) -> bool {
-        self.0.as_ref().is_some_and(|fields| fields.keys().any(|name| name.contains("project")))
+        let asks =
+            |sent: &Value| sent.as_object().is_some_and(|fields| fields.keys().any(|name| name.contains("project")));
+        self.0.as_ref().is_some_and(|sent| sent.as_array().map_or_else(|| asks(sent), |rows| rows.iter().any(asks)))
     }
 
+    /// The record in the body.
     pub fn fields(&self) -> Result<Fields<'_>, Stop> {
-        self.0.as_ref().map(Fields).ok_or(Stop::Forward("the body is missing"))
+        self.0.as_ref().and_then(Fields::of).ok_or(NO_RECORD)
+    }
+
+    /// The records of a body that is a list.
+    pub fn rows(&self) -> Result<Vec<Fields<'_>>, Stop> {
+        let rows = self.0.as_ref().and_then(Value::as_array).ok_or(NO_RECORD)?;
+        rows.iter().map(Fields::of).collect::<Option<_>>().ok_or(NO_RECORD)
     }
 }
 
@@ -302,10 +312,17 @@ mod tests {
     fn a_body_is_a_record() {
         assert!(Body::parse(b"").unwrap().fields().is_err());
         assert!(Body::parse(br#" {"a": "\u00fc"} "#).unwrap().fields().is_ok());
-        for other in ["[]", "null", "{", "{} x", r#"{"a": NaN}"#, r#"{"a": "\u0000"}"#, r#"{"a": "\ud800"}"#, " "] {
+        for other in ["null", "{", "{} x", r#"{"a": NaN}"#, r#"{"a": "\u0000"}"#, r#"{"a": "\ud800"}"#, " "] {
             assert!(Body::parse(other.as_bytes()).is_err(), "{other}");
         }
         assert!(Body::parse(b"{\"a\": \"\xff\"}").is_err());
+        let rows = |text: &str| Body::parse(text.as_bytes()).unwrap().rows().map(|rows| rows.len()).ok();
+        assert_eq!(
+            [rows("[]"), rows("[{}, {}]"), rows("[1]"), rows("{}"), rows("")],
+            [Some(0), Some(2), None, None, None]
+        );
+        assert!(Body::parse(b"[]").unwrap().fields().is_err());
+        assert!(Body::parse(br#"[{}, {"project_id": 1}]"#).unwrap().asks_for_a_project());
     }
 
     #[test]
