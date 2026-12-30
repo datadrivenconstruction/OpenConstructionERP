@@ -1042,6 +1042,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-claims_evidence"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-commitment_release"
 version = "0.1.0"
 dependencies = [
@@ -1458,6 +1469,7 @@ dependencies = [
  "oe-mod-boq",
  "oe-mod-cases",
  "oe-mod-changeorders",
+ "oe-mod-claims_evidence",
  "oe-mod-commitment_release",
  "oe-mod-compliance",
  "oe-mod-compliance_docs",
