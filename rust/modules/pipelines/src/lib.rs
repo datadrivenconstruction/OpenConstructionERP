@@ -2,8 +2,9 @@
 //!
 //! A pipeline and its runs are open to its author, administrators and the owner of its project.
 
+use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
+    Access, Change, Ctx, Events, History, Module, Outcome, Principal, Reply, State, Stop, Written, ask,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -50,7 +51,12 @@ pub fn module() -> Module {
         permission: Some("pipelines.read"),
         reason: "the handler lets in the author, the owner of the project and administrators",
     };
+    let remove = Access::NoProject {
+        permission: Some("pipelines.write"),
+        reason: "the handler lets in the author, the owner of the project and administrators",
+    };
     Module::new("pipelines")
+        .write("delete_pipeline", Method::DELETE, "/api/v1/pipelines/{pipeline_id}", remove, State::On, delete)
         .get("list", "/api/v1/pipelines/", own, State::On, list)
         .reading(|ctx| ask::id(ctx, "project_id").map(drop))
         .get("get_pipeline", "/api/v1/pipelines/{pipeline_id}", one, State::On, get_pipeline)
@@ -291,4 +297,20 @@ mod tests {
             assert!(message(Some(odd)).is_err(), "{odd}");
         }
     }
+}
+
+/// The runs and their node states go with the row, by the foreign keys.
+async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("pipeline_id")?;
+    let kept: Option<Kept> = sqlx::query_as(
+        "SELECT t.created_by AS author, p.owner_id AS owner FROM oe_pipeline t \
+         LEFT JOIN oe_projects_project p ON p.id = t.project_id WHERE t.id = $1 FOR UPDATE OF t",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    Kept::open_to(kept.as_ref(), &user)?;
+    sqlx::query("DELETE FROM oe_pipeline WHERE id = $1").bind(id).execute(change.db()).await?;
+    let history = History::Silent("Python keeps no history of this");
+    Ok(change.done(Reply::nothing(), history, Events::Silent("nor does it publish an event")))
 }

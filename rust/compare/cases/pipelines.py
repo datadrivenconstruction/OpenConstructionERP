@@ -122,3 +122,21 @@ CASES = [
     Case("a run, someone outside", RUN_OF.format("pipe_run"), who="stranger", expect=403, by="python"),
     Case("no such run", LIST + "runs/" + UNKNOWN, expect=404, by="python"),
 ]
+
+
+_GONE = {"DELETE oe_pipeline": 1}
+
+
+def _drop(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    _drop("delete a pipeline with runs", MINE),
+    _drop("delete a pipeline of no project", LIST + "{pipe_free}", leaves=_GONE),
+    _drop("delete twice", LIST + "{pipe_free}", again=404),
+    _drop("the owner of the project deletes another's", LIST + "{pipe_mine}", who="ben"),
+    _drop("delete somebody else's", LIST + "{pipe_free}", 404, who="ben", leaves={}),
+    _drop("delete no pipeline", LIST + UNKNOWN, 404, leaves={}),
+    _drop("delete, no sign-in", LIST + "{pipe_free}", 401, who=None),
+]
