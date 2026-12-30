@@ -48,3 +48,7 @@ async def test_party_names_take_one_query_for_all_contacts() -> None:
 
 def test_a_zero_milestone_has_four_places() -> None:
     assert str(compute_milestone_value(Decimal("0"), None, Decimal("100"))) == "0.0000"
+
+
+def test_a_milestone_with_no_amount_has_four_places() -> None:
+    assert str(compute_milestone_value(None, None, Decimal("100"))) == "0.0000"

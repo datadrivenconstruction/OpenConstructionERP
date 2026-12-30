@@ -970,7 +970,7 @@ def compute_milestone_value(
         base = Decimal(str(contract_value or 0))
         pct = Decimal(str(percent_of_contract or 0))
         return (base * pct / DEC_HUNDRED).quantize(Decimal("0.0001"))
-    return DEC_ZERO
+    return DEC_ZERO.quantize(Decimal("0.0001"))
 
 
 # ── Per-type claim generators (pure) ──────────────────────────────────────
