@@ -170,6 +170,7 @@ struct Category {
 }
 
 mod write;
+mod write_more;
 
 #[must_use]
 pub fn module() -> Module {
@@ -177,7 +178,7 @@ pub fn module() -> Module {
     let library = Access::NoProject { permission, reason: "the handler checks the project the query names" };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the record" };
     let of_project = Access::Project { permission, rule: Rule::Shared };
-    write::declare(Module::new("forms"))
+    write_more::declare(write::declare(Module::new("forms")))
         .get("templates", "/api/v1/forms/templates", library, State::On, templates)
         .reading(|ctx| TemplateFilter::read(ctx).map(drop))
         .get("categories", "/api/v1/forms/categories", library, State::On, categories)

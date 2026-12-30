@@ -33,6 +33,7 @@ async def seed(world: World) -> None:
     world.objects["local"] = await template(1, "shared", "quality", "draft", "Beta")
     await template(2, None, "safety", "draft", "Gamma")
     world.objects["far"] = await template(3, "foreign", "custom", "published", "Delta")
+    world.objects["shelved"] = await template(9, "mine", "custom", "archived", "Omega")
     for i, status in enumerate(["draft", "completed", "draft"]):
         submission = await world.add(
             "oe_forms_submission",
@@ -144,4 +145,38 @@ CASES += [
     drop("an outsider deletes a submission", SENT.format("{sub0}"), FILLED, 404, who="stranger"),
     drop("delete an unknown submission", SENT.format(NOTHING), FILLED, 404),
     drop("a submission deleted twice", SENT.format("{sub2}"), FILLED, again=404),
+]
+
+# Writes: a new filled-in form.
+
+SUBMISSIONS = "/api/v1/forms/submissions"
+NEW = {"project_id": "{shared}", "template_id": "{library}"}
+BODY |= {"POST /api/v1/forms/submissions": NEW}
+STARTED = {"INSERT oe_forms_submission": 1}
+
+
+def fill_in(name: str, body: dict[str, Any], expect: int = 201, leaves: dict | None = None, **how: Any) -> Case:
+    leaves = STARTED if leaves is None else leaves
+    return Case(name, SUBMISSIONS, method="POST", body=body, expect=expect, leaves=leaves, **how)
+
+
+CASES += [
+    fill_in("a form from the library", NEW, check=lambda b: b["status"] == "draft"),
+    fill_in(
+        "a form of the project with everything",
+        {
+            "project_id": "{shared}",
+            "template_id": "{local}",
+            "title": " Abnahme Ü ",
+            "location": "Haus 2",
+            "answers": {"b": 1, "a": [True, None, "ü"]},
+            "metadata": {"z": "1"},
+        },
+    ),
+    fill_in("a form of an archived template", {"project_id": "{mine}", "template_id": "{shelved}"}, 409, {}),
+    fill_in("a form of another project's template", {**NEW, "template_id": "{far}"}, 404, {}),
+    fill_in("a form of no template", {**NEW, "template_id": "00000000-0000-4000-8000-000000000000"}, 404, {}),
+    fill_in("a form in a project of others", NEW, 404, {}, who="stranger"),
+    fill_in("a form without a template", {"project_id": "{shared}"}, 422, {}, by="python"),
+    fill_in("a form started twice", NEW, again=201, leaves={"INSERT oe_forms_submission": 2}),
 ]
