@@ -10,7 +10,7 @@ TABLES = ["oe_survey_volume_event", "oe_survey_volume", "oe_survey_surface"]
 API = "/api/v1/surfaces-volumes/"
 OF = API + "projects/{mine}/"
 HISTORY = API + "volumes/{volume_id}/history"
-BASE = {HISTORY: API + "projects/{mine}/surfaces"}
+BASE = {HISTORY: API + "projects/{shared}/surfaces"}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -105,8 +105,9 @@ def of_project(path: str, *queries: str) -> list[Case]:
         return Case(f"{path}, {label}", url, expect=expect, **how)
 
     return [
-        case("normal", OF + path),
+        # First, so that the role cases run in a project with the whole team.
         case("nothing there", API + "projects/{shared}/" + path),
+        case("normal", OF + path),
         case("unknown project", API + f"projects/{UNKNOWN}/" + path, 404),
         case("no id", API + "projects/nothing/" + path, 0, by="python"),
         *[case(query, OF + path + query) for query in queries],
