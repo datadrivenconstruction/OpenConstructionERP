@@ -27,6 +27,6 @@ CASES = [
     Case("cost lines, a page", LINES + "&limit=3&offset=4", who="manager", check=lambda b: len(b["items"]) == 3),
     Case("cost lines, past the end", LINES + "&offset=99", who="manager", check=lambda b: b["items"] == []),
     Case("cost lines, limit too high", LINES + "&limit=501", who="manager", expect=422, by="python"),
-    Case("cost lines, no permission", LINES, who="viewer", expect=403, by="python"),
+    Case("cost lines, no permission", LINES, who="viewer", expect=403),
     Case("cost lines, unknown project", ROOT + "?project_id={none}", who="manager", expect=404),
 ]

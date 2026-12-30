@@ -1,5 +1,6 @@
-//! The resource catalogue: the list with its filters, the counts, one resource and the cost items
-//! that use it. Reference data of everybody. A search text is Python's, which knows its synonyms.
+//! The resource catalogue: one resource and the cost items that use it. Reference data of
+//! everybody. The list, the regions and the counts are answered without sign-in too, which leaves
+//! the server no refusal to know them by, so they stay with Python.
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, moment,
@@ -12,31 +13,13 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let any = Access::NoProject { permission: None, reason: "the catalogue belongs to no project" };
-    Module::new("catalog")
-        .get("list_regions", "/api/v1/catalog/regions/", Access::SignedIn, State::On, list_regions)
-        .or_anonymous()
-        .get("search", "/api/v1/catalog/", Access::SignedIn, State::On, search)
-        .or_anonymous()
-        .get("stats", "/api/v1/catalog/stats/", Access::SignedIn, State::On, stats)
-        .or_anonymous()
-        .get("used_by", "/api/v1/catalog/{resource_id}/used-by/", any, State::On, used_by)
-        .get("get_resource", "/api/v1/catalog/{resource_id}", any, State::On, get_resource)
-}
-
-#[derive(Serialize, FromRow)]
-struct Region {
-    region: String,
-    count: i64,
-}
-
-async fn list_regions(ctx: Ctx, _: Principal) -> Outcome {
-    let rows: Vec<Region> = sqlx::query_as(
-        "SELECT t.region, count(*) AS count FROM oe_catalog_resource t \
-         WHERE t.is_active AND t.region IS NOT NULL GROUP BY t.region ORDER BY count(*) DESC, t.region",
+    Module::new("catalog").get("used_by", "/api/v1/catalog/{resource_id}/used-by/", any, State::On, used_by).get(
+        "get_resource",
+        "/api/v1/catalog/{resource_id}",
+        any,
+        State::On,
+        get_resource,
     )
-    .fetch_all(&ctx.pool)
-    .await?;
-    Reply::json(&rows)
 }
 
 #[derive(Serialize, FromRow)]
@@ -106,104 +89,6 @@ macro_rules! resources {
             $($rest),+
         )
     };
-}
-
-macro_rules! filtered {
-    () => {
-        "WHERE t.is_active AND ($1::text IS NULL OR t.resource_type = $1) AND ($2::text IS NULL OR t.category = $2) \
-         AND ($3::text IS NULL OR t.region = $3) AND ($4::text IS NULL OR t.unit = $4) "
-    };
-}
-
-#[derive(Serialize)]
-struct Found {
-    items: Vec<Resource>,
-    total: i64,
-    limit: i64,
-    offset: i64,
-    search_mode: &'static str,
-}
-
-const LONGEST: usize = 2000;
-
-async fn search(ctx: Ctx, _: Principal) -> Outcome {
-    if ctx.query("q").is_some_and(|q| !q.is_empty()) {
-        return Err(Stop::Forward("a search text is widened by the synonyms Python keeps"));
-    }
-    if ["min_price", "max_price", "semantic"].iter().any(|name| ctx.query(name).is_some()) {
-        return Err(Stop::Forward("a filter Python reads itself"));
-    }
-    let asked = |name| Ok::<_, Stop>(ask::text(&ctx, name, 0, LONGEST)?.filter(|text| !text.is_empty()));
-    let (kind, category) = (asked("resource_type")?, asked("category")?);
-    let (region, unit) = (asked("region")?, asked("unit")?);
-    let limit = ask::whole(&ctx, "limit", 1, 100)?.unwrap_or(50);
-    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
-    let rows: Vec<Resource> =
-        sqlx::query_as(resources!(filtered!(), "ORDER BY t.usage_count DESC, t.id LIMIT $5 OFFSET $6"))
-            .bind(kind)
-            .bind(category)
-            .bind(region)
-            .bind(unit)
-            .bind(limit)
-            .bind(offset)
-            .fetch_all(&ctx.pool)
-            .await
-            .map_err(failed)?;
-    let total: i64 = sqlx::query_scalar(concat!("SELECT count(*) FROM oe_catalog_resource t ", filtered!()))
-        .bind(kind)
-        .bind(category)
-        .bind(region)
-        .bind(unit)
-        .fetch_one(&ctx.pool)
-        .await?;
-    let items = rows.into_iter().map(Resource::ready).collect::<Result<_, _>>()?;
-    Reply::json(&Found { items, total, limit, offset, search_mode: "text" })
-}
-
-#[derive(Serialize, FromRow)]
-struct OfType {
-    resource_type: String,
-    count: i64,
-}
-
-#[derive(Serialize, FromRow)]
-struct OfCategory {
-    category: String,
-    count: i64,
-}
-
-#[derive(Serialize)]
-struct Stats {
-    total: i64,
-    by_type: Vec<OfType>,
-    by_category: Vec<OfCategory>,
-}
-
-async fn stats(ctx: Ctx, _: Principal) -> Outcome {
-    let region = ask::text(&ctx, "region", 0, LONGEST)?.filter(|text| !text.is_empty());
-    let total: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM oe_catalog_resource t WHERE t.is_active AND ($1::text IS NULL OR t.region = $1)",
-    )
-    .bind(region)
-    .fetch_one(&ctx.pool)
-    .await?;
-    let by_type: Vec<OfType> = sqlx::query_as(
-        "SELECT t.resource_type, count(*) AS count FROM oe_catalog_resource t \
-         WHERE t.is_active AND ($1::text IS NULL OR t.region = $1) \
-         GROUP BY t.resource_type ORDER BY count(*) DESC, t.resource_type",
-    )
-    .bind(region)
-    .fetch_all(&ctx.pool)
-    .await?;
-    let by_category: Vec<OfCategory> = sqlx::query_as(
-        "SELECT t.category, count(*) AS count FROM oe_catalog_resource t \
-         WHERE t.is_active AND ($1::text IS NULL OR t.region = $1) \
-         GROUP BY t.category ORDER BY count(*) DESC, t.category",
-    )
-    .bind(region)
-    .fetch_all(&ctx.pool)
-    .await?;
-    Reply::json(&Stats { total, by_type, by_category })
 }
 
 #[derive(Serialize, FromRow)]
