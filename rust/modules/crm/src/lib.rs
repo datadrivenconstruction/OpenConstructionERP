@@ -10,7 +10,11 @@ use oe_core::{
 };
 use serde::Serialize;
 
+mod accounts;
 mod generated;
+mod leads;
+
+use accounts::{account_contacts, account_tree};
 
 use generated::{
     AccountResponse, ActivityResponse, ListAccounts, ListActivities, ListOpportunities, OpportunityResponse,
@@ -30,6 +34,10 @@ pub fn module() -> Module {
             State::On,
             opportunity_history,
         )
+        .get("list_account_contacts", "/api/v1/crm/accounts/{account_id}/contacts", record, State::On, account_contacts)
+        .get("account_tree", "/api/v1/crm/accounts/tree", Access::Permission("crm.read"), State::On, account_tree)
+        .get("list_leads", "/api/v1/crm/leads/", Access::Permission("crm.read"), State::On, leads::list)
+        .get("get_lead", "/api/v1/crm/leads/{lead_id}", record, State::On, leads::one)
 }
 
 const ACCOUNTS: &str = concat!("SELECT ", account_response!(), "FROM oe_crm_account t");

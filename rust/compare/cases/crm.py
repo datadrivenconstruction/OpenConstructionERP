@@ -7,6 +7,8 @@ from generated.crm import ROWS
 from kit import Case, World, put
 
 TABLES = [
+    "oe_crm_account_contact",
+    "oe_contacts_contact",
     "oe_crm_opportunity_stage_history",
     "oe_crm_activity",
     "oe_crm_lead",
@@ -20,6 +22,7 @@ LISTS = [f"/api/v1/crm/{name}/" for name in ("accounts", "activities", "opportun
 
 async def seed(world: World) -> None:
     await put(world, ROWS)
+    await people_and_leads(world)
     account, stage = ROWS["oe_crm_account"][0]["id"], ROWS["oe_crm_pipeline_stage"][0]["id"]
     for i in range(300):
         moment = datetime(2025, 1, 1, tzinfo=UTC) + timedelta(minutes=i)
@@ -43,6 +46,55 @@ async def seed(world: World) -> None:
         )
 
 
+async def people_and_leads(world: World) -> None:
+    """Contacts of the first account, a hierarchy under it and leads with something to hide."""
+    account = ROWS["oe_crm_account"][0]["id"]
+    contacts = (
+        ("Anna", "Berg", None, "anna@example.org", "+49 30 1234567", False, 3),
+        (None, None, "Bau GmbH", None, None, True, 2),
+        (" ", None, None, "nur@example.org", "0301234", False, 1),
+    )
+    for first, last, company, email, phone, primary, day in contacts:
+        contact = await world.add(
+            "oe_contacts_contact",
+            contact_type="client",
+            first_name=first,
+            last_name=last,
+            company_name=company,
+            primary_email=email,
+            primary_phone=phone,
+            is_platform_user=False,
+            is_active=True,
+        )
+        await world.add(
+            "oe_crm_account_contact",
+            account_id=account,
+            contact_id=contact,
+            role="buyer",
+            is_primary=primary,
+            created_at=datetime(2025, 3, day, tzinfo=UTC),
+        )
+    child = await world.add("oe_crm_account", name="Zweig", parent_account_id=account, industry=None)
+    await world.add("oe_crm_account", name="Enkel", parent_account_id=child, country="DE")
+    leads = (
+        ("ann", "jo@example.org", "+49 171 2345678", "new"),
+        ("lead", "@example.org", "0171-99", "qualifying"),
+        (None, "no address", "12345", "new"),
+    )
+    for i, (owner, email, phone, status) in enumerate(leads):
+        lead = await world.add(
+            "oe_crm_lead",
+            contact_name=f"Lead {i}",
+            contact_email=email,
+            contact_phone=phone,
+            source="referral",
+            status=status,
+            assigned_to=world.people[owner] if owner else None,
+            created_at=datetime(2025, 4, 1 + i, tzinfo=UTC),
+        )
+        world.objects[f"lead_{i}"] = lead
+
+
 def one(table: str, plural: str, view: str = "") -> list[Case]:
     path = f"/api/v1/crm/{plural}/{ROWS[table][0]['id']}{view}"
     unknown = f"/api/v1/crm/{plural}/{{nowhere}}{view}"
@@ -62,4 +114,20 @@ CASES = [
     Case("accounts in order", LISTS[0], check=lambda body: [row["name"][0] for row in body] == list("01234")),
     Case("deals from the newest", LISTS[2], check=lambda body: body[0]["title"] == "4ü title shared"),
     Case("due by the end of the text order", LISTS[1] + "?due_before=~", check=lambda body: len(body) > 0),
+]
+
+ACCOUNT = f"/api/v1/crm/accounts/{ROWS['oe_crm_account'][0]['id']}"
+LEADS = "/api/v1/crm/leads/"
+CASES += [
+    Case("contacts of an account", ACCOUNT + "/contacts"),
+    Case("contacts from the second", ACCOUNT + "/contacts?offset=1&limit=1"),
+    Case("account tree", "/api/v1/crm/accounts/tree"),
+    Case("tree under an account", f"/api/v1/crm/accounts/tree?root_id={ROWS['oe_crm_account'][0]['id']}"),
+    Case("leads", LEADS),
+    Case("leads of the assignee", LEADS, who="lead"),
+    Case("leads for an administrator", LEADS, who="admin"),
+    Case("leads of a status", LEADS + "?status=new&source=referral&limit=1"),
+    Case("own lead", LEADS + "{lead_0}"),
+    Case("lead of another, short values", LEADS + "{lead_1}"),
+    Case("lead of nobody", LEADS + "{lead_2}"),
 ]
