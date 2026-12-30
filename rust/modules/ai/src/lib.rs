@@ -15,7 +15,6 @@ use serde_json::{Value, json};
 use sqlx::FromRow;
 
 const SETTINGS: &str = "ai.settings.read";
-const PREFIX: &str = "/api/v1/ai";
 
 /// The providers a workspace key can be given to: every one that is not run on own hardware.
 const PROVIDERS: [&str; 19] = [

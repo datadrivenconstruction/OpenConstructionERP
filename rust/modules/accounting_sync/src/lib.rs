@@ -77,7 +77,7 @@ struct Answer<'a> {
     export_kinds: [&'static str; 5],
 }
 
-fn usable<'a>(wanted: &'a str) -> Result<Vec<Template<'a>>, Stop> {
+fn usable(wanted: &str) -> Result<Vec<Template<'_>>, Stop> {
     let charts = CHARTS["templates"].as_object().ok_or(Stop::Forward("the chart file has another shape"))?;
     let mut found = Vec::new();
     for (key, chart) in charts {

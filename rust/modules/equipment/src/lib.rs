@@ -1,6 +1,10 @@
 //! The fleet: machines, their telemetry, maintenance, inspections, rentals and logs. Only a rental
-//! belongs to a project; everything else is open to whoever may read the fleet.
+//! belongs to a project; everything else is open to whoever may read the fleet. Utilisation, the
+//! cost board and the telematics checks stay with Python: they add hire money across currencies or
+//! run the validation engine.
 
+mod catalogues;
+mod devices;
 mod inspections;
 mod logs;
 mod rates;
@@ -40,7 +44,28 @@ pub fn module() -> Module {
         .get("fuel_logs", "/api/v1/equipment/fuel-logs/", fleet, State::On, logs::fuel)
         .get("fuel_efficiency", "/api/v1/equipment/fuel-logs/efficiency", fleet, State::On, logs::efficiency)
         .get("parts_logs", "/api/v1/equipment/parts-logs/", fleet, State::On, logs::parts)
-        .get("damage_reports", "/api/v1/equipment/damage-reports/", fleet, State::On, logs::damage);
+        .get("damage_reports", "/api/v1/equipment/damage-reports/", fleet, State::On, logs::damage)
+        .get("list_catalogues", "/api/v1/equipment/rate-catalogues/", fleet, State::On, catalogues::list)
+        .reading(|ctx| catalogues::page(ctx).map(drop))
+        .get("list_profiles", "/api/v1/equipment/rate-catalogues/profiles/", fleet, State::On, catalogues::profiles)
+        .reading(|ctx| catalogues::page(ctx).map(drop))
+        .get(
+            "rental_defaults",
+            "/api/v1/equipment/rate-catalogues/rental-defaults/",
+            fleet,
+            State::On,
+            catalogues::rental_defaults,
+        )
+        .reading(|ctx| ask::required(ask::id(ctx, "equipment_id")?).map(drop))
+        .get(
+            "get_catalogue",
+            "/api/v1/equipment/rate-catalogues/{catalogue_id}/",
+            machine,
+            State::On,
+            catalogues::detail,
+        )
+        .get("list_devices", "/api/v1/equipment/telematics/devices/", fleet, State::On, devices::list)
+        .reading(|ctx| devices::Asked::read(ctx).map(drop));
     write::routes(rates::routes(reads))
 }
 

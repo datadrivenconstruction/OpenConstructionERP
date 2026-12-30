@@ -1,6 +1,7 @@
 """The fleet: machines, telemetry, maintenance, inspections, rentals and logs."""
 
 import json
+import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -9,6 +10,7 @@ from kit import Case, World
 
 TABLES = [
     "oe_equipment_damage_report",
+    "oe_equipment_telematics_device",
     "oe_equipment_parts_log",
     "oe_equipment_fuel_log",
     "oe_equipment_rental",
@@ -17,6 +19,9 @@ TABLES = [
     "oe_equipment_maintenance_schedule",
     "oe_equipment_telemetry",
     "oe_equipment_equipment",
+    "oe_equipment_rate_item",
+    "oe_equipment_rate_catalogue",
+    "oe_equipment_rate_profile",
     "oe_equipment_type",
     "oe_equipment_rate_item",
     "oe_equipment_rate_catalogue",
@@ -110,6 +115,100 @@ async def add_odd(world: World) -> None:
 async def remove_odd(world: World) -> None:
     await world.db.execute("DELETE FROM oe_equipment_inspection WHERE id = $1", EDGE)
     await world.db.execute("DELETE FROM oe_equipment_equipment WHERE id = $1", ODD)
+
+
+RATES = f"{ROOT}/rate-catalogues/"
+FAMILY, EARLY, LATE, OTHER, LINKED, UNLINKED_ITEM = (f"e90a0000-0000-4000-8000-00000000000{i}" for i in range(6))
+
+
+DEVICES = f"{ROOT}/telematics/devices/"
+
+
+async def devices(world: World) -> None:
+    """Devices on machines out on hire in a shared and a foreign project, quiet and heard."""
+    now = datetime.now(UTC)
+    for equipment, project in ((BARE, "mine"), (BUSY, "foreign")):
+        await world.fill(
+            "oe_equipment_rental",
+            equipment_id=equipment,
+            project_id=world.projects[project],
+            start_date=(now - timedelta(days=30)).date().isoformat(),
+            end_date=None,
+            status="active",
+        )
+    for minutes, equipment, values in (
+        (1, CRANE, {"last_seen_at": START}),
+        (2, BARE, {"last_seen_at": now - timedelta(days=3, minutes=30)}),
+        (3, BARE, {"last_seen_at": now - timedelta(hours=2)}),
+        (4, BARE, {"active": False}),
+        (5, BUSY, {}),
+    ):
+        await world.add(
+            "oe_equipment_telematics_device",
+            equipment_id=equipment,
+            label=f"Gerät {minutes}",
+            token_hash=f"{minutes:064}",
+            token_prefix=f"t{minutes}",
+            created_at=START + timedelta(minutes=minutes),
+            **{"active": True} | values,
+        )
+
+
+async def rates(world: World) -> None:
+    """Two editions of one family and a catalogue of its own, with machines that are billed from them."""
+    for key, family, valid, convention, days, currency in (
+        (EARLY, FAMILY, "2025-01-01", "average_value", Decimal("21.5"), "EUR"),
+        (LATE, FAMILY, "2026-01-01", "average_annual_investment", None, ""),
+        (OTHER, OTHER, "2026-01-01", "something_else", Decimal("0"), "CHF"),
+    ):
+        await world.add(
+            "oe_equipment_rate_catalogue",
+            id=key,
+            family_id=family,
+            name=f"Geräte {valid}",
+            valid_from=valid,
+            interest_convention=convention,
+            is_synthetic=key == LATE,
+            currency=currency,
+            working_days_per_month=days,
+            tolerance_pct=Decimal("7.5") if key == EARLY else None,
+            standby_factor=Decimal("0.5") if key == EARLY else None,
+            created_at=START,
+        )
+    base = {
+        "value": Decimal("100000"),
+        "residual": Decimal("10000"),
+        "life_years": Decimal("7"),
+        "months_per_year": Decimal("9"),
+        "interest": Decimal("0.065"),
+        "repair": Decimal("0.8"),
+    }
+    for catalogue, code, values in (
+        (EARLY, "K-1", {"hours_per_month": Decimal("170"), "operating_cost_per_hour": Decimal("3.5")}),
+        (EARLY, "K-2", {"override_monthly_rate": Decimal("1234.5650"), "hours_per_month": Decimal("0")}),
+        (EARLY, "K-3", {"life_years": Decimal("0")}),
+        (EARLY, "K-4", {"months_per_year": Decimal("13")}),
+        (LATE, "K-1", {"hours_per_month": Decimal("172.5"), "months_per_year": Decimal("12")}),
+        (LATE, "K-2", {"value": Decimal("0"), "residual": Decimal("0"), "repair": Decimal("0")}),
+        (OTHER, "K-1", {}),
+    ):
+        await world.add(
+            "oe_equipment_rate_item",
+            id=LINKED if (catalogue, code) == (EARLY, "K-1") else str(uuid.uuid4()),
+            catalogue_id=catalogue,
+            code=code,
+            name=f"Kran {code}",
+            **base | values,
+        )
+    await world.db.execute("UPDATE oe_equipment_equipment SET rate_item_id = $1 WHERE id = $2", LINKED, CRANE)
+    for name, extra in (("Liste B", {"decimal_comma": True}), ("Liste A", {"layout_key": "bgl"})):
+        await world.add(
+            "oe_equipment_rate_profile",
+            name=name,
+            mapping=json.dumps({"value": "Neuwert", "code": "Nr."}),
+            percent_fields=json.dumps(["interest"]),
+            **{"layout_key": "own", "decimal_comma": False} | extra,
+        )
 
 
 async def seed(world: World) -> None:
@@ -296,6 +395,8 @@ async def seed(world: World) -> None:
     await to_write(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
+    await rates(world)
+    await devices(world)
 
 
 async def to_write(world: World) -> None:
@@ -608,6 +709,34 @@ CASES = [
     Case("an inspection that runs out today somewhere", EXPIRING, by="python"),
     Case("and within the year", INSPECTIONS, by="python"),
     Case("the odd rows are gone", EXPIRING, before=remove_odd, check=size(4)),
+    Case("catalogues", RATES, check=lambda body: body["total"] == 3),
+    Case("catalogues, a page", RATES + "?limit=1&offset=1", check=lambda body: len(body["items"]) == 1),
+    Case("catalogues, past the end", RATES + "?offset=50", check=lambda body: body["items"] == []),
+    Case("catalogues, too many", RATES + "?limit=501", expect=422, by="python"),
+    Case("catalogues, no sign-in", RATES, who=None, expect=401),
+    Case("catalogues, a role without the permission", RATES, who="nobody", expect=403),
+    Case("a catalogue", f"{RATES}{EARLY}/", check=lambda body: len(body["items"]) == 4 and body["superseded"]),
+    Case("a later catalogue", f"{RATES}{LATE}/", check=lambda body: len(body["items"]) == 2),
+    Case("a catalogue of an unknown convention", f"{RATES}{OTHER}/"),
+    Case("a catalogue, unknown", f"{RATES}{UNKNOWN}/", expect=404, by="python"),
+    Case("a catalogue, no sign-in", f"{RATES}{EARLY}/", who=None, expect=401),
+    Case("profiles", RATES + "profiles/", check=lambda body: body["total"] == 2),
+    Case("profiles, a page", RATES + "profiles/?limit=1&offset=1"),
+    Case("profiles, a role without the permission", RATES + "profiles/", who="nobody", expect=403),
+    Case("rental defaults", f"{RATES}rental-defaults/?equipment_id={CRANE}", check=lambda body: body["item_id"]),
+    Case("rental defaults of a machine without a rate", f"{RATES}rental-defaults/?equipment_id={BARE}"),
+    Case("rental defaults, unknown", f"{RATES}rental-defaults/?equipment_id={UNKNOWN}", expect=404, by="python"),
+    Case("rental defaults, no machine", RATES + "rental-defaults/", expect=422, by="python"),
+    Case("rental defaults, no sign-in", f"{RATES}rental-defaults/?equipment_id={CRANE}", who=None, expect=401),
+    Case("devices", DEVICES, check=lambda body: body["total"] == 5),
+    Case("devices of a machine", f"{DEVICES}?equipment_id={BARE}", check=lambda body: body["total"] == 3),
+    Case("devices of a project", DEVICES + "?project_id={mine}", check=lambda body: body["total"] == 3),
+    Case("devices, a page", DEVICES + "?limit=2&offset=1", check=lambda body: len(body["items"]) == 2),
+    Case("devices, too many", DEVICES + "?limit=101", expect=422, by="python"),
+    Case("devices of a foreign project", DEVICES + "?project_id={foreign}", expect=404),
+    Case("devices, an outsider", DEVICES + "?project_id={mine}", who="stranger", expect=404),
+    Case("devices, no sign-in", DEVICES, who=None, expect=401),
+    Case("devices, a role without the permission", DEVICES, who="nobody", expect=403),
 ]
 
 TYPES, MACHINES = ROOT + "/types/", FLEET
