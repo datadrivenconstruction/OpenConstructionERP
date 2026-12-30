@@ -9,9 +9,10 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let library = Access::NoProject { permission: None, reason: "the library belongs to no project" };
-    Module::new("waste_factors")
+    let module = Module::new("waste_factors")
         .get("list_factors", "/api/v1/waste-factors/factors/", Access::SignedIn, State::On, list_factors)
-        .get("get_factor", "/api/v1/waste-factors/factors/{factor_id}", library, State::On, get_factor)
+        .get("get_factor", "/api/v1/waste-factors/factors/{factor_id}", library, State::On, get_factor);
+    write::routes(module)
 }
 
 #[derive(sqlx::FromRow, Serialize)]
@@ -38,6 +39,8 @@ macro_rules! factor {
         )
     };
 }
+
+mod write;
 
 async fn list_factors(ctx: Ctx, _: Principal) -> Outcome {
     let category = ctx.query("category").filter(|category| !category.is_empty());

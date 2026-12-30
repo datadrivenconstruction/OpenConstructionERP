@@ -12,6 +12,7 @@ TABLES = [
     "oe_geo_hub_anchor",
     "oe_geo_hub_imagery_layer",
     "oe_geo_hub_terrain_source",
+    "oe_geo_hub_geocode_cache",
     "oe_geo_hub_viewpoint",
     "oe_geo_hub_overlay",
     "oe_geo_hub_raster_overlay",
@@ -278,3 +279,53 @@ for pin in PINNED:
         Case(f"{pin}, one", path + "?limit=1", who="lead", check=lambda body: len(body) == 1),
         Case(f"{pin}, too many", path + "?limit=2001", who="lead", expect=422, by="python"),
     ]
+SOURCE = TERRAIN + "{source}"
+CACHE = ROOT + "geocode/cache"
+SRC = ROOT + "terrain-sources/{src_id}"
+CATALOGUE, CACHED = "oe_geo_hub_terrain_source", "oe_geo_hub_geocode_cache"
+NEW_SOURCE = {"name": " Own mesh ", "provider": "quantized_mesh", "endpoint": "https://t.example", "metadata": {"a": 1}}
+
+
+async def arrive(world: World) -> None:
+    """A source and an old cache row that only the changes need."""
+    world.objects["source"] = await world.fill(
+        CATALOGUE, name="Mine", provider="ellipsoid", is_default=False, metadata='{"k": 1, "z": 2}'
+    )
+    world.objects["cached"] = await world.fill(
+        CACHED, query_hash="f" * 64, query_text="old", cached_at=datetime(2025, 1, 1, tzinfo=UTC)
+    )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {CATALOGUE} WHERE id = $1", world.objects["source"])
+    await world.db.execute(f"DELETE FROM {CACHED} WHERE id = $1", world.objects["cached"])
+
+
+def post(name: str, path: str, body=None, expect: int = 201, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, who="admin", method="POST", body=body, expect=expect, **how)
+
+
+def patch(name: str, path: str, body, expect: int = 200, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, who="admin", method="PATCH", body=body, expect=expect, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, who="admin", method="DELETE", expect=expect, **how)
+
+
+BODY = {f"POST {TERRAIN}": NEW_SOURCE, f"PATCH {SRC}": {"endpoint": "e"}}
+
+CASES += [
+    post("a new terrain source", TERRAIN, NEW_SOURCE),
+    post("a new default source", TERRAIN, {"name": "Default", "is_default": True}),
+    post("a source with a token", TERRAIN, {"name": "Ion", "ion_token": "t"}, by="python"),
+    post("a source without a name", TERRAIN, {}, 422, by="python"),
+    patch("change a source", SOURCE, {"endpoint": "e", "metadata": {"k": 3, "n": 4}}),
+    patch("make it the default", SOURCE, {"is_default": True, "ion_token": None}),
+    patch("change nothing of a source", SOURCE, {}, leaves={}),
+    patch("change an unknown source", TERRAIN + "{nowhere}", {}, 404, by="python"),
+    delete("delete a source", SOURCE, leaves={f"DELETE {CATALOGUE}": 1}),
+    delete("delete an unknown source", TERRAIN + "{nowhere}", 404, by="python"),
+    delete("purge the old cache", CACHE, 200),
+    delete("purge the whole cache", CACHE + "?older_than_days=0", 200),
+]

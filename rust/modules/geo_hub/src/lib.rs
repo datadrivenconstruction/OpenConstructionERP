@@ -13,6 +13,7 @@ use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 
 mod mapped;
 mod pins;
+mod write;
 
 const READ: &str = "geo_hub.read";
 const OWNED: &str = "the handler checks the project; an administrator also reads one that is not on file";
@@ -20,7 +21,7 @@ const OWNED: &str = "the handler checks the project; an administrator also reads
 #[must_use]
 pub fn module() -> Module {
     let owned = Access::NoProject { permission: Some(READ), reason: OWNED };
-    Module::new("geo_hub")
+    let module = Module::new("geo_hub")
         .get("list_anchors", "/api/v1/geo-hub/anchors/", owned, State::On, list_anchors)
         .get("get_anchor", "/api/v1/geo-hub/anchors/{anchor_id}", owned, State::On, get_anchor)
         .get("list_tilesets", "/api/v1/geo-hub/tilesets/", owned, State::On, list_tilesets)
@@ -56,7 +57,8 @@ pub fn module() -> Module {
             owned,
             State::On,
             mapped::photos,
-        )
+        );
+    write::routes(module)
 }
 
 /// A record that belongs to a project.

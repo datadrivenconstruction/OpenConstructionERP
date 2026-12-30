@@ -1,7 +1,8 @@
-//! Markups: the stamp templates. The reads of the markups themselves stay in Python for now.
+//! Markups: the stamp templates, and the changes of `write`. The reads of the markups themselves stay
+//! in Python for now.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, ask, moment, projects,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, ask, projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -9,13 +10,14 @@ use sqlx::FromRow;
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new("markups").get(
+    let module = Module::new("markups").get(
         "list_stamp_templates",
         "/api/v1/markups/stamps/templates/",
         Access::NoProject { permission: None, reason: "the project is optional and checked when named" },
         State::On,
         list_stamp_templates,
-    )
+    );
+    write::routes(module)
 }
 
 #[derive(Serialize, FromRow)]
@@ -37,21 +39,31 @@ struct Stamp {
     updated_at: String,
 }
 
+macro_rules! stamp {
+    ($rest:literal) => {
+        concat!(
+            "SELECT t.id, t.project_id, t.owner_id, t.name, t.category, t.text, t.color, t.background_color, ",
+            "t.icon, t.include_date, t.include_name, t.is_active, t.metadata::text AS metadata, ",
+            oe_core::moment!("t.created_at"),
+            " AS created_at, ",
+            oe_core::moment!("t.updated_at"),
+            " AS updated_at FROM oe_markups_stamp_template t ",
+            $rest
+        )
+    };
+}
+
+mod write;
+
 async fn list_stamp_templates(ctx: Ctx, user: Principal) -> Outcome {
     let project = ask::id(&ctx, "project_id")?;
     if let Some(project) = project {
         projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     }
     // Without a project Python's comparison becomes `IS NULL`: every template of no project.
-    let rows: Vec<Stamp> = sqlx::query_as(concat!(
-        "SELECT t.id, t.project_id, t.owner_id, t.name, t.category, t.text, t.color, t.background_color, ",
-        "t.icon, t.include_date, t.include_name, t.is_active, t.metadata::text AS metadata, ",
-        moment!("t.created_at"),
-        " AS created_at, ",
-        moment!("t.updated_at"),
-        " AS updated_at FROM oe_markups_stamp_template t WHERE t.is_active \
-         AND ((t.category = 'predefined' AND t.project_id IS NULL) OR t.project_id IS NOT DISTINCT FROM $1) \
-         ORDER BY t.category, t.name, t.id"
+    let rows: Vec<Stamp> = sqlx::query_as(stamp!(
+        "WHERE t.is_active AND ((t.category = 'predefined' AND t.project_id IS NULL) \
+         OR t.project_id IS NOT DISTINCT FROM $1) ORDER BY t.category, t.name, t.id"
     ))
     .bind(project)
     .fetch_all(&ctx.pool)
