@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use crate::allowed;
 pub(crate) use crate::brokers::{
-    REFUSED, amounted, changed, choice, dated, done, dumped, filled, meta, put, put_meta, stored,
+    REFUSED, amounted, capitals, changed, choice, dated, done, dumped, filled, meta, put, put_meta, stored,
 };
 
 /// `SELECT … FOR UPDATE` of one record of a table.

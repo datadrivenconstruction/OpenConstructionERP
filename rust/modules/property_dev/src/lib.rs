@@ -39,7 +39,10 @@ mod registers;
 mod revenue;
 mod sales;
 mod screens;
+mod write_choices;
+mod write_house;
 mod write_inventory;
+mod write_people;
 
 /// Whether the record `$1`, which hangs off a record of a development, is of a project of the
 /// user `$2`.
@@ -220,5 +223,6 @@ pub fn module() -> Module {
         );
     let module = screens::declare(pricing::declare(money::declare(registers::declare(module))));
     let module = boards::declare(offers::declare(revenue::declare(sales::declare(journey::declare(module)))));
-    write_inventory::declare(brokers::declare(module))
+    let module = write_inventory::declare(brokers::declare(module));
+    write_house::declare(write_people::declare(write_choices::declare(module)))
 }

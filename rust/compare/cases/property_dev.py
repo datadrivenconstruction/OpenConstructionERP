@@ -287,7 +287,7 @@ async def seed(world: World) -> None:
         base_price=Decimal("450000.00"),
         currency="EUR",
     )
-    await add("house_type", development_id=dev, code="A")
+    await add("house_type", "spare_type", development_id=dev, code="A")
     await add(
         "house_type_variant",
         "variant",
@@ -295,7 +295,7 @@ async def seed(world: World) -> None:
         code="V2",
         modifier_pct=Decimal("-2.50"),
     )
-    await add("house_type_variant", house_type_id=ids["ht"], code="V1")
+    await add("house_type_variant", "spare_variant", house_type_id=ids["ht"], code="V1")
 
     await add("phase", "phase", development_id=dev, code="P1", sequence=2)
     await add("phase", development_id=dev, code="P0", sequence=1)
@@ -364,7 +364,7 @@ async def seed(world: World) -> None:
     await add("plot", "far_plot", development_id=ids["far_dev"], plot_number="F1")
 
     await add("buyer_option_group", "group", development_id=dev, code="floor", display_order=2)
-    await add("buyer_option_group", development_id=dev, code="bath", display_order=1)
+    await add("buyer_option_group", "spare_group", development_id=dev, code="bath", display_order=1)
     await add(
         "buyer_option",
         "option",
@@ -375,6 +375,7 @@ async def seed(world: World) -> None:
     )
     await add(
         "buyer_option",
+        "spare_option",
         group_id=ids["group"],
         code="ash",
         price_delta=Decimal("-100.00"),
@@ -481,7 +482,7 @@ async def seed(world: World) -> None:
         lead_score=Decimal("7.50"),
         assigned_agent_user_id=world.people["ben"],
     )
-    await add("lead", development_id=dev, status="qualified")
+    await add("lead", "spare_lead", development_id=dev, status="qualified")
     await add(
         "reservation",
         "reservation",
@@ -946,6 +947,7 @@ async def offers(world: World, add: Any) -> None:
     for selection, total in (("locked_selection", "1500.00"), ("locked_selection", "-0.55"), ("selection", "9.00")):
         await add(
             "buyer_selection_item",
+            "item" if selection == "selection" else "",
             selection_id=ids[selection],
             option_id=ids["option"],
             unit_price_snapshot=Decimal(total),
@@ -2131,4 +2133,321 @@ CASES += [
         404,
         "manager",
     ),
+]
+
+
+# ── Writes of houses, choices and people ─────────────────────────────────
+
+_PD = PREFIX
+_DEVELOPMENT = {
+    "project_id": "{shared}",
+    "code": " NEU-1 ",
+    "name": " Am Süd ",
+    "description": "d",
+    "dev_type": "mixed_use",
+    "location_address": "Weg 1",
+    "country_code": "DE",
+    "latitude": "49.12345678",
+    "longitude": -8.5,
+    "total_plots": 12,
+    "total_area_m2": "1000.005",
+    "total_floors": 3,
+    "sales_phase": "sales",
+    "start_date": "2026-01-01",
+    "launch_date": "2026-02-30",
+    "completion_date": None,
+    "marketing_brief": " b ",
+    "status": "paused",
+    "units": "imperial",
+    "sales_target_amount": 1500000.5,
+    "currency": "eur",
+    "developer_name": "A",
+    "architect_name": "B",
+    "general_contractor_name": "C",
+    "cover_image_url": "c",
+    "brochure_url": "b",
+    "website_url": "w",
+    "metadata": {"b": "Süd", "a": [1, 2.5, None]},
+}
+_HOUSE = {
+    "development_id": "{dev}",
+    "code": " N1 ",
+    "name": "Neu",
+    "bedrooms": 4,
+    "bathrooms": 2,
+    "total_area_m2": "140.005",
+    "footprint_m2": 70,
+    "levels": 2,
+    "base_price": "500000",
+    "currency": "EUR",
+    "bim_model_ref": "m",
+    "thumbnail_url": "t",
+    "description": "d",
+    "metadata": {"k": 1},
+}
+_VARIANT = {"house_type_id": "{ht}", "code": "N", "name": "Ost", "modifier_pct": "-2.555", "description": "d"}
+_GROUP = {
+    "development_id": "{dev}",
+    "code": "kit",
+    "name": "Küche",
+    "group_type": "kitchen",
+    "display_order": 3,
+    "allow_multiple": True,
+    "max_count": 2,
+    "freeze_offset_days_before_handover": 0,
+    "metadata": {"n": 1},
+}
+_OPTION = {
+    "group_id": "{group}",
+    "code": "n1",
+    "name": "Neu",
+    "sku": "S",
+    "price_delta": "-10.005",
+    "currency": "EUR",
+    "lead_time_days": 4,
+    "supplier_name": "L",
+    "thumbnail_url": "t",
+    "is_active": False,
+    "compatibility_rules": {"with": ["a"]},
+    "metadata": {"n": 1},
+}
+_ENTRY = {
+    "project_id": "{shared}",
+    "country_code": "AT",
+    "region_label": " West ",
+    "code": "RH_1",
+    "name": "Reihe",
+    "description": "d",
+    "area_typical_m2": "120.005",
+    "floors_typical": 2,
+    "typical_bedrooms": 3,
+    "typical_bathrooms": 1,
+    "parking_spots": 1,
+    "typical_price_min": "100",
+    "typical_price_max": "100",
+    "currency": "EUR",
+    "construction_type": " Timber ",
+    "energy_class": "A+",
+    "sales_channel": "Direct",
+    "image_url": "i",
+    "tags": ["a", " a ", "", "b"],
+}
+_BUYER = {
+    "development_id": "{dev}",
+    "plot_id": "{p4}",
+    "full_name": " Neue Person ",
+    "email": "Neu@Example.com",
+    "phone": "+49 1",
+    "language": "de",
+    "status": "reserved",
+    "contract_value": "10.005",
+    "currency": "EUR",
+    "metadata": {"n": 1},
+}
+_LEAD = {
+    "source": "broker",
+    "lead_score": "88.005",
+    "assigned_agent_user_id": None,
+    "status": "qualified",
+    "nurture_stage": "warm",
+    "full_name": "Zoe Neu",
+    "email": "zn@example.com",
+    "phone": "+49 2",
+    "language": "fr",
+    "budget_min": "1",
+    "budget_max": None,
+    "currency": "chf",
+    "preferred_house_type_id": "{ht}",
+    "notes": "n",
+    "metadata": {"n": 1},
+}
+
+
+def rest(method: str, name: str, path: str, table: str, body: Any = None, **how: Any) -> list[Case]:
+    """A change by ann, or a removal by the manager, and the same asked by a stranger."""
+    good = write(method, name, ROOT + path, table, body, **how)
+    return [good, stays(f"{method} {table}, {name} by a stranger", method, path, body, 404, "stranger")]
+
+
+def without(body: dict[str, Any], *keys: str) -> dict[str, Any]:
+    return {key: value for key, value in body.items() if key not in keys}
+
+
+BODY |= {
+    f"POST {ROOT}developments/": {"project_id": "{shared}", "code": "NEU-1"},
+    f"PATCH {ROOT}developments/{{dev_id}}": {"name": "Anders"},
+    f"POST {ROOT}house-types/": {"development_id": "{dev}", "code": "N1"},
+    f"PATCH {ROOT}house-types/{{ht_id}}": {"name": "Anders"},
+    f"POST {ROOT}house-type-variants/": {"house_type_id": "{ht}", "code": "N"},
+    f"PATCH {ROOT}house-type-variants/{{v_id}}": {"name": "Anders"},
+    f"POST {ROOT}option-groups/": {"development_id": "{dev}", "code": "kit"},
+    f"PATCH {ROOT}option-groups/{{g_id}}": {"name": "Anders"},
+    f"POST {ROOT}options/": {"group_id": "{group}", "code": "n1"},
+    f"PATCH {ROOT}options/{{o_id}}": {"name": "Anders"},
+    f"POST {ROOT}house-type-catalogue/": {"project_id": "{shared}", "code": "RH_1", "name": "Reihe"},
+    f"PATCH {ROOT}house-type-catalogue/{{entry_id}}": {"name": "Anders"},
+    f"POST {ROOT}selections/": {"buyer_id": "{buyer}"},
+    f"PATCH {ROOT}selections/{{s_id}}": {"notes": "n"},
+    f"POST {ROOT}selections/{{s_id}}/items": {"option_id": "{option}"},
+    f"POST {ROOT}buyers/": {"development_id": "{dev}", "full_name": "Neu"},
+    f"PATCH {ROOT}buyers/{{b_id}}": {"language": "fr"},
+    f"PATCH {ROOT}leads/{{lead_id}}": {"notes": "n"},
+}
+
+CASES += [
+    # Developments.
+    write("POST", "least", ROOT + "developments/", "development", {"project_id": "{shared}", "code": "NEU-1"}),
+    write(
+        "POST",
+        "every field",
+        ROOT + "developments/",
+        "development",
+        _DEVELOPMENT,
+        check=shows(code="NEU-1", total_area_m2="1000.01", latitude="49.1234568"),
+    ),
+    stays("a development of others", "POST", "developments/", {**_DEVELOPMENT, "project_id": "{foreign}"}, 404),
+    stays("a development with a null area", "POST", "developments/", {**_DEVELOPMENT, "total_area_m2": None}, 422),
+    stays("a development too far north", "POST", "developments/", {**_DEVELOPMENT, "latitude": 90.5}, 422),
+    *rest("PATCH", "every field", "developments/{dev}", "development", without(_DEVELOPMENT, "project_id", "code")),
+    write("PATCH", "nothing sent", ROOT + "developments/{dev}", "development", {}, leaves={}),
+    stays("a development with no name", "PATCH", "developments/{dev}", {"name": None}),
+    # House types and variants.
+    write("POST", "least", ROOT + "house-types/", "house_type", {"development_id": "{dev}", "code": "N1"}),
+    write("POST", "every field", ROOT + "house-types/", "house_type", _HOUSE, check=shows(total_area_m2="140.01")),
+    stays("a house type with a taken code", "POST", "house-types/", {**_HOUSE, "code": "A"}),
+    stays("a house type of others", "POST", "house-types/", {**_HOUSE, "development_id": "{far_dev}"}, 404),
+    stays("a house type with no level", "POST", "house-types/", {**_HOUSE, "levels": 0}, 422),
+    *rest("PATCH", "every field", "house-types/{ht}", "house_type", without(_HOUSE, "development_id", "code")),
+    *rest("DELETE", "one", "house-types/{spare_type}", "house_type", again=404),
+    write("POST", "least", ROOT + "house-type-variants/", "house_type_variant", {"house_type_id": "{ht}", "code": "N"}),
+    write("POST", "every field", ROOT + "house-type-variants/", "house_type_variant", _VARIANT),
+    stays("a variant with a taken code", "POST", "house-type-variants/", {**_VARIANT, "code": "V1"}),
+    *rest(
+        "PATCH",
+        "every field",
+        "house-type-variants/{variant}",
+        "house_type_variant",
+        without(_VARIANT, "house_type_id", "code"),
+    ),
+    *rest("DELETE", "one", "house-type-variants/{spare_variant}", "house_type_variant", again=404),
+    # Option groups and options.
+    write("POST", "least", ROOT + "option-groups/", "buyer_option_group", {"development_id": "{dev}", "code": "kit"}),
+    write("POST", "every field", ROOT + "option-groups/", "buyer_option_group", _GROUP),
+    stays("a group of others", "POST", "option-groups/", {**_GROUP, "development_id": "{far_dev}"}, 404),
+    *rest(
+        "PATCH", "every field", "option-groups/{group}", "buyer_option_group", without(_GROUP, "development_id", "code")
+    ),
+    write("PATCH", "no maximum", ROOT + "option-groups/{group}", "buyer_option_group", {"max_count": None}),
+    *rest("DELETE", "one", "option-groups/{spare_group}", "buyer_option_group", again=404),
+    write("POST", "least", ROOT + "options/", "buyer_option", {"group_id": "{group}", "code": "n1"}),
+    write("POST", "every field", ROOT + "options/", "buyer_option", _OPTION, check=shows(price_delta="-10.01")),
+    stays("an option of no group", "POST", "options/", {**_OPTION, "group_id": UNKNOWN}, 404),
+    *rest("PATCH", "every field", "options/{option}", "buyer_option", without(_OPTION, "group_id", "code")),
+    *rest("DELETE", "one", "options/{spare_option}", "buyer_option", again=404),
+    # The catalogue.
+    write("POST", "every field", ROOT + "house-type-catalogue/", "house_type_catalogue", _ENTRY),
+    stays("an entry with a taken code", "POST", "house-type-catalogue/", {**_ENTRY, "code": "T1"}),
+    stays("an entry dearer at least", "POST", "house-type-catalogue/", {**_ENTRY, "typical_price_min": "101"}),
+    stays("an entry of others", "POST", "house-type-catalogue/", {**_ENTRY, "project_id": "{foreign}"}, 404),
+    *rest(
+        "PATCH",
+        "every field",
+        "house-type-catalogue/{tenant_entry}",
+        "house_type_catalogue",
+        without(_ENTRY, "project_id", "code"),
+    ),
+    write(
+        "PATCH",
+        "the same name",
+        ROOT + "house-type-catalogue/{tenant_entry}",
+        "house_type_catalogue",
+        {"name": "Eigenes"},
+        leaves={},
+    ),
+    stays("a preset is not changed", "PATCH", "house-type-catalogue/{preset}", {"name": "x"}),
+    stays("a preset is not removed", "DELETE", "house-type-catalogue/{preset}", None, 403, "manager"),
+    *rest("DELETE", "one", "house-type-catalogue/{tenant_entry}", "house_type_catalogue", again=404),
+    # Selections.
+    write(
+        "POST", "least", ROOT + "selections/", "buyer_selection", {"buyer_id": "{buyer2}"}, check=shows(currency="EUR")
+    ),
+    stays("a selection of others", "POST", "selections/", {"buyer_id": "{far_buyer}"}, 404),
+    *rest("PATCH", "notes", "selections/{selection}", "buyer_selection", {"notes": "n", "metadata": {"a": 1}}),
+    stays("a selection is not locked here", "PATCH", "selections/{selection}", {"status": "locked"}, 409),
+    stays("a locked selection keeps its notes", "PATCH", "selections/{locked_selection}", {"notes": "n"}, 409),
+    stays("a locked selection stays", "DELETE", "selections/{locked_selection}", None, 409, "manager"),
+    act(
+        "a selection goes with its lines",
+        "selections/{selection}",
+        {"DELETE buyer_selection": 1, "DELETE buyer_selection_item": 1},
+        method="DELETE",
+        who="manager",
+        expect=204,
+        again=404,
+    ),
+    write("POST", "submitted", ROOT + "selections/{selection}/submit", "buyer_selection", expect=200, leaves=None),
+    stays("a locked selection is not submitted", "POST", "selections/{locked_selection}/submit", None, 409),
+    stays("a selection submitted by a stranger", "POST", "selections/{selection}/submit", None, 404, "stranger"),
+    Case(
+        "a line is added",
+        ROOT + "selections/{selection}/items",
+        method="POST",
+        body={"option_id": "{option}", "quantity": 3, "unit_price_snapshot": "10.005", "metadata": {"a": 1}},
+        expect=201,
+        leaves={f"INSERT {_PD}buyer_selection_item": 1, f"UPDATE {_PD}buyer_selection": 1},
+    ),
+    stays("a line of an option not offered", "POST", "selections/{selection}/items", {"option_id": "{spare_option}"}),
+    stays(
+        "a line on a locked selection", "POST", "selections/{locked_selection}/items", {"option_id": "{option}"}, 409
+    ),
+    act(
+        "a line is removed",
+        "selections/{selection}/items/{item}",
+        {"DELETE buyer_selection_item": 1, "UPDATE buyer_selection": 1},
+        method="DELETE",
+        expect=204,
+        again=404,
+    ),
+    stays("a line of another selection", "DELETE", "selections/{locked_selection}/items/{item}", None),
+    # Buyers.
+    Case(
+        "a buyer with a new contact",
+        ROOT + "buyers/",
+        method="POST",
+        body=_BUYER,
+        expect=201,
+        leaves={f"INSERT {_PD}buyer": 1, "INSERT oe_contacts_contact": 1},
+    ),
+    write("POST", "no contact", ROOT + "buyers/?sync_to_contacts=false", "buyer", _BUYER),
+    stays(
+        "a buyer for a portal sign-in", "POST", "buyers/?sync_to_contacts=false", {**_BUYER, "portal_user_id": UNKNOWN}
+    ),
+    stays("a buyer of others", "POST", "buyers/", {**_BUYER, "development_id": "{far_dev}"}, 404),
+    stays("a buyer of a negative value", "POST", "buyers/", {**_BUYER, "contract_value": -1}, 422),
+    Case(
+        "a buyer and the contact change",
+        ROOT + "buyers/{buyer}",
+        method="PATCH",
+        body={"full_name": "Zoë Neu", "email": "zn@example.com", "phone": "+49 3", "deposit_amount": "5"},
+        leaves={f"UPDATE {_PD}buyer": 1, "UPDATE oe_contacts_contact": 1},
+    ),
+    write("PATCH", "nothing sent", ROOT + "buyers/{buyer}", "buyer", {}, leaves={}),
+    stays("a buyer cannot go back", "PATCH", "buyers/{buyer2}", {"status": "lead"}, 409),
+    stays("a buyer on a unit of others", "PATCH", "buyers/{buyer}", {"plot_id": "{far_plot}"}),
+    stays("a buyer changed by a stranger", "PATCH", "buyers/{buyer}", {"language": "fr"}, 404, "stranger"),
+    *rest("DELETE", "one with nothing", "buyers/{buyer3}", "buyer", again=404),
+    stays("a buyer under contract stays", "DELETE", "buyers/{buyer}", None, 409, "manager"),
+    # Leads.
+    Case(
+        "a lead and the contact change",
+        ROOT + "leads/{lead}",
+        method="PATCH",
+        body=without(_LEAD, "status"),
+        leaves={f"UPDATE {_PD}lead": 1, "UPDATE oe_contacts_contact": 1},
+    ),
+    write("PATCH", "a step further", ROOT + "leads/{spare_lead}", "lead", {"status": "negotiating"}),
+    stays("a lead that skips a step", "PATCH", "leads/{spare_lead}", {"status": "new"}, 409),
+    stays("a lead moved to others", "PATCH", "leads/{spare_lead}", {"development_id": "{far_dev}"}),
+    stays("a lead changed by a stranger", "PATCH", "leads/{lead}", {"notes": "n"}, 404, "stranger"),
+    *rest("DELETE", "one", "leads/{spare_lead}", "lead", again=404),
 ]

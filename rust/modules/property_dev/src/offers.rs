@@ -85,18 +85,18 @@ fn times(a: Decimal, b: Decimal) -> Result<Decimal, Stop> {
 }
 
 #[derive(Serialize, FromRow)]
-struct Item {
-    id: Id,
-    selection_id: Id,
-    option_id: Id,
-    quantity: i32,
-    unit_price_snapshot: Money,
-    total_price: Money,
-    currency: String,
-    included_in_production: bool,
-    metadata: Stored<Record>,
-    created_at: String,
-    updated_at: String,
+pub(crate) struct Item {
+    pub(crate) id: Id,
+    pub(crate) selection_id: Id,
+    pub(crate) option_id: Id,
+    pub(crate) quantity: i32,
+    pub(crate) unit_price_snapshot: Money,
+    pub(crate) total_price: Money,
+    pub(crate) currency: String,
+    pub(crate) included_in_production: bool,
+    pub(crate) metadata: Stored<Record>,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
 }
 
 #[derive(Serialize)]

@@ -17,7 +17,7 @@ macro_rules! all {
 }
 pub(crate) use all;
 
-const DEVELOPMENT: &str = all!(development_response, "oe_property_dev_development", "WHERE t.id = $1");
+pub(crate) const DEVELOPMENT: &str = all!(development_response, "oe_property_dev_development", "WHERE t.id = $1");
 pub(crate) const PLOT: &str = all!(plot_response, "oe_property_dev_plot", "WHERE t.id = $1");
 const PLOTS: &str = all!(plot_response, "oe_property_dev_plot", "");
 pub(crate) const HOUSE_TYPE: &str = all!(house_type_response, "oe_property_dev_house_type", "WHERE t.id = $1");
@@ -30,13 +30,14 @@ const VARIANTS: &str = all!(
     "oe_property_dev_house_type_variant",
     "WHERE t.house_type_id = $1 ORDER BY t.code, t.id"
 );
-const GROUP: &str = all!(buyer_option_group_response, "oe_property_dev_buyer_option_group", "WHERE t.id = $1");
+pub(crate) const GROUP: &str =
+    all!(buyer_option_group_response, "oe_property_dev_buyer_option_group", "WHERE t.id = $1");
 pub(crate) const GROUPS: &str = all!(
     buyer_option_group_response,
     "oe_property_dev_buyer_option_group",
     "WHERE t.development_id = $1 ORDER BY t.display_order, t.code, t.id"
 );
-const OPTION: &str = all!(buyer_option_response, "oe_property_dev_buyer_option", "WHERE t.id = $1");
+pub(crate) const OPTION: &str = all!(buyer_option_response, "oe_property_dev_buyer_option", "WHERE t.id = $1");
 const OPTIONS: &str =
     all!(buyer_option_response, "oe_property_dev_buyer_option", "WHERE t.group_id = $1 ORDER BY t.code, t.id");
 pub(crate) const ACTIVE_OPTIONS: &str = all!(
@@ -44,9 +45,9 @@ pub(crate) const ACTIVE_OPTIONS: &str = all!(
     "oe_property_dev_buyer_option",
     "WHERE t.group_id = $1 AND t.is_active ORDER BY t.code, t.id"
 );
-const BUYER: &str = all!(buyer_response, "oe_property_dev_buyer", "WHERE t.id = $1");
+pub(crate) const BUYER: &str = all!(buyer_response, "oe_property_dev_buyer", "WHERE t.id = $1");
 const BUYERS: &str = all!(buyer_response, "oe_property_dev_buyer", "");
-const SELECTION: &str = all!(buyer_selection_response, "oe_property_dev_buyer_selection", "WHERE t.id = $1");
+pub(crate) const SELECTION: &str = all!(buyer_selection_response, "oe_property_dev_buyer_selection", "WHERE t.id = $1");
 const SELECTIONS: &str = all!(
     buyer_selection_response,
     "oe_property_dev_buyer_selection",
@@ -68,9 +69,9 @@ const PHASES: &str =
     all!(phase_response, "oe_property_dev_phase", "WHERE t.development_id = $1 ORDER BY t.sequence, t.code, t.id");
 const BLOCK: &str = all!(block_response, "oe_property_dev_block", "WHERE t.id = $1");
 const BLOCKS: &str = all!(block_response, "oe_property_dev_block", "WHERE t.phase_id = $1 ORDER BY t.code, t.id");
-const LEAD: &str = all!(lead_response, "oe_property_dev_lead", "WHERE t.id = $1");
+pub(crate) const LEAD: &str = all!(lead_response, "oe_property_dev_lead", "WHERE t.id = $1");
 const LEADS: &str = all!(lead_response, "oe_property_dev_lead", "");
-const CATALOGUE_ENTRY: &str =
+pub(crate) const CATALOGUE_ENTRY: &str =
     all!(property_dev_house_type_response, "oe_property_dev_house_type_catalogue", "WHERE t.id = $1");
 const CATALOGUE: &str = all!(
     property_dev_house_type_response,
