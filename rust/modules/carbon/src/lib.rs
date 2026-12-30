@@ -48,8 +48,9 @@ const PROJECT_OF: &str = "SELECT project_id FROM oe_carbon_inventory WHERE id = 
 const EMBODIED: &str = concat!(
     "SELECT ",
     embodied_carbon_entry_response!(),
-    "FROM oe_carbon_embodied_entry t WHERE t.inventory_id = $1 AND ($2::text IS NULL OR t.stage = $2) \
-     ORDER BY t.created_at DESC, t.id LIMIT $3 OFFSET $4"
+    // The page is cut first, so only its rows are written out.
+    "FROM (SELECT * FROM oe_carbon_embodied_entry WHERE inventory_id = $1 AND ($2::text IS NULL OR stage = $2) \
+     ORDER BY created_at DESC, id LIMIT $3 OFFSET $4) t ORDER BY t.created_at DESC, t.id"
 );
 const LIFE_CYCLE: &str = concat!(
     "SELECT ",
