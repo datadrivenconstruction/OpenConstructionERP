@@ -1,8 +1,12 @@
-//! Engineering brief: the catalogues, the concept items and the space programme of a project.
+//! Engineering brief: the catalogues, the concept items, the space programme and the issues of the
+//! specification of a project.
+
+mod specification;
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State,
     catalogues::{self, Named, Pin},
+    governance,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -44,6 +48,14 @@ pub fn module() -> Module {
             State::On,
             pinned_catalogue,
         )
+        .get("list_gates", "/api/v1/engineering-brief/projects/{project_id}/gates", of_project, State::On, gates)
+        .get(
+            "list_specification_issues",
+            "/api/v1/engineering-brief/projects/{project_id}/specification",
+            of_project,
+            State::On,
+            specification::issues,
+        )
 }
 
 async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
@@ -72,13 +84,45 @@ struct Listed<T> {
     limit: usize,
 }
 
+fn page<T: Serialize>(items: Vec<T>) -> Outcome {
+    let total = items.len();
+    Reply::json(&Listed { items, total, offset: 0, limit: total })
+}
+
 async fn listed<T>(ctx: &Ctx, sql: &'static str) -> Outcome
 where
     T: for<'r> FromRow<'r, PgRow> + Serialize + Send + Unpin,
 {
     let items: Vec<T> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
-    let total = items.len();
-    Reply::json(&Listed { items, total, offset: 0, limit: total })
+    page(items)
+}
+
+#[derive(Serialize)]
+struct Gate {
+    id: Id,
+    code: String,
+    label: governance::Label,
+    order: usize,
+    status: String,
+    target_date: Option<String>,
+    schedule_activity_id: Option<Id>,
+}
+
+async fn gates(ctx: Ctx, _: Principal) -> Outcome {
+    let gates = match governance::catalogue(&ctx).await? {
+        Some(model) => governance::gates(&ctx, &model).await?,
+        None => Vec::new(),
+    };
+    let gate = |gate: governance::Gate| Gate {
+        id: gate.id,
+        code: gate.code,
+        label: gate.label,
+        order: gate.order,
+        status: gate.status,
+        target_date: gate.target_date.map(|day| day.to_string()),
+        schedule_activity_id: gate.schedule_activity_id,
+    };
+    page(gates.into_iter().map(gate).collect())
 }
 
 #[derive(Serialize, FromRow)]

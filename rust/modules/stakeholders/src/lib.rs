@@ -1,16 +1,25 @@
-//! Stakeholders: the frameworks, the assessment history and the commitment link pickers.
+//! Stakeholders: the frameworks, the register, the communication plan, what was promised and who
+//! decides. The exports and a framework of a company stay with Python.
+
+mod checks;
+mod commitments;
+mod framework;
+mod governance;
+mod mandates;
+mod organisation;
+mod plan;
+mod recurrence;
+mod register;
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
-    catalogues::{self, Named},
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, catalogues,
     json::record,
     text::{guid, id},
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-const KIND: &str = "stakeholder_framework";
-const NAMED: Named = Named { module: "stakeholders", prefix: "stakeholders.errors" };
+use crate::framework::{KIND, NAMED};
 
 #[must_use]
 pub fn module() -> Module {
@@ -64,6 +73,101 @@ pub fn module() -> Module {
             State::On,
             diff_framework,
         )
+        .get(
+            "list_stakeholders",
+            "/api/v1/stakeholders/projects/{project_id}/stakeholders",
+            of_project,
+            State::On,
+            register::list,
+        )
+        .get(
+            "get_stakeholder",
+            "/api/v1/stakeholders/projects/{project_id}/stakeholders/{stakeholder_id}",
+            of_project,
+            State::On,
+            register::one,
+        )
+        .get("grid", "/api/v1/stakeholders/projects/{project_id}/grid", of_project, State::On, register::grid)
+        .get(
+            "list_plan_items",
+            "/api/v1/stakeholders/projects/{project_id}/plan-items",
+            of_project,
+            State::On,
+            plan::list,
+        )
+        .get("due", "/api/v1/stakeholders/projects/{project_id}/plan-items/due", of_project, State::On, plan::due)
+        .get("list_events", "/api/v1/stakeholders/projects/{project_id}/events", of_project, State::On, plan::events)
+        .get(
+            "list_commitments",
+            "/api/v1/stakeholders/projects/{project_id}/commitments",
+            of_project,
+            State::On,
+            commitments::list,
+        )
+        .get(
+            "get_commitment",
+            "/api/v1/stakeholders/projects/{project_id}/commitments/{commitment_id}",
+            of_project,
+            State::On,
+            commitments::one,
+        )
+        .get(
+            "readiness",
+            "/api/v1/stakeholders/projects/{project_id}/readiness",
+            of_project,
+            State::On,
+            checks::readiness,
+        )
+        .get(
+            "validation",
+            "/api/v1/stakeholders/projects/{project_id}/validation",
+            of_project,
+            State::On,
+            checks::validation,
+        )
+        .get("list_gates", "/api/v1/stakeholders/projects/{project_id}/gates", of_project, State::On, governance::gates)
+        .get(
+            "get_settings",
+            "/api/v1/stakeholders/projects/{project_id}/settings",
+            of_project,
+            State::On,
+            governance::settings,
+        )
+        .get(
+            "list_roles",
+            "/api/v1/stakeholders/projects/{project_id}/organisation/roles",
+            of_project,
+            State::On,
+            organisation::list_roles,
+        )
+        .get(
+            "list_bodies",
+            "/api/v1/stakeholders/projects/{project_id}/organisation/bodies",
+            of_project,
+            State::On,
+            organisation::list_bodies,
+        )
+        .get(
+            "get_mandates",
+            "/api/v1/stakeholders/projects/{project_id}/organisation/mandates",
+            of_project,
+            State::On,
+            organisation::list_mandates,
+        )
+        .get(
+            "conflicts",
+            "/api/v1/stakeholders/projects/{project_id}/organisation/conflicts",
+            of_project,
+            State::On,
+            organisation::list_conflicts,
+        )
+        .get(
+            "who_decides",
+            "/api/v1/stakeholders/projects/{project_id}/organisation/who-decides",
+            of_project,
+            State::On,
+            organisation::who_decides,
+        )
 }
 
 async fn list_frameworks(ctx: Ctx, user: Principal) -> Outcome {
@@ -113,12 +217,18 @@ struct Assessment {
     assessed_at: String,
 }
 
+/// The whole list at once, in the envelope of a page.
 #[derive(Serialize)]
-struct Listed {
-    items: Vec<Assessment>,
+struct Listed<'a, T> {
+    items: &'a [T],
     total: usize,
     offset: usize,
     limit: usize,
+}
+
+fn page<T: Serialize>(items: &[T]) -> Outcome {
+    let total = items.len();
+    Reply::json(&Listed { items, total, offset: 0, limit: total })
 }
 
 const STAKEHOLDER: &str = "SELECT count(*) FROM oe_stakeholders_stakeholder WHERE project_id = $1 AND id = $2";
@@ -135,7 +245,7 @@ async fn assessments(ctx: Ctx, _: Principal) -> Outcome {
     let (project, stakeholder) = (ctx.project()?, ctx.id("stakeholder_id")?);
     let found: i64 = sqlx::query_scalar(STAKEHOLDER).bind(project).bind(stakeholder).fetch_one(&ctx.pool).await?;
     if found == 0 {
-        return Err(Stop::Forward("Python translates this refusal"));
+        return Err(NAMED.not_found(&ctx, "stakeholder_not_found"));
     }
     let rows: Vec<AssessmentRow> =
         sqlx::query_as(ASSESSMENTS).bind(project).bind(stakeholder).fetch_all(&ctx.pool).await?;
@@ -158,8 +268,7 @@ async fn assessments(ctx: Ctx, _: Principal) -> Outcome {
             })
         })
         .collect::<Result<Vec<_>, Stop>>()?;
-    let total = items.len();
-    Reply::json(&Listed { items, total, offset: 0, limit: total })
+    page(&items)
 }
 
 #[derive(Serialize, sqlx::FromRow)]

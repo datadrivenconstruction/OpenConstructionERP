@@ -1,6 +1,6 @@
 //! The cutting jobs of a project, the plans computed for them and what a plan would write.
 //!
-//! The rule check and the exports stay with Python.
+//! The exports stay with Python.
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -12,6 +12,7 @@ use sqlx::FromRow;
 mod offcuts;
 mod proposal;
 mod single;
+mod validate;
 
 const READ: &str = "cutting.read";
 
@@ -24,6 +25,7 @@ pub fn module() -> Module {
         .get("list_jobs", "/api/v1/cutting/jobs/", project, State::On, jobs)
         .get("get_job", "/api/v1/cutting/jobs/{job_id}", job, State::On, single::job)
         .get("list_plans", "/api/v1/cutting/jobs/{job_id}/plans", job, State::On, plans)
+        .get("validate_job", "/api/v1/cutting/jobs/{job_id}/validate", job, State::On, validate::validate)
         .get("get_plan", "/api/v1/cutting/plans/{plan_id}", plan, State::On, single::plan)
         .get("inventory_offcuts", "/api/v1/cutting/inventory-offcuts/", project, State::On, offcuts::offcuts)
         .reading(|ctx| offcuts::wanted(ctx).map(drop))
