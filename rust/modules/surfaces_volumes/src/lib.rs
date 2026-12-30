@@ -88,7 +88,7 @@ async fn surfaces(ctx: Ctx, _: Principal) -> Outcome {
          + (SELECT count(*) FROM oe_survey_volume v \
             WHERE v.project_id = s.project_id AND v.compare_surface_id = s.id) AS in_use, ",
         moment!("s.created_at"),
-        " AS created_at, CASE WHEN json_typeof(breaklines) = 'array' THEN json_array_length(breaklines) ELSE 0 END \
+        " AS created_at, CASE WHEN json_typeof(breaklines::json) = 'array' THEN json_array_length(breaklines::json) ELSE 0 END \
          AS breakline_count FROM oe_survey_surface s WHERE project_id = $1 ORDER BY s.code"
     );
     let rows: Vec<Surface> = sqlx::query_as(sql).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
