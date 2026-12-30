@@ -33,5 +33,3 @@ CASES = [
     Case("someone else's", f"{API}?project_id={{foreign}}", expect=404),
     Case("without a sign-in", LIST, who=None, expect=401),
 ]
-
-QUERY = {API: "project_id={shared}"}
