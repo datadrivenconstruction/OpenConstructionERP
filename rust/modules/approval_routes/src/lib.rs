@@ -3,6 +3,7 @@
 
 mod analytics;
 mod escalation;
+mod left;
 mod timeline;
 mod write;
 
@@ -48,6 +49,10 @@ pub fn module() -> Module {
         permission: Some("approval_routes.write"),
         reason: "only the caller's own hand-offs; the handler checks a project that is named",
     };
+    let writes = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the route",
+    };
     Module::new("approval_routes")
         .write_body(
             "create_delegation",
@@ -64,6 +69,22 @@ pub fn module() -> Module {
             own,
             State::On,
             write::revoke_delegation,
+        )
+        .write_body(
+            "update_route",
+            Method::PATCH,
+            "/api/v1/approval-routes/routes/{route_id}",
+            writes("approval_routes.write"),
+            State::On,
+            left::update_route,
+        )
+        .write(
+            "delete_route",
+            Method::DELETE,
+            "/api/v1/approval-routes/routes/{route_id}",
+            writes("approval_routes.manage"),
+            State::On,
+            left::delete_route,
         )
         .get("get_meta", "/api/v1/approval-routes/meta", Access::Permission(read), State::On, meta)
         .get("list_routes", "/api/v1/approval-routes/routes", of_project, State::On, routes)

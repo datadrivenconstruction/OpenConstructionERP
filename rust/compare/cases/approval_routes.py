@@ -116,7 +116,8 @@ async def measured(world: World, ann: str) -> None:
 async def seed(world: World) -> None:
     project, ann, ben = world.projects["shared"], world.people["ann"], world.people["ben"]
     mine, steps = await route(world, project, "Rechnungsprüfung", 1, 2, created_by=ann)
-    await route(world, project, "RFI", 3, 1, target_kind="rfi", is_active=False)
+    rfi, _ = await route(world, project, "RFI", 3, 1, target_kind="rfi", is_active=False)
+    world.objects["ap_rfi"] = rfi
     tenant, _ = await route(world, None, "Vorlage", 2, 2, system_key="preset-invoice")
     empty, _ = await route(world, project, "Ohne Stufen", 4, 0)
     foreign, _ = await route(world, world.projects["foreign"], "Fremd", 5, 1)
@@ -162,6 +163,10 @@ async def seed(world: World) -> None:
     world.objects["ap_target"] = target
 
 
+LOGGED = {"INSERT oe_activity_log": 1}
+ALTERED = {"UPDATE oe_approval_routes_route": 1, **LOGGED}
+
+
 def case(name: str, path: str, expect: int = 200, **how) -> Case:
     return Case(name, API + path, expect=expect, **how)
 
@@ -184,6 +189,14 @@ def routes(query: str, expect: int = 200, **how) -> Case:
 
 def instances(query: str, expect: int = 200, **how) -> Case:
     return case(f"instances {query}", "instances?project_id={shared}" + query, expect, **how)
+
+
+def patch(name: str, record: str, body: dict, expect: int = 200, **how) -> Case:
+    return case(f"patch, {name}", "routes/{" + record + "}", expect, method="PATCH", body=body, **how)
+
+
+def removal(name: str, record: str, expect: int = 204, **how) -> Case:
+    return case(f"removal of {name}", "routes/{" + record + "}", expect, method="DELETE", **how)
 
 
 EMPTY = [
@@ -259,6 +272,27 @@ CASES = [
     case("delegations of another word", "delegations?role=else"),
     case("delegations of someone without any", "delegations", who="stranger"),
     case("delegations, no token", "delegations", 401, who=None),
+    patch("a new name", "ap_rfi", {"name": " Fachprüfung "}, leaves=ALTERED),
+    patch("paused and renamed", "ap_route", {"name": "Neu", "is_active": False}, leaves=ALTERED),
+    patch("the same values", "ap_rfi", {"name": "RFI", "is_active": False}, leaves={}),
+    patch("nothing sent", "ap_rfi", {}, leaves={}),
+    patch("nulls", "ap_rfi", {"name": None, "is_active": None, "steps": None}, leaves={}),
+    patch("an empty name", "ap_rfi", {"name": " "}, 422, by="python", leaves={}),
+    patch("a preset", "ap_tenant", {"name": "x"}, 409, by="python", leaves={}),
+    patch("without the right", "ap_rfi", {"name": "x"}, 403, who="viewer", leaves={}),
+    patch("a route of a foreign project", "ap_rfi", {"name": "x"}, 404, who="stranger", leaves={}),
+    case("patch, unknown", f"routes/{UNKNOWN}", 404, method="PATCH", body={}, by="python", leaves={}),
+    removal("a route without steps", "ap_empty", leaves={"DELETE oe_approval_routes_route": 1, **LOGGED}),
+    removal(
+        "a route with its steps",
+        "ap_rfi",
+        leaves={"DELETE oe_approval_routes_route": 1, "DELETE oe_approval_routes_step": 1, **LOGGED},
+    ),
+    removal("a route with approvals", "ap_route", 409, by="python", leaves={}),
+    removal("a preset", "ap_tenant", 409, by="python", leaves={}),
+    removal("without the right", "ap_empty", 403, who="viewer", leaves={}),
+    removal("from outside the project", "ap_empty", 404, who="stranger", leaves={}),
+    case("removal, unknown", f"routes/{UNKNOWN}", 404, method="DELETE", by="python", leaves={}),
 ]
 
 HANDS = API + "delegations"
