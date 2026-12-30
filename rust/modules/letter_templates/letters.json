@@ -1,0 +1,470 @@
+[
+ {
+  "key": "tendering.award_letter",
+  "module": "tendering",
+  "kind": "pdf",
+  "default_language": "en",
+  "placeholders": [
+   {
+    "name": "bidder",
+    "sample": "Example Builders Ltd",
+    "required": false
+   },
+   {
+    "name": "project",
+    "sample": "Riverside Residential, Block A",
+    "required": false
+   },
+   {
+    "name": "company",
+    "sample": "Example Developer Ltd",
+    "required": false
+   },
+   {
+    "name": "package",
+    "sample": "Concrete and reinforcement works",
+    "required": true
+   },
+   {
+    "name": "amount",
+    "sample": "1,284,500.00 EUR",
+    "required": true
+   },
+   {
+    "name": "award_date",
+    "sample": "12.11.2026",
+    "required": false
+   },
+   {
+    "name": "sender",
+    "sample": "Jane Smith",
+    "required": false
+   }
+  ],
+  "defaults": {
+   "en": {
+    "subject": "Letter of award: {package}",
+    "heading": "Notification of Contract Award",
+    "body": "Dear {bidder},\n\nWe are pleased to inform you that, following evaluation of the bids received for the tender package {package} on the project {project}, your offer has been selected as the successful bid. The award is made for the contract sum of {amount}, subject to the terms of the tender documents and any agreed clarifications.\n\nPlease treat this letter as formal notification of our intention to enter into a contract with you. Our team will be in touch to formalise the contract documentation and confirm the programme.",
+    "closing": "Yours faithfully,"
+   },
+   "de": {
+    "subject": "Auftragserteilung: {package}",
+    "heading": "Auftragserteilung",
+    "body": "Sehr geehrte Damen und Herren,\n\nwir bedanken uns für Ihr Angebot zum Vergabepaket {package} im Bauvorhaben {project}. Nach Prüfung und Wertung der eingegangenen Angebote erteilen wir Ihnen hiermit den Auftrag zu einer Auftragssumme von {amount}.\n\nGrundlage des Auftrags sind die Vergabeunterlagen und Ihr Angebot einschließlich der vereinbarten Aufklärungen. Wir setzen uns in Kürze mit Ihnen in Verbindung, um die Vertragsunterlagen abzuschließen und die Ausführungstermine abzustimmen.\n\nBitte bestätigen Sie uns den Eingang dieses Schreibens.",
+    "closing": "Mit freundlichen Grüßen"
+   },
+   "fr": {
+    "subject": "Notification d'attribution : {package}",
+    "heading": "Notification d'attribution du marché",
+    "body": "Madame, Monsieur,\n\nNous avons le plaisir de vous informer qu'à l'issue de l'analyse des offres reçues pour le lot {package} du projet {project}, votre offre a été retenue. Le marché vous est attribué pour un montant de {amount}, conformément aux pièces de la consultation et aux précisions convenues.\n\nLe présent courrier vaut notification de notre intention de conclure le marché avec vous. Nous reviendrons vers vous pour finaliser les pièces contractuelles et arrêter le planning.",
+    "closing": "Veuillez agréer, Madame, Monsieur, l'expression de nos salutations distinguées."
+   },
+   "es": {
+    "subject": "Adjudicación: {package}",
+    "heading": "Notificación de adjudicación",
+    "body": "Estimados señores de {bidder}:\n\nNos complace comunicarles que, tras la evaluación de las ofertas recibidas para el paquete {package} del proyecto {project}, su oferta ha resultado adjudicataria por un importe de {amount}, conforme a los documentos de la licitación y a las aclaraciones acordadas.\n\nEsta carta constituye la notificación formal de nuestra intención de formalizar el contrato con ustedes. Nos pondremos en contacto para preparar la documentación contractual y confirmar el programa de trabajos.",
+    "closing": "Atentamente,"
+   },
+   "it": {
+    "subject": "Aggiudicazione: {package}",
+    "heading": "Comunicazione di aggiudicazione",
+    "body": "Spettabile {bidder},\n\nsiamo lieti di comunicarvi che, a seguito della valutazione delle offerte pervenute per il pacchetto {package} del progetto {project}, la vostra offerta è risultata aggiudicataria per l'importo di {amount}, alle condizioni dei documenti di gara e dei chiarimenti concordati.\n\nLa presente vale come comunicazione formale della nostra intenzione di stipulare il contratto. Vi contatteremo per definire la documentazione contrattuale e il cronoprogramma.",
+    "closing": "Distinti saluti,"
+   },
+   "nl": {
+    "subject": "Gunning: {package}",
+    "heading": "Mededeling van gunning",
+    "body": "Geachte heer, mevrouw,\n\nMet genoegen delen wij u mee dat uw inschrijving voor het pakket {package} van het project {project} na beoordeling van de ontvangen inschrijvingen is gekozen. De opdracht wordt aan u gegund voor een aanneemsom van {amount}, onder de voorwaarden van de aanbestedingsstukken en de overeengekomen verduidelijkingen.\n\nWij nemen binnenkort contact met u op om de contractstukken af te ronden en de planning af te stemmen.",
+    "closing": "Met vriendelijke groet,"
+   },
+   "pl": {
+    "subject": "Udzielenie zamówienia: {package}",
+    "heading": "Zawiadomienie o wyborze oferty",
+    "body": "Szanowni Państwo,\n\nz przyjemnością informujemy, że po ocenie ofert złożonych na pakiet {package} w projekcie {project} Państwa oferta została wybrana. Zamówienie zostaje udzielone za kwotę {amount}, na warunkach dokumentacji przetargowej i uzgodnionych wyjaśnień.\n\nWkrótce skontaktujemy się z Państwem w celu przygotowania umowy i uzgodnienia harmonogramu.",
+    "closing": "Z poważaniem,"
+   },
+   "pt": {
+    "subject": "Adjudicação: {package}",
+    "heading": "Notificação de adjudicação",
+    "body": "Prezados senhores da {bidder},\n\nTemos o prazer de informar que, após a avaliação das propostas recebidas para o pacote {package} do projeto {project}, a vossa proposta foi selecionada. A adjudicação é feita pelo valor de {amount}, nos termos dos documentos do concurso e dos esclarecimentos acordados.\n\nEntraremos em contacto para formalizar a documentação contratual e confirmar o programa.",
+    "closing": "Com os melhores cumprimentos,"
+   },
+   "cs": {
+    "subject": "Přidělení zakázky: {package}",
+    "heading": "Oznámení o přidělení zakázky",
+    "body": "Vážení,\n\ns potěšením vám oznamujeme, že po vyhodnocení nabídek na balíček {package} v projektu {project} byla vybrána vaše nabídka. Zakázka se vám přiděluje za cenu {amount} za podmínek zadávací dokumentace a dohodnutých upřesnění.\n\nBrzy vás budeme kontaktovat ohledně smluvní dokumentace a harmonogramu.",
+    "closing": "S pozdravem,"
+   },
+   "ru": {
+    "subject": "Уведомление о выборе подрядчика: {package}",
+    "heading": "Уведомление о присуждении договора",
+    "body": "Уважаемые коллеги из {bidder}!\n\nСообщаем, что по итогам оценки предложений, поступивших по тендерному пакету {package} проекта {project}, ваше предложение признано победившим. Договор присуждается на сумму {amount} на условиях тендерной документации и согласованных уточнений.\n\nНастоящее письмо является официальным уведомлением о нашем намерении заключить с вами договор. В ближайшее время мы свяжемся с вами для оформления договорной документации и согласования графика работ.",
+    "closing": "С уважением,"
+   }
+  }
+ },
+ {
+  "key": "tendering.invitation_email",
+  "module": "tendering",
+  "kind": "email",
+  "default_language": "en",
+  "placeholders": [
+   {
+    "name": "bidder",
+    "sample": "Example Builders Ltd",
+    "required": false
+   },
+   {
+    "name": "project",
+    "sample": "Riverside Residential, Block A",
+    "required": false
+   },
+   {
+    "name": "company",
+    "sample": "Example Developer Ltd",
+    "required": false
+   },
+   {
+    "name": "package",
+    "sample": "Concrete and reinforcement works",
+    "required": true
+   },
+   {
+    "name": "deadline",
+    "sample": "30.11.2026",
+    "required": true
+   }
+  ],
+  "defaults": {
+   "en": {
+    "subject": "Invitation to tender: {package}",
+    "heading": "Invitation to tender",
+    "body": "Dear {bidder},\n\nYou are invited to submit a bid for the tender package {package} for the project {project}.\n\nSubmission deadline: {deadline}\n\nThe button below opens the bill of quantities. Enter your unit prices online, save a draft whenever you like and submit before the deadline. No account is needed.",
+    "closing": "Kind regards,\n{company}"
+   },
+   "de": {
+    "subject": "Aufforderung zur Angebotsabgabe: {package}",
+    "heading": "Aufforderung zur Angebotsabgabe",
+    "body": "Sehr geehrte Damen und Herren der Firma {bidder},\n\nSie sind eingeladen, ein Angebot für das Vergabepaket {package} im Projekt {project} abzugeben.\n\nAngebotsfrist: {deadline}\n\nÜber die Schaltfläche unten öffnen Sie das Leistungsverzeichnis. Tragen Sie Ihre Einheitspreise online ein, speichern Sie jederzeit einen Entwurf und geben Sie Ihr Angebot vor Ablauf der Frist ab. Ein Benutzerkonto ist nicht erforderlich.",
+    "closing": "Mit freundlichen Grüßen\n{company}"
+   },
+   "fr": {
+    "subject": "Appel d'offres : {package}",
+    "heading": "Appel d'offres",
+    "body": "Madame, Monsieur ({bidder}),\n\nVous êtes invité à remettre une offre pour le lot {package} du projet {project}.\n\nDate limite de remise des offres : {deadline}\n\nLe bouton ci-dessous ouvre le bordereau des prix. Saisissez vos prix unitaires en ligne, enregistrez un brouillon quand vous le souhaitez et remettez votre offre avant la date limite. Aucun compte n'est nécessaire.",
+    "closing": "Cordialement,\n{company}"
+   },
+   "es": {
+    "subject": "Invitación a licitar: {package}",
+    "heading": "Invitación a licitar",
+    "body": "Estimados señores de {bidder}:\n\nLes invitamos a presentar una oferta para el paquete de licitación {package} del proyecto {project}.\n\nPlazo de presentación: {deadline}\n\nEl botón de abajo abre el presupuesto con las mediciones. Introduzca sus precios unitarios en línea, guarde un borrador cuando quiera y envíe su oferta antes del plazo. No necesita una cuenta.",
+    "closing": "Saludos cordiales,\n{company}"
+   },
+   "it": {
+    "subject": "Invito a presentare offerta: {package}",
+    "heading": "Invito a presentare offerta",
+    "body": "Spettabile {bidder},\n\nSiete invitati a presentare un'offerta per il pacchetto di gara {package} del progetto {project}.\n\nTermine di presentazione: {deadline}\n\nIl pulsante qui sotto apre il computo. Inserite i vostri prezzi unitari online, salvate una bozza quando volete e inviate l'offerta entro il termine. Non serve un account.",
+    "closing": "Cordiali saluti,\n{company}"
+   },
+   "nl": {
+    "subject": "Uitnodiging tot inschrijving: {package}",
+    "heading": "Uitnodiging tot inschrijving",
+    "body": "Geachte heer, mevrouw van {bidder},\n\nU wordt uitgenodigd een offerte in te dienen voor het aanbestedingspakket {package} van het project {project}.\n\nUiterste inschrijfdatum: {deadline}\n\nMet de knop hieronder opent u de staat van hoeveelheden. Vul uw eenheidsprijzen online in, sla een concept op wanneer u wilt en dien uw offerte voor de uiterste datum in. Een account is niet nodig.",
+    "closing": "Met vriendelijke groet,\n{company}"
+   },
+   "pl": {
+    "subject": "Zaproszenie do składania ofert: {package}",
+    "heading": "Zaproszenie do składania ofert",
+    "body": "Szanowni Państwo ({bidder}),\n\nZapraszamy do złożenia oferty na pakiet przetargowy {package} w projekcie {project}.\n\nTermin składania ofert: {deadline}\n\nPrzycisk poniżej otwiera przedmiar robót. Wpisz ceny jednostkowe online, zapisuj wersję roboczą w dowolnym momencie i złóż ofertę przed terminem. Konto nie jest potrzebne.",
+    "closing": "Z poważaniem,\n{company}"
+   },
+   "pt": {
+    "subject": "Convite para apresentação de proposta: {package}",
+    "heading": "Convite para apresentação de proposta",
+    "body": "Prezados senhores da {bidder},\n\nConvidamos a apresentar uma proposta para o pacote de concurso {package} do projeto {project}.\n\nPrazo de entrega: {deadline}\n\nO botão abaixo abre o mapa de quantidades. Introduza os seus preços unitários online, guarde um rascunho quando quiser e submeta a proposta antes do prazo. Não é necessária uma conta.",
+    "closing": "Com os melhores cumprimentos,\n{company}"
+   },
+   "cs": {
+    "subject": "Výzva k podání nabídky: {package}",
+    "heading": "Výzva k podání nabídky",
+    "body": "Vážení ({bidder}),\n\nZveme vás k podání nabídky na balíček zakázky {package} v projektu {project}.\n\nLhůta pro podání nabídek: {deadline}\n\nTlačítko níže otevře výkaz výměr. Zadejte jednotkové ceny online, kdykoli uložte koncept a nabídku odešlete před uplynutím lhůty. Účet není potřeba.",
+    "closing": "S pozdravem,\n{company}"
+   },
+   "ru": {
+    "subject": "Приглашение к участию в тендере: {package}",
+    "heading": "Приглашение к участию в тендере",
+    "body": "Уважаемые коллеги из {bidder}!\n\nПриглашаем вас подать предложение по тендерному пакету {package} проекта {project}.\n\nСрок подачи предложений: {deadline}\n\nКнопка ниже открывает ведомость объёмов работ. Укажите единичные расценки онлайн, сохраняйте черновик в любой момент и отправьте предложение до окончания срока. Учётная запись не нужна.",
+    "closing": "С уважением,\n{company}"
+   },
+   "ar": {
+    "subject": "دعوة لتقديم عطاء: {package}",
+    "heading": "دعوة لتقديم عطاء",
+    "body": "السادة {bidder} المحترمين،\n\nيسرنا دعوتكم إلى تقديم عرض سعر لحزمة المناقصة {package} الخاصة بمشروع {project}.\n\nالموعد النهائي لتقديم العروض: {deadline}\n\nيفتح الزر أدناه جدول الكميات. أدخلوا أسعار الوحدات عبر الإنترنت، واحفظوا مسودة في أي وقت، ثم قدموا العرض قبل الموعد النهائي. لا حاجة إلى حساب.",
+    "closing": "{company}"
+   },
+   "bg": {
+    "subject": "Покана за участие в търг: {package}",
+    "heading": "Покана за участие в търг",
+    "body": "Уважаеми представители на {bidder},\n\nПоканени сте да подадете оферта за пакета за търг {package} по проект {project}.\n\nКраен срок за подаване: {deadline}\n\nБутонът по-долу отваря количествената сметка. Въведете единичните си цени онлайн, запазвайте чернова, когато пожелаете, и подайте офертата преди крайния срок. Не е необходим акаунт.",
+    "closing": "{company}"
+   },
+   "bn": {
+    "subject": "দরপত্র আহ্বান: {package}",
+    "heading": "দরপত্র আহ্বান",
+    "body": "জনাব/জনাবা {bidder},\n\nআপনাকে প্রকল্প {project}-এর দরপত্র প্যাকেজ {package}-এর জন্য দরপত্র দাখিল করতে আমন্ত্রণ জানানো হচ্ছে।\n\nদাখিলের শেষ সময়: {deadline}\n\nনিচের বোতামটি পরিমাণ তালিকা (বিল অব কোয়ান্টিটিজ) খোলে। আপনার একক দর অনলাইনে লিখুন, যখন খুশি খসড়া সংরক্ষণ করুন এবং শেষ সময়ের আগে দাখিল করুন। অ্যাকাউন্টের প্রয়োজন নেই।",
+    "closing": "{company}"
+   },
+   "da": {
+    "subject": "Indbydelse til at afgive tilbud: {package}",
+    "heading": "Indbydelse til at afgive tilbud",
+    "body": "Kære {bidder},\n\nI indbydes hermed til at afgive tilbud på udbudspakken {package} i projektet {project}.\n\nTilbudsfrist: {deadline}\n\nKnappen nedenfor åbner tilbudslisten. Indtast jeres enhedspriser online, gem en kladde, når I vil, og afgiv tilbuddet inden fristen. I behøver ingen konto.",
+    "closing": "{company}"
+   },
+   "el": {
+    "subject": "Πρόσκληση υποβολής προσφοράς: {package}",
+    "heading": "Πρόσκληση υποβολής προσφοράς",
+    "body": "Αξιότιμοι κύριοι της εταιρείας {bidder},\n\nΣας καλούμε να υποβάλετε προσφορά για το πακέτο διαγωνισμού {package} του έργου {project}.\n\nΠροθεσμία υποβολής: {deadline}\n\nΤο κουμπί παρακάτω ανοίγει το τιμολόγιο ποσοτήτων. Καταχωρίστε online τις τιμές μονάδας, αποθηκεύστε πρόχειρο όποτε θέλετε και υποβάλετε την προσφορά πριν από την προθεσμία. Δεν απαιτείται λογαριασμός.",
+    "closing": "{company}"
+   },
+   "et": {
+    "subject": "Pakkumiskutse: {package}",
+    "heading": "Pakkumiskutse",
+    "body": "Lugupeetud {bidder},\n\nKutsume teid esitama pakkumist pakkumispaketile {package}. Projekt: {project}.\n\nPakkumiste esitamise tähtaeg: {deadline}\n\nAllolev nupp avab mahtude loendi. Sisestage ühikuhinnad veebis, salvestage vajaduse korral mustand ja esitage pakkumine enne tähtaega. Kontot pole vaja.",
+    "closing": "{company}"
+   },
+   "fa": {
+    "subject": "دعوت به مناقصه: {package}",
+    "heading": "دعوت به مناقصه",
+    "body": "{bidder} محترم،\n\nاز شما دعوت می‌شود برای بسته مناقصه {package} مربوط به پروژه {project} پیشنهاد قیمت ارائه دهید.\n\nمهلت ارائه پیشنهاد: {deadline}\n\nدکمه زیر فهرست مقادیر را باز می‌کند. قیمت‌های واحد را به‌صورت آنلاین وارد کنید، هر زمان خواستید پیش‌نویس را ذخیره کنید و پیش از پایان مهلت پیشنهاد خود را ارسال نمایید. ایجاد حساب کاربری لازم نیست.",
+    "closing": "{company}"
+   },
+   "fi": {
+    "subject": "Tarjouspyyntö: {package}",
+    "heading": "Tarjouspyyntö",
+    "body": "Hyvä {bidder},\n\nTeitä pyydetään jättämään tarjous tarjouspaketista {package}. Projekti: {project}.\n\nTarjousten jättöaika päättyy: {deadline}\n\nAlla oleva painike avaa määräluettelon. Syöttäkää yksikköhintanne verkossa, tallentakaa luonnos milloin haluatte ja jättäkää tarjous ennen määräaikaa. Tiliä ei tarvita.",
+    "closing": "{company}"
+   },
+   "fil": {
+    "subject": "Imbitasyon sa tender: {package}",
+    "heading": "Imbitasyon sa tender",
+    "body": "Mahal naming {bidder},\n\nIniimbitahan po kayong magsumite ng bid para sa tender package na {package} ng proyektong {project}.\n\nHuling araw ng pagsusumite: {deadline}\n\nAng button sa ibaba ay magbubukas ng bill of quantities. Ilagay po online ang inyong unit price, mag-save ng draft anumang oras at isumite bago ang deadline. Hindi kailangan ng account.",
+    "closing": "{company}"
+   },
+   "he": {
+    "subject": "הזמנה להגשת הצעות במכרז: {package}",
+    "heading": "הזמנה להגשת הצעות במכרז",
+    "body": "לכבוד {bidder},\n\nאתם מוזמנים להגיש הצעה לחבילת המכרז {package} בפרויקט {project}.\n\nהמועד האחרון להגשת הצעות: {deadline}\n\nהכפתור שלהלן פותח את כתב הכמויות. הזינו מחירי יחידה באופן מקוון, שמרו טיוטה בכל עת והגישו את ההצעה לפני המועד האחרון. אין צורך בחשבון משתמש.",
+    "closing": "{company}"
+   },
+   "hi": {
+    "subject": "निविदा आमंत्रण: {package}",
+    "heading": "निविदा आमंत्रण",
+    "body": "आदरणीय {bidder},\n\nआपको परियोजना {project} के निविदा पैकेज {package} के लिए बोली प्रस्तुत करने हेतु आमंत्रित किया जाता है।\n\nप्रस्तुति की अंतिम तिथि: {deadline}\n\nनीचे दिया गया बटन मात्रा-सूची (बिल ऑफ क्वांटिटीज़) खोलता है। अपनी इकाई दरें ऑनलाइन भरें, जब चाहें ड्राफ्ट सहेजें और अंतिम तिथि से पहले जमा करें। खाते की आवश्यकता नहीं है।",
+    "closing": "{company}"
+   },
+   "hr": {
+    "subject": "Poziv na dostavu ponude: {package}",
+    "heading": "Poziv na dostavu ponude",
+    "body": "Poštovani, {bidder},\n\nPozivamo vas da dostavite ponudu za paket nadmetanja {package} na projektu {project}.\n\nRok za dostavu ponude: {deadline}\n\nGumb u nastavku otvara troškovnik. Jedinične cijene unesite online, nacrt možete spremiti u bilo kojem trenutku, a ponudu predajte prije isteka roka. Korisnički račun nije potreban.",
+    "closing": "{company}"
+   },
+   "hu": {
+    "subject": "Ajánlattételi felhívás: {package}",
+    "heading": "Ajánlattételi felhívás",
+    "body": "Tisztelt {bidder}!\n\nFelkérjük, hogy tegyen ajánlatot a következő ajánlati csomagra: {package}. Projekt: {project}.\n\nAjánlattételi határidő: {deadline}\n\nAz alábbi gomb megnyitja az árazandó költségvetést. Az egységárakat online adhatja meg, a piszkozatot bármikor elmentheti, az ajánlatot pedig a határidő előtt nyújthatja be. Fiók nem szükséges.",
+    "closing": "{company}"
+   },
+   "id": {
+    "subject": "Undangan tender: {package}",
+    "heading": "Undangan tender",
+    "body": "Yth. {bidder},\n\nAnda diundang untuk mengajukan penawaran pada paket tender {package} untuk proyek {project}.\n\nBatas waktu penyampaian: {deadline}\n\nTombol di bawah membuka daftar kuantitas (bill of quantities). Isi harga satuan Anda secara daring, simpan draf kapan saja, dan sampaikan sebelum batas waktu. Tidak perlu akun.",
+    "closing": "{company}"
+   },
+   "ja": {
+    "subject": "入札のご案内：{package}",
+    "heading": "入札のご案内",
+    "body": "{bidder} 御中\n\nプロジェクト {project} の入札パッケージ {package} につきまして、見積のご提出をお願い申し上げます。\n\n提出期限：{deadline}\n\n下のボタンから数量内訳書をご覧いただけます。オンラインで単価を入力し、下書きはいつでも保存でき、期限までにご提出ください。アカウントは不要です。",
+    "closing": "{company}"
+   },
+   "kk": {
+    "subject": "Тендерге шақыру: {package}",
+    "heading": "Тендерге шақыру",
+    "body": "Құрметті {bidder},\n\nСізді {project} жобасы бойынша {package} тендер пакетіне ұсыныс беруге шақырамыз.\n\nҰсыныс берудің соңғы мерзімі: {deadline}\n\nТөмендегі батырма жұмыс көлемдерінің ведомосін ашады. Бірлік бағаларын онлайн енгізіп, нобайды кез келген уақытта сақтап, мерзімнен бұрын ұсынысыңызды тапсыра аласыз. Аккаунт қажет емес.",
+    "closing": "{company}"
+   },
+   "ko": {
+    "subject": "입찰 초청: {package}",
+    "heading": "입찰 초청",
+    "body": "{bidder} 귀중\n\n프로젝트 {project}의 입찰 패키지 {package}에 대한 견적 제출을 요청드립니다.\n\n제출 마감: {deadline}\n\n아래 버튼을 누르면 물량내역서가 열립니다. 온라인으로 단가를 입력하고, 임시 저장은 언제든 가능하며, 마감 전까지 제출해 주십시오. 계정은 필요하지 않습니다.",
+    "closing": "{company}"
+   },
+   "ky": {
+    "subject": "Тендерге чакыруу: {package}",
+    "heading": "Тендерге чакыруу",
+    "body": "Урматтуу {bidder},\n\nСизди {project} долбоору боюнча {package} тендер пакетине сунуш берүүгө чакырабыз.\n\nСунуш берүүнүн акыркы мөөнөтү: {deadline}\n\nТөмөнкү баскыч иштердин көлөмүнүн ведомостун ачат. Бирдиктин баасын онлайн киргизип, черновикти каалаган убакта сактап, мөөнөттөн мурун сунушуңузду тапшырсаңыз болот. Аккаунт талап кылынбайт.",
+    "closing": "{company}"
+   },
+   "no": {
+    "subject": "Invitasjon til å gi tilbud: {package}",
+    "heading": "Invitasjon til å gi tilbud",
+    "body": "Hei {bidder},\n\nDere inviteres til å gi tilbud på tilbudspakken {package} i prosjektet {project}.\n\nTilbudsfrist: {deadline}\n\nKnappen under åpner mengdebeskrivelsen. Fyll inn enhetsprisene på nett, lagre et utkast når du vil, og lever tilbudet innen fristen. Du trenger ingen konto.",
+    "closing": "{company}"
+   },
+   "ro": {
+    "subject": "Invitație de participare la licitație: {package}",
+    "heading": "Invitație de participare la licitație",
+    "body": "Stimată echipă {bidder},\n\nSunteți invitați să depuneți o ofertă pentru pachetul de licitație {package} din proiectul {project}.\n\nTermen de depunere: {deadline}\n\nButonul de mai jos deschide lista de cantități. Introduceți online prețurile unitare, salvați o ciornă oricând doriți și depuneți oferta înainte de termen. Nu este nevoie de cont.",
+    "closing": "{company}"
+   },
+   "sv": {
+    "subject": "Inbjudan att lämna anbud: {package}",
+    "heading": "Inbjudan att lämna anbud",
+    "body": "Hej {bidder},\n\nNi inbjuds härmed att lämna anbud på anbudspaketet {package} i projektet {project}.\n\nSista anbudsdag: {deadline}\n\nKnappen nedan öppnar mängdförteckningen. Fyll i dina á-priser online, spara ett utkast när du vill och lämna anbudet före sista anbudsdag. Inget konto behövs.",
+    "closing": "{company}"
+   },
+   "th": {
+    "subject": "หนังสือเชิญเสนอราคา: {package}",
+    "heading": "หนังสือเชิญเสนอราคา",
+    "body": "เรียน {bidder}\n\nขอเชิญท่านยื่นข้อเสนอราคาสำหรับแพ็กเกจประกวดราคา {package} ของโครงการ {project}\n\nกำหนดยื่นข้อเสนอ: {deadline}\n\nกดปุ่มด้านล่างเพื่อเปิดใบแสดงปริมาณงานและราคา กรอกราคาต่อหน่วยทางออนไลน์ บันทึกฉบับร่างได้ทุกเมื่อ และยื่นข้อเสนอก่อนครบกำหนด ไม่ต้องมีบัญชีผู้ใช้",
+    "closing": "{company}"
+   },
+   "tr": {
+    "subject": "İhale daveti: {package}",
+    "heading": "İhale daveti",
+    "body": "Sayın {bidder},\n\n{project} projesi kapsamındaki {package} ihale paketi için teklif vermeye davet edilmektesiniz.\n\nTeklif verme son tarihi: {deadline}\n\nAşağıdaki düğme keşif cetvelini açar. Birim fiyatlarınızı çevrimiçi girebilir, taslağı istediğiniz zaman kaydedebilir ve son tarihten önce teklifinizi sunabilirsiniz. Hesap gerekmez.",
+    "closing": "{company}"
+   },
+   "uk": {
+    "subject": "Запрошення до участі в тендері: {package}",
+    "heading": "Запрошення до участі в тендері",
+    "body": "Шановна компаніє {bidder},\n\nЗапрошуємо вас подати пропозицію щодо тендерного пакета {package} за проєктом {project}.\n\nКінцевий строк подання: {deadline}\n\nКнопка нижче відкриває відомість обсягів робіт. Вкажіть ціни за одиницю онлайн, зберігайте чернетку в будь-який момент і подайте пропозицію до кінцевого строку. Обліковий запис не потрібен.",
+    "closing": "{company}"
+   },
+   "ur": {
+    "subject": "ٹینڈر کی دعوت: {package}",
+    "heading": "ٹینڈر کی دعوت",
+    "body": "محترم {bidder}،\n\nآپ کو پراجیکٹ {project} کے ٹینڈر پیکیج {package} کے لیے بولی جمع کرانے کی دعوت دی جاتی ہے۔\n\nبولی جمع کرانے کی آخری تاریخ: {deadline}\n\nنیچے دیا گیا بٹن مقداروں کا بل کھولتا ہے۔ فی یونٹ نرخ آن لائن درج کریں، جب چاہیں مسودہ محفوظ کریں اور آخری تاریخ سے پہلے بولی جمع کرائیں۔ اکاؤنٹ کی ضرورت نہیں۔",
+    "closing": "{company}"
+   },
+   "uz": {
+    "subject": "Tenderda ishtirok etishga taklif: {package}",
+    "heading": "Tenderda ishtirok etishga taklif",
+    "body": "Hurmatli {bidder} vakillari,\n\nSizni {project} loyihasining {package} tender paketi boʻyicha taklif topshirishga taklif qilamiz.\n\nTopshirish muddati: {deadline}\n\nQuyidagi tugma hajmlar roʻyxatini ochadi. Birlik narxlarini onlayn kiriting, qoralamani istalgan vaqtda saqlang va taklifni muddatdan oldin topshiring. Hisob yaratish shart emas.",
+    "closing": "{company}"
+   },
+   "vi": {
+    "subject": "Thư mời thầu: {package}",
+    "heading": "Thư mời thầu",
+    "body": "Kính gửi {bidder},\n\nQuý công ty được mời nộp hồ sơ dự thầu cho gói thầu {package} thuộc dự án {project}.\n\nThời hạn nộp hồ sơ: {deadline}\n\nNút bên dưới mở bảng tiên lượng. Hãy nhập đơn giá trực tuyến, lưu bản nháp bất cứ lúc nào và nộp trước thời hạn. Không cần tài khoản.",
+    "closing": "{company}"
+   },
+   "zh": {
+    "subject": "投标邀请：{package}",
+    "heading": "投标邀请",
+    "body": "尊敬的{bidder}：\n\n诚邀贵单位参加项目 {project} 中标段 {package} 的投标。\n\n投标截止时间：{deadline}\n\n点击下方按钮即可打开工程量清单。您可以在线填写各项单价，随时保存草稿，并在截止时间前提交报价。无需注册账户。",
+    "closing": "{company}"
+   }
+  }
+ },
+ {
+  "key": "tendering.rejection_letter",
+  "module": "tendering",
+  "kind": "pdf",
+  "default_language": "en",
+  "placeholders": [
+   {
+    "name": "bidder",
+    "sample": "Example Builders Ltd",
+    "required": false
+   },
+   {
+    "name": "project",
+    "sample": "Riverside Residential, Block A",
+    "required": false
+   },
+   {
+    "name": "company",
+    "sample": "Example Developer Ltd",
+    "required": false
+   },
+   {
+    "name": "package",
+    "sample": "Concrete and reinforcement works",
+    "required": true
+   },
+   {
+    "name": "date",
+    "sample": "12.11.2026",
+    "required": false
+   },
+   {
+    "name": "sender",
+    "sample": "Jane Smith",
+    "required": false
+   }
+  ],
+  "defaults": {
+   "en": {
+    "subject": "Tender outcome: {package}",
+    "heading": "Notification of Unsuccessful Bid",
+    "body": "Dear {bidder},\n\nThank you for the time and effort you invested in preparing your bid for the tender package {package} on the project {project}. Following a careful evaluation of all submissions, we regret to inform you that your bid has not been selected on this occasion.\n\nWe value your interest in working with us and would welcome your participation in future tender opportunities. Should you wish to discuss the outcome, please do not hesitate to contact us.",
+    "closing": "Yours faithfully,"
+   },
+   "de": {
+    "subject": "Nichtberücksichtigung Ihres Angebots: {package}",
+    "heading": "Mitteilung über die Nichtberücksichtigung Ihres Angebots",
+    "body": "Sehr geehrte Damen und Herren,\n\nwir bedanken uns für Ihr Angebot zum Vergabepaket {package} im Bauvorhaben {project} und für die damit verbundene Mühe. Nach sorgfältiger Prüfung und Wertung aller Angebote müssen wir Ihnen leider mitteilen, dass Ihr Angebot nicht berücksichtigt werden konnte.\n\nWir würden uns freuen, Sie bei künftigen Ausschreibungen erneut zur Angebotsabgabe auffordern zu dürfen. Für Rückfragen stehen wir Ihnen gern zur Verfügung.",
+    "closing": "Mit freundlichen Grüßen"
+   },
+   "fr": {
+    "subject": "Résultat de la consultation : {package}",
+    "heading": "Information des candidats non retenus",
+    "body": "Madame, Monsieur,\n\nNous vous remercions du temps consacré à la préparation de votre offre pour le lot {package} du projet {project}. Après une analyse attentive de l'ensemble des offres, nous avons le regret de vous informer que votre offre n'a pas été retenue.\n\nNous serions heureux de vous consulter à nouveau lors de prochains appels d'offres. Nous restons à votre disposition pour tout échange sur ce résultat.",
+    "closing": "Veuillez agréer, Madame, Monsieur, l'expression de nos salutations distinguées."
+   },
+   "es": {
+    "subject": "Resultado de la licitación: {package}",
+    "heading": "Comunicación de oferta no seleccionada",
+    "body": "Estimados señores de {bidder}:\n\nLes agradecemos el tiempo dedicado a preparar su oferta para el paquete {package} del proyecto {project}. Tras una evaluación detallada de todas las ofertas, lamentamos comunicarles que su oferta no ha sido seleccionada en esta ocasión.\n\nValoramos su interés y nos gustaría contar con su participación en futuras licitaciones. Quedamos a su disposición para comentar el resultado.",
+    "closing": "Atentamente,"
+   },
+   "it": {
+    "subject": "Esito della gara: {package}",
+    "heading": "Comunicazione di mancata aggiudicazione",
+    "body": "Spettabile {bidder},\n\nvi ringraziamo per l'impegno dedicato alla preparazione dell'offerta per il pacchetto {package} del progetto {project}. A seguito di un'attenta valutazione di tutte le offerte, siamo spiacenti di comunicarvi che la vostra offerta non è stata selezionata.\n\nSaremo lieti di invitarvi a future gare. Restiamo a disposizione per qualsiasi chiarimento.",
+    "closing": "Distinti saluti,"
+   },
+   "nl": {
+    "subject": "Uitslag aanbesteding: {package}",
+    "heading": "Mededeling van afwijzing",
+    "body": "Geachte heer, mevrouw,\n\nHartelijk dank voor de tijd en moeite die u in uw inschrijving voor het pakket {package} van het project {project} hebt gestoken. Na zorgvuldige beoordeling van alle inschrijvingen moeten wij u helaas meedelen dat uw inschrijving niet is gekozen.\n\nWij nodigen u graag uit voor toekomstige aanbestedingen. Voor vragen over de uitslag kunt u contact met ons opnemen.",
+    "closing": "Met vriendelijke groet,"
+   },
+   "pl": {
+    "subject": "Wynik przetargu: {package}",
+    "heading": "Zawiadomienie o odrzuceniu oferty",
+    "body": "Szanowni Państwo,\n\ndziękujemy za przygotowanie oferty na pakiet {package} w projekcie {project}. Po starannej ocenie wszystkich ofert z przykrością informujemy, że Państwa oferta nie została wybrana.\n\nChętnie zaprosimy Państwa do kolejnych przetargów. W razie pytań pozostajemy do dyspozycji.",
+    "closing": "Z poważaniem,"
+   },
+   "pt": {
+    "subject": "Resultado do concurso: {package}",
+    "heading": "Notificação de proposta não selecionada",
+    "body": "Prezados senhores da {bidder},\n\nAgradecemos o tempo dedicado à preparação da vossa proposta para o pacote {package} do projeto {project}. Após uma avaliação cuidada de todas as propostas, lamentamos informar que a vossa proposta não foi selecionada.\n\nTeremos todo o gosto em convidar-vos para futuros concursos. Estamos ao dispor para qualquer esclarecimento.",
+    "closing": "Com os melhores cumprimentos,"
+   },
+   "cs": {
+    "subject": "Výsledek výběrového řízení: {package}",
+    "heading": "Oznámení o nevybrání nabídky",
+    "body": "Vážení,\n\nděkujeme za vaši nabídku na balíček {package} v projektu {project}. Po pečlivém vyhodnocení všech nabídek vám s lítostí oznamujeme, že vaše nabídka nebyla vybrána.\n\nRádi vás oslovíme v dalších výběrových řízeních. V případě dotazů jsme vám k dispozici.",
+    "closing": "S pozdravem,"
+   },
+   "ru": {
+    "subject": "Итоги тендера: {package}",
+    "heading": "Уведомление об итогах тендера",
+    "body": "Уважаемые коллеги из {bidder}!\n\nБлагодарим вас за подготовку предложения по тендерному пакету {package} проекта {project}. По итогам внимательной оценки всех предложений сообщаем, что, к сожалению, ваше предложение не было выбрано.\n\nБудем рады видеть вас среди участников наших будущих тендеров. Если вы хотите обсудить итоги, свяжитесь с нами.",
+    "closing": "С уважением,"
+   }
+  }
+ }
+]

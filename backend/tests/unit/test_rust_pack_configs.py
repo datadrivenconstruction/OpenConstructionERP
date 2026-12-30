@@ -37,3 +37,25 @@ def test_einvoice_profile_copy() -> None:
     ]
     copy = json.loads((MODULES / "einvoice" / "profiles.json").read_text(encoding="utf-8"))
     assert copy == _as_answered(rows), "rust/modules/einvoice/profiles.json differs from profiles.py"
+
+
+def test_letter_templates_copy() -> None:
+    from app.core.letter_templates import all_templates
+    from app.modules.tendering.letter_texts import register_tendering_letter_templates
+
+    register_tendering_letter_templates()
+    rows = [
+        {
+            "key": letter.key,
+            "module": letter.module,
+            "kind": letter.kind,
+            "default_language": letter.default_language,
+            "placeholders": [{"name": p.name, "sample": p.sample, "required": p.required} for p in letter.placeholders],
+            "defaults": {language: text.as_dict() for language, text in letter.defaults.items()},
+        }
+        for letter in all_templates()
+        if not letter.module.startswith("test")
+    ]
+    # As text, because the order of the languages is part of the answer.
+    copy = json.loads((MODULES / "letter_templates" / "letters.json").read_text(encoding="utf-8"))
+    assert json.dumps(copy) == json.dumps(rows), "letters.json differs from what tendering/letter_texts.py registers"
