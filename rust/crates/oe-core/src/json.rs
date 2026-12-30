@@ -6,6 +6,24 @@ use serde_json::{Map, Value};
 
 use crate::{Outcome, Reply, Stop};
 
+/// `a == b` of two values Python has read from JSON: the order of fields does not count, `1`, `1.0`
+/// and `true` are the same. SQLAlchemy leaves a JSON column alone when it is given an equal value.
+#[must_use]
+pub fn equal(a: &Value, b: &Value) -> bool {
+    fn number(value: &Value) -> Option<f64> {
+        value.as_bool().map(f64::from).or_else(|| value.as_f64())
+    }
+    match (a, b) {
+        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| equal(a, b)),
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len() && a.iter().all(|(name, a)| b.get(name).is_some_and(|b| equal(a, b)))
+        }
+        // Whole numbers beyond the reach of a float are compared as they are.
+        (Value::Number(a), Value::Number(b)) if !a.is_f64() && !b.is_f64() => a == b,
+        _ => a == b || number(a).zip(number(b)).is_some_and(|(a, b)| a == b),
+    }
+}
+
 /// An answer written part by part, so that a long list never has to be held beside its text.
 /// It starts as an open object.
 #[derive(Debug)]
@@ -246,6 +264,27 @@ mod tests {
         assert_eq!(both, r#"{"a": 1, "b": {"d": 1}, "e": 2.0}"#);
         assert_eq!(merged("null", sent).unwrap(), r#"{"b": {"d": 1}, "e": 2.0}"#);
         assert!(merged("[1]", Map::new()).is_err());
+    }
+
+    #[test]
+    fn equal_as_in_python() {
+        for (a, b) in [
+            (json!({"a": 1, "b": [true]}), json!({"b": [1.0], "a": 1.0})),
+            (json!([null, "x", 0.5]), json!([null, "x", 0.5])),
+            (json!(0), json!(false)),
+        ] {
+            assert!(equal(&a, &b), "{a} {b}");
+        }
+        for (a, b) in [
+            (json!({"a": null}), json!({})),
+            (json!({"a": null}), json!({"b": null})),
+            (json!([1]), json!([1, 2])),
+            (json!("1"), json!(1)),
+            (json!(null), json!(0)),
+            (json!(9_007_199_254_740_993_i64), json!(9_007_199_254_740_992_i64)),
+        ] {
+            assert!(!equal(&a, &b), "{a} {b}");
+        }
     }
 
     #[test]

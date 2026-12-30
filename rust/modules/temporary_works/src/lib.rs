@@ -2,6 +2,8 @@
 
 mod records;
 mod register;
+mod rules;
+mod write;
 
 use http::Method;
 use oe_core::{
@@ -46,6 +48,7 @@ const PERMIT_STATUSES: &[&str] = &["draft", "issued", "active", "expired", "clos
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("temporary_works.read"), rule: Rule::Shared };
+    let changes = Access::Project { permission: Some("temporary_works.write"), rule: Rule::Shared };
     Module::new("temporary_works")
         .get("items", "/api/v1/temporary-works/projects/{project_id}/items", of_project, State::On, items)
         .reading(|ctx| item_filters(ctx).map(drop))
@@ -63,6 +66,38 @@ pub fn module() -> Module {
             Access::Project { permission: Some("temporary_works.write"), rule: Rule::Shared },
             State::On,
             delete_item,
+        )
+        .write_body(
+            "create_item",
+            Method::POST,
+            "/api/v1/temporary-works/projects/{project_id}/items",
+            changes,
+            State::On,
+            write::create_item,
+        )
+        .write_body(
+            "update_item",
+            Method::PATCH,
+            "/api/v1/temporary-works/projects/{project_id}/items/{item_id}",
+            changes,
+            State::On,
+            write::update_item,
+        )
+        .write_body(
+            "create_permit",
+            Method::POST,
+            "/api/v1/temporary-works/projects/{project_id}/items/{item_id}/permits",
+            changes,
+            State::On,
+            write::create_permit,
+        )
+        .write_body(
+            "update_permit",
+            Method::PATCH,
+            "/api/v1/temporary-works/projects/{project_id}/permits/{permit_id}",
+            changes,
+            State::On,
+            write::update_permit,
         )
 }
 

@@ -1,4 +1,4 @@
-//! The writes no rule of the module looks at. Every other write runs the rules, which Python does.
+//! The writes no rule of the module looks at.
 
 use http::StatusCode;
 use oe_core::{

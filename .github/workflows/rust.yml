@@ -374,6 +374,7 @@ on:
       - "backend/app/modules/projects/access.py"
       - "backend/app/modules/projects/models.py"
       - "backend/app/modules/property_dev/**"
+      - "backend/app/modules/property_dev/models.py"
       - "backend/app/modules/punchlist/**"
       - "backend/app/modules/punchlist/models.py"
       - "backend/app/modules/qms/**"

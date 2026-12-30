@@ -2,7 +2,7 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Ctx, Module, Money, Outcome, Principal, Refusal, Reply, State, Stop, ask, moment,
+    Access, Ctx, Finding, Module, Money, Outcome, Principal, Refusal, Reply, State, Stop, ask, moment,
     page::Page,
     stored::{Id, Record, Stored, failed},
 };
@@ -10,6 +10,7 @@ use serde::Serialize;
 use sqlx::FromRow;
 use time::Date;
 
+mod rules;
 mod write;
 
 const READ: &str = "accommodation.read";
@@ -62,6 +63,78 @@ pub fn module() -> Module {
             State::On,
             write::suggest,
         )
+        .write_body(
+            "create_accommodation",
+            Method::POST,
+            "/api/v1/accommodation/",
+            checked("accommodation.create"),
+            State::On,
+            gated::create_house,
+        )
+        .write_body(
+            "update_accommodation",
+            Method::PATCH,
+            "/api/v1/accommodation/{accommodation_id}",
+            checked("accommodation.update"),
+            State::On,
+            gated::update_house,
+        )
+        .write_body(
+            "bulk_create_rooms",
+            Method::POST,
+            "/api/v1/accommodation/{accommodation_id}/rooms",
+            checked("accommodation.room.create"),
+            State::On,
+            gated::create_rooms,
+        )
+        .write_body(
+            "update_room",
+            Method::PATCH,
+            "/api/v1/accommodation/rooms/{room_id}",
+            checked("accommodation.room.update"),
+            State::On,
+            gated::update_room,
+        )
+        .write_body(
+            "create_booking",
+            Method::POST,
+            "/api/v1/accommodation/rooms/{room_id}/bookings",
+            checked("accommodation.booking.create"),
+            State::On,
+            gated::create_stay,
+        )
+        .write_body(
+            "update_booking",
+            Method::PATCH,
+            "/api/v1/accommodation/bookings/{booking_id}",
+            checked("accommodation.booking.update"),
+            State::On,
+            gated::update_stay,
+        )
+        .write_body(
+            "create_charge",
+            Method::POST,
+            "/api/v1/accommodation/bookings/{booking_id}/charges",
+            checked("accommodation.charge.create"),
+            State::On,
+            gated::create_charge,
+        )
+        .write_body(
+            "update_charge",
+            Method::PATCH,
+            "/api/v1/accommodation/charges/{charge_id}",
+            checked("accommodation.charge.update"),
+            State::On,
+            gated::update_charge,
+        )
+        .write(
+            "bootstrap_from_propdev",
+            Method::POST,
+            "/api/v1/accommodation/{accommodation_id}/bootstrap-from-propdev/{block_id}",
+            checked("accommodation.bootstrap_from_propdev"),
+            State::On,
+            gated::rooms_of_block,
+        )
 }
 
 const fn checked(permission: &'static str) -> Access {
@@ -87,7 +160,7 @@ struct House {
     metadata_: Stored<Record>,
     /// Filled after a write only, as in the other records.
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
 }
 
 #[derive(Serialize)]
@@ -112,7 +185,7 @@ struct Room {
     updated_at: String,
     metadata_: Stored<Record>,
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
 }
 
 #[derive(Serialize, FromRow)]
@@ -132,7 +205,7 @@ struct Stay {
     updated_at: String,
     metadata_: Stored<Record>,
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
 }
 
 #[derive(Serialize)]
@@ -157,7 +230,7 @@ struct Charge {
     updated_at: String,
     metadata_: Stored<Record>,
     #[sqlx(skip)]
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
 }
 
 /// The columns every record ends with.
@@ -197,6 +270,33 @@ macro_rules! stays {
         )
     };
 }
+
+macro_rules! rooms {
+    ($rest:literal) => {
+        concat!(
+            "SELECT t.id, t.accommodation_id, t.label, t.capacity, t.bim_element_id, t.base_rate, \
+             t.base_rate_currency, t.status, ",
+            stamped!(),
+            "FROM oe_accommodation_room t ",
+            $rest
+        )
+    };
+}
+
+macro_rules! charges {
+    ($rest:literal) => {
+        concat!(
+            "SELECT t.id, t.booking_id, t.kind, t.description, t.amount, t.currency, \
+             t.period_start::text AS period_start, t.period_end::text AS period_end, t.status, ",
+            stamped!(),
+            "FROM oe_accommodation_charge t ",
+            $rest
+        )
+    };
+}
+
+// Below the macros, which it uses.
+mod gated;
 
 /// Only the owner of the project and an administrator read here, so the rule of the other modules
 /// does not fit. The words are the same for a project of someone else and for none.
@@ -257,18 +357,12 @@ async fn houses(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 async fn rooms_of(ctx: &Ctx, house: &str, status: Option<&str>) -> Result<Vec<Room>, Stop> {
-    sqlx::query_as(concat!(
-        "SELECT t.id, t.accommodation_id, t.label, t.capacity, t.bim_element_id, t.base_rate, \
-         t.base_rate_currency, t.status, ",
-        stamped!(),
-        "FROM oe_accommodation_room t \
-         WHERE t.accommodation_id = $1 AND ($2::text IS NULL OR t.status = $2) ORDER BY t.label"
-    ))
-    .bind(house)
-    .bind(status)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)
+    sqlx::query_as(rooms!("WHERE t.accommodation_id = $1 AND ($2::text IS NULL OR t.status = $2) ORDER BY t.label"))
+        .bind(house)
+        .bind(status)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)
 }
 
 async fn house(ctx: Ctx, user: Principal) -> Outcome {
@@ -381,16 +475,11 @@ async fn stays_in_room(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 async fn charges_of(ctx: &Ctx, stay: &str) -> Result<Vec<Charge>, Stop> {
-    sqlx::query_as(concat!(
-        "SELECT t.id, t.booking_id, t.kind, t.description, t.amount, t.currency, \
-         t.period_start::text AS period_start, t.period_end::text AS period_end, t.status, ",
-        stamped!(),
-        "FROM oe_accommodation_charge t WHERE t.booking_id = $1 ORDER BY t.created_at"
-    ))
-    .bind(stay)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)
+    sqlx::query_as(charges!("WHERE t.booking_id = $1 ORDER BY t.created_at"))
+        .bind(stay)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)
 }
 
 async fn stay(ctx: Ctx, user: Principal) -> Outcome {
