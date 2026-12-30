@@ -179,6 +179,7 @@ async def list_contracts(
             project_id,
             offset=offset,
             limit=limit,
+            status=status_filter,
         )
     else:
         items, _ = await service.contract_repo.list_all(

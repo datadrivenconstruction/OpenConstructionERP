@@ -136,8 +136,11 @@ class ContractRepository(_BaseRepo[ServiceContract]):
         *,
         offset: int = 0,
         limit: int = 50,
+        status: str | None = None,
     ) -> tuple[list[ServiceContract], int]:
         base = select(ServiceContract).where(ServiceContract.project_id == project_id)
+        if status is not None:
+            base = base.where(ServiceContract.status == status)
         total = (await self.session.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
         stmt = (
             base.options(*_NO_CHILDREN)
