@@ -297,9 +297,11 @@ pub fn list<'a, T>(
     }
 }
 
-/// `dict[str, Any]`, for a JSON column.
+/// `dict[str, Any]`, for a JSON column. A schema that strips its texts strips these keys too, so a
+/// key that stripping would change is Python's.
 pub fn record(value: &Value) -> Option<Map<String, Value>> {
-    value.as_object().filter(|_| stored::alike(value)).cloned()
+    let bare = |key: &String| key.trim() == key && text::py_strip(key) == key;
+    value.as_object().filter(|fields| fields.keys().all(bare) && stored::alike(value)).cloned()
 }
 
 #[cfg(test)]

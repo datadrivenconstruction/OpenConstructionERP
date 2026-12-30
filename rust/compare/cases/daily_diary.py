@@ -834,6 +834,7 @@ DAY_WRITES = [
     ),
     new_day("nulls", site_supervisor_id=None, notes=None, client_op_id=None),
     new_day("machines without a crew", labour_count=0, equipment_count=3),
+    new_day("a key with blanks in its notes", metadata={" a ": 1}, by="python"),
     new_day("a day that is there", 409, diary_date="1999-01-03"),
     new_day("a day that is there, German", 409, diary_date="1999-01-02", headers=GERMAN),
     new_day(
