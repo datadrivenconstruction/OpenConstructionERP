@@ -39,6 +39,13 @@ pub fn module() -> Module {
         .get("list_lines", "/api/v1/solicitations/offers/{offer_id}/lines/", of("offer_id", BY_OFFER), State::On, lines)
         .get("list_bonds", "/api/v1/solicitations/bonds/", listed, State::On, bonds)
         .get("get_bond", "/api/v1/solicitations/bonds/{bond_id}/", of("bond_id", BY_BOND), State::On, bond)
+        .get(
+            "estimating_cost",
+            "/api/v1/solicitations/bonds/{bond_id}/estimating-cost/",
+            of("bond_id", BY_BOND),
+            State::On,
+            estimating_cost,
+        )
         .get("list_programs", "/api/v1/solicitations/surety-programs/", Access::Permission(READ), State::On, programs)
 }
 
@@ -455,4 +462,31 @@ async fn programs(ctx: Ctx, _: Principal) -> Outcome {
         return Err(Stop::Forward("a currency Python would respell"));
     }
     Reply::json(&Listed { items, total, offset, limit })
+}
+
+/// The bond premium as a cost of estimating, as `logic.estimating_cost` states it.
+#[derive(Serialize)]
+struct EstimatingCost {
+    kind: &'static str,
+    amount: Option<String>,
+    currency: String,
+    covers: &'static [&'static str],
+    separate_payment_performance_premium_expected: bool,
+}
+
+async fn estimating_cost(ctx: Ctx, _: Principal) -> Outcome {
+    let row: Option<(Option<String>, String, bool)> = sqlx::query_as(
+        "SELECT premium::text, currency, premium_covers_payment_performance FROM oe_pursuit_bond WHERE id = $1",
+    )
+    .bind(ctx.id("bond_id")?)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let (amount, currency, both) = row.ok_or(Stop::Forward("Python words this refusal"))?;
+    Reply::json(&EstimatingCost {
+        kind: "bond_premium",
+        separate_payment_performance_premium_expected: !both && amount.is_some(),
+        covers: if both { &["bid", "payment", "performance"] } else { &["bid"] },
+        amount,
+        currency,
+    })
 }
