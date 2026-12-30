@@ -24,6 +24,24 @@ BARE = "7c5e0000-0000-4000-800f-000000000002"
 FOREIGN_ITEM = "7c5e0000-0000-4000-800f-000000000003"
 
 
+async def item(world: World, project: str, code: str, **more: str) -> str:
+    return await world.add(
+        "oe_commitment_item",
+        project_id=world.projects[project],
+        code=code,
+        commitment_type="works",
+        title="",
+        status="planned",
+        attempt_no=1,
+        flags="[]",
+        deferred=False,
+        deferred_reason="",
+        planned_source="manual",
+        currency="EUR",
+        **more,
+    )
+
+
 async def seed_items(world: World) -> None:
     await world.add(
         "oe_commitment_matrix",
@@ -37,24 +55,10 @@ async def seed_items(world: World) -> None:
         tier_routes="{}",
         generated_routes="{}",
     )
-    for item, project, code in ((ITEM, "shared", "C-1"), (BARE, "shared", "C-2"), (FOREIGN_ITEM, "foreign", "C-1")):
-        await world.add(
-            "oe_commitment_item",
-            id=item,
-            project_id=world.projects[project],
-            code=code,
-            commitment_type="works",
-            title="",
-            status="planned",
-            attempt_no=1,
-            flags="[]",
-            deferred=False,
-            deferred_reason="",
-            planned_source="manual",
-            currency="EUR",
-        )
-    for project, item in (("shared", ITEM), ("foreign", FOREIGN_ITEM)):
-        of = {"project_id": world.projects[project], "item_id": item}
+    for made, project, code in ((ITEM, "shared", "C-1"), (BARE, "shared", "C-2"), (FOREIGN_ITEM, "foreign", "C-1")):
+        await item(world, project, code, id=made)
+    for project, of_item in (("shared", ITEM), ("foreign", FOREIGN_ITEM)):
+        of = {"project_id": world.projects[project], "item_id": of_item}
         for attempt, amount, decided in ((2, "1250000.5", True), (1, "0", False)):
             await world.add(
                 "oe_commitment_release",
@@ -112,8 +116,16 @@ async def seed_items(world: World) -> None:
             )
 
 
+# The general project cases ask for an item of each project.
+async def seed_places(world: World) -> None:
+    world.objects["item_id_shared"], world.objects["item_id_foreign"] = ITEM, FOREIGN_ITEM
+    for place in ("own", "company", "archived"):
+        world.objects[f"item_id_{place}"] = await item(world, place, "C-1")
+
+
 async def seed(world: World) -> None:
     await seed_items(world)
+    await seed_places(world)
     rows = [
         ("shared", "site_manager", "ann", None, None, None),
         ("shared", "Project director", "ben", "ann", "2026-01-01", "2026-12-31"),
@@ -150,7 +162,12 @@ CASES = [
     Case("scenarios", SCENARIOS, check=lambda body: body["items"][0]["label"] == "Stopp heute"),
     Case("scenarios of a foreign project", f"{ROOT}/{{foreign}}/scenarios", who="lead", expect=404),
     Case("capabilities", CAPABILITIES, check=lambda body: body["matrix_exists"] is True),
-    Case("capabilities of a viewer", CAPABILITIES, who="viewer", expect=404, by="python"),
+    Case(
+        "capabilities of a viewer",
+        CAPABILITIES,
+        who="viewer",
+        check=lambda body: not body["can"]["add_item"]["allowed"],
+    ),
     Case("capabilities of a manager", CAPABILITIES, who="manager"),
     Case("capabilities without a matrix", f"{ROOT}/{{own}}/capabilities", who="lead"),
     Case("assignments", PATH, check=lambda body: body["total"] == 3 and len(body["items"]) == 3),

@@ -71,6 +71,9 @@ async def requirements(world: World) -> tuple[str, list[str]]:
 
 async def seed(world: World) -> None:
     of_set, ids = await requirements(world)
+    # The general project cases read the requirements of every project.
+    for place in ("own", "company", "archived"):
+        await brief(world, place)
     for project in ("shared", "foreign"):
         brief_id = await brief(world, project, of_set if project == "shared" else None)
         of = {"project_id": world.projects[project], "brief_id": brief_id}
@@ -113,7 +116,7 @@ REQUIREMENTS = f"{ROOT}/{{shared}}/requirements"
 CASES += [
     Case("requirements", REQUIREMENTS, check=lambda body: body["total"] == 3 and body["items"][0]["answered_by"]),
     Case("requirements of a brief without a set", f"{ROOT}/{{foreign}}/requirements", who="clerk"),
-    Case("requirements without a brief", f"{ROOT}/{{own}}/requirements", who="lead", expect=404, by="python"),
+    Case("requirements of a brief that has nothing", f"{ROOT}/{{own}}/requirements", who="lead"),
 ]
 EMPTY = [
     Case(f"no {name}", f"{ROOT}/{{shared}}/{name}", check=lambda body: body["total"] == 0 and body["limit"] == 0)
