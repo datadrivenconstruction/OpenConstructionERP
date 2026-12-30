@@ -8,9 +8,11 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+mod write_more;
+
 #[must_use]
 pub fn module() -> Module {
-    let module = Module::new("markups").get(
+    let module = write_more::routes(Module::new("markups")).get(
         "list_stamp_templates",
         "/api/v1/markups/stamps/templates/",
         Access::NoProject { permission: None, reason: "the project is optional and checked when named" },

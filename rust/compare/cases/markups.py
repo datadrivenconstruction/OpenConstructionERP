@@ -8,7 +8,7 @@ from kit import Case, World
 ROOT = "/api/v1/markups/stamps/templates/"
 OF_SHARED = ROOT + "?project_id={shared}"
 
-TABLES = ["oe_markups_stamp_template"]
+TABLES = ["oe_markups_stamp_template", "oe_markups_comment", "oe_markups_markup"]
 
 
 async def seed(world: World) -> None:
@@ -41,6 +41,33 @@ async def seed(world: World) -> None:
             updated_at=start + timedelta(seconds=i),
         )
 
+    await commented(world)
+
+
+async def commented(world: World) -> None:
+    """A markup of "shared", one of "own" and one of "foreign", with comments of two authors."""
+    for name, project in (("open", "shared"), ("lead", "own"), ("far", "foreign")):
+        markup = await world.add(
+            "oe_markups_markup",
+            project_id=world.projects[project],
+            type="note",
+            color="#3b82f6",
+            line_width=2,
+            opacity=1.0,
+            status="active",
+            layer="default",
+            page=1,
+            geometry="{}",
+            author_id=world.people["ann"],
+            created_by=world.people["ann"],
+            metadata="{}",
+        )
+        world.objects[f"markup_{name}"] = markup
+        for who in ("ann", "ben"):
+            world.objects[f"note_{name}_{who}"] = await world.add(
+                "oe_markups_comment", markup_id=markup, user_id=world.people[who], body="Prüfen"
+            )
+
 
 def count(n: int):
     return lambda b: len(b) == n
@@ -60,7 +87,7 @@ CASES = [
 
 STAMPS, SCALES = TABLES[0], "oe_markups_scale_config"
 MARKUPS, COMMENTS = "oe_markups_markup", "oe_markups_comment"
-TABLES += [SCALES, COMMENTS]
+TABLES += [SCALES]
 SCALE_LIST = "/api/v1/markups/scales/"
 SCALE = SCALE_LIST + "{scale}"
 STAMP = ROOT + "{stamp}"
@@ -134,4 +161,23 @@ CASES += [
     post("a comment of a viewer", REMARKS, {"body": "ok"}, who="viewer"),
     post("an empty comment", REMARKS, {"body": " "}, 422, by="python"),
     post("a comment on no markup", f"/api/v1/markups/{NOWHERE}/comments/", {"body": "b"}, 404, by="python"),
+]
+
+
+# Removing a comment.
+def note(name: str, markup: str, comment: str, expect: int = 204, **how) -> Case:
+    path = f"/api/v1/markups/{{markup_{markup}}}/comments/{{{comment}}}/"
+    rows = {"DELETE oe_markups_comment": 1} if expect == 204 else {}
+    how = {"who": "ann", "leaves": rows} | ({} if expect == 204 else {"by": "python"}) | how
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    note("remove my comment", "open", "note_open_ann"),
+    note("remove my comment twice", "open", "note_open_ann", again=404),
+    note("remove the comment of another", "open", "note_open_ben", 403),
+    note("remove as the owner of the project", "lead", "note_lead_ann", who="lead"),
+    note("remove a comment of another markup", "open", "note_lead_ann", 404),
+    note("remove an unknown comment", "open", "none", 404),
+    note("remove a comment of a foreign project", "far", "note_far_ann", 404),
 ]
