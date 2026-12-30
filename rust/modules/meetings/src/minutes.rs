@@ -158,6 +158,7 @@ pub async fn update(ctx: Ctx, user: Principal, edit: Edit, mut change: Change) -
     }
     noted(&mut row)?;
     let mut update = Update::new(TABLE);
+    let mut rewritten = false;
     let mut content = edit.content.unwrap_or_else(|| row.content.0.clone());
     if let Some(day) = edit.next_meeting_date {
         content.insert("next_meeting_date".into(), Value::String(day.clone()));
@@ -166,10 +167,15 @@ pub async fn update(ctx: Ctx, user: Principal, edit: Edit, mut change: Change) -
     }
     if content != row.content.0 {
         update.put("content", json::dumps(&Value::Object(content.clone())), "::text::json");
-        row.content = Stored(content);
+        rewritten = true;
     }
     if let Some(updated_at) = update.run(&row.id.0, change.db()).await? {
         row.updated_at = updated_at;
+    }
+    // The column orders the names its own way, and Python answers with what it reads back.
+    if rewritten {
+        let sql = "SELECT content::text AS content FROM oe_meetings_minutes WHERE id = $1";
+        row.content = sqlx::query_scalar(sql).bind(&row.id.0).fetch_one(change.db()).await.map_err(failed)?;
     }
     let reply = Reply::json(&row)?;
     let history = History::Silent("Python writes none for minutes");
@@ -193,9 +199,11 @@ pub async fn revise(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
         "revision_number, is_current, change_summary, content, next_meeting_date, created_by, distributed_to, ",
         "metadata) SELECT $1, t, t, $2, $3, 'draft', $4, true, $5, $6::text::json, $7, $8, '[]'::json, '{}'::json ",
         "FROM clock_timestamp() t RETURNING ",
-        moment!("created_at")
+        moment!("created_at"),
+        " AS created_at, content::text AS content"
     );
-    let created_at: String = sqlx::query_scalar(sql)
+    // The content is read back: the column orders the names its own way.
+    let (created_at, content): (String, Stored<Record>) = sqlx::query_as(sql)
         .bind(&id)
         .bind(&project)
         .bind(&meeting_id)
@@ -205,7 +213,8 @@ pub async fn revise(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
         .bind(&last.next_meeting_date)
         .bind(&user.id)
         .fetch_one(change.db())
-        .await?;
+        .await
+        .map_err(failed)?;
     let event = Event {
         name: "meetings.minutes.revised",
         source_module: "meetings",
@@ -223,7 +232,7 @@ pub async fn revise(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
         project_id: Id(project),
         meeting_id: Id(meeting_id),
         status: "draft".into(),
-        content: Stored(content),
+        content,
         next_meeting_date: last.next_meeting_date,
         issued_at: None,
         issued_by: None,
