@@ -21,7 +21,7 @@ pub fn module() -> Module {
         .get(
             "notices_for_field_event",
             "/api/v1/variations/notices/by-source/{source_type}/{source_id}",
-            of_project,
+            by_id,
             State::On,
             notices_for_field_event,
         )
@@ -423,9 +423,10 @@ async fn list_notices(ctx: Ctx, _: Principal) -> Outcome {
     register::<Notice>(&ctx, 500, NOTICE_COUNT, NOTICES).await
 }
 
-async fn notices_for_field_event(ctx: Ctx, _: Principal) -> Outcome {
+async fn notices_for_field_event(ctx: Ctx, user: Principal) -> Outcome {
     let PageQuery { limit, offset } = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 500)?;
     let (project, kind, source) = (ctx.project()?, ctx.word("source_type")?, ctx.id("source_id")?);
+    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     let items: Vec<Notice> = sqlx::query_as(SOURCE_NOTICES)
         .bind(project)
         .bind(kind)
