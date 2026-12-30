@@ -99,6 +99,48 @@ class World:
         await self.db.execute(f"INSERT INTO {table} ({columns}) VALUES ({marks})", *row.values())
         return str(row["id"])
 
+    async def fill(self, table: str, **values: Any) -> str:
+        """The same, with a neutral value in every column that needs one and is not named."""
+        rows = await self.db.fetch(
+            "SELECT column_name, data_type FROM information_schema.columns "
+            "WHERE table_name = $1 AND is_nullable = 'NO' AND column_default IS NULL",
+            table,
+        )
+        now = datetime.now(UTC)
+        neutral = {
+            "json": "{}", "jsonb": "{}", "boolean": False, "integer": 0, "bigint": 0, "double precision": 0.0,
+            "numeric": Decimal(0), "date": now.date(), "timestamp with time zone": now,
+        }  # fmt: skip
+        own = {"id", "created_at", "updated_at"}
+        needed = {
+            row["column_name"]: neutral.get(row["data_type"], "") for row in rows if row["column_name"] not in own
+        }
+        return await self.add(table, **needed | values)
+
+    async def project_apart(self, project: str) -> None:
+        """A copy of the shared project under this id, which "{shared}" in a path means from now on.
+
+        For rows in tables that belong to other case files: called in `arrive`, undone in `leave`.
+        """
+        row = await self.db.fetchrow("SELECT * FROM oe_projects_project WHERE id = $1", self.projects["shared"])
+        await self.add("oe_projects_project", **dict(row or {}) | {"id": project, "name": "apart"})
+        team = await self.add("oe_teams_team", project_id=project, name="apart", metadata="{}")
+        members = await self.db.fetch(
+            "SELECT m.user_id FROM oe_teams_membership m JOIN oe_teams_team t ON t.id = m.team_id "
+            "WHERE t.project_id = $1",
+            self.projects["shared"],
+        )
+        for member in members:
+            await self.add("oe_teams_membership", team_id=team, user_id=member["user_id"], role="member")
+        self.objects["shared"] = project
+
+    async def clear_apart(self, project: str, *tables: str) -> None:
+        """Take the copy away with its rows in these tables. What hangs on them goes with them."""
+        self.objects.pop("shared", None)
+        for table in (*tables, "oe_teams_team"):
+            await self.db.execute(f"DELETE FROM {table} WHERE project_id = $1", project)
+        await self.db.execute("DELETE FROM oe_projects_project WHERE id = $1", project)
+
 
 @dataclass(frozen=True)
 class Intended:
