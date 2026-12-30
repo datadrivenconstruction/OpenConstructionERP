@@ -224,7 +224,13 @@ CASES = [
             ("of an own pursuit", BOND_FOREIGN, "admin"),
         )
     ),
-    *filed("bond estimating cost", BONDS + BOND_LOOSE + "/estimating-cost/", BONDS + BOND_FOREIGN + "/estimating-cost/", BONDS + UNKNOWN + "/estimating-cost/", 404),
+    *filed(
+        "bond estimating cost",
+        BONDS + BOND_LOOSE + "/estimating-cost/",
+        BONDS + BOND_FOREIGN + "/estimating-cost/",
+        BONDS + UNKNOWN + "/estimating-cost/",
+        404,
+    ),
     *filed("bond", BONDS + BOND_LOOSE + "/", BONDS + BOND_FOREIGN + "/", BONDS + UNKNOWN + "/", 404),
     Case("pursuit of a shared project", ROOT + SHARED + "/"),
     Case("pursuit of a project that is gone", ROOT + ORPHAN + "/", who="stranger"),

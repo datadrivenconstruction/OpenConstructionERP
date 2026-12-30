@@ -76,8 +76,10 @@ CASES = [
     Case(
         "back-charges in order",
         LIST,
-        check=lambda body: [row["chargeable_amount"] for row in body] == ["500.03", "500.03", "1000.05"]
-        and [row["outstanding"] for row in body] == ["400.02", "0.00", "0.00"],
+        check=lambda body: (
+            [row["chargeable_amount"] for row in body] == ["500.03", "500.03", "1000.05"]
+            and [row["outstanding"] for row in body] == ["400.02", "0.00", "0.00"]
+        ),
     ),
     Case("back-charges, German", LIST, headers={"Accept-Language": "de"}),
     Case("back-charges of a foreign project", ROOT + "{foreign}/back-charges", who="stranger", expect=404),

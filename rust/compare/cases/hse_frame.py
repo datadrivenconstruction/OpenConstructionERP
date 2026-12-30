@@ -10,7 +10,9 @@ API = "/api/v1/hse-frame/"
 ID = "7c2e0000-0000-4000-8016-{:012d}"
 UNKNOWN = ID.format(999)
 FRAME, THEIRS, LINKED_FRAME = ID.format(1), ID.format(2), ID.format(3)
-PLAIN, DONE, BARE, LINKED, FOREIGN, OWN, COMPANY, ARCHIVED = (ID.format(i) for i in range(11, 19))
+DONE, BARE, LINKED = (ID.format(i) for i in range(12, 15))
+#: The items the cases of who may open a project name have the ids of those of site_prep and plant_register.
+PLAIN, OWN, COMPANY, FOREIGN, ARCHIVED = (f"7e3b0000-0000-4000-8000-00000000000{i}" for i in range(5))
 MORE = {"own": (ID.format(4), OWN), "company": (ID.format(5), COMPANY), "archived": (ID.format(6), ARCHIVED)}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
