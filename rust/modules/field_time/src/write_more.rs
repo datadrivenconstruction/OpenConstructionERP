@@ -181,8 +181,7 @@ async fn draft(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(Stri
 /// The sheet as it is answered. A line added by this request answers the hours with the digits that
 /// were sent, as Python keeps them in memory.
 async fn sheet(db: &mut PgConnection, id: &str, added: &[(String, &str)]) -> Result<Sheet, Stop> {
-    let row: Option<SheetRow> =
-        sqlx::query_as(SHEET).bind(id).fetch_optional(&mut *db).await.map_err(failed)?;
+    let row: Option<SheetRow> = sqlx::query_as(SHEET).bind(id).fetch_optional(&mut *db).await.map_err(failed)?;
     let row = row.ok_or(Stop::Forward("no timesheet"))?;
     let mut sheet = answered(db, vec![row]).await?.pop().ok_or(Stop::Forward("no timesheet"))?;
     for line in &mut sheet.lines {
@@ -343,7 +342,9 @@ pub(crate) struct LineChange {
 
 impl Input for LineChange {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        if ["started_at", "ended_at"].iter().any(|name| !matches!(fields.get(name, |_| Some(())), Ok(body::Field::Absent)))
+        if ["started_at", "ended_at"]
+            .iter()
+            .any(|name| !matches!(fields.get(name, |_| Some(())), Ok(body::Field::Absent)))
         {
             return Err(HOURS_LEFT);
         }
