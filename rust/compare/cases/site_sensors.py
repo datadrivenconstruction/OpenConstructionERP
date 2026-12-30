@@ -17,8 +17,9 @@ OF_SHARED = "?project_id={shared}"
 CALIBRATION = API + "mixes/{mix_id}/calibration"
 MATURITY = API + "devices/{device_id}/maturity"
 READINGS = API + "devices/{device_id}/readings"
+AUDIT = READINGS + "/audit"
 #: The route of one mix takes the roles and the rest of the standard cases from the list.
-BASE = {path: API + "mixes/" + OF_SHARED for path in (CALIBRATION, MATURITY, READINGS)}
+BASE = {path: API + "mixes/" + OF_SHARED for path in (CALIBRATION, MATURITY, READINGS, AUDIT)}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -215,6 +216,7 @@ CASES = [
     *of_calibration(),
     *of_device(MATURITY),
     *of_device(READINGS),
+    *of_device(AUDIT),
     Case(
         "readings, a window",
         READINGS.replace("{device_id}", "{ss_pour}") + "?since=2026-05-06T09:00:00Z",
