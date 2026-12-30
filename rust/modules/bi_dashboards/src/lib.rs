@@ -8,12 +8,14 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 
+const NAMED: &str = "the handler checks the project named in the query";
+
 #[must_use]
 pub fn module() -> Module {
-    let reports_of = Access::Permission("bi.report.read");
-    let filters_of = Access::Permission("bi.filter.read");
-    let kpis_of = Access::Permission("bi.kpi.read");
-    let dashboards_of = Access::Permission("bi.dashboard.read");
+    let reports_of = Access::NoProject { permission: Some("bi.report.read"), reason: NAMED };
+    let filters_of = Access::NoProject { permission: Some("bi.filter.read"), reason: NAMED };
+    let kpis_of = Access::NoProject { permission: Some("bi.kpi.read"), reason: NAMED };
+    let dashboards_of = Access::NoProject { permission: Some("bi.dashboard.read"), reason: NAMED };
     Module::new("bi_dashboards")
         .get("kpis", "/api/v1/bi-dashboards/kpis", kpis_of, State::On, kpis)
         .reading(|ctx| named(ctx).map(drop))

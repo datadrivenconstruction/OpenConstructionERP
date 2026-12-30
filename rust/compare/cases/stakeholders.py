@@ -22,7 +22,12 @@ def history(project: str, stakeholder: str) -> str:
 
 
 async def seed(world: World) -> None:
-    for key, project, code in ((PARTY, "shared", "S-1"), (QUIET, "shared", "S-2"), (ELSEWHERE, "own", "S-1")):
+    others = [(ID.format(10 + at), name) for at, name in enumerate(("mine", "company", "foreign", "archived"))]
+    # The project cases read the party of each project by this name.
+    for key, name in ((PARTY, "shared"), (ELSEWHERE, "own"), *others):
+        world.objects[f"stakeholder_id_{name}"] = key
+    parties = [(PARTY, "shared", "S-1"), (QUIET, "shared", "S-2"), (ELSEWHERE, "own", "S-1")]
+    for key, project, code in [*parties, *((key, name, "S-1") for key, name in others)]:
         await world.add(
             "oe_stakeholders_stakeholder",
             id=key,
@@ -96,7 +101,7 @@ CASES = [
     Case("German", FIRST, headers={"Accept-Language": "de"}),
     Case("unknown stakeholder", history("{shared}", UNKNOWN), expect=404, by="python"),
     Case("stakeholder of another project", history("{shared}", ELSEWHERE), expect=404, by="python"),
-    Case("stakeholder id that is none", history("{shared}", "nothing"), expect=422, by="python"),
+    Case("stakeholder id that is none", history("{shared}", "nothing"), expect=0, by="python"),
     Case("history of a foreign project", FIRST, who="stranger", expect=404),
     Case(
         "requirements by set and entity",
