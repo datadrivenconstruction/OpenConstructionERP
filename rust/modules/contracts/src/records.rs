@@ -390,6 +390,25 @@ child!(Damages, DAMAGES, "oe_contracts_ld_clause",
     enforcement_status: String,
 });
 
+child!(Security, SECURITY, "oe_contracts_security",
+    "t.id, t.contract_id, t.security_type, t.reference, t.provider_name, t.amount, t.currency, \
+     t.percent_of_contract, t.valid_from, t.valid_to, t.status, t.document_id, t.notes, t.guarantee_id, \
+     t.metadata::text AS metadata", {
+    security_type: String,
+    reference: Option<String>,
+    provider_name: String,
+    amount: Money,
+    currency: String,
+    percent_of_contract: Option<Money>,
+    valid_from: Option<String>,
+    valid_to: Option<String>,
+    status: String,
+    document_id: Option<Id>,
+    notes: Option<String>,
+    guarantee_id: Option<Id>,
+    metadata: Stored<Record>,
+});
+
 #[derive(Serialize, sqlx::FromRow)]
 pub(crate) struct TypeConfiguration {
     id: Id,
