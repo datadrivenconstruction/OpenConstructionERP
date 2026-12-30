@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 from kit import UNKNOWN, Case, World
 
@@ -211,3 +212,23 @@ BASE = {
     "/api/v1/norms-registry/clauses/{clause_id}/cite": CLAUSE_AT.format(CLAUSES[0]) + "/cite",
     "/api/v1/norms-registry/drafts/{draft_id}": DRAFT_AT.format(DRAFTS[0]),
 }
+BASE["DELETE /api/v1/norms-registry/documents/{document_id}"] = DOC.format(DOCUMENTS[4])
+
+
+def removed(name: str, at: str, expect: int, rows: dict[str, int], **how: Any) -> Case:
+    """A removal that leaves `rows`, and nothing when it is refused."""
+    how.setdefault("who", "manager")
+    return Case(name, DOC.format(at), method="DELETE", expect=expect, leaves=rows, **how)
+
+
+CASES += [
+    removed("remove a document alone", DOCUMENTS[4], 204, {f"DELETE {DOCUMENT}": 1}),
+    removed(
+        "remove a document with a clause and its link",
+        DOCUMENTS[1],
+        204,
+        {f"DELETE {DOCUMENT}": 1, f"DELETE {CLAUSE}": 1, f"DELETE {LINK}": 1},
+    ),
+    removed("remove the document of a tenant", DOCUMENTS[5], 404, {}),
+    removed("remove no document", UNKNOWN, 404, {}),
+]

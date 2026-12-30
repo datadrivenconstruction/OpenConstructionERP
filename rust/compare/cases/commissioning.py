@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from kit import Case, World
 
@@ -102,6 +103,57 @@ async def seed(world: World) -> None:
             metadata=record,
             created_at=START + timedelta(minutes=minutes),
         )
+    await records(world, record)
+
+
+async def records(world: World, record: str) -> None:
+    """A checklist, an item and an issue in each project, for the writes. In `shared` they sit on the
+    system whose functional tests are all not applicable, so the figures the reads check stay.
+    """
+    systems = {"shared": 3, "own": 5, "foreign": 6, "mine": 7, "company": 8, "archived": 9}
+    for offset, (project, system) in enumerate(systems.items()):
+        if system > 6:
+            await world.add(
+                "oe_commissioning_system",
+                id=ID.format(system),
+                project_id=world.projects[project],
+                name=f"System of {project}",
+                system_type="hvac",
+                status="not_started",
+                metadata=record,
+            )
+        checklist, item, issue = ID.format(40 + offset), ID.format(50 + offset), ID.format(60 + offset)
+        await world.add(
+            "oe_commissioning_checklist",
+            id=checklist,
+            system_id=ID.format(system),
+            kind="prefunctional",
+            title="To change",
+            description="As seeded",
+            metadata=record,
+            created_at=START + timedelta(minutes=10),
+        )
+        await world.add(
+            "oe_commissioning_checklist_item",
+            id=item,
+            checklist_id=checklist,
+            sequence=1,
+            description="Item to change",
+            status="pending",
+            metadata=record,
+        )
+        await world.add(
+            "oe_commissioning_issue",
+            id=issue,
+            system_id=ID.format(system),
+            description="Issue to change",
+            severity="low",
+            status="open",
+            metadata=record,
+        )
+        world.objects[f"checklist_id_{project}"] = checklist
+        world.objects[f"item_id_{project}"] = item
+        world.objects[f"issue_id_{project}"] = issue
 
 
 def ids(*numbers: int):  # noqa: ANN201
@@ -187,3 +239,101 @@ CASES += [
     Case("issues of a foreign system", ISSUES.format(ID.format(6)), who="stranger", expect=404),
     *by_record("issues", ISSUES),
 ]
+
+# ── Writes ──
+
+CHECKLIST = ROOT + "checklists/{checklist_id}"
+NEW_ITEM = ROOT + "checklists/{checklist_id}/items/"
+ITEM = ROOT + "items/{item_id}"
+ISSUE = ROOT + "issues/{issue_id}"
+
+RECORDS = {CHECKLIST: True, NEW_ITEM: True, ITEM: True, ISSUE: True}
+BODY = {
+    "PATCH " + CHECKLIST: {"title": "Renamed"},
+    "POST " + NEW_ITEM: {"description": "Check the valve"},
+    "PATCH " + ITEM: {"description": "Changed"},
+    "PATCH " + ISSUE: {"description": "Changed"},
+}
+
+
+def write(method: str, name: str, path: str, expect: int, rows: dict[str, int], body: Any = None, **how: Any) -> Case:
+    """A write that leaves `rows`, and nothing when it is refused."""
+    how.setdefault("who", "manager")
+    how.setdefault("leaves", rows if expect < 300 else {})
+    return Case(name, path, method=method, expect=expect, body=body, **how)
+
+
+CHECKLIST_SHARED = ROOT + "checklists/{checklist_id_shared}"
+ITEM_SHARED = ROOT + "items/{item_id_shared}"
+ISSUE_SHARED = ROOT + "issues/{issue_id_shared}"
+ADD = ROOT + "checklists/{checklist_id_shared}/items/"
+LIST_ROW, ITEM_ROW, ISSUE_ROW = (
+    {"UPDATE oe_commissioning_checklist": 1},
+    {"UPDATE oe_commissioning_checklist_item": 1},
+    {"UPDATE oe_commissioning_issue": 1},
+)
+NEW = {"INSERT oe_commissioning_checklist_item": 1}
+
+WRITES = [
+    write(
+        "PATCH",
+        "checklist: every field",
+        CHECKLIST_SHARED,
+        200,
+        LIST_ROW,
+        {"kind": "functional", "title": "  Run  ", "description": None, "metadata": {"a": 2, "new": "«Ü»"}},
+    ),
+    write("PATCH", "checklist: nothing sent", CHECKLIST_SHARED, 200, {}, {}),
+    write("PATCH", "checklist: a title that is null", CHECKLIST_SHARED, 0, {}, {"title": None}, by="python"),
+    write("PATCH", "checklist: a kind that is none", CHECKLIST_SHARED, 422, {}, {"kind": "other"}, by="python"),
+    write("PATCH", "checklist: unknown", ROOT + "checklists/" + UNKNOWN, 404, {}, {"title": "x"}),
+    write("PATCH", "checklist: foreign", CHECKLIST_SHARED, 404, {}, {"title": "x"}, who="stranger"),
+    write(
+        "DELETE",
+        "checklist: with its item",
+        CHECKLIST_SHARED,
+        204,
+        {"DELETE oe_commissioning_checklist": 1, "DELETE oe_commissioning_checklist_item": 1},
+    ),
+    write("DELETE", "checklist: unknown", ROOT + "checklists/" + UNKNOWN, 404, {}),
+    write("DELETE", "checklist: foreign", CHECKLIST_SHARED, 404, {}, who="stranger"),
+    write(
+        "POST",
+        "item: every field",
+        ADD,
+        201,
+        NEW,
+        {"description": " Flush ", "sequence": 3, "result_note": "", "metadata": {"b": [1, None]}},
+    ),
+    write("POST", "item: not applicable", ADD, 201, NEW, {"description": "Skip", "status": "na"}),
+    write("POST", "item: passed", ADD, 201, NEW, {"description": "Ok", "status": "pass"}, by="python"),
+    write("POST", "item: no description", ADD, 422, {}, {"sequence": 1}, by="python"),
+    write("POST", "item: unknown checklist", ROOT + "checklists/" + UNKNOWN + "/items/", 404, {}, {"description": "x"}),
+    write("POST", "item: foreign checklist", ADD, 404, {}, {"description": "x"}, who="stranger"),
+    write(
+        "PATCH",
+        "item: texts",
+        ITEM_SHARED,
+        200,
+        ITEM_ROW,
+        {"description": "New", "sequence": 7, "result_note": "Seen", "metadata": {"a": None}},
+    ),
+    write("PATCH", "item: nothing sent", ITEM_SHARED, 200, {}, {}),
+    write("PATCH", "item: a result", ITEM_SHARED, 200, ITEM_ROW, {"status": "na"}, by="python"),
+    write("PATCH", "item: unknown", ROOT + "items/" + UNKNOWN, 404, {}, {"description": "x"}),
+    write("PATCH", "item: foreign", ITEM_SHARED, 404, {}, {"description": "x"}, who="stranger"),
+    write("DELETE", "item: removed", ITEM_SHARED, 204, {"DELETE oe_commissioning_checklist_item": 1}),
+    write("DELETE", "item: unknown", ROOT + "items/" + UNKNOWN, 404, {}),
+    write("DELETE", "item: foreign", ITEM_SHARED, 404, {}, who="stranger"),
+    write("PATCH", "issue: texts", ISSUE_SHARED, 200, ISSUE_ROW, {"description": "New", "metadata": {"z": 1}}),
+    write("PATCH", "issue: nothing sent", ISSUE_SHARED, 200, {}, {}),
+    write(
+        "PATCH", "issue: closed", ISSUE_SHARED, 200, ISSUE_ROW, {"status": "closed", "resolution": "Done"}, by="python"
+    ),
+    write("PATCH", "issue: unknown", ROOT + "issues/" + UNKNOWN, 404, {}, {"description": "x"}),
+    write("PATCH", "issue: foreign", ISSUE_SHARED, 404, {}, {"description": "x"}, who="stranger"),
+    write("DELETE", "issue: removed", ISSUE_SHARED, 204, {"DELETE oe_commissioning_issue": 1}),
+    write("DELETE", "issue: unknown", ROOT + "issues/" + UNKNOWN, 404, {}),
+    write("DELETE", "issue: foreign", ISSUE_SHARED, 404, {}, who="stranger"),
+]
+CASES += WRITES

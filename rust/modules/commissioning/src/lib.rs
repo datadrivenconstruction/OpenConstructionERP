@@ -19,7 +19,7 @@ pub fn module() -> Module {
     let permission = Some("commissioning.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: OWNER };
-    Module::new("commissioning")
+    let module = Module::new("commissioning")
         .get("stats", "/api/v1/commissioning/stats", of_project, State::On, stats)
         .get("stats_slash", "/api/v1/commissioning/stats/", of_project, State::On, stats)
         .get("systems", "/api/v1/commissioning/systems", of_project, State::On, systems)
@@ -30,7 +30,8 @@ pub fn module() -> Module {
         .get("readiness", "/api/v1/commissioning/systems/{system_id}/readiness/", by_id, State::On, readiness_of)
         .get("checklists", "/api/v1/commissioning/systems/{system_id}/checklists/", by_id, State::On, checklists)
         .get("items", "/api/v1/commissioning/checklists/{checklist_id}/items/", by_id, State::On, items)
-        .get("issues", "/api/v1/commissioning/systems/{system_id}/issues/", by_id, State::On, issues)
+        .get("issues", "/api/v1/commissioning/systems/{system_id}/issues/", by_id, State::On, issues);
+    write::declare(module)
 }
 
 #[derive(Serialize, FromRow)]
@@ -120,34 +121,57 @@ const SYSTEMS: &str = system_rows!(
 );
 const SYSTEM: &str = system_rows!("s.id = $1");
 
-const CHECKLISTS: &str = concat!(
-    "SELECT c.id, c.system_id, c.kind, c.title, c.stage_code, c.description, c.created_by, ",
-    "c.metadata::text AS metadata, ",
-    moment!("c.created_at"),
-    " AS created_at, ",
-    moment!("c.updated_at"),
-    " AS updated_at FROM oe_commissioning_checklist c WHERE c.system_id = $1 ",
-    "AND ($2::text IS NULL OR c.kind = $2) ORDER BY c.kind, c.created_at"
-);
+macro_rules! checklist_rows {
+    ($rest:expr) => {
+        concat!(
+            "SELECT c.id, c.system_id, c.kind, c.title, c.stage_code, c.description, c.created_by, ",
+            "c.metadata::text AS metadata, ",
+            moment!("c.created_at"),
+            " AS created_at, ",
+            moment!("c.updated_at"),
+            " AS updated_at FROM oe_commissioning_checklist c WHERE ",
+            $rest
+        )
+    };
+}
 
-const ITEMS: &str = concat!(
-    "SELECT i.id, i.checklist_id, i.sequence, i.description, i.status, i.result_note, i.verified_by, ",
-    "i.verified_at, i.metadata::text AS metadata, ",
-    moment!("i.created_at"),
-    " AS created_at, ",
-    moment!("i.updated_at"),
-    " AS updated_at FROM oe_commissioning_checklist_item i WHERE i.checklist_id = $1 ORDER BY i.sequence, i.created_at"
-);
+const CHECKLISTS: &str =
+    checklist_rows!("c.system_id = $1 AND ($2::text IS NULL OR c.kind = $2) ORDER BY c.kind, c.created_at");
 
-const ISSUES: &str = concat!(
-    "SELECT i.id, i.system_id, i.description, i.severity, i.status, i.resolution, i.raised_by, i.closed_by, ",
-    "i.closed_at, i.metadata::text AS metadata, ",
-    moment!("i.created_at"),
-    " AS created_at, ",
-    moment!("i.updated_at"),
-    " AS updated_at FROM oe_commissioning_issue i WHERE i.system_id = $1 ",
-    "AND ($2::text IS NULL OR i.status = $2) ORDER BY i.status, i.created_at DESC"
-);
+macro_rules! item_rows {
+    ($rest:expr) => {
+        concat!(
+            "SELECT i.id, i.checklist_id, i.sequence, i.description, i.status, i.result_note, i.verified_by, ",
+            "i.verified_at, i.metadata::text AS metadata, ",
+            moment!("i.created_at"),
+            " AS created_at, ",
+            moment!("i.updated_at"),
+            " AS updated_at FROM oe_commissioning_checklist_item i WHERE ",
+            $rest
+        )
+    };
+}
+
+const ITEMS: &str = item_rows!("i.checklist_id = $1 ORDER BY i.sequence, i.created_at");
+
+macro_rules! issue_rows {
+    ($rest:expr) => {
+        concat!(
+            "SELECT i.id, i.system_id, i.description, i.severity, i.status, i.resolution, i.raised_by, i.closed_by, ",
+            "i.closed_at, i.metadata::text AS metadata, ",
+            moment!("i.created_at"),
+            " AS created_at, ",
+            moment!("i.updated_at"),
+            " AS updated_at FROM oe_commissioning_issue i WHERE ",
+            $rest
+        )
+    };
+}
+
+const ISSUES: &str =
+    issue_rows!("i.system_id = $1 AND ($2::text IS NULL OR i.status = $2) ORDER BY i.status, i.created_at DESC");
+
+mod write;
 
 /// The statuses of the functional items of some systems, counted.
 const FUNCTIONAL: &str = "SELECT c.system_id, i.status, count(*) FROM oe_commissioning_checklist_item i \

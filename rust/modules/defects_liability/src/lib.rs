@@ -15,7 +15,7 @@ const READ: &str = "defects_liability.read";
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    Module::new("defects_liability")
+    let module = Module::new("defects_liability")
         .get(
             "list_warranties",
             "/api/v1/defects-liability/projects/{project_id}/warranties",
@@ -47,7 +47,8 @@ pub fn module() -> Module {
             project,
             State::On,
             register::readiness,
-        )
+        );
+    write::declare(module)
 }
 
 #[derive(Serialize, FromRow)]
@@ -158,6 +159,8 @@ async fn warranty(ctx: Ctx, _: Principal) -> Outcome {
         .map_err(failed)?;
     Reply::json(&row.ok_or(Stop::Forward("no such warranty"))?.cited())
 }
+
+mod write;
 
 #[derive(Serialize, FromRow)]
 struct Defect {

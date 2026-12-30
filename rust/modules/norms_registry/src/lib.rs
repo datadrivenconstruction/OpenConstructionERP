@@ -20,7 +20,7 @@ pub fn module() -> Module {
     let one = Access::NoProject { permission: Some(READ), reason: "norms belong to no project" };
     let narrowed =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the query names" };
-    Module::new("norms_registry")
+    let module = Module::new("norms_registry")
         .get("stats", "/api/v1/norms-registry/stats", all, State::On, stats)
         .get("list_documents", "/api/v1/norms-registry/documents", all, State::On, list_documents)
         .reading(|ctx| Documents::read(ctx).map(drop))
@@ -42,8 +42,11 @@ pub fn module() -> Module {
             of_project,
             State::On,
             find::applicability,
-        )
+        );
+    write::declare(module)
 }
+
+mod write;
 
 #[derive(Debug, Serialize, FromRow)]
 struct Stats {
