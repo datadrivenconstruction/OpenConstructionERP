@@ -18,14 +18,14 @@ use crate::generated::*;
 use crate::{Action, Audit, Inspection, Ncr, PunchItem};
 
 /// The fields the body sends, by name, with what each column gets.
-type Sent = Vec<(&'static str, Option<String>, &'static str)>;
+pub(crate) type Sent = Vec<(&'static str, Option<String>, &'static str)>;
 
 fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     let history = History::Silent("Python writes no history for this change");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
 
-fn refused(status: StatusCode, detail: &str) -> Stop {
+pub(crate) fn refused(status: StatusCode, detail: &str) -> Stop {
     Refusal::new(status, detail).into()
 }
 
@@ -35,7 +35,7 @@ async fn lock(change: &mut Change, sql: &'static str, row: &str, missing: &str) 
 }
 
 /// The record of the path, locked, once the user may open its project.
-async fn of_project(
+pub(crate) async fn of_project(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
@@ -49,7 +49,7 @@ async fn of_project(
     Ok(())
 }
 
-async fn store(change: &mut Change, table: &'static str, row: &str, sent: Sent) -> Result<(), Stop> {
+pub(crate) async fn store(change: &mut Change, table: &'static str, row: &str, sent: Sent) -> Result<(), Stop> {
     let mut update = Update::new(table);
     for (column, value, cast) in sent {
         update.put(column, value, cast);
@@ -64,7 +64,7 @@ async fn remove(change: &mut Change, sql: &'static str, row: &str) -> Result<(),
 }
 
 /// A field sent for a column that takes no null. Python fails on one.
-fn needed<T>(field: Option<Option<T>>) -> Result<Option<T>, Stop> {
+pub(crate) fn needed<T>(field: Option<Option<T>>) -> Result<Option<T>, Stop> {
     match field {
         None => Ok(None),
         Some(Some(value)) => Ok(Some(value)),
@@ -104,12 +104,12 @@ fn put_or_null<T>(
 }
 
 /// A string of one of these, as `str_strip_whitespace` and a pattern read it.
-fn of_these<'a>(allowed: &'a [&'a str]) -> impl Fn(&Value) -> Option<String> + 'a {
+pub(crate) fn of_these<'a>(allowed: &'a [&'a str]) -> impl Fn(&Value) -> Option<String> + 'a {
     move |value| stripped(0, 100)(value).filter(|text| allowed.contains(&text.as_str()))
 }
 
 /// A UTC time written out, as `_to_utc_iso` stores it.
-fn stored_time(value: &Value) -> Option<String> {
+pub(crate) fn stored_time(value: &Value) -> Option<String> {
     let text = value.as_str()?;
     let bare = text.strip_suffix('Z').or_else(|| text.strip_suffix("+00:00"))?;
     let (date, time) = bare.split_once('T')?;
@@ -147,7 +147,7 @@ fn web_address(value: &Value) -> Option<Option<String>> {
     (lower.starts_with("http://") || lower.starts_with("https://")).then(|| Some(bare.to_owned()))
 }
 
-fn records(value: &Value) -> Option<Value> {
+pub(crate) fn records(value: &Value) -> Option<Value> {
     let items = list(0, usize::MAX, record)(value)?;
     Some(Value::Array(items.into_iter().map(Value::Object).collect()))
 }
@@ -339,7 +339,7 @@ async fn create_plan(_: Ctx, user: Principal, new: NewPlan, mut change: Change) 
 // ── Transitions ──
 
 /// The states a punch item or an audit may go to, in the order Python lists them.
-fn punch_moves(from: &str) -> &'static [&'static str] {
+pub(crate) fn punch_moves(from: &str) -> &'static [&'static str] {
     match from {
         "open" => &["assigned", "closed", "in_progress", "rejected"],
         "assigned" => &["in_progress", "ready_for_inspection", "rejected"],
@@ -350,7 +350,7 @@ fn punch_moves(from: &str) -> &'static [&'static str] {
     }
 }
 
-fn audit_moves(from: &str) -> &'static [&'static str] {
+pub(crate) fn audit_moves(from: &str) -> &'static [&'static str] {
     match from {
         "planned" => &["closed", "in_progress"],
         "in_progress" => &["closed", "completed"],
@@ -360,7 +360,7 @@ fn audit_moves(from: &str) -> &'static [&'static str] {
 }
 
 /// `_guard_transition`
-fn guard(entity: &str, current: &str, new: &str, allowed: &[&str]) -> Result<(), Stop> {
+pub(crate) fn guard(entity: &str, current: &str, new: &str, allowed: &[&str]) -> Result<(), Stop> {
     if new == current || allowed.contains(&new) {
         return Ok(());
     }
@@ -372,9 +372,9 @@ fn guard(entity: &str, current: &str, new: &str, allowed: &[&str]) -> Result<(),
 // ── Audits ──
 
 const AUDIT_TYPES: [&str; 3] = ["internal", "external", "supplier"];
-const AN_AUDIT: &str = "SELECT project_id FROM oe_qms_audit WHERE id = $1 FOR UPDATE";
+pub(crate) const AN_AUDIT: &str = "SELECT project_id FROM oe_qms_audit WHERE id = $1 FOR UPDATE";
 
-async fn audit(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+pub(crate) async fn audit(change: &mut Change, row: &str) -> Result<Reply, Stop> {
     let row: Audit = sqlx::query_as(crate::AUDIT).bind(row).fetch_one(change.db()).await.map_err(failed)?;
     Reply::json(&row)
 }
@@ -470,10 +470,10 @@ async fn update_audit(ctx: Ctx, user: Principal, new: AuditChange, mut change: C
 
 // ── Punch items ──
 
-const A_PUNCH: &str = "SELECT project_id FROM oe_qms_punch_item WHERE id = $1 FOR UPDATE";
-const PUNCH_STATE: &str = "SELECT status FROM oe_qms_punch_item WHERE id = $1";
+pub(crate) const A_PUNCH: &str = "SELECT project_id FROM oe_qms_punch_item WHERE id = $1 FOR UPDATE";
+pub(crate) const PUNCH_STATE: &str = "SELECT status FROM oe_qms_punch_item WHERE id = $1";
 
-async fn punch(change: &mut Change, row: &str) -> Result<Reply, Stop> {
+pub(crate) async fn punch(change: &mut Change, row: &str) -> Result<Reply, Stop> {
     let row: PunchItem = sqlx::query_as(crate::PUNCH_ITEM).bind(row).fetch_one(change.db()).await.map_err(failed)?;
     Reply::json(&row)
 }
@@ -689,7 +689,7 @@ async fn delete_calibration(ctx: Ctx, user: Principal, mut change: Change) -> Re
 
 // ── Inspections ──
 
-const AN_INSPECTION: &str = "SELECT project_id FROM oe_qms_inspection WHERE id = $1 FOR UPDATE";
+pub(crate) const AN_INSPECTION: &str = "SELECT project_id FROM oe_qms_inspection WHERE id = $1 FOR UPDATE";
 const INSPECTION_STATES: [&str; 5] = ["scheduled", "in_progress", "passed", "failed", "conditional"];
 
 async fn inspection(change: &mut Change, row: &str) -> Result<Reply, Stop> {
@@ -819,8 +819,8 @@ async fn update_inspection(
 
 // ── Corrective actions of a non-conformance ──
 
-const AN_NCR: &str = "SELECT project_id FROM oe_qms_ncr WHERE id = $1 FOR UPDATE";
-const NCR_STATE: &str = "SELECT status FROM oe_qms_ncr WHERE id = $1";
+pub(crate) const AN_NCR: &str = "SELECT project_id FROM oe_qms_ncr WHERE id = $1 FOR UPDATE";
+pub(crate) const NCR_STATE: &str = "SELECT status FROM oe_qms_ncr WHERE id = $1";
 const NCR_OVER: [&str; 2] = ["closed", "cancelled"];
 
 async fn action(change: &mut Change, row: &str) -> Result<Reply, Stop> {
@@ -929,8 +929,8 @@ async fn verify_action(ctx: Ctx, user: Principal, mut change: Change) -> Result<
 
 // ── Inspection and test plan items ──
 
-const A_PLAN: &str = "SELECT project_id FROM oe_qms_itp_plan WHERE id = $1 FOR UPDATE";
-const PLAN_STATE: &str = "SELECT status FROM oe_qms_itp_plan WHERE id = $1";
+pub(crate) const A_PLAN: &str = "SELECT project_id FROM oe_qms_itp_plan WHERE id = $1 FOR UPDATE";
+pub(crate) const PLAN_STATE: &str = "SELECT status FROM oe_qms_itp_plan WHERE id = $1";
 const POINTS: [&str; 3] = ["hold", "witness", "review"];
 const LINKS: [(&str, usize); 3] = [("csi_section_ref", 64), ("spec_drawing_ref", 255), ("bim_element_id", 255)];
 const SAME_PLAN: &str = "predecessor_itp_item_id must reference an item in the same ITP plan";
@@ -1102,18 +1102,19 @@ async fn link_spec(ctx: Ctx, user: Principal, new: SpecLink, mut change: Change)
 // ── The audit trail of the module ──
 
 /// `repo.append_audit` as these routes call it: no tenant, no actor, no reason.
-async fn audit_row(
+pub(crate) async fn audit_row(
     change: &mut Change,
     entity: &str,
     row: &str,
     action: &str,
     states: (Option<&str>, Option<&str>),
     after: &Value,
+    actor: Option<&str>,
 ) -> Result<(), Stop> {
     sqlx::query(
         "INSERT INTO oe_qms_audit_log (id, created_at, updated_at, entity_type, entity_id, action, old_status, \
-         new_status, before_state, after_state) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6, '{}', $7::text::json FROM clock_timestamp() t",
+         new_status, before_state, after_state, actor_user_id) \
+         SELECT $1, t, t, $2, $3, $4, $5, $6, '{}', $7::text::json, $8 FROM clock_timestamp() t",
     )
     .bind(new_id())
     .bind(entity)
@@ -1122,6 +1123,7 @@ async fn audit_row(
     .bind(states.0)
     .bind(states.1)
     .bind(dumps(after))
+    .bind(actor)
     .execute(change.db())
     .await?;
     Ok(())
@@ -1200,7 +1202,7 @@ async fn attach_evidence(ctx: Ctx, user: Principal, new: NewEvidence, mut change
         store(&mut change, "oe_qms_inspection", inspection, sent).await?;
     }
     let after = Value::Object(Map::from_iter([("document_id".to_owned(), Value::from(new.document))]));
-    audit_row(&mut change, "inspection", inspection, "evidence_attached", (None, None), &after).await?;
+    audit_row(&mut change, "inspection", inspection, "evidence_attached", (None, None), &after, None).await?;
     const SQL: &str =
         concat!("SELECT ", inspection_attachment_read!(), "FROM oe_qms_inspection_attachment t WHERE t.id = $1");
     let made: InspectionAttachmentRead = sqlx::query_as(SQL).bind(&row).fetch_one(change.db()).await.map_err(failed)?;
@@ -1225,7 +1227,7 @@ const NCR_LINKS: [(&str, &str, &str); 2] = [
     ),
 ];
 
-fn ncr_moves(from: &str) -> &'static [&'static str] {
+pub(crate) fn ncr_moves(from: &str) -> &'static [&'static str] {
     match from {
         "open" => &["action_pending", "cancelled"],
         "action_pending" => &["cancelled", "verifying"],
@@ -1235,7 +1237,7 @@ fn ncr_moves(from: &str) -> &'static [&'static str] {
 }
 
 /// An amount of `NCRUpdate`: rounded to the column, not negative and below `_MONEY_MAX`.
-fn cost(value: &Value) -> Option<Num> {
+pub(crate) fn cost(value: &Value) -> Option<Num> {
     // Python bounds the rounded amount, which can reach the limit where the sent one does not.
     let most = Num::new(10u128.pow(15), 0);
     let below = |number: &Num| number.compare(most).is_ok_and(std::cmp::Ordering::is_lt);
@@ -1294,7 +1296,7 @@ async fn update_ncr(ctx: Ctx, user: Principal, new: NcrChange, mut change: Chang
     store(&mut change, "oe_qms_ncr", ncr, new.0).await?;
     if let Some(target) = &target {
         let states = (Some(status.as_str()), Some(target.as_str()));
-        audit_row(&mut change, "ncr", ncr, "status_change", states, &Value::Object(Map::new())).await?;
+        audit_row(&mut change, "ncr", ncr, "status_change", states, &Value::Object(Map::new()), None).await?;
     }
     let row: Ncr = sqlx::query_as(crate::NCR).bind(ncr).fetch_one(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row)?;

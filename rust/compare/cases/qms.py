@@ -15,9 +15,10 @@ SIGNATURE, ATTACHMENT = "oe_qms_inspection_signature", "oe_qms_inspection_attach
 NCR, ACTION, PUNCH, AUDIT = (f"oe_qms_{name}" for name in ("ncr", "ncr_action", "punch_item", "audit"))
 TEMPLATE, PLAN_TABLE = "oe_qms_itp_template", "oe_qms_itp_plan"
 TRAIL = "oe_qms_audit_log"
+FINDING = "oe_qms_audit_finding"
 BOQ, POSITION, DOCUMENT, VARIATION = "oe_boq_boq", "oe_boq_position", "oe_documents_document", "oe_variations_order"
 OTHERS = [TRAIL, POSITION, BOQ, DOCUMENT, VARIATION]
-TABLES = list(dict.fromkeys([ACTION, NCR, PUNCH, AUDIT, SIGNATURE, TEMPLATE, *OTHERS, *ROWS]))
+TABLES = list(dict.fromkeys([FINDING, ACTION, NCR, PUNCH, AUDIT, SIGNATURE, TEMPLATE, *OTHERS, *ROWS]))
 
 MADE = "7c5e0000-0000-4000-8002-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -182,10 +183,105 @@ async def to_link(world: World) -> None:
         await world.fill(VARIATION, id=variation, project_id=project)
 
 
+async def to_tell(world: World) -> None:
+    """Records whose change is told to other modules, one of each kind in every project."""
+    stamps = {"created_at": START, "updated_at": START}
+    objects = world.objects
+    point = {"control_point_name": "Bewehrung", "signatories_required": 1, "sequence": 1, **stamps}
+    for project in PROJECTS:
+        of = {"project_id": world.projects[project], **stamps}
+        plan = objects[f"plan_{project}"] = await world.add(
+            PLAN, name="Decke", work_type="concrete", status="draft", version=1, **of
+        )
+        item = await world.add(ITEM, itp_plan_id=plan, hold_witness_point="witness", **point)
+        # The register cases count the passed ones of the shared project, which has a free one already.
+        objects[f"held_{project}"] = (
+            INSPECTIONS[4]
+            if project == "shared"
+            else await world.add(
+                INSPECTION, itp_item_id=item, status="passed", photos_json="[]", attachment_document_ids="[]", **of
+            )
+        )
+        objects[f"solved_{project}"] = ncr = await world.add(
+            NCR,
+            title="Naht",
+            description="offen",
+            severity="major",
+            status="verifying",
+            cost_impact_currency="EUR",
+            cost_impact_amount=Decimal("12.50"),
+            raised_at=TIMES[0],
+            raised_by=world.people["ann"],
+            **of,
+        )
+        for name in ("a", "b"):
+            await world.add(ACTION, ncr_id=ncr, description=name, status="done", **stamps)
+        objects[f"fixed_{project}"] = await world.add(
+            PUNCH,
+            title="Tuer",
+            status="ready_for_inspection",
+            severity="minor",
+            source="manual",
+            photos_json="[]",
+            **of,
+        )
+        objects[f"supplied_{project}"] = await world.add(
+            AUDIT, audit_type="supplier", status="in_progress", overall_rating=3, **of
+        )
+    own = {"project_id": world.projects["own"], **stamps}
+    objects["bare_plan"] = await world.add(PLAN, name="leer", work_type="w", status="draft", version=1, **own)
+    objects["old_plan"] = await world.add(PLAN, name="alt", work_type="w", status="superseded", version=1, **own)
+    passed = {"status": "passed", "photos_json": "[]", "attachment_document_ids": "[]"}
+    look = await world.add(ITEM, itp_plan_id=objects["old_plan"], hold_witness_point="review", **point)
+    objects["looked"] = await world.add(INSPECTION, itp_item_id=look, **passed, **own)
+    hold = await world.add(ITEM, itp_plan_id=objects["old_plan"], hold_witness_point="hold", **point)
+    objects["unpassed"] = await world.add(INSPECTION, itp_item_id=hold, **{**passed, "status": "failed"}, **own)
+    for name, status, steps in (
+        ("undone", "verifying", ("done", "assigned")),
+        ("stepless", "verifying", ()),
+        ("dropped", "cancelled", ("done",)),
+        ("early", "action_pending", ("done",)),
+    ):
+        objects[name] = ncr = await world.add(
+            NCR, title=name, description="d", severity="major", status=status, cost_impact_currency="", **own
+        )
+        for state in steps:
+            await world.add(ACTION, ncr_id=ncr, description="s", status=state, **stamps)
+    for name, items, active in (("retired", [], False), ("full", FULL, True), ("odd", ODD, True)):
+        objects[name] = await world.add(
+            TEMPLATE,
+            csi_division="03",
+            work_type="writing",
+            name=name,
+            items_json=json.dumps(items),
+            is_active=active,
+            version=5,
+            **stamps,
+        )
+
+
+FULL = [
+    {
+        "sequence": 2,
+        "control_point_name": "Schalung ü",
+        "criteria": "c",
+        "frequency": "f",
+        "method": "m",
+        "acceptance_criteria": "a",
+        "hold_witness_point": "hold",
+        "responsible_role": "qa",
+        "signatories_required": 3,
+    },
+    {"sequence": None, "control_point_name": "b", "hold_witness_point": "", "signatories_required": 0},
+]
+ODD = [{"sequence": "7", "control_point_name": "c"}]
+
+
 async def seed(world: World) -> None:
     await put(world, ROWS)
     await to_write(world)
     await to_link(world)
+    await to_tell(world)
     # A hold point nobody has scheduled, and one whose inspection is still to come.
     for at, name in ((0, "leer"), (1, "offen")):
         await world.add(
@@ -524,8 +620,18 @@ RECORDS = {
     "DELETE " + ROOT + "calibrations/{cal_id}": "cal",
     "POST " + ROOT + "inspections/{inspection_id}/attach-evidence": "insp",
     "PATCH " + ROOT + "ncrs/{ncr_id}": "ncr",
+    ROOT + "itp-plans/{plan_id}/activate": "plan",
+    "POST " + ROOT + "inspections/{inspection_id}/release": "held",
+    ROOT + "ncrs/{ncr_id}/close": "solved",
+    ROOT + "punch-items/{punch_id}/close": "fixed",
+    ROOT + "audits/{audit_id}/findings": "audit",
+    ROOT + "audits/{audit_id}/complete": "audit",
+    ROOT + "audits/{audit_id}/link-subcontractor": "supplied",
 }
-QUERY = {ROOT + "punch-items/{punch_id}/assign": "?assigned_to=" + UNKNOWN}
+QUERY = {
+    ROOT + "punch-items/{punch_id}/assign": "?assigned_to=" + UNKNOWN,
+    ROOT + "audits/{audit_id}/link-subcontractor": "?subcontractor_id=" + UNKNOWN,
+}
 NEW_PLAN = {"project_id": "{shared}", "name": "Plan", "work_type": "concrete"}
 NEW_TEMPLATE = {"csi_division": "09", "work_type": "writing", "name": "Putz"}
 NEW_AUDIT = {"project_id": "{shared}", "planned_date": "2026-03-04T08:30:00Z"}
@@ -553,6 +659,11 @@ BODY = {
     "PATCH " + ROOT + "itp-plans/{plan_id}/items/{item_id}/link-spec": {"csi_section_ref": "03 30"},
     "POST " + ROOT + "inspections/{inspection_id}/attach-evidence": {"document_id": UNKNOWN},
     "PATCH " + ROOT + "ncrs/{ncr_id}": {"title": "Fleck"},
+    "POST " + TEMPLATES + "/{tpl_id}/clone": {"project_id": "{project_id}"},
+    "POST " + ROOT + "inspections/{inspection_id}/release": {"justification": "geprüft"},
+    "POST " + ROOT + "ncrs": {"project_id": "{project_id}", "title": "Riss", "description": "Wand"},
+    "POST " + PUNCHES: {"project_id": "{project_id}", "title": "Leiste"},
+    "POST " + AUDITS + "/{audit_id}/findings": {"description": "Ordner fehlt"},
 }
 
 
@@ -1051,3 +1162,285 @@ def ncr_cases() -> list[Case]:
 
 
 CASES += [*item_cases(), *link_cases(), *evidence_cases(), *ncr_cases()]
+
+LOG, DELIVERY = "oe_activity_log", "oe_integrations_delivery"
+#: A person who may do all this and works for the project "own".
+LEAD = {"who": "lead"}
+
+
+def heard(lines: int, events: int, times: int = 1) -> dict[str, int]:
+    """The lines of the timeline and the deliveries of the webhook that the events of a change leave."""
+    count = events * times
+    log = made(LOG, lines * times) if lines else {}
+    return {**log, **made(DELIVERY, count), **changed(DELIVERY, count)}
+
+
+def at_once(lines: int, events: int, times: int = 1) -> dict[str, int]:
+    """The same of several requests, where only the end counts."""
+    log = made(LOG, lines * times) if lines else {}
+    return {**log, **made(DELIVERY, events * times)}
+
+
+def told(name: str, path: str, body: object = None, expect: int = 200, leaves: dict | None = None, **how) -> Case:  # noqa: ANN003
+    return write("POST", name, path, expect, body, leaves=leaves or {}, **how)
+
+
+def guarded(name: str, root: str, row: str, tail: str, body: object = None) -> list[Case]:
+    """Who and what every change of one record refuses."""
+    return [
+        told(f"{name}, unknown", f"{root}{UNKNOWN}{tail}", body, 404),
+        told(f"{name}, unknown, German", f"{root}{UNKNOWN}{tail}", body, 404, headers=GERMAN),
+        told(f"{name}, foreign", f"{root}{{{row}_foreign}}{tail}", body, 404, who="stranger"),
+        told(f"{name}, a viewer", f"{root}{{{row}_shared}}{tail}", body, 403, who="viewer", by="python"),
+    ]
+
+
+def plan_events() -> list[Case]:
+    def activate(name: str, plan: str, expect: int = 200, **how) -> Case:  # noqa: ANN003
+        return told(f"activate {name}", f"{PLANS_AT}{plan}/activate", None, expect, **how)
+
+    def clone(name: str, body: dict, expect: int = 201, template: str = A_TEMPLATE, **how) -> Case:  # noqa: ANN003
+        body = {"project_id": "{shared}", **body}
+        return told(f"clone a template, {name}", f"{TEMPLATES}/{template}/clone", body, expect, **how)
+
+    moved = {**changed(PLAN_TABLE), **heard(1, 1)}
+    one = {**made(PLAN_TABLE), **made(ITEM), **heard(1, 1)}
+    return [
+        activate("a plan", "{plan_shared}", leaves=moved, check=lambda body: body["status"] == "active"),
+        activate("a plan twice", "{plan_shared}", again=200, leaves={**changed(PLAN_TABLE, 2), **heard(1, 1, 2)}),
+        activate("a plan at once", "{plan_shared}", together=4, leaves={**changed(PLAN_TABLE), **at_once(1, 1, 4)}),
+        activate("a plan without items", "{bare_plan}", 400, **LEAD),
+        activate("a superseded plan", "{old_plan}", 400, **LEAD),
+        activate("a closed plan, German", PLAN_SHUT, 400, headers=GERMAN, **LEAD),
+        *guarded("activate a plan", PLANS_AT, "plan", "/activate"),
+        clone(
+            "one item with its defaults",
+            {},
+            leaves=one,
+            check=lambda body: (body["name"], body["version"], body["status"]) == ("Beton", 2, "draft"),
+        ),
+        clone(
+            "a name and two full items",
+            {"name_override": " Platte ", "wbs_ref": " 1.2 "},
+            template="{full}",
+            leaves={**made(PLAN_TABLE), **made(ITEM, 2), **heard(1, 1)},
+            check=lambda body: (body["name"], body["wbs_ref"]) == ("Platte", "1.2"),
+        ),
+        clone("an empty name", {"name_override": " "}, leaves=one, check=lambda body: body["name"] == "Beton"),
+        clone("a number written as text", {}, template="{odd}", leaves=one, by="python"),
+        clone("inactive", {}, 400, template="{retired}"),
+        clone("unknown", {}, 404, template=UNKNOWN),
+        clone("too long a name", {"name_override": "x" * 256}, 422, by="python"),
+        clone("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+        clone("a viewer", {}, 403, who="viewer", by="python"),
+        clone("twice", {}, again=201, leaves={**made(PLAN_TABLE, 2), **made(ITEM, 2), **heard(1, 1, 2)}),
+        clone("at once", {}, together=4, leaves={**made(PLAN_TABLE, 4), **made(ITEM, 4), **at_once(1, 1, 4)}),
+    ]
+
+
+def release_events() -> list[Case]:
+    root, least = ROOT + "inspections/", {"justification": "geprüft"}
+    freed = {**made(RELEASE), **made(TRAIL)}
+
+    def release(name: str, body: dict, expect: int = 201, row: str = "{held_shared}", **how) -> Case:  # noqa: ANN003
+        if expect == 201:
+            how.setdefault("leaves", {**freed, **heard(1, 1)})
+        return told(f"release, {name}", f"{root}{row}/release", body, expect, **how)
+
+    return [
+        release("a hold point, with a trail row", least),
+        release(
+            "a witness point, every field",
+            {"justification": " ü ", "approval_route_id": UNKNOWN},
+            row="{held_own}",
+            check=lambda body: body["justification"] == "ü",
+            **LEAD,
+        ),
+        release("released before", least, 409, row=INSPECTIONS[0]),
+        release("released before, German", least, 409, row=INSPECTIONS[0], headers=GERMAN),
+        release("without an item", least, 400, row="{insp_shared}"),
+        release("of a review point", least, 400, row="{looked}", **LEAD),
+        release("not passed", least, 400, row="{unpassed}", **LEAD),
+        release("no reason", {"justification": " "}, 422, by="python"),
+        *guarded("release", root, "held", "/release", least),
+        release("twice", least, again=409, leaves={**freed, **heard(1, 1)}),
+        # In Python the unique index refuses the later ones, also with 409.
+        release("at once", least, 0, together=4, statuses=(201, 409), leaves={**freed, **at_once(1, 1)}),
+    ]
+
+
+def ncr_events() -> list[Case]:
+    raised = {**made(NCR), **made(TRAIL)}
+
+    def new(name: str, body: dict, expect: int = 201, events: tuple[int, int] = (2, 4), **how) -> Case:  # noqa: ANN003
+        if expect == 201:
+            how.setdefault("leaves", {**raised, **heard(*events)})
+        body = {"project_id": "{shared}", "title": "Riss", "description": "Wand", **body}
+        return told(f"raise an ncr, {name}", ROOT + "ncrs", body, expect, **how)
+
+    def close(name: str, row: str, expect: int = 200, **how) -> Case:  # noqa: ANN003
+        return told(f"close an ncr, {name}", f"{NCRS}{row}/close", None, expect, **how)
+
+    closed = {**changed(NCR), **made(TRAIL)}
+    priced = {"cost_impact_currency": "EUR"}
+    return [
+        new("the least, with a trail row", {}, check=lambda b: (b["severity"], b["status"]) == ("minor", "open")),
+        new(
+            "every field, critical",
+            {
+                "title": " T ",
+                "severity": "critical",
+                "root_cause": " r ",
+                "cost_impact_amount": "1234.567",
+                "linked_inspection_id": "{insp_shared}",
+                **priced,
+            },
+            events=(3, 5),
+            check=lambda body: body["cost_impact_amount"] == "1234.57",
+        ),
+        new("major", {"severity": "major"}),
+        new("major and about safety", {"severity": "major", "title": "Safety rail"}, events=(3, 5)),
+        new("a whole amount", {"cost_impact_amount": "5", **priced}, check=lambda b: b["cost_impact_amount"] == "5"),
+        new("a number", {"cost_impact_amount": 7.5, **priced}, check=lambda b: b["cost_impact_amount"] == "7.5"),
+        new("a zero without a currency", {"cost_impact_amount": "0.0"}),
+        new("an amount without a currency", {"cost_impact_amount": "5"}, 400),
+        new("an amount without a currency, German", {"cost_impact_amount": "5"}, 400, headers=GERMAN),
+        new("a negative amount", {"cost_impact_amount": "-1", **priced}, 422, by="python"),
+        new(
+            "an amount that rounds too large", {"cost_impact_amount": "999999999999999.995", **priced}, 422, by="python"
+        ),
+        new("an inspection nobody has", {"linked_inspection_id": UNKNOWN}, 404),
+        new("an inspection of another project", {"linked_inspection_id": "{insp_own}"}, 404),
+        new("no such severity", {"severity": "x"}, 422, by="python"),
+        new("a null currency", {"cost_impact_currency": None}, 422, by="python"),
+        new("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+        new("a viewer", {}, 403, who="viewer", by="python"),
+        new("twice", {}, again=201, leaves={**made(NCR, 2), **made(TRAIL, 2), **heard(2, 4, 2)}),
+        new("at once", {}, together=4, leaves={**made(NCR, 4), **made(TRAIL, 4), **at_once(2, 4, 4)}),
+        close("with a trail row", "{solved_shared}", leaves={**closed, **heard(1, 2)}),
+        close("closed before", "{over_shared}", 400),
+        close("closed before, German", "{over_shared}", 400, headers=GERMAN),
+        close("cancelled", "{dropped}", 400, **LEAD),
+        close("a step not verified", "{undone}", 400, **LEAD),
+        close("no steps", "{stepless}", 400, **LEAD),
+        close("too early", "{early}", 400, **LEAD),
+        *guarded("close an ncr", NCRS, "solved", "/close"),
+        close("twice", "{solved_shared}", again=400, leaves={**closed, **heard(1, 2)}),
+        close(
+            "at once",
+            "{solved_shared}",
+            0,
+            together=4,
+            statuses=(200, 400),
+            python_repeats=True,
+            leaves={**closed, **at_once(1, 2)},
+        ),
+    ]
+
+
+def punch_events() -> list[Case]:
+    def new(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+        if expect == 201:
+            how.setdefault("leaves", {**made(PUNCH), **heard(1, 1)})
+        return told(
+            f"a new punch item, {name}", PUNCHES, {"project_id": "{shared}", "title": "Leiste", **body}, expect, **how
+        )
+
+    def close(name: str, row: str, expect: int = 200, **how) -> Case:  # noqa: ANN003
+        return told(f"close a punch item, {name}", f"{PUNCHES}/{row}/close", None, expect, **how)
+
+    closed = {**changed(PUNCH), **heard(1, 2)}
+    return [
+        new("the least", {}, check=lambda body: (body["status"], body["source"]) == ("open", "manual")),
+        new(
+            "every field",
+            {
+                "title": " T ",
+                "description": " d ",
+                "room_ref": "r",
+                "drawing_ref": "z",
+                "bim_element_ref": "b",
+                "severity": "major",
+                "assigned_to": UNKNOWN,
+                "due_date": "2026-09-10T11:12:13.5Z",
+                "photos_json": [{"b": 1, "a": "ü"}],
+                "source": "walkthrough",
+                "category": "structure",
+            },
+        ),
+        new("no such source", {"source": "x"}, 422, by="python"),
+        new("photos that are null", {"photos_json": None}, 422, by="python"),
+        new("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+        new("a viewer", {}, 403, who="viewer", by="python"),
+        new("twice", {}, again=201, leaves={**made(PUNCH, 2), **heard(1, 1, 2)}),
+        new("at once", {}, together=4, leaves={**made(PUNCH, 4), **at_once(1, 1, 4)}),
+        close("ready", "{fixed_shared}", leaves=closed, check=lambda body: body["closed_at"] is not None),
+        close("closed before", "{shut_shared}", leaves=closed),
+        close("assigned", "{punch_shared}", 400),
+        close("assigned, German", "{punch_shared}", 400, headers=GERMAN),
+        *guarded("close a punch item", PUNCHES + "/", "fixed", "/close"),
+        close("twice", "{fixed_shared}", again=200, leaves={**changed(PUNCH, 2), **heard(1, 2, 2)}),
+        close("at once", "{fixed_shared}", together=4, leaves={**changed(PUNCH), **at_once(1, 2, 4)}),
+    ]
+
+
+def audit_events() -> list[Case]:
+    least = {"description": "Ordner fehlt"}
+
+    def finding(name: str, body: dict, expect: int = 201, row: str = "{audit_shared}", **how) -> Case:  # noqa: ANN003
+        if expect == 201:
+            how.setdefault("leaves", {**made(FINDING), **heard(1, 1)})
+        return told(f"a finding, {name}", f"{AUDITS}/{row}/findings", body, expect, **how)
+
+    def complete(name: str, query: str = "", expect: int = 200, row: str = "{audit_shared}", **how) -> Case:  # noqa: ANN003
+        if expect == 200:
+            how.setdefault("leaves", {**changed(AUDIT), **heard(1, 2)})
+        return told(f"complete an audit, {name}", f"{AUDITS}/{row}/complete{query}", None, expect, **how)
+
+    def link(name: str, more: str = "", expect: int = 200, row: str = "{supplied_shared}", **how) -> Case:  # noqa: ANN003
+        if expect == 200:
+            how.setdefault("leaves", heard(0, 1))
+        path = f"{AUDITS}/{row}/link-subcontractor?subcontractor_id={UNKNOWN}{more}"
+        return told(f"link an audit, {name}", path, None, expect, **how)
+
+    return [
+        finding("the least", least, check=lambda b: (b["finding_type"], b["status"]) == ("observation", "open")),
+        finding(
+            "every field",
+            {
+                "finding_type": "critical",
+                "description": " d ",
+                "clause_ref": "8.7",
+                "corrective_action_required": " c ",
+                "due_date": "2026-09-10T11:12:13Z",
+            },
+        ),
+        finding("of a closed audit", least, 400, row="{ended_shared}"),
+        finding("of a closed audit, German", least, 400, row="{ended_shared}", headers=GERMAN),
+        finding("no such type", {**least, "finding_type": "x"}, 422, by="python"),
+        *guarded("a finding", AUDITS + "/", "audit", "/findings", least),
+        finding("twice", least, again=201, leaves={**made(FINDING, 2), **heard(1, 1, 2)}),
+        finding("at once", least, together=4, leaves={**made(FINDING, 4), **at_once(1, 1, 4)}),
+        complete("no rating", check=lambda b: b["performed_at"] is not None and b["overall_rating"] is None),
+        complete("its rating kept", row="{supplied_shared}", check=lambda body: body["overall_rating"] == 3),
+        complete("rated", "?overall_rating=5", check=lambda body: body["overall_rating"] == 5),
+        complete("rated too high", "?overall_rating=6", 422, by="python"),
+        complete("closed before", "", 400, row="{ended_shared}"),
+        complete("closed before, German", "", 400, row="{ended_shared}", headers=GERMAN),
+        *guarded("complete an audit", AUDITS + "/", "audit", "/complete"),
+        complete("twice", again=200, leaves={**changed(AUDIT, 2), **heard(1, 2, 2)}),
+        complete("at once", together=4, leaves={**changed(AUDIT), **at_once(1, 2, 4)}),
+        link("the default", check=lambda body: body["rating_delta"] == 0),
+        link("a loss", "&rating_delta=-5", check=lambda body: body["rating_delta"] == -5),
+        link("too much", "&rating_delta=6", 422, by="python"),
+        link("no number", "&rating_delta=x", 422, by="python"),
+        link("an internal audit", "", 400, row="{audit_shared}"),
+        link("an internal audit, German", "", 400, row="{audit_shared}", headers=GERMAN),
+        *guarded("link an audit", AUDITS + "/", "supplied", "/link-subcontractor?subcontractor_id=" + UNKNOWN),
+        told("link an audit to nobody", AUDITS + "/{supplied_shared}/link-subcontractor", None, 422, by="python"),
+        link("twice", again=200, leaves=heard(0, 1, 2)),
+        link("at once", together=4, leaves=at_once(0, 1, 4)),
+    ]
+
+
+CASES += [*plan_events(), *release_events(), *ncr_events(), *punch_events(), *audit_events()]

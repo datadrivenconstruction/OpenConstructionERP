@@ -14,6 +14,7 @@ use sqlx::{
 };
 
 mod copq;
+mod events;
 mod generated;
 mod write;
 
@@ -29,7 +30,7 @@ pub fn module() -> Module {
         reason: "the handler checks the project the record belongs to",
     };
     let of_project = |permission| Access::Project { permission: Some(permission), rule: Rule::Shared };
-    write::declare(generated::declare(Module::new("qms")))
+    events::declare(write::declare(generated::declare(Module::new("qms"))))
         .get("list_inspections", "/api/v1/qms/inspections", of_project(INSPECTION_READ), State::On, list_inspections)
         .reading(|ctx| Paged::read(ctx, INSPECTION_STATES).map(drop))
         .get(
@@ -749,6 +750,28 @@ macro_rules! audit_columns {
 
 const AUDITS: (&str, &str) = register_sql!(audit_columns!(), "oe_qms_audit");
 const AUDIT: &str = concat!("SELECT ", audit_columns!(), " FROM oe_qms_audit t WHERE t.id = $1");
+
+#[derive(Serialize, sqlx::FromRow)]
+struct AuditFinding {
+    id: Id,
+    audit_id: Id,
+    finding_type: String,
+    description: String,
+    clause_ref: Option<String>,
+    corrective_action_required: Option<String>,
+    status: String,
+    due_date: Option<Stamp>,
+    closed_at: Option<Stamp>,
+    created_at: String,
+    updated_at: String,
+}
+
+const AUDIT_FINDING: &str = concat!(
+    "SELECT t.id, t.audit_id, t.finding_type, t.description, t.clause_ref, t.corrective_action_required, t.status, ",
+    "t.due_date, t.closed_at, ",
+    times!(),
+    " FROM oe_qms_audit_finding t WHERE t.id = $1"
+);
 
 async fn list_audits(ctx: Ctx, _: Principal) -> Outcome {
     let asked = Paged::read(&ctx, AUDIT_STATES)?;
