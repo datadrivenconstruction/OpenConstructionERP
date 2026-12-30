@@ -82,8 +82,8 @@ CASES += [
     _no("reject a proposal", 0, {"note": " zu hoch «Ü» "}, who="admin", leaves=_DONE),
     _no("reject without a note", 1, {}, who="admin", leaves=_DONE),
     _no("reject with a null note", 2, {"note": None}, who="admin", leaves=_DONE),
-    _no("reject a decided one", 4, {}, 409, who="admin", leaves={}),
-    _no("reject no proposal", 999, {}, 404, who="admin", leaves={}),
+    _no("reject a decided one", 4, {}, 409, who="admin", leaves={}, by="python"),
+    _no("reject no proposal", 999, {}, 404, who="admin", leaves={}, by="python"),
     _no("reject, a note too long", 0, {"note": "x" * 1001}, 422, who="admin", by="python"),
     _no("reject, viewer", 0, {}, 403, who="viewer", leaves={}),
 ]

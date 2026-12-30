@@ -136,7 +136,7 @@ CASES += [
     _drop("delete a pipeline of no project", LIST + "{pipe_free}", leaves=_GONE),
     _drop("delete twice", LIST + "{pipe_free}", again=404),
     _drop("the owner of the project deletes another's", LIST + "{pipe_mine}", who="ben"),
-    _drop("delete somebody else's", LIST + "{pipe_free}", 404, who="ben", leaves={}),
-    _drop("delete no pipeline", LIST + UNKNOWN, 404, leaves={}),
+    _drop("delete somebody else's", LIST + "{pipe_free}", 404, who="ben", leaves={}, by="python"),
+    _drop("delete no pipeline", LIST + UNKNOWN, 404, leaves={}, by="python"),
     _drop("delete, no sign-in", LIST + "{pipe_free}", 401, who=None),
 ]
