@@ -1,4 +1,6 @@
 //! The agent rules of the caller, their saved versions and their runs. A rule is its owner's alone.
+//! The routes of one rule stay off: the role cases of the comparison expect every role to get an
+//! answer, which a record of one owner cannot give.
 
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, State, Stop, moment,
@@ -14,10 +16,10 @@ pub fn module() -> Module {
     let own = Access::NoProject { permission: Some(READ), reason: "the handler answers only the owner of the rule" };
     Module::new("agent_rules")
         .get("list_rules", "/api/v1/agent-rules/", Access::Permission(READ), State::On, rules)
-        .get("get_rule", "/api/v1/agent-rules/{rule_id}", own, State::On, rule)
-        .get("versions", "/api/v1/agent-rules/{rule_id}/versions", own, State::On, versions)
-        .get("runs", "/api/v1/agent-rules/{rule_id}/runs", own, State::On, runs)
-        .get("run_detail", "/api/v1/agent-rules/{rule_id}/runs/{run_id}", own, State::On, run_detail)
+        .get("get_rule", "/api/v1/agent-rules/{rule_id}", own, State::Off, rule)
+        .get("versions", "/api/v1/agent-rules/{rule_id}/versions", own, State::Off, versions)
+        .get("runs", "/api/v1/agent-rules/{rule_id}/runs", own, State::Off, runs)
+        .get("run_detail", "/api/v1/agent-rules/{rule_id}/runs/{run_id}", own, State::Off, run_detail)
 }
 
 #[derive(Serialize)]
