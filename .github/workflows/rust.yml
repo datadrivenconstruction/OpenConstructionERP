@@ -185,6 +185,9 @@ jobs:
         id: install
         if: ${{ !cancelled() && steps.modules.outcome != 'failure' }}
         run: |
+          # This database need not survive a power cut, and creating the schema syncs thousands of files.
+          PGPASSWORD=oe psql -q -h 127.0.0.1 -U oe -d postgres -c 'ALTER SYSTEM SET fsync = off' \
+            -c 'ALTER SYSTEM SET synchronous_commit = off' -c 'SELECT pg_reload_conf()'
           mkdir -p frontend/dist && touch frontend/dist/.gitkeep
           pip install -q uv
           uv pip install -q --system --compile-bytecode -e "backend[dev,server]" websockets
@@ -281,6 +284,7 @@ jobs:
           mkdir -p "$OE_DATA_DIR"
           psql -h 127.0.0.1 -U oe -d postgres -c 'CREATE DATABASE oe_tests'
           python -m pytest -q --no-header \
+            tests/unit/test_ci_runner_budget.py \
             tests/unit/test_cost_item_routes_read_as_the_caller.py \
             tests/unit/test_event_bus_shutdown_drain.py \
             tests/unit/test_event_outbox.py \
