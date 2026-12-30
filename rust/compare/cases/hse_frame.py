@@ -132,7 +132,7 @@ async def seed(world: World) -> None:
 LINKABLE = "Gerüst"
 RECORDS: list[tuple[str, int, dict[str, Any]]] = [
     ("oe_permits_roadmap", 1, {}),
-    ("oe_permits_requirement", 2, {"roadmap_id": ID.format(101)}),
+    ("oe_permits_requirement", 2, {}),
     ("oe_permits_permit", 3, {"requirement_id": ID.format(102)}),
     (
         "oe_permits_condition",

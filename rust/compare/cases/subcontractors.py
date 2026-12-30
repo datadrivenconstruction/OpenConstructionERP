@@ -543,5 +543,5 @@ CASES = [
     Case("twins of a project without any", ROOT + "unlinked-twins/?project_id={foreign}", who="admin"),
     Case("twins of a foreign project", ROOT + "unlinked-twins/?project_id={foreign}", who="stranger", expect=404),
     Case("twins, no project", ROOT + "unlinked-twins/", expect=422, by="python"),
-    Case("twins of no project", ROOT + "unlinked-twins/?project_id={none}", expect=404, by="python"),
+    Case("twins of no project", ROOT + "unlinked-twins/?project_id={none}", expect=404),
 ]

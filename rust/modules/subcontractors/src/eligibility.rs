@@ -68,7 +68,7 @@ macro_rules! firm {
 }
 
 async fn certificates(ctx: &Ctx, firm: &str) -> Result<Vec<Cert>, Stop> {
-    Ok(sqlx::query_as(
+    sqlx::query_as(
         "SELECT cert_type, issue_date, valid_until, revoked, is_mandatory, \
          NULLIF(metadata::text, 'null') AS metadata FROM oe_subcontractors_certificate \
          WHERE subcontractor_id = $1 ORDER BY valid_until ASC NULLS LAST, id",
@@ -76,7 +76,7 @@ async fn certificates(ctx: &Ctx, firm: &str) -> Result<Vec<Cert>, Stop> {
     .bind(firm)
     .fetch_all(&ctx.pool)
     .await
-    .map_err(failed)?)
+    .map_err(failed)
 }
 
 #[derive(Serialize, Clone, PartialEq)]
@@ -433,16 +433,15 @@ pub(crate) async fn prequal(ctx: Ctx, _: Principal) -> Outcome {
     .ok_or(Stop::Forward("no such firm"))?;
     match row.prequal_questionnaire.as_ref().map(|stored| &stored.0) {
         None => {}
-        Some(Value::Object(answers)) => {
-            if !answers.is_empty() {
-                row.missing_required = QUESTIONS
-                    .iter()
-                    .filter(|(key, _)| answers.get(*key).and_then(yes_no).is_none())
-                    .map(|(key, _)| *key)
-                    .collect();
-                row.computed_score = Some(score(answers));
-            }
+        Some(Value::Object(answers)) if !answers.is_empty() => {
+            row.missing_required = QUESTIONS
+                .iter()
+                .filter(|(key, _)| answers.get(*key).and_then(yes_no).is_none())
+                .map(|(key, _)| *key)
+                .collect();
+            row.computed_score = Some(score(answers));
         }
+        Some(Value::Object(_)) => {}
         Some(_) => return Err(Stop::Forward("a questionnaire of another shape")),
     }
     row.approval_threshold = 70;
