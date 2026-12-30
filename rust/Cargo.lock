@@ -1166,6 +1166,7 @@ dependencies = [
 name = "oe-mod-bim_hub"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

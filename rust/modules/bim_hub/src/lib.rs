@@ -3,6 +3,9 @@
 //! Python words a refusal of its own here in the language of the caller, so a project that may not be
 //! opened, or a record that is not there, is left to Python.
 
+mod left;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Fraction, Id, Record, Stored, failed},
@@ -18,6 +21,14 @@ pub fn module() -> Module {
     let permission = Some("bim.read");
     let asked = "the handler checks the project named in the query";
     Module::new("bim_hub")
+        .write(
+            "cleanup_stale_processing",
+            Method::POST,
+            "/api/v1/bim-hub/cleanup-stale/",
+            Access::NoProject { permission: Some("bim.update"), reason: asked },
+            State::On,
+            left::cleanup_stale,
+        )
         .get("list_links", "/api/v1/bim-hub/links/", listed, State::On, list_links)
         .get("list_quantity_maps", "/api/v1/bim-hub/quantity-maps/", listed, State::On, list_quantity_maps)
         .get(

@@ -70,6 +70,20 @@ async def seed(world: World) -> None:
             for i in range(5)
         ]
     world.objects["model_shared"] = models["shared"]
+    # Uploads that never finished, one still young and one that has an element.
+    for status, count, age in (("processing", 0, 48), ("processing", 0, 0), ("processing", 3, 48), ("error", 0, 48)):
+        made = datetime.now(UTC) - timedelta(hours=age, minutes=5)
+        await add(
+            "oe_bim_model",
+            project_id=world.projects["own"],
+            name=f"upload {status} {count} {age}",
+            version="1",
+            status=status,
+            element_count=count,
+            storey_count=0,
+            created_at=made,
+            updated_at=made,
+        )
 
     bill = await add(
         "oe_boq_boq",
@@ -272,6 +286,24 @@ def covered(**expected: object) -> object:
     return lambda body: all(body[key] == value for key, value in expected.items())
 
 
+STALE = "/api/v1/bim-hub/cleanup-stale/?project_id={own}"
+
+
+def cleanup(name: str, query: str = "", expect: int = 200, gone: int = 0, **how) -> Case:
+    how.setdefault("who", "lead")
+    how.setdefault("leaves", {"DELETE oe_bim_model": gone} if gone else {})
+    return Case(f"cleanup {name}", STALE + query, method="POST", expect=expect, **how)
+
+
+CLEANUPS = [
+    cleanup("of an hour", gone=1),
+    cleanup("of any age", "&max_age_hours=0", gone=2),
+    cleanup("of old ones only", "&max_age_hours=100"),
+    cleanup("a negative age", "&max_age_hours=-1", 422, by="python"),
+    cleanup("as viewer", expect=403, who="viewer"),
+    cleanup("from outside", expect=404, who="stranger", by="python"),
+]
+
 EMPTY = [
     Case("no quantity rules", MAPS, check=lambda body: body == {"items": [], "total": 0}),
     Case("no groups", GROUPS + "?project_id={shared}", check=lambda body: body == []),
@@ -360,4 +392,5 @@ CASES = [
         "versions, limit too large", FEDERATIONS + "{federation_shared_0}/versions?limit=501", expect=422, by="python"
     ),
     Case("coverage, no sign-in", COVERAGE + "?project_id={shared}", who=None, expect=401),
+    *CLEANUPS,
 ]
