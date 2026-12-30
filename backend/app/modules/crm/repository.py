@@ -92,7 +92,7 @@ class AccountRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(Account.name.asc()).offset(offset).limit(limit)
+        stmt = base.order_by(Account.name.asc(), Account.id).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -180,7 +180,7 @@ class LeadRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(Lead.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(Lead.created_at.desc(), Lead.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -239,7 +239,7 @@ class OpportunityRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(Opportunity.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(Opportunity.created_at.desc(), Opportunity.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
@@ -423,7 +423,7 @@ class ActivityRepository:
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(CrmActivity.created_at.desc()).offset(offset).limit(limit)
+        stmt = base.order_by(CrmActivity.created_at.desc(), CrmActivity.id.desc()).offset(offset).limit(limit)
         result = await self.session.execute(stmt)
         return list(result.scalars().all()), total
 
