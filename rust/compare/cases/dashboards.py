@@ -43,7 +43,7 @@ async def seed(world: World) -> None:
             created_by_user_id=person,
             created_at=START + timedelta(minutes=at, microseconds=at * 1500),
         )
-    for at, (name, size) in enumerate((("b.ifc", 0), ("a.rvt", 3_000_000_000))):
+    for at, (name, size) in enumerate((("b.ifc", 0), ("a.rvt", 2_000_000_000))):
         await world.add(
             "oe_dashboards_source_file",
             snapshot_id=SNAPSHOT,
