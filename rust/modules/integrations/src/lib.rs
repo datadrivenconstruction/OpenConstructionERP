@@ -1,7 +1,7 @@
-//! Integrations: the webhooks of the signed-in user and what was delivered to them.
+//! Integrations: the webhooks of the signed-in user.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, moment,
+    Access, Ctx, Module, Outcome, Principal, Reply, State, moment,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -52,44 +52,5 @@ const WEBHOOKS: &str = concat!(
 
 async fn webhooks(ctx: Ctx, user: Principal) -> Outcome {
     let rows: Vec<Webhook> = sqlx::query_as(WEBHOOKS).bind(&user.id).fetch_all(&ctx.pool).await.map_err(failed)?;
-    Reply::json(&rows)
-}
-
-#[derive(Serialize, FromRow)]
-struct Delivery {
-    id: Id,
-    webhook_id: Id,
-    event_type: String,
-    payload: Stored<Record>,
-    status_code: Option<i32>,
-    response_body: Option<String>,
-    duration_ms: Option<i32>,
-    attempt: i32,
-    next_retry_at: Option<String>,
-    status: String,
-    last_error: String,
-    #[sqlx(rename = "created")]
-    created_at: String,
-}
-
-const DELIVERIES: &str = concat!(
-    "SELECT t.id, t.webhook_id, t.event_type, t.payload::text AS payload, t.status_code, t.response_body, \
-     t.duration_ms, t.attempt, ",
-    moment!("t.next_retry_at"),
-    " AS next_retry_at, t.status, t.last_error, ",
-    moment!("t.created_at"),
-    " AS created FROM oe_integrations_delivery t WHERE t.webhook_id = $1 ORDER BY t.created_at DESC LIMIT 50"
-);
-
-async fn deliveries(ctx: Ctx, user: Principal) -> Outcome {
-    let webhook = ctx.id("webhook_id")?;
-    let own: Option<i32> = sqlx::query_scalar("SELECT 1 FROM oe_integrations_webhook WHERE id = $1 AND user_id = $2")
-        .bind(webhook)
-        .bind(&user.id)
-        .fetch_optional(&ctx.pool)
-        .await
-        .map_err(failed)?;
-    own.ok_or(Stop::Forward("Python says what was not found"))?;
-    let rows: Vec<Delivery> = sqlx::query_as(DELIVERIES).bind(webhook).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&rows)
 }
