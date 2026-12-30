@@ -70,7 +70,7 @@ CASES = [
     Case("hours by month", HOURS + "?by=period&period=month", check=lambda b: len(b["buckets"]) == 3),
     Case("hours by an unknown period", HOURS + "?by=period&period=day"),
     Case("hours by an unknown axis", HOURS + "?by=nope&period=month", check=lambda b: b["by"] == "feature"),
-    Case("hours, empty project", ROOT + "projects/{mine}/hours-saved", check=lambda b: b["buckets"] == []),
+    Case("hours, empty project", ROOT + "projects/{mine}/hours-saved", check=lambda b: b["total_hours"] == "0.00"),
     Case("hours, foreign project", ROOT + "projects/{foreign}/hours-saved", expect=404),
     Case("hours, unknown project", ROOT + "projects/{none}/hours-saved", expect=404),
 ]

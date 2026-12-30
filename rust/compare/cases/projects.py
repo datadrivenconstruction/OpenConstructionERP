@@ -176,6 +176,14 @@ def count(expected: int) -> Callable[[Any], bool]:
     return lambda body: len(body) == expected
 
 
+#: Projects that other case files add for the people of the shared one.
+APART = ("apart", "framework_case", "guarantees_case")
+
+
+def listed(expected: int) -> Callable[[Any], bool]:
+    return lambda body: sum(row["name"] not in APART for row in body) == expected
+
+
 def values(name: str, *expected: Any) -> Callable[[Any], bool]:
     return lambda body: [row[name] for row in body] == list(expected)
 
@@ -214,15 +222,15 @@ EMPTY = [
 ]
 CASES = [
     # The list: who sees what, in which order.
-    Case("own and team projects", LIST, check=count(2)),
-    Case("owner of several", LIST, who="ben", check=count(3)),
-    Case("own projects and those of the company", LIST, who="lead", check=count(2)),
+    Case("own and team projects", LIST, check=listed(2)),
+    Case("owner of several", LIST, who="ben", check=listed(3)),
+    Case("own projects and those of the company", LIST, who="lead", check=listed(2)),
     Case("projects of the default company", LIST, who="clerk", check=lambda body: len(body) >= 4),
     Case("no project", LIST, who="stranger", check=count(0)),
     Case("administrator", LIST, who="admin", check=lambda body: len(body) >= 5),
-    Case("language of the reader", LIST, headers={"Accept-Language": "de"}, check=count(2)),
+    Case("language of the reader", LIST, headers={"Accept-Language": "de"}, check=listed(2)),
     *(
-        Case(f"status {status}", f"{LIST}?status={status}", who=who, check=count(found))
+        Case(f"status {status}", f"{LIST}?status={status}", who=who, check=listed(found))
         for status, who, found in (
             ("all", "lead", 3),
             ("archived", "lead", 1),
@@ -237,7 +245,7 @@ CASES = [
         for query in ("limit=1", "limit=1&offset=1", "limit=2&offset=1&status=all", "limit=500", "offset=100000")
     ),
     Case("a parameter twice", LIST + "?limit=500&limit=1", check=count(1)),
-    Case("an unknown parameter", LIST + "?sort=name", check=count(2)),
+    Case("an unknown parameter", LIST + "?sort=name", check=listed(2)),
     *(
         python(f"bad {query}", f"{LIST}?{query}")
         for query in ("limit=0", "limit=501", "limit=x", "offset=-1", "status=", "status=deleted", "status=Active")
