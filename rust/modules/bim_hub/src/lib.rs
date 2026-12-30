@@ -30,7 +30,7 @@ pub fn module() -> Module {
         .get(
             "bim_coverage_summary",
             "/api/v1/bim-hub/coverage-summary/",
-            Access::NoProject { permission: None, reason: asked },
+            Access::NoProject { permission, reason: asked },
             State::On,
             bim_coverage_summary,
         )
