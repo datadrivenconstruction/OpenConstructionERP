@@ -55,6 +55,7 @@ from kit import (  # noqa: E402
     SUCCESS,
     Case,
     World,
+    allowed,
     for_route,
     project_cases,
     project_path,
@@ -212,7 +213,8 @@ def expectations(case: Case, response: httpx.Response) -> list[str]:
             found.append(f"expected a success, got {response.status_code}")
     elif case.expect and response.status_code != case.expect:
         found.append(f"expected status {case.expect}, got {response.status_code}")
-    if (by := response.headers.get(MARK)) != case.by:
+    # Where the answer depends on who comes first, so does the side that gives it.
+    if (by := response.headers.get(MARK)) != case.by and not case.statuses:
         found.append(f"expected an answer by {case.by}, got it from {by}")
     if case.check:
         try:
@@ -757,6 +759,7 @@ async def compare(args: argparse.Namespace) -> int:
         if named(file, "RECORDS", route):
             # The handler checks the project of the record in the path.
             route |= {"record": True, "project": "shared"}
+            route["missing_by_python"] = getattr(file, "FORWARDS_MISSING", False)
         if route["body"] and route["example"] is None:
             extra.append(f"{key_of(route)}: no BODY in rust/compare/cases/{route['module']}.py")
         if not (route["query"] or route["base"] or route["project"]):
@@ -1006,6 +1009,9 @@ def general_cases(route: dict[str, Any], path: str, permissions: set[str | None]
         if route["permission"] in permissions:
             roles = [case for case in roles if case.who in ("viewer", "admin", "nobody")]
         permissions.add(route["permission"])
+        # ann is an editor; where that is not enough, a manager sends what has to get through.
+        if route["permission"] and not allowed("ann", route["permission"]):
+            cases = [replace(c, who="manager") if c.who == "ann" and c.expect in (200, 422) else c for c in cases]
     return for_route(route, cases + roles + (project_cases(route) if route["project"] else []))
 
 
