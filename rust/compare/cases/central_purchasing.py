@@ -81,5 +81,5 @@ CASES = [
     ),
     Case("catalogues, a bad bundle id", f"{CATALOGUES}?bundle_id=7", who="manager", expect=422, by="python"),
     Case("catalogues, no permission", CATALOGUES, who="viewer", expect=403),
-    Case("catalogues, no token", CATALOGUES, who=None, expect=401, by="python"),
+    Case("catalogues, no token", CATALOGUES, who=None, expect=401),
 ]

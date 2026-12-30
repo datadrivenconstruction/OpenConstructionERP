@@ -118,7 +118,7 @@ def about(path: str, world_key: str) -> list[Case]:
         Case(f"{path}, a foreign project", f"{ROOT}/{path}?project_id={{foreign}}", expect=404),
         Case(f"{path}, a project that is none", f"{ROOT}/{path}?project_id={{unknown}}", expect=404),
         Case(f"{path}, a bad project", f"{ROOT}/{path}?project_id=7", expect=422, by="python"),
-        Case(f"{path}, without a token", f"{ROOT}/{path}", who=None, expect=401, by="python"),
+        Case(f"{path}, without a token", f"{ROOT}/{path}", who=None, expect=401),
     ]
 
 

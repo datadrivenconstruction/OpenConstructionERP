@@ -254,6 +254,7 @@ async def seed(world: World) -> None:
 async def firm(world: World, name: str, **values: object) -> str:
     """A firm of the eligibility and dashboard cases, filed under its name."""
     values.setdefault("legal_name", f"{name} firm")
+    values.setdefault("is_active", True)
     world.objects[f"firm_{name}"] = await world.fill("oe_subcontractors_subcontractor", **values)
     return world.objects[f"firm_{name}"]
 
@@ -315,16 +316,16 @@ async def awards(world: World, today: date) -> None:
 async def money(world: World, at: datetime) -> None:
     """Retention in two currencies, one of them on a project the team cannot open."""
     holder = await firm(world, "money", rating_score=Decimal("0"))
-    rows = (("shared", "EUR", "active"), ("shared", "CHF", "active"), ("foreign", "USD", "active"))
+    rows = (("mine", "EUR", "active"), ("own", "CHF", "active"), ("foreign", "USD", "active"))
     for i, (project, currency, status) in enumerate(rows):
         agreement = await world.fill(
             "oe_subcontractors_agreement",
             subcontractor_id=holder,
-            project_id=world.projects["own" if i == 1 else project],
+            project_id=world.projects[project],
             title=f"money {i}",
             status=status,
             currency=currency,
-            created_at=at + timedelta(minutes=i),
+            created_at=at + timedelta(hours=1, minutes=i),
         )
         for accrued, released in (("120.10", "0"), ("0.00", "120.10" if i else "20.05")):
             await world.add(
