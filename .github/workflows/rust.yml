@@ -261,6 +261,7 @@ on:
       - "backend/app/modules/letter_templates/**"
       - "backend/app/modules/list_views/**"
       - "backend/app/modules/locations/**"
+      - "backend/app/modules/locations/models.py"
       - "backend/app/modules/markups/**"
       - "backend/app/modules/match_elements/**"
       - "backend/app/modules/match_elements/pipeline.py"

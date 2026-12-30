@@ -510,7 +510,7 @@ const OF_RECORD: &str = "the handler checks the project of the record";
 pub fn module() -> Module {
     let of_project = || Access::Project { permission: None, rule: Rule::Shared };
     let of_record = || Access::NoProject { permission: None, reason: OF_RECORD };
-    generated::declare(Module::new("construction_control"))
+    write::declare(generated::declare(Module::new("construction_control")))
         .get("list_inspections", "/api/v1/construction-control/inspections", of_project(), State::On, list_inspections)
         .reading(|ctx| Paging::read(ctx).map(drop))
         .get(
@@ -835,6 +835,8 @@ async fn can_proceed(ctx: Ctx, _: Principal) -> Outcome {
         blocking_gate_ids: ids.into_iter().map(|id| id.0).collect(),
     })
 }
+
+mod write;
 
 #[cfg(test)]
 mod tests {
