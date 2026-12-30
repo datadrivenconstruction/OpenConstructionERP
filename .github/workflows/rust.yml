@@ -349,6 +349,7 @@ jobs:
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    services: *services
     env: *env
     outputs:
       built: ${{ steps.upload.outcome }}
