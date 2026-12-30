@@ -8,20 +8,23 @@ from typing import Any
 from kit import Case, World
 
 TABLES = [
-    f"oe_bid_management_{name}"
-    for name in (
-        "award",
-        "leveling_plug",
-        "leveling",
-        "comparison",
-        "submission_line",
-        "submission",
-        "qa",
-        "invitation",
-        "bidder",
-        "line_item",
-        "package",
-    )
+    *(f"oe_rfq_{name}" for name in ("award", "bid_adjustment", "bid_line", "bid", "line", "rfq")),
+    *(
+        f"oe_bid_management_{name}"
+        for name in (
+            "award",
+            "leveling_plug",
+            "leveling",
+            "comparison",
+            "submission_line",
+            "submission",
+            "qa",
+            "invitation",
+            "bidder",
+            "line_item",
+            "package",
+        )
+    ),
 ]
 API = "/api/v1/bid-management/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -33,6 +36,10 @@ INVITE_A, INVITE_B, INVITE_OUT, INVITE_BEFORE, INVITE_MIRROR = (ID.format(i) for
 SUB_A, SUB_B, SUB_OUT, SUB_BEFORE, SUB_MIRROR = (ID.format(i) for i in range(41, 46))
 COMPARED, COMPARED_MIRROR, COMPARED_FOREIGN = (ID.format(i) for i in range(51, 54))
 NONE = ID.format(999)
+#: A package whose figures do not come out even: two currencies, a bid without one, an invalid one.
+PRICED = ID.format(6)
+RFQ_STRICT, RFQ_OPEN, RFQ_EMPTY, RFQ_FOREIGN = (ID.format(i) for i in range(61, 65))
+QUOTE = {name: ID.format(70 + i) for i, name in enumerate(("a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k"))}
 
 
 async def seed(world: World) -> None:
@@ -239,6 +246,178 @@ async def seed(world: World) -> None:
         contract_template_ref="",
     )
 
+    await seed_figures(world, add, package)
+    await seed_requests(world, at)
+
+
+async def seed_figures(world: World, add: Any, package: Any) -> None:
+    await package(PRICED, "BP-9", project="mine", status="closed")
+
+    async def line(order: int, mandatory: bool = True) -> str:
+        row = {"package_id": PRICED, "code": f"P{order}", "description": f"priced {order}", "unit": "m2"}
+        flags = {"order_index": order, "alternative_allowed": False, "is_mandatory": mandatory}
+        return await add("line_item", id=ID.format(100 + order), quantity=Decimal("3.0000"), **row, **flags)
+
+    lines = [await line(1), await line(2), await line(3), await line(4, False)]
+    offers = (
+        ("A", "1000.00", "EUR", True, "66.70", ("10.0000", "1.0000", "7.0000", "0.0000")),
+        ("B", "1000.01", "eur ", True, "100.00", ("10.0000", "2.0000", None, "5.0000")),
+        ("C", "5000.00", "EUR", True, "33.33", ("13.3333", "9.9999", "7.0000", None)),
+        ("D", "990.00", "USD", True, "0.00", ("1.0000", "1.0000", "1.0000", "1.0000")),
+        ("E", "1.00", "EUR", False, "100.00", ("1.0000", None, None, None)),
+        ("F", "1234.56", "", True, "50.00", (None, "1.5000", "7.0001", "5.0000")),
+    )
+    for n, (letter, total, currency, valid, complete, units) in enumerate(offers):
+        bidder, invite, sent = ID.format(110 + n), ID.format(120 + n), ID.format(130 + n)
+        row = {"company_name": f"Firm {letter}", "contact_name": "", "contact_email": "", "contact_phone": ""}
+        await add("bidder", id=bidder, package_id=PRICED, status="active", country="DE", notes="", **row)
+        row = {"invitee_email": f"{letter}@bid.test", "invitee_company_name": "Firm", "status": "submitted"}
+        await add("invitation", id=invite, package_id=PRICED, bidder_ref_id=bidder, **row)
+        row = {"notes_to_owner": "", "exclusions": "[]", "qualifications": "[]", "envelope_payload": "{}"}
+        await add(
+            "submission",
+            id=sent,
+            invitation_id=invite,
+            bidder_id=bidder,
+            total_amount=Decimal(total),
+            currency=currency,
+            completeness_score=Decimal(complete),
+            is_valid=valid,
+            open_after_deadline=letter in "CE",
+            **row,
+        )
+        for line_item, unit in zip(lines, units, strict=True):
+            if unit is None:
+                continue
+            row = {"alternative_offered": False, "alternative_description": "", "comment": ""}
+            await add(
+                "submission_line",
+                submission_id=sent,
+                line_item_id=line_item,
+                unit_price=Decimal(unit),
+                quantity_priced=Decimal("3.0000"),
+                total_price=(Decimal(unit) * 3).quantize(Decimal("0.01")),
+                inclusion_status="included",
+                prevailing_wage_applicable=False,
+                **row,
+            )
+
+
+async def seed_requests(world: World, at: list[datetime]) -> None:
+    async def add(table: str, **values: Any) -> str:
+        at[0] += timedelta(seconds=61, microseconds=1200)
+        return await world.add(f"oe_rfq_{table}", **{"created_at": at[0], **values})
+
+    async def request(ident: str, number: str, project: str = "shared", **values: Any) -> None:
+        row = {
+            "project_id": world.projects[project],
+            "rfq_number": number,
+            "title": f"request {number}",
+            "currency_code": "EUR",
+            "status": "issued",
+            "issued_to_contacts": "[]",
+            "cost_line_ids": "[]",
+            "metadata": "{}",
+            **values,
+        }
+        await add("rfq", id=ident, **row)
+
+    await request(
+        RFQ_STRICT,
+        "RFQ-1",
+        title="Bewehrung \u2013 S\u00fcd",
+        submission_deadline="2026-05-01",
+        issued_to_contacts=json.dumps([ID.format(905), "x"]),
+        created_by=world.people["ann"],
+        metadata=json.dumps({"b": 1, "a": None}),
+    )
+    await request(RFQ_OPEN, "RFQ-2", require_full_scope=False, evaluation_method="best_value", technical_weight=30)
+    await request(RFQ_EMPTY, "RFQ-3", currency_code="", status="draft")
+    await request(RFQ_FOREIGN, "RFQ-4", project="foreign")
+
+    async def line(request_id: str, number: int, unit: str, quantity: str, **values: Any) -> str:
+        row = {"rfq_id": request_id, "line_no": number, "description": f"scope {number} " + "long " * number * 4}
+        row |= {"unit": unit, "quantity": Decimal(quantity), "is_optional": False, "metadata": "{}", **values}
+        return await add("line", **row)
+
+    async def quote(name: str, request_id: str, total: str, prices: tuple = (), **values: Any) -> None:
+        row = {
+            "rfq_id": request_id,
+            "bidder_contact_id": f"contact-{name}",
+            "bid_amount": total,
+            "currency_code": "EUR",
+            "validity_days": 30,
+            "is_awarded": False,
+            "status": "received",
+            "is_late": False,
+            "metadata": "{}",
+            **values,
+        }
+        await add("bid", id=QUOTE[name], **row)
+        for line_id, unit, amount, extra in prices:
+            priced = {"bid_id": QUOTE[name], "rfq_line_id": line_id, "unit": unit, "quantity": Decimal("2.0000")}
+            priced |= {"unit_rate": Decimal(amount) / 2, "amount": Decimal(amount), "is_excluded": False, **extra}
+            await add("bid_line", **priced)
+
+    async def adjust(name: str, kind: str, amount: str, currency: str, included: bool = False) -> None:
+        row = {"bid_id": QUOTE[name], "kind": kind, "amount": Decimal(amount), "currency_code": currency}
+        await add("bid_adjustment", included_in_bid=included, source="bidder", **row)
+
+    one = await line(RFQ_STRICT, 1, "m2", "10.0000", code="01.01")
+    two = await line(RFQ_STRICT, 2, "m3", "3.3333")
+    extra = await line(RFQ_STRICT, 3, "t", "1.0000", is_optional=True, notes="if wanted")
+    full = ((one, "m2", "600.00", {}), (two, "M3", "400.00", {}))
+    await quote("a", RFQ_STRICT, "1000.00", full, submitted_at="2020-04-01T10:00:00Z", is_awarded=True)
+    await quote(
+        "b",
+        RFQ_STRICT,
+        "900.00",
+        ((one, "m2", "500.00", {}), (two, "m3", "400.00", {}), (None, "h", "5.00", {})),
+        currency_code="CHF",
+        exchange_rate=Decimal("1.05000001"),
+        exchange_rate_date="2026-05-01",
+        exchange_rate_source="manual",
+    )
+    await adjust("b", "delivery", "100.00", "EUR")
+    await adjust("b", "discount", "-50.00", "CHF")
+    await adjust("b", "tax", "7.00", "CHF", included=True)
+    await quote("c", RFQ_STRICT, "800.00", full, currency_code="USD")
+    await quote("d", RFQ_STRICT, "700.00", full, is_late=True, status="late", late_reason="post")
+    await quote("e", RFQ_STRICT, "600.00", full, status="withdrawn", withdrawn_reason="no capacity")
+    await quote("f", RFQ_STRICT, "500.00", ((one, "kg", "500.00", {}), (extra, "t", "1.00", {})))
+    await add(
+        "award",
+        rfq_id=RFQ_STRICT,
+        bid_id=QUOTE["a"],
+        awarded_by=world.people["ann"],
+        awarded_at="2026-05-04T00:00:00Z",
+        method="lowest_price",
+        recommended_bid_id=QUOTE["b"],
+        is_override=True,
+        reason="delivery date",
+        awarded_amount=Decimal("1000.00"),
+        awarded_currency="EUR",
+        basis=json.dumps({"ranked": [{"n": "1.00"}], "share": 0.5}),
+    )
+
+    rates = json.dumps({"estimate_rate": "33.335", "estimate_currency": "eur"})
+    one = await line(RFQ_OPEN, 1, "m2", "10.0000")
+    two = await line(RFQ_OPEN, 2, "m3", "3.0000")
+    three = await line(RFQ_OPEN, 3, "pcs", "7.0000", metadata=rates)
+    scored = {"technical_score": "77.7"}
+    everything = ((one, "m2", "100.00", {}), (two, "m3", "33.33", {}), (three, "pcs", "200.00", {}))
+    await quote("g", RFQ_OPEN, "333.33", everything, **scored)
+    await quote("h", RFQ_OPEN, "90.00", ((one, "m2", "90.00", {}),), technical_score="99")
+    await quote(
+        "i",
+        RFQ_OPEN,
+        "150.01",
+        ((one, "ft2", "100.01", {"unit_conversion_factor": Decimal("0.092903")}), (two, "m3", "50.00", {})),
+        **scored,
+    )
+    await quote("j", RFQ_OPEN, "120.00", metadata=json.dumps({"scope_confirmed": False}), **scored)
+    await quote("k", RFQ_OPEN, "500.00", ((two, "m3", "0.00", {"is_excluded": True}), (one, "m2", "95.00", {})))
+
 
 def count(wanted: int):  # noqa: ANN201
     return lambda body: len(body) == wanted
@@ -298,13 +477,80 @@ def of_comparison(name: str, tail: str, **how: Any) -> list[Case]:
     ]
 
 
+RFQS = API + "tenders/rfq/"
+RFQ_LIST = RFQS + "?project_id={shared}"
+BIDS = RFQS + "bids/?rfq_id="
+
+
+def of_request(name: str, tail: str, **how: Any) -> list[Case]:
+    """A route with the request in its path."""
+    return [
+        Case(f"{name} of the request", RFQS + RFQ_STRICT + tail, **how),
+        Case(f"{name} of a partial request", RFQS + RFQ_OPEN + tail, expect=404 if "award" in tail else 200),
+        Case(f"{name} of an empty request", RFQS + RFQ_EMPTY + tail, expect=404 if "award" in tail else 200),
+        Case(f"{name} of an unknown request", RFQS + NONE + tail, expect=404, by="python"),
+        Case(f"{name}, somebody else's project", RFQS + RFQ_STRICT + tail, who="stranger", expect=404),
+        Case(f"{name} without the permission", RFQS + RFQ_STRICT + tail, who="field_worker", expect=403),
+        Case(f"{name} by a viewer", RFQS + RFQ_STRICT + tail, who="viewer"),
+        Case(
+            f"{name}, foreign request, administrator",
+            RFQS + RFQ_FOREIGN + tail,
+            who="admin",
+            expect=404 if "award" in tail else 200,
+        ),
+    ]
+
+
+REQUESTS = [
+    Case("requests", RFQ_LIST, check=lambda body: body["total"] == 3 and len(body["items"][2]["bids"]) == 6),
+    Case("requests by status", RFQ_LIST + "&status=draft", check=lambda body: body["total"] == 1),
+    Case("a page of requests", RFQ_LIST + "&limit=1&offset=2", check=lambda body: len(body["items"]) == 1),
+    Case("too many requests", RFQ_LIST + "&limit=101", expect=422, by="python"),
+    Case("requests without a project", RFQS, expect=422, by="python"),
+    Case("requests, somebody else's project", RFQ_LIST, who="stranger", expect=404),
+    Case("requests without the permission", RFQ_LIST, who="field_worker", expect=403),
+    *of_request("request", ""),
+    *of_request("scope", "/lines/"),
+    *of_request("ranking", "/comparison/"),
+    *of_request("award", "/award/"),
+    Case("quotes", BIDS + RFQ_STRICT, check=lambda body: body["total"] == 6),
+    Case("a page of quotes", BIDS + RFQ_STRICT + "&limit=2&offset=1", check=lambda body: len(body["items"]) == 2),
+    Case("quotes of an unknown request", BIDS + NONE, expect=404, by="python"),
+    Case("quotes, somebody else's project", BIDS + RFQ_STRICT, who="stranger", expect=404),
+    Case("quotes without a request", RFQS + "bids/", expect=422, by="python"),
+    Case("one quote", RFQS + "bids/" + QUOTE["b"], check=lambda body: body["exchange_rate"] == "1.05000001"),
+    Case("an unknown quote", RFQS + "bids/" + NONE, expect=404, by="python"),
+    Case("a quote, somebody else's project", RFQS + "bids/" + QUOTE["b"], who="stranger", expect=404),
+]
+
+PARITY = PACKAGES + PRICED + "/parity-analytics"
+FIGURES = [
+    *of_package("summary", "/analytics"),
+    *of_package("parity", "/parity-analytics"),
+    Case(
+        "summary of uneven bids",
+        PACKAGES + PRICED + "/analytics",
+        check=lambda body: body["excluded_off_currency"] == 2 and body["std_dev_total"] is not None,
+    ),
+    Case("parity of uneven bids", PARITY, check=lambda body: len(body["lines"]) == 4 and body["mixed_currency"]),
+    Case("parity with tight thresholds", PARITY + "?unit_price_threshold_pct=0&high_dispersion_cv_pct=0.50"),
+    Case("parity with a narrow band", PARITY + "?sigma_threshold=0.5&top_drivers=1"),
+    Case("parity with no band", PARITY + "?sigma_threshold=0"),
+    *(
+        Case(f"parity with {query}", f"{PARITY}?{query}", expect=422, by="python")
+        for query in ("unit_price_threshold_pct=-1", "sigma_threshold=x", "top_drivers=0", "top_drivers=101")
+    ),
+]
+
 EMPTY = [Case("no packages", SHARED, check=count(0))]
 CASES = [
     Case(
         "newest first",
         SHARED,
-        check=lambda body: [item["code"] for item in body] == ["BP-3", "BP-2", "BP-1"]
-        and body[2]["total_budget_estimate"] == "1234567890123456.78",
+        check=lambda body: (
+            [item["code"] for item in body] == ["BP-3", "BP-2", "BP-1"]
+            and body[2]["total_budget_estimate"] == "1234567890123456.78"
+        ),
     ),
     Case("a page", MINE + "&limit=3&offset=2", check=count(3)),
     Case("the default page", MINE),
@@ -329,8 +575,10 @@ CASES = [
     *of_package(
         "dashboard",
         "/dashboard",
-        check=lambda body: (body["invitations_count"], body["submissions_count"], body["declined_count"]) == (3, 3, 1)
-        and (body["open_questions_count"], body["answered_questions_count"]) == (2, 1),
+        check=lambda body: (
+            (body["invitations_count"], body["submissions_count"], body["declined_count"]) == (3, 3, 1)
+            and (body["open_questions_count"], body["answered_questions_count"]) == (2, 1)
+        ),
     ),
     *of_package("board", "/qa-board", check=lambda body: len(body["entries"]) == 3),
     *(
@@ -346,11 +594,13 @@ CASES = [
     *of_package(
         "matrix",
         "/leveling-matrix",
-        check=lambda body: len(body["rows"]) == 3
-        and len(body["bidder_ids"]) == 3
-        and [cell["is_low"] for cell in body["rows"][0]["cells"]] == [True, True, False]
-        and body["rows"][0]["cells"][2]["total_price"] == "0"
-        and body["rows"][1]["unit_label"] == "cu ft",
+        check=lambda body: (
+            len(body["rows"]) == 3
+            and len(body["bidder_ids"]) == 3
+            and [cell["is_low"] for cell in body["rows"][0]["cells"]] == [True, True, False]
+            and body["rows"][0]["cells"][2]["total_price"] == "0"
+            and body["rows"][1]["unit_label"] == "cu ft"
+        ),
     ),
     *under("lines", LINES, check=count(3)),
     *under("bidders", BIDDERS, check=count(4)),
@@ -371,5 +621,7 @@ CASES = [
     Case("plugs after the end", COMPARISONS + COMPARED + "/plugs?offset=9", check=lambda body: body["items"] == []),
     Case("plugs with a bad limit", COMPARISONS + COMPARED + "/plugs?limit=5001", expect=422, by="python"),
     *of_comparison("table", "/leveling-table", check=lambda body: [row["rank"] for row in body["rows"]] == [1, 2]),
+    *FIGURES,
+    *REQUESTS,
 ]
 LARGE = [MINE + "&limit=500"]
