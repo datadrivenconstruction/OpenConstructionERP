@@ -268,16 +268,41 @@ fn unusual(request: &Parts) -> Option<&'static str> {
     {
         return Some("a body or an upgrade");
     }
-    if request.uri.path().contains('%') {
-        return Some("an encoded path");
-    }
     let odd_language = headers.get(header::ACCEPT_LANGUAGE).is_some_and(|value| value.to_str().is_err());
     odd_language.then_some("an unusual Accept-Language header")
 }
 
-fn path_values(pattern: &'static str, path: &str) -> Vec<(&'static str, String)> {
+/// The values of the parameters, decoded once as Python does.
+fn path_values(pattern: &'static str, path: &str) -> Result<Vec<(&'static str, String)>, &'static str> {
     let name = |part: &'static str| part.strip_prefix('{')?.strip_suffix('}');
-    pattern.split('/').zip(path.split('/')).filter_map(|(part, value)| Some((name(part)?, value.to_owned()))).collect()
+    pattern
+        .split('/')
+        .zip(path.split('/'))
+        .filter_map(|(part, value)| Some((name(part)?, value)))
+        .map(|(name, value)| Ok((name, decoded(value).ok_or("an unusual encoded path")?)))
+        .collect()
+}
+
+/// One segment without its escapes. `None` leaves the request to Python: a broken escape or text, a
+/// slash, which would be another path, a control character, and an escape no client needs. The last
+/// one also keeps a segment from turning into the fixed name of another route.
+fn decoded(segment: &str) -> Option<String> {
+    let mut bytes = segment.bytes();
+    let mut text = Vec::with_capacity(segment.len());
+    while let Some(byte) = bytes.next() {
+        if byte != b'%' {
+            text.push(byte);
+            continue;
+        }
+        let mut digit = || char::from(bytes.next()?).to_digit(16);
+        let byte = u8::try_from(digit()? * 16 + digit()?).ok()?;
+        let plain = byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~');
+        if plain || byte.is_ascii_control() || matches!(byte, b'/' | b'\\') {
+            return None;
+        }
+        text.push(byte);
+    }
+    String::from_utf8(text).ok()
 }
 
 /// `Err` is the reason why Python has to answer.
@@ -313,7 +338,7 @@ async fn answer(app: &Arc<App>, index: usize, peer: IpAddr, request: &Parts) -> 
         app.settings.clone(),
         state.clone(),
         "en",
-        path_values(entry.route.path, uri.path()),
+        path_values(entry.route.path, uri.path())?,
         query,
     );
     let accept = headers.get(header::ACCEPT_LANGUAGE).and_then(|value| value.to_str().ok());
@@ -422,7 +447,6 @@ mod tests {
         for header in [("idempotency-key", "k"), ("if-match", "3"), ("content-length", "3")] {
             assert!(request("DELETE", "/a/", &[header]).is_some(), "{header:?}");
         }
-        assert!(request("GET", "/%61/", &[]).is_some());
         for header in [("origin", "null"), ("x-api-key", "k"), ("content-length", "3"), ("upgrade", "websocket")] {
             assert!(request("GET", "/a/", &[header]).is_some(), "{header:?}");
         }
@@ -430,6 +454,26 @@ mod tests {
 
     #[test]
     fn reads_path_values() {
-        assert_eq!(path_values("/a/{id}/b/{part}/", "/a/1/b/2/"), [("id", "1".to_owned()), ("part", "2".to_owned())]);
+        let values = path_values("/a/{id}/b/{part}/", "/a/1/b/x%20y/").unwrap();
+        assert_eq!(values, [("id", "1".to_owned()), ("part", "x y".to_owned())]);
+        assert!(path_values("/a/{id}", "/a/1%2F2").is_err());
+    }
+
+    #[test]
+    fn decodes_a_segment_once() {
+        for (sent, meant) in [
+            ("a-b", "a-b"),
+            ("urn%3Aa%3a1", "urn:a:1"),
+            ("L%C3%A4nge%20%2B1", "L\u{e4}nge +1"),
+            ("a+b", "a+b"),
+            ("100%25", "100%"),
+            ("%2541", "%41"),
+        ] {
+            assert_eq!(decoded(sent).as_deref(), Some(meant), "{sent}");
+        }
+        for sent in ["a%2Fb", "a%5Cb", "%2E%2E", "a%2e", "r%66i", "%00", "%0A", "%", "a%2", "%zz", "%+1", "%C3", "%E4x"]
+        {
+            assert_eq!(decoded(sent), None, "{sent}");
+        }
     }
 }

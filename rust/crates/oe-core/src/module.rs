@@ -63,10 +63,10 @@ impl Ctx {
         value.filter(|value| is_id(value)).ok_or(Stop::Forward("the path does not carry an id"))
     }
 
-    /// Any other text from the path. An escaped one is forwarded, as it is not decoded here.
+    /// Any other text from the path, decoded.
     pub fn word(&self, name: &str) -> Result<&str, Stop> {
         let value = self.path.iter().find(|(key, _)| *key == name).map(|(_, value)| value.as_str());
-        value.filter(|value| !value.contains('%')).ok_or(Stop::Forward("an escaped word in the path"))
+        value.ok_or(Stop::Forward("no such word in the path"))
     }
 
     /// The project of a route with [`Access::Project`], from the path or from `?project_id=`.
