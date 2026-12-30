@@ -11,23 +11,23 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 #[derive(sqlx::FromRow)]
-struct Row {
+pub(crate) struct Row {
     id: Id,
     user_id: Id,
-    display_name: String,
-    tagline: String,
-    description: String,
-    category: String,
-    icon: String,
-    example_prompts: String,
-    system_prompt: String,
-    guided: Option<String>,
-    automation: String,
+    pub(crate) display_name: String,
+    pub(crate) tagline: String,
+    pub(crate) description: String,
+    pub(crate) category: String,
+    pub(crate) icon: String,
+    pub(crate) example_prompts: String,
+    pub(crate) system_prompt: String,
+    pub(crate) guided: Option<String>,
+    pub(crate) automation: String,
     created_at: String,
     updated_at: String,
 }
 
-const ROWS: &str = concat!(
+pub(crate) const ROWS: &str = concat!(
     "SELECT a.id, a.user_id, a.display_name, a.tagline, a.description, a.category, a.icon, \
      a.example_prompts::text AS example_prompts, a.system_prompt, a.guided::text AS guided, \
      a.automation::text AS automation, ",
@@ -76,7 +76,7 @@ fn guided(stored: Option<&str>) -> Result<Option<Guided>, Stop> {
 
 /// `CustomAgentResponse`.
 #[derive(Serialize)]
-struct Agent {
+pub(crate) struct Agent {
     id: Id,
     user_id: Id,
     display_name: String,
@@ -95,7 +95,7 @@ fn or(text: String, other: &str) -> String {
     if text.is_empty() { other.to_owned() } else { text }
 }
 
-fn agent(row: Row) -> Result<Agent, Stop> {
+pub(crate) fn agent(row: Row) -> Result<Agent, Stop> {
     Ok(Agent {
         id: row.id,
         user_id: row.user_id,

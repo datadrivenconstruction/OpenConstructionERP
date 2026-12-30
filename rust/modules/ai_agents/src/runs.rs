@@ -163,7 +163,7 @@ struct Paged<T> {
 
 /// `DraftOut`.
 #[derive(Serialize, sqlx::FromRow)]
-struct Draft {
+pub(crate) struct Draft {
     id: Id,
     project_id: Id,
     run_id: Option<Id>,

@@ -7,10 +7,13 @@ mod custom;
 mod feedback;
 mod results;
 mod runs;
+mod write;
 
+use http::Method;
 use oe_core::{Access, Module, Rule, State};
 
 const READ: &str = "ai_agents.read";
+const RUN: &str = "ai_agents.run";
 
 #[must_use]
 pub fn module() -> Module {
@@ -21,6 +24,14 @@ pub fn module() -> Module {
     let own_agent =
         Access::NoProject { permission: Some(READ), reason: "the handler shows an agent to its owner only" };
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
+    let author = Access::Permission(RUN);
+    let changes_agent =
+        Access::NoProject { permission: Some(RUN), reason: "the handler changes an agent of its owner only" };
+    let judges = Access::NoProject {
+        permission: Some(RUN),
+        reason: "the handler changes the caller's run, and checks a project named in the body",
+    };
+    let reviews = Access::Project { permission: Some("ai_agents.review"), rule: Rule::Shared };
     Module::new("ai_agents")
         .shipped("list_event_triggers_endpoint", "/api/v1/ai-agents/triggers/", anyone)
         .get("list_runs", "/api/v1/ai-agents/runs/", own_rows, State::On, runs::own)
@@ -47,4 +58,60 @@ pub fn module() -> Module {
             runs::history,
         )
         .get("feedback_summary", "/api/v1/ai-agents/feedback/summary", own_rows, State::On, feedback::summary)
+        .write_body(
+            "create_custom_agent",
+            Method::POST,
+            "/api/v1/ai-agents/custom/",
+            author,
+            State::On,
+            write::create_custom_agent,
+        )
+        .write_body(
+            "update_custom_agent",
+            Method::PUT,
+            "/api/v1/ai-agents/custom/{agent_id}",
+            changes_agent,
+            State::On,
+            write::update_custom_agent,
+        )
+        .write(
+            "delete_custom_agent",
+            Method::DELETE,
+            "/api/v1/ai-agents/custom/{agent_id}",
+            changes_agent,
+            State::On,
+            write::delete_custom_agent,
+        )
+        .write(
+            "delete_schedule_endpoint",
+            Method::DELETE,
+            "/api/v1/ai-agents/custom/{agent_id}/schedule",
+            changes_agent,
+            State::On,
+            write::delete_schedule_endpoint,
+        )
+        .write_body(
+            "record_agent_run_outcome",
+            Method::POST,
+            "/api/v1/ai-agents/runs/{run_id}/outcome",
+            judges,
+            State::On,
+            write::record_agent_run_outcome,
+        )
+        .write_body(
+            "submit_ai_feedback",
+            Method::POST,
+            "/api/v1/ai-agents/feedback",
+            judges,
+            State::On,
+            write::submit_ai_feedback,
+        )
+        .write_body(
+            "review_draft",
+            Method::POST,
+            "/api/v1/ai-agents/catalogue/projects/{project_id}/drafts/{draft_id}/review",
+            reviews,
+            State::On,
+            write::review_draft,
+        )
 }
