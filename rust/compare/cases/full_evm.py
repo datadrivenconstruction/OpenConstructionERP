@@ -41,6 +41,10 @@ async def seed(world: World) -> None:
         world.objects[f"measure_{project}"] = await world.fill(
             MEASURE, baseline_id=baseline, project_id=of, data_date=date(2026, 4, 1)
         )
+        world.objects[f"baseline_{project}"] = baseline
+        world.objects[f"approved_{project}"] = await world.fill(
+            BASELINE, project_id=of, name="BL approved", status="approved"
+        )
 
 
 def write(method: str, name: str, path: str, expect: int, body: object = None, **how: Any) -> Case:
@@ -99,4 +103,19 @@ CASES = [
     write("DELETE", "measure by a team member", "measures/{measure_shared}/", 404, who="manager", by="python"),
     write("DELETE", "measure, unknown", f"measures/{UNKNOWN}/", 404, by="python"),
     write("DELETE", "measure, a viewer", "measures/{measure_shared}/", 403, who="viewer"),
+]
+
+BASE_GONE = {f"DELETE {BASELINE}": 1, f"DELETE {MEASURE}": 1}
+BL = "baselines/{baseline_shared}/"
+CASES += [
+    write("DELETE", "baseline", BL, 204, leaves=BASE_GONE),
+    write("DELETE", "baseline by the owner", "baselines/{baseline_own}/", 204, who="lead", leaves=BASE_GONE),
+    write("DELETE", "baseline, twice", BL, 204, again=404, leaves=BASE_GONE),
+    write("DELETE", "approved baseline", "baselines/{approved_shared}/", 409),
+    write(
+        "DELETE", "approved baseline, German", "baselines/{approved_shared}/", 409, headers={"Accept-Language": "de"}
+    ),
+    write("DELETE", "baseline by a team member", BL, 404, who="manager", by="python"),
+    write("DELETE", "baseline, unknown", f"baselines/{UNKNOWN}/", 404, by="python"),
+    write("DELETE", "baseline, a viewer", BL, 403, who="viewer"),
 ]

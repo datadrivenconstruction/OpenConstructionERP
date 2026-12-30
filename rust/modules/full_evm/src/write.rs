@@ -150,6 +150,25 @@ async fn delete_measure(ctx: Ctx, user: Principal, mut change: Change) -> Result
     Ok(done(change, Reply::nothing()))
 }
 
+async fn delete_baseline(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let row = ctx.id("baseline_id")?;
+    let (project, status): (Option<String>, String) =
+        sqlx::query_as("SELECT project_id, status FROM oe_full_evm_baseline WHERE id = $1 FOR UPDATE")
+            .bind(row)
+            .fetch_optional(change.db())
+            .await?
+            .ok_or(UNSEEN)?;
+    if let Some(project) = project {
+        owned(&mut change, &user, &project).await?;
+    }
+    if status == "approved" {
+        let detail = "An approved baseline cannot be deleted. Supersede or archive it instead.";
+        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
+    }
+    sqlx::query("DELETE FROM oe_full_evm_baseline WHERE id = $1").bind(row).execute(change.db()).await?;
+    Ok(done(change, Reply::nothing()))
+}
+
 pub fn declare(module: Module) -> Module {
     let update = Access::NoProject {
         permission: Some("full_evm.update"),
@@ -157,13 +176,15 @@ pub fn declare(module: Module) -> Module {
     };
     let delete = Access::NoProject {
         permission: Some("full_evm.delete"),
-        reason: "the handler checks the project of the measurement",
+        reason: "the handler checks the project of the record",
     };
     let acknowledged = at!("forecasts/{forecast_id}/acknowledge/");
     let snoozed = at!("forecasts/{forecast_id}/snooze/");
     let measure = at!("measures/{measure_id}/");
+    let baseline = at!("baselines/{baseline_id}/");
     module
         .write("acknowledge_forecast_alert", Method::POST, acknowledged, update, State::On, acknowledge)
         .write_body("snooze_forecast_alert", Method::POST, snoozed, update, State::On, snooze)
         .write("delete_measure", Method::DELETE, measure, delete, State::On, delete_measure)
+        .write("delete_baseline", Method::DELETE, baseline, delete, State::On, delete_baseline)
 }
