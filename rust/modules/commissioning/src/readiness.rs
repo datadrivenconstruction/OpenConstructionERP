@@ -48,6 +48,10 @@ impl Readiness {
         self.readiness_pct
     }
 
+    pub(crate) fn can_commission(&self) -> bool {
+        self.can_commission
+    }
+
     /// From the functional item statuses as `(status, count)`; an unknown status is not done.
     pub(crate) fn of(counted: &[(String, i64)], critical: i64) -> Self {
         let (mut passed, mut failed, mut na, mut pending) = (0, 0, 0, 0);

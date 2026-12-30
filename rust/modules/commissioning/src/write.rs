@@ -1,21 +1,26 @@
-//! Changes of checklists, items and issues. A result of an item and the state of an issue go through
-//! the rule engine, which stays with Python: a body that names one is forwarded.
+//! Changes of checklists, items and issues. The result of an item and the state of an issue go through
+//! the rules of the module.
 
 use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
     Written,
-    body::{record, stripped, whole},
+    body::{one_of, record, stripped, whole},
     json, moment, new_id, projects,
     stored::{self, failed},
 };
 use serde_json::{Map, Value};
 use sqlx::{FromRow, postgres::PgRow};
 
-use super::{Checklist, Issue, Item};
+use super::{
+    Checklist, Issue, Item,
+    rules::{self, Outcome, RULES, Subject},
+};
 
 const KINDS: [&str; 2] = ["prefunctional", "functional"];
 const ITEM_STATUSES: [&str; 4] = ["pending", "pass", "fail", "na"];
+pub const ISSUE_STATUSES: [&str; 2] = ["open", "closed"];
+pub const SEVERITIES: [&str; 4] = ["low", "medium", "high", "critical"];
 
 pub fn declare(module: Module) -> Module {
     let by_id = Access::NoProject { permission: Some("commissioning.write"), reason: super::OWNER };
@@ -71,7 +76,7 @@ pub fn declare(module: Module) -> Module {
         )
 }
 
-fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
+pub fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     let history = History::Silent("Python writes no history for commissioning");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
@@ -80,8 +85,13 @@ fn missing(detail: &str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, detail).into()
 }
 
+/// `datetime.now(UTC).isoformat()`
+pub async fn clock(change: &mut Change) -> Result<String, Stop> {
+    Ok(change.now().await?.replace('Z', "+00:00"))
+}
+
 /// A row by its id, or the refusal Python makes of its absence.
-async fn one<T>(change: &mut Change, query: &'static str, id: &str, absent: &str) -> Result<T, Stop>
+pub async fn one<T>(change: &mut Change, query: &'static str, id: &str, absent: &str) -> Result<T, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
 {
@@ -90,7 +100,7 @@ where
 }
 
 /// The caller is let into the project of the system.
-async fn let_in(ctx: &Ctx, user: &Principal, change: &mut Change, system: &str) -> Result<(), Stop> {
+pub async fn let_in(ctx: &Ctx, user: &Principal, change: &mut Change, system: &str) -> Result<(), Stop> {
     let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_commissioning_system WHERE id = $1")
         .bind(system)
         .fetch_optional(change.db())
@@ -103,9 +113,9 @@ async fn let_in(ctx: &Ctx, user: &Principal, change: &mut Change, system: &str) 
 
 const CHECKLIST: &str = checklist_rows!("c.id = $1");
 const CHECKLIST_LOCKED: &str = checklist_rows!("c.id = $1 FOR UPDATE");
-const ITEM: &str = item_rows!("i.id = $1");
+pub const ITEM: &str = item_rows!("i.id = $1");
 const ITEM_LOCKED: &str = item_rows!("i.id = $1 FOR UPDATE");
-const ISSUE: &str = issue_rows!("i.id = $1");
+pub const ISSUE: &str = issue_rows!("i.id = $1");
 const ISSUE_LOCKED: &str = issue_rows!("i.id = $1 FOR UPDATE");
 
 async fn open_checklist(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Checklist, Stop> {
@@ -114,16 +124,54 @@ async fn open_checklist(ctx: &Ctx, user: &Principal, change: &mut Change) -> Res
     Ok(row)
 }
 
-async fn open_item(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Item, Stop> {
+/// The checklist of an item, as far as its result asks for it.
+pub struct Parent {
+    pub system: String,
+    pub functional: bool,
+}
+
+pub async fn open_item(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<(Item, Parent), Stop> {
     let row: Item = one(change, ITEM_LOCKED, ctx.id("item_id")?, "Checklist item not found").await?;
-    let system: Option<String> = sqlx::query_scalar("SELECT system_id FROM oe_commissioning_checklist WHERE id = $1")
-        .bind(&row.checklist_id.0)
-        .fetch_optional(change.db())
-        .await
-        .map_err(failed)?;
-    let system = system.ok_or_else(|| missing("Checklist not found"))?;
+    let checklist: Option<(String, String)> =
+        sqlx::query_as("SELECT system_id, kind FROM oe_commissioning_checklist WHERE id = $1")
+            .bind(&row.checklist_id.0)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
+    let (system, kind) = checklist.ok_or_else(|| missing("Checklist not found"))?;
     let_in(ctx, user, change, &system).await?;
-    Ok(row)
+    Ok((row, Parent { system, functional: kind == "functional" }))
+}
+
+/// How many pre-functional items of a system failed, and how many are open.
+const PREFUNCTIONAL: &str = "SELECT count(*) FILTER (WHERE i.status = 'fail'), \
+    count(*) FILTER (WHERE i.status = 'pending') FROM oe_commissioning_checklist_item i \
+    JOIN oe_commissioning_checklist c ON c.id = i.checklist_id WHERE c.system_id = $1 AND c.kind = 'prefunctional'";
+
+/// The rules over the result an item is given, `_gate_result` in Python.
+pub async fn judge_result(
+    ctx: &Ctx,
+    change: &mut Change,
+    item: &str,
+    parent: &Parent,
+    status: &str,
+    note: Option<String>,
+) -> Result<(), Stop> {
+    let (failed_checks, pending): (i64, i64) = if parent.functional && status == "pass" {
+        sqlx::query_as(PREFUNCTIONAL).bind(&parent.system).fetch_one(change.db()).await.map_err(failed)?
+    } else {
+        (0, 0)
+    };
+    let outcome = Outcome {
+        item: item.to_owned(),
+        functional: parent.functional,
+        status: status.to_owned(),
+        note,
+        failed: failed_checks,
+        pending,
+    };
+    RULES.gate(ctx, &Subject::Outcome(outcome), None)?;
+    Ok(())
 }
 
 async fn open_issue(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Issue, Stop> {
@@ -230,14 +278,10 @@ fn sequence(value: &Value) -> Option<i32> {
 
 impl Input for NewItem {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let status = fields.get("status", item_status)?.or("pending".to_owned())?;
-        if status == "pass" || status == "fail" {
-            return Err(Stop::Forward("a result goes through the rule engine"));
-        }
         Ok(Self {
             description: fields.get("description", stripped(1, usize::MAX))?.required()?,
             sequence: fields.get("sequence", sequence)?.or(0)?,
-            status,
+            status: fields.get("status", item_status)?.or("pending".to_owned())?,
             result_note: fields.get("result_note", stripped(0, usize::MAX))?.optional(),
             metadata: fields.get("metadata", record)?.or(Map::new())?,
         })
@@ -246,10 +290,13 @@ impl Input for NewItem {
 
 async fn create_item(ctx: Ctx, user: Principal, new: NewItem, mut change: Change) -> Result<Written, Stop> {
     let parent = open_checklist(&ctx, &user, &mut change).await?;
-    // `datetime.now(UTC).isoformat()`
-    let verified_at = if new.status == "na" { Some(change.now().await?.replace('Z', "+00:00")) } else { None };
-    let verified_by = verified_at.as_ref().map(|_| user.id.clone());
     let id = new_id();
+    if new.status == "pass" || new.status == "fail" {
+        let list = Parent { system: parent.system_id.0.clone(), functional: parent.kind == "functional" };
+        judge_result(&ctx, &mut change, &id, &list, &new.status, new.result_note.clone()).await?;
+    }
+    let verified_at = if new.status == "pending" { None } else { Some(clock(&mut change).await?) };
+    let verified_by = verified_at.as_ref().map(|_| user.id.clone());
     sqlx::query(
         "INSERT INTO oe_commissioning_checklist_item (id, created_at, updated_at, checklist_id, sequence, \
          description, status, result_note, verified_by, verified_at, metadata) \
@@ -273,6 +320,7 @@ async fn create_item(ctx: Ctx, user: Principal, new: NewItem, mut change: Change
 }
 
 struct ItemPatch {
+    status: Option<String>,
     description: Option<String>,
     sequence: Option<i32>,
     result_note: Option<Option<String>>,
@@ -281,10 +329,8 @@ struct ItemPatch {
 
 impl Input for ItemPatch {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        if fields.get("status", item_status)?.sent().is_some() {
-            return Err(Stop::Forward("a result goes through the rule engine"));
-        }
         Ok(Self {
+            status: kept(fields.get("status", item_status)?.sent())?,
             description: kept(fields.get("description", stripped(1, usize::MAX))?.sent())?,
             sequence: kept(fields.get("sequence", sequence)?.sent())?,
             result_note: fields.get("result_note", stripped(0, usize::MAX))?.sent(),
@@ -294,8 +340,19 @@ impl Input for ItemPatch {
 }
 
 async fn update_item(ctx: Ctx, user: Principal, new: ItemPatch, mut change: Change) -> Result<Written, Stop> {
-    let row = open_item(&ctx, &user, &mut change).await?;
+    let (row, parent) = open_item(&ctx, &user, &mut change).await?;
     let mut update = Update::new("oe_commissioning_checklist_item");
+    if let Some(status) = new.status {
+        let note = new.result_note.clone().unwrap_or_else(|| row.result_note.clone());
+        judge_result(&ctx, &mut change, &row.id.0, &parent, &status, note).await?;
+        if status == "pending" {
+            update.put("verified_at", None::<String>, "");
+            update.put("verified_by", None::<String>, "");
+        } else {
+            update.put("verified_at", clock(&mut change).await?, "");
+        }
+        update.put("status", status, "");
+    }
     if let Some(description) = new.description {
         update.put("description", description, "");
     }
@@ -317,7 +374,7 @@ async fn update_item(ctx: Ctx, user: Principal, new: ItemPatch, mut change: Chan
 }
 
 async fn delete_item(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
-    let row = open_item(&ctx, &user, &mut change).await?;
+    let (row, _) = open_item(&ctx, &user, &mut change).await?;
     sqlx::query("DELETE FROM oe_commissioning_checklist_item WHERE id = $1")
         .bind(&row.id.0)
         .execute(change.db())
@@ -330,18 +387,19 @@ async fn delete_item(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
 
 struct IssuePatch {
     description: Option<String>,
+    severity: Option<String>,
+    status: Option<String>,
+    resolution: Option<Option<String>>,
     metadata: Option<Map<String, Value>>,
 }
 
 impl Input for IssuePatch {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        for name in ["severity", "status", "resolution"] {
-            if fields.get(name, stripped(0, usize::MAX))?.sent().is_some() {
-                return Err(Stop::Forward("the state of an issue goes through the rule engine"));
-            }
-        }
         Ok(Self {
             description: kept(fields.get("description", stripped(1, usize::MAX))?.sent())?,
+            severity: kept(fields.get("severity", one_of(&SEVERITIES))?.sent())?,
+            status: kept(fields.get("status", one_of(&ISSUE_STATUSES))?.sent())?,
+            resolution: fields.get("resolution", stripped(0, usize::MAX))?.sent(),
             metadata: kept(fields.get("metadata", record)?.sent())?,
         })
     }
@@ -350,6 +408,31 @@ impl Input for IssuePatch {
 async fn update_issue(ctx: Ctx, user: Principal, new: IssuePatch, mut change: Change) -> Result<Written, Stop> {
     let row = open_issue(&ctx, &user, &mut change).await?;
     let mut update = Update::new("oe_commissioning_issue");
+    if new.severity.is_some() || new.status.is_some() || new.resolution.is_some() {
+        let after = rules::Issue {
+            id: row.id.0.clone(),
+            severity: new.severity.clone().unwrap_or_else(|| row.severity.clone()),
+            closed: new.status.as_ref().unwrap_or(&row.status) == "closed",
+            resolution: new.resolution.clone().unwrap_or_else(|| row.resolution.clone()),
+        };
+        RULES.gate(&ctx, &Subject::Issue(after), None)?;
+    }
+    if let Some(severity) = new.severity {
+        update.put("severity", severity, "");
+    }
+    if let Some(status) = new.status {
+        if status == "closed" && row.status != "closed" {
+            update.put("closed_at", clock(&mut change).await?, "");
+            update.put("closed_by", user.id.clone(), "");
+        } else if status == "open" && row.status == "closed" {
+            update.put("closed_at", None::<String>, "");
+            update.put("closed_by", None::<String>, "");
+        }
+        update.put("status", status, "");
+    }
+    if let Some(resolution) = new.resolution {
+        update.put("resolution", resolution, "");
+    }
     if let Some(description) = new.description {
         update.put("description", description, "");
     }

@@ -1,4 +1,4 @@
-//! The writes on transmittals that are not issued yet: recipients added and removed, and the whole one deleted.
+//! Writes on transmittals that are not issued yet: recipients added and removed, and the whole one deleted.
 //! Every refusal is left to Python to word.
 
 use http::Method;
@@ -11,8 +11,9 @@ use oe_core::{
 
 use crate::Recipient;
 
-const SILENT: (History, Events) = (History::Silent("Python keeps none"), Events::Silent("and publishes no event"));
-const ROOT: &str = "the handler checks the project of the transmittal";
+pub(crate) const SILENT: (History, Events) =
+    (History::Silent("Python keeps none"), Events::Silent("and publishes no event"));
+pub(crate) const ROOT: &str = "the handler checks the project of the transmittal";
 
 pub(crate) fn routes(module: Module) -> Module {
     let update = Access::NoProject { permission: Some("transmittals.update"), reason: ROOT };
@@ -44,12 +45,12 @@ pub(crate) fn routes(module: Module) -> Module {
         )
 }
 
-struct NewRecipient {
-    organisation: Option<String>,
-    user: Option<String>,
-    name: Option<String>,
-    email: Option<String>,
-    action: Option<String>,
+pub(crate) struct NewRecipient {
+    pub organisation: Option<String>,
+    pub user: Option<String>,
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub action: Option<String>,
 }
 
 /// The text as Python cleans it, for characters that are certain to count as printable.
@@ -62,8 +63,8 @@ fn cleaned(value: Option<String>) -> Result<Option<String>, Stop> {
     Ok((!value.is_empty()).then(|| value.to_owned()))
 }
 
-impl Input for NewRecipient {
-    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+impl NewRecipient {
+    pub(crate) fn of(fields: &Fields) -> Result<Self, Stop> {
         Ok(Self {
             organisation: fields.get("recipient_org_id", id)?.optional(),
             user: fields.get("recipient_user_id", id)?.optional(),
@@ -71,6 +72,12 @@ impl Input for NewRecipient {
             email: cleaned(fields.get("recipient_email", text(0, 320))?.optional())?,
             action: cleaned(fields.get("action_required", text(0, 100))?.optional())?,
         })
+    }
+}
+
+impl Input for NewRecipient {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Self::of(fields)
     }
 }
 
@@ -88,7 +95,7 @@ async fn found<'c>(ctx: &'c Ctx, user: &Principal, change: &mut Change) -> Resul
     Ok((id, locked))
 }
 
-async fn unlocked<'c>(ctx: &'c Ctx, user: &Principal, change: &mut Change) -> Result<&'c str, Stop> {
+pub(crate) async fn unlocked<'c>(ctx: &'c Ctx, user: &Principal, change: &mut Change) -> Result<&'c str, Stop> {
     let (id, locked) = found(ctx, user, change).await?;
     if locked { Err(Stop::Forward("an issued transmittal")) } else { Ok(id) }
 }

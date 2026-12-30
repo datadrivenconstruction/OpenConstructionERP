@@ -59,8 +59,17 @@ NORM_GONE = {"DELETE oe_norm_expansion_norm": 1, "DELETE oe_norm_expansion_mater
 LINE_GONE = {"DELETE oe_norm_expansion_material": 1}
 ITEM = {"work_key": "WALL.brick", "quantity": "2.5"}
 
-BODY = {f"POST {ADD}": {"name": "Sand", "unit": "kg"}, f"POST {EXPAND}": ITEM, f"POST {BATCH}": {"items": [ITEM]}}
+NEW = {"work_key": "PLASTER", "unit": "m2"}
+
+BODY = {
+    f"POST {API}/": NEW,
+    "PATCH " + API + "/{norm_id}": {"name": "New"},
+    f"POST {ADD}": {"name": "Sand", "unit": "kg"},
+    f"POST {EXPAND}": ITEM,
+    f"POST {BATCH}": {"items": [ITEM]},
+}
 BASE |= {
+    "PATCH " + API + "/{norm_id}": ONE,
     "DELETE " + API + "/{norm_id}": ONE,
     f"POST {ADD}": f"{ONE}/materials/",
     f"DELETE {MATERIAL}": f"{ROOT}/materials/{LINE.format(0)}",
@@ -137,4 +146,98 @@ CASES += [
     grow("a batch at once", {"items": [ITEM]}, path=BATCH, together=3),
     grow("an empty batch", {"items": []}, 422, path=BATCH, by="python"),
     grow("a batch too long", {"items": [ITEM] * 501}, 422, path=BATCH, by="python"),
+]
+
+# ── Norms, with what their rules find ──────────────────────────────────────
+
+
+def norm(what: str, body: object, expect: int = 201, lines: int = 0, **how: object) -> Case:
+    made = {"INSERT oe_norm_expansion_norm": 1} | ({"INSERT oe_norm_expansion_material": lines} if lines else {})
+    if expect:
+        how.setdefault("leaves", made if expect == 201 else {})
+    sent = NEW | body if isinstance(body, dict) else body
+    return Case(f"new norm: {what}", f"{API}/", method="POST", body=sent, expect=expect, **how)
+
+
+def edit(what: str, body: object, expect: int = 200, path: str = ONE, **how: object) -> Case:
+    how.setdefault("leaves", {"UPDATE oe_norm_expansion_norm": 1} if expect == 200 else {})
+    return Case(f"norm: {what}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def warned(*rules: str) -> object:
+    """The answer warns of these rules, in this order."""
+    return lambda body: [w["rule_id"] for w in body["validation_warnings"]] == [f"norm_expansion.{r}" for r in rules]
+
+
+SAND = {"name": "Sand", "unit": "t", "qty_per_unit": "1.50"}
+CASES += [
+    norm("nothing in it", {}, check=warned("norm_has_demand")),
+    norm("nothing in it, German", {}, headers=GERMAN, check=warned("norm_has_demand")),
+    norm(
+        "every field",
+        {
+            "work_key": " plaster_ü ",
+            "name": " Putz ",
+            "category": "finishes",
+            "labor_hours_per_unit": "0.40",
+            "machine_hours_per_unit": 0.05,
+            "notes": "a\nb",
+            "is_active": False,
+            "materials": [
+                SAND,
+                {"name": "Lime", "unit": "kg", "qty_per_unit": "2", "sort_order": 9},
+                SAND | {"unit": "kg"},
+            ],
+        },
+        lines=3,
+        check=lambda body: (
+            body["labor_hours_per_unit"] == "0.40"
+            and [line["sort_order"] for line in body["materials"]] == [0, 9, 2]
+            and body["materials"][0]["qty_per_unit"] == "1.50"
+            and body["validation_warnings"] == []
+        ),
+    ),
+    norm(
+        "a material without a quantity and one twice",
+        {"materials": [SAND, {"name": "Gypsum", "unit": "kg"}, SAND | {"name": "sand"}]},
+        lines=3,
+        check=lambda body: (
+            warned("material_qty_positive", "no_duplicate_material")(body)
+            and body["validation_warnings"][0]["params"] == {"materials": ["Gypsum"]}
+            and body["validation_warnings"][0]["suggestion"] is None
+        ),
+    ),
+    norm("only machines", {"machine_hours_per_unit": "0.0000004"}, check=warned("norm_has_demand")),
+    norm("a key in use", {"work_key": "x-1"}, 409),
+    norm("a key in use, German", {"work_key": "x-1"}, 409, headers=GERMAN),
+    norm("a key in another case", {"work_key": "X-1"}),
+    norm("no unit", {"unit": ""}, 422, by="python"),
+    norm("negative hours", {"labor_hours_per_unit": "-1"}, 422, by="python"),
+    norm("too many hours", {"labor_hours_per_unit": "1000000000.0000001"}, 422, by="python"),
+    norm("a null for the materials", {"materials": None}, 422, by="python"),
+    norm("a material without a name", {"materials": [SAND | {"name": " "}]}, 422, by="python"),
+    norm("no body", "[]", 422, by="python"),
+    norm("by a viewer", {}, 403, who="viewer"),
+    norm("sent again", {}, again=409, leaves={"INSERT oe_norm_expansion_norm": 1}),
+    norm("at once", {}, 0, together=3, statuses=(201, 409, 500), leaves={"INSERT oe_norm_expansion_norm": 1}),
+    edit(
+        "texts",
+        {"name": " Neu ", "category": "", "notes": "x", "unit": "m3"},
+        check=lambda body: body["name"] == "Neu" and body["labor_hours_per_unit"] == "1.250000",
+    ),
+    edit("hours", {"labor_hours_per_unit": "1.50"}, check=lambda body: body["labor_hours_per_unit"] == "1.50"),
+    edit("no demand but materials", {"labor_hours_per_unit": 0}, check=warned()),
+    edit("no demand", {"labor_hours_per_unit": 0}, path=f"{API}/{ID.format(2)}", check=warned("norm_has_demand")),
+    edit("the same", {"name": "Decke", "labor_hours_per_unit": "1.25"}, path=f"{API}/{ID.format(1)}", leaves={}),
+    edit("nothing", {}, leaves={}),
+    edit("a new key", {"work_key": "WALL.new"}),
+    edit("its own key", {"work_key": "WALL.brick"}, leaves={}),
+    edit("a key in use", {"work_key": "x-1"}, 409),
+    edit("a null", {"name": None}, 422, by="python"),
+    edit("a null nobody asks for", {"other": None}, 422, by="python"),
+    edit("an unknown norm", {"name": "x"}, 404, path=f"{API}/{NOTHING}"),
+    edit("an unknown norm, German", {"name": "x"}, 404, path=f"{API}/{NOTHING}", headers=GERMAN),
+    edit("by a viewer", {"name": "x"}, 403, who="viewer"),
+    edit("twice", {"name": "x"}, again=200),
+    edit("at once", {"name": "x"}, together=3, python_repeats=True),
 ]

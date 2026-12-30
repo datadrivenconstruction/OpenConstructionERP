@@ -151,6 +151,7 @@ async def records(world: World, record: str) -> None:
             status="open",
             metadata=record,
         )
+        world.objects[f"system_id_{project}"] = ID.format(system)
         world.objects[f"checklist_id_{project}"] = checklist
         world.objects[f"item_id_{project}"] = item
         world.objects[f"issue_id_{project}"] = issue
@@ -246,13 +247,17 @@ CHECKLIST = ROOT + "checklists/{checklist_id}"
 NEW_ITEM = ROOT + "checklists/{checklist_id}/items/"
 ITEM = ROOT + "items/{item_id}"
 ISSUE = ROOT + "issues/{issue_id}"
+RESULT = ITEM + "/result/"
+NEW_ISSUE = SYSTEMS + "/{system_id}/issues/"
 
-RECORDS = {CHECKLIST: True, NEW_ITEM: True, ITEM: True, ISSUE: True}
+RECORDS = {CHECKLIST: True, NEW_ITEM: True, ITEM: True, ISSUE: True, RESULT: True, NEW_ISSUE: True}
 BODY = {
     "PATCH " + CHECKLIST: {"title": "Renamed"},
     "POST " + NEW_ITEM: {"description": "Check the valve"},
     "PATCH " + ITEM: {"description": "Changed"},
     "PATCH " + ISSUE: {"description": "Changed"},
+    "POST " + RESULT: {"status": "na"},
+    "POST " + NEW_ISSUE: {"description": "Leak"},
 }
 
 
@@ -306,7 +311,8 @@ WRITES = [
         {"description": " Flush ", "sequence": 3, "result_note": "", "metadata": {"b": [1, None]}},
     ),
     write("POST", "item: not applicable", ADD, 201, NEW, {"description": "Skip", "status": "na"}),
-    write("POST", "item: passed", ADD, 201, NEW, {"description": "Ok", "status": "pass"}, by="python"),
+    write("POST", "item: passed", ADD, 201, NEW, {"description": "Ok", "status": "pass"}),
+    write("POST", "item: failed without a note", ADD, 201, NEW, {"description": "Bad", "status": "fail"}),
     write("POST", "item: no description", ADD, 422, {}, {"sequence": 1}, by="python"),
     write("POST", "item: unknown checklist", ROOT + "checklists/" + UNKNOWN + "/items/", 404, {}, {"description": "x"}),
     write("POST", "item: foreign checklist", ADD, 404, {}, {"description": "x"}, who="stranger"),
@@ -319,7 +325,18 @@ WRITES = [
         {"description": "New", "sequence": 7, "result_note": "Seen", "metadata": {"a": None}},
     ),
     write("PATCH", "item: nothing sent", ITEM_SHARED, 200, {}, {}),
-    write("PATCH", "item: a result", ITEM_SHARED, 200, ITEM_ROW, {"status": "na"}, by="python"),
+    write("PATCH", "item: a result", ITEM_SHARED, 200, ITEM_ROW, {"status": "na"}),
+    write(
+        "PATCH",
+        "item: open again",
+        ROOT + "items/" + ID.format(21),
+        200,
+        ITEM_ROW,
+        {"status": "pending"},
+        check=lambda body: body["verified_at"] is None and body["verified_by"] is None,
+    ),
+    write("PATCH", "item: a result that is null", ITEM_SHARED, 0, {}, {"status": None}, by="python"),
+    write("PATCH", "item: a result that is none", ITEM_SHARED, 422, {}, {"status": "done"}, by="python"),
     write("PATCH", "item: unknown", ROOT + "items/" + UNKNOWN, 404, {}, {"description": "x"}),
     write("PATCH", "item: foreign", ITEM_SHARED, 404, {}, {"description": "x"}, who="stranger"),
     write("DELETE", "item: removed", ITEM_SHARED, 204, {"DELETE oe_commissioning_checklist_item": 1}),
@@ -327,9 +344,18 @@ WRITES = [
     write("DELETE", "item: foreign", ITEM_SHARED, 404, {}, who="stranger"),
     write("PATCH", "issue: texts", ISSUE_SHARED, 200, ISSUE_ROW, {"description": "New", "metadata": {"z": 1}}),
     write("PATCH", "issue: nothing sent", ISSUE_SHARED, 200, {}, {}),
+    write("PATCH", "issue: closed", ISSUE_SHARED, 200, ISSUE_ROW, {"status": "closed", "resolution": "Done"}),
+    write("PATCH", "issue: a small one closed without a word", ISSUE_SHARED, 200, ISSUE_ROW, {"status": "closed"}),
     write(
-        "PATCH", "issue: closed", ISSUE_SHARED, 200, ISSUE_ROW, {"status": "closed", "resolution": "Done"}, by="python"
+        "PATCH",
+        "issue: open again",
+        ROOT + "issues/" + ID.format(32),
+        200,
+        ISSUE_ROW,
+        {"status": "open", "resolution": None},
+        check=lambda body: body["closed_at"] is None and body["closed_by"] is None,
     ),
+    write("PATCH", "issue: a severity that is none", ISSUE_SHARED, 422, {}, {"severity": "bad"}, by="python"),
     write("PATCH", "issue: unknown", ROOT + "issues/" + UNKNOWN, 404, {}, {"description": "x"}),
     write("PATCH", "issue: foreign", ISSUE_SHARED, 404, {}, {"description": "x"}, who="stranger"),
     write("DELETE", "issue: removed", ISSUE_SHARED, 204, {"DELETE oe_commissioning_issue": 1}),
@@ -437,4 +463,91 @@ CASES += [
     checklist("a checklist of an unknown kind", {"title": "x", "kind": "final"}, 422, {}, by="python"),
     checklist("a checklist of an unknown system", {"title": "x"}, 404, {}, path=CHECKLISTS.format(UNKNOWN)),
     checklist("a checklist from outside", {"title": "x"}, 404, {}, who="stranger"),
+]
+
+# ── Results and issues, with the rules of the module ──
+
+GERMAN = {"Accept-Language": "de"}
+SYSTEM_ROW = {"UPDATE oe_commissioning_system": 1}
+NEW_ISSUE_ROW = {"INSERT oe_commissioning_issue": 1}
+RAISE = SYSTEMS + "/{system_id_shared}/issues/"
+
+
+def result(name: str, number: int, expect: int, body: Any, advances: bool = False, **how: Any) -> Case:
+    """A result of an item, which can move the label of its system on."""
+    rows = ITEM_ROW | (SYSTEM_ROW if advances else {})
+    return write("POST", f"result: {name}", f"{ROOT}items/{ID.format(number)}/result/", expect, rows, body, **how)
+
+
+def raised(name: str, expect: int, body: Any, **how: Any) -> Case:
+    return write("POST", f"new issue: {name}", RAISE, expect, NEW_ISSUE_ROW, body, **how)
+
+
+def refused(rule: str, warnings: int = 0):  # noqa: ANN201
+    """The refusal names this rule first and has so many warnings."""
+    return lambda body: (body["detail"]["code"], len(body["detail"]["warnings"])) == (f"commissioning.{rule}", warnings)
+
+
+EARLY = "functional_after_prefunctional"
+UNSAID = "issue_closed_has_resolution"
+CASES += [
+    result("a pre-functional check", 50, 200, {"status": "pass", "result_note": " Seen "}),
+    result("a failure without a note", 50, 200, {"status": "fail"}),
+    result("the first functional one", 27, 200, {"status": "pass"}, advances=True),
+    result("the last functional one", 22, 200, {"status": "na"}, advances=True),
+    result("of a commissioned system", 26, 200, {"status": "fail", "result_note": None}),
+    result("after a failed check", 22, 422, {"status": "pass"}, check=refused(EARLY)),
+    result("after a failed check, German", 22, 422, {"status": "pass"}, headers=GERMAN, check=refused(EARLY)),
+    result("pending", 50, 422, {"status": "pending"}, by="python"),
+    result("none", 50, 422, {}, by="python"),
+    result("a long note", 50, 422, {"status": "na", "result_note": "x" * 2001}, by="python"),
+    result("of an unknown item", 999, 404, {"status": "na"}),
+    result("of a foreign item", 50, 404, {"status": "na"}, who="stranger"),
+    result("by a viewer", 50, 403, {"status": "na"}, who="viewer"),
+    result("sent again", 27, 200, {"status": "pass"}, again=200, leaves=None),
+    result("at once", 50, 200, {"status": "na"}, together=3, leaves=None),
+    write("PATCH", "item: passed too early", f"{ROOT}items/{ID.format(22)}", 422, {}, {"status": "pass"}),
+    write(
+        "POST",
+        "item: passed too early when new",
+        f"{ROOT}checklists/{ID.format(11)}/items/",
+        422,
+        {},
+        {"description": "Held", "status": "pass"},
+        check=refused(EARLY),
+    ),
+    raised("every field", 201, {"description": " Leak ", "severity": "high", "resolution": "", "metadata": {"a": 1}}),
+    raised("only words", 201, {"description": "Leak"}, check=lambda body: body["severity"] == "medium"),
+    raised("closed", 201, {"description": "Leak", "severity": "critical", "status": "closed", "resolution": "Seal"}),
+    raised("a small one closed without a word", 201, {"description": "Dust", "status": "closed"}),
+    raised(
+        "a critical one closed without a word",
+        422,
+        {"description": "Leak", "severity": "critical", "status": "closed", "resolution": " "},
+        check=refused(UNSAID),
+    ),
+    raised(
+        "a high one closed without a word, German",
+        422,
+        {"description": "Leak", "severity": "high", "status": "closed"},
+        headers=GERMAN,
+        check=refused(UNSAID),
+    ),
+    raised("no words", 422, {"description": " "}, by="python"),
+    raised("a status that is none", 422, {"description": "x", "status": "done"}, by="python"),
+    raised("by a viewer", 403, {"description": "x"}, who="viewer"),
+    raised("from outside", 404, {"description": "x"}, who="stranger"),
+    raised("sent again", 201, {"description": "x"}, again=201, leaves={"INSERT oe_commissioning_issue": 2}),
+    raised("at once", 201, {"description": "x"}, together=3, leaves={"INSERT oe_commissioning_issue": 3}),
+    write("POST", "new issue: unknown system", ISSUES.format(UNKNOWN), 404, {}, {"description": "x"}),
+    write(
+        "PATCH",
+        "issue: a critical one loses its words",
+        f"{ROOT}issues/{ID.format(32)}",
+        422,
+        {},
+        {"resolution": ""},
+        check=refused(UNSAID),
+    ),
+    write("PATCH", "issue: made high and closed", ISSUE_SHARED, 422, {}, {"severity": "high", "status": "closed"}),
 ]

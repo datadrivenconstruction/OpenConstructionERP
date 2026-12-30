@@ -3375,6 +3375,7 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 

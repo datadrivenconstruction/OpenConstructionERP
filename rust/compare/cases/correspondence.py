@@ -1,4 +1,4 @@
-"""Correspondence: the register and one entry."""
+"""Correspondence: the register, one entry, a new one and its changes."""
 
 import json
 from collections.abc import Awaitable, Callable
@@ -13,6 +13,10 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "8d3f0000-0000-4000-8000-00000000000{}"
 FULL, FOREIGN, FRACTION, ODD_DATE = (ID.format(i) for i in range(4))
 UNKNOWN = ID.format(9)
+ENTRY = LIST + "{correspondence_id}"
+RECORDS = {ENTRY: True}
+NEW = {"project_id": "{mine}", "direction": "outgoing", "subject": "New", "correspondence_type": "letter"}
+BODY = {"POST " + LIST: NEW, "PATCH " + ENTRY: {"subject": "Changed"}}
 
 _MANY = """
     INSERT INTO oe_correspondence_correspondence (id, created_at, updated_at, project_id, reference_number, direction,
@@ -85,6 +89,18 @@ async def seed(world: World) -> None:
     ):
         await entry(at, status=status, response_required_by=due, to_contact_ids="null")
     await entry(1, "foreign", id=FOREIGN)
+    # To change, one in each project. In `shared` it is older than the entries above.
+    for project in ("shared", "own", "foreign", "mine", "company", "archived"):
+        world.objects[f"correspondence_id_{project}"] = await entry(
+            -1,
+            project,
+            reference_number="COR-012",
+            direction="outgoing",
+            date_sent="2026-03-01",
+            date_received="2026-03-03",
+            response_required_by="2026-03-17",
+            metadata=json.dumps({"b": 1, "a": None}),
+        )
 
 
 def subjects(*wanted: str):  # noqa: ANN201
@@ -138,4 +154,123 @@ CASES = [
         before=add_entry("company", id=ODD_DATE, response_required_by="2026-01-31T10:00:00"),
     ),
     Case("an entry whose deadline has a time", LIST + ODD_DATE, who="lead", by="python"),
+]
+
+# ── Writes, with the rules of the module ──
+
+GERMAN = {"Accept-Language": "de"}
+MINE = LIST + "{correspondence_id_mine}"
+FILED, CHANGED = (
+    {"INSERT oe_correspondence_correspondence": 1},
+    {"UPDATE oe_correspondence_correspondence": 1},
+)
+
+
+def filed(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    if expect:
+        how.setdefault("leaves", FILED if expect == 201 else {})
+    sent = NEW | body if isinstance(body, dict) else body
+    return Case(f"new entry: {name}", LIST, method="POST", body=sent, expect=expect, **how)
+
+
+def edited(name: str, body: Any, expect: int = 200, path: str = MINE, **how: Any) -> Case:
+    how.setdefault("leaves", CHANGED if expect == 200 else {})
+    return Case(f"entry: {name}", path, method="PATCH", body=body, expect=expect, **how)
+
+
+def refused(rule: str) -> Callable[[Any], bool]:
+    return lambda body: body["detail"]["code"] == f"correspondence.{rule}"
+
+
+EARLY, LATE = "received_not_before_sent", "response_deadline_after_notice"
+DATES = {"date_sent": "2026-03-01", "date_received": "2026-03-03"}
+CASES += [
+    filed("the next number", {}, check=lambda body: body["reference_number"] == "COR-013"),
+    filed(
+        "every field",
+        {
+            **DATES,
+            "direction": "incoming",
+            "subject": "  T\u00fcr\r\nBcc: x\t S\u00fcd  ",
+            "from_contact_id": " c-1 ",
+            "to_contact_ids": ["c-3", " c-2 "],
+            "correspondence_type": "notice",
+            "linked_document_ids": ["d-1"],
+            "linked_transmittal_id": "t",
+            "linked_rfi_id": "",
+            "status": "awaiting_response",
+            "response_required_by": "2026-03-03",
+            "contract_clause_ref": "NEC\r\ncl. 61.3",
+            "notes": "a\nb",
+            "metadata": {"b": [1, None], "a": {"z": "\u00fc"}},
+        },
+        check=lambda body: (
+            body["subject"] == "T\u00fcrBcc: x S\u00fcd"
+            and body["contract_clause_ref"] == "NEC cl. 61.3"
+            and body["to_contact_ids"] == ["c-3", "c-2"]
+            and body["is_overdue"]
+        ),
+    ),
+    filed("a notice without a clause", {"correspondence_type": "notice", "contract_clause_ref": " "}),
+    filed("received too early", {**DATES, "date_received": "2026-02-20"}, 422, check=refused(EARLY)),
+    filed("received too early, German", DATES | {"date_received": "2026-02-20"}, 422, headers=GERMAN),
+    filed(
+        "a deadline before it arrived",
+        {**DATES, "direction": "incoming", "response_required_by": "2026-03-02"},
+        422,
+        check=refused(LATE),
+    ),
+    filed("a deadline after it left", {**DATES, "response_required_by": "2026-03-02"}),
+    filed(
+        "a deadline before it left, German",
+        {**DATES, "response_required_by": "2026-02-28"},
+        422,
+        headers=GERMAN,
+        check=refused(LATE),
+    ),
+    filed("a day that no month has", {"date_sent": "2026-02-30"}, by="python"),
+    filed("a day written in another way", {"date_sent": "1.3.2026"}, 422, by="python"),
+    filed("a subject of control characters", {"subject": "\u0001"}, 422, by="python"),
+    filed("a type that is none", {"correspondence_type": "fax"}, 422, by="python"),
+    filed("a fraction in the metadata", {"metadata": {"share": 0.5}}, by="python"),
+    filed("no body", "[]", 422, by="python"),
+    filed("by a viewer", {}, 403, who="viewer"),
+    filed("in a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    filed("in no project", {"project_id": UNKNOWN}, 404),
+    filed("sent again", {}, again=201, leaves={"INSERT oe_correspondence_correspondence": 2}),
+    filed("at once", {}, together=3, leaves={"INSERT oe_correspondence_correspondence": 3}),
+    edited(
+        "every field",
+        {
+            "direction": "incoming",
+            "subject": " Neu\n",
+            "from_contact_id": "c-9",
+            "to_contact_ids": [],
+            "date_sent": "2026-03-02",
+            "date_received": None,
+            "correspondence_type": "memo",
+            "linked_document_ids": ["d-2", "\u00fc"],
+            "linked_transmittal_id": None,
+            "linked_rfi_id": "r",
+            "status": "closed",
+            "response_required_by": "2026-04-01",
+            "contract_clause_ref": "",
+            "notes": None,
+            "metadata": {"a": 2, "c": []},
+        },
+        check=lambda body: body["metadata"] == {"b": 1, "a": 2, "c": []} and body["contract_clause_ref"] is None,
+    ),
+    edited("nothing sent", {}, leaves={}),
+    edited("the same words", {"subject": "letter -1"}),
+    edited("a deadline before the letter", {"response_required_by": "2026-02-28"}, 422, check=refused(LATE)),
+    edited("a deadline before the letter, German", {"response_required_by": "2026-02-28"}, 422, headers=GERMAN),
+    edited("received too early", {"date_received": "2026-02-01"}, 422, check=refused(EARLY)),
+    edited("made a notice", {"correspondence_type": "notice"}),
+    edited("a null for the subject", {"subject": None}, 0, by="python"),
+    edited("a status that is none", {"status": "lost"}, 422, by="python"),
+    edited("by a viewer", {"subject": "x"}, 403, who="viewer", path=LIST + FULL),
+    edited("of a foreign project", {"subject": "x"}, 404, who="stranger", path=LIST + FOREIGN),
+    edited("of no project", {"subject": "x"}, 404, path=LIST + UNKNOWN),
+    edited("twice", {"subject": "x"}, again=200, leaves={"UPDATE oe_correspondence_correspondence": 2}),
+    edited("at once", {"subject": "x"}, together=3),
 ]

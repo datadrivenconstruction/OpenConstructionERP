@@ -19,7 +19,11 @@ from app.core.validation.engine import ValidationRule, rule_registry
 #: Rule set, the module with its rules, and the name of the rule classes in the order of registration.
 SETS: dict[str, tuple[str, str]] = {
     "accommodation": ("app.modules.accommodation.validators", "ACCOMMODATION_RULES"),
+    "commissioning": ("app.modules.commissioning.validators", "COMMISSIONING_RULES"),
+    "correspondence": ("app.modules.correspondence.validators", "CORRESPONDENCE_RULES"),
+    "norm_expansion": ("app.modules.norm_expansion.validators", "NORM_EXPANSION_RULES"),
     "temporary_works": ("app.modules.temporary_works.validators", "TEMPORARY_WORKS_RULES"),
+    "transmittals": ("app.modules.transmittals.validators", "TRANSMITTALS_RULES"),
 }
 
 
@@ -31,14 +35,15 @@ def shipped(rule_set: str) -> tuple[ValidationRule, ...]:
 
 
 def _about(rule: Any) -> dict[str, Any]:
+    # A rule that is no ``MoneyRule`` has its words in the code, and the front server writes them itself.
     return {
         "rule_id": rule.rule_id,
         "name": rule.name,
         "severity": rule.severity.value,
         "enabled": rule.enabled,
-        "messages": rule.message_section,
-        "own_messages": sorted(rule.own_message_keys),
-        "suggestion": rule.suggestion_key,
+        "messages": getattr(rule, "message_section", None),
+        "own_messages": sorted(getattr(rule, "own_message_keys", ())),
+        "suggestion": getattr(rule, "suggestion_key", None),
     }
 
 

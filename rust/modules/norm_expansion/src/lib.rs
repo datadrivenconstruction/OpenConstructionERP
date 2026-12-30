@@ -1,14 +1,17 @@
 //! Production norms with the materials each one consumes.
 
+mod gated;
+mod rules;
 mod write;
 
 use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
+    Access, Ctx, Finding, Module, Outcome, Principal, Reply, State, Stop, ask,
     stored::{Id, failed},
     text::py_strip,
 };
 use serde::Serialize;
+use sqlx::{PgConnection, PgExecutor};
 
 #[must_use]
 pub fn module() -> Module {
@@ -19,6 +22,15 @@ pub fn module() -> Module {
     Module::new("norm_expansion")
         .get("list_norms", "/api/v1/norm-expansion/norms/", Access::SignedIn, State::On, list_norms)
         .get("get_norm", "/api/v1/norm-expansion/norms/{norm_id}", library, State::On, get_norm)
+        .write_body("create_norm", Method::POST, "/api/v1/norm-expansion/norms/", edit, State::On, gated::create_norm)
+        .write_body(
+            "update_norm",
+            Method::PATCH,
+            "/api/v1/norm-expansion/norms/{norm_id}",
+            edit,
+            State::On,
+            gated::update_norm,
+        )
         .write(
             "delete_norm",
             Method::DELETE,
@@ -96,7 +108,7 @@ struct Norm {
     created_at: String,
     updated_at: String,
     /// Only a write fills it.
-    validation_warnings: [(); 0],
+    validation_warnings: Vec<Finding>,
 }
 
 macro_rules! norm {
@@ -114,7 +126,7 @@ macro_rules! norm {
     };
 }
 
-async fn with_materials(ctx: &Ctx, rows: Vec<Row>) -> Result<Vec<Norm>, Stop> {
+async fn with_materials(db: impl PgExecutor<'_>, rows: Vec<Row>) -> Result<Vec<Norm>, Stop> {
     let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
     let mut materials: Vec<Material> = sqlx::query_as(concat!(
         "SELECT m.id, m.norm_id, m.name, m.unit, m.qty_per_unit::text AS qty_per_unit, m.sort_order, ",
@@ -124,7 +136,7 @@ async fn with_materials(ctx: &Ctx, rows: Vec<Row>) -> Result<Vec<Norm>, Stop> {
         " AS updated_at FROM oe_norm_expansion_material m WHERE m.norm_id::text = ANY($1) ORDER BY m.sort_order"
     ))
     .bind(&ids)
-    .fetch_all(&ctx.pool)
+    .fetch_all(db)
     .await
     .map_err(failed)?;
     Ok(rows
@@ -145,10 +157,20 @@ async fn with_materials(ctx: &Ctx, rows: Vec<Row>) -> Result<Vec<Norm>, Stop> {
                 materials: own,
                 created_at: row.created_at,
                 updated_at: row.updated_at,
-                validation_warnings: [],
+                validation_warnings: Vec::new(),
             }
         })
         .collect())
+}
+
+async fn row(db: impl PgExecutor<'_>, id: &str) -> Result<Vec<Row>, Stop> {
+    sqlx::query_as(norm!("WHERE n.id::text = $1")).bind(id).fetch_all(db).await.map_err(failed)
+}
+
+/// The norm inside a change.
+async fn stored_norm(db: &mut PgConnection, id: &str) -> Result<Option<Norm>, Stop> {
+    let rows = row(&mut *db, id).await?;
+    Ok(with_materials(db, rows).await?.pop())
 }
 
 async fn list_norms(ctx: Ctx, _: Principal) -> Outcome {
@@ -173,15 +195,11 @@ async fn list_norms(ctx: Ctx, _: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    Reply::json(&with_materials(&ctx, rows).await?)
+    Reply::json(&with_materials(&ctx.pool, rows).await?)
 }
 
 async fn get_norm(ctx: Ctx, _: Principal) -> Outcome {
-    let rows: Vec<Row> = sqlx::query_as(norm!("WHERE n.id::text = $1"))
-        .bind(ctx.id("norm_id")?)
-        .fetch_all(&ctx.pool)
-        .await
-        .map_err(failed)?;
-    let norm = with_materials(&ctx, rows).await?.pop();
+    let rows = row(&ctx.pool, ctx.id("norm_id")?).await?;
+    let norm = with_materials(&ctx.pool, rows).await?.pop();
     Reply::json(&norm.ok_or(Stop::Forward("no such norm, which Python says"))?)
 }

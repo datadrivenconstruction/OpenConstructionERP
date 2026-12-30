@@ -41,10 +41,17 @@ pub enum Severity {
 /// What a check found: the key of the text and the values in it.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Fail {
-    key: &'static str,
+    text: Text,
     element: String,
     severity: Option<Severity>,
-    params: Vec<(&'static str, String)>,
+    params: Vec<(&'static str, Value)>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Text {
+    Key(&'static str),
+    /// Words that Python has in its code, for a rule without texts of its own.
+    Said(String),
 }
 
 /// What a check returns: nothing when the record passes.
@@ -54,7 +61,13 @@ impl Fail {
     /// `key` is the part of the text key between the section and `.fail`; `element` the `ref` of the rule.
     #[must_use]
     pub fn new(key: &'static str, element: &str) -> Self {
-        Self { key, element: element.to_owned(), severity: None, params: Vec::new() }
+        Self { text: Text::Key(key), element: element.to_owned(), severity: None, params: Vec::new() }
+    }
+
+    /// A finding of a rule that is no `MoneyRule`: its message is in the code, in English, and it has no suggestion.
+    #[must_use]
+    pub fn said(message: String, element: &str) -> Self {
+        Self { text: Text::Said(message), element: element.to_owned(), severity: None, params: Vec::new() }
     }
 
     /// A finding that only warns, in a rule that else refuses.
@@ -67,7 +80,14 @@ impl Fail {
     /// A value of the text, in the order of the Python call. It is written as `str(value)` writes it.
     #[must_use]
     pub fn with(mut self, name: &'static str, value: impl Display) -> Self {
-        self.params.push((name, value.to_string()));
+        self.params.push((name, Value::String(value.to_string())));
+        self
+    }
+
+    /// A detail that is a list. No text shows it.
+    #[must_use]
+    pub fn with_list(mut self, name: &'static str, values: &[String]) -> Self {
+        self.params.push((name, json!(values)));
         self
     }
 }
@@ -79,8 +99,8 @@ struct About {
     name: String,
     severity: Severity,
     enabled: bool,
-    /// The section its texts are in.
-    messages: String,
+    /// The section its texts are in. None where the words are in the code.
+    messages: Option<String>,
     /// The keys that are in this section. Empty when all are.
     own_messages: Vec<String>,
     /// The one suggestion of all its findings, where they have none of their own.
@@ -89,13 +109,20 @@ struct About {
 
 impl About {
     fn finding(&self, fail: Fail, texts: &Texts) -> Result<Finding, Stop> {
-        let own = self.own_messages.is_empty() || self.own_messages.iter().any(|key| key == fail.key);
-        let text = format!("{}.{}", if own { &self.messages } else { SHARED }, fail.key);
-        let values: Vec<(&str, &str)> = fail.params.iter().map(|(name, value)| (*name, value.as_str())).collect();
-        let message = texts.say(&format!("{text}.fail"), &values)?;
-        let suggestion = match &self.suggestion {
-            Some(key) => texts.say(key, &[])?,
-            None => texts.say(&format!("{text}.suggestion"), &[])?,
+        let (message, suggestion) = match (fail.text, &self.messages) {
+            (Text::Said(message), None) => (message, None),
+            (Text::Key(key), Some(section)) => {
+                let own = self.own_messages.is_empty() || self.own_messages.iter().any(|name| name == key);
+                let text = format!("{}.{key}", if own { section.as_str() } else { SHARED });
+                let values: Vec<(&str, &str)> =
+                    fail.params.iter().filter_map(|(name, value)| Some((*name, value.as_str()?))).collect();
+                let suggestion = match &self.suggestion {
+                    Some(key) => texts.say(key, &[])?,
+                    None => texts.say(&format!("{text}.suggestion"), &[])?,
+                };
+                (texts.say(&format!("{text}.fail"), &values)?, Some(suggestion))
+            }
+            _ => return Err(UNKNOWN),
         };
         Ok(Finding {
             rule_id: self.rule_id.clone(),
@@ -103,7 +130,7 @@ impl About {
             rule_name: self.name.clone(),
             severity: fail.severity.unwrap_or(self.severity),
             message,
-            params: fail.params.into_iter().map(|(name, value)| (name.to_owned(), Value::String(value))).collect(),
+            params: fail.params.into_iter().map(|(name, value)| (name.to_owned(), value)).collect(),
             element_ref: fail.element,
             suggestion,
         })
@@ -120,7 +147,7 @@ pub struct Finding {
     pub message: String,
     params: Map<String, Value>,
     element_ref: String,
-    suggestion: String,
+    suggestion: Option<String>,
 }
 
 type Rules = HashMap<String, Vec<About>>;
@@ -138,9 +165,22 @@ impl<S: 'static> RuleSet<S> {
     /// `run_gate`: refuse the write when `new` breaks a rule. With `stored`, the record before an
     /// edit, only what the edit breaks counts. Returns the warnings.
     pub fn gate(&self, ctx: &Ctx, new: &S, stored: Option<&S>) -> Result<Vec<Finding>, Stop> {
-        let errors_are_equal = |a: &Finding, b: &Finding| (&a.rule_id, &a.message) == (&b.rule_id, &b.message);
-        let (blocking, warnings) = self.split(ctx, new, stored, errors_are_equal)?;
-        self.pass("validation_failed", None, &blocking, warnings)
+        let (blocking, warnings) = self.split(ctx, new, stored, same_words)?;
+        self.pass(&Words { error: "validation_failed", ..Words::default() }, &blocking, warnings)
+    }
+
+    /// `enforce_money_rules`: the same with the name of the money rules, and with the `operation` of
+    /// the Python call in the refusal. A set that is not registered, a 503, is Python's to answer.
+    pub fn gate_money(&self, ctx: &Ctx, operation: &str, new: &S, stored: Option<&S>) -> Result<Vec<Finding>, Stop> {
+        let (blocking, warnings) = self.split(ctx, new, stored, same_words)?;
+        let words = Words { error: "money_rules_failed", operation: Some(operation), ..Words::default() };
+        self.pass(&words, &blocking, warnings)
+    }
+
+    /// `enforce_rule_set`, where `error` is the `error_code` of the Python call.
+    pub fn gate_as(&self, ctx: &Ctx, error: &str, new: &S) -> Result<Vec<Finding>, Stop> {
+        let (blocking, warnings) = self.split(ctx, new, None, same_words)?;
+        self.pass(&Words { error, ..Words::default() }, &blocking, warnings)
     }
 
     /// `gate_rule_set`: the same with the words of the quality rules, where `operation` and
@@ -158,7 +198,8 @@ impl<S: 'static> RuleSet<S> {
         let (blocking, warnings) = self.split(ctx, new, stored, errors_are_equal)?;
         let message =
             format!("This {subject} cannot be saved ({operation}) until the errors listed below are corrected.");
-        self.pass("quality_rules_failed", Some(message), &blocking, warnings)
+        let words = Words { error: "quality_rules_failed", message: Some(message), ..Words::default() };
+        self.pass(&words, &blocking, warnings)
     }
 
     /// The errors that block and the warnings.
@@ -210,19 +251,13 @@ impl<S: 'static> RuleSet<S> {
     }
 
     /// Refuse with the one body all gates of Python have, or let the write pass.
-    fn pass(
-        &self,
-        error: &str,
-        message: Option<String>,
-        blocking: &[Finding],
-        warnings: Vec<Finding>,
-    ) -> Result<Vec<Finding>, Stop> {
+    fn pass(&self, words: &Words, blocking: &[Finding], warnings: Vec<Finding>) -> Result<Vec<Finding>, Stop> {
         let Some(first) = blocking.first() else { return Ok(warnings) };
         let results: Vec<&Finding> = blocking.iter().chain(&warnings).collect();
-        let detail = json!({
-            "error": error,
+        let mut detail = json!({
+            "error": words.error,
             "code": first.rule_id,
-            "message": message.unwrap_or_else(|| heads(blocking)),
+            "message": words.message.clone().unwrap_or_else(|| heads(blocking)),
             "rule_set": self.name,
             "rule_sets": [self.name],
             "status": "errors",
@@ -230,8 +265,25 @@ impl<S: 'static> RuleSet<S> {
             "errors": blocking,
             "warnings": warnings,
         });
+        if let Some(operation) = words.operation {
+            detail["operation"] = operation.into();
+        }
         Err(Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, detail).into())
     }
+}
+
+/// What the gates say each in its own way.
+#[derive(Default)]
+struct Words<'a> {
+    error: &'a str,
+    /// In place of the first messages.
+    message: Option<String>,
+    operation: Option<&'a str>,
+}
+
+/// When an error is one the stored record had, for all gates but the one of the quality rules.
+fn same_words(a: &Finding, b: &Finding) -> bool {
+    (&a.rule_id, &a.message) == (&b.rule_id, &b.message)
 }
 
 /// The first messages, as Python joins them.
@@ -298,12 +350,14 @@ mod tests {
         PLANKS.compare(&rules, &texts, &Planks(new.to_vec()), stored.as_ref(), equal).unwrap()
     }
 
+    fn words() -> Words<'static> {
+        Words { error: "validation_failed", ..Words::default() }
+    }
+
     #[test]
     fn a_refusal_reads_as_in_python() {
         let (blocking, warnings) = split(&[12, -1, -2, -3, -4], None);
-        let Err(Stop::Refuse(refusal)) = PLANKS.pass("validation_failed", None, &blocking, warnings) else {
-            panic!("the write passed")
-        };
+        let Err(Stop::Refuse(refusal)) = PLANKS.pass(&words(), &blocking, warnings) else { panic!("the write passed") };
         assert_eq!(refusal.status, StatusCode::UNPROCESSABLE_ENTITY);
         let detail = refusal.detail;
         let names: Vec<&String> = detail.as_object().unwrap().keys().collect();
@@ -331,7 +385,31 @@ mod tests {
         assert_eq!(split(&[-1], Some(&[1])).0.len(), 1);
         let (blocking, warnings) = split(&[12], Some(&[12]));
         assert_eq!((blocking.len(), warnings.len()), (0, 1));
-        assert_eq!(PLANKS.pass("validation_failed", None, &blocking, warnings).unwrap().len(), 1);
+        assert_eq!(PLANKS.pass(&words(), &blocking, warnings).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn the_money_rules_name_the_operation() {
+        let (blocking, warnings) = split(&[-1], None);
+        let words = Words { error: "money_rules_failed", operation: Some("create"), ..Words::default() };
+        let Err(Stop::Refuse(refusal)) = PLANKS.pass(&words, &blocking, warnings) else { panic!("the write passed") };
+        let last = refusal.detail.as_object().unwrap().iter().next_back().unwrap();
+        assert_eq!((last.0.as_str(), last.1), ("operation", &json!("create")));
+        assert_eq!(refusal.detail["error"], "money_rules_failed");
+    }
+
+    #[test]
+    fn a_rule_without_texts_says_its_own() {
+        let mut about = rule("planks.short", true, &[], None);
+        about["messages"] = Value::Null;
+        let about: About = serde_json::from_value(about).unwrap();
+        let (_, texts) = shipped();
+        let fail = Fail::said("Plank a is short".to_owned(), "a").with_list("planks", &["a".to_owned()]);
+        let finding = serde_json::to_value(about.finding(fail, &texts).unwrap()).unwrap();
+        assert_eq!(finding["message"], "Plank a is short");
+        assert_eq!(finding["params"], json!({"planks": ["a"]}));
+        assert_eq!(finding["suggestion"], Value::Null);
+        assert!(about.finding(Fail::new("too_short", "a"), &texts).is_err());
     }
 
     #[test]

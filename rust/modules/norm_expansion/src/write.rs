@@ -1,5 +1,5 @@
 //! Removing norms and materials, adding a material, and expanding quantities. A norm is created and
-//! changed in Python, which runs its validation rules on it.
+//! changed in `gated.rs`, which runs its validation rules on it.
 
 use std::collections::HashMap;
 
@@ -19,7 +19,7 @@ use crate::Material;
 /// `_NUM_MAX`
 const MOST: Num = Num::new(1_000_000_000, 0);
 
-fn done(change: Change, reply: Reply) -> Written {
+pub fn done(change: Change, reply: Reply) -> Written {
     change.done(
         reply,
         History::Silent("the norm library keeps no history"),
@@ -27,7 +27,7 @@ fn done(change: Change, reply: Reply) -> Written {
     )
 }
 
-fn missing(detail: &'static str) -> Stop {
+pub fn missing(detail: &'static str) -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, detail).into()
 }
 
@@ -82,7 +82,7 @@ impl Input for NewMaterial {
 }
 
 /// `ge=0, le=_NUM_MAX`
-fn within(number: Num) -> bool {
+pub fn within(number: Num) -> bool {
     !number.is_negative() && number.compare(MOST).is_ok_and(std::cmp::Ordering::is_le)
 }
 

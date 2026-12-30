@@ -1,6 +1,8 @@
 //! One transmittal with its recipients and items, and the writes on drafts. Issuing and the covering
 //! sheet stay with Python.
 
+mod gated;
+mod rules;
 mod write;
 
 use oe_core::{
@@ -8,7 +10,7 @@ use oe_core::{
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 #[must_use]
 pub fn module() -> Module {
@@ -23,7 +25,7 @@ pub fn module() -> Module {
         State::On,
         transmittal,
     );
-    write::routes(module)
+    gated::routes(write::routes(module))
 }
 
 #[derive(Serialize, FromRow)]
@@ -118,4 +120,12 @@ async fn transmittal(ctx: Ctx, user: Principal) -> Outcome {
     found.recipients = sqlx::query_as(RECIPIENTS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
     found.items = sqlx::query_as(ITEMS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&found)
+}
+
+/// The same inside a change, for the answer to it.
+async fn drafted(id: &str, db: &mut PgConnection) -> Result<Transmittal, Stop> {
+    let mut found: Transmittal = sqlx::query_as(TRANSMITTAL).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
+    found.recipients = sqlx::query_as(RECIPIENTS).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    found.items = sqlx::query_as(ITEMS).bind(id).fetch_all(db).await.map_err(failed)?;
+    Ok(found)
 }

@@ -1,5 +1,8 @@
 //! Correspondence: the register of a project and one entry.
 
+mod rules;
+mod write;
+
 use http::StatusCode;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop,
@@ -16,10 +19,11 @@ pub fn module() -> Module {
     let permission = Some("correspondence.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the entry belongs to" };
-    Module::new("correspondence")
+    let module = Module::new("correspondence")
         .get("list", "/api/v1/correspondence/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
-        .get("detail", "/api/v1/correspondence/{correspondence_id}", by_id, State::On, detail)
+        .get("detail", "/api/v1/correspondence/{correspondence_id}", by_id, State::On, detail);
+    write::declare(module)
 }
 
 #[derive(sqlx::FromRow)]
@@ -146,6 +150,7 @@ macro_rules! wanted {
 const COUNT: &str = concat!("SELECT count(*) FROM oe_correspondence_correspondence c WHERE ", wanted!());
 const ROWS: &str = rows!(concat!(wanted!(), " ORDER BY c.created_at DESC LIMIT $5 OFFSET $6"));
 const ONE: &str = rows!("c.id = $1");
+const ONE_LOCKED: &str = rows!("c.id = $1 FOR UPDATE");
 
 struct Filter<'a> {
     page: PageQuery,

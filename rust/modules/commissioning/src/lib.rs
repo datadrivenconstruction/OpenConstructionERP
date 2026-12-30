@@ -1,7 +1,9 @@
 //! Commissioning: the systems of a project with their readiness, checklists, items and issues.
 
+mod gated;
 mod readiness;
 mod write_more;
+mod rules;
 
 use std::collections::HashMap;
 
@@ -32,7 +34,7 @@ pub fn module() -> Module {
         .get("checklists", "/api/v1/commissioning/systems/{system_id}/checklists/", by_id, State::On, checklists)
         .get("items", "/api/v1/commissioning/checklists/{checklist_id}/items/", by_id, State::On, items)
         .get("issues", "/api/v1/commissioning/systems/{system_id}/issues/", by_id, State::On, issues);
-    write::declare(module)
+    gated::declare(write::declare(module))
 }
 
 #[derive(Serialize, FromRow)]
