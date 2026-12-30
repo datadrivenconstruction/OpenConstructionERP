@@ -20,4 +20,4 @@ sqlx.workspace = true
 time.workspace = true
 
 [package.metadata.python]
-reads = ["backend/app/modules/contacts/models.py"]
+reads = ["backend/app/core/currency_registry.py", "backend/app/modules/contacts/models.py"]

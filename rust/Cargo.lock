@@ -2548,6 +2548,7 @@ name = "oe-mod-resources"
 version = "0.1.0"
 dependencies = [
  "oe-core",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sqlx",

@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
+    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
     json::record,
     moment,
     stored::{Id, failed},
@@ -18,6 +18,7 @@ pub fn module() -> Module {
     Module::new("menu_studio")
         .get("company", "/api/v1/menu-studio/company/", read, State::On, company)
         .get("list_versions", "/api/v1/menu-studio/company/versions/", read, State::On, versions)
+        .get("preview_role", "/api/v1/menu-studio/company/preview/", read, State::On, preview)
         .get("get_personal", "/api/v1/menu-studio/me/", Access::Permission("menu_studio.personal"), State::On, personal)
 }
 
@@ -153,6 +154,25 @@ async fn company(ctx: Ctx, user: Principal) -> Outcome {
         Some(menu) => effective(menu, personal.role)?,
     };
     Reply::json(&Company { version, published_at, payload, effective, personal, can_publish })
+}
+
+const MENU_ROLES: [&str; 5] = ["estimator", "project_manager", "site", "procurement", "finance"];
+
+#[derive(Serialize)]
+struct Preview {
+    version: Option<i32>,
+    menu: Option<Map<String, Value>>,
+}
+
+/// The live menu as one job role sees it.
+async fn preview(ctx: Ctx, _: Principal) -> Outcome {
+    let role = ask::one_of(&ctx, "role", &MENU_ROLES)?;
+    let live: Option<Live> = sqlx::query_as(LIVE).bind(WORKSPACE).fetch_optional(&ctx.pool).await?;
+    let (version, menu) = match live {
+        None => (None, None),
+        Some(live) => (Some(live.version), effective(&record(&live.payload)?, role)?),
+    };
+    Reply::json(&Preview { version, menu })
 }
 
 async fn personal(_: Ctx, user: Principal) -> Outcome {
