@@ -85,6 +85,7 @@ async def seed(world: World) -> None:
         world.objects[f"action_id_{project}"] = await world.add(
             "oe_condition_action", action_type="repair", description="", first_year=2030, priority=3, **row
         )
+    await seed_edits(world)
 
 
 RATED = "oe_condition_assessment"
@@ -184,6 +185,35 @@ WRITES = [
 ]
 
 
+async def seed_edits(world: World) -> None:
+    """Rows of "mine" and "foreign" that the writes change, outside every list read above."""
+    mine = world.projects["mine"]
+    for name, project, key in [("plain", mine, "own_used"), ("foreign", world.projects["foreign"], "default_6")]:
+        world.objects[f"rating_{name}"] = await world.add(
+            "oe_condition_assessment",
+            project_id=project,
+            element_name="Dach Ü",
+            scale_key=key,
+            rating=2,
+            severity=2,
+            quantity=Decimal("12.5000"),
+            unit_cost=Decimal("3.00"),
+            currency="EUR",
+            assessed_at=date(2026, 2, 1),
+            photos="[]",
+            created_at=START,
+        )
+    for key, project in [("own_used", mine), ("own_free", mine), ("own_far", world.projects["foreign"])]:
+        await world.add(
+            "oe_condition_scale",
+            project_id=project,
+            key=key,
+            name=f"Skala {key}",
+            action_threshold=3,
+            levels='[{"level": 1, "label": "gut"}, {"level": 2, "label": "schlecht"}]',
+        )
+
+
 #: Nothing here can be asked before there are rows to name.
 EMPTY: list[Case] = []
 
@@ -223,4 +253,72 @@ CASES = [
     Case("approved actions", ACTIONS + "&status=approved", check=lambda body: body["total"] == 1),
     Case("an unknown status", ACTIONS + "&status=nothing", expect=422, by="python"),
     *WRITES,
+]
+
+
+# Removing a project's scale and editing a rating.
+SCALE_ROOT = "/api/v1/condition/scales/"
+MINE_QUERY = "?project_id={mine}"
+RATING = "/api/v1/condition/assessments/{rating_plain}"
+RATED, SCALE = "oe_condition_assessment", "oe_condition_scale"
+
+
+def removal(name: str, path: str, expect: int = 204, **how) -> Case:
+    how = {"who": "ann", "leaves": {}} | ({} if expect == 204 else {"by": "python"}) | how
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+def rated(name: str, body: object, changed: bool = True, **how) -> Case:
+    how = {"who": "ann", "leaves": {f"UPDATE {RATED}": 1} if changed else {}} | how
+    return Case(name, RATING, method="PATCH", body=body, **how)
+
+
+def unrated(name: str, body: object, expect: int, path: str = RATING, **how) -> Case:
+    how = {"who": "ann", "leaves": {}, "by": "python"} | how
+    return Case(name, path, method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    removal("remove a scale", SCALE_ROOT + "own_free" + MINE_QUERY, leaves={f"DELETE {SCALE}": 1}),
+    removal("remove a scale twice", SCALE_ROOT + "own_free" + MINE_QUERY, again=404, leaves={f"DELETE {SCALE}": 1}),
+    removal("remove a scale in use", SCALE_ROOT + "own_used" + MINE_QUERY, 409),
+    removal("remove a shipped scale", SCALE_ROOT + "default_6" + MINE_QUERY, 404),
+    removal("remove a scale of another project", SCALE_ROOT + "own_far" + MINE_QUERY, 404),
+    removal("remove a scale from outside", SCALE_ROOT + "own_far?project_id={foreign}", 404),
+    removal("remove a scale as viewer", SCALE_ROOT + "own_free" + MINE_QUERY, 403, who="viewer"),
+    rated(
+        "edit a rating",
+        {
+            "asset_kind": "plant_item",
+            "asset_ref": " P-1 ",
+            "element_name": " Dach neu ",
+            "element_code": "330",
+            "area": "Süd",
+            "defect_description": "Riss",
+            "recommended_action": "Fugen",
+            "quantity": "7.2500",
+            "unit": "m2",
+            "unit_cost": 4.5,
+            "currency": "CHF",
+            "assessed_at": "2026-03-04",
+            "notes": "n",
+        },
+    ),
+    rated(
+        "clear a rating",
+        {"quantity": None, "unit_cost": None, "currency": None, "assessed_at": None, "asset_ref": None},
+    ),
+    rated("a rating as it is", {"quantity": 12.5, "unit_cost": "3", "currency": "EUR"}, changed=False),
+    rated("edit a rating with nothing", {}, changed=False),
+    rated("edit a rating at once", {"notes": "z"}, together=3, leaves=None),
+    rated("edit the severity", {"severity": 3}, by="python", leaves=None),
+    unrated("edit to a fifth place", {"quantity": "1.00001"}, 422),
+    unrated("edit to a third place of the cost", {"unit_cost": "1.001"}, 422),
+    unrated("edit to a negative quantity", {"quantity": -1}, 422),
+    unrated("edit to a bad currency", {"currency": "eur"}, 422),
+    unrated("edit to no element", {"element_name": ""}, 422),
+    unrated("edit to no kind of asset", {"asset_kind": "house"}, 422),
+    unrated("edit a rating as viewer", {"notes": "y"}, 403, who="viewer"),
+    unrated("edit a foreign rating", {"notes": "y"}, 404, "/api/v1/condition/assessments/{rating_foreign}"),
+    unrated("edit an unknown rating", {"notes": "y"}, 404, "/api/v1/condition/assessments/{none}"),
 ]

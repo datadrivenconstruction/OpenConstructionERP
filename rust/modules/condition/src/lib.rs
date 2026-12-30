@@ -3,6 +3,7 @@
 
 mod records;
 mod write;
+mod write_more;
 
 use std::sync::Arc;
 
@@ -41,7 +42,7 @@ pub fn module() -> Module {
         reason: "the handler checks the project of the record",
     };
     let create = Access::ProjectInBody { permission: Some("condition.create"), rule: Rule::Shared };
-    Module::new("condition")
+    write_more::routes(Module::new("condition"))
         .get("list_scales", "/api/v1/condition/scales", of_project, State::On, scales)
         .get("assessments", "/api/v1/condition/assessments", of_project, State::On, assessments)
         .reading(|ctx| asked(ctx).map(drop))
