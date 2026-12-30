@@ -160,11 +160,11 @@ async def seed(world: World) -> None:
             retention_until="",
         )
     duties = (
-        ("2026-09-01", "open", "programme_rule", "spend_deadline", "Spend the money", {"sequence": 2, "days": 30}),
-        ("2026-08-01", "completed", "programme_rule", "proof_of_use", "Proof", {}),
+        ("2026-09-01", "open", "programme_rule", "spend_window", "Spend the money", {"sequence": 2, "days": 30}),
+        ("2026-08-01", "done", "programme_rule", "final_report", "Proof", {}),
         ("", "open", "manual", "condition", "  Keep the sign up  ", {"sequence": 9}),
         ("2026-11-15", "open", "award_notice", "condition", "  ", None),
-        ("2026-12-24T12:00:00", "open", "manual", "reporting", "Report", {}),
+        ("2026-12-24T12:00:00", "open", "manual", "interim_report", "Report", {}),
     )
     for n, (due, status, source, kind, title, params) in enumerate(duties):
         await add(

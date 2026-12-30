@@ -24,8 +24,10 @@ pub fn module() -> Module {
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the row" };
     Module::new("requirements")
         .get("sets", "/api/v1/requirements/", of_project, State::On, sets)
+        .reading(|ctx| paged(ctx).map(drop))
         .get("stats", "/api/v1/requirements/stats/", of_project, State::On, stats)
         .get("by_element", "/api/v1/requirements/by-bim-element/", of_project, State::On, by_element)
+        .reading(|ctx| ask::required(ctx.query("bim_element_id")).map(drop))
         .get("set", "/api/v1/requirements/{set_id}", by_id, State::On, one_set)
         .get("gates", "/api/v1/requirements/{set_id}/gates/", by_id, State::On, gates)
         .get("links", "/api/v1/requirements/{set_id}/requirements/{req_id}/positions/", by_id, State::On, links)
@@ -37,6 +39,7 @@ pub fn module() -> Module {
             State::On,
             deliverables,
         )
+        .reading(|ctx| asked_type(ctx).map(drop))
         .get(
             "coverage",
             "/api/v1/requirements/requirements/{requirement_id}/deliverables/coverage/",
@@ -45,15 +48,18 @@ pub fn module() -> Module {
             coverage,
         )
         .get("matrix", "/api/v1/requirements/projects/{project_id}/matrix/", of_project, State::On, matrix)
+        .reading(|ctx| asked_type(ctx).map(drop))
 }
 
 macro_rules! sets_of {
-    ($rest:literal) => {
+    ($inside:literal, $rest:literal) => {
         concat!(
-            "SELECT jsonb_build_object('id', t.id, 'project_id', t.project_id, 'name', t.name, ",
+            "SELECT json_build_object('id', t.id, 'project_id', t.project_id, 'name', t.name, ",
             "'description', t.description, 'source_type', t.source_type, ",
             "'source_filename', t.source_filename, 'status', t.status, 'vocabulary', t.vocabulary, ",
-            "'gate_status', t.gate_status, 'metadata', t.metadata, 'created_at', ",
+            "'gate_status', t.gate_status, 'metadata', t.metadata, ",
+            $inside,
+            "'created_at', ",
             moment!("t.created_at"),
             ", 'updated_at', ",
             moment!("t.updated_at"),
@@ -66,7 +72,7 @@ macro_rules! sets_of {
 macro_rules! items_of {
     ($rest:literal) => {
         concat!(
-            "SELECT jsonb_build_object('id', t.id, 'requirement_set_id', t.requirement_set_id, ",
+            "SELECT json_build_object('id', t.id, 'requirement_set_id', t.requirement_set_id, ",
             "'entity', t.entity, 'attribute', t.attribute, 'constraint_type', t.constraint_type, ",
             "'constraint_value', t.constraint_value, 'unit', t.unit, 'category', t.category, ",
             "'priority', t.priority, 'confidence', t.confidence, 'source_ref', t.source_ref, ",
@@ -74,8 +80,9 @@ macro_rules! items_of {
             "'originator', t.originator, 'originator_role', t.originator_role, 'phase', t.phase, ",
             "'verification_method', t.verification_method, ",
             "'parent_requirement_id', t.parent_requirement_id, ",
-            "'linked_position_ids', coalesce((SELECT jsonb_agg(l.position_id ORDER BY l.created_at) ",
+            "'linked_position_ids', coalesce((SELECT json_agg(l.position_id ORDER BY l.created_at) ",
             "FROM oe_requirement_position_link l WHERE l.requirement_id = t.id), '[]'), ",
+            "'unanswered_questions', NULL, 'cycle_completeness', NULL, ",
             "'notes', t.notes, 'metadata', t.metadata, 'created_at', ",
             moment!("t.created_at"),
             ", 'updated_at', ",
@@ -169,14 +176,19 @@ fn requirements(rows: &[String]) -> Result<Vec<Record>, Stop> {
     rows.iter().map(|row| requirement(row)).collect()
 }
 
+fn paged(ctx: &Ctx) -> Result<PageQuery, Stop> {
+    PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 100)
+}
+
 async fn sets(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
-    let page = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 100)?;
+    let page = paged(&ctx)?;
     let status = ctx.query("status");
     if status.is_some_and(|value| value.contains('\0')) {
         return Err(Stop::Forward("a filter that the database refuses"));
     }
     let rows: Vec<String> = sqlx::query_scalar(sets_of!(
+        "",
         "WHERE t.project_id = $1 AND ($2::text IS NULL OR t.status = $2) ORDER BY t.created_at DESC \
          LIMIT $3 OFFSET $4"
     ))
@@ -268,7 +280,7 @@ async fn visible_set(ctx: &Ctx, user: &Principal) -> Result<(String, Record), St
         return Err(Refusal::new(StatusCode::NOT_FOUND, "Requirement set not found").into());
     };
     projects::check(&ctx.pool, &project, user, Rule::Shared).await?;
-    let row = texts(ctx, sets_of!("WHERE t.id = $1"), &id).await?;
+    let row = texts(ctx, sets_of!("'requirements', NULL, 'gate_results', NULL, ", "WHERE t.id = $1"), &id).await?;
     let row = row.first().ok_or(Stop::Forward("a set that is gone"))?;
     Ok((id, set(row)?))
 }
@@ -310,7 +322,7 @@ async fn links(ctx: Ctx, user: Principal) -> Outcome {
     let rows = texts(
         &ctx,
         concat!(
-            "SELECT jsonb_build_object('id', id, 'requirement_id', requirement_id, 'position_id', position_id, ",
+            "SELECT json_build_object('id', id, 'requirement_id', requirement_id, 'position_id', position_id, ",
             "'link_source', link_source, 'confirmed_by', confirmed_by, 'notes', notes, 'created_at', ",
             moment!("created_at"),
             ", 'updated_at', ",
@@ -439,19 +451,24 @@ struct Coverage<'a> {
     #[serde(flatten)]
     all: Tally,
     coverage_pct: f64,
-    by_type: BTreeMap<String, Tally>,
+    by_type: Map<String, Value>,
 }
 
 async fn coverage(ctx: Ctx, user: Principal) -> Outcome {
     let id = visible_requirement(&ctx, "requirement_id", &user).await?;
     let mut all = Tally::default();
-    let mut by_type = BTreeMap::<String, Tally>::new();
+    let mut by_type = Vec::<(String, Tally)>::new();
     for row in found(&ctx, id, None).await? {
         let kind = if row.deliverable_type.is_empty() { "other".to_owned() } else { row.deliverable_type };
-        by_type.entry(kind).or_default().add(row.status);
+        let at = by_type.iter().position(|(known, _)| *known == kind).unwrap_or_else(|| {
+            by_type.push((kind, Tally::default()));
+            by_type.len() - 1
+        });
+        by_type[at].1.add(row.status);
         all.add(row.status);
     }
     let coverage_pct = percent(all.accepted, all.total)?;
+    let by_type = by_type.into_iter().map(|(kind, tally)| (kind, json!(tally))).collect();
     Reply::json(&Coverage { requirement_id: id, all, coverage_pct, by_type })
 }
 
@@ -484,7 +501,7 @@ struct Line {
     attribute: String,
     priority: String,
     linked_position_id: Option<String>,
-    cells: BTreeMap<String, Cell>,
+    cells: Map<String, Value>,
     coverage_pct: f64,
 }
 
@@ -540,7 +557,7 @@ async fn matrix(ctx: Ctx, _: Principal) -> Outcome {
                     .filter(|row| row.deliverable_type == *column)
                     .min_by_key(|row| (row.accepted_at.is_none(), row.submitted_at.is_none()))
                     .cloned();
-                (column.clone(), cell(first))
+                (column.clone(), json!(cell(first)))
             })
             .collect();
         let done = mine.iter().filter(|row| row.status == "accepted").count();
@@ -585,13 +602,18 @@ fn cell(row: Option<Deliverable>) -> Cell {
     }
 }
 
+fn count(counts: &mut Map<String, Value>, key: String) {
+    let slot = counts.entry(key).or_insert_with(|| 0.into());
+    *slot = (slot.as_u64().unwrap_or_default() + 1).into();
+}
+
 #[derive(Serialize)]
 struct Stats {
     total_requirements: usize,
     total_sets: i64,
-    by_status: BTreeMap<String, usize>,
-    by_category: BTreeMap<String, usize>,
-    by_priority: BTreeMap<String, usize>,
+    by_status: Map<String, Value>,
+    by_category: Map<String, Value>,
+    by_priority: Map<String, Value>,
     linked_count: usize,
     unlinked_count: usize,
 }
@@ -601,7 +623,7 @@ async fn stats(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<(String, String, String, bool)> = sqlx::query_as(
         "SELECT t.status, t.category, t.priority, t.linked_position_id IS NOT NULL \
          FROM oe_requirements_item t JOIN oe_requirements_set s ON t.requirement_set_id = s.id \
-         WHERE s.project_id = $1",
+         WHERE s.project_id = $1 ORDER BY t.created_at",
     )
     .bind(project)
     .fetch_all(&ctx.pool)
@@ -613,16 +635,16 @@ async fn stats(ctx: Ctx, _: Principal) -> Outcome {
     let mut stats = Stats {
         total_requirements: rows.len(),
         total_sets,
-        by_status: BTreeMap::new(),
-        by_category: BTreeMap::new(),
-        by_priority: BTreeMap::new(),
+        by_status: Map::new(),
+        by_category: Map::new(),
+        by_priority: Map::new(),
         linked_count: 0,
         unlinked_count: 0,
     };
     for (status, category, priority, linked) in rows {
-        *stats.by_status.entry(status).or_default() += 1;
-        *stats.by_category.entry(category).or_default() += 1;
-        *stats.by_priority.entry(priority).or_default() += 1;
+        count(&mut stats.by_status, status);
+        count(&mut stats.by_category, category);
+        count(&mut stats.by_priority, priority);
         if linked {
             stats.linked_count += 1;
         } else {
