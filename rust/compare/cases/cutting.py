@@ -1,5 +1,6 @@
 """Cutting jobs with the figures of their newest plan, and the plans of a job."""
 
+import json
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -24,6 +25,23 @@ BASE = {
     PLAN + "{plan_id}/proposal": PLAN + "{cut_team}/proposal",
 }
 NOBODY = "00000000-0000-4000-8000-000000000000"
+OFFCUT = "c0770000-0000-4000-8000-{:012}"
+#: The store belongs to the cases of its own module, so its rows are put into a project apart.
+STORE, OFFCUTS = OFFCUT.format(900), "/api/v1/cutting/inventory-offcuts/?project_id={cut_store}"
+ITEM, MOVEMENT = "oe_site_inventory_item", "oe_site_inventory_movement"
+STORED = (
+    (1, {"kind": "linear", "material": " S235 ", "length_mm": "1200.50"}, {"INBOUND": "3", "TRANSFER": "9"}),
+    (2, {"kind": "linear", "material": "s235", "length_mm": 2400}, {"INBOUND": "2.9", "WASTE": "0.5"}),
+    (3, {"kind": "linear", "length_mm": 800.5, "width_mm": 0}, {"INBOUND": "5", "CONSUMPTION": "2"}),
+    (4, {"kind": "sheet", "material": "Glas", "length_mm": "900", "width_mm": "450.0"}, {"INBOUND": "1"}),
+    (5, {"kind": "sheet", "material": None, "length_mm": "900", "width_mm": "wide"}, {"INBOUND": "1"}),
+    (6, {"kind": "linear", "length_mm": "5000"}, {"INBOUND": "1", "WASTE": "0.5"}),
+    (7, {"kind": "linear", "length_mm": "long"}, {"INBOUND": "4"}),
+    (8, {"kind": "linear", "length_mm": "5000"}, {}),
+    (9, "linear", {"INBOUND": "4"}),
+    (10, {"kind": "linear", "length_mm": "5000"}, {"INBOUND": "4"}),
+    (11, {"kind": "linear", "material": "S235", "length_mm": "2400.000"}, {"INBOUND": "4"}),
+)
 
 
 def at(day: int) -> datetime:
@@ -216,12 +234,52 @@ async def proposals(world: World) -> None:
         )
 
 
+async def arrive(world: World) -> None:
+    await world.project_apart(STORE)
+    world.objects["cut_store"] = world.objects.pop("shared")
+    for number, offcut, movements in STORED:
+        item = OFFCUT.format(number)
+        metadata = json.dumps({"cutting_offcut": offcut, "other": 1})
+        await world.fill(
+            ITEM, id=item, project_id=STORE, name=f"Rest {number} ä", metadata=metadata, is_active=number != 10
+        )
+        for kind, quantity in movements.items():
+            await world.fill(
+                MOVEMENT,
+                project_id=STORE,
+                item_id=item,
+                movement_type=kind,
+                quantity=Decimal(quantity),
+                occurred_at=at(1),
+            )
+    await world.fill(ITEM, id=OFFCUT.format(12), project_id=STORE, name="none", is_active=True)
+
+
+async def leave(world: World) -> None:
+    await world.clear_apart(STORE, MOVEMENT, ITEM)
+
+
+def offcuts(*numbers: int):
+    return lambda body: [item["inventory_item_id"] for item in body["items"]] == [OFFCUT.format(n) for n in numbers]
+
+
 def reasons(*expected: str | None):
     return lambda body: [line["reason"] for line in body["lines"]] == list(expected)
 
 
 EMPTY = [Case("no jobs yet", ROOT + "?project_id={shared}", check=lambda body: body["total"] == 0)]
 CASES = [
+    Case("offcuts", OFFCUTS, check=offcuts(2, 11, 1, 3)),
+    Case("offcuts of sheets", OFFCUTS + "&kind=sheet", check=offcuts(4, 5)),
+    Case("offcuts of a material", OFFCUTS + "&material=%20s235", check=offcuts(2, 11, 1)),
+    Case("offcuts of any material", OFFCUTS + "&material=%20", check=offcuts(2, 11, 1, 3)),
+    Case("offcuts of no such material", OFFCUTS + "&material=wood", check=offcuts()),
+    Case("offcuts of an unknown kind", OFFCUTS + "&kind=round", expect=422, by="python"),
+    Case("offcuts of a material too long", OFFCUTS + "&material=" + "x" * 121, expect=422, by="python"),
+    Case(
+        "offcuts, unknown kind of a strange project", OFFCUTS + "&kind=round", who="stranger", expect=422, by="python"
+    ),
+    Case("offcuts, stranger", OFFCUTS, who="stranger", expect=404),
     Case("jobs", ROOT + "?project_id={shared}", check=lambda body: body["total"] == 3),
     Case("jobs of a kind", ROOT + "?project_id={shared}&kind=sheet", check=lambda body: body["total"] == 1),
     Case("jobs from the second", ROOT + "?project_id={shared}&offset=1&limit=1"),

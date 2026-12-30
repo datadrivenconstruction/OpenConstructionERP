@@ -1580,7 +1580,9 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -2551,6 +2553,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-resumable_uploads"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-retrieval"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-review_authority"
 version = "0.1.0"
 dependencies = [
@@ -2632,6 +2654,14 @@ dependencies = [
  "serde_json",
  "sqlx",
  "time",
+]
+
+[[package]]
+name = "oe-mod-search"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -3177,6 +3207,8 @@ dependencies = [
  "oe-mod-requirements",
  "oe-mod-resource_summary",
  "oe-mod-resources",
+ "oe-mod-resumable_uploads",
+ "oe-mod-retrieval",
  "oe-mod-review_authority",
  "oe-mod-rfi",
  "oe-mod-risk",
@@ -3185,6 +3217,7 @@ dependencies = [
  "oe-mod-safety",
  "oe-mod-schedule",
  "oe-mod-schedule_advanced",
+ "oe-mod-search",
  "oe-mod-service",
  "oe-mod-service_charges",
  "oe-mod-setting_out",

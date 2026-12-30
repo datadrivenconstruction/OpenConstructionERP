@@ -2,16 +2,18 @@
 
 import json
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from kit import Case, World
 
-TABLES: list[str] = []
+TABLES = ["oe_users_webauthn_credential"]
 #: Long enough for the answer to be compressed on request.
 LONG = [f"module_{i}" for i in range(120)]
 ME = "/api/v1/users/me/"
 SIDEBAR, ONBOARDING, BLOCKS = ME + "sidebar-preferences/", ME + "onboarding/", ME + "info-blocks/"
 MODE, PREFERENCES = ME + "view-mode/", ME + "preferences/"
+PASSKEYS = ME + "mfa/passkeys/"
 
 NO_ONBOARDING = {
     "completed": False,
@@ -60,6 +62,21 @@ async def seed(world: World) -> None:
         "secondary_calendar = 'hijri' WHERE id = $1",
         world.people["ann"],
     )
+    for who, name, created, used in (
+        ("ann", "Schlüssel «neu»", 9, None),
+        ("ann", "phone", 2, datetime(2026, 5, 3, 8, 0, 0, 120, tzinfo=UTC)),
+        ("ben", "of ben", 1, None),
+        ("viewer", "a", 4, None),
+        ("viewer", "b", 4, None),
+    ):
+        await world.fill(
+            "oe_users_webauthn_credential",
+            user_id=world.people[who],
+            credential_id=f"{who}-{name}",
+            name=name,
+            created_at=datetime(2026, 5, created, 8, tzinfo=UTC),
+            last_used_at=used,
+        )
 
 
 def hidden(*names: str):  # noqa: ANN201
@@ -86,6 +103,7 @@ def odd(path: str, name: str, *values: Any) -> list[Case]:
 
 
 EMPTY = [
+    Case("no passkeys", PASSKEYS, check=is_({"items": [], "total": 0})),
     Case("never customised", SIDEBAR, check=hidden()),
     Case("never onboarded", ONBOARDING, check=is_(NO_ONBOARDING)),
     Case("never collapsed", BLOCKS, check=is_({"blocks": {}})),
@@ -93,6 +111,12 @@ EMPTY = [
     Case("defaults", PREFERENCES, check=lambda body: body["digit_system"] == "auto"),
 ]
 CASES = [
+    Case(
+        "passkeys", PASSKEYS, check=lambda body: [key["name"] for key in body["items"]] == ["phone", "Schlüssel «neu»"]
+    ),
+    Case("passkeys of another user", PASSKEYS, who="ben", check=lambda body: body["items"][0]["name"] == "of ben"),
+    Case("passkeys, none", PASSKEYS, who="stranger", check=is_({"items": [], "total": 0})),
+    Case("passkeys made at the same moment", PASSKEYS, who="viewer", by="python"),
     Case("own preferences", SIDEBAR, check=hidden("boq", " spaced ", "ümlaut")),
     Case("another user", SIDEBAR, who="ben", check=hidden("schedule")),
     Case("null in the record", SIDEBAR, who="viewer", check=hidden()),

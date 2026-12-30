@@ -1,0 +1,79 @@
+{
+  "types": [
+    {
+      "name": "oe_boq_positions",
+      "label": "BOQ",
+      "short": "boq_positions"
+    },
+    {
+      "name": "oe_documents",
+      "label": "Documents",
+      "short": "documents"
+    },
+    {
+      "name": "oe_tasks",
+      "label": "Tasks",
+      "short": "tasks"
+    },
+    {
+      "name": "oe_risks",
+      "label": "Risks",
+      "short": "risks"
+    },
+    {
+      "name": "oe_bim_elements",
+      "label": "BIM Elements",
+      "short": "bim_elements"
+    },
+    {
+      "name": "oe_requirements",
+      "label": "Requirements",
+      "short": "requirements"
+    },
+    {
+      "name": "oe_rfi_rfis",
+      "label": "RFI",
+      "short": "rfi_rfis"
+    },
+    {
+      "name": "oe_submittals_submittals",
+      "label": "Submittals",
+      "short": "submittals_submittals"
+    },
+    {
+      "name": "oe_correspondence_correspondence",
+      "label": "Correspondence",
+      "short": "correspondence_correspondence"
+    },
+    {
+      "name": "oe_change_orders",
+      "label": "Change Orders",
+      "short": "change_orders"
+    },
+    {
+      "name": "oe_variations",
+      "label": "Variations",
+      "short": "variations"
+    },
+    {
+      "name": "oe_moc",
+      "label": "Management of Change",
+      "short": "moc"
+    },
+    {
+      "name": "oe_validation",
+      "label": "Validation",
+      "short": "validation"
+    },
+    {
+      "name": "oe_chat",
+      "label": "Chat",
+      "short": "chat"
+    },
+    {
+      "name": "oe_cost_items",
+      "label": "Cost Catalog",
+      "short": "cost_items"
+    }
+  ]
+}

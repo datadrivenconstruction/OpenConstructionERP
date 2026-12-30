@@ -1,5 +1,7 @@
 //! Leases of a project, with their events and rent schedule. Amounts stay decimal text.
 
+mod check;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -18,6 +20,7 @@ pub fn module() -> Module {
         .get("list_leases", "/api/v1/leasing/", of_project, State::On, leases)
         .get("get_lease", "/api/v1/leasing/{lease_id}", by_id, State::On, lease)
         .get("get_schedule", "/api/v1/leasing/{lease_id}/schedule", by_id, State::On, schedule)
+        .get("validate_lease", "/api/v1/leasing/{lease_id}/validate", by_id, State::On, check::validate)
 }
 
 #[derive(Serialize, FromRow)]

@@ -1,0 +1,637 @@
+{
+  "sources": [
+    {
+      "key": "boq_lines",
+      "label": "BOQ lines",
+      "entity_type": "boq_position",
+      "read_permission": "boq.read",
+      "fields": [
+        {
+          "key": "boq_name",
+          "label": "BOQ",
+          "type": "text"
+        },
+        {
+          "key": "ordinal",
+          "label": "Ordinal",
+          "type": "text"
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "type": "text"
+        },
+        {
+          "key": "unit",
+          "label": "Unit",
+          "type": "text"
+        },
+        {
+          "key": "quantity",
+          "label": "Quantity",
+          "type": "number"
+        },
+        {
+          "key": "unit_rate",
+          "label": "Unit rate",
+          "type": "number"
+        },
+        {
+          "key": "total",
+          "label": "Total",
+          "type": "number"
+        },
+        {
+          "key": "is_section",
+          "label": "Is a section heading",
+          "type": "bool"
+        },
+        {
+          "key": "is_priced",
+          "label": "Has a unit rate",
+          "type": "bool"
+        }
+      ],
+      "events": [
+        "boq.position.created",
+        "boq.position.updated",
+        "boq.positions.bulk_created"
+      ]
+    },
+    {
+      "key": "rfis",
+      "label": "RFIs",
+      "entity_type": "rfi",
+      "read_permission": "rfi.read",
+      "fields": [
+        {
+          "key": "rfi_number",
+          "label": "Number",
+          "type": "text"
+        },
+        {
+          "key": "subject",
+          "label": "Subject",
+          "type": "text"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "text"
+        },
+        {
+          "key": "response_due_date",
+          "label": "Response due",
+          "type": "date"
+        },
+        {
+          "key": "days_overdue",
+          "label": "Days overdue",
+          "type": "number"
+        },
+        {
+          "key": "cost_impact",
+          "label": "Cost impact",
+          "type": "bool"
+        },
+        {
+          "key": "schedule_impact",
+          "label": "Schedule impact",
+          "type": "bool"
+        },
+        {
+          "key": "is_open",
+          "label": "Is open",
+          "type": "bool"
+        }
+      ],
+      "events": [
+        "rfi.created",
+        "rfi.updated",
+        "rfi.responded",
+        "rfi.closed"
+      ]
+    },
+    {
+      "key": "budget_lines",
+      "label": "Budget lines",
+      "entity_type": "budget_line",
+      "read_permission": "finance.read",
+      "fields": [
+        {
+          "key": "category",
+          "label": "Category",
+          "type": "text"
+        },
+        {
+          "key": "budget",
+          "label": "Budget",
+          "type": "number"
+        },
+        {
+          "key": "committed",
+          "label": "Committed",
+          "type": "number"
+        },
+        {
+          "key": "actual",
+          "label": "Actual",
+          "type": "number"
+        },
+        {
+          "key": "forecast_final",
+          "label": "Forecast at completion",
+          "type": "number"
+        },
+        {
+          "key": "overrun_amount",
+          "label": "Overrun amount",
+          "type": "number"
+        },
+        {
+          "key": "overrun_pct",
+          "label": "Overrun %",
+          "type": "number"
+        }
+      ],
+      "events": []
+    },
+    {
+      "key": "submittals",
+      "label": "Submittals",
+      "entity_type": "submittal",
+      "read_permission": "submittals.read",
+      "fields": [
+        {
+          "key": "submittal_number",
+          "label": "Number",
+          "type": "text"
+        },
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text"
+        },
+        {
+          "key": "spec_section",
+          "label": "Spec section",
+          "type": "text"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "text"
+        },
+        {
+          "key": "date_required",
+          "label": "Required by",
+          "type": "date"
+        },
+        {
+          "key": "days_until_required",
+          "label": "Days until required",
+          "type": "number"
+        },
+        {
+          "key": "is_submitted",
+          "label": "Is submitted",
+          "type": "bool"
+        }
+      ],
+      "events": [
+        "submittal.created",
+        "submittal.updated",
+        "submittal.submitted"
+      ]
+    },
+    {
+      "key": "change_orders",
+      "label": "Change orders",
+      "entity_type": "change_order",
+      "read_permission": "changeorders.read",
+      "fields": [
+        {
+          "key": "code",
+          "label": "Code",
+          "type": "text"
+        },
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text"
+        },
+        {
+          "key": "status",
+          "label": "Status",
+          "type": "text"
+        },
+        {
+          "key": "cost_impact",
+          "label": "Cost impact",
+          "type": "number"
+        },
+        {
+          "key": "cost_impact_abs",
+          "label": "Cost impact (absolute)",
+          "type": "number"
+        },
+        {
+          "key": "schedule_impact_days",
+          "label": "Schedule impact (days)",
+          "type": "number"
+        },
+        {
+          "key": "pct_of_budget",
+          "label": "Share of budget %",
+          "type": "number"
+        }
+      ],
+      "events": [
+        "changeorder.approved",
+        "changeorders.approval.started",
+        "changeorders.approval.advanced"
+      ]
+    }
+  ],
+  "operators": [
+    {
+      "op": "eq",
+      "types": [
+        "text",
+        "number",
+        "date",
+        "bool"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "ne",
+      "types": [
+        "text",
+        "number",
+        "date",
+        "bool"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "gt",
+      "types": [
+        "number",
+        "date"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "gte",
+      "types": [
+        "number",
+        "date"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "lt",
+      "types": [
+        "number",
+        "date"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "lte",
+      "types": [
+        "number",
+        "date"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "contains",
+      "types": [
+        "text"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "not_contains",
+      "types": [
+        "text"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "in",
+      "types": [
+        "text"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "not_in",
+      "types": [
+        "text"
+      ],
+      "needs_value": true
+    },
+    {
+      "op": "is_empty",
+      "types": [
+        "text",
+        "number",
+        "date"
+      ],
+      "needs_value": false
+    },
+    {
+      "op": "is_not_empty",
+      "types": [
+        "text",
+        "number",
+        "date"
+      ],
+      "needs_value": false
+    },
+    {
+      "op": "is_true",
+      "types": [
+        "bool"
+      ],
+      "needs_value": false
+    },
+    {
+      "op": "is_false",
+      "types": [
+        "bool"
+      ],
+      "needs_value": false
+    }
+  ],
+  "actions": [
+    {
+      "tool": "propose_create_task",
+      "label": "Create a task",
+      "fields": [
+        "title",
+        "description",
+        "priority",
+        "due_date",
+        "assignee"
+      ],
+      "required": [
+        "title"
+      ],
+      "sources": []
+    },
+    {
+      "tool": "propose_create_risk",
+      "label": "Raise a risk",
+      "fields": [
+        "title",
+        "description",
+        "category",
+        "probability",
+        "impact_severity",
+        "impact_cost",
+        "impact_schedule_days",
+        "owner"
+      ],
+      "required": [
+        "title"
+      ],
+      "sources": []
+    },
+    {
+      "tool": "propose_create_rfi",
+      "label": "Draft an RFI",
+      "fields": [
+        "subject",
+        "question",
+        "priority",
+        "response_due_date",
+        "assignee"
+      ],
+      "required": [
+        "subject",
+        "question"
+      ],
+      "sources": []
+    },
+    {
+      "tool": "propose_update_boq_position",
+      "label": "Update the BOQ line",
+      "fields": [
+        "position_id",
+        "unit_rate",
+        "quantity",
+        "description"
+      ],
+      "required": [
+        "position_id"
+      ],
+      "sources": [
+        "boq_lines"
+      ]
+    }
+  ],
+  "trigger_types": [
+    "manual",
+    "schedule",
+    "event"
+  ],
+  "match_modes": [
+    "all",
+    "any"
+  ],
+  "templates": [
+    {
+      "key": "unpriced_boq_lines",
+      "name": "Unpriced BOQ lines",
+      "description": "Every weekday morning, propose a task for each measured BOQ line that still has no unit rate.",
+      "icon": "receipt",
+      "definition": {
+        "trigger": {
+          "type": "schedule",
+          "cron": "0 7 * * 1-5"
+        },
+        "source": "boq_lines",
+        "match": "all",
+        "conditions": [
+          {
+            "field": "is_section",
+            "op": "is_false"
+          },
+          {
+            "field": "quantity",
+            "op": "gt",
+            "value": 0
+          },
+          {
+            "field": "is_priced",
+            "op": "is_false"
+          }
+        ],
+        "actions": [
+          {
+            "tool": "propose_create_task",
+            "args": {
+              "title": "Price BOQ line {{ordinal}}",
+              "description": "{{boq_name}}: {{description}} ({{quantity}} {{unit}}) has no unit rate.",
+              "priority": "normal",
+              "due_date": "today+3"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "rfi_overdue",
+      "name": "Overdue RFIs",
+      "description": "Daily, propose a high-priority chase task for every open RFI past its response date.",
+      "icon": "clock",
+      "definition": {
+        "trigger": {
+          "type": "schedule",
+          "cron": "0 8 * * *"
+        },
+        "source": "rfis",
+        "match": "all",
+        "conditions": [
+          {
+            "field": "is_open",
+            "op": "is_true"
+          },
+          {
+            "field": "days_overdue",
+            "op": "gt",
+            "value": 0
+          }
+        ],
+        "actions": [
+          {
+            "tool": "propose_create_task",
+            "args": {
+              "title": "Chase RFI {{rfi_number}} ({{days_overdue}} days overdue)",
+              "description": "{{subject}} was due {{response_due_date}} and is still {{status}}.",
+              "priority": "high",
+              "due_date": "today+1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "budget_overrun",
+      "name": "Budget overrun alert",
+      "description": "Weekly, raise a financial risk for each budget line forecast more than 5 % over budget.",
+      "icon": "trending-up",
+      "definition": {
+        "trigger": {
+          "type": "schedule",
+          "cron": "0 7 * * 1"
+        },
+        "source": "budget_lines",
+        "match": "all",
+        "conditions": [
+          {
+            "field": "overrun_pct",
+            "op": "gt",
+            "value": 5
+          }
+        ],
+        "actions": [
+          {
+            "tool": "propose_create_risk",
+            "args": {
+              "title": "Budget overrun: {{category}} (+{{overrun_pct}} %)",
+              "description": "Forecast {{forecast_final}} against a budget of {{budget}} (committed {{committed}}, actual {{actual}}).",
+              "category": "financial",
+              "probability": 80,
+              "impact_severity": "high",
+              "impact_cost": "{{overrun_amount}}"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "missing_submittal",
+      "name": "Missing submittal",
+      "description": "Daily, propose a task for each submittal not yet submitted within 7 days of its required date.",
+      "icon": "file-warning",
+      "definition": {
+        "trigger": {
+          "type": "schedule",
+          "cron": "30 7 * * 1-5"
+        },
+        "source": "submittals",
+        "match": "all",
+        "conditions": [
+          {
+            "field": "is_submitted",
+            "op": "is_false"
+          },
+          {
+            "field": "days_until_required",
+            "op": "lte",
+            "value": 7
+          }
+        ],
+        "actions": [
+          {
+            "tool": "propose_create_task",
+            "args": {
+              "title": "Submittal {{submittal_number}} needed by {{date_required}}",
+              "description": "{{title}} ({{spec_section}}) is still {{status}}.",
+              "priority": "high",
+              "due_date": "today+2"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "key": "change_order_impact",
+      "name": "Change order impact",
+      "description": "When a change order is approved, raise a risk if it moves more than 2 % of the budget.",
+      "icon": "git-pull-request",
+      "definition": {
+        "trigger": {
+          "type": "event",
+          "event": "changeorder.approved"
+        },
+        "source": "change_orders",
+        "match": "all",
+        "conditions": [
+          {
+            "field": "status",
+            "op": "in",
+            "value": [
+              "approved",
+              "executed"
+            ]
+          },
+          {
+            "field": "pct_of_budget",
+            "op": "gte",
+            "value": 2
+          }
+        ],
+        "actions": [
+          {
+            "tool": "propose_create_risk",
+            "args": {
+              "title": "Change order {{code}} moves {{pct_of_budget}} % of budget",
+              "description": "{{title}}: cost impact {{cost_impact}}, {{schedule_impact_days}} days.",
+              "category": "financial",
+              "probability": 100,
+              "impact_severity": "medium",
+              "impact_cost": "{{cost_impact_abs}}",
+              "impact_schedule_days": "{{schedule_impact_days}}"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 //! E-invoice clearance: the registrations, the documents filed under them and what happened to each.
 
+mod lifecycle;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -26,6 +28,15 @@ pub fn module() -> Module {
         .get("profile", "/api/v1/einvoice-clearance/profiles/{profile_id}", registration, State::On, profile)
         .get("documents", "/api/v1/einvoice-clearance/documents/", of_project, State::On, documents)
         .reading(|ctx| Filed::read(ctx).map(drop))
+        .get("overview", "/api/v1/einvoice-clearance/documents/overview", of_project, State::On, lifecycle::overview)
+        .get("setup", "/api/v1/einvoice-clearance/setup/", any, State::On, lifecycle::setup)
+        .get(
+            "lifecycle",
+            "/api/v1/einvoice-clearance/documents/{document_id}/lifecycle",
+            by_id,
+            State::On,
+            lifecycle::lifecycle,
+        )
         .get("document", "/api/v1/einvoice-clearance/documents/{document_id}", by_id, State::On, document)
         .get("events", "/api/v1/einvoice-clearance/documents/{document_id}/events", by_id, State::On, events)
 }

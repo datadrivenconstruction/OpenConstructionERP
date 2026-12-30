@@ -2,20 +2,32 @@
 //! The routes of one rule stay off: the role cases of the comparison expect every role to get an
 //! answer, which a record of one owner cannot give.
 
+use std::sync::LazyLock;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, State, Stop, moment,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::{FromRow, postgres::PgRow};
 
 const READ: &str = "agent_rules.read";
+
+/// What a rule can be built from, a copy of what Python names in its code; a unit test compares them.
+static CATALOG: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../catalog.json")).expect("valid JSON"));
+
+async fn catalog(_: Ctx, _: Principal) -> Outcome {
+    Reply::json(&*CATALOG)
+}
 
 #[must_use]
 pub fn module() -> Module {
     let own = Access::NoProject { permission: Some(READ), reason: "the handler answers only the owner of the rule" };
     Module::new("agent_rules")
         .get("list_rules", "/api/v1/agent-rules/", Access::Permission(READ), State::On, rules)
+        .get("catalog", "/api/v1/agent-rules/catalog", Access::Permission(READ), State::On, catalog)
         .get("get_rule", "/api/v1/agent-rules/{rule_id}", own, State::Off, rule)
         .get("versions", "/api/v1/agent-rules/{rule_id}/versions", own, State::Off, versions)
         .get("runs", "/api/v1/agent-rules/{rule_id}/runs", own, State::Off, runs)

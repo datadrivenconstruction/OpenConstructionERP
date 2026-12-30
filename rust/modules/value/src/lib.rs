@@ -1,7 +1,9 @@
-//! Value: the hours given back on a project. The value summaries are composed from other modules'
-//! figures and stay in Python.
+//! Value: the hours given back on a project, the value summaries, and how far a team has got.
 
-use std::collections::HashMap;
+mod adoption;
+mod summary;
+
+use std::collections::{BTreeMap, HashMap};
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, num::Num};
 use serde::Serialize;
@@ -10,13 +12,20 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("value.read"), rule: Rule::Shared };
-    Module::new("value").get(
-        "get_hours_saved",
-        "/api/v1/value/projects/{project_id}/hours-saved",
-        read,
-        State::On,
-        hours_saved,
-    )
+    let several = Access::Permission("value.read");
+    Module::new("value")
+        .get("get_hours_saved", "/api/v1/value/projects/{project_id}/hours-saved", read, State::On, hours_saved)
+        .get("get_value_summary", "/api/v1/value/projects/{project_id}/summary", read, State::On, summary::of_project)
+        .get("get_portfolio_summary", "/api/v1/value/portfolio/summary", several, State::On, summary::of_portfolio)
+        .get("get_adoption_benchmark", "/api/v1/value/adoption-benchmark", several, State::On, adoption::benchmark)
+        .get(
+            "get_adoption_checklist",
+            "/api/v1/value/projects/{project_id}/adoption-checklist",
+            read,
+            State::On,
+            adoption::checklist,
+        )
+        .get("get_time_factors", "/api/v1/value/admin/time-factors", Access::Admin, State::On, time_factors)
 }
 
 /// The minutes one assisted action displaces, as the Python server ships them, by module and action.
@@ -35,23 +44,59 @@ const DEFAULTS: [(&str, &str, u128); 9] = [
 /// The minutes by module and action.
 type Factors = HashMap<(String, String), Num>;
 
-/// The defaults with what the tenant has set over them. The tenant of a token without a tenant
-/// claim is its user, and only such a token is answered here.
-async fn factors(ctx: &Ctx, user: &Principal) -> Result<Factors, Stop> {
-    let mut known: Factors = DEFAULTS
-        .into_iter()
-        .map(|(module, action, minutes)| ((module.to_owned(), action.to_owned()), Num::new(minutes, 0)))
-        .collect();
+/// What the tenant has set. The tenant of a token without a tenant claim is its user, and only
+/// such a token is answered here.
+async fn own_factors(ctx: &Ctx, user: &Principal) -> Result<Vec<((String, String), Num)>, Stop> {
     let own: Vec<(String, String, String)> =
         sqlx::query_as("SELECT t.module, t.action, t.minutes::text FROM oe_value_time_factor t WHERE t.tenant_id = $1")
             .bind(&user.id)
             .fetch_all(&ctx.pool)
             .await?;
-    for (module, action, minutes) in own {
-        let minutes = Num::read(&minutes)?.ok_or(Stop::Forward("minutes that are no number"))?;
-        known.insert((module, action), minutes);
-    }
+    own.into_iter()
+        .map(|(module, action, minutes)| {
+            let minutes = Num::read(&minutes)?.ok_or(Stop::Forward("minutes that are no number"))?;
+            Ok(((module, action), minutes))
+        })
+        .collect()
+}
+
+fn defaults() -> impl Iterator<Item = ((String, String), Num)> {
+    DEFAULTS.into_iter().map(|(module, action, minutes)| ((module.to_owned(), action.to_owned()), Num::new(minutes, 0)))
+}
+
+/// The defaults with what the tenant has set over them.
+async fn factors(ctx: &Ctx, user: &Principal) -> Result<Factors, Stop> {
+    let mut known: Factors = defaults().collect();
+    known.extend(own_factors(ctx, user).await?);
     Ok(known)
+}
+
+#[derive(Serialize)]
+struct Factor {
+    module: String,
+    action: String,
+    minutes: Num,
+    default_minutes: Option<Num>,
+    is_override: bool,
+}
+
+async fn time_factors(ctx: Ctx, user: Principal) -> Outcome {
+    let mut known: BTreeMap<_, _> = defaults().map(|(key, minutes)| (key, (minutes, Some(minutes), false))).collect();
+    for (key, minutes) in own_factors(&ctx, &user).await? {
+        let usual = known.get(&key).and_then(|(_, usual, _)| *usual);
+        known.insert(key, (minutes, usual, true));
+    }
+    let factors: Vec<Factor> = known
+        .into_iter()
+        .map(|((module, action), (minutes, default_minutes, is_override))| Factor {
+            module,
+            action,
+            minutes,
+            default_minutes,
+            is_override,
+        })
+        .collect();
+    Reply::json(&serde_json::json!({ "factors": factors }))
 }
 
 /// Minutes as hours with two decimals, half away from zero.
