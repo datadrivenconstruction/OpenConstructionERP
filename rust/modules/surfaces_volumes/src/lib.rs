@@ -13,6 +13,7 @@ use serde_json::Value;
 use sqlx::FromRow;
 
 mod write;
+mod write_more;
 
 #[must_use]
 pub fn module() -> Module {
@@ -20,7 +21,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(read), rule: Rule::Shared };
     let by_record =
         Access::NoProject { permission: Some(read), reason: "the handler checks the project of the record" };
-    let module = Module::new("surfaces_volumes")
+    let module = write_more::routes(Module::new("surfaces_volumes"))
         .get(
             "list_surfaces",
             "/api/v1/surfaces-volumes/projects/{project_id}/surfaces",

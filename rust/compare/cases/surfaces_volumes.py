@@ -97,7 +97,15 @@ async def seed(world: World) -> None:
             sort_order=order,
             version=1,
         )
-    world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1])
+    await world.add(
+        "oe_survey_volume_event",
+        project_id=project,
+        volume_id=volumes[2],
+        action="computed",
+        details="{}",
+        user_name="",
+    )
+    world.objects.update(sv_volume=volumes[0], sv_bare=volumes[1], sv_draft=volumes[2])
 
 
 def of_project(path: str, *queries: str) -> list[Case]:
@@ -169,4 +177,22 @@ CASES += [
         expect=404,
         by="python",
     ),
+]
+
+
+# Removing a calculation.
+def removed(name: str, volume: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+    path = f"/api/v1/surfaces-volumes/volumes/{volume}"
+    rows = {"DELETE oe_survey_volume": 1, "DELETE oe_survey_volume_event": 1} if expect == 204 else {}
+    how = {"leaves": rows} | ({} if expect == 204 else {"by": "python"}) | how
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    removed("remove a draft calculation", "{sv_draft}"),
+    removed("remove a draft calculation twice", "{sv_draft}", again=404),
+    removed("remove a confirmed calculation", "{sv_volume}", 409),
+    removed("remove a calculation, someone else", "{sv_draft}", 404, who="stranger"),
+    removed("remove a calculation, viewer", "{sv_draft}", 403, who="viewer"),
+    removed("remove an unknown calculation", UNKNOWN, 404),
 ]
