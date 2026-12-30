@@ -74,6 +74,40 @@ async def aliases(world: World, ann: str) -> tuple[str, str, str]:
     return made[0], made[1], made[2]
 
 
+async def held_alias(world: World) -> None:
+    """An alias of the manager's own that a rule of theirs names, so nobody's lists change."""
+    manager = world.people["manager"]
+    alias = await world.add(
+        "oe_eac_parameter_aliases",
+        scope="org",
+        name="Held",
+        value_type_hint="any",
+        version=1,
+        is_built_in=False,
+        tenant_id=manager,
+    )
+    world.objects["eac_held"] = alias
+    world.objects["eac_free"] = await world.add(
+        "oe_eac_parameter_aliases",
+        scope="org",
+        name="Free",
+        value_type_hint="any",
+        version=1,
+        is_built_in=False,
+        tenant_id=manager,
+    )
+    await world.add(
+        "oe_eac_rule",
+        tenant_id=manager,
+        definition_json=json.dumps({"alias": {"kind": "alias", "alias_id": alias}}),
+        name="Holds",
+        output_mode="boolean",
+        tags="[]",
+        version=1,
+        is_active=True,
+    )
+
+
 async def seed(world: World) -> None:
     await graphs(world)
     ann, ben, project = world.people["ann"], world.people["ben"], world.projects["shared"]
@@ -167,6 +201,7 @@ async def seed(world: World) -> None:
         eac_area=area,
         eac_unused=unused,
     )
+    await held_alias(world)
 
 
 async def graphs(world: World) -> None:
@@ -510,4 +545,86 @@ CASES += [
     drop("graph removed at once", OWN_GRAPH, 0, GRAPH_GONE, together=4, statuses=(204, 404)),
     drop("graph of someone else, not removed", "graphs/{eac_anns_graph}", 404),
     drop("graph removed by an editor", "graphs/{eac_anns_graph}", 403, who="ann"),
+]
+
+
+# The caller's own parameter aliases.
+ALIASES, SYNONYMS = "oe_eac_parameter_aliases", "oe_eac_alias_synonyms"
+NEW_ALIAS = {"scope": "org", "name": "Neu"}
+FULL_ALIAS = {
+    "scope": "project",
+    "scope_id": "{shared}",
+    "name": "_Höhe",
+    "description": "Höhe",
+    "value_type_hint": "number",
+    "default_unit": "m",
+    "synonyms": [
+        {
+            "pattern": "H",
+            "kind": "regex",
+            "case_sensitive": True,
+            "priority": 5,
+            "pset_filter": "Pset",
+            "source_filter": "type",
+            "unit_multiplier": "0.001",
+        },
+        {"pattern": "Höhe"},
+    ],
+}
+
+
+def alias_made(name: str, body: object, synonyms: int = 0, expect: int = 201, **how) -> Case:
+    rows = {f"INSERT {ALIASES}": 1} | ({f"INSERT {SYNONYMS}": synonyms} if synonyms else {})
+    how = {"who": "ann", "leaves": rows if expect == 201 else {}} | ({} if expect == 201 else {"by": "python"}) | how
+    return Case(name, API + "aliases", method="POST", body=body, expect=expect, **how)
+
+
+def alias_edit(name: str, body: object, alias: str = "{eac_unused}", expect: int = 200, **how) -> Case:
+    rows = {f"UPDATE {ALIASES}": 1} if expect == 200 else {}
+    how = {"who": "ann", "leaves": rows} | ({} if expect == 200 else {"by": "python"}) | how
+    return Case(name, API + "aliases/" + alias, method="PUT", body=body, expect=expect, **how)
+
+
+def alias_drop(name: str, alias: str, expect: int = 204, **how) -> Case:
+    rows = {f"DELETE {ALIASES}": 1} if expect == 204 else {}
+    how = {"who": "ann", "leaves": rows} | ({} if expect == 204 else {"by": "python"}) | how
+    return Case(name, API + "aliases/" + alias, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    alias_made("new alias", FULL_ALIAS, 2),
+    alias_made("new alias, only a name", NEW_ALIAS),
+    alias_made("new alias, a name taken", NEW_ALIAS | {"name": "Unused"}, expect=409),
+    alias_made("new alias, a name of somebody else", NEW_ALIAS | {"name": "Unused"}, who="ben"),
+    alias_made("new alias twice", NEW_ALIAS, again=409),
+    alias_made("new alias of no scope", NEW_ALIAS | {"scope": "team"}, expect=400),
+    alias_made("new alias of no hint", NEW_ALIAS | {"value_type_hint": "x"}, expect=400),
+    alias_made("new alias, an unknown field", NEW_ALIAS | {"colour": "a"}, expect=422),
+    alias_made(
+        "new alias, a synonym of no kind", NEW_ALIAS | {"synonyms": [{"pattern": "a", "kind": "x"}]}, expect=400
+    ),
+    alias_made(
+        "new alias, too low a priority", NEW_ALIAS | {"synonyms": [{"pattern": "a", "priority": -1}]}, expect=422
+    ),
+    alias_made("new alias as viewer", NEW_ALIAS, expect=403, who="viewer"),
+    alias_edit("edit an alias", {"name": "Anders", "description": "d", "value_type_hint": "date", "default_unit": "d"}),
+    alias_edit("edit an alias with nothing", {}),
+    alias_edit("clear an alias", {"description": None, "default_unit": None, "synonyms": None}),
+    alias_edit("edit an alias twice", {"name": "Zwei"}, again=200, leaves={f"UPDATE {ALIASES}": 1}),
+    alias_edit(
+        "replace the synonyms",
+        {"synonyms": [{"pattern": "A", "priority": 2}, {"pattern": "B", "priority": 1, "unit_multiplier": 2}]},
+        leaves={f"UPDATE {ALIASES}": 1, f"INSERT {SYNONYMS}": 2},
+    ),
+    alias_edit("edit to no name", {"name": ""}, expect=422),
+    alias_edit("edit a shipped alias", {"name": "x"}, "{eac_length}", 404),
+    alias_edit("edit the alias of somebody else", {"name": "x"}, expect=404, who="ben"),
+    alias_edit("edit an unknown alias", {"name": "x"}, "{none}", 404),
+    alias_drop("remove an alias", "{eac_free}", who="manager"),
+    alias_drop("remove an alias twice", "{eac_free}", who="manager", again=404),
+    alias_drop("remove an alias in use", "{eac_held}", 409, who="manager"),
+    alias_drop("remove a shipped alias", "{eac_length}", 404, who="manager"),
+    alias_drop("remove the alias of somebody else", "{eac_unused}", 404, who="manager"),
+    alias_drop("remove an alias as editor", "{eac_unused}", 403),
+    alias_drop("remove an alias as viewer", "{eac_unused}", 403, who="viewer"),
 ]

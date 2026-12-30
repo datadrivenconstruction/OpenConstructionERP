@@ -14,6 +14,7 @@ use sqlx::{FromRow, Postgres, QueryBuilder};
 mod aliases;
 mod graph;
 mod write;
+mod write_more;
 
 const MISSING: Stop = Stop::Forward("Python translates this refusal");
 const KINDS: [&str; 5] = ["boq", "validation", "clash_matrix", "schedule_link", "mixed"];
@@ -24,7 +25,7 @@ pub fn module() -> Module {
     let read = Access::NoProject { permission: Some("eac.read"), reason: "the rows are the caller's own tenant" };
     let author = Access::NoProject { permission: Some("eac.write"), reason: "the handler checks the project sent" };
     let remove = Access::NoProject { permission: Some("eac.delete"), reason: "the rows are the caller's own tenant" };
-    Module::new("eac")
+    write_more::routes(Module::new("eac"))
         .get("list_rules", "/api/v1/eac/rules", read, State::On, rules)
         .get("get_rule", "/api/v1/eac/rules/{rule_id}", read, State::On, rule)
         .get("list_rulesets", "/api/v1/eac/rulesets", read, State::On, rulesets)

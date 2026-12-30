@@ -7,12 +7,12 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::{FromRow, Postgres, QueryBuilder};
+use sqlx::{FromRow, PgConnection, Postgres, QueryBuilder};
 
 use crate::{MISSING, condition, cut, stored};
 
 #[derive(FromRow)]
-struct AliasRow {
+pub(crate) struct AliasRow {
     id: String,
     scope: String,
     scope_id: Option<Id>,
@@ -43,7 +43,7 @@ struct Synonym {
 }
 
 #[derive(Serialize)]
-struct Alias {
+pub(crate) struct Alias {
     id: String,
     scope: String,
     scope_id: Option<Id>,
@@ -59,7 +59,7 @@ struct Alias {
     updated_at: Option<String>,
 }
 
-const ALIAS_SQL: &str = concat!(
+pub(crate) const ALIAS_SQL: &str = concat!(
     "SELECT id, scope, scope_id, name, description, value_type_hint, default_unit, version, is_built_in, \
      tenant_id, ",
     moment!("a.created_at"),
@@ -69,7 +69,7 @@ const ALIAS_SQL: &str = concat!(
 );
 
 /// The aliases with their synonyms, by priority.
-async fn assemble(ctx: &Ctx, rows: Vec<AliasRow>) -> Result<Vec<Alias>, Stop> {
+pub(crate) async fn assemble(db: &mut PgConnection, rows: Vec<AliasRow>) -> Result<Vec<Alias>, Stop> {
     let ids: Vec<&str> = rows.iter().map(|row| row.id.as_str()).collect();
     let sql = concat!(
         "SELECT id, alias_id, pattern, kind, case_sensitive, priority, pset_filter, source_filter, \
@@ -79,7 +79,7 @@ async fn assemble(ctx: &Ctx, rows: Vec<AliasRow>) -> Result<Vec<Alias>, Stop> {
         moment!("s.updated_at"),
         " AS updated_at FROM oe_eac_alias_synonyms s WHERE alias_id = ANY($1) ORDER BY s.priority"
     );
-    let synonyms: Vec<Synonym> = sqlx::query_as(sql).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let synonyms: Vec<Synonym> = sqlx::query_as(sql).bind(&ids).fetch_all(db).await.map_err(failed)?;
     // Python writes a decimal below a millionth with an exponent.
     let tiny = |text: &str| text.trim_start_matches('-').starts_with("0.000000");
     if synonyms.iter().any(|synonym| tiny(&synonym.unit_multiplier)) {
@@ -124,7 +124,7 @@ pub(crate) async fn list(ctx: Ctx, user: Principal) -> Outcome {
     condition(&mut sql, "scope_id = ", scope_id);
     sql.push(" ORDER BY a.name LIMIT ").push_bind(limit).push(" OFFSET ").push_bind(offset);
     let rows: Vec<AliasRow> = sql.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
-    Reply::json(&assemble(&ctx, rows).await?)
+    Reply::json(&assemble(&mut *ctx.pool.acquire().await?, rows).await?)
 }
 
 /// The alias of the path, when the caller may read it.
@@ -138,7 +138,7 @@ async fn readable(ctx: &Ctx, user: &Principal) -> Result<AliasRow, Stop> {
 
 pub(crate) async fn one(ctx: Ctx, user: Principal) -> Outcome {
     let row = readable(&ctx, &user).await?;
-    Reply::json(&assemble(&ctx, vec![row]).await?.pop())
+    Reply::json(&assemble(&mut *ctx.pool.acquire().await?, vec![row]).await?.pop())
 }
 
 #[derive(FromRow)]
@@ -163,7 +163,7 @@ struct Usages {
 }
 
 /// Whether a rule body names the alias anywhere.
-fn names(node: &Value, alias: &str) -> bool {
+pub(crate) fn names(node: &Value, alias: &str) -> bool {
     match node {
         Value::Object(map) => {
             let here = map.get("kind").and_then(Value::as_str) == Some("alias")
