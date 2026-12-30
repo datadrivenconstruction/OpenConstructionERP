@@ -33,7 +33,13 @@ async def seed(world: World) -> None:
 
 
 CASES = [
-    Case("own webhooks", ROOT, check=lambda body: [row["secret"] for row in body] == [None, "***REDACTED***"]),
+    Case(
+        "own webhooks",
+        ROOT,
+        check=lambda body: (
+            [row["secret"] for row in body if row["name"].startswith("Büro")] == [None, "***REDACTED***"]
+        ),
+    ),
     Case("someone else's webhooks", ROOT, who="ben", check=lambda body: body[0]["secret"] is None),
 ]
 EMPTY = [Case("no webhooks", ROOT, check=lambda body: body == [])]

@@ -20,7 +20,7 @@ ROOT = "/api/v1/geo-hub/"
 PROJECTS = ("shared", "own", "foreign", "company", "archived")
 LISTS = ("anchors", "tilesets", "jobs", "imagery-layers", "viewpoints", "overlays", "raster-overlays")
 #: The list of each kind of record with its own path, and the name its seeded ids go by.
-RECORDS = {"anchors": "anchor", "tilesets": "tileset", "jobs": "job", "raster-overlays": "raster"}
+KINDS = {"anchors": "anchor", "tilesets": "tileset", "jobs": "job", "raster-overlays": "raster"}
 ADDRESSES = {
     "own": {"lat": 48.1, "lng": 11, "city": "München", "street": "Weg", "houseNumber": "7", "country_code": "de"},
     "company": {"lat": "-33.8688000", "lon": "151.2093", "house_number": "", "country_code": " "},
@@ -181,7 +181,7 @@ for kind in LISTS:
         Case(f"{kind}, unknown project, administrator", path + "{nowhere}", who="admin"),
         Case(f"{kind}, no project", ROOT + kind + "/", expect=422, by="python"),
     ]
-for kind, record in RECORDS.items():
+for kind, record in KINDS.items():
     path = ROOT + kind + "/"
     CASES += [
         Case(f"one of {kind}", path + f"{{{record}_shared}}"),

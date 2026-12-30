@@ -10,7 +10,7 @@ ROOT = "/api/v1/setting-out/"
 SETTINGS = ROOT + "projects/{shared}/settings"
 REQUESTS = ROOT + "projects/{shared}/requests"
 SUMMARY = ROOT + "projects/{shared}/summary"
-ONE, RECORDS = ROOT + "requests/{stakeout_full}", ROOT + "stakes/{stake_full}/records"
+ONE, STAKE_RECORDS = ROOT + "requests/{stakeout_full}", ROOT + "stakes/{stake_full}/records"
 
 TABLES = [
     "oe_setting_out_record",
@@ -120,7 +120,7 @@ CASES = [
     Case("request, no stakes", ROOT + "requests/{stakeout_bare}", check=lambda b: b["stakes"] == []),
     Case("request, foreign project", ROOT + "requests/{stakeout_foreign}", expect=404),
     Case("request, unknown id", ROOT + "requests/{none}", expect=404, by="python"),
-    Case("records", RECORDS, check=lambda b: b["total"] == 3),
+    Case("records", STAKE_RECORDS, check=lambda b: b["total"] == 3),
     Case("records, several", ROOT + "stakes/{stake_full}/records?limit=1", check=lambda b: len(b["items"]) == 1),
     Case("records, none yet", ROOT + "stakes/{stake_full_bare}/records", check=lambda b: b["total"] == 0),
     Case("records, foreign project", ROOT + "stakes/{stake_foreign_bare}/records", expect=404),

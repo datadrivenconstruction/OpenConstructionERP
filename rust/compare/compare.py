@@ -280,12 +280,13 @@ class Run:
 
         A case file adds those rows in `arrive` and removes them in `leave`, if it has the two.
         """
-        if self.inside and (leave := getattr(self.files[self.inside], "leave", None)):
+        before, self.inside = self.inside, None
+        if before and (leave := getattr(self.files[before], "leave", None)):
             await leave(self.world)
         await put_back(self.world, self.projects[name])
+        self.inside = name
         if arrive := getattr(self.files[name], "arrive", None):
             await arrive(self.world)
-        self.inside = name
 
     async def case(self, group: str, case: Case) -> None:
         """Compare one case. One that cannot be run is a failure of its own and does not end the run."""
@@ -736,12 +737,19 @@ def every_route(server: str) -> list[dict[str, Any]]:
     return json.loads(done.stdout)
 
 
+#: What a case file may say per route.
+PER_ROUTE = ("BASE", "BODY", "MOMENTS", "QUERY", "READERS", "RECORDS", "TIMED_AS")
+
+
 def case_files(modules: list[str]) -> tuple[dict[str, ModuleType], dict[str, str]]:
     """The case file of every module, and why there is none for the others."""
     files, faults = {}, {}
     for name in modules:
         try:
-            files[name] = importlib.import_module(f"cases.{name}")
+            file = importlib.import_module(f"cases.{name}")
+            if odd := [table for table in PER_ROUTE if not isinstance(getattr(file, table, {}), dict)]:
+                raise TypeError(f"{', '.join(odd)} is a name of the comparison and has to be a dict")
+            files[name] = file
         except Exception as exc:
             faults[name] = f"no usable case file rust/compare/cases/{name}.py: {type(exc).__name__}: {exc}"
     return files, faults
@@ -926,7 +934,11 @@ async def compare(args: argparse.Namespace) -> int:
             ready = [route for route in routes if route["module"] in seeded and key_of(route) in paths]
             await refresh()
             for name, file in seeded.items() if args.cases else []:
-                await run.enter(name)
+                try:
+                    await run.enter(name)
+                except Exception as exc:
+                    fault(name, "arrive", exc)
+                    continue
                 permissions: set[str | None] = set()
                 for route in (route for route in ready if route["module"] == name):
                     for case in general_cases(route, paths[key_of(route)], permissions):
@@ -960,7 +972,6 @@ async def compare(args: argparse.Namespace) -> int:
                 # Timing an answer that was not compared says nothing.
                 if args.cases and not successes(run, route):
                     continue
-                await run.enter(route["module"])
                 reset = getattr(files[route["module"]], "REFRESH", [])
                 # A route that asks for more than the usual person holds is timed as a manager, or as whoever the
                 # case file names.
@@ -970,12 +981,17 @@ async def compare(args: argparse.Namespace) -> int:
                     usual = "admin"
                 who = getattr(files[route["module"]], "TIMED_AS", {}).get(route["path"], usual)
                 try:
+                    await run.enter(route["module"])
                     times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin, who)
                     timed.append(key_of(route))
                 except Exception as exc:
                     fault(route["module"], "timing", exc)
             for name, file in seeded.items() if args.timing else []:
-                await run.enter(name)
+                try:
+                    await run.enter(name)
+                except Exception as exc:
+                    fault(name, "arrive", exc)
+                    continue
                 for path in getattr(file, "LARGE", []):
                     try:
                         if args.time is not None and name not in args.time:
