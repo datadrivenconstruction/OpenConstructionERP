@@ -51,11 +51,10 @@ fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
 }
 
 async fn project_of_photo(photo: &str, change: &mut Change) -> Result<String, Stop> {
-    let project: Option<String> =
-        sqlx::query_scalar("SELECT project_id::text FROM oe_documents_photo WHERE id = $1")
-            .bind(photo)
-            .fetch_optional(change.db())
-            .await?;
+    let project: Option<String> = sqlx::query_scalar("SELECT project_id::text FROM oe_documents_photo WHERE id = $1")
+        .bind(photo)
+        .fetch_optional(change.db())
+        .await?;
     project.ok_or(ABSENT)
 }
 

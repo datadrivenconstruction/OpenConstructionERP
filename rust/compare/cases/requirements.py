@@ -299,3 +299,82 @@ CASES = [
     write("a set deleted twice", "DELETE", API + W_SET, 204, again=404),
     write("a set deleted at once", "DELETE", API + W_SET, 0, together=4, statuses=(204, 404), leaves=SET_GONE),
 ]
+
+
+def _write(name: str, method: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+_NEW = {"project_id": "{shared}", "name": " Brandschutz «Ü» "}
+_WHOLE = {**_NEW, "description": "d", "source_type": "pdf", "source_filename": "a.pdf", "vocabulary": "iso19650",
+          "metadata": {"tags": ["x"]}}  # fmt: skip
+_SET = API + SET
+_OWED = API + "requirements/" + FULL + "/deliverables/"
+_ADD = {"INSERT oe_requirements_set": 1}
+_CHANGE = {"UPDATE oe_requirements_set": 1}
+_OWE = {"INSERT oe_requirement_deliverable": 1}
+
+CASES += [
+    _write("add a set", "POST", API, _NEW, 201, leaves=_ADD),
+    _write("add a set with everything", "POST", API, _WHOLE, 201, leaves=_ADD),
+    _write("add a set, project in the query", "POST", API + "?project_id={shared}", {"name": "n"}, 201, leaves=_ADD),
+    _write("add a set without a project", "POST", API, {"name": "n"}, 422, by="python"),
+    _write("add a set without a name", "POST", API, {**_NEW, "name": "  "}, 422, by="python"),
+    _write("add a set, unknown source", "POST", API, {**_NEW, "source_type": "x"}, 422, by="python"),
+    _write(
+        "add a set to a foreign project",
+        "POST",
+        API,
+        {**_NEW, "project_id": "{foreign}"},
+        404,
+        who="stranger",
+        leaves={},
+    ),
+    _write("add a set, viewer", "POST", API, _NEW, 403, who="viewer", leaves={}),
+    _write(
+        "change a set",
+        "PATCH",
+        _SET,
+        {"name": " Neu ", "status": "locked", "metadata": {"n": 3, "m": "ü"}},
+        leaves=_CHANGE,
+    ),
+    _write(
+        "change the source of a set",
+        "PATCH",
+        _SET,
+        {"source_type": "cad", "source_filename": "b.dwg", "description": ""},
+        leaves=_CHANGE,
+    ),
+    _write("change nothing of a set", "PATCH", _SET, {}, leaves={}),
+    _write("change a set with nulls", "PATCH", _SET, {"name": None, "vocabulary": "neutral"}, leaves={}),
+    _write("change a set to no status", "PATCH", _SET, {"status": "x"}, 422, by="python"),
+    _write("change no set", "PATCH", API + ID.format(999), {"name": "n"}, 404, by="python", leaves={}),
+    _write("change a foreign set", "PATCH", API + FOREIGN_SET, {"name": "n"}, 404, who="stranger", leaves={}),
+    _write(
+        "owe a model",
+        "POST",
+        _OWED,
+        {"deliverable_type": "model", "lod": "300", "loi": "2", "notes": " «Ü» "},
+        201,
+        leaves=_OWE,
+    ),
+    _write("owe something plain", "POST", _OWED, {"deliverable_type": "other"}, 201, leaves=_OWE),
+    _write("owe an unknown thing", "POST", _OWED, {"deliverable_type": "x"}, 422, by="python"),
+    _write(
+        "owe with a day",
+        "POST",
+        _OWED,
+        {"deliverable_type": "model", "submitted_at": "2026-05-01T00:00:00Z"},
+        201,
+        by="python",
+    ),
+    _write(
+        "owe for no requirement",
+        "POST",
+        API + "requirements/" + ID.format(999) + "/deliverables/",
+        {"deliverable_type": "model"},
+        404,
+        leaves={},
+    ),
+    _write("owe, viewer", "POST", _OWED, {"deliverable_type": "model"}, 403, who="viewer", leaves={}),
+]

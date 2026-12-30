@@ -1,9 +1,11 @@
 //! Requirement registers: the sets, their requirements, gate results, priced positions and the
 //! deliverables owed for them.
 //!
+//! Sets and deliverables are added here too, and a set is changed.
 //! One whole set, the exports and the similarity search stay in Python.
 
 mod vocabulary;
+mod write_more;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,7 +26,7 @@ pub fn module() -> Module {
     let permission = Some("requirements.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the row" };
-    Module::new("requirements")
+    write_more::routes(Module::new("requirements"))
         .get(
             "get_cycle_vocabulary",
             "/api/v1/requirements/vocabulary/",
@@ -140,6 +142,12 @@ macro_rules! gates_of {
             $rest
         )
     };
+}
+
+/// The set as the API answers it, read inside the transaction of a write.
+async fn one_set(db: &mut sqlx::PgConnection, id: &str) -> Result<Record, Stop> {
+    let row: String = sqlx::query_scalar(sets_of!("WHERE t.id = $1")).bind(id).fetch_one(db).await?;
+    set(&row)
 }
 
 async fn texts(ctx: &Ctx, query: &'static str, bound: &str) -> Result<Vec<String>, Stop> {
@@ -428,6 +436,11 @@ macro_rules! deliverables_of {
             $rest
         )
     };
+}
+
+async fn one_deliverable(db: &mut sqlx::PgConnection, id: &str) -> Result<Deliverable, Stop> {
+    let row: Deliverable = sqlx::query_as(deliverables_of!("WHERE d.id = $1")).bind(id).fetch_one(db).await?;
+    Ok(row.derived())
 }
 
 fn asked_type(ctx: &Ctx) -> Result<Option<&str>, Stop> {
