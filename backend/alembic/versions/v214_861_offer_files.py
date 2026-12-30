@@ -3,7 +3,7 @@
 """stored files of solicitation documents; the order of an offer's priced lines
 
 Revision ID: v214_861_offer_files
-Revises: v213_938_member
+Revises: v214_954_programme
 Create Date: 2026-12-28
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "v214_861_offer_files"
-down_revision: str | Sequence[str] | None = "v213_938_member"
+down_revision: str | Sequence[str] | None = "v214_954_programme"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
