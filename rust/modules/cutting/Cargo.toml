@@ -8,6 +8,7 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/validation/engine.py",
     "backend/app/modules/site_inventory/ledger.py",
     "backend/app/modules/site_inventory/models.py",
     "backend/app/modules/site_inventory/service.py",

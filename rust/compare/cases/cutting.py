@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 
 from kit import Case, World
 
@@ -21,6 +22,7 @@ ROOT = "/api/v1/cutting/jobs/"
 PLAN = "/api/v1/cutting/plans/"
 BASE = {
     ROOT + "{job_id}": ROOT + "{cut_job}",
+    ROOT + "{job_id}/validate": ROOT + "{cut_job}/validate",
     PLAN + "{plan_id}": PLAN + "{cut_team}",
     PLAN + "{plan_id}/proposal": PLAN + "{cut_team}/proposal",
 }
@@ -107,6 +109,63 @@ async def seed(world: World) -> None:
         )
     world.objects["cut_job"] = jobs[0]
     await proposals(world)
+    await lists(world)
+
+
+async def lists(world: World) -> None:
+    """Cut lists of ann's own project with something to say about each."""
+
+    async def job(name: str, kind: str, **values: Any) -> str:
+        world.objects[name] = await world.fill(
+            "oe_cutting_job", project_id=world.projects["mine"], name=name, kind=kind, **values
+        )
+        return world.objects[name]
+
+    async def rows(table: str, of: str, *sizes: tuple[str, str, str | None, dict[str, Any]]) -> None:
+        for order, (ref, length, width, more) in enumerate(sizes):
+            across = Decimal(width) if width else None
+            await world.fill(
+                table, job_id=of, ref=ref, length_mm=Decimal(length), width_mm=across, sort_order=order, **more
+            )
+
+    bare = {"kerf_mm": Decimal("0"), "min_offcut_mm": Decimal("0")}
+    sawn = {"kerf_mm": Decimal("3.2"), "trim_mm": Decimal("10.25"), "min_offcut_mm": Decimal("300")}
+    priced, fixed = {"unit_cost": Decimal("0.0001")}, {"rotatable": False}
+    await job("list_empty", "sheet", **bare)
+    bars = await job("list_bars", "linear", **sawn)
+    await rows(
+        "oe_cutting_piece",
+        bars,
+        ("exact", "5989.7", None, {}),
+        ("Träger «Ü»", "5989.8", "200", {}),
+        ("", "7000", None, {}),
+    )
+    await rows(
+        "oe_cutting_stock",
+        bars,
+        ("bar", "6000", None, priced),
+        ("free", "100", None, {"unit_cost": Decimal("0")}),
+        ("left", "200.5", None, {"unit_cost": Decimal("0"), "is_offcut": True}),
+    )
+    good = await job("list_good", "linear", **sawn)
+    await rows("oe_cutting_piece", good, ("one", "100", None, {}))
+    await rows("oe_cutting_stock", good, ("bar", "6000", None, priced))
+    sheets = await job("list_sheets", "sheet", **{**bare, "trim_mm": Decimal("10")})
+    await rows(
+        "oe_cutting_piece",
+        sheets,
+        ("whole", "2480", "1230", fixed),
+        ("turned", "1230", "2480", {}),
+        ("grain", "1230", "2480", fixed),
+        ("big", "2480.1", "1230", fixed),
+        ("no width", "100", None, {}),
+    )
+    await rows("oe_cutting_stock", sheets, ("board", "2500", "1250", priced), ("roll", "9000", None, priced))
+    turned = await job("list_grain", "sheet", **sawn)
+    await rows("oe_cutting_piece", turned, ("grain", "1000", "2000", fixed))
+    await rows("oe_cutting_stock", turned, ("board", "2500", "1250", priced))
+    alone = await job("list_no_stock", "linear", **sawn)
+    await rows("oe_cutting_piece", alone, ("one", "100", None, {}))
 
 
 async def targets(world: World) -> dict[str, list[str]]:
@@ -267,6 +326,10 @@ def reasons(*expected: str | None):
     return lambda body: [line["reason"] for line in body["lines"]] == list(expected)
 
 
+def missed(*expected: str):
+    return lambda body: [r["rule_id"] for r in body["results"] if not r["passed"]] == [f"cutting.{n}" for n in expected]
+
+
 EMPTY = [Case("no jobs yet", ROOT + "?project_id={shared}", check=lambda body: body["total"] == 0)]
 CASES = [
     Case("offcuts", OFFCUTS, check=offcuts(2, 11, 1, 3)),
@@ -310,4 +373,30 @@ CASES = [
     ),
     Case("proposal, lines gone", PLAN + "{cut_lost}/proposal", check=reasons("not_found", "not_found")),
     Case("proposal, no lines", PLAN + "{cut_bare}/proposal", check=reasons()),
+    *(
+        Case(f"{name}, {language}", ROOT + f"{{{name}}}/validate", headers={"Accept-Language": language}, check=check)
+        for name, check in (
+            ("list_empty", missed("has_pieces", "has_stock", "kerf_set", "min_offcut_set")),
+            ("list_bars", missed("piece_fits_stock", "piece_fits_stock", "stock_priced")),
+            ("list_good", missed()),
+            (
+                "list_sheets",
+                missed(
+                    "sheet_dimensions",
+                    "sheet_dimensions",
+                    "piece_fits_stock",
+                    "grain_allows_fit",
+                    "kerf_set",
+                    "min_offcut_set",
+                ),
+            ),
+            ("list_grain", missed("grain_allows_fit")),
+            ("list_no_stock", missed("has_stock")),
+        )
+        for language in ("en", "de")
+    ),
+    Case("a cut list, team member", ROOT + "{cut_job}/validate", who="manager"),
+    Case("a cut list, stranger", ROOT + "{cut_job}/validate", who="stranger", expect=404),
+    Case("a cut list of somebody else", ROOT + "{list_good}/validate", who="stranger", expect=404),
+    Case("a cut list of no job", ROOT + NOBODY + "/validate", expect=404, by="python"),
 ]

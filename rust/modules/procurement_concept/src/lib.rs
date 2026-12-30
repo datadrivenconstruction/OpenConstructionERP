@@ -1,5 +1,9 @@
-//! Procurement concept: the catalogues, and what the link pickers of a package offer. The concept
-//! itself is judged in Python.
+//! Procurement concept: the catalogues, the framework agreements, the rules of a jurisdiction, and
+//! what the pickers of a package offer. The concept itself is judged in Python.
+
+mod frameworks;
+mod plan;
+mod profiles;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
@@ -15,6 +19,10 @@ const NAMED: Named = Named { module: "procurement_concept", prefix: "procurement
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("procurement_concept.read"), rule: Rule::Shared };
+    let of_company = Access::NoProject {
+        permission: Some("procurement_concept.read"),
+        reason: "an agreement belongs to the company that made it, and only that company finds it",
+    };
     Module::new("procurement_concept")
         .get(
             "cost_refs",
@@ -43,6 +51,65 @@ pub fn module() -> Module {
             of_project,
             State::On,
             pinned_catalogue,
+        )
+        .get(
+            "list_frameworks",
+            "/api/v1/procurement-concept/frameworks",
+            Access::Permission("procurement_concept.read"),
+            State::On,
+            frameworks::list,
+        )
+        .get(
+            "get_framework",
+            "/api/v1/procurement-concept/frameworks/{framework_id}",
+            of_company,
+            State::On,
+            frameworks::one,
+        )
+        .get(
+            "framework_ledger",
+            "/api/v1/procurement-concept/frameworks/{framework_id}/ledger",
+            of_company,
+            State::On,
+            frameworks::ledger,
+        )
+        .get(
+            "project_frameworks",
+            "/api/v1/procurement-concept/projects/{project_id}/frameworks",
+            of_project,
+            State::On,
+            frameworks::of_project,
+        )
+        .get(
+            "profile_values",
+            "/api/v1/procurement-concept/profiles/{code}/values",
+            Access::NoProject {
+                permission: Some("procurement_concept.read"),
+                reason: "the rules of a jurisdiction are the same for everybody, the confirmations are the user's own",
+            },
+            State::On,
+            profiles::values,
+        )
+        .get(
+            "list_gates",
+            "/api/v1/procurement-concept/projects/{project_id}/gates",
+            of_project,
+            State::On,
+            plan::gates,
+        )
+        .get(
+            "rule_snapshots",
+            "/api/v1/procurement-concept/projects/{project_id}/packages/{package_id}/rule-snapshots",
+            of_project,
+            State::On,
+            plan::snapshots,
+        )
+        .get(
+            "list_profiles",
+            "/api/v1/procurement-concept/projects/{project_id}/prequal-profiles",
+            of_project,
+            State::On,
+            plan::prequal,
         )
 }
 
@@ -147,6 +214,11 @@ struct Flag {
     allowed: bool,
     reason: Option<&'static str>,
     applies: bool,
+}
+
+/// `_answer`.
+fn answer(reason: Option<&'static str>) -> Flag {
+    Flag { allowed: reason.is_none(), reason, applies: true }
 }
 
 #[derive(Serialize)]
