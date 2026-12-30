@@ -73,6 +73,7 @@ on:
       - "backend/app/modules/punchlist/models.py"
       - "backend/app/modules/resources/**"
       - "backend/app/modules/resources/models.py"
+      - "backend/app/modules/review_authority/**"
       - "backend/app/modules/rfi/**"
       - "backend/app/modules/rfi/models.py"
       - "backend/app/modules/risk/**"
