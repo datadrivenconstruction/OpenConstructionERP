@@ -155,6 +155,77 @@ pub fn day(value: &Value) -> Option<Date> {
     text::day(value.as_str()?)
 }
 
+/// A `datetime` as it was sent. Python answers with the offset it was given and stores the moment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Moment {
+    /// Without the zone, and with six digits of a second or none.
+    clock: String,
+    /// `Z`, an offset, or nothing where none was sent.
+    zone: String,
+}
+
+impl Moment {
+    /// As the answer shows it.
+    #[must_use]
+    pub fn shown(&self) -> String {
+        format!("{}{}", self.clock, self.zone)
+    }
+
+    /// `isoformat()`, as events and stored records hold it.
+    #[must_use]
+    pub fn iso(&self) -> String {
+        format!("{}{}", self.clock, if self.zone == "Z" { "+00:00" } else { &self.zone })
+    }
+
+    /// For a column, bound with `::text::timestamptz`. Python takes a moment without a zone for UTC.
+    #[must_use]
+    pub fn stored(&self) -> String {
+        format!("{}{}", self.clock, if self.zone.is_empty() { "Z" } else { &self.zone })
+    }
+
+    /// `date().isoformat()`: the day where it was sent from.
+    #[must_use]
+    pub fn day(&self) -> &str {
+        &self.clock[..10]
+    }
+}
+
+/// `datetime`, written `2026-05-06T07:08:09` with or without a fraction and a zone.
+pub fn moment(value: &Value) -> Option<Moment> {
+    let sent = value.as_str().filter(|text| text.is_ascii() && text.len() >= 19)?;
+    let two = |text: &str, below: u8| {
+        text.len() == 2 && text.bytes().all(|b| b.is_ascii_digit()) && text.parse::<u8>().is_ok_and(|n| n < below)
+    };
+    let (clock, rest) = sent.split_at(19);
+    let time = clock.as_bytes()[10] == b'T'
+        && clock.as_bytes()[13] == b':'
+        && clock.as_bytes()[16] == b':'
+        && two(&clock[11..13], 24)
+        && two(&clock[14..16], 60)
+        && two(&clock[17..], 60);
+    // The first and the last years do not survive a change of the zone.
+    if !time || text::day(&clock[..10]).is_none_or(|day| !(1000..9999).contains(&day.year())) {
+        return None;
+    }
+    let digits = rest.strip_prefix('.').map_or(0, |part| part.bytes().take_while(u8::is_ascii_digit).count());
+    let (fraction, zone) = rest.split_at(if digits == 0 { 0 } else { digits + 1 });
+    if digits > 6 {
+        return None;
+    }
+    let zone = match zone {
+        "" | "Z" => zone,
+        "+00:00" => "Z",
+        "-00:00" => return None,
+        _ => {
+            let shape = zone.len() == 6 && zone.starts_with(['+', '-']) && zone.as_bytes()[3] == b':';
+            (shape && two(&zone[1..3], 15) && two(&zone[4..], 60)).then_some(zone)?
+        }
+    };
+    let fraction =
+        if fraction.bytes().all(|b| b == b'.' || b == b'0') { String::new() } else { format!("{fraction:0<7}") };
+    Some(Moment { clock: format!("{clock}{fraction}"), zone: zone.to_owned() })
+}
+
 /// `bool`
 pub fn flag(value: &Value) -> Option<bool> {
     value.as_bool()
@@ -265,6 +336,43 @@ mod tests {
         assert_eq!(few(&sent[0]), Some(vec![1, 2]));
         for other in &sent[1..] {
             assert!(few(other).is_none(), "{other}");
+        }
+    }
+
+    #[test]
+    fn moments() {
+        for (sent, shown, iso, stored) in [
+            ("2026-05-06T07:08:09Z", "2026-05-06T07:08:09Z", "2026-05-06T07:08:09+00:00", "2026-05-06T07:08:09Z"),
+            ("2026-05-06T07:08:09.000", "2026-05-06T07:08:09", "2026-05-06T07:08:09", "2026-05-06T07:08:09Z"),
+            (
+                "2026-05-06T23:08:09.12-03:30",
+                "2026-05-06T23:08:09.120000-03:30",
+                "2026-05-06T23:08:09.120000-03:30",
+                "2026-05-06T23:08:09.120000-03:30",
+            ),
+            ("2026-05-06T07:08:09+00:00", "2026-05-06T07:08:09Z", "2026-05-06T07:08:09+00:00", "2026-05-06T07:08:09Z"),
+        ] {
+            let read = moment(&json!(sent)).unwrap();
+            assert_eq!([read.shown(), read.iso(), read.stored()], [shown, iso, stored], "{sent}");
+            assert_eq!(read.day(), "2026-05-06");
+        }
+        for other in [
+            json!("2026-05-06"),
+            json!("2026-05-06 07:08:09"),
+            json!("2026-05-06T07:08"),
+            json!("2026-02-30T07:08:09Z"),
+            json!("2026-05-06T24:00:00Z"),
+            json!("2026-05-06T07:08:60Z"),
+            json!("2026-05-06T07:08:09.Z"),
+            json!("2026-05-06T07:08:09.1234567Z"),
+            json!("2026-05-06T07:08:09z"),
+            json!("2026-05-06T07:08:09-00:00"),
+            json!("2026-05-06T07:08:09+0200"),
+            json!("2026-05-06T07:08:09+15:00"),
+            json!("0001-01-01T00:00:00+02:00"),
+            json!(1_778_051_289),
+        ] {
+            assert!(moment(&other).is_none(), "{other}");
         }
     }
 
