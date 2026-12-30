@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 
 use crate::{
     DIARIES_OF_OP, DIARY_TO_CHANGE, Diary, NAME, locked, missing_diary, op_id,
-    parts::{NO_HISTORY, Sent, changed, count, deleted, put_id, put_text, unless_null},
+    parts::{NO_HISTORY, Sent, count, deleted, put_id, put_text, unless_null},
     stamped,
 };
 
@@ -217,8 +217,14 @@ async fn update(ctx: Ctx, user: Principal, patch: Patch, mut change: Change) -> 
     // Python counts a change without a field, too.
     diary.version = version::next(diary.version);
     update.put("version", diary.version, "");
-    let id = diary.id.0.clone();
-    changed(change, update, &id, diary, |diary, at| diary.updated_at = at).await
+    update.run(&diary.id.0, change.db()).await?;
+    let reply = Reply::json(&again(&diary, &mut change).await?)?;
+    Ok(change.done(reply, NO_HISTORY, Events::Silent("only new records are announced")))
+}
+
+/// The diary as PostgreSQL keeps it: `jsonb` has an order of its own, and Python answers with that.
+async fn again(diary: &Diary, change: &mut Change) -> Result<Diary, Stop> {
+    sqlx::query_as(DIARY_TO_CHANGE).bind(&diary.id.0).fetch_one(change.db()).await.map_err(failed)
 }
 
 /// PostgreSQL deletes the entries of the day and lets its photos and videos go.
@@ -298,10 +304,8 @@ async fn unlock(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     let mut update = Update::new(TABLE);
     update.put("status", "open", "");
     update.put("metadata", json::dumps(&Value::Object(diary.metadata.0.clone())), "::text::json");
-    if let Some(at) = update.run(&diary.id.0, change.db()).await? {
-        diary.updated_at = at;
-    }
-    diary.status = "open".into();
+    update.run(&diary.id.0, change.db()).await?;
+    let diary = again(&diary, &mut change).await?;
     let data = json!({"diary_id": diary.id, "project_id": diary.project_id, "unlocked_by": user.id, "reason": reason});
     let events = told("daily_diary.unlocked", &diary, data);
     let reply = Reply::json(&diary)?;

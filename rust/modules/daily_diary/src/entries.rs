@@ -2,8 +2,7 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Events, Field, Fields, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
-    Written,
+    Access, Change, Ctx, Events, Fields, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update, Written,
     body::{self, Moment, id, list, one_of, record, stripped, whole},
     json, new_id, projects,
     stored::{Id, Record, Stored, failed},
@@ -252,6 +251,7 @@ async fn delete_entry(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
 
 #[cfg(test)]
 mod tests {
+    use oe_core::Field;
     use serde_json::json;
 
     use super::*;

@@ -422,11 +422,13 @@ RECORD_CASES = [
 ]
 
 
-HEARD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+NOTED = "INSERT oe_activity_log"
+#: Who hears an event: the activity feed and the webhook.
+HEARD = {NOTED: 1, "INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
 CHANGED_DAY = {f"UPDATE {DIARY}": 1}
 OPTIONS = ("by", "who", "check", "leaves", "again", "together", "statuses", "headers", "python_repeats")
 #: Four at once: each row in its last state, so the update of a delivery is part of its insert.
-FOUR = {"INSERT oe_integrations_delivery": 4}
+FOUR = {NOTED: 4, "INSERT oe_integrations_delivery": 4}
 
 
 def day(name: str, what: str, expect: int = 200, **how: Any) -> Case:
@@ -494,7 +496,7 @@ DAYS = [
         together=4,
         statuses=(200, 409),
         python_repeats=True,
-        leaves={**CHANGED_DAY, "INSERT oe_integrations_delivery": 1},
+        leaves={**CHANGED_DAY, NOTED: 1, "INSERT oe_integrations_delivery": 1},
     ),
     day("archive an open day", f"{NULLS}/archive", 409),
     day("archive a closed day", f"{FULL}/archive", 409),
@@ -533,7 +535,7 @@ DAYS = [
         "{closed_shared}/unlock?reason=x",
         together=4,
         python_repeats=True,
-        leaves={**CHANGED_DAY, "INSERT oe_integrations_delivery": 1},
+        leaves={**CHANGED_DAY, NOTED: 1, "INSERT oe_integrations_delivery": 1},
     ),
     day(
         "open, close, open again and archive in vain",
