@@ -2,12 +2,12 @@
 //! Reference data of everybody, so a sign-in is all it takes.
 
 use oe_core::{
-    Access, Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, ask, moment,
-    stored::{Id, failed},
+    Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
+    stored::{Id, Stored, failed},
     text::py_strip,
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use sqlx::FromRow;
 
 #[must_use]
@@ -25,6 +25,13 @@ pub fn module() -> Module {
         )
         .get("list_indices", "/api/v1/price-index/resource-index/indices/", Access::SignedIn, State::On, list_indices)
         .get("list_norms", "/api/v1/price-index/resource-index/norms/", Access::SignedIn, State::On, list_norms)
+        .get(
+            "get_settings",
+            "/api/v1/price-index/resource-index/boqs/{boq_id}/settings/",
+            Access::NoProject { permission: None, reason: "the project is that of the BOQ" },
+            State::On,
+            get_settings,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -218,4 +225,61 @@ async fn list_norms(ctx: Ctx, _: Principal) -> Outcome {
     let total: i64 =
         sqlx::query_scalar("SELECT count(id) FROM oe_price_index_overhead_norm").fetch_one(&ctx.pool).await?;
     Reply::json(&Page { items, total, offset, limit })
+}
+
+/// The index settings a BOQ keeps in its metadata.
+#[derive(Serialize, Default)]
+struct BoqSettings {
+    region_code: String,
+    quarter: String,
+    default_work_type: String,
+    work_types: Map<String, Value>,
+    resources_at_base_prices: bool,
+}
+
+/// The stored settings, when Python would answer them as they stand. What it trims, converts or
+/// throws away it answers itself.
+fn boq_settings(stored: &Map<String, Value>) -> Option<BoqSettings> {
+    let trimmed = |value: &Value, longest: usize| {
+        value.as_str().filter(|text| py_strip(text) == *text && text.chars().count() <= longest).map(str::to_owned)
+    };
+    let text = |name: &str, longest: usize| stored.get(name).map_or(Some(String::new()), |v| trimmed(v, longest));
+    let period = text("quarter", 7)?;
+    if !period.is_empty() && quarter(&period).ok()? != period {
+        return None;
+    }
+    let work_types = match stored.get("work_types") {
+        None => Map::new(),
+        Some(value) => value.as_object()?.clone(),
+    };
+    let clean = |(key, code): (&String, &Value)| {
+        !key.is_empty() && py_strip(key) == key && trimmed(code, 64).is_some_and(|code| !code.is_empty())
+    };
+    if work_types.len() > 20000 || !work_types.iter().all(clean) {
+        return None;
+    }
+    Some(BoqSettings {
+        region_code: text("region_code", 64)?,
+        quarter: period,
+        default_work_type: text("default_work_type", 64)?,
+        work_types,
+        resources_at_base_prices: stored.get("resources_at_base_prices").map_or(Some(false), Value::as_bool)?,
+    })
+}
+
+async fn get_settings(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Option<(String, Option<Stored<Value>>)> =
+        sqlx::query_as("SELECT t.project_id, t.metadata::text FROM oe_boq_boq t WHERE t.id = $1")
+            .bind(ctx.id("boq_id")?)
+            .fetch_optional(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    let (project, metadata) = row.ok_or(Stop::Forward("no such BOQ"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    let metadata = metadata.map(|stored| stored.0);
+    let settings = match metadata.as_ref().and_then(|meta| meta.get("ru_resource_index")).and_then(Value::as_object) {
+        Some(stored) => boq_settings(stored).ok_or(Stop::Forward("stored settings that Python rewrites"))?,
+        None => BoqSettings::default(),
+    };
+    Reply::json(&settings)
 }

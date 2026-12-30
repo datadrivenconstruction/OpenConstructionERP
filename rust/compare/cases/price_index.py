@@ -1,5 +1,6 @@
 """Price index: series with their points, regional factors and the resource-index tables."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -9,8 +10,10 @@ ROOT = "/api/v1/price-index/"
 SERIES, FACTORS = ROOT + "series/", ROOT + "location-factors/"
 ONE = SERIES + "{series_full}/"
 INDICES, NORMS = ROOT + "resource-index/indices/", ROOT + "resource-index/norms/"
+SETTINGS = ROOT + "resource-index/boqs/{}/settings/"
 
 TABLES = [
+    "oe_boq_boq",
     "oe_price_index_point",
     "oe_price_index_series",
     "oe_price_index_location_factor",
@@ -53,6 +56,30 @@ async def seed(world: World) -> None:
                     source="table",
                     is_sample=i == 0,
                 )
+    chosen = {
+        "region_code": "RU-MOW",
+        "quarter": "2026-Q2",
+        "default_work_type": "10",
+        "work_types": {"b": "02", "a": "Ü"},
+        "resources_at_base_prices": True,
+        "unknown": 1,
+    }
+    for name, project, metadata in (
+        ("set", "shared", {"ru_resource_index": chosen, "other": 1}),
+        ("unset", "shared", {}),
+        ("odd", "shared", {"ru_resource_index": "none"}),
+        ("part", "shared", {"ru_resource_index": {"region_code": "DE"}}),
+        ("rough", "shared", {"ru_resource_index": {"region_code": " DE ", "quarter": "2026-q1"}}),
+        ("foreign", "foreign", {}),
+    ):
+        world.objects[f"boq_{name}"] = await add(
+            "oe_boq_boq",
+            project_id=world.projects[project],
+            name=name,
+            description="",
+            status="draft",
+            metadata=json.dumps(metadata),
+        )
     shares = (Decimal("12.5"), Decimal("0"), Decimal("0.0001"), Decimal("12345.6789"), Decimal("-2.5"))
     for i, code in enumerate(("10", "01", "02")):
         await add(
@@ -95,4 +122,11 @@ CASES = [
     Case("indices of empty filters", INDICES + "?region_code=&quarter=", check=lambda b: b["total"] == 12),
     Case("indices of no quarter", INDICES + "?quarter=2026-Q5", expect=422, by="python"),
     Case("indices, quarter too long", INDICES + "?quarter=2026-Q1x", expect=422, by="python"),
+    Case("BOQ settings", SETTINGS.format("{boq_set}"), check=lambda b: b["work_types"] == {"b": "02", "a": "Ü"}),
+    Case("BOQ settings, none", SETTINGS.format("{boq_unset}"), check=lambda b: b["region_code"] == ""),
+    Case("BOQ settings, of another shape", SETTINGS.format("{boq_odd}")),
+    Case("BOQ settings, a part", SETTINGS.format("{boq_part}"), check=lambda b: b["region_code"] == "DE"),
+    Case("BOQ settings, stored untidy", SETTINGS.format("{boq_rough}"), by="python"),
+    Case("BOQ settings, foreign project", SETTINGS.format("{boq_foreign}"), expect=404),
+    Case("BOQ settings, unknown id", SETTINGS.format("{none}"), expect=404, by="python"),
 ]
