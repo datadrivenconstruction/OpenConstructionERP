@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Badge, Button } from '@/shared/ui';
+import { fmtList } from '@/shared/lib/formatters';
 import { SearchableSelect } from '@/shared/ui/SearchableSelect';
 import {
   COLUMN_ROLES,
@@ -68,7 +69,7 @@ export function SchedulesTab({ analysis, busy, canEdit, focusId, onFocusChange, 
       t('takeoff_schedules.pages_unread', {
         defaultValue:
           'Tables were not read on these sheets, they are too heavy: {{pages}}. Export the schedule from your CAD program on a sheet of its own and upload that file.',
-        pages: unread.map((u) => u.page).join(', '),
+        pages: fmtList(unread.map((u) => String(u.page))),
       }),
     );
   }
