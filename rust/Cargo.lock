@@ -1253,6 +1253,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-funding"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-geo_hub"
 version = "0.1.0"
 dependencies = [
@@ -1729,6 +1740,7 @@ dependencies = [
  "oe-mod-field_time",
  "oe-mod-fieldreports",
  "oe-mod-formwork",
+ "oe-mod-funding",
  "oe-mod-geo_hub",
  "oe-mod-haul_tickets",
  "oe-mod-hse_advanced",
