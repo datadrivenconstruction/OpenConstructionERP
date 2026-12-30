@@ -9,16 +9,8 @@ pub struct Regime {
 const REGIMES: [Regime; 7] = [
     Regime { code: "de_vob_b", statute: "VOB/B § 13 Abs. 4 (Verjährung der Mängelansprüche)", months: 48 },
     Regime { code: "de_bgb", statute: "BGB § 634a Abs. 1 Nr. 2 (Verjährung der Mängelansprüche)", months: 60 },
-    Regime {
-        code: "eg_civil_651",
-        statute: "Civil Code (Law 131/1948) Art. 651 (decennial liability)",
-        months: 120,
-    },
-    Regime {
-        code: "fr_civil_1792_6",
-        statute: "Code civil art. 1792-6 (garantie de parfait achèvement)",
-        months: 12,
-    },
+    Regime { code: "eg_civil_651", statute: "Civil Code (Law 131/1948) Art. 651 (decennial liability)", months: 120 },
+    Regime { code: "fr_civil_1792_6", statute: "Code civil art. 1792-6 (garantie de parfait achèvement)", months: 12 },
     Regime {
         code: "fr_civil_1792_3",
         statute: "Code civil art. 1792-3 (garantie biennale de bon fonctionnement)",
