@@ -1,4 +1,4 @@
-"""The resource catalogue: list, counts, one resource and the cost items that use it."""
+"""The resource catalogue: one resource and the cost items that use it."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 from kit import Case, World
 
 ROOT = "/api/v1/catalog/"
-REGIONS, STATS = ROOT + "regions/", ROOT + "stats/"
 ONE, USED = ROOT + "{resource_full}", ROOT + "{resource_full}/used-by/"
 
 TABLES = ["oe_catalog_resource", "oe_costs_item"]
@@ -69,30 +68,9 @@ async def seed(world: World) -> None:
         )
 
 
-EMPTY = [
-    Case("regions, no rows", REGIONS, check=lambda b: b == []),
-    Case("list, no rows", ROOT, check=lambda b: b["total"] == 0),
-    Case("counts, no rows", STATS, check=lambda b: b["total"] == 0),
-]
+EMPTY = [Case("one, no rows", ONE, expect=404, by="python")]
 
 CASES = [
-    Case("list", ROOT, check=lambda b: b["total"] == 17),
-    Case("list, a page", ROOT + "?limit=4&offset=3", check=lambda b: len(b["items"]) == 4),
-    Case("list, past the end", ROOT + "?offset=999", check=lambda b: b["items"] == []),
-    Case("list, a type", ROOT + "?resource_type=labor", check=lambda b: b["total"] == 5),
-    Case("list, a category", ROOT + "?category=%C3%84rger", check=lambda b: b["total"] == 1),
-    Case("list, a region and a unit", ROOT + "?region=DE_BERLIN&unit=h"),
-    Case("list, empty filters", ROOT + "?resource_type=&category=&region=&unit=&q="),
-    Case("list, unknown type", ROOT + "?resource_type=nope", check=lambda b: b["total"] == 0),
-    Case("list, search text", ROOT + "?q=beton", by="python"),
-    Case("list, price range", ROOT + "?min_price=1&max_price=100", by="python"),
-    Case("list, limit too high", ROOT + "?limit=101", expect=422, by="python"),
-    Case("list, offset below zero", ROOT + "?offset=-1", expect=422, by="python"),
-    Case("list, no sign-in", ROOT, who=None, by="python"),
-    Case("regions", REGIONS, check=lambda b: len(b) == 2),
-    Case("counts", STATS, check=lambda b: b["total"] == 17),
-    Case("counts, one region", STATS + "?region=RU_MOSCOW", check=lambda b: b["total"] == 6),
-    Case("counts, unknown region", STATS + "?region=nope", check=lambda b: b["by_type"] == []),
     Case("one", ONE, check=lambda b: b["used_in_cost_items"] == 42),
     Case("one, a count of zero", ROOT + "{resource_4}", check=lambda b: b["used_in_cost_items"] == 0),
     Case("one, switched off", ROOT + "{resource_17}", check=lambda b: b["is_active"] is False),

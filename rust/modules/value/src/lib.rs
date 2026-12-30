@@ -134,10 +134,8 @@ fn buckets(rows: Vec<Counted>, factors: &Factors) -> Result<(Vec<Bucket>, Num, i
 async fn hours_saved(ctx: Ctx, user: Principal) -> Outcome {
     let project = ctx.project()?;
     // An axis or period Python does not know falls back, like a missing one.
-    let by = match ctx.query("by") {
-        Some(by @ ("user" | "project" | "period")) => by,
-        _ => "feature",
-    };
+    let asked = ctx.query("by").filter(|by| matches!(*by, "user" | "project" | "period"));
+    let by = asked.unwrap_or("feature");
     let month = ctx.query("period") == Some("month");
     let sql = match by {
         "user" => counted!("COALESCE(t.actor_id::text, 'unknown')"),
