@@ -18,6 +18,7 @@ key in the environment is read at start: restart both servers after changing it.
 | `OE_RUST_LISTEN` | address to listen on, `127.0.0.1:8090` |
 | `OE_RUST_UPSTREAM` | the Python server, `http://127.0.0.1:8000` |
 | `OE_RUST_OFF`, `OE_RUST_ON` | modules or routes (`costs`, `costs.region_stats`) to give back to Python or to switch on |
+| `OE_RUST_WRITES` | the same for what changes data; nothing else switches a write on |
 | `OE_RUST_DB_POOL` | database connections, 8; half as many reads run at once |
 | `OE_RUST_ENV_FILE` | a `.env` file to read instead of Python's |
 | `OE_RUST_LOG` | log level, `info`; `oe_server=debug` says why a request was forwarded |
@@ -39,9 +40,8 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
 2. Declare each route with name, full path, access and `State::On` or `State::Off`. A path with a
    parameter needs `Access::Project`, or `Access::NoProject` with a reason; the server does not
    start otherwise. `Access::Admin` stands for `RequireRole("admin")`. Read the Python router,
-   service and side effects first. A route that fills a cache in Python uses `warming`; a `Cache` may hold what all users share. A write uses
-   `Module::write` and stays `State::Off`: its handler gets an open transaction and hands it back
-   with the history and the events of the Python service. `event_outbox.py` delivers those.
+   service and side effects first. A route that fills a cache in Python uses `warming`; a `Cache` may
+   hold what all users share.
    A project route with more in its query than the project reads that in `reading` as well.
    One that Python also answers without sign-in adds `or_anonymous`.
 3. Path ids through `ctx.id`, pages through `PageQuery`, money through `Money`, stored JSON through
@@ -51,6 +51,25 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
    and for a route that needs more to answer 200 `QUERY` (what follows its path) or `BASE` (a whole path).
    `READERS` names, per route, who may read it when its permission alone does not decide.
 5. Run `python rust/sync_modules.py`, commit the lock file and workflow it updates, then compare.
+
+### Add a write
+
+`python rust/rank_writes.py --out writes.jsonl` sorts the writes of Python into simple, medium and hard, with reasons.
+Leave to Python what runs the rule engine, handles files, clears a cache of the process, starts
+work of its own or commits in parts.
+
+`Module::write` is for a route that reads no body. `Module::write_body` reads one with an `Input`,
+whose fields follow the pydantic schema (`oe_core::body`). It takes what is certain to be accepted;
+for all else Python writes the 422. A project named in the body needs `Access::ProjectInBody`.
+
+The handler gets an open transaction and hands it back with the answer, the history and the events
+of the Python service; `event_outbox.py` delivers those. It locks the row it changes with `FOR
+UPDATE`, uses `Update` to change only what is new, and `projects::check` for the project of a
+record. Until the commit any doubt is `Stop::Forward`: all is undone and Python gets the request.
+A write whose outcome is unknown is never sent again.
+
+`State::On` says that the comparison holds. A write still runs only where `OE_RUST_WRITES` names
+its module or the route.
 
 ### Let the generator write the repetitive part
 
@@ -83,6 +102,11 @@ on such rows unless `rust/compare/shared_rows.txt` records them.
 reason and the fields it may show in; the run fails on any other, when an intended one is gone,
 and when a route that is on is slower than Python at the median. A write runs on both servers on the
 same data, and every changed row and event has to be equal (`writes.py`).
+
+The case file of a write names in `BODY` a good body, by path or by `"POST /path"`. `{project_id}`
+in it stands for the project of the case and `{x}` for `world.objects["x_<project>"]`; `RECORDS` does
+the same for a path whose record belongs to a project. `Case.again` sends a request twice,
+`Case.together` several at once, and `Case.leaves` says which rows change.
 
 A push to `wip/rust-**` gets the quick check: every case of the modules the branch changed or can
 reach (`choose.py`), and the time of the routes of the changed ones. It says "QUICK ... not enough to
