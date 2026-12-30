@@ -5,6 +5,7 @@ from decimal import Decimal as D
 
 from kit import UNKNOWN, Case, World
 
+# Readings have no model; they go with their device.
 TABLES = [
     "oe_site_sensors_strip",
     "oe_site_sensors_calibration",
@@ -14,8 +15,10 @@ TABLES = [
 API = "/api/v1/site-sensors/"
 OF_SHARED = "?project_id={shared}"
 CALIBRATION = API + "mixes/{mix_id}/calibration"
+MATURITY = API + "devices/{device_id}/maturity"
+READINGS = API + "devices/{device_id}/readings"
 #: The route of one mix takes the roles and the rest of the standard cases from the list.
-BASE = {CALIBRATION: API + "mixes/" + OF_SHARED}
+BASE = {path: API + "mixes/" + OF_SHARED for path in (CALIBRATION, MATURITY, READINGS)}
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -94,6 +97,84 @@ async def seed(world: World) -> None:
             created_at=at(minute),
             **values,
         )
+    await pours(world, project, device)
+
+
+async def readings(world: World, device: str, rows: list[tuple[datetime, float]], **values) -> None:
+    for moment, value in rows:
+        await world.db.execute(
+            "INSERT INTO oe_site_sensors_reading (device_id, recorded_at, value, source, entered_by, note) "
+            "VALUES ($1, $2, $3, $4, $5, $6)",
+            device,
+            moment,
+            value,
+            values.get("source", "device"),
+            values.get("entered_by"),
+            values.get("note", ""),
+        )
+
+
+async def hourly(world: World, device: str, hours: list[tuple[datetime, float]]) -> None:
+    for hour, average in hours:
+        await world.db.execute(
+            "INSERT INTO oe_site_sensors_reading_hourly (device_id, hour, n, v_min, v_max, v_avg) "
+            "VALUES ($1, $2, $3, $4, $5, $6)",
+            device,
+            hour,
+            4,
+            average - 1.5,
+            average + 1.5,
+            average,
+        )
+
+
+async def pours(world: World, project: str, first: str) -> None:
+    """A pour on each path of the maturity: both methods, a gap, a curve with no calibration."""
+    cast = START.replace(minute=0, second=0)
+    warm = [(cast + timedelta(hours=h), 18.0 + 0.7 * h) for h in range(1, 9)]
+    await hourly(world, first, [(cast - timedelta(hours=3), 9.0), (cast, 15.25), *warm[:4]])
+    await readings(world, first, warm[4:])
+    await readings(
+        world,
+        first,
+        [(cast + timedelta(hours=9, microseconds=250000), 24.125)],
+        source="manual",
+        entered_by=world.people["ann"],
+        note="Kontrollmessung",
+    )
+    world.objects["ss_pour"] = first
+    for name, code, values, temps in (
+        ("ss_nurse", "M-2", {"mix_id": world.objects["ss_other"], "cast_at": cast}, warm),
+        ("ss_plain", "M-3", {}, [(cast, -4.0), (cast + timedelta(minutes=30), -2.0), (cast + timedelta(hours=2), 3.5)]),
+        ("ss_silent", "M-4", {}, []),
+        ("ss_long", "M-5", {"mix_id": world.objects["ss_common"]}, []),
+    ):
+        world.objects[name] = await world.add(
+            "oe_site_sensors_device",
+            project_id=project,
+            code=code,
+            name="",
+            kind="concrete_maturity",
+            unit="degC",
+            **values,
+        )
+        await readings(world, world.objects[name], temps)
+    many = [(cast + timedelta(minutes=10 * i), 20.0 + (i % 7) * 0.3) for i in range(230)]
+    await readings(world, world.objects["ss_long"], many)
+
+
+def of_device(path: str) -> list[Case]:
+    label = path.rsplit("/", 1)[-1]
+
+    def case(name: str, device: str, expect: int = 200, **how) -> Case:
+        return Case(f"{label}, {name}", path.replace("{device_id}", device), expect=expect, **how)
+
+    return [
+        *[case(name, "{" + name + "}") for name in ("ss_pour", "ss_nurse", "ss_plain", "ss_silent", "ss_long")],
+        case("someone else", "{ss_pour}", 404, who="stranger"),
+        case("unknown", UNKNOWN, 404, by="python"),
+        case("no id", "nothing", 0, by="python"),
+    ]
 
 
 def of_list(path: str) -> list[Case]:
@@ -132,4 +213,11 @@ CASES = [
     *of_list("strips/"),
     Case("mixes/, no project", API + "mixes/", by="python"),
     *of_calibration(),
+    *of_device(MATURITY),
+    *of_device(READINGS),
+    Case(
+        "readings, a window",
+        READINGS.replace("{device_id}", "{ss_pour}") + "?since=2026-05-06T09:00:00Z",
+        by="python",
+    ),
 ]

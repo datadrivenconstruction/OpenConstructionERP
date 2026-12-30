@@ -3,7 +3,7 @@
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, json, moment,
-    stored::{Id, failed},
+    stored::{Id, alike, failed},
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -16,6 +16,13 @@ pub fn module() -> Module {
         .get("list_profiles", "/api/v1/requirement-spec/projects/{project_id}/profiles", read, State::On, profiles)
         .get("list_sources", "/api/v1/requirement-spec/projects/{project_id}/sources", read, State::On, sources)
         .get("list_articles", "/api/v1/requirement-spec/projects/{project_id}/articles", read, State::On, articles)
+        .get(
+            "get_release",
+            "/api/v1/requirement-spec/projects/{project_id}/releases/{release_id}",
+            read,
+            State::On,
+            release,
+        )
         .get(
             "list_verifications",
             "/api/v1/requirement-spec/projects/{project_id}/articles/{article_id}/verifications",
@@ -194,4 +201,65 @@ async fn verifications(ctx: Ctx, _: Principal) -> Outcome {
     );
     let items: Vec<Verification> = sqlx::query_as(sql).bind(article).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&Items { items })
+}
+
+#[derive(FromRow)]
+struct ReleaseRow {
+    id: Id,
+    article_id: Id,
+    version_no: i32,
+    status: String,
+    snapshot_hash: String,
+    line_count: i32,
+    brief_issue_id: Option<Id>,
+    released_at: String,
+    note: String,
+    snapshot: String,
+}
+
+#[derive(Serialize)]
+struct Release {
+    id: Id,
+    article_id: Id,
+    version_no: i32,
+    status: String,
+    snapshot_hash: String,
+    line_count: i32,
+    brief_issue_id: Option<Id>,
+    released_at: String,
+    note: String,
+    snapshot: Value,
+}
+
+async fn release(ctx: Ctx, _: Principal) -> Outcome {
+    let sql = concat!(
+        "SELECT id, article_id, version_no, status, snapshot_hash, line_count, brief_issue_id, replace(",
+        moment!("released_at"),
+        ", 'Z', '+00:00') AS released_at, note, snapshot::text AS snapshot \
+         FROM oe_reqspec_release r WHERE id = $1 AND project_id = $2"
+    );
+    let row: Option<ReleaseRow> = sqlx::query_as(sql)
+        .bind(ctx.id("release_id")?)
+        .bind(ctx.project()?)
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("Python translates this refusal"))?;
+    let snapshot: Value =
+        serde_json::from_str(&row.snapshot).map_err(|_| Stop::Forward("a stored snapshot of another shape"))?;
+    if !alike(&snapshot) {
+        return Err(Stop::Forward("a stored snapshot Python writes otherwise"));
+    }
+    Reply::json(&Release {
+        id: row.id,
+        article_id: row.article_id,
+        version_no: row.version_no,
+        status: row.status,
+        snapshot_hash: row.snapshot_hash,
+        line_count: row.line_count,
+        brief_issue_id: row.brief_issue_id,
+        released_at: row.released_at,
+        note: row.note,
+        snapshot,
+    })
 }

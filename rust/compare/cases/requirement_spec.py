@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from kit import UNKNOWN, Case, World
 
 TABLES = [
+    "oe_reqspec_release",
     "oe_reqspec_verification",
     "oe_reqspec_source",
     "oe_reqspec_article",
@@ -139,6 +140,23 @@ async def seed(world: World) -> None:
             note=note,
             verified_at=at(minute, minute * 1000),
         )
+    for name in ("shared", "own", "mine", "foreign", "company", "archived"):
+        world.objects[f"release_id_{name}"] = await world.add(
+            "oe_reqspec_release",
+            project_id=world.projects[name],
+            article_id=world.objects[f"article_id_{name}"],
+            version_no=1,
+            status="current",
+            snapshot_hash="ab" * 32,
+            line_count=1,
+            snapshot=json.dumps({"lines": [{"attribute": "width", "value": "1,01", "n": 3}], "note": "Tür"}),
+            released_at=at(40, 5000 if name == "shared" else 0),
+            note="Freigabe",
+        )
+
+
+def release(label: str, release_id: str, expect: int = 200, **more) -> Case:
+    return Case(f"release, {label}", API + f"releases/{release_id}", expect=expect, **more)
 
 
 def of_project(path: str) -> list[Case]:
@@ -163,6 +181,10 @@ CASES = [
     Case("profiles, a stored fraction", API.replace("{shared}", "{mine}") + "profiles", by="python"),
     *of_project("sources"),
     *of_project("articles"),
+    release("normal", "{release_id_shared}"),
+    release("of another project", "{release_id_mine}", 404, by="python"),
+    release("unknown", UNKNOWN, 404, by="python"),
+    release("no id", "nothing", 0, by="python"),
     verifications("normal", "{rs_article}"),
     verifications("unknown article", UNKNOWN, 404, by="python"),
     verifications("no id", "nothing", 0, by="python"),

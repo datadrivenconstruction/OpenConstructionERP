@@ -79,6 +79,7 @@ on:
       - "backend/app/modules/site_logistics/**"
       - "backend/app/modules/site_sensors/**"
       - "backend/app/modules/submittals/**"
+      - "backend/app/modules/surfaces_volumes/**"
       - "backend/app/modules/survey_core/**"
       - "backend/app/modules/tasks/**"
       - "backend/app/modules/tasks/models.py"

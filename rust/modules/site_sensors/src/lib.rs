@@ -1,5 +1,9 @@
-//! Site sensors: the concrete mixes, their calibration points and the formwork strips as stored.
-//! Readings, maturity, alerts and what is computed from them stay in Python.
+//! Site sensors: the concrete mixes, their calibration points and the formwork strips as stored,
+//! the readings of a device and the maturity of a pour. Alerts, and the summary that sweeps for
+//! them as it reads, stay in Python.
+
+mod maturity;
+mod readings;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment,
@@ -15,10 +19,14 @@ pub fn module() -> Module {
     let read = "site_sensors.read";
     let of_project = Access::Project { permission: Some(read), rule: Rule::Shared };
     let by_record = Access::NoProject { permission: Some(read), reason: "the handler checks the project of the mix" };
+    let by_device =
+        Access::NoProject { permission: Some(read), reason: "the handler checks the project of the device" };
     Module::new("site_sensors")
         .get("list_mixes", "/api/v1/site-sensors/mixes/", of_project, State::On, mixes)
         .get("get_calibration", "/api/v1/site-sensors/mixes/{mix_id}/calibration", by_record, State::On, calibration)
         .get("list_strips", "/api/v1/site-sensors/strips/", of_project, State::On, strips)
+        .get("get_maturity", "/api/v1/site-sensors/devices/{device_id}/maturity", by_device, State::On, maturity::read)
+        .get("get_readings", "/api/v1/site-sensors/devices/{device_id}/readings", by_device, State::On, readings::read)
 }
 
 macro_rules! mix_sql {
@@ -52,6 +60,14 @@ struct Mix {
     calibrated_min: Option<Fraction>,
     calibrated_max: Option<Fraction>,
 }
+
+/// A time as Python's own `isoformat` writes it, "+00:00" rather than "Z".
+macro_rules! iso {
+    ($column:literal) => {
+        concat!("replace(", oe_core::moment!($column), ", 'Z', '+00:00')")
+    };
+}
+pub(crate) use iso;
 
 #[derive(Serialize)]
 struct Paged<T> {
