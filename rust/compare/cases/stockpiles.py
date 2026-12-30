@@ -97,7 +97,7 @@ async def seed(world: World) -> None:
     done = {"status": "confirmed", "movement_id": ID.format(90), "confirmed_by_name": "Ann", "confirmed_at": START}
     await adjustment(world, SURVEYS[0], SAND, 2, **done, note="weighed")
     await adjustment(world, SURVEYS[4], GRAVEL, 1)
-    for number in range(world.scale * 20):
+    for number in range(200):
         id = ID.replace("5a5d5a5d", f"{number:08x}")
         await pile(world, id.format(70), "foreign", f"M-{number}", book_tonnes=Decimal("1.500"))
         await survey(world, id.format(71), id.format(70), "foreign", 3, 0, **compared("1.500", "158.50", "9999.99"))

@@ -38,7 +38,7 @@ async def seed(world: World) -> None:
     await rule(world, OFF, ann, 3, is_active=False, severity="info")
     await rule(world, OF_BEN, world.people["ben"], 4, owner_user_id=world.people["ben"])
     await rule(world, SHARED_TENANT, None, 5)
-    for number in range(world.scale * 100):
+    for number in range(300):
         await rule(world, ID.replace("c1d0c1d0", f"{number:08x}").format(9), ann, -number, rule_id=f"many.{number}")
 
 
