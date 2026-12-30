@@ -128,7 +128,7 @@ class World:
         await self.add("oe_projects_project", **dict(row or {}) | {"id": project, "name": "apart"})
         team = await self.add("oe_teams_team", project_id=project, name="apart", metadata="{}")
         members = await self.db.fetch(
-            "SELECT m.user_id FROM oe_teams_membership m JOIN oe_teams_team t ON t.id = m.team_id "
+            "SELECT DISTINCT m.user_id FROM oe_teams_membership m JOIN oe_teams_team t ON t.id = m.team_id "
             "WHERE t.project_id = $1",
             self.projects["shared"],
         )
