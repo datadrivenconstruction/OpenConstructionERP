@@ -79,7 +79,7 @@ SHAPES = {
 }
 GENERATED_ID = re.compile(r"\b[0-9a-f]{16}\b")
 #: How Python writes the moment of an answer. It leaves out a fraction of zero.
-MOMENT = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{6})?\+00:00"
+MOMENT = r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{6})?(?:\+00:00|Z)"
 DEFAULT_HEADERS = {"Accept": "application/json", "Accept-Encoding": "identity", "User-Agent": "compare"}
 
 # In MB, for a server that shares a machine of 3 GB with Python and PostgreSQL.
@@ -180,25 +180,35 @@ def body_differences(python: bytes, rust: bytes) -> list[str]:
     return [f"body {text}" for text in found[:MOST] + more]
 
 
-def without_moment(body: bytes, field: str) -> bytes:
-    """The body with "(now)" for the moment it was written, if that is well formed and was just now."""
+def without_moment(body: bytes, field: str, *others: str) -> bytes:
+    """The body with "(now)" for the moment it was written, if that is well formed and was just now.
+
+    The other fields become their distance to it, if they were counted from it in whole seconds.
+    """
     pattern = f'"{field}":"({MOMENT})"'.encode()
     found = re.findall(pattern, body)
     if len(found) != 1 or abs(datetime.now(UTC) - datetime.fromisoformat(found[0].decode())) > timedelta(minutes=1):
         return body
-    return re.sub(pattern, f'"{field}":"(now)"'.encode(), body)
+    now = datetime.fromisoformat(found[0].decode())
+    body = re.sub(pattern, f'"{field}":"(now)"'.encode(), body)
+    for other in others:
+        for text in re.findall(f'"{other}":"({MOMENT})"'.encode(), body):
+            distance = now - datetime.fromisoformat(text.decode())
+            if not distance.microseconds:
+                body = body.replace(f'"{other}":"'.encode() + text, f'"{other}":"(now - {distance})'.encode())
+    return body
 
 
 def differences(
     case: Case,
     python: httpx.Response,
     rust: httpx.Response,
-    moment: str | None = None,
+    moment: str | tuple[str, ...] | None = None,
     without_new: list[Callable[[str], str]] | None = None,
 ) -> list[tuple[str, str]]:
     """What differs, as pairs of a field and a text.
 
-    `moment` names a field with the time of the answer, `without_new` makes the bodies of a write comparable.
+    `moment` names the field with the time of the answer, `without_new` makes the bodies of a write comparable.
     """
     found = []
     if python.status_code != rust.status_code:
@@ -221,7 +231,8 @@ def differences(
     if generated:
         bodies = [GENERATED_ID.sub("(id)", body.decode()).encode() for body in bodies]
     if moment:
-        bodies = [without_moment(body, moment) for body in bodies]
+        fields = (moment,) if isinstance(moment, str) else moment
+        bodies = [without_moment(body, *fields) for body in bodies]
     if without_new:
         bodies = [plain(body.decode()).encode() for plain, body in zip(without_new, bodies, strict=True)]
     if bodies[0] != bodies[1]:
@@ -261,8 +272,9 @@ class Run:
         self.pid: int | None = None
         #: The rows of the projects after the seed of each module.
         self.projects: dict[str, list[asyncpg.Record]] = {}
-        #: Per path: the field that carries the time of the answer, from MOMENTS in the case files.
-        self.moments: dict[str, str] = {}
+        #: Per path: the field that carries the time of the answer, and those counted from it, from
+        #: MOMENTS in the case files.
+        self.moments: dict[str, str | tuple[str, ...]] = {}
         self.files: dict[str, Any] = {}
         self.inside: str | None = None
         self.intended: list[str] = []
