@@ -63,5 +63,5 @@ CASES = [
     one("an upload to a foreign project", 6, who="stranger", expect=404),
     one("an upload to a project of one person", 7, who="stranger", expect=404),
     one("no such upload", 99, expect=404, by="python"),
-    Case("an upload without an id", SESSION.format("x"), expect=422, by="python"),
+    Case("an upload without an id", SESSION.format("x"), expect=400, by="python"),
 ]

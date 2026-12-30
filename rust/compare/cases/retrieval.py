@@ -48,7 +48,7 @@ async def seed(world: World) -> None:
     await pin("manager", "shared", "odd", 2, 1, validation_findings=json.dumps([{"rule_id": 5}]))
     await pin("lead", "own", "of lead", 2, 1)
     for minute in range(33):
-        await pin("viewer", "shared", f"many {minute}", minute, None if minute % 2 else minute)
+        await pin("viewer", "shared", f"many {minute:02}", minute, None if minute % 2 else minute)
 
 
 def labels(*wanted: str):  # noqa: ANN201

@@ -172,7 +172,13 @@ async def seed_terms(world: World) -> None:
     await filed(41, 9)
     await filed(43, 5, status="reported", submitted_at=now - timedelta(hours=100))
     await filed(44, 4, invoice_date="2024-01-31", status="rejected")
-    await filed(42, 4, "foreign", invoice_date="soon")
+    await filed(42, 4, "foreign", invoice_date="2024-01-31")
+
+
+async def dated_soon(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_einvoice_clearance_document SET invoice_date = 'soon' WHERE id = $1", ID.format(42)
+    )
 
 
 async def on_the_second(world: World) -> None:
@@ -244,7 +250,9 @@ CASES = [
         check=lambda body: len(body) == 12 and body[0]["id"] == ID.format(31) and body[-1]["deadline"] is None,
     ),
     Case("overview of somebody else", OVERVIEW + "?project_id={mine}", who="stranger", expect=404),
-    Case("overview, a date that is none", OVERVIEW + "?project_id={foreign}", who="ben", by="python"),
+    Case(
+        "overview, a date that is none", OVERVIEW + "?project_id={foreign}", who="ben", by="python", before=dated_soon
+    ),
     Case("overview without a project", OVERVIEW, expect=422, by="python"),
     Case("what is set up", SETUP, check=lambda body: [row["country"] for row in body] == SET_UP),
     Case("what is set up, German", SETUP, who="viewer", headers={"Accept-Language": "de"}),
