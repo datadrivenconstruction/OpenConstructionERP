@@ -92,14 +92,16 @@ const MASKED: &str = "\
     SELECT EXISTS (SELECT 1 FROM oe_cde_naming_rule WHERE project_id = $1 AND scope_key = 'project' \
                     AND scheme IS NOT NULL AND scheme::text NOT IN ('null', '{}'))";
 
+/// Team, user, role, address and name of a membership.
+type Joined = (String, String, String, Option<String>, Option<String>);
+
 async fn members(ctx: &Ctx, rows: &[Row]) -> Result<HashMap<String, Vec<Member>>, Stop> {
     let teams: Vec<&str> = rows.iter().filter_map(|row| row.team_id.as_deref()).collect();
     let mut found: HashMap<String, Vec<Member>> = HashMap::new();
     if teams.is_empty() {
         return Ok(found);
     }
-    let listed: Vec<(String, String, String, Option<String>, Option<String>)> =
-        sqlx::query_as(MEMBERS).bind(teams).fetch_all(&ctx.pool).await?;
+    let listed: Vec<Joined> = sqlx::query_as(MEMBERS).bind(teams).fetch_all(&ctx.pool).await?;
     for (team, user_id, role, email, full_name) in listed {
         let member = Member {
             user_id: id(user_id)?,

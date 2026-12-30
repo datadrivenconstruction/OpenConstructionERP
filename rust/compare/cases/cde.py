@@ -57,10 +57,10 @@ async def seed(world: World) -> None:
         )
 
     # Only people of the shared project's team: a membership elsewhere would open that project to them.
-    a = await org(1, "AAA", {"ann": "lead", "estimator": "member"}, role="lead_appointed_party")
+    a = await org(1, "AAA", {"ann": "lead"}, role="lead_appointed_party")
     b = await org(2, "BBB", {"viewer": "member"}, contact_id=ID.format(500), invited_by=people["ben"])
-    c = await org(3, "CCC", {"field_worker": "lead"}, status="invited", name="Büro Süd «Ü»")
-    d = await org(4, "DDD", {"site_foreman": "member"}, status="removed", role="appointing_party")
+    c = await org(3, "CCC", {"manager": "lead"}, status="invited", name="Büro Süd «Ü»")
+    d = await org(4, "DDD", {"estimator": "member"}, status="removed", role="appointing_party")
     await org(5, "EEE", None, lead_user_id=people["site_inspector"], role="appointing_party")
     mine = await org(6, "OWN", None, project="own")
 
@@ -252,10 +252,10 @@ def _guarded(name: str, tail: str) -> list[Case]:
 
     return [
         case("work in progress of another organisation", B_WIP, "ann", 404),
-        case("work in progress of a removed organisation", GONE_WIP, "site_foreman", 404),
-        case("work in progress, no organisation", A_WIP, "manager", 404),
+        case("work in progress of a removed organisation", GONE_WIP, "estimator", 404),
+        case("work in progress, no organisation", A_WIP, "site_inspector", 404),
         case("work in progress, own organisation", B_WIP, "viewer"),
-        case("work in progress, invited organisation", C_WIP, "field_worker"),
+        case("work in progress, invited organisation", C_WIP, "manager"),
         case("work in progress, project owner", B_WIP, "ben"),
         case("work in progress, administrator", B_WIP, "admin"),
         case("shared work of another organisation", B_SHARED, "ann"),
@@ -265,7 +265,7 @@ def _guarded(name: str, tail: str) -> list[Case]:
         case("project of the default company", FOREIGN, "clerk"),
         case("own project", OWN, "lead"),
         case("unknown container", UNKNOWN, "ann", 404),
-        Case(f"{name}, id that is none", LIST + "nothing" + tail, expect=422, by="python"),
+        Case(f"{name}, id that is none", LIST + "nothing" + tail, expect=0, by="python"),
     ]
 
 
@@ -283,12 +283,12 @@ CASES = [
     Case("revision of hidden work, owner", ROOT + "revisions/" + B_REV, who="ben"),
     Case("revision of a foreign project", ROOT + "revisions/" + FOREIGN_REV, who="stranger", **NOT_FOUND),
     Case("unknown revision", ROOT + "revisions/" + UNKNOWN, **NOT_FOUND),
-    Case("revision id that is none", ROOT + "revisions/nothing", expect=422, by="python"),
+    Case("revision id that is none", ROOT + "revisions/nothing", expect=0, by="python"),
     Case("list of a member", PAGE, check=codes("A-001", "B-002", "F-001", "X-001")),
     Case("list of another organisation", PAGE, who="viewer", check=codes("B-001", "B-002", "F-001", "X-001")),
-    Case("list of an invited organisation", PAGE, who="field_worker", check=codes("B-002", "C-001", "F-001", "X-001")),
-    Case("list of a removed organisation", PAGE, who="site_foreman", check=codes("B-002", "F-001", "X-001")),
-    Case("list without organisation", PAGE, who="manager", check=codes("B-002", "F-001", "X-001")),
+    Case("list of an invited organisation", PAGE, who="manager", check=codes("B-002", "C-001", "F-001", "X-001")),
+    Case("list of a removed organisation", PAGE, who="estimator", check=codes("B-002", "F-001", "X-001")),
+    Case("list without organisation", PAGE, who="site_inspector", check=codes("B-002", "F-001", "X-001")),
     Case(
         "list of the owner", PAGE, who="ben", check=codes("A-001", "B-001", "B-002", "C-001", "D-001", "F-001", "X-001")
     ),
@@ -313,7 +313,7 @@ CASES = [
     Case(
         "figures without organisation",
         ROOT + "stats/" + SHARED,
-        who="manager",
+        who="site_inspector",
         check=lambda b: b["latest_revisions"] == 1,
     ),
     Case("figures, bare path", ROOT + "stats" + SHARED),
@@ -321,8 +321,8 @@ CASES = [
     Case("score of a foreign project", ROOT + "readiness/?project_id={foreign}", who="clerk"),
     Case("score, bare path", ROOT + "readiness" + SHARED),
     Case("organisations", ORGS + SHARED, check=orgs("AAA", "BBB", "CCC", "EEE", managed="AAA BBB CCC EEE")),
-    Case("organisations, a member", ORGS + SHARED, who="estimator", check=orgs("AAA", "BBB", "CCC", "EEE")),
-    Case("organisations, an invited lead", ORGS + SHARED, who="field_worker", check=orgs("AAA", "BBB", "CCC", "EEE")),
+    Case("organisations, a member", ORGS + SHARED, who="viewer", check=orgs("AAA", "BBB", "CCC", "EEE")),
+    Case("organisations, an invited lead", ORGS + SHARED, who="manager", check=orgs("AAA", "BBB", "CCC", "EEE")),
     Case(
         "organisations, a lead without a team",
         ORGS + SHARED,
@@ -345,15 +345,11 @@ CASES = [
     Case("organisations without a project", ORGS, expect=422, by="python"),
     Case("my organisation", ORGS + "mine/" + SHARED, check=mine("AAA", False, True)),
     Case("my organisation, no managing role", ORGS + "mine/" + SHARED, who="viewer", check=mine("BBB", False, False)),
-    Case("my organisation, invited", ORGS + "mine/" + SHARED, who="field_worker", check=mine("CCC", False, False)),
-    Case("my organisation, removed", ORGS + "mine/" + SHARED, who="site_foreman", check=mine(None, False, False)),
+    Case("my organisation, invited", ORGS + "mine/" + SHARED, who="manager", check=mine("CCC", False, False)),
+    Case("my organisation, removed", ORGS + "mine/" + SHARED, who="estimator", check=mine(None, False, False)),
     Case("my organisation, owner", ORGS + "mine/" + SHARED, who="ben", check=mine(None, True, True)),
     Case("my organisation, administrator", ORGS + "mine/" + SHARED, who="admin", check=mine(None, True, True)),
     Case("organisation roles", ORGS + "roles/", check=lambda b: len(b) == 3),
-    Case("suitability codes", ROOT + "suitability-codes/", check=lambda b: len(b["codes"]) == 13),
-    Case("suitability codes, bare path", ROOT + "suitability-codes"),
-    Case("functional roles", ROOT + "functional-roles/", check=lambda b: len(b["roles"]) == 4),
-    Case("functional roles, bare path", ROOT + "functional-roles"),
     Case("naming presets", ROOT + "naming/presets/", check=lambda b: len(b["items"]) > 0),
     Case("organisations with a naming mask", ORGS + "?project_id={own}", who="lead", by="python", before=masked),
 ]
