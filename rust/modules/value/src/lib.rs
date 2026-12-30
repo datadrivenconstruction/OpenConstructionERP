@@ -1,19 +1,22 @@
-//! Value: the hours given back on a project and the minute factors behind them. The value
-//! summaries are composed from other modules' figures and stay in Python.
+//! Value: the hours given back on a project. The value summaries are composed from other modules'
+//! figures and stay in Python.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, num::Num};
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, num::Num};
 use serde::Serialize;
 use sqlx::FromRow;
 
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("value.read"), rule: Rule::Shared };
-    let admin = Access::NoProject { permission: None, reason: "the factors hold for every project" };
-    Module::new("value")
-        .get("get_hours_saved", "/api/v1/value/projects/{project_id}/hours-saved", read, State::On, hours_saved)
-        .get("get_time_factors", "/api/v1/value/admin/time-factors", admin, State::On, time_factors)
+    Module::new("value").get(
+        "get_hours_saved",
+        "/api/v1/value/projects/{project_id}/hours-saved",
+        read,
+        State::On,
+        hours_saved,
+    )
 }
 
 /// The minutes one assisted action displaces, as the Python server ships them, by module and action.
@@ -29,28 +32,15 @@ const DEFAULTS: [(&str, &str, u128); 9] = [
     ("takeoff", "takeoff_parsed", 35),
 ];
 
-/// The default minutes of a pair and the ones its tenant has set.
-#[derive(Default, Clone, Copy)]
-struct Factor {
-    default: Option<Num>,
-    own: Option<Num>,
-}
+/// The minutes by module and action.
+type Factors = HashMap<(String, String), Num>;
 
-impl Factor {
-    fn minutes(self) -> Option<Num> {
-        self.own.or(self.default)
-    }
-}
-
-/// Every pair with a factor, in the order Python sorts them. The tenant of a token without a
-/// tenant claim is its user, and only such a token is answered here.
-async fn factors(ctx: &Ctx, user: &Principal) -> Result<BTreeMap<(String, String), Factor>, Stop> {
-    let mut known: BTreeMap<(String, String), Factor> = DEFAULTS
+/// The defaults with what the tenant has set over them. The tenant of a token without a tenant
+/// claim is its user, and only such a token is answered here.
+async fn factors(ctx: &Ctx, user: &Principal) -> Result<Factors, Stop> {
+    let mut known: Factors = DEFAULTS
         .into_iter()
-        .map(|(module, action, minutes)| {
-            let factor = Factor { default: Some(Num::new(minutes, 0)), own: None };
-            ((module.to_owned(), action.to_owned()), factor)
-        })
+        .map(|(module, action, minutes)| ((module.to_owned(), action.to_owned()), Num::new(minutes, 0)))
         .collect();
     let own: Vec<(String, String, String)> =
         sqlx::query_as("SELECT t.module, t.action, t.minutes::text FROM oe_value_time_factor t WHERE t.tenant_id = $1")
@@ -58,7 +48,8 @@ async fn factors(ctx: &Ctx, user: &Principal) -> Result<BTreeMap<(String, String
             .fetch_all(&ctx.pool)
             .await?;
     for (module, action, minutes) in own {
-        known.entry((module, action)).or_default().own = Num::read(&minutes)?;
+        let minutes = Num::read(&minutes)?.ok_or(Stop::Forward("minutes that are no number"))?;
+        known.insert((module, action), minutes);
     }
     Ok(known)
 }
@@ -107,14 +98,14 @@ struct HoursSaved<'a> {
 }
 
 /// The buckets with the most hours first, equal ones by key.
-fn buckets(rows: Vec<Counted>, factors: &BTreeMap<(String, String), Factor>) -> Result<(Vec<Bucket>, Num, i64), Stop> {
+fn buckets(rows: Vec<Counted>, factors: &Factors) -> Result<(Vec<Bucket>, Num, i64), Stop> {
     let mut grouped: HashMap<String, (i64, Num)> = HashMap::new();
     let (mut total, mut events) = (Num::ZERO, 0);
     for row in rows {
         let bucket = grouped.entry(row.key).or_insert((0, Num::ZERO));
         bucket.0 += row.events;
         events += row.events;
-        let Some(factor) = factors.get(&(row.module, row.action)).and_then(|factor| factor.minutes()) else {
+        let Some(factor) = factors.get(&(row.module, row.action)).copied() else {
             continue;
         };
         let count = u128::try_from(row.events).map_err(|_| Stop::Forward("a count below zero"))?;
@@ -158,39 +149,4 @@ async fn hours_saved(ctx: Ctx, user: Principal) -> Outcome {
     let rows: Vec<Counted> = sqlx::query_as(sql).bind(project).fetch_all(&ctx.pool).await?;
     let (buckets, total_hours, event_count) = buckets(rows, &factors(&ctx, &user).await?)?;
     Reply::json(&HoursSaved { project_id: project, by, total_hours, event_count, buckets })
-}
-
-#[derive(Serialize)]
-struct FactorRow {
-    module: String,
-    action: String,
-    minutes: Num,
-    default_minutes: Option<Num>,
-    is_override: bool,
-}
-
-#[derive(Serialize)]
-struct Factors {
-    factors: Vec<FactorRow>,
-}
-
-async fn time_factors(ctx: Ctx, user: Principal) -> Outcome {
-    if !user.is_admin() {
-        return Err(Stop::Forward("who is no administrator, Python refuses in its own words"));
-    }
-    let listed = factors(&ctx, &user)
-        .await?
-        .into_iter()
-        .filter_map(|((module, action), factor)| {
-            let minutes = factor.minutes()?;
-            Some(FactorRow {
-                module,
-                action,
-                minutes,
-                default_minutes: factor.default,
-                is_override: factor.own.is_some(),
-            })
-        })
-        .collect();
-    Reply::json(&Factors { factors: listed })
 }

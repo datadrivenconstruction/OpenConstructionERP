@@ -61,7 +61,9 @@ async def seed(world: World) -> None:
             "decided_at": sent + timedelta(days=seq % 6, seconds=seq * 977, microseconds=13) if full else None,
             "built_at": sent if status == "built" else None,
             "revision": seq % 3,
-            "history": json.dumps([{"at": "2026-03-01T00:00:00Z", "to": status, "note": "Ünï", "n": seq}] if full else []),
+            "history": json.dumps(
+                [{"at": "2026-03-01T00:00:00Z", "to": status, "note": "Ünï", "n": seq}] if full else []
+            ),
             "sleeve_required": full,
             "firestop_required": not full,
             "created_at": sent,
