@@ -1,5 +1,6 @@
 //! Matching elements to cost positions: the stored templates, prompts and the models to match.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects,
     stored::{Fraction, Id, Record, Stored},
@@ -9,12 +10,14 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::FromRow;
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let own = Access::NoProject { permission: None, reason: "a prompt is shown to its author only" };
     let of_session = Access::NoProject { permission: None, reason: "the handler checks the project of the session" };
-    Module::new("match_elements")
+    let reads = Module::new("match_elements")
         .get("get_session_endpoint", "/api/v1/match-elements/sessions/{session_id}", of_session, State::On, get_session)
         .get("list_templates", "/api/v1/match-elements/templates", Access::SignedIn, State::On, list_templates)
         .get(
@@ -30,6 +33,64 @@ pub fn module() -> Module {
             of_project,
             State::On,
             list_project_bim_models,
+        );
+    writes(reads)
+}
+
+fn writes(module: Module) -> Module {
+    let prompt = |permission| Access::NoProject { permission: Some(permission), reason: "a prompt has an author" };
+    let template = Access::NoProject { permission: Some("match_elements.delete"), reason: "a template has an owner" };
+    let looked_up = Access::NoProject { permission: None, reason: "each user finds their own templates" };
+    let touched = Access::NoProject { permission: None, reason: "the handler checks the project of the session" };
+    let one = "/api/v1/match-elements/prompt-templates/{template_id}";
+    module
+        .write_body(
+            "create_prompt_template",
+            Method::POST,
+            "/api/v1/match-elements/prompt-templates",
+            Access::Permission("match_elements.create"),
+            State::On,
+            write::create_prompt_template,
+        )
+        .write_body(
+            "update_prompt_template",
+            Method::PATCH,
+            one,
+            prompt("match_elements.update"),
+            State::On,
+            write::update_prompt_template,
+        )
+        .write(
+            "delete_prompt_template",
+            Method::DELETE,
+            one,
+            prompt("match_elements.delete"),
+            State::On,
+            write::delete_prompt_template,
+        )
+        .write(
+            "delete_template",
+            Method::DELETE,
+            "/api/v1/match-elements/templates/{template_id}",
+            template,
+            State::On,
+            write::delete_template,
+        )
+        .write_body(
+            "lookup_templates",
+            Method::POST,
+            "/api/v1/match-elements/templates/lookup",
+            looked_up,
+            State::On,
+            write::lookup_templates,
+        )
+        .write(
+            "touch_session",
+            Method::POST,
+            "/api/v1/match-elements/sessions/{session_id}/touch",
+            touched,
+            State::On,
+            write::touch_session,
         )
 }
 
@@ -46,21 +107,27 @@ struct Template {
     created_at: String,
 }
 
+macro_rules! template_rows {
+    ($rest:literal) => {
+        concat!(
+            "SELECT t.id, t.tenant_id, t.signature, t.label, t.cwicr_position_id, ",
+            "t.source_fields::text AS source_fields, t.use_count, ",
+            oe_core::moment!("t.last_used_at"),
+            " AS last_used_at, ",
+            oe_core::moment!("t.created_at"),
+            " AS created_at FROM oe_match_elements_template t WHERE ",
+            $rest
+        )
+    };
+}
+
+const TEMPLATES: &str = template_rows!("$1 OR t.created_by = $2 ORDER BY t.use_count DESC LIMIT 500");
+const TEMPLATES_BY_SIGNATURE: &str = template_rows!("t.signature = ANY($1) AND ($2 OR t.created_by = $3)");
+
 /// An administrator sees every template, anyone else their own.
 async fn list_templates(ctx: Ctx, user: Principal) -> Outcome {
-    let rows: Vec<Template> = sqlx::query_as(concat!(
-        "SELECT t.id, t.tenant_id, t.signature, t.label, t.cwicr_position_id, ",
-        "t.source_fields::text AS source_fields, t.use_count, ",
-        oe_core::moment!("t.last_used_at"),
-        " AS last_used_at, ",
-        oe_core::moment!("t.created_at"),
-        " AS created_at FROM oe_match_elements_template t WHERE $1 OR t.created_by = $2 ",
-        "ORDER BY t.use_count DESC LIMIT 500"
-    ))
-    .bind(user.is_admin())
-    .bind(&user.id)
-    .fetch_all(&ctx.pool)
-    .await?;
+    let rows: Vec<Template> =
+        sqlx::query_as(TEMPLATES).bind(user.is_admin()).bind(&user.id).fetch_all(&ctx.pool).await?;
     Reply::json(&rows)
 }
 
@@ -81,20 +148,26 @@ struct Prompt {
     updated_at: String,
 }
 
+macro_rules! prompt_rows {
+    ($rest:literal) => {
+        concat!(
+            "SELECT t.id, t.key, t.name, t.description, t.system_prompt, t.user_template, t.allowed_providers, ",
+            "t.version, t.is_system, t.created_by, t.forked_from_id, ",
+            oe_core::moment!("t.created_at"),
+            " AS created_at, ",
+            oe_core::moment!("t.updated_at"),
+            " AS updated_at FROM oe_match_elements_prompt_template t WHERE ",
+            $rest
+        )
+    };
+}
+
+const PROMPT: &str = prompt_rows!("t.id = $1");
+const PROMPT_SEEN: &str = prompt_rows!("t.id = $1 AND (t.is_system OR t.created_by = $2)");
+
 async fn get_prompt_template(ctx: Ctx, user: Principal) -> Outcome {
-    let row: Option<Prompt> = sqlx::query_as(concat!(
-        "SELECT t.id, t.key, t.name, t.description, t.system_prompt, t.user_template, t.allowed_providers, ",
-        "t.version, t.is_system, t.created_by, t.forked_from_id, ",
-        oe_core::moment!("t.created_at"),
-        " AS created_at, ",
-        oe_core::moment!("t.updated_at"),
-        " AS updated_at FROM oe_match_elements_prompt_template t ",
-        "WHERE t.id = $1 AND (t.is_system OR t.created_by = $2)"
-    ))
-    .bind(ctx.id("template_id")?)
-    .bind(&user.id)
-    .fetch_optional(&ctx.pool)
-    .await?;
+    let row: Option<Prompt> =
+        sqlx::query_as(PROMPT_SEEN).bind(ctx.id("template_id")?).bind(&user.id).fetch_optional(&ctx.pool).await?;
     // Python refuses in the language of the request.
     Reply::json(&row.ok_or(Stop::Forward("no such prompt for this user"))?)
 }

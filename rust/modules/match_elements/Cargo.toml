@@ -9,12 +9,14 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/modules/bim_hub/models.py",
+    "backend/app/modules/match_elements/pipeline.py",
 ]
 
 [lints]
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 sqlx.workspace = true

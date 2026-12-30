@@ -1,7 +1,9 @@
 //! Review cycles of an authority and their remarks. Days left are counted on UTC dates.
 
 mod meta;
+mod write;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -10,17 +12,82 @@ use serde::Serialize;
 use sqlx::FromRow;
 
 const READ: &str = "review_authority.read";
+const CREATE: &str = "review_authority.create";
+const UPDATE: &str = "review_authority.update";
+const DELETE: &str = "review_authority.delete";
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let by_id = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the cycle" };
-    Module::new("review_authority")
+    let reads = Module::new("review_authority")
         .get("get_meta", "/api/v1/review-authority/meta", Access::Permission(READ), State::On, meta::get_meta)
         .get("list_cycles", "/api/v1/review-authority/cycles/", of_project, State::On, cycles)
         .get("get_cycle", "/api/v1/review-authority/cycles/{cycle_id}/", by_id, State::On, cycle)
         .get("list_remarks", "/api/v1/review-authority/cycles/{cycle_id}/remarks/", by_id, State::On, remarks)
-        .get("stale_remarks", "/api/v1/review-authority/cycles/{cycle_id}/stale-remarks", by_id, State::On, stale)
+        .get("stale_remarks", "/api/v1/review-authority/cycles/{cycle_id}/stale-remarks", by_id, State::On, stale);
+    writes(reads)
+}
+
+fn writes(module: Module) -> Module {
+    let of_body = Access::ProjectInBody { permission: Some(CREATE), rule: Rule::Shared };
+    let cycle = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the cycle",
+    };
+    let remark = Access::NoProject { permission: Some(UPDATE), reason: "the handler checks the project of the remark" };
+    let one = "/api/v1/review-authority/cycles/{cycle_id}/";
+    module
+        .write_body(
+            "create_cycle",
+            Method::POST,
+            "/api/v1/review-authority/cycles/",
+            of_body,
+            State::On,
+            write::create_cycle,
+        )
+        .write_body("update_cycle", Method::PATCH, one, cycle(UPDATE), State::On, write::update_cycle)
+        .write("delete_cycle", Method::DELETE, one, cycle(DELETE), State::On, write::delete_cycle)
+        .write_body(
+            "submit_cycle",
+            Method::POST,
+            "/api/v1/review-authority/cycles/{cycle_id}/submit",
+            cycle(UPDATE),
+            State::On,
+            write::submit_cycle,
+        )
+        .write_body(
+            "transition_cycle",
+            Method::POST,
+            "/api/v1/review-authority/cycles/{cycle_id}/transition",
+            cycle(UPDATE),
+            State::On,
+            write::transition_cycle,
+        )
+        .write_body(
+            "add_remark",
+            Method::POST,
+            "/api/v1/review-authority/cycles/{cycle_id}/remarks",
+            cycle(UPDATE),
+            State::On,
+            write::add_remark,
+        )
+        .write_body(
+            "respond_remark",
+            Method::POST,
+            "/api/v1/review-authority/remarks/{remark_id}/respond",
+            remark,
+            State::On,
+            write::respond_remark,
+        )
+        .write_body(
+            "decide_remark",
+            Method::POST,
+            "/api/v1/review-authority/remarks/{remark_id}/decide",
+            remark,
+            State::On,
+            write::decide_remark,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -107,16 +174,24 @@ struct Remark {
     is_stale: bool,
 }
 
-const REMARKS: &str = concat!(
-    "SELECT s.id, s.cycle_id, s.project_id, s.ordinal, s.section, s.text, s.norm_reference, s.classification, ",
-    "s.severity, s.status, s.response_text, ",
-    moment!("s.responded_at"),
-    " AS responded_at, s.repeat_of_id, s.metadata::text AS metadata, s.created_by, ",
-    moment!("s.created_at"),
-    " AS created_at, ",
-    moment!("s.updated_at"),
-    " AS updated_at FROM oe_review_authority_remark s WHERE s.cycle_id = $1 ORDER BY s.ordinal"
-);
+macro_rules! remark_rows {
+    ($rest:literal) => {
+        concat!(
+            "SELECT s.id, s.cycle_id, s.project_id, s.ordinal, s.section, s.text, s.norm_reference, s.classification, ",
+            "s.severity, s.status, s.response_text, ",
+            moment!("s.responded_at"),
+            " AS responded_at, s.repeat_of_id, s.metadata::text AS metadata, s.created_by, ",
+            moment!("s.created_at"),
+            " AS created_at, ",
+            moment!("s.updated_at"),
+            " AS updated_at FROM oe_review_authority_remark s WHERE ",
+            $rest
+        )
+    };
+}
+
+const REMARKS: &str = remark_rows!("s.cycle_id = $1 ORDER BY s.ordinal");
+const REMARK: &str = remark_rows!("s.id = $1");
 
 async fn cycles(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<Cycle> = sqlx::query_as(CYCLES)

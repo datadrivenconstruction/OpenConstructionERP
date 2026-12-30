@@ -3,7 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from kit import UNKNOWN, Case, World
+from kit import UNKNOWN, Case, Reader, World
 
 ROOT = "/api/v1/match-elements/"
 TEMPLATE, PROMPT, MODEL = "oe_match_elements_template", "oe_match_elements_prompt_template", "oe_bim_model"
@@ -36,6 +36,7 @@ async def seed(world: World) -> None:
         )
         await world.add(
             TEMPLATE,
+            id=MADE.format(40 + at),
             tenant_id=None,
             signature=f"sig-{at}",
             label=None if at == 1 else f"Wand {at} ü",
@@ -77,6 +78,18 @@ async def seed(world: World) -> None:
             created_at=START + timedelta(minutes=at),
         )
     await sessions(world)
+    await world.add(
+        PROMPT,
+        id=VERSIONED,
+        key="match.cost_agent",
+        name="Cost agent",
+        system_prompt="s",
+        user_template="u",
+        version=4,
+        is_system=False,
+        created_by=world.people["ann"],
+        created_at=START - timedelta(minutes=1),
+    )
 
 
 async def sessions(world: World) -> None:
@@ -101,6 +114,7 @@ async def sessions(world: World) -> None:
 
 
 MADE_CATALOGUE = "7c5e0000-0000-4000-800d-000000000300"
+VERSIONED = MADE.format(50)
 
 
 def size(count: int):
@@ -135,3 +149,130 @@ BASE = {
     "/api/v1/match-elements/sessions/{session_id}": SESSION_AT.format(SESSIONS[0]),
     "/api/v1/match-elements/prompt-templates/{template_id}": PROMPT_AT.format(PROMPTS[0]),
 }
+
+# The writes.
+
+PROMPTS_PATH = ROOT + "prompt-templates"
+ONE_PROMPT = ROOT + "prompt-templates/{template_id}"
+ONE_TEMPLATE = ROOT + "templates/{template_id}"
+LOOKUP = ROOT + "templates/lookup"
+TOUCH_PATH = "/api/v1/match-elements/sessions/{session_id}/touch"
+_NEW = {"key": "match.cost_agent", "name": "Mine", "user_template": "{element}"}
+BODY = {
+    f"POST {PROMPTS_PATH}": _NEW,
+    f"PATCH {ONE_PROMPT}": {"name": "neu"},
+    f"POST {LOOKUP}": {"signatures": ["sig-0"]},
+}
+_OWN = PROMPT_AT.format(PROMPTS[1])
+_SYSTEM, _BENS = PROMPT_AT.format(PROMPTS[0]), PROMPT_AT.format(PROMPTS[2])
+_MINE, _THEIRS = ROOT + "templates/" + MADE.format(40), ROOT + "templates/" + MADE.format(42)
+BASE |= {
+    f"PATCH {ONE_PROMPT}": _OWN,
+    f"DELETE {ONE_PROMPT}": _OWN,
+    f"DELETE {ONE_TEMPLATE}": _MINE,
+    f"POST {TOUCH_PATH}": SESSION_AT.format(SESSIONS[0]) + "/touch",
+}
+_AUTHOR = Reader(("ann",), refused=404, admin=False)
+READERS = {f"PATCH {ONE_PROMPT}": _AUTHOR, f"DELETE {ONE_PROMPT}": _AUTHOR}
+GERMAN = {"Accept-Language": "de"}
+WRITTEN, SEEN = f"UPDATE {PROMPT}", f"UPDATE {SESSION}"
+
+
+def make(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"INSERT {PROMPT}": 1} if expect == 201 else {})
+    return Case(name, PROMPTS_PATH, method="POST", body=body, expect=expect, **how)
+
+
+def change(name: str, path: str, body: dict, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {WRITTEN: 1} if expect == 200 else {})
+    return Case(name, path, method="PATCH", body=body, expect=expect, **how)
+
+
+def drop(name: str, path: str, table: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"DELETE {table}": 1} if expect == 204 else {})
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+def look(name: str, signatures: list, **how) -> Case:  # noqa: ANN003
+    how.setdefault("expect", 200)
+    how.setdefault("leaves", {})
+    return Case(name, LOOKUP, method="POST", body={"signatures": signatures}, **how)
+
+
+def touch(name: str, session: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {SEEN: 1} if expect == 204 else {})
+    return Case(name, SESSION_AT.format(session) + "/touch", method="POST", expect=expect, **how)
+
+
+CASES += [
+    make(
+        "prompt: every field",
+        {
+            **_NEW,
+            "key": "group.key_picker",
+            "name": " Ü ",
+            "description": "d",
+            "system_prompt": "s",
+            "allowed_providers": "a,b",
+            "forked_from_id": PROMPTS[0],
+        },
+    ),
+    make("prompt: the next version", _NEW, check=lambda body: body["version"] == 5),
+    make("prompt: a first version", _NEW, who="ben", check=lambda body: body["version"] == 1),
+    make("prompt: two names", _NEW, again=500, leaves={f"INSERT {PROMPT}": 1}),
+    make("prompt: a key nobody asks for", {**_NEW, "key": "x"}, 400, by="python"),
+    make("prompt: a name too long", {**_NEW, "name": "n" * 300}, 0, by="python", leaves=None),
+    make("prompt: no text", {"key": "match.cost_agent", "name": "x"}, 422, by="python"),
+    change(
+        "prompt change: every field",
+        _OWN,
+        {
+            "name": "neu",
+            "description": "d",
+            "system_prompt": "s",
+            "user_template": "u",
+            "allowed_providers": "p",
+        },
+    ),
+    change("prompt change: nothing sent", _OWN, {}),
+    change("prompt change: nulls", _OWN, {"description": None, "allowed_providers": None}),
+    change("prompt change: twice", _OWN, {"name": "neu"}, again=200, leaves={WRITTEN: 2}),
+    change("prompt change: no name", _OWN, {"name": None}, 0, by="python", leaves=None),
+    change("prompt change: a system prompt", _SYSTEM, {"name": "x"}, 403),
+    change("prompt change: a system prompt, German", _SYSTEM, {"name": "x"}, 403, headers=GERMAN),
+    change("prompt change: of another person", _BENS, {"name": "x"}, 404, by="python"),
+    change("prompt change: unknown", PROMPT_AT.format(UNKNOWN), {"name": "x"}, 404, by="python"),
+    drop("prompt delete: own", _OWN, PROMPT),
+    drop("prompt delete: twice", _OWN, PROMPT, again=204),
+    drop("prompt delete: at once", _OWN, PROMPT, together=3, statuses=(204,), leaves=None),
+    drop("prompt delete: unknown", PROMPT_AT.format(UNKNOWN), PROMPT, leaves={}),
+    drop("prompt delete: a system prompt", _SYSTEM, PROMPT, 403),
+    drop("prompt delete: a system prompt, German", _SYSTEM, PROMPT, 403, headers=GERMAN),
+    drop("prompt delete: of another person", _BENS, PROMPT, 404, by="python"),
+    drop("template delete: own", _MINE, TEMPLATE),
+    drop("template delete: of another person", _THEIRS, TEMPLATE, leaves={}),
+    drop("template delete: by an administrator", _THEIRS, TEMPLATE, who="admin"),
+    drop("template delete: unknown", ROOT + "templates/" + UNKNOWN, TEMPLATE, leaves={}),
+    drop("template delete: twice", _MINE, TEMPLATE, again=204),
+    drop("template delete: at once", _MINE, TEMPLATE, together=3, statuses=(204,), leaves=None),
+    look("lookup: own", ["sig-0", "sig-2", "none"], check=lambda body: list(body["matches"]) == ["sig-0"]),
+    look(
+        "lookup: of another person",
+        ["sig-0", "sig-2"],
+        who="ben",
+        check=lambda body: list(body["matches"]) == ["sig-2"],
+    ),
+    look("lookup: an administrator", ["sig-1"], who="admin", check=lambda body: list(body["matches"]) == ["sig-1"]),
+    look("lookup: nothing asked", []),
+    look("lookup: twice", ["sig-0"], again=200),
+    look("lookup: at once", ["sig-0"], together=3),
+    look("lookup: not a text", [1], expect=422, by="python"),
+    touch("touch: a session", SESSIONS[0]),
+    touch("touch: never seen", SESSIONS[1]),
+    touch("touch: twice", SESSIONS[0], again=204, leaves={SEEN: 2}),
+    touch("touch: at once", SESSIONS[0], together=3),
+    touch("touch: unknown", UNKNOWN, 404),
+    touch("touch: unknown, German", UNKNOWN, 404, headers=GERMAN),
+    touch("touch: of a foreign project", SESSIONS[3], 404, who="stranger"),
+    touch("touch: by someone outside", SESSIONS[0], 404, who="stranger"),
+]

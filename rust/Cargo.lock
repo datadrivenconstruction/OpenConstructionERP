@@ -2168,6 +2168,7 @@ dependencies = [
 name = "oe-mod-match_elements"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2752,6 +2753,7 @@ dependencies = [
 name = "oe-mod-review_authority"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

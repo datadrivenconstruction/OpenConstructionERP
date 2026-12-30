@@ -250,6 +250,7 @@ on:
       - "backend/app/modules/locations/**"
       - "backend/app/modules/markups/**"
       - "backend/app/modules/match_elements/**"
+      - "backend/app/modules/match_elements/pipeline.py"
       - "backend/app/modules/measurement_book/**"
       - "backend/app/modules/meetings/**"
       - "backend/app/modules/menu_studio/**"
