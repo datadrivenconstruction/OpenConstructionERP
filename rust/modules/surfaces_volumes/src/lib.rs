@@ -132,7 +132,8 @@ fn total(numbers: impl Iterator<Item = f64>) -> f64 {
 
 /// Python's `round`, which rounds the exact binary value half to even.
 fn round(number: f64, places: usize) -> Result<f64, Stop> {
-    let rounded: f64 = format!("{number:.places$}").parse().map_err(|_| Stop::Forward("a number that does not round"))?;
+    let rounded: f64 =
+        format!("{number:.places$}").parse().map_err(|_| Stop::Forward("a number that does not round"))?;
     if rounded == 0.0 || oe_core::stored::plain(rounded.abs()) {
         Ok(rounded)
     } else {
@@ -273,7 +274,8 @@ async fn history(ctx: Ctx, user: Principal) -> Outcome {
     let items = rows
         .into_iter()
         .map(|row| {
-            let details: Value = serde_json::from_str(&row.details).map_err(|_| Stop::Forward("stored details of another shape"))?;
+            let details: Value =
+                serde_json::from_str(&row.details).map_err(|_| Stop::Forward("stored details of another shape"))?;
             if !details.is_object() || !alike(&details) {
                 return Err(Stop::Forward("stored details of another shape"));
             }
