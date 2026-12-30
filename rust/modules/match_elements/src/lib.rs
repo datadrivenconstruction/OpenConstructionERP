@@ -122,6 +122,13 @@ async fn list_project_bim_models(ctx: Ctx, _user: Principal) -> Outcome {
     Reply::json(&rows)
 }
 
+const SOURCES: [&str; 8] = ["bim", "dwg", "boq", "text", "pdf", "photo", "image", "design"];
+#[rustfmt::skip]
+const STAGES: [&str; 12] = [
+    "02_Demolition", "03_Earthwork", "04_Foundations", "05_Substructure", "06_Superstructure", "07_Envelope",
+    "08_Interior", "09_MEP", "10_Finishes", "11_FixedFurnishings", "12_Equipment", "13_Sitework",
+];
+
 #[derive(Debug, FromRow)]
 struct SessionRow {
     id: Id,
@@ -191,6 +198,11 @@ async fn get_session(ctx: Ctx, user: Principal) -> Outcome {
     .await?;
     let row = row.ok_or(Stop::Forward("no such session"))?;
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
+    // Python refuses to write out a source or a stage it does not know.
+    let known = |names: &[&str], name: &str| names.contains(&name);
+    if !known(&SOURCES, &row.source) || row.construction_stage.as_deref().is_some_and(|name| !known(&STAGES, name)) {
+        return Err(Stop::Forward("a session that Python refuses"));
+    }
     let threshold: f64 =
         row.auto_confirm_threshold.parse().map_err(|_| Stop::Forward("a threshold that Python reads"))?;
     Reply::json(&Session {
