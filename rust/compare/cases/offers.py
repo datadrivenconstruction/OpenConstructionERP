@@ -1,9 +1,8 @@
 """Offers of a project, and whether a number is taken."""
 
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
 
-from kit import Case, World, put
+from kit import Case, World
 
 TABLES = ["oe_offers_offer"]
 ROOT = "/api/v1/offers/"

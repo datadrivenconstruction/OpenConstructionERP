@@ -43,22 +43,22 @@ class Shared:
         )
         self.with_project = {row["table_name"] for row in rows}
 
-    async def count(self, table: str) -> int:
-        return await self.db.fetchval(f'SELECT count(*) FROM "{table}" WHERE project_id::text = $1::text', self.project)
+    async def count(self) -> dict[str, int]:
+        """The rows of the project in every table that a case file names."""
+        tables = sorted(self.users.keys() & self.with_project)
+        parts = (f"SELECT '{t}' AS name, count(*) AS rows FROM \"{t}\" WHERE project_id::text = $1" for t in tables)
+        return {row["name"]: row["rows"] for row in await self.db.fetch(" UNION ALL ".join(parts), self.project)}
 
     async def added(self, module: str) -> list[str]:
         """What the seed of the module, which has just run, added without being recorded."""
+        before, self.seen = self.seen, await self.count()
         found = []
-        for table, users in sorted(self.users.items()):
-            if module not in users or len(users) == 1 or table not in self.with_project:
+        for table, total in self.seen.items():
+            others = ", ".join(sorted(self.users[table] - {module}))
+            if not others or table.startswith(f"oe_{module}_"):
                 continue
-            if table.startswith(f"oe_{module}_"):
-                self.seen[table] = await self.count(table)
-                continue
-            total = await self.count(table)
-            rows, self.seen[table] = total - self.seen.get(table, 0), total
+            rows = total - before.get(table, 0)
             if rows != self.known.get((module, table), 0):
-                others = ", ".join(sorted(users - {module}))
                 found.append(
                     f"{module}: seeds {rows} rows of {table} into the project shared, where the cases of {others}"
                     f" may count them. Use another project, or run both modules together and record"

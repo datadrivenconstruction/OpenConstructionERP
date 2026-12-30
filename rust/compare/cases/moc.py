@@ -1,9 +1,9 @@
 """Change entries with their impacts."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from kit import Case, World, put
+from kit import Case, World
 
 TABLES = ["oe_moc_impact", "oe_moc_entry"]
 ROOT = "/api/v1/moc/"
