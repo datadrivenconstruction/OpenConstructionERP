@@ -1,4 +1,4 @@
-"""Plant register: quotes, slots, delivery limits, spares of an item and the information-technology services."""
+"""Plant register: quotes, slots, limits, spares of an item, the information-technology services and settings."""
 
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -187,6 +187,41 @@ CASES = [
     Case("services, a role without the permission", SERVICES, who="nobody", expect=403),
 ]
 PINNED = ROOT + "{}/catalogue"
+SETTINGS, MODEL = ROOT + "{shared}/settings", "oe_governance_model"
+
+
+def may(edit: str | None, manage: str | None, pinned: bool = True) -> Any:
+    def check(body: dict[str, Any]) -> bool:
+        can = body["can"]
+        return (can["edit"]["reason"], can["manage"]["reason"], body["pinned"]) == (edit, manage, pinned)
+
+    return check
+
+
+async def governed(world: World) -> None:
+    await world.fill(
+        MODEL,
+        project_id=world.projects["mine"],
+        catalogue_source="shipped",
+        catalogue_id="neutral",
+        catalogue_version=1,
+    )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {MODEL} WHERE project_id = $1", world.projects["mine"])
+
+
+CASES += [
+    Case("settings", SETTINGS, check=may("not_equipment_owner", "manage_required")),
+    Case("settings, viewer", SETTINGS, who="viewer", check=may("edit_permission_required", "manage_required")),
+    Case("settings, manager", SETTINGS, who="manager", check=may(None, None)),
+    Case("settings, nothing pinned", ROOT + "{foreign}/settings", who="admin", check=may(None, None, False)),
+    Case("settings, stranger", SETTINGS, who="stranger", expect=404),
+    Case("settings, a role without the permission", SETTINGS, who="nobody", expect=403),
+    Case("settings with a governance model", ROOT + "{mine}/settings", before=governed, by="python"),
+    Case("settings with a governance model, administrator", ROOT + "{mine}/settings", who="admin"),
+]
 CASES += catalogues.pinned("oe_plant_settings", PINNED, 200)
 CASES += item_cases("decision-paper", 2)
 CASES.append(

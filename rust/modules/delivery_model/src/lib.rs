@@ -1,18 +1,30 @@
-//! Who designs, builds and supplies in the chosen way of delivery, and the decisions that led there.
+//! Who designs, builds and supplies in the chosen way of delivery, the decisions that led there and
+//! the catalogue of forms they are taken from.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, Texts, ask,
+    catalogues::{self, Named},
+    json::truthy,
     stored::{Id, Record, Stored, failed},
 };
 use serde::{Serialize, Serializer};
+use serde_json::Value;
 use sqlx::FromRow;
 
 const READ: &str = "delivery_model.read";
+const NAMED: Named = Named { module: "delivery_model", prefix: "delivery_model.errors" };
 
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     Module::new("delivery_model")
+        .get(
+            "pinned_catalogue",
+            "/api/v1/delivery-model/projects/{project_id}/catalogue",
+            project,
+            State::On,
+            pinned_catalogue,
+        )
         .get("list_packages", "/api/v1/delivery-model/projects/{project_id}/packages", project, State::On, packages)
         .reading(|ctx| Doing::asked(ctx).map(|_| ()))
         .get("current_decision", "/api/v1/delivery-model/projects/{project_id}/decision", project, State::On, decision)
@@ -23,6 +35,43 @@ pub fn module() -> Module {
             State::On,
             decisions,
         )
+}
+
+/// `with_label_texts`: whatever has a key of a text but no text of its own gets the one of the reader.
+fn labelled(fields: &Record, texts: &Texts, language: &str) -> Result<Record, Stop> {
+    let mut out = Record::new();
+    for (name, value) in fields {
+        out.insert(name.clone(), labelled_value(value, texts, language)?);
+    }
+    let key = fields.get("name_key").and_then(Value::as_str).filter(|key| !key.is_empty());
+    if let Some(key) = key
+        && !fields.get("labels").is_some_and(truthy)
+    {
+        let text = if texts.has(key)? {
+            Value::Object(Record::from_iter([(language.to_owned(), texts.say(key, &[])?.into())]))
+        } else {
+            Value::Null
+        };
+        out.insert("labels".to_owned(), text);
+    }
+    Ok(out)
+}
+
+fn labelled_value(value: &Value, texts: &Texts, language: &str) -> Result<Value, Stop> {
+    match value {
+        Value::Array(items) => items.iter().map(|item| labelled_value(item, texts, language)).collect(),
+        Value::Object(fields) => labelled(fields, texts, language).map(Value::Object),
+        other => Ok(other.clone()),
+    }
+}
+
+/// The forms, parties and criteria the project has pinned.
+async fn pinned_catalogue(ctx: Ctx, _: Principal) -> Outcome {
+    let pin = catalogues::pin(&ctx, "oe_delivery_model_model").await?;
+    let pin = pin.ok_or_else(|| NAMED.not_found(&ctx, "model_missing"))?;
+    let body = catalogues::pinned(&ctx, "delivery_forms", &pin, NAMED)?;
+    let texts = ctx.texts("modules/delivery_model/messages")?;
+    catalogues::answer(&labelled(&body, &texts, ctx.language)?)
 }
 
 #[derive(Serialize)]

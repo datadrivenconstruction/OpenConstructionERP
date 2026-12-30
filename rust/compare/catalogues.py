@@ -130,6 +130,34 @@ def pin(table: str, source: str = "shipped", code: str = "neutral", version: int
     return change
 
 
+def of_country(code: str | None, subdivision: str | None = None) -> Before:
+    """Another country for the project "mine". Put back after the cases of the module."""
+
+    async def change(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_projects_project SET country_code = $2, subdivision_code = $3 WHERE id = $1",
+            world.projects["mine"],
+            code,
+            subdivision,
+        )
+
+    return change
+
+
+def by_country(path: str) -> list[Case]:
+    """Follow the cases of `pinned`, for a kind whose catalogue the country names until one is pinned."""
+    mine = path.format("{mine}")
+    return [
+        Case(f"nothing pinned, {name}", mine, before=of_country(code), check=lambda body, own=own: body["id"] == own)
+        for name, code, own in (
+            ("Germany", "DE", "de"),
+            ("Germany in small letters", "de", "de"),
+            ("a country without a catalogue", "ZZ", "neutral"),
+            ("no country", None, "neutral"),
+        )
+    ]
+
+
 def pinned(table: str, path: str, without: int) -> list[Case]:
     """The cases of the catalogue the project "mine" has pinned in `table`.
 

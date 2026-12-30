@@ -1,4 +1,4 @@
-"""Staffing: the staffing models a project can pin and the handovers between fills."""
+"""Staffing: the staffing models a project can pin, the one it has pinned and the handovers between fills."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -23,6 +23,7 @@ async def seed(world: World) -> None:
     for project, rows in (
         ("shared", ((14, "Übergabe Rohbau", "planned"), (0, "", "done"))),
         ("foreign", ((3, "x", "planned"),)),
+        *((project, ()) for project in ("own", "company", "archived", "mine")),
     ):
         of = {"project_id": world.projects[project]}
         plan = await world.add(
@@ -70,11 +71,42 @@ async def seed(world: World) -> None:
             )
 
 
+#: No other case file has a governance model in this project.
+MODEL = "oe_governance_model"
+MINE = f"{ROOT}/{{mine}}/catalogue"
+
+
+async def arrive(world: World) -> None:
+    await world.fill(
+        MODEL,
+        project_id=world.projects["mine"],
+        catalogue_source="shipped",
+        catalogue_id="neutral",
+        catalogue_version=1,
+    )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {MODEL} WHERE project_id = $1", world.projects["mine"])
+
+
+def resolvable(some: bool) -> object:
+    return lambda body: any(option["resolvable"] for option in body["required_before_options"]) == some
+
+
 CASES = [
+    Case("catalogue with a governance model", MINE, check=resolvable(True)),
+    Case("catalogue without a governance model", f"{ROOT}/{{shared}}/catalogue", check=resolvable(False)),
+    Case("catalogue of a foreign project", f"{ROOT}/{{foreign}}/catalogue", who="lead", expect=404),
+    Case("catalogue, no governance version", MINE, before=catalogues.pin(MODEL, version=99), check=resolvable(False)),
+    Case("catalogue, an unknown model", MINE, before=catalogues.pin(MODEL, code="nothing"), check=resolvable(False)),
+    Case("catalogue, a model of a pack", MINE, before=catalogues.pin(MODEL, source="pack"), by="python"),
+    Case("catalogue, the governance model again", MINE, before=catalogues.pin(MODEL), check=resolvable(True)),
     Case("handovers", PATH, check=lambda body: body["total"] == 2 and body["items"][0]["overlap_days"] == 14),
     Case("handovers of an own project", f"{ROOT}/{{own}}/handovers", who="lead"),
     Case("handovers of a foreign project", f"{ROOT}/{{foreign}}/handovers", who="lead", expect=404),
     *catalogues.listed(CATALOGUES, 4),
+    *catalogues.pinned("oe_staffing_plan", f"{ROOT}/{{}}/catalogue", 404),
 ]
 EMPTY = [
     Case("no handovers", PATH, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0}),

@@ -1,4 +1,4 @@
-"""Menu Studio: the published company menu, its versions and the personal settings."""
+"""Menu Studio: the published company menu, its versions and templates and the personal settings."""
 
 import json
 from collections.abc import Awaitable, Callable
@@ -221,6 +221,30 @@ CASES = [
     ),
 ]
 
+
+PACK = "/api/v1/menu-studio/pack/"
+
+
+async def more_templates(world: World) -> None:
+    for name, payload in (("Büro", {"a": [1, 2.5, None]}), ("abc", {})):
+        await world.add(
+            "oe_menu_studio_template",
+            tenant_id="workspace",
+            name=name,
+            payload=json.dumps(payload),
+            created_by=world.people["admin"],
+        )
+
+
+CASES += [
+    Case("templates", TEMPLATES, check=lambda body: [t["id"] for t in body["items"]] == [TEMPLATE]),
+    Case("templates of a viewer", TEMPLATES, who="viewer", headers={"Accept-Language": "de"}),
+    Case("templates, a role without the permission", TEMPLATES, who="nobody", expect=403),
+    Case("templates by name", TEMPLATES, before=more_templates, check=lambda body: body["total"] == 3),
+    Case("no pack", PACK, check=lambda body: body["slug"] is None and body["menu_labels"] == {}),
+    Case("a pack by its name", PACK + "?slug=nothing", expect=0, by="python"),
+    Case("no pack, a role without the permission", PACK, who="nobody", expect=403),
+]
 
 BASE = {"DELETE " + TEMPLATES + "{template_id}": TEMPLATES + TEMPLATE}
 

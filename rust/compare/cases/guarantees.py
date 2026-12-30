@@ -205,7 +205,22 @@ def gate(contract: str) -> str:
 
 SUB = f"{API}subcontractors/{SUBCONTRACTOR}/guarantees"
 
+DEFAULTS = API + "defaults"
+
+
+def of_country(code: str | None) -> object:
+    return lambda body: body["country"] == code and "performance_bond" in body["types"]
+
+
 CASES = [
+    Case("defaults", DEFAULTS, check=of_country(None)),
+    Case("defaults of Germany", DEFAULTS + "?country=DE", check=of_country("DE")),
+    Case("defaults, small letters", DEFAULTS + "?country=%20us%20", check=of_country("US")),
+    Case("defaults of a country no pack knows", DEFAULTS + "?country=zz", check=of_country("ZZ")),
+    Case("defaults, a country that is none", DEFAULTS + "?country=%C3%9F%22x", check=of_country('SS"X')),
+    Case("defaults, blank country", DEFAULTS + "?country=%20", check=of_country(None)),
+    Case("defaults, German", DEFAULTS + "?country=GB", who="viewer", headers={"Accept-Language": "de"}),
+    Case("defaults, a role without the permission", DEFAULTS, who="nobody", expect=403),
     Case("register", of("shared", "guarantees")),
     Case("register page", of("shared", "guarantees?offset=1&limit=2")),
     Case("register by type", of("shared", "guarantees?guarantee_type=advance_payment&status=reduced")),

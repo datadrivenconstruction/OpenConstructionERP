@@ -6,8 +6,13 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[package.metadata.python]
+reads = ["backend/app/core/tax.py"]
+
 [lints]
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
+serde.workspace = true

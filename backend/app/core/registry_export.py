@@ -17,6 +17,7 @@ What depends on the installation, such as the active pack, is no registry and do
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import importlib
 import inspect
@@ -60,12 +61,132 @@ def _procurement_profiles() -> dict[str, Any]:
     return exported_profiles()
 
 
+def _abort_parameter_fields() -> dict[str, Any]:
+    """The form fields of every shipped abort basis, by its id."""
+    from app.modules.commitment_release.catalogue import ABORT_BASIS_KIND, parameter_fields, register_kinds
+    from app.modules.project_governance.catalogue_kinds import get_catalogue_kind
+
+    register_kinds()
+    return {basis.id: parameter_fields(basis) for basis in get_catalogue_kind(ABORT_BASIS_KIND).shipped()}
+
+
+def _condition_scales() -> list[dict[str, Any]]:
+    from app.modules.condition.scales import builtin_scales
+    from app.modules.condition.schemas import ScaleResponse
+
+    return [ScaleResponse(**scale).model_dump(mode="json") for scale in builtin_scales()]
+
+
+def _pack_countries() -> list[str]:
+    """Every country a regional pack speaks for."""
+    from app.core.regional_packs import pack_configs
+
+    named = (str(code).strip().upper() for config in pack_configs() for code in config.get("countries") or ())
+    return sorted(filter(None, set(named)))
+
+
+def _guarantee_defaults() -> dict[str, Any]:
+    """By country, under ``""`` those of a country no pack speaks for."""
+    from app.modules.guarantees.defaults import defaults_for
+
+    return {"": defaults_for()} | {country: defaults_for(country) for country in _pack_countries()}
+
+
+def _hse_frame_catalogues() -> dict[str, Any]:
+    """Every shipped catalogue as a project that pins it reads it."""
+    from app.modules.hse_frame.catalogue import resolved_shipped, shipped_catalogues
+    from app.modules.hse_frame.links import known_kinds
+    from app.modules.hse_frame.vocab import ITEM_STATUSES
+
+    offered = {"link_kinds": list(known_kinds()), "item_statuses": list(ITEM_STATUSES)}
+    return {name: resolved_shipped(name).model_dump(mode="json") | offered for name in shipped_catalogues()}
+
+
+def _local_charge_kinds() -> dict[str, Any]:
+    """The charges the packs of a country name. Of two with one code the later one counts."""
+    from app.core.regional_packs import packs_for_country
+
+    kinds: dict[str, Any] = {}
+    for country in _pack_countries():
+        named = [kind for pack in packs_for_country(country) for kind in pack.get("local_charge_kinds") or ()]
+        found = {k["code"]: {"code": k["code"], "name": k["name"], "base": k.get("default_base")} for k in named}
+        if found:
+            kinds[country] = list(found.values())
+    return kinds
+
+
+def _phase_capabilities() -> list[str]:
+    from app.modules.project_governance.catalogue_kinds import phase_capabilities
+
+    return sorted(phase_capabilities())
+
+
+def _site_logistics_catalogues() -> dict[str, Any]:
+    """Every shipped catalogue as a project that pins it reads it, without the pin."""
+    from app.modules.site_logistics.catalogue import resolved_shipped, shipped_catalogues
+
+    merged = {name: resolved_shipped(name) for name in shipped_catalogues()}
+    return {
+        name: {
+            "body": catalogue.model_dump(mode="json"),
+            "resolved_thresholds": catalogue.resolved_thresholds().model_dump(mode="json"),
+        }
+        for name, catalogue in merged.items()
+    }
+
+
+def _subcontract_documents() -> dict[str, Any]:
+    """What a subcontract needs on file until a company says otherwise, and what the packs propose.
+
+    ``by_region`` is read for a project without a country only.
+    """
+    from app.core.regional_packs import pack_configs, resolve_progress_billing
+    from app.modules.subcontractors.schemas import RequiredDocument
+    from app.modules.subcontractors.validators import DEFAULT_REQUIRED_DOCUMENTS, DOCUMENT_ROLES
+
+    def presets(**project: str) -> list[dict[str, Any]]:
+        block = (resolve_progress_billing(**project) or {}).get("sub_payment_requirements")
+        found = block.get("document_presets") if isinstance(block, dict) else None
+        return [preset for preset in found if isinstance(preset, dict)] if isinstance(found, list) else []
+
+    regions = sorted({str(config.get("region_code") or "").strip().upper() for config in pack_configs()})
+    by_country = {country: presets(country_code=country) for country in _pack_countries()}
+    by_region = {region: presets(region=region) for region in regions}
+    return {
+        "required": [RequiredDocument(**document).model_dump(mode="json") for document in DEFAULT_REQUIRED_DOCUMENTS],
+        "roles": list(DOCUMENT_ROLES),
+        "by_country": {country: found for country, found in by_country.items() if found},
+        "by_region": {region: found for region, found in by_region.items() if found},
+    }
+
+
+def _vat_rates() -> dict[str, dict[str, str]]:
+    """The rates of every country by kind, as text."""
+    from app.core import tax
+
+    rates: dict[str, dict[str, str]] = {}
+    for country in tax.list_covered_countries():
+        for kind in ("standard", "reduced", "zero"):
+            with contextlib.suppress(tax.VATNotApplicable):
+                rates.setdefault(country, {})[kind] = str(tax.get_vat_rate(country, kind))
+    return rates
+
+
 #: Name of the file and what makes its content.
 TABLES: dict[str, Callable[[], Any]] = {
+    "abort_parameter_fields": _abort_parameter_fields,
     "certificate_types": _certificate_types,
+    "condition_scales": _condition_scales,
     "currencies": _currencies,
     "engineering_brief_words": _engineering_brief_words,
+    "guarantee_defaults": _guarantee_defaults,
+    "hse_frame_catalogues": _hse_frame_catalogues,
+    "local_charge_kinds": _local_charge_kinds,
+    "phase_capabilities": _phase_capabilities,
     "procurement_profiles": _procurement_profiles,
+    "site_logistics_catalogues": _site_logistics_catalogues,
+    "subcontract_documents": _subcontract_documents,
+    "vat_rates": _vat_rates,
 }
 
 

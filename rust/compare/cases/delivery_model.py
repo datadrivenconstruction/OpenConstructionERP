@@ -1,9 +1,10 @@
-"""The packages of a delivery model with the state of what they are linked to, and its decisions."""
+"""The packages of a delivery model with the state of what they are linked to, its decisions and catalogue."""
 
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import catalogues
 from kit import Case, World
 
 TABLES = ["oe_delivery_model_decision", "oe_delivery_model_package", "oe_delivery_model_model"]
@@ -185,4 +186,18 @@ CASES = [
     Case("decisions under evaluation", API + "{archived}/decisions", who="lead", check=lambda body: body["total"] == 1),
     Case("current decision", SHARED + "decision", check=lambda body: body["is_current"] and body["four_eyes_violated"]),
     Case("current decision, stranger", SHARED + "decision", who="stranger", expect=404),
+]
+PINNED = API + "{}/catalogue"
+
+
+def worded(language: str) -> Callable[[Any], bool]:
+    return lambda body: all(list(entry["labels"]) == [language] for entry in (body, *body["forms"]))
+
+
+CASES += [
+    Case("catalogue", SHARED + "catalogue", check=worded("en")),
+    Case("catalogue, German", SHARED + "catalogue", headers={"Accept-Language": "de"}, check=worded("de")),
+    Case("catalogue, Arabic", SHARED + "catalogue", headers={"Accept-Language": "ar"}),
+    Case("catalogue, stranger", SHARED + "catalogue", who="stranger", expect=404),
+    *catalogues.pinned("oe_delivery_model_model", PINNED, 404),
 ]

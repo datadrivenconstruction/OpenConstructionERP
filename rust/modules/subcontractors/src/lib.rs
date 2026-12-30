@@ -3,14 +3,16 @@
 //! Every order ends in a unique column. A route that Python narrows to the projects of the caller
 //! does it in the query, with the same rule: owner, team of the project or company that owns it.
 
+use std::{collections::HashMap, sync::Arc};
+
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask,
     json::truthy,
     projects,
-    stored::{Id, Stored, failed},
+    stored::{Id, Record, Stored, failed},
     text::py_strip,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, Duration, OffsetDateTime};
@@ -57,6 +59,13 @@ pub fn module() -> Module {
             of_firm,
             State::On,
             terms::firm_location,
+        )
+        .get(
+            "get_document_policy",
+            "/api/v1/subcontractors/document-policy",
+            Access::NoProject { permission, reason: "the handler checks the project named in the query" },
+            State::On,
+            document_policy,
         )
         .get("list_ratings", "/api/v1/subcontractors/ratings/", listed, State::On, list_ratings)
         .get(
@@ -437,6 +446,78 @@ macro_rules! agreements {
     };
 }
 pub(crate) use agreements;
+
+#[derive(Clone, Serialize, Deserialize)]
+struct RequiredDocument {
+    role: String,
+    signed: bool,
+}
+
+/// `None` for what Python would change or refuse.
+fn required_document(stored: &Record) -> Option<RequiredDocument> {
+    let role = stored.get("role")?.as_str()?;
+    let letter = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit();
+    let plain = role.len() <= 40 && role.bytes().next().is_some_and(letter);
+    let signed = stored.get("signed").map_or(Some(false), Value::as_bool)?;
+    (plain && role.bytes().all(|b| letter(b) || b == b'_')).then(|| RequiredDocument { role: role.to_owned(), signed })
+}
+
+/// What `registry_export.py` writes: the documents asked for until the company names its own, and
+/// what the packs propose, by country and for a project without one by region.
+#[derive(Deserialize)]
+struct Documents {
+    required: Vec<RequiredDocument>,
+    roles: Vec<String>,
+    by_country: HashMap<String, Vec<Record>>,
+    by_region: HashMap<String, Vec<Record>>,
+}
+
+const NOT_ACCEPTED: Stop = Stop::Forward("a policy Python does not accept as it is");
+
+/// Which documents every subcontract needs on file, and what the pack of the project proposes.
+async fn document_policy(ctx: Ctx, user: Principal) -> Outcome {
+    let project = ask::id(&ctx, "project_id")?;
+    if let Some(project) = project {
+        of_project(&ctx, &user, project).await?;
+    }
+    let known: Arc<Documents> = ctx.registry("tables/subcontract_documents.json")?;
+    let own: Option<(Stored<Option<Vec<Record>>>, String)> = sqlx::query_as(
+        "SELECT required::text, enforcement FROM oe_subcontractors_document_policy WHERE scope = 'installation'",
+    )
+    .fetch_optional(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let is_default = own.is_none();
+    let (required, enforcement): (Option<Vec<RequiredDocument>>, String) = match own {
+        Some((required, enforcement)) => (required.0.iter().flatten().map(required_document).collect(), enforcement),
+        None => (Some(known.required.clone()), String::new()),
+    };
+    let required = required.ok_or(NOT_ACCEPTED)?;
+    let enforcement = if enforcement.is_empty() { "warn" } else { enforcement.as_str() };
+    if !matches!(enforcement, "warn" | "block") {
+        return Err(NOT_ACCEPTED);
+    }
+    let place: Option<(Option<String>, Option<String>)> = match project {
+        Some(project) => {
+            sqlx::query_as("SELECT country_code, region FROM oe_projects_project WHERE id = $1")
+                .bind(project)
+                .fetch_optional(&ctx.pool)
+                .await?
+        }
+        None => None,
+    };
+    let (country, region) = place.unwrap_or_default();
+    let code = |text: Option<String>| text.map(|text| py_strip(&text).to_uppercase()).unwrap_or_default();
+    let (country, region) = (code(country), code(region));
+    let presets = if country.is_empty() { known.by_region.get(&region) } else { known.by_country.get(&country) };
+    Reply::json(&json!({
+        "required": required,
+        "enforcement": enforcement,
+        "is_default": is_default,
+        "roles": known.roles,
+        "presets": presets.map(Vec::as_slice).unwrap_or_default(),
+    }))
+}
 
 async fn list_agreements(ctx: Ctx, user: Principal) -> Outcome {
     let firm = ask::id(&ctx, "subcontractor_id")?;

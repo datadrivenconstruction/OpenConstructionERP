@@ -1,18 +1,37 @@
-//! HSE frame: the register of requirements and the responsibilities of a project.
+//! HSE frame: the register of requirements, the responsibilities and the catalogue of a project.
 //!
-//! The frame, the catalogues, readiness and the validation read the catalogue and run rules, the
-//! linked records and the summary read other modules through their services, and the export writes
-//! a file. All of those stay in Python, as does a register entry that carries a link.
+//! The frame, readiness and the validation run the rules of the catalogue, the linked records and
+//! the summary read other modules through their services, and the export writes a file. All of those stay in Python, as does a register entry that carries a link.
 
-use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment};
+use std::{collections::HashMap, sync::Arc};
+
+use oe_core::{
+    Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask,
+    catalogues::{self, Named},
+    moment,
+    stored::Record,
+};
 use serde_json::{Value, json};
 
 mod candidates;
+
+const KIND: &str = "hse_frame";
+/// The one row of a project, which pins its catalogue.
+const FRAME: &str = "oe_hsef_frame";
+const NAMED: Named = Named { module: "hse_frame", prefix: "hse_frame.errors" };
 
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some("hse_frame.read"), rule: Rule::Shared };
     Module::new("hse_frame")
+        .get("get_catalogue", "/api/v1/hse-frame/projects/{project_id}/catalogue", project, State::On, catalogue)
+        .get(
+            "list_catalogues",
+            "/api/v1/hse-frame/projects/{project_id}/catalogues",
+            project,
+            State::On,
+            list_catalogues,
+        )
         .get("items", "/api/v1/hse-frame/projects/{project_id}/items", project, State::On, items)
         .reading(|ctx| Window::read(ctx).map(drop))
         .get("item", "/api/v1/hse-frame/projects/{project_id}/items/{item_id}", project, State::On, item)
@@ -26,6 +45,36 @@ pub fn module() -> Module {
             candidates::candidates,
         )
         .reading(|ctx| oe_core::ask::required(ctx.query("kind")).map(drop))
+}
+
+/// The catalogue of the project with those it extends merged in, before there is a frame that of its
+/// country.
+async fn catalogue(ctx: Ctx, _: Principal) -> Outcome {
+    let pin = match catalogues::pin(&ctx, FRAME).await? {
+        Some(pin) => pin,
+        None => catalogues::default_pin(&ctx, KIND).await?,
+    };
+    catalogues::pinned(&ctx, KIND, &pin, NAMED)?;
+    let merged: Arc<HashMap<String, Record>> = ctx.registry("tables/hse_frame_catalogues.json")?;
+    catalogues::answer(merged.get(&pin.catalogue_id).ok_or(Stop::Forward("a catalogue that was not exported"))?)
+}
+
+/// What the project may pin, with what it has pinned and what its country starts with.
+async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
+    let frame = catalogues::pin(&ctx, FRAME).await?;
+    let start = catalogues::default_pin(&ctx, KIND).await?;
+    let mut items = Vec::new();
+    for mut item in catalogues::available(&ctx, &user, KIND, None).await? {
+        let named = |name| item.get(name).and_then(Value::as_str).unwrap_or_default();
+        let is = |source: &str, id: &str| named("source") == source && named("id") == id;
+        let starts = is(&start.catalogue_source, &start.catalogue_id);
+        let pinned = frame.as_ref().is_some_and(|frame| is(&frame.catalogue_source, &frame.catalogue_id));
+        item.shift_remove("phases");
+        item.insert("default".to_owned(), starts.into());
+        item.insert("pinned".to_owned(), pinned.into());
+        items.push(Value::Object(item));
+    }
+    page(items, 0, None)
 }
 
 /// The slice of the register, without a limit when none is asked.

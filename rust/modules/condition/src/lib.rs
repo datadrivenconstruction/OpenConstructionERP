@@ -1,12 +1,18 @@
-//! Condition assessments of a project's elements and the actions that follow from them.
+//! Condition assessments of a project's elements, the scales they are rated on and the actions that
+//! follow from them.
 
 mod records;
 mod write;
 
+use std::sync::Arc;
+
 use http::Method;
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::failed};
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
+    stored::{Id, Record, Stored, failed},
+};
 use records::{ActionResponse, AssessmentResponse, action_response, assessment_response};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// The most rows either list reads.
 const MOST: i64 = 5000;
@@ -36,6 +42,7 @@ pub fn module() -> Module {
     };
     let create = Access::ProjectInBody { permission: Some("condition.create"), rule: Rule::Shared };
     Module::new("condition")
+        .get("list_scales", "/api/v1/condition/scales", of_project, State::On, scales)
         .get("assessments", "/api/v1/condition/assessments", of_project, State::On, assessments)
         .reading(|ctx| asked(ctx).map(drop))
         .get("actions", "/api/v1/condition/actions", of_project, State::On, actions)
@@ -65,6 +72,60 @@ pub fn module() -> Module {
             State::On,
             write::delete,
         )
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Scale {
+    key: String,
+    name: String,
+    description: Option<String>,
+    action_threshold: i32,
+    levels: Vec<Record>,
+    source: String,
+    pack_slug: Option<String>,
+    id: Option<String>,
+}
+
+#[derive(sqlx::FromRow)]
+struct OwnScale {
+    id: Id,
+    key: String,
+    name: String,
+    description: Option<String>,
+    action_threshold: i32,
+    levels: Stored<Option<Vec<Record>>>,
+}
+
+/// The scales that come with the code, then those of the project. A shipped key cannot be replaced.
+async fn scales(ctx: Ctx, _: Principal) -> Outcome {
+    if ctx.state.active_pack()?.is_some() {
+        return Err(Stop::Forward("the active pack may bring scales of its own"));
+    }
+    let shipped: Arc<Vec<Scale>> = ctx.registry("tables/condition_scales.json")?;
+    let own: Vec<OwnScale> = sqlx::query_as(
+        "SELECT id, key, name, description, action_threshold, levels::text AS levels \
+           FROM oe_condition_scale WHERE project_id = $1 ORDER BY key",
+    )
+    .bind(ctx.project()?)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let mut items = shipped.to_vec();
+    for row in own {
+        if shipped.iter().all(|scale| scale.key != row.key) {
+            items.push(Scale {
+                key: row.key,
+                name: row.name,
+                description: row.description,
+                action_threshold: row.action_threshold,
+                levels: row.levels.0.unwrap_or_default(),
+                source: "custom".to_owned(),
+                pack_slug: None,
+                id: Some(row.id.0),
+            });
+        }
+    }
+    All::answer(items)
 }
 
 type Asked<'a> = (Option<&'a str>, Option<&'a str>, Option<&'a str>);

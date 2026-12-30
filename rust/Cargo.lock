@@ -2187,6 +2187,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-local_charges"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-locations"
 version = "0.1.0"
 dependencies = [
@@ -2890,7 +2900,9 @@ dependencies = [
 name = "oe-mod-sa_pack"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
+ "serde",
 ]
 
 [[package]]
@@ -3084,6 +3096,7 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -3511,6 +3524,7 @@ dependencies = [
  "oe-mod-lessons_learned",
  "oe-mod-letter_templates",
  "oe-mod-list_views",
+ "oe-mod-local_charges",
  "oe-mod-locations",
  "oe-mod-markups",
  "oe-mod-match_elements",

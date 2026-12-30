@@ -1,12 +1,14 @@
 """Condition: assessments and actions of a project, with exact quantities and unit costs."""
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_condition_action", "oe_condition_assessment"]
+TABLES = ["oe_condition_action", "oe_condition_assessment", "oe_condition_scale"]
+SCALES = "/api/v1/condition/scales?project_id={shared}"
 ASSESSMENTS = "/api/v1/condition/assessments?project_id={shared}"
 ACTIONS = "/api/v1/condition/actions?project_id={shared}"
 START = datetime(2026, 1, 1, tzinfo=UTC)
@@ -25,7 +27,23 @@ BODY = {
 }
 
 
+async def scale(world: World, project: str, key: str, name: str, levels: object, **values: object) -> None:
+    await world.add(
+        "oe_condition_scale",
+        project_id=world.projects[project],
+        key=key,
+        name=name,
+        levels=json.dumps(levels, ensure_ascii=False),
+        **values,
+    )
+
+
 async def seed(world: World) -> None:
+    level = {"value": 1, "label": "gut", "color": None, "labels": {"ru": "хорошо"}}
+    await scale(world, "shared", "z_roof", "Dächer", [level, {**level, "value": 2}], description="Dach\n„A“")
+    await scale(world, "shared", "a_roof", "Roofs", [level], action_threshold=2)
+    await scale(world, "shared", "B_roof", "Roofs", [])
+    await scale(world, "foreign", "theirs", "Theirs", [level])
     amounts = [(Decimal("12.50"), Decimal("0")), (Decimal("1000"), Decimal("0.0001")), (None, None)]
     for i, (quantity, cost) in enumerate(amounts):
         assessment = await world.add(
@@ -169,7 +187,26 @@ WRITES = [
 #: Nothing here can be asked before there are rows to name.
 EMPTY: list[Case] = []
 
+
+def own(*keys: str) -> object:
+    return lambda body: sorted(s["key"] for s in body["items"] if s["source"] == "custom") == sorted(keys)
+
+
+async def takes_a_shipped_key(world: World) -> None:
+    from app.modules.condition.scales import builtin_scales
+
+    await world.db.execute(
+        "UPDATE oe_condition_scale SET key = $1 WHERE key = 'z_roof'", next(iter(builtin_scales()))["key"]
+    )
+
+
 CASES = [
+    Case("scales", SCALES, check=own("a_roof", "B_roof", "z_roof")),
+    Case("scales, German", SCALES, headers={"Accept-Language": "de"}),
+    Case("scales of a project without own ones", SCALES.format(shared="{own}"), who="lead", check=own()),
+    Case("scales of a foreign project", SCALES.format(shared="{foreign}"), who="stranger", expect=404),
+    Case("scales, a role without the permission", SCALES, who="nobody", expect=403),
+    Case("scales, a shipped key is not replaced", SCALES, before=takes_a_shipped_key, check=own("a_roof", "B_roof")),
     Case("assessments, newest first", ASSESSMENTS, check=lambda body: body["total"] == 3),
     Case("one area", ASSESSMENTS + "&area=Nord", check=lambda body: body["total"] == 2),
     Case("one asset", ASSESSMENTS + "&asset_ref=A-1", check=lambda body: body["total"] == 1),

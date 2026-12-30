@@ -7,6 +7,7 @@ import inspect
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -39,7 +40,33 @@ def test_every_file_is_json_and_listed(export: Path) -> None:
 
 
 def test_tables_say_what_python_says(export: Path) -> None:
-    assert json.loads((export / "tables/currencies.json").read_text(encoding="utf-8")) == CURRENCIES
+    from app.core.regional_packs import resolve_progress_billing
+    from app.core.tax import get_vat_rate
+    from app.modules.condition.scales import builtin_scales
+    from app.modules.guarantees.defaults import defaults_for
+    from app.modules.hse_frame.catalogue import shipped_catalogues
+    from app.modules.project_governance.catalogue_kinds import phase_capabilities
+
+    def table(name: str) -> Any:
+        return json.loads((export / f"tables/{name}.json").read_text(encoding="utf-8"))
+
+    assert table("currencies") == CURRENCIES
+    # Rust answers for a country that is not in the table with the entry without one.
+    defaults = table("guarantee_defaults")
+    assert defaults["DE"] == defaults_for("de")
+    assert defaults[""] | {"country": "ZZ"} == defaults_for("ZZ")
+    assert [scale["key"] for scale in table("condition_scales")] == [scale["key"] for scale in builtin_scales()]
+    assert {"DE", "PR"} <= defaults.keys()
+    assert [kind["code"] for kind in table("local_charge_kinds")["PR"]][0] == "arbitrio_construccion"
+    proposed = resolve_progress_billing(country_code="US")["sub_payment_requirements"]["document_presets"]
+    assert table("subcontract_documents")["by_country"]["US"] == proposed
+    assert table("vat_rates")["ZA"]["standard"] == str(get_vat_rate("ZA"))
+    assert table("hse_frame_catalogues").keys() == shipped_catalogues().keys()
+    assert {body["body"]["id"] for body in table("site_logistics_catalogues").values()} >= {"neutral"}
+    assert table("phase_capabilities") == sorted(phase_capabilities())
+    assert table("abort_parameter_fields").keys() == {
+        item["id"] for item in table("catalogues/abort_basis")["items"]
+    }
 
 
 def test_answers_do_not_depend_on_the_caller() -> None:

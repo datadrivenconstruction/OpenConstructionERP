@@ -1,24 +1,37 @@
-//! Design management: who receives which drawings of a project.
+//! Design management: who receives which drawings of a project, and what its country says about the
+//! reports of the catalogue.
 
 mod write;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    catalogues::{self, Named, Pin},
     stored::{Id, Stored, failed},
 };
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::{FromRow, PgConnection};
+
+const NAMED: Named = Named { module: "design_management", prefix: "design.errors" };
 
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("design.read"), rule: Rule::Shared };
-    write::routes(Module::new("design_management")).get(
-        "dist_list",
-        "/api/v1/design-management/projects/{project_id}/distribution-rules",
-        of_project,
-        State::On,
-        distribution_rules,
-    )
+    write::routes(Module::new("design_management"))
+        .get(
+            "dist_list",
+            "/api/v1/design-management/projects/{project_id}/distribution-rules",
+            of_project,
+            State::On,
+            distribution_rules,
+        )
+        .get(
+            "report_hints",
+            "/api/v1/design-management/projects/{project_id}/catalogue/hints",
+            of_project,
+            State::On,
+            report_hints,
+        )
 }
 
 /// A column as `datetime.isoformat()` writes it.
@@ -79,8 +92,8 @@ async fn distribution(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
 }
 
 #[derive(Serialize)]
-struct Page {
-    items: Vec<Distribution>,
+struct Page<T> {
+    items: Vec<T>,
     total: usize,
     offset: usize,
     limit: usize,
@@ -89,6 +102,65 @@ struct Page {
 async fn distribution_rules(ctx: Ctx, _: Principal) -> Outcome {
     let items: Vec<Distribution> =
         sqlx::query_as(RULES).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    page(items)
+}
+
+fn page<T: Serialize>(items: Vec<T>) -> Outcome {
     let total = items.len();
     Reply::json(&Page { items, total, offset: 0, limit: total })
+}
+
+#[derive(Serialize)]
+struct Hint {
+    kind_code: Value,
+    region: Value,
+    text_key: Value,
+    condition_key: Value,
+    source_url: Value,
+    review_status: Value,
+}
+
+#[derive(FromRow)]
+struct Setup {
+    #[sqlx(flatten)]
+    pin: Pin,
+    country: String,
+    region: String,
+}
+
+/// What the pinned reports say for the country of the project, and for its region where it has one.
+async fn report_hints(ctx: Ctx, _: Principal) -> Outcome {
+    let setup: Option<Setup> = sqlx::query_as(
+        "SELECT s.reports_source AS catalogue_source, s.reports_id AS catalogue_id, \
+                s.reports_version AS catalogue_version, coalesce(p.country_code, '') AS country, \
+                coalesce(p.subdivision_code, '') AS region \
+           FROM oe_design_setup s JOIN oe_projects_project p ON p.id = s.project_id WHERE s.project_id = $1",
+    )
+    .bind(ctx.project()?)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let setup = setup.ok_or_else(|| NAMED.not_found(&ctx, "setup_missing"))?;
+    let (country, region) = (setup.country.to_uppercase(), setup.region.to_uppercase());
+    let body = catalogues::pinned(&ctx, "design_reports", &setup.pin, NAMED)?;
+    let list = |value: Option<&Value>| value.and_then(Value::as_array).cloned().unwrap_or_default();
+    let mut hints = Vec::new();
+    for kind in list(body.get("report_kinds")) {
+        for rule in list(kind.get("country_rules")) {
+            let text = |name| rule.get(name).and_then(Value::as_str).unwrap_or_default();
+            let elsewhere = !region.is_empty() && !region.ends_with(text("region"));
+            if text("country") != country || elsewhere {
+                continue;
+            }
+            let field = |name| rule.get(name).cloned().unwrap_or_default();
+            hints.push(Hint {
+                kind_code: kind.get("code").cloned().unwrap_or_default(),
+                region: field("region"),
+                text_key: field("text_key"),
+                condition_key: field("condition_key"),
+                source_url: field("source_url"),
+                review_status: field("review_status"),
+            });
+        }
+    }
+    page(hints)
 }

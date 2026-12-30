@@ -242,9 +242,7 @@ async def seed(world: World) -> None:
         (DOCS[2], "of another project.pdf", world.projects["foreign"]),
     ):
         await world.fill("oe_documents_document", id=ident, project_id=project, name=name, tags="[]", file_size=7)
-    await world.fill(
-        "oe_tendering_package_document", id=LINKS[0], package_id=W, document_id=DOCS[0], created_at=START
-    )
+    await world.fill("oe_tendering_package_document", id=LINKS[0], package_id=W, document_id=DOCS[0], created_at=START)
 
     for ident, firm, owner, active in (
         (PEOPLE[0], "Eigen", lead, True),
@@ -332,7 +330,9 @@ T = "oe_tendering_"
 PACKAGE = PACKAGES + "{}"
 
 
-def write(method: str, name: str, path: str, who: str = "lead", expect: int = 200, body: Any = None, **how: Any) -> Case:
+def write(
+    method: str, name: str, path: str, who: str = "lead", expect: int = 200, body: Any = None, **how: Any
+) -> Case:
     if expect not in (0, 200, 204):
         how.setdefault("leaves", {})
     return Case(name, path, who=who, expect=expect, method=method, body=body, **how)
@@ -417,7 +417,9 @@ CASES += [
         leaves=REMOVED,
     ),
     write("DELETE", "remove no recipient there is", PACKAGE.format(W) + "/recipients/r9", expect=404),
-    write("DELETE", "remove a recipient of no package", PACKAGE.format(NONE) + "/recipients/r1", expect=404, by="python"),
+    write(
+        "DELETE", "remove a recipient of no package", PACKAGE.format(NONE) + "/recipients/r1", expect=404, by="python"
+    ),
     *guarded("DELETE", "remove a recipient", RECIPIENT),
     write("POST", "revoke a link", invitation(W, 0, "revoke"), leaves=REVOKED),
     write("POST", "revoke a link, a deadline with a zone", invitation(ZONED, 2, "revoke"), leaves=REVOKED),

@@ -1,20 +1,33 @@
 //! The delivery board: gates, laydown zones, the figures above them and what a user may add.
 
+use std::{collections::HashMap, sync::Arc};
+
 use oe_core::{
-    Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, moment, projects,
+    Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop,
+    catalogues::{self, Named},
+    moment, projects,
     stored::{Id, Record, Stored, failed},
 };
-use serde::Serialize;
-use serde_json::{Map, Value};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
 const READ: &str = "site_logistics.read";
+const KIND: &str = "site_logistics";
+const NAMED: Named = Named { module: "site_logistics", prefix: "site_logistics.errors" };
 const RECORD: &str = "the project is that of the record, checked by the handler";
 
 pub(crate) fn declare(module: Module) -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let record = Access::NoProject { permission: Some(READ), reason: RECORD };
     module
+        .get(
+            "plan_catalogue",
+            "/api/v1/site-logistics/projects/{project_id}/catalogue",
+            project,
+            State::On,
+            plan_catalogue,
+        )
         .get("bill_coverage", "/api/v1/site-logistics/bill-coverage/", project, State::On, crate::bill::coverage)
         .get("bill_coverage_bare", "/api/v1/site-logistics/bill-coverage", project, State::On, crate::bill::coverage)
         .get("list_gates", "/api/v1/site-logistics/gates/", project, State::On, list_gates)
@@ -26,6 +39,29 @@ pub(crate) fn declare(module: Module) -> Module {
         .get("board_can", "/api/v1/site-logistics/can/", project, State::On, board_can)
         .get("stats", "/api/v1/site-logistics/stats/", project, State::On, stats)
         .get("stats_bare", "/api/v1/site-logistics/stats", project, State::On, stats)
+}
+
+/// A shipped catalogue with those it extends merged in, `registry_export.py`.
+#[derive(Deserialize)]
+struct Merged {
+    body: Record,
+    resolved_thresholds: Record,
+}
+
+/// The catalogue the logistics concept pins, before there is one that of the country.
+async fn plan_catalogue(ctx: Ctx, _: Principal) -> Outcome {
+    let pin = match catalogues::pin(&ctx, "oe_site_logistics_concept").await? {
+        Some(pin) => pin,
+        None => catalogues::default_pin(&ctx, KIND).await?,
+    };
+    catalogues::pinned(&ctx, KIND, &pin, NAMED)?;
+    let merged: Arc<HashMap<String, Merged>> = ctx.registry("tables/site_logistics_catalogues.json")?;
+    let found = merged.get(&pin.catalogue_id).ok_or(Stop::Forward("a catalogue that was not exported"))?;
+    let mut body = found.body.clone();
+    let named = json!({"source": pin.catalogue_source, "id": pin.catalogue_id, "version": pin.catalogue_version});
+    body.insert("pin".to_owned(), named);
+    body.insert("resolved_thresholds".to_owned(), Value::Object(found.resolved_thresholds.clone()));
+    catalogues::answer(&body)
 }
 
 /// Whether an action exists for the caller, as the plan of the site says it.

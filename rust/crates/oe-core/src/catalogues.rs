@@ -51,6 +51,8 @@ impl Named {
 }
 
 const UNKNOWN: &str = "unknown_catalogue";
+/// The catalogue of every kind for a country none is written for.
+const NEUTRAL: &str = "neutral";
 const ODD: Stop = Stop::Forward("a catalogue of another form");
 
 fn plain(name: &str) -> bool {
@@ -87,6 +89,37 @@ pub fn pinned(ctx: &Ctx, kind: &'static str, pin: &Pin, named: Named) -> Result<
         return Err(Stop::Forward("a catalogue that does not come with the code"));
     }
     body(ctx, kind, &pin.catalogue_id, Some(pin.catalogue_version.into()))?.ok_or_else(|| named.not_found(ctx, UNKNOWN))
+}
+
+/// What a module has pinned for the project of the path. `table` holds one row for each project.
+pub async fn pin(ctx: &Ctx, table: &'static str) -> Result<Option<Pin>, Stop> {
+    let text =
+        format!("SELECT catalogue_source, catalogue_id, catalogue_version FROM {table} WHERE project_id = $1 LIMIT 1");
+    Ok(sqlx::query_as(sqlx::AssertSqlSafe(text)).bind(ctx.project()?).fetch_optional(&ctx.pool).await?)
+}
+
+/// `default_catalogue_pin` for a new project of `country`, or the neutral catalogue of the kind.
+fn starts_with(ctx: &Ctx, kind: &str, country: Option<&str>) -> Result<Pin, Stop> {
+    if ctx.state.active_pack()?.is_some() {
+        return Err(Stop::Forward("the active pack may name another catalogue"));
+    }
+    let shipped = shipped(ctx, kind)?;
+    let country = country.map(|country| py_strip(country).to_uppercase()).unwrap_or_default();
+    let id = shipped.defaults.get(&country).or_else(|| shipped.defaults.get("")).map_or(NEUTRAL, String::as_str);
+    let item = shipped.items.iter().find(|item| item.get("id").and_then(Value::as_str) == Some(id));
+    let version = item.and_then(|item| item.get("latest_version")).and_then(Value::as_i64);
+    let catalogue_version = version.and_then(|version| i32::try_from(version).ok()).ok_or(ODD)?;
+    Ok(Pin { catalogue_source: "shipped".to_owned(), catalogue_id: id.to_owned(), catalogue_version })
+}
+
+/// What a new pin of the project of the path names, by its country.
+pub async fn default_pin(ctx: &Ctx, kind: &str) -> Result<Pin, Stop> {
+    let country: Option<Option<String>> =
+        sqlx::query_scalar("SELECT country_code FROM oe_projects_project WHERE id = $1")
+            .bind(ctx.project()?)
+            .fetch_optional(&ctx.pool)
+            .await?;
+    starts_with(ctx, kind, country.flatten().as_deref())
 }
 
 /// A shipped body as the whole answer.

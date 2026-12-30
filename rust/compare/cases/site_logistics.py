@@ -4,9 +4,11 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import catalogues
 from kit import Case, World
 
 TABLES = [
+    "oe_site_logistics_concept",
     "oe_site_logistics_delivery_line",
     "oe_site_logistics_delivery",
     "oe_site_logistics_gate",
@@ -480,4 +482,37 @@ CASES += [
     remove("a zone of others", ONE_ZONE, 404, who="stranger", leaves={}),
     remove("a zone deleted twice", ONE_ZONE, again=404),
     remove("a zone deleted at once", ONE_ZONE, 0, together=4, statuses=(204, 404)),
+]
+
+
+CONCEPT = TABLES[0]
+CATALOGUE = "/api/v1/site-logistics/projects/{}/catalogue"
+
+
+async def concept(world: World) -> None:
+    await world.add(
+        CONCEPT,
+        project_id=world.projects["mine"],
+        catalogue_source="shipped",
+        catalogue_id="neutral",
+        catalogue_version=1,
+        strategy="[]",
+        rules_text="",
+    )
+
+
+def pinned_to(id: str) -> Any:
+    return lambda body: body["pin"]["id"] == body["id"] == id and body["resolved_thresholds"]
+
+
+CASES += [
+    Case("catalogue without a concept", CATALOGUE.format("{shared}")),
+    Case("catalogue, German", CATALOGUE.format("{shared}"), headers={"Accept-Language": "de"}),
+    Case("catalogue, stranger", CATALOGUE.format("{shared}"), who="stranger", expect=404),
+    Case("catalogue, a role without the permission", CATALOGUE.format("{shared}"), who="nobody", expect=403),
+    Case("catalogue of a concept", CATALOGUE.format("{mine}"), before=concept, check=pinned_to("neutral")),
+    Case("catalogue of a concept, UK", CATALOGUE.format("{mine}"), before=catalogues.pin(CONCEPT, code="uk")),
+    Case("catalogue of a concept again", CATALOGUE.format("{mine}"), before=catalogues.pin(CONCEPT)),
+    *catalogues.pinned(CONCEPT, CATALOGUE, 200),
+    *catalogues.by_country(CATALOGUE),
 ]

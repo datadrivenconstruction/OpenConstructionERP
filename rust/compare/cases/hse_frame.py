@@ -1,11 +1,12 @@
-"""HSE frame: the register of requirements, one entry and the responsibilities."""
+"""HSE frame: the register of requirements, one entry, the responsibilities and the catalogue."""
 
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+import catalogues
 from kit import Case, World
 
-TABLES = ["oe_hsef_link", "oe_hsef_item", "oe_hsef_role", "oe_hsef_frame"]
+TABLES = ["oe_hsef_link", "oe_hsef_item", "oe_hsef_role", "oe_hsef_frame", *catalogues.TABLES]
 API = "/api/v1/hse-frame/"
 ID = "7c2e0000-0000-4000-8016-{:012d}"
 UNKNOWN = ID.format(999)
@@ -22,6 +23,8 @@ ENTRIES: dict[str, str] = {}
 
 
 async def seed(world: World) -> None:
+    await catalogues.seed(world, "hse_frame", "ca7a0016-0000-4000-8000-00000000000{}")
+
     async def add(table: str, ident: str, at: int, **values: Any) -> None:
         moment = START + timedelta(minutes=at, microseconds=at * 7)
         await world.add(table, id=ident, created_at=moment, updated_at=START, **values)
@@ -232,6 +235,44 @@ CASES += [
     Case("candidates of a project without", of("mine", "link-candidates?kind=hse_capa")),
     Case("candidates without a kind", of("shared", "link-candidates"), expect=422, by="python"),
     Case("candidates stranger", of("shared", "link-candidates?kind=hse_capa"), who="stranger", expect=404),
+]
+
+
+def marked(starts: str, pinned: str | None) -> object:
+    def check(body: dict[str, Any]) -> bool:
+        items = {(item["source"], item["id"]): item for item in body["items"]}
+        return (
+            [id for (_, id), item in items.items() if item["default"]] == [starts]
+            and [id for (_, id), item in items.items() if item["pinned"]] == ([pinned] if pinned else [])
+            and all("phases" not in item for item in items.values())
+        )
+
+    return check
+
+
+OFFERED = API + "projects/{mine}/catalogues"
+CASES += [
+    *catalogues.listed(of("shared", "catalogues"), 4),
+    Case("catalogues, the pinned one", OFFERED, check=marked("neutral", "neutral")),
+    Case(
+        "catalogues of Germany",
+        OFFERED,
+        before=catalogues.of_country("DE"),
+        check=marked("de", "neutral"),
+    ),
+    Case("catalogues, another one pinned", OFFERED, before=catalogues.pin("oe_hsef_frame", code="de_by")),
+    Case(
+        "a catalogue that extends another",
+        of("mine", "catalogue"),
+        check=lambda body: body["id"] == "de_by" and body["link_kinds"] and body["item_statuses"],
+    ),
+    Case("catalogues, stranger", of("shared", "catalogues"), who="stranger", expect=404),
+    # The country put back, the catalogue the cases of a pin begin with.
+    Case("catalogues without a country", OFFERED, before=catalogues.of_country(None), check=marked("neutral", "de_by")),
+    Case("catalogues, neutral again", OFFERED, before=catalogues.pin("oe_hsef_frame")),
+    *catalogues.pinned("oe_hsef_frame", API + "projects/{}/catalogue", 200),
+    Case("catalogues, nothing pinned", OFFERED, check=marked("neutral", None)),
+    *catalogues.by_country(API + "projects/{}/catalogue"),
 ]
 EMPTY = [Case("no entries", API + "projects/{shared}/items", check=lambda body: body["total"] == 0)]
 LARGE = [API + "projects/{shared}/items"]

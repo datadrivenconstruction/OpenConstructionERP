@@ -20,6 +20,7 @@ TABLES = [
 SCHEDULES = "/api/v1/commitment-release/authority-schedules"
 CHANGES = SCHEDULES + "/{}/diff"
 OWN = "ca7a0001-0000-4000-8000-00000000000{}"
+BASES = "/api/v1/commitment-release/abort-bases"
 BASE = {SCHEDULES + "/{catalogue_id}/diff": SCHEDULES}
 ROOT = "/api/v1/commitment-release/projects"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
@@ -149,6 +150,9 @@ async def seed(world: World) -> None:
     await seed_items(world)
     await seed_places(world)
     await catalogues.seed(world, "authority_schedule", OWN)
+    await catalogues.add(world, OWN.format(6), "manager", "abort_basis", "b_own", name="Übung")
+    await catalogues.add(world, OWN.format(7), "manager", "abort_basis", "a_own")
+    await catalogues.add(world, OWN.format(8), "ben", "abort_basis", "a_own")
     rows = [
         ("shared", "site_manager", "ann", None, None, None),
         ("shared", "Project director", "ben", "ann", "2026-01-01", "2026-12-31"),
@@ -197,6 +201,17 @@ CASES = [
     Case("assignments of an own project", f"{ROOT}/{{own}}/assignments", who="lead"),
     Case("assignments of another company", f"{ROOT}/{{foreign}}/assignments", who="lead", expect=404),
     *catalogues.listed(SCHEDULES, 4),
+    Case("abort bases", BASES, check=lambda body: body["total"] == 7 and all(b["method"] for b in body["items"])),
+    Case("abort bases, German", BASES, headers={"Accept-Language": "de"}),
+    Case(
+        "abort bases with own drafts",
+        BASES,
+        who="manager",
+        check=lambda body: (
+            [(b["method"], b["parameters"], b["parameter_fields"]) for b in body["items"][7:]] == [(None, {}, [])] * 2
+        ),
+    ),
+    Case("abort bases, a role without the permission", BASES, who="nobody", expect=403),
     *catalogues.changed(CHANGES, OWN, "commitment_types", "tiers", "bands", "novelty_flags"),
     catalogues.another_kind(CHANGES, OWN),
 ]

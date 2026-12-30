@@ -1,5 +1,5 @@
-//! Menu Studio: the published company menu, what the caller sees of it, its versions and the
-//! personal settings.
+//! Menu Studio: the published company menu, what the caller sees of it, its versions and templates
+//! and the personal settings. What an active pack adds stays with Python.
 
 mod write;
 
@@ -10,10 +10,10 @@ use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask,
     json::record,
     moment,
-    stored::{Id, failed},
+    stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 #[must_use]
 pub fn module() -> Module {
@@ -25,6 +25,8 @@ pub fn module() -> Module {
     Module::new("menu_studio")
         .get("company", "/api/v1/menu-studio/company/", read, State::On, company)
         .get("list_versions", "/api/v1/menu-studio/company/versions/", read, State::On, versions)
+        .get("list_templates", "/api/v1/menu-studio/company/templates/", read, State::On, templates)
+        .get("get_pack_menu_data", "/api/v1/menu-studio/pack/", read, State::On, pack)
         .get("preview_role", "/api/v1/menu-studio/company/preview/", read, State::On, preview)
         .get("get_personal", "/api/v1/menu-studio/me/", Access::Permission("menu_studio.personal"), State::On, personal)
         .write(
@@ -188,6 +190,65 @@ async fn preview(ctx: Ctx, _: Principal) -> Outcome {
         Some(live) => (Some(live.version), effective(&record(&live.payload)?, role)?),
     };
     Reply::json(&Preview { version, menu })
+}
+
+fn without_a_pack(ctx: &Ctx) -> Result<(), Stop> {
+    match ctx.state.active_pack()? {
+        Some(_) => Err(Stop::Forward("the active pack brings menus of its own")),
+        None => Ok(()),
+    }
+}
+
+/// What a pack recommends for the menu.
+async fn pack(ctx: Ctx, _: Principal) -> Outcome {
+    if ctx.query("slug").is_some() {
+        return Err(Stop::Forward("a pack by its name"));
+    }
+    without_a_pack(&ctx)?;
+    let nothing: [Value; 0] = [];
+    Reply::json(&json!({
+        "slug": null,
+        "country": null,
+        "menu_recommendations": nothing,
+        "menu_templates": nothing,
+        "menu_labels": {},
+    }))
+}
+
+#[derive(sqlx::FromRow)]
+struct Template {
+    id: Id,
+    name: String,
+    payload: Stored<Option<Record>>,
+}
+
+/// The menus the company has saved as templates.
+async fn templates(ctx: Ctx, _: Principal) -> Outcome {
+    without_a_pack(&ctx)?;
+    let rows: Vec<Template> = sqlx::query_as(
+        "SELECT id, name, payload::text AS payload FROM oe_menu_studio_template WHERE tenant_id = $1 ORDER BY name",
+    )
+    .bind(WORKSPACE)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    let items: Vec<Value> = rows
+        .into_iter()
+        .map(|row| {
+            json!({
+                "id": row.id,
+                "name": row.name,
+                "name_key": null,
+                "source": "own",
+                "pack_slug": null,
+                "for_presets": [],
+                "payload": row.payload,
+                "modules": [],
+            })
+        })
+        .collect();
+    let total = items.len();
+    Reply::json(&json!({"items": items, "total": total, "offset": 0, "limit": total.max(1)}))
 }
 
 async fn personal(_: Ctx, user: Principal) -> Outcome {

@@ -1,15 +1,15 @@
-//! Plant and long-lead register: the catalogue and the information-technology services of a project,
-//! and what hangs on one item.
+//! Plant and long-lead register: the catalogue, the settings and the information-technology services
+//! of a project, and what hangs on one item.
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
-    catalogues::{self, Named, Pin},
+    catalogues::{self, Named},
     moment,
     num::Num,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use sqlx::{FromRow, postgres::PgRow};
 
 const KIND: &str = "plant_register";
@@ -17,17 +17,45 @@ const NAMED: Named = Named { module: "plant_register", prefix: "plant.errors" };
 
 /// The pinned catalogue; the neutral one when the project pinned nothing yet.
 async fn catalogue(ctx: Ctx, _: Principal) -> Outcome {
-    let pin: Option<Pin> = sqlx::query_as(
-        "SELECT catalogue_source, catalogue_id, catalogue_version FROM oe_plant_settings WHERE project_id = $1",
-    )
-    .bind(ctx.project()?)
-    .fetch_optional(&ctx.pool)
-    .await?;
-    let body = match pin {
+    let body = match catalogues::pin(&ctx, "oe_plant_settings").await? {
         Some(pin) => catalogues::pinned(&ctx, KIND, &pin, NAMED)?,
         None => catalogues::body(&ctx, KIND, "neutral", None)?.ok_or(Stop::Forward("no neutral catalogue"))?,
     };
     catalogues::answer(&body)
+}
+
+/// An action every project has, and why the caller may not take it.
+fn action(reason: Option<&str>) -> Value {
+    json!({"applies": true, "allowed": reason.is_none(), "reason": reason})
+}
+
+/// What the project has pinned and what the caller may do. Who owns the area that hosts the plant is
+/// read by Python.
+async fn settings(ctx: Ctx, user: Principal) -> Outcome {
+    let manages = ctx.holds(&user, "plant.manage")?;
+    let edit = if !ctx.holds(&user, "plant.edit")? {
+        Some("edit_permission_required")
+    } else if manages {
+        None
+    } else {
+        let governed: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_governance_model WHERE project_id = $1)")
+                .bind(ctx.project()?)
+                .fetch_one(&ctx.pool)
+                .await?;
+        if governed {
+            return Err(Stop::Forward("the owner of the area may edit"));
+        }
+        Some("not_equipment_owner")
+    };
+    let pin = catalogues::pin(&ctx, "oe_plant_settings").await?;
+    Reply::json(&json!({
+        "catalogue_source": pin.as_ref().map_or("shipped", |pin| pin.catalogue_source.as_str()),
+        "catalogue_id": pin.as_ref().map_or("neutral", |pin| pin.catalogue_id.as_str()),
+        "catalogue_version": pin.as_ref().map(|pin| pin.catalogue_version),
+        "pinned": pin.is_some(),
+        "can": {"edit": action(edit), "manage": action((!manages).then_some("manage_required"))},
+    }))
 }
 
 #[must_use]
@@ -41,6 +69,7 @@ pub fn module() -> Module {
             State::On,
             catalogue,
         )
+        .get("get_settings", "/api/v1/plant-register/projects/{project_id}/settings", of_project, State::On, settings)
         .get(
             "list_quotes",
             "/api/v1/plant-register/projects/{project_id}/items/{item_id}/quotes",

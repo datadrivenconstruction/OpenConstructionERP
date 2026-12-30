@@ -1,17 +1,20 @@
-"""Design management: the distribution matrix, deliverables and permit packages of a project."""
+"""Design management: the distribution matrix, deliverables, permit packages and country hints of a project."""
 
 import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import catalogues
 from kit import UNKNOWN, Case, World
 
 RULE = "oe_design_dist_rule"
+SETUP = "oe_design_setup"
 DELIVERABLE, DRAWING, ITEM = "oe_design_deliverable", "oe_design_drawing", "oe_design_permit_item"
-TABLES = [RULE, DELIVERABLE, DRAWING, ITEM, "oe_activity_log"]
+TABLES = [RULE, SETUP, DELIVERABLE, DRAWING, ITEM, "oe_activity_log"]
 ROOT = "/api/v1/design-management/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 LIST = ROOT + "{shared}/distribution-rules"
+HINTS = ROOT + "{mine}/catalogue/hints"
 
 
 async def seed(world: World) -> None:
@@ -37,6 +40,52 @@ async def seed(world: World) -> None:
     await rule(1, recipient_role_id="7c2e0000-0000-4000-8014-000000000001")
     await rule(3, "foreign")
     await to_change(world)
+    for project in ("shared", "own", "company", "foreign", "archived", "mine"):
+        await world.fill(
+            SETUP,
+            project_id=world.projects[project],
+            scheme_source="shipped",
+            scheme_id="default",
+            scheme_version=1,
+            reports_source="shipped",
+            reports_id="default",
+            reports_version=1,
+            previous_schemes="[]",
+            wbs_separator=".",
+        )
+
+
+def reports(column: str, value: object) -> object:
+    async def change(world: World) -> None:
+        await world.db.execute(f"UPDATE {SETUP} SET {column} = $2 WHERE project_id = $1", world.projects["mine"], value)
+
+    return change
+
+
+async def gone(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {SETUP} WHERE project_id = $1", world.projects["mine"])
+
+
+def hints(*regions: str) -> object:
+    return lambda body: [hint["region"] for hint in body["items"]] == list(regions) and body["limit"] == len(regions)
+
+
+def hint_cases() -> list[Case]:
+    place, german = catalogues.of_country, {"Accept-Language": "de"}
+    return [
+        Case("hints without a country", HINTS, before=place(None), check=hints()),
+        Case("hints of Germany", HINTS, before=place("de"), check=hints("BY", "SH", "NI")),
+        Case("hints of a region", HINTS, before=place("DE", "de-by"), check=hints("BY")),
+        Case("hints of a region without any", HINTS, before=place("DE", "DE-HE"), check=hints()),
+        Case("hints of another country", HINTS, before=place("FR"), check=hints()),
+        Case("hints, stranger", ROOT + "{foreign}/catalogue/hints", who="stranger", expect=404),
+        Case("hints, a role without the permission", ROOT + "{shared}/catalogue/hints", who="nobody", expect=403),
+        Case("hints of a version that is gone", HINTS, expect=404, before=reports("reports_version", 9)),
+        Case("hints of a version that is gone, German", HINTS, expect=404, headers=german),
+        Case("hints of a pack", HINTS, expect=0, by="python", before=reports("reports_source", "pack")),
+        Case("hints without a setup", HINTS, expect=404, before=gone),
+        Case("hints without a setup, German", HINTS, expect=404, headers=german),
+    ]
 
 
 async def to_change(world: World) -> None:
@@ -89,6 +138,7 @@ CASES = [
     Case("rules of a foreign project", ROOT + "{foreign}/distribution-rules", who="stranger", expect=404),
     Case("rules, no sign-in", LIST, who=None, expect=401),
     Case("rules, a role without the permission", LIST, who="nobody", expect=403),
+    *hint_cases(),
 ]
 EMPTY = []
 

@@ -1,5 +1,6 @@
 """Subcontractors: the generated rows and cases, and what hangs on the agreements of three projects."""
 
+import json
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -19,6 +20,7 @@ FIRM_WAIVERS = f"{ROOT}subcontractors/{FIRM}/lien-waivers"
 
 TABLES = [
     "oe_subcontractors_firm_location",
+    "oe_subcontractors_document_policy",
     "oe_subcontractors_favourite",
     "oe_subcontractors_levy_catalogue",
     "oe_subcontractors_subcontract_levy",
@@ -39,8 +41,6 @@ TABLES = [
     "oe_finance_invoice",
     "oe_contracts_contract",
     "oe_contacts_contact",
-    "oe_subcontractors_firm_location",
-    "oe_subcontractors_document_policy",
     "oe_contracts_contract_line",
     "oe_contracts_progress_claim",
     "oe_variations_order",
@@ -54,6 +54,68 @@ QUERY = {
     PAYMENTS: "?agreement_id={ag_shared}",
     LEDGER: "?agreement_id={ag_shared}",
 }
+
+POLICY = ROOT + "document-policy"
+
+
+def policy(required: object, enforcement: str = "block") -> object:
+    async def change(world: World) -> None:
+        await world.db.execute("DELETE FROM oe_subcontractors_document_policy")
+        await world.add(
+            "oe_subcontractors_document_policy",
+            scope="installation",
+            required=json.dumps(required),
+            enforcement=enforcement,
+        )
+
+    return change
+
+
+async def no_policy(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_subcontractors_document_policy")
+
+
+def in_country(code: str | None, region: str = "") -> object:
+    async def change(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_projects_project SET country_code = $2, region = $3 WHERE id = $1",
+            world.projects["mine"],
+            code,
+            region,
+        )
+
+    return change
+
+
+def presets(number: int) -> object:
+    return lambda body: len(body["presets"]) == number
+
+
+def policy_cases() -> list[Case]:
+    mine = POLICY + "?project_id={mine}"
+    signed = [{"role": "insurance", "signed": True}, {"role": "own_1"}]
+    return [
+        Case("document policy, the default", POLICY, check=lambda b: b["is_default"] and b["presets"] == []),
+        Case("document policy, team member", POLICY + "?project_id={shared}"),
+        Case("document policy, stranger", POLICY + "?project_id={foreign}", who="stranger", expect=404),
+        Case("document policy, no project id", POLICY + "?project_id=x", expect=422, by="python"),
+        Case("document policy, no permission", POLICY, who="nobody", expect=403),
+        Case("document presets of a country", mine, before=in_country("us"), check=presets(3)),
+        Case("document presets, a country first", mine, before=in_country("DE", "US"), check=presets(0)),
+        Case("document presets of a region", mine, before=in_country(None, "us"), check=presets(3)),
+        Case("document presets of a market", mine, before=in_country("", "DACH")),
+        Case(
+            "document policy of the company",
+            POLICY,
+            before=policy(signed),
+            check=lambda b: not b["is_default"] and b["enforcement"] == "block" and not b["required"][1]["signed"],
+        ),
+        Case("document policy without documents", mine, before=policy([], ""), check=lambda b: b["required"] == []),
+        Case("document policy, null", POLICY, before=policy(None, "warn"), check=lambda b: b["required"] == []),
+        Case("document policy, a name with spaces", POLICY, before=policy([{"role": " insurance "}]), by="python"),
+        # Last: the writes begin without a policy.
+        Case("document policy, the default again", POLICY, before=no_policy, check=lambda b: b["is_default"]),
+    ]
 
 
 async def seed(world: World) -> None:
@@ -632,6 +694,7 @@ CASES = [
     Case("waivers of a firm", FIRM_WAIVERS),
     Case("waivers of a firm, stranger", FIRM_WAIVERS, who="stranger", check=count(2)),
     Case("waivers of a firm, administrator", FIRM_WAIVERS, who="admin", check=count(6)),
+    *policy_cases(),
     Case("favourites", FAVOURITES, check=items(2, 2)),
     Case("favourites of a trade", FAVOURITES + "?trade=roofing", check=items(1, 1)),
     Case("favourites of no trade", FAVOURITES + "?trade=", check=items(2, 2)),
@@ -956,7 +1019,6 @@ TERMS = AGREEMENTS + "{ag_wempty}/terms"
 SUBS = ROOT + "subcontractors/"
 LOCATION = SUBS + "{firm_writes}/location"
 PERSON = CONTACTS + "{contact_plain}"
-POLICY = ROOT + "document-policy"
 
 NEW_CERT = {"subcontractor_id": "{firm_writes}", "cert_type": "insurance"}
 FULL_NEW_CERT = FULL_CERTIFICATE | {"subcontractor_id": "{firm_writes}", "coverage_amount": "1000"}
@@ -975,7 +1037,10 @@ FULL_TERMS = {
     "payment_discount_percent": "2.5",
     "payment_discount_days": 14,
     "payment_discount_agreed": True,
-    "levies": [LEVIED, {"code": "b", "name": "B", "basis": "fixed", "fixed_amount": "10", "applies_at": "final_account"}],
+    "levies": [
+        LEVIED,
+        {"code": "b", "name": "B", "basis": "fixed", "fixed_amount": "10", "applies_at": "final_account"},
+    ],
 }
 
 BODY |= {
@@ -1027,7 +1092,9 @@ MORE_WRITES = [
         leaves=one("INSERT", "prequalification"),
     ),
     post("a prequalification of an unknown firm", NEW_PREQUALS, {"subcontractor_id": UNKNOWN}, 404, by="python"),
-    post("a prequalification of a bad status", NEW_PREQUALS, {"subcontractor_id": FIRM, "status": "x"}, 422, by="python"),
+    post(
+        "a prequalification of a bad status", NEW_PREQUALS, {"subcontractor_id": FIRM, "status": "x"}, 422, by="python"
+    ),
     post("a prequalification twice over", NEW_PREQUALS, {"subcontractor_id": FIRM}, 201, again=201),
     post("prequalifications at once", NEW_PREQUALS, {"subcontractor_id": FIRM}, 201, together=3, statuses=(201,)),
     post("a new prequalification without the right", NEW_PREQUALS, {"subcontractor_id": FIRM}, 403, who="viewer"),
@@ -1073,7 +1140,14 @@ MORE_WRITES = [
     own("PUT", "terms twice", TERMS, FULL_TERMS, again=200),
     own("PUT", "terms at once", TERMS, {}, together=3, statuses=(200, 500)),
     own("PUT", "a cap of too many places", TERMS, {"retention_cap_percent": "1.2345"}, 422, by="python"),
-    own("PUT", "a levy of too fine an amount in terms", TERMS, {"levies": [LEVIED | {"fixed_amount": "1.005"}]}, 422, by="python"),
+    own(
+        "PUT",
+        "a levy of too fine an amount in terms",
+        TERMS,
+        {"levies": [LEVIED | {"fixed_amount": "1.005"}]},
+        422,
+        by="python",
+    ),
     own("PUT", "terms of an unknown agreement", AGREEMENTS + UNKNOWN + "/terms", {}, 404, by="python"),
     own("PUT", "terms of a foreign agreement", AGREEMENTS + "{ag_wfar}/terms", {}, 404, leaves={}),
     own("PUT", "terms without the right", TERMS, {}, 403, who="viewer", leaves={}),
@@ -1088,16 +1162,36 @@ MORE_WRITES = [
     own("POST", "dismiss a twin", TWIN, {"contract_id": "{contract_sub}"}, leaves=one("UPDATE", "agreement")),
     own("POST", "dismiss a twin twice", TWIN, {"contract_id": "{contract_sub}"}, again=200),
     own("POST", "dismiss a twin at once", TWIN, {"contract_id": "{contract_sub}"}, together=3, statuses=(200,)),
-    own("POST", "a twin of an unknown agreement", AGREEMENTS + UNKNOWN + "/dismiss-twin/", {"contract_id": UNKNOWN}, 404, by="python"),
-    own("POST", "a twin of a foreign agreement", AGREEMENTS + "{ag_wfar}/dismiss-twin/", {"contract_id": UNKNOWN}, 404, leaves={}),
+    own(
+        "POST",
+        "a twin of an unknown agreement",
+        AGREEMENTS + UNKNOWN + "/dismiss-twin/",
+        {"contract_id": UNKNOWN},
+        404,
+        by="python",
+    ),
+    own(
+        "POST",
+        "a twin of a foreign agreement",
+        AGREEMENTS + "{ag_wfar}/dismiss-twin/",
+        {"contract_id": UNKNOWN},
+        404,
+        leaves={},
+    ),
     own("POST", "dismiss a twin without the right", TWIN, {"contract_id": UNKNOWN}, 403, who="viewer", leaves={}),
     # Work packages and the lines of applications.
     own(
         "PATCH",
         "change all of a work package",
         WP,
-        {"name": " N ", "scope": "s", "planned_value": "10.005", "completion_percent": "99.995",
-         "status": "completed", "contract_line_id": "{line_prime}"},
+        {
+            "name": " N ",
+            "scope": "s",
+            "planned_value": "10.005",
+            "completion_percent": "99.995",
+            "status": "completed",
+            "contract_line_id": "{line_prime}",
+        },
     ),
     own("PATCH", "change nothing of a work package", WP, {}, leaves={}),
     own("PATCH", "clear the line of a work package", WP, {"contract_line_id": None}),
@@ -1126,16 +1220,41 @@ MORE_WRITES = [
         "POST",
         "a change with all of it",
         CHANGES,
-        NEW_CHANGE | LINKED | {"description": "d", "back_to_back": False, "owner_amount": "9",
-                               "markup_pct": "2.5", "time_impact_days": -3, "owner_time_days": 4},
+        NEW_CHANGE
+        | LINKED
+        | {
+            "description": "d",
+            "back_to_back": False,
+            "owner_amount": "9",
+            "markup_pct": "2.5",
+            "time_impact_days": -3,
+            "owner_time_days": 4,
+        },
         201,
     ),
     own("POST", "a first change under the client's", CHANGES, NEW_CHANGE | LINKED, 201),
-    own("POST", "a change under a change order", CHANGES, NEW_CHANGE | {"owner_change_type": "change_order", "owner_change_id": "{co}"}, 201),
-    own("POST", "a change under a change of nothing", CHANGES, NEW_CHANGE | LINKED | {"owner_change_id": "{zero}"}, 201),
+    own(
+        "POST",
+        "a change under a change order",
+        CHANGES,
+        NEW_CHANGE | {"owner_change_type": "change_order", "owner_change_id": "{co}"},
+        201,
+    ),
+    own(
+        "POST", "a change under a change of nothing", CHANGES, NEW_CHANGE | LINKED | {"owner_change_id": "{zero}"}, 201
+    ),
     own("POST", "half a link", CHANGES, NEW_CHANGE | {"owner_change_id": "{vo}"}, 422, leaves={}),
-    own("POST", "a link to another project", CHANGES, NEW_CHANGE | LINKED | {"owner_change_id": "{vo_far}"}, 422, leaves={}),
-    own("POST", "a change of a closed agreement", CHANGES, NEW_CHANGE | {"agreement_id": "{ag_wclosed}"}, 409, leaves={}),
+    own(
+        "POST",
+        "a link to another project",
+        CHANGES,
+        NEW_CHANGE | LINKED | {"owner_change_id": "{vo_far}"},
+        422,
+        leaves={},
+    ),
+    own(
+        "POST", "a change of a closed agreement", CHANGES, NEW_CHANGE | {"agreement_id": "{ag_wclosed}"}, 409, leaves={}
+    ),
     own("POST", "a change of an unknown agreement", CHANGES, NEW_CHANGE | {"agreement_id": UNKNOWN}, 404, leaves={}),
     own("POST", "a change of a foreign agreement", CHANGES, NEW_CHANGE | {"agreement_id": "{ag_wfar}"}, 404, leaves={}),
     own("POST", "a change of too fine an amount", CHANGES, NEW_CHANGE | {"amount": "1.005"}, 422, by="python"),
@@ -1148,23 +1267,52 @@ MORE_WRITES = [
         "POST",
         "pass a change down to two",
         SPAWN,
-        {**LINKED, "lines": [{"agreement_id": "{ag_ww}", "owner_share": "333.33", "markup_pct": "12.5", "title": "t"},
-                             {"agreement_id": "{ag_wempty}", "amount": "1", "back_to_back": False}]},
+        {
+            **LINKED,
+            "lines": [
+                {"agreement_id": "{ag_ww}", "owner_share": "333.33", "markup_pct": "12.5", "title": "t"},
+                {"agreement_id": "{ag_wempty}", "amount": "1", "back_to_back": False},
+            ],
+        },
         201,
         leaves={"INSERT oe_subcontractors_change": 2},
     ),
-    own("POST", "pass down without a share", SPAWN, {**LINKED, "lines": [{"agreement_id": "{ag_ww}"}] * 2}, 422, leaves={}),
+    own(
+        "POST",
+        "pass down without a share",
+        SPAWN,
+        {**LINKED, "lines": [{"agreement_id": "{ag_ww}"}] * 2},
+        422,
+        leaves={},
+    ),
     own(
         "POST",
         "pass down to a closed agreement",
         SPAWN,
-        {**LINKED, "lines": [{"agreement_id": "{ag_ww}", "amount": "1"}, {"agreement_id": "{ag_wclosed}", "amount": "1"}]},
+        {
+            **LINKED,
+            "lines": [{"agreement_id": "{ag_ww}", "amount": "1"}, {"agreement_id": "{ag_wclosed}", "amount": "1"}],
+        },
         409,
         leaves={},
     ),
     own("POST", "pass down an unknown change", SPAWN, SPAWNED | {"owner_change_id": UNKNOWN}, 404, leaves={}),
-    own("POST", "pass down to a foreign agreement", SPAWN, {**LINKED, "lines": [{"agreement_id": "{ag_wfar}"}]}, 404, leaves={}),
-    own("POST", "pass down a share of too many places", SPAWN, {**LINKED, "lines": [{"agreement_id": "{ag_ww}", "owner_share": "1.005"}]}, 422, by="python"),
+    own(
+        "POST",
+        "pass down to a foreign agreement",
+        SPAWN,
+        {**LINKED, "lines": [{"agreement_id": "{ag_wfar}"}]},
+        404,
+        leaves={},
+    ),
+    own(
+        "POST",
+        "pass down a share of too many places",
+        SPAWN,
+        {**LINKED, "lines": [{"agreement_id": "{ag_ww}", "owner_share": "1.005"}]},
+        422,
+        by="python",
+    ),
     own("POST", "pass a change down twice", SPAWN, SPAWNED, 201, again=201),
     own("POST", "pass down at once", SPAWN, SPAWNED, 201, together=3, statuses=(201, 500)),
     own("POST", "pass down without the right", SPAWN, SPAWNED, 403, who="viewer", leaves={}),
@@ -1172,8 +1320,17 @@ MORE_WRITES = [
         "PATCH",
         "change all of a change",
         CHANGE,
-        LINKED | {"title": " T ", "description": "d", "amount": "7.5", "back_to_back": False, "owner_amount": "9",
-                  "markup_pct": "2", "time_impact_days": 1, "owner_time_days": None},
+        LINKED
+        | {
+            "title": " T ",
+            "description": "d",
+            "amount": "7.5",
+            "back_to_back": False,
+            "owner_amount": "9",
+            "markup_pct": "2",
+            "time_impact_days": 1,
+            "owner_time_days": None,
+        },
     ),
     own("PATCH", "a new markup prices the change", CHANGE, {"markup_pct": "12.345"}, check=is_(amount="438.28")),
     own("PATCH", "a new client amount prices the change", CHANGE, {"owner_amount": "100.05"}),
@@ -1192,11 +1349,38 @@ MORE_WRITES = [
     own("POST", "bill a change", BILL, {"application_id": "{pa_wfree}"}, leaves=one("UPDATE", "change")),
     own("POST", "bill a change twice", BILL, {"application_id": "{pa_wfree}"}, again=200),
     own("POST", "bill a change at once", BILL, {"application_id": "{pa_wfree}"}, together=3, statuses=(200,)),
-    own("POST", "bill it as billed", CHANGES + "{chg_billed}/mark-billed/", {"application_id": "{pa_wlocked}"}, leaves={}),
-    own("POST", "bill it elsewhere", CHANGES + "{chg_billed}/mark-billed/", {"application_id": "{pa_wfree}"}, 409, leaves={}),
-    own("POST", "bill a draft change", CHANGES + "{chg_draft}/mark-billed/", {"application_id": "{pa_wfree}"}, 409, leaves={}),
+    own(
+        "POST",
+        "bill it as billed",
+        CHANGES + "{chg_billed}/mark-billed/",
+        {"application_id": "{pa_wlocked}"},
+        leaves={},
+    ),
+    own(
+        "POST",
+        "bill it elsewhere",
+        CHANGES + "{chg_billed}/mark-billed/",
+        {"application_id": "{pa_wfree}"},
+        409,
+        leaves={},
+    ),
+    own(
+        "POST",
+        "bill a draft change",
+        CHANGES + "{chg_draft}/mark-billed/",
+        {"application_id": "{pa_wfree}"},
+        409,
+        leaves={},
+    ),
     own("POST", "bill on another agreement", BILL, {"application_id": "{pa_shared}"}, 422, leaves={}),
-    own("POST", "bill an unknown change", CHANGES + UNKNOWN + "/mark-billed/", {"application_id": UNKNOWN}, 404, leaves={}),
+    own(
+        "POST",
+        "bill an unknown change",
+        CHANGES + UNKNOWN + "/mark-billed/",
+        {"application_id": UNKNOWN},
+        404,
+        leaves={},
+    ),
     own("POST", "bill without the right", BILL, {"application_id": "{pa_wfree}"}, 403, who="ann", leaves={}),
 ]
 CASES += MORE_WRITES

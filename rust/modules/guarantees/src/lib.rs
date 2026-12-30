@@ -1,14 +1,17 @@
 //! Guarantees: the register of a project, its summary and exposure, the company portfolio, the
 //! credit lines and the payment gate of a contract.
 //!
-//! The defaults read country pack configuration from Python, and the validation page and one
-//! guarantee in detail run the rule engine, so those three stay there.
+//! The validation page and one guarantee in detail run the rule engine, so those two stay in Python.
 
-use std::collections::{BTreeMap, HashMap};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
 use http::StatusCode;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, num::Num, projects,
+    stored::Record, text::py_strip,
 };
 use serde_json::{Value, json};
 use sqlx::Row;
@@ -32,6 +35,7 @@ pub fn module() -> Module {
     let project = Access::Project { permission, rule: Rule::Shared };
     let filtered = |what| Access::NoProject { permission, reason: what };
     Module::new("guarantees")
+        .get("guarantee_defaults", "/api/v1/guarantees/defaults", anyone, State::On, defaults)
         .get("company_exposure", "/api/v1/guarantees/exposure", anyone, State::On, company_exposure)
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
         .get("facilities", "/api/v1/guarantees/facilities", anyone, State::On, facilities)
@@ -58,6 +62,18 @@ pub fn module() -> Module {
         .get("exposure", "/api/v1/guarantees/projects/{project_id}/exposure", project, State::On, project_exposure)
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
         .get("summary", "/api/v1/guarantees/projects/{project_id}/summary", project, State::On, summary)
+}
+
+/// The usual terms of each type of guarantee, with what the packs of a country say laid over them.
+async fn defaults(ctx: Ctx, _: Principal) -> Outcome {
+    let known: Arc<HashMap<String, Record>> = ctx.registry("tables/guarantee_defaults.json")?;
+    let country = ctx.query("country").map(|country| py_strip(country).to_uppercase()).unwrap_or_default();
+    let found = known.get(&country).or_else(|| known.get("")).ok_or(Stop::Forward("no defaults for any country"))?;
+    let mut terms = found.clone();
+    if !country.is_empty() {
+        terms.insert("country".to_owned(), country.into());
+    }
+    Reply::json(&terms)
 }
 
 fn page(ctx: &Ctx) -> Result<PageQuery, Stop> {

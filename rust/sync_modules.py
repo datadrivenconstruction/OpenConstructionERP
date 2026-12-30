@@ -85,7 +85,7 @@ def watched(names: list[str]) -> list[str]:
     for name in names:
         paths.update(reads(name))
     for path in paths:
-        if not (ROOT.parent / path.removesuffix("/**")).exists():
+        if not any(ROOT.parent.glob(path.removesuffix("/**"))):
             raise SystemExit(f"{path} does not exist")
     return sorted(paths)
 

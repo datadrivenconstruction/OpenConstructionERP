@@ -4,15 +4,19 @@
 mod history;
 mod targets;
 
+use std::{collections::HashMap, sync::Arc};
+
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
     catalogues::{self, Named},
     stored::{Id, failed},
 };
 use serde::Serialize;
+use serde_json::{Value, json};
 
 const PERMISSION: Option<&str> = Some("commitment.read");
 const SCHEDULE: &str = "authority_schedule";
+const ABORT: &str = "abort_basis";
 const NAMED: Named = Named { module: "commitment_release", prefix: "commitment.errors" };
 
 #[must_use]
@@ -73,6 +77,13 @@ pub fn module() -> Module {
             schedules,
         )
         .get(
+            "list_abort_bases",
+            "/api/v1/commitment-release/abort-bases",
+            Access::Permission("commitment.read"),
+            State::On,
+            abort_bases,
+        )
+        .get(
             "diff_schedule",
             "/api/v1/commitment-release/authority-schedules/{catalogue_id}/diff",
             of_user,
@@ -83,6 +94,31 @@ pub fn module() -> Module {
 
 async fn schedules(ctx: Ctx, user: Principal) -> Outcome {
     catalogues::page(&catalogues::available(&ctx, &user, SCHEDULE, None).await?)
+}
+
+/// The grounds an order can be stopped on, each with what its form asks for.
+async fn abort_bases(ctx: Ctx, user: Principal) -> Outcome {
+    let mut items = catalogues::available(&ctx, &user, ABORT, None).await?;
+    let fields: Arc<HashMap<String, Value>> = ctx.registry("tables/abort_parameter_fields.json")?;
+    for item in &mut items {
+        let added = if item.get("source").and_then(Value::as_str) == Some("shipped") {
+            let id = item.get("id").and_then(Value::as_str).unwrap_or_default();
+            let body = catalogues::body(&ctx, ABORT, id, None)?;
+            let (body, fields) =
+                body.zip(fields.get(id)).ok_or(Stop::Forward("an abort basis that was not exported"))?;
+            [body.get("method"), body.get("parameters"), Some(fields), body.get("source_url")]
+                .map(|value| value.cloned().unwrap_or_default())
+        } else if item.get("latest_version").is_none_or(Value::is_null) {
+            // A draft cannot be chosen yet.
+            [Value::Null, json!({}), json!([]), Value::Null]
+        } else {
+            return Err(Stop::Forward("Python reads the body of a catalogue of the user"));
+        };
+        for (name, value) in ["method", "parameters", "parameter_fields", "source_url"].into_iter().zip(added) {
+            item.insert(name.to_owned(), value);
+        }
+    }
+    catalogues::page(&items)
 }
 
 async fn schedule_changes(ctx: Ctx, user: Principal) -> Outcome {
