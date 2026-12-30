@@ -31,7 +31,7 @@ async def spec(world: World, project: str, code: str, **values) -> str:
     return await world.add("oe_product_specs_spec", project_id=project, code=code, **{**row, **values})
 
 
-async def position(world: World, bill: str, ordinal: str) -> str:
+async def bill_position(world: World, bill: str, ordinal: str) -> str:
     return await world.add(
         "oe_boq_position",
         boq_id=bill,
@@ -65,7 +65,7 @@ async def seed(world: World) -> None:
         is_locked=False,
         metadata="{}",
     )
-    shared, single = [await position(world, bill, ordinal) for ordinal in ("01", "02")]
+    shared, single = [await bill_position(world, bill, ordinal) for ordinal in ("01", "02")]
     for of, position in ((second, shared), (first, shared), (second, single)):
         await world.add("oe_product_specs_position_link", spec_id=of, boq_position_id=position)
     item = str(uuid.uuid4())

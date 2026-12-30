@@ -58,7 +58,13 @@ async def seed(world: World) -> None:
             note=note,
         )
     device = await world.add(
-        "oe_site_sensors_device", project_id=project, code="M-1", name="", kind="concrete_maturity", mix_id=main
+        "oe_site_sensors_device",
+        project_id=project,
+        code="M-1",
+        name="",
+        kind="concrete_maturity",
+        unit="degC",
+        mix_id=main,
     )
     for minute, element, values in (
         (2, "Wand Achse B", {}),
