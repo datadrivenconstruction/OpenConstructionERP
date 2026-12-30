@@ -51,24 +51,17 @@ fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     Ok(change.done(reply, history, Events::Silent("nor do they publish an event")))
 }
 
-struct Agreement {
-    id: String,
-    end_date: Option<String>,
-}
-
-/// The agreement of the path, locked, if the user may open its project.
-async fn agreement(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Agreement, Stop> {
+/// The agreement of the path, locked, if the user may open its project: its id.
+async fn agreement(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<String, Stop> {
     let id = ctx.id("agreement_id")?;
-    let found: Option<(String, Option<String>)> = sqlx::query_as(
-        "SELECT project_id, end_date FROM oe_contracts_contract WHERE id = $1 AND contract_type = 'framework' \
-         FOR UPDATE",
+    let project: Option<String> = sqlx::query_scalar(
+        "SELECT project_id FROM oe_contracts_contract WHERE id = $1 AND contract_type = 'framework' FOR UPDATE",
     )
     .bind(id)
     .fetch_optional(change.db())
     .await?;
-    let (project, end_date) = found.ok_or(REFUSED)?;
-    projects::check(&ctx.pool, &project, user, Rule::Shared).await?;
-    Ok(Agreement { id: id.to_owned(), end_date })
+    projects::check(&ctx.pool, &project.ok_or(REFUSED)?, user, Rule::Shared).await?;
+    Ok(id.to_owned())
 }
 
 // ── Reading the bodies ───────────────────────────────────────────────────────
@@ -165,23 +158,23 @@ async fn import_items(ctx: Ctx, user: Principal, new: Import, mut change: Change
     }
     let held: Vec<(String, String)> =
         sqlx::query_as("SELECT id, code FROM oe_framework_rate_item WHERE agreement_id = $1 FOR UPDATE")
-            .bind(&agreement.id)
+            .bind(&agreement)
             .fetch_all(change.db())
             .await?;
     let mut start = held.len();
     if new.replace {
-        let cited = cited(&agreement.id, &mut change).await?;
+        let cited = cited(&agreement, &mut change).await?;
         if held.iter().any(|(id, _)| cited.contains(&format!("framework_item:{id}"))) {
             sqlx::query(
                 "UPDATE oe_framework_rate_item SET is_active = false, updated_at = clock_timestamp() \
                  WHERE agreement_id = $1 AND is_active",
             )
-            .bind(&agreement.id)
+            .bind(&agreement)
             .execute(change.db())
             .await?;
         } else {
             sqlx::query("DELETE FROM oe_framework_rate_item WHERE agreement_id = $1")
-                .bind(&agreement.id)
+                .bind(&agreement)
                 .execute(change.db())
                 .await?;
             start = 0;
@@ -198,7 +191,7 @@ async fn import_items(ctx: Ctx, user: Principal, new: Import, mut change: Change
              $9::text::numeric, $10::text::json, $11, $12, $13, $14 FROM clock_timestamp() t",
         )
         .bind(new_id())
-        .bind(&agreement.id)
+        .bind(&agreement)
         .bind(&item.code)
         .bind(&item.description)
         .bind(&item.unit)
@@ -254,7 +247,6 @@ impl Input for ItemChange {
 
 #[derive(sqlx::FromRow)]
 struct HeldItem {
-    code: String,
     description: String,
     unit: String,
     base_rate: String,
@@ -279,43 +271,24 @@ async fn update_item(ctx: Ctx, user: Principal, new: ItemChange, mut change: Cha
     let agreement = agreement(&ctx, &user, &mut change).await?;
     let id = ctx.id("item_id")?;
     let held: Option<HeldItem> = sqlx::query_as(
-        "SELECT code, description, unit, base_rate::text AS base_rate, max_qty::text AS max_qty, \
+        "SELECT description, unit, base_rate::text AS base_rate, max_qty::text AS max_qty, \
          estimated_qty::text AS estimated_qty, surcharge_flags::text AS surcharge_flags, escalation_group, \
          is_active FROM oe_framework_rate_item WHERE id = $1 AND agreement_id = $2 FOR UPDATE",
     )
     .bind(id)
-    .bind(&agreement.id)
+    .bind(&agreement)
     .fetch_optional(change.db())
     .await?;
     let held = held.ok_or(REFUSED)?;
     let mut update = Update::new("oe_framework_rate_item");
-    let mut new_period = None;
     if let Some(rate) = new.base_rate
         && !equal(Some(&held.base_rate), Some(rate))?
     {
-        if cited(&agreement.id, &mut change).await?.contains(&format!("framework_item:{id}")) {
-            // An ordered rate is not rewritten: the new one waits in a draft period.
-            let end = agreement.end_date.as_deref().and_then(|end| end.get(..10)).and_then(oe_core::text::day);
-            let period = new_id();
-            let mut overrides = Map::new();
-            overrides.insert(held.code.clone(), Value::from(rate.to_string()));
-            sqlx::query(
-                "INSERT INTO oe_framework_rate_period (id, created_at, updated_at, agreement_id, label, \
-                 effective_from, effective_to, method, status, series_refs, rate_overrides) \
-                 SELECT $1, t, t, $2, to_char(t AT TIME ZONE 'UTC', 'YYYY-MM') || ' draft', \
-                 (t AT TIME ZONE 'UTC')::date, $3::text::date, 'none', 'draft', '[]'::json, $4::text::json \
-                 FROM clock_timestamp() t",
-            )
-            .bind(&period)
-            .bind(&agreement.id)
-            .bind(end.map(|end| end.to_string()))
-            .bind(dumps(&Value::Object(overrides)))
-            .execute(change.db())
-            .await?;
-            new_period = Some(period);
-        } else {
-            update.put("base_rate", rate.to_string(), "::text::numeric");
+        // An ordered rate is not rewritten: Python drafts a period dated on the server's own day.
+        if cited(&agreement, &mut change).await?.contains(&format!("framework_item:{id}")) {
+            return Err(Stop::Forward("a draft period, dated in the server's local time"));
         }
+        update.put("base_rate", rate.to_string(), "::text::numeric");
     }
     if let Some(description) = new.description {
         update.set("description", &held.description, description);
@@ -346,7 +319,7 @@ async fn update_item(ctx: Ctx, user: Principal, new: ItemChange, mut change: Cha
         update.set("is_active", &held.is_active, active);
     }
     update.run(id, change.db()).await?;
-    let reply = Reply::json(&json!({"item_id": id, "new_period_id": new_period}))?;
+    let reply = Reply::json(&json!({"item_id": id, "new_period_id": null}))?;
     done(change, reply)
 }
 
@@ -443,7 +416,7 @@ async fn add_period(ctx: Ctx, user: Principal, new: Period, mut change: Change) 
          FROM clock_timestamp() t",
     )
     .bind(&id)
-    .bind(&agreement.id)
+    .bind(&agreement)
     .bind(&label)
     .bind(&from)
     .bind(new.to.map(|day| day.to_string()))
@@ -469,7 +442,7 @@ async fn update_period(ctx: Ctx, user: Principal, new: Period, mut change: Chang
         "SELECT status FROM oe_framework_rate_period WHERE id = $1 AND agreement_id = $2 FOR UPDATE",
     )
     .bind(id)
-    .bind(&agreement.id)
+    .bind(&agreement)
     .fetch_optional(change.db())
     .await?;
     let held = held.ok_or(REFUSED)?;
@@ -545,7 +518,7 @@ async fn add_adjustment(ctx: Ctx, user: Principal, new: Adjustment, mut change: 
          $8::text::json, $9, $10 FROM clock_timestamp() t",
     )
     .bind(&id)
-    .bind(&agreement.id)
+    .bind(&agreement)
     .bind(&new.code)
     .bind(&new.label)
     .bind(&new.kind)
@@ -574,7 +547,7 @@ async fn delete_adjustment(ctx: Ctx, user: Principal, mut change: Change) -> Res
     let agreement = agreement(&ctx, &user, &mut change).await?;
     let removed = sqlx::query("DELETE FROM oe_framework_adjustment WHERE id = $1 AND agreement_id = $2")
         .bind(ctx.id("adjustment_id")?)
-        .bind(&agreement.id)
+        .bind(&agreement)
         .execute(change.db())
         .await?;
     if removed.rows_affected() == 0 {

@@ -451,7 +451,7 @@ CASES += [
     post("import nothing", IMPORT, {"items": []}, 422, by="python"),
     patch("describe an item", ORDERED, {"description": "new", "max_qty": None}),
     patch("the same rate", ORDERED, {"base_rate": "12.50"}, leaves={}),
-    patch("another rate of an ordered item", ORDERED, {"base_rate": "13"}),
+    patch("another rate of an ordered item", ORDERED, {"base_rate": "13"}, by="python"),
     patch("another rate of a free item", FREE, {"base_rate": 8.25, "surcharge_flags": ["x"], "is_active": False}),
     patch("an unknown item", f"{ITEMS}/{UNKNOWN}", {}, 404, by="python"),
     post("a new period", PERIODS, NEW_PERIOD),
