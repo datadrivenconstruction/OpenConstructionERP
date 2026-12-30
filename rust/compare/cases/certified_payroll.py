@@ -11,6 +11,7 @@ TABLES = [
     "oe_certpay_determination",
 ]
 ROOT = "/api/v1/certified-payroll/projects/"
+TIMED_AS = "manager"
 
 
 def at(day: int) -> datetime:
