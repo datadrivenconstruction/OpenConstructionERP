@@ -41,9 +41,11 @@ impl Table {
             for route in module.routes {
                 let name = format!("{}.{}", module.name, route.name);
                 let named = |list: &[String]| list.iter().any(|item| *item == name || item == module.name);
+                if route.writes() {
+                    writes.extend([module.name.to_owned(), name.clone()]);
+                }
                 let enabled = !named(&switches.off)
                     && if route.writes() {
-                        writes.extend([module.name.to_owned(), name.clone()]);
                         switches.writes.contains(&name) || route.state == State::On && named(&switches.writes)
                     } else {
                         route.state == State::On || named(&switches.on)
