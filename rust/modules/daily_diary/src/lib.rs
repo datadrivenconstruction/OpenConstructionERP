@@ -20,6 +20,7 @@ mod pairs;
 mod parts;
 mod productivity;
 mod records;
+mod sensor;
 mod weather;
 
 const NAME: &str = "daily_diary";
@@ -79,7 +80,8 @@ pub fn module() -> Module {
             State::On,
             records::signature,
         );
-    productivity::add(pairs::add(weather::add(entries::add(days::add(media::add(module))))))
+    let module = productivity::add(pairs::add(weather::add(entries::add(days::add(media::add(module))))));
+    sensor::add(module)
 }
 
 #[derive(Serialize, FromRow)]

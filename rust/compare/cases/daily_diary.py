@@ -295,6 +295,7 @@ async def seed(world: World) -> None:
     ):
         await add(ENTRY, None, diary_id=CREWS, entry_time=START + timedelta(minutes=minute), metadata=json.dumps(crew))
     await to_write(world)
+    await to_measure(world)
 
 
 def ids(*wanted: str):  # noqa: ANN201
@@ -1256,4 +1257,43 @@ CASES += [
     productivity("a share that does not end", rain_hours=1, working_hours=7),
     productivity("too many hours", 422, rain_hours=25),
     productivity("no trade", 422, trade=""),
+]
+
+
+async def to_measure(world: World) -> None:
+    """One weather station of the shared project, read on an open and on a closed day."""
+    device = await world.fill(
+        "oe_site_sensors_device",
+        project_id=world.projects["shared"],
+        code="WS-1",
+        kind="weather",
+        unit="m/s",
+    )
+    for day, value in ((9, 3.125), (9, 7.5), (3, 4.0)):
+        await world.db.execute(
+            "INSERT INTO oe_site_sensors_reading (device_id, recorded_at, value, source, note) "
+            "VALUES ($1, $2, $3, 'device', '')",
+            device,
+            datetime(1999, 1, day, 6 + int(value), tzinfo=UTC),
+            value,
+        )
+
+
+def sensors(name: str, diary: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    how.setdefault("leaves", {})
+    path = f"{DIARIES}{diary}/sensor-weather"
+    return Case(f"sensor weather: {name}", path, method="POST", expect=expect, **how)
+
+
+MEASURED = {f"UPDATE {DIARY}": 1, f"INSERT {WEATHER}": 1}
+CASES += [
+    sensors("an open day", "{opened_day}", leaves=MEASURED),
+    sensors("twice", "{opened_day}", again=200, leaves=MEASURED),
+    sensors("a closed day", "{closed_shared}"),
+    sensors("a day without a reading", "{signed_shared}"),
+    sensors("a project without a station", "{signed_own}", who="lead"),
+    sensors("of a foreign project", "{named_foreign}", 404, who="stranger"),
+    sensors("an unknown day", UNKNOWN, 404),
+    sensors("by a viewer", "{opened_day}", 403, who="viewer"),
 ]
