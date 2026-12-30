@@ -438,6 +438,7 @@ on:
       - "backend/app/modules/solicitations/**"
       - "backend/app/modules/source_data/**"
       - "backend/app/modules/staffing/**"
+      - "backend/app/modules/staffing/messages/**"
       - "backend/app/modules/stakeholders/**"
       - "backend/app/modules/stockpiles/**"
       - "backend/app/modules/subcontractors/**"

@@ -1,6 +1,7 @@
 """Staffing: the staffing models a project can pin, the one it has pinned and the handovers between fills."""
 
 from datetime import UTC, date, datetime, timedelta
+from typing import Any
 
 import catalogues
 from kit import Case, World
@@ -59,7 +60,7 @@ async def seed(world: World) -> None:
             "oe_staffing_fill", position_id=position, from_date=date(2026, 1, 1), fte_share=1, status="proposed", **of
         )
         for at, (days, scope, status) in enumerate(rows):
-            await world.add(
+            made = await world.add(
                 "oe_staffing_handover",
                 from_fill_id=fill,
                 to_position_id=position,
@@ -69,6 +70,9 @@ async def seed(world: World) -> None:
                 created_at=START + timedelta(minutes=at),
                 **of,
             )
+            if at == 0:
+                world.objects[f"handover_{project}"] = made
+    await seed_states(world)
 
 
 #: No other case file has a governance model in this project.
@@ -94,6 +98,206 @@ def resolvable(some: bool) -> object:
     return lambda body: any(option["resolvable"] for option in body["required_before_options"]) == some
 
 
+async def seed_states(world: World) -> None:
+    """Records the writes ask for: no case reads them back in a list it counts."""
+    for project, status in (("shared", "draft"), ("own", "in_review"), ("company", "approved"), ("foreign", "draft")):
+        of = {"project_id": world.projects[project]}
+        plan = await world.db.fetchval("SELECT id FROM oe_staffing_plan WHERE project_id = $1", of["project_id"])
+        if plan is None:
+            plan = await world.add(
+                "oe_staffing_plan",
+                catalogue_id="neutral",
+                catalogue_source="shipped",
+                catalogue_version=1,
+                status=status,
+                requires_accommodation=False,
+                approval_source="",
+                bound_snapshot="{}",
+                version=1,
+                **of,
+            )
+        for name in ("giver", "taker", "spare"):
+            world.objects[f"{name}_{project}"] = await world.add(
+                "oe_staffing_position",
+                plan_id=plan,
+                role_code="site_manager",
+                organisation="owner",
+                phase="build",
+                custom_label="",
+                title="",
+                fte=1,
+                headcount=1,
+                key_role=False,
+                handover_role=True,
+                status="open",
+                notes="",
+                sort_order=1,
+                **of,
+            )
+        for name, state in (("fill", "proposed"), ("confirmed", "confirmed")):
+            world.objects[f"{name}_{project}"] = await world.add(
+                "oe_staffing_fill",
+                position_id=world.objects[f"giver_{project}"],
+                from_date=date(2026, 1, 1),
+                fte_share=1,
+                status=state,
+                **of,
+            )
+        if project in ("own", "company"):
+            world.objects[f"handover_{project}"] = await world.add(
+                "oe_staffing_handover",
+                from_fill_id=world.objects[f"fill_{project}"],
+                to_position_id=world.objects[f"taker_{project}"],
+                overlap_days=5,
+                scope="Ausbau",
+                status="planned",
+                **of,
+            )
+
+
+GERMAN = {"Accept-Language": "de"}
+UNKNOWN = "00000000-0000-4000-8000-000000000000"
+HANDOVER = "oe_staffing_handover"
+
+
+def write(method: str, name: str, path: str, expect: int, body: object = None, **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    how.setdefault("who", "lead")
+    return Case(f"{method} {name}", path, method=method, expect=expect, body=body, **how)
+
+
+def body(project: str, **over: object) -> dict[str, object]:
+    return {"from_fill_id": f"{{fill_{project}}}", "to_position_id": f"{{taker_{project}}}", **over}
+
+
+def creations() -> list[Case]:
+    path = f"{ROOT}/{{shared}}/handovers"
+    new = {"leaves": {f"INSERT {HANDOVER}": 1}}
+    full = body(
+        "shared",
+        overlap_days=10,
+        scope="  Übergabe  ",
+    )
+    return [
+        write("POST", "handover", path, 201, full, **new),
+        write("POST", "handover, the least", path, 201, body("shared"), **new),
+        write("POST", "handover, twice", path, 201, full, again=201, leaves={f"INSERT {HANDOVER}": 2}),
+        write("POST", "handover to the giver", path, 422, body("shared", to_position_id="{giver_shared}")),
+        write(
+            "POST",
+            "handover to the giver, German",
+            path,
+            422,
+            body("shared", to_position_id="{giver_shared}"),
+            headers=GERMAN,
+        ),
+        write("POST", "handover, unknown fill", path, 404, body("shared", from_fill_id=UNKNOWN)),
+        write("POST", "handover, fill of another project", path, 404, body("shared", from_fill_id="{fill_own}")),
+        write("POST", "handover, unknown position", path, 404, body("shared", to_position_id=UNKNOWN)),
+        write(
+            "POST",
+            "handover, position of another project",
+            path,
+            404,
+            body("shared", to_position_id="{taker_foreign}"),
+        ),
+        write("POST", "handover, plan in review", f"{ROOT}/{{own}}/handovers", 409, body("own")),
+        write(
+            "POST",
+            "handover, approved plan",
+            f"{ROOT}/{{company}}/handovers",
+            201,
+            body("company"),
+            by="python",
+            leaves=None,
+        ),
+        write("POST", "handover, no plan", f"{ROOT}/{{mine}}/handovers", 404, body("shared"), who="ann"),
+        write("POST", "handover, too many days", path, 422, body("shared", overlap_days=3651), by="python"),
+        write("POST", "handover, unknown field", path, 422, body("shared", status="done"), by="python"),
+        write("POST", "handover, a foreign project", f"{ROOT}/{{foreign}}/handovers", 404, body("foreign")),
+        write("POST", "handover, a viewer", path, 403, body("shared"), who="viewer"),
+        write("POST", "handover, no sign-in", path, 401, body("shared"), who=None),
+    ]
+
+
+def changes() -> list[Case]:
+    created = f"{ROOT}/{{own}}/handovers/{{handover_own}}"
+    path = f"{ROOT}/{{company}}/handovers/{{handover_company}}"
+    open_path = f"{ROOT}/{{shared}}/handovers/{{handover_shared}}"
+    once = {"leaves": {f"UPDATE {HANDOVER}": 1}}
+    return [
+        write("PATCH", "handover", open_path, 200, {"overlap_days": 9, "scope": " neu ", "status": "done"}, **once),
+        write("PATCH", "handover, nothing", open_path, 200, {}),
+        write("PATCH", "handover, the same", open_path, 200, {"status": "planned"}),
+        write("PATCH", "handover, twice", open_path, 200, {"status": "done"}, again=200, **once),
+        write("PATCH", "handover, a null", open_path, 422, {"status": None, "overlap_days": None}),
+        write("PATCH", "handover, a null, German", open_path, 422, {"scope": None}, headers=GERMAN),
+        write("PATCH", "handover, unknown", f"{ROOT}/{{shared}}/handovers/{UNKNOWN}", 404, {"status": "done"}),
+        write(
+            "PATCH",
+            "handover of another project",
+            f"{ROOT}/{{shared}}/handovers/{{handover_own}}",
+            404,
+            {"status": "done"},
+        ),
+        write("PATCH", "handover, plan in review", created, 409, {"status": "done"}),
+        write("PATCH", "handover, approved plan", path, 200, {"status": "done"}, by="python", leaves=None),
+        write("PATCH", "handover, bad status", open_path, 422, {"status": "lost"}, by="python"),
+        write("PATCH", "handover, a viewer", open_path, 403, {}, who="viewer"),
+    ]
+
+
+def removals(what: str, segment: str, table: str, row: str, **taken: Any) -> list[Case]:
+    path = f"{ROOT}/{{shared}}/{segment}/{{{row}_shared}}"
+    gone = {"leaves": {f"DELETE {table}": 1}}
+    return [
+        write("DELETE", what, path, 204, **gone, **taken),
+        write("DELETE", f"{what}, twice", path, 204, again=404, **gone),
+        write("DELETE", f"{what}, unknown", f"{ROOT}/{{shared}}/{segment}/{UNKNOWN}", 404),
+        write("DELETE", f"{what}, unknown, German", f"{ROOT}/{{shared}}/{segment}/{UNKNOWN}", 404, headers=GERMAN),
+        write("DELETE", f"{what} of another project", f"{ROOT}/{{shared}}/{segment}/{{{row}_own}}", 404),
+        write("DELETE", f"{what}, plan in review", f"{ROOT}/{{own}}/{segment}/{{{row}_own}}", 409),
+        write("DELETE", f"{what}, a foreign project", f"{ROOT}/{{foreign}}/{segment}/{{{row}_foreign}}", 404),
+        write("DELETE", f"{what}, a viewer", path, 403, who="viewer"),
+    ]
+
+
+WRITES = [
+    *creations(),
+    *changes(),
+    write(
+        "DELETE",
+        "handover",
+        f"{ROOT}/{{shared}}/handovers/{{handover_shared}}",
+        204,
+        leaves={f"DELETE {HANDOVER}": 1},
+    ),
+    write("DELETE", "handover, unknown", f"{ROOT}/{{shared}}/handovers/{UNKNOWN}", 404),
+    write("DELETE", "handover of another project", f"{ROOT}/{{shared}}/handovers/{{handover_own}}", 404),
+    write("DELETE", "handover, plan in review", f"{ROOT}/{{own}}/handovers/{{handover_own}}", 409),
+    write(
+        "DELETE",
+        "handover, approved plan",
+        f"{ROOT}/{{company}}/handovers/{{handover_company}}",
+        204,
+        by="python",
+        leaves=None,
+    ),
+    write("DELETE", "handover, a viewer", f"{ROOT}/{{shared}}/handovers/{{handover_shared}}", 403, who="viewer"),
+    *removals("fill", "fills", "oe_staffing_fill", "fill"),
+    write("DELETE", "confirmed fill", f"{ROOT}/{{shared}}/fills/{{confirmed_shared}}", 409),
+    *removals("position", "positions", "oe_staffing_position", "spare"),
+    write("DELETE", "position with fills", f"{ROOT}/{{shared}}/positions/{{giver_shared}}", 409),
+    write(
+        "DELETE",
+        "position, approved plan",
+        f"{ROOT}/{{company}}/positions/{{spare_company}}",
+        204,
+        by="python",
+        leaves=None,
+    ),
+]
+
 CASES = [
     Case("catalogue with a governance model", MINE, check=resolvable(True)),
     Case("catalogue without a governance model", f"{ROOT}/{{shared}}/catalogue", check=resolvable(False)),
@@ -107,6 +311,7 @@ CASES = [
     Case("handovers of a foreign project", f"{ROOT}/{{foreign}}/handovers", who="lead", expect=404),
     *catalogues.listed(CATALOGUES, 4),
     *catalogues.pinned("oe_staffing_plan", f"{ROOT}/{{}}/catalogue", 404),
+    *WRITES,
 ]
 EMPTY = [
     Case("no handovers", PATH, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 0}),

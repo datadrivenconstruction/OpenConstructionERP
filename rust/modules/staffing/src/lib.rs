@@ -1,5 +1,5 @@
 //! Staffing: the staffing models a project can pin, the one it has pinned and the handovers between
-//! fills. The plan and the personnel files stay in Python.
+//! fills. The plan's views, the personnel files and whatever else a catalogue labels stay in Python.
 
 use std::sync::Arc;
 
@@ -18,10 +18,12 @@ const PHASES: [&str; 3] = ["development", "execution", "operation"];
 /// The document that says whether a person is fit for the work.
 const HEALTH: &str = "occupational_health_certificate";
 
+mod write;
+
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("staffing.read"), rule: Rule::Shared };
-    Module::new("staffing")
+    let reads = Module::new("staffing")
         .get(
             "pinned_catalogue",
             "/api/v1/staffing/projects/{project_id}/catalogue",
@@ -36,7 +38,8 @@ pub fn module() -> Module {
             Access::Permission("staffing.read"),
             State::On,
             list_catalogues,
-        )
+        );
+    write::declare(reads)
 }
 
 async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
