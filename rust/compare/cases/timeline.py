@@ -92,7 +92,7 @@ CASES = [
     Case("a record of another kind", f"{LOG}/entities/rfi/{ID.format(500)}", check=ids()),
     Case("a record by its number", f"{LOG}/entities/rfi/r-1", check=ids(3)),
     Case("a longer page of a record than allowed", f"{RECORD}?limit=501", expect=422, by="python"),
-    Case("an escaped kind", f"{LOG}/entities/a%20b/1", by="python"),
+    Case("an escaped kind", f"{LOG}/entities/a%20b/1"),
 ]
 
 LARGE = [f"{LOG}?limit=500"]

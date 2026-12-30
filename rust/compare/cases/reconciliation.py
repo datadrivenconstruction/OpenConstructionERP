@@ -165,8 +165,8 @@ CASES = [
     Case("no code at all", thread(f"variation_request:{ID.format(11)}"), check=records(11)),
     Case("an unknown record", thread(f"moc:{ID.format(77)}"), check=both(records(), counts(0, 0, 0))),
     Case("an unknown subject", thread("nothing"), check=records()),
-    Case("an escaped subject", thread("other%20pump"), by="python", check=records(4)),
-    Case("an escaped colon", thread(f"moc%3A{ID.format(4)}"), by="python", check=records(4)),
+    Case("an escaped subject", thread("other%20pump"), check=records(4)),
+    Case("an escaped colon", thread(f"moc%3A{ID.format(4)}"), check=records(4)),
     Case("a day in another form", thread("lonely"), by="python", before=then((MOVE, "20260601"))),
     Case(
         "decisions of one moment",
