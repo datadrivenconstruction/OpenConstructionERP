@@ -1,0 +1,245 @@
+{
+  "comparables": "auto",
+  "min_comparables": 5,
+  "warning_margin": 0.5,
+  "database_rate_tolerance_pct": 30.0,
+  "count_warning_share_pct": 5.0,
+  "kpis": {
+    "labour_share": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "labour_cost_per_unit": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "avg_crew_rate": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "equipment_share": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "equipment_to_labour_hours": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "material_share": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "avg_waste_pct": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "subcontractor_share": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "single_quote_items": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "overhead_pct": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "profit_pct": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "risk_pct": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "total_markup_pct": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "zero_rate": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "zero_quantity": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "duplicates": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "unpriced": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    },
+    "rate_far_from_database": {
+      "enabled": true,
+      "low": null,
+      "high": null
+    }
+  },
+  "catalog": [
+    {
+      "kpi_id": "labour_share",
+      "group": "labour",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 20.0,
+      "default_high": 45.0
+    },
+    {
+      "kpi_id": "labour_cost_per_unit",
+      "group": "labour",
+      "unit": "money",
+      "kind": "historical",
+      "default_low": null,
+      "default_high": null
+    },
+    {
+      "kpi_id": "avg_crew_rate",
+      "group": "labour",
+      "unit": "money",
+      "kind": "historical",
+      "default_low": null,
+      "default_high": null
+    },
+    {
+      "kpi_id": "equipment_share",
+      "group": "equipment",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 3.0,
+      "default_high": 15.0
+    },
+    {
+      "kpi_id": "equipment_to_labour_hours",
+      "group": "equipment",
+      "unit": "ratio",
+      "kind": "historical",
+      "default_low": 0.05,
+      "default_high": 0.6
+    },
+    {
+      "kpi_id": "material_share",
+      "group": "materials",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 35.0,
+      "default_high": 65.0
+    },
+    {
+      "kpi_id": "avg_waste_pct",
+      "group": "materials",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 2.0,
+      "default_high": 10.0
+    },
+    {
+      "kpi_id": "subcontractor_share",
+      "group": "subcontractors",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 0.0,
+      "default_high": 40.0
+    },
+    {
+      "kpi_id": "single_quote_items",
+      "group": "subcontractors",
+      "unit": "count",
+      "kind": "count",
+      "default_low": null,
+      "default_high": null
+    },
+    {
+      "kpi_id": "overhead_pct",
+      "group": "markup",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 5.0,
+      "default_high": 15.0
+    },
+    {
+      "kpi_id": "profit_pct",
+      "group": "markup",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 3.0,
+      "default_high": 10.0
+    },
+    {
+      "kpi_id": "risk_pct",
+      "group": "markup",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 0.0,
+      "default_high": 10.0
+    },
+    {
+      "kpi_id": "total_markup_pct",
+      "group": "markup",
+      "unit": "pct",
+      "kind": "historical",
+      "default_low": 10.0,
+      "default_high": 30.0
+    },
+    {
+      "kpi_id": "zero_rate",
+      "group": "data_quality",
+      "unit": "count",
+      "kind": "count",
+      "default_low": null,
+      "default_high": null
+    },
+    {
+      "kpi_id": "zero_quantity",
+      "group": "data_quality",
+      "unit": "count",
+      "kind": "count",
+      "default_low": null,
+      "default_high": null
+    },
+    {
+      "kpi_id": "duplicates",
+      "group": "data_quality",
+      "unit": "count",
+      "kind": "count",
+      "default_low": null,
+      "default_high": null
+    },
+    {
+      "kpi_id": "unpriced",
+      "group": "data_quality",
+      "unit": "count",
+      "kind": "count",
+      "default_low": null,
+      "default_high": null
+    },
+    {
+      "kpi_id": "rate_far_from_database",
+      "group": "data_quality",
+      "unit": "count",
+      "kind": "count",
+      "default_low": null,
+      "default_high": null
+    }
+  ]
+}
