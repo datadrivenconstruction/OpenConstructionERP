@@ -7,6 +7,7 @@ from generated.crm import ROWS
 from kit import Case, World, put
 
 TABLES = [
+    "oe_crm_opportunity_stage_history",
     "oe_crm_activity",
     "oe_crm_lead",
     "oe_crm_opportunity",
@@ -30,12 +31,32 @@ async def seed(world: World) -> None:
             currency="EUR",
             created_at=moment,
         )
+    for i in range(2):
+        await world.add(
+            "oe_crm_opportunity_stage_history",
+            opportunity_id=ROWS["oe_crm_opportunity"][0]["id"],
+            from_stage_id=stage if i else None,
+            to_stage_id=stage,
+            changed_at="2025-02-01T10:00:00" if i else None,
+            duration_in_previous_seconds=3600 * i or None,
+            created_at=datetime(2025, 2, 1 + i, tzinfo=UTC),
+        )
+
+
+def one(table: str, plural: str, view: str = "") -> list[Case]:
+    path = f"/api/v1/crm/{plural}/{ROWS[table][0]['id']}{view}"
+    unknown = f"/api/v1/crm/{plural}/{{nowhere}}{view}"
+    cases = [Case(f"one of {plural}{view}", path)]
+    return cases if view else [*cases, Case(f"no such of {plural}", unknown, expect=404, by="python")]
 
 
 EMPTY = [Case(f"nothing on file: {path}", path, check=lambda body: body == []) for path in LISTS]
 
 CASES = [
     *WRITTEN,
+    *one("oe_crm_activity", "activities"),
+    *one("oe_crm_opportunity", "opportunities"),
+    *one("oe_crm_opportunity", "opportunities", "/history"),
     Case("largest page of deals", LISTS[2] + "?limit=200", check=lambda body: len(body) == 200),
     Case("two filters at once", LISTS[2] + "?status=open&offset=3&limit=5", check=lambda body: len(body) == 5),
     Case("accounts in order", LISTS[0], check=lambda body: [row["name"][0] for row in body] == list("01234")),
