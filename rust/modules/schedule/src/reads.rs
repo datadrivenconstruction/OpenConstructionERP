@@ -10,7 +10,7 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Value, json};
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 use crate::{activity::number, opened};
 
@@ -57,7 +57,7 @@ struct UdfRow {
 }
 
 #[derive(Serialize)]
-struct UdfValue {
+pub(crate) struct UdfValue {
     udf_id: Id,
     value_type: String,
     value: Value,
@@ -66,13 +66,19 @@ struct UdfValue {
 pub async fn udf_values(ctx: Ctx, user: Principal) -> Outcome {
     let activity = ctx.id("activity_id")?;
     opened_activity(&ctx, &user, activity).await?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    Reply::json(&values_of(&mut db, activity).await?)
+}
+
+/// The own values of an activity, as the API shows them.
+pub(crate) async fn values_of(db: &mut PgConnection, activity: &str) -> Result<Vec<UdfValue>, Stop> {
     let rows: Vec<UdfRow> = sqlx::query_as(
         "SELECT v.udf_id, u.value_type, v.value_text, v.value_number::float8 AS value_number, v.value_date, \
          v.value_bool FROM oe_schedule_udf_value v JOIN oe_schedule_udf u ON u.id = v.udf_id \
          WHERE v.activity_id = $1",
     )
     .bind(activity)
-    .fetch_all(&ctx.pool)
+    .fetch_all(db)
     .await
     .map_err(failed)?;
     let value = |row: UdfRow| UdfValue {
@@ -85,7 +91,7 @@ pub async fn udf_values(ctx: Ctx, user: Principal) -> Outcome {
         udf_id: row.udf_id,
         value_type: row.value_type,
     };
-    Reply::json(&rows.into_iter().map(value).collect::<Vec<_>>())
+    Ok(rows.into_iter().map(value).collect())
 }
 
 #[derive(FromRow, Serialize)]
@@ -277,7 +283,7 @@ struct Profile {
 }
 
 #[derive(Serialize)]
-struct Effective<'a> {
+pub(crate) struct Effective<'a> {
     schedule_id: &'a str,
     profile_id: Option<Id>,
     profile_name: Option<String>,
@@ -289,10 +295,15 @@ struct Effective<'a> {
 pub async fn scheduling_profile(ctx: Ctx, user: Principal) -> Outcome {
     let schedule_id = ctx.id("schedule_id")?;
     opened(&ctx, &user, schedule_id).await?;
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    Reply::json(&effective(&mut db, schedule_id).await?)
+}
+
+pub(crate) async fn effective<'a>(db: &mut PgConnection, schedule_id: &'a str) -> Result<Effective<'a>, Stop> {
     let metadata: Option<Stored<Value>> =
         sqlx::query_scalar("SELECT metadata::text FROM oe_schedule_schedule WHERE id = $1")
             .bind(schedule_id)
-            .fetch_optional(&ctx.pool)
+            .fetch_optional(&mut *db)
             .await
             .map_err(failed)?;
     let metadata = metadata.ok_or(GONE)?.0;
@@ -309,10 +320,10 @@ pub async fn scheduling_profile(ctx: Ctx, user: Principal) -> Outcome {
     )
     .bind(schedule_id)
     .bind(named)
-    .fetch_optional(&ctx.pool)
+    .fetch_optional(&mut *db)
     .await
     .map_err(failed)?;
-    Reply::json(&match profile {
+    Ok(match profile {
         Some(profile) => Effective {
             schedule_id,
             source: if named == Some(profile.id.0.as_str()) { "schedule" } else { "project_default" },

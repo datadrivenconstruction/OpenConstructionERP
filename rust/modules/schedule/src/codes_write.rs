@@ -132,7 +132,7 @@ impl Input for DictionaryPatch {
 }
 
 /// The dictionary, if it is one of a project the user may open. It stays locked until the change is done.
-async fn writable(ctx: &Ctx, user: &Principal, change: &mut Change, id: &str) -> Result<Dictionary, Stop> {
+pub(crate) async fn writable(ctx: &Ctx, user: &Principal, change: &mut Change, id: &str) -> Result<Dictionary, Stop> {
     let found: Option<Dictionary> = sqlx::query_as(dictionaries!("WHERE d.id = $1 FOR UPDATE"))
         .bind(id)
         .fetch_optional(change.db())

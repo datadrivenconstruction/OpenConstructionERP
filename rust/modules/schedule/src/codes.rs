@@ -95,7 +95,7 @@ async fn open_activity<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, St
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Assignment {
+pub(crate) struct Assignment {
     dictionary_id: Id,
     value_id: Id,
     code: String,
@@ -104,17 +104,21 @@ struct Assignment {
 
 pub async fn list_activity_codes(ctx: Ctx, user: Principal) -> Outcome {
     let activity = open_activity(&ctx, &user).await?;
-    // Python names no order, so none is named here either.
-    let rows: Vec<Assignment> = sqlx::query_as(
+    let mut db = ctx.pool.acquire().await.map_err(failed)?;
+    Reply::json(&assignments_of(&mut db, activity).await?)
+}
+
+/// The values an activity carries. Python names no order, so none is named here either.
+pub(crate) async fn assignments_of(db: &mut sqlx::PgConnection, activity: &str) -> Result<Vec<Assignment>, Stop> {
+    sqlx::query_as(
         "SELECT a.dictionary_id, a.value_id, COALESCE(v.code, '') AS code, COALESCE(v.label, '') AS label \
          FROM oe_schedule_code_assignment a LEFT JOIN oe_schedule_code_value v ON v.id = a.value_id \
          WHERE a.activity_id = $1",
     )
     .bind(activity)
-    .fetch_all(&ctx.pool)
+    .fetch_all(db)
     .await
-    .map_err(failed)?;
-    Reply::json(&rows)
+    .map_err(failed)
 }
 
 #[derive(sqlx::FromRow)]

@@ -11,6 +11,7 @@ from generated.schedule import ROWS
 from kit import Case, Reader, World, put
 
 TABLES = [
+    "oe_activity_log",
     "oe_schedule_progress_entry",
     "oe_schedule_eac_link",
     "oe_schedule_layout",
@@ -805,6 +806,214 @@ def layouts() -> list[Case]:
 WRITES = [*dictionaries(), *code_values(), *fields_of_users(), *baselines(), *progress_updates(), *layouts()]
 
 
+LINKS = f"{API}/schedules/{{}}/relationships/"
+ONE_LINK = f"{API}/relationships/{{}}"
+STEPS_OF = f"{API}/activities/{{}}/percent-type/"
+CODES_OF = f"{API}/activities/{{}}/codes/"
+FIELDS_OF = f"{API}/activities/{{}}/udf-values/"
+BULK = f"{API}/schedules/{{}}/codes/bulk-assign/"
+PROFILES = f"{API}/scheduling-profiles/"
+ASSIGNED = f"{API}/schedules/{{}}/scheduling-profile"
+RESTORE = f"{API}/schedules/{{}}/import-source/restore"
+ONE_PROFILE = f"{API}/scheduling-profiles/{{profile_id}}"
+NEW_LINK = f"{API}/schedules/{{schedule_id}}/relationships/"
+THE_LINK = f"{API}/relationships/{{relationship_id}}"
+MEASURED = f"{API}/activities/{{activity_id}}/percent-type/"
+BODY |= {
+    "POST " + NEW_LINK: {"predecessor_id": WIDE.format(23), "successor_id": WIDE.format(24)},
+    "PATCH " + THE_LINK: {"lag_days": 3},
+    "PUT " + MEASURED: {"percent_complete_type": "physical"},
+    "POST " + MEASURED + "preview/": {"percent_complete_type": "units"},
+    "PUT " + API + "/activities/{activity_id}/codes/": {"assignments": []},
+    "PUT " + API + "/activities/{activity_id}/udf-values/": {"values": []},
+    "POST " + API + "/schedules/{schedule_id}/codes/bulk-assign/": {
+        "dictionary_id": DICTIONARY, "value_id": VALUES[1], "activity_ids": [CODED],
+    },
+    "POST " + PROFILES: {"project_id": "{project_id}", "name": "Neu"},
+    "PUT " + API + "/schedules/{schedule_id}/scheduling-profile": {"profile_id": None},
+}  # fmt: skip
+BASE |= {
+    "DELETE " + NEW_LINK: f"{API}/schedules/{RING}/relationships/"
+    f"?predecessor_id={WIDE.format(20)}&successor_id={WIDE.format(21)}",
+}
+RECORDS |= dict.fromkeys(
+    (
+        "POST " + NEW_LINK,
+        "DELETE " + NEW_LINK,
+        "PATCH " + THE_LINK,
+        "DELETE " + THE_LINK,
+        "PUT " + MEASURED,
+        "POST " + MEASURED + "preview/",
+        "PUT " + API + "/activities/{activity_id}/codes/",
+        "PUT " + API + "/activities/{activity_id}/udf-values/",
+        "POST " + API + "/schedules/{schedule_id}/codes/bulk-assign/",
+        "POST " + API + "/schedules/{schedule_id}/import-source/restore",
+        "PUT " + API + "/schedules/{schedule_id}/scheduling-profile",
+        "DELETE " + ONE_PROFILE,
+        "DELETE " + ONE_DICTIONARY,
+        "DELETE " + ONE_VALUE,
+        "DELETE " + ONE_UDF,
+    ),
+    True,
+)
+LINKED = {"INSERT oe_schedule_relationship": 1, "UPDATE oe_schedule_activity": 1}
+UNLINKED = {"DELETE oe_schedule_relationship": 1, "UPDATE oe_schedule_activity": 1}
+LOGGED = {"INSERT oe_activity_log": 1}
+
+
+def act(name: str, method: str, path: str, expect: int = 200, body: Any = None, **how: Any) -> Case:
+    """A change that names what it leaves; a refusal leaves nothing."""
+    how.setdefault("leaves", {})
+    return Case(name, path, method=method, body=body, expect=expect, **how)
+
+
+def ends(before: int | str, after: int) -> dict[str, str]:
+    first = before if isinstance(before, str) else WIDE.format(before)
+    return {"predecessor_id": first, "successor_id": WIDE.format(after)}
+
+
+def links() -> list[Case]:
+    ring = LINKS.format(RING)
+    between = ring + "?predecessor_id={}&successor_id={}"
+    one = ONE_LINK.format(WIDE.format(40))
+    return [
+        act("link: new", "POST", ring, 201, ends(23, 24), leaves=LINKED),
+        act(
+            "link: the same ends again", "POST", ring, 201, ends(23, 20),
+            leaves={"UPDATE oe_schedule_relationship": 1, "UPDATE oe_schedule_activity": 1},
+        ),
+        act("link: to itself", "POST", ring, 400, ends(23, 23)),
+        act("link: closing a circle", "POST", ring, 400, ends(20, 21)),
+        act("link: an activity of another programme", "POST", ring, 404, ends(CODED, 24)),
+        act("link: lag too large", "POST", ring, 422, {**ends(23, 24), "lag_days": 10**7}, by="python"),
+        act("link: foreign schedule", "POST", LINKS.format(FOREIGN), 404, ends(23, 24)),
+        act("link: by a viewer", "POST", ring, 403, ends(23, 24), who="viewer"),
+        act("link changed: lag", "PATCH", one, 200, {"lag_days": 3},
+            leaves={"UPDATE oe_schedule_relationship": 1, "UPDATE oe_schedule_activity": 1}),
+        act("link changed: unknown", "PATCH", ONE_LINK.format(UNKNOWN), 404, {"lag_days": 3}),
+        act("link removed", "DELETE", one, 204, leaves=UNLINKED),
+        act("link removed: unknown", "DELETE", ONE_LINK.format(UNKNOWN), 404),
+        act("link between removed", "DELETE", between.format(WIDE.format(20), WIDE.format(21)), 204, leaves=UNLINKED),
+        act("link between: none", "DELETE", between.format(WIDE.format(21), WIDE.format(20)), 404),
+        act("link between: foreign", "DELETE", LINKS.format(FOREIGN) + f"?predecessor_id={UNKNOWN}&successor_id={BENS}",
+            404),
+    ]  # fmt: skip
+
+
+def imported() -> list[Case]:
+    moved = {"UPDATE oe_schedule_activity": 2, "UPDATE oe_schedule_schedule": 1, **LOGGED}
+    return [
+        act("source dates restored", "POST", RESTORE.format(IMPORTED), 200, leaves=moved),
+        act("source dates: not imported", "POST", RESTORE.format(MAIN), 404),
+        act("source dates: foreign", "POST", RESTORE.format(FOREIGN), 404),
+        act("source dates: by a viewer", "POST", RESTORE.format(IMPORTED), 403, who="viewer"),
+    ]
+
+
+def measured() -> list[Case]:
+    written = {"UPDATE oe_schedule_activity": 1}
+    path = STEPS_OF.format(CODED)
+    return [
+        act("percent type set", "PUT", path, 200, {"percent_complete_type": "physical"}, leaves=written),
+        act("percent type by units without a budget", "POST", path + "preview/", 200,
+            {"percent_complete_type": "units"}, check=lambda body: len(body["evm_warnings"]) == 1),
+        act("percent type of nothing", "PUT", STEPS_OF.format(UNKNOWN), 404, {"percent_complete_type": "units"}),
+        act("percent type: foreign", "PUT", STEPS_OF.format(FOREIGN_CODED), 404, {"percent_complete_type": "units"}),
+        act("percent type: unheard of", "PUT", path, 422, {"percent_complete_type": "cost"}, by="python"),
+        act("percent type: by a viewer", "PUT", path, 403, {"percent_complete_type": "units"}, who="viewer"),
+    ]  # fmt: skip
+
+
+def given() -> list[Case]:
+    def codes(name: str, expect: int, *pairs: tuple[str, str], at: str = CODED, **how: Any) -> Case:
+        body = {"assignments": [{"dictionary_id": d, "value_id": v} for d, v in pairs]}
+        return act(f"codes given: {name}", "PUT", CODES_OF.format(at), expect, body, **how)
+
+    def bulk(
+        name: str, expect: int, *activities: str, value: str = VALUES[1], of: str = DICTIONARY, **how: Any
+    ) -> Case:
+        body = {"dictionary_id": of, "value_id": value, "activity_ids": list(activities)}
+        return act(f"codes in bulk: {name}", "POST", BULK.format(MAIN), expect, body, **how)
+
+    def fields(name: str, expect: int, value: Any, at: str = CODED, **how: Any) -> Case:
+        body = {"values": [{"udf_id": "{udf_id_shared}", "value": value}]}
+        return act(f"own value: {name}", "PUT", FIELDS_OF.format(at), expect, body, **how)
+
+    other = ID.format(21)
+    swapped = {"DELETE oe_schedule_code_assignment": 1, "INSERT oe_schedule_code_assignment": 1}
+    return [
+        codes("another value", 200, (DICTIONARY, VALUES[0]), leaves=swapped),
+        codes("none", 200),
+        codes("one dictionary twice", 422, (DICTIONARY, VALUES[0]), (DICTIONARY, VALUES[1])),
+        codes("a foreign dictionary", 422, (FOREIGN_DICTIONARY, VALUES[0])),
+        codes("a value of elsewhere", 422, (DICTIONARY, LIBRARY_VALUES[0])),
+        codes("of a foreign activity", 404, at=FOREIGN_CODED),
+        bulk("two activities", 200, CODED, other, CODED, leaves={
+            "DELETE oe_schedule_code_assignment": 1, "INSERT oe_schedule_code_assignment": 2}),
+        bulk("a foreign activity", 422, CODED, FOREIGN_CODED),
+        bulk("a foreign dictionary", 404, CODED, of=FOREIGN_DICTIONARY),
+        bulk("a value of elsewhere", 422, CODED, value=LIBRARY_VALUES[0]),
+        fields("a choice", 200, "süd", leaves={"INSERT oe_schedule_udf_value": 1}),
+        fields("none", 200, None, leaves={"INSERT oe_schedule_udf_value": 1}),
+        fields("no such choice", 422, "west", by="python"),
+        fields("of a foreign activity", 404, "süd", at=FOREIGN_CODED),
+    ]  # fmt: skip
+
+
+def removed() -> list[Case]:
+    whole = {
+        "DELETE oe_schedule_code_dictionary": 1,
+        "DELETE oe_schedule_code_value": 4,
+        "DELETE oe_schedule_code_assignment": 1,
+    }
+    branch = {"DELETE oe_schedule_code_value": 2, "DELETE oe_schedule_code_assignment": 1}
+
+    def gone(what: str, path: str, expect: int = 204, **how: Any) -> Case:
+        return act(f"removed: {what}", "DELETE", f"{API}/{path}", expect, **how)
+
+    return [
+        gone("a dictionary", f"code-dictionaries/{DICTIONARY}", leaves=whole),
+        gone("a library", f"code-dictionaries/{LIBRARY}", 404),
+        gone("a foreign dictionary", f"code-dictionaries/{FOREIGN_DICTIONARY}", 404),
+        gone("a value and what is under it", f"code-values/{VALUES[1]}", leaves=branch),
+        gone("a value of a library", f"code-values/{LIBRARY_VALUES[0]}", 404),
+        gone("a field", "udfs/{udf_id_shared}", leaves={"DELETE oe_schedule_udf": 1}),
+        gone("a foreign field", "udfs/{udf_id_foreign}", 404),
+        gone("a field by a viewer", "udfs/{udf_id_shared}", 403, who="viewer"),
+    ]
+
+
+def profiles() -> list[Case]:
+    added = {"INSERT oe_schedule_scheduling_profile": 1, **LOGGED}
+    assigned = {"UPDATE oe_schedule_schedule": 1, **LOGGED}
+
+    def new(name: str, expect: int, project: str = "{shared}", **how: Any) -> Case:
+        body = {"project_id": project, "name": name, "is_default": True, "critical_float_threshold": 3}
+        return act(f"profile added: {name}", "POST", PROFILES, expect, body, **how)
+
+    def assign(what: str, schedule: str, profile: str | None, expect: int = 200, **how: Any) -> Case:
+        return act(
+            f"profile assigned: {what}", "PUT", ASSIGNED.format(schedule), expect, {"profile_id": profile}, **how
+        )
+
+    return [
+        new("Neu", 201, leaves=added),
+        new("Neue Vorgabe", 201, "{mine}", leaves={"UPDATE oe_schedule_scheduling_profile": 1, **added}),
+        new("Baustelle", 409),
+        new("Fremd", 404, "{foreign}"),
+        act("profile removed", "DELETE", PROFILES + PROFILE, 204,
+            leaves={"DELETE oe_schedule_scheduling_profile": 1, **LOGGED}),
+        act("profile removed: unknown", "DELETE", PROFILES + UNKNOWN, 404),
+        assign("one of the project", MAIN, PROFILE, leaves=assigned),
+        assign("taken away", IMPORTED, None, leaves=assigned),
+        assign("of another project", MAIN, WIDE.format(8), 404),
+        assign("to a foreign schedule", FOREIGN, PROFILE, 404),
+    ]  # fmt: skip
+
+
+CHANGES = [*links(), *imported(), *measured(), *given(), *removed(), *profiles()]
+
+
 def nothing(body: Any) -> bool:
     return body in ([], {"items": [], "total": 0, "offset": 0, "limit": 1000})
 
@@ -1003,4 +1212,5 @@ CASES = [
     Case("element of nothing", f"{BY_ELEMENT}?project_id={{shared}}&element_id=roof", check=nothing),
     Case("element not named", f"{BY_ELEMENT}?project_id={{shared}}", expect=422, by="python"),
     *WRITES,
+    *CHANGES,
 ]

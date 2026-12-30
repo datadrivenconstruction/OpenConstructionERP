@@ -5,9 +5,12 @@
 mod activity;
 mod clean;
 mod codes;
+mod codes_assign;
 mod codes_write;
 mod generated;
+mod link_write;
 mod plan_write;
+mod profile_write;
 mod reads;
 mod stats;
 mod wbs;
@@ -161,12 +164,151 @@ pub fn module() -> Module {
             State::On,
             reads::progress_history,
         );
-    writes(module)
+    changes(writes(module))
 }
 
 /// Neither these changes nor their Python handlers leave a history row or an event.
 const SILENT: (History, Events) =
     (History::Silent("Python writes no history for this change"), Events::Silent("nor does it publish an event"));
+
+/// Links, codes and own values of activities, scheduling profiles and the imported dates.
+fn changes(module: Module) -> Module {
+    let permission = Some("schedule.update");
+    let by_record = Access::NoProject { permission, reason: "the handler checks the project of the record" };
+    let removal = Access::NoProject {
+        permission: Some("schedule.delete"),
+        reason: "the handler checks the project of the record",
+    };
+    module
+        .write_body(
+            "create_relationship",
+            Method::POST,
+            "/api/v1/schedule/schedules/{schedule_id}/relationships/",
+            by_record,
+            State::On,
+            link_write::create_relationship,
+        )
+        .write(
+            "delete_relationship_between",
+            Method::DELETE,
+            "/api/v1/schedule/schedules/{schedule_id}/relationships/",
+            by_record,
+            State::On,
+            link_write::delete_relationship_between,
+        )
+        .write_body(
+            "update_relationship",
+            Method::PATCH,
+            "/api/v1/schedule/relationships/{relationship_id}",
+            by_record,
+            State::On,
+            link_write::update_relationship,
+        )
+        .write(
+            "delete_relationship",
+            Method::DELETE,
+            "/api/v1/schedule/relationships/{relationship_id}",
+            by_record,
+            State::On,
+            link_write::delete_relationship,
+        )
+        .write(
+            "restore_import_source_dates",
+            Method::POST,
+            "/api/v1/schedule/schedules/{schedule_id}/import-source/restore",
+            by_record,
+            State::On,
+            link_write::restore_import_source_dates,
+        )
+        .write_body(
+            "set_percent_type",
+            Method::PUT,
+            "/api/v1/schedule/activities/{activity_id}/percent-type/",
+            by_record,
+            State::On,
+            link_write::set_percent_type,
+        )
+        .write_body(
+            "preview_percent_type",
+            Method::POST,
+            "/api/v1/schedule/activities/{activity_id}/percent-type/preview/",
+            by_record,
+            State::On,
+            link_write::preview_percent_type,
+        )
+        .write(
+            "delete_code_dictionary",
+            Method::DELETE,
+            "/api/v1/schedule/code-dictionaries/{dict_id}",
+            removal,
+            State::On,
+            codes_assign::delete_code_dictionary,
+        )
+        .write(
+            "delete_code_value",
+            Method::DELETE,
+            "/api/v1/schedule/code-values/{value_id}",
+            removal,
+            State::On,
+            codes_assign::delete_code_value,
+        )
+        .write(
+            "delete_udf",
+            Method::DELETE,
+            "/api/v1/schedule/udfs/{udf_id}",
+            removal,
+            State::On,
+            codes_assign::delete_udf,
+        )
+        .write_body(
+            "set_activity_codes",
+            Method::PUT,
+            "/api/v1/schedule/activities/{activity_id}/codes/",
+            by_record,
+            State::On,
+            codes_assign::set_activity_codes,
+        )
+        .write_body(
+            "bulk_assign_code",
+            Method::POST,
+            "/api/v1/schedule/schedules/{schedule_id}/codes/bulk-assign/",
+            by_record,
+            State::On,
+            codes_assign::bulk_assign_code,
+        )
+        .write_body(
+            "set_activity_udf_values",
+            Method::PUT,
+            "/api/v1/schedule/activities/{activity_id}/udf-values/",
+            by_record,
+            State::On,
+            codes_assign::set_activity_udf_values,
+        )
+        .write_body(
+            "create_profile",
+            Method::POST,
+            "/api/v1/schedule/scheduling-profiles/",
+            Access::ProjectInBody { permission, rule: Rule::Shared },
+            State::On,
+            profile_write::create_profile,
+        )
+        .write(
+            "delete_profile",
+            Method::DELETE,
+            "/api/v1/schedule/scheduling-profiles/{profile_id}",
+            by_record,
+            State::On,
+            profile_write::delete_profile,
+        )
+        .write_body(
+            "assign_schedule_profile",
+            Method::PUT,
+            "/api/v1/schedule/schedules/{schedule_id}/scheduling-profile",
+            by_record,
+            State::On,
+            profile_write::assign_schedule_profile,
+        )
+}
 
 fn writes(module: Module) -> Module {
     let update = Some("schedule.update");
