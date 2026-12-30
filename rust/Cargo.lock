@@ -1141,6 +1141,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-cases"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-cde"
 version = "0.1.0"
 dependencies = [
@@ -1199,6 +1210,17 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-compliance"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -2347,6 +2369,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-stockpiles"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-subcontractors"
 version = "0.1.0"
 dependencies = [
@@ -2547,12 +2579,14 @@ dependencies = [
  "oe-mod-boq",
  "oe-mod-capital_plan",
  "oe-mod-carbon",
+ "oe-mod-cases",
  "oe-mod-cde",
  "oe-mod-certified_payroll",
  "oe-mod-changeorders",
  "oe-mod-clash",
  "oe-mod-commissioning",
  "oe-mod-commitment_release",
+ "oe-mod-compliance",
  "oe-mod-compliance_docs",
  "oe-mod-condition",
  "oe-mod-connectors",
@@ -2667,6 +2701,7 @@ dependencies = [
  "oe-mod-site_supervision",
  "oe-mod-solicitations",
  "oe-mod-stakeholders",
+ "oe-mod-stockpiles",
  "oe-mod-subcontractors",
  "oe-mod-submittals",
  "oe-mod-supplier_catalogs",
