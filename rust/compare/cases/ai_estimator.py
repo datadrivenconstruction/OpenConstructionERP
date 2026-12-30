@@ -55,7 +55,15 @@ CANDIDATES = [
     "not a candidate",
 ]
 RESOURCES = [
-    {"name": "Beton", "code": "B1", "unit": "m3", "factor": 1.05, "quantity": 12, "unit_rate": 99.5, "type": "material"},
+    {
+        "name": "Beton",
+        "code": "B1",
+        "unit": "m3",
+        "factor": 1.05,
+        "quantity": 12,
+        "unit_rate": 99.5,
+        "type": "material",
+    },
     {"name": "Lohn"},
 ]
 
@@ -162,7 +170,11 @@ CASES = [
     Case("a run, a role without the permission", run(RUN), who="nobody", expect=403),
     Case("groups", run(RUN) + "/groups", check=lambda b: [g["element_count"] for g in b["groups"]] == [0, 9, 4]),
     Case("groups of one status", run(RUN) + "/groups?status=unmatched", check=lambda b: b["total"] == 2),
-    Case("groups of two statuses", run(RUN) + "/groups?status=unmatched&status=suggested", check=lambda b: b["total"] == 3),
+    Case(
+        "groups of two statuses",
+        run(RUN) + "/groups?status=unmatched&status=suggested",
+        check=lambda b: b["total"] == 3,
+    ),
     Case("groups of no run", run(BARE) + "/groups", check=lambda b: b["groups"] == [] and b["summary"] == {}),
     Case("groups of a run of others", run(FOREIGN) + "/groups", who="stranger", expect=404),
     Case("a group", group(RUN, GROUP_A), check=lambda b: len(b["candidates"]) == 3 and b["unit_rate"] == "185.50"),

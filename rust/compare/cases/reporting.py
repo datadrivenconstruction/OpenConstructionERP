@@ -131,7 +131,9 @@ CASES += [
     Case("retainage of an empty period", HELD + "&period_start=2025-01-01&period_end=2025-01-31"),
     Case("retainage, one day", HELD + "&period_start=2026-04-01&period_end=2026-04-01"),
     Case("retainage of a project of others", HELD + YEAR, who="stranger", expect=404),
-    Case("retainage, inverted period", HELD + "&period_start=2026-02-01&period_end=2026-01-01", expect=422, by="python"),
+    Case(
+        "retainage, inverted period", HELD + "&period_start=2026-02-01&period_end=2026-01-01", expect=422, by="python"
+    ),
     Case("retainage, no such day", HELD + "&period_start=2026-02-30&period_end=2026-03-01", expect=422, by="python"),
     Case("retainage, no period", HELD, expect=422, by="python"),
 ]

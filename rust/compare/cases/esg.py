@@ -63,7 +63,9 @@ def size(wanted: int):  # noqa: ANN201
 EMPTY = []
 
 CASES = [
-    Case("readings, newest period first", SHARED, check=lambda body: any(row["value"] == "1234567.0500" for row in body)),
+    Case(
+        "readings, newest period first", SHARED, check=lambda body: any(row["value"] == "1234567.0500" for row in body)
+    ),
     Case("readings without a slash", ROOT + "?project_id={shared}", check=size(21)),
     Case("readings of a metric", SHARED + "&metric=co2_t", check=size(1)),
     Case("readings of an empty metric", SHARED + "&metric=", check=size(0)),

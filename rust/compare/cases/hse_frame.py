@@ -21,11 +21,6 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ENTRIES: dict[str, str] = {}
 
 
-async def arrive(world: World) -> None:
-    """Another module has records under the same names."""
-    world.objects.update(ENTRIES)
-
-
 async def seed(world: World) -> None:
     async def add(table: str, ident: str, at: int, **values: Any) -> None:
         moment = START + timedelta(minutes=at, microseconds=at * 7)
@@ -140,7 +135,7 @@ async def seed(world: World) -> None:
 
 #: Records of other modules that only these cases may see: table, id, its values.
 LINKABLE = "Gerüst"
-RECORDS: list[tuple[str, int, dict[str, Any]]] = [
+LINKED_ROWS: list[tuple[str, int, dict[str, Any]]] = [
     ("oe_permits_roadmap", 1, {}),
     ("oe_permits_requirement", 2, {}),
     ("oe_permits_permit", 3, {"requirement_id": ID.format(102)}),
@@ -171,7 +166,9 @@ RECORDS: list[tuple[str, int, dict[str, Any]]] = [
 
 
 async def arrive(world: World) -> None:
-    for minutes, (table, number, values) in enumerate(RECORDS):
+    # Another module has records under the same names.
+    world.objects.update(ENTRIES)
+    for minutes, (table, number, values) in enumerate(LINKED_ROWS):
         await world.fill(
             table,
             id=ID.format(100 + number),
@@ -182,7 +179,7 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
-    for table, number, _ in reversed(RECORDS):
+    for table, number, _ in reversed(LINKED_ROWS):
         await world.db.execute(f"DELETE FROM {table} WHERE id = $1", ID.format(100 + number))
 
 

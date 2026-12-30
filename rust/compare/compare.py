@@ -190,6 +190,7 @@ def without_moment(body: bytes, field: str, *others: str) -> bytes:
     found = re.findall(pattern, body)
     if len(found) != 1 or abs(datetime.now(UTC) - datetime.fromisoformat(found[0].decode())) > timedelta(minutes=1):
         return body
+
     def zone(text: bytes) -> bytes:
         return b"Z" if text.endswith(b"Z") else b"+00:00"
 

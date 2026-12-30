@@ -161,7 +161,7 @@ async def seed(world: World) -> None:
 ITEMS = f"{ROOT}/{{shared}}/items"
 SCENARIOS = f"{ROOT}/{{shared}}/scenarios"
 CAPABILITIES = f"{ROOT}/{{shared}}/capabilities"
-BASE = {
+BASE |= {
     f"{ROOT}/{{project_id}}/items/{{item_id}}/{name}": f"{ITEMS}/{ITEM}/{name}" for name in ("releases", "abort-terms")
 }
 

@@ -31,7 +31,6 @@ async def seed(world: World) -> None:
             metadata="{}",
         )
 
-
     configs = [
         ("ann", "slack", {"webhook_url": "https://example.invalid/s", "Bot_Token": "", "channel": "bau"}),
         ("ann", "email", {"smtp_password": 0, "password": None, "smtp_port": 587}),

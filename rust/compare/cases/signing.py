@@ -129,7 +129,12 @@ CERT, PAPER = f"{LIST}{FULL}/certificate", f"{LIST}{FULL}/manifest"
 CASES += [
     Case("the vocabulary", META, check=lambda b: len(b["capabilities"]) == 4 and len(b["statuses"]) == 6),
     *(
-        Case(f"the vocabulary, {name}", META + query, headers=headers, check=lambda b, w=word: b["statuses"][0]["label"] == w)
+        Case(
+            f"the vocabulary, {name}",
+            META + query,
+            headers=headers,
+            check=lambda b, w=word: b["statuses"][0]["label"] == w,
+        )
         for name, query, headers, word in (
             ("German header", "", {"Accept-Language": "de-AT, en;q=0.5"}, "Entwurf"),
             ("asked in Russian", "?locale=ru", {"Accept-Language": "de"}, "Черновик"),
