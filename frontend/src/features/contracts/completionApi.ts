@@ -63,13 +63,11 @@ export interface CompletionUpdate {
 
 export const signedDays = (days: number) => (days > 0 ? `+${days}` : String(days));
 
-const url = (contractId: string) => `/v1/contracts/contracts/${encodeURIComponent(contractId)}/completion`;
-
 export const completionApi = {
-  get: (contractId: string) => apiGet<ContractCompletion>(url(contractId)),
-  save: (contractId: string, data: CompletionUpdate) => apiPut<ContractCompletion>(url(contractId), data),
+  get: (contractId: string) => apiGet<ContractCompletion>(`/v1/contracts/contracts/${encodeURIComponent(contractId)}/completion`),
+  save: (contractId: string, data: CompletionUpdate) => apiPut<ContractCompletion>(`/v1/contracts/contracts/${encodeURIComponent(contractId)}/completion`, data),
   count: (contractId: string, { kind, id }: { kind: string; id: string }, counted: boolean) =>
-    apiPost<ContractCompletion>(`${url(contractId)}/extensions`, { kind, id, counted }),
+    apiPost<ContractCompletion>(`/v1/contracts/contracts/${encodeURIComponent(contractId)}/completion/extensions`, { kind, id, counted }),
   /** Every contract of the project that states a date, read page by page. */
   forProject: async (projectId: string) =>
     (
