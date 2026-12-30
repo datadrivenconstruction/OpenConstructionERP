@@ -140,6 +140,7 @@ on:
       - "backend/app/modules/qms/**"
       - "backend/app/modules/quality_concept/**"
       - "backend/app/modules/rebar_schedule/**"
+      - "backend/app/modules/requirement_spec/**"
       - "backend/app/modules/requirements/**"
       - "backend/app/modules/requirements/models.py"
       - "backend/app/modules/resources/**"
