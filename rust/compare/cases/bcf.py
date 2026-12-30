@@ -9,7 +9,7 @@ TABLES = ["oe_bcf_viewpoint", "oe_bcf_comment", "oe_bcf_topic"]
 API = "/api/v1/bcf/"
 ID = "7c2e0000-0000-4000-8012-{:012d}"
 UNKNOWN = ID.format(999)
-FULL, BARE, SEEN, FOREIGN = (ID.format(i) for i in range(1, 5))
+FULL, BARE, SEEN, FOREIGN, OWN, COMPANY, ARCHIVED = (ID.format(i) for i in range(1, 8))
 GUID = "7c2e0000-0000-4000-8013-{:012d}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
@@ -51,8 +51,13 @@ async def seed(world: World) -> None:
         metadata='{"federation_context": {"federation": "f1", "models": [{"id": "m1", "version": 2}]}}',
     )
     await topic(BARE, 2, metadata='{"federation_context": "none"}')
-    await topic(SEEN, 3)
+    await topic(SEEN, 3, project="mine")
     await topic(FOREIGN, 4, project="foreign")
+    for ident, at, name in ((OWN, 5, "own"), (COMPANY, 6, "company"), (ARCHIVED, 7, "archived")):
+        await topic(ident, at, project=name)
+    # The generated cases of the topic route read `{topic_id_<project>}`.
+    plain = {"shared": BARE, "foreign": FOREIGN, "own": OWN, "company": COMPANY, "archived": ARCHIVED}
+    world.objects.update({f"topic_id_{name}": ident for name, ident in plain.items()})
 
     comments = [
         (1, FULL, START + timedelta(hours=2), '{"reply_to_comment_guid": "{7C2E0000-0000-4000-8014-000000000002}"}'),
@@ -95,18 +100,18 @@ def topics(project: str) -> str:
 
 
 CASES = [
-    Case("topics with a viewpoint, left to python", topics("shared"), by="python"),
-    Case("topics page without the viewpoint", topics("shared") + "?offset=1"),
-    Case("topics first of the rest", topics("shared") + "?offset=2&limit=1"),
+    Case("topics with a viewpoint, left to python", topics("mine"), by="python"),
+    Case("topics of a team", topics("shared")),
+    Case("topics first of the rest", topics("shared") + "?offset=1&limit=1"),
     Case("topics past the end", topics("shared") + "?offset=9"),
-    Case("topics empty", topics("mine")),
-    Case("topics viewer", topics("mine"), who="viewer"),
+    Case("topics empty", topics("own"), who="lead"),
+    Case("topics viewer", topics("shared"), who="viewer"),
     Case("topics stranger", topics("shared"), who="stranger", expect=404),
     Case("topics field worker", topics("shared"), who="field_worker", expect=403),
     Case("topics bad limit", topics("shared") + "?limit=0", expect=422, by="python"),
     Case("topic full", topics("shared") + FULL),
     Case("topic bare", topics("shared") + BARE),
-    Case("topic with a viewpoint", topics("shared") + SEEN, by="python"),
+    Case("topic with a viewpoint", topics("mine") + SEEN, by="python"),
     Case("topic of another project", topics("shared") + FOREIGN, expect=404, by="python"),
     Case("topic by guid", topics("shared") + GUID.format(1), by="python"),
     Case("cde user", API + "3.0/current-user"),
@@ -116,4 +121,4 @@ CASES = [
     Case("cde projects none", API + "3.0/projects", who="stranger"),
 ]
 EMPTY = [Case("no topics", API + "projects/{shared}/topics/", check=lambda body: body == [])]
-LARGE = [API + "projects/{mine}/topics/"]
+LARGE = [API + "projects/{shared}/topics/"]

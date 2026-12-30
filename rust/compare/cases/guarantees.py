@@ -1,5 +1,6 @@
 """Guarantees: the register, summary and exposure, the portfolio, credit lines and the payment gate."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -27,7 +28,25 @@ def money(text: str | None) -> Decimal | None:
     return None if text is None else Decimal(text)
 
 
+async def own_project(world: World) -> None:
+    """A project of these cases, open to the same people as "shared"."""
+    ident = str(uuid.uuid5(uuid.NAMESPACE_URL, "guarantees_case"))
+    await world.db.execute(
+        "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
+        "'name', 'guarantees_case'))).* FROM oe_projects_project p WHERE p.id = $2",
+        ident,
+        world.projects["shared"],
+    )
+    world.projects["guarantees_case"] = ident
+    team = await world.add("oe_teams_team", project_id=ident, name="compare", metadata="{}")
+    for who, user in world.people.items():
+        if who not in ("lead", "clerk", "stranger"):
+            await world.add("oe_teams_membership", team_id=team, user_id=user, role="member")
+
+
 async def seed(world: World) -> None:
+    await own_project(world)
+
     async def add(table: str, ident: str, at: int, **values: Any) -> None:
         moment = START + timedelta(minutes=at, microseconds=at * 7)
         await world.add(table, id=ident, created_at=moment, updated_at=START, **values)
@@ -67,10 +86,10 @@ async def seed(world: World) -> None:
             metadata="{}",
         )
 
-    await contract(BARE_GATE, "G-1", "mine", "{}")
-    await contract(NEEDS, "G-2", "mine", '{"performance_security_required": true}')
-    await contract(HELD, "G-3", "mine", '{"performance_security_required": false}')
-    await contract(LEGACY, "G-4", "mine", "{}")
+    await contract(BARE_GATE, "G-1", "guarantees_case", "{}")
+    await contract(NEEDS, "G-2", "guarantees_case", '{"performance_security_required": true}')
+    await contract(HELD, "G-3", "guarantees_case", '{"performance_security_required": false}')
+    await contract(LEGACY, "G-4", "guarantees_case", "{}")
     await contract(FOREIGN_CONTRACT, "G-5", "foreign", "{}")
     await add(
         "oe_contracts_security",
@@ -164,7 +183,7 @@ async def seed(world: World) -> None:
     )
     await bond(7, "foreign", "payment_bond", "issued", "555", 10, subcontractor_id=SUBCONTRACTOR)
     await bond(8, "own", "bid_bond", "issued", "33.3333", 0, tender_id=UNKNOWN, bid_id=UNKNOWN)
-    await bond(9, "mine", "performance_bond", "issued", "10", 90, contract_id=HELD)
+    await bond(9, "guarantees_case", "performance_bond", "issued", "10", 90, contract_id=HELD)
     await add(
         "oe_guarantees_document",
         ID.format(900),
@@ -191,9 +210,9 @@ CASES = [
     Case("register page", of("shared", "guarantees?offset=1&limit=2")),
     Case("register by type", of("shared", "guarantees?guarantee_type=advance_payment&status=reduced")),
     Case("register received", of("shared", "guarantees?direction=received")),
-    Case("register of a contract", of("mine", f"guarantees?contract_id={HELD}")),
+    Case("register of a contract", of("guarantees_case", f"guarantees?contract_id={HELD}")),
     Case("register on a day", of("shared", "guarantees?as_of=2030-01-01")),
-    Case("register viewer", of("mine", "guarantees"), who="viewer"),
+    Case("register viewer", of("guarantees_case", "guarantees"), who="viewer"),
     Case("register stranger", of("shared", "guarantees"), who="stranger", expect=404),
     Case("register field worker", of("shared", "guarantees"), who="field_worker", expect=403),
     Case("register bad status", of("shared", "guarantees?status=lost"), expect=422, by="python"),
@@ -202,7 +221,7 @@ CASES = [
     Case("exposure of nothing", of("company", "exposure"), who="admin"),
     Case("exposure stranger", of("shared", "exposure"), who="stranger", expect=404),
     Case("summary", of("shared", "summary")),
-    Case("summary of mine", of("mine", "summary")),
+    Case("summary of mine", of("guarantees_case", "summary")),
     Case("summary stranger", of("shared", "summary"), who="stranger", expect=404),
     Case("company exposure", API + "exposure"),
     Case("company exposure admin", API + "exposure", who="admin"),
@@ -224,4 +243,4 @@ CASES = [
     Case("gate unknown contract", gate(UNKNOWN), expect=404),
 ]
 EMPTY = [Case("no credit lines", API + "facilities", check=lambda body: body["total"] == 0)]
-LARGE = [API + "projects/{mine}/guarantees"]
+LARGE = [API + "projects/{guarantees_case}/guarantees"]

@@ -41,7 +41,7 @@ def add_odd(**values: Any):  # noqa: ANN201
 
     async def add(world: World) -> None:
         own = world.projects["own"]
-        await world.add(TABLES[0], **PLAIN, id=ODD, project_id=own, meeting_number="O-1", **values)
+        await world.add("oe_meetings_meeting", **PLAIN, id=ODD, project_id=own, meeting_number="O-1", **values)
 
     return add
 

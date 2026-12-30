@@ -1,6 +1,7 @@
 """Framework agreements: the list of a project, orders, adjustments, the breakdown and extras."""
 
 import json
+import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -25,7 +26,25 @@ ITEM, UNUSED = ID.format(21), ID.format(22)
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
+async def own_project(world: World) -> None:
+    """A project of these cases, open to the same people as "shared"."""
+    ident = str(uuid.uuid5(uuid.NAMESPACE_URL, "framework_case"))
+    await world.db.execute(
+        "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
+        "'name', 'framework_case'))).* FROM oe_projects_project p WHERE p.id = $2",
+        ident,
+        world.projects["shared"],
+    )
+    world.projects["framework_case"] = ident
+    team = await world.add("oe_teams_team", project_id=ident, name="compare", metadata="{}")
+    for who, user in world.people.items():
+        if who not in ("lead", "clerk", "stranger"):
+            await world.add("oe_teams_membership", team_id=team, user_id=user, role="member")
+
+
 async def seed(world: World) -> None:
+    await own_project(world)
+
     async def add(table: str, ident: str, at: int, **values: Any) -> None:
         moment = START + timedelta(minutes=at, microseconds=at * 7)
         await world.add(table, id=ident, created_at=moment, updated_at=START, **values)
@@ -50,11 +69,15 @@ async def seed(world: World) -> None:
         await add("oe_contracts_contract", ident, at, **{**row, **more})
 
     capped = {"client_name": "Client", "cap_value": "10000", "min_value": "500.50", "threshold_pct": "75"}
-    await contract(FULL, 1, "FA-1", "mine", "0", capped)
-    await contract(DRAFT, 2, "FA-2", "mine", "0", {}, status="draft", start_date=None, end_date=None)
-    await contract(SIGNED, 3, "FA-3", "mine", "0", {"cap_value": 100}, status="draft", signed_at="2026-02-02")
-    await contract(CLOSED, 4, "FA-4", "mine", "0", {"cap_basis": "certified", "cap_value": "50"}, status="completed")
-    await contract(OPEN, 5, "FA-5", "mine", "0", {"cap_value": "0"}, end_date="2026-02-01", start_date="2025-01-01")
+    await contract(FULL, 1, "FA-1", "framework_case", "0", capped)
+    await contract(DRAFT, 2, "FA-2", "framework_case", "0", {}, status="draft", start_date=None, end_date=None)
+    await contract(SIGNED, 3, "FA-3", "framework_case", "0", {"cap_value": 100}, status="draft", signed_at="2026-02-02")
+    await contract(
+        CLOSED, 4, "FA-4", "framework_case", "0", {"cap_basis": "certified", "cap_value": "50"}, status="completed"
+    )
+    await contract(
+        OPEN, 5, "FA-5", "framework_case", "0", {"cap_value": "0"}, end_date="2026-02-01", start_date="2025-01-01"
+    )
     await contract(THEIRS, 6, "FA-6", "foreign", "0", {})
 
     call_off = {"contract_type": "call_off", "parent_contract_id": FULL}
@@ -62,7 +85,7 @@ async def seed(world: World) -> None:
         FIRST,
         11,
         "FA-1-001",
-        "mine",
+        "framework_case",
         "2500.25",
         {"order_status": "issued", "order_no": "N-1", "site_label": "north", "tags": ["a", "b"]},
         start_date="2026-03-05",
@@ -72,16 +95,23 @@ async def seed(world: World) -> None:
         SECOND,
         12,
         "FA-1-002",
-        "mine",
+        "framework_case",
         "4000",
         {"order_status": "in_progress", "site_label": "south", "ordered_at": "2026-04-01"},
         start_date="2026-04-02",
         status="completed",
         **call_off,
     )
-    await contract(THIRD, 13, "FA-1-003", "mine", "0", {}, status="draft", start_date=None, **call_off)
+    await contract(THIRD, 13, "FA-1-003", "framework_case", "0", {}, status="draft", start_date=None, **call_off)
     await contract(
-        DROPPED, 14, "FA-2-001", "mine", "75", {}, status="terminated", **{**call_off, "parent_contract_id": OPEN}
+        DROPPED,
+        14,
+        "FA-2-001",
+        "framework_case",
+        "75",
+        {},
+        status="terminated",
+        **{**call_off, "parent_contract_id": OPEN},
     )
 
     await add(
@@ -140,7 +170,7 @@ async def seed(world: World) -> None:
         "oe_finance_invoice",
         ID.format(301),
         1,
-        project_id=world.projects["mine"],
+        project_id=world.projects["framework_case"],
         invoice_direction="receivable",
         invoice_number="FA-INV-1",
         invoice_date="2026-05-01",
@@ -176,7 +206,7 @@ async def seed(world: World) -> None:
             "oe_variations_request",
             ID.format(500 + n),
             n,
-            project_id=world.projects["mine"],
+            project_id=world.projects["framework_case"],
             code=f"VR-{n}",
             title="extra",
             description="",
@@ -192,7 +222,7 @@ async def seed(world: World) -> None:
         )
 
 
-LIST = API + "?project_id={mine}"
+LIST = API + "?project_id={framework_case}"
 
 
 def of(agreement: str, tail: str) -> str:
