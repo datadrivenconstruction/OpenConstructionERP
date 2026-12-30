@@ -1,0 +1,23 @@
+[package]
+name = "oe-mod-change_intelligence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.python]
+reads = [
+    "backend/app/modules/changeorders/models.py",
+    "backend/app/modules/variations/models.py",
+    "backend/app/modules/moc/models.py",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+oe-core.workspace = true
+serde.workspace = true
+sqlx.workspace = true
+time.workspace = true

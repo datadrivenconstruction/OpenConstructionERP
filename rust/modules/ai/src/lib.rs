@@ -43,7 +43,7 @@ const PROVIDERS: [&str; 19] = [
 pub fn module() -> Module {
     let settings = Access::Permission(SETTINGS);
     // The estimates are the caller's own; a named project is checked by the handler.
-    let estimate = Access::Permission("ai.estimate");
+    let estimate = Access::NoProject { permission: Some("ai.estimate"), reason: "only the caller's own jobs are read" };
     Module::new("ai")
         .shipped("list_ai_providers", "/api/v1/ai/providers/", Access::SignedIn)
         .or_anonymous()
