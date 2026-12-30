@@ -38,7 +38,7 @@ CASES = [
     Case("my jobs", API, check=lambda body: len(body["jobs"]) == 4),
     Case("jobs of another", API, who="lead", check=lambda body: body["jobs"][0]["outcome"] is None),
     Case("one job", ONE, check=lambda body: body["outcome"] == "completed"),
-    Case("a job of another", f"{API}{ID.format(4)}", expect=404, by="python"),
+    Case("a job of another", f"{API}{ID.format(4)}", expect=404),
     Case("without a sign-in", API, who=None, expect=401),
 ]
 

@@ -43,4 +43,3 @@ CASES = [
 ]
 
 BASE = {API + "{phone_log_id}": ONE}
-QUERY = {API: "project_id={shared}"}

@@ -1,7 +1,8 @@
 //! The state of the jobs a user started while setting up.
 
+use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
+    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, State, Stop,
     stored::{Record, Stored, failed},
 };
 use serde::Serialize;
@@ -158,5 +159,6 @@ async fn get_job(ctx: Ctx, user: Principal) -> Outcome {
         .fetch_optional(&ctx.pool)
         .await
         .map_err(failed)?;
-    Reply::json(&job(row.ok_or(Stop::Forward("no such job, which Python says"))?)?)
+    let row = row.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Onboarding job not found"))?;
+    Reply::json(&job(row)?)
 }

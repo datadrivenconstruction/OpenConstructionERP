@@ -35,4 +35,4 @@ CASES = [
     Case("without a sign-in", SCOPE, who=None, expect=401),
 ]
 
-QUERY = {API: "scope_key=rfi.list"}
+QUERY = {API: "?scope_key=rfi.list"}

@@ -25,12 +25,12 @@ async def seed(world: World) -> None:
         )  # fmt: skip
 
 
-EMPTY = [Case("no views", API, check=lambda body: body["total"] == 0)]
+EMPTY = [Case("no views", SHARED, check=lambda body: body["total"] == 0)]
 
 CASES = [
-    Case("of no project", API, check=lambda body: body["total"] == 1),
+    Case("of no project", API, by="python", check=lambda body: body["total"] == 1),
     Case("of a project", SHARED, check=lambda body: body["total"] == 3 and body["items"][0]["is_pinned"]),
     Case("of another user", SHARED, who="ben", check=lambda body: body["total"] == 1),
     Case("someone else's project", f"{API}?project_id={{foreign}}", expect=404),
-    Case("without a sign-in", API, who=None, expect=401),
+    Case("without a sign-in", SHARED, who=None, expect=401),
 ]
