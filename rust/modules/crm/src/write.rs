@@ -675,11 +675,6 @@ fn check_transition(current: &str, target: &str) -> Result<(), Stop> {
 
 /// Refuse an address that another lead still being worked carries.
 async fn free_email(change: &mut Change, email: &str, own: Option<&str>) -> Result<(), Stop> {
-    // Creations of one address at once take their turns.
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('oe-crm-lead:' || $1, 0))")
-        .bind(email)
-        .execute(change.db())
-        .await?;
     let found: Option<(String, String)> = sqlx::query_as(
         "SELECT id::text, status::text FROM oe_crm_lead WHERE lower(contact_email) = $1 \
          ORDER BY created_at DESC LIMIT 1",
@@ -1494,12 +1489,6 @@ async fn compute_forecast(ctx: Ctx, _: Principal, mut change: Change) -> Result<
     let computed_at = iso_now(&mut change).await?;
     let stored = serde_json::to_value(&sums.by_currency)
         .map_err(|_| Stop::Forward("the totals could not be written as JSON"))?;
-    // Python takes no lock and may file a period twice. One snapshot is filed once here.
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended('oe-crm-forecast:' || $1 || ':' || $2, 0))")
-        .bind(period)
-        .bind(owner.unwrap_or_default())
-        .execute(change.db())
-        .await?;
     let found: Vec<String> = sqlx::query_scalar(
         "SELECT id::text FROM oe_crm_forecast WHERE period = $1 AND owner_user_id IS NOT DISTINCT FROM $2 FOR UPDATE",
     )
