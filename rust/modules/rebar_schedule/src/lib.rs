@@ -1,12 +1,14 @@
 //! Reinforcement: the imported bending files, their shapes and weights, the manual bar bending
-//! schedule, and the two fixed vocabularies. Decimals are written with the digits they are stored with.
+//! schedule, deleting a bar mark or a member, and the two fixed vocabularies. Decimals are written with the digits they are stored with.
 
 mod bbs;
 mod lists;
 mod options;
+mod write;
 
 use std::sync::LazyLock;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop};
 use serde::Serialize;
 use serde_json::Value;
@@ -18,8 +20,21 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: READ, rule: Rule::Shared };
     let of_import = Access::NoProject { permission: READ, reason: "the handler checks the project of the import" };
     let anyone = Access::Permission("rebar_schedule.read");
+    let change = Access::NoProject {
+        permission: Some("rebar_schedule.edit"),
+        reason: "the handler checks the project of the row",
+    };
     // Python mounts the lists with and without the slash.
     Module::new("rebar_schedule")
+        .write("delete_bbs_entry", Method::DELETE, "/api/v1/rebar-schedule/bbs/{entry_id}", change, State::On, write::bar)
+        .write(
+            "delete_member",
+            Method::DELETE,
+            "/api/v1/rebar-schedule/members/{member_id}",
+            change,
+            State::On,
+            write::member,
+        )
         .get("super_groups", "/api/v1/rebar-schedule/super-groups", anyone, State::On, super_groups)
         .get("super_groups_slash", "/api/v1/rebar-schedule/super-groups/", anyone, State::On, super_groups)
         .get("shape_codes", "/api/v1/rebar-schedule/shape-codes", anyone, State::On, shape_codes)

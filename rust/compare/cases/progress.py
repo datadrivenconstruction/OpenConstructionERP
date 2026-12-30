@@ -14,9 +14,20 @@ MADE = "7c5e0000-0000-4000-800a-0000000000{:02d}"
 ZONE = "7c5e0000-0000-4000-800a-0000000001{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, 1200, tzinfo=UTC)
 ENTRIES = [MADE.format(at) for at in range(8)]
+PLACE = "7c5e0000-0000-4000-800a-0000000002{:02d}"
 
 
 async def seed(world: World) -> None:
+    for at, where in ((1, "company"), (2, "foreign")):
+        await world.add(
+            "oe_locations_location", id=PLACE.format(at), project_id=world.projects[where], kind="zone",
+            code=f"Z{at}", name=f"Zone {at}", description="",
+        )  # fmt: skip
+    for at, where, figure in ((1, "company", "12.500"), (2, "company", "33.333")):
+        await world.add(
+            PLAN, project_id=world.projects[where], location_id=PLACE.format(1), period_label=f"2027-W0{at}",
+            planned_pct=Decimal(figure),
+        )  # fmt: skip
     for at in range(8):
         await world.add(
             ENTRY,
@@ -222,3 +233,24 @@ BASE = {
     "/api/v1/progress/position/{position_id}/summary": of(SUMMARY.format(ITEM.format(1))),
 }
 QUERY = {"/api/v1/progress/zones/entries": ZONES}
+
+UPSERT = "/api/v1/progress/zones/plan"
+ZONE_PLAN = {"project_id": "{company}", "location_id": PLACE.format(1), "period_label": " 2027-W09 ", "planned_pct": 40}
+
+
+def plan(name: str, sent: dict, expect: int = 200, who: str | None = "lead", **how) -> Case:  # noqa: ANN003
+    return Case(name, UPSERT, method="POST", body={**ZONE_PLAN, **sent}, expect=expect, who=who, **how)
+
+
+CHANGED = {"UPDATE oe_progress_plan": 1}
+CASES += [
+    plan("plan a zone", {}, leaves={"INSERT oe_progress_plan": 1}),
+    plan("plan it again", {"period_label": "2027-W01", "planned_pct": 75.0005}, leaves=CHANGED, again=200),
+    plan("the same figure", {"period_label": "2027-W01", "planned_pct": 12.5}, leaves={}),
+    plan("the same rounded figure", {"period_label": "2027-W02", "planned_pct": 33.333}, leaves=CHANGED),
+    plan("above 100", {"planned_pct": 101}, 422, by="python"),
+    plan("a zone of another project", {"location_id": PLACE.format(2)}, 422, by="python"),
+    plan("plan a foreign project", {"project_id": "{foreign}"}, 404, who="stranger", leaves={}),
+    plan("plan, editor", {}, 403, who="ann", leaves={}),
+    plan("plan, no sign-in", {}, 401, who=None),
+]

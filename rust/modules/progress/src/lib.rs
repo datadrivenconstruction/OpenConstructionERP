@@ -1,7 +1,9 @@
-//! Recorded progress and the plan it is held against.
+//! Recorded progress and the plan it is held against, and the planned figure of one zone.
 
 mod rollup;
+mod write;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Fraction, Id, Record, Stored},
@@ -14,6 +16,7 @@ use sqlx::FromRow;
 pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let of_readers = Access::Project { permission: Some("progress.read"), rule: Rule::Shared };
+    let of_planners = Access::ProjectInBody { permission: Some("progress.plan_edit"), rule: Rule::Shared };
     let of_record = Access::NoProject { permission: None, reason: "the handler checks the project" };
     Module::new("progress")
         .get("list_entries", "/api/v1/progress/entries/", of_project, State::On, list_entries)
@@ -40,6 +43,7 @@ pub fn module() -> Module {
         .get("list_recordable_positions", "/api/v1/progress/positions/", of_readers, State::On, rollup::recordable)
         .reading(|ctx| rollup::picker(ctx).map(drop))
         .get("list_plan", "/api/v1/progress/plan/", of_project, State::On, list_plan)
+        .write_body("upsert_zone_plan", Method::POST, "/api/v1/progress/zones/plan", of_planners, State::On, write::zone_plan)
         .get("list_zone_plan", "/api/v1/progress/zones/plan", of_readers, State::On, list_zone_plan)
         .reading(|ctx| page(ctx).map(drop))
         .get("zone_entries", "/api/v1/progress/zones/entries", of_readers, State::On, zone_entries)

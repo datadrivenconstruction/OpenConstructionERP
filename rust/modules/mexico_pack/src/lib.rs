@@ -1,7 +1,11 @@
-//! Reference data of the Mexico pack and its IVA breakdown, which need no database.
+//! Reference data of the Mexico pack, its IVA breakdown, the unit price build-up and the
+//! withholdings. None of them reads or writes a row.
+
+mod calculate;
 
 use std::sync::LazyLock;
 
+use http::Method;
 use oe_core::num::Num;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask};
 use serde::Serialize;
@@ -30,6 +34,23 @@ pub fn module() -> Module {
         .get("safety_reference", "/api/v1/mexico-pack/safety/", Access::SignedIn, State::On, |_, _| {
             part("labor_safety")
         })
+        // A POST is a write to the server, though these keep nothing.
+        .write(
+            "apu_integrate",
+            Method::POST,
+            "/api/v1/mexico-pack/apu/integrate/",
+            Access::SignedIn,
+            State::On,
+            calculate::apu,
+        )
+        .write(
+            "retenciones_calculate",
+            Method::POST,
+            "/api/v1/mexico-pack/retenciones/calculate/",
+            Access::SignedIn,
+            State::On,
+            calculate::retenciones,
+        )
 }
 
 async fn part(key: &'static str) -> Outcome {

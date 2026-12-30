@@ -7,8 +7,10 @@ from typing import Any
 
 from kit import UNKNOWN, Case, World
 
-TABLES = ["oe_documents_sheet", "oe_cc_inspection", "oe_rebar_shape", "oe_rebar_schedule_import", "oe_rebar_bbs_entry"]
+TABLES = ["oe_documents_sheet", "oe_cc_inspection", "oe_rebar_shape", "oe_rebar_schedule_import", "oe_rebar_bbs_entry", "oe_rebar_member"]
 ROOT = "/api/v1/rebar-schedule/"
+BAR = "4eba0000-0000-4000-8000-0000000000{:02}"
+MEMBER = "4eba0000-0000-4000-8001-0000000000{:02}"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
@@ -134,6 +136,16 @@ async def seed(world: World) -> None:
     await bar("Beam B2", "B1", "100.00", "1234567.125", "99999.999")
     await bar("Beam B2", "B2", "10.00", "0.000", "0.000")
     await bar("Slab", "S1", "8.00", "3.300", "1.305")
+    for at, where in ((1, "shared"), (2, "foreign")):
+        await world.add(
+            "oe_rebar_member", id=MEMBER.format(at), project_id=world.projects[where], name=f"Stütze {at}",
+            tie_zones="[]", ties="[]", inspection_ids="[]",
+        )  # fmt: skip
+    for at, where, member in ((1, "shared", 1), (2, "shared", 1), (3, "foreign", 2), (4, "shared", None)):
+        await bar(
+            "Column C9", f"D{at}", "8.00", "1.000", "0.395", id=BAR.format(at), project_id=world.projects[where],
+            member_id=None if member is None else MEMBER.format(member),
+        )  # fmt: skip
 
 
 def case(name: str, path: str, expect: int = 200, **how: Any) -> Case:
@@ -209,3 +221,26 @@ CASES = [
         for tail in ("", "/shapes", "/cutting")
     ),
 ]
+
+
+def drop(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return Case(name, ROOT + path, method="DELETE", expect=expect, **how)
+
+
+ONE_BAR = {"DELETE oe_rebar_bbs_entry": 1}
+FREED = {"DELETE oe_rebar_member": 1, "UPDATE oe_rebar_bbs_entry": 2}
+CASES += [
+    drop("delete a bar mark", "bbs/" + BAR.format(4), leaves=ONE_BAR, again=404),
+    drop("delete a bar mark at once", "bbs/" + BAR.format(4), together=4, statuses=(204, 404)),
+    drop("delete someone else's bar mark", "bbs/" + BAR.format(3), 404, who="stranger", leaves={}),
+    drop("delete no bar mark", "bbs/" + BAR.format(99), 404, leaves={}),
+    drop("delete a bar mark, viewer", "bbs/" + BAR.format(4), 403, who="viewer", leaves={}),
+    drop("delete a bar mark, no sign-in", "bbs/" + BAR.format(4), 401, who=None),
+    drop("delete a member", "members/" + MEMBER.format(1), leaves=FREED),
+    drop("delete someone else's member", "members/" + MEMBER.format(2), 404, who="stranger", leaves={}),
+    drop("delete no member", "members/" + MEMBER.format(99), 404, by="python"),
+]
+BASE = {
+    "DELETE " + ROOT + "bbs/{entry_id}": ROOT + "bbs/" + BAR.format(4),
+    "DELETE " + ROOT + "members/{member_id}": ROOT + "members/" + MEMBER.format(1),
+}

@@ -1335,6 +1335,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-collaboration"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-commissioning"
 version = "0.1.0"
 dependencies = [
@@ -2325,6 +2334,7 @@ dependencies = [
 name = "oe-mod-mexico_pack"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2642,6 +2652,7 @@ dependencies = [
 name = "oe-mod-progress"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2791,6 +2802,7 @@ dependencies = [
 name = "oe-mod-rebar_schedule"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3504,6 +3516,7 @@ dependencies = [
  "oe-mod-clash",
  "oe-mod-clash_ai_triage",
  "oe-mod-closeout",
+ "oe-mod-collaboration",
  "oe-mod-commissioning",
  "oe-mod-commitment_release",
  "oe-mod-compliance",
