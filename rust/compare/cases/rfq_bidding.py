@@ -36,6 +36,7 @@ def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
 
 LINE_GONE = {f"DELETE {LINE}": 1}
 BOTH = {f"DELETE {RFQ}": 1, f"DELETE {LINE}": 1}
+EMPTY: list[Case] = []
 CASES = [
     delete("a draft deleted", DRAFT, leaves=BOTH),
     delete("an issued one deleted", SENT, 409, by="python"),

@@ -54,6 +54,7 @@ def remove(name: str, ids: list[str], id: str = MINE, expect: int = 200, **how: 
     return Case(name, path, method="POST", body={"photo_ids": ids}, expect=expect, **how)
 
 
+EMPTY: list[Case] = []
 CASES = [
     create("an album", {"name": "  Dach ", "description": "Ü", "sort_order": -3}),
     create("an album with defaults", {}),

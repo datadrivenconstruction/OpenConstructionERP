@@ -145,7 +145,7 @@ async def seed(world: World) -> None:
             created_at=at(minute),
             **values,
         )
-    drafted = await report(world, "2026-02", currency="EUR")
+    drafted = await report(world, "2025-12", currency="EUR")
     world.objects["cvr_open_line"] = await line(world, drafted, 1, "1 2 3 4 5", cost_code="1")
     world.objects["cvr_draft"] = drafted
     world.objects.update(

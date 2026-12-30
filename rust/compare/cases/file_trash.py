@@ -34,6 +34,7 @@ def purge(name: str, token: Any = "token", id: str = MINE, expect: int = 204, wh
 
 
 GONE = {f"DELETE {TRASH}": 1}
+EMPTY: list[Case] = []
 CASES = [
     purge("an entry forgotten", " token ", leaves=GONE),
     purge("another token", "other", expect=403, by="python"),

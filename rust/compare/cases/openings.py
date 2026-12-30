@@ -143,9 +143,11 @@ _read_seed = seed
 
 async def seed(world: World) -> None:  # noqa: F811
     await _read_seed(world)
-    for id, project, status in ((DRAFT, "mine", "draft"), (ASKED, "mine", "requested"), (THEIRS, "foreign", "draft")):
+    for seq, (id, project, status) in enumerate(
+        ((DRAFT, "mine", "draft"), (ASKED, "mine", "requested"), (THEIRS, "foreign", "draft"))
+    ):
         await world.fill(
-            OPENINGS, id=id, project_id=world.projects[project], number=f"W-{id[-2:]}", status=status,
+            OPENINGS, id=id, project_id=world.projects[project], seq=seq, number=f"W-{id[-2:]}", status=status,
             metadata="{}",
         )  # fmt: skip
 

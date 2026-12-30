@@ -47,6 +47,7 @@ def delete(name: str, id: str = MINE, expect: int = 204, **how: Any) -> Case:
 
 ADDED, GONE = {f"INSERT {PIN}": 1}, {f"DELETE {PIN}": 1}
 FULL = {"x": 0, "note": " Riss Ü ", "photo_ref": "p", "file_version_id": "v", "metadata": {"a": [1.5, None]}}
+EMPTY: list[Case] = []
 CASES = [
     place("a pin with every field", FULL, leaves=ADDED),
     place("a bare pin", {}, leaves=ADDED),
