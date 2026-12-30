@@ -151,6 +151,12 @@ pub enum History {
         reason: String,
         history: Box<History>,
     },
+    /// Rows that keep what changed: the `before_state` and `after_state` of `log_activity`.
+    Between {
+        before: Option<Value>,
+        after: Option<Value>,
+        history: Box<History>,
+    },
     /// Python writes none for this change either. The text says so.
     Silent(&'static str),
 }
@@ -170,10 +176,26 @@ impl History {
         Self::Because { reason: reason.into(), history: Box::new(self) }
     }
 
+    /// The same rows, each with the values before and after. `None` is a state Python leaves out.
+    #[must_use]
+    pub fn between(self, before: Option<Value>, after: Option<Value>) -> Self {
+        Self::Between { before, after, history: Box::new(self) }
+    }
+
+    /// Both states as the column takes them: a missing one is the JSON value `null`.
+    fn states(&self) -> (String, String) {
+        let spelled = |state: &Option<Value>| state.as_ref().map_or_else(|| "null".to_owned(), crate::json::dumps);
+        match self {
+            Self::Between { before, after, .. } => (spelled(before), spelled(after)),
+            Self::Under { history, .. } | Self::Because { history, .. } => history.states(),
+            _ => ("null".to_owned(), "null".to_owned()),
+        }
+    }
+
     fn reason(&self) -> Option<&str> {
         match self {
             Self::Because { reason, .. } => Some(reason),
-            Self::Under { history, .. } => history.reason(),
+            Self::Under { history, .. } | Self::Between { history, .. } => history.reason(),
             _ => None,
         }
     }
@@ -182,7 +204,7 @@ impl History {
     fn filed(self) -> (Option<(&'static str, String)>, Rows) {
         match self {
             Self::Under { kind, id, history } => (Some((kind, id)), history.rows()),
-            Self::Because { history, .. } => history.filed(),
+            Self::Because { history, .. } | Self::Between { history, .. } => history.filed(),
             other => (None, other.rows()),
         }
     }
@@ -192,7 +214,9 @@ impl History {
         match self {
             Self::Rows(rows) => rows.into_iter().map(|row| (row, None)).collect(),
             Self::Moved { row, from, to } => vec![(row, Some((from, to)))],
-            Self::Under { history, .. } | Self::Because { history, .. } => history.rows(),
+            Self::Under { history, .. } | Self::Because { history, .. } | Self::Between { history, .. } => {
+                history.rows()
+            }
             Self::Silent(_) => Vec::new(),
         }
     }
@@ -286,9 +310,10 @@ async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply,
         return Err(outcome_unknown());
     }
     let reason = history.reason().map(str::to_owned);
+    let changed = history.states();
     let (parent, rows) = history.filed();
     for (row, states) in rows {
-        add_activity(&mut tx, &row, states, parent.as_ref(), reason.as_deref(), actor, origin).await?;
+        add_activity(&mut tx, &row, states, parent.as_ref(), reason.as_deref(), &changed, actor, origin).await?;
     }
     if let Events::Send(events) = events {
         add_events(&mut tx, &events, origin).await?;
@@ -367,6 +392,7 @@ async fn add_activity(
     states: Option<(String, String)>,
     parent: Option<&(&'static str, String)>,
     reason: Option<&str>,
+    changed: &(String, String),
     actor: &str,
     origin: &Origin,
 ) -> Result<(), sqlx::Error> {
@@ -375,7 +401,7 @@ async fn add_activity(
     sqlx::query(
         "INSERT INTO oe_activity_log (id, created_at, updated_at, actor_id, entity_type, entity_id, action, \
          metadata, ip_address, user_agent, request_id, module, from_status, to_status, parent_entity_type, parent_entity_id, reason, before_state, after_state) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'null'::json, 'null'::json \
+         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, NULLIF($14, ''), $15, $16::text::json, $17::text::json \
          FROM clock_timestamp() t",
     )
     .bind(new_id())
@@ -393,6 +419,8 @@ async fn add_activity(
     .bind(parent.map(|(kind, _)| *kind))
     .bind(parent.map(|(_, id)| id.as_str()))
     .bind(reason)
+    .bind(&changed.0)
+    .bind(&changed.1)
     .execute(tx)
     .await?;
     Ok(())
@@ -450,6 +478,14 @@ mod tests {
         assert_eq!(moved[0].1, Some(("open".into(), "cancelled".into())));
         assert!(History::Rows(vec![row()]).rows()[0].1.is_none());
         assert!(History::Silent("none").rows().is_empty());
+    }
+
+    #[test]
+    fn states_are_kept_with_the_rows() {
+        let noted = History::Rows(vec![row()]).between(None, Some(serde_json::json!({"a": 1}))).because("sold");
+        assert_eq!(noted.states(), ("null".to_owned(), "{\"a\": 1}".to_owned()));
+        assert_eq!(noted.reason(), Some("sold"));
+        assert_eq!(noted.filed().1.len(), 1);
     }
 
     #[test]
