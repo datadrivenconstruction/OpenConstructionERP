@@ -307,6 +307,31 @@ EMPTY = [
 ]
 CASES = [
     Case(
+        "deliveries",
+        ROOT + "/delivery-performance/?project_id={mine}",
+        check=lambda body: body["overall"]["total_receipts"] == 8,
+    ),
+    Case("deliveries of the shared project", ROOT + "/delivery-performance/?project_id={shared}"),
+    Case(
+        "deliveries of nothing",
+        ROOT + "/delivery-performance/?project_id={company}",
+        who="lead",
+        check=lambda body: body["suppliers"] == [],
+    ),
+    Case(
+        "deliveries of a foreign project",
+        ROOT + "/delivery-performance/?project_id={foreign}",
+        who="stranger",
+        expect=404,
+    ),
+    Case("deliveries, no project", ROOT + "/delivery-performance/", expect=422, by="python"),
+    Case(
+        "deliveries, a role without the permission",
+        ROOT + "/delivery-performance/?project_id={mine}",
+        who="nobody",
+        expect=403,
+    ),
+    Case(
         "committed by position", ROOT + "/project/{mine}/committed-by-position/", check=lambda body: body["total"] == 2
     ),
     Case("committed, a page", ROOT + "/project/{mine}/committed-by-position/?offset=1&limit=1", check=items(1)),
