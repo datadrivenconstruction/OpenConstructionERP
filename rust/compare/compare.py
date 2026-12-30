@@ -397,6 +397,13 @@ class Run:
                 if several[-1].status_code != case.again and not (case.again == SUCCESS and several[-1].is_success):
                     wrong.append(f"{name}: expected status {case.again} the second time, got {several[-1].status_code}")
             by_rust = all(one.headers.get(MARK) == "rust" for one in several)
+            for method, following, body, status in case.then:
+                sent = None if body is None else self.world.path(json.dumps(body), case.who).encode()
+                several.append(
+                    await client.request(method, self.world.path(following, case.who), headers=headers, content=sent)
+                )
+                if several[-1].status_code != status:
+                    wrong.append(f"{name}: {method} {following}: expected {status}, got {several[-1].status_code}")
             done = any(one.is_success for one in several)
             changes = await self.watch.finish(SOON if by_rust or not done else QUIET)
             if case.together > 1:
@@ -413,11 +420,13 @@ class Run:
             rows = self.watch.told(changes, without_new)
             if makes_an_id(case):
                 rows = Counter(GENERATED_ID.sub("(id)", row) for row in rows.elements())
-            told.append(rows)
+            repeated = case.python_repeats and name == "python"
+            told.append(Counter(set(rows)) if repeated else rows)
             # A repeat may be refused by Python after Rust has stored the event of the first.
             told_of = any(one.is_success and one.headers.get(MARK) == "rust" for one in several)
             wrong += [f"{name}: {text}" for text in not_delivered(changes, told_of)]
-            if case.leaves is not None and left(changes) != case.leaves:
+            wrong += [f"{name}: {text}" for text in self.watch.not_heard(changes)]
+            if case.leaves is not None and left(changes) != case.leaves and not repeated:
                 wrong.append(f"{name} left {left(changes)}, expected {case.leaves}")
         # Who comes first decides, so only the rows tell.
         pairs = [] if case.statuses else list(zip(*answers, strict=True))
@@ -768,7 +777,7 @@ def every_route(server: str) -> list[dict[str, Any]]:
 
 
 #: What a case file may say per route.
-PER_ROUTE = ("BASE", "BODY", "MOMENTS", "QUERY", "READERS", "RECORDS", "TIMED_AS")
+PER_ROUTE = ("BASE", "BODY", "MISSING", "MOMENTS", "QUERY", "READERS", "RECORDS", "TIMED_AS")
 
 
 def case_files(modules: list[str]) -> tuple[dict[str, ModuleType], dict[str, str]]:
@@ -868,9 +877,10 @@ async def compare(args: argparse.Namespace) -> int:
         # What a route cannot do without, beside the project.
         route["query"] = named(file, "QUERY", route) or ""
         route["example"] = named(file, "BODY", route)
-        if named(file, "RECORDS", route):
+        route["missing"] = named(file, "MISSING", route)
+        if record := named(file, "RECORDS", route):
             # The handler checks the project of the record in the path.
-            route |= {"record": True, "project": "shared"}
+            route |= {"record": True, "project": "shared", "record_path": record if isinstance(record, str) else ""}
             route["missing_by_python"] = getattr(file, "FORWARDS_MISSING", False)
         if route["body"] and route["example"] is None:
             extra.append(f"{key_of(route)}: no BODY in rust/compare/cases/{route['module']}.py")

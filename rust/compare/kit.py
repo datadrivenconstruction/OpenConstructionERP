@@ -185,6 +185,11 @@ class Case:
     together: int = 1
     #: What those may answer when it depends on who comes first. Otherwise the answers have to be equal.
     statuses: tuple[int, ...] = ()
+    #: What is asked right after it, without a pause: method, path, body and the status expected.
+    then: tuple[tuple[str, str, Any, int], ...] = ()
+    #: Python takes no lock here, so of several requests at once each may do it. Rust has to do it once,
+    #: and only its changes have to be those in `leaves`.
+    python_repeats: bool = False
 
 
 Rows = dict[str, list[dict[str, Any]]]
@@ -448,6 +453,8 @@ def project_cases(route: dict[str, Any]) -> list[Case]:
     refusal = {"by": "python"} if live else {}
     # A module may leave a record that is not on file to Python, which words that refusal.
     missing = {"by": "python"} if route.get("missing_by_python") else untranslated
+    if route.get("missing"):
+        missing = {"by": route["missing"]}
     # The id of a record says nothing about how its project was written.
     ids = [
         case("project id in capitals", "lead", "0B9D0C52-6F0B-4B38-8B1E-0D8A3F0D9A11", 0, by="python"),
@@ -503,7 +510,7 @@ def project_path(route: dict[str, Any], project: str | None = None) -> str:
     body has it only there.
     """
     project = project or ("{mine}" if route["project"] == "owner" else "{shared}")
-    path = route["path"]
+    path = route.get("record_path") or route["path"]
     if "{project_id}" in path or route.get("record") or route.get("project_in_body"):
         return for_project(path, project) + route.get("query", "")
     return f"{path}?project_id={project}{route.get('query', '')}"

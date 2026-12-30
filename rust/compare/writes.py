@@ -28,6 +28,7 @@ MEASURED = {DELIVERY: {"duration_ms"}}
 #: success of Python, and when all is done with the answer. What comes later shows as a difference.
 EVENTS, QUIET, SOON = 0.7, 0.4, 0.15
 TIME = re.compile(r"(\d{4}-\d\d-\d\d)([T ])(\d\d:\d\d:\d\d)(\.\d+)?")
+HEARD = re.compile(r'"event_id": ?"([0-9a-f-]{36})"')
 EVENT_ID = re.compile(r'("event_id": ?)"[0-9a-f-]{36}"')
 
 SCHEMA = """
@@ -239,6 +240,25 @@ class Watch:
             return value
 
         return plain
+
+    def not_heard(self, changes: list[Change]) -> list[str]:
+        """Events of the outbox the webhook did not hear once each, those of one object in their order."""
+
+        def rows(name: str) -> list[dict[str, str | None]]:
+            columns = self.tables[name].columns
+            new = [change.new for change in changes if change.table == name and change.kind == "INSERT"]
+            return [dict(zip(columns, fields(row or ""), strict=True)) for row in new]
+
+        sent: dict[str, list[str]] = {}
+        for row in rows(OUTBOX):
+            if row["event_name"] not in self.background:
+                sent.setdefault(str(row["object_key"]), []).append(str(row["id"]))
+        heard = [match[1] for row in rows(DELIVERY) if (match := HEARD.search(row["payload"] or ""))]
+        return [
+            f"the events {ids} of {key} were heard as {got}"
+            for key, ids in sent.items()
+            if (got := [id for id in heard if id in ids]) != ids
+        ]
 
     def told(self, changes: list[Change], without_new: Callable[[str], str]) -> Counter[str]:
         """The changes as text. The outbox is the way, not the result."""
