@@ -5,10 +5,10 @@ use std::cmp::Ordering;
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Change, Ctx, Event, Events, Field, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State,
-    Stop, Update, Written,
-    body::{self, Moment, amount, decimal, flag, id, list, one_of, stripped, whole},
-    json, moment, new_id,
+    Access, Change, Ctx, Event, Events, Field, Fields, Input, Module, Principal, Refusal, Reply, Rule, State, Stop,
+    Update, Written,
+    body::{self, Moment, flag, id, list, one_of, stripped},
+    moment, new_id,
     num::Num,
     stored::{Fraction, Id, Record, Shape, Stored, failed, plain},
     text,
@@ -17,7 +17,13 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
-use crate::{NAME, PHOTO_TO_CHANGE, Photo, TRANSLATED, locked};
+use crate::{
+    NAME, PHOTO_TO_CHANGE, Photo, TRANSLATED, locked,
+    parts::{
+        NO_HISTORY, Sent, between, changed, count, degrees, deleted, digits, is_past, json_text, may_change, put_id,
+        put_moment, put_number, put_text, unless_null,
+    },
+};
 
 const PHOTO: &str = "oe_daily_diary_photo";
 const VIDEO: &str = "oe_daily_diary_video";
@@ -36,8 +42,6 @@ const VIDEO_KINDS: &[&str] = &[
     "video/mpeg",
 ];
 const CAPTURE_KINDS: &[&str] = &["laser_scan", "photogrammetry", "mobile_scan"];
-const NO_HISTORY: History = History::Silent("the diary writes no activity log");
-const NO_EVENT: Events = Events::Silent("only a new photo, survey or capture is announced");
 
 pub fn add(module: Module) -> Module {
     let of_body = |permission| Access::ProjectInBody { permission: Some(permission), rule: Rule::Shared };
@@ -84,9 +88,6 @@ pub fn add(module: Module) -> Module {
         .write("delete_reality_capture", Method::DELETE, ONE_CAPTURE, delete, on, delete_capture)
 }
 
-/// Whether a field was sent, and inside its `null`.
-type Sent<T> = Option<Option<T>>;
-
 /// `_validate_storage_url`: an address of the web or a path, and nothing for an empty text.
 fn address(value: &Value) -> Option<Option<String>> {
     let text = stripped(0, 2000)(value)?;
@@ -103,37 +104,8 @@ fn file(fields: &Fields) -> Result<String, Stop> {
     fields.get("file_url", address)?.required()?.ok_or(Stop::Forward("a file without an address"))
 }
 
-/// A field that may be left out, while its `null` fails in the database.
-fn unless_null<T>(field: Field<T>) -> Result<Option<T>, Stop> {
-    match field {
-        Field::Absent => Ok(None),
-        Field::Null => Err(Stop::Forward("a null for a column that takes none")),
-        Field::Is(value) => Ok(Some(value)),
-    }
-}
-
 fn tags(fields: &Fields) -> Result<Field<Vec<String>>, Stop> {
     fields.get("tags", list(0, 10_000, stripped(0, usize::MAX)))
-}
-
-/// `int` for a column of 32 bits.
-fn count(most: i64) -> impl Fn(&Value) -> Option<i32> {
-    move |value| whole(0, most)(value).and_then(|number| i32::try_from(number).ok())
-}
-
-fn degrees(most: f64) -> impl Fn(&Value) -> Option<Fraction> {
-    move |value| value.as_f64().filter(|number| plain(*number) && number.abs() <= most).map(Fraction)
-}
-
-/// `DecimalN_2` between two bounds, which count before and after rounding.
-fn between(digits: u32, below: u128, above: u128) -> impl Fn(&Value) -> Option<Num> {
-    move |value| {
-        let within = |number: Num| {
-            let bound = Num::new(if number.is_negative() { below } else { above }, 0);
-            number.abs().compare(bound).is_ok_and(Ordering::is_le)
-        };
-        decimal(digits, 2)(value).filter(|number| within(*number) && amount(value).is_some_and(within))
-    }
 }
 
 /// `dict[str, float]`, where a whole number becomes a fraction.
@@ -156,42 +128,6 @@ fn corner(value: &Value) -> Option<Corner> {
     Corner::read(value.clone())
 }
 
-fn json_text<T: Serialize>(value: &T) -> String {
-    json::dumps(&json!(value))
-}
-
-fn digits(number: Option<Num>) -> Option<String> {
-    number.map(|number| number.to_string())
-}
-
-fn put_text(update: &mut Update, column: &'static str, old: &mut Option<String>, new: Sent<String>) {
-    if let Some(new) = new {
-        update.put(column, new.clone(), "");
-        *old = new;
-    }
-}
-
-fn put_id(update: &mut Update, column: &'static str, old: &mut Option<Id>, new: Sent<String>) {
-    if let Some(new) = new {
-        update.put(column, new.clone(), "");
-        *old = new.map(Id);
-    }
-}
-
-fn put_number(update: &mut Update, column: &'static str, old: &mut Option<Num>, new: Sent<Num>) {
-    if let Some(new) = new {
-        update.put(column, digits(new), "::text::numeric");
-        *old = new;
-    }
-}
-
-fn put_moment(update: &mut Update, column: &'static str, old: &mut String, new: Option<&Moment>) {
-    if let Some(new) = new {
-        update.put(column, new.stored(), "::text::timestamptz");
-        *old = new.shown();
-    }
-}
-
 fn put_tags(update: &mut Update, old: &mut Stored<Vec<String>>, new: Option<Vec<String>>) {
     if let Some(new) = new {
         update.put("tags", json_text(&new), "::text::json");
@@ -199,46 +135,8 @@ fn put_tags(update: &mut Update, old: &mut Stored<Vec<String>>, new: Option<Vec<
     }
 }
 
-/// Run the update of a record and show it.
-async fn changed<T: Serialize>(
-    mut change: Change,
-    update: Update,
-    id: &str,
-    mut record: T,
-    stamp: impl FnOnce(&mut T, String),
-) -> Result<Written, Stop> {
-    if let Some(at) = update.run(id, change.db()).await? {
-        stamp(&mut record, at);
-    }
-    let reply = Reply::json(&record)?;
-    Ok(change.done(reply, NO_HISTORY, NO_EVENT))
-}
-
-async fn deleted(mut change: Change, sql: &'static str, id: &str) -> Result<Written, Stop> {
-    sqlx::query(sql).bind(id).execute(change.db()).await?;
-    Ok(change.done(Reply::nothing(), NO_HISTORY, NO_EVENT))
-}
-
 fn attached(name: &'static str, object: String, data: Value) -> Events {
     Events::Send(vec![Event { name, source_module: NAME, object, data }])
-}
-
-/// The signature of a sealed diary covers its photos. The diary stays as it is until the change is
-/// done. Says whether there is one.
-async fn may_change(change: &mut Change, diary: &str) -> Result<bool, Stop> {
-    let status: Option<String> = sqlx::query_scalar("SELECT status FROM oe_daily_diary_diary WHERE id = $1 FOR SHARE")
-        .bind(diary)
-        .fetch_optional(change.db())
-        .await?;
-    let Some(status) = status else { return Ok(false) };
-    if status != "signed" && status != "archived" {
-        return Ok(true);
-    }
-    // Python writes these braces as they are.
-    let message = format!("Cannot modify entries of a {status} diary - the signed snapshot would be invalidated. ")
-        + "Use POST /diaries/{diary_id}/unlock (manager+) first.";
-    let detail = json!({"code": "entry_signed_immutable", "message": message, "diary_id": diary, "status": status});
-    Err(Refusal::new(StatusCode::CONFLICT, detail).into())
 }
 
 struct NewPhoto(Photo, Moment);
@@ -485,7 +383,7 @@ async fn create_video(_: Ctx, _: Principal, new: NewVideo, mut change: Change) -
     .await?;
     (video.created_at, video.updated_at) = (now.clone(), now);
     let reply = Reply::json(&video)?.created();
-    Ok(change.done(reply, NO_HISTORY, NO_EVENT))
+    Ok(change.done(reply, NO_HISTORY, Events::Silent("a new video is not announced")))
 }
 
 struct VideoPatch {
@@ -573,15 +471,6 @@ fn upside_down(lowest: Option<Num>, highest: Option<Num>) -> Result<bool, Stop> 
     }
 }
 
-/// Python allows a flight one day ahead. It judges those close to that or later itself.
-async fn flown_by_now(change: &mut Change, flown: &Moment) -> Result<(), Stop> {
-    let past: bool = sqlx::query_scalar("SELECT $1::text::timestamptz < clock_timestamp() + interval '23 hours'")
-        .bind(flown.stored())
-        .fetch_one(change.db())
-        .await?;
-    if past { Ok(()) } else { Err(Stop::Forward("a flight in the future")) }
-}
-
 struct NewSurvey(Survey, Moment);
 
 impl Input for NewSurvey {
@@ -613,7 +502,7 @@ impl Input for NewSurvey {
 
 async fn create_survey(_: Ctx, _: Principal, new: NewSurvey, mut change: Change) -> Result<Written, Stop> {
     let NewSurvey(mut survey, flown) = new;
-    flown_by_now(&mut change, &flown).await?;
+    is_past(&mut change, &flown.stored()).await?;
     let now = change.now().await?;
     sqlx::query(
         "INSERT INTO oe_daily_diary_drone_survey (id, created_at, updated_at, project_id, flown_at, pilot_name, \
@@ -689,7 +578,7 @@ async fn update_survey(ctx: Ctx, user: Principal, patch: SurveyPatch, mut change
         return Err(Refusal::new(StatusCode::UNPROCESSABLE_ENTITY, detail).into());
     }
     if let Some(flown) = &patch.flown_at {
-        flown_by_now(&mut change, flown).await?;
+        is_past(&mut change, &flown.stored()).await?;
     }
     put_moment(&mut update, "flown_at", &mut survey.flown_at, patch.flown_at.as_ref());
     put_text(&mut update, "pilot_name", &mut survey.pilot_name, patch.pilot_name);
@@ -881,28 +770,10 @@ mod tests {
     }
 
     #[test]
-    fn numbers_between_bounds() {
-        let height = between(10, DEEPEST, HIGHEST);
-        for (sent, kept) in [("-12000", "-12000"), ("10000.00", "10000.00"), ("0.005", "0.01"), ("-0.10", "-0.10")] {
-            assert_eq!(height(&json!(sent)).unwrap().to_string(), kept);
-        }
-        for other in ["-12000.001", "10000.001", "10000.01"] {
-            assert!(height(&json!(other)).is_none(), "{other}");
-        }
-        assert!(between(14, 0, LARGEST_AREA)(&json!("-0.01")).is_none());
-    }
-
-    #[test]
     fn corners() {
         assert_eq!(json_text(&corner(&json!({"y": 1, "x": -0.5})).unwrap()), r#"{"y": 1.0, "x": -0.5}"#);
         for other in [json!({"x": "1"}), json!({" x": 1}), json!({"x": null}), json!({"x": 1e-5}), json!([1])] {
             assert!(corner(&other).is_none(), "{other}");
         }
-    }
-
-    #[test]
-    fn places_on_earth() {
-        assert_eq!(degrees(90.0)(&json!(52)), Some(Fraction(52.0)));
-        assert!(degrees(90.0)(&json!(90.1)).is_none() && degrees(90.0)(&json!("52")).is_none());
     }
 }

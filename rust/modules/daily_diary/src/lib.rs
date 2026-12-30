@@ -1,19 +1,25 @@
-//! Site diary: the days of a project, their entries and photos, and one record of each.
+//! Site diary: the days of a project, their entries, and what was recorded on site.
 
 use http::StatusCode;
 use oe_core::{
-    Access, Change, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, moment,
+    Access, Change, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask, body, moment,
+    num::Num,
     projects,
     stored::{Fraction, Id, Record, Stored, failed},
     text,
 };
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::{FromRow, postgres::PgRow};
 
 mod days;
+mod entries;
 mod figures;
 mod media;
+mod pairs;
+mod parts;
 mod records;
+mod weather;
 
 const NAME: &str = "daily_diary";
 /// Refusals that Python takes from its catalogue of texts.
@@ -66,7 +72,7 @@ pub fn module() -> Module {
         )
         .get("weather_today", "/api/v1/daily-diary/weather/today", of_project, State::On, figures::weather_today)
         .get("signature", "/api/v1/daily-diary/archive-signatures/{signature_id}", by_id, State::On, records::signature);
-    days::add(media::add(module))
+    pairs::add(weather::add(entries::add(days::add(media::add(module)))))
 }
 
 #[derive(Serialize, FromRow)]
@@ -119,6 +125,8 @@ const DIARY_COUNT: &str = concat!("SELECT count(*) FROM oe_daily_diary_diary d W
 const DIARIES: &str = diary_rows!(concat!(wanted_diaries!(), " ORDER BY d.diary_date DESC LIMIT $5 OFFSET $6"));
 const DIARY: &str = diary_rows!("d.id = $1");
 const DIARY_TO_CHANGE: &str = diary_rows!("d.id = $1 FOR UPDATE");
+/// The diary a device has sent before. The column holds the id as Python writes it, in quotes.
+const DIARIES_OF_OP: &str = diary_rows!("d.project_id = $1 AND (d.metadata -> 'client_op_id')::text = $2 LIMIT 2");
 
 #[derive(Serialize, FromRow)]
 struct Entry {
@@ -163,6 +171,8 @@ macro_rules! wanted_entries {
 const ENTRY_COUNT: &str = concat!("SELECT count(*) FROM oe_daily_diary_entry e WHERE ", wanted_entries!());
 const ENTRIES: &str = entry_rows!(concat!(wanted_entries!(), " ORDER BY e.entry_time, e.id LIMIT $3 OFFSET $4"));
 const ENTRY: &str = entry_rows!("e.id = $1");
+const ENTRY_TO_CHANGE: &str = entry_rows!("e.id = $1 FOR UPDATE");
+const ENTRIES_OF_OP: &str = entry_rows!("e.diary_id = $1 AND (e.metadata -> 'client_op_id')::text = $2 LIMIT 2");
 
 #[derive(Serialize, FromRow)]
 #[allow(clippy::struct_excessive_bools)]
@@ -225,10 +235,10 @@ struct Weather {
     project_id: Id,
     captured_at: String,
     source: String,
-    temperature_c: Option<String>,
-    humidity_pct: Option<String>,
-    wind_speed_kmh: Option<String>,
-    precipitation_mm: Option<String>,
+    temperature_c: Option<Num>,
+    humidity_pct: Option<Num>,
+    wind_speed_kmh: Option<Num>,
+    precipitation_mm: Option<Num>,
     conditions_code: Option<String>,
     conditions_text: Option<String>,
     sunrise: Option<String>,
@@ -258,6 +268,7 @@ macro_rules! weather_rows {
 }
 
 const WEATHER: &str = weather_rows!("w.id = $1");
+const WEATHER_TO_CHANGE: &str = weather_rows!("w.id = $1 FOR UPDATE");
 pub(crate) const OF_DAY: &str = weather_rows!(
     "w.project_id = $1 \
      AND w.captured_at >= COALESCE($2::date, (now() AT TIME ZONE 'UTC')::date)::timestamp AT TIME ZONE 'UTC' \
@@ -328,7 +339,7 @@ macro_rules! of_project {
     };
 }
 
-of_project!(Diary, Photo, media::Video, media::Survey, media::Capture);
+of_project!(Diary, Photo, Weather, media::Video, media::Survey, media::Capture);
 
 /// The record a path names, if the user may open its project. It stays locked until the change is done.
 async fn locked<T>(
@@ -355,6 +366,20 @@ where
 {
     let row = sqlx::query_as(query).bind(ctx.id(key)?).fetch_optional(&ctx.pool).await.map_err(failed)?;
     Ok(row.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, missing))?)
+}
+
+fn missing_diary() -> Stop {
+    Refusal::new(StatusCode::NOT_FOUND, "Daily diary not found").into()
+}
+
+/// `client_op_id`: what a device calls its request, so that it can send it again.
+fn op_id(value: &Value) -> Option<String> {
+    let allowed = |b: u8| b.is_ascii_alphanumeric() || b"._:-".contains(&b);
+    body::stripped(1, 64)(value).filter(|op| op.bytes().all(allowed))
+}
+
+fn stamped(metadata: &mut Record, op: String) {
+    metadata.insert("client_op_id".into(), op.into());
 }
 
 async fn diary_for(ctx: &Ctx, user: &Principal) -> Result<Diary, Stop> {
@@ -445,4 +470,22 @@ async fn weather(ctx: Ctx, user: Principal) -> Outcome {
     let row: Weather = one(&ctx, WEATHER, "weather_id", "Weather record not found").await?;
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
     Reply::json(&row)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_of_requests() {
+        assert_eq!(op_id(&Value::from(" a-1:B_.2 ")).as_deref(), Some("a-1:B_.2"));
+        for other in ["", " ", "a b", "ö", "a/b", "a\"", &"x".repeat(65)] {
+            assert!(op_id(&Value::from(other)).is_none(), "{other}");
+        }
+        let mut metadata = Record::new();
+        metadata.insert("client_op_id".into(), 1.into());
+        metadata.insert("a".into(), 2.into());
+        stamped(&mut metadata, "x".into());
+        assert_eq!(Value::Object(metadata).to_string(), r#"{"client_op_id":"x","a":2}"#);
+    }
 }

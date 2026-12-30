@@ -5,6 +5,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import uuid4
 
 import shipped
 from kit import Case, World
@@ -31,10 +32,18 @@ CREWS = ID.format(8)
 
 VIDEOS, SURVEYS, CAPTURES = ROOT + "diary-videos/", ROOT + "drone-surveys/", ROOT + "reality-captures/"
 SIGNATURES = ROOT + "archive-signatures/"
+PAIRS, BULK = PHOTOS + "before-after", DIARIES + "{diary_id}/entries/bulk"
 ARCHIVE, UNLOCK = DIARIES + "{diary_id}/archive", DIARIES + "{diary_id}/unlock"
 #: The project of the general cases is in the body of a new record, and else that of the record in the path.
 OF = {"project_id": "{project_id}"}
 BODY = {
+    f"POST {DIARIES}": {**OF, "diary_date": "2026-06-01", "labour_count": 12, "notes": "Öz"},
+    f"PATCH {DIARIES}{{diary_id}}": {"labour_count": 13},
+    f"POST {ENTRIES}": {"diary_id": "{closed}", "entry_type": "event", "entry_time": "1999-01-03T08:00:00Z"},
+    f"POST {BULK}": [{"entry_type": "event", "entry_time": "1999-01-03T08:00:00Z"}],
+    f"PATCH {ENTRIES}{{entry_id}}": {"title": "Öz"},
+    f"POST {ONE_WEATHER}": {**OF, "captured_at": "2026-06-01T08:00:00Z", "temperature_c": "7.5"},
+    f"PATCH {ONE_WEATHER}{{weather_id}}": {"temperature_c": "-3.25"},
     f"POST {ONE_PHOTO}": {**OF, "taken_at": "2026-06-01T08:00:00Z", "file_url": "/p/1.jpg"},
     f"POST {VIDEOS}": {**OF, "recorded_at": "2026-06-01T08:00:00Z", "file_url": "/v/1.mp4"},
     f"POST {SURVEYS}": {**OF, "flown_at": "2026-06-01T08:00:00Z", "area_m2": "120.50"},
@@ -44,13 +53,19 @@ BODY = {
     f"PATCH {SURVEYS}{{survey_id}}": {"pilot_name": "Öz"},
     f"PATCH {CAPTURES}{{ds_id}}": {"accuracy_mm": "2.5"},
 }
+QUERY = {f"POST {PAIRS}": "&date_a=1999-02-01&date_b=1999-02-02"}
 RECORDS = {
+    f"POST {ENTRIES}": ENTRIES,
+    f"POST {BULK}": DIARIES + "{closed}/entries/bulk",
     f"POST {ARCHIVE}": DIARIES + "{signed}/archive",
     f"POST {UNLOCK}": DIARIES + "{closed}/unlock",
     **{
         f"{method} {path}{{{key}}}": path + name
         for method in ("PATCH", "DELETE")
         for path, key, name in (
+            (DIARIES, "diary_id", "{closed}"),
+            (ENTRIES, "entry_id", "{entry}"),
+            (ONE_WEATHER, "weather_id", "{weather}"),
             (ONE_PHOTO, "photo_id", "{photo}"),
             (VIDEOS, "video_id", "{video}"),
             (SURVEYS, "survey_id", "{survey}"),
@@ -120,6 +135,9 @@ async def to_write(world: World) -> None:
     for project in ("shared", "own", "foreign", "company", "archived"):
         await add(f"signed_{project}", DIARY, project, diary_date="1999-01-02", status="signed", version=3)
         await add(f"closed_{project}", DIARY, project, diary_date="1999-01-03", status="closed")
+        await world.add(ENTRY, **PLAIN[ENTRY], id=(entry := str(uuid4())), diary_id=world.objects[f"closed_{project}"])
+        world.objects[f"entry_{project}"] = entry
+        await add(f"weather_{project}", WEATHER, project, sunrise="05:41", temperature_c=Decimal("-0.5"))
         await add(f"photo_{project}", PHOTO, project, taken_at=long_ago, lat=1.5, tags='["a"]')
         await add(f"video_{project}", VIDEO, project, recorded_at=long_ago, tags='["a"]')
         await add(
@@ -148,6 +166,25 @@ async def to_write(world: World) -> None:
     await add("sealed_photo", PHOTO, "shared", taken_at=long_ago, diary_id=sealed)
     await add("archived_photo", PHOTO, "shared", taken_at=long_ago, diary_id=final)
     await add("open_photo", PHOTO, "shared", taken_at=long_ago, diary_id=NULLS)
+    await add("opened_day", DIARY, "shared", diary_date="1999-01-09")
+    # What devices have named, once with a name that is a number.
+    named = {"metadata": '{"client_op_id": "seen-1"}'}
+    await add("named_day", DIARY, "shared", diary_date="1999-01-08", **named)
+    await add("numbered_day", DIARY, "shared", diary_date="1999-01-10", metadata='{"client_op_id": 5}')
+    await add("named_foreign", DIARY, "foreign", diary_date="1999-01-08", metadata='{"client_op_id": "seen-2"}')
+    await world.add(ENTRY, **PLAIN[ENTRY], id=str(uuid4()), diary_id=sealed, **named)
+    whole = await add("whole_day", DIARY, "shared", diary_date="1999-01-07")
+    await add("photo_of_day", PHOTO, "shared", taken_at=long_ago, diary_id=whole)
+    await add("video_of_day", VIDEO, "shared", recorded_at=long_ago, diary_id=whole)
+    for name, diary in (("one", whole), ("two", whole), ("sealed", sealed), ("archived", final)):
+        world.objects[f"{name}_entry"] = str(uuid4())
+        await world.add(ENTRY, **PLAIN[ENTRY], id=world.objects[f"{name}_entry"], diary_id=diary)
+    # The nearest photo of the second day may be taken already, and some are too far away.
+    places = [(1, 8, 52.5, 13.4), (1, 9, 52.50001, 13.4), (1, 10, 0.0, 0.0), (1, 11, 52.6, 13.4), (1, 12, 9.0, None)]
+    places += [(2, 8, 52.50002, 13.40001), (2, 9, 52.50001, 13.4), (2, 10, 0.0, 0.0), (2, 11, 52.6, 13.40022)]
+    for day, hour, lat, lng in places:
+        at = datetime(1999, 2, day, hour, tzinfo=UTC)
+        await add(f"place_{day}_{hour}", PHOTO, "shared", taken_at=at, lat=lat, lng=lng)
 
 
 async def seed(world: World) -> None:
@@ -387,7 +424,7 @@ RECORD_CASES = [
 
 HEARD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
 CHANGED_DAY = {f"UPDATE {DIARY}": 1}
-OPTIONS = ("by", "who", "check", "leaves", "again", "together", "statuses", "headers")
+OPTIONS = ("by", "who", "check", "leaves", "again", "together", "statuses", "headers", "python_repeats")
 #: Four at once: each row in its last state, so the update of a delivery is part of its insert.
 FOUR = {"INSERT oe_integrations_delivery": 4}
 
@@ -738,6 +775,362 @@ CAPTURE_WRITES = [
     *removals(CAPTURES, CAPTURE, "{capture_shared}", missing="rust"),
 ]
 
+new_day = adder(DIARIES, DIARY, {}, diary_date="2026-06-01")
+change_day = changer(DIARIES, DIARY, "{closed_shared}")
+new_entry = adder(
+    ENTRIES,
+    ENTRY,
+    {},
+    project_id=...,
+    diary_id="{closed_shared}",
+    entry_type="general",
+    entry_time="1999-01-03T08:00:00Z",
+)
+change_entry = changer(ENTRIES, ENTRY, "{entry_shared}")
+new_weather = adder(ONE_WEATHER, WEATHER, {}, captured_at="2026-06-01T08:00:00Z")
+change_weather = changer(ONE_WEATHER, WEATHER, "{weather_shared}")
+
+
+def refusal(**wanted: Any) -> Callable[[Any], bool]:
+    return lambda body: wanted.items() <= body["detail"].items()
+
+
+GERMAN = {"Accept-Language": "de"}
+STALE = refusal(code="version_conflict", current_version=1)
+DAY_WRITES = [
+    new_day("the least", check=lambda body: body["status"] == "open" and body["weather_summary"] == {}),
+    new_day(
+        "every field",
+        diary_date="2026-12-01",
+        site_supervisor_id="{ben}",
+        weather_summary={"t": 21.5, "text": "Öz"},
+        labour_count=10000,
+        equipment_count=5000,
+        notes=' \u00a0Riß "quer"\n ',
+        metadata={"b": 1, "a": {"z": None}},
+        status="signed",
+        check=lambda body: body["notes"] == 'Riß "quer"' and body["status"] == "open",
+    ),
+    new_day("nulls", site_supervisor_id=None, notes=None, client_op_id=None),
+    new_day("machines without a crew", labour_count=0, equipment_count=3),
+    new_day("a day that is there", 409, diary_date="1999-01-03"),
+    new_day("a day that is there, German", 409, diary_date="1999-01-02", headers=GERMAN),
+    new_day(
+        "named by the device", client_op_id=" op-1 ", check=lambda body: body["metadata"] == {"client_op_id": "op-1"}
+    ),
+    new_day(
+        "named by the device over its own notes",
+        client_op_id="op_1.a:b",
+        metadata={"client_op_id": 1, "a": 2},
+        check=lambda body: list(body["metadata"].items()) == [("client_op_id", "op_1.a:b"), ("a", 2)],
+    ),
+    new_day("a day the device has sent", 200, client_op_id="seen-1", check=field("diary_date", "1999-01-08")),
+    new_day("a name that only looks like it", client_op_id="seen_1"),
+    new_day("a name of a foreign day", client_op_id="seen-2"),
+    new_day("a name that is a number elsewhere", client_op_id="5"),
+    *(
+        new_day(f"refused: {name}", 422, by="python", **values)
+        for name, values in {
+            "no day": {"diary_date": ...},
+            "a day that is none": {"diary_date": "2026-02-30"},
+            "a day in the future": {"diary_date": "2999-01-01"},
+            "a day with a time": {"diary_date": "2026-06-01T00:00:00Z"},
+            "too many people": {"labour_count": 10001},
+            "fewer than none": {"equipment_count": -1},
+            "null people": {"labour_count": None},
+            "null notes of the device": {"metadata": None},
+            "a name with a space": {"client_op_id": "a b"},
+            "a long name": {"client_op_id": "x" * 65},
+        }.items()
+    ),
+    new_day("a foreign project", 404, project_id="{foreign}", who="stranger"),
+    new_day("sent twice", again=409),
+    new_day("sent twice by a device", client_op_id="op-2", again=200),
+    new_day("sent four times at once", 0, together=4, statuses=(201, 409), leaves={f"INSERT {DIARY}": 1}),
+    new_day(
+        "sent four times at once by a device",
+        0,
+        client_op_id="op-3",
+        together=4,
+        statuses=(200, 201, 409),
+        leaves={f"INSERT {DIARY}": 1},
+    ),
+    change_day(
+        "every field",
+        {
+            "version": 1,
+            "site_supervisor_id": "{ann}",
+            "weather_summary": {"b": [1, 2.5], "a": "ö"},
+            "labour_count": 0,
+            "equipment_count": 5000,
+            "notes": "  ",
+            "metadata": {},
+        },
+        check=lambda body: body["version"] == 2 and body["notes"] == "",
+    ),
+    change_day(
+        "nulls", {"site_supervisor_id": None, "notes": None, "version": None}, of=FULL, check=field("version", 8)
+    ),
+    change_day("nothing", {}, check=field("version", 2)),
+    change_day("a day that never counted", {"notes": "x"}, of=NULLS, check=field("version", 2)),
+    change_day("an old version", {"version": 2, "notes": "x"}, 409, check=STALE),
+    change_day("an old version of a rich day", {"version": 6}, 409, of=FULL, check=refusal(current_version=7)),
+    change_day("an old version, German", {"version": 9}, 409, headers=GERMAN, check=STALE),
+    change_day("a version in the header", {"notes": "x"}, headers={"If-Match": '"1"'}, by="python"),
+    change_day("an old version in the header", {"notes": "x"}, 409, headers={"If-Match": '"2"'}, by="python"),
+    change_day("version 0", {"version": 0}, 422, by="python"),
+    change_day("a signed day", {"notes": "x"}, 409, of="{signed_shared}", check=refusal(code="diary_signed_immutable")),
+    change_day(
+        "an old version of a signed day", {"version": 1}, 409, of="{signed_shared}", check=refusal(current_version=3)
+    ),
+    change_day("an archived day", {}, 409, of="{in_archive}", check=refusal(status="archived")),
+    change_day("too many machines", {"equipment_count": 5001}, 422, by="python"),
+    change_day("an unknown day", {}, 404, of=UNKNOWN),
+    change_day("a day of a foreign project", {}, 404, of="{closed_foreign}", who="stranger"),
+    change_day("changed twice", {"notes": "x"}, again=200, leaves={f"UPDATE {DIARY}": 2}),
+    change_day("changed twice from one version", {"notes": "x", "version": 1}, again=409),
+    change_day(
+        "changed four times at once from one version",
+        {"notes": "x", "version": 1},
+        0,
+        together=4,
+        statuses=(200, 409),
+        leaves={f"UPDATE {DIARY}": 1},
+    ),
+    remove("an unknown day", DIARIES + UNKNOWN, 404, leaves={}),
+    remove(
+        "a day with all it holds",
+        DIARIES + "{whole_day}",
+        leaves={f"DELETE {DIARY}": 1, f"DELETE {ENTRY}": 2, f"UPDATE {PHOTO}": 1, f"UPDATE {VIDEO}": 1},
+    ),
+    remove("a signed day", DIARIES + "{signed_shared}", 409, leaves={}, check=refusal(code="diary_signed_immutable")),
+    remove("an archived day", DIARIES + "{in_archive}", 409, leaves={}, headers=GERMAN),
+    remove("a day of a foreign project", DIARIES + "{closed_foreign}", 404, who="stranger", leaves={}),
+    remove("a day, deleted twice", DIARIES + "{opened_day}", again=404, leaves={f"DELETE {DIARY}": 1}),
+    remove(
+        "a day, deleted four times at once",
+        DIARIES + "{opened_day}",
+        0,
+        together=4,
+        statuses=(204, 404),
+        leaves={f"DELETE {DIARY}": 1},
+    ),
+]
+ONE_ENTRY = {"entry_type": "delivery", "entry_time": "1999-01-03T08:00:00+01:00"}
+
+
+def bulk(name: str, body: Any, expect: int = 201, of: str = "{closed_shared}", **how: Any) -> Case:
+    new = {f"INSERT {ENTRY}": len(body)} if expect == 201 and body else {}
+    how.setdefault("leaves", new)
+    return Case(name, f"{DIARIES}{of}/entries/bulk", method="POST", expect=expect, body=body, **how)
+
+
+ENTRY_WRITES = [
+    new_entry("the least", check=lambda body: body["title"] == "" and body["version"] == 1),
+    new_entry(
+        "every field",
+        entry_type="photo_note",
+        entry_time="1999-01-03T08:00:00.5-03:30",
+        title=" Beton \u2013 Öz ",
+        description='Riß "quer"\n\\ 😀',
+        source_module="purchase",
+        source_ref=UNKNOWN,
+        author_id="{ben}",
+        photo_ids=[FULL, UNKNOWN],
+        metadata={"b": 1, "a": {"share": 0.5}},
+        check=lambda body: body["title"] == "Beton – Öz" and body["photo_ids"] == [FULL, UNKNOWN],
+    ),
+    new_entry("nulls", description=None, source_module=None, source_ref=None, author_id=None),
+    new_entry("a moment of another day", entry_time="2005-01-03T08:00:00Z"),
+    new_entry("a signed day", 409, diary_id="{signed_shared}", check=refusal(code="entry_signed_immutable")),
+    new_entry("an archived day, German", 409, diary_id="{in_archive}", headers=GERMAN),
+    new_entry("an unknown day", 404, diary_id=UNKNOWN),
+    new_entry("a day of a foreign project", 404, diary_id="{closed_foreign}", who="stranger"),
+    new_entry("named by the device", client_op_id="op-1", check=field("metadata", {"client_op_id": "op-1"})),
+    new_entry("an entry the device has sent", 200, diary_id="{signed_shared}", client_op_id="seen-1"),
+    new_entry("a name of another day", client_op_id="seen-1"),
+    *(
+        new_entry(f"refused: {name}", 422, by="python", **values)
+        for name, values in {
+            "another kind": {"entry_type": "note"},
+            "no moment": {"entry_time": ...},
+            "a null title": {"title": None},
+            "a long title": {"title": "x" * 501},
+            "a photo that is no id": {"photo_ids": ["a"]},
+            "a long name of the device": {"client_op_id": "x" * 65},
+        }.items()
+    ),
+    new_entry("sent twice", again=201, leaves={f"INSERT {ENTRY}": 2}),
+    new_entry("sent twice by a device", client_op_id="op-2", again=200),
+    new_entry("sent four times at once", together=4, leaves={f"INSERT {ENTRY}": 4}),
+    new_entry(
+        "sent four times at once by a device",
+        0,
+        client_op_id="op-3",
+        together=4,
+        statuses=(200, 201),
+        python_repeats=True,
+        leaves={f"INSERT {ENTRY}": 1},
+    ),
+    bulk("no entries", [], check=lambda body: body == []),
+    bulk(
+        "two entries",
+        [{**ONE_ENTRY, "title": " a "}, {**ONE_ENTRY, "photo_ids": [FULL], "metadata": {"a": 1}, "author_id": "{ann}"}],
+        check=lambda body: [entry["title"] for entry in body] == ["a", ""],
+    ),
+    bulk("the most entries", [{**ONE_ENTRY, "title": str(i)} for i in range(500)]),
+    bulk("more than the most", [ONE_ENTRY] * 501, 422, by="python"),
+    bulk("one bad among good ones", [ONE_ENTRY, {**ONE_ENTRY, "entry_type": "x"}], 422, by="python"),
+    bulk("a row that is none", [ONE_ENTRY, 1], 422, by="python"),
+    bulk("entries of a signed day", [ONE_ENTRY], 409, of="{signed_shared}"),
+    bulk("no entries of an archived day", [], 409, of="{in_archive}"),
+    bulk("entries of an unknown day", [ONE_ENTRY], 404, of=UNKNOWN),
+    bulk("entries of a day of a foreign project", [ONE_ENTRY], 404, of="{closed_foreign}", who="stranger"),
+    bulk("entries sent twice", [ONE_ENTRY], again=201, leaves={f"INSERT {ENTRY}": 2}),
+    bulk("entries sent four times at once", [ONE_ENTRY], together=4, leaves={f"INSERT {ENTRY}": 4}),
+    change_entry(
+        "every field",
+        {
+            "version": 1,
+            "entry_type": "visitor",
+            "entry_time": "1999-01-03T08:00:00+02:00",
+            "title": " ",
+            "description": "ö",
+            "source_module": "m",
+            "source_ref": FULL,
+            "author_id": "{ann}",
+            "photo_ids": [],
+            "metadata": {"z": [1.5], "a": None},
+        },
+        check=lambda body: body["version"] == 2 and body["entry_time"] == "1999-01-03T08:00:00+02:00",
+    ),
+    change_entry("nulls", dict.fromkeys(("description", "source_module", "source_ref", "author_id")), of=FULL),
+    change_entry("nothing", {}, check=field("version", 2)),
+    change_entry("an old version", {"version": 5, "title": "x"}, 409, check=STALE),
+    change_entry("an old version of a rich entry", {"version": 2}, 409, of=FULL, check=refusal(current_version=3)),
+    change_entry("a version in the header", {"title": "x"}, headers={"If-Match": "1"}, by="python"),
+    change_entry("another kind", {"entry_type": "x"}, 422, by="python"),
+    change_entry("an entry of a signed day", {"title": "x"}, 409, of="{sealed_entry}"),
+    change_entry("an old version in a signed day", {"version": 7}, 409, of="{sealed_entry}", check=STALE),
+    change_entry("an entry of an archived day", {}, 409, of="{archived_entry}", headers=GERMAN),
+    change_entry("an unknown entry", {}, 404, of=UNKNOWN),
+    change_entry("an entry of a foreign project", {}, 404, of="{entry_foreign}", who="stranger"),
+    change_entry("changed twice", {"title": "x"}, again=200, leaves={f"UPDATE {ENTRY}": 2}),
+    change_entry(
+        "changed four times at once from one version",
+        {"title": "x", "version": 1},
+        0,
+        together=4,
+        statuses=(200, 409),
+        leaves={f"UPDATE {ENTRY}": 1},
+    ),
+    *removals(ENTRIES, ENTRY, "{entry_shared}", missing="rust"),
+    remove("an entry of a signed day", ENTRIES + "{sealed_entry}", 409, leaves={}),
+    remove("an entry of an archived day, German", ENTRIES + "{archived_entry}", 409, leaves={}, headers=GERMAN),
+    remove("an entry of a foreign project", ENTRIES + "{entry_foreign}", 404, who="stranger", leaves={}),
+]
+WEATHER_WRITES = [
+    new_weather("the least", check=field("source", "manual")),
+    new_weather(
+        "every field",
+        captured_at="2026-06-01T08:00:00.12+05:30",
+        source="sensor",
+        temperature_c=-100,
+        humidity_pct="100.00",
+        wind_speed_kmh=0.125,
+        precipitation_mm="9999",
+        conditions_code=" 61 ",
+        conditions_text="Regen, Öz",
+        sunrise="2026-06-01T04:51",
+        sunset="2026-06-01T21:17",
+        location_lat=52.5,
+        location_lng=-13,
+        metadata={"b": 1, "a": {"share": 0.5}},
+        check=lambda body: body["wind_speed_kmh"] == "0.13" and body["temperature_c"] == "-100",
+    ),
+    new_weather("nulls", temperature_c=None, sunrise=None, conditions_text=None, location_lat=None),
+    new_weather("a forecast", source="open_meteo", captured_at="2999-01-01T00:00:00Z"),
+    new_weather("only a sunset", sunset="21:17", sunrise=" "),
+    new_weather("the sun of a place far east", sunrise="2026-06-01T20:00:00Z", sunset="2026-06-02T07:00:00Z"),
+    new_weather("a sunset after midnight", sunrise="03:10", sunset="00:40", by="python"),
+    *(
+        new_weather(f"refused: {name}", 422, by="python", **values)
+        for name, values in {
+            "a reading in the future": {"captured_at": "2999-01-01T00:00:00Z"},
+            "a sun that sets first": {"sunrise": "21:17", "sunset": "05:41"},
+            "too hot": {"temperature_c": "100.01"},
+            "too dry": {"humidity_pct": -1},
+            "another source": {"source": "radio"},
+            "no moment": {"captured_at": ...},
+            "a place off the earth": {"location_lng": 180.5},
+        }.items()
+    ),
+    new_weather("a foreign project", 404, project_id="{foreign}", who="stranger"),
+    new_weather("sent twice", again=201, leaves={f"INSERT {WEATHER}": 2}),
+    new_weather("sent four times at once", together=4, leaves={f"INSERT {WEATHER}": 4}),
+    change_weather(
+        "every field",
+        {
+            "captured_at": "2026-06-02T08:00:00",
+            "source": "sensor",
+            "temperature_c": "0.005",
+            "humidity_pct": 1,
+            "wind_speed_kmh": 0,
+            "precipitation_mm": 2.5,
+            "conditions_code": "",
+            "conditions_text": "x",
+            "sunrise": "05:00",
+            "sunset": "21:00",
+            "location_lat": -90,
+            "location_lng": 180,
+            "metadata": {"a": 1},
+        },
+        check=lambda body: body["temperature_c"] == "0.01" and body["captured_at"] == "2026-06-02T08:00:00",
+    ),
+    change_weather(
+        "nulls", dict.fromkeys(("temperature_c", "humidity_pct", "sunrise", "sunset", "location_lat")), of=FULL
+    ),
+    change_weather("nothing", {}, leaves={}),
+    change_weather("a sunset after the stored sunrise", {"sunset": "20:00"}, check=field("sunrise", "05:41")),
+    change_weather("a sunset before the stored sunrise", {"sunset": "05:00"}, 422, by="python"),
+    change_weather("a reading in the future", {"captured_at": "2999-01-01T00:00:00Z"}, 422, by="python"),
+    change_weather("too windy", {"wind_speed_kmh": 1000.5}, 422, by="python"),
+    change_weather("an unknown record", {}, 404, of=UNKNOWN),
+    change_weather("a record of a foreign project", {}, 404, of="{weather_foreign}", who="stranger"),
+    change_weather("changed twice", {"conditions_text": "x"}, again=200, leaves={f"UPDATE {WEATHER}": 2}),
+    change_weather("changed four times at once", {"conditions_text": "x"}, together=4),
+    *removals(ONE_WEATHER, WEATHER, "{weather_shared}", missing="rust"),
+]
+
+
+def pairs(name: str, query: str, found: int | None = None, expect: int = 200, **how: Any) -> Case:
+    check = None if found is None else lambda body: len(body["pairs"]) == found
+    path = f"{PAIRS}?project_id={{shared}}&{query}"
+    return Case(name, path, method="POST", expect=expect, check=check, leaves={}, **how)
+
+
+DAYS_OF_PAIRS = "date_a=1999-02-01&date_b=1999-02-02"
+PAIR_CASES = [
+    pairs("near each other", DAYS_OF_PAIRS, 4),
+    pairs("in the same place", DAYS_OF_PAIRS + "&location_radius_m=0", 2),
+    pairs("within three metres", DAYS_OF_PAIRS + "&location_radius_m=3.0", 3),
+    pairs("within ten kilometres", DAYS_OF_PAIRS + "&location_radius_m=10000", 4),
+    pairs("with moments", "date_a=1999-02-02T23:00:00Z&date_b=1999-02-01T01:00:00", 4),
+    pairs("of one day", "date_a=1999-02-01&date_b=1999-02-01"),
+    pairs("of days without photos", "date_a=1998-02-01&date_b=1998-02-02", 0),
+    pairs("too far", DAYS_OF_PAIRS + "&location_radius_m=10001", expect=422, by="python"),
+    pairs("no second day", "date_a=1999-02-01", expect=422, by="python"),
+    pairs("a day that is none", "date_a=1999-02-30&date_b=1999-02-01", expect=422, by="python"),
+    Case(
+        "photos of a foreign project",
+        f"{PAIRS}?project_id={{foreign}}&{DAYS_OF_PAIRS}",
+        method="POST",
+        who="stranger",
+        expect=404,
+        leaves={},
+    ),
+]
+
 EMPTY = [
     Case("no diaries", DIARIES + SHARED, check=none(100)),
     Case("no photos", PHOTOS + SHARED, check=none(500)),
@@ -748,6 +1141,10 @@ CASES = [
     *VIDEO_WRITES,
     *SURVEY_WRITES,
     *CAPTURE_WRITES,
+    *DAY_WRITES,
+    *ENTRY_WRITES,
+    *WEATHER_WRITES,
+    *PAIR_CASES,
     Case("the latest day first", DIARIES + SHARED, check=lambda body: body["items"][0]["id"] == FULL),
     *page_cases("diaries", DIARIES + SHARED + "&", 500),
     Case("diaries by status", DIARIES + SHARED + "&status=closed&date_from=2026-01-01", check=ids(FULL)),
