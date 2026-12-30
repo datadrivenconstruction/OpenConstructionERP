@@ -2218,7 +2218,11 @@ class TakeoffService:
         return await self.repo.get_by_id(doc_id) or doc
 
     async def get_document(self, doc_id: str) -> TakeoffDocument | None:
-        return await self.repo.get_by_id(uuid.UUID(doc_id))
+        try:
+            key = uuid.UUID(doc_id)
+        except ValueError:
+            return None
+        return await self.repo.get_by_id(key)
 
     async def validate_scales(self, doc_id: str) -> list[dict[str, Any]]:
         """Run the scale validation rules over a document and its measurements."""
