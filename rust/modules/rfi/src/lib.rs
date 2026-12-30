@@ -1,5 +1,6 @@
 //! Requests for information: the register of a project, one request and the totals.
 
+mod approval;
 mod clock;
 mod generated;
 mod stats;
@@ -25,6 +26,7 @@ pub fn module() -> Module {
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("stats", "/api/v1/rfi/stats/", of_project, State::On, stats::stats)
         .get("detail", "/api/v1/rfi/{rfi_id}", by_id, State::On, detail)
+        .get("get_rfi_approval", "/api/v1/rfi/{rfi_id}/route/", by_id, State::On, approval::latest)
 }
 
 async fn get_rfi_activity(ctx: Ctx, user: Principal) -> Outcome {

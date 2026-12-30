@@ -16,6 +16,7 @@ START = NOW - timedelta(days=30, hours=12)
 ID = "4f190000-0000-4000-8000-00000000000{}"
 FULL, FOREIGN, FRACTION, ODD_DATE, PLAIN = (ID.format(i) for i in range(5))
 UNKNOWN = ID.format(9)
+STEP = "4f192222-0000-4000-8000-{:012}"
 PLACE = "4f191111-0000-4000-8000-000000000001"
 
 _MANY = """
@@ -124,6 +125,47 @@ def subjects(*wanted: str):  # noqa: ANN201
 
 FIRST = "Tür Süd \u2013 Brandschutz"
 SHARED = LIST + "?project_id={shared}"
+
+
+async def arrive(world: World) -> None:
+    """Approvals of requests, which other modules list as well."""
+    start = START.replace(microsecond=0)
+    for at, (of, low) in enumerate(((FULL, None), (FOREIGN, None), (PLAIN, 100))):
+        await world.fill(
+            "oe_approval_routes_route", id=STEP.format(at), name="Prüfweg", target_kind="rfi", is_active=True
+        )
+        for order in (1, 2):
+            await world.fill(
+                "oe_approval_routes_step", id=STEP.format(10 * (at + 1) + order), route_id=STEP.format(at), ordinal=order,
+                mode="all", amount_min=low,
+            )  # fmt: skip
+        for run in (0, 1):
+            await world.fill(
+                "oe_approval_routes_instance", id=STEP.format(50 + 2 * at + run), route_id=STEP.format(at),
+                target_kind="rfi", target_id=of, current_step_ordinal=run + 1, status=("rejected", "pending")[run],
+                started_at=start + timedelta(days=run), completed_at=None if run else start,
+                started_by=world.people["ann"], amount="12.50" if run else None, amount_currency="EUR" if run else None,
+            )  # fmt: skip
+        for order in (2, 1):
+            await world.fill(
+                "oe_approval_routes_step_state", instance_id=STEP.format(51 + 2 * at),
+                step_id=STEP.format(10 * (at + 1) + order), decision="approved" if order == 1 else "pending",
+                approver_user_id=world.people["ben"], comment="gut" if order == 1 else None,
+                decided_at=start if order == 1 else None, created_at=start + timedelta(minutes=order),
+            )  # fmt: skip
+    # The same id under another kind is no approval of the request.
+    await world.fill(
+        "oe_approval_routes_instance", id=STEP.format(80), route_id=STEP.format(0), target_kind="invoice", target_id=FULL,
+        status="pending", started_at=start + timedelta(days=9),
+    )  # fmt: skip
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(
+        "DELETE FROM oe_approval_routes_route WHERE id = ANY($1)", [STEP.format(at) for at in range(3)]
+    )
+
+
 EMPTY = [
     Case("no requests", SHARED, check=lambda body: body == {"items": [], "total": 0, "offset": 0, "limit": 50}),
     Case("no totals", STATS + "?project_id={shared}", check=lambda b: b["total"] == 0 and b["by_status"] == {}),
@@ -232,4 +274,19 @@ CASES += [
     Case("behind its end", ACTIVITY + "?offset=9", check=lambda body: body["items"] == [] and body["total"] == 3),
     Case("too large a page", ACTIVITY + "?limit=101", expect=422, by="python"),
     Case("the journal of an unknown request", LIST + UNKNOWN + "/activity/", expect=404, by="python"),
+]
+
+CASES += [
+    Case(
+        "the latest approval",
+        f"{LIST}{FULL}/route/",
+        check=lambda body: (
+            body["status"] == "pending" and [row["decision"] for row in body["step_states"]] == ["approved", "pending"]
+        ),
+    ),
+    Case("no approval", f"{LIST}{FRACTION}/route/", check=lambda body: body is None),
+    Case("an approval with amount bands", f"{LIST}{PLAIN}/route/", by="python"),
+    Case("the approval of a foreign request", f"{LIST}{FOREIGN}/route/", expect=404),
+    Case("an approval for somebody outside", f"{LIST}{FULL}/route/", who="stranger", expect=404),
+    Case("the approval of no request", f"{LIST}{UNKNOWN}/route/", expect=404, by="python"),
 ]

@@ -188,7 +188,26 @@ def of_project(name: str, path: str) -> list[Case]:
 LIST = API + "?project_id={shared}"
 MATRIX = API + "projects/{shared}/matrix/"
 ELEMENTS = API + "by-bim-element/?project_id={shared}&bim_element_id="
+WORDS = API + "vocabulary/"
 CASES = [
+    Case("the words of the cycle", WORDS, check=lambda body: body["vocabulary"] == "neutral"),
+    *[
+        Case(f"the words with {query}", f"{WORDS}?{query}", check=lambda body: len(body["phases"]) == 11)
+        for query in (
+            "lang=de",
+            "lang=de_AT",
+            "lang=pt-BR",
+            "lang=ES-cl",
+            "lang=ru%20",
+            "lang=xx",
+            "lang=",
+            "lang=zh",
+            "vocabulary=iso19650&lang=de",
+            "vocabulary=neutral&lang=ru",
+            "vocabulary=nothing",
+        )
+    ],
+    Case("words in another script", f"{WORDS}?lang=%C3%A4", by="python"),
     *of_project("sets", "?project_id=PROJECT"),
     *of_project("figures", "stats/?project_id=PROJECT"),
     *of_project("elements", f"by-bim-element/?project_id=PROJECT&bim_element_id={ELEMENT}"),

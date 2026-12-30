@@ -1,0 +1,757 @@
+{
+ "default": "neutral",
+ "terms": [
+  "requirement_set",
+  "requirement",
+  "deliverable",
+  "originator",
+  "phase",
+  "verification",
+  "acceptance"
+ ],
+ "vocabularies": {
+  "iso19650": {
+   "requirement_set": {
+    "en": "Exchange Information Requirements",
+    "de": "Austausch-Informationsanforderungen",
+    "ru": "Требования к обмену информацией"
+   },
+   "requirement": {
+    "en": "Information requirement",
+    "de": "Informationsanforderung",
+    "ru": "Информационное требование"
+   },
+   "deliverable": {
+    "en": "Information container",
+    "de": "Informationscontainer",
+    "ru": "Информационный контейнер"
+   },
+   "originator": {
+    "en": "Appointing party",
+    "de": "Auftraggeber",
+    "ru": "Назначающая сторона"
+   },
+   "phase": {
+    "en": "Project stage",
+    "de": "Projektphase",
+    "ru": "Стадия проекта"
+   },
+   "verification": {
+    "en": "Information verification",
+    "de": "Informationsprüfung",
+    "ru": "Проверка информации"
+   },
+   "acceptance": {
+    "en": "Authorization",
+    "de": "Freigabe",
+    "ru": "Авторизация"
+   }
+  },
+  "neutral": {
+   "requirement_set": {
+    "en": "Requirement list",
+    "de": "Anforderungsliste",
+    "ru": "Перечень требований"
+   },
+   "requirement": {
+    "en": "Requirement",
+    "de": "Anforderung",
+    "ru": "Требование"
+   },
+   "deliverable": {
+    "en": "Deliverable",
+    "de": "Lieferleistung",
+    "ru": "Результат"
+   },
+   "originator": {
+    "en": "Raised by",
+    "de": "Gefordert von",
+    "ru": "Кем заявлено"
+   },
+   "phase": {
+    "en": "Phase",
+    "de": "Phase",
+    "ru": "Этап"
+   },
+   "verification": {
+    "en": "Check",
+    "de": "Prüfung",
+    "ru": "Проверка"
+   },
+   "acceptance": {
+    "en": "Sign-off",
+    "de": "Abnahme",
+    "ru": "Приёмка"
+   }
+  }
+ },
+ "phases": [
+  {
+   "key": "strategy",
+   "labels": {
+    "en": "Strategy",
+    "de": "Bedarfsplanung",
+    "ru": "Стратегия",
+    "fr": "Stratégie",
+    "es": "Estrategia",
+    "pt": "Estratégia",
+    "it": "Strategia",
+    "nl": "Strategie",
+    "pl": "Strategia",
+    "cs": "Strategie",
+    "hu": "Stratégia",
+    "tr": "Strateji",
+    "ar": "الاستراتيجية",
+    "zh": "策略",
+    "ja": "戦略",
+    "ko": "전략",
+    "hi": "रणनीति",
+    "sv": "Strategi",
+    "no": "Strategi",
+    "da": "Strategi",
+    "fi": "Strategia",
+    "bg": "Стратегия",
+    "hr": "Strategija",
+    "id": "Strategi",
+    "ro": "Strategie",
+    "th": "กลยุทธ์",
+    "vi": "Chiến lược",
+    "uk": "Стратегія",
+    "uz": "Strategiya",
+    "et": "Strateegia",
+    "ky": "Стратегия",
+    "bn": "কৌশল",
+    "kk": "Стратегия",
+    "fil": "Estratehiya",
+    "ur": "حکمتِ عملی",
+    "fa": "راهبرد",
+    "he": "אסטרטגיה",
+    "el": "Στρατηγική"
+   },
+   "systems": {
+    "riba": "Stage 0 Strategic Definition",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "brief",
+   "labels": {
+    "en": "Brief",
+    "de": "Grundlagenermittlung",
+    "ru": "Задание",
+    "fr": "Programme",
+    "es": "Programa",
+    "pt": "Briefing",
+    "it": "Documento preliminare",
+    "nl": "Programma van eisen",
+    "pl": "Program",
+    "cs": "Zadání",
+    "hu": "Követelményleírás",
+    "tr": "Proje Gereksinimleri",
+    "ar": "الموجز",
+    "zh": "需求简报",
+    "ja": "要件定義",
+    "ko": "사업 개요",
+    "hi": "ब्रीफ़",
+    "sv": "Behovsbeskrivning",
+    "no": "Behovsbeskrivelse",
+    "da": "Bygherrebrief",
+    "fi": "Tarveselvitys",
+    "bg": "Задание",
+    "hr": "Projektni zadatak",
+    "id": "Brief",
+    "ro": "Temă de proiectare",
+    "th": "การกำหนดความต้องการ",
+    "vi": "Yêu cầu dự án",
+    "uk": "Технічне завдання",
+    "uz": "Topshiriq",
+    "et": "Lähteülesanne",
+    "ky": "Техникалык тапшырма",
+    "bn": "ব্রিফ",
+    "kk": "Техникалық тапсырма",
+    "fil": "Brief",
+    "ur": "بریف",
+    "fa": "شرح نیازها",
+    "he": "תוכנית דרישות",
+    "el": "Σύνταξη απαιτήσεων"
+   },
+   "systems": {
+    "hoai": "LP 1 Grundlagenermittlung",
+    "riba": "Stage 1 Preparation and Briefing",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "concept",
+   "labels": {
+    "en": "Concept",
+    "de": "Vorplanung",
+    "ru": "Концепция",
+    "fr": "Esquisse",
+    "es": "Concepto",
+    "pt": "Conceito",
+    "it": "Concept",
+    "nl": "Concept",
+    "pl": "Koncepcja",
+    "cs": "Koncept řešení",
+    "hu": "Koncepció",
+    "tr": "Konsept",
+    "ar": "المفهوم",
+    "zh": "概念",
+    "ja": "基本構想",
+    "ko": "컨셉",
+    "hi": "अवधारणा",
+    "sv": "Koncept",
+    "no": "Konsept",
+    "da": "Koncept",
+    "fi": "Konsepti",
+    "bg": "Концепция",
+    "hr": "Koncept",
+    "id": "Konsep",
+    "ro": "Concept",
+    "th": "แนวคิด",
+    "vi": "Ý tưởng",
+    "uk": "Концепція",
+    "uz": "Konsepsiya",
+    "et": "Kontseptsioon",
+    "ky": "Концепция",
+    "bn": "ধারণা",
+    "kk": "Тұжырымдама",
+    "fil": "Konsepto",
+    "ur": "تصور",
+    "fa": "مفهوم‌سازی",
+    "he": "קונספט",
+    "el": "Σύλληψη ιδέας"
+   },
+   "systems": {
+    "hoai": "LP 2 Vorplanung",
+    "riba": "Stage 2 Concept Design",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "design",
+   "labels": {
+    "en": "Design",
+    "de": "Entwurfsplanung",
+    "ru": "Проект",
+    "fr": "Avant-projet",
+    "es": "Diseño",
+    "pt": "Anteprojeto",
+    "it": "Progettazione",
+    "nl": "Schetsontwerp",
+    "pl": "Projekt",
+    "cs": "Návrh",
+    "hu": "Tervezés",
+    "tr": "Tasarım",
+    "ar": "التصميم",
+    "zh": "方案设计",
+    "ja": "基本設計",
+    "ko": "기본설계",
+    "hi": "डिज़ाइन",
+    "sv": "Projektering",
+    "no": "Prosjektering",
+    "da": "Projektering",
+    "fi": "Suunnittelu",
+    "bg": "Проектиране",
+    "hr": "Projektiranje",
+    "id": "Desain",
+    "ro": "Proiectare",
+    "th": "ออกแบบ",
+    "vi": "Thiết kế",
+    "uk": "Проєктування",
+    "uz": "Loyihalash",
+    "et": "Projekteerimine",
+    "ky": "Долбоорлоо",
+    "bn": "নকশা",
+    "kk": "Жобалау",
+    "fil": "Disenyo",
+    "ur": "ڈیزائن",
+    "fa": "طراحی",
+    "he": "תכנון",
+    "el": "Σχεδιασμός"
+   },
+   "systems": {
+    "hoai": "LP 3 Entwurfsplanung",
+    "riba": "Stage 3 Spatial Coordination",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "approval",
+   "labels": {
+    "en": "Permit",
+    "de": "Genehmigungsplanung",
+    "ru": "Согласование",
+    "fr": "Autorisation",
+    "es": "Licencia",
+    "pt": "Licenciamento",
+    "it": "Autorizzazione",
+    "nl": "Vergunning",
+    "pl": "Pozwolenie",
+    "cs": "Povolení",
+    "hu": "Engedélyezés",
+    "tr": "İzin",
+    "ar": "التصريح",
+    "zh": "报批",
+    "ja": "許認可",
+    "ko": "인허가",
+    "hi": "अनुमति",
+    "sv": "Bygglov",
+    "no": "Tillatelse",
+    "da": "Tilladelse",
+    "fi": "Lupa",
+    "bg": "Разрешение",
+    "hr": "Dozvola",
+    "id": "Perizinan",
+    "ro": "Autorizare",
+    "th": "การขออนุญาต",
+    "vi": "Cấp phép",
+    "uk": "Дозвіл",
+    "uz": "Ruxsatnoma",
+    "et": "Luba",
+    "ky": "Уруксат алуу",
+    "bn": "অনুমতি",
+    "kk": "Рұқсат алу",
+    "fil": "Permit",
+    "ur": "اجازت نامہ",
+    "fa": "مجوز",
+    "he": "היתר",
+    "el": "Άδεια"
+   },
+   "systems": {
+    "hoai": "LP 4 Genehmigungsplanung",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "detail",
+   "labels": {
+    "en": "Detailed design",
+    "de": "Ausführungsplanung",
+    "ru": "Рабочая документация",
+    "fr": "Projet d'exécution",
+    "es": "Proyecto de ejecución",
+    "pt": "Projeto executivo",
+    "it": "Progettazione esecutiva",
+    "nl": "Definitief ontwerp",
+    "pl": "Projekt wykonawczy",
+    "cs": "Prováděcí projekt",
+    "hu": "Kiviteli tervezés",
+    "tr": "Uygulama Projesi",
+    "ar": "التصميم التفصيلي",
+    "zh": "施工图设计",
+    "ja": "実施設計",
+    "ko": "실시설계",
+    "hi": "विस्तृत डिज़ाइन",
+    "sv": "Detaljprojektering",
+    "no": "Detaljprosjektering",
+    "da": "Detailprojektering",
+    "fi": "Toteutussuunnittelu",
+    "bg": "Детайлно проектиране",
+    "hr": "Glavni projekt",
+    "id": "Desain detail",
+    "ro": "Proiectare detaliată",
+    "th": "ออกแบบรายละเอียด",
+    "vi": "Thiết kế chi tiết",
+    "uk": "Робоче проєктування",
+    "uz": "Batafsil loyihalash",
+    "et": "Detailprojekteerimine",
+    "ky": "Деталдуу долбоорлоо",
+    "bn": "বিস্তারিত নকশা",
+    "kk": "Егжей-тегжейлі жобалау",
+    "fil": "Detalyadong disenyo",
+    "ur": "تفصیلی ڈیزائن",
+    "fa": "طراحی تفصیلی",
+    "he": "תכנון מפורט",
+    "el": "Λεπτομερής σχεδιασμός"
+   },
+   "systems": {
+    "hoai": "LP 5 Ausführungsplanung",
+    "riba": "Stage 4 Technical Design",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "tender",
+   "labels": {
+    "en": "Tender",
+    "de": "Ausschreibung",
+    "ru": "Тендер",
+    "fr": "Consultation",
+    "es": "Licitación",
+    "pt": "Licitação",
+    "it": "Gara",
+    "nl": "Aanbesteding",
+    "pl": "Przetarg",
+    "cs": "Výběrové řízení",
+    "hu": "Közbeszerzés",
+    "tr": "İhale",
+    "ar": "المناقصة",
+    "zh": "招标",
+    "ja": "入札",
+    "ko": "입찰",
+    "hi": "निविदा",
+    "sv": "Upphandling",
+    "no": "Anbud",
+    "da": "Udbud",
+    "fi": "Tarjouskilpailu",
+    "bg": "Търг",
+    "hr": "Natječaj",
+    "id": "Tender",
+    "ro": "Licitație",
+    "th": "ประกวดราคา",
+    "vi": "Đấu thầu",
+    "uk": "Тендер",
+    "uz": "Tender",
+    "et": "Hange",
+    "ky": "Тендер",
+    "bn": "দরপত্র",
+    "kk": "Тендер",
+    "fil": "Tender",
+    "ur": "ٹینڈر",
+    "fa": "مناقصه",
+    "he": "מכרז",
+    "el": "Διαγωνισμός"
+   },
+   "systems": {
+    "hoai": "LP 6 Vorbereitung der Vergabe",
+    "riba": "Stage 4 Technical Design",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "award",
+   "labels": {
+    "en": "Award",
+    "de": "Vergabe",
+    "ru": "Заключение договора",
+    "fr": "Attribution",
+    "es": "Adjudicación",
+    "pt": "Adjudicação",
+    "it": "Aggiudicazione",
+    "nl": "Gunning",
+    "pl": "Udzielenie zamówienia",
+    "cs": "Zadání zakázky",
+    "hu": "Odaítélés",
+    "tr": "Sözleşme",
+    "ar": "الترسية",
+    "zh": "中标",
+    "ja": "契約",
+    "ko": "계약",
+    "hi": "आवंटन",
+    "sv": "Tilldelning",
+    "no": "Tildeling",
+    "da": "Tildeling",
+    "fi": "Hankinta",
+    "bg": "Възлагане",
+    "hr": "Dodjela",
+    "id": "Penunjukan",
+    "ro": "Atribuire",
+    "th": "มอบงาน",
+    "vi": "Trao thầu",
+    "uk": "Укладення договору",
+    "uz": "Shartnoma berish",
+    "et": "Hankeleping",
+    "ky": "Келишим түзүү",
+    "bn": "কার্যাদেশ",
+    "kk": "Келісімшарт беру",
+    "fil": "Pagkakaloob",
+    "ur": "ٹھیکہ دینا",
+    "fa": "واگذاری",
+    "he": "הזמנה",
+    "el": "Ανάθεση"
+   },
+   "systems": {
+    "hoai": "LP 7 Mitwirkung bei der Vergabe",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "construction",
+   "labels": {
+    "en": "Construction",
+    "de": "Ausführung",
+    "ru": "Строительство",
+    "fr": "Chantier",
+    "es": "Obra",
+    "pt": "Obra",
+    "it": "Costruzione",
+    "nl": "Uitvoering",
+    "pl": "Realizacja",
+    "cs": "Realizace",
+    "hu": "Kivitelezés",
+    "tr": "Yapım",
+    "ar": "التنفيذ",
+    "zh": "施工",
+    "ja": "施工",
+    "ko": "시공",
+    "hi": "निर्माण",
+    "sv": "Produktion",
+    "no": "Utførelse",
+    "da": "Udførelse",
+    "fi": "Rakentaminen",
+    "bg": "Строеж",
+    "hr": "Izgradnja",
+    "id": "Konstruksi",
+    "ro": "Execuție",
+    "th": "ก่อสร้าง",
+    "vi": "Thi công",
+    "uk": "Будівництво",
+    "uz": "Qurilish",
+    "et": "Ehitus",
+    "ky": "Курулуш",
+    "bn": "নির্মাণ",
+    "kk": "Құрылыс",
+    "fil": "Konstruksyon",
+    "ur": "تعمیر",
+    "fa": "اجرا",
+    "he": "ביצוע",
+    "el": "Κατασκευή"
+   },
+   "systems": {
+    "hoai": "LP 8 Objektüberwachung",
+    "riba": "Stage 5 Manufacturing and Construction",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "handover",
+   "labels": {
+    "en": "Handover",
+    "de": "Übergabe",
+    "ru": "Передача",
+    "fr": "Réception",
+    "es": "Entrega",
+    "pt": "Entrega",
+    "it": "Consegna",
+    "nl": "Oplevering",
+    "pl": "Odbiór",
+    "cs": "Předání",
+    "hu": "Átadás",
+    "tr": "Teslim",
+    "ar": "التسليم",
+    "zh": "交付",
+    "ja": "引渡し",
+    "ko": "인수인계",
+    "hi": "हस्तांतरण",
+    "sv": "Överlämning",
+    "no": "Overlevering",
+    "da": "Aflevering",
+    "fi": "Luovutus",
+    "bg": "Предаване",
+    "hr": "Predaja",
+    "id": "Serah terima",
+    "ro": "Predare",
+    "th": "ส่งมอบ",
+    "vi": "Bàn giao",
+    "uk": "Передача",
+    "uz": "Topshirish",
+    "et": "Üleandmine",
+    "ky": "Тапшыруу",
+    "bn": "হস্তান্তর",
+    "kk": "Тапсыру",
+    "fil": "Turnover",
+    "ur": "حوالگی",
+    "fa": "تحویل",
+    "he": "מסירה",
+    "el": "Παράδοση"
+   },
+   "systems": {
+    "hoai": "LP 8 Objektüberwachung",
+    "riba": "Stage 6 Handover",
+    "iso19650": "Delivery phase"
+   }
+  },
+  {
+   "key": "operation",
+   "labels": {
+    "en": "Operation",
+    "de": "Betrieb",
+    "ru": "Эксплуатация",
+    "fr": "Exploitation",
+    "es": "Explotación",
+    "pt": "Operação",
+    "it": "Esercizio",
+    "nl": "Gebruik",
+    "pl": "Eksploatacja",
+    "cs": "Provoz",
+    "hu": "Üzemeltetés",
+    "tr": "İşletme",
+    "ar": "التشغيل",
+    "zh": "运营",
+    "ja": "運用",
+    "ko": "운영",
+    "hi": "संचालन",
+    "sv": "Drift",
+    "no": "Drift",
+    "da": "Drift",
+    "fi": "Käyttö",
+    "bg": "Експлоатация",
+    "hr": "Korištenje",
+    "id": "Operasi",
+    "ro": "Exploatare",
+    "th": "ดำเนินการ",
+    "vi": "Vận hành",
+    "uk": "Експлуатація",
+    "uz": "Ekspluatatsiya",
+    "et": "Kasutus",
+    "ky": "Иштетүү",
+    "bn": "পরিচালনা",
+    "kk": "Пайдалану",
+    "fil": "Operasyon",
+    "ur": "آپریشن",
+    "fa": "بهره‌برداری",
+    "he": "תפעול",
+    "el": "Λειτουργία"
+   },
+   "systems": {
+    "hoai": "LP 9 Objektbetreuung",
+    "riba": "Stage 7 Use",
+    "iso19650": "Operational phase"
+   }
+  }
+ ],
+ "verification_methods": [
+  {
+   "key": "inspection",
+   "labels": {
+    "en": "Inspection",
+    "de": "Sichtprüfung",
+    "ru": "Осмотр"
+   }
+  },
+  {
+   "key": "analysis",
+   "labels": {
+    "en": "Analysis",
+    "de": "Berechnung",
+    "ru": "Расчёт"
+   }
+  },
+  {
+   "key": "demonstration",
+   "labels": {
+    "en": "Demonstration",
+    "de": "Vorführung",
+    "ru": "Демонстрация"
+   }
+  },
+  {
+   "key": "test",
+   "labels": {
+    "en": "Test",
+    "de": "Prüfung",
+    "ru": "Испытание"
+   }
+  },
+  {
+   "key": "document_review",
+   "labels": {
+    "en": "Document review",
+    "de": "Dokumentenprüfung",
+    "ru": "Проверка документов"
+   }
+  },
+  {
+   "key": "model_check",
+   "labels": {
+    "en": "Model check",
+    "de": "Modellprüfung",
+    "ru": "Проверка модели"
+   }
+  }
+ ],
+ "originator_roles": [
+  {
+   "key": "client",
+   "labels": {
+    "en": "Client",
+    "de": "Bauherr",
+    "ru": "Заказчик"
+   }
+  },
+  {
+   "key": "designer",
+   "labels": {
+    "en": "Designer",
+    "de": "Planer",
+    "ru": "Проектировщик"
+   }
+  },
+  {
+   "key": "contractor",
+   "labels": {
+    "en": "Contractor",
+    "de": "Auftragnehmer",
+    "ru": "Подрядчик"
+   }
+  },
+  {
+   "key": "authority",
+   "labels": {
+    "en": "Authority",
+    "de": "Behörde",
+    "ru": "Надзорный орган"
+   }
+  },
+  {
+   "key": "operator",
+   "labels": {
+    "en": "Operator",
+    "de": "Betreiber",
+    "ru": "Эксплуатирующая организация"
+   }
+  },
+  {
+   "key": "end_user",
+   "labels": {
+    "en": "End user",
+    "de": "Nutzer",
+    "ru": "Пользователь"
+   }
+  }
+ ],
+ "priorities": [
+  {
+   "key": "must",
+   "labels": {
+    "en": "must have",
+    "de": "Muss-Anforderung",
+    "ru": "обязательно"
+   }
+  },
+  {
+   "key": "should",
+   "labels": {
+    "en": "should have",
+    "de": "Soll-Anforderung",
+    "ru": "желательно"
+   }
+  },
+  {
+   "key": "could",
+   "labels": {
+    "en": "could have",
+    "de": "Kann-Anforderung",
+    "ru": "возможно"
+   }
+  },
+  {
+   "key": "wont",
+   "labels": {
+    "en": "will not have",
+    "de": "wird nicht umgesetzt",
+    "ru": "не будет"
+   }
+  }
+ ],
+ "questions": [
+  "what",
+  "why",
+  "who",
+  "when",
+  "how",
+  "with_what"
+ ]
+}
