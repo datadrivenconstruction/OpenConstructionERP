@@ -1051,6 +1051,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-commissioning"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-correspondence"
 version = "0.1.0"
 dependencies = [
@@ -1320,6 +1329,7 @@ dependencies = [
  "oe-mod-boq",
  "oe-mod-cde",
  "oe-mod-changeorders",
+ "oe-mod-commissioning",
  "oe-mod-correspondence",
  "oe-mod-costs",
  "oe-mod-crm",

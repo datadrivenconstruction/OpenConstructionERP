@@ -41,6 +41,7 @@ on:
       - "backend/app/modules/boq/service.py"
       - "backend/app/modules/cde/**"
       - "backend/app/modules/changeorders/**"
+      - "backend/app/modules/commissioning/**"
       - "backend/app/modules/contacts/models.py"
       - "backend/app/modules/contracts/country_defaults.py"
       - "backend/app/modules/contracts/hakedis_layout.py"
