@@ -3,13 +3,17 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = ["oe_contacts_contact"]
 ROOT = "/api/v1/contacts/"
 SEARCH, COMPANY, STATS, TAGS = ROOT + "search/", ROOT + "by-company/", ROOT + "stats/", ROOT + "tags/"
 START = datetime(2026, 3, 2, 7, 0, 0, 340000, tzinfo=UTC)
 ID = "c0470000-0000-4000-8000-{:012d}"
+
+ONE = ROOT + "{}"
+#: The record of the general cases is ann's.
+READERS = {"/api/v1/contacts/{contact_id}": Reader(("ann",), refused=403)}
 
 
 async def seed(world: World) -> None:
@@ -117,4 +121,11 @@ CASES = [
     ),
     Case("one tag only", TAGS + "?limit=1", check=lambda b: len(b["items"]) == 1),
     Case("too many tags asked", TAGS + "?limit=201", expect=422, by="python"),
+    Case("one contact with every field", ONE.format(ID.format(1))),
+    Case("a contact recorded before tenants", ONE.format(ID.format(3))),
+    Case("an admin opens any contact", ONE.format(ID.format(5)), who="admin"),
+    Case("somebody else's contact", ONE.format(ID.format(5)), expect=403, by="python"),
+    Case("a contact written for another's book", ONE.format(ID.format(5)), who="ben"),
+    Case("unknown contact", ONE.format(ID.format(999)), expect=404, by="python"),
+    Case("contact id that is none", ONE.format("nothing"), expect=0, by="python"),
 ]
