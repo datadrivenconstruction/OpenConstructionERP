@@ -84,6 +84,7 @@ async def seed(world: World) -> None:
         )
     world.objects["stock_item"] = items[0]
     world.objects["stock_bay"] = bay
+    world.objects["stock_free"] = items[2]
 
     # A ledger of the real kinds of movement, in a project of its own.
     mine = world.projects["mine"]
@@ -227,4 +228,65 @@ CASES += [
     remove("an outsider removes a location", ONE_PLACE.format("{own}", FREE), PLACE, 404, "stranger"),
     remove("a location removed twice", ONE_PLACE.format("{own}", FREE), PLACE, again=404),
     remove("an item removed twice", ONE_THING.format("{own}", FREE_THING), THING, again=404),
+]
+
+# Writes: the record of a material.
+
+STOCK = ROOT + "{shared}/items"
+MOVED, FREE_STOCK = STOCK + "/{stock_item}", STOCK + "/{stock_free}"
+BODY |= {
+    "POST /api/v1/site-inventory/projects/{project_id}/items": {"name": "Kies"},
+    "PATCH /api/v1/site-inventory/projects/{project_id}/items/{item_id}": {"name": "Kies"},
+}
+MADE = {"INSERT oe_site_inventory_item": 1}
+KEPT = {"UPDATE oe_site_inventory_item": 1}
+
+
+def stock(name: str, body: dict[str, Any], expect: int = 201, leaves: dict | None = None, **how: Any) -> Case:
+    leaves = MADE if leaves is None else leaves
+    return Case(name, STOCK, method="POST", body=body, expect=expect, leaves=leaves, **how)
+
+
+def restock(name: str, body: dict[str, Any], path: str = FREE_STOCK, leaves: dict | None = None, **how: Any) -> Case:
+    how = {"expect": 200, **how}
+    return Case(name, path, method="PATCH", body=body, leaves=KEPT if leaves is None else leaves, **how)
+
+
+CASES += [
+    stock("a material by its name alone", {"name": " Kies Ü "}),
+    stock(
+        "a material with every field",
+        {
+            "name": "Kies",
+            "sku": "K-1",
+            "unit": "t",
+            "default_location_id": "{stock_bay}",
+            "standard_unit_cost": "12.50",
+            "currency": "EUR",
+            "reorder_point": "0.0001",
+            "is_active": False,
+            "metadata": {"b": 1, "a": "ü"},
+        },
+        check=lambda b: b["standard_unit_cost"] == "12.50",
+    ),
+    stock("a material at a place that is none", {"name": "x", "default_location_id": NOBODY}, 404, {}),
+    stock("a material of an unknown bill position", {"name": "x", "boq_position_id": NOBODY}, 404, {}),
+    stock("a material of an unknown requisition line", {"name": "x", "procurement_req_item_id": NOBODY}, 404, {}),
+    stock("a material with more decimals than kept", {"name": "x", "standard_unit_cost": "1.00001"}, by="python"),
+    stock("a material with a price below nothing", {"name": "x", "reorder_point": "-1"}, 422, {}, by="python"),
+    stock("a material without a name", {}, 422, {}, by="python"),
+    stock("a material by a stranger", {"name": "x"}, 404, {}, who="stranger"),
+    restock("a material renamed", {"name": "Sand 0/2"}),
+    restock("a price echoed as sent", {"standard_unit_cost": "3.5"}, check=lambda b: b["standard_unit_cost"] == "3.5"),
+    restock("the price a material already has", {"standard_unit_cost": "12.5"}, MOVED, {}),
+    restock("a price taken from a material", {"reorder_point": None, "default_location_id": None}, MOVED),
+    restock("a material set to nothing", {}, leaves={}),
+    restock("a moved material renamed", {"name": "Zement CEM II", "unit": "kg"}, MOVED),
+    restock("the unit of a moved material", {"unit": "t"}, MOVED, {}, expect=409, by="python"),
+    restock("the price of a moved material", {"standard_unit_cost": "13"}, MOVED, {}, expect=409, by="python"),
+    restock("a material moved to no place", {"default_location_id": NOBODY}, leaves={}, expect=404),
+    restock("an unknown material", {"name": "x"}, f"{STOCK}/{NOBODY}", {}, expect=404),
+    restock("a material changed by a stranger", {"name": "x"}, leaves={}, who="stranger", expect=404),
+    restock("a material changed twice", {"name": "y"}, again=200),
+    restock("a material changed at once", {"name": "z"}, together=2),
 ]

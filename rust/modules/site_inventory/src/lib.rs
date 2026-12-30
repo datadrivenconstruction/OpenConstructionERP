@@ -3,6 +3,8 @@
 //! The reports that price the ledger against the bill stay with Python.
 
 mod reports;
+mod write;
+mod write_more;
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment,
@@ -12,12 +14,25 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
-mod write;
+/// `SELECT` of stock items from `t`, with what follows it.
+macro_rules! items {
+    ($tail:literal) => {
+        concat!(
+            "SELECT t.id, t.project_id, t.name, t.sku, t.unit, t.boq_position_id, t.procurement_req_item_id, \
+             t.default_location_id, t.standard_unit_cost, t.currency, t.reorder_point, t.is_active, ",
+            moment!("t.created_at"),
+            " AS created_at, ",
+            moment!("t.updated_at"),
+            " AS updated_at FROM oe_site_inventory_item t ",
+            $tail
+        )
+    };
+}
 
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some("site_inventory.read"), rule: Rule::Shared };
-    write::declare(Module::new("site_inventory"))
+    write_more::declare(write::declare(Module::new("site_inventory")))
         .get("list_items", "/api/v1/site-inventory/projects/{project_id}/items", project, State::On, items)
         .get("list_locations", "/api/v1/site-inventory/projects/{project_id}/locations", project, State::On, locations)
         .get("list_movements", "/api/v1/site-inventory/projects/{project_id}/movements", project, State::On, movements)
@@ -105,18 +120,11 @@ async fn locations(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 async fn items(ctx: Ctx, _: Principal) -> Outcome {
-    let rows: Vec<Item> = sqlx::query_as(concat!(
-        "SELECT t.id, t.project_id, t.name, t.sku, t.unit, t.boq_position_id, t.procurement_req_item_id, \
-         t.default_location_id, t.standard_unit_cost, t.currency, t.reorder_point, t.is_active, ",
-        moment!("t.created_at"),
-        " AS created_at, ",
-        moment!("t.updated_at"),
-        " AS updated_at FROM oe_site_inventory_item t WHERE t.project_id = $1 ORDER BY t.created_at DESC"
-    ))
-    .bind(ctx.project()?)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    let rows: Vec<Item> = sqlx::query_as(items!("WHERE t.project_id = $1 ORDER BY t.created_at DESC"))
+        .bind(ctx.project()?)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
     Reply::json(&rows)
 }
 
