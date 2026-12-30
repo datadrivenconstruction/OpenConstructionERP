@@ -1,5 +1,7 @@
 //! Environmental, social and governance readings of a project.
 
+mod catalogue;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -14,7 +16,12 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let by_id =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
+    let anyone = Access::Permission("esg.read");
     Module::new("esg")
+        .get("metrics", "/api/v1/esg/metrics/", anyone, State::On, catalogue::definitions)
+        .get("metrics_bare", "/api/v1/esg/metrics", anyone, State::On, catalogue::definitions)
+        .get("summary", "/api/v1/esg/summary/", of_project, State::On, catalogue::summary)
+        .get("summary_bare", "/api/v1/esg/summary", of_project, State::On, catalogue::summary)
         .get("list_entries", "/api/v1/esg/entries/", of_project, State::On, entries)
         .get("list_entries_bare", "/api/v1/esg/entries", of_project, State::On, entries)
         .get("get_entry", "/api/v1/esg/entries/{entry_id}", by_id, State::On, entry)

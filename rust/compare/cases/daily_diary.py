@@ -26,6 +26,7 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8006-00000000000{}"
 FULL, NULLS, FOREIGN, ODD, BUSY = (ID.format(i) for i in range(5))
 UNKNOWN = ID.format(9)
+CREWS = ID.format(8)
 
 _DIARIES = """
     INSERT INTO oe_daily_diary_diary (id, created_at, updated_at, project_id, diary_date, labour_count,
@@ -160,6 +161,17 @@ async def seed(world: World) -> None:
     await add(WEATHER, id=NULLS)
     await add(WEATHER, "foreign", id=FOREIGN)
     await add_records(world)
+    await add(DIARY, id=CREWS, diary_date="2024-01-02", labour_count=3, equipment_count=2, notes="")
+    for minute, crew in enumerate(
+        (
+            {"labour_count": 4, "equipment_count": 1, "company": "Zimmerei Ä"},
+            {"labour_count": "", "company": "nobody there"},
+            {"labour_count": 2, "company": ""},
+            {"labour_count": 5, "company": "Beton"},
+            {"labour_count": 1, "company": "Zimmerei Ä", "equipment_count": None},
+        )
+    ):
+        await add(ENTRY, None, diary_id=CREWS, entry_time=START + timedelta(minutes=minute), metadata=json.dumps(crew))
 
 
 def ids(*wanted: str):  # noqa: ANN201
@@ -341,3 +353,32 @@ CASES = [
     ),
 ]
 CASES += shipped.cases("/api/v1/daily-diary/productivity/trades")
+
+
+def figure_cases() -> list[Case]:
+    cases = []
+    for figure in ("completeness", "workforce-summary"):
+        one = DIARIES + "{}/" + figure
+        cases += [
+            Case(f"{figure} of a full day", one.format(FULL)),
+            Case(f"{figure} of an empty day", one.format(NULLS)),
+            Case(f"{figure} of a day with crews", one.format(CREWS)),
+            Case(f"{figure} of a foreign project", one.format(FOREIGN), who="stranger", expect=404),
+            Case(f"{figure} of an unknown day", one.format(UNKNOWN), expect=404),
+            Case(f"{figure}, no sign-in", one.format(FULL), who=None, expect=401),
+            Case(f"{figure}, a role without the permission", one.format(FULL), who="nobody", expect=403),
+        ]
+    weather = ROOT + "weather/today" + SHARED
+    return [
+        *cases,
+        Case("weather of a day", weather + "&day=2026-05-06", check=lambda body: len(body) == 2),
+        Case("weather of a day without any", weather + "&day=2020-01-01", check=lambda body: body == []),
+        Case("weather of today", weather),
+        Case("weather of a day that is none", weather + "&day=2026-02-31", expect=422, by="python"),
+        Case("weather of a badly written day", weather + "&day=6.5.2026", expect=422, by="python"),
+        Case("weather of a foreign project", ROOT + "weather/today?project_id={foreign}", who="stranger", expect=404),
+        Case("weather, a role without the permission", weather, who="nobody", expect=403),
+    ]
+
+
+CASES += figure_cases()
