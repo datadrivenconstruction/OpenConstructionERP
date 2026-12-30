@@ -397,7 +397,7 @@ async def seed_requests(world: World, at: list[datetime]) -> None:
         reason="delivery date",
         awarded_amount=Decimal("1000.00"),
         awarded_currency="EUR",
-        basis=json.dumps({"ranked": [{"n": "1.00"}], "share": 0.5}),
+        basis=json.dumps({"ranked": [{"n": "1.00"}], "lines_required": 2, "require_full_scope": True}),
     )
 
     rates = json.dumps({"estimate_rate": "33.335", "estimate_currency": "eur"})
