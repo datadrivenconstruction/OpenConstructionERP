@@ -351,7 +351,7 @@ async def seed(world: World) -> None:
             title=f"Datenblatt {i} ü",
         )
 
-    for i, days in enumerate((date(2027, 1, 1), None, date(2026, 1, 1))):
+    for i, days in enumerate((datetime.now(UTC).date() + timedelta(days=10), None, date(2026, 1, 1))):
         await add("kyc_document", vendor_id=vendors["fixed"], doc_type="vat" if i else "insurance", expires_on=days)
     for year in (2024, 2026, 2025):
         await add(

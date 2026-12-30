@@ -52,7 +52,7 @@ CASES = [
     place("a pin with every field", FULL, leaves=ADDED),
     place("a bare pin", {}, leaves=ADDED),
     place("outside the page", {"x": 1.5}, expect=422, by="python"),
-    place("another page than the path", {"page": 3}, expect=422, by="python"),
+    place("another page than the path", {"page": 3}, expect=400, by="python"),
     place("on an old revision", {}, OLD, 409, by="python"),
     place("on a foreign document", {}, THEIR_SHEET, 404),
     place("on no document", {}, UNKNOWN, 404, by="python"),

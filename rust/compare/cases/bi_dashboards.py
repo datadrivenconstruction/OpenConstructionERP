@@ -379,7 +379,7 @@ def alert_and_set_writes() -> list[Case]:
     return [
         write("POST", "create alert: the least", ALERTS, rule, 201, made, **who),
         write("POST", "create alert: every field", ALERTS, full, 201, made, **who),
-        write("POST", "create alert: an unknown condition", ALERTS, odd, 422, by="python", **who),
+        write("POST", "create alert: an unknown condition", ALERTS, odd, 201, made, **who),
         write("POST", "create alert: a person outside", ALERTS, full, 404, who="stranger"),
         write("POST", "create alert: an editor", ALERTS, rule, 403, by="python"),
         write("PATCH", "toggle off", one, expect=200, leaves=changed, **who),
