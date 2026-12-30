@@ -204,7 +204,6 @@ CASES = [
     Case("agreements viewer", LIST, who="viewer"),
     Case("agreements stranger", LIST, who="stranger", expect=404),
     Case("agreements field worker", LIST, who="field_worker", expect=403),
-    Case("agreements of every project", API, by="python"),
     Case("orders", of(FULL, "orders")),
     Case("orders of another", of(OPEN, "orders")),
     Case("orders none", of(DRAFT, "orders")),

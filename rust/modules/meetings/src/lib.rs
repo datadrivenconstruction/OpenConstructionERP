@@ -1,4 +1,5 @@
-//! Meetings: the register of a project, one meeting, the open actions and where minutes are filed.
+//! Meetings: the register of a project, one meeting, the open actions, figures, attendance, minutes
+//! and their revisions, recordings and the glossary.
 
 use http::StatusCode;
 use oe_core::{
@@ -7,7 +8,7 @@ use oe_core::{
     text,
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 #[must_use]
 pub fn module() -> Module {
@@ -252,6 +253,180 @@ fn settings(stored: Option<&str>) -> Result<MinutesSettings, Stop> {
         distribute_on_issue: flag("distribute_on_issue", true)?,
         create_transmittal: flag("create_transmittal", false)?,
     })
+}
+
+/// The meeting of the path, once the caller may open its project.
+async fn opened<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
+    let id = ctx.id("meeting_id")?;
+    let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_meetings_meeting WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&ctx.pool)
+        .await?;
+    let project = project.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Meeting not found"))?;
+    projects::check(&ctx.pool, &project, user, Rule::Shared).await?;
+    Ok(id)
+}
+
+/// Rows the database wrote as JSON, in the field order of the Python model.
+fn written(rows: &[String]) -> Result<Vec<Value>, Stop> {
+    let read = rows.iter().map(|text| serde_json::from_str(text)).collect::<Result<Vec<Value>, _>>();
+    read.map_err(|_| Stop::Forward("a row Rust cannot write"))
+}
+
+fn whole_list(items: Vec<Value>) -> Outcome {
+    let total = items.len();
+    Reply::json(&json!({"items": items, "total": total, "offset": 0, "limit": total}))
+}
+
+async fn stats(ctx: Ctx, _: Principal) -> Outcome {
+    let project = ctx.project()?;
+    let by_status: Vec<(String, i64)> =
+        sqlx::query_as("SELECT status, count(*) FROM oe_meetings_meeting WHERE project_id = $1 GROUP BY status")
+            .bind(project)
+            .fetch_all(&ctx.pool)
+            .await?;
+    let by_type: Vec<(String, i64)> = sqlx::query_as(
+        "SELECT meeting_type, count(*) FROM oe_meetings_meeting WHERE project_id = $1 GROUP BY meeting_type",
+    )
+    .bind(project)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let next: Option<String> = sqlx::query_scalar(
+        "SELECT meeting_date FROM oe_meetings_meeting WHERE project_id = $1 \
+         AND meeting_date >= to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD') \
+         AND status IN ('draft', 'scheduled', 'in_progress') ORDER BY meeting_date ASC LIMIT 1",
+    )
+    .bind(project)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let meetings: Vec<Agreed> = sqlx::query_as(ACTIONS).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let open = meetings
+        .iter()
+        .flat_map(|meeting| meeting.action_items.0.iter().flatten())
+        .filter_map(Value::as_object)
+        .filter(|item| item.get("status").is_none_or(|status| status == "open"))
+        .count();
+    let counted =
+        |rows: Vec<(String, i64)>| rows.into_iter().map(|(key, count)| (key, Value::from(count))).collect::<Record>();
+    Reply::json(&json!({
+        "total": by_status.iter().map(|(_, count)| count).sum::<i64>(),
+        "by_status": counted(by_status),
+        "by_type": counted(by_type),
+        "open_action_items_count": open,
+        "next_meeting_date": next,
+    }))
+}
+
+async fn glossary(ctx: Ctx, _: Principal) -> Outcome {
+    let rows: Vec<String> = sqlx::query_scalar(concat!(
+        "SELECT json_build_object('id', g.id, 'project_id', g.project_id, 'term', g.term, 'kind', g.kind, ",
+        "'expansion', g.expansion, 'aliases', g.aliases, 'source', g.source, 'contact_id', g.contact_id, ",
+        "'created_at', ",
+        moment!("g.created_at"),
+        ")::text FROM oe_meetings_glossary_term g WHERE g.project_id = $1 ORDER BY g.kind, g.term_key"
+    ))
+    .bind(ctx.project()?)
+    .fetch_all(&ctx.pool)
+    .await?;
+    whole_list(written(&rows)?)
+}
+
+async fn attendance(ctx: Ctx, user: Principal) -> Outcome {
+    let id = opened(&ctx, &user).await?;
+    let rows: Vec<String> = sqlx::query_scalar(concat!(
+        "SELECT json_build_object('id', a.id, 'meeting_id', a.meeting_id, 'user_id', a.user_id, ",
+        "'external_name', a.external_name, 'checked_in_at', ",
+        moment!("a.checked_in_at"),
+        ", 'signature_image_path', a.signature_image_path, 'created_at', ",
+        moment!("a.created_at"),
+        ", 'updated_at', ",
+        moment!("a.updated_at"),
+        ")::text FROM oe_meetings_attendance a WHERE a.meeting_id = $1 ORDER BY a.created_at ASC"
+    ))
+    .bind(id)
+    .fetch_all(&ctx.pool)
+    .await?;
+    Reply::json(&written(&rows)?)
+}
+
+async fn minutes(ctx: Ctx, user: Principal) -> Outcome {
+    let id = opened(&ctx, &user).await?;
+    let row: Option<String> = sqlx::query_scalar(concat!(
+        "SELECT json_build_object('id', n.id, 'project_id', n.project_id, 'meeting_id', n.meeting_id, ",
+        "'status', n.status, 'content', n.content, 'next_meeting_date', n.next_meeting_date, 'issued_at', ",
+        moment!("n.issued_at"),
+        ", 'issued_by', n.issued_by, 'distributed_at', ",
+        moment!("n.distributed_at"),
+        ", 'distributed_to', n.distributed_to, 'revision_number', n.revision_number, ",
+        "'is_current', n.is_current, 'change_summary', n.change_summary, 'document_id', n.document_id, ",
+        "'cde_container_id', n.cde_container_id, 'cde_revision_id', n.cde_revision_id, ",
+        "'storage_folder', n.storage_folder, ",
+        "'carry_over_count', coalesce((n.metadata -> 'carry_over' ->> 'count')::int, 0), ",
+        "'next_meeting_id', n.metadata -> 'carry_over' -> 'next_meeting_id', ",
+        "'transmittal_id', n.metadata -> 'transmittal_id', ",
+        "'naming_violations', coalesce(nullif(n.metadata -> 'naming_violations' #>> '{}', 'null')::json, '[]'), ",
+        "'created_at', ",
+        moment!("n.created_at"),
+        ", 'updated_at', ",
+        moment!("n.updated_at"),
+        ")::text FROM oe_meetings_minutes n WHERE n.meeting_id = $1 ORDER BY n.revision_number DESC LIMIT 1"
+    ))
+    .bind(id)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let row = row.ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "No minutes generated for this meeting yet"))?;
+    let body: Value = serde_json::from_str(&row).map_err(|_| Stop::Forward("minutes Rust cannot write"))?;
+    Reply::json(&body)
+}
+
+fn revision_page(ctx: &Ctx) -> Result<PageQuery, Stop> {
+    PageQuery::read(ctx.query("limit"), ctx.query("offset"), 500, 500)
+}
+
+async fn revisions(ctx: Ctx, user: Principal) -> Outcome {
+    let page = revision_page(&ctx)?;
+    let id = opened(&ctx, &user).await?;
+    let rows: Vec<String> = sqlx::query_scalar(concat!(
+        "SELECT json_build_object('id', n.id, 'meeting_id', n.meeting_id, 'revision_number', n.revision_number, ",
+        "'status', n.status, 'is_current', n.is_current, 'change_summary', n.change_summary, 'issued_at', ",
+        moment!("n.issued_at"),
+        ", 'issued_by', n.issued_by, 'document_id', n.document_id, 'cde_container_id', n.cde_container_id, ",
+        "'cde_revision_id', n.cde_revision_id, 'storage_folder', n.storage_folder, ",
+        "'cde_revision_code', (SELECT r.revision_code FROM oe_cde_revision r WHERE r.id = n.cde_revision_id))::text ",
+        "FROM oe_meetings_minutes n WHERE n.meeting_id = $1 ORDER BY n.revision_number DESC"
+    ))
+    .bind(id)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let skip = usize::try_from(page.offset).unwrap_or(usize::MAX);
+    let take = usize::try_from(page.limit).unwrap_or(usize::MAX);
+    let items: Vec<Value> = written(&rows)?.into_iter().skip(skip).take(take).collect();
+    Reply::json(&json!({"items": items, "total": rows.len(), "offset": page.offset, "limit": page.limit}))
+}
+
+async fn recordings(ctx: Ctx, user: Principal) -> Outcome {
+    let id = opened(&ctx, &user).await?;
+    let rows: Vec<String> = sqlx::query_scalar(concat!(
+        "SELECT json_build_object('id', r.id, 'project_id', r.project_id, 'meeting_id', r.meeting_id, ",
+        "'source', r.source, 'status', r.status, 'has_audio', r.audio_storage_key <> '', ",
+        "'audio_filename', r.audio_filename, 'audio_size_bytes', r.audio_size_bytes, ",
+        "'duration_seconds', r.duration_seconds, 'audio_expires_at', ",
+        moment!("r.audio_expires_at"),
+        ", 'audio_deleted_at', ",
+        moment!("r.audio_deleted_at"),
+        ", 'delete_audio_after_transcription', r.delete_audio_after_transcription, 'consent_confirmed_at', ",
+        moment!("r.consent_confirmed_at"),
+        ", 'language', r.language, 'transcript', r.transcript, 'segments', r.segments, ",
+        "'speakers', r.speakers, 'provider', r.provider, 'transcription_error', r.transcription_error, ",
+        "'proposals', r.proposals, ",
+        "'glossary_replacements', coalesce((r.metadata ->> 'glossary_replacements')::int, 0), 'created_at', ",
+        moment!("r.created_at"),
+        ")::text FROM oe_meetings_recording r WHERE r.meeting_id = $1 ORDER BY r.created_at DESC"
+    ))
+    .bind(id)
+    .fetch_all(&ctx.pool)
+    .await?;
+    whole_list(written(&rows)?)
 }
 
 #[cfg(test)]

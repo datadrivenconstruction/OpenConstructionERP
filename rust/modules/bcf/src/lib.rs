@@ -5,7 +5,8 @@
 
 use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, moment, text::py_strip,
+    Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
+    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -16,12 +17,13 @@ pub fn module() -> Module {
     let anyone = Access::Permission("bcf.read");
     let by_project = Access::NoProject { permission, reason: "the handler lets only the owner and administrators in" };
     let project = Access::Project { permission, rule: Rule::Shared };
+    let checked = Access::NoProject { permission, reason: "the handler checks the project of the path" };
     Module::new("bcf")
         .get("topics", "/api/v1/bcf/projects/{project_id}/topics/", project, State::On, topics)
         .reading(|ctx| page(ctx).map(drop))
-        .get("topic", "/api/v1/bcf/projects/{project_id}/topics/{topic_id}", project, State::On, topic)
+        .get("topic", "/api/v1/bcf/projects/{project_id}/topics/{topic_id}", checked, State::On, topic)
         .get("current_user", "/api/v1/bcf/3.0/current-user", anyone, State::On, current_user)
-        .get("projects", "/api/v1/bcf/3.0/projects", anyone, State::On, projects)
+        .get("projects", "/api/v1/bcf/3.0/projects", anyone, State::On, owned_projects)
         .get("project", "/api/v1/bcf/3.0/projects/{project_id}", by_project, State::On, project)
         .get("extensions", "/api/v1/bcf/3.0/projects/{project_id}/extensions", by_project, State::On, extensions)
         .get(
@@ -63,7 +65,7 @@ fn answer(id: &str, name: &str, role: &str) -> Value {
     json!({"project_id": id, "name": name, "authorization": {"project_actions": creates_topics(role)}})
 }
 
-async fn projects(ctx: Ctx, user: Principal) -> Outcome {
+async fn owned_projects(ctx: Ctx, user: Principal) -> Outcome {
     let rows: Vec<(String, String)> = sqlx::query_as(
         "SELECT id, coalesce(name, '') FROM oe_projects_project \
          WHERE status != 'archived' AND ($1 OR owner_id = $2)",
@@ -254,7 +256,8 @@ async fn topics(ctx: Ctx, _user: Principal) -> Outcome {
     Reply::json(&rows.into_iter().map(plain).collect::<Result<Vec<_>, _>>()?)
 }
 
-async fn topic(ctx: Ctx, _user: Principal) -> Outcome {
+async fn topic(ctx: Ctx, user: Principal) -> Outcome {
+    projects::check(&ctx.pool, ctx.project()?, &user, Rule::Shared).await?;
     let row: Option<(String, bool)> = sqlx::query_as(sqlx::AssertSqlSafe(format!("{TOPIC} AND t.id = $2")))
         .bind(ctx.project()?)
         .bind(ctx.id("topic_id")?)
