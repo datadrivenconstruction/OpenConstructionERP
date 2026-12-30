@@ -1416,6 +1416,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-costmodel"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-costs"
 version = "0.1.0"
 dependencies = [
@@ -1792,6 +1802,14 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+]
+
+[[package]]
+name = "oe-mod-full_evm"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -2239,6 +2257,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-payroll"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-permits"
 version = "0.1.0"
 dependencies = [
@@ -2463,6 +2491,7 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -3088,6 +3117,7 @@ dependencies = [
  "oe-mod-cost_explorer",
  "oe-mod-cost_match",
  "oe-mod-cost_recovery",
+ "oe-mod-costmodel",
  "oe-mod-costs",
  "oe-mod-credentials",
  "oe-mod-crm",
@@ -3126,6 +3156,7 @@ dependencies = [
  "oe-mod-forms",
  "oe-mod-formwork",
  "oe-mod-framework_agreements",
+ "oe-mod-full_evm",
  "oe-mod-funding",
  "oe-mod-fx",
  "oe-mod-geo_hub",
@@ -3170,6 +3201,7 @@ dependencies = [
  "oe-mod-openings",
  "oe-mod-payment_clock",
  "oe-mod-payment_release",
+ "oe-mod-payroll",
  "oe-mod-permits",
  "oe-mod-phonelog",
  "oe-mod-pipelines",
