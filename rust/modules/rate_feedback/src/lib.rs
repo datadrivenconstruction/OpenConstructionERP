@@ -1,7 +1,10 @@
 //! The rate proposals that wait for a decision, with the findings of the module's rules.
 
+use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, ask,
+    Access, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Reply, State, Stop, Written, ask,
+    body::text,
+    moment,
     stored::{Id, Stored, failed},
 };
 use serde::Serialize;
@@ -9,7 +12,11 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("rate_feedback.read");
-    Module::new("rate_feedback").get("list_proposals", "/api/v1/rate-feedback/proposals", read, State::On, proposals)
+    let decide = Access::Permission("rate_feedback.confirm");
+    let path = "/api/v1/rate-feedback/proposals/{proposal_id}/reject";
+    Module::new("rate_feedback")
+        .get("list_proposals", "/api/v1/rate-feedback/proposals", read, State::On, proposals)
+        .write_body("reject", Method::POST, path, decide, State::On, reject)
 }
 
 #[derive(sqlx::FromRow)]
@@ -121,7 +128,58 @@ async fn proposals(ctx: Ctx, user: Principal) -> Outcome {
     .map_err(failed)?;
     let items = rows
         .into_iter()
-        .map(|row| Proposal {
+        .map(Proposal::from)
+        .collect();
+    Reply::json(&Proposals { items, total, offset, limit })
+}
+
+struct Rejection {
+    note: Option<String>,
+}
+
+impl Input for Rejection {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self { note: fields.get("note", text(0, 1000))?.optional() })
+    }
+}
+
+/// Python answers with the proposal alone, without the cost item and without findings.
+async fn reject(ctx: Ctx, user: Principal, asked: Rejection, mut change: Change) -> Result<Written, Stop> {
+    let id = ctx.id("proposal_id")?;
+    let status: Option<String> =
+        sqlx::query_scalar("SELECT status FROM oe_rate_feedback_proposal WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(change.db())
+            .await?;
+    if status.as_deref() != Some("pending") {
+        return Err(Stop::Forward("Python words this refusal"));
+    }
+    let row: Row = sqlx::query_as(concat!(
+        "UPDATE oe_rate_feedback_proposal SET status = 'rejected', decided_by = $2, decided_at = clock_timestamp(), ",
+        "decision_note = $3, updated_at = clock_timestamp() WHERE id = $1 RETURNING id, cost_item_id, ",
+        "NULL::text AS cost_item_code, NULL::text AS cost_item_description, unit, ",
+        "current_rate::text AS current_rate, suggested_rate::text AS suggested_rate, ",
+        "variance_pct::text AS variance_pct, current_hours_per_unit::text AS current_hours_per_unit, ",
+        "observed_hours_per_unit::text AS observed_hours_per_unit, ",
+        "hours_variance_pct::text AS hours_variance_pct, project_count, line_count, ",
+        "total_quantity::text AS total_quantity, spread_pct::text AS spread_pct, ",
+        "confidence::text AS confidence, status, ",
+        moment!("decided_at"),
+        " AS decided_at, applied_rate::text AS applied_rate, decision_note, '[]'::text AS warnings"
+    ))
+    .bind(id)
+    .bind(&user.id)
+    .bind(&asked.note)
+    .fetch_one(change.db())
+    .await?;
+    let reply = Reply::json(&Proposal::from(row))?;
+    let history = History::Silent("Python keeps no history of this");
+    Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
+}
+
+impl From<Row> for Proposal {
+    fn from(row: Row) -> Self {
+        Self {
             id: row.id,
             cost_item_id: row.cost_item_id,
             cost_item_code: row.cost_item_code,
@@ -143,7 +201,6 @@ async fn proposals(ctx: Ctx, user: Principal) -> Outcome {
             applied_rate: row.applied_rate,
             decision_note: row.decision_note,
             warnings: row.warnings.0,
-        })
-        .collect();
-    Reply::json(&Proposals { items, total, offset, limit })
+        }
+    }
 }
