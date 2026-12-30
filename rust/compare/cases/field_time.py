@@ -379,6 +379,7 @@ def name_it(world: World, name: str, ident: str) -> None:
 async def arrive(world: World) -> None:
     await world.project_apart(APART)
     world.objects.pop("shared")
+    name_it(world, "apart", APART)
     old, recent = datetime.now(UTC) - timedelta(days=500), datetime.now(UTC) - timedelta(days=5)
     for number, project in enumerate(RECORD_PROJECTS):
         of = APART if project == "shared" else world.projects[project]
@@ -477,13 +478,13 @@ def fence_change(name: str, body: dict, expect: int = 200, **how: Any) -> Case:
     return send(name, "PATCH", FENCE_AT, expect, body=body, **how)
 
 
-def setting(name: str, expect: int = 200, of: str = "{shared}", **values: Any) -> Case:
+def setting(name: str, expect: int = 200, of: str = "{apart}", **values: Any) -> Case:
     keys = ("by", "who", "leaves", "again", "together", "headers", "check")
     how = {key: values.pop(key) for key in keys if key in values}
     return send(name, "PUT", CLOCK_SETTINGS, expect, body={"project_id": of, **values}, **how)
 
 
-def consent(name: str, expect: int = 200, of: str = "{shared}", **values: Any) -> Case:
+def consent(name: str, expect: int = 200, of: str = "{apart}", **values: Any) -> Case:
     keys = ("by", "who", "leaves", "again", "together", "headers", "check")
     how = {key: values.pop(key) for key in keys if key in values}
     how.setdefault("who", "ann")
@@ -617,7 +618,7 @@ WRITES = [
     consent("consent twice", again=200),
     consent("withdraw twice", granted=False, again=200),
     consent("withdraw four at once", granted=False, together=4),
-    send("purge old positions", "POST", PURGE + "?project_id={shared}", check=lambda body: body["purged"] == 1),
+    send("purge old positions", "POST", PURGE + "?project_id={apart}", check=lambda body: body["purged"] == 1),
     send(
         "purge with the default window",
         "POST",
@@ -625,10 +626,10 @@ WRITES = [
         who="lead",
         check=lambda body: body["purged"] == 1,
     ),
-    send("purge twice", "POST", PURGE + "?project_id={shared}", again=200),
-    send("purge four at once", "POST", PURGE + "?project_id={shared}", together=4),
+    send("purge twice", "POST", PURGE + "?project_id={apart}", again=200),
+    send("purge four at once", "POST", PURGE + "?project_id={apart}", together=4),
     send("purge somebody else's", "POST", PURGE + "?project_id={foreign}", 404, who="stranger"),
-    send("purge without the right", "POST", PURGE + "?project_id={shared}", 403, who="ann"),
+    send("purge without the right", "POST", PURGE + "?project_id={apart}", 403, who="ann"),
     send("purge of no project", "POST", PURGE, 422, by="python"),
     send(
         "save a layout with every field",
