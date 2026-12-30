@@ -2573,6 +2573,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-rfq_bidding"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-risk"
 version = "0.1.0"
 dependencies = [
@@ -3179,6 +3189,7 @@ dependencies = [
  "oe-mod-resources",
  "oe-mod-review_authority",
  "oe-mod-rfi",
+ "oe-mod-rfq_bidding",
  "oe-mod-risk",
  "oe-mod-rom_estimate",
  "oe-mod-russia_pack",

@@ -1,6 +1,8 @@
 //! The stock of a project: storage locations, items and the movements of its material ledger.
 //!
-//! The reports over the ledger stay with Python.
+//! The reports that price the ledger against the bill stay with Python.
+
+mod reports;
 
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment,
@@ -17,6 +19,20 @@ pub fn module() -> Module {
         .get("list_items", "/api/v1/site-inventory/projects/{project_id}/items", project, State::On, items)
         .get("list_locations", "/api/v1/site-inventory/projects/{project_id}/locations", project, State::On, locations)
         .get("list_movements", "/api/v1/site-inventory/projects/{project_id}/movements", project, State::On, movements)
+        .get(
+            "stock_on_hand",
+            "/api/v1/site-inventory/projects/{project_id}/stock-on-hand",
+            project,
+            State::On,
+            reports::stock_on_hand,
+        )
+        .get(
+            "waste_report",
+            "/api/v1/site-inventory/projects/{project_id}/reports/waste",
+            project,
+            State::On,
+            reports::waste,
+        )
 }
 
 #[derive(Serialize, FromRow)]

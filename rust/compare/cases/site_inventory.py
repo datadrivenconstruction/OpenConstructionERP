@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 
 from kit import Case, World
 
@@ -84,6 +85,40 @@ async def seed(world: World) -> None:
     world.objects["stock_item"] = items[0]
     world.objects["stock_bay"] = bay
 
+    # A ledger of the real kinds of movement, in a project of its own.
+    mine = world.projects["mine"]
+
+    async def add(table: str, **values: Any) -> str:
+        return await world.add(table, project_id=mine, metadata="{}", **values)
+
+    store = await add("oe_site_inventory_location", name="Halle", is_active=True, created_at=at(1))
+    crane = await add("oe_site_inventory_location", name="Kran", is_active=True, created_at=at(2))
+    rebar, gravel = [
+        await add("oe_site_inventory_item", name=name, unit="t", currency="EUR", is_active=True, created_at=at(day))
+        for day, name in ((3, "Betonstahl"), (4, "Kies"))
+    ]
+    ledger = (
+        (5, rebar, "INBOUND", "100", store, None),
+        (6, rebar, "TRANSFER", "40.5", store, crane),
+        (7, rebar, "CONSUMPTION", "30", crane, None),
+        (9, rebar, "WASTE", "0.3333", store, None),
+        (11, gravel, "INBOUND", "7", None, None),
+    )
+    for day, item, kind, quantity, source, target in ledger:
+        await add(
+            "oe_site_inventory_movement",
+            item_id=item,
+            movement_type=kind,
+            quantity=Decimal(quantity),
+            unit_cost=Decimal("3"),
+            currency="EUR",
+            location_id=source,
+            to_location_id=target,
+            occurred_at=at(day),
+            created_at=at(day),
+        )
+    world.objects["stock_crane"] = crane
+
 
 def of(tail: str) -> str:
     return ROOT + "{shared}/" + tail
@@ -100,4 +135,29 @@ CASES = [
     Case("movements of an unknown kind", of("movements?movement_type=none"), check=lambda body: body == []),
     Case("movements of a bad item", of("movements?item_id=x"), expect=422, by="python"),
     Case("too many movements", of("movements?limit=5001"), expect=422, by="python"),
+    Case("stock on hand", ROOT + "{mine}/stock-on-hand", check=lambda body: body["item_count"] == 2),
+    Case(
+        "stock at the crane",
+        ROOT + "{mine}/stock-on-hand?location_id={stock_crane}",
+        check=lambda body: body["rows"][0]["on_hand"] == "10.5000",
+    ),
+    Case("stock, lower-case kinds", of("stock-on-hand"), check=lambda body: body["item_count"] == 2),
+    Case(
+        "stock at an unknown place",
+        of("stock-on-hand?location_id=5f0c6c1e-93d6-4b8e-9d55-0a4a7c1b2d3e"),
+        expect=404,
+        by="python",
+    ),
+    Case("stock at a place of another project", of("stock-on-hand?location_id={stock_crane}"), expect=404, by="python"),
+    Case("stock of a foreign project", ROOT + "{foreign}/stock-on-hand", who="stranger", expect=404),
+    Case("stock, a role without the permission", of("stock-on-hand"), who="nobody", expect=403),
+    Case("stock, no sign-in", of("stock-on-hand"), who=None, expect=401),
+    Case("waste", ROOT + "{mine}/reports/waste", check=lambda body: body["waste_ratio"] == "0.011110"),
+    Case("waste, with an opening stock", ROOT + "{mine}/reports/waste?opening_stock=12.5&period_days=30"),
+    Case("waste, nothing held and no period", ROOT + "{mine}/reports/waste?opening_stock=-1000&period_days=0"),
+    Case("waste, a tiny opening stock", ROOT + "{mine}/reports/waste?opening_stock=1e-7&period_days=1E3"),
+    Case("waste, not a number", ROOT + "{mine}/reports/waste?opening_stock=x", expect=422, by="python"),
+    Case("waste of no movements", ROOT + "{own}/reports/waste", who="lead"),
+    Case("waste of the shared project", of("reports/waste")),
+    Case("waste of a foreign project", ROOT + "{foreign}/reports/waste", who="stranger", expect=404),
 ]
