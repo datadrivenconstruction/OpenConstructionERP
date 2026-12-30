@@ -36,11 +36,13 @@ SHARED = [
     "backend/app/core/permission_export.py",
     "backend/app/core/permission_overrides.py",
     "backend/app/core/permissions.py",
+    "backend/app/core/registry_export.py",
     "backend/app/dependencies.py",
     "backend/app/main.py",
     "backend/app/middleware/**",
     "backend/tests/unit/test_event_outbox.py",
     "backend/tests/unit/test_permission_export.py",
+    "backend/tests/unit/test_registry_export.py",
 ]
 
 BUILD_RS = """//! Stops the build when modules/ and the generated list disagree.

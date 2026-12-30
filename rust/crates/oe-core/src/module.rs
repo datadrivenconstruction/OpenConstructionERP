@@ -3,9 +3,10 @@
 use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 
 use http::Method;
+use serde::de::DeserializeOwned;
 
 use crate::{
-    Change, Db, Outcome, Principal, Rule, Settings, Stop, Written, permissions::Export, text::is_id,
+    Change, Db, Outcome, Principal, Rule, Settings, Stop, Texts, Written, permissions::Export, text::is_id,
     write::WriteHandler,
 };
 
@@ -54,6 +55,17 @@ impl Ctx {
     #[must_use]
     pub fn query(&self, name: &str) -> Option<&str> {
         self.query.iter().rev().find(|(key, _)| key == name).map(|(_, value)| value.as_str())
+    }
+
+    /// A JSON file Python ships in its code, such as `core/country_data/late_payment.json`, see
+    /// [`crate::registry`]. It is read once and shared.
+    pub fn registry<T: DeserializeOwned + Send + Sync + 'static>(&self, name: &'static str) -> Result<Arc<T>, Stop> {
+        self.settings.registries.read(&self.state, name)
+    }
+
+    /// The texts of a bundle in the language of the answer, see [`Texts::open`].
+    pub fn texts(&self, bundle: &str) -> Result<Texts, Stop> {
+        Texts::open(&self.settings.registries, &self.state, bundle, self.language)
     }
 
     /// An id from the path. Any other text there may belong to a sibling route of the Python

@@ -66,6 +66,7 @@ from writes import Watch, left, not_delivered  # noqa: E402
 
 from app.core.jwt_keys import key_id_for_secret  # noqa: E402
 from app.core.permission_export import export_path  # noqa: E402
+from app.core.registry_export import write as write_registries  # noqa: E402
 
 MARK = "x-oe-served-by"
 #: Headers with a new value in every answer: compared by shape, not by value.
@@ -614,6 +615,10 @@ async def start(server: str, python: str, on: str, off: str = "") -> tuple[subpr
             await asyncio.sleep(1)
             if process.poll() is not None:
                 raise Setup("oe-server stopped")
+            # Python hashes its registries once the front server has asked for the first time.
+            with contextlib.suppress(OSError):
+                if not json.loads(export_path().read_text(encoding="utf-8"))["registries"]:
+                    continue
             try:
                 answers = [(await client.request(*request)).headers.get(MARK) for request in requests]
             except httpx.TransportError:
@@ -981,6 +986,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         args.server = str(Path(args.server).resolve())
+        write_registries(Path(args.server).with_name("registries"))
         return asyncio.run(compare(args))
     except (Setup, KeyError) as exc:
         print(f"cannot compare: {exc}", file=sys.stderr)

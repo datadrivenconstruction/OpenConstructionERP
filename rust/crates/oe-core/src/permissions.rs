@@ -81,6 +81,9 @@ struct File {
     permissions: HashMap<String, String>,
     key_ids: Vec<String>,
     settings: Stated,
+    /// Absent until Python has hashed them.
+    #[serde(default)]
+    registries: Option<HashMap<String, String>>,
 }
 
 /// Settings of the Python server.
@@ -99,6 +102,8 @@ pub struct Export {
     minimum: HashMap<String, Role>,
     pub key_ids: Vec<String>,
     pub settings: Stated,
+    /// The digests of what Python ships in its code, see [`crate::registry`].
+    pub registries: Option<HashMap<String, String>>,
 }
 
 impl Export {
@@ -113,7 +118,26 @@ impl Export {
             minimum,
             key_ids: file.key_ids,
             settings: file.settings,
+            registries: file.registries,
         })
+    }
+
+    /// A server that states these registries and nothing else.
+    #[cfg(test)]
+    pub(crate) fn stating(registries: HashMap<String, String>) -> Self {
+        Self {
+            fingerprint: String::new(),
+            overrides: None,
+            minimum: HashMap::new(),
+            key_ids: Vec::new(),
+            settings: Stated {
+                jwt_algorithm: String::new(),
+                row_level_security: false,
+                demo_read_only: false,
+                trusted_proxies: String::new(),
+            },
+            registries: Some(registries),
+        }
     }
 }
 
