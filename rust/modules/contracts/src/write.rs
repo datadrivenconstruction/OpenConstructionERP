@@ -27,12 +27,12 @@ const SECURITIES: &str = "oe_contracts_security";
 const EXTENSIONS: &str = "oe_contracts_eot_claim";
 const MILESTONES: &str = "oe_contracts_milestone";
 
-const MISSING: Stop = Stop::Forward("Python translates this refusal");
+pub(crate) const MISSING: Stop = Stop::Forward("Python translates this refusal");
 
 const FEE_TYPES: [&str; 3] = ["percent_of_cost", "fixed", "sliding_scale"];
 const OVERRUNS: [&str; 3] = ["contractor", "shared", "owner"];
 const ENFORCEMENT: [&str; 2] = ["active", "waived"];
-const SECURITY_TYPES: [&str; 10] = [
+pub(crate) const SECURITY_TYPES: [&str; 10] = [
     "performance_bond",
     "payment_bond",
     "advance_payment_bond",
@@ -44,7 +44,7 @@ const SECURITY_TYPES: [&str; 10] = [
     "insurance_pi",
     "other",
 ];
-const SECURITY_STATUSES: [&str; 6] = ["required", "received", "active", "expired", "released", "claimed"];
+pub(crate) const SECURITY_STATUSES: [&str; 6] = ["required", "received", "active", "expired", "released", "claimed"];
 const DOC_ROLES: [&str; 15] = [
     "executed_agreement",
     "drawing",
@@ -71,12 +71,12 @@ fn done(change: Change, reply: Reply) -> Written {
 // What the fields of a body may hold. Each returns nothing when Python may refuse or read otherwise.
 
 /// `Decimal18_4` between the two money limits.
-fn money(value: &Value) -> Option<Num> {
+pub(crate) fn money(value: &Value) -> Option<Num> {
     decimal(18, 4)(value)
 }
 
 /// A percentage from 0 to 100 as it was sent, then rounded to the column.
-fn percent(digits: u32, places: u32) -> impl Fn(&Value) -> Option<Num> {
+pub(crate) fn percent(digits: u32, places: u32) -> impl Fn(&Value) -> Option<Num> {
     move |value| {
         let sent = amount(value)?;
         let within = !sent.is_negative() && sent.compare(Num::HUNDRED).is_ok_and(std::cmp::Ordering::is_le);
@@ -85,17 +85,17 @@ fn percent(digits: u32, places: u32) -> impl Fn(&Value) -> Option<Num> {
 }
 
 /// `str` with a pattern of words, in a schema that strips nothing.
-fn word(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn word(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
     move |value| value.as_str().filter(|text| allowed.contains(text)).map(str::to_owned)
 }
 
 /// The same in a schema with `str_strip_whitespace`.
-fn choice(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn choice(allowed: &'static [&'static str]) -> impl Fn(&Value) -> Option<String> {
     move |value| stripped(0, 64)(value).filter(|text| allowed.contains(&text.as_str()))
 }
 
 /// A text with the pattern of a day, which need not be a day of the calendar.
-fn dated(value: &Value) -> Option<String> {
+pub(crate) fn dated(value: &Value) -> Option<String> {
     let text = stripped(10, 10)(value)?;
     let shaped = text.bytes().enumerate().all(|(at, byte)| match at {
         4 | 7 => byte == b'-',
@@ -105,12 +105,12 @@ fn dated(value: &Value) -> Option<String> {
 }
 
 /// `dict[str, Any]` of a schema with `str_strip_whitespace`, which strips the keys too.
-fn meta(value: &Value) -> Option<Record> {
+pub(crate) fn meta(value: &Value) -> Option<Record> {
     record(value).filter(|fields| fields.keys().all(|key| key.trim() == key))
 }
 
 /// A `metadata` that is stored as sent: missing is empty, `null` is for Python.
-fn new_meta(fields: &Fields) -> Result<Record, Stop> {
+pub(crate) fn new_meta(fields: &Fields) -> Result<Record, Stop> {
     fields.get("metadata", meta)?.or(Record::new())
 }
 
@@ -126,14 +126,20 @@ fn days(value: &Value) -> Option<i32> {
     whole(0, i64::from(i32::MAX))(value).and_then(|days| i32::try_from(days).ok())
 }
 
-fn amounted(number: Num) -> Result<Money, Stop> {
+pub(crate) fn amounted(number: Num) -> Result<Money, Stop> {
     number.to_string().parse().map(Money).map_err(|_| Stop::Forward("an amount with more digits than are kept here"))
 }
 
 // The rows.
 
+/// The entries of a list of records, which is what the list was made of.
+fn records(list: Value) -> Vec<Record> {
+    let Value::Array(items) = list else { return Vec::new() };
+    items.into_iter().filter_map(|item| if let Value::Object(fields) = item { Some(fields) } else { None }).collect()
+}
+
 /// The project of the contract has to be open to the user.
-async fn may_change(ctx: &Ctx, user: &Principal, change: &mut Change, contract: &str) -> Result<(), Stop> {
+pub(crate) async fn may_change(ctx: &Ctx, user: &Principal, change: &mut Change, contract: &str) -> Result<(), Stop> {
     let project: Option<Id> = sqlx::query_scalar("SELECT project_id FROM oe_contracts_contract WHERE id = $1")
         .bind(contract)
         .fetch_optional(change.db())
@@ -143,7 +149,7 @@ async fn may_change(ctx: &Ctx, user: &Principal, change: &mut Change, contract: 
 }
 
 /// The record in the path, locked until the change is done, if the user may open its project.
-async fn locked(
+pub(crate) async fn locked(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
@@ -159,27 +165,27 @@ async fn locked(
 }
 
 /// One record by the query its read route uses.
-async fn stored<T>(change: &mut Change, sql: &'static str, id: &str) -> Result<T, Stop>
+pub(crate) async fn stored<T>(change: &mut Change, sql: &'static str, id: &str) -> Result<T, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
 {
     sqlx::query_as(sql).bind(id).fetch_one(change.db()).await.map_err(failed)
 }
 
-async fn remove(change: &mut Change, table: &'static str, id: &str) -> Result<(), Stop> {
+pub(crate) async fn remove(change: &mut Change, table: &'static str, id: &str) -> Result<(), Stop> {
     let mut query = QueryBuilder::<Postgres>::new("DELETE FROM ");
     query.push(table).push(" WHERE id = ").push_bind(id);
     query.build().execute(change.db()).await?;
     Ok(())
 }
 
-fn created<T: Serialize>(change: Change, row: &T) -> Result<Written, Stop> {
+pub(crate) fn created<T: Serialize>(change: Change, row: &T) -> Result<Written, Stop> {
     let reply = Reply::json(row)?.created();
     Ok(done(change, reply))
 }
 
 /// Run the update and answer with the row as it is stored now.
-async fn changed<T>(mut change: Change, update: Update, sql: &'static str, id: &str) -> Result<Written, Stop>
+pub(crate) async fn changed<T>(mut change: Change, update: Update, sql: &'static str, id: &str) -> Result<Written, Stop>
 where
     T: for<'r> FromRow<'r, PgRow> + Serialize + Send + Unpin,
 {
@@ -190,7 +196,7 @@ where
 }
 
 /// Set a column when a value was sent. Python's bulk update writes it even when it is the same.
-fn put<'t, T>(update: &mut Update, column: &'static str, value: Option<T>, cast: &'static str)
+pub(crate) fn put<'t, T>(update: &mut Update, column: &'static str, value: Option<T>, cast: &'static str)
 where
     T: sqlx::Encode<'t, Postgres> + sqlx::Type<Postgres>,
 {
@@ -199,7 +205,7 @@ where
     }
 }
 
-fn put_number(update: &mut Update, column: &'static str, value: Option<Num>) {
+pub(crate) fn put_number(update: &mut Update, column: &'static str, value: Option<Num>) {
     put(update, column, value.map(|number| number.to_string()), "::text::numeric");
 }
 
@@ -268,8 +274,9 @@ pub async fn create_fee_structure(ctx: Ctx, user: Principal, new: NewFee, mut ch
     .bind(new.max.map(|number| number.to_string()))
     .execute(change.db())
     .await?;
-    // The answer shows the numbers with the digits they were sent with.
+    // The answer shows what was sent: numbers with their digits, keys in the order they came in.
     let mut row: Fee = stored(&mut change, FEE, &id).await?;
+    row.sliding_scale.0 = records(scale);
     row.fee_percent = amounted(new.percent)?;
     row.fee_fixed_amount = new.fixed.map(amounted).transpose()?;
     row.max_fee = new.max.map(amounted).transpose()?;
@@ -503,7 +510,7 @@ pub async fn delete_ld_clause(ctx: Ctx, user: Principal, change: Change) -> Resu
 // Documents of a contract.
 
 /// The contract of the path and of the body have to be one.
-fn same_contract(ctx: &Ctx, sent: &str) -> Result<(), Stop> {
+pub(crate) fn same_contract(ctx: &Ctx, sent: &str) -> Result<(), Stop> {
     if ctx.id("contract_id")? == sent { Ok(()) } else { Err(MISSING) }
 }
 
@@ -548,10 +555,12 @@ pub async fn create_contract_document(
     .bind(&new.role)
     .bind(&new.title)
     .bind(&new.version)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
-    let row: Document = stored(&mut change, DOCUMENT, &id).await?;
+    let mut row: Document = stored(&mut change, DOCUMENT, &id).await?;
+    // The stored order of the keys is the database's; the answer keeps the sent one.
+    row.metadata.0 = new.metadata;
     created(change, &row)
 }
 
@@ -620,7 +629,7 @@ pub struct SecurityChange {
 }
 
 /// An amount that may not be negative.
-fn owed(value: &Value) -> Option<Num> {
+pub(crate) fn owed(value: &Value) -> Option<Num> {
     amount(value).filter(|number| !number.is_negative()).and_then(|_| money(value))
 }
 
@@ -723,20 +732,20 @@ impl Input for NewExtension {
     }
 }
 
-/// `next_sequence_code("EOT-", numbers, width=4, floor=len(numbers))`
-fn next_number(numbers: &[String]) -> Result<String, Stop> {
+/// `next_sequence_code(prefix, numbers, width=4, floor=len(numbers))`
+pub(crate) fn next_number(prefix: &str, numbers: &[String]) -> Result<String, Stop> {
     let mut highest = u64::try_from(numbers.len()).map_err(|_| Stop::Forward("a very large claim number"))?;
     for code in numbers {
         // Python's `$` also matches before a last line break.
         let code = code.strip_suffix('\n').unwrap_or(code);
-        let Some(digits) = code.strip_prefix("EOT-") else { continue };
+        let Some(digits) = code.strip_prefix(prefix) else { continue };
         if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
             let number: u64 = digits.parse().map_err(|_| Stop::Forward("a very large claim number"))?;
             highest = highest.max(number);
         }
     }
     let next = highest.checked_add(1).ok_or(Stop::Forward("a very large claim number"))?;
-    Ok(format!("EOT-{next:04}"))
+    Ok(format!("{prefix}{next:04}"))
 }
 
 pub async fn create_eot_claim(
@@ -753,7 +762,7 @@ pub async fn create_eot_claim(
                 .bind(&new.contract)
                 .fetch_all(change.db())
                 .await?;
-        next_number(&numbers)?
+        next_number("EOT-", &numbers)?
     } else {
         new.number
     };
@@ -771,10 +780,11 @@ pub async fn create_eot_claim(
     .bind(new.days)
     .bind(&new.claimed_on)
     .bind(&new.delay)
-    .bind(json::dumps(&Value::Object(new.metadata)))
+    .bind(json::dumps(&Value::Object(new.metadata.clone())))
     .execute(change.db())
     .await?;
-    let row: Extension = stored(&mut change, EXTENSION, &id).await?;
+    let mut row: Extension = stored(&mut change, EXTENSION, &id).await?;
+    row.metadata.0 = new.metadata;
     created(change, &row)
 }
 
@@ -840,7 +850,8 @@ mod tests {
 
     #[test]
     fn the_next_claim_number() {
-        let next = |numbers: &[&str]| next_number(&numbers.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>()).ok();
+        let next =
+            |numbers: &[&str]| next_number("EOT-", &numbers.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>()).ok();
         assert_eq!(next(&[]).as_deref(), Some("EOT-0001"));
         assert_eq!(next(&["EOT-7", "EOT-x", "A-9"]).as_deref(), Some("EOT-0008"));
         assert_eq!(next(&["a", "b"]).as_deref(), Some("EOT-0003"));

@@ -4,6 +4,7 @@
 
 mod records;
 mod schedule;
+mod settle;
 mod write;
 
 use http::Method;
@@ -27,7 +28,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
-    writes(reads_of(of_project, by_id, catalogue))
+    settling(writes(reads_of(of_project, by_id, catalogue)))
 }
 
 fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {
@@ -246,6 +247,95 @@ fn writes(module: Module) -> Module {
             delete,
             State::On,
             write::delete_contract_milestone,
+        )
+}
+
+/// The writes that settle a contract: its claims, retention, final account and securities.
+fn settling(module: Module) -> Module {
+    let may = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the contract",
+    };
+    module
+        .write_body(
+            "create_progress_claim",
+            Method::POST,
+            "/api/v1/contracts/progress-claims/",
+            may("contracts.submit_claim"),
+            State::On,
+            settle::create_progress_claim,
+        )
+        .write(
+            "delete_progress_claim",
+            Method::DELETE,
+            "/api/v1/contracts/progress-claims/{claim_id}",
+            may("contracts.delete"),
+            State::On,
+            settle::delete_progress_claim,
+        )
+        .write_body(
+            "create_retention_schedule",
+            Method::POST,
+            "/api/v1/contracts/retention-schedules/",
+            may("contracts.create"),
+            State::On,
+            settle::create_retention_schedule,
+        )
+        .write_body(
+            "update_retention_schedule",
+            Method::PATCH,
+            "/api/v1/contracts/retention-schedules/{schedule_id}",
+            may("contracts.update"),
+            State::On,
+            settle::update_retention_schedule,
+        )
+        .write(
+            "delete_retention_schedule",
+            Method::DELETE,
+            "/api/v1/contracts/retention-schedules/{schedule_id}",
+            may("contracts.delete"),
+            State::On,
+            settle::delete_retention_schedule,
+        )
+        .write_body(
+            "update_final_account",
+            Method::PATCH,
+            "/api/v1/contracts/final-accounts/{account_id}",
+            may("contracts.update"),
+            State::On,
+            settle::update_final_account,
+        )
+        .write(
+            "delete_final_account",
+            Method::DELETE,
+            "/api/v1/contracts/final-accounts/{account_id}",
+            may("contracts.delete"),
+            State::On,
+            settle::delete_final_account,
+        )
+        .write_body(
+            "decide_eot_claim",
+            Method::POST,
+            "/api/v1/contracts/contracts/eot-claims/{eot_id}/decide",
+            may("contracts.decide_eot"),
+            State::On,
+            settle::decide_eot_claim,
+        )
+        .write_body(
+            "create_contract_security",
+            Method::POST,
+            "/api/v1/contracts/contracts/{contract_id}/securities",
+            may("contracts.create"),
+            State::On,
+            settle::create_contract_security,
+        )
+        .write_body(
+            "attach_lien_waiver",
+            Method::POST,
+            "/api/v1/contracts/progress-claims/{claim_id}/lien-waivers",
+            may("contracts.update"),
+            State::On,
+            settle::attach_lien_waiver,
         )
 }
 
@@ -502,7 +592,7 @@ async fn milestone(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 const CLAIMS: &str = rows!(claim_columns!(), "oe_contracts_progress_claim", "t.contract_id = ");
-const CLAIM: &str = rows!(claim_columns!(), "oe_contracts_progress_claim", "t.id = $1");
+pub(crate) const CLAIM: &str = rows!(claim_columns!(), "oe_contracts_progress_claim", "t.id = $1");
 
 async fn claims(ctx: Ctx, user: Principal) -> Outcome {
     let page = page(&ctx)?;

@@ -317,6 +317,7 @@ WC = {name: ID.format(40 + at) for at, name in enumerate(WRITTEN_IN)}
 FEES, GAINS, CLAUSES = "fee-structures", "gainshare-configurations", "ld-clauses"
 #: Records in the contract of "shared" that the writes refuse or treat apart.
 REGISTERED_BOND, GRANTED, SUBMITTED = (ID.format(i) for i in range(50, 53))
+SENT, WAIVED, RULED, AGREED, AGREED_IN, FRAMEWORK = (ID.format(i) for i in range(53, 59))
 
 
 async def to_write(world: World) -> None:
@@ -325,6 +326,10 @@ async def to_write(world: World) -> None:
     fee = {"fee_type": "fixed", "fee_percent": Decimal("1.5")}
     split = dict.fromkeys(("target_cost", "gmp_cap"), Decimal("100"))
     split |= dict.fromkeys(("savings_split_owner_pct", "savings_split_contractor_pct"), Decimal("50"))
+    nothing = dict.fromkeys(("gross_amount", "retention_amount", "prior_claims_total", "net_due"), Decimal("0"))
+    nothing |= {"currency": "EUR", "metadata": "{}"}
+    amounts = ("final_contract_value", "total_paid", "retention_held", "retention_released", "final_balance")
+    final = {name: Decimal("10.5") for name in amounts}
     for at, project in enumerate(WRITTEN_IN):
         of = {"contract_id": WC[project]}
         await contract(world, WC[project], project, f"W-{project}", 100 + at)
@@ -336,6 +341,9 @@ async def to_write(world: World) -> None:
             "security_id": ("security", {**security, "metadata": '{"a": 1}'}),
             "eot_id": ("eot_claim", {**extension, "eot_number": "EOT-0007", "status": "draft"}),
             "milestone_id": ("milestone", {"code": "W-1", "name": "Rohbau"}),
+            "claim_id": ("progress_claim", {**nothing, "claim_number": "PC-0004", "status": "draft"}),
+            "account_id": ("final_account", {**final, "status": "draft", "notes": "offen"}),
+            "schedule_id": ("retention_schedule", {"accrual_rule": "{}", "release_rule": '{"a": 1}'}),
         }
         for param, (table, values) in rows.items():
             world.objects[f"{param}_{project}"] = await world.add(f"oe_contracts_{table}", **of, **values)
@@ -346,6 +354,18 @@ async def to_write(world: World) -> None:
     )
     for id, status, number in ((GRANTED, "granted", "EOT-0012"), (SUBMITTED, "submitted", "EOT-x")):
         await world.add("oe_contracts_eot_claim", id=id, eot_number=number, status=status, **shared, **extension)
+    waiver = (
+        '{"lien_waivers": [{"waiver_type": "conditional_partial", "through_date": "2026-03-31", "amount": "100", '
+        '"signed_by": "A. Maurer", "attached_at": "2026-04-01T08:00:00+00:00"}], "note": "Ü"}'
+    )
+    for id, number, metadata in ((SENT, "PC-0001", "{}"), (WAIVED, "PC-0002", waiver)):
+        values = {**nothing, "claim_number": number, "status": "submitted", "metadata": metadata}
+        await world.add("oe_contracts_progress_claim", id=id, **shared, **values)
+    rule = '{"tiers": [{"from_percent_complete": 0, "rate": 5}]}'
+    await world.add("oe_contracts_retention_schedule", id=RULED, accrual_rule=rule, release_rule="{}", **shared)
+    await contract(world, AGREED_IN, "shared", "W-agreed", 110)
+    await world.add("oe_contracts_final_account", id=AGREED, contract_id=AGREED_IN, status="agreed", **final)
+    await contract(world, FRAMEWORK, "shared", "W-framework", 111, contract_type="framework")
 
 
 async def seed(world: World) -> None:
@@ -627,7 +647,7 @@ def altered(root: str, param: str, table: str, full: dict[str, Any], bad: dict[s
     one = f"{root}/{{{param}_shared}}"
     return [
         patch("every field", one, full, table),
-        patch("the same twice", one, full, table, again=200),
+        patch("the same twice", one, full, table, again=200, leaves={f"UPDATE oe_contracts_{table}": 2}),
         patch("the same at once", one, full, table, together=3),
         patch("nothing sent", one, {}, table, leaves={}),
         patch("nulls only", one, {name: None for name in full if name != "metadata"}, table, leaves={}),
@@ -758,3 +778,199 @@ WRITES = [
     delete("a submitted claim", f"{_E}/{SUBMITTED}", "eot_claim", 409, by="python"),
 ]
 CASES += WRITES
+
+# ── Writes that settle a contract ────────────────────────────────────────
+
+_C, _R, _A = f"{ROOT}/progress-claims", f"{ROOT}/retention-schedules", f"{ROOT}/final-accounts"
+_DECIDE = f"{_E}/{{eot_id}}/decide"
+_WAIVERS = f"{_C}/{{claim_id}}/lien-waivers"
+_SECURITIES = f"{CONTRACTS}/{{contract_id}}/securities"
+RECORDS |= {
+    f"DELETE {_C}/{{claim_id}}": True,
+    f"PATCH {_R}/{{schedule_id}}": True,
+    f"DELETE {_R}/{{schedule_id}}": True,
+    f"PATCH {_A}/{{account_id}}": True,
+    f"DELETE {_A}/{{account_id}}": True,
+}
+_WAIVER = {
+    "waiver_type": "unconditional_partial",
+    "through_date": "2026-04-30",
+    "amount": "25000.50",
+    "signed_by": "J. Müller",
+}
+BASE |= {
+    f"POST {_DECIDE}": f"{_E}/{SUBMITTED}/decide",
+    f"POST {_WAIVERS}": f"{_C}/{SENT}/lien-waivers",
+    f"POST {_SECURITIES}": f"{_NESTED}/securities",
+}
+BODY |= {
+    f"POST {_C}/": {"contract_id": _WC},
+    f"POST {_R}/": {"contract_id": _WC},
+    f"POST {_DECIDE}": {"decision": "granted"},
+    f"POST {_WAIVERS}": _WAIVER,
+    f"POST {_SECURITIES}": {"contract_id": _WC},
+    f"PATCH {_R}/{{schedule_id}}": {"notes": "neu"},
+    f"PATCH {_A}/{{account_id}}": {"notes": "neu"},
+}
+
+_CLAIM = {
+    "claim_number": " AZ-7 ",
+    "period_start": "2026-03-01",
+    "period_end": "2026-02-30",
+    "claim_date": "2026-04-02",
+    "currency": "CHF",
+    "milestone_id": ID.format(22),
+    "metadata": {"note": "März"},
+}
+_SCHEDULE = {"release_rule": {"bei": "Abnahme", "anteil": 50}, "notes": "Sicherheitseinbehalt "}
+_ACCOUNT = {
+    "final_contract_value": "1250000.5",
+    "total_paid": 1100000.25,
+    "retention_held": "62500",
+    "retention_released": 0,
+    "final_balance": "-150000.2500",
+    "sign_off_date": "2026-12-01",
+    "sign_off_by": "M. Weber",
+    "status": "agreed",
+    "notes": " geprüft ",
+}
+_NEW_SECURITY = {**_SECURITY, "security_type": "insurance_pi"}
+
+
+def refused(name: str, method: str, path: str, expect: int, body: dict[str, Any] | None = None) -> list[Case]:
+    """A refusal Python words, in two languages."""
+    how: dict[str, Any] = {"method": method, "expect": expect, "by": "python", "leaves": {}, "who": "manager"}
+    if body is not None:
+        how["body"] = body
+    return [Case(name, path, **how), Case(f"{name}, German", path, headers=GERMAN, **how)]
+
+
+def decide(name: str, body: dict[str, Any], expect: int = 200, claim: str = SUBMITTED, **how: Any) -> Case:
+    leaves = {"UPDATE oe_contracts_eot_claim": 1} if expect == 200 else {}
+    how = {"who": "manager", "leaves": leaves, **how}
+    return Case(name, f"{_E}/{claim}/decide", method="POST", body=body, expect=expect, **how)
+
+
+def waive(name: str, body: dict[str, Any], claim: str = SENT, expect: int = 200, **how: Any) -> Case:
+    leaves = {"UPDATE oe_contracts_progress_claim": 1} if expect == 200 else {}
+    how = {"leaves": leaves, **how}
+    return Case(name, f"{_C}/{claim}/lien-waivers", method="POST", body=body, expect=expect, **how)
+
+
+_GRANT = {"decision": "granted", "days_granted": 5}
+_ON_FILE = {
+    "waiver_type": "conditional_partial",
+    "through_date": "2026-03-31",
+    "amount": 100,
+    "signed_by": "A. Maurer",
+}
+_SEC = f"{_NESTED}/securities"
+
+SETTLING = [
+    # Progress claims.
+    post("every field", f"{_C}/", {"contract_id": _WC, **_CLAIM}, "progress_claim"),
+    post(
+        "defaults",
+        f"{_C}/",
+        {"contract_id": _WC},
+        "progress_claim",
+        check=shows(claim_number="PC-0005", currency="EUR", gross_amount="0", status="draft"),
+    ),
+    post(
+        "twice",
+        f"{_C}/",
+        {"contract_id": _WC},
+        "progress_claim",
+        again=201,
+        leaves={"INSERT oe_contracts_progress_claim": 2},
+    ),
+    post("a number not in ASCII", f"{_C}/", {"contract_id": _WC, "claim_number": "Ü-1"}, "progress_claim", by="python"),
+    post("a bad day", f"{_C}/", {"contract_id": _WC, "period_start": "1.3.2026"}, "progress_claim", 422, by="python"),
+    *refused("a number taken", "POST", f"{_C}/", 409, {"contract_id": _WC, "claim_number": "pc-0004"}),
+    *refused("a framework agreement", "POST", f"{_C}/", 422, {"contract_id": FRAMEWORK}),
+    *outside(f"{_C}/", "progress_claim", {}),
+    *removed(_C, "claim_id", "progress_claim"),
+    *refused("a submitted claim", "DELETE", f"{_C}/{SENT}", 422),
+    # Retention schedules.
+    post("every field", f"{_R}/", {"contract_id": _WC, "accrual_rule": {}, **_SCHEDULE}, "retention_schedule"),
+    post("defaults", f"{_R}/", {"contract_id": _WC}, "retention_schedule"),
+    post(
+        "with an accrual rule",
+        f"{_R}/",
+        {"contract_id": _WC, "accrual_rule": {"tiers": [{"from_percent_complete": 0, "rate": 10}]}},
+        "retention_schedule",
+        by="python",
+    ),
+    *outside(f"{_R}/", "retention_schedule", {}),
+    *altered(_R, "schedule_id", "retention_schedule", _SCHEDULE, {"release_rule": "half"}),
+    *removed(_R, "schedule_id", "retention_schedule"),
+    patch("the notes beside a rule", f"{_R}/{RULED}", {"notes": "ok"}, "retention_schedule"),
+    patch("a rule taken away", f"{_R}/{RULED}", {"accrual_rule": {}}, "retention_schedule", by="python"),
+    delete("with a rule", f"{_R}/{RULED}", "retention_schedule", by="python"),
+    # Final accounts.
+    *altered(_A, "account_id", "final_account", _ACCOUNT, {"status": "paid"}),
+    patch("rounded to the column", f"{_A}/{{account_id_shared}}", {"total_paid": "0.00005"}, "final_account"),
+    patch(
+        "a day with space around it",
+        f"{_A}/{{account_id_shared}}",
+        {"sign_off_date": " 2026-12-01"},
+        "final_account",
+        422,
+        by="python",
+    ),
+    patch("agreed, the same amount", f"{_A}/{AGREED}", {"total_paid": "10.50000"}, "final_account"),
+    patch("agreed, closed", f"{_A}/{AGREED}", {"status": "closed", "notes": "Ende"}, "final_account"),
+    patch(
+        "agreed, disputed with new figures",
+        f"{_A}/{AGREED}",
+        {"status": "disputed", "total_paid": 1},
+        "final_account",
+        409,
+        by="python",
+    ),
+    *refused("agreed, another amount", "PATCH", f"{_A}/{AGREED}", 409, {"total_paid": "10.5001"}),
+    *refused("agreed, back to draft", "PATCH", f"{_A}/{AGREED}", 409, {"status": "draft"}),
+    *refused("agreed, deleted", "DELETE", f"{_A}/{AGREED}", 409),
+    *removed(_A, "account_id", "final_account"),
+    # Decisions.
+    decide("granted", {**_GRANT, "decision_date": "2026-05-01", "revised_completion_date": "2027-03-31"}),
+    decide("defaults", {"decision": " granted "}, check=shows(days_granted=0)),
+    decide("more than claimed", {"decision": "partially_granted", "days_granted": 400}, check=shows(days_granted=9)),
+    decide("rejected", {"decision": "rejected", "days_granted": 4}, check=shows(days_granted=0)),
+    decide("twice", _GRANT, again=400),
+    decide("at once", _GRANT, together=3, statuses=(200, 400)),
+    decide("no such decision", {"decision": "maybe"}, 422, by="python"),
+    decide("negative days", {"decision": "granted", "days_granted": -1}, 422, by="python"),
+    decide("of a project of someone else", _GRANT, 404, who="stranger"),
+    decide("unknown", _GRANT, 404, UNKNOWN, by="python"),
+    *refused("decided before", "POST", f"{_E}/{GRANTED}/decide", 400, _GRANT),
+    *refused("a draft", "POST", f"{_E}/{{eot_id_shared}}/decide", 400, _GRANT),
+    # Securities.
+    post("every field", _SEC, {"contract_id": _WC, **_NEW_SECURITY}, "security"),
+    post("defaults", _SEC, {"contract_id": _WC}, "security"),
+    post("twice", _SEC, {"contract_id": _WC}, "security", again=201, leaves={"INSERT oe_contracts_security": 2}),
+    post("negative", _SEC, {"contract_id": _WC, "amount": "-1"}, "security", 422, by="python"),
+    Case(
+        "a bond for the register",
+        _SEC,
+        method="POST",
+        body={"contract_id": _WC, "security_type": "performance_bond", "amount": "500"},
+        expect=201,
+        by="python",
+    ),
+    *refused("another contract in the path", "POST", f"{_OTHER}/securities", 400, {"contract_id": _WC}),
+    *outside(f"{CONTRACTS}/{{of}}/securities", "security", {}),
+    # Lien waivers.
+    waive("every field", {**_WAIVER, "jurisdiction": "CA", "document_url": "https://example.org/w", "notes": "ok"}),
+    waive("a whole number", {**_WAIVER, "amount": 25000}),
+    waive("a number with places", {**_WAIVER, "amount": 25000.5, "notes": None}),
+    waive("another on the same claim", _WAIVER, WAIVED),
+    waive("the one on file", _ON_FILE, WAIVED, leaves={}),
+    waive("twice", _WAIVER, again=200),
+    waive("of a project of someone else", _WAIVER, expect=404, who="stranger"),
+    waive("unknown", _WAIVER, UNKNOWN, 404, by="python"),
+    *refused("no signer", "POST", f"{_C}/{SENT}/lien-waivers", 400, {**_WAIVER, "signed_by": ""}),
+    *refused("a negative amount", "POST", f"{_C}/{SENT}/lien-waivers", 400, {**_WAIVER, "amount": "-1"}),
+    *refused("a draft claim", "POST", f"{_C}/{{claim_id_shared}}/lien-waivers", 409, _WAIVER),
+]
+CASES += SETTLING
