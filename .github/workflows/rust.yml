@@ -154,6 +154,7 @@ on:
       - "backend/app/modules/schedule/**"
       - "backend/app/modules/schedule_advanced/**"
       - "backend/app/modules/service/**"
+      - "backend/app/modules/service_charges/**"
       - "backend/app/modules/signing/**"
       - "backend/app/modules/site_inventory/**"
       - "backend/app/modules/site_logistics/**"
