@@ -30,6 +30,8 @@ const JOURNAL_COLUMNS: [&str; 17] = [
 ];
 const EXPORT_KINDS: [&str; 5] = ["datev_postings", "datev_master", "journal_csv", "journal_xlsx", "saft"];
 
+mod write;
+
 static CHARTS: LazyLock<Value> = LazyLock::new(|| {
     let file = include_str!("../../../../backend/app/core/country_data/accounting_charts.json");
     serde_json::from_str(file).unwrap_or(Value::Null)
@@ -42,7 +44,7 @@ static TAXES: LazyLock<Vec<Value>> = LazyLock::new(|| {
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new("accounting_sync")
+    write::routes(Module::new("accounting_sync"))
         .get(
             "list_templates",
             "/api/v1/accounting-sync/templates",
