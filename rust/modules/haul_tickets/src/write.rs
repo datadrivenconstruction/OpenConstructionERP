@@ -7,7 +7,7 @@ use oe_core::{
     json::dumps,
     new_id,
     num::Num,
-    stored::{Id, failed},
+    stored::{Id, Stored, failed},
 };
 use serde_json::{Value, json};
 
@@ -200,6 +200,30 @@ impl Input for Limits {
     }
 }
 
+/// Python adds the row with the defaults of the model and then changes it.
+async fn added(change: &mut Change, project: &str) -> Result<(String, Kept), Stop> {
+    let row = new_id();
+    sqlx::query(
+        "INSERT INTO oe_haul_tickets_settings (id, created_at, updated_at, project_id, mandatory_fields, \
+         capacity_tolerance_pct, price_tolerance_pct, waste_catalogue, currency) \
+         SELECT $1, t, t, $2, '[]'::json, 10, 1, '', '' FROM clock_timestamp() t",
+    )
+    .bind(&row)
+    .bind(project)
+    .execute(change.db())
+    .await?;
+    let defaults = Kept {
+        mandatory_fields: Stored(Some(Vec::new())),
+        max_gross_t: None,
+        capacity_tolerance_pct: 10,
+        price_tolerance_pct: 1,
+        haul_variance_pct: None,
+        waste_catalogue: String::new(),
+        currency: String::new(),
+    };
+    Ok((row, defaults))
+}
+
 pub async fn put_settings(ctx: Ctx, _: Principal, new: Limits, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
     let unknown: Vec<&str> =
@@ -233,43 +257,24 @@ pub async fn put_settings(ctx: Ctx, _: Principal, new: Limits, mut change: Chang
     let max_gross_t = money(new.max_gross_t)?;
     let gross = new.max_gross_t.map(|most| most.to_string());
     let mandatory = dumps(&json!(new.mandatory_fields));
-    match kept {
-        None => {
-            sqlx::query(
-                "INSERT INTO oe_haul_tickets_settings (id, created_at, updated_at, project_id, mandatory_fields, \
-                 max_gross_t, capacity_tolerance_pct, price_tolerance_pct, haul_variance_pct, waste_catalogue, \
-                 currency) SELECT $1, t, t, $2, $3::text::json, $4::text::numeric, $5, $6, $7, $8, $9 \
-                 FROM clock_timestamp() t",
-            )
-            .bind(new_id())
-            .bind(project)
-            .bind(mandatory)
-            .bind(gross)
-            .bind(new.capacity_tolerance_pct)
-            .bind(new.price_tolerance_pct)
-            .bind(new.haul_variance_pct)
-            .bind(&new.waste_catalogue)
-            .bind(&new.currency)
-            .execute(change.db())
-            .await?;
-        }
-        Some((row, old)) => {
-            // Only what is another value is written, as SQLAlchemy does it.
-            let mut update = Update::new("oe_haul_tickets_settings");
-            if old.mandatory_fields.0.as_ref() != Some(&new.mandatory_fields) {
-                update.put("mandatory_fields", mandatory, "::text::json");
-            }
-            if old.max_gross_t != max_gross_t {
-                update.put("max_gross_t", gross, "::text::numeric");
-            }
-            update.set("capacity_tolerance_pct", &old.capacity_tolerance_pct, new.capacity_tolerance_pct);
-            update.set("price_tolerance_pct", &old.price_tolerance_pct, new.price_tolerance_pct);
-            update.set("haul_variance_pct", &old.haul_variance_pct, Some(new.haul_variance_pct));
-            update.set("waste_catalogue", &old.waste_catalogue, new.waste_catalogue.clone());
-            update.set("currency", &old.currency, new.currency.clone());
-            update.run(&row, change.db()).await?;
-        }
+    let (row, old) = match kept {
+        Some(kept) => kept,
+        None => added(&mut change, project).await?,
+    };
+    // Only what is another value is written, as SQLAlchemy does it.
+    let mut update = Update::new("oe_haul_tickets_settings");
+    if old.mandatory_fields.0.as_ref() != Some(&new.mandatory_fields) {
+        update.put("mandatory_fields", mandatory, "::text::json");
     }
+    if old.max_gross_t != max_gross_t {
+        update.put("max_gross_t", gross, "::text::numeric");
+    }
+    update.set("capacity_tolerance_pct", &old.capacity_tolerance_pct, new.capacity_tolerance_pct);
+    update.set("price_tolerance_pct", &old.price_tolerance_pct, new.price_tolerance_pct);
+    update.set("haul_variance_pct", &old.haul_variance_pct, Some(new.haul_variance_pct));
+    update.set("waste_catalogue", &old.waste_catalogue, new.waste_catalogue.clone());
+    update.set("currency", &old.currency, new.currency.clone());
+    update.run(&row, change.db()).await?;
     let reply = Reply::json(&Settings {
         mandatory_fields: new.mandatory_fields,
         max_gross_t,

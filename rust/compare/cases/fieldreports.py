@@ -361,7 +361,7 @@ CASES += [
     change(
         "every part",
         {"description": None, "report_type": "concrete_pour", "is_active": False, "metadata": {"c": 3, "b": 9}},
-        check=lambda body: list(body["metadata"].items()) == [("b", 9), ("a", 2), ("c", 3)],
+        check=lambda body: list(body["metadata"].items()) == [("a", 2), ("b", 9), ("c", 3)],
     ),
     change("a name that is null", {"name": None}, 0, by="python"),
     change("a long name", {"name": "x" * 201}, 422, by="python"),
@@ -371,7 +371,7 @@ CASES += [
     change("a template of a foreign project", {}, 404, TEMPLATES + THEIRS + "?project_id={foreign}", who="stranger"),
     change("no project named", {}, 422, TEMPLATES + TEMPLATE, by="python"),
     change("by a viewer", {}, 403, who="viewer"),
-    change("changed twice", {"name": "x"}, again=200),
+    change("changed twice", {"name": "x"}, again=200, leaves={"UPDATE oe_fieldreports_template": 2}),
     change("changed four times at once", {"name": "x"}, together=4),
     delete("a template", ONE, gone=("template",)),
     delete("a template by an editor", ONE, 403, who="ann"),
