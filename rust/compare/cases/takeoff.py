@@ -289,7 +289,10 @@ def asked(**more) -> dict:  # noqa: ANN003
 GONE = {f"DELETE {SCOPE}": 1}
 BY_CATEGORY = {"group_by": ["category"], "aggregations": {"volume": "sum", "count": "max"}}
 
+CANDIDATE = RUNS + "{run_id}/candidates/"
+BASE = {"PATCH " + RUNS + "{run_id}/candidates/{measurement_id}": CANDIDATE + "{m0}"}
 BODY = {
+    "PATCH " + RUNS + "{run_id}/candidates/{measurement_id}": {"annotation": "Flur"},
     "POST " + COUNTS: asked(column="category"),
     "POST " + MEMBERS: asked(group_key={"category": "Walls"}),
     "POST " + DESCRIBE: asked(),
@@ -405,4 +408,29 @@ CASES += [
     Case("batches, not a project", IMPORTS + "?project_id=seven", expect=400, by="python"),
     Case("batches, a role without the permission", BATCHES, who="nobody", expect=403),
     Case("batches, no sign-in", BATCHES, who=None, expect=401),
+]
+
+
+def edit(name: str, row: str, body: dict, expect: int = 200, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, CANDIDATE + row, method="PATCH", body=body, expect=expect, **how)
+
+
+CASES += [
+    edit("note a proposal", "{m0}", {"annotation": "Flur «Ü»"}, leaves=rows(1)),
+    edit("note a proposal with nothing", "{m0}", {}, leaves=rows(1)),
+    edit("note a proposal with null", "{m2}", {"annotation": None, "class_key": None}, leaves=rows(1)),
+    edit("an empty note", "{m0}", {"annotation": ""}, leaves=rows(1)),
+    edit("note a decided proposal", "{m4}", {"annotation": "x"}, 409, leaves={}),
+    edit("note no proposal", UNKNOWN, {"annotation": "x"}, 404, leaves={}),
+    edit("note a proposal, a viewer", "{m0}", {"annotation": "x"}, 403, who="viewer", leaves={}),
+    edit("note a proposal, an outsider", "{m0}", {"annotation": "x"}, 404, who="stranger", leaves={}),
+    edit("a note too long", "{m0}", {"annotation": "x" * 501}, 422, by="python"),
+    Case(
+        "note through a run of rooms",
+        RUNS + "{rooms_run}/candidates/{m0}",
+        method="PATCH",
+        body={"annotation": "x"},
+        expect=404,
+        leaves={},
+    ),
 ]

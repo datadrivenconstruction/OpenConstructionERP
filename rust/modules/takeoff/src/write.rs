@@ -5,7 +5,7 @@ use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Update,
     Written, ask,
-    body::{flag, list},
+    body::{flag, list, text},
     json::{self, dumps, truthy},
     projects,
     stored::{alike, failed},
@@ -48,6 +48,14 @@ pub(crate) fn routes(module: Module) -> Module {
         .write_body("accept", Method::POST, "/api/v1/takeoff/ai-takeoff/runs/{run_id}/accept", run, State::On, accept)
         .write_body("reject", Method::POST, "/api/v1/takeoff/ai-takeoff/runs/{run_id}/reject", run, State::On, reject)
         .write("undo", Method::POST, "/api/v1/takeoff/ai-takeoff/runs/{run_id}/undo", run, State::On, undo)
+        .write_body(
+            "edit_candidate",
+            Method::PATCH,
+            "/api/v1/takeoff/ai-takeoff/runs/{run_id}/candidates/{measurement_id}",
+            run,
+            State::On,
+            edit_candidate,
+        )
 }
 
 async fn delete_item(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
@@ -69,6 +77,53 @@ async fn delete_profile(ctx: Ctx, _: Principal, mut change: Change) -> Result<Wr
         .execute(change.db())
         .await?;
     let reply = Reply::json(&json!({ "removed": gone.rows_affected() > 0 }))?;
+    done(change, reply)
+}
+
+/// The note of a proposal. Another class for it reads the recognition profiles, which is Python's.
+struct Edit {
+    annotation: Option<String>,
+}
+
+impl Input for Edit {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        if fields.get("class_key", text(0, 48))?.optional().is_some() {
+            return Err(Stop::Forward("another class is checked against the profile"));
+        }
+        Ok(Self { annotation: fields.get("annotation", text(0, 500))?.optional() })
+    }
+}
+
+async fn edit_candidate(ctx: Ctx, user: Principal, edit: Edit, mut change: Change) -> Result<Written, Stop> {
+    let run = run_of(&ctx, &user, &mut change).await?;
+    let id = ctx.id("measurement_id")?;
+    let found: Option<(String, String)> = sqlx::query_as(
+        "SELECT COALESCE(metadata::text, 'null'), review_status FROM oe_takeoff_measurement WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(change.db())
+    .await?;
+    let found = found.map(|(metadata, status)| (serde_json::from_str::<Value>(&metadata).unwrap_or_default(), status));
+    let Some((metadata, status)) = found.filter(|(metadata, _)| metadata["ai_takeoff_run_id"] == run.id.as_str())
+    else {
+        return Err(Refusal::new(StatusCode::NOT_FOUND, "candidate_not_found").into());
+    };
+    if status != "proposed" {
+        return Err(Refusal::new(StatusCode::CONFLICT, "candidate_already_decided").into());
+    }
+    sqlx::query(
+        "UPDATE oe_takeoff_measurement SET annotation = COALESCE($2, annotation), updated_at = clock_timestamp() \
+         WHERE id = $1",
+    )
+    .bind(id)
+    .bind(edit.annotation)
+    .execute(change.db())
+    .await?;
+    let reply = Reply::json(&json!({
+        "id": id,
+        "class_key": metadata.get("class_key"),
+        "unsure": metadata.get("unsure").cloned().unwrap_or(Value::Bool(false)),
+    }))?;
     done(change, reply)
 }
 
