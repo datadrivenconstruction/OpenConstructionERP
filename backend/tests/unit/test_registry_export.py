@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import importlib
 import inspect
 import json
 from pathlib import Path
@@ -45,14 +44,12 @@ def test_tables_say_what_python_says(export: Path) -> None:
 
 def test_answers_do_not_depend_on_the_caller() -> None:
     allowed = {"_perm", "_permission", "_user", "_user_id", "_current_user_id", "user_id"}
-    for module, names in registry_export.ANSWERS.items():
-        router = importlib.import_module(f"app.modules.{module}.router").router
-        for name in names:
-            (first, *_) = [route for route in router.routes if route.endpoint.__name__ == name]
-            assert "GET" in first.methods
-            assert not first.dependant.query_params
-            assert not first.dependant.path_params
-            assert set(inspect.signature(first.endpoint).parameters) <= allowed, f"{module}.{name}"
+    for module in registry_export.ANSWERS:
+        for name, route in registry_export.answer_routes(module).items():
+            assert "GET" in route.methods
+            assert not route.dependant.query_params
+            assert not route.dependant.path_params
+            assert set(inspect.signature(route.endpoint).parameters) <= allowed, f"{module}.{name}"
 
 
 def test_an_answer_that_waits_is_refused() -> None:
