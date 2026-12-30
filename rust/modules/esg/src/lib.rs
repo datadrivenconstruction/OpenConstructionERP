@@ -2,6 +2,7 @@
 
 mod catalogue;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -25,6 +26,14 @@ pub fn module() -> Module {
         .get("list_entries", "/api/v1/esg/entries/", of_project, State::On, entries)
         .get("list_entries_bare", "/api/v1/esg/entries", of_project, State::On, entries)
         .get("get_entry", "/api/v1/esg/entries/{entry_id}", by_id, State::On, entry)
+        .write_body(
+            "update_entry",
+            Method::PATCH,
+            "/api/v1/esg/entries/{entry_id}",
+            Access::NoProject { permission: Some("esg.write"), reason: "the handler checks the project of the record" },
+            State::On,
+            write::update_entry,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -82,3 +91,6 @@ async fn entry(ctx: Ctx, user: Principal) -> Outcome {
     projects::check(&ctx.pool, &row.project_id.0, &user, Rule::Shared).await?;
     Reply::json(&row)
 }
+
+// Last, so that the macros above are in scope.
+mod write;

@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import shipped
 from generated.project_skills import CASES as WRITTEN
@@ -54,3 +55,81 @@ CASES = [
     Case("versions, limit zero", VERSIONS + "?limit=0", expect=422, by="python"),
 ]
 CASES += shipped.cases("/api/v1/project-skills/presets")
+
+
+# -- create_skill, update_skill, delete_skill ----------------------------------------------------
+
+SKILLS = "oe_project_skills_skill"
+MINE, THEIRS = (f"5c111000-0000-4000-8000-0000000000{n:02}" for n in (1, 2))
+UNKNOWN_SKILL = "5c111000-0000-4000-8000-000000000099"
+_read_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _read_seed(world)
+    for id, project in ((MINE, "mine"), (THEIRS, "foreign")):
+        await world.add(
+            SKILLS, id=id, project_id=world.projects[project], key="written", kind="custom", title="Before",
+            rule='{"n": 1, "a": [true]}', instructions="", examples="[]", tags='["x"]', priority=50,
+            is_active=True, version=1, source="custom",
+        )  # fmt: skip
+
+
+ONE_SKILL = ROOT + "{skill_id}"
+NEW = {"project_id": "{project_id}", "key": "new.rule", "title": "New"}
+BASE = {"PATCH " + ONE_SKILL: ROOT + MINE, "DELETE " + ONE_SKILL: ROOT + MINE}
+BODY = {"POST " + ROOT: NEW, "PATCH " + ONE_SKILL: {"title": "After"}}
+
+
+def create(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
+    if expect != 201:
+        how.setdefault("leaves", {})
+    return Case(name, ROOT, method="POST", body={**NEW, "project_id": "{mine}", **body}, expect=expect, **how)
+
+
+def update(name: str, body: Any, expect: int = 200, id: str = MINE, **how: Any) -> Case:
+    if expect != 200:
+        how.setdefault("leaves", {})
+    return Case(name, ROOT + id, method="PATCH", body=body, expect=expect, **how)
+
+
+def remove(name: str, id: str = MINE, expect: int = 204, **how: Any) -> Case:
+    if expect != 204:
+        how.setdefault("leaves", {})
+    return Case(name, ROOT + id, method="DELETE", expect=expect, **how)
+
+
+FULL = {
+    "kind": "naming",
+    "rule": {"z": 1.5, "a": ["Ü", None]},
+    "instructions": " keep ",
+    "examples": [{"note": "n", "value": "A-1"}, {"value": "B", "valid": False, "extra": 1}],
+    "tags": ["t", ""],
+    "priority": 0,
+    "is_active": False,
+}
+CASES = [
+    *CASES,
+    create("a skill with every field", FULL, check=lambda body: body["version"] == 1),
+    create("a skill with defaults", {}, check=lambda body: body["priority"] == 50 and body["kind"] == "custom"),
+    create("a key that is taken", {"key": "written"}, 409, by="python"),
+    create("a key with a capital", {"key": "A"}, 422, by="python"),
+    create("another kind", {"kind": "other"}, 422, by="python"),
+    create("a skill in a foreign project", {"project_id": "{foreign}"}, 404),
+    create("created twice", {}, again=409),
+    create("created at once", {}, 0, together=4, statuses=(201, 409), leaves=None),
+    update("a new title", {"title": "After"}, check=lambda body: body["version"] == 2),
+    update("every field changed", {**FULL, "change_note": "why"}),
+    update("the same values", {"title": "Before", "rule": {"a": [True], "n": 1}, "tags": ["x"]}, leaves={}),
+    update("one as Python counts it", {"rule": {"n": True, "a": [1]}}, by="python", leaves={}),
+    update("nothing sent", {}, leaves={}),
+    update("a foreign skill", {"title": "x"}, 404, id=THEIRS),
+    update("an unknown skill", {"title": "x"}, 404, id=UNKNOWN_SKILL, by="python"),
+    update("changed twice", {"title": "x"}, again=200),
+    update("changed at once", {"title": "x"}, together=4),
+    remove("a skill deleted"),
+    remove("a foreign skill deleted", THEIRS, 404),
+    remove("an unknown skill deleted", UNKNOWN_SKILL, 404, by="python"),
+    remove("deleted twice", again=404),
+    remove("deleted at once", expect=0, together=4, statuses=(204, 404), leaves=None),
+]

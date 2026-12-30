@@ -1,6 +1,7 @@
 //! Project skills: one skill and its history. What asks the registry of providers stays in Python.
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, Stop, projects, stored::failed};
+use http::Method;
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects, stored::failed};
 
 mod generated;
 
@@ -8,11 +9,15 @@ use generated::{SkillOut, SkillVersionListResponse, SkillVersionOut, SkillVersio
 
 #[must_use]
 pub fn module() -> Module {
-    generated::declare(Module::new("project_skills")).shipped(
-        "list_presets",
-        "/api/v1/project-skills/presets",
-        Access::Permission("project_skills.read"),
-    )
+    let permission = Some("project_skills.write");
+    let in_project = Access::ProjectInBody { permission, rule: Rule::Shared };
+    let skill = Access::NoProject { permission, reason: "the handler checks the project of the skill" };
+    let path = "/api/v1/project-skills/{skill_id}";
+    generated::declare(Module::new("project_skills"))
+        .shipped("list_presets", "/api/v1/project-skills/presets", Access::Permission("project_skills.read"))
+        .write_body("create_skill", Method::POST, "/api/v1/project-skills/", in_project, State::On, write::create_skill)
+        .write_body("update_skill", Method::PATCH, path, skill, State::On, write::update_skill)
+        .write("delete_skill", Method::DELETE, path, skill, State::On, write::delete_skill)
 }
 
 async fn in_reach(ctx: &Ctx, user: &Principal) -> Result<SkillOut, Stop> {
@@ -51,3 +56,6 @@ async fn skill_versions(ctx: Ctx, user: Principal) -> Outcome {
         .await?;
     Reply::json(&SkillVersionListResponse { items, total, offset: asked.offset, limit: asked.limit })
 }
+
+// Last, so that the macros above are in scope.
+mod write;

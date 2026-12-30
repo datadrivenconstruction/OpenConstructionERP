@@ -109,3 +109,54 @@ CASES += [
     Case("the summary of a foreign project", "/api/v1/esg/summary/?project_id={foreign}", who="stranger", expect=404),
     Case("the summary, a role without the permission", SUMMARY, who="nobody", expect=403),
 ]
+
+
+# -- update_entry --------------------------------------------------------------------------------
+
+MINE, PCT = ID.format(30), ID.format(31)
+_read_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _read_seed(world)
+    for id, metric, value in ((MINE, "co2e_site_t", 4), (PCT, "local_labour_pct", 40)):
+        await world.add(
+            ENTRY, id=id, project_id=world.projects["mine"], metric_key=metric, period="2030-01",
+            value=Decimal(value), metadata='{"a": 1, "b": "x"}', note="before",
+        )  # fmt: skip
+
+
+BASE = {"PATCH " + ROOT + "/{entry_id}": ROOT + "/" + MINE}
+BODY = {"PATCH " + ROOT + "/{entry_id}": {"note": "after"}}
+
+
+def patch(name: str, id: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    if expect != 200:
+        how.setdefault("leaves", {})
+    return Case(name, f"{ROOT}/{id}", method="PATCH", body=body, expect=expect, **how)
+
+
+ONE = {f"UPDATE {ENTRY}": 1}
+CASES = [
+    *CASES,
+    patch(
+        "every field",
+        MINE,
+        {"value": "7.12345", "target": 9, "note": " neu ", "metadata": {"c": [1.5], "a": 2}},
+        leaves=ONE,
+        check=lambda body: body["value"] == "7.1235" and body["note"] == "neu",
+    ),
+    patch("target and note cleared", MINE, {"target": None, "note": None}, leaves=ONE),
+    patch("the same note", MINE, {"note": "before"}),
+    patch("nothing sent", MINE, {}, leaves={}),
+    patch("a value that is null", MINE, {"value": None}, 400, by="python"),
+    patch("a value below zero", MINE, {"value": -1}, 400, by="python"),
+    patch("more than all", PCT, {"value": "100.5"}, 400, by="python"),
+    patch("a target of more than all", PCT, {"target": 101}, 400, by="python"),
+    patch("all of it", PCT, {"value": 100, "target": "100"}, leaves=ONE),
+    patch("a long note", MINE, {"note": "x" * 2001}, 422, by="python"),
+    patch("a reading of a foreign project", FOREIGN, {"note": "x"}, 404, who="ann"),
+    patch("an unknown reading", UNKNOWN, {"note": "x"}, 404, by="python"),
+    patch("corrected twice", MINE, {"note": "x"}, again=200),
+    patch("corrected at once", MINE, {"note": "x"}, together=4),
+]

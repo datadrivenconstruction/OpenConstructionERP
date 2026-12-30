@@ -1,5 +1,6 @@
 //! The list of file transmittals of a project with its counts.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State,
     stored::{Id, failed},
@@ -9,7 +10,28 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("file_transmittals.read"), rule: Rule::Shared };
-    Module::new("file_transmittals").get("list_transmittals", "/api/v1/file-transmittals/", read, State::On, list)
+    let write = Access::NoProject {
+        permission: Some("file_transmittals.write"),
+        reason: "the handler checks the project of the transmittal",
+    };
+    Module::new("file_transmittals")
+        .get("list_transmittals", "/api/v1/file-transmittals/", read, State::On, list)
+        .write_body(
+            "add_recipient",
+            Method::POST,
+            "/api/v1/file-transmittals/{transmittal_id}/recipients/",
+            write,
+            State::On,
+            write::add_recipient,
+        )
+        .write(
+            "remove_item",
+            Method::DELETE,
+            "/api/v1/file-transmittals/{transmittal_id}/items/{item_id}/",
+            write,
+            State::On,
+            write::remove_item,
+        )
 }
 
 #[derive(sqlx::FromRow, Serialize)]
@@ -50,3 +72,6 @@ async fn list(ctx: Ctx, _: Principal) -> Outcome {
     .map_err(failed)?;
     Reply::json(&rows)
 }
+
+// Last, so that the macros above are in scope.
+mod write;

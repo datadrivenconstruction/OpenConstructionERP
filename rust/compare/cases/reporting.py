@@ -4,6 +4,7 @@ import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from generated.reporting import CASES as WRITTEN
 from generated.reporting import ROWS
@@ -136,4 +137,60 @@ CASES += [
     ),
     Case("retainage, no such day", HELD + "&period_start=2026-02-30&period_end=2026-03-01", expect=422, by="python"),
     Case("retainage, no period", HELD, expect=422, by="python"),
+]
+
+# -- publish_report, unpublish_report, delete_report ---------------------------------------------
+
+REPORTS = "oe_reporting_generated"
+DRAFT, OUT, THEIRS = (f"4e900000-0000-4000-8000-0000000000{n:02}" for n in (1, 2, 3))
+_read_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _read_seed(world)
+    released = datetime(2026, 4, 1, tzinfo=UTC)
+    for id, project, at in ((DRAFT, "mine", None), (OUT, "mine", released), (THEIRS, "foreign", None)):
+        await world.add(
+            REPORTS, id=id, project_id=world.projects[project], report_type="cost_report", title="W",
+            generated_at="2026-03-01T08:00:00", format="pdf", metadata="{}", published_at=at,
+            published_by=world.people["ben"] if at else None,
+        )  # fmt: skip
+
+
+ONE_REPORT = ROOT + "reports/{report_id}"
+PUBLISH, UNPUBLISH = ONE_REPORT + "/publish", ONE_REPORT + "/unpublish"
+BASE = {
+    "DELETE " + ONE_REPORT: ROOT + "reports/" + DRAFT,
+    "POST " + PUBLISH: f"{ROOT}reports/{DRAFT}/publish",
+    "POST " + UNPUBLISH: f"{ROOT}reports/{OUT}/unpublish",
+}
+CHANGED = {f"UPDATE {REPORTS}": 1}
+
+
+def act(name: str, id: str, what: str, expect: int = 200, **how: Any) -> Case:
+    path = f"{ROOT}reports/{id}" + (f"/{what}" if what else "")
+    how.setdefault("who", "manager")
+    if expect not in (200, 204):
+        how.setdefault("leaves", {})
+    return Case(name, path, method="POST" if what else "DELETE", expect=expect, **how)
+
+
+CASES = [
+    *CASES,
+    act("a report released", DRAFT, "publish", leaves=CHANGED),
+    act("released already", OUT, "publish", leaves={}),
+    act("a report taken back", OUT, "unpublish", leaves=CHANGED),
+    act("not released", DRAFT, "unpublish", leaves={}),
+    act("a report deleted", DRAFT, "", 204, leaves={f"DELETE {REPORTS}": 1}),
+    act("released by an editor", DRAFT, "publish", 403, who="ann"),
+    *(
+        act(f"a foreign report, {what or 'delete'}", THEIRS, what, 404, who="ann" if not what else "lead")
+        for what in ("publish", "unpublish")
+    ),
+    act("a foreign report deleted", THEIRS, "", 404, who="lead"),
+    act("an unknown report", "4e900000-0000-4000-8000-000000000099", "publish", 404, by="python"),
+    act("released twice", DRAFT, "publish", again=200),
+    act("released at once", DRAFT, "publish", together=4),
+    act("deleted twice", DRAFT, "", 204, again=404),
+    act("deleted at once", DRAFT, "", 0, together=4, statuses=(204, 404), leaves={f"DELETE {REPORTS}": 1}),
 ]

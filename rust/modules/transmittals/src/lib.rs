@@ -1,5 +1,7 @@
-//! One transmittal with its recipients and items. Writing, issuing and the covering sheet stay with
-//! Python.
+//! One transmittal with its recipients and items, and the writes on drafts. Issuing and the covering
+//! sheet stay with Python.
+
+mod write;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment, projects,
@@ -14,13 +16,14 @@ pub fn module() -> Module {
         permission: Some("transmittals.read"),
         reason: "the handler checks the project of the transmittal",
     };
-    Module::new("transmittals").get(
+    let module = Module::new("transmittals").get(
         "get_transmittal",
         "/api/v1/transmittals/{transmittal_id}",
         by_id,
         State::On,
         transmittal,
-    )
+    );
+    write::routes(module)
 }
 
 #[derive(Serialize, FromRow)]
@@ -57,7 +60,7 @@ const TRANSMITTAL: &str = concat!(
 );
 
 #[derive(Serialize, FromRow)]
-struct Recipient {
+pub(crate) struct Recipient {
     id: Id,
     transmittal_id: Id,
     recipient_org_id: Option<Id>,

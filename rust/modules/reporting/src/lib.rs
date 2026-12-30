@@ -1,6 +1,7 @@
 //! Reporting: stored figures, generated reports and the templates. The latest figures are worked out
 //! and written by Python, and the files are made there.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -40,6 +41,34 @@ pub fn module() -> Module {
             State::On,
             retainage::reconciliation,
         )
+        .write(
+            "delete_report",
+            Method::DELETE,
+            "/api/v1/reporting/reports/{report_id}",
+            of_report("reporting.delete"),
+            State::On,
+            write::delete_report,
+        )
+        .write(
+            "publish_report",
+            Method::POST,
+            "/api/v1/reporting/reports/{report_id}/publish",
+            of_report("reporting.distribute"),
+            State::On,
+            write::publish_report,
+        )
+        .write(
+            "unpublish_report",
+            Method::POST,
+            "/api/v1/reporting/reports/{report_id}/unpublish",
+            of_report("reporting.distribute"),
+            State::On,
+            write::unpublish_report,
+        )
+}
+
+fn of_report(permission: &'static str) -> Access {
+    Access::NoProject { permission: Some(permission), reason: "the handler checks the project of the report" }
 }
 
 async fn list_kpi_history(ctx: Ctx, _: Principal) -> Outcome {
@@ -153,3 +182,6 @@ async fn list_scheduled_templates(ctx: Ctx, user: Principal) -> Outcome {
     .map_err(failed)?;
     Reply::json(&rows)
 }
+
+// Last, so that the macros above are in scope.
+mod write;

@@ -1,16 +1,20 @@
-"""One transmittal with recipients and items, one bare one and one of a foreign project."""
+"""One transmittal with recipients and items, one bare one and one of a foreign project; the writes on drafts."""
 
 import json
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from kit import Case, World
 
 PREFIX = "oe_transmittals_"
 TABLES = [PREFIX + "item", PREFIX + "recipient", PREFIX + "transmittal"]
 ROOT = "/api/v1/transmittals/"
+MAIN, RECIPIENT, ITEMS = TABLES[2], TABLES[1], TABLES[0]
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7a2e0000-0000-4000-800c-0000000000{:02}"
 FULL, BARE, FOREIGN, UNKNOWN = (ID.format(i) for i in (1, 2, 3, 99))
+WRITTEN = "7a400000-0000-4000-8000-0000000000{:02}"
+DRAFT, ISSUED, THEIRS, THERE, LOCKED = (WRITTEN.format(i) for i in (1, 2, 3, 10, 11))
 
 
 async def seed(world: World) -> None:
@@ -52,6 +56,19 @@ async def seed(world: World) -> None:
             description=f"Blatt {number}",
             created_at=START + timedelta(seconds=number),
         )
+    await drafts(world)
+
+
+async def drafts(world: World) -> None:
+    """What the writes work on."""
+    for id, project, locked in ((DRAFT, "mine", False), (ISSUED, "mine", True), (THEIRS, "foreign", False)):
+        await world.fill(
+            MAIN, id=id, project_id=world.projects[project], transmittal_number=f"TR-{id[-2:]}", subject="W",
+            purpose_code="for_information", status="draft", is_locked=locked, metadata="{}",
+        )  # fmt: skip
+    for id, transmittal in ((THERE, DRAFT), (LOCKED, ISSUED)):
+        await world.fill(RECIPIENT, id=id, transmittal_id=transmittal, recipient_name="R")
+    await world.fill(ITEMS, transmittal_id=DRAFT, item_number=1)
 
 
 EMPTY = []
@@ -65,4 +82,54 @@ CASES = [
     Case("a transmittal, a role without the permission", ROOT + FULL, who="nobody", expect=403),
     Case("a transmittal, unknown", ROOT + UNKNOWN, expect=404, by="python"),
     Case("a transmittal, an id that is none", ROOT + "nothing", expect=400, by="python"),
+]
+
+RECIPIENTS = ROOT + "{transmittal_id}/recipients/"
+ONE_RECIPIENT = ROOT + "{transmittal_id}/recipients/{recipient_id}"
+ONE = ROOT + "{transmittal_id}"
+BASE = {
+    "POST " + RECIPIENTS: f"{ROOT}{DRAFT}/recipients/",
+    "DELETE " + ONE_RECIPIENT: f"{ROOT}{DRAFT}/recipients/{THERE}",
+    "DELETE " + ONE: ROOT + DRAFT,
+}
+BODY = {"POST " + RECIPIENTS: {"recipient_name": "New"}}
+
+
+def case(name: str, method: str, path: str, expect: int, **how: Any) -> Case:
+    if expect not in (200, 201, 204, 0):
+        how.setdefault("leaves", {})
+    return Case(name, ROOT + path, method=method, expect=expect, **how)
+
+
+def add(name: str, id: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    return case(name, "POST", f"{id}/recipients/", expect, body=body, **how)
+
+
+GONE = {f"DELETE {MAIN}": 1, f"DELETE {RECIPIENT}": 1, f"DELETE {ITEMS}": 1}
+EVERY = {
+    "recipient_org_id": WRITTEN.format(20), "recipient_user_id": WRITTEN.format(21), "recipient_name": " Büro Ü ",
+    "recipient_email": "a@example.com", "action_required": "  ",
+}  # fmt: skip
+CASES += [
+    add("a recipient with every field", DRAFT, EVERY, leaves={f"INSERT {RECIPIENT}": 1}),
+    add("a bare recipient", DRAFT, {}, leaves={f"INSERT {RECIPIENT}": 1}),
+    add("a name with a line break", DRAFT, {"recipient_name": "a\nb"}, by="python"),
+    add("a recipient once issued", ISSUED, {}, 409, by="python"),
+    add("a recipient on a foreign one", THEIRS, {}, 404),
+    add("a recipient on none", UNKNOWN, {}, 404, by="python"),
+    add("added twice", DRAFT, {"recipient_name": "x"}, again=201),
+    add("added at once", DRAFT, {"recipient_name": "x"}, together=4, leaves={f"INSERT {RECIPIENT}": 4}),
+    case("a recipient removed", "DELETE", f"{DRAFT}/recipients/{THERE}", 204, leaves={f"DELETE {RECIPIENT}": 1}),
+    case("removed once issued", "DELETE", f"{ISSUED}/recipients/{LOCKED}", 409, by="python"),
+    case("a recipient of another one", "DELETE", f"{DRAFT}/recipients/{LOCKED}", 404, by="python"),
+    case("removed from a foreign one", "DELETE", f"{THEIRS}/recipients/{THERE}", 404),
+    case("removed twice", "DELETE", f"{DRAFT}/recipients/{THERE}", 204, again=404),
+    case("removed at once", "DELETE", f"{DRAFT}/recipients/{THERE}", 0, together=4, statuses=(204, 404)),
+    case("a transmittal deleted", "DELETE", DRAFT, 204, who="manager", leaves=GONE),
+    case("an issued one deleted", "DELETE", ISSUED, 409, who="manager", by="python"),
+    case("deleted by an editor", "DELETE", DRAFT, 403),
+    case("a foreign one deleted", "DELETE", THEIRS, 404, who="lead"),
+    case("none deleted", "DELETE", UNKNOWN, 404, who="manager", by="python"),
+    case("deleted twice", "DELETE", DRAFT, 204, who="manager", again=404),
+    case("deleted at once", "DELETE", DRAFT, 0, who="manager", together=4, statuses=(204, 404), leaves=GONE),
 ]

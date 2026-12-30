@@ -291,6 +291,7 @@ on:
       - "backend/app/modules/payroll/**"
       - "backend/app/modules/permits/**"
       - "backend/app/modules/phonelog/**"
+      - "backend/app/modules/photos/**"
       - "backend/app/modules/pipelines/**"
       - "backend/app/modules/plant_register/**"
       - "backend/app/modules/pointcloud/**"

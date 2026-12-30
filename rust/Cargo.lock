@@ -1757,6 +1757,7 @@ dependencies = [
 name = "oe-mod-esg"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1867,6 +1868,7 @@ dependencies = [
 name = "oe-mod-file_transmittals"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "sqlx",
@@ -2421,6 +2423,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-photos"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-pipelines"
 version = "0.1.0"
 dependencies = [
@@ -2580,6 +2592,7 @@ dependencies = [
 name = "oe-mod-project_skills"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2704,6 +2717,7 @@ dependencies = [
 name = "oe-mod-reporting"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "rust_decimal",
  "serde",
@@ -3190,6 +3204,7 @@ dependencies = [
 name = "oe-mod-transmittals"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "sqlx",
@@ -3469,6 +3484,7 @@ dependencies = [
  "oe-mod-payroll",
  "oe-mod-permits",
  "oe-mod-phonelog",
+ "oe-mod-photos",
  "oe-mod-pipelines",
  "oe-mod-plant_register",
  "oe-mod-pointcloud",
