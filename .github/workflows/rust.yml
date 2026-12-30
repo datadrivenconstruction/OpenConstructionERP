@@ -142,6 +142,7 @@ on:
       - "backend/app/modules/requirements/models.py"
       - "backend/app/modules/resources/**"
       - "backend/app/modules/resources/models.py"
+      - "backend/app/modules/review_authority/**"
       - "backend/app/modules/rfi/**"
       - "backend/app/modules/rfi/models.py"
       - "backend/app/modules/rfq_bidding/comparison.py"
