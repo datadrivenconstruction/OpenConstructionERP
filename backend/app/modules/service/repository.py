@@ -13,6 +13,7 @@ from typing import Any, Generic, TypeVar
 
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import lazyload
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
 from sqlalchemy.sql.elements import ClauseElement
@@ -93,6 +94,10 @@ def _scope_to_projects(stmt: Any, allowed_project_ids: set[uuid.UUID] | None) ->
     )
 
 
+# A contract list answers none of these, and each brings every ticket and work order with it.
+_NO_CHILDREN = (lazyload(ServiceContract.assets), lazyload(ServiceContract.tickets))
+
+
 class ContractRepository(_BaseRepo[ServiceContract]):
     """Data access for ServiceContract."""
 
@@ -116,7 +121,12 @@ class ContractRepository(_BaseRepo[ServiceContract]):
         if status is not None:
             base = base.where(ServiceContract.status == status)
         total = (await self.session.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
-        stmt = base.order_by(ServiceContract.created_at.desc()).offset(offset).limit(limit)
+        stmt = (
+            base.options(*_NO_CHILDREN)
+            .order_by(ServiceContract.created_at.desc(), ServiceContract.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         rows = (await self.session.execute(stmt)).scalars().all()
         return list(rows), int(total)
 
@@ -129,7 +139,12 @@ class ContractRepository(_BaseRepo[ServiceContract]):
     ) -> tuple[list[ServiceContract], int]:
         base = select(ServiceContract).where(ServiceContract.project_id == project_id)
         total = (await self.session.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
-        stmt = base.order_by(ServiceContract.created_at.desc()).offset(offset).limit(limit)
+        stmt = (
+            base.options(*_NO_CHILDREN)
+            .order_by(ServiceContract.created_at.desc(), ServiceContract.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         rows = (await self.session.execute(stmt)).scalars().all()
         return list(rows), int(total)
 
@@ -145,7 +160,12 @@ class ContractRepository(_BaseRepo[ServiceContract]):
         if status is not None:
             base = base.where(ServiceContract.status == status)
         total = (await self.session.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
-        stmt = base.order_by(ServiceContract.created_at.desc()).offset(offset).limit(limit)
+        stmt = (
+            base.options(*_NO_CHILDREN)
+            .order_by(ServiceContract.created_at.desc(), ServiceContract.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
         rows = (await self.session.execute(stmt)).scalars().all()
         return list(rows), int(total)
 

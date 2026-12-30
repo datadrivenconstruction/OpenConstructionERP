@@ -1527,7 +1527,7 @@ class ServiceService:
 
         # Monthly revenue: contract.value / (period months). Falls back to
         # billed_amount_total when the contract has no value or zero duration.
-        monthly_revenue = Decimal("0")
+        monthly_revenue = billed_amount_total.quantize(Decimal("0.01"))
         if contract.value and contract.value > 0:
             try:
                 start = datetime.fromisoformat(contract.period_start)
