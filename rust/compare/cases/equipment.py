@@ -94,7 +94,9 @@ async def inspection(world: World, valid_until: str, **values: Any) -> str:
 async def add_odd(world: World) -> None:
     """Values only Python can answer. They are taken away again: the fleet has no projects to hide them in."""
     await machine(world, "ODD", id=ODD, status="odd", metadata='{"required_certificates": [5]}')
-    await inspection(world, day(0), id=EDGE)
+    # Already over in the west and not yet in the east, at any hour of the day.
+    edge = (datetime.now(UTC) - timedelta(hours=12)).date().isoformat()
+    await inspection(world, edge, id=EDGE)
 
 
 async def remove_odd(world: World) -> None:
@@ -391,7 +393,7 @@ CASES = [
     Case("damage, a page", DAMAGE + "?limit=1&offset=2", check=size(1)),
     Case("a certificate that is no text", FLEET + ODD, by="python", before=add_odd),
     Case("a fleet with such a certificate", FLEET + "?status=odd", by="python"),
-    Case("an inspection that runs out today", EXPIRING, by="python"),
+    Case("an inspection that runs out today somewhere", EXPIRING, by="python"),
     Case("and within the year", INSPECTIONS, by="python"),
     Case("the odd rows are gone", EXPIRING, before=remove_odd, check=size(4)),
 ]
