@@ -18,6 +18,9 @@ TABLES = [
     "oe_equipment_telemetry",
     "oe_equipment_equipment",
     "oe_equipment_type",
+    "oe_equipment_rate_item",
+    "oe_equipment_rate_catalogue",
+    "oe_equipment_rate_profile",
 ]
 ROOT = "/api/v1/equipment"
 FLEET = ROOT + "/equipment/"
@@ -25,6 +28,9 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "e9010000-0000-4000-8000-00000000000{}"
 CRANE, BARE, BUSY, ODD, EDGE, ORDER, SCHEDULE = (ID.format(i) for i in range(7))
 UNKNOWN = ID.format(9)
+MORE = "e9010000-0000-4000-8000-0000000001{:02}"
+DOOMED, SPARE_TYPE, CRANE_TYPE, TABLE_ID, ITEM = (MORE.format(i) for i in range(5))
+BY_DATE, BY_KM, DATE_ORDER, KM_ORDER, PLAIN_ORDER, DONE_ORDER, DROPPED_ORDER = (MORE.format(i) for i in range(5, 12))
 
 FUEL = f"{ROOT}/fuel-logs/?equipment_id="
 SPENT = f"{ROOT}/fuel-logs/efficiency?equipment_id={{}}&period_start={{}}&period_end={{}}"
@@ -121,7 +127,8 @@ async def seed(world: World) -> None:
             },
         ),
     ):
-        await world.add("oe_equipment_type", code=code, **values)
+        await world.add("oe_equipment_type", code=code, **({"id": CRANE_TYPE} if code == "crane" else {}), **values)
+    await world.add("oe_equipment_type", id=SPARE_TYPE, code="spare", name="Spare", category="other")
     await machine(
         world,
         "A-1",
@@ -284,8 +291,153 @@ async def seed(world: World) -> None:
             status="repaired" if at == 1 else "reported",
             work_order_id=ORDER if at == 1 else None,
         )
+    await to_write(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
+
+
+async def to_write(world: World) -> None:
+    """What only the writes need. The read cases count none of it but the work orders and the spare type."""
+    await world.add(
+        "oe_equipment_rate_catalogue",
+        id=TABLE_ID,
+        family_id=TABLE_ID,
+        name="Demo fleet rates (USD)",
+        source_label="",
+        licence_note="",
+        currency="USD",
+        valid_from="2026-01-01",
+        interest_convention="average_value",
+        is_synthetic=True,
+        working_days_per_month=Decimal("20"),
+        standby_factor=Decimal("0.5"),
+    )
+    await world.add(
+        "oe_equipment_rate_item",
+        id=ITEM,
+        catalogue_id=TABLE_ID,
+        code="X-1",
+        name="Item",
+        category="",
+        size_key="",
+        value=Decimal("1000"),
+        residual=Decimal("0"),
+        life_years=Decimal("5"),
+        months_per_year=Decimal("10"),
+        interest=Decimal("0.05"),
+        repair=Decimal("0.5"),
+    )
+    await world.add(
+        "oe_equipment_rate_profile",
+        name="mine layout",
+        layout_key="own",
+        mapping='{"code": "Nr", "value": "Price"}',
+        decimal_comma=False,
+        percent_fields='["interest", "repair"]',
+    )
+
+    # A machine with one row of everything that goes with it.
+    await machine(world, "Z-DEL", id=DOOMED, status="active")
+    await world.add(
+        "oe_equipment_telemetry",
+        equipment_id=DOOMED,
+        recorded_at=datetime(2010, 1, 1, tzinfo=UTC),
+        fault_codes="[]",
+        source="manual",
+        raw_payload="{}",
+    )
+    await world.add(
+        "oe_equipment_maintenance_schedule",
+        equipment_id=DOOMED,
+        trigger_type="hours",
+        trigger_threshold=1,
+        description="",
+        active=False,
+    )
+    await inspection(world, day(-400), equipment_id=DOOMED)
+    await world.add(
+        "oe_equipment_rental",
+        equipment_id=DOOMED,
+        project_id=world.projects["foreign"],
+        start_date="2020-01-01",
+        internal_rate_per_day=1,
+        internal_rate_per_hour=0,
+        currency="",
+        status="returned",
+        metadata="{}",
+    )
+    await world.add("oe_equipment_fuel_log", equipment_id=DOOMED, logged_at="2020-01-01", fuel_liters=1, cost=1,
+                    currency="")
+    await world.add(
+        "oe_equipment_parts_log",
+        equipment_id=DOOMED,
+        part_number="P",
+        description="",
+        quantity=1,
+        unit_cost=1,
+        currency="",
+    )
+    await world.add(
+        "oe_equipment_damage_report",
+        equipment_id=DOOMED,
+        reported_at="2020-01-01",
+        severity="minor",
+        description="scratch",
+        photos="[]",
+        currency="",
+        status="reported",
+    )
+
+    for id, trigger, threshold in ((BY_DATE, "date", 30), (BY_KM, "km", 500)):
+        await world.add(
+            "oe_equipment_maintenance_schedule",
+            id=id,
+            equipment_id=BARE,
+            trigger_type=trigger,
+            trigger_threshold=threshold,
+            description="",
+            active=False,
+        )
+    for id, machine_id, schedule, status in (
+        (DATE_ORDER, BARE, BY_DATE, "scheduled"),
+        (KM_ORDER, BARE, BY_KM, "in_progress"),
+        (PLAIN_ORDER, BARE, None, "scheduled"),
+        (DONE_ORDER, BARE, None, "completed"),
+        (DROPPED_ORDER, BARE, None, "cancelled"),
+        (MORE.format(12), DOOMED, None, "scheduled"),
+    ):
+        await world.add(
+            "oe_equipment_work_order",
+            id=id,
+            equipment_id=machine_id,
+            schedule_id=schedule,
+            status=status,
+            cost=0,
+            currency="",
+            metadata="{}",
+            created_at=START - timedelta(days=30),
+        )
+
+    # One rental in every project a case asks about: two of the many, three of their own.
+    for project in ("shared", "foreign"):
+        world.objects[f"rental_id_{project}"] = await world.db.fetchval(
+            "SELECT id FROM oe_equipment_rental WHERE project_id = $1 AND equipment_id <> $2 "
+            "ORDER BY start_date, id LIMIT 1",
+            world.projects[project],
+            DOOMED,
+        )
+    for project, machine_id in (("own", CRANE), ("company", BARE), ("archived", BARE)):
+        world.objects[f"rental_id_{project}"] = await world.add(
+            "oe_equipment_rental",
+            equipment_id=machine_id,
+            project_id=world.projects[project],
+            start_date="2026-01-01",
+            internal_rate_per_day=10,
+            internal_rate_per_hour=0,
+            currency="EUR",
+            status="active",
+            metadata='{"n": 2}',
+        )
 
 
 def codes(*wanted: str):  # noqa: ANN201
@@ -315,7 +467,7 @@ RENTALS = ROOT + "/rentals/?project_id="
 PARTS = ROOT + "/parts-logs/?equipment_id="
 DAMAGE = ROOT + "/damage-reports/"
 CASES = [
-    Case("types", ROOT + "/types/", check=codes("crane", "truck")),
+    Case("types", ROOT + "/types/", check=codes("crane", "spare", "truck")),
     Case("types, German", ROOT + "/types/", headers={"Accept-Language": "de"}),
     Case("the fleet", FLEET, check=lambda body: body["items"][0]["code"] == "A-1" and len(body["items"]) == 50),
     Case("a page", FLEET + "?limit=3&offset=2", check=lambda body: len(body["items"]) == 3 and body["offset"] == 2),
@@ -346,8 +498,8 @@ CASES = [
     Case("schedules of a machine", f"{SCHEDULES}?equipment_id={CRANE}", check=size(3)),
     Case("schedules of an unknown machine", f"{SCHEDULES}?equipment_id={UNKNOWN}", check=size(0)),
     Case("schedules of nothing", SCHEDULES + "?equipment_id=x", expect=422, by="python"),
-    Case("work orders", ORDERS, check=lambda body: body["total"] == 61 and len(body["items"]) == 50),
-    Case("work orders, last page", ORDERS + "?limit=20&offset=50", check=lambda body: len(body["items"]) == 11),
+    Case("work orders", ORDERS, check=lambda body: body["total"] == 67 and len(body["items"]) == 50),
+    Case("work orders, last page", ORDERS + "?limit=20&offset=50", check=lambda body: len(body["items"]) == 17),
     Case("work orders of a machine", f"{ORDERS}?equipment_id={CRANE}", check=lambda body: body["total"] == 1),
     Case("scheduled work orders", f"{ORDERS}?equipment_id={BUSY}&status=scheduled&limit=4"),
     Case("work orders of nothing", ORDERS + "?equipment_id=", expect=422, by="python"),
@@ -397,3 +549,320 @@ CASES = [
     Case("and within the year", INSPECTIONS, by="python"),
     Case("the odd rows are gone", EXPIRING, before=remove_odd, check=size(4)),
 ]
+
+TYPES, MACHINES = ROOT + "/types/", FLEET
+TYPE, MACHINE = TYPES + "{type_id}", MACHINES + "{equipment_id}"
+RENTAL = ROOT + "/rentals/{rental_id}"
+COMPLETE = ORDERS + "{work_order_id}/complete"
+PRUNE = ROOT + "/telematics/maintenance/prune/"
+CATALOGUES = ROOT + "/rate-catalogues/"
+PROFILES, PROFILE, DEMO = CATALOGUES + "profiles/", CATALOGUES + "profiles/{name}", CATALOGUES + "demo/"
+
+BASE |= {
+    "POST " + COMPLETE: f"{ORDERS}{ORDER}/complete?completed_at=2026-06-01",
+    "POST " + PRUNE: PRUNE + "?keep_days=3650",
+}
+RECORDS = {RENTAL: True}
+BODY = {
+    "POST " + TYPES: {"code": "dozer", "name": "Dozer"},
+    "POST " + MACHINES: {"code": "N-1", "name": "New machine"},
+    "PATCH " + MACHINE: {"name": " Renamed "},
+    "PATCH " + RENTAL: {"end_date": "2026-12-31", "status": "returned"},
+    "POST " + INSPECTIONS: {
+        "equipment_id": CRANE,
+        "inspection_type": "weekly",
+        "inspected_at": "2020-01-01",
+        "valid_until": "2020-01-08",
+    },
+    "POST " + ORDERS: {"equipment_id": CRANE},
+    "POST " + SCHEDULES: {"equipment_id": CRANE, "trigger_type": "hours", "trigger_threshold": "250"},
+    "POST " + PROFILES: {"name": "new layout"},
+    "POST " + CATALOGUES: {"name": "Table", "valid_from": "2026-07-01"},
+}
+
+
+def post(name: str, path: str, body: Any = None, expect: int = 201, **how: Any) -> Case:
+    return Case(name, path, method="POST", expect=expect, body=body, **{"who": "manager", **how})
+
+
+def patch(name: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method="PATCH", expect=expect, body=body, **{"who": "manager", **how})
+
+
+def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return Case(name, path, method="DELETE", expect=expect, **{"who": "manager", **how})
+
+
+def one(kind: str, table: str) -> dict[str, int]:
+    return {f"{kind} oe_equipment_{table}": 1}
+
+
+def is_(**wanted: Any):  # noqa: ANN201
+    return lambda body: all(body[name] == value for name, value in wanted.items())
+
+
+def inspected(**values: Any) -> dict[str, Any]:
+    return {**BODY["POST " + INSPECTIONS], **values}
+
+
+def scheduled(trigger: str, **values: Any) -> dict[str, Any]:
+    return {"equipment_id": CRANE, "trigger_type": trigger, **values}
+
+
+def table(**values: Any) -> dict[str, Any]:
+    return {**BODY["POST " + CATALOGUES], **values}
+
+
+GONE = {
+    f"DELETE oe_equipment_{name}": 1
+    for name in (
+        "equipment",
+        "telemetry",
+        "maintenance_schedule",
+        "work_order",
+        "inspection",
+        "rental",
+        "fuel_log",
+        "parts_log",
+        "damage_report",
+    )
+}
+FULL = {
+    "code": " N-2 ",
+    "name": "Bagger \u00d6",
+    "type_code": "crane",
+    "manufacturer": "",
+    "model": " m ",
+    "serial": None,
+    "year": 2020,
+    "ownership": "rented",
+    "status": "reserved",
+    "location_lat": 50,
+    "location_lng": -0.25,
+    "hour_meter": "12.34567",
+    "odometer_km": 7,
+    "purchase_date": "2020-02-30",
+    "purchase_value": 1000.5,
+    "depreciation_method": "double_declining",
+    "useful_life_years": 8,
+    "residual_value": "0",
+    "currency": "EUR",
+    "notes": " n ",
+    "cost_code": "1",
+    "emission_class": "V",
+    "holding_cost_per_month": "3",
+    "market_hire_rate_per_day": 0,
+    "required_certificates": [" Crane ", "CRANE", "", "x" * 130],
+    "rate_item_id": ITEM,
+    "nobody": "asks",
+}
+COMPLETED = "?completed_at=2026-06-01"
+OLD_READING = one("DELETE", "telemetry")
+
+WRITES = [
+    # Types of machines.
+    post("a new type", TYPES, BODY["POST " + TYPES], leaves=one("INSERT", "type")),
+    post(
+        "a type with all of it",
+        TYPES,
+        {
+            "code": " d2 ",
+            "name": "D",
+            "category": "",
+            "default_service_interval_hours": "250.55555",
+            "default_service_interval_km": 0,
+            "default_inspection_interval_days": 30,
+            "description": " text ",
+        },
+        check=is_(code="d2", default_service_interval_hours="250.5556"),
+        leaves=one("INSERT", "type"),
+    ),
+    post("a type that is there", TYPES, {"code": "crane", "name": "x"}, 409, leaves={}),
+    post("a type twice", TYPES, {"code": "twice", "name": "x"}, again=409),
+    post("a type at once", TYPES, {"code": "once", "name": "x"}, together=4, statuses=(201, 409)),
+    post("a type without a name", TYPES, {"code": "c"}, 422, by="python"),
+    delete("delete an unused type", TYPES + SPARE_TYPE, leaves=one("DELETE", "type")),
+    delete("delete a type in use", TYPES + CRANE_TYPE, 409, leaves={}),
+    delete("delete an unknown type", TYPES + UNKNOWN, 404, leaves={}),
+    delete("delete a type twice", TYPES + SPARE_TYPE, again=404),
+    delete("delete a type at once", TYPES + SPARE_TYPE, together=4, statuses=(204, 404)),
+    # Machines.
+    post("a new machine", MACHINES, BODY["POST " + MACHINES], leaves=one("INSERT", "equipment")),
+    post("a machine with all of it", MACHINES, FULL, check=is_(code="N-2", hour_meter="12.3457")),
+    post("a machine that is there", MACHINES, {"code": "A-1", "name": "x"}, 409, leaves={}),
+    post("a machine twice", MACHINES, {"code": "N-3", "name": "x"}, again=409),
+    post("a machine at once", MACHINES, {"code": "N-4", "name": "x"}, together=4, statuses=(201, 409)),
+    post("a machine of year 1", MACHINES, {"code": "c", "name": "x", "year": 1}, 422, by="python"),
+    patch("rename a machine", MACHINES + CRANE, BODY["PATCH " + MACHINE], leaves=one("UPDATE", "equipment")),
+    patch(
+        "change all of a machine",
+        MACHINES + BARE,
+        {name: value for name, value in FULL.items() if name != "code"},
+        check=is_(hour_meter="12.3457", location_lat=50.0),
+        leaves=one("UPDATE", "equipment"),
+    ),
+    patch("the same name again", MACHINES + BARE, {"name": "A-2"}, leaves=one("UPDATE", "equipment")),
+    patch("change nothing", MACHINES + CRANE, {}, leaves={}),
+    patch("take the certificates away", MACHINES + CRANE, {"required_certificates": None}),
+    patch("other certificates", MACHINES + CRANE, {"required_certificates": ["B", "b"]}),
+    patch(
+        "empty what may be empty",
+        MACHINES + CRANE,
+        {"year": None, "notes": None, "purchase_value": None, "location_lat": None, "rate_item_id": None},
+    ),
+    patch("change an unknown machine", MACHINES + UNKNOWN, {"name": "x"}, 404, leaves={}),
+    patch("change a machine at once", MACHINES + CRANE, {"name": "y"}, together=3),
+    delete("delete a machine with all of its rows", MACHINES + DOOMED, leaves=GONE),
+    delete("delete an unknown machine", MACHINES + UNKNOWN, 404, leaves={}),
+    delete("delete a machine twice", MACHINES + DOOMED, again=404),
+    delete("delete a machine at once", MACHINES + DOOMED, together=4, statuses=(204, 404)),
+    # Rentals.
+    patch("change a rental", ROOT + "/rentals/{rental_id_shared}", BODY["PATCH " + RENTAL], who="ann"),
+    patch(
+        "other rates",
+        ROOT + "/rentals/{rental_id_shared}",
+        {"internal_rate_per_day": "1.00005", "internal_rate_per_hour": 2, "currency": " CHF ", "end_date": None},
+        check=is_(rate_day="1.0001"),
+        leaves=one("UPDATE", "rental"),
+    ),
+    patch("change nothing of a rental", ROOT + "/rentals/{rental_id_shared}", {}, leaves={}),
+    patch("change an unknown rental", ROOT + "/rentals/" + UNKNOWN, {"currency": "x"}, 404, leaves={}),
+    patch("change a rental at once", ROOT + "/rentals/{rental_id_shared}", {"currency": "x"}, together=3),
+    delete("delete a rental", ROOT + "/rentals/{rental_id_shared}", leaves=one("DELETE", "rental")),
+    delete("delete an unknown rental", ROOT + "/rentals/" + UNKNOWN, 404, leaves={}),
+    delete("delete a rental twice", ROOT + "/rentals/{rental_id_shared}", again=404),
+    delete("delete a rental at once", ROOT + "/rentals/{rental_id_shared}", together=4, statuses=(204, 404)),
+    # Inspections and work orders.
+    post("a new inspection", INSPECTIONS, BODY["POST " + INSPECTIONS], leaves=one("INSERT", "inspection")),
+    post(
+        "an inspection with all of it",
+        INSPECTIONS,
+        inspected(inspector_name=" I ", result="conditional", notes="n", certificate_url="u"),
+    ),
+    post("inspect an unknown machine", INSPECTIONS, inspected(equipment_id=UNKNOWN), 404, leaves={}),
+    post("inspect on no day", INSPECTIONS, inspected(valid_until="soon"), 422, by="python"),
+    post("inspections at once", INSPECTIONS, BODY["POST " + INSPECTIONS], together=3),
+    post("a new work order", ORDERS, BODY["POST " + ORDERS], leaves=one("INSERT", "work_order")),
+    post(
+        "a work order with all of it",
+        ORDERS,
+        {
+            "equipment_id": CRANE,
+            "schedule_id": SCHEDULE,
+            "scheduled_for": "2026-07-01",
+            "status": "in_progress",
+            "technician_id": "t",
+            "work_summary": "s",
+            "cost": "2.00005",
+            "currency": "EUR",
+        },
+        check=is_(cost="2.0001"),
+    ),
+    post("order for an unknown machine", ORDERS, {"equipment_id": UNKNOWN}, 404, leaves={}),
+    post("work orders at once", ORDERS, BODY["POST " + ORDERS], together=3),
+    post("complete by the hour", f"{ORDERS}{ORDER}/complete{COMPLETED}", None, 200, check=is_(status="completed")),
+    post("complete by the date", f"{ORDERS}{DATE_ORDER}/complete{COMPLETED}", None, 200),
+    post("complete by distance", f"{ORDERS}{KM_ORDER}/complete{COMPLETED}", None, 200),
+    post(
+        "complete without a schedule",
+        f"{ORDERS}{PLAIN_ORDER}/complete{COMPLETED}",
+        None,
+        200,
+        leaves=one("UPDATE", "work_order"),
+    ),
+    post("complete today", f"{ORDERS}{PLAIN_ORDER}/complete", None, 200, by="python"),
+    post("complete what is done", f"{ORDERS}{DONE_ORDER}/complete{COMPLETED}", None, 409, leaves={}),
+    post("complete what was dropped", f"{ORDERS}{DROPPED_ORDER}/complete{COMPLETED}", None, 409, leaves={}),
+    post("complete an unknown order", f"{ORDERS}{UNKNOWN}/complete{COMPLETED}", None, 404, leaves={}),
+    post("complete twice", f"{ORDERS}{ORDER}/complete{COMPLETED}", None, 200, again=409),
+    post(
+        "complete at once",
+        f"{ORDERS}{ORDER}/complete{COMPLETED}",
+        None,
+        200,
+        together=4,
+        statuses=(200, 409),
+    ),
+    # Schedules.
+    post(
+        "due by the hour",
+        SCHEDULES,
+        BODY["POST " + SCHEDULES],
+        check=is_(next_due_meter="1484.5678"),
+        leaves=one("INSERT", "maintenance_schedule"),
+    ),
+    post("due by distance", SCHEDULES, scheduled("km", trigger_threshold=0, last_completed_meter="5")),
+    post(
+        "due by the date",
+        SCHEDULES,
+        scheduled("date", trigger_threshold="30.9", last_completed_at="2026-12-20", description=" d ", active=False),
+        check=is_(next_due_date="2027-01-19"),
+    ),
+    post("due from today", SCHEDULES, scheduled("date", trigger_threshold=1), by="python"),
+    post("due when it is told", SCHEDULES, scheduled("hours", next_due_meter="9", next_due_date="2026-01-01")),
+    post("schedule an unknown machine", SCHEDULES, scheduled("km", equipment_id=UNKNOWN), 404, leaves={}),
+    post("schedules at once", SCHEDULES, BODY["POST " + SCHEDULES], together=3),
+    # Old readings.
+    post("prune old readings", PRUNE + "?keep_days=3650", expect=200, leaves=OLD_READING, check=is_(removed=1)),
+    post("prune of a project", PRUNE + "?project_id={foreign}&keep_days=3650", expect=200, leaves=OLD_READING),
+    post("prune of my project", PRUNE + "?project_id={own}", expect=200, who="lead", leaves=OLD_READING),
+    post("prune of another project", PRUNE + "?project_id={shared}&keep_days=3650", expect=200, leaves={}),
+    post("prune a project that is not mine", PRUNE + "?project_id={foreign}", expect=404, who="stranger", leaves={}),
+    post("prune an unknown project", PRUNE + "?project_id={unknown}", expect=404, leaves={}),
+    post("prune too short", PRUNE + "?keep_days=6", expect=422, by="python"),
+    post("prune twice", PRUNE + "?keep_days=3650", expect=200, again=200),
+    post("prune at once", PRUNE + "?keep_days=3650", expect=200, together=3, statuses=(200,)),
+    # Saved layouts.
+    post("a new layout", PROFILES, BODY["POST " + PROFILES], leaves=one("INSERT", "rate_profile")),
+    post(
+        "change a layout",
+        PROFILES,
+        {"name": " mine layout ", "layout_key": "x", "mapping": {"b": "2", "a": "1"}, "decimal_comma": True,
+         "percent_fields": []},
+        leaves=one("UPDATE", "rate_profile"),
+    ),
+    post(
+        "save a layout as it is",
+        PROFILES,
+        {"name": "mine layout", "mapping": {"value": "Price", "code": "Nr"}},
+        leaves={},
+    ),
+    post("save a layout twice", PROFILES, {"name": "again", "mapping": {"a": "b"}}, again=201),
+    post("change a layout at once", PROFILES, {"name": "mine layout", "layout_key": "y"}, together=3),
+    post("a layout without a name", PROFILES, {}, 422, by="python"),
+    delete("delete a layout", PROFILES + "mine%20layout", leaves=one("DELETE", "rate_profile")),
+    delete("delete an unknown layout", PROFILES + "nothing", leaves={}),
+    delete("delete a layout twice", PROFILES + "mine%20layout", again=204),
+    delete("delete a layout at once", PROFILES + "mine%20layout", together=3, statuses=(204,)),
+    # Rate tables.
+    post("a new table", CATALOGUES, BODY["POST " + CATALOGUES], leaves=one("INSERT", "rate_catalogue")),
+    post(
+        "a table with all of it",
+        CATALOGUES,
+        table(
+            source_label=" s ",
+            licence_note="l",
+            currency="EUR",
+            interest_convention="average_annual_investment",
+            working_days_per_month="20.555",
+            standby_factor=0.5,
+            breakdown_factor=0,
+            tolerance_pct="10",
+            is_synthetic=True,
+        ),
+        check=is_(working_days_per_month="20.555", standby_factor="0.5"),
+    ),
+    post("a table of too many days", CATALOGUES, table(working_days_per_month=32), 422, by="python"),
+    post("tables at once", CATALOGUES, BODY["POST " + CATALOGUES], together=3),
+    post(
+        "the demo table",
+        DEMO,
+        leaves={"INSERT oe_equipment_rate_catalogue": 1, "INSERT oe_equipment_rate_item": 5},
+        check=is_(machines=5, currency="EUR"),
+    ),
+    post("the demo table that is there", DEMO + "?currency=usd", leaves={}, check=is_(machines=1)),
+    post("the demo table twice", DEMO + "?currency=EUR", again=201),
+    post("the demo table that is there, at once", DEMO + "?currency=USD", together=3),
+    post("a demo of another currency", DEMO + "?currency=GBP", expect=422, leaves={}),
+]
+CASES += WRITES
