@@ -246,8 +246,8 @@ class TestRollupPerformance:
         assert len(result) == N_PROJECTS
 
     @pytest.mark.asyncio
-    async def test_boq_summary_two_queries(self, perf_session) -> None:
-        """compute_boq_summary must issue exactly 2 queries regardless of project count."""
+    async def test_boq_summary_three_queries(self, perf_session) -> None:
+        """compute_boq_summary must issue exactly 3 queries regardless of project count."""
         from app.modules.dashboard.service import compute_boq_summary
 
         session, projects, _owner_id = perf_session
@@ -263,9 +263,9 @@ class TestRollupPerformance:
         finally:
             event.remove(sync_engine, "before_cursor_execute", counter)
 
-        assert boq_query_count == 2, (
-            f"compute_boq_summary issued {boq_query_count} queries — expected 2 "
-            f"(BOQ meta + positions). N+1 regression detected."
+        assert boq_query_count == 3, (
+            f"compute_boq_summary issued {boq_query_count} queries — expected 3 "
+            f"(BOQ meta + positions + the bills that count towards the total). N+1 regression detected."
         )
 
     @pytest.mark.asyncio
