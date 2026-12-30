@@ -8,7 +8,9 @@ from kit import UNKNOWN, Case, World
 ROOT = "/api/v1/norms-registry/"
 DOCUMENT, CLAUSE = "oe_norms_registry_document", "oe_norms_registry_clause"
 LINK, DRAFT = "oe_norms_registry_clause_link", "oe_norms_registry_import_draft"
-TABLES = [LINK, CLAUSE, DOCUMENT, DRAFT]
+SELECTION = "oe_norms_registry_project_selection"
+TABLES = [LINK, SELECTION, CLAUSE, DOCUMENT, DRAFT]
+TARGET = "7c5e0000-0000-4000-800b-000000000090"
 MADE = "7c5e0000-0000-4000-800b-0000000000{:02d}"
 START = datetime(2026, 5, 6, 7, 8, 9, 1200, tzinfo=UTC)
 DOCUMENTS = [MADE.format(at) for at in range(6)]
@@ -39,7 +41,7 @@ async def seed(world: World) -> None:
             disciplines=json.dumps(disciplines),
             effective_from=date(2023, 8, 1) if at % 2 else None,
             superseded_by_id=DOCUMENTS[0] if at == 1 else None,
-            preset_key="din" if at < 2 else None,
+            preset_key="de" if at < 2 else None,
             jurisdiction="",
             issuing_body="ü" if at else "",
             language="de",
@@ -66,6 +68,29 @@ async def seed(world: World) -> None:
             tags=json.dumps(["b", "ä"] if at == 0 else []),
             tables_refs=json.dumps(["T1"] if at == 0 else []),
             figures_refs=json.dumps([]),
+        )
+    selected = (("country", "DE", None), ("country", "RU", None), ("document", "", 3), ("document", "", 2))
+    for at, (kind, country, document) in enumerate(selected):
+        await world.add(
+            SELECTION,
+            project_id=world.projects["shared"],
+            kind=kind,
+            country=country,
+            jurisdiction="",
+            document_id=None if document is None else DOCUMENTS[document],
+            mode="exclude" if at == 3 else "include",
+        )
+    #: Clause, project; the last clause belongs to another company.
+    for at, (clause, project) in enumerate(((0, "shared"), (0, None), (2, "foreign"), (3, None), (1, "archived"))):
+        await world.add(
+            LINK,
+            clause_id=CLAUSES[clause],
+            target_kind="rfi.request" if at == 1 else "boq.position",
+            target_id=TARGET,
+            project_id=None if project is None else world.projects[project],
+            relation="refers",
+            note="ü" if at else "",
+            created_at=START + timedelta(minutes=at),
         )
     for at, tenant in enumerate((None, None, None, "another-company")):
         await world.add(
@@ -126,8 +151,60 @@ CASES = [
     *(Case(f"draft {at}", DRAFT_AT.format(DRAFTS[at])) for at in range(3)),
     Case("draft of a tenant", DRAFT_AT.format(DRAFTS[3]), expect=404, by="python"),
 ]
+SEARCH, LINKS = ROOT + "search", ROOT + "links"
+APPLIES = ROOT + "projects/{{{}}}/applicability"
+
+
+SEARCHED = {
+    "a word": "q=Beton",
+    "a word with a stemmer": "q=Betons&language=de",
+    "another language": "q=Beton&language=EN",
+    "a folded word": "q=abschnitt",
+    "a number": "q=5.2",
+    "a number with its sign": "q=%C2%A7%205.2.",
+    "a chapter": "q=5",
+    "a code and a number": "q=DIN%201045%205.1",
+    "nothing": "q=zzz",
+    "only blanks": "q=%20%20",
+    "current only": "q=Abschnitt&current_only=true",
+    "a country": "q=Abschnitt&country=de,ru",
+    "a discipline": "q=Abschnitt&discipline=cost",
+    "one": "q=Abschnitt&k=1",
+    "of a project": "q=Abschnitt&project_id={shared}",
+    "of a project that names none": "q=Abschnitt&project_id={own}",
+}
+CASES += [
+    *(
+        Case(f"search, {name}", f"{SEARCH}?{query}", who="lead" if "{own}" in query else "ann")
+        for name, query in SEARCHED.items()
+    ),
+    Case("search finds", SEARCH + "?q=Beton", check=lambda body: body["total"] > 0),
+    Case("search without words", SEARCH, expect=422, by="python"),
+    Case("search, too many", SEARCH + "?q=a&k=101", expect=422, by="python"),
+    Case("search of a foreign project", SEARCH + "?q=a&project_id={foreign}", who="stranger", expect=404),
+    Case("search, a role that is none", SEARCH + "?q=a", who="nobody", expect=403),
+    Case("links of a member", LINKS),
+    Case("links of an admin", LINKS, who="admin", check=lambda body: body["total"] == 4),
+    Case("links of a stranger", LINKS, who="stranger"),
+    Case("links of a kind", LINKS + "?target_kind=rfi.request", check=lambda body: body["total"] == 1),
+    Case("links of a record", LINKS + f"?target_id={TARGET}"),
+    Case("links of a clause", LINKS + f"?clause_id={CLAUSES[0]}", check=lambda body: body["total"] == 2),
+    Case("links of a project", LINKS + "?project_id={shared}", check=lambda body: body["total"] == 1),
+    Case("links, a page", LINKS + "?limit=1&offset=1", who="admin", check=lambda body: len(body["items"]) == 1),
+    Case("links behind the last", LINKS + "?offset=9", who="admin", check=lambda body: body["items"] == []),
+    Case("links, too many", LINKS + "?limit=501", expect=422, by="python"),
+    Case("links of a foreign project", LINKS + "?project_id={foreign}", who="stranger", expect=404),
+    Case("links, a role that is none", LINKS, who="nobody", expect=403),
+    Case("presets", ROOT + "presets", check=lambda body: len(body) == 9),
+    Case("presets, a role that is none", ROOT + "presets", who="nobody", expect=403),
+    Case("what applies", APPLIES.format("shared"), check=lambda body: len(body["selections"]) == 4),
+    Case("what applies to a project that names none", APPLIES.format("own"), who="lead"),
+    Case("what applies to a foreign project", APPLIES.format("foreign"), who="stranger", expect=404),
+    Case("what applies, no sign-in", APPLIES.format("shared"), who=None, expect=401),
+]
 EMPTY = [Case("no documents", DOCS, check=listed(0, 0)), Case("no drafts", ROOT + "drafts", check=listed(0, 0))]
 BASE = {
+    "/api/v1/norms-registry/projects/{project_id}/applicability": APPLIES.format("shared"),
     "/api/v1/norms-registry/documents/{document_id}": DOC.format(DOCUMENTS[0]),
     "/api/v1/norms-registry/documents/{document_id}/clauses": DOC.format(DOCUMENTS[0]) + "/clauses",
     "/api/v1/norms-registry/clauses/{clause_id}": CLAUSE_AT.format(CLAUSES[0]),
