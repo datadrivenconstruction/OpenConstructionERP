@@ -45,3 +45,12 @@ async def test_expiring_reaches_the_requested_days() -> None:
     alerts = await service.list_expiring_certificates(days=365, today=today)
 
     assert [(a.days_until_expiry, a.window) for a in alerts] == [(5, 7), (200, 365)]
+
+
+@pytest.mark.asyncio
+async def test_firms_of_one_name_break_ties_by_id() -> None:
+    session = CaptureSession()
+
+    await SubcontractorRepository(session).list_all()  # type: ignore[arg-type]
+
+    assert session.order_of_last().endswith("oe_subcontractors_subcontractor.id")

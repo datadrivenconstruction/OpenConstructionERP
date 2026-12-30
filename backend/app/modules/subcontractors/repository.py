@@ -127,7 +127,7 @@ class SubcontractorRepository(_BaseRepo):
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
-        stmt = base.order_by(Subcontractor.legal_name).offset(offset).limit(limit)
+        stmt = base.order_by(Subcontractor.legal_name, Subcontractor.id).offset(offset).limit(limit)
         rows = list((await self.session.execute(stmt)).scalars().all())
         return rows, total
 
@@ -262,7 +262,7 @@ class PrequalificationRepository(_BaseRepo):
         stmt = (
             select(PrequalificationApplication)
             .where(PrequalificationApplication.status == status)
-            .order_by(PrequalificationApplication.created_at.desc())
+            .order_by(PrequalificationApplication.created_at.desc(), PrequalificationApplication.id)
             .offset(offset)
             .limit(limit)
         )
