@@ -1,6 +1,7 @@
 //! Stage gates: the decisions taken at a gate and the changes asked for controlled documents.
 
-use oe_core::{Ctx, Module, Outcome, Principal, Reply, Stop};
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, stored::Id};
+use serde::Serialize;
 
 mod generated;
 
@@ -8,7 +9,14 @@ use generated::*;
 
 #[must_use]
 pub fn module() -> Module {
-    generated::declare(Module::new("project_governance"))
+    let of_project = Access::Project { permission: Some("governance.read"), rule: Rule::Shared };
+    generated::declare(Module::new("project_governance")).get(
+        "document_history",
+        "/api/v1/project-governance/projects/{project_id}/documents/{document_id}/history",
+        of_project,
+        State::On,
+        document_history,
+    )
 }
 
 async fn list_change_requests(ctx: Ctx, _user: Principal) -> Outcome {
@@ -44,4 +52,55 @@ async fn list_gate_decisions(ctx: Ctx, _user: Principal) -> Outcome {
     .await?;
     let total = i64::try_from(items.len()).map_err(|_| Stop::Forward("too many rows"))?;
     Reply::json(&PageDecisionOut { items, total, offset: 0, limit: total })
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+struct Revision {
+    id: Id,
+    revision_code: String,
+    revision_number: i32,
+    content_hash: Option<String>,
+    file_name: String,
+    created_at: Option<String>,
+    in_force: bool,
+}
+
+#[derive(Serialize)]
+struct History {
+    document_id: Id,
+    revisions: Vec<Revision>,
+    change_requests: Vec<ChangeRequestOut>,
+}
+
+async fn document_history(ctx: Ctx, _user: Principal) -> Outcome {
+    let (project, document) = (ctx.project()?, ctx.id("document_id")?);
+    let known: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT container_id, bound_revision_id FROM oe_governance_document WHERE project_id = $1 AND id = $2",
+    )
+    .bind(project)
+    .bind(document)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let (container, bound) = known.ok_or(Stop::Forward("no such document"))?;
+    // The times are written as Python's `isoformat` writes them.
+    let revisions: Vec<Revision> = sqlx::query_as(
+        "SELECT id, revision_code, revision_number, content_hash, file_name, \
+         replace(to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), '.000000+', '+') \
+         AS created_at, COALESCE(id = $2, false) AS in_force FROM oe_cde_revision WHERE container_id = $1 \
+         ORDER BY revision_number",
+    )
+    .bind(container)
+    .bind(bound)
+    .fetch_all(&ctx.pool)
+    .await?;
+    let change_requests: Vec<ChangeRequestOut> = sqlx::query_as(concat!(
+        "SELECT ",
+        change_request_out!(),
+        "FROM oe_governance_change_request t WHERE t.project_id = $1 AND t.document_id = $2 ORDER BY t.created_at"
+    ))
+    .bind(project)
+    .bind(document)
+    .fetch_all(&ctx.pool)
+    .await?;
+    Reply::json(&History { document_id: Id(document.to_owned()), revisions, change_requests })
 }
