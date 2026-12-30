@@ -1,7 +1,9 @@
-//! The custody log of one sealed estimate.
+//! Sealed estimates: the register, its figures and the custody logs.
+
+mod register;
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -12,17 +14,23 @@ pub fn module() -> Module {
         permission: Some("estimate_archive.read"),
         reason: "the handler checks the project of the record",
     };
-    Module::new("estimate_archive").get(
-        "seal_events",
-        "/api/v1/estimate-archive/seals/{seal_id}/events",
-        by_record,
-        State::On,
-        seal_events,
-    )
+    let listed = Access::NoProject {
+        permission: Some("estimate_archive.read"),
+        reason: "the handler lists the seals of the projects the caller can reach",
+    };
+    Module::new("estimate_archive")
+        .get("seal_events", "/api/v1/estimate-archive/seals/{seal_id}/events", by_record, State::On, seal_events)
+        .get("events", "/api/v1/estimate-archive/events", listed, State::On, register::events)
+        .reading(|ctx| register::Logged::read(ctx).map(drop))
+        .get("seals", "/api/v1/estimate-archive/seals", listed, State::On, register::seals)
+        .reading(|ctx| register::Wanted::read(ctx).map(drop))
+        .get("policy", "/api/v1/estimate-archive/policy", listed, State::On, register::policy)
+        .get("kpis", "/api/v1/estimate-archive/kpis", listed, State::On, register::kpis)
+        .reading(|ctx| ask::id(ctx, "project_id").map(drop))
 }
 
 #[derive(sqlx::FromRow)]
-struct Row {
+pub(crate) struct Row {
     id: Id,
     seal_id: Id,
     opening_id: Option<Id>,
@@ -35,7 +43,7 @@ struct Row {
 }
 
 #[derive(Serialize)]
-struct Event {
+pub(crate) struct Event {
     id: Id,
     seal_id: Id,
     opening_id: Option<Id>,
@@ -48,7 +56,7 @@ struct Event {
 }
 
 #[derive(Serialize)]
-struct Events {
+pub(crate) struct Events {
     items: Vec<Event>,
     total: usize,
 }
@@ -74,19 +82,25 @@ async fn seal_events(ctx: Ctx, user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let items: Vec<Event> = rows
-        .into_iter()
-        .map(|row| Event {
-            id: row.id,
-            seal_id: row.seal_id,
-            opening_id: row.opening_id,
-            event_type: row.event_type,
-            actor_id: row.actor_id,
-            actor_name: row.actor_name,
-            actor_organisation: row.actor_organisation,
-            detail: row.detail.0,
-            created_at: row.created_at,
-        })
-        .collect();
-    Reply::json(&Events { total: items.len(), items })
+    Reply::json(&Events::of(rows))
+}
+
+impl Events {
+    pub(crate) fn of(rows: Vec<Row>) -> Self {
+        let items: Vec<Event> = rows
+            .into_iter()
+            .map(|row| Event {
+                id: row.id,
+                seal_id: row.seal_id,
+                opening_id: row.opening_id,
+                event_type: row.event_type,
+                actor_id: row.actor_id,
+                actor_name: row.actor_name,
+                actor_organisation: row.actor_organisation,
+                detail: row.detail.0,
+                created_at: row.created_at,
+            })
+            .collect();
+        Self { total: items.len(), items }
+    }
 }

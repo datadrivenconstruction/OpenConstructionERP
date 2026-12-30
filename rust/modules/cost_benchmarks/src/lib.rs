@@ -1,5 +1,7 @@
 //! Cost benchmarks: the records a user keeps.
 
+use std::sync::LazyLock;
+
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, State, Stop, ask,
     stored::{Id, failed},
@@ -13,7 +15,25 @@ pub fn module() -> Module {
         permission: Some("cost_benchmarks.read"),
         reason: "the query takes the user's own records only and names no project",
     };
-    Module::new("cost_benchmarks").get("list_records", "/api/v1/cost-benchmarks/records/", own, State::On, list_records)
+    Module::new("cost_benchmarks")
+        .get("list_records", "/api/v1/cost-benchmarks/records/", own, State::On, list_records)
+        .get(
+            "reference",
+            "/api/v1/cost-benchmarks/reference/",
+            Access::Permission("cost_benchmarks.read"),
+            State::On,
+            reference,
+        )
+}
+
+/// The open reference bands, as the file Python reads has them.
+static REFERENCE: LazyLock<serde_json::Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../../backend/app/core/country_data/cost_benchmark_reference.json"))
+        .expect("the file Python reads is JSON")
+});
+
+async fn reference(_: Ctx, _: Principal) -> Outcome {
+    Reply::json(&*REFERENCE)
 }
 
 #[derive(Serialize, sqlx::FromRow)]

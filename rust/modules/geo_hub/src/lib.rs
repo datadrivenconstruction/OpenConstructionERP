@@ -11,6 +11,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::{FromRow, Postgres, QueryBuilder, postgres::PgRow};
 
+mod ogc;
 mod pins;
 
 const READ: &str = "geo_hub.read";
@@ -39,6 +40,13 @@ pub fn module() -> Module {
         .get("list_raster_overlays", "/api/v1/geo-hub/raster-overlays/", owned, State::On, list_rasters)
         .get("get_raster_overlay", "/api/v1/geo-hub/raster-overlays/{overlay_id}", owned, State::On, get_raster)
         .get("list_anchored_projects", "/api/v1/geo-hub/projects", owned, State::On, pins::list_anchored_projects)
+        .get(
+            "ogc_conformance",
+            "/api/v1/geo-hub/ogc/conformance",
+            Access::Permission(READ),
+            State::On,
+            ogc::conformance,
+        )
 }
 
 /// A record that belongs to a project.

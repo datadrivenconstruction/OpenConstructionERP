@@ -1,5 +1,7 @@
-//! Central purchasing: the cost lines a bundle share can point at. The bundles themselves are
-//! split and checked by the Python server.
+//! Central purchasing: the cost lines a bundle share can point at and the cost code catalogues
+//! of the markets concerned. The bundles themselves are split and checked by the Python server.
+
+mod catalog;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, stored::Id};
 use serde::Serialize;
@@ -11,6 +13,14 @@ pub fn module() -> Module {
     Module::new("central_purchasing")
         .get("cost_lines", "/api/v1/central-purchasing/cost-lines", manage, State::On, cost_lines)
         .reading(|ctx| page(ctx).map(drop))
+        .get(
+            "catalogues",
+            "/api/v1/central-purchasing/catalogues",
+            Access::Permission("central_purchasing.manage"),
+            State::On,
+            catalog::catalogues,
+        )
+        .reading(|ctx| ask::id(ctx, "bundle_id").map(drop))
 }
 
 #[derive(Serialize, FromRow)]

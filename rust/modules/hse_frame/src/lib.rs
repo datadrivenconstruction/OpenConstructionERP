@@ -7,6 +7,8 @@
 use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment};
 use serde_json::{Value, json};
 
+mod candidates;
+
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some("hse_frame.read"), rule: Rule::Shared };
@@ -16,6 +18,14 @@ pub fn module() -> Module {
         .get("item", "/api/v1/hse-frame/projects/{project_id}/items/{item_id}", project, State::On, item)
         .get("roles", "/api/v1/hse-frame/projects/{project_id}/roles", project, State::On, roles)
         .reading(|ctx| ask::day(ctx, "today").map(drop))
+        .get(
+            "link_candidates",
+            "/api/v1/hse-frame/projects/{project_id}/link-candidates",
+            project,
+            State::On,
+            candidates::candidates,
+        )
+        .reading(|ctx| oe_core::ask::required(ctx.query("kind")).map(drop))
 }
 
 /// The slice of the register, without a limit when none is asked.
@@ -66,7 +76,7 @@ fn unlinked((body, linked): (String, bool)) -> Result<Value, Stop> {
     serde_json::from_str(&body).map_err(|_| Stop::Forward("an entry Rust cannot write"))
 }
 
-fn page(items: Vec<Value>, offset: i64, limit: Option<i64>) -> Outcome {
+pub(crate) fn page(items: Vec<Value>, offset: i64, limit: Option<i64>) -> Outcome {
     let total = items.len();
     let limit = limit.and_then(|limit| usize::try_from(limit).ok()).unwrap_or_else(|| total.max(1));
     let skip = usize::try_from(offset).unwrap_or(usize::MAX);

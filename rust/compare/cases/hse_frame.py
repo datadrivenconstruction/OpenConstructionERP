@@ -138,6 +138,54 @@ async def seed(world: World) -> None:
         )
 
 
+#: Records of other modules that only these cases may see: table, id, its values.
+LINKABLE = "Gerüst"
+RECORDS: list[tuple[str, int, dict[str, Any]]] = [
+    ("oe_permits_roadmap", 1, {}),
+    ("oe_permits_requirement", 2, {"roadmap_id": ID.format(101)}),
+    ("oe_permits_permit", 3, {"requirement_id": ID.format(102)}),
+    (
+        "oe_permits_condition",
+        4,
+        {
+            "permit_id": ID.format(103),
+            "number": "C-1",
+            "text": f"{LINKABLE} " + "ü" * 200,
+            "due_date": date(2026, 7, 1),
+        },
+    ),
+    (
+        "oe_safety_incident",
+        5,
+        {"incident_number": "I-1", "title": f"Fall vom {LINKABLE}", "incident_date": "2026-03-04", "severity": "major"},
+    ),
+    ("oe_safety_incident", 6, {"incident_number": "I-2", "title": "Cut", "incident_date": "", "status": "closed"}),
+    ("oe_safety_observation", 7, {"observation_number": "O-1", "description": LINKABLE, "severity": 3}),
+    ("oe_hse_advanced_ptw", 8, {"permit_number": "P-1", "description": LINKABLE, "work_end": START}),
+    ("oe_hse_advanced_jsa", 9, {"task_description": LINKABLE, "work_date": "2026-04-01"}),
+    ("oe_hse_advanced_audit", 10, {"audit_type": "internal", "conducted_at": START + timedelta(microseconds=5)}),
+    ("oe_hse_advanced_capa", 11, {"title": LINKABLE, "target_date": date(2026, 8, 9)}),
+    ("oe_inspections_inspection", 12, {"inspection_number": "QI-1", "title": "not shown"}),
+    ("oe_cc_inspection", 13, {"inspection_number": "CC-1", "title": "not shown", "status": "draft"}),
+]
+
+
+async def arrive(world: World) -> None:
+    for minutes, (table, number, values) in enumerate(RECORDS):
+        await world.fill(
+            table,
+            id=ID.format(100 + number),
+            project_id=world.projects["shared"],
+            created_at=START + timedelta(minutes=minutes),
+            **values,
+        )
+
+
+async def leave(world: World) -> None:
+    for table, number, _ in reversed(RECORDS):
+        await world.db.execute(f"DELETE FROM {table} WHERE id = $1", ID.format(100 + number))
+
+
 def of(project: str, tail: str) -> str:
     return f"{API}projects/{{{project}}}/{tail}"
 
@@ -160,6 +208,32 @@ CASES = [
     Case("roles on a day", of("shared", "roles?today=2027-07-01")),
     Case("roles none", of("mine", "roles")),
     Case("roles stranger", of("shared", "roles"), who="stranger", expect=404),
+]
+CASES += [
+    Case(
+        f"candidates, {kind}",
+        of("shared", f"link-candidates?kind={kind}"),
+        check=lambda body: body["total"] >= 1,
+    )
+    for kind in (
+        "safety_incident", "permit_condition", "safety_observation", "hse_ptw", "hse_jsa", "hse_audit",
+        "hse_capa", "quality_inspection", "cc_inspection",
+    )
+]  # fmt: skip
+CASES += [
+    Case(
+        "candidates by text",
+        of("shared", "link-candidates?kind=safety_incident&q=%20GER%C3%9CST%20"),
+        check=lambda body: [item["number"] for item in body["items"]] == ["I-1"],
+    ),
+    Case("candidates by status", of("shared", "link-candidates?kind=safety_incident&q=closed")),
+    Case("candidates, none found", of("shared", "link-candidates?kind=hse_jsa&q=zzz"), check=lambda b: b["total"] == 0),
+    Case(
+        "candidates of an unknown kind", of("shared", "link-candidates?kind=nothing"), check=lambda b: b["total"] == 0
+    ),
+    Case("candidates of a project without", of("mine", "link-candidates?kind=hse_capa")),
+    Case("candidates without a kind", of("shared", "link-candidates"), expect=422, by="python"),
+    Case("candidates stranger", of("shared", "link-candidates?kind=hse_capa"), who="stranger", expect=404),
 ]
 EMPTY = [Case("no entries", API + "projects/{shared}/items", check=lambda body: body["total"] == 0)]
 LARGE = [API + "projects/{shared}/items"]
