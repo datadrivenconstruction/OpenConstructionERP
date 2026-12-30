@@ -131,6 +131,12 @@ const OF_PROJECT: &str =
     rows!("p.project_id = $1 AND ($2::text IS NULL OR p.status = $2) ORDER BY p.created_at DESC LIMIT $3 OFFSET $4");
 const ONE: &str = rows!("p.id = $1");
 
+/// The package as a value, for a change that still has to put a figure as it was sent.
+pub(crate) async fn value(db: &mut PgConnection, package: &str) -> Result<serde_json::Value, Stop> {
+    let row: Row = sqlx::query_as(ONE).bind(package).fetch_one(db).await?;
+    serde_json::to_value(Package::new(row)?).map_err(|_| Stop::Forward("a record that cannot be written"))
+}
+
 /// The package as the transaction of a write has left it.
 pub(crate) async fn reread(db: &mut PgConnection, package: &str) -> Outcome {
     let row: Row = sqlx::query_as(ONE).bind(package).fetch_one(db).await?;

@@ -14,6 +14,7 @@ mod resolve;
 mod rfq;
 mod rfq_compare;
 mod write;
+mod write_more;
 
 use http::{Method, StatusCode};
 use oe_core::{Access, Ctx, Module, Principal, Refusal, Rule, State, Stop, ask, projects};
@@ -33,7 +34,7 @@ pub fn module() -> Module {
     let creating = of_record("bid_management.create");
     let changing = of_record("bid_management.update");
     let removing = of_record("bid_management.delete");
-    Module::new("bid_management")
+    let module = Module::new("bid_management")
         .get("packages", "/api/v1/bid-management/bid-packages/", of_project, State::On, packages::list)
         .reading(|ctx| packages::Filter::read(ctx).map(drop))
         .get("package", "/api/v1/bid-management/bid-packages/{package_id}", by_id, State::On, packages::detail)
@@ -271,7 +272,8 @@ pub fn module() -> Module {
             removing,
             State::On,
             write::delete_rejection,
-        )
+        );
+    write_more::routes(module)
 }
 
 /// An id that the query has to carry.

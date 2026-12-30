@@ -735,6 +735,65 @@ async def arrive(world: World) -> None:
         await world.add("oe_bid_management_invitation", id=ident, package_id=world.objects["w_open"], **row)
         world.objects[f"invitation_{status}"] = ident
 
+    await one_bid(world, "id_shared", 8960, "draft")
+    await one_bid(world, "w_awarded", 8970, "awarded")
+
+
+async def one_bid(world: World, suffix: str, number: int, status: str) -> None:
+    """A package of its own with a bid and one price, so no other case's rows hang on it."""
+    package, bidder, line, invitation, bid, price = (ID.format(number + at) for at in range(6))
+    add = world.add
+    await add(
+        "oe_bid_management_package",
+        id=package,
+        project_id=APART,
+        code=f"W-{number}",
+        title="priced",
+        scope_description="",
+        instructions_to_bidders="",
+        currency="EUR",
+        total_budget_estimate=Decimal("10.00"),
+        status=status,
+        confidentiality_level="limited",
+        package_type="subcontract",
+        metadata="{}",
+    )
+    row = {"company_name": "Bau", "contact_name": "", "contact_email": "", "contact_phone": "", "country": "DE"}
+    await add("oe_bid_management_bidder", id=bidder, package_id=package, status="active", notes="", **row)
+    row = {"code": "01", "description": "line", "unit": "m2", "quantity": Decimal(1), "order_index": 1}
+    flags = {"alternative_allowed": False, "is_mandatory": True}
+    await add("oe_bid_management_line_item", id=line, package_id=package, **row, **flags)
+    row = {"invitee_email": "c@bid.test", "invitee_company_name": "Firm", "status": "submitted"}
+    await add("oe_bid_management_invitation", id=invitation, package_id=package, **row)
+    await add(
+        "oe_bid_management_submission",
+        id=bid,
+        invitation_id=invitation,
+        bidder_id=bidder,
+        total_amount=Decimal("20.00"),
+        currency="EUR",
+        notes_to_owner="",
+        exclusions="[]",
+        qualifications="[]",
+        is_valid=True,
+        envelope_payload=json.dumps({"b": 1, "a": "Süd"}),
+    )
+    await add(
+        "oe_bid_management_submission_line",
+        id=price,
+        submission_id=bid,
+        line_item_id=line,
+        unit_price=Decimal("2.5"),
+        quantity_priced=Decimal("1.5"),
+        total_price=Decimal("3.75"),
+        alternative_description="",
+        comment="",
+    )
+    for kind, ident in (("bid", bid), ("price", price), ("bid_line", line)):
+        name = f"{kind}_{suffix}"
+        BEFORE_US.setdefault(name, world.objects.get(name))
+        world.objects[name] = ident
+
 
 async def leave(world: World) -> None:
     await world.db.execute(
@@ -1246,3 +1305,328 @@ OTHER_WRITES = [
 ]
 
 CASES += [*PACKAGE_WRITES, *INVITATION_WRITES, *QA_WRITES, *OTHER_WRITES]
+
+
+# -- packages, lines, bidders, bids and the sheet ------------------------------
+
+PACKAGED = "oe_bid_management_package"
+LINED = "oe_bid_management_line_item"
+FIRMS = "oe_bid_management_bidder"
+INVITED_TO = "oe_bid_management_invitation"
+BID_ROWS = "oe_bid_management_submission"
+PRICE_ROWS = "oe_bid_management_submission_line"
+SHEETS = "oe_bid_management_comparison"
+LINES_URL = API + "bid-package-line-items/"
+FIRMS_URL = API + "bidders/"
+BID_ONE = API + "submissions/{bid_id_shared}"
+PRICE_URL = API + "submission-lines/"
+PRICE_ONE = PRICE_URL + "{price_id_shared}"
+OF_MINE = "{package_id_shared}"
+
+
+def made(table: str, count: int = 1) -> dict[str, int]:
+    return {f"INSERT {table}": count}
+
+
+def touched(table: str) -> dict[str, int]:
+    return {f"UPDATE {table}": 1}
+
+
+def post_(name: str, url: str, body: Any, expect: int = 201, **how: Any) -> Case:
+    return send(name, "POST", url, expect, body=body, **how)
+
+
+def patch_(name: str, url: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return send(name, "PATCH", url, expect, body=body, **how)
+
+
+def refusals(label: str, method: str, url: str, unknown: str, body: Any) -> list[Case]:
+    return [
+        send(f"{label}: unknown", method, unknown, 404, by="python", body=body),
+        send(
+            f"{label}: unknown, German", method, unknown, 404, by="python", body=body, headers={"Accept-Language": "de"}
+        ),
+        send(f"{label}: by a stranger", method, url, 404, who="stranger", body=body),
+        send(f"{label}: without the right", method, url, 403, who="viewer", body=body),
+    ]
+
+
+def package_cases() -> list[Case]:
+    new = {"project_id": "{shared}", "code": " NEW-1 ", "currency": " eur "}
+    full = new | {
+        "title": "Los 2",
+        "scope_description": "Ü",
+        "instructions_to_bidders": "x",
+        "submission_deadline": "2026-07-01",
+        "decision_due_by": None,
+        "total_budget_estimate": "12.5",
+        "status": "published",
+        "confidentiality_level": "public",
+        "package_type": "supply",
+        "metadata": {"z": 1, "a": [None]},
+        "boq_id": NONE,
+        "legal_entity_id": NONE,
+        "cost_line_ids": [" a "],
+        "evaluation_method": "best_value",
+        "require_full_scope": True,
+    }
+    one = PACKAGES + OF_MINE
+    change = {
+        "title": " Neu ",
+        "scope_description": "s",
+        "currency": "chf",
+        "total_budget_estimate": "0.005",
+        "package_type": "supply",
+        "metadata": {"c": 2, "a": "x"},
+        "cost_line_ids": None,
+        "status": "draft",
+        "require_full_scope": None,
+        "submission_deadline": "2026-08-01",
+    }
+    url = PACKAGES
+    return [
+        post_("new package, short", url, new, leaves=made(PACKAGED)),
+        post_("new package, every field", url, full, leaves=made(PACKAGED)),
+        post_("new package twice", url, new, again=409, leaves=made(PACKAGED)),
+        post_("new package four at once", url, new, together=4, statuses=(201, 409), leaves=made(PACKAGED)),
+        post_("new package, code taken", url, new | {"code": "W-0"}, 409, by="python"),
+        post_("new package, unknown tender", url, new | {"tender_id": NONE}, 404, by="python"),
+        post_("new package, too many places", url, new | {"total_budget_estimate": "1.005"}),
+        post_("new package, no currency", url, {"project_id": "{shared}", "code": "N"}, 422, by="python"),
+        post_("new package without the right", url, new, 403, who="viewer"),
+        post_("new package in a foreign project", url, new | {"project_id": "{foreign}"}, 404, who="stranger"),
+        patch_("change a package", one, change, leaves=touched(PACKAGED)),
+        patch_("change a package twice", one, change, again=200),
+        patch_("change a package four at once", one, change, together=4),
+        patch_("change nothing of a package", one, {"status": "draft"}, leaves={}),
+        patch_("move a package by editing it", one, {"status": "open"}, 409, by="python"),
+        patch_("empty currency", one, {"currency": " "}, 422, by="python"),
+        patch_("unknown tender", one, {"tender_id": NONE}, 404, by="python"),
+        patch_("another type after award", PACKAGES + "{w_awarded}", {"package_type": "supply"}, 409),
+        patch_("a copied package", PACKAGES + MIRROR, {"title": "x"}, 404, by="python"),
+        *refusals("change a package", "PATCH", one, PACKAGES + NONE, {"title": "x"}),
+    ]
+
+
+def line_cases() -> list[Case]:
+    new = {"package_id": OF_MINE, "code": " 02 ", "description": "d", "unit": "m3", "quantity": "1.23456"}
+    short = {"package_id": OF_MINE}
+    bulk = PACKAGES + OF_MINE + "/lines/bulk"
+    one = LINES_URL + "{line_id_shared}"
+    items = {"items": [new | {"parent_line_id": "{line_id_shared}", "order_index": 5}, short]}
+    change = {
+        "code": "9",
+        "description": " y ",
+        "unit": "h",
+        "quantity": "7",
+        "alternative_allowed": True,
+        "order_index": -1,
+        "parent_line_id": None,
+        "spec_attachment_url": " u ",
+        "is_mandatory": False,
+        "boq_position_id": None,
+    }
+    return [
+        post_("new line", LINES_URL, new, leaves=made(LINED)),
+        post_("new line, short", LINES_URL, short, leaves=made(LINED)),
+        post_("new line twice", LINES_URL, new, again=201),
+        post_("new line four at once", LINES_URL, new, together=4),
+        post_("new line of a bill position", LINES_URL, new | {"boq_position_id": NONE}, 400, by="python"),
+        post_("new line, awarded", LINES_URL, {"package_id": "{w_awarded}"}, 409),
+        post_("new line, unknown package", LINES_URL, {"package_id": NONE}, 404, by="python"),
+        post_("new line without the right", LINES_URL, new, 403, who="viewer"),
+        post_("new line by a stranger", LINES_URL, new, 404, who="stranger"),
+        post_("lines in bulk", bulk, items, 200, leaves=made(LINED, 2)),
+        post_("no lines in bulk", bulk, {"items": []}, 200, leaves={}),
+        post_("lines in bulk twice", bulk, items, 200, again=200),
+        post_("lines in bulk four at once", bulk, items, 200, together=4),
+        post_("lines in bulk, cancelled", PACKAGES + "{w_cancelled}/lines/bulk", items, 409),
+        *refusals("lines in bulk", "POST", bulk, PACKAGES + NONE + "/lines/bulk", items),
+        patch_("change a line", one, change, leaves=touched(LINED)),
+        patch_("change a line twice", one, change, again=200),
+        patch_("change a line four at once", one, change, together=4),
+        patch_("change nothing of a line", one, {}, leaves={}),
+        patch_("a line of an awarded package", LINES_URL + "{w_awarded_line}", {"code": "x"}, 409),
+        *refusals("change a line", "PATCH", one, LINES_URL + NONE, {"code": "x"}),
+    ]
+
+
+def firm_cases() -> list[Case]:
+    new = {"package_id": OF_MINE, "company_name": " Neu AG "}
+    full = new | {
+        "contact_name": "A",
+        "contact_email": "a@b.test",
+        "contact_phone": "1",
+        "country": "CH",
+        "status": "withdrawn",
+        "notes": "n",
+        "subcontractor_id": None,
+        "contact_id": None,
+    }
+    one = FIRMS_URL + "{bidder_id_shared}"
+    change = {"company_name": "B", "notes": "", "disqualification_reason": None, "contact_id": None}
+    return [
+        post_("new bidder", FIRMS_URL, new, leaves=made(FIRMS)),
+        post_("new bidder, every field", FIRMS_URL, full, leaves=made(FIRMS)),
+        post_("new bidder twice", FIRMS_URL, new, again=201),
+        post_("new bidder four at once", FIRMS_URL, new, together=4),
+        post_("unknown subcontractor", FIRMS_URL, new | {"subcontractor_id": NONE}, 400, by="python"),
+        post_("unknown contact", FIRMS_URL, new | {"contact_id": NONE}, 400, by="python"),
+        post_("new bidder, awarded", FIRMS_URL, new | {"package_id": "{w_awarded}"}, 409),
+        post_("new bidder without the right", FIRMS_URL, new, 403, who="viewer"),
+        post_("new bidder by a stranger", FIRMS_URL, new, 404, who="stranger"),
+        patch_("change a bidder", one, change, leaves=touched(FIRMS)),
+        patch_("change a bidder twice", one, change, again=200),
+        patch_("change a bidder four at once", one, change, together=4),
+        patch_("change nothing of a bidder", one, {}, leaves={}),
+        patch_("a bidder of an awarded package", FIRMS_URL + "{w_awarded_bidder}", {"notes": "x"}, 409),
+        *refusals("change a bidder", "PATCH", one, FIRMS_URL + NONE, {"notes": "x"}),
+    ]
+
+
+def invited_cases() -> list[Case]:
+    one = INVITING + "{invitation_id_shared}"
+    change = {"invitee_email": "c@bid.test", "invitee_company_name": "", "status": "sent", "decline_reason": None}
+    return [
+        patch_("change an invitation", one, change, leaves=touched(INVITED_TO)),
+        patch_("change an invitation twice", one, change, again=200),
+        patch_("change an invitation four at once", one, change, together=4),
+        patch_("change nothing of an invitation", one, {}, leaves={}),
+        patch_("move an invitation", one, {"status": "opened"}, by="python"),
+        patch_("an illegal move", one, {"status": "pending"}, 409, by="python"),
+        patch_("an invitation of an awarded package", INVITING + "{w_awarded_invitation}", change, 409),
+        *refusals("change an invitation", "PATCH", one, INVITING + NONE, change),
+    ]
+
+
+def bid_cases() -> list[Case]:
+    change = {
+        "submitted_at": None,
+        "total_amount": "99.999",
+        "currency": "CHF",
+        "notes_to_owner": "n",
+        "exclusions": [" a "],
+        "qualifications": [],
+        "envelope_payload": {"k": True},
+    }
+    awarded = API + "submissions/{bid_w_awarded}"
+    unknown = API + "submissions/" + NONE
+    withdraw, gone_ = BID_ONE + "/withdraw", BID_ONE
+    return [
+        patch_("change a bid", BID_ONE, change, leaves=touched(BID_ROWS)),
+        patch_("change a bid twice", BID_ONE, change, again=200),
+        patch_("change a bid four at once", BID_ONE, change, together=4),
+        patch_("change nothing of a bid", BID_ONE, {}, leaves={}),
+        patch_("a bid of an awarded package", awarded, {"currency": "x"}, 409),
+        *refusals("change a bid", "PATCH", BID_ONE, unknown, {"currency": "x"}),
+        send(
+            "withdraw a bid",
+            "POST",
+            withdraw,
+            leaves=touched(BID_ROWS),
+            check=lambda body: body["is_valid"] is False and body["envelope_payload"]["withdrawn"] is True,
+        ),
+        send("withdraw a bid twice", "POST", withdraw, again=200),
+        send("withdraw a bid four at once", "POST", withdraw, together=4),
+        send("withdraw a bid, awarded", "POST", awarded + "/withdraw", 409),
+        *refusals("withdraw a bid", "POST", withdraw, unknown + "/withdraw", None),
+        send("delete a bid", "DELETE", gone_, 204, leaves={f"DELETE {BID_ROWS}": 1, f"DELETE {PRICE_ROWS}": 1}),
+        send("delete a bid twice", "DELETE", gone_, 204, again=404),
+        send("delete a bid four at once", "DELETE", gone_, 0, together=4, statuses=(204, 404)),
+        send("delete a bid, awarded", "DELETE", awarded, 409),
+        *refusals("delete a bid", "DELETE", gone_, unknown, None),
+    ]
+
+
+def price_cases() -> list[Case]:
+    new = {
+        "submission_id": "{bid_id_shared}",
+        "line_item_id": "{bid_line_id_shared}",
+        "unit_price": "0.125",
+        "quantity_priced": "1",
+    }
+    full = new | {
+        "unit_price": 10.005,
+        "quantity_priced": "3.33335",
+        "alternative_offered": True,
+        "alternative_description": "a",
+        "comment": " c ",
+        "inclusion_status": "noted",
+        "prevailing_wage_applicable": True,
+    }
+    short = {"submission_id": "{bid_id_shared}", "line_item_id": "{bid_line_id_shared}"}
+    bulk = BID_ONE + "/lines/bulk"
+    items = {"items": [new, full, short]}
+    change = {"unit_price": "0.005", "comment": "x", "inclusion_status": "excluded"}
+    awarded = PRICE_URL + "{price_w_awarded}"
+    return [
+        post_("new price", PRICE_URL, new, leaves=made(PRICE_ROWS)),
+        post_("new price, every field", PRICE_URL, full, leaves=made(PRICE_ROWS)),
+        post_("new price, short", PRICE_URL, short, leaves=made(PRICE_ROWS)),
+        post_("new price twice", PRICE_URL, new, again=201),
+        post_("new price four at once", PRICE_URL, new, together=4),
+        post_("price of a line elsewhere", PRICE_URL, new | {"line_item_id": "{w_open_line}"}, 404, by="python"),
+        post_("price of an unknown bid", PRICE_URL, new | {"submission_id": NONE}, 404, by="python"),
+        post_("new price without the right", PRICE_URL, new, 403, who="viewer"),
+        post_("new price by a stranger", PRICE_URL, new, 404, who="stranger"),
+        post_(
+            "new price, awarded",
+            PRICE_URL,
+            {"submission_id": "{bid_w_awarded}", "line_item_id": "{bid_line_w_awarded}"},
+            409,
+        ),
+        post_("prices in bulk", bulk, items, 200, leaves=made(PRICE_ROWS, 3)),
+        post_("no prices in bulk", bulk, {"items": []}, 200, leaves={}),
+        post_("prices in bulk twice", bulk, items, 200, again=200),
+        post_("prices in bulk four at once", bulk, items, 200, together=4),
+        post_("prices in bulk, awarded", API + "submissions/{bid_w_awarded}/lines/bulk", items, 409),
+        *refusals("prices in bulk", "POST", bulk, API + "submissions/" + NONE + "/lines/bulk", items),
+        patch_("change a price", PRICE_ONE, change, leaves=touched(PRICE_ROWS)),
+        patch_("change a price twice", PRICE_ONE, change, again=200),
+        patch_("change a price four at once", PRICE_ONE, change, together=4),
+        patch_("change nothing of a price", PRICE_ONE, {}, leaves={}),
+        patch_("a price of an awarded package", awarded, change, 409),
+        *refusals("change a price", "PATCH", PRICE_ONE, PRICE_URL + NONE, change),
+        send("delete a price", "DELETE", PRICE_ONE, 204, leaves={f"DELETE {PRICE_ROWS}": 1}),
+        send("delete a price twice", "DELETE", PRICE_ONE, 204, again=404),
+        send("delete a price four at once", "DELETE", PRICE_ONE, 0, together=4, statuses=(204, 404)),
+        send("delete a price, awarded", "DELETE", awarded, 409),
+        *refusals("delete a price", "DELETE", PRICE_ONE, PRICE_URL + NONE, None),
+    ]
+
+
+def sheet_cases() -> list[Case]:
+    plain, either = COMPARISONS, COMPARISONS + "get-or-create"
+    there = {"package_id": OF_MINE}
+    bare = {"package_id": BARE}
+    full = bare | {"technical_scoring_rule": {"a": 1}, "commercial_weight_pct": 60, "technical_weight_pct": 40}
+    return [
+        post_("new sheet", plain, full, leaves=made(SHEETS)),
+        post_("new sheet twice", plain, bare, again=409, leaves=made(SHEETS)),
+        post_("new sheet four at once", plain, bare, together=4, statuses=(201, 409), leaves=made(SHEETS)),
+        post_("a sheet that is there", plain, there, 409, by="python"),
+        post_("weights that miss", plain, bare | {"commercial_weight_pct": 10}, 422, by="python"),
+        post_("sheet, got or made", either, full, 200, leaves=made(SHEETS)),
+        post_("sheet, got", either, there, 200, leaves={}),
+        post_("sheet, got or made four at once", either, bare, 200, together=4, leaves=made(SHEETS)),
+        *[
+            case
+            for url in (plain, either)
+            for case in (
+                post_(f"{url}: without the right", url, there, 403, who="viewer"),
+                post_(f"{url}: by a stranger", url, there, 404, who="stranger"),
+                post_(f"{url}: unknown package", url, {"package_id": NONE}, 404, by="python"),
+            )
+        ],
+    ]
+
+
+CASES += [
+    *package_cases(),
+    *line_cases(),
+    *firm_cases(),
+    *invited_cases(),
+    *bid_cases(),
+    *price_cases(),
+    *sheet_cases(),
+]

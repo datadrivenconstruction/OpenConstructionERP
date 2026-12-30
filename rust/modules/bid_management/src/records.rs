@@ -31,16 +31,32 @@ pub(crate) struct Line {
     updated_at: String,
 }
 
-const LINES: &str = concat!(
-    "SELECT l.id, l.package_id, l.code, l.description, l.unit, l.quantity, l.alternative_allowed, ",
-    "l.order_index, l.parent_line_id, l.spec_attachment_url, l.is_mandatory, l.boq_position_id, ",
-    "l.cost_line_id, ",
-    moment!("l.created_at"),
-    " AS created_at, ",
-    moment!("l.updated_at"),
-    " AS updated_at FROM oe_bid_management_line_item l WHERE l.package_id = $1 ",
-    "ORDER BY l.order_index, l.code"
-);
+macro_rules! lined {
+    ($rest:literal) => {
+        concat!(
+            "SELECT l.id, l.package_id, l.code, l.description, l.unit, l.quantity, l.alternative_allowed, ",
+            "l.order_index, l.parent_line_id, l.spec_attachment_url, l.is_mandatory, l.boq_position_id, ",
+            "l.cost_line_id, ",
+            moment!("l.created_at"),
+            " AS created_at, ",
+            moment!("l.updated_at"),
+            " AS updated_at FROM oe_bid_management_line_item l WHERE ",
+            $rest
+        )
+    };
+}
+
+const LINES: &str = lined!("l.package_id = $1 ORDER BY l.order_index, l.code");
+
+/// One line as the transaction of a write has left it.
+pub(crate) async fn line(db: &mut PgConnection, line: &str) -> Result<Value, Stop> {
+    let row: Line = sqlx::query_as(lined!("l.id = $1")).bind(line).fetch_one(db).await?;
+    value(&row)
+}
+
+fn value(row: &impl Serialize) -> Result<Value, Stop> {
+    serde_json::to_value(row).map_err(|_| Stop::Forward("a record that cannot be written"))
+}
 
 pub(crate) async fn lines_of(ctx: &Ctx, package: &str) -> Result<Vec<Line>, Stop> {
     Ok(sqlx::query_as(LINES).bind(package).fetch_all(&ctx.pool).await?)
@@ -72,15 +88,27 @@ pub(crate) struct Bidder {
     updated_at: String,
 }
 
-const BIDDERS: &str = concat!(
-    "SELECT b.id, b.package_id, b.company_name, b.contact_name, b.contact_email, b.contact_phone, b.country, ",
-    "b.status, b.disqualification_reason, b.notes, b.subcontractor_id, b.contact_id, b.withdrawn_at, ",
-    "b.withdrawn_reason, ",
-    moment!("b.created_at"),
-    " AS created_at, ",
-    moment!("b.updated_at"),
-    " AS updated_at FROM oe_bid_management_bidder b WHERE b.package_id = $1"
-);
+macro_rules! invitees {
+    ($rest:literal) => {
+        concat!(
+            "SELECT b.id, b.package_id, b.company_name, b.contact_name, b.contact_email, b.contact_phone, ",
+            "b.country, b.status, b.disqualification_reason, b.notes, b.subcontractor_id, b.contact_id, ",
+            "b.withdrawn_at, b.withdrawn_reason, ",
+            moment!("b.created_at"),
+            " AS created_at, ",
+            moment!("b.updated_at"),
+            " AS updated_at FROM oe_bid_management_bidder b WHERE ",
+            $rest
+        )
+    };
+}
+
+const BIDDERS: &str = invitees!("b.package_id = $1");
+
+pub(crate) async fn bidder(db: &mut PgConnection, bidder: &str) -> Outcome {
+    let row: Bidder = sqlx::query_as(invitees!("b.id = $1")).bind(bidder).fetch_one(db).await?;
+    Reply::json(&row)
+}
 
 pub(crate) async fn bidders_of(ctx: &Ctx, package: &str) -> Result<Vec<Bidder>, Stop> {
     Ok(sqlx::query_as(BIDDERS).bind(package).fetch_all(&ctx.pool).await?)
@@ -232,18 +260,30 @@ impl Submission {
     }
 }
 
-const SUBMISSIONS: &str = concat!(
-    "SELECT s.id, s.invitation_id, s.bidder_id, s.submitted_at, s.total_amount, s.currency, ",
-    "s.completeness_score, s.notes_to_owner, s.exclusions::text AS exclusions, ",
-    "s.qualifications::text AS qualifications, s.is_valid, s.open_after_deadline, ",
-    "s.envelope_payload::text AS envelope_payload, s.validity_days, s.exchange_rate, s.exchange_rate_date, ",
-    "s.exchange_rate_source, s.admitted_by, s.admitted_at, s.admission_reason, s.late_reason, ",
-    moment!("s.created_at"),
-    " AS created_at, ",
-    moment!("s.updated_at"),
-    " AS updated_at FROM oe_bid_management_submission s ",
-    "JOIN oe_bid_management_invitation i ON i.id = s.invitation_id WHERE i.package_id = $1"
-);
+macro_rules! submitted {
+    ($rest:literal) => {
+        concat!(
+            "SELECT s.id, s.invitation_id, s.bidder_id, s.submitted_at, s.total_amount, s.currency, ",
+            "s.completeness_score, s.notes_to_owner, s.exclusions::text AS exclusions, ",
+            "s.qualifications::text AS qualifications, s.is_valid, s.open_after_deadline, ",
+            "s.envelope_payload::text AS envelope_payload, s.validity_days, s.exchange_rate, ",
+            "s.exchange_rate_date, s.exchange_rate_source, s.admitted_by, s.admitted_at, s.admission_reason, ",
+            "s.late_reason, ",
+            moment!("s.created_at"),
+            " AS created_at, ",
+            moment!("s.updated_at"),
+            " AS updated_at FROM oe_bid_management_submission s ",
+            $rest
+        )
+    };
+}
+
+const SUBMISSIONS: &str = submitted!("JOIN oe_bid_management_invitation i ON i.id = s.invitation_id WHERE i.package_id = $1");
+
+pub(crate) async fn submission(db: &mut PgConnection, submission: &str) -> Outcome {
+    let row: SubmissionRow = sqlx::query_as(submitted!("WHERE s.id = $1")).bind(submission).fetch_one(db).await?;
+    Reply::json(&Submission::new(row)?)
+}
 
 pub(crate) async fn submissions(ctx: Ctx, user: Principal) -> Outcome {
     let package = asked(&ctx, "package_id")?;
@@ -288,6 +328,11 @@ macro_rules! priced {
 }
 
 const OF_SUBMISSION: &str = priced!("l.submission_id = $1");
+
+pub(crate) async fn submission_line(db: &mut PgConnection, line: &str) -> Result<Value, Stop> {
+    let row: SubmissionLine = sqlx::query_as(priced!("l.id = $1")).bind(line).fetch_one(db).await?;
+    value(&row)
+}
 pub(crate) const OF_SUBMISSIONS: &str = priced!("l.submission_id = ANY($1)");
 
 pub(crate) async fn submission_lines(ctx: Ctx, user: Principal) -> Outcome {

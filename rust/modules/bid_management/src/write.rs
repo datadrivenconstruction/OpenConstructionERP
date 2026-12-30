@@ -27,38 +27,38 @@ const AWARDS: &str = "oe_bid_management_award";
 const REJECTIONS: &str = "oe_bid_management_rejection";
 
 /// The time as `datetime.isoformat` writes it, which is what the text columns of this module hold.
-const NOW: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
+pub(crate) const NOW: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
     'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), '.000000+', '+')";
 
-const MISSING: Stop = Stop::Forward("Python words this refusal");
+pub(crate) const MISSING: Stop = Stop::Forward("Python words this refusal");
 
-async fn now(change: &mut Change) -> Result<String, Stop> {
+pub(crate) async fn now(change: &mut Change) -> Result<String, Stop> {
     Ok(sqlx::query_scalar(NOW).fetch_one(change.db()).await?)
 }
 
-fn conflict(detail: impl Into<Value>) -> Stop {
+pub(crate) fn conflict(detail: impl Into<Value>) -> Stop {
     Refusal::new(StatusCode::CONFLICT, detail).into()
 }
 
 /// Nothing tells the history or a subscriber.
-fn done(change: Change, reply: Reply) -> Written {
+pub(crate) fn done(change: Change, reply: Reply) -> Written {
     change.done(reply, History::Silent("Python keeps none"), Events::Silent("nor publishes an event"))
 }
 
 /// The package of a change, locked until the change is done.
 #[derive(sqlx::FromRow)]
-struct Held {
-    id: String,
-    project_id: String,
-    code: String,
-    status: String,
-    currency: String,
-    metadata: String,
+pub(crate) struct Held {
+    pub(crate) id: String,
+    pub(crate) project_id: String,
+    pub(crate) code: String,
+    pub(crate) status: String,
+    pub(crate) currency: String,
+    pub(crate) metadata: String,
 }
 
 impl Held {
     /// What a decision was taken on stays as it was.
-    fn undecided(&self, what: &str, verb: &str) -> Result<(), Stop> {
+    pub(crate) fn undecided(&self, what: &str, verb: &str) -> Result<(), Stop> {
         if matches!(self.status.as_str(), "awarded" | "cancelled") {
             let detail = format!("Package is '{}' and its {what} can no longer be {verb}", self.status);
             return Err(conflict(detail));
@@ -68,7 +68,7 @@ impl Held {
 }
 
 /// The package, if the caller may open its project.
-async fn held(ctx: &Ctx, user: &Principal, change: &mut Change, package: &str) -> Result<Held, Stop> {
+pub(crate) async fn held(ctx: &Ctx, user: &Principal, change: &mut Change, package: &str) -> Result<Held, Stop> {
     let held: Held = sqlx::query_as(
         "SELECT id, project_id, code, status, currency, metadata::text AS metadata \
          FROM oe_bid_management_package WHERE id = $1 AND legacy_source IS NULL FOR UPDATE",
@@ -82,7 +82,7 @@ async fn held(ctx: &Ctx, user: &Principal, change: &mut Change, package: &str) -
 }
 
 /// The package of the record that `query` finds, the package locked before the record is touched.
-async fn holding(
+pub(crate) async fn holding(
     ctx: &Ctx,
     user: &Principal,
     change: &mut Change,
@@ -93,16 +93,16 @@ async fn holding(
     held(ctx, user, change, &package).await
 }
 
-const OF_LINE: &str = "SELECT package_id FROM oe_bid_management_line_item WHERE id = $1";
-const OF_BIDDER: &str = "SELECT package_id FROM oe_bid_management_bidder WHERE id = $1";
-const OF_INVITATION: &str = "SELECT package_id FROM oe_bid_management_invitation WHERE id = $1";
+pub(crate) const OF_LINE: &str = "SELECT package_id FROM oe_bid_management_line_item WHERE id = $1";
+pub(crate) const OF_BIDDER: &str = "SELECT package_id FROM oe_bid_management_bidder WHERE id = $1";
+pub(crate) const OF_INVITATION: &str = "SELECT package_id FROM oe_bid_management_invitation WHERE id = $1";
 const OF_QUESTION: &str = "SELECT package_id FROM oe_bid_management_qa WHERE id = $1";
-const OF_COMPARISON: &str = "SELECT package_id FROM oe_bid_management_comparison WHERE id = $1";
+pub(crate) const OF_COMPARISON: &str = "SELECT package_id FROM oe_bid_management_comparison WHERE id = $1";
 const OF_AWARD: &str = "SELECT package_id FROM oe_bid_management_award WHERE id = $1";
 const OF_REJECTION: &str = "SELECT package_id FROM oe_bid_management_rejection WHERE id = $1";
 
 /// Take one row away. What hangs on it goes with it, as the database is told to.
-async fn remove(mut change: Change, statement: &'static str, record: &str) -> Result<Written, Stop> {
+pub(crate) async fn remove(mut change: Change, statement: &'static str, record: &str) -> Result<Written, Stop> {
     if sqlx::query(statement).bind(record).execute(change.db()).await?.rows_affected() == 0 {
         return Err(MISSING);
     }
@@ -269,7 +269,7 @@ async fn invited(ctx: &Ctx, user: &Principal, change: &mut Change, invitation: &
         .ok_or(MISSING)
 }
 
-async fn answer_with_invitation(mut change: Change, update: Update, invitation: &str) -> Result<Written, Stop> {
+pub(crate) async fn answer_with_invitation(mut change: Change, update: Update, invitation: &str) -> Result<Written, Stop> {
     update.run(invitation, change.db()).await?;
     let reply = records::invitation(change.db(), invitation).await?;
     Ok(done(change, reply))
@@ -359,16 +359,16 @@ pub(crate) async fn create_invitation(
 }
 
 /// `list[str]` of a schema that strips its texts.
-fn names(value: &Value) -> Option<Vec<String>> {
+pub(crate) fn names(value: &Value) -> Option<Vec<String>> {
     list(0, usize::MAX, stripped(0, usize::MAX))(value)
 }
 
-fn written_as(names: Vec<String>) -> String {
+pub(crate) fn written_as(names: Vec<String>) -> String {
     json::dumps(&Value::Array(names.into_iter().map(Value::String).collect()))
 }
 
 /// A field that may be left out but whose column takes no `null`.
-fn kept<T>(field: Field<T>) -> Result<Option<T>, Stop> {
+pub(crate) fn kept<T>(field: Field<T>) -> Result<Option<T>, Stop> {
     match field {
         Field::Absent => Ok(None),
         Field::Is(value) => Ok(Some(value)),
