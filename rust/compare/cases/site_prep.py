@@ -5,8 +5,8 @@ from datetime import UTC, date, datetime, timedelta
 from kit import Case, World
 
 TABLES = ["oe_site_prep_item", "oe_site_prep_plan"]
-BASE = "/api/v1/site-prep/projects"
-ITEMS = BASE + "/{shared}/items"
+ROOT = "/api/v1/site-prep/projects"
+ITEMS = ROOT + "/{shared}/items"
 START = datetime(2026, 1, 1, tzinfo=UTC)
 
 
@@ -46,17 +46,17 @@ async def seed(world: World) -> None:
 
 
 CASES = [
-    Case("the plan", BASE + "/{shared}/plan", check=lambda body: body["notes"] == "Zufahrt über den Hof"),
-    Case("no plan", BASE + "/{mine}/plan", expect=404, by="python"),
+    Case("the plan", ROOT + "/{shared}/plan", check=lambda body: body["notes"] == "Zufahrt über den Hof"),
+    Case("no plan", ROOT + "/{mine}/plan", expect=404, by="python"),
     Case("all items in their order", ITEMS, check=lambda body: len(body) == 4),
     Case("one category", ITEMS + "?category=access", check=lambda body: len(body) == 2),
     Case("one status", ITEMS + "?status=ready", check=lambda body: len(body) == 2),
     Case("both filters", ITEMS + "?category=access&status=blocked", check=lambda body: len(body) == 1),
     Case("nothing matches", ITEMS + "?category=logistics_laydown", check=lambda body: body == []),
-    Case("no items", BASE + "/{mine}/items", check=lambda body: body == []),
+    Case("no items", ROOT + "/{mine}/items", check=lambda body: body == []),
     Case("an unknown category", ITEMS + "?category=nothing", expect=422, by="python"),
     Case("an empty status", ITEMS + "?status=", expect=422, by="python"),
     Case("one item", ITEMS + "/{readiness_item}", check=lambda body: body["is_gate"] is True),
     Case("an unknown item", ITEMS + "/{nothing}", expect=404, by="python"),
-    Case("an item of another project", BASE + "/{own}/items/{readiness_item}", who="lead", expect=404, by="python"),
+    Case("an item of another project", ROOT + "/{own}/items/{readiness_item}", who="lead", expect=404, by="python"),
 ]
