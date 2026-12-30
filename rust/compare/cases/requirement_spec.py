@@ -45,7 +45,41 @@ async def targets(world: World, requirement: str) -> None:
     world.objects["profile_on"] = str(await world.db.fetchval("SELECT id FROM oe_reqspec_profile WHERE code = 'Z-DOC'"))
 
 
+async def linkable(world: World) -> None:
+    """A requirement of "mine" and one of "foreign" that the writes link."""
+    for name in ("mine", "foreign"):
+        of = await world.add(
+            "oe_requirements_set",
+            project_id=world.projects[name],
+            name="Links",
+            description="",
+            source_type="manual",
+            source_filename="",
+            status="draft",
+            gate_status="{}",
+            created_by="",
+            metadata="{}",
+        )
+        world.objects[f"linkable_{name}"] = await world.add(
+            "oe_requirements_item",
+            requirement_set_id=of,
+            entity="wall",
+            attribute="width",
+            constraint_type="equals",
+            constraint_value="1",
+            unit="m",
+            category="general",
+            priority="must",
+            source_ref="",
+            status="open",
+            notes="",
+            created_by="",
+            metadata="{}",
+        )
+
+
 async def seed(world: World) -> None:
+    await linkable(world)
     project = world.projects["shared"]
     profile = ""
     for code, name, mapping in (
@@ -276,4 +310,65 @@ CASES += [
     refused("DELETE", "remove no target", API + "targets/" + UNKNOWN, None, 404),
     refused("DELETE", "remove as viewer", REMOVE, None, 403, who="viewer"),
     refused("DELETE", "remove from outside", foreign(REMOVE), None, 404, who="stranger"),
+]
+
+
+# A new source profile and a new link of a requirement.
+PROFILES = API + "profiles"
+LINKS = API.replace("{shared}", "{mine}") + "articles/{article_id_mine}/targets"
+NEW_PROFILE, NEW_LINK = "oe_reqspec_profile", "oe_reqspec_target"
+TRAIL = "oe_activity_log"
+LINK = {"requirement_id": "{linkable_mine}"}
+
+
+def added(name: str, path: str, table: str, body: object, expect: int = 201, **how) -> Case:
+    rows = {f"INSERT {table}": 1, f"INSERT {TRAIL}": 1} if expect == 201 else {}
+    how = {"who": "ann", "leaves": rows} | ({} if expect == 201 else {"by": "python"}) | how
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def profile_case(name: str, body: object, expect: int = 201, **how) -> Case:
+    return added(name, how.pop("path", PROFILES), NEW_PROFILE, body, expect, **how)
+
+
+def link_case(name: str, body: object, expect: int = 201, **how) -> Case:
+    return added(name, how.pop("path", LINKS), NEW_LINK, body, expect, **how)
+
+
+CASES += [
+    profile_case(
+        "new profile",
+        {
+            "code": " N-1 ",
+            "name": "Ausschreibung Ü",
+            "source_kind": "boq",
+            "element_scheme": "ifc",
+            "mapping": {"columns": {"entity": "Bauteil", "unit": "ME"}, "sheet": 1},
+        },
+    ),
+    profile_case("new profile, only a code", {"code": "N-2"}),
+    profile_case("new profile, empty columns", {"code": "N-3", "mapping": {"columns": []}}),
+    profile_case("new profile, a code taken", {"code": "Z-DOC"}, 409),
+    profile_case("new profile twice", {"code": "N-4"}, again=409),
+    profile_case("new profile without a code", {"code": ""}, 422),
+    profile_case("new profile of no kind", {"code": "N", "source_kind": "mail"}, 422),
+    profile_case("new profile of no scheme", {"code": "N", "element_scheme": "x"}, 422),
+    profile_case("new profile, an unknown field", {"code": "N", "mapping": {"columns": {"colour": "a"}}}, 422),
+    profile_case("new profile as viewer", {"code": "N"}, 403, who="viewer"),
+    profile_case("new profile from outside", {"code": "N"}, 404, path=PROFILES.replace("{shared}", "{foreign}")),
+    link_case("new link", LINK),
+    link_case(
+        "new link of a class",
+        LINK | {"selector_kind": "ifc_class", "selector_ref": " IfcWall ", "link_source": "ai", "confidence": 0.875},
+    ),
+    link_case("new link, any with a ref", LINK | {"selector_ref": "x", "confidence": 0.5}),
+    link_case("new link, extracted", LINK | {"link_source": "extracted", "confidence": None}),
+    link_case("new link twice", LINK, again=409),
+    link_case("new link without a ref", LINK | {"selector_kind": "ifc_guid", "selector_ref": " "}, 422),
+    link_case("new link of no kind", LINK | {"selector_kind": "room"}, 422),
+    link_case("new link of no source", LINK | {"link_source": "guess"}, 422),
+    link_case("new link too sure", LINK | {"confidence": 1.5}, 422),
+    link_case("new link to a foreign requirement", {"requirement_id": "{linkable_foreign}"}, 404),
+    link_case("new link on a foreign article", LINK, 404, path=API + "articles/{article_id_foreign}/targets"),
+    link_case("new link as viewer", LINK, 403, who="viewer"),
 ]

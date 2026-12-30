@@ -12,11 +12,13 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 use sqlx::FromRow;
 
+mod write_more;
+
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Project { permission: Some("requirement_spec.read"), rule: Rule::Shared };
     let edit = Access::Project { permission: Some("requirement_spec.edit"), rule: Rule::Shared };
-    Module::new("requirement_spec")
+    write_more::routes(Module::new("requirement_spec"))
         .write_body(
             "set_profile_active",
             Method::PATCH,
