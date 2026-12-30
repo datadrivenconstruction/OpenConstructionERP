@@ -48,7 +48,7 @@ async fn cancel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written
     }
     // `datetime.now(UTC).isoformat()`, which leaves a zero fraction out.
     let now: String = sqlx::query_scalar(
-        "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\\"T\\"HH24:MI:SS.US\\"+00:00\\"'), \
+        "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), \
          '.000000+', '+')",
     )
     .fetch_one(change.db())

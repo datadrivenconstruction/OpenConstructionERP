@@ -68,12 +68,11 @@ struct Connection {
 impl Connection {
     async fn locked(ctx: &Ctx, change: &mut Change) -> Result<Self, Stop> {
         let id = ctx.id("connection_id")?;
-        let found: Option<(String, Option<String>)> = sqlx::query_as(
-            "SELECT chart_template, country_code FROM oe_acctsync_connection WHERE id = $1 FOR UPDATE",
-        )
-        .bind(id)
-        .fetch_optional(change.db())
-        .await?;
+        let found: Option<(String, Option<String>)> =
+            sqlx::query_as("SELECT chart_template, country_code FROM oe_acctsync_connection WHERE id = $1 FOR UPDATE")
+                .bind(id)
+                .fetch_optional(change.db())
+                .await?;
         let Some((chart, country)) = found else {
             return Err(Refusal::new(StatusCode::NOT_FOUND, "Connection not found").into());
         };
@@ -93,7 +92,7 @@ impl Connection {
 
     async fn answer(self, mut change: Change) -> Result<Written, Stop> {
         let accounts: Vec<Account> = sqlx::query_as(
-            "SELECT category, account_code, account_name FROM oe_acctsync_account_map WHERE connection_id = $1 \\
+            "SELECT category, account_code, account_name FROM oe_acctsync_account_map WHERE connection_id = $1 \
              ORDER BY category",
         )
         .bind(&self.id)
@@ -101,7 +100,7 @@ impl Connection {
         .await
         .map_err(failed)?;
         let taxes: Vec<Tax> = sqlx::query_as(
-            "SELECT tax_code, direction, external_code, rate_pct::text AS rate_pct FROM oe_acctsync_tax_map \\
+            "SELECT tax_code, direction, external_code, rate_pct::text AS rate_pct FROM oe_acctsync_tax_map \
              WHERE connection_id = $1 ORDER BY direction, tax_code",
         )
         .bind(&self.id)
@@ -181,9 +180,10 @@ impl Input for Sent {
         let accounts = fields.get("accounts", list(0, 500, account))?.or(Vec::new())?;
         let taxes = fields.get("taxes", list(0, 500, tax))?.or(Vec::new())?;
         let twice = accounts.iter().enumerate().any(|(at, a)| accounts[..at].iter().any(|b| a.category == b.category))
-            || taxes.iter().enumerate().any(|(at, a)| {
-                taxes[..at].iter().any(|b| a.tax_code == b.tax_code && a.direction == b.direction)
-            });
+            || taxes
+                .iter()
+                .enumerate()
+                .any(|(at, a)| taxes[..at].iter().any(|b| a.tax_code == b.tax_code && a.direction == b.direction));
         if twice {
             return Err(Stop::Forward("a row sent twice"));
         }
@@ -201,10 +201,10 @@ async fn put_mappings(ctx: Ctx, _: Principal, sent: Sent, mut change: Change) ->
     }
     for row in &sent.accounts {
         sqlx::query(
-            "INSERT INTO oe_acctsync_account_map AS m (id, created_at, updated_at, connection_id, category, \\
-             account_code, account_name) SELECT $1, t, t, $2, $3, $4, $5 FROM clock_timestamp() t \\
-             ON CONFLICT (connection_id, category) DO UPDATE SET account_code = excluded.account_code, \\
-             account_name = excluded.account_name, updated_at = excluded.updated_at \\
+            "INSERT INTO oe_acctsync_account_map AS m (id, created_at, updated_at, connection_id, category, \
+             account_code, account_name) SELECT $1, t, t, $2, $3, $4, $5 FROM clock_timestamp() t \
+             ON CONFLICT (connection_id, category) DO UPDATE SET account_code = excluded.account_code, \
+             account_name = excluded.account_name, updated_at = excluded.updated_at \
              WHERE (m.account_code, m.account_name) IS DISTINCT FROM (excluded.account_code, excluded.account_name)",
         )
         .bind(new_id())
@@ -219,10 +219,10 @@ async fn put_mappings(ctx: Ctx, _: Principal, sent: Sent, mut change: Change) ->
     for row in &sent.taxes {
         let rate = codes.iter().find(|code| code.tax_code == row.tax_code).map(|code| code.rate_pct.as_str());
         sqlx::query(
-            "INSERT INTO oe_acctsync_tax_map AS m (id, created_at, updated_at, connection_id, tax_code, direction, \\
-             external_code, rate_pct) SELECT $1, t, t, $2, $3, $4, $5, $6::text::numeric FROM clock_timestamp() t \\
-             ON CONFLICT (connection_id, tax_code, direction) DO UPDATE SET external_code = excluded.external_code, \\
-             rate_pct = excluded.rate_pct, updated_at = excluded.updated_at \\
+            "INSERT INTO oe_acctsync_tax_map AS m (id, created_at, updated_at, connection_id, tax_code, direction, \
+             external_code, rate_pct) SELECT $1, t, t, $2, $3, $4, $5, $6::text::numeric FROM clock_timestamp() t \
+             ON CONFLICT (connection_id, tax_code, direction) DO UPDATE SET external_code = excluded.external_code, \
+             rate_pct = excluded.rate_pct, updated_at = excluded.updated_at \
              WHERE (m.external_code, m.rate_pct) IS DISTINCT FROM (excluded.external_code, excluded.rate_pct)",
         )
         .bind(new_id())
@@ -261,7 +261,7 @@ async fn apply_template(ctx: Ctx, _: Principal, chosen: Chosen, mut change: Chan
     }
     connection.chart = chosen.key;
     sqlx::query(
-        "UPDATE oe_acctsync_connection SET chart_template = $2, country_code = $3, updated_at = clock_timestamp() \\
+        "UPDATE oe_acctsync_connection SET chart_template = $2, country_code = $3, updated_at = clock_timestamp() \
          WHERE id = $1 AND (chart_template, country_code) IS DISTINCT FROM ($2, $3)",
     )
     .bind(&connection.id)
@@ -278,7 +278,7 @@ async fn apply_template(ctx: Ctx, _: Principal, chosen: Chosen, mut change: Chan
     for category in categories()? {
         let pair = &template["accounts"][category];
         sqlx::query(
-            "INSERT INTO oe_acctsync_account_map (id, created_at, updated_at, connection_id, category, \\
+            "INSERT INTO oe_acctsync_account_map (id, created_at, updated_at, connection_id, category, \
              account_code, account_name) SELECT $1, t, t, $2, $3, $4, $5 FROM clock_timestamp() t",
         )
         .bind(new_id())
@@ -293,8 +293,8 @@ async fn apply_template(ctx: Ctx, _: Principal, chosen: Chosen, mut change: Chan
         for direction in ["sales", "purchase"] {
             let Some(key) = template["tax_keys"][direction][code.tax_code.as_str()].as_str() else { continue };
             sqlx::query(
-                "INSERT INTO oe_acctsync_tax_map (id, created_at, updated_at, connection_id, tax_code, direction, \\
-                 external_code, rate_pct) SELECT $1, t, t, $2, $3, $4, $5, $6::text::numeric \\
+                "INSERT INTO oe_acctsync_tax_map (id, created_at, updated_at, connection_id, tax_code, direction, \
+                 external_code, rate_pct) SELECT $1, t, t, $2, $3, $4, $5, $6::text::numeric \
                  FROM clock_timestamp() t",
             )
             .bind(new_id())

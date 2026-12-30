@@ -1013,6 +1013,7 @@ dependencies = [
 name = "oe-mod-accounting_sync"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2807,6 +2808,7 @@ dependencies = [
 name = "oe-mod-rate_feedback"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "sqlx",
