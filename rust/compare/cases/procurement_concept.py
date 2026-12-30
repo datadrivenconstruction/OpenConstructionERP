@@ -34,13 +34,8 @@ async def seed(world: World) -> None:
     # Python reads the published ones by their model, so the body has to be a real one.
     body = json.loads(SHIPPED.read_text(encoding="utf-8"))
     await catalogues.add(world, OWN.format(1), "ann", KIND, "draft", draft=body)
-    await catalogues.add(world, OWN.format(2), "manager", KIND, "published", draft=body, versions=(body,))
-    for name, pin in (
-        ("shared", {}),
-        ("own", {"catalogue_id": "de_national"}),
-        ("company", {"catalogue_version": 9}),
-        ("mine", {"catalogue_source": "pack"}),
-    ):
+    await catalogues.add(world, OWN.format(2), "lead", KIND, "published", draft=body, versions=(body,))
+    for name in ("shared", "own", "company", "foreign", "archived", "mine"):
         await world.add(
             "oe_procurement_concept_concept",
             project_id=world.projects[name],
@@ -51,7 +46,9 @@ async def seed(world: World) -> None:
             state="draft",
             release_gate_code="",
             version=1,
-            **{"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1, **pin},
+            catalogue_source="shipped",
+            catalogue_id="de_national" if name == "own" else "neutral",
+            catalogue_version=1,
         )
     project = world.projects["company"]
     for number, name in ((1, "Rohbau Süd"), (2, "Ausbau")):
@@ -163,12 +160,7 @@ CASES = [
 PINNED = ROOT + "{}/catalogue"
 CASES += [
     *catalogues.listed(CATALOGUES, 5, own=1),
-    Case("catalogues with a published one", CATALOGUES, who="manager", by="python"),
-    Case("pinned catalogue", PINNED.format("{shared}"), check=lambda body: body["id"] == "neutral"),
-    Case("pinned catalogue of a country", PINNED.format("{own}"), who="lead"),
-    Case("pinned catalogue that is gone", PINNED.format("{company}"), who="lead", expect=404),
-    Case("pinned catalogue of a pack", PINNED.format("{mine}"), expect=404, by="python"),
-    Case("no concept", PINNED.format("{archived}"), who="lead", expect=404),
-    Case("no concept, German", PINNED.format("{archived}"), who="lead", expect=404, headers={"Accept-Language": "de"}),
-    Case("pinned catalogue of a foreign project", PINNED.format("{foreign}"), who="stranger", expect=404),
+    Case("catalogues with a published one", CATALOGUES, who="lead", by="python"),
+    Case("pinned catalogue of a country", PINNED.format("{own}"), who="lead", check=lambda b: b["id"] == "de_national"),
+    *catalogues.pinned("oe_procurement_concept_concept", PINNED, 404),
 ]

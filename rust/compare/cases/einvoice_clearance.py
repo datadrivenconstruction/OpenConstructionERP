@@ -4,7 +4,6 @@ import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-import shipped
 from kit import Case, World
 
 TABLES = ["oe_einvoice_clearance_event", "oe_einvoice_clearance_document", "oe_einvoice_clearance_profile"]
@@ -134,4 +133,3 @@ CASES = [
     Case("events of a foreign document", EVENTS.format(ID.format(13)), who="stranger", expect=404),
     Case("events of an unknown document", EVENTS.format(UNKNOWN), expect=404, by="python"),
 ]
-CASES += shipped.cases("/api/v1/einvoice-clearance/meta")

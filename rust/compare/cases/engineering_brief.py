@@ -76,9 +76,8 @@ async def seed(world: World) -> None:
     of_set, ids = await requirements(world)
     # The general project cases read the requirements of every project.
     await brief(world, "own", catalogue_id="de")
-    await brief(world, "archived")
-    await brief(world, "company", catalogue_version=9)
-    await brief(world, "mine", catalogue_source="tenant", catalogue_id=OWN.format(1))
+    for project in ("company", "archived", "mine"):
+        await brief(world, project)
     for project in ("shared", "foreign"):
         brief_id = await brief(world, project, of_set if project == "shared" else None)
         of = {"project_id": world.projects[project], "brief_id": brief_id}
@@ -128,11 +127,7 @@ CASES += [
     *catalogues.listed("/api/v1/engineering-brief/catalogues", 2),
     Case("pinned catalogue", PINNED.format("{shared}"), check=lambda body: body["priorities"][0] == "must"),
     Case("pinned catalogue of a country", PINNED.format("{own}"), who="lead", check=lambda body: body["id"] == "de"),
-    Case("pinned catalogue that is gone", PINNED.format("{company}"), who="lead", expect=404),
-    Case("pinned catalogue of a company", PINNED.format("{mine}"), expect=0, by="python"),
-    Case("no brief", PINNED.format("{archived}"), who="lead", expect=404),
-    Case("no brief, German", PINNED.format("{archived}"), who="lead", expect=404, headers={"Accept-Language": "de"}),
-    Case("pinned catalogue of a foreign project", PINNED.format("{foreign}"), who="stranger", expect=404),
+    *catalogues.pinned("oe_engbrief_brief", PINNED, 404),
 ]
 EMPTY = [
     Case(f"no {name}", f"{ROOT}/{{shared}}/{name}", check=lambda body: body["total"] == 0 and body["limit"] == 0)
