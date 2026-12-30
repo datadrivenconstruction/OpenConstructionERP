@@ -132,6 +132,13 @@ DRAFTS = "catalogue/projects/{shared}/drafts"
 HISTORY = "catalogue/projects/{shared}/runs"
 LISTS = ("runs/", "runs/automated", "custom/", "feedback/summary", DRAFTS, HISTORY)
 
+# A row of this module has one reader, so no address of a single row answers every person and role
+# alike. The general cases use the lists instead, and who may read a row is spelled out below.
+BASE = {
+    ROOT + "runs/{run_id}": ROOT + "runs/",
+    ROOT + "custom/{agent_id}": ROOT + "custom/",
+    ROOT + "custom/{agent_id}/schedule": ROOT + "custom/",
+}
 EMPTY = [case(f"nothing yet, {path}", path) for path in LISTS]
 CASES = [
     *(case(path, path) for path in LISTS),
@@ -153,6 +160,17 @@ CASES = [
     case("history, paged", HISTORY + "?limit=2&offset=1"),
     case("feedback of a project", "feedback/summary?project_id={shared}"),
     case("feedback of a surface", "feedback/summary?surface=%20advisor%20"),
+    case("ben reads their own run", "runs/{run_id_of_ben}", who="ben"),
+    case("ben reads their own agent", "custom/{agent_id_of_ben}", who="ben"),
+    *(
+        case(f"{path} of another, {who}", path, 404, who=who, by="python")
+        for path in ("runs/{run_id}", "custom/{agent_id}", "custom/{agent_id}/schedule")
+        for who in ("ben", "viewer", "admin")
+    ),
+    *(
+        case(f"{path} without a token", path, 401, who=None)
+        for path in ("runs/{run_id}", "custom/{agent_id}", "custom/{agent_id}/schedule")
+    ),
     *(refused(path) for path in ("runs/?limit=0", "runs/?limit=201", "runs/automated?limit=x")),
     *(refused(path) for path in (DRAFTS + "?limit=501", HISTORY + "?offset=-1")),
 ]

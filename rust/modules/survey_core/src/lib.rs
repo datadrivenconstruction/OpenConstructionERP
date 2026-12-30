@@ -5,7 +5,9 @@
 //! Python orders by a column that is not unique, the order ends in the id.
 
 mod control;
+mod detail;
 mod plan;
+mod reference;
 mod traverse;
 
 use oe_core::{
@@ -20,6 +22,7 @@ use sqlx::PgPool;
 pub fn module() -> Module {
     let permission = Some("survey.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
+    let of_point = Access::NoProject { permission, reason: "the handler checks the project of the point" };
     Module::new("survey_core")
         .get("list_points", "/api/v1/survey-core/projects/{project_id}/points", of_project, State::On, list_points)
         .reading(|ctx| Asked::read(ctx).map(drop))
@@ -56,6 +59,29 @@ pub fn module() -> Module {
             plan::points,
         )
         .get("sketch", "/api/v1/survey-core/projects/{project_id}/sketch", of_project, State::On, plan::sketch)
+        .get("get_point", "/api/v1/survey-core/points/{point_id}", of_point, State::On, detail::point)
+        .get(
+            "traverse_links",
+            "/api/v1/survey-core/projects/{project_id}/survey-links/traverse/{target_id}",
+            of_project,
+            State::On,
+            detail::traverse_links,
+        )
+        .get(
+            "point_set_links",
+            "/api/v1/survey-core/projects/{project_id}/survey-links/point_set/{target_id}",
+            of_project,
+            State::On,
+            detail::point_set_links,
+        )
+        .get("codes", "/api/v1/survey-core/projects/{project_id}/codes", of_project, State::On, reference::codes)
+        .get(
+            "plan_settings",
+            "/api/v1/survey-core/projects/{project_id}/plan-settings",
+            of_project,
+            State::On,
+            reference::settings,
+        )
         .get("list_edits", "/api/v1/survey-core/projects/{project_id}/edits", of_project, State::On, plan::edits)
         .reading(|ctx| plan::EditsAsked::read(ctx).map(drop))
 }
@@ -172,6 +198,7 @@ struct PointSet {
     rows_read: i32,
     point_count: i32,
     note: String,
+    #[serde(rename = "created_at")]
     created: String,
 }
 

@@ -7,13 +7,33 @@ from typing import Any
 
 from kit import UNKNOWN, Case, World
 
-TABLES = ["oe_rebar_shape", "oe_rebar_schedule_import", "oe_rebar_bbs_entry"]
+TABLES = ["oe_documents_sheet", "oe_cc_inspection", "oe_rebar_shape", "oe_rebar_schedule_import", "oe_rebar_bbs_entry"]
 ROOT = "/api/v1/rebar-schedule/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 
 
 async def seed(world: World) -> None:
     project = world.projects["shared"]
+    ann = world.people["ann"]
+    for n, current in ((2, True), (1, True), (3, False)):
+        await world.add(
+            "oe_documents_sheet",
+            project_id=project,
+            document_id=UNKNOWN,
+            page_number=n,
+            is_current=current,
+            sheet_number=None if n == 2 else f"S-{n}",
+            sheet_title="Decke über EG",
+            created_by=ann,
+        )
+    for number in ("INS-001", "INS-002"):
+        await world.add(
+            "oe_cc_inspection",
+            project_id=project,
+            inspection_number=number,
+            inspection_type="rebar",
+            title="Bewehrungsabnahme",
+        )
 
     async def imported(at: int, project_id: str = project, **values: Any) -> str:
         row = {
@@ -134,6 +154,8 @@ EMPTY = [
 CASES = [
     *both("super-groups"),
     *both("shape-codes"),
+    *both("members/options", "?project_id={shared}"),
+    refused("members/options"),
     *both("imports", "?project_id={shared}"),
     *both("bbs", "?project_id={shared}"),
     *(

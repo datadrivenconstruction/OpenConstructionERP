@@ -5,9 +5,18 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal as D
 from typing import Any
 
-from kit import Case, World
+from kit import UNKNOWN, Case, World
 
 TABLES = [
+    "oe_survey_volume",
+    "oe_survey_surface",
+    "oe_survey_plan_settings",
+    "oe_survey_code_library",
+    "oe_file_reference",
+    "oe_daily_diary_entry",
+    "oe_daily_diary_diary",
+    "oe_documents_document",
+    "oe_documents_photo",
     "oe_survey_control_check",
     "oe_survey_point",
     "oe_survey_point_set",
@@ -105,7 +114,7 @@ async def seed(world: World) -> None:
         {"leg": "3", "from": "BM1", "to": None, "length_m": 0, "d_e": -0.0, "d_n": 12},
     ]
     observations = {"stations": [{"name": "CP1", "angle": 89.99972222222222}], "ok": True}
-    await add(
+    ring = await add(
         "oe_survey_traverse",
         name="Ring 1",
         legs=json.dumps(legs),
@@ -141,6 +150,10 @@ async def seed(world: World) -> None:
         "oe_survey_traverse", name="no correction", legs=json.dumps(legs), length_m=D("176.755"), created_at=at(7)
     )
 
+    world.objects["point_id"] = benchmark
+    world.objects["traverse_id"] = ring
+    await linked(world, project, first, ring)
+
     async def edit(entity_type: str, entity_id: str, rev: int, minutes: int, after: Any, before: Any = None) -> None:
         await add(
             "oe_survey_edit",
@@ -167,6 +180,89 @@ async def seed(world: World) -> None:
     await edit("sketch", "s-a", 2, 5, {"geometry": None, "properties": None})
     await edit("sketch", "s-c", 1, 6, {"geometry": line})
     await edit("sketch", "s-c", 2, 7, None, before={"geometry": line})
+
+
+async def linked(world: World, project: str, point_set: str, traverse: str) -> None:
+    """What a point set and a traverse are used by and linked to, and the settings of two other projects."""
+    ann = world.people["ann"]
+    surface = await world.add(
+        "oe_survey_surface",
+        project_id=project,
+        code="DGM-1",
+        name="Gelände",
+        point_set_id=point_set,
+        vertices="[]",
+        faces="[]",
+    )
+    await world.add(
+        "oe_survey_volume",
+        project_id=project,
+        code="V-1",
+        name="Aushub",
+        base_surface_id=surface,
+        status="confirmed",
+    )
+    diary = await world.add(
+        "oe_daily_diary_diary",
+        project_id=project,
+        diary_date="2026-05-06",
+        labour_count=0,
+        equipment_count=0,
+        status="open",
+    )
+    await world.add(
+        "oe_daily_diary_entry",
+        diary_id=diary,
+        entry_type="event",
+        entry_time=at(3),
+        title="Polygonzug",
+        source_module="survey_core",
+        source_ref=traverse,
+        metadata=json.dumps({"crew": "Müller", "weather": ""}),
+    )
+    document = await world.add(
+        "oe_documents_document",
+        project_id=project,
+        name="Riss.pdf",
+        description="",
+        category="other",
+        file_size=1,
+        mime_type="application/pdf",
+        file_path="riss.pdf",
+        version=1,
+        uploaded_by=ann,
+    )
+    photo = await world.add(
+        "oe_documents_photo",
+        project_id=project,
+        filename="foto.jpg",
+        file_path="foto.jpg",
+        category="site",
+        created_by=ann,
+    )
+    for n, (kind, file_id) in enumerate((("document", document), ("photo", photo), ("document", "gone")), 1):
+        await world.add(
+            "oe_file_reference",
+            project_id=project,
+            file_kind=kind,
+            file_id=file_id,
+            target_type="survey_traverse",
+            target_id=traverse,
+            created_at=at(n),
+        )
+    await world.add(
+        "oe_survey_code_library",
+        project_id=world.projects["own"],
+        codes=json.dumps([{"code": "ZAUN", "label": "Zaun", "smooth": False}]),
+    )
+    await world.add(
+        "oe_survey_plan_settings",
+        project_id=world.projects["own"],
+        conventions=json.dumps({"axis": "NE", "linearUnit": "yard", "angleDecimals": 2, "other": 1}),
+    )
+    await world.db.execute(
+        "UPDATE oe_projects_project SET country_code = 'US' WHERE id = $1", world.projects["company"]
+    )
 
 
 def case(name: str, path: str, expect: int = 200, **how: Any) -> Case:
@@ -243,5 +339,18 @@ CASES = [
     refused("edits?entity_type=" + "x" * 33),
     case("control verdicts", OF + "control", check=lambda body: body["failing"] >= 1 and body["total"] == 3),
     case("sketch layers", OF + "sketch", check=lambda body: [f["id"] for f in body["features"]] == ["s-a", "s-b"]),
+    *reads("codes"),
+    *reads("plan-settings"),
+    case("own code library", ROOT + "projects/{own}/codes", who="lead"),
+    case("own conventions", ROOT + "projects/{own}/plan-settings", who="lead"),
+    case("conventions of a country", ROOT + "projects/{company}/plan-settings", who="lead"),
+    case("codes of a country with its own", ROOT + "projects/{company}/codes", who="lead", by="python"),
+    case("one point", ROOT + "points/{point_id}", check=lambda body: body["locked"]),
+    case("point, stranger", ROOT + "points/{point_id}", 404, who="stranger"),
+    case("point, unknown", ROOT + f"points/{UNKNOWN}", 404, by="python"),
+    case("links of a traverse", OF + "survey-links/traverse/{traverse_id}"),
+    case("links of a point set", OF + "survey-links/point_set/{set_id}"),
+    case("links, no traverse", OF + f"survey-links/traverse/{UNKNOWN}", 404, by="python"),
+    case("links, no point set", OF + f"survey-links/point_set/{UNKNOWN}", 404, by="python"),
     case("points of another project", ROOT + "projects/{own}/points", 404),
 ]
