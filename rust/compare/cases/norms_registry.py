@@ -40,6 +40,13 @@ async def seed(world: World) -> None:
             effective_from=date(2023, 8, 1) if at % 2 else None,
             superseded_by_id=DOCUMENTS[0] if at == 1 else None,
             preset_key="din" if at < 2 else None,
+            jurisdiction="",
+            issuing_body="ü" if at else "",
+            language="de",
+            licence_mode="reference",
+            licence_note="",
+            source_url="",
+            verification="verified",
             created_at=START + timedelta(minutes=at),
         )
     for at, (document, number) in enumerate(((0, "5.2"), (0, "5.1"), (1, "1"), (5, "9"))):
@@ -49,6 +56,8 @@ async def seed(world: World) -> None:
             document_id=DOCUMENTS[document],
             parent_id=CLAUSES[0] if at == 1 else None,
             number=number,
+            language="de",
+            discipline="",
             sort_key=f"{document}.{number}",
             depth=1 + (at == 1),
             title="" if at == 2 else f"Abschnitt {number}",
