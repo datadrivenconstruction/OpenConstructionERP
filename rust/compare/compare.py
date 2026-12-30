@@ -272,7 +272,7 @@ class Run:
         if case.before:
             await case.before(self.world)
         headers = request_headers(case, self.world)
-        path = self.world.path(case.path)
+        path = self.world.path(case.path, case.who)
         if writes(case):
             python, rust, changed, wrong = await self.write(case, path, headers)
         else:

@@ -82,9 +82,12 @@ class World:
     #: Ids a case file has seeded, by the name its paths use.
     objects: dict[str, str] = field(default_factory=dict)
 
-    def path(self, text: str) -> str:
-        """A path with the names of people, projects and objects replaced by their ids."""
-        known = self.people | self.projects | self.objects
+    def path(self, text: str, who: str | None = None) -> str:
+        """A path with the names of people, projects and objects replaced by their ids.
+
+        "{me}" stands for the person who asks, for records that only their owner may read.
+        """
+        known = self.people | self.projects | self.objects | {"me": self.people[who or "ann"]}
         return re.sub(r"{(\w+)}", lambda match: known.get(match[1], UNKNOWN), text)
 
     async def add(self, table: str, **values: Any) -> str:
