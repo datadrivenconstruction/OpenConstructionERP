@@ -85,7 +85,7 @@ CASES = [
     Case("one series", ONE, check=lambda b: [p["factor"] for p in b["points"]][:2] == ["1.000000", "0.000000"]),
     Case("series without points", SERIES + "{series_bare}/", check=lambda b: b["points"] == []),
     Case("unknown series", SERIES + "{none}/", expect=404, by="python"),
-    Case("no id", SERIES + "nothing/", expect=422, by="python"),
+    Case("no id", SERIES + "nothing/", expect=400, by="python"),
     Case("factors", FACTORS, check=lambda b: len(b) == 5),
     *paged("indices", INDICES, 12),
     *paged("norms", NORMS, 3),
