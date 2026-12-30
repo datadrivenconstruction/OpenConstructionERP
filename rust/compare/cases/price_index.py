@@ -54,9 +54,7 @@ async def seed(world: World) -> None:
             point = await add("oe_price_index_point", series_id=series, period=f"202{i}-Q1", factor=AMOUNTS[i])
             world.objects[f"point_{'full' if name == 'full' else 'other'}"] = point
     for i, code in enumerate(("DE", "AT", "CH", "zz", "")):
-        factor = await add(
-            "oe_price_index_location_factor", region_code=code, label=f"region {i} Ü", factor=AMOUNTS[i]
-        )
+        factor = await add("oe_price_index_location_factor", region_code=code, label=f"region {i} Ü", factor=AMOUNTS[i])
         world.objects[f"factor_{code.lower() or 'blank'}"] = factor
     for region in ("RU-MOW", "DE"):
         for quarter in ("2026-Q1", "2026-Q2"):

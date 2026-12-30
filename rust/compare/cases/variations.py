@@ -233,9 +233,7 @@ async def seed_writes(world: World) -> None:
     await add(REQUEST, REJECTED, "shared", code="W-4", description="write", status="rejected")
     await add(DAYWORK, BILLED, "shared", sheet_number="W-3", description="write", status="billed")
     await add(DAYWORK, DISPUTED, "shared", sheet_number="W-4", description="write", status="disputed")
-    await add(
-        DAYWORK, ODD_SHEET, "shared", sheet_number="W-5", description="write", markup_percent=Decimal("0.5")
-    )
+    await add(DAYWORK, ODD_SHEET, "shared", sheet_number="W-5", description="write", markup_percent=Decimal("0.5"))
     await line(LINE, wid(21), {"sheet_id": ODD_SHEET}, quantity=Decimal("1"), total=Decimal("1.00"))
     await line(LINE, wid(22), {"sheet_id": BILLED})
 
@@ -592,7 +590,7 @@ RECORDS = dict.fromkeys(BODY, True) | {f"DELETE {path}{{{name}}}": True for path
 
 
 def leaves(*changes: str) -> dict[str, int]:
-    return {change: 1 for change in changes}
+    return dict.fromkeys(changes, 1)
 
 
 def refused(name: str, method: str, path: str, expect: int, body: Any = None, **how: Any) -> list[Case]:
@@ -610,8 +608,15 @@ def removals(path: str, name: str, table: str) -> list[Case]:
         Case(f"{what}, removed twice", one, again=404, **how),
         Case(f"{what}, removed at once", one, together=3, statuses=(204, 404), **how),
         *refused(f"{what}, removing an unknown one", "DELETE", path + UNKNOWN, 404),
-        Case(f"{what}, removing no id", path + "nothing", method="DELETE", who="manager", expect=0, by="python",
-             leaves={}),
+        Case(
+            f"{what}, removing no id",
+            path + "nothing",
+            method="DELETE",
+            who="manager",
+            expect=0,
+            by="python",
+            leaves={},
+        ),
     ]
 
 
@@ -671,21 +676,33 @@ def created_lines() -> list[Case]:
             post(f"{what}, twice", path, full, again=201, leaves=left | {f"INSERT {table}": 2}),
             # Python sums the lines without a lock, so lines added at once may not add to the total.
             post(f"{what}, three at once", path, nothing_due, together=3, leaves=left | {f"INSERT {table}": 3}),
-            post(f"{what}, bad value", path, least | {"description": 5, "justification": 5}, 422, by="python",
-                 leaves={}),
+            post(
+                f"{what}, bad value", path, least | {"description": 5, "justification": 5}, 422, by="python", leaves={}
+            ),
             post(f"{what}, without its parent", path, {}, 422, by="python", leaves={}),
         ]
         parent = next(iter(least))
         cases += refused(f"{what} of an unknown parent", "POST", path, 404, {parent: UNKNOWN})
         foreign = "{host_order_shared}" if parent == "variation_order_id" else HOST_SHEET
-        cases.append(post(f"{what} in a project of someone else", path, {parent: foreign}, 404, who="stranger",
-                          leaves={}))
+        cases.append(
+            post(f"{what} in a project of someone else", path, {parent: foreign}, 404, who="stranger", leaves={})
+        )
     return [
         *cases,
-        post("cost line, the currency of the order", COSTS + "/", cost, leaves=leaves(f"INSERT {COST}"),
-             check=shows(currency="CHF", quantity="0", total="0.00")),
-        post("cost line, numbers as sent", COSTS + "/", full_cost, leaves=leaves(f"INSERT {COST}"),
-             check=shows(quantity="1.2345678", total="12.35", category="labor")),
+        post(
+            "cost line, the currency of the order",
+            COSTS + "/",
+            cost,
+            leaves=leaves(f"INSERT {COST}"),
+            check=shows(currency="CHF", quantity="0", total="0.00"),
+        ),
+        post(
+            "cost line, numbers as sent",
+            COSTS + "/",
+            full_cost,
+            leaves=leaves(f"INSERT {COST}"),
+            check=shows(quantity="1.2345678", total="12.35", category="labor"),
+        ),
         post("daywork line, half a cent of markup", DAYLINES + "/", {"sheet_id": ODD_SHEET}, leaves=swept),
         post("daywork line on a disputed sheet", DAYLINES + "/", {"sheet_id": DISPUTED, "quantity": 1}, leaves=swept),
         *refused("daywork line on a signed sheet", "POST", DAYLINES + "/", 409, {"sheet_id": FULL}),
@@ -695,8 +712,9 @@ def created_lines() -> list[Case]:
 
 def changed_lines() -> list[Case]:
     cases = []
-    one = {table: f"{root}/{{line_id_shared}}" for table, root in ((COST, COSTS), (SCHEDULE, SCHEDULES),
-                                                                   (LINE, DAYLINES))}
+    one = {
+        table: f"{root}/{{line_id_shared}}" for table, root in ((COST, COSTS), (SCHEDULE, SCHEDULES), (LINE, DAYLINES))
+    }
     full = {
         COST: {
             "category": "profit",
@@ -765,8 +783,7 @@ def changed_lines() -> list[Case]:
         *cases,
         patch("measurement, every field", sm, every, leaves=changed),
         patch("measurement, nulls", sm, empty, leaves=changed),
-        patch("measurement, agreed by a change", sm, {"agreed_with_owner_at": "2026-06-02"}, again=409,
-              leaves=changed),
+        patch("measurement, agreed by a change", sm, {"agreed_with_owner_at": "2026-06-02"}, again=409, leaves=changed),
         patch("measurement, the same at once", sm, {"measured_quantity": 4}, together=3, leaves=changed),
         patch("measurement, nothing sent", sm, {}, leaves={}),
         patch("measurement, a null it takes no", sm, {"notes": None}, 0, by="python"),
@@ -798,10 +815,15 @@ def kept() -> list[Case]:
     how: dict[str, Any] = {"method": "DELETE", "who": "manager", "expect": 204}
     return [
         *cases,
-        Case("an order with its lines", ORDERS + HOST_ORDER, leaves=leaves(
-            f"DELETE {ORDER}", f"DELETE {COST}", f"DELETE {SCHEDULE}"), **how),
-        Case("a sheet with its lines", DAYWORKS + HOST_SHEET, leaves=leaves(f"DELETE {DAYWORK}", f"DELETE {LINE}"),
-             **how),
+        Case(
+            "an order with its lines",
+            ORDERS + HOST_ORDER,
+            leaves=leaves(f"DELETE {ORDER}", f"DELETE {COST}", f"DELETE {SCHEDULE}"),
+            **how,
+        ),
+        Case(
+            "a sheet with its lines", DAYWORKS + HOST_SHEET, leaves=leaves(f"DELETE {DAYWORK}", f"DELETE {LINE}"), **how
+        ),
         Case("a disputed sheet", DAYWORKS + DISPUTED, leaves=leaves(f"DELETE {DAYWORK}"), **how),
     ]
 

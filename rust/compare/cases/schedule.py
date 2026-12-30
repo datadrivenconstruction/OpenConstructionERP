@@ -395,6 +395,8 @@ async def leave(world: World) -> None:
         ("oe_boq_boq", "id", BILL),
     ):
         await world.db.execute(f"DELETE FROM {table} WHERE {column} = $1", key)
+
+
 #: The baseline and the progress update the generated rows file under each project.
 GENERATED = {
     "baseline_id": {
@@ -671,8 +673,14 @@ def baselines() -> list[Case]:
     snapshot = {"b": [1, 2.5, None, True], "a": {" deep ": " kept "}, "ü": "ß"}
     return [
         post(
-            "every field", schedule_id=MINE, name="  Vertrag  ", baseline_date=" 2026-03-05 ", snapshot_data=snapshot,
-            is_active=False, created_by=UNKNOWN, metadata={"k": "v"},
+            "every field",
+            schedule_id=MINE,
+            name="  Vertrag  ",
+            baseline_date=" 2026-03-05 ",
+            snapshot_data=snapshot,
+            is_active=False,
+            created_by=UNKNOWN,
+            metadata={"k": "v"},
         ),  # fmt: skip
         post("no schedule", schedule_id=None, snapshot_data={}),
         post("a schedule of another project", 404, schedule_id=MAIN),
@@ -722,8 +730,13 @@ def progress_updates() -> list[Case]:
     return [
         post("every field", activity_id=PIECE, **every, submitted_by=UNKNOWN, approved_by=UNKNOWN),
         post(
-            "nulls", activity_id=None, progress_pct=None, actual_start=None, actual_finish=None,
-            remaining_duration=None, notes=None,
+            "nulls",
+            activity_id=None,
+            progress_pct=None,
+            actual_start=None,
+            actual_finish=None,
+            remaining_duration=None,
+            notes=None,
         ),  # fmt: skip
         *(post(f"progress {value}", progress_pct=value) for value in (0, 100, 50.5, "0.005", "99.995", "7.10")),
         post("more than all", 422, progress_pct="100.1", by="python"),
@@ -743,7 +756,9 @@ def progress_updates() -> list[Case]:
         post("twice", again=201, leaves={"INSERT oe_schedule_progress": 2}),
         post("at once", together=4, leaves={"INSERT oe_schedule_progress": 4}),
         patch("every field", every),
-        patch("cleared", dict.fromkeys(("progress_pct", "actual_start", "actual_finish", "remaining_duration", "notes"))),
+        patch(
+            "cleared", dict.fromkeys(("progress_pct", "actual_start", "actual_finish", "remaining_duration", "notes"))
+        ),
         patch("as it is", {"notes": "as filed"}),
         patch("nothing", {}, leaves={}),
         patch("unknown fields only", {"colour": "red"}, leaves={}),
