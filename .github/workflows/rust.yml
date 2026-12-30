@@ -56,6 +56,7 @@ on:
       - "backend/app/modules/dashboard/**"
       - "backend/app/modules/documents/folder_permissions_models.py"
       - "backend/app/modules/documents/folder_permissions_service.py"
+      - "backend/app/modules/einvoice_clearance/**"
       - "backend/app/modules/equipment/**"
       - "backend/app/modules/fieldreports/**"
       - "backend/app/modules/finance/models.py"
