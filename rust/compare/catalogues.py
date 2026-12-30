@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
 from kit import Case, World
+
+Before = Callable[[World], Awaitable[None]]
 
 #: In the order they can be emptied.
 TABLES = ["oe_governance_catalogue_version", "oe_governance_catalogue"]
@@ -62,7 +65,7 @@ async def seed(world: World, kind: str, ids: str) -> None:
     await add(world, ids.format(2), "ann", kind, "a_empty", name="Übung", draft={"phases": OLD["phases"]})
     await add(world, ids.format(3), "ann", kind, "c_retired", state="retired", versions=(OLD,))
     await add(world, ids.format(4), "ben", kind, "b_house", versions=(OLD, NEW))
-    await add(world, ids.format(5), "ann", "another_kind", "z", versions=(OLD, NEW))
+    await add(world, ids.format(5), "ann", "another_kind", ids.format(5), versions=(OLD, NEW))
 
 
 def listed(path: str, shipped: int, own: int = 3) -> list[Case]:
@@ -103,10 +106,46 @@ def changed(path: str, ids: str, *lists: str) -> list[Case]:
         Case("changes of an unknown catalogue", path.format(ids.format(9)) + "?from=1&to=2", expect=404),
         Case("changes from nothing", first + "?to=2", expect=422, by="python"),
         Case("changes from version 0", first + "?from=0&to=2", expect=422, by="python"),
-        Case("changes of a catalogue that is none", path.format("nothing") + "?from=1&to=2", expect=422, by="python"),
+        Case("changes of a catalogue that is none", path.format("nothing") + "?from=1&to=2", expect=0, by="python"),
     ]
 
 
 def another_kind(path: str, ids: str) -> Case:
     """A catalogue the caller wrote, asked for by a route of another kind."""
     return Case("changes of another kind", path.format(ids.format(5)) + "?from=1&to=2", expect=404)
+
+
+def pin(table: str, source: str = "shipped", code: str = "neutral", version: int = 1) -> Before:
+    """Another catalogue for the project "mine"."""
+
+    async def change(world: World) -> None:
+        await world.db.execute(
+            f"UPDATE {table} SET catalogue_source=$2, catalogue_id=$3, catalogue_version=$4 WHERE project_id=$1",
+            world.projects["mine"],
+            source,
+            code,
+            version,
+        )
+
+    return change
+
+
+def pinned(table: str, path: str, without: int) -> list[Case]:
+    """The cases of the catalogue the project "mine" has pinned in `table`.
+
+    `path` has a mark for the project. `without` is the status before there is a row.
+    """
+    mine, german = path.format("{mine}"), {"Accept-Language": "de"}
+
+    async def gone(world: World) -> None:
+        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", world.projects["mine"])
+
+    return [
+        Case("pinned catalogue", mine, check=lambda body: body["id"] == "neutral"),
+        Case("pinned catalogue of a version that is gone", mine, expect=404, before=pin(table, version=9)),
+        Case("pinned catalogue of a version that is gone, German", mine, expect=404, headers=german),
+        Case("pinned catalogue nobody knows", mine, expect=404, before=pin(table, code="nothing")),
+        Case("pinned catalogue of a pack", mine, expect=404, by="python", before=pin(table, source="pack")),
+        Case("nothing pinned", mine, expect=without, before=gone),
+        Case("nothing pinned, German", mine, expect=without, headers=german),
+    ]

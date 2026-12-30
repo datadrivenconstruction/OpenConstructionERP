@@ -9,7 +9,7 @@ TABLES = ["oe_commitment_assignment", *catalogues.TABLES]
 SCHEDULES = "/api/v1/commitment-release/authority-schedules"
 CHANGES = SCHEDULES + "/{}/diff"
 OWN = "ca7a0001-0000-4000-8000-00000000000{}"
-BASE = {SCHEDULES + "/{catalogue_id}/diff": CHANGES.format(OWN.format(1)) + "?from=1&to=2"}
+BASE = {SCHEDULES + "/{catalogue_id}/diff": SCHEDULES}
 ROOT = "/api/v1/commitment-release/projects"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
 PATH = f"{ROOT}/{{shared}}/assignments"

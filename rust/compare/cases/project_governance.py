@@ -14,7 +14,7 @@ BOUND = "7c5e0000-0000-4000-800e-000000000102"
 CATALOGUES = "/api/v1/project-governance/catalogues"
 CHANGES = CATALOGUES + "/{}/diff"
 OWN = "ca7a0004-0000-4000-8000-00000000000{}"
-BASE = {CATALOGUES + "/{catalogue_id}/diff": CHANGES.format(OWN.format(1)) + "?from=1&to=2"}
+BASE = {CATALOGUES + "/{catalogue_id}/diff": CATALOGUES}
 
 
 async def seed(world: World) -> None:

@@ -6,7 +6,6 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-import shipped
 from kit import Case, World
 
 TABLES = ["oe_einvoice_clearance_event", "oe_einvoice_clearance_document", "oe_einvoice_clearance_profile"]
@@ -267,4 +266,3 @@ CASES = [
     Case("terms of a foreign document", TERMS.format(ID.format(31)), who="stranger", expect=404),
     Case("terms of an unknown document", TERMS.format(UNKNOWN), expect=404, by="python"),
 ]
-CASES += shipped.cases("/api/v1/einvoice-clearance/meta")

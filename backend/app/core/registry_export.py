@@ -75,7 +75,6 @@ ANSWERS: dict[str, tuple[str, ...]] = {
     "contracts": ("list_compliance_rule_packs", "list_price_adjustment_regimes"),
     "costs": ("list_available_databases",),
     "daily_diary": ("list_productivity_trades",),
-    "einvoice_clearance": ("get_meta",),
     "enterprise_workflows": ("list_entity_types",),
     "field_time": ("list_working_time_regimes",),
     "locations": ("list_presets",),

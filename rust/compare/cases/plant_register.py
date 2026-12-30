@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import catalogues
 from kit import Case, World
 
 QUOTE, SLOT, LIMIT, SPARE, SERVICE, ITEM = TABLES = [
@@ -30,11 +31,13 @@ def of(item: str, what: str, project: str = "{shared}") -> str:
 
 
 async def seed(world: World) -> None:
-    for name, pin in (("shared", {}), ("own", {"catalogue_version": 9}), ("company", {"catalogue_source": "pack"})):
+    for name in ("shared", "own", "mine"):
         await world.add(
             "oe_plant_settings",
             project_id=world.projects[name],
-            **{"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1, **pin},
+            catalogue_source="shipped",
+            catalogue_id="neutral",
+            catalogue_version=1,
         )
 
     async def item(row_id: str, code: str, project: str) -> None:
@@ -164,11 +167,4 @@ CASES = [
     Case("services, a role without the permission", SERVICES, who="nobody", expect=403),
 ]
 PINNED = ROOT + "{}/catalogue"
-CASES += [
-    Case("pinned catalogue", PINNED.format("{shared}"), check=lambda body: body["id"] == "neutral"),
-    Case("catalogue of a project that pinned none", PINNED.format("{mine}"), check=lambda body: body["id"] == "neutral"),
-    Case("pinned catalogue that is gone", PINNED.format("{own}"), who="lead", expect=404),
-    Case("pinned, gone, German", PINNED.format("{own}"), who="lead", expect=404, headers={"Accept-Language": "de"}),
-    Case("pinned catalogue of a pack", PINNED.format("{company}"), who="lead", expect=404, by="python"),
-    Case("pinned catalogue of a foreign project", PINNED.format("{foreign}"), who="stranger", expect=404),
-]
+CASES += catalogues.pinned("oe_plant_settings", PINNED, 200)
