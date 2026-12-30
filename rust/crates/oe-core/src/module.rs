@@ -56,6 +56,12 @@ impl Ctx {
         self.query.iter().rev().find(|(key, _)| key == name).map(|(_, value)| value.as_str())
     }
 
+    /// Every value of a parameter that may be given more than once, in the order sent.
+    #[must_use]
+    pub fn queries(&self, name: &str) -> Vec<&str> {
+        self.query.iter().filter(|(key, _)| key == name).map(|(_, value)| value.as_str()).collect()
+    }
+
     /// An id from the path. Any other text there may belong to a sibling route of the Python
     /// server, so it is forwarded.
     pub fn id(&self, name: &str) -> Result<&str, Stop> {
