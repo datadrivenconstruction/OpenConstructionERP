@@ -183,8 +183,9 @@ async def details(world: World, catalogs: dict[str, str]) -> None:
 
 
 JOB = f"{COSTS}/import/pricelist/jobs/"
-#: A job is read by the one who started it, administrators included.
-READERS = {JOB + "{job_id}": Reader(("ann",), refused=404, admin=False)}
+#: A job is read by the one who started it, and by no administrator. A viewer is named too: the
+#: permission refuses that role before the job is looked for.
+READERS = {JOB + "{job_id}": Reader(("ann", "viewer"), refused=404, admin=False)}
 
 
 async def jobs(world: World) -> None:

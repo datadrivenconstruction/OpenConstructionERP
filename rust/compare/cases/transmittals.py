@@ -64,5 +64,5 @@ CASES = [
     Case("a transmittal, no sign-in", ROOT + FULL, who=None, expect=401),
     Case("a transmittal, a role without the permission", ROOT + FULL, who="nobody", expect=403),
     Case("a transmittal, unknown", ROOT + UNKNOWN, expect=404, by="python"),
-    Case("a transmittal, an id that is none", ROOT + "nothing", expect=422, by="python"),
+    Case("a transmittal, an id that is none", ROOT + "nothing", expect=400, by="python"),
 ]
