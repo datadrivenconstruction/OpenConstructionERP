@@ -35,6 +35,7 @@ on:
       - "backend/app/middleware/**"
       - "backend/app/modules/allowances/**"
       - "backend/app/modules/boq/**"
+      - "backend/app/modules/capital_plan/**"
       - "backend/app/modules/changeorders/**"
       - "backend/app/modules/contacts/models.py"
       - "backend/app/modules/contracts/country_defaults.py"
