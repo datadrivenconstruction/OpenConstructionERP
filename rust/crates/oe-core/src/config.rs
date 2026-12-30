@@ -7,9 +7,9 @@ use std::{
     time::Duration,
 };
 
-use sqlx::postgres::{PgConnectOptions, PgPool, PgPoolOptions, PgSslMode};
+use sqlx::postgres::{PgConnectOptions, PgPoolOptions, PgSslMode};
 
-use crate::{auth::KeyRing, net::TrustedProxies, permissions::Matrix, write::WritePool};
+use crate::{Db, auth::KeyRing, net::TrustedProxies, permissions::Matrix, write::WritePool};
 
 /// Published secrets that Python never signs with. A test holds this list equal to Python's.
 const WEAK_SECRETS: &[&str] =
@@ -171,8 +171,8 @@ impl Settings {
         ]);
         let half = (self.pool_size / 2).max(1);
         Some(Pools {
-            door: pool(self.pool_size.div_ceil(2), &reads),
-            work: pool(half, &reads),
+            door: Db::new(pool(self.pool_size.div_ceil(2), &reads)),
+            work: Db::new(pool(half, &reads)),
             change: WritePool::new(pool(half, &writes)),
         })
     }
@@ -197,9 +197,9 @@ fn state_dir(env: &Env) -> Option<PathBuf> {
 /// first use, so the last pool has none while no write is switched on.
 pub struct Pools {
     /// For sign-in and the project check.
-    pub door: PgPool,
+    pub door: Db,
     /// For the routes.
-    pub work: PgPool,
+    pub work: Db,
     /// For [`crate::write::run`].
     pub change: WritePool,
 }

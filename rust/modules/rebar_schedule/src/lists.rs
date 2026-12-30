@@ -1,11 +1,10 @@
 //! The imported files and their shapes.
 
 use oe_core::{
-    Ctx, Outcome, PageQuery, Principal, Reply, Rule, Stop, ask, moment, projects,
+    Ctx, Db, Outcome, PageQuery, Principal, Reply, Rule, Stop, ask, moment, projects,
     stored::{self, Fraction, Id, Record, failed},
 };
 use serde::Serialize;
-use sqlx::PgPool;
 
 use crate::page;
 
@@ -73,7 +72,7 @@ pub(crate) async fn imports(ctx: Ctx, _: Principal) -> Outcome {
 }
 
 /// The import of the path, after its project has been checked.
-async fn found(pool: &PgPool, ctx: &Ctx, user: &Principal) -> Result<Import, Stop> {
+async fn found(pool: &Db, ctx: &Ctx, user: &Principal) -> Result<Import, Stop> {
     const ONE: &str = concat!(import_row!(), " WHERE t.id = $1");
     let row: Option<Import> =
         sqlx::query_as(ONE).bind(ctx.id("import_id")?).fetch_optional(pool).await.map_err(failed)?;

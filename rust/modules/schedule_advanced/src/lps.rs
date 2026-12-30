@@ -5,11 +5,10 @@
 use std::collections::{HashMap, HashSet};
 
 use oe_core::{
-    Ctx, Money, Outcome, Principal, Reply, Stop, ask,
+    Ctx, Db, Money, Outcome, Principal, Reply, Stop, ask,
     stored::{Id, failed},
 };
 use serde::Serialize;
-use sqlx::PgPool;
 use time::{Date, Duration, Month};
 
 use super::generated::{ConstraintResponse, constraint_response};
@@ -49,7 +48,7 @@ struct LogRow {
 }
 
 /// The number and state of each record the constraints point at, by its id.
-async fn linked(pool: &PgPool, found: &[ConstraintResponse]) -> Result<HashMap<String, (String, String)>, Stop> {
+async fn linked(pool: &Db, found: &[ConstraintResponse]) -> Result<HashMap<String, (String, String)>, Stop> {
     const SOURCES: [(&str, &str); 4] = [
         ("rfi", "SELECT id, COALESCE(rfi_number, ''), status FROM oe_rfi_rfi WHERE id = ANY($1)"),
         ("submittal", "SELECT id, COALESCE(title, ''), status FROM oe_submittals_submittal WHERE id = ANY($1)"),
@@ -106,7 +105,7 @@ struct Task {
 }
 
 /// The activities of a project that have nothing under them.
-async fn leaves(pool: &PgPool, project: &str) -> Result<Vec<Task>, Stop> {
+async fn leaves(pool: &Db, project: &str) -> Result<Vec<Task>, Stop> {
     let mut rows: Vec<Task> = sqlx::query_as(
         "SELECT a.id, a.parent_id, a.name, COALESCE(a.wbs_code, '') AS wbs_code, a.start_date, a.end_date, \
          COALESCE(a.progress_pct, '') AS progress_pct FROM oe_schedule_activity a \
@@ -150,7 +149,7 @@ impl LogQuery {
     }
 }
 
-async fn project_of(pool: &PgPool, master: &str) -> Result<String, Stop> {
+async fn project_of(pool: &Db, master: &str) -> Result<String, Stop> {
     sqlx::query_scalar(OF_MASTER)
         .bind(master)
         .fetch_optional(pool)

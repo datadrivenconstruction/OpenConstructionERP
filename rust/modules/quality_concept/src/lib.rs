@@ -8,13 +8,12 @@
 use std::collections::HashMap;
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    Access, Ctx, Db, Module, Outcome, Principal, Reply, Rule, State, Stop,
     json::{self, record},
     stored::failed,
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
-use sqlx::PgPool;
 
 #[must_use]
 pub fn module() -> Module {
@@ -133,7 +132,7 @@ async fn plan_row(ctx: &Ctx, user: &Principal) -> Result<Flags, Stop> {
 }
 
 /// `references.user_names`: a user without a name is left out.
-async fn user_names(pool: &PgPool, ids: Vec<String>) -> Result<HashMap<String, String>, Stop> {
+async fn user_names(pool: &Db, ids: Vec<String>) -> Result<HashMap<String, String>, Stop> {
     let rows: Vec<(String, String)> =
         sqlx::query_as("SELECT id, full_name FROM oe_users_user WHERE id = ANY($1) AND full_name <> ''")
             .bind(ids)

@@ -3,14 +3,13 @@
 use std::cmp::Ordering;
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop,
+    Ctx, Db, Outcome, Principal, Reply, Stop,
     json::truthy,
     moment,
     num::{Num, Plain, float_of, sure},
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::PgPool;
 
 use crate::{
     access,
@@ -46,7 +45,7 @@ const ROWS: &str = concat!(
 );
 
 /// The markup lines of these bills, each bill's in its own order.
-pub async fn read(pool: &PgPool, bills: &[&str]) -> Result<Vec<Row>, Stop> {
+pub async fn read(pool: &Db, bills: &[&str]) -> Result<Vec<Row>, Stop> {
     Ok(sqlx::query_as(ROWS).bind(bills).fetch_all(pool).await?)
 }
 

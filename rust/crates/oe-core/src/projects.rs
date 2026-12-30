@@ -2,9 +2,8 @@
 
 use http::StatusCode;
 use serde_json::json;
-use sqlx::PgPool;
 
-use crate::{Principal, Refusal, Stop};
+use crate::{Db, Principal, Refusal, Stop};
 
 /// Python has four versions of the check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,7 +40,7 @@ const FACTS: &str = "\
       FROM oe_projects_project p WHERE p.id = $1";
 
 /// Let the user pass, refuse as Python does, or leave it to Python.
-pub async fn check(pool: &PgPool, project: &str, user: &Principal, rule: Rule) -> Result<(), Stop> {
+pub async fn check(pool: &Db, project: &str, user: &Principal, rule: Rule) -> Result<(), Stop> {
     let facts: Option<Facts> = sqlx::query_as(FACTS).bind(project).bind(&user.id).fetch_optional(pool).await?;
     decide(facts.as_ref(), user, rule)
 }

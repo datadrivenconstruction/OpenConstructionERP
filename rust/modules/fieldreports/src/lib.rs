@@ -6,11 +6,10 @@ mod templates;
 
 use http::StatusCode;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
+    Access, Ctx, Db, Module, Outcome, Principal, Refusal, Reply, Rule, State, Stop, moment, projects,
     stored::{Fraction, Id, Record, Stored, failed},
 };
 use serde::Serialize;
-use sqlx::PgPool;
 use time::{Date, Month};
 
 #[must_use]
@@ -133,7 +132,7 @@ fn missing() -> Refusal {
 }
 
 /// Let the user pass who may open the project of the report.
-async fn check(pool: &PgPool, report: &str, user: &Principal) -> Result<(), Stop> {
+async fn check(pool: &Db, report: &str, user: &Principal) -> Result<(), Stop> {
     let project: Option<Id> = sqlx::query_scalar("SELECT project_id FROM oe_fieldreports_report WHERE id = $1")
         .bind(report)
         .fetch_optional(pool)

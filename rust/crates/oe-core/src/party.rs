@@ -2,10 +2,8 @@
 
 use std::collections::HashMap;
 
-use sqlx::PgPool;
-
 use crate::{
-    Stop,
+    Db, Stop,
     text::{guid, is_id, py_strip},
 };
 
@@ -40,7 +38,7 @@ impl Party {
 }
 
 /// The names of the ids among the stored values. A typed name, a blank and an unknown id are not in it.
-pub async fn names<'a>(pool: &PgPool, values: impl Iterator<Item = &'a str>) -> Result<HashMap<String, String>, Stop> {
+pub async fn names<'a>(pool: &Db, values: impl Iterator<Item = &'a str>) -> Result<HashMap<String, String>, Stop> {
     let mut wanted: Vec<&str> = Vec::new();
     for value in values {
         if is_id(value) {

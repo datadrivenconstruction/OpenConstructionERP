@@ -6,7 +6,7 @@ use std::{
 };
 
 use oe_core::{
-    Ctx, Outcome, PageQuery, Principal, Reply, Stop,
+    Ctx, Db, Outcome, PageQuery, Principal, Reply, Stop,
     json::{Writer, one_decimal, truthy},
     moment,
     num::{Num, Plain, float_of},
@@ -16,7 +16,6 @@ use oe_core::{
 };
 use serde::Serialize;
 use serde_json::{Map, Value};
-use sqlx::PgPool;
 
 use crate::{
     access,
@@ -136,7 +135,7 @@ impl Head<'_> {
     }
 }
 
-async fn read(pool: &PgPool, bill: &str) -> Result<Row, Stop> {
+async fn read(pool: &Db, bill: &str) -> Result<Row, Stop> {
     let row = sqlx::query_as(rows!("b.id = $1")).bind(bill).fetch_optional(pool).await?;
     row.ok_or(Stop::Forward("the bill is gone"))
 }
@@ -145,7 +144,7 @@ async fn read(pool: &PgPool, bill: &str) -> Result<Row, Stop> {
 const MANY: i64 = 1000;
 
 /// Wait for a place among the long reads if these bills have many lines.
-async fn make_room(pool: &PgPool, bills: &[&str]) -> Result<(), Stop> {
+async fn make_room(pool: &Db, bills: &[&str]) -> Result<(), Stop> {
     let sql = "SELECT count(*) FROM (SELECT 1 FROM oe_boq_position WHERE boq_id = ANY($1) LIMIT $2) AS lines";
     let lines: i64 = sqlx::query_scalar(sql).bind(bills).bind(MANY + 1).fetch_one(pool).await?;
     if lines > MANY { room::big().await } else { Ok(()) }

@@ -1,9 +1,8 @@
 //! The project dashboard of lean planning and the charts behind it.
 
-use oe_core::{Ctx, Money, Outcome, Principal, Reply, Stop, ask, stored::failed};
+use oe_core::{Ctx, Db, Money, Outcome, Principal, Reply, Stop, ask, stored::failed};
 use serde::Serialize;
 use serde_json::{Map, Value};
-use sqlx::PgPool;
 
 use super::lps::half_even;
 
@@ -19,7 +18,7 @@ struct Ppc {
 }
 
 /// The last closed weeks of a project, oldest first. A week without a share shows as `0`.
-async fn trend(pool: &PgPool, project: &str, weeks: i64) -> Result<Vec<Ppc>, Stop> {
+async fn trend(pool: &Db, project: &str, weeks: i64) -> Result<Vec<Ppc>, Stop> {
     let found: Vec<(String, Option<Money>)> = sqlx::query_as(
         "SELECT to_char(w.week_start_date, 'YYYY-MM-DD'), w.ppc_percent FROM oe_schedule_advanced_weekly_plan w \
          JOIN oe_schedule_advanced_master_schedule m ON m.id = w.master_schedule_id \
@@ -44,7 +43,7 @@ async fn trend(pool: &PgPool, project: &str, weeks: i64) -> Result<Vec<Ppc>, Sto
 
 /// How often each category was given in the weeks inside the two days, in the fixed order.
 /// Without days, the ninety days up to today.
-async fn reasons(pool: &PgPool, project: &str, from: Option<&str>, to: Option<&str>) -> Result<[i64; 9], Stop> {
+async fn reasons(pool: &Db, project: &str, from: Option<&str>, to: Option<&str>) -> Result<[i64; 9], Stop> {
     let found: Vec<String> = sqlx::query_scalar(
         "SELECT r.category FROM oe_schedule_advanced_rnc r \
          JOIN oe_schedule_advanced_commitment c ON c.id = r.commitment_id \

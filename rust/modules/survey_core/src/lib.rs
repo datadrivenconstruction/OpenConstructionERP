@@ -11,12 +11,11 @@ mod reference;
 mod traverse;
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment,
+    Access, Ctx, Db, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment,
     stored::{Fraction, Id, failed},
     text::py_strip,
 };
 use serde::Serialize;
-use sqlx::PgPool;
 
 #[must_use]
 pub fn module() -> Module {
@@ -257,7 +256,7 @@ const PROFILE: &str = "SELECT label, traverse_min_ratio, level_k_mm::float8 AS l
                        angular_k_sec::float8 AS angular_k_sec, source FROM oe_survey_profile";
 
 /// The project's own row, else the workspace default, else none.
-pub(crate) async fn profile(pool: &PgPool, project: Option<&str>) -> Result<Profile, Stop> {
+pub(crate) async fn profile(pool: &Db, project: Option<&str>) -> Result<Profile, Stop> {
     let mut found: Option<(ProfileRow, &'static str)> = None;
     if let Some(project) = project {
         let own = format!("{PROFILE} WHERE project_id = $1 ORDER BY created_at, id LIMIT 1");

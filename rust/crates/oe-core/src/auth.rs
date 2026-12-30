@@ -14,10 +14,9 @@ use hmac::{Hmac, KeyInit, Mac};
 use http::{HeaderMap, header::AUTHORIZATION};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256, Sha384, Sha512};
-use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{Refusal, Stop, text::py_strip};
+use crate::{Db, Refusal, Stop, text::py_strip};
 
 /// How often a missing secret file is looked for again.
 const RELOAD: Duration = Duration::from_secs(5);
@@ -261,7 +260,7 @@ fn module_is_open(metadata: &Value, segment: Option<&str>) -> bool {
 /// looks at, see [`crate::module::segment`].
 pub async fn sign_in(
     keys: &KeyRing,
-    pool: &PgPool,
+    pool: &Db,
     headers: &HeaderMap,
     segment: Option<&str>,
     request_id: &str,

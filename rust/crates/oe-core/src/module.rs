@@ -3,16 +3,16 @@
 use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
 
 use http::Method;
-use sqlx::PgPool;
 
 use crate::{
-    Change, Outcome, Principal, Rule, Settings, Stop, Written, permissions::Export, text::is_id, write::WriteHandler,
+    Change, Db, Outcome, Principal, Rule, Settings, Stop, Written, permissions::Export, text::is_id,
+    write::WriteHandler,
 };
 
 /// What a route has at hand while it answers.
 #[derive(Clone)]
 pub struct Ctx {
-    pub pool: PgPool,
+    pub pool: Db,
     pub settings: Arc<Settings>,
     /// What the Python server states about itself.
     pub state: Arc<Export>,
@@ -29,7 +29,7 @@ pub struct Ctx {
 impl Ctx {
     #[must_use]
     pub fn new(
-        pool: PgPool,
+        pool: Db,
         settings: Arc<Settings>,
         state: Arc<Export>,
         language: &'static str,

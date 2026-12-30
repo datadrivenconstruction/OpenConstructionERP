@@ -3,12 +3,11 @@
 use std::collections::HashMap;
 
 use oe_core::{
-    Ctx, Money, Outcome, Principal, Reply, Stop, json,
+    Ctx, Db, Money, Outcome, Principal, Reply, Stop, json,
     stored::{Id, failed},
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::PgPool;
 
 use super::{OF_MASTER, opened};
 
@@ -167,7 +166,7 @@ struct Location {
 }
 
 /// The schedules with the locations of each.
-async fn with_locations(pool: &PgPool, rows: Vec<TaktRow>) -> Result<Vec<Takt>, Stop> {
+async fn with_locations(pool: &Db, rows: Vec<TaktRow>) -> Result<Vec<Takt>, Stop> {
     let ids: Vec<&str> = rows.iter().map(|k| k.id.0.as_str()).collect();
     let found: Vec<Location> = sqlx::query_as(concat!(
         "SELECT l.id, l.takt_schedule_id, l.sequence_order, l.name, l.description, l.work_area_sqm, ",

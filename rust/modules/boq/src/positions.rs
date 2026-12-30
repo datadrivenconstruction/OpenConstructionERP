@@ -1,13 +1,12 @@
 //! The lines of a bill as the API writes them, and the reads of one line.
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop, moment,
+    Ctx, Db, Outcome, Principal, Reply, Stop, moment,
     num::{Num, Plain, float_of, sure},
     rows,
     sanitize::sanitised,
 };
 use serde::Serialize;
-use sqlx::PgPool;
 
 use crate::{
     access, links,
@@ -74,7 +73,7 @@ macro_rules! rows {
 }
 
 /// Hand over every line of a bill in its order. No line is kept here.
-pub async fn each(pool: &PgPool, bill: &str, mut take: impl FnMut(Position) -> Result<(), Stop>) -> Result<(), Stop> {
+pub async fn each(pool: &Db, bill: &str, mut take: impl FnMut(Position) -> Result<(), Stop>) -> Result<(), Stop> {
     let rows = sqlx::query_as::<_, Row>(rows!("WHERE boq_id = $1 ORDER BY sort_order, ordinal")).bind(bill).fetch(pool);
     rows::each(rows, |row| take(Position::new(row)?)).await
 }

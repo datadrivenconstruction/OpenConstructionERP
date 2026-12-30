@@ -1,12 +1,11 @@
 //! What a line is tied to: other lines with the same code, and quantities of a model.
 
 use oe_core::{
-    Ctx, Outcome, Principal, Reply, Stop, moment,
+    Ctx, Db, Outcome, Principal, Reply, Stop, moment,
     num::{Num, Plain, float_of},
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::PgPool;
 
 use crate::{
     access,
@@ -44,7 +43,7 @@ const ALONE: &str = "\
 
 impl Group {
     /// The group of a line, or the one its code belongs to when the line itself is in none.
-    pub async fn read(pool: &PgPool, position: &str, project: &str) -> Result<Self, Stop> {
+    pub async fn read(pool: &Db, position: &str, project: &str) -> Result<Self, Stop> {
         let own = "SELECT reference_code, link_group_id FROM oe_boq_position WHERE id = $1";
         let (code, mut id): (Option<String>, Option<String>) =
             sqlx::query_as(own).bind(position).fetch_optional(pool).await?.ok_or(Stop::Forward("the line is gone"))?;
@@ -259,7 +258,7 @@ impl Quantity {
     }
 }
 
-async fn quantities(pool: &PgPool, sql: &'static str, id: &str) -> Outcome {
+async fn quantities(pool: &Db, sql: &'static str, id: &str) -> Outcome {
     let rows: Vec<Quantity> = sqlx::query_as(sql).bind(id).fetch_all(pool).await?;
     Reply::json(&rows.iter().map(Quantity::shown).collect::<Result<Vec<_>, _>>()?)
 }
