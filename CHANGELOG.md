@@ -68,6 +68,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Emptying the recycle bin after 30 days no longer deletes a file that a gallery photo, a takeoff drawing, a model or another bin entry still uses.
+- The change log of hand-entered sensor readings opens again. It failed as soon as it held an entry.
 - Demo logins can no longer e-mail other people: tender invitations, reminders and rejections, RFQs, addenda and answers, reports, handover dossiers, property documents and client portal invitations. The work itself still runs, only the mail is left out.
 - Saving a draft request for quotation also saves its changed lines and a newly typed one. Before, they were discarded. The dialog stays open when a line is refused.
 - A tender package whose lines were deleted or imported again no longer marks every resource of the BOQ as requested. The marks in the resource summary also count requests from other formal revisions of the BOQ.
