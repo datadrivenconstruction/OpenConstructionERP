@@ -1,0 +1,108 @@
+{
+  "states": [
+    "new",
+    "csr_ready",
+    "compliance_issued",
+    "compliance_passed",
+    "active",
+    "revoked"
+  ],
+  "transitions": {
+    "new": [
+      "csr_ready",
+      "revoked"
+    ],
+    "csr_ready": [
+      "compliance_issued",
+      "revoked"
+    ],
+    "compliance_issued": [
+      "compliance_passed",
+      "revoked"
+    ],
+    "compliance_passed": [
+      "active",
+      "revoked"
+    ],
+    "active": [
+      "active",
+      "revoked"
+    ],
+    "revoked": []
+  },
+  "signer_kinds": [
+    "stored_key",
+    "external_http",
+    "test"
+  ],
+  "environments": [
+    {
+      "key": "developer_portal",
+      "label": "Developer portal (sandbox)",
+      "base_url": "https://gw-fatoora.zatca.gov.sa/e-invoicing/developer-portal",
+      "live": false
+    },
+    {
+      "key": "simulation",
+      "label": "Simulation",
+      "base_url": "https://gw-fatoora.zatca.gov.sa/e-invoicing/simulation",
+      "live": false
+    },
+    {
+      "key": "production",
+      "label": "Production",
+      "base_url": "https://gw-fatoora.zatca.gov.sa/e-invoicing/core",
+      "live": true
+    }
+  ],
+  "api_paths": [
+    {
+      "name": "compliance_csid",
+      "path": "/compliance",
+      "method": "POST",
+      "source": "https://sandbox.zatca.gov.sa/IntegrationSandbox",
+      "needs_expert_review": true
+    },
+    {
+      "name": "compliance_invoice",
+      "path": "/compliance/invoices",
+      "method": "POST",
+      "source": "https://sandbox.zatca.gov.sa/IntegrationSandbox",
+      "needs_expert_review": true
+    },
+    {
+      "name": "production_csid",
+      "path": "/production/csids",
+      "method": "POST",
+      "source": "https://sandbox.zatca.gov.sa/IntegrationSandbox",
+      "needs_expert_review": true
+    },
+    {
+      "name": "production_csid_renewal",
+      "path": "/production/csids",
+      "method": "PATCH",
+      "source": "https://sandbox.zatca.gov.sa/IntegrationSandbox",
+      "needs_expert_review": true
+    },
+    {
+      "name": "reporting",
+      "path": "/invoices/reporting/single",
+      "method": "POST",
+      "source": "https://sandbox.zatca.gov.sa/IntegrationSandbox",
+      "needs_expert_review": false
+    },
+    {
+      "name": "clearance",
+      "path": "/invoices/clearance/single",
+      "method": "POST",
+      "source": "https://sandbox.zatca.gov.sa/IntegrationSandbox",
+      "needs_expert_review": true
+    }
+  ],
+  "unconfirmed": [
+    "OTP lifetime (about one hour)",
+    "Compliance CSID validity (about 24 hours)",
+    "Whether wave 25 is the last integration wave",
+    "The e-invoicing penalty schedule"
+  ]
+}
