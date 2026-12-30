@@ -3004,6 +3004,7 @@ dependencies = [
 name = "oe-mod-subcontractors"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",

@@ -19,6 +19,7 @@ mod eligibility;
 mod generated;
 mod records;
 mod terms;
+mod write;
 
 use generated::{
     ListPrequalifications, ListSubcontractors, PrequalificationResponse, SubcontractorContactResponse,
@@ -37,7 +38,7 @@ pub fn module() -> Module {
     let listed = Access::Permission("subcontractors.read");
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the subcontract" };
     let of_firm = Access::NoProject { permission, reason: "a firm belongs to no project" };
-    generated::declare(Module::new("subcontractors"))
+    let read = generated::declare(Module::new("subcontractors"))
         .get("list_certificates", "/api/v1/subcontractors/certificates/", listed, State::On, list_certificates)
         .get(
             "list_expiring_certificates",
@@ -168,7 +169,8 @@ pub fn module() -> Module {
             by_id,
             State::On,
             terms::get_sov_summary,
-        )
+        );
+    write::routes(read)
 }
 
 async fn list_subcontractors(ctx: Ctx, _: Principal) -> Outcome {

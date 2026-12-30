@@ -2,10 +2,11 @@
 
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from generated.subcontractors import CASES as WRITTEN
 from generated.subcontractors import ROWS
-from kit import Case, World, put
+from kit import UNKNOWN, Case, World, put
 
 ROOT = "/api/v1/subcontractors/"
 AGREEMENTS = ROOT + "agreements/"
@@ -18,6 +19,7 @@ FIRM_WAIVERS = f"{ROOT}subcontractors/{FIRM}/lien-waivers"
 
 TABLES = [
     "oe_subcontractors_favourite",
+    "oe_subcontractors_levy_catalogue",
     "oe_subcontractors_subcontract_levy",
     "oe_subcontractors_subcontract_terms",
     "oe_subcontractors_agreement_document",
@@ -53,7 +55,7 @@ async def seed(world: World) -> None:
     today = now.date()
     at = now.replace(microsecond=0) - timedelta(days=30)
     for i, days in enumerate((-1, 0, 7, 8, 30, 31, 60, 61, 365)):
-        await world.add(
+        world.objects[f"cert_{i}"] = await world.add(
             "oe_subcontractors_certificate",
             subcontractor_id=FIRM,
             cert_type="insurance" if i % 2 else "license",
@@ -182,7 +184,7 @@ async def seed(world: World) -> None:
                 status="draft",
             )
             world.objects[f"invoice_{name}"] = invoice
-            await world.add(
+            world.objects[f"waiver_{name}_{i}"] = await world.add(
                 "oe_subcontractors_lien_waiver",
                 subcontractor_id=FIRM,
                 payment_application_id=None if i == 1 else applications[0 if i == 0 else 2],
@@ -212,7 +214,7 @@ async def seed(world: World) -> None:
                 metadata=billed,
                 created_at=at + timedelta(minutes=i),
             )
-            await world.add(
+            world.objects[f"doc_{name}"] = await world.add(
                 "oe_subcontractors_agreement_document",
                 agreement_id=agreement,
                 doc_role="insurance",
@@ -246,6 +248,32 @@ async def seed(world: World) -> None:
     )
     for trade in ("roofing", "concrete"):
         await world.add("oe_subcontractors_favourite", subcontractor_id=FIRM, trade=trade)
+    # What only the writes ask for.
+    world.objects["wp_free"] = await world.add(
+        "oe_subcontractors_work_package",
+        agreement_id=world.objects["ag_preset"],
+        name="nothing billed",
+        status="planned",
+        planned_value=Decimal("10.00"),
+        completion_percent=Decimal("0"),
+    )
+    for name in ("shared", "foreign"):
+        world.objects[f"wp_{name}"] = await world.db.fetchval(
+            "SELECT id FROM oe_subcontractors_work_package WHERE agreement_id = $1 ORDER BY created_at LIMIT 1",
+            world.objects[f"ag_{name}"],
+        )
+    for code, percent in (("vat-a", "5.000"), ("vat-b", "0.000")):
+        world.objects[f"levy_{code[-1]}"] = await world.add(
+            "oe_subcontractors_levy_catalogue",
+            code=code,
+            name=code[-1].upper(),
+            basis="percent",
+            default_percent=Decimal(percent),
+            applies_at="each_invoice",
+            is_active=True,
+            sort_order=1,
+            source="company",
+        )
     await awards(world, today)
     await money(world, at)
     await twins(world, at)
@@ -546,3 +574,224 @@ CASES = [
     Case("twins, no project", ROOT + "unlinked-twins/", expect=422, by="python"),
     Case("twins of no project", ROOT + "unlinked-twins/?project_id={none}", expect=404),
 ]
+
+
+CERTIFICATE = ROOT + "certificates/{certificate_id}"
+VERIFY = CERTIFICATE + "/verify"
+CONTACTS, PREQUALS, WPS = ROOT + "contacts/", ROOT + "prequalifications/", ROOT + "work-packages/"
+CATALOGUE = ROOT + "levy-catalogue"
+LEVY = CATALOGUE + "/{item_id}"
+CONTACT = ROWS["oe_subcontractors_subcontractor_contact"][0]["id"]
+PREQUAL = ROWS["oe_subcontractors_prequalification"][0]["id"]
+GERMAN = {"Accept-Language": "de"}
+FAVOURED = FAVOURITES + f"?subcontractor_id={FIRM}&trade=roofing"
+CERT = CERTIFICATES + "{cert_%d}"
+
+BODY = {
+    "PATCH " + CERTIFICATE: {"notes": "seen"},
+    "PATCH " + PREQUALS + "{prequal_id}": {"decision_notes": "seen"},
+    "POST " + CATALOGUE: {"code": "new-levy", "name": "New"},
+    "PUT " + LEVY: {"code": "vat-a", "name": "Renamed"},
+    "POST " + FAVOURITES: {"subcontractor_id": FIRM, "trade": "painting"},
+}
+BASE = {"DELETE " + FAVOURITES: FAVOURED}
+
+
+def write(method: str, name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method=method, expect=expect, body=body, **{"who": "manager", **how})
+
+
+def post(name: str, path: str, body: Any = None, expect: int = 200, **how: Any) -> Case:
+    return write("POST", name, path, body, expect, **how)
+
+
+def patch(name: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return write("PATCH", name, path, body, expect, **how)
+
+
+def put_(name: str, path: str, body: Any, expect: int = 200, **how: Any) -> Case:
+    return write("PUT", name, path, body, expect, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, **how: Any) -> Case:
+    return write("DELETE", name, path, None, expect, **how)
+
+
+def one(kind: str, table: str) -> dict[str, int]:
+    return {f"{kind} oe_subcontractors_{table}": 1}
+
+
+def is_(**wanted: Any):  # noqa: ANN201
+    return lambda body: all(body[name] == value for name, value in wanted.items())
+
+
+def removal(what: str, path: str, table: str) -> list[Case]:
+    """A removal that answers the same when there is nothing to remove."""
+    unknown = path.rsplit("/", 1)[0] + "/" + UNKNOWN
+    return [
+        delete(f"delete {what}", path, leaves=one("DELETE", table)),
+        delete(f"delete {what}, unknown", unknown, leaves={}),
+        delete(f"delete {what} twice", path, again=204),
+        delete(f"delete {what} at once", path, together=4, statuses=(204,)),
+        delete(f"delete {what} without the right", path, 403, who="viewer", leaves={}),
+    ]
+
+
+def refused(what: str, path: str) -> list[Case]:
+    """A removal that is not there for this person."""
+    return [
+        delete(f"delete {what}, not there", path, 404, leaves={}),
+        delete(f"delete {what}, not there, German", path, 404, headers=GERMAN, leaves={}),
+    ]
+
+
+FULL_CERTIFICATE = {
+    "cert_type": "bond",
+    "issued_by": " Bank ",
+    "issue_date": "2026-01-02",
+    "valid_until": "2099-12-31",
+    "document_url": "uploads/a.pdf",
+    "revoked": False,
+    "notes": "n",
+    "is_mandatory": True,
+    "policy_number": "P-1",
+    "coverage_amount": "1000.5",
+    "coverage_currency": "CHF",
+    "nobody": "asks",
+}
+FULL_LEVY = {
+    "code": "all_of.it-1",
+    "name": " All ",
+    "basis": "fixed",
+    "default_percent": "2.5",
+    "default_fixed_amount": "12.30",
+    "applies_at": "final_account",
+    "is_active": False,
+    "sort_order": 7,
+    "notes": "n",
+}
+SAME_LEVY = {"code": "vat-a", "name": "A", "default_percent": "5", "sort_order": 1}
+
+WRITES = [
+    # Certificates.
+    patch("change all of a certificate", CERT % 1, FULL_CERTIFICATE, leaves=one("UPDATE", "certificate")),
+    patch("revoke a certificate", CERT % 1, {"revoked": True}, check=is_(status="revoked", review_status="revoked")),
+    patch("a certificate that ran out", CERT % 8, {"valid_until": "2020-01-01"}, check=is_(status="expired")),
+    patch("a certificate without an end", CERT % 0, {"valid_until": None}, check=is_(status="valid")),
+    patch("a new document ends the review", CERT % 1, {"document_url": "uploads/b.pdf"}, check=is_(verified_by=None)),
+    patch("a note keeps the review", CERT % 1, {"notes": "n"}, check=is_(verified_by="x")),
+    patch("change nothing of a certificate", CERT % 1, {}, leaves={}),
+    patch("change an unknown certificate", CERTIFICATES + UNKNOWN, {"notes": "n"}, 404, leaves={}),
+    patch("change an unknown certificate, German", CERTIFICATES + UNKNOWN, {"notes": "n"}, 404, headers=GERMAN),
+    patch("a certificate on another host", CERT % 1, {"document_url": "http://x/y"}, 422, by="python"),
+    patch("a certificate without a kind", CERT % 1, {"cert_type": None}, 0, by="python"),
+    patch("change a certificate without the right", CERT % 1, {"notes": "n"}, 403, who="viewer", leaves={}),
+    patch("change a certificate at once", CERT % 1, {"notes": "y"}, together=3),
+    *removal("a certificate", CERT % 2, "certificate"),
+    post("verify a certificate", (CERT % 8) + "/verify", check=is_(review_status="verified")),
+    post("verify a certificate again", (CERT % 1) + "/verify", again=200),
+    post("verify an expired certificate", (CERT % 0) + "/verify", expect=409, leaves={}),
+    post("verify a revoked certificate", (CERT % 4) + "/verify", expect=409, leaves={}),
+    post("verify a revoked certificate, German", (CERT % 4) + "/verify", expect=409, headers=GERMAN, leaves={}),
+    post("verify an unknown certificate", CERTIFICATES + UNKNOWN + "/verify", expect=404, leaves={}),
+    post("verify without the right", (CERT % 8) + "/verify", expect=403, who="ann", leaves={}),
+    post("verify a certificate at once", (CERT % 8) + "/verify", together=3, statuses=(200,)),
+    delete("take a review back", (CERT % 1) + "/verify", 200, check=is_(review_status="awaiting_review")),
+    delete("take back no review", (CERT % 3) + "/verify", 200, leaves={}),
+    delete("take a review back twice", (CERT % 1) + "/verify", 200, again=200),
+    delete("take a review back at once", (CERT % 1) + "/verify", 200, together=3, statuses=(200,)),
+    delete("take a review of nothing back", CERTIFICATES + UNKNOWN + "/verify", 404, leaves={}),
+    # Contacts and prequalifications.
+    *removal("a contact", CONTACTS + CONTACT, "subcontractor_contact"),
+    patch(
+        "change a prequalification",
+        PREQUALS + PREQUAL,
+        {"answers": {"q": 1}, "status": "approved", "decision_notes": " ok "},
+        leaves=one("UPDATE", "prequalification"),
+    ),
+    patch("only the status of a prequalification", PREQUALS + PREQUAL, {"status": "approved"}, leaves={}),
+    patch("change nothing of a prequalification", PREQUALS + PREQUAL, {}, leaves={}),
+    patch("a prequalification twice", PREQUALS + PREQUAL, {"answers": {"q": 2}}, again=200),
+    patch("change an unknown prequalification", PREQUALS + UNKNOWN, {"answers": {}}, 404, by="python"),
+    patch("an unknown prequalification, German", PREQUALS + UNKNOWN, {}, 404, by="python", headers=GERMAN),
+    patch("a prequalification without the right", PREQUALS + PREQUAL, {}, 403, who="viewer", leaves={}),
+    patch("change a prequalification at once", PREQUALS + PREQUAL, {"answers": {"z": 1}}, together=3),
+    # Work packages.
+    delete("delete a work package", WPS + "{wp_free}", leaves=one("DELETE", "work_package")),
+    delete("delete a billed work package", WPS + "{wp_shared}", 409, leaves={}),
+    delete("delete a billed work package, German", WPS + "{wp_shared}", 409, headers=GERMAN, leaves={}),
+    delete("delete a work package of a foreign project", WPS + "{wp_foreign}", 404, leaves={}),
+    delete("delete an unknown work package", WPS + UNKNOWN, leaves={}),
+    delete("delete a work package twice", WPS + "{wp_free}", again=204),
+    delete("delete a work package at once", WPS + "{wp_free}", together=4, statuses=(204,)),
+    delete("delete a work package without the right", WPS + "{wp_free}", 403, who="ann", leaves={}),
+    # Lien waivers.
+    delete("delete a lien waiver", FIRM_WAIVERS + "/{waiver_shared_0}", leaves=one("DELETE", "lien_waiver")),
+    delete("delete a lien waiver of no application", FIRM_WAIVERS + "/{waiver_shared_1}"),
+    delete("delete a lien waiver twice", FIRM_WAIVERS + "/{waiver_shared_0}", again=404),
+    delete("delete a lien waiver at once", FIRM_WAIVERS + "/{waiver_shared_0}", together=4, statuses=(204, 404)),
+    delete("delete a lien waiver without the right", FIRM_WAIVERS + "/{waiver_shared_0}", 403, who="ann", leaves={}),
+    *refused("a lien waiver of a foreign project", FIRM_WAIVERS + "/{waiver_foreign_0}"),
+    *refused("an unknown lien waiver", FIRM_WAIVERS + "/" + UNKNOWN),
+    *refused("a lien waiver of another firm", ROOT + f"subcontractors/{UNKNOWN}/lien-waivers/" + "{waiver_shared_0}"),
+    # Documents of an agreement.
+    delete(
+        "delete a document",
+        AGREEMENTS + "{ag_shared}/documents/{doc_shared}",
+        leaves=one("DELETE", "agreement_document"),
+    ),
+    delete("delete a document twice", AGREEMENTS + "{ag_shared}/documents/{doc_shared}", again=404),
+    delete(
+        "delete a document at once",
+        AGREEMENTS + "{ag_shared}/documents/{doc_shared}",
+        together=4,
+        statuses=(204, 404),
+    ),
+    delete(
+        "delete a document without the right",
+        AGREEMENTS + "{ag_shared}/documents/{doc_shared}",
+        403,
+        who="ann",
+        leaves={},
+    ),
+    *refused("a document of a foreign project", AGREEMENTS + "{ag_foreign}/documents/{doc_foreign}"),
+    *refused("a document of another agreement", AGREEMENTS + "{ag_shared}/documents/{doc_foreign}"),
+    *refused("an unknown document", AGREEMENTS + "{ag_shared}/documents/" + UNKNOWN),
+    # The levy catalogue.
+    post("a new levy", CATALOGUE, BODY["POST " + CATALOGUE], 201, leaves=one("INSERT", "levy_catalogue")),
+    post("a levy with all of it", CATALOGUE, FULL_LEVY, 201, check=is_(source="company", default_percent="2.5")),
+    post("a levy that is there", CATALOGUE, {"code": "vat-a", "name": "x"}, 409, by="python"),
+    post("a levy that is there, German", CATALOGUE, {"code": "vat-a", "name": "x"}, 409, by="python", headers=GERMAN),
+    post("a levy twice", CATALOGUE, {"code": "twice", "name": "x"}, 201, again=409),
+    post("a levy at once", CATALOGUE, {"code": "once", "name": "x"}, 201, together=3, statuses=(201, 409, 500)),
+    post("a levy of a bad code", CATALOGUE, {"code": "A B", "name": "x"}, 422, by="python"),
+    post("a levy above all", CATALOGUE, {"code": "c", "name": "x", "default_percent": "101"}, 422, by="python"),
+    post("a levy without the right", CATALOGUE, BODY["POST " + CATALOGUE], 403, who="ann", leaves={}),
+    put_("change a levy", CATALOGUE + "/{levy_a}", FULL_LEVY, leaves=one("UPDATE", "levy_catalogue")),
+    put_("a levy as it is", CATALOGUE + "/{levy_a}", SAME_LEVY, leaves={}),
+    put_("a levy to a taken code", CATALOGUE + "/{levy_a}", {"code": "vat-b", "name": "A"}, 409, by="python"),
+    put_("change an unknown levy", CATALOGUE + "/" + UNKNOWN, {"code": "c", "name": "x"}, 404, by="python"),
+    put_("change a levy twice", CATALOGUE + "/{levy_a}", FULL_LEVY, again=200),
+    put_("change a levy at once", CATALOGUE + "/{levy_a}", FULL_LEVY, together=3),
+    put_("change a levy without the right", CATALOGUE + "/{levy_a}", FULL_LEVY, 403, who="ann", leaves={}),
+    delete("delete a levy", CATALOGUE + "/{levy_a}", leaves=one("DELETE", "levy_catalogue")),
+    delete("delete an unknown levy", CATALOGUE + "/" + UNKNOWN, 404, by="python"),
+    delete("delete a levy twice", CATALOGUE + "/{levy_a}", again=404),
+    delete("delete a levy at once", CATALOGUE + "/{levy_a}", together=3, statuses=(204, 404)),
+    delete("delete a levy without the right", CATALOGUE + "/{levy_a}", 403, who="ann", leaves={}),
+    # Favourites.
+    post("a new favourite", FAVOURITES, BODY["POST " + FAVOURITES], 204, leaves=one("INSERT", "favourite")),
+    post("a favourite that is there", FAVOURITES, {"subcontractor_id": FIRM, "trade": " roofing "}, 204, leaves={}),
+    post("a favourite of an unknown firm", FAVOURITES, {"subcontractor_id": UNKNOWN, "trade": "x"}, 404, by="python"),
+    post("a favourite without a trade", FAVOURITES, {"subcontractor_id": FIRM}, 422, by="python"),
+    post("a favourite twice", FAVOURITES, BODY["POST " + FAVOURITES], 204, again=204),
+    post("a favourite at once", FAVOURITES, BODY["POST " + FAVOURITES], 204, together=3, statuses=(204, 500)),
+    post("a favourite without the right", FAVOURITES, BODY["POST " + FAVOURITES], 403, who="viewer", leaves={}),
+    delete("remove a favourite", FAVOURED, leaves=one("DELETE", "favourite")),
+    delete("remove no favourite", FAVOURITES + f"?subcontractor_id={UNKNOWN}&trade=roofing", leaves={}),
+    delete("remove a favourite without a trade", FAVOURITES + f"?subcontractor_id={FIRM}", 422, by="python"),
+    delete("remove a favourite twice", FAVOURED, again=204),
+    delete("remove a favourite at once", FAVOURED, together=3, statuses=(204,)),
+    delete("remove a favourite without the right", FAVOURED, 403, who="viewer", leaves={}),
+]
+CASES += WRITES
