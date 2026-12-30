@@ -15,9 +15,11 @@ reads = [
     "backend/app/core/sanitize.py",
     "backend/app/core/subdivisions.py",
     "backend/app/core/unit_system.py",
+    "backend/app/core/wbs_rules.py",
     "backend/app/modules/contracts/country_defaults.py",
     "backend/app/modules/contracts/hakedis_layout.py",
     "backend/app/modules/contracts/pay_application_forms.py",
+    "backend/app/modules/design_management/models.py",
     "backend/app/modules/documents/folder_permissions_models.py",
     "backend/app/modules/documents/folder_permissions_service.py",
     "backend/app/modules/legal_entities/access.py",
@@ -29,6 +31,7 @@ reads = [
 workspace = true
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true

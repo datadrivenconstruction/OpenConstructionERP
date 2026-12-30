@@ -5,9 +5,9 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import UNKNOWN, Case, World
 
-TABLES: list[str] = []
+TABLES: list[str] = ["oe_projects_wbs", "oe_projects_milestone", "oe_core_audit_log"]
 LIST = "/api/v1/projects/"
 ONE = LIST + "{shared}"
 UNITS, PARTS, PRESETS = LIST + "unit-system-default", LIST + "subdivisions", LIST + "wizard/presets"
@@ -170,6 +170,47 @@ async def seed(world: World) -> None:
                 revoked=revoked,
             )
     await world.db.execute("UPDATE oe_users_user SET full_name = '' WHERE id = $1", people["viewer"])
+    await to_change(world)
+
+
+async def to_change(world: World) -> None:
+    """The nodes and milestones the write cases change."""
+    for project in ("mine", "own", "foreign"):
+        ids = world.projects[project]
+        node = {"project_id": ids, "level": 0, "sort_order": 0, "wbs_type": "cost", "name_translations": "null"}
+        parent = await world.add("oe_projects_wbs", code="1", name="Rohbau", metadata='{"b": 1}', **node)
+        world.objects[f"wbs_id_{project}"] = parent
+        if project == "mine":
+            child = {**node, "level": 1, "parent_id": parent}
+            world.objects["wbs_child"] = await world.add("oe_projects_wbs", code="1.1", name="Decke", **child)
+        else:
+            # "mine" has its milestones already, with the dates the reads sort by.
+            world.objects[f"milestone_id_{project}"] = await world.add(
+                "oe_projects_milestone", project_id=ids, name="Abnahme", milestone_type="general", status="pending"
+            )
+    world.objects["milestone_id_mine"] = await world.add(
+        "oe_projects_milestone",
+        project_id=world.projects["mine"],
+        name="Richtfest",
+        milestone_type="general",
+        planned_date="2026-06-01",
+        status="pending",
+        linked_payment_pct="10",
+    )
+
+
+def state(status: str) -> Callable[[World], Awaitable[None]]:
+    async def change(world: World) -> None:
+        await world.db.execute(
+            "UPDATE oe_projects_milestone SET status = $1 WHERE id = $2", status, world.objects["milestone_id_mine"]
+        )
+
+    return change
+
+
+async def designed(world: World) -> None:
+    """Give a project a design setup, which has its breakdown checked."""
+    await world.fill("oe_design_setup", project_id=world.projects["company"], hierarchical_codes=False)
 
 
 def count(expected: int) -> Callable[[Any], bool]:
@@ -337,13 +378,13 @@ CASES = [
         for path in (HISTORY, HISTORY + "/")
     ),
     Case("breakdown in order", WBS, check=values("code", "0", "1", "1.1")),
-    Case("no breakdown", LIST + "{mine}/wbs/", check=count(0)),
+    Case("no breakdown", LIST + "{company}/wbs/", who="ben", check=count(0)),
     Case(
         "milestones by day, whatever the format",
         MILESTONES,
         check=lambda body: [row["name"][-1] for row in body] == list("17052643"),
     ),
-    Case("no milestones", LIST + "{own}/milestones/", who="lead", check=count(0)),
+    Case("no milestones", ONE + "/milestones/", who="ben", check=count(0)),
     python(
         "a date without leading zeros",
         MILESTONES,
@@ -397,4 +438,194 @@ CASES = [
         python("the other spelling of the path", path, expect=0)
         for path in (LIST[:-1], ONE + "/", WBS[:-1], MILESTONES[:-1], RIGHTS[:-1], MATCHING + "/", PROFILE + "/")
     ),
+]
+
+# Writes.
+
+NODES, NODE = LIST + "{mine}/wbs/", LIST + "{mine}/wbs/{wbs_id_mine}"
+STONE = MILESTONES + "{milestone_id_mine}"
+UNKNOWN_NODE, UNKNOWN_STONE = NODES + UNKNOWN, MILESTONES + UNKNOWN
+GERMAN = {"Accept-Language": "de"}
+ADD_NODE, SET_NODE, DROP_NODE = (f"{verb} oe_projects_wbs" for verb in ("INSERT", "UPDATE", "DELETE"))
+ADD_STONE, SET_STONE, DROP_STONE = (f"{verb} oe_projects_milestone" for verb in ("INSERT", "UPDATE", "DELETE"))
+
+NEW_NODE = {
+    "parent_id": "{wbs_id_mine}",
+    "code": " 1.2 ",
+    "name": "  Wände – Süd ",
+    "name_translations": {"en": "Walls", "ru": "Стены"},
+    "level": 1,
+    "sort_order": 7,
+    "wbs_type": "scope",
+    "planned_cost": "1000.50",
+    "planned_hours": "40",
+    "metadata": {"z": 1, "a": {"b": [True, None, 0.5, "ü"]}},
+}
+NEW_STONE = {
+    "name": " Übergabe ",
+    "milestone_type": "payment",
+    "planned_date": "2026-07-01",
+    "actual_date": "02.07.2026",
+    "status": "completed",
+    "linked_payment_pct": " 12.50 ",
+    "metadata": {"z": 1, "a": "ü"},
+}
+
+BODY = {
+    "POST /api/v1/projects/{project_id}/wbs/": {"code": "9", "name": "Dach"},
+    "PATCH /api/v1/projects/{project_id}/wbs/{wbs_id}": {"name": "Dach"},
+    "POST /api/v1/projects/{project_id}/milestones/": {"name": "Dach dicht"},
+    "PATCH /api/v1/projects/{project_id}/milestones/{milestone_id}": {"name": "Dach dicht"},
+}
+
+
+def post(name: str, path: str, body: Any, expect: int = 201, leaves: dict[str, int] | None = None, **how: Any) -> Case:
+    return Case(name, path, method="POST", body=body, expect=expect, leaves=leaves, **how)
+
+
+def patch(name: str, path: str, body: Any, expect: int = 200, leaves: dict[str, int] | None = None, **how: Any) -> Case:
+    return Case(name, path, method="PATCH", body=body, expect=expect, leaves=leaves, **how)
+
+
+def delete(name: str, path: str, leaves: dict[str, int], expect: int = 204, **how: Any) -> Case:
+    return Case(name, path, method="DELETE", expect=expect, leaves=leaves, **how)
+
+
+def refused(make: Callable[..., Case], name: str, path: str, body: Any, expect: int = 422, **how: Any) -> list[Case]:
+    """A refusal Rust words itself or leaves to Python, in two languages."""
+    by = "python" if expect == 422 else "rust"
+    return [
+        make(name, path, body, expect, {}, by=by, **how),
+        make(f"{name}, German", path, body, expect, {}, by=by, headers=GERMAN, **how),
+    ]
+
+
+ONE_NODE, ONE_STONE = {ADD_NODE: 1}, {ADD_STONE: 1}
+NODE_SET, STONE_SET = {SET_NODE: 1}, {SET_STONE: 1}
+BARE = {"code": "2", "name": "Ausbau"}
+
+CASES += [
+    post("a node with every field", NODES, NEW_NODE, leaves=ONE_NODE, check=has(code="1.2", name="Wände – Süd")),
+    post("a node with the defaults", NODES, BARE, leaves=ONE_NODE, check=has(wbs_type="cost", name_translations=None)),
+    post(
+        "a node with nulls",
+        NODES,
+        {**BARE, "parent_id": None, "name_translations": None, "planned_cost": None, "planned_hours": None},
+        leaves=ONE_NODE,
+    ),
+    post("a node with a code on file", NODES, {**BARE, "code": "1"}, leaves=ONE_NODE),
+    post("a node twice", NODES, BARE, leaves=ONE_NODE, again=201),
+    *refused(post, "a node under nothing", NODES, {**BARE, "parent_id": UNKNOWN}, 400),
+    *refused(post, "a node under one of another project", NODES, {**BARE, "parent_id": "{wbs_id_foreign}"}, 400),
+    *(
+        post(f"a node {name}", NODES, body, 422, {}, by="python")
+        for name, body in (
+            ("without a code", {"name": "Ausbau"}),
+            ("with a blank name", {**BARE, "name": "  "}),
+            ("with a long code", {**BARE, "code": "1" * 51}),
+            ("below level zero", {**BARE, "level": -1}),
+        )
+    ),
+    post("a node with a name to strip", NODES, {**BARE, "name_translations": {"en": " Fit out "}}, by="python"),
+    post("a node of a designed project", LIST + "{company}/wbs/", BARE, who="ben", by="python", before=designed),
+    patch("a node renamed", NODE, {"name": " Rohbau neu "}, leaves=NODE_SET, check=has(name="Rohbau neu", code="1")),
+    patch("every field of a node", NODE, {**NEW_NODE, "parent_id": None}, leaves=NODE_SET),
+    patch(
+        "a node emptied",
+        NODE,
+        {"parent_id": None, "name_translations": None, "planned_cost": None, "planned_hours": None, "metadata": {}},
+        leaves=NODE_SET,
+    ),
+    patch("a node set as it is", NODE, {"name": "Rohbau"}, leaves=NODE_SET),
+    patch("a node set to nothing", NODE, {}, leaves={}),
+    patch("a node under its child", NODE, {"parent_id": "{wbs_child}"}, leaves=NODE_SET),
+    patch("a node changed twice", NODE, {"sort_order": 3}, leaves=NODE_SET, again=200),
+    patch("a node changed at once", NODE, {"sort_order": 4}, leaves=NODE_SET, together=2),
+    *refused(patch, "a node as its own parent", NODE, {"parent_id": "{wbs_id_mine}"}, 400),
+    *refused(patch, "a node moved under nothing", NODE, {"parent_id": UNKNOWN}, 400),
+    *refused(patch, "a node moved to another project", NODE, {"parent_id": "{wbs_id_foreign}"}, 400),
+    *refused(patch, "an unknown node", UNKNOWN_NODE, {"name": "x"}, 404),
+    *refused(patch, "an unknown node, nothing to set", UNKNOWN_NODE, {}, 404),
+    *refused(patch, "a node of another project", NODES + "{wbs_id_foreign}", {"name": "x"}, 404),
+    patch("a node without a name", NODE, {"name": None}, 0, by="python"),
+    patch("a node with a blank code", NODE, {"code": " "}, 422, {}, by="python"),
+    delete("a node with a child removed", NODE, {DROP_NODE: 1, SET_NODE: 1}),
+    delete("a child removed", NODES + "{wbs_child}", {DROP_NODE: 1}),
+    delete("an unknown node removed", UNKNOWN_NODE, {}),
+    delete("a node of another project removed", NODES + "{wbs_id_foreign}", {}),
+    delete("a node removed twice", NODES + "{wbs_child}", {DROP_NODE: 1}, again=204),
+    delete("a node removed at once", NODES + "{wbs_child}", {DROP_NODE: 1}, together=2),
+    post(
+        "a milestone with every field", MILESTONES, NEW_STONE, leaves=ONE_STONE, check=has(linked_payment_pct="12.50")
+    ),
+    post(
+        "a milestone with the defaults",
+        MILESTONES,
+        {"name": "Start"},
+        leaves=ONE_STONE,
+        check=has(milestone_type="general", status="pending", planned_date=None),
+    ),
+    post(
+        "a milestone with nulls and a blank share",
+        MILESTONES,
+        {"name": "Start", "planned_date": None, "actual_date": None, "linked_payment_pct": " "},
+        leaves=ONE_STONE,
+        check=has(linked_payment_pct=None),
+    ),
+    *(
+        post(f"a milestone on {day}", MILESTONES, {"name": "Start", "planned_date": day}, leaves=ONE_STONE)
+        for day in ("31.12.2026", "12/31/2026")
+    ),
+    post("a milestone twice", MILESTONES, {"name": "Start"}, leaves=ONE_STONE, again=201),
+    *(
+        post(f"a milestone {name}", MILESTONES, {"name": "Start", **body}, expect, leaves, by="python")
+        for name, body, expect, leaves in (
+            ("on a date without leading zeros", {"planned_date": "1.4.2026"}, 201, ONE_STONE),
+            ("on no date", {"planned_date": "soon"}, 422, {}),
+            ("on a day there is none of", {"actual_date": "2026-02-30"}, 422, {}),
+            ("with an unknown status", {"status": "done"}, 422, {}),
+            ("with a share above all", {"linked_payment_pct": "100.01"}, 422, {}),
+            ("with a share below nothing", {"linked_payment_pct": "-1"}, 422, {}),
+            ("with a share in words", {"linked_payment_pct": "half"}, 422, {}),
+        )
+    ),
+    patch("every field of a milestone", STONE, {**NEW_STONE, "status": "in_progress"}, leaves=STONE_SET),
+    patch(
+        "a milestone emptied",
+        STONE,
+        {"planned_date": None, "actual_date": None, "linked_payment_pct": "", "metadata": {}},
+        leaves=STONE_SET,
+        check=has(planned_date=None, linked_payment_pct=None),
+    ),
+    patch("a milestone set to nothing", STONE, {}, leaves={}),
+    patch("a milestone left in its state", STONE, {"status": "pending"}, leaves=STONE_SET, before=state("pending")),
+    *(
+        patch(f"a milestone from {old} to {new}", STONE, {"status": new}, leaves=STONE_SET, before=state(old))
+        for old, new in (
+            ("pending", "in_progress"),
+            ("pending", "cancelled"),
+            ("in_progress", "completed"),
+            ("in_progress", "pending"),
+            ("completed", "in_progress"),
+            ("cancelled", "pending"),
+        )
+    ),
+    *(
+        case
+        for old, new in (("pending", "completed"), ("completed", "cancelled"), ("cancelled", "completed"))
+        for case in refused(
+            patch, f"a milestone not from {old} to {new}", STONE, {"status": new}, 400, before=state(old)
+        )
+    ),
+    patch("a milestone out of no known state", STONE, {"status": "pending"}, 400, {}, by="python", before=state("x")),
+    patch("a milestone without a state", STONE, {"status": None}, 0, by="python", before=state("pending")),
+    patch("a milestone changed twice", STONE, {"status": "in_progress"}, leaves=STONE_SET, again=200),
+    patch("a milestone changed at once", STONE, {"name": "Fest"}, leaves=STONE_SET, together=2),
+    *refused(patch, "an unknown milestone", UNKNOWN_STONE, {"name": "x"}, 404),
+    *refused(patch, "a milestone of another project", MILESTONES + "{milestone_id_foreign}", {"name": "x"}, 404),
+    delete("a milestone removed", STONE, {DROP_STONE: 1}),
+    delete("an unknown milestone removed", UNKNOWN_STONE, {}),
+    delete("a milestone of another project removed", MILESTONES + "{milestone_id_foreign}", {}),
+    delete("a milestone removed twice", STONE, {DROP_STONE: 1}, again=204),
+    delete("a milestone removed at once", STONE, {DROP_STONE: 1}, together=2),
 ]

@@ -7,6 +7,7 @@ use oe_core::{
     text::py_strip,
 };
 use serde::Serialize;
+use sqlx::PgConnection;
 use time::{Date, Month, PrimitiveDateTime, Time};
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -50,22 +51,43 @@ struct WbsNode {
     updated_at: String,
 }
 
-const WBS: &str = concat!(
-    "SELECT w.id, w.project_id, w.parent_id, w.code, w.name, w.name_translations::text AS name_translations, ",
-    "w.level, w.sort_order, w.wbs_type, w.planned_cost, w.planned_hours, w.metadata::text AS metadata, ",
-    moment!("w.created_at"),
-    " AS created_at, ",
-    moment!("w.updated_at"),
-    " AS updated_at FROM oe_projects_wbs w WHERE w.project_id = $1 ORDER BY w.sort_order"
-);
+/// `SELECT` of work breakdown nodes from `w`, with what follows it.
+macro_rules! nodes {
+    ($tail:literal) => {
+        concat!(
+            "SELECT w.id, w.project_id, w.parent_id, w.code, w.name, w.name_translations::text AS name_translations, ",
+            "w.level, w.sort_order, w.wbs_type, w.planned_cost, w.planned_hours, w.metadata::text AS metadata, ",
+            moment!("w.created_at"),
+            " AS created_at, ",
+            moment!("w.updated_at"),
+            " AS updated_at FROM oe_projects_wbs w ",
+            $tail
+        )
+    };
+}
+
+const WBS: &str = nodes!("WHERE w.project_id = $1 ORDER BY w.sort_order");
 
 pub async fn wbs(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<WbsNode> = sqlx::query_as(WBS).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    named(&rows)?;
+    Reply::json(&rows)
+}
+
+/// One node, as a change answers it.
+pub async fn node(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
+    let row: WbsNode = sqlx::query_as(nodes!("WHERE w.id = $1")).bind(id).fetch_one(db).await.map_err(failed)?;
+    named(std::slice::from_ref(&row))?;
+    Reply::json(&row)
+}
+
+/// Python refuses to answer a translated name that is no text.
+fn named(rows: &[WbsNode]) -> Result<(), Stop> {
     let translations = rows.iter().filter_map(|row| row.name_translations.as_ref()?.0.as_ref());
     if translations.flat_map(Record::values).any(|name| !name.is_string()) {
         return Err(Stop::Forward("a translated name that is no text"));
     }
-    Reply::json(&rows)
+    Ok(())
 }
 
 #[derive(Serialize, sqlx::FromRow)]
@@ -85,18 +107,32 @@ struct Milestone {
     created_us: i64,
 }
 
-const MILESTONES: &str = concat!(
-    "SELECT m.id, m.project_id, m.name, m.milestone_type, m.planned_date, m.actual_date, m.status, ",
-    "m.linked_payment_pct, m.metadata::text AS metadata, ",
-    moment!("m.created_at"),
-    " AS created_at, ",
-    moment!("m.updated_at"),
-    " AS updated_at, (extract(epoch FROM m.created_at) * 1000000)::int8 AS created_us ",
-    "FROM oe_projects_milestone m WHERE m.project_id = $1"
-);
+/// `SELECT` of milestones from `m`, with what follows it.
+macro_rules! milestones {
+    ($tail:literal) => {
+        concat!(
+            "SELECT m.id, m.project_id, m.name, m.milestone_type, m.planned_date, m.actual_date, m.status, ",
+            "m.linked_payment_pct, m.metadata::text AS metadata, ",
+            moment!("m.created_at"),
+            " AS created_at, ",
+            moment!("m.updated_at"),
+            " AS updated_at, (extract(epoch FROM m.created_at) * 1000000)::int8 AS created_us ",
+            "FROM oe_projects_milestone m ",
+            $tail
+        )
+    };
+}
+
+const MILESTONES: &str = milestones!("WHERE m.project_id = $1");
+
+/// One milestone, as a change answers it.
+pub async fn milestone(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
+    let row: Milestone = sqlx::query_as(milestones!("WHERE m.id = $1")).bind(id).fetch_one(db).await.map_err(failed)?;
+    Reply::json(&row)
+}
 
 /// `parse_flexible_date`, for dates written with all their digits. `Ok(None)` is no date at all.
-fn day(stored: Option<&str>) -> Result<Option<PrimitiveDateTime>, Stop> {
+pub fn day(stored: Option<&str>) -> Result<Option<PrimitiveDateTime>, Stop> {
     let text = py_strip(stored.unwrap_or_default());
     if !text.contains(|c: char| c.is_numeric()) {
         return Ok(None);

@@ -4,6 +4,7 @@ mod market;
 mod parts;
 mod project;
 mod setup;
+mod write;
 
 use oe_core::{Access, Module, Rule, State::On};
 
@@ -12,7 +13,7 @@ pub fn module() -> Module {
     let own = Access::SignedIn;
     let reader = Access::Project { permission: None, rule: Rule::Own };
     let owner = Access::Project { permission: None, rule: Rule::Owner };
-    Module::new("projects")
+    write::routes(Module::new("projects"))
         .get("list", "/api/v1/projects/", own, On, project::list)
         .get("one", "/api/v1/projects/{project_id}", reader, On, project::one)
         .get("unit_system_default", "/api/v1/projects/unit-system-default", own, On, market::unit_system_default)
