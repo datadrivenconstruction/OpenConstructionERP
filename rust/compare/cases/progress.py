@@ -82,7 +82,7 @@ READINGS = [
 
 
 def own_positions(body: dict) -> int:
-    return sum(item["boq_position_id"].startswith(ITEM[:-4]) for item in body["items"])
+    return sum(item["boq_position_id"].startswith(ITEM.split("{")[0]) for item in body["items"])
 
 
 async def measured(world: World) -> None:
