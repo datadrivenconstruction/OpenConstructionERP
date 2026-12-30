@@ -1360,6 +1360,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-tax_withholding"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
 name = "oe-mod-users"
 version = "0.1.0"
 dependencies = [
@@ -1408,6 +1421,7 @@ dependencies = [
  "oe-mod-site_supervision",
  "oe-mod-submittals",
  "oe-mod-tasks",
+ "oe-mod-tax_withholding",
  "oe-mod-users",
 ]
 
