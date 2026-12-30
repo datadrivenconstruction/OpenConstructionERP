@@ -7,6 +7,8 @@ from kit import Case, Reader, World
 
 TABLES = ["oe_contacts_contact", "oe_core_audit_log"]
 TABLES = ["oe_contacts_party_review", "oe_contacts_contact"]
+REVIEW = "oe_contacts_party_review"
+TABLES = [REVIEW, "oe_tendering_bid_invitation", "oe_tendering_bid", "oe_tendering_package", "oe_contacts_contact"]
 ROOT = "/api/v1/contacts/"
 SEARCH, COMPANY, STATS, TAGS = ROOT + "search/", ROOT + "by-company/", ROOT + "stats/", ROOT + "tags/"
 START = datetime(2026, 3, 2, 7, 0, 0, 340000, tzinfo=UTC)
@@ -15,6 +17,37 @@ ID = "c0470000-0000-4000-8000-{:012d}"
 ONE = ROOT + "{}"
 #: The record of the general cases is ann's.
 READERS = {"/api/v1/contacts/{contact_id}": Reader(("ann",), refused=403)}
+
+
+REVIEWS = [f"c0480000-0000-4000-8000-{at:012d}" for at in range(1, 7)]
+
+
+async def reviews(world: World) -> None:
+    """Suggested links of ann's contacts to records of a project of hers."""
+    package = await world.fill("oe_tendering_package", project_id=world.projects["mine"], name="P", metadata="{}")
+    invitation = await world.fill(
+        "oe_tendering_bid_invitation", package_id=package, company_name="Dach Ü", email="a@example.com",
+    )  # fmt: skip
+    bid = await world.fill(
+        "oe_tendering_bid", package_id=package, company_name="Gerüst", contact_email="", metadata="{}"
+    )
+    for at, (kind, record, contact, state) in enumerate((
+        ("tender_invitation", invitation, 1, "pending"),
+        ("tender_bid", bid, 3, "pending"),
+        ("tender_bid", ID.format(900), 4, "pending"),
+        ("portal_user", ID.format(901), 2, "pending"),
+        ("tender_invitation", invitation, 2, "confirmed"),
+    )):
+        await world.fill(
+            REVIEW, id=REVIEWS[at], entity_type=kind, entity_id=record, contact_id=ID.format(contact),
+            method="name", confidence=0.6, reason="weak", status=state, owner_id=world.people["ann"],
+        )  # fmt: skip
+
+
+def rejected(name: str, review: str, expect: int = 200, **how) -> Case:
+    how.setdefault("leaves", {f"UPDATE {REVIEW}": 1} if expect == 200 else {})
+    path = ROOT + f"parties/review/{review}/reject/"
+    return Case(f"reject {name}", path, method="POST", expect=expect, **how)
 
 
 async def seed(world: World) -> None:
@@ -66,6 +99,7 @@ async def seed(world: World) -> None:
             custom_properties=json.dumps({"broker": {"rate": 2}} if number == 1 else {}),
             created_at=START + timedelta(days=number),
         )
+    await reviews(world)
 
 
     await seed_picker(world)
@@ -173,6 +207,15 @@ CASES = [
     Case("a contact written for another's book", ONE.format(ID.format(5)), who="ben"),
     Case("unknown contact", ONE.format(ID.format(999)), expect=404, by="python"),
     Case("contact id that is none", ONE.format("nothing"), expect=0, by="python"),
+    rejected("an invitation", REVIEWS[0]),
+    rejected("a bid without an address", REVIEWS[1]),
+    rejected("a record that is gone", REVIEWS[2]),
+    rejected("a portal account that is gone", REVIEWS[3]),
+    rejected("as administrator", REVIEWS[0], who="admin"),
+    rejected("decided already", REVIEWS[4], 409, by="python"),
+    rejected("of another owner", REVIEWS[0], 404, who="ben", by="python"),
+    rejected("unknown", REVIEWS[5], 404, by="python"),
+    rejected("as viewer", REVIEWS[0], 403, who="viewer"),
 ]
 
 

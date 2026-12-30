@@ -7,6 +7,8 @@ mod write;
 
 use std::collections::BTreeMap;
 
+mod left;
+
 use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -26,9 +28,21 @@ pub fn module() -> Module {
         permission: Some("contacts.delete"),
         reason: "the handler lets the owner of the contact and an admin in",
     };
+    let deciding = Access::NoProject {
+        permission: Some("contacts.update"),
+        reason: "the handler narrows to the reviews of the caller's own contacts",
+    };
     let module = Module::new("contacts")
         .write_body("create_contact", Method::POST, "/api/v1/contacts/", create, State::On, write::create)
         .write("delete_contact", Method::DELETE, "/api/v1/contacts/{contact_id}", remove, State::On, write::delete)
+        .write(
+            "reject_party_review",
+            Method::POST,
+            "/api/v1/contacts/parties/review/{review_id}/reject/",
+            deciding,
+            State::On,
+            left::reject_review,
+        )
         .get("list", "/api/v1/contacts/", read, State::On, list)
         .reading(|ctx| Asked::of_list(ctx).map(drop))
         .get("search", "/api/v1/contacts/search/", read, State::On, search)
