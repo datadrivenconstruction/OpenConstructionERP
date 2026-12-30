@@ -2,7 +2,9 @@
 //!
 //! What a unit is worth is read from the linked bill position or assembly, never stored.
 
-use http::StatusCode;
+mod write;
+
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop,
     json::texts,
@@ -42,6 +44,14 @@ pub fn module() -> Module {
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("unit", "/api/v1/prefab/units/{unit_id}", by_id, State::On, unit)
         .get("events", "/api/v1/prefab/units/{unit_id}/events/", by_id, State::On, events)
+        .write(
+            "delete_unit",
+            Method::DELETE,
+            "/api/v1/prefab/units/{unit_id}",
+            Access::NoProject { permission: Some("prefab.write"), reason: "the handler checks the project of the unit" },
+            State::On,
+            write::delete_unit,
+        )
 }
 
 #[derive(Serialize)]

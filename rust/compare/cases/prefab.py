@@ -162,3 +162,21 @@ CASES = [
     *of_unit("events", "/events/"),
 ]
 EMPTY = [Case("no units", API + "units/?project_id={shared}", check=lambda body: body == [])]
+
+
+def delete(name: str, unit: str, expect: int = 204, **how: Any) -> Case:
+    how.setdefault("leaves", {})
+    return Case(name, API + "units/" + unit, method="DELETE", expect=expect, **how)
+
+
+ONE_GONE = {"DELETE oe_prefab_unit": 1}
+
+CASES += [
+    delete("a unit with its events", LINKED, leaves={"DELETE oe_prefab_unit": 1, "DELETE oe_prefab_production_event": 3}),
+    delete("a unit without events", BARE, leaves=ONE_GONE),
+    delete("an unknown unit", ID.format(99), 404),
+    delete("somebody else's unit", BARE, 404, who="stranger"),
+    delete("a unit without the permission", BARE, 403, who="viewer"),
+    delete("a unit deleted twice", BARE, again=404, leaves=ONE_GONE),
+    delete("a unit deleted four times at once", BARE, 0, together=4, statuses=(204, 404), leaves=ONE_GONE),
+]
