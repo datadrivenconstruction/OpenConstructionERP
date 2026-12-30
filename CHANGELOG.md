@@ -46,6 +46,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - One bond can cover both payment and performance, with its own sum for each. Change orders preview the premium difference from the reviewed rate card, a quoted bid bond premium can be added to the estimate as a line, and an award links the bonds given so capacity is counted once (#955).
 - The support dialog, the review card and the About page offer a star for both open source projects, OpenConstructionERP and OpenConstructionDesign.
 
+- The last follow-up with the owner of a solicitation is shown and can be edited (#862).
+- The guided route on a project page can be hidden by each person (#969).
+
 ### Changed
 
 - A BOQ position can be linked to one payment line of a contract only. To bill it on several lines, state the split in the payment breakdown. Links that already exist twice stay and are flagged.
@@ -86,6 +89,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lists and site registers keep one order for entries created in the same moment, and meetings can no longer fail to load when sorted by a column without an order.
 - The platform map says when a number could not be read instead of showing a smaller one.
 - Leaving a page while it is still loading no longer clears caches or reports a crash, as could happen in Safari.
+
+- A draft offer keeps its prices until the new totals have been seen: saving something else or switching the tax mode no longer takes over changed estimate prices (#932).
+- An invoice with a single tax prints the company registration number for that tax (#931).
 
 ## [21.2.0] - 2026-12-28
 
