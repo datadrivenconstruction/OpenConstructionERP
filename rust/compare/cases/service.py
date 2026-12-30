@@ -101,6 +101,7 @@ async def seed(world: World) -> None:
                 status=status,
             )
             world.objects.setdefault(f"ticket_{name}", ticket)
+            world.objects[f"{status}_{name}"] = ticket
             order = await add(
                 "oe_service_work_order",
                 **stored,
@@ -278,6 +279,7 @@ BODY = {
     "POST " + ASSETS: {"contract_id": "{contract_shared}", "asset_type": "pump"},
     "PATCH " + ASSET: {"name": "Pumpe"},
     "PATCH " + ORDER: {"status": "dispatched"},
+    "PATCH " + TICKET: {"title": "Aufzug"},
     "POST " + SCHEDULES: {"asset_id": "{asset_shared}", "next_due_date": "2027-01-01"},
     "PATCH " + SCHEDULE: {"frequency": "monthly"},
     "PATCH " + RECURRENCE: {"enabled": False},
@@ -590,5 +592,44 @@ WRITES = [
     delete("delete a checklist at once", CHECKLISTS + "{checklist_a}", together=4, statuses=(204, 404)),
 ]
 CASES += WRITES
+
+NEW_TICKET = TICKETS + "{new_shared}"
+RUNNING = TICKETS + "{in_progress_shared}"
+TICKET_SET = one("UPDATE", "ticket")
+
+
+def ticket(name: str, body: Any, expect: int = 200, path: str = NEW_TICKET, **how: Any) -> Case:
+    how.setdefault("leaves", TICKET_SET if expect < 300 else {})
+    return patch(name, path, body, expect, **how)
+
+
+CASES += [
+    ticket("change a ticket", {"title": " Neu ", "description": "d", "priority": "critical", "metadata": {"b": 1}}),
+    ticket(
+        "change what a dispatcher may",
+        {
+            "assigned_to": "tech",
+            "sla_due_at": "2026-05-06T07:08:09Z",
+            "asset_id": "{asset_shared}",
+            "status": "assigned",
+        },
+        who="manager",
+    ),
+    ticket("a ticket without its asset", {"asset_id": None}),
+    ticket("change nothing of a ticket", {}, leaves={}),
+    ticket("a ticket assigned by an editor", {"assigned_to": None}, 403),
+    ticket("a deadline and a person by an editor", {"sla_due_at": None, "assigned_to": "x"}, 403),
+    ticket("an asset of another contract", {"asset_id": "{asset_own}"}, 400),
+    ticket("an asset nobody has", {"asset_id": UNKNOWN}, 400),
+    ticket("a ticket resolved too early", {"status": "resolved"}, 409),
+    ticket("a status it has", {"status": "new"}),
+    ticket("a ticket resolved", {"status": "resolved"}, path=RUNNING),
+    ticket("a ticket closed", {"status": "closed"}, path=TICKETS + "{resolved_shared}"),
+    ticket("a cancelled ticket back", {"status": "new"}, 409, path=TICKETS + "{cancelled_shared}"),
+    ticket("a status that is null", {"status": None}, 0, by="python"),
+    ticket("a title that is too long", {"title": "x" * 501}, 422, by="python"),
+    ticket("a ticket of nobody", {"title": "x"}, 404, path=TICKETS + UNKNOWN),
+    ticket("a foreign ticket", {"title": "x"}, 404, path=TICKETS + "{ticket_foreign}"),
+]
 
 LARGE = [TICKETS + "?limit=200", CONTRACTS + "?limit=200", ORDERS + "?limit=200"]

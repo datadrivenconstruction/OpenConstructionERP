@@ -18,14 +18,14 @@ use serde_json::{Map, Value};
 use sqlx::{FromRow, postgres::PgRow};
 
 use crate::{
-    ASSET, CONTRACT, ORDER,
+    ASSET, CONTRACT, ORDER, TICKET,
     generated::{
         AssetChecklistResponse, RecurringScheduleResponse, SLADefinitionResponse, asset_checklist_response,
         recurring_schedule_response, sladefinition_response,
     },
     records::{
-        ServiceAssetResponse, ServiceContractResponse, ServiceScheduleResponse, WorkOrderResponse,
-        service_schedule_response,
+        ServiceAssetResponse, ServiceContractResponse, ServiceScheduleResponse, ServiceTicketResponse,
+        WorkOrderResponse, service_schedule_response,
     },
     with_lines,
 };
@@ -126,6 +126,7 @@ pub(crate) fn routes(module: Module) -> Module {
         .write_body("create_asset", Method::POST, "/api/v1/service/assets/", of(CREATE), State::On, create_asset)
         .write_body("update_asset", Method::PATCH, asset, of(UPDATE), State::On, update_asset)
         .write("delete_asset", Method::DELETE, asset, of(DELETE), State::On, delete_asset)
+        .write_body("update_ticket", Method::PATCH, ticket, of(UPDATE), State::On, update_ticket)
         .write("delete_ticket", Method::DELETE, ticket, of(DELETE), State::On, delete_ticket)
         .write_body("update_work_order", Method::PATCH, order, of(UPDATE), State::On, update_order)
         .write("delete_work_order", Method::DELETE, order, of(DELETE), State::On, delete_order)
@@ -576,6 +577,91 @@ async fn update_asset(ctx: Ctx, user: Principal, new: AssetSets, mut change: Cha
     let id = locked(&ctx, &user, &mut change, ASSETS).await?;
     new.0.run("oe_service_asset", &id, &mut change).await?;
     shown::<ServiceAssetResponse>(change, ASSET, &id).await
+}
+
+const PRIORITY: [&str; 4] = ["low", "med", "high", "critical"];
+/// `awaiting_customer` is a state a ticket can be in, and the schema does not take it from a change.
+const TICKET_STATUS: [&str; 6] = ["new", "assigned", "in_progress", "resolved", "closed", "cancelled"];
+/// What needs `service.dispatch` among the fields a change takes, sorted.
+const DISPATCH_ONLY: [&str; 2] = ["assigned_to", "sla_due_at"];
+
+fn ticket_moves(from: &str) -> &'static [&'static str] {
+    match from {
+        "new" => &["assigned", "cancelled", "in_progress"],
+        "assigned" => &["awaiting_customer", "cancelled", "in_progress", "new"],
+        "in_progress" => &["awaiting_customer", "cancelled", "resolved"],
+        "awaiting_customer" => &["cancelled", "in_progress"],
+        "resolved" => &["closed", "in_progress"],
+        "closed" => &["in_progress"],
+        _ => &[],
+    }
+}
+
+pub struct TicketSets {
+    asset: Option<String>,
+    sets: Sets,
+}
+
+impl Input for TicketSets {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sets = Sets::default();
+        let asset = fields.get("asset_id", id)?.sent().flatten();
+        sets.add(fields, "asset_id", id, Cell::Text, true)?;
+        sets.add(fields, "title", stripped(0, 500), Cell::Text, false)?;
+        sets.add(fields, "description", stripped(0, 10_000), Cell::Text, false)?;
+        sets.add(fields, "priority", one_of(&PRIORITY), Cell::Text, false)?;
+        sets.add(fields, "status", one_of(&TICKET_STATUS), Cell::Text, false)?;
+        sets.add(fields, "assigned_to", stripped(0, 36), Cell::Text, true)?;
+        sets.add(fields, "sla_due_at", moment, Cell::Text, true)?;
+        sets.merged(fields)?;
+        Ok(Self { asset, sets })
+    }
+}
+
+async fn update_ticket(ctx: Ctx, user: Principal, new: TicketSets, mut change: Change) -> Result<Written, Stop> {
+    let id = locked(&ctx, &user, &mut change, TICKETS).await?;
+    let mut sets = new.sets;
+    // A field sent as `null` clears the column, so it counts as much as one with a value.
+    let guarded: Vec<&str> =
+        DISPATCH_ONLY.into_iter().filter(|name| sets.cells.iter().any(|(column, _)| column == name)).collect();
+    if !guarded.is_empty() && !ctx.holds(&user, "service.dispatch")? {
+        let detail =
+            format!("Missing permission: service.dispatch (required to mutate ['{}'] via PATCH)", guarded.join("', '"));
+        return Err(Refusal::new(StatusCode::FORBIDDEN, detail).into());
+    }
+    if let Some(asset) = &new.asset {
+        let fits: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM oe_service_asset a \
+             JOIN oe_service_ticket k ON k.contract_id = a.contract_id WHERE a.id = $1 AND k.id = $2)",
+        )
+        .bind(asset)
+        .bind(&id)
+        .fetch_one(change.db())
+        .await?;
+        if !fits {
+            let detail = "asset_id does not belong to this ticket's contract";
+            return Err(Refusal::new(StatusCode::BAD_REQUEST, detail).into());
+        }
+    }
+    if let Some(to) = sets.sent("status").map(str::to_owned) {
+        let (from, resolved, closed): (String, Option<String>, Option<String>) =
+            sqlx::query_as("SELECT status, resolved_at, closed_at FROM oe_service_ticket WHERE id = $1")
+                .bind(&id)
+                .fetch_one(change.db())
+                .await?;
+        may_move("ticket", &from, &to, ticket_moves(&from))?;
+        let stamped = match to.as_str() {
+            "resolved" if from != to && resolved.is_none() => Some("resolved_at"),
+            "closed" if from != to && closed.is_none() => Some("closed_at"),
+            _ => None,
+        };
+        if let Some(column) = stamped {
+            let now = change.now().await?.replace('Z', "+00:00");
+            sets.cells.push((column, Cell::Text(Some(now))));
+        }
+    }
+    sets.run("oe_service_ticket", &id, &mut change).await?;
+    shown::<ServiceTicketResponse>(change, TICKET, &id).await
 }
 
 pub struct OrderSets(Sets);
