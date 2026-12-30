@@ -308,7 +308,7 @@ pub const SOURCES: [Source; 21] = [
         module: "bid_management",
         entity: "bid_package",
         from: "oe_bid_management_package t",
-        open: "t.project_id = $1 AND t.status NOT IN ('closed', 'cancelled', 'awarded')",
+        open: "t.project_id = $1 AND t.legacy_source IS NULL AND t.status NOT IN ('closed', 'cancelled', 'awarded')",
         due: "t.submission_deadline",
         title: "COALESCE(NULLIF(t.title, ''), t.code)",
         owner: "t.created_by",

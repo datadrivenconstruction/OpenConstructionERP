@@ -96,6 +96,11 @@ async def arrive(world: World) -> None:
     )  # fmt: skip
     await row("oe_compliance_docs_doc", 17, name="insurance", status="active", expires_at=late, created_by=ann)
     await row("oe_bid_management_package", 18, code="cmp-8a6f", title="", status="open", submission_deadline=over)
+    # A copy of a package of another register is no package of this one.
+    await row(
+        "oe_bid_management_package", 45, code="cmp-8a6f-c", title="copy", status="open", submission_deadline=over,
+        legacy_source="tendering",
+    )  # fmt: skip
     await row("oe_signing_session", 19, document_ref=" plan " + "x" * 210, status="pending", expires_at=moment(-1, 12))
     # A milestone is due twice: the claim seven days after it was reached, and the payment.
     await row("oe_contracts_contract", 905, code="cmp-8a6f-1", status="active", currency="EUR")
@@ -195,6 +200,11 @@ CASES = [
         "claims of a contract",
         f"{LIST}&module=contracts_payment_plan_claim",
         check=lambda body: [item["title"] for item in body["items"]] == ["cmp-8a6f-1 - slab", "cmp-8a6f-2 - M42"],
+    ),
+    Case(
+        "bid packages without the copies",
+        f"{LIST}&module=bid_management",
+        check=lambda body: [item["title"] for item in body["items"]] == ["cmp-8a6f"],
     ),
     Case("a private task", f"{LIST}&module=issue_tasks", check=lambda body: "hidden" not in json.dumps(body)),
     Case("an unknown register", f"{LIST}&module=none", check=counts(0, 0, 0)),

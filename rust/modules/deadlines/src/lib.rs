@@ -21,7 +21,7 @@ use crate::sources::{BUILT, CAP, Due, Owner, SOURCES, Source, Title, query};
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("deadlines.read"), rule: Rule::Shared };
     Module::new("deadlines")
-        .get("register", "/api/v1/deadlines/", of_project, State::On, register)
+        .get("register", "/api/v1/deadlines/", of_project, State::Off, register)
         .reading(|ctx| Asked::read(ctx).map(drop))
 }
 

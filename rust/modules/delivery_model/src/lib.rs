@@ -13,7 +13,7 @@ const READ: &str = "delivery_model.read";
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     Module::new("delivery_model")
-        .get("list_packages", "/api/v1/delivery-model/projects/{project_id}/packages", project, State::On, packages)
+        .get("list_packages", "/api/v1/delivery-model/projects/{project_id}/packages", project, State::Off, packages)
         .reading(|ctx| Doing::asked(ctx).map(|_| ()))
         .get("current_decision", "/api/v1/delivery-model/projects/{project_id}/decision", project, State::On, decision)
         .get(
@@ -195,7 +195,8 @@ async fn packages(ctx: Ctx, _: Principal) -> Outcome {
            FROM oe_delivery_model_package p \
            LEFT JOIN LATERAL ( \
                 SELECT true AS found, status::text AS status, NULL::text AS contract_type \
-                  FROM oe_bid_management_package WHERE p.link_kind = 'bid_package' AND id = p.link_id \
+                  FROM oe_bid_management_package \
+                 WHERE p.link_kind = 'bid_package' AND id = p.link_id AND legacy_source IS NULL \
                 UNION ALL SELECT true, status::text, NULL \
                   FROM oe_tendering_package WHERE p.link_kind = 'tender_package' AND id = p.link_id \
                 UNION ALL SELECT true, status::text, NULL \
