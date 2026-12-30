@@ -17,10 +17,10 @@ const PREFIX: &str = "framework_item:";
 #[must_use]
 pub fn module() -> Module {
     let permission = Some("framework.read");
-    let anyone = Access::Permission("framework.read");
+    let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_row = Access::NoProject { permission, reason: "the project is read from the agreement or order" };
     Module::new("framework_agreements")
-        .get("list", "/api/v1/framework-agreements/", anyone, State::On, list)
+        .get("list", "/api/v1/framework-agreements/", of_project, State::On, list)
         .reading(|ctx| ask::id(ctx, "project_id").map(drop))
         .get("extras", "/api/v1/framework-agreements/orders/{order_id}/extras", by_row, State::On, extras)
         .get("adjustments", "/api/v1/framework-agreements/{agreement_id}/adjustments", by_row, State::On, adjustments)
@@ -472,11 +472,9 @@ async fn summary(ctx: &Ctx, row: &Contract, today: &str) -> Result<(Num, Value),
     Ok((share.unwrap_or(Num::ZERO), body))
 }
 
-async fn list(ctx: Ctx, user: Principal) -> Outcome {
-    let Some(project) = ask::id(&ctx, "project_id")? else {
-        return Err(Stop::Forward("the list across projects needs every project of the caller"));
-    };
-    projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+/// The list across every project of the caller has no project in the query, so Python answers it.
+async fn list(ctx: Ctx, _user: Principal) -> Outcome {
+    let project = ctx.project()?;
     let text = format!(
         "{CONTRACT}WHERE contract_type = 'framework' AND (project_id = $1 OR \
          project_id = (SELECT parent_project_id FROM oe_projects_project WHERE id = $1)) ORDER BY created_at DESC"

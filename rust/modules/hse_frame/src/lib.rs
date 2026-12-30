@@ -4,16 +4,18 @@
 //! linked records and the summary read other modules through their services, and the export writes
 //! a file. All of those stay in Python, as does a register entry that carries a link.
 
-use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment};
+use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment, projects};
 use serde_json::{Value, json};
 
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some("hse_frame.read"), rule: Rule::Shared };
+    let checked =
+        Access::NoProject { permission: Some("hse_frame.read"), reason: "the handler checks the project of the path" };
     Module::new("hse_frame")
         .get("items", "/api/v1/hse-frame/projects/{project_id}/items", project, State::On, items)
         .reading(|ctx| Window::read(ctx).map(drop))
-        .get("item", "/api/v1/hse-frame/projects/{project_id}/items/{item_id}", project, State::On, item)
+        .get("item", "/api/v1/hse-frame/projects/{project_id}/items/{item_id}", checked, State::On, item)
         .get("roles", "/api/v1/hse-frame/projects/{project_id}/roles", project, State::On, roles)
         .reading(|ctx| ask::day(ctx, "today").map(drop))
 }
@@ -90,7 +92,8 @@ async fn items(ctx: Ctx, _user: Principal) -> Outcome {
     page(found, window.offset, window.limit)
 }
 
-async fn item(ctx: Ctx, _user: Principal) -> Outcome {
+async fn item(ctx: Ctx, user: Principal) -> Outcome {
+    projects::check(&ctx.pool, ctx.project()?, &user, Rule::Shared).await?;
     let row: Option<(String, bool)> = sqlx::query_as(sqlx::AssertSqlSafe(format!("{ITEMS}AND i.id = $3")))
         .bind(ctx.project()?)
         .bind(None::<&str>)
