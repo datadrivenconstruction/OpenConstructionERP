@@ -41,7 +41,7 @@ impl Reply {
     /// 204 of a route that returns nothing. FastAPI then still names a type.
     #[must_use]
     pub const fn nothing() -> Self {
-        Self { typed: true, ..Self::empty() }
+        Self { status: StatusCode::NO_CONTENT, body: Vec::new(), typed: true }
     }
 }
 
