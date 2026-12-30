@@ -6,7 +6,7 @@ Every column is nullable and stays empty for existing rows: an unknown cover
 means the face amount, an unknown premium is not zero.
 
 Revision ID: v214_955_surety
-Revises: v213_938_member
+Revises: v214_861_offer_files
 Create Date: 2026-12-28
 """
 
@@ -20,7 +20,7 @@ from alembic import op
 from app.database import GUID
 
 revision: str = "v214_955_surety"
-down_revision: str | Sequence[str] | None = "v213_938_member"
+down_revision: str | Sequence[str] | None = "v214_861_offer_files"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
