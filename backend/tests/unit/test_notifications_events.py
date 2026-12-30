@@ -32,9 +32,12 @@ class _StubRepo:
         self.rows[notification.id] = notification
         return notification
 
+    async def get_by_id(self, notification_id: uuid.UUID) -> Any:
+        return self.rows.get(notification_id)
+
     async def mark_read(self, notification_id: uuid.UUID, user_id: uuid.UUID) -> bool:
         n = self.rows.get(notification_id)
-        if n and getattr(n, "user_id", None) == user_id:
+        if n and getattr(n, "user_id", None) == user_id and notification_id not in self.read_set:
             self.read_set.add(notification_id)
             return True
         return False
@@ -184,3 +187,15 @@ async def test_mark_read_no_match_does_not_emit(captured_events: list[Event]) ->
 
     matches = [e for e in captured_events if e.name == "notifications.notification.read"]
     assert matches == []
+
+
+@pytest.mark.asyncio
+async def test_mark_read_twice_succeeds_and_emits_once(captured_events: list[Event]) -> None:
+    svc = _make_service()
+    n = await svc.create(user_id=USER_ID, notification_type="x", title_key="x")
+    captured_events.clear()
+
+    assert await svc.mark_read(n.id, USER_ID) is True
+    assert await svc.mark_read(n.id, USER_ID) is True
+
+    assert len([e for e in captured_events if e.name == "notifications.notification.read"]) == 1

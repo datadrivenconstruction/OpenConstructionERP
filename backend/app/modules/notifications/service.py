@@ -169,18 +169,21 @@ class NotificationService:
     # ── Mark read ───────────────────────────────────────────────────────────
 
     async def mark_read(self, notification_id: uuid.UUID, user_id: uuid.UUID | str) -> bool:
-        """Mark a single notification as read."""
+        """Mark one notification as read. False only when the user has no such notification."""
         uid = uuid.UUID(str(user_id)) if not isinstance(user_id, uuid.UUID) else user_id
         ok = await self.repo.mark_read(notification_id, uid)
-        if ok:
-            await _safe_publish(
-                "notifications.notification.read",
-                {
-                    "notification_id": str(notification_id),
-                    "user_id": str(uid),
-                },
-            )
-        return ok
+        if not ok:
+            # Already read, from another tab or a repeated request, is a success without an event.
+            existing = await self.repo.get_by_id(notification_id)
+            return existing is not None and existing.user_id == uid
+        await _safe_publish(
+            "notifications.notification.read",
+            {
+                "notification_id": str(notification_id),
+                "user_id": str(uid),
+            },
+        )
+        return True
 
     async def mark_all_read(self, user_id: uuid.UUID | str) -> int:
         """Mark all notifications as read for a user."""
