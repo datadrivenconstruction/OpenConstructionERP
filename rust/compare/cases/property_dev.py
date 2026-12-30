@@ -534,7 +534,7 @@ async def seed(world: World) -> None:
             "broker_licence",
             broker_id=ids["broker"],
             licence_number=number,
-            valid_to=until,
+            valid_to=date.fromisoformat(until) if until else None,
         )
     await add(
         "commission_agreement",
