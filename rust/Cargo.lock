@@ -1173,6 +1173,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-connectors"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-construction_control"
 version = "0.1.0"
 dependencies = [
@@ -1275,6 +1284,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-doc_assistant"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-engineering_brief"
 version = "0.1.0"
 dependencies = [
@@ -1336,6 +1354,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-estimate_checks"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-field_time"
 version = "0.1.0"
 dependencies = [
@@ -1355,6 +1382,15 @@ dependencies = [
  "serde_json",
  "sqlx",
  "time",
+]
+
+[[package]]
+name = "oe-mod-file_distribution"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
 ]
 
 [[package]]
@@ -1641,6 +1677,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-moc"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-ncr"
 version = "0.1.0"
 dependencies = [
@@ -1678,6 +1723,15 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-offers"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
  "sqlx",
 ]
 
@@ -2304,6 +2358,7 @@ dependencies = [
  "oe-mod-commitment_release",
  "oe-mod-compliance_docs",
  "oe-mod-condition",
+ "oe-mod-connectors",
  "oe-mod-construction_control",
  "oe-mod-contracts",
  "oe-mod-correspondence",
@@ -2314,14 +2369,17 @@ dependencies = [
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
  "oe-mod-dispatch",
+ "oe-mod-doc_assistant",
  "oe-mod-engineering_brief",
  "oe-mod-enterprise_workflows",
  "oe-mod-equipment",
  "oe-mod-erp_chat",
  "oe-mod-esg",
  "oe-mod-estimate_archive",
+ "oe-mod-estimate_checks",
  "oe-mod-field_time",
  "oe-mod-fieldreports",
+ "oe-mod-file_distribution",
  "oe-mod-file_saved_views",
  "oe-mod-file_tags",
  "oe-mod-forms",
@@ -2351,10 +2409,12 @@ dependencies = [
  "oe-mod-mexico_pack",
  "oe-mod-middle_east_pack",
  "oe-mod-mine_survey",
+ "oe-mod-moc",
  "oe-mod-ncr",
  "oe-mod-norm_expansion",
  "oe-mod-norms_registry",
  "oe-mod-notifications",
+ "oe-mod-offers",
  "oe-mod-onboarding",
  "oe-mod-phonelog",
  "oe-mod-pipelines",
