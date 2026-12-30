@@ -99,6 +99,17 @@ pub fn record(text: &str) -> Result<Map<String, Value>, Stop> {
     }
 }
 
+/// `merge_metadata` of `core/json_merge.py`, `{**stored, **sent}`, as the text of a JSON column.
+/// `stored` was selected as `column::text`; a stored `null` counts as empty.
+pub fn merged(stored: &str, sent: Map<String, Value>) -> Result<String, Stop> {
+    let mut fields = match serde_json::from_str(stored) {
+        Ok(Value::Null) => Map::new(),
+        _ => record(stored)?,
+    };
+    fields.extend(sent);
+    Ok(dumps(&Value::Object(fields)))
+}
+
 /// The list in a JSON column that was selected as `column::text`, empty for a stored `null`.
 pub fn list(text: &str) -> Result<Vec<Value>, Stop> {
     match serde_json::from_str(text) {
@@ -227,6 +238,15 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn a_change_of_metadata_merges_one_level() {
+        let sent = record(r#"{"b": {"d": 1}, "e": 2.0}"#).unwrap();
+        let both = merged(r#"{"a": 1, "b": {"c": 0}}"#, sent.clone()).unwrap();
+        assert_eq!(both, r#"{"a": 1, "b": {"d": 1}, "e": 2.0}"#);
+        assert_eq!(merged("null", sent).unwrap(), r#"{"b": {"d": 1}, "e": 2.0}"#);
+        assert!(merged("[1]", Map::new()).is_err());
+    }
 
     #[test]
     fn written_in_parts() {
