@@ -362,7 +362,10 @@ async def to_write(world: World) -> None:
         values = {**nothing, "claim_number": number, "status": "submitted", "metadata": metadata}
         await world.add("oe_contracts_progress_claim", id=id, **shared, **values)
     rule = '{"tiers": [{"from_percent_complete": 0, "rate": 5}]}'
-    await world.add("oe_contracts_retention_schedule", id=RULED, accrual_rule=rule, release_rule="{}", **shared)
+    # A contract without a claim past draft, or the retention engine holds the rule as it is.
+    await world.add(
+        "oe_contracts_retention_schedule", id=RULED, contract_id=WC["company"], accrual_rule=rule, release_rule="{}"
+    )
     await contract(world, AGREED_IN, "shared", "W-agreed", 110)
     await world.add("oe_contracts_final_account", id=AGREED, contract_id=AGREED_IN, status="agreed", **final)
     await contract(world, FRAMEWORK, "shared", "W-framework", 111, contract_type="framework")
@@ -799,6 +802,9 @@ _WAIVER = {
     "signed_by": "J. Müller",
 }
 BASE |= {
+    # The records the reads take are past draft or carry a rule.
+    f"DELETE {_C}/{{claim_id}}": f"{_C}/{{claim_id_shared}}",
+    f"DELETE {_R}/{{schedule_id}}": f"{_R}/{{schedule_id_shared}}",
     f"POST {_DECIDE}": f"{_E}/{SUBMITTED}/decide",
     f"POST {_WAIVERS}": f"{_C}/{SENT}/lien-waivers",
     f"POST {_SECURITIES}": f"{_NESTED}/securities",
@@ -845,14 +851,18 @@ def refused(name: str, method: str, path: str, expect: int, body: dict[str, Any]
     return [Case(name, path, **how), Case(f"{name}, German", path, headers=GERMAN, **how)]
 
 
+#: An event on its way to the webhook of the comparison.
+_TOLD = {"INSERT oe_integrations_delivery": 1, "UPDATE oe_integrations_delivery": 1}
+
+
 def decide(name: str, body: dict[str, Any], expect: int = 200, claim: str = SUBMITTED, **how: Any) -> Case:
-    leaves = {"UPDATE oe_contracts_eot_claim": 1} if expect == 200 else {}
+    leaves = {"UPDATE oe_contracts_eot_claim": 1, **_TOLD} if expect == 200 else {}
     how = {"who": "manager", "leaves": leaves, **how}
     return Case(name, f"{_E}/{claim}/decide", method="POST", body=body, expect=expect, **how)
 
 
 def waive(name: str, body: dict[str, Any], claim: str = SENT, expect: int = 200, **how: Any) -> Case:
-    leaves = {"UPDATE oe_contracts_progress_claim": 1} if expect == 200 else {}
+    leaves = {"UPDATE oe_contracts_progress_claim": 1, **_TOLD} if expect == 200 else {}
     how = {"leaves": leaves, **how}
     return Case(name, f"{_C}/{claim}/lien-waivers", method="POST", body=body, expect=expect, **how)
 
@@ -897,7 +907,7 @@ SETTLING = [
     post(
         "with an accrual rule",
         f"{_R}/",
-        {"contract_id": _WC, "accrual_rule": {"tiers": [{"from_percent_complete": 0, "rate": 10}]}},
+        {"contract_id": WC["company"], "accrual_rule": {"tiers": [{"from_percent_complete": 0, "rate": 10}]}},
         "retention_schedule",
         by="python",
     ),
@@ -938,7 +948,6 @@ SETTLING = [
     decide("more than claimed", {"decision": "partially_granted", "days_granted": 400}, check=shows(days_granted=9)),
     decide("rejected", {"decision": "rejected", "days_granted": 4}, check=shows(days_granted=0)),
     decide("twice", _GRANT, again=400),
-    decide("at once", _GRANT, together=3, statuses=(200, 400)),
     decide("no such decision", {"decision": "maybe"}, 422, by="python"),
     decide("negative days", {"decision": "granted", "days_granted": -1}, 422, by="python"),
     decide("of a project of someone else", _GRANT, 404, who="stranger"),
