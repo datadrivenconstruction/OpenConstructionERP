@@ -31,6 +31,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.fx_total import ProjectRates
 from app.core.validation.engine import ValidationContext, rule_registry
 from app.modules.funding.models import (
     FundingApplication,
@@ -46,6 +47,7 @@ from app.modules.funding.repository import (
     ProofOfUseRepository,
 )
 from app.modules.funding.validators import FUNDING_RULE_SET
+from app.modules.projects.models import Project
 
 logger = logging.getLogger(__name__)
 
@@ -524,13 +526,24 @@ class FundingService:
         live = [row for row in applications if row.status not in ("withdrawn", "rejected")]
         approved_rows = [row for row in applications if row.status == "approved"]
 
-        approved_total = sum((Decimal(str(row.approved_amount or 0)) for row in approved_rows), Decimal("0"))
-        received_total = sum((Decimal(str(row.amount_received or 0)) for row in draws), Decimal("0"))
+        project = await self.session.get(Project, project_id)
+        money = ProjectRates(
+            getattr(project, "currency", ""),
+            getattr(project, "fx_rates", None),
+            fallback=applications[0].currency if applications else "EUR",
+        )
+        currency_of = {row.id: row.currency for row in applications}
+
+        approved_total = money.total([(Decimal(str(row.approved_amount or 0)), row.currency) for row in approved_rows])
+        received_total = money.total(
+            [(Decimal(str(row.amount_received or 0)), currency_of.get(row.application_id)) for row in draws]
+        )
         # The base is the largest eligible base any live application declares,
         # not their sum. Two programmes funding the same building are looking
         # at the same costs, and adding the bases would halve the intensity
         # exactly where it matters.
-        base = max((Decimal(str(row.eligible_cost_base or 0)) for row in live), default=Decimal("0"))
+        bases = (money.convert(Decimal(str(row.eligible_cost_base or 0)), row.currency) for row in live)
+        base = max((value for value in bases if value is not None), default=Decimal("0"))
 
         caps = []
         for row in live:
@@ -547,7 +560,8 @@ class FundingService:
 
         return {
             "project_id": project_id,
-            "currency": applications[0].currency if applications else "EUR",
+            "currency": money.base,
+            "unconverted_currencies": sorted(money.missing),
             "application_count": len(applications),
             "approved_count": len(approved_rows),
             "approved_amount": approved_total,

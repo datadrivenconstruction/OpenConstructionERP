@@ -659,6 +659,8 @@ class ProjectFundingSummary(BaseModel):
 
     project_id: UUID
     currency: str = "EUR"
+    #: Currencies with no project rate; their amounts are in none of the totals.
+    unconverted_currencies: list[str] = Field(default_factory=list)
     application_count: int = 0
     approved_count: int = 0
     approved_amount: Decimal = Decimal("0")
