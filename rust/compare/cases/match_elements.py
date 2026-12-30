@@ -95,7 +95,7 @@ async def sessions(world: World) -> None:
             catalogue_id=MADE_CATALOGUE if at == 1 else None,
             metadata=json.dumps({"catalogue_region": (" DE_BERLIN " if at < 2 else "  ")} if at < 3 else {}),
             is_archived=at == 4,
-            construction_stage="01_Excavation" if at == 0 else None,
+            construction_stage="06_Superstructure" if at == 0 else None,
             last_active_at=datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC) if at % 2 == 0 else None,
         )
 

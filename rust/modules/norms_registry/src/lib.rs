@@ -18,6 +18,8 @@ pub fn module() -> Module {
     let all = Access::Permission(READ);
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let one = Access::NoProject { permission: Some(READ), reason: "norms belong to no project" };
+    let narrowed =
+        Access::NoProject { permission: Some(READ), reason: "the handler checks the project the query names" };
     Module::new("norms_registry")
         .get("stats", "/api/v1/norms-registry/stats", all, State::On, stats)
         .get("list_documents", "/api/v1/norms-registry/documents", all, State::On, list_documents)
@@ -29,9 +31,9 @@ pub fn module() -> Module {
         .get("list_drafts", "/api/v1/norms-registry/drafts", all, State::On, list_drafts)
         .reading(|ctx| Drafts::read(ctx).map(drop))
         .get("get_draft", "/api/v1/norms-registry/drafts/{draft_id}", one, State::On, get_draft)
-        .get("search", "/api/v1/norms-registry/search", all, State::On, find::search)
+        .get("search", "/api/v1/norms-registry/search", narrowed, State::On, find::search)
         .reading(|ctx| find::Search::read(ctx).map(drop))
-        .get("list_links", "/api/v1/norms-registry/links", all, State::On, find::list_links)
+        .get("list_links", "/api/v1/norms-registry/links", narrowed, State::On, find::list_links)
         .reading(|ctx| find::Links::read(ctx).map(drop))
         .get("list_presets", "/api/v1/norms-registry/presets", all, State::On, find::list_presets)
         .get(
