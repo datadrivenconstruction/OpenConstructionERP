@@ -83,11 +83,8 @@ pub async fn tax(ctx: Ctx, _: Principal, profile: Profile, mut change: Change) -
     if done.rows_affected() == 0 {
         return Err(Refusal::new(StatusCode::NOT_FOUND, "Catalog resource not found").into());
     }
-    let row: Resource = sqlx::query_as(resources!("WHERE t.id = $1"))
-        .bind(id)
-        .fetch_one(change.db())
-        .await
-        .map_err(failed)?;
+    let row: Resource =
+        sqlx::query_as(resources!("WHERE t.id = $1")).bind(id).fetch_one(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row.ready()?)?;
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }

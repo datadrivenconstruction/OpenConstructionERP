@@ -40,7 +40,7 @@ async def own_project(world: World) -> None:
     )
     world.projects["framework_case"] = ident
     world.objects["framework_team"] = await world.add("oe_teams_team", project_id=ident, name="compare", metadata="{}")
-    await leave(world)
+    await close(world)
 
 
 async def owned_by(world: World, who: str) -> None:
@@ -51,14 +51,14 @@ async def owned_by(world: World, who: str) -> None:
     )
 
 
-async def arrive(world: World) -> None:
+async def open_up(world: World) -> None:
     await owned_by(world, "ben")
     for who, user in world.people.items():
         if who not in ("lead", "clerk", "stranger"):
             await world.add("oe_teams_membership", team_id=world.objects["framework_team"], user_id=user, role="member")
 
 
-async def leave(world: World) -> None:
+async def close(world: World) -> None:
     """Only an administrator sees the project, so the lists of the other modules stay as they are."""
     await owned_by(world, "admin")
     await world.db.execute("DELETE FROM oe_teams_membership WHERE team_id = $1", world.objects["framework_team"])
@@ -394,6 +394,7 @@ NEW_ADJUSTMENT = {"code": "C", "value": "1.5", "kind": "add_per_unit", "scope_it
 
 async def arrive(world: World) -> None:
     """What only the writes need: an item no order cites, a period and an adjustment."""
+    await open_up(world)
     world.objects["free_item"] = await world.fill(
         RATE_ITEM, agreement_id=FULL, code="FREE", base_rate=Decimal("7"), surcharge_flags="[]", source="manual"
     )
@@ -416,6 +417,7 @@ async def leave(world: World) -> None:
     await world.db.execute(f"DELETE FROM {RATE_ITEM} WHERE id = $1", world.objects["free_item"])
     await world.db.execute(f"DELETE FROM {RATE_PERIOD} WHERE id = $1", world.objects["period_id"])
     await world.db.execute(f"DELETE FROM {ADJUSTED} WHERE id = $1", world.objects["adjustment_id"])
+    await close(world)
 
 
 def post(name: str, path: str, body=None, expect: int = 201, **how) -> Case:  # noqa: ANN001, ANN003

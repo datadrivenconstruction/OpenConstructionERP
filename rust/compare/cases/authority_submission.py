@@ -104,7 +104,7 @@ CASES = [
 ]
 
 KIND, ONE = "oe_authority_submission_profile", "oe_authority_submission_submission"
-SPEC = [
+WRITTEN_SPEC = [
     {"name": "title", "type": "string", "required": True, "xml_tag": "Titel"},
     {"name": "area", "type": "number"},
     {"name": "floors", "type": "integer"},
@@ -131,7 +131,7 @@ async def arrive(world: World) -> None:
         format_key="generic_xml",
         schema_version="1.0",
         root_element="Antrag",
-        field_spec=json.dumps(SPEC),
+        field_spec=json.dumps(WRITTEN_SPEC),
         is_builtin=False,
     )
     world.objects["draft"] = await _held(world, "draft", GOOD, None)

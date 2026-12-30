@@ -104,12 +104,11 @@ pub async fn config(ctx: Ctx, user: Principal) -> Outcome {
         return Err(Stop::Forward("an anchor Python derives from the address"));
     }
     let anchor = rows::<Anchor>(&ctx, ANCHORS, project, " LIMIT 1").await?.pop();
-    let terrain: Option<Terrain> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
-        "{TERRAIN}WHERE t.is_default ORDER BY t.created_at LIMIT 1"
-    )))
-    .fetch_optional(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    let terrain: Option<Terrain> =
+        sqlx::query_as(sqlx::AssertSqlSafe(format!("{TERRAIN}WHERE t.is_default ORDER BY t.created_at LIMIT 1")))
+            .fetch_optional(&ctx.pool)
+            .await
+            .map_err(failed)?;
     Reply::json(&Config {
         project_id: project,
         anchor,
@@ -132,8 +131,7 @@ struct Layer {
 
 /// The values of one column, counted in the order in which Python meets them.
 async fn tally(ctx: &Ctx, sql: &'static str, project: &str) -> Result<Layer, Stop> {
-    let values: Vec<String> =
-        sqlx::query_scalar(sql).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let values: Vec<String> = sqlx::query_scalar(sql).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
     let total = i64::try_from(values.len()).unwrap_or(i64::MAX);
     let mut breakdown = Map::new();
     for value in values {

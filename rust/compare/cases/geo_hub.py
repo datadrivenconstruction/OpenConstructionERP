@@ -266,7 +266,9 @@ for part in PARTS:
         Case(f"{label}, foreign, administrator", part.format("{foreign}"), who="admin"),
     ]
 CASES += [
-    Case("summary with pins", ROOT + "map-summary/{own}", who="lead", check=lambda body: body["hse_pins"]["total"] == 2),
+    Case(
+        "summary with pins", ROOT + "map-summary/{own}", who="lead", check=lambda body: body["hse_pins"]["total"] == 2
+    ),
     Case("summary of an address", ROOT + "map-summary/{company}", who="lead"),
     Case("config of an address", ROOT + "map-config/{own}", who="lead", by="python"),
     Case("config of a development", ROOT + "map-config/{shared}?development_id={nowhere}", expect=404, by="python"),

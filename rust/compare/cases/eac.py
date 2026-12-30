@@ -216,6 +216,8 @@ async def graphs(world: World) -> None:
         target_slot_id="in",
         data_type="predicate",
     )
+
+
 async def own(world: World, anns_rule: str) -> None:
     """A version of ann's rule, and what a manager, who removes, owns: a ruleset with a rule and a
     run, a graph with a block and a wire, and a graph of ann's."""

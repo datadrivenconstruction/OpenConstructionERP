@@ -82,7 +82,7 @@ def acknowledge(name: str, of: str, expect: int = 200, **how: Any) -> Case:
 
 
 FILTERS = {
-    "q": "Tür \"x\"",
+    "q": 'Tür "x"',
     "ids": ["punch:1", "ncr:2"],
     "stale_only": True,
     "location": "",

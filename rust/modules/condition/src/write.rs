@@ -163,15 +163,12 @@ pub async fn create(_: Ctx, user: Principal, new: NewAction, mut change: Change)
 
 /// The action in the path, locked, if the user may open its project.
 async fn locked(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<ActionResponse, Stop> {
-    let row: Option<ActionResponse> = sqlx::query_as(concat!(
-        "SELECT ",
-        action_response!(),
-        "FROM oe_condition_action t WHERE t.id = $1 FOR UPDATE"
-    ))
-    .bind(ctx.id("action_id")?)
-    .fetch_optional(change.db())
-    .await
-    .map_err(failed)?;
+    let row: Option<ActionResponse> =
+        sqlx::query_as(concat!("SELECT ", action_response!(), "FROM oe_condition_action t WHERE t.id = $1 FOR UPDATE"))
+            .bind(ctx.id("action_id")?)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
     let row = row.ok_or_else(|| missing("Action not found"))?;
     projects::check(&ctx.pool, &row.project_id.0, user, Rule::Shared).await?;
     Ok(row)
@@ -236,9 +233,10 @@ fn renumber(update: &mut Update, column: &'static str, old: Option<&str>, new: O
 
 pub async fn update(ctx: Ctx, user: Principal, new: ActionChange, mut change: Change) -> Result<Written, Stop> {
     let row = locked(&ctx, &user, &mut change).await?;
-    let decides = new.status.as_deref().is_some_and(|status| {
-        status != row.status && (status == "approved" || status == "rejected")
-    });
+    let decides = new
+        .status
+        .as_deref()
+        .is_some_and(|status| status != row.status && (status == "approved" || status == "rejected"));
     if decides && !ctx.holds(&user, "condition.approve")? {
         return Err(Stop::Forward("Python refuses who may not decide"));
     }

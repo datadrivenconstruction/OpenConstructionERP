@@ -16,10 +16,8 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let any = Access::NoProject { permission: None, reason: "the catalogue belongs to no project" };
-    let writes = |permission| Access::NoProject {
-        permission: Some(permission),
-        reason: "the catalogue belongs to no project",
-    };
+    let writes =
+        |permission| Access::NoProject { permission: Some(permission), reason: "the catalogue belongs to no project" };
     let (tax, region) = ("/api/v1/catalog/{resource_id}/tax/", "/api/v1/catalog/region/{region}");
     let (create, delete) = (writes("catalog.create"), writes("catalog.delete"));
     Module::new("catalog")

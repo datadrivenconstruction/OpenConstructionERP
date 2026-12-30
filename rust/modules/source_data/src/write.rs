@@ -86,15 +86,12 @@ pub async fn create_item(_: Ctx, _: Principal, new: NewItem, mut change: Change)
 
 /// The item in the path, locked, if the user may open its project.
 async fn locked(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Item, Stop> {
-    let row: Option<Item> = sqlx::query_as(concat!(
-        "SELECT ",
-        item!(),
-        " FROM oe_source_data_checklist_item t WHERE t.id = $1 FOR UPDATE"
-    ))
-    .bind(ctx.id("item_id")?)
-    .fetch_optional(change.db())
-    .await
-    .map_err(failed)?;
+    let row: Option<Item> =
+        sqlx::query_as(concat!("SELECT ", item!(), " FROM oe_source_data_checklist_item t WHERE t.id = $1 FOR UPDATE"))
+            .bind(ctx.id("item_id")?)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?;
     let row = row.ok_or_else(|| missing("Checklist item not found."))?;
     projects::check(&ctx.pool, &row.project_id.0, user, Rule::Shared).await?;
     Ok(row)
@@ -165,10 +162,7 @@ pub async fn update_item(ctx: Ctx, user: Principal, new: ItemChange, mut change:
 
 pub async fn delete_item(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let row = locked(&ctx, &user, &mut change).await?;
-    sqlx::query("DELETE FROM oe_source_data_checklist_item WHERE id = $1")
-        .bind(&row.id.0)
-        .execute(change.db())
-        .await?;
+    sqlx::query("DELETE FROM oe_source_data_checklist_item WHERE id = $1").bind(&row.id.0).execute(change.db()).await?;
     Ok(change.done(Reply::nothing(), SILENT.0, SILENT.1))
 }
 

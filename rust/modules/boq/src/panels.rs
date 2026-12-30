@@ -238,10 +238,7 @@ fn section(row: &[Value]) -> Result<Section, Stop> {
         None => &[][..],
         Some(listed) => listed.as_array().ok_or(ODD_TEMPLATE)?,
     };
-    let subsections = below
-        .iter()
-        .map(|sub| line(sub.as_array().ok_or(ODD_TEMPLATE)?))
-        .collect::<Result<_, _>>()?;
+    let subsections = below.iter().map(|sub| line(sub.as_array().ok_or(ODD_TEMPLATE)?)).collect::<Result<_, _>>()?;
     Ok(Section { ordinal: head.ordinal, description: head.description, subsections })
 }
 
@@ -303,7 +300,9 @@ mod tests {
         let good = json!([{"action_type": "set_quantity", "payload": {"quantity": 2}, "confidence": 0.5}]);
         assert_eq!(proposals(Some(&good.to_string())).unwrap().len(), 1);
         assert!(proposals(Some("null")).unwrap().is_empty());
-        for odd in [json!([1]), json!([{"action_type": "other"}]), json!([{"action_type": "set_quantity", "confidence": 2}])] {
+        for odd in
+            [json!([1]), json!([{"action_type": "other"}]), json!([{"action_type": "set_quantity", "confidence": 2}])]
+        {
             assert!(proposals(Some(&odd.to_string())).is_err(), "{odd}");
         }
     }
