@@ -1,7 +1,7 @@
 //! Reference data: countries, work calendars, tax rates and exchange rates.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, moment,
+    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, json, moment,
     stored::{Id, Record, Stored, failed},
     text,
 };
@@ -22,11 +22,21 @@ pub fn module() -> Module {
         .or_anonymous()
         .get("list_countries", "/api/v1/i18n-foundation/countries/", list, State::On, countries)
         .or_anonymous()
+        .get("get_country", "/api/v1/i18n-foundation/countries/{iso_code}", record, State::On, country)
+        .or_anonymous()
         .get("list_work_calendars", "/api/v1/i18n-foundation/work-calendars/", list, State::On, calendars)
         .or_anonymous()
         .get("get_work_calendar", "/api/v1/i18n-foundation/work-calendars/{calendar_id}", record, State::On, calendar)
         .or_anonymous()
         .get("list_tax_configs", "/api/v1/i18n-foundation/tax-configs/", list, State::On, taxes)
+        .or_anonymous()
+        .get(
+            "get_active_taxes_for_country",
+            "/api/v1/i18n-foundation/tax-configs/by-country/{country_code}",
+            record,
+            State::On,
+            active_taxes,
+        )
         .or_anonymous()
         .get("get_tax_config", "/api/v1/i18n-foundation/tax-configs/{config_id}", record, State::On, tax)
         .or_anonymous()
@@ -221,6 +231,16 @@ async fn countries(ctx: Ctx, _: Principal) -> Outcome {
     listed(rows)
 }
 
+async fn country(ctx: Ctx, _: Principal) -> Outcome {
+    let code = ctx.text("iso_code")?.to_uppercase();
+    let row: Option<Country> = sqlx::query_as(countries!("WHERE t.iso_code = $1"))
+        .bind(code)
+        .fetch_optional(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    Reply::json(&row.ok_or(Stop::Forward("no such country"))?)
+}
+
 async fn calendars(ctx: Ctx, _: Principal) -> Outcome {
     let rows: Vec<Calendar> = sqlx::query_as(calendars!(
         "WHERE ($1::text IS NULL OR t.country_code = $1) AND ($2::text IS NULL OR t.year = $2) \
@@ -254,6 +274,30 @@ async fn taxes(ctx: Ctx, _: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
+    listed(rows)
+}
+
+/// Whether the rate is marked for a local confirmation that has not happened.
+fn awaiting_confirmation(metadata: &Record) -> bool {
+    metadata.get("local_confirmation").and_then(Value::as_object).is_some_and(|block| {
+        block.get("required").is_some_and(json::truthy)
+            && block.get("status").and_then(Value::as_str) != Some("confirmed")
+    })
+}
+
+async fn active_taxes(ctx: Ctx, _: Principal) -> Outcome {
+    let code = ctx.text("country_code")?.to_uppercase();
+    let mut rows: Vec<Tax> = sqlx::query_as(taxes!(
+        "WHERE t.country_code = $1 \
+         AND (t.effective_from IS NULL OR t.effective_from <= to_char(current_date, 'YYYY-MM-DD')) \
+         AND (t.effective_to IS NULL OR t.effective_to >= to_char(current_date, 'YYYY-MM-DD')) \
+         ORDER BY t.tax_name"
+    ))
+    .bind(code)
+    .fetch_all(&ctx.pool)
+    .await
+    .map_err(failed)?;
+    rows.retain(|row| !awaiting_confirmation(&row.metadata.0));
     listed(rows)
 }
 
