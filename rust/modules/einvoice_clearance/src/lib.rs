@@ -16,10 +16,14 @@ pub fn module() -> Module {
     let any = Access::Permission(permission);
     let of_project = Access::Project { permission: Some(permission), rule: Rule::Shared };
     let by_id = Access::NoProject { permission: Some(permission), reason: OWNER };
+    let registration = Access::NoProject {
+        permission: Some(permission),
+        reason: "a registration belongs to the installation, not to a project",
+    };
     Module::new("einvoice_clearance")
         .get("profiles", "/api/v1/einvoice-clearance/profiles/", any, State::On, profiles)
         .reading(|ctx| Wanted::read(ctx).map(drop))
-        .get("profile", "/api/v1/einvoice-clearance/profiles/{profile_id}", any, State::On, profile)
+        .get("profile", "/api/v1/einvoice-clearance/profiles/{profile_id}", registration, State::On, profile)
         .get("documents", "/api/v1/einvoice-clearance/documents/", of_project, State::On, documents)
         .reading(|ctx| Filed::read(ctx).map(drop))
         .get("document", "/api/v1/einvoice-clearance/documents/{document_id}", by_id, State::On, document)

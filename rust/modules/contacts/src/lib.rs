@@ -350,7 +350,7 @@ async fn tags(ctx: Ctx, user: Principal) -> Outcome {
         }
     }
     let mut facets: Vec<(String, i64)> = counts.into_iter().collect();
-    facets.sort_by(|a, b| b.1.cmp(&a.1));
+    facets.sort_by_key(|&(_, count)| std::cmp::Reverse(count));
     facets.truncate(limit);
     let items: Vec<Value> = facets.into_iter().map(|(tag, count)| json!({"tag": tag, "count": count})).collect();
     Reply::json(&json!({ "items": items }))
