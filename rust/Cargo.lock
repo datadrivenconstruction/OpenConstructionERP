@@ -1029,6 +1029,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-asia_pac_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
 name = "oe-mod-bi_dashboards"
 version = "0.1.0"
 dependencies = [
@@ -1219,6 +1227,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-dach_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
 name = "oe-mod-daily_diary"
 version = "0.1.0"
 dependencies = [
@@ -1332,6 +1348,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-file_saved_views"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-file_tags"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-forms"
 version = "0.1.0"
 dependencies = [
@@ -1416,6 +1450,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-india_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
 name = "oe-mod-inspections"
 version = "0.1.0"
 dependencies = [
@@ -1455,6 +1497,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-latam_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
 name = "oe-mod-leasing"
 version = "0.1.0"
 dependencies = [
@@ -1470,6 +1520,16 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-list_views"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1534,6 +1594,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-middle_east_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
 name = "oe-mod-mine_survey"
 version = "0.1.0"
 dependencies = [
@@ -1550,6 +1618,15 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-norm_expansion"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
  "sqlx",
 ]
 
@@ -1571,6 +1648,25 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-onboarding"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-phonelog"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
  "sqlx",
 ]
 
@@ -1815,6 +1911,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-russia_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
 name = "oe-mod-safety"
 version = "0.1.0"
 dependencies = [
@@ -2037,6 +2141,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-uk_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
+name = "oe-mod-us_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
+name = "oe-mod-us_pr_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde_json",
+]
+
+[[package]]
 name = "oe-mod-users"
 version = "0.1.0"
 dependencies = [
@@ -2066,6 +2194,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-waste_factors"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-wip_report"
 version = "0.1.0"
 dependencies = [
@@ -2082,6 +2219,7 @@ dependencies = [
  "oe-mod-ai_agents",
  "oe-mod-allowances",
  "oe-mod-approval_routes",
+ "oe-mod-asia_pac_pack",
  "oe-mod-bi_dashboards",
  "oe-mod-bid_management",
  "oe-mod-bim_hub",
@@ -2100,6 +2238,7 @@ dependencies = [
  "oe-mod-costs",
  "oe-mod-credentials",
  "oe-mod-crm",
+ "oe-mod-dach_pack",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
  "oe-mod-dispatch",
@@ -2111,6 +2250,8 @@ dependencies = [
  "oe-mod-estimate_archive",
  "oe-mod-field_time",
  "oe-mod-fieldreports",
+ "oe-mod-file_saved_views",
+ "oe-mod-file_tags",
  "oe-mod-forms",
  "oe-mod-formwork",
  "oe-mod-funding",
@@ -2119,22 +2260,29 @@ dependencies = [
  "oe-mod-haul_tickets",
  "oe-mod-hse_advanced",
  "oe-mod-i18n_foundation",
+ "oe-mod-india_pack",
  "oe-mod-inspections",
  "oe-mod-integrations",
  "oe-mod-issues",
  "oe-mod-land_parcels",
+ "oe-mod-latam_pack",
  "oe-mod-leasing",
  "oe-mod-legal_entities",
+ "oe-mod-list_views",
  "oe-mod-locations",
  "oe-mod-match_elements",
  "oe-mod-measurement_book",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
  "oe-mod-mexico_pack",
+ "oe-mod-middle_east_pack",
  "oe-mod-mine_survey",
  "oe-mod-ncr",
+ "oe-mod-norm_expansion",
  "oe-mod-norms_registry",
  "oe-mod-notifications",
+ "oe-mod-onboarding",
+ "oe-mod-phonelog",
  "oe-mod-pipelines",
  "oe-mod-plant_register",
  "oe-mod-pointcloud",
@@ -2158,6 +2306,7 @@ dependencies = [
  "oe-mod-review_authority",
  "oe-mod-rfi",
  "oe-mod-risk",
+ "oe-mod-russia_pack",
  "oe-mod-safety",
  "oe-mod-schedule",
  "oe-mod-schedule_advanced",
@@ -2179,9 +2328,13 @@ dependencies = [
  "oe-mod-tax_withholding",
  "oe-mod-temporary_works",
  "oe-mod-tendering",
+ "oe-mod-uk_pack",
+ "oe-mod-us_pack",
+ "oe-mod-us_pr_pack",
  "oe-mod-users",
  "oe-mod-validation",
  "oe-mod-variations",
+ "oe-mod-waste_factors",
  "oe-mod-wip_report",
 ]
 

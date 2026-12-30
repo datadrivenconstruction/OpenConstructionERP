@@ -1,0 +1,17 @@
+//! The configuration of this regional pack.
+
+use std::sync::LazyLock;
+
+use oe_core::{Access, Module, Reply, State};
+use serde_json::Value;
+
+/// `PACK_CONFIG` of `config.py`, written out; the comparison fails when the two drift apart.
+static CONFIG: LazyLock<Value> =
+    LazyLock::new(|| serde_json::from_str(include_str!("../config.json")).expect("valid JSON"));
+
+#[must_use]
+pub fn module() -> Module {
+    Module::new("dach_pack").get("get_config", "/api/v1/dach-pack/config/", Access::SignedIn, State::On, |_, _| async {
+        Reply::json(&*CONFIG)
+    })
+}

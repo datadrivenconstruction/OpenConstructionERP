@@ -1,0 +1,99 @@
+{
+ "region_code": "US_PR",
+ "subdivision_code": "US-PR",
+ "subdivision_name": "Puerto Rico",
+ "countries": [
+  "PR"
+ ],
+ "parent_pack": "oe_us_pack",
+ "default_currency": "USD",
+ "default_locale": "es-PR",
+ "measurement_system": "imperial",
+ "paper_size": "Letter",
+ "date_format": "MM/DD/YYYY",
+ "number_format": "1,234.56",
+ "municipal_charge_kinds": [
+  {
+   "code": "arbitrio_construccion",
+   "name": "Construction excise (arbitrio de construccion)",
+   "name_es": "Arbitrio de construccion",
+   "default_base": "construction_cost",
+   "statute_reference": "Codigo Municipal de Puerto Rico, Ley 107-2020 (arbitrios de construccion)",
+   "effective_date": null
+  },
+  {
+   "code": "patente_municipal",
+   "name": "Municipal licence tax (patente)",
+   "name_es": "Patente municipal",
+   "default_base": "gross_receipts",
+   "statute_reference": "Codigo Municipal de Puerto Rico, Ley 107-2020 (patentes municipales)",
+   "effective_date": null
+  },
+  {
+   "code": "ivu_municipal",
+   "name": "Municipal share of the sales and use tax (IVU)",
+   "name_es": "IVU municipal",
+   "default_base": "taxable_sales",
+   "statute_reference": "Codigo de Rentas Internas de Puerto Rico, Subtitulo DD (impuesto sobre ventas y uso)",
+   "effective_date": null
+  }
+ ],
+ "local_charge_kinds": [
+  {
+   "code": "arbitrio_construccion",
+   "name": "Construction excise (arbitrio de construccion)",
+   "name_es": "Arbitrio de construccion",
+   "default_base": "construction_cost",
+   "statute_reference": "Codigo Municipal de Puerto Rico, Ley 107-2020 (arbitrios de construccion)",
+   "effective_date": null
+  },
+  {
+   "code": "patente_municipal",
+   "name": "Municipal licence tax (patente)",
+   "name_es": "Patente municipal",
+   "default_base": "gross_receipts",
+   "statute_reference": "Codigo Municipal de Puerto Rico, Ley 107-2020 (patentes municipales)",
+   "effective_date": null
+  },
+  {
+   "code": "ivu_municipal",
+   "name": "Municipal share of the sales and use tax (IVU)",
+   "name_es": "IVU municipal",
+   "default_base": "taxable_sales",
+   "statute_reference": "Codigo de Rentas Internas de Puerto Rico, Subtitulo DD (impuesto sobre ventas y uso)",
+   "effective_date": null
+  }
+ ],
+ "charge_bases": [
+  "construction_cost",
+  "gross_receipts",
+  "taxable_sales"
+ ],
+ "estimating_data": {
+  "categories": [
+   "labor",
+   "material",
+   "equipment",
+   "freight",
+   "subcontractor"
+  ],
+  "required_fields": [
+   "category",
+   "description",
+   "unit",
+   "rate",
+   "effective_date",
+   "source",
+   "geography"
+  ],
+  "geography": "PR for island-wide, or a municipality slug",
+  "benchmarks": "Verified historical bid lines are shown as benchmarks, never as a substitute for a current quote."
+ },
+ "survey_defaults": {
+  "horizontal_epsg": 32161,
+  "name": "NAD83 / Puerto Rico & Virgin Islands (m)",
+  "overridable": true,
+  "applies_to": "new_projects"
+ },
+ "vat_rates": {}
+}
