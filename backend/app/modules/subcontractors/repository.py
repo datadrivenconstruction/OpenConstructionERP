@@ -9,7 +9,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import cast, func, select, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.orm.util import identity_key
@@ -120,18 +121,14 @@ class SubcontractorRepository(_BaseRepo):
         if prequalification_status is not None:
             base = base.where(Subcontractor.prequalification_status == prequalification_status)
         if trade_category is not None:
-            # JSON contains check - keep simple/portable: load and filter in Python
-            # for cross-dialect parity. For the typical N≤1000 catalogue this is
-            # cheap and correct on both SQLite and Postgres.
-            pass
+            # In SQL, so that the total and the page are cut from the matching rows.
+            base = base.where(cast(Subcontractor.trade_categories, JSONB).contains([trade_category]))
 
         count_stmt = select(func.count()).select_from(base.subquery())
         total = (await self.session.execute(count_stmt)).scalar_one()
 
         stmt = base.order_by(Subcontractor.legal_name).offset(offset).limit(limit)
         rows = list((await self.session.execute(stmt)).scalars().all())
-        if trade_category is not None:
-            rows = [r for r in rows if trade_category in (r.trade_categories or [])]
         return rows, total
 
     async def find_by_tax_id(

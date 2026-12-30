@@ -152,8 +152,12 @@ def derive_cert_status(
 def compute_expiry_alerts(
     certificates: list[Certificate],
     today: date | None = None,
+    horizon: int | None = None,
 ) -> list[ExpiryAlert]:
     """Return alerts at 60 / 30 / 7 days before each certificate expires.
+
+    A ``horizon`` beyond the widest window also lists certificates expiring
+    within it, with the horizon as their window.
 
     A certificate emits one alert per window it has just crossed
     (e.g. a cert that expires in 5 days fires both the 7-day and lower
@@ -176,7 +180,9 @@ def compute_expiry_alerts(
                 matched = window
                 break
         if matched is None:
-            continue
+            if horizon is None or delta > horizon:
+                continue
+            matched = horizon
         alerts.append(
             ExpiryAlert(
                 certificate_id=cert.id,
@@ -1383,7 +1389,7 @@ class SubcontractorService(ProgressBillingMixin):
         candidate = await self.certs.list_expiring_within(days=days, today=ref)
         # Filter once more: keep only those not yet expired.
         future = [c for c in candidate if c.valid_until and c.valid_until >= ref and c.valid_until <= upper]
-        return compute_expiry_alerts(future, today=ref)
+        return compute_expiry_alerts(future, today=ref, horizon=days)
 
     # ── Agreements ──────────────────────────────────────────────────────
 

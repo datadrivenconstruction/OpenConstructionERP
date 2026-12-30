@@ -999,7 +999,7 @@ class ExpiryAlert(BaseModel):
     cert_type: str
     valid_until: date
     days_until_expiry: int
-    window: int = Field(description="Alert window: 60 / 30 / 7")
+    window: int = Field(description="Alert window: 60 / 30 / 7, or the requested days when further out")
 
 
 class ComplianceDetail(BaseModel):
