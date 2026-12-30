@@ -365,6 +365,9 @@ def for_readers(cases: list[Case], reader: Reader | None, stand_in: bool = False
         return cases
 
     def turned(case: Case) -> Case:
+        if stand_in and case.who == "ann" and case.expect == 422 and not reader.allows("ann"):
+            # Python looks at the right before it looks at the body.
+            return replace(case, who="admin")
         answered = case.who is not None and case.by == "rust" and case.expect in (0, 200)
         if not answered or reader.allows(case.who):
             return case
