@@ -76,6 +76,7 @@ on:
       - "backend/app/modules/safety/**"
       - "backend/app/modules/service_charges/**"
       - "backend/app/modules/site_logistics/**"
+      - "backend/app/modules/site_sensors/**"
       - "backend/app/modules/submittals/**"
       - "backend/app/modules/survey_core/**"
       - "backend/app/modules/tasks/**"
