@@ -236,11 +236,8 @@ pub async fn proposal(ctx: Ctx, user: Principal) -> Outcome {
         lines.push(line(&ctx, &plan, id, true).await?);
     }
     let pieces = number(&plan.pieces_total)?;
-    let waste_factor = if pieces.is_positive() {
-        pieces.plus(number(&plan.scrap_total)?)?.over(pieces)?.round(4)?
-    } else {
-        Num::ONE
-    };
+    let waste_factor =
+        if pieces.is_positive() { pieces.plus(number(&plan.scrap_total)?)?.over(pieces)?.round(4)? } else { Num::ONE };
     let confidence = if plan.pieces_unplaced != 0 {
         0.4
     } else if plan.proven_optimal {

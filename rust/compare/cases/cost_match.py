@@ -10,9 +10,9 @@ TABLES = ["oe_cost_match_decision", "oe_cost_match_result", "oe_cost_match_run"]
 ROOT = "/api/v1/cost-match/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
 BASE = {
-    ROOT + "runs/{run_id}": ROOT + "runs/{param_shared}",
-    ROOT + "runs/{run_id}/results": ROOT + "runs/{param_shared}/results",
-    ROOT + "runs/{run_id}/review-queue": ROOT + "runs/{param_shared}/review-queue",
+    ROOT + "runs/{run_id}": ROOT + "runs/{match_shared}",
+    ROOT + "runs/{run_id}/results": ROOT + "runs/{match_shared}/results",
+    ROOT + "runs/{run_id}/review-queue": ROOT + "runs/{match_shared}/review-queue",
     ROOT + "results/{result_id}": ROOT + "results/{match_line}",
     ROOT + "results/{result_id}/decisions": ROOT + "results/{match_line}/decisions",
 }
@@ -150,12 +150,12 @@ async def seed(world: World) -> None:
             factors='{"coverage": 0.5}',
             alternatives=OTHERS,
         )
-    world.objects |= {f"param_{project}": row for project, row in runs.items()}
+    world.objects |= {f"match_{project}": row for project, row in runs.items()}
     world.objects |= {"match_line": chosen, "match_empty": empty, "match_large": large}
 
 
 P = "?project_id={shared}"
-RESULTS = ROOT + "runs/{param_shared}/results"
+RESULTS = ROOT + "runs/{match_shared}/results"
 EMPTY = [Case("no runs", ROOT + "runs/" + P, check=lambda body: body == [])]
 CASES = [
     Case(
@@ -167,8 +167,8 @@ CASES = [
     Case("runs of any status", ROOT + "runs/" + P + "&status=&limit=1&offset=1", check=lambda body: len(body) == 1),
     Case("too many runs", ROOT + "runs/" + P + "&limit=201", expect=422, by="python"),
     Case("runs of a foreign project", ROOT + "runs/" + P, who="stranger", expect=404),
-    Case("one run", ROOT + "runs/{param_shared}", check=lambda body: body["counts"]["rejected"] == 1),
-    Case("one run, stranger", ROOT + "runs/{param_shared}", who="stranger", expect=404),
+    Case("one run", ROOT + "runs/{match_shared}", check=lambda body: body["counts"]["rejected"] == 1),
+    Case("one run, stranger", ROOT + "runs/{match_shared}", who="stranger", expect=404),
     Case("no run", ROOT + "runs/" + NOBODY, expect=404, by="python"),
     Case("lines", RESULTS, check=lambda body: [row["line_no"] for row in body["items"]] == [1, 2, 3, 4, 5]),
     Case("a page of lines", RESULTS + "?offset=1&limit=2", check=lambda body: body["total"] == 5),
@@ -182,11 +182,11 @@ CASES = [
     Case("lines, stranger", RESULTS + "?tier=good", who="stranger", expect=404),
     Case(
         "lines that wait",
-        ROOT + "runs/{param_shared}/review-queue?locale=fr",
+        ROOT + "runs/{match_shared}/review-queue?locale=fr",
         check=lambda body: [row["line_no"] for row in body["items"]] == [2, 3],
     ),
-    Case("lines that wait, stranger", ROOT + "runs/{param_shared}/review-queue", who="stranger", expect=404),
-    Case("a code without a sentence", ROOT + "runs/{param_own}/results", who="lead", by="python"),
+    Case("lines that wait, stranger", ROOT + "runs/{match_shared}/review-queue", who="stranger", expect=404),
+    Case("a code without a sentence", ROOT + "runs/{match_own}/results", who="lead", by="python"),
     Case(
         "one line",
         ROOT + "results/{match_line}",

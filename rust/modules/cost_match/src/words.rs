@@ -14,9 +14,9 @@ macro_rules! messages {
 
 static MESSAGES: LazyLock<HashMap<&str, Sentences>> = LazyLock::new(|| {
     messages![
-        "ar", "bg", "bn", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fil", "fr", "he", "hi",
-        "hr", "hu", "id", "it", "ja", "kk", "ko", "ky", "nl", "no", "pl", "pt", "ro", "ru", "sv", "th",
-        "tr", "uk", "ur", "uz", "vi", "zh",
+        "ar", "bg", "bn", "cs", "da", "de", "el", "en", "es", "et", "fa", "fi", "fil", "fr", "he", "hi", "hr", "hu",
+        "id", "it", "ja", "kk", "ko", "ky", "nl", "no", "pl", "pt", "ro", "ru", "sv", "th", "tr", "uk", "ur", "uz",
+        "vi", "zh",
     ]
     .into_iter()
     .map(|(code, text)| (code, serde_json::from_str(text).unwrap_or_default()))

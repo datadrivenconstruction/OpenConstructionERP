@@ -1433,6 +1433,7 @@ dependencies = [
  "oe-core",
  "serde",
  "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -1482,6 +1483,15 @@ dependencies = [
  "serde",
  "sqlx",
  "time",
+]
+
+[[package]]
+name = "oe-mod-delivery_model"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
 ]
 
 [[package]]
@@ -2151,6 +2161,17 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+]
+
+[[package]]
+name = "oe-mod-permits"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
 ]
 
 [[package]]
@@ -2958,6 +2979,7 @@ dependencies = [
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
  "oe-mod-defects_liability",
+ "oe-mod-delivery_model",
  "oe-mod-design_options",
  "oe-mod-dispatch",
  "oe-mod-doc_assistant",
@@ -3025,6 +3047,7 @@ dependencies = [
  "oe-mod-openings",
  "oe-mod-payment_clock",
  "oe-mod-payment_release",
+ "oe-mod-permits",
  "oe-mod-phonelog",
  "oe-mod-pipelines",
  "oe-mod-plant_register",

@@ -11,7 +11,7 @@ FOREIGN = "/api/v1/defects-liability/projects/{foreign}/"
 MINE = "/api/v1/defects-liability/projects/{mine}/"
 NOBODY = "00000000-0000-4000-8000-000000000000"
 PARAM = "/api/v1/defects-liability/projects/{project_id}/warranties/{warranty_id}"
-BASE = {PARAM: SHARED + "warranties/{param_shared}"}
+BASE = {PARAM: SHARED + "warranties/{warranty_shared}"}
 LARGE = [MINE + "warranties", MINE + "defects", MINE + "register?as_of=2026-06-01"]
 
 
@@ -111,7 +111,7 @@ async def seed(world: World) -> None:
             dlp_end_date=date(2026, 5, 1) + timedelta(days=number % 90),
         )
         await defect("mine", many, status="open" if number % 3 else "closed", due_date=date(2026, 5, 20))
-    world.objects |= {f"param_{project}": row for project, row in kept.items()}
+    world.objects |= {f"warranty_{project}": row for project, row in kept.items()}
 
 
 AS_OF = "register?as_of=2026-06-01"
@@ -134,16 +134,16 @@ CASES = [
     Case("warranties, stranger", SHARED + "warranties?status=lost", who="stranger", expect=404),
     Case(
         "one warranty",
-        SHARED + "warranties/{param_shared}",
+        SHARED + "warranties/{warranty_shared}",
         check=lambda body: body["limitation_end_date"] == "2028-08-31" and body["limitation_months"] == 60,
     ),
-    Case("a warranty of another project", SHARED + "warranties/{param_own}", expect=404, by="python"),
+    Case("a warranty of another project", SHARED + "warranties/{warranty_own}", expect=404, by="python"),
     Case("no warranty", SHARED + "warranties/" + NOBODY, expect=404, by="python"),
     Case("defects", SHARED + "defects", check=lambda body: len(body) == 5),
-    Case("defects of a warranty", SHARED + "defects?warranty_id={param_shared}", check=lambda body: len(body) == 4),
+    Case("defects of a warranty", SHARED + "defects?warranty_id={warranty_shared}", check=lambda body: len(body) == 4),
     Case("serious open defects", SHARED + "defects?status=open&severity=major", check=lambda body: len(body) == 1),
     Case("defects of an unknown severity", SHARED + "defects?severity=odd", expect=422, by="python"),
-    Case("defects of a warranty elsewhere", SHARED + "defects?warranty_id={param_own}", expect=404, by="python"),
+    Case("defects of a warranty elsewhere", SHARED + "defects?warranty_id={warranty_own}", expect=404, by="python"),
     Case("defects, stranger", SHARED + "defects", who="stranger", expect=404),
     Case(
         "register on a day",
