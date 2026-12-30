@@ -89,6 +89,20 @@ def of_visit(what: str, tail: str) -> list[Case]:
 LIST = ROOT + "visits/?project_id={shared}"
 
 CASES = [
+    Case("the vocabularies", "/api/v1/site-supervision/meta"),
+    Case("the vocabularies, German", "/api/v1/site-supervision/meta", headers={"Accept-Language": "de-AT,en;q=0.5"}),
+    Case(
+        "the vocabularies, Russian by the query",
+        "/api/v1/site-supervision/meta?locale=ru_RU",
+        headers={"Accept-Language": "es"},
+    ),
+    Case(
+        "the vocabularies, a language without labels",
+        "/api/v1/site-supervision/meta",
+        headers={"Accept-Language": "fr"},
+    ),
+    Case("the vocabularies, a role without the permission", "/api/v1/site-supervision/meta", who="nobody", expect=403),
+    Case("the vocabularies, no sign-in", "/api/v1/site-supervision/meta", who=None, expect=401),
     *LISTED,
     Case("visits", LIST, check=size(5)),
     Case("visits by state", LIST + "&status=planned", check=size(2)),
