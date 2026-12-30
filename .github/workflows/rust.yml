@@ -117,6 +117,7 @@ on:
       - "backend/app/modules/finance/po_link.py"
       - "backend/app/modules/forms/**"
       - "backend/app/modules/formwork/**"
+      - "backend/app/modules/framework_agreements/**"
       - "backend/app/modules/funding/**"
       - "backend/app/modules/fx/**"
       - "backend/app/modules/geo_hub/**"
