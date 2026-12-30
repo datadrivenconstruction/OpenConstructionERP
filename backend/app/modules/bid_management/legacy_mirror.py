@@ -87,7 +87,11 @@ def _bound_ids(statement: Any, column: str) -> list[Any]:
 def _do_orm_execute(state: Any) -> None:
     if state.is_select:
         if not state.execution_options.get(INCLUDE_MIRRORS):
-            state.statement = state.statement.options(*_hide_mirrors())
+            hide = _hide_mirrors()
+            # A relationship load already carries the options of the query it came from.
+            present = state.statement._with_options
+            if not present or any(option not in present for option in hide):
+                state.statement = state.statement.options(*hide)
         return
     if state.session.info.get(_SYNCING) or not (state.is_update or state.is_delete):
         return
@@ -126,14 +130,23 @@ def _build_hide() -> tuple[Any, ...]:
     mirror_ids = select(pkg_t.c.id).where(pkg_t.c.legacy_source.is_not(None)).correlate(None)
     mirror_invitations = select(inv_t.c.id).where(inv_t.c.package_id.in_(mirror_ids)).correlate(None)
 
-    def _not_mirror_child(cls: type) -> Any:
-        return cls.package_id.not_in(mirror_ids)
+    # As lambdas over constants: SQLAlchemy then keys its statement cache on the
+    # function, not on a walk of every criterion for every query.
+    def _hide(cls: type, rule: Any) -> Any:
+        return with_loader_criteria(cls, rule, track_closure_variables=False)
 
-    opts: list[Any] = [with_loader_criteria(pkg, pkg.legacy_source.is_(None), propagate_to_loaders=True)]
-    for cls in (bm.BidPackageLineItem, bm.BidInvitation, bm.Bidder, bm.BidQA, bm.BidComparison, bm.BidAward):
-        opts.append(with_loader_criteria(cls, _not_mirror_child(cls)))
-    opts.append(with_loader_criteria(bm.BidRejection, _not_mirror_child(bm.BidRejection)))
-    opts.append(with_loader_criteria(bm.BidSubmission, bm.BidSubmission.invitation_id.not_in(mirror_invitations)))
+    opts: list[Any] = [_hide(pkg, lambda cls: cls.legacy_source.is_(None))]
+    for child in (
+        bm.BidPackageLineItem,
+        bm.BidInvitation,
+        bm.Bidder,
+        bm.BidQA,
+        bm.BidComparison,
+        bm.BidAward,
+        bm.BidRejection,
+    ):
+        opts.append(_hide(child, lambda cls: cls.package_id.not_in(mirror_ids)))
+    opts.append(_hide(bm.BidSubmission, lambda cls: cls.invitation_id.not_in(mirror_invitations)))
     return tuple(opts)
 
 

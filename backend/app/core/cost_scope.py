@@ -39,6 +39,7 @@ import contextlib
 import uuid
 from collections.abc import Iterable, Iterator
 from contextvars import ContextVar, Token
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
@@ -174,23 +175,34 @@ def visible_cost_items(user_id: uuid.UUID | None) -> ColumnElement[bool]:
     return or_(shared, own, admin)
 
 
+@lru_cache(maxsize=1024)
+def _rule_option(user_id: uuid.UUID | None) -> Any:
+    """:func:`visible_cost_items` as a loader option, built once per reader.
+
+    Safe to keep: it holds the reader's id and nothing read from the database,
+    the role is still looked up by the query itself. The lambda form is what
+    lets SQLAlchemy skip re-reading the whole rule for its statement cache.
+    """
+    from sqlalchemy.orm import with_loader_criteria  # noqa: PLC0415
+
+    from app.modules.costs.models import CostItem  # noqa: PLC0415
+
+    if user_id is None:
+        rule = lambda _item: visible_cost_items(None)  # noqa: E731
+    else:
+        rule = lambda _item: visible_cost_items(user_id)  # noqa: E731
+    return with_loader_criteria(CostItem, rule, include_aliases=True, propagate_to_loaders=True)
+
+
 def _scope_cost_items(state: Any) -> None:
     """``do_orm_execute`` listener: add the rule to every ORM ``SELECT``."""
     caller = _caller.get()
     if caller is _SYSTEM or not state.is_select:
         return
-    from sqlalchemy.orm import with_loader_criteria  # noqa: PLC0415
-
-    from app.modules.costs.models import CostItem  # noqa: PLC0415
-
-    state.statement = state.statement.options(
-        with_loader_criteria(
-            CostItem,
-            visible_cost_items(caller),
-            include_aliases=True,
-            propagate_to_loaders=True,
-        )
-    )
+    option = _rule_option(caller)
+    # A relationship load already carries the option of the query it came from.
+    if option not in state.statement._with_options:
+        state.statement = state.statement.options(option)
 
 
 def install(session_class: type[Session]) -> None:
