@@ -70,6 +70,7 @@ on:
       - "backend/app/modules/capital_plan/**"
       - "backend/app/modules/carbon/**"
       - "backend/app/modules/cases/**"
+      - "backend/app/modules/catalog/**"
       - "backend/app/modules/cde/**"
       - "backend/app/modules/certified_payroll/**"
       - "backend/app/modules/changeorders/**"

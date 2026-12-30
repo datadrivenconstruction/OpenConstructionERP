@@ -19,8 +19,10 @@ pub fn module() -> Module {
     let one = Access::NoProject { permission: Some("openings.read"), reason: "the project is that of the opening" };
     Module::new("openings")
         .get("list_openings", "/api/v1/openings/", read, State::On, list_openings)
+        .reading(|ctx| page(ctx, 50).map(drop))
         .get("opening_stats", "/api/v1/openings/stats/", read, State::On, opening_stats)
         .get("approved_register", "/api/v1/openings/register/", read, State::On, approved_register)
+        .reading(|ctx| page(ctx, 500).map(drop))
         .get("presets", "/api/v1/openings/presets/", all, State::On, presets)
         .get("get_settings", "/api/v1/openings/settings/", read, State::On, get_settings)
         .get("get_opening", "/api/v1/openings/{opening_id}", one, State::On, get_opening)
@@ -166,6 +168,13 @@ struct Listing {
 
 const LONGEST: usize = 2000;
 
+/// `offset` and `limit`, the latter with the route's own default.
+fn page(ctx: &Ctx, usual: i64) -> Result<(i64, i64), Stop> {
+    let offset = ask::whole(ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    let limit = ask::whole(ctx, "limit", 1, 500)?.unwrap_or(usual);
+    Ok((offset, limit))
+}
+
 async fn list_openings(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
     let statuses: Vec<String> = ctx.queries("status").into_iter().map(str::to_owned).collect();
@@ -178,8 +187,7 @@ async fn list_openings(ctx: Ctx, _: Principal) -> Outcome {
     let source = ask::text(&ctx, "source_id", 0, LONGEST)?;
     let like =
         ask::text(&ctx, "q", 0, 200)?.filter(|text| !text.is_empty()).map(|text| format!("%{}%", py_strip(text)));
-    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
-    let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(50);
+    let (offset, limit) = page(&ctx, 50)?;
     let items: Vec<Opening> =
         sqlx::query_as(concat!(openings!(""), listed!(), "ORDER BY t.seq DESC LIMIT $8 OFFSET $9"))
             .bind(project)
@@ -303,8 +311,7 @@ fn place(opening: &Opening) -> (&str, &str, i32) {
 
 async fn approved_register(ctx: Ctx, _: Principal) -> Outcome {
     let project = ctx.project()?;
-    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
-    let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(500);
+    let (offset, limit) = page(&ctx, 500)?;
     let mut rows: Vec<Opening> = sqlx::query_as(openings!(
         "WHERE t.project_id = $1 AND t.status IN ('approved', 'approved_with_changes', 'built', 'verified') \
          ORDER BY t.seq"

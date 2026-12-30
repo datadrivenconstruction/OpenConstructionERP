@@ -15,6 +15,7 @@ pub fn module() -> Module {
     Module::new("setting_out")
         .get("get_settings", "/api/v1/setting-out/projects/{project_id}/settings", read, State::On, get_settings)
         .get("list_requests", "/api/v1/setting-out/projects/{project_id}/requests", read, State::On, list_requests)
+        .reading(|ctx| page(ctx).map(drop))
         .get("summary", "/api/v1/setting-out/projects/{project_id}/summary", read, State::On, summary)
         .get("get_request", "/api/v1/setting-out/requests/{request_id}", one, State::On, get_request)
         .get("history", "/api/v1/setting-out/stakes/{stake_id}/records", one, State::On, history)
