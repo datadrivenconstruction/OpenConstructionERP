@@ -42,5 +42,10 @@
       "fail": "Rejection letters not sent to {n} bidders.",
       "suggestion": "Send the rejection letters from the award step."
     }
+  },
+  "errors": {
+    "package_not_found": "Tender package not found in this project.",
+    "rfq_not_found": "Request for quotation not found in this project.",
+    "addendum_not_found": "Addendum not found."
   }
 }

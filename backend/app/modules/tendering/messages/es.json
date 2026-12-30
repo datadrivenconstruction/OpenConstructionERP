@@ -42,5 +42,10 @@
       "fail": "La oferta elegida no valora ninguna línea del capítulo",
       "suggestion": "Elija una empresa que haya valorado este capítulo"
     }
+  },
+  "errors": {
+    "package_not_found": "Paquete de licitación no encontrado en este proyecto.",
+    "rfq_not_found": "Solicitud de cotización no encontrada en este proyecto.",
+    "addendum_not_found": "Adenda no encontrada."
   }
 }

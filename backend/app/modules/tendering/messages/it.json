@@ -42,5 +42,10 @@
       "fail": "L'offerta scelta non prezza nessuna riga della sezione",
       "suggestion": "Scegli un'impresa che ha prezzato questa sezione"
     }
+  },
+  "errors": {
+    "package_not_found": "Pacchetto di gara non trovato in questo progetto.",
+    "rfq_not_found": "Richiesta di offerta non trovata in questo progetto.",
+    "addendum_not_found": "Addendum non trovato."
   }
 }

@@ -42,5 +42,10 @@
       "fail": "Hồ sơ dự thầu đã chọn không định giá dòng nào của phần này",
       "suggestion": "Chọn nhà thầu đã định giá phần này"
     }
+  },
+  "errors": {
+    "package_not_found": "Không tìm thấy gói thầu trong dự án này.",
+    "rfq_not_found": "Không tìm thấy yêu cầu báo giá trong dự án này.",
+    "addendum_not_found": "Không tìm thấy phụ lục."
   }
 }

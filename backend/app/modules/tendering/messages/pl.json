@@ -42,5 +42,10 @@
       "fail": "Wybrana oferta nie wycenia żadnej pozycji tego działu",
       "suggestion": "Wybierz firmę, która wyceniła ten dział"
     }
+  },
+  "errors": {
+    "package_not_found": "Nie znaleziono pakietu przetargowego w tym projekcie.",
+    "rfq_not_found": "Nie znaleziono zapytania ofertowego w tym projekcie.",
+    "addendum_not_found": "Nie znaleziono dodatku."
   }
 }

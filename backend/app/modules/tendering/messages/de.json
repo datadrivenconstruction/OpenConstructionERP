@@ -42,5 +42,10 @@
       "fail": "Das gewählte Angebot bepreist keine Zeile des Abschnitts",
       "suggestion": "Eine Firma wählen, die diesen Abschnitt bepreist hat"
     }
+  },
+  "errors": {
+    "package_not_found": "Ausschreibungspaket in diesem Projekt nicht gefunden.",
+    "rfq_not_found": "Preisanfrage in diesem Projekt nicht gefunden.",
+    "addendum_not_found": "Nachtrag zur Ausschreibung nicht gefunden."
   }
 }

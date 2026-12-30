@@ -345,6 +345,7 @@ def _publish_after_commit(session: Any, name: str, data: dict) -> None:
 
 from app.modules.tendering import addenda as addenda_logic
 from app.modules.tendering.bid_requirements import INSURANCE_REQUIRED_KEY, with_defaults
+from app.modules.tendering.messages import translate as tender_message
 from app.modules.tendering.models import TenderBid, TenderPackage
 from app.modules.tendering.package_contents import SCOPE_KEY
 from app.modules.tendering.repository import TenderingRepository
@@ -2638,7 +2639,10 @@ class TenderingService:
         addenda = self._read_addenda(package)
         entry = next((a for a in addenda if str(a.get("id")) == str(addendum_id)), None)
         if entry is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Addendum not found")
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=tender_message("errors.addendum_not_found", locale=get_locale()),
+            )
         if entry.get("published_at"):
             raise refuse("tender_scope.addendum_published", number=str(entry.get("revision_no", "")))
         package.metadata_ = {**(package.metadata_ or {}), "addenda": [a for a in addenda if a is not entry]}

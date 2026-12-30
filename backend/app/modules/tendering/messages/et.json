@@ -42,5 +42,10 @@
       "fail": "Valitud pakkumine ei hinda ühtegi jaotise rida",
       "suggestion": "Valige ettevõte, kes on selle jaotise hinnastanud"
     }
+  },
+  "errors": {
+    "package_not_found": "Seda hankepaketti ei leitud sellest projektist.",
+    "rfq_not_found": "Hinnapäringut ei leitud sellest projektist.",
+    "addendum_not_found": "Lisadokumenti ei leitud."
   }
 }

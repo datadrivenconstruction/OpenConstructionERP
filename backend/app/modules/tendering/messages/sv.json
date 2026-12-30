@@ -42,5 +42,10 @@
       "fail": "Det valda anbudet prissätter ingen rad i avsnittet",
       "suggestion": "Välj en firma som prissatt detta avsnitt"
     }
+  },
+  "errors": {
+    "package_not_found": "Upphandlingspaketet hittades inte i det här projektet.",
+    "rfq_not_found": "Offertförfrågan hittades inte i det här projektet.",
+    "addendum_not_found": "Tillägget hittades inte."
   }
 }

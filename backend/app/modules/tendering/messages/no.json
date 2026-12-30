@@ -42,5 +42,10 @@
       "fail": "Det valgte anbudet priser ingen linje i seksjonen",
       "suggestion": "Velg et firma som har priset denne seksjonen"
     }
+  },
+  "errors": {
+    "package_not_found": "Anbudspakken ble ikke funnet i dette prosjektet.",
+    "rfq_not_found": "Tilbudsforespørselen ble ikke funnet i dette prosjektet.",
+    "addendum_not_found": "Tillegget ble ikke funnet."
   }
 }

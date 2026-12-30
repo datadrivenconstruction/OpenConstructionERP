@@ -42,5 +42,10 @@
       "fail": "A kiválasztott ajánlat a szakasz egyetlen tételét sem árazza",
       "suggestion": "Válasszon olyan céget, amely árazta ezt a szakaszt"
     }
+  },
+  "errors": {
+    "package_not_found": "A közbeszerzési csomag nem található ebben a projektben.",
+    "rfq_not_found": "Az ajánlatkérés nem található ebben a projektben.",
+    "addendum_not_found": "A kiegészítés nem található."
   }
 }

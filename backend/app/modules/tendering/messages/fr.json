@@ -42,5 +42,10 @@
       "fail": "L'offre retenue ne chiffre aucune ligne de la section",
       "suggestion": "Choisissez une entreprise qui a chiffré cette section"
     }
+  },
+  "errors": {
+    "package_not_found": "Lot d'appel d'offres introuvable dans ce projet.",
+    "rfq_not_found": "Demande de prix introuvable dans ce projet.",
+    "addendum_not_found": "Addendum introuvable."
   }
 }

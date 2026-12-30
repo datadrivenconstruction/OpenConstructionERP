@@ -42,5 +42,10 @@
       "fail": "Valittu tarjous ei hinnoittele yhtäkään osion riviä",
       "suggestion": "Valitse yritys, joka on hinnoitellut tämän osion"
     }
+  },
+  "errors": {
+    "package_not_found": "Tarjouspakettia ei löytynyt tästä hankkeesta.",
+    "rfq_not_found": "Tarjouspyyntöä ei löytynyt tästä hankkeesta.",
+    "addendum_not_found": "Lisää ei löytynyt."
   }
 }
