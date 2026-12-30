@@ -14,7 +14,7 @@ use sqlx::FromRow;
 pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let of_readers = Access::Project { permission: Some("progress.read"), rule: Rule::Shared };
-    let of_record = Access::NoProject { permission: None, reason: "the handler checks the project of the entry" };
+    let of_record = Access::NoProject { permission: None, reason: "the handler checks the project" };
     Module::new("progress")
         .get("list_entries", "/api/v1/progress/entries/", of_project, State::On, list_entries)
         .reading(|ctx| Entries::read(ctx).map(drop))
@@ -24,10 +24,11 @@ pub fn module() -> Module {
         .get(
             "get_position_summary",
             "/api/v1/progress/position/{position_id}/summary",
-            of_project,
+            of_record,
             State::On,
             rollup::position_summary,
         )
+        .reading(|ctx| ask::required(ask::id(ctx, "project_id")?).map(drop))
         .get("get_s_curve", "/api/v1/progress/s-curve/", of_project, State::On, rollup::s_curve)
         .get(
             "get_quantity_variance",
