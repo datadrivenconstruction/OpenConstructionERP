@@ -513,7 +513,10 @@ def project_path(route: dict[str, Any], project: str | None = None) -> str:
     body has it only there.
     """
     project = project or ("{mine}" if route["project"] == "owner" else "{shared}")
-    path = route.get("record_path") or route["path"]
+    path, record = route["path"], route.get("record")
+    if isinstance(record, str):
+        # Routes of one module call their ids alike; the case file gives the whole path or names the records.
+        path = record if "/" in record else re.sub(r"{\w+}", f"{{{record}}}", path)
     if "{project_id}" in path or route.get("record") or route.get("project_in_body"):
         return for_project(path, project) + route.get("query", "")
     return f"{path}?project_id={project}{route.get('query', '')}"

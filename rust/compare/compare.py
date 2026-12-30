@@ -914,7 +914,7 @@ async def compare(args: argparse.Namespace) -> int:
         route["in_steps"] = key_of(route) in getattr(file, "IN_STEPS", ())
         if record := named(file, "RECORDS", route):
             # The handler checks the project of the record in the path.
-            route |= {"record": True, "project": "shared", "record_path": record if isinstance(record, str) else ""}
+            route |= {"record": record, "project": "shared"}
             route["missing_by_python"] = getattr(file, "FORWARDS_MISSING", False)
         if route["body"] and route["example"] is None:
             extra.append(f"{key_of(route)}: no BODY in rust/compare/cases/{route['module']}.py")
