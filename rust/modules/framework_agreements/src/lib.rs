@@ -3,7 +3,9 @@
 //!
 //! One agreement or order in detail runs the rule engine, a factor from an index runs the pricing
 //! engine, and the pack profile reads country packs, so those stay in Python. So does the list
-//! across every project of the caller.
+//! across every project of the caller. The changes of the price list are in `write`.
+
+mod write;
 
 use http::StatusCode;
 use oe_core::{
@@ -28,7 +30,7 @@ pub fn module() -> Module {
     let permission = Some("framework.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_row = Access::NoProject { permission, reason: "the project is read from the agreement or order" };
-    Module::new("framework_agreements")
+    let module = Module::new("framework_agreements")
         .get("list", "/api/v1/framework-agreements/", of_project, State::On, list)
         .reading(|ctx| ask::id(ctx, "project_id").map(drop))
         .get("extras", "/api/v1/framework-agreements/orders/{order_id}/extras", by_row, State::On, extras)
@@ -37,7 +39,8 @@ pub fn module() -> Module {
         .get("list_items", "/api/v1/framework-agreements/{agreement_id}/items", by_row, State::On, prices::items)
         .get("list_periods", "/api/v1/framework-agreements/{agreement_id}/periods", by_row, State::On, prices::periods)
         .get("breakdown", "/api/v1/framework-agreements/{agreement_id}/breakdown", by_row, State::On, breakdown)
-        .reading(|ctx| by(ctx).map(drop))
+        .reading(|ctx| by(ctx).map(drop));
+    write::routes(module)
 }
 
 fn by(ctx: &Ctx) -> Result<&str, Stop> {

@@ -1,4 +1,4 @@
-"""Framework agreements: the list of a project, orders, adjustments, the breakdown and extras."""
+"""Framework agreements: the list of a project, orders, adjustments, the breakdown and extras, and the changes of the price list."""
 
 import json
 import uuid
@@ -354,3 +354,118 @@ CASES = [
 ]
 EMPTY = [Case("no agreements", API + "?project_id={shared}", check=lambda body: body["total"] == 0)]
 LARGE = [LIST]
+
+AGREEMENT = API + FULL
+ITEMS, PERIODS = f"{AGREEMENT}/items", f"{AGREEMENT}/periods"
+ADJUSTMENTS = f"{AGREEMENT}/adjustments"
+IMPORT, ORDERED = f"{ITEMS}/import", f"{ITEMS}/{ITEM}"
+FREE = ITEMS + "/{free_item}"
+PERIOD = PERIODS + "/{period_id}"
+ADJUSTMENT = ADJUSTMENTS + "/{adjustment_id}"
+RATE_ITEM, RATE_PERIOD, ADJUSTED = "oe_framework_rate_item", "oe_framework_rate_period", "oe_framework_adjustment"
+NEW_ITEM = {"code": " N1 ", "base_rate": "4.5"}
+FULL_ITEM = {
+    "code": "N2",
+    "description": "Ärde",
+    "unit": "m3",
+    "base_rate": 12.123456,
+    "classification": "300",
+    "max_qty": "10",
+    "estimated_qty": 2,
+    "surcharge_flags": ["night"],
+    "escalation_group": "g",
+    "is_active": False,
+    "source": "gaeb",
+}
+NEW_PERIOD = {"effective_from": "2027-03-01"}
+FULL_PERIOD = {
+    "label": "Q2",
+    "effective_from": "2027-04-01",
+    "effective_to": "2027-06-30",
+    "method": "formula",
+    "base_period": "2026-01",
+    "fixed_part": "0.15",
+    "fixed_factor": 1.02,
+    "series_refs": [{"code": "steel", "weight": 0.5}],
+    "rate_overrides": {"R1": "13.75"},
+}
+NEW_ADJUSTMENT = {"code": "C", "value": "1.5", "kind": "add_per_unit", "scope_items": [ITEM]}
+
+
+async def arrive(world: World) -> None:
+    """What only the writes need: an item no order cites, a period and an adjustment."""
+    world.objects["free_item"] = await world.fill(
+        RATE_ITEM, agreement_id=FULL, code="FREE", base_rate=Decimal("7"), surcharge_flags="[]", source="manual"
+    )
+    world.objects["period_id"] = await world.fill(
+        RATE_PERIOD,
+        agreement_id=FULL,
+        label="P",
+        effective_from=date(2027, 1, 1),
+        method="none",
+        status="draft",
+        series_refs="[]",
+        rate_overrides="{}",
+    )
+    world.objects["adjustment_id"] = await world.fill(
+        ADJUSTED, agreement_id=FULL, code="Z", kind="multiplier", value=Decimal("1"), scope="all", scope_items="[]"
+    )
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {RATE_ITEM} WHERE id = $1", world.objects["free_item"])
+    await world.db.execute(f"DELETE FROM {RATE_PERIOD} WHERE id = $1", world.objects["period_id"])
+    await world.db.execute(f"DELETE FROM {ADJUSTED} WHERE id = $1", world.objects["adjustment_id"])
+
+
+def post(name: str, path: str, body=None, expect: int = 201, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="POST", body=body, expect=expect, **how)
+
+
+def put_(name: str, path: str, body, expect: int = 200, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="PUT", body=body, expect=expect, **how)
+
+
+def patch(name: str, path: str, body, expect: int = 200, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="PATCH", body=body, expect=expect, **how)
+
+
+def delete(name: str, path: str, expect: int = 204, **how) -> Case:  # noqa: ANN001, ANN003
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+SCOPE = "/api/v1/framework-agreements/{agreement_id}"
+BODY = {
+    f"POST {SCOPE}/items/import": {"items": [NEW_ITEM]},
+    f"PATCH {SCOPE}/items/{{item_id}}": {"description": "d"},
+    f"POST {SCOPE}/periods": NEW_PERIOD,
+    f"PUT {SCOPE}/periods/{{period_id}}": FULL_PERIOD,
+    f"POST {SCOPE}/adjustments": NEW_ADJUSTMENT,
+}
+
+CASES += [
+    post("import items", IMPORT, {"items": [NEW_ITEM, FULL_ITEM]}, 200),
+    post("replace a list that orders cite", IMPORT, {"items": [NEW_ITEM], "replace": True}, 200),
+    post("import a code that is there", IMPORT, {"items": [{**NEW_ITEM, "code": "R1"}]}, 422, by="python"),
+    post("import a code twice", IMPORT, {"items": [NEW_ITEM, NEW_ITEM]}, 422, by="python"),
+    post("import nothing", IMPORT, {"items": []}, 422, by="python"),
+    patch("describe an item", ORDERED, {"description": "new", "max_qty": None}),
+    patch("the same rate", ORDERED, {"base_rate": "12.50"}, leaves={}),
+    patch("another rate of an ordered item", ORDERED, {"base_rate": "13"}),
+    patch("another rate of a free item", FREE, {"base_rate": 8.25, "surcharge_flags": ["x"], "is_active": False}),
+    patch("an unknown item", f"{ITEMS}/{UNKNOWN}", {}, 404, by="python"),
+    post("a new period", PERIODS, NEW_PERIOD),
+    post("a period with all of it", PERIODS, FULL_PERIOD),
+    post("a period without a day", PERIODS, {}, 422, by="python"),
+    put_("replace a period", PERIOD, FULL_PERIOD),
+    put_("replace and activate", PERIOD + "?activate=true", FULL_PERIOD),
+    put_("replace with the same", PERIOD, {"effective_from": "2027-01-01", "label": "P"}, leaves={}),
+    put_("an unknown period", f"{PERIODS}/{UNKNOWN}", NEW_PERIOD, 404, by="python"),
+    post("a new adjustment", ADJUSTMENTS, NEW_ADJUSTMENT),
+    post("an adjustment of no kind", ADJUSTMENTS, {**NEW_ADJUSTMENT, "kind": "x"}, 422, by="python"),
+    post("an adjustment of no agreement", f"{API}{UNKNOWN}/adjustments", NEW_ADJUSTMENT, 404, by="python"),
+    post("an adjustment, an outsider", ADJUSTMENTS, NEW_ADJUSTMENT, 404, who="stranger", leaves={}),
+    delete("delete an adjustment", ADJUSTMENT, leaves={f"DELETE {ADJUSTED}": 1}),
+    delete("delete it twice", ADJUSTMENT, again=404),
+    delete("delete an unknown adjustment", f"{ADJUSTMENTS}/{UNKNOWN}", 404, by="python"),
+]
