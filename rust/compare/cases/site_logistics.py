@@ -131,6 +131,8 @@ async def registers(world: World, name: str) -> None:
             description="",
             response="  " if day % 2 else "Antwort",
             response_due=date(2026, 3, 9) if day == 1 else None,
+            # Already announced, so that the sweep of Python writes nothing during the write cases.
+            overdue_notified_on=date(2026, 3, 10) if day == 1 else None,
             state=state,
         )
         await world.add(

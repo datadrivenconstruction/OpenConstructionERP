@@ -1,9 +1,11 @@
-//! Reference data: countries, work calendars, tax rates and exchange rates.
+//! Reference data by id: one work calendar, tax rate or exchange rate.
+//!
+//! The lists stay in Python. It answers them without sign-in, and a route that answers an anonymous
+//! call with no question asked is never confirmed as present, so it is not answered here.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, moment,
+    Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, moment,
     stored::{Id, Record, Stored, failed},
-    text,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -14,33 +16,13 @@ const ROOT: &str = "shared reference data, which belongs to no project";
 #[must_use]
 pub fn module() -> Module {
     let record = Access::NoProject { permission: None, reason: ROOT };
-    let list = Access::SignedIn;
     Module::new("i18n_foundation")
-        .get("list_exchange_rates", "/api/v1/i18n-foundation/exchange-rates/", list, State::On, rates)
-        .or_anonymous()
         .get("get_exchange_rate", "/api/v1/i18n-foundation/exchange-rates/{rate_id}", record, State::On, rate)
-        .or_anonymous()
-        .get("list_countries", "/api/v1/i18n-foundation/countries/", list, State::On, countries)
-        .or_anonymous()
-        .get("list_work_calendars", "/api/v1/i18n-foundation/work-calendars/", list, State::On, calendars)
         .or_anonymous()
         .get("get_work_calendar", "/api/v1/i18n-foundation/work-calendars/{calendar_id}", record, State::On, calendar)
         .or_anonymous()
-        .get("list_tax_configs", "/api/v1/i18n-foundation/tax-configs/", list, State::On, taxes)
-        .or_anonymous()
         .get("get_tax_config", "/api/v1/i18n-foundation/tax-configs/{config_id}", record, State::On, tax)
         .or_anonymous()
-}
-
-#[derive(Serialize)]
-struct Listed<T> {
-    items: Vec<T>,
-    total: i64,
-}
-
-fn listed<T: Serialize>(items: Vec<T>) -> Outcome {
-    let total = i64::try_from(items.len()).unwrap_or(i64::MAX);
-    Reply::json(&Listed { items, total })
 }
 
 #[derive(Serialize, FromRow)]
@@ -56,24 +38,6 @@ struct Rate {
     metadata: Stored<Record>,
     created_at: String,
     updated_at: String,
-}
-
-#[derive(Serialize, FromRow)]
-struct Country {
-    id: Id,
-    iso_code: String,
-    iso_code_3: Option<String>,
-    name_en: String,
-    name_translations: Stored<Record>,
-    currency_default: Option<String>,
-    measurement_default: Option<String>,
-    phone_code: Option<String>,
-    address_format_template: Option<Stored<Value>>,
-    region_group: Option<String>,
-    is_active: bool,
-    #[serde(rename = "metadata_")]
-    metadata: Stored<Record>,
-    created_at: String,
 }
 
 #[derive(Serialize, FromRow)]
@@ -126,20 +90,6 @@ macro_rules! rates {
     };
 }
 
-macro_rules! countries {
-    ($tail:literal) => {
-        concat!(
-            "SELECT t.id, t.iso_code, t.iso_code_3, t.name_en, t.name_translations::text AS name_translations, \
-             t.currency_default, t.measurement_default, t.phone_code, \
-             t.address_format_template::text AS address_format_template, t.region_group, t.is_active, \
-             t.metadata::text AS metadata, ",
-            moment!("t.created_at"),
-            " AS created_at FROM oe_i18n_country t ",
-            $tail
-        )
-    };
-}
-
 macro_rules! calendars {
     ($tail:literal) => {
         concat!(
@@ -170,37 +120,6 @@ macro_rules! taxes {
     };
 }
 
-/// The filters of the rate list, the same for the page and for the count.
-macro_rules! rate_filter {
-    () => {
-        "WHERE ($1::text IS NULL OR from_currency = $1) AND ($2::text IS NULL OR to_currency = $2) \
-         AND ($3::text IS NULL OR rate_date >= $3) AND ($4::text IS NULL OR rate_date <= $4)"
-    };
-}
-
-async fn rates(ctx: Ctx, _: Principal) -> Outcome {
-    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
-    let limit = ask::whole(&ctx, "limit", 1, 1000)?.unwrap_or(100);
-    let from = ctx.query("from_currency").map(str::to_uppercase);
-    let to = ctx.query("to_currency").map(str::to_uppercase);
-    let (since, until) = (ctx.query("date_from"), ctx.query("date_to"));
-    const PAGE: &str = concat!(rates!(""), rate_filter!(), " ORDER BY t.rate_date DESC OFFSET $5 LIMIT $6");
-    const COUNT: &str = concat!("SELECT count(*) FROM oe_i18n_exchange_rate ", rate_filter!());
-    let items: Vec<Rate> = sqlx::query_as(PAGE)
-        .bind(&from)
-        .bind(&to)
-        .bind(since)
-        .bind(until)
-        .bind(offset)
-        .bind(limit)
-        .fetch_all(&ctx.pool)
-        .await
-        .map_err(failed)?;
-    let total: i64 =
-        sqlx::query_scalar(COUNT).bind(&from).bind(&to).bind(since).bind(until).fetch_one(&ctx.pool).await?;
-    Reply::json(&Listed { items, total })
-}
-
 async fn rate(ctx: Ctx, _: Principal) -> Outcome {
     let row: Option<Rate> = sqlx::query_as(rates!("WHERE t.id = $1"))
         .bind(ctx.id("rate_id")?)
@@ -215,19 +134,6 @@ async fn countries(ctx: Ctx, _: Principal) -> Outcome {
         "WHERE t.is_active AND ($1::text IS NULL OR t.region_group = $1) ORDER BY t.name_en"
     ))
     .bind(ctx.query("region"))
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
-    listed(rows)
-}
-
-async fn calendars(ctx: Ctx, _: Principal) -> Outcome {
-    let rows: Vec<Calendar> = sqlx::query_as(calendars!(
-        "WHERE ($1::text IS NULL OR t.country_code = $1) AND ($2::text IS NULL OR t.year = $2) \
-         ORDER BY t.country_code, t.year"
-    ))
-    .bind(ctx.query("country_code").map(str::to_uppercase))
-    .bind(ctx.query("year"))
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
