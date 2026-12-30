@@ -123,3 +123,30 @@ CASES = [
     ),
     Case("certificates, a role without the permission", CERTS, who="nobody", expect=403),
 ]
+
+META = ROOT + "/meta"
+CERT, PAPER = f"{LIST}{FULL}/certificate", f"{LIST}{FULL}/manifest"
+CASES += [
+    Case("the vocabulary", META, check=lambda b: len(b["capabilities"]) == 4 and len(b["statuses"]) == 6),
+    *(
+        Case(f"the vocabulary, {name}", META + query, headers=headers, check=lambda b, w=word: b["statuses"][0]["label"] == w)
+        for name, query, headers, word in (
+            ("German header", "", {"Accept-Language": "de-AT, en;q=0.5"}, "Entwurf"),
+            ("asked in Russian", "?locale=ru", {"Accept-Language": "de"}, "Черновик"),
+            ("asked with a region", "?locale=ES_mx", {}, "Borrador"),
+            ("a language it has not", "?locale=fr", {"Accept-Language": "de"}, "Draft"),
+            ("an empty language", "?locale=", {"Accept-Language": "es"}, "Borrador"),
+            ("only the first tag counts", "", {"Accept-Language": "fr, de"}, "Draft"),
+        )
+    ),
+    Case("a certificate", CERT, check=lambda b: len(b["signatures"]) == 5 and b["locked"] is False),
+    Case("a certificate with nothing signed", f"{LIST}{BARE}/certificate", check=lambda b: b["signatures"] == []),
+    Case("a certificate of a foreign project", f"{LIST}{FOREIGN}/certificate", who="stranger", expect=404),
+    Case("a certificate, unknown", f"{LIST}{UNKNOWN}/certificate", expect=404, by="python"),
+    Case("a certificate, a role without the permission", CERT, who="nobody", expect=403),
+    Case("a manifest", PAPER, check=lambda b: b["provider_artifact"]["available"] is True),
+    Case("a manifest with nothing signed", f"{LIST}{BARE}/manifest", check=lambda b: b["signatures"] == []),
+    Case("a manifest of a foreign project", f"{LIST}{FOREIGN}/manifest", who="stranger", expect=404),
+    Case("a manifest, unknown", f"{LIST}{UNKNOWN}/manifest", expect=404, by="python"),
+    Case("a manifest, a role without the permission", PAPER, who="nobody", expect=403),
+]
