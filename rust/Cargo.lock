@@ -1826,6 +1826,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-solicitations"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-stakeholders"
 version = "0.1.0"
 dependencies = [
@@ -2039,6 +2049,7 @@ dependencies = [
  "oe-mod-site_logistics",
  "oe-mod-site_prep",
  "oe-mod-site_supervision",
+ "oe-mod-solicitations",
  "oe-mod-stakeholders",
  "oe-mod-subcontractors",
  "oe-mod-submittals",
