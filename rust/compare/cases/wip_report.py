@@ -222,3 +222,56 @@ CASES = [
     Case("the projects, German", PORTFOLIO, headers={"Accept-Language": "de"}),
     Case("projects as of a word", PORTFOLIO + "?as_of=x", expect=422, by="python"),
 ]
+
+
+# -- set_forecast, reopen_period -----------------------------------------------------------------
+
+FORECAST, PERIOD = "oe_wip_report_forecast", "oe_wip_report_period"
+API_PROJECTS = "/api/v1/wip-report/projects/"
+_read_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _read_seed(world)
+    await world.fill(FORECAST, project_id=world.projects["mine"], estimated_cost=Decimal("100.5"), note="n")
+    for period in ("2026-01", "2026-02"):
+        await world.fill(PERIOD, project_id=world.projects["mine"], period=period)
+
+
+SET = API_PROJECTS + "{project_id}/forecast"
+REOPEN = API_PROJECTS + "{project_id}/periods/{period}"
+BASE = {"DELETE " + REOPEN: API_PROJECTS + "{mine}/periods/2026-02"}
+BODY = {"PUT " + SET: {"estimated_cost": "250.00"}}
+
+
+def forecast(name: str, body: dict, project: str = "mine", expect: int = 200, **how: Any) -> Case:
+    if expect != 200:
+        how.setdefault("leaves", {})
+    path = API_PROJECTS + "{" + project + "}/forecast"
+    return Case(name, path, method="PUT", body=body, expect=expect, **how)
+
+
+def reopen(name: str, period: str, expect: int = 204, project: str = "mine", **how: Any) -> Case:
+    if expect not in (204, 0):
+        how.setdefault("leaves", {})
+    path = API_PROJECTS + "{" + project + "}/periods/" + period
+    return Case(name, path, method="DELETE", expect=expect, **how)
+
+
+CHANGED = {f"UPDATE {FORECAST}": 1}
+CASES = [
+    *CASES,
+    forecast("a new figure", {"estimated_cost": "250.1234", "note": "Ü"}, leaves=CHANGED),
+    forecast("a whole number", {"estimated_cost": 7}, leaves=CHANGED),
+    forecast("cleared", {"estimated_cost": None}, leaves={f"DELETE {FORECAST}": 1}),
+    forecast("below zero", {"estimated_cost": -1}, expect=422, by="python"),
+    forecast("a foreign project", {"estimated_cost": 1}, "foreign", 404),
+    forecast("set twice", {"estimated_cost": 5}, again=200),
+    forecast("set at once", {"estimated_cost": 5}, together=4),
+    reopen("the latest month", "2026-02", leaves={f"DELETE {PERIOD}": 1}),
+    reopen("an earlier month", "2026-01", 409, by="python"),
+    reopen("no such month", "2030-01", 409, by="python"),
+    reopen("a foreign project's month", "2026-02", 404, "foreign"),
+    reopen("reopened twice", "2026-02", again=409),
+    reopen("reopened at once", "2026-02", 0, together=4, statuses=(204, 409), leaves={f"DELETE {PERIOD}": 1}),
+]

@@ -132,3 +132,41 @@ CASES = [
     Case("settings, own lists empty", SETTINGS + "?project_id={mine}", check=lambda b: b["preset"] is None),
     Case("settings, foreign project", SETTINGS + "?project_id={foreign}", expect=404),
 ]
+
+
+# -- delete_opening ------------------------------------------------------------------------------
+
+OPENINGS = "oe_openings_request"
+DRAFT, ASKED, THEIRS = (f"0be40000-0000-4000-8000-0000000000{n:02}" for n in (1, 2, 3))
+_read_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _read_seed(world)
+    for id, project, status in ((DRAFT, "mine", "draft"), (ASKED, "mine", "requested"), (THEIRS, "foreign", "draft")):
+        await world.fill(
+            OPENINGS, id=id, project_id=world.projects[project], number=f"W-{id[-2:]}", status=status,
+            metadata="{}",
+        )  # fmt: skip
+
+
+ONE_OPENING = ROOT + "{opening_id}"
+BASE = {"DELETE " + ONE_OPENING: ROOT + DRAFT}
+
+
+def delete(name: str, id: str, expect: int = 204, who: str = "manager", **how) -> Case:
+    if expect not in (204, 0):
+        how.setdefault("leaves", {})
+    return Case(name, ROOT + id, method="DELETE", expect=expect, who=who, **how)
+
+
+CASES = [
+    *CASES,
+    delete("a draft deleted", DRAFT, leaves={f"DELETE {OPENINGS}": 1}),
+    delete("one that was asked for", ASKED, 409, by="python"),
+    delete("deleted by an editor", DRAFT, 403, "ann"),
+    delete("a foreign one deleted", THEIRS, 404, "lead"),
+    delete("an unknown one deleted", "0be40000-0000-4000-8000-000000000099", 404, by="python"),
+    delete("deleted twice", DRAFT, again=404),
+    delete("deleted at once", DRAFT, 0, together=4, statuses=(204, 404), leaves={f"DELETE {OPENINGS}": 1}),
+]

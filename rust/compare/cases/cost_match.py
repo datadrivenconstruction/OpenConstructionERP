@@ -205,3 +205,50 @@ CASES = [
     Case("no rulings", ROOT + "results/{match_empty}/decisions", check=lambda body: body == []),
     Case("rulings, stranger", ROOT + "results/{match_line}/decisions", who="stranger", expect=404),
 ]
+
+
+# -- update_run, delete_run ----------------------------------------------------------------------
+
+RUNS = "oe_cost_match_run"
+MINE_RUN, THEIR_RUN = (f"c0570000-0000-4000-8000-0000000000{n:02}" for n in (1, 2))
+_read_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _read_seed(world)
+    for id, project in ((MINE_RUN, "mine"), (THEIR_RUN, "foreign")):
+        await world.fill(
+            RUNS, id=id, project_id=world.projects[project], name="Before", source_label="a.xlsx",
+            status="matched", notes="n",
+        )  # fmt: skip
+
+
+ONE_RUN = ROOT + "runs/{run_id}"
+BASE |= {"PATCH " + ONE_RUN: ROOT + "runs/" + MINE_RUN, "DELETE " + ONE_RUN: ROOT + "runs/" + MINE_RUN}
+BODY = {"PATCH " + ONE_RUN: {"name": "After"}}
+
+
+def on_run(name: str, method: str, expect: int, id: str = MINE_RUN, **how: Any) -> Case:
+    if expect not in (200, 204, 0):
+        how.setdefault("leaves", {})
+    return Case(name, ROOT + "runs/" + id, method=method, expect=expect, **how)
+
+
+CHANGED, GONE = {f"UPDATE {RUNS}": 1}, {f"DELETE {RUNS}": 1}
+UNKNOWN_RUN = "c0570000-0000-4000-8000-000000000099"
+CASES = [
+    *CASES,
+    on_run("every field", "PATCH", 200, body={"name": " Neu ", "status": "closed", "notes": None}, leaves=CHANGED),
+    on_run("nulls that are skipped", "PATCH", 200, body={"name": None, "status": None}, leaves={}),
+    on_run("the same values", "PATCH", 200, body={"name": "Before"}, leaves={}),
+    on_run("a wrong status", "PATCH", 422, body={"status": "open"}, by="python"),
+    on_run("a foreign run changed", "PATCH", 404, THEIR_RUN, body={"name": "x"}),
+    on_run("an unknown run changed", "PATCH", 404, UNKNOWN_RUN, body={"name": "x"}, by="python"),
+    on_run("changed twice", "PATCH", 200, body={"name": "x"}, again=200),
+    on_run("changed at once", "PATCH", 200, body={"name": "x"}, together=4),
+    on_run("a run deleted", "DELETE", 204, leaves=GONE),
+    on_run("a foreign run deleted", "DELETE", 404, THEIR_RUN),
+    on_run("an unknown run deleted", "DELETE", 404, UNKNOWN_RUN, by="python"),
+    on_run("deleted twice", "DELETE", 204, again=404),
+    on_run("deleted at once", "DELETE", 0, together=4, statuses=(204, 404), leaves=GONE),
+]

@@ -48,3 +48,27 @@ CASES = [
     Case("settings of another shape", SETTINGS, expect=0, by="python", before=odd_settings),
     Case("stored settings again", SETTINGS, before=stored_settings, check=changed),
 ]
+
+
+# -- put_preference ------------------------------------------------------------------------------
+
+PREF = "oe_estchk_user_pref"
+BODY = {"PUT " + PREFERENCE: {"display_mode": "issues"}}
+
+
+def prefer(name: str, body: dict, who: str = "ann", expect: int = 200, **how) -> Case:
+    if expect != 200:
+        how.setdefault("leaves", {})
+    return Case(name, PREFERENCE, method="PUT", body=body, who=who, expect=expect, **how)
+
+
+CASES = [
+    *CASES,
+    prefer("changed", {"display_mode": "off"}, leaves={f"UPDATE {PREF}": 1}),
+    prefer("the same again", {"display_mode": "all"}, leaves={}),
+    prefer("a first one", {"display_mode": "issues"}, "ben", leaves={f"INSERT {PREF}": 1}),
+    prefer("the default", {}, "ben", leaves={f"INSERT {PREF}": 1}),
+    prefer("another mode", {"display_mode": "x"}, expect=422, by="python"),
+    prefer("set twice", {"display_mode": "off"}, again=200),
+    prefer("set at once", {"display_mode": "off"}, together=4),
+]

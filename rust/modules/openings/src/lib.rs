@@ -1,5 +1,6 @@
 //! Openings: the requests of a project, their counts, the approved register and the market presets.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
     json::one_decimal,
@@ -26,6 +27,14 @@ pub fn module() -> Module {
         .get("presets", "/api/v1/openings/presets/", all, State::On, presets)
         .get("get_settings", "/api/v1/openings/settings/", read, State::On, get_settings)
         .get("get_opening", "/api/v1/openings/{opening_id}", one, State::On, get_opening)
+        .write(
+            "delete_opening",
+            Method::DELETE,
+            "/api/v1/openings/{opening_id}",
+            Access::NoProject { permission: Some("openings.delete"), reason: "the project is that of the opening" },
+            State::On,
+            write::delete_opening,
+        )
 }
 
 #[derive(Serialize, FromRow)]
@@ -466,3 +475,6 @@ mod tests {
         }
     }
 }
+
+// Last, so that the macros above are in scope.
+mod write;

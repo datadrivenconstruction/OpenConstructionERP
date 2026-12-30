@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Shape, Stored, failed},
@@ -27,6 +28,26 @@ pub fn module() -> Module {
         .get("list_review_queue", "/api/v1/cost-match/runs/{run_id}/review-queue", record, State::On, queue)
         .get("get_result", "/api/v1/cost-match/results/{result_id}", record, State::On, result)
         .get("list_result_decisions", "/api/v1/cost-match/results/{result_id}/decisions", record, State::On, decisions)
+        .write_body(
+            "update_run",
+            Method::PATCH,
+            "/api/v1/cost-match/runs/{run_id}",
+            of_run("cost_match.review"),
+            State::On,
+            write::update_run,
+        )
+        .write(
+            "delete_run",
+            Method::DELETE,
+            "/api/v1/cost-match/runs/{run_id}",
+            of_run("cost_match.run"),
+            State::On,
+            write::delete_run,
+        )
+}
+
+fn of_run(permission: &'static str) -> Access {
+    Access::NoProject { permission: Some(permission), reason: "the handler checks the project of the run" }
 }
 
 fn page(ctx: &Ctx, usual: i64, most: i64) -> Result<(i64, i64), Stop> {
@@ -388,3 +409,6 @@ mod tests {
         assert_eq!(decimal(Value::from(1.5), 2, 4), None);
     }
 }
+
+// Last, so that the macros above are in scope.
+mod write;

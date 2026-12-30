@@ -3,6 +3,7 @@
 mod live;
 mod records;
 
+use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, stored::failed};
 use records::{WipPeriodResponse, wip_period_response};
 use serde::Serialize;
@@ -36,6 +37,26 @@ pub fn module() -> Module {
             portfolio,
         )
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
+        .write_body(
+            "set_forecast",
+            Method::PUT,
+            "/api/v1/wip-report/projects/{project_id}/forecast",
+            writing(),
+            State::On,
+            write::set_forecast,
+        )
+        .write(
+            "reopen_period",
+            Method::DELETE,
+            "/api/v1/wip-report/projects/{project_id}/periods/{period}",
+            writing(),
+            State::On,
+            write::reopen_period,
+        )
+}
+
+fn writing() -> Access {
+    Access::Project { permission: Some("wip_report.write"), rule: Rule::Shared }
 }
 
 fn asked_day(ctx: &Ctx) -> Result<Date, Stop> {
@@ -76,3 +97,6 @@ async fn periods(ctx: Ctx, _: Principal) -> Outcome {
         sqlx::query_as(SQL).bind(project).bind(limit).bind(offset).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&Periods { items, total, offset, limit })
 }
+
+// Last, so that the macros above are in scope.
+mod write;

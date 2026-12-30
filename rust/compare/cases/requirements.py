@@ -231,3 +231,71 @@ CASES = [
     Case("coverage of nothing", API + f"requirements/{LEGACY}/deliverables/coverage/"),
 ]
 EMPTY = [Case("no sets", LIST, check=lambda body: body == [])]
+
+
+# -- delete_set, delete_deliverable, update_deliverable ------------------------------------------
+
+SETS, ITEMS, DELIVERABLES = "oe_requirements_set", "oe_requirements_item", "oe_requirement_deliverable"
+W_SET, W_ITEM, W_ONE, F_SET, F_ITEM, F_ONE = (ID.format(i) for i in range(801, 807))
+_read_seed = seed
+
+
+async def seed(world: World) -> None:  # noqa: F811
+    await _read_seed(world)
+    for project, of, item, one in (("mine", W_SET, W_ITEM, W_ONE), ("foreign", F_SET, F_ITEM, F_ONE)):
+        await world.fill(
+            SETS, id=of, project_id=world.projects[project], name="Writes", gate_status="{}", metadata="{}"
+        )
+        await world.fill(ITEMS, id=item, requirement_set_id=of, metadata="{}")
+        await world.fill(
+            DELIVERABLES, id=one, requirement_id=item, deliverable_type="model", lod="200",
+            submitted_at=START, notes="n",
+        )  # fmt: skip
+
+
+ONE_SET = API + "{set_id}"
+ONE_DELIVERABLE = API + "requirements/{requirement_id}/deliverables/{deliverable_id}"
+WRITTEN = f"{API}requirements/{W_ITEM}/deliverables/{W_ONE}"
+BASE = {
+    "DELETE " + ONE_SET: API + W_SET,
+    "DELETE " + ONE_DELIVERABLE: WRITTEN,
+    "PATCH " + ONE_DELIVERABLE: WRITTEN,
+}
+BODY = {"PATCH " + ONE_DELIVERABLE: {"notes": "after"}}
+
+
+def write(name: str, method: str, path: str, expect: int, who: str = "manager", **how: Any) -> Case:
+    if expect not in (200, 204, 0):
+        how.setdefault("leaves", {})
+    return Case(name, path, method=method, expect=expect, who=who, **how)
+
+
+CHANGED, GONE = {f"UPDATE {DELIVERABLES}": 1}, {f"DELETE {DELIVERABLES}": 1}
+ELSEWHERE = f"{API}requirements/{F_ITEM}/deliverables/{F_ONE}"
+ASTRAY = f"{API}requirements/{W_ITEM}/deliverables/{F_ONE}"
+EVERY = {
+    "deliverable_type": "pset", "lod": None, "loi": "3", "due_milestone_id": ID.format(850),
+    "submitted_at": None, "notes": " Ü ",
+}  # fmt: skip
+SET_GONE = {f"DELETE {SETS}": 1, f"DELETE {ITEMS}": 1, f"DELETE {DELIVERABLES}": 1}
+CASES = [
+    *CASES,
+    write("every field", "PATCH", WRITTEN, 200, "ann", body=EVERY, leaves=CHANGED),
+    write("nothing sent", "PATCH", WRITTEN, 200, "ann", body={}, leaves={}),
+    write("a moment sent", "PATCH", WRITTEN, 200, "ann", body={"accepted_at": "2026-05-01T10:00:00Z"}, by="python"),
+    write("a wrong level", "PATCH", WRITTEN, 422, "ann", body={"lod": "250"}, by="python"),
+    write("a foreign deliverable", "PATCH", ELSEWHERE, 404, "lead", body={"notes": "x"}),
+    write("another one's deliverable", "PATCH", ASTRAY, 404, "ann", body={"notes": "x"}, by="python"),
+    write("changed twice", "PATCH", WRITTEN, 200, "ann", body={"notes": "x"}, again=200),
+    write("changed at once", "PATCH", WRITTEN, 200, "ann", body={"notes": "x"}, together=4),
+    write("a deliverable deleted", "DELETE", WRITTEN, 204, leaves=GONE),
+    write("a foreign one deleted", "DELETE", ELSEWHERE, 404, "lead"),
+    write("deleted by an editor", "DELETE", WRITTEN, 403, "ann"),
+    write("deleted twice", "DELETE", WRITTEN, 204, again=404),
+    write("deleted at once", "DELETE", WRITTEN, 0, together=4, statuses=(204, 404), leaves=GONE),
+    write("a set deleted", "DELETE", API + W_SET, 204, leaves=SET_GONE),
+    write("a foreign set deleted", "DELETE", API + F_SET, 404, "lead"),
+    write("an unknown set deleted", "DELETE", API + UNKNOWN, 404, by="python"),
+    write("a set deleted twice", "DELETE", API + W_SET, 204, again=404),
+    write("a set deleted at once", "DELETE", API + W_SET, 0, together=4, statuses=(204, 404), leaves=SET_GONE),
+]

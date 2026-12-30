@@ -1461,6 +1461,7 @@ dependencies = [
 name = "oe-mod-cost_match"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1788,6 +1789,7 @@ dependencies = [
 name = "oe-mod-estimate_checks"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1871,6 +1873,15 @@ dependencies = [
  "http",
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-file_trash"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
  "sqlx",
 ]
 
@@ -2356,6 +2367,7 @@ dependencies = [
 name = "oe-mod-openings"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2436,6 +2448,17 @@ dependencies = [
 name = "oe-mod-pipelines"
 version = "0.1.0"
 dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-plan_room"
+version = "0.1.0"
+dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2808,6 +2831,15 @@ dependencies = [
  "serde_json",
  "sqlx",
  "time",
+]
+
+[[package]]
+name = "oe-mod-rfq_bidding"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "sqlx",
 ]
 
 [[package]]
@@ -3335,6 +3367,7 @@ dependencies = [
 name = "oe-mod-wip_report"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3431,6 +3464,7 @@ dependencies = [
  "oe-mod-file_saved_views",
  "oe-mod-file_tags",
  "oe-mod-file_transmittals",
+ "oe-mod-file_trash",
  "oe-mod-finance",
  "oe-mod-forms",
  "oe-mod-formwork",
@@ -3486,6 +3520,7 @@ dependencies = [
  "oe-mod-phonelog",
  "oe-mod-photos",
  "oe-mod-pipelines",
+ "oe-mod-plan_room",
  "oe-mod-plant_register",
  "oe-mod-pointcloud",
  "oe-mod-portfolio",
@@ -3521,6 +3556,7 @@ dependencies = [
  "oe-mod-retrieval",
  "oe-mod-review_authority",
  "oe-mod-rfi",
+ "oe-mod-rfq_bidding",
  "oe-mod-risk",
  "oe-mod-rom_estimate",
  "oe-mod-russia_pack",

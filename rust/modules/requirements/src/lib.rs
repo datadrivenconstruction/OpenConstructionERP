@@ -7,7 +7,7 @@ mod vocabulary;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use http::StatusCode;
+use http::{Method, StatusCode};
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Refusal, Reply, Rule, State, Stop, ask,
     json::{list, record},
@@ -57,6 +57,36 @@ pub fn module() -> Module {
         )
         .get("matrix", "/api/v1/requirements/projects/{project_id}/matrix/", of_project, State::On, matrix)
         .reading(|ctx| asked_type(ctx).map(drop))
+        .write(
+            "delete_set",
+            Method::DELETE,
+            "/api/v1/requirements/{set_id}",
+            writing("requirements.delete"),
+            State::On,
+            write::delete_set,
+        )
+        .write(
+            "delete_deliverable",
+            Method::DELETE,
+            DELIVERABLE,
+            writing("requirements.delete"),
+            State::On,
+            write::delete_deliverable,
+        )
+        .write_body(
+            "update_deliverable",
+            Method::PATCH,
+            DELIVERABLE,
+            writing("requirements.update"),
+            State::On,
+            write::update_deliverable,
+        )
+}
+
+const DELIVERABLE: &str = "/api/v1/requirements/requirements/{requirement_id}/deliverables/{deliverable_id}";
+
+fn writing(permission: &'static str) -> Access {
+    Access::NoProject { permission: Some(permission), reason: "the handler checks the project of the row" }
 }
 
 macro_rules! sets_of {
@@ -648,3 +678,6 @@ async fn stats(ctx: Ctx, _: Principal) -> Outcome {
     }
     Reply::json(&stats)
 }
+
+// Last, so that the macros above are in scope.
+mod write;

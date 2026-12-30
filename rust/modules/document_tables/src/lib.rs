@@ -1,5 +1,7 @@
-//! Document tables: the column mappings saved for a project. Table sets are read with the file
+//! Document tables: the column mappings saved for a project, read and changed. Table sets are read with the file
 //! checks of the documents module, and the workbooks are files, so those stay in Python.
+
+mod write;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment};
 use serde_json::{Value, json};
@@ -7,9 +9,10 @@ use serde_json::{Value, json};
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("document_tables.read"), rule: Rule::Shared };
-    Module::new("document_tables")
+    let module = Module::new("document_tables")
         .get("mappings", "/api/v1/document-tables/mappings/", of_project, State::On, mappings)
-        .reading(|ctx| Window::read(ctx).map(drop))
+        .reading(|ctx| Window::read(ctx).map(drop));
+    write::routes(module)
 }
 
 struct Window<'a> {

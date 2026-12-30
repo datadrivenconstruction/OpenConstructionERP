@@ -2,6 +2,7 @@
 
 use std::sync::LazyLock;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop,
     stored::{Record, Stored, failed, plain},
@@ -15,6 +16,14 @@ pub fn module() -> Module {
     Module::new("estimate_checks")
         .get("get_preference", "/api/v1/estimate-checks/preference", read, State::On, get_preference)
         .get("get_settings", "/api/v1/estimate-checks/settings", read, State::On, get_settings)
+        .write_body(
+            "put_preference",
+            Method::PUT,
+            "/api/v1/estimate-checks/preference",
+            Access::NoProject { permission: Some("estimate_checks.read"), reason: "a preference of the user alone" },
+            State::On,
+            write::put_preference,
+        )
 }
 
 #[derive(Serialize)]
@@ -131,3 +140,6 @@ mod tests {
         }
     }
 }
+
+// Last, so that the macros above are in scope.
+mod write;
