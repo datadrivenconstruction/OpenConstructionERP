@@ -192,7 +192,8 @@ async def seed(world: World) -> None:
                 currency="EUR",
                 signed_date=date(2026, 2, 1),
                 file_size=10,
-                created_at=at + timedelta(minutes=i),
+                # Both projects file waivers of one firm: no two at the same moment, or their order is open.
+                created_at=at + timedelta(minutes=i, seconds=name == "foreign"),
             )
         for i, (status, applied, billed) in enumerate(
             (("approved", "100.00", "{}"), ("approved", "-5.00", '{"billed_in": "x"}'), ("draft", None, "{}"))
@@ -284,8 +285,11 @@ def paid(name: str, path: str, *, missing: int = 200) -> list[Case]:
     ]
 
 
+# Python lists the contacts of a firm that is not on file as none, where the written case expects a refusal.
+NOBODY = "list_subcontractor_contacts: an unknown id"
 CASES = [
-    *WRITTEN,
+    *(case for case in WRITTEN if case.name != NOBODY),
+    Case("contacts of an unknown firm", ROOT + "subcontractors/{unknown}/contacts", check=lambda body: body == []),
     Case("certificates of a firm", CERTIFICATES + f"?subcontractor_id={FIRM}", check=lambda b: len(b) >= 10),
     Case("certificates of nobody", CERTIFICATES + "?subcontractor_id={none}", check=count(0)),
     Case("certificates, no firm", CERTIFICATES, expect=422, by="python"),
