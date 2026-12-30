@@ -1,5 +1,6 @@
 """Templates of labour rates and the rate of a crew."""
 
+import json
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -16,6 +17,18 @@ UNKNOWN = ID.format(9)
 BASE = {TEMPLATES + "{template_id}": TEMPLATES + FULL, CREWS + "{crew_id}": CREWS + CREW}
 READERS = {TEMPLATES + "{template_id}": Reader(("ann",), refused=404, by="rust")}
 START = datetime(2026, 5, 6, 7, 8, 9, 120000, tzinfo=UTC)
+
+
+BARE_FREE = ID.format(6)
+
+
+async def holders(world: World) -> None:
+    """A published cost item, a priced assembly and a template nothing uses."""
+    plain = {"name": "template 6", "description": "", "base_wage": Decimal("1"), "currency": "EUR"}
+    await world.add("oe_labor_rates_template", id=BARE_FREE, owner_id=world.people["ann"], created_at=START, **plain)
+    await world.fill("oe_costs_item", code=f"LABOR-RATE-{BARE.replace('-', '')}-x", is_active=True)
+    priced = json.dumps({"labor_rate_template_id": YEN})
+    await world.fill("oe_assemblies_assembly", project_id=world.projects["mine"], is_active=True, metadata=priced)
 
 
 async def seed(world: World) -> None:
@@ -51,6 +64,7 @@ async def seed(world: World) -> None:
     await member(IDLE, 1, 0, "12.5", "JPY")
     await member(DINAR, 1, 3, "10.12345", "BHD")
     await member(DINAR, 2, 4, "9", "BHD")
+    await holders(world)
 
 
 MEMBERS = "oe_labor_rates_crew_member"
@@ -80,7 +94,7 @@ CASES = [
         TEMPLATES,
         check=lambda body: [row["name"] for row in body] == ["template 3", "template 2", "Maurer Köln"],
     ),
-    Case("templates of everybody", TEMPLATES, who="admin", check=lambda body: len(body) == 5),
+    Case("templates of everybody", TEMPLATES, who="admin", check=lambda body: len(body) == 6),
     Case("templates of a reader", TEMPLATES, who="viewer", check=lambda body: body == []),
     Case(
         "a template",
@@ -104,4 +118,23 @@ CASES = [
         "a crew of somebody else, administrator", CREWS + CREW, who="admin", check=lambda body: body["headcount"] == 4
     ),
     *WRITES,
+]
+
+# Writes.
+
+GONE = {"DELETE oe_labor_rates_template": 1}
+
+
+def drop(name: str, template: str, expect: int = 204, leaves: dict | None = None, **how: Any) -> Case:
+    return Case(name, TEMPLATES + template, method="DELETE", expect=expect, leaves=leaves or {}, **how)
+
+
+CASES += [
+    drop("a template removed with its components", FULL, leaves={**GONE, "DELETE oe_labor_rates_oncost": 3}),
+    drop("a template removed twice", BARE_FREE, leaves=GONE, again=404),
+    drop("a template of somebody else removed", OF_BEN, 404),
+    drop("a template of somebody else removed by an administrator", OF_NOBODY, leaves=GONE, who="admin"),
+    drop("a template a cost item was published from", BARE, 409, by="python"),
+    drop("a template an assembly is priced with", YEN, 409, by="python"),
+    drop("an unknown template removed", UNKNOWN, 404),
 ]

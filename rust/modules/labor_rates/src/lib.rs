@@ -1,4 +1,5 @@
 //! Labour rates: the templates of a user with the rate they add up to, and one crew.
+mod write_more;
 
 mod write;
 
@@ -20,7 +21,7 @@ const READ: &str = "labor_rates.read";
 #[must_use]
 pub fn module() -> Module {
     let owned = Access::NoProject { permission: Some(READ), reason: "only the rows of the user are read" };
-    Module::new("labor_rates")
+    write_more::declare(Module::new("labor_rates"))
         .get("list_templates", "/api/v1/labor-rates/templates/", Access::Permission(READ), State::On, list_templates)
         .get("get_template", "/api/v1/labor-rates/templates/{template_id}", owned, State::On, get_template)
         .get("get_crew", "/api/v1/labor-rates/crews/{crew_id}", owned, State::On, get_crew)
