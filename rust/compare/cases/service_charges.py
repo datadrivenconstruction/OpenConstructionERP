@@ -463,6 +463,7 @@ WRITES = [
         check=lambda b: b["amount"] == "100",
     ),
     line_change("change nothing of a line", {}, leaves={}, check=lambda b: b["amount"] == "100.00"),
+    line_change("an amount with three decimals", {"amount": "1.005"}, 422, by="python"),
     line_change("a null amount", {"amount": None}, 0, by="python"),
     line_change("a line with a foreign key", {"key_id": "{w_held_key}"}, 422),
     line_change("change a line twice", {"description": "x"}, again=200),

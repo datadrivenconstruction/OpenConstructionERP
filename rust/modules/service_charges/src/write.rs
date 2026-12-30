@@ -4,7 +4,7 @@
 use http::StatusCode;
 use oe_core::{
     Change, Ctx, Events, Field, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Update, Written,
-    body::{decimal, id, list, one_of, stripped, text, whole},
+    body::{amount, decimal, id, list, one_of, stripped, text, whole},
     new_id,
     num::Num,
     projects,
@@ -38,9 +38,10 @@ fn kept<T>(field: Field<T>) -> Result<Option<T>, Stop> {
     }
 }
 
-/// `Decimal`, `ge=0`, `max_digits=18`, `decimal_places=2`.
+/// `Decimal`, `ge=0`, `max_digits=18`, `decimal_places=2`. More places are refused by Python, where
+/// `decimal` would round them.
 fn money(value: &serde_json::Value) -> Option<Num> {
-    decimal(18, 2)(value).filter(|amount| !amount.is_negative())
+    amount(value).filter(|sent| sent.places() <= 2 && !sent.is_negative()).and_then(|_| decimal(18, 2)(value))
 }
 
 #[derive(sqlx::FromRow)]
