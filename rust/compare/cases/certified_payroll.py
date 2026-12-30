@@ -2,6 +2,7 @@
 and the writes on the first three."""
 
 from datetime import UTC, datetime
+from typing import Any
 
 from kit import Case, World
 
@@ -322,4 +323,22 @@ CASES += [
     drop("assignment: removed at once", ZOE, 0, rows("DELETE", "assignment"), together=4, statuses=(204, 404)),
     drop("assignment: unknown, not removed", API + "assignments/" + NOBODY, 404),
     drop("assignment: removal by a stranger", ZOE, 404, who="stranger"),
+]
+
+# Writes.
+
+
+def drop_week(name: str, week: str, expect: int = 204, leaves: dict | None = None, **how: Any) -> Case:
+    how = {"who": "manager", **how}
+    return Case(name, WEEK + week, method="DELETE", expect=expect, leaves=leaves or {}, **how)
+
+
+GONE = {"DELETE oe_certpay_week": 1}
+
+CASES += [
+    drop_week("a draft week removed", "{certpay_draft}", leaves=GONE),
+    drop_week("a draft week removed twice", "{certpay_draft}", leaves=GONE, again=404),
+    drop_week("a certified week is not removed", "{certpay_week}", 409, by="python"),
+    drop_week("a week removed by a stranger", "{certpay_draft}", 404, who="stranger"),
+    drop_week("no such week removed", NOBODY, 404),
 ]

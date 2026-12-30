@@ -2,6 +2,8 @@
 //! classification of each worker and the certified weeks. The form stays with Python, and so does
 //! a draft week, whose lines are derived from the payroll.
 
+mod write_more;
+
 use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
@@ -25,7 +27,7 @@ pub fn module() -> Module {
         permission: Some("certified_payroll.manage"),
         reason: "the handler checks the project of the record",
     };
-    Module::new("certified_payroll")
+    write_more::declare(Module::new("certified_payroll"))
         .get(
             "list_determinations",
             "/api/v1/certified-payroll/projects/{project_id}/determinations/",
