@@ -52,6 +52,22 @@ pub fn module() -> Module {
             State::On,
             write::delete_unit,
         )
+        .write_body(
+            "update_unit",
+            Method::PATCH,
+            "/api/v1/prefab/units/{unit_id}",
+            Access::NoProject { permission: Some("prefab.write"), reason: "the handler checks the project of the unit" },
+            State::On,
+            write::update_unit,
+        )
+        .write_body(
+            "link_unit",
+            Method::PATCH,
+            "/api/v1/prefab/units/{unit_id}/link",
+            Access::NoProject { permission: Some("prefab.write"), reason: "the handler checks the project of the unit" },
+            State::On,
+            write::link_unit,
+        )
 }
 
 #[derive(Serialize)]

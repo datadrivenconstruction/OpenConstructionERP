@@ -180,3 +180,41 @@ CASES += [
     delete("a unit deleted twice", BARE, again=404, leaves=ONE_GONE),
     delete("a unit deleted four times at once", BARE, 0, together=4, statuses=(204, 404), leaves=ONE_GONE),
 ]
+
+
+CHANGED = {"UPDATE oe_prefab_unit": 1}
+
+
+def patch(name: str, unit: str, body: dict, expect: int = 200, leaves: dict | None = None, **how: Any) -> Case:
+    leaves = (CHANGED if expect == 200 else {}) if leaves is None else leaves
+    return Case(name, API + "units/" + unit, method="PATCH", body=body, expect=expect, leaves=leaves, **how)
+
+
+def link(name: str, body: dict, expect: int = 200, leaves: dict | None = None, **how: Any) -> Case:
+    return patch(name, f"{BARE}/link", body, expect, leaves, **how)
+
+
+CASES += [
+    patch("every field of a unit", BARE, {
+        "ref": " SIP-09 ", "unit_type": "skid", "target_install_date": "2026-09-30", "drawing_ref": "D-1",
+        "bim_element_ids": [" a ", "b"], "element_ref": "E-1", "notes": "ü",
+    }),
+    patch("fields emptied", BARE, {
+        "target_install_date": None, "drawing_ref": None, "bim_element_ids": None, "element_ref": None, "notes": None,
+    }),
+    patch("an edit with no field", BARE, {}, leaves={}),
+    patch("the reference it has", BARE, {"ref": "SIP-03"}),
+    patch("a reference that is taken", BARE, {"ref": "POD-01"}, 409),
+    patch("a reference emptied", BARE, {"ref": None}, 0, leaves={}, by="python"),
+    patch("a type that is none", BARE, {"unit_type": "house"}, 422, by="python"),
+    patch("an unknown unit edited", ID.format(99), {}, 404),
+    patch("somebody else's unit edited", BARE, {}, 404, who="stranger"),
+    patch("an edit without the permission", BARE, {}, 403, who="viewer"),
+    link("linked to a position and an assembly", {"boq_position_id": POSITION, "assembly_id": ASSEMBLY}),
+    link("a position taken off", {"boq_position_id": None}),
+    link("a link with nothing sent", {}, leaves={}),
+    link("an unknown position", {"boq_position_id": ID.format(98)}, 404),
+    link("an unknown assembly", {"assembly_id": ID.format(98)}, 404),
+    link("a position id that is none", {"boq_position_id": "x"}, 422, by="python"),
+    link("a link without the permission", {}, 403, who="viewer"),
+]
