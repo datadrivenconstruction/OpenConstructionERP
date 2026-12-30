@@ -1,9 +1,10 @@
 //! Authority submissions: a profile and the submissions of a project. Listing the profiles writes the
 //! built-in ones and stays in Python.
 
-use oe_core::{Ctx, Module, Outcome, Principal, Reply, Rule, Stop, projects, stored::failed};
+use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects, stored::failed};
 
 mod generated;
+mod render;
 
 use generated::{
     ListSubmissions, SubmissionProfileResponse, SubmissionResponse, submission_profile_response, submission_response,
@@ -11,7 +12,16 @@ use generated::{
 
 #[must_use]
 pub fn module() -> Module {
+    let read = "authority_submission.read";
     generated::declare(Module::new("authority_submission"))
+        .get("get_meta", "/api/v1/authority-submission/meta", Access::Permission(read), State::On, render::meta)
+        .get(
+            "render_submission",
+            "/api/v1/authority-submission/submissions/{submission_id}/render",
+            Access::NoProject { permission: Some(read), reason: "the handler checks the project of the record" },
+            State::On,
+            render::read,
+        )
 }
 
 async fn get_profile(ctx: Ctx, _: Principal) -> Outcome {

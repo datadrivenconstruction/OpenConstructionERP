@@ -1,7 +1,8 @@
 //! Approval routes: the templates, the running approvals, the held time of each step and the
-//! caller's own hand-offs. Escalation, analytics and a route with amount bands, whose findings the
-//! rules write, stay in Python.
+//! caller's own hand-offs. A route with amount bands, whose findings the rules write, stays in Python.
 
+mod analytics;
+mod escalation;
 mod timeline;
 
 use oe_core::{
@@ -53,6 +54,14 @@ pub fn module() -> Module {
             by_record,
             State::On,
             timeline::read,
+        )
+        .get("get_project_analytics", "/api/v1/approval-routes/analytics", of_project, State::On, analytics::read)
+        .get(
+            "get_instance_escalation",
+            "/api/v1/approval-routes/instances/{instance_id}/escalation",
+            by_record,
+            State::On,
+            escalation::read,
         )
         .get(
             "list_delegations",

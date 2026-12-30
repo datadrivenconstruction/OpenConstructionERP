@@ -119,6 +119,91 @@ async def seed(world: World) -> None:
         )
 
 
+MONEY = "SELECT currency, fx_rates::text FROM oe_projects_project WHERE id = $1"
+RATES = [
+    {"code": " usd", "rate": "0.5"},
+    {"code": "USD", "rate": " 0.925 "},
+    {"code": "GBP", "rate": 1.17},
+    {"code": "CHF", "rate": "0"},
+    {"code": None, "rate": "3"},
+    {"code": "PLN"},
+    "none",
+]
+#: What was recorded for the open items of the own project.
+REWORK = (
+    ("120.50", "EUR"),
+    (" 30 ", "eur"),
+    ("7.125", "USD"),
+    (None, "EUR"),
+    ("", "EUR"),
+    ("viel", "EUR"),
+    ("NaN", "EUR"),
+)
+KEPT: dict[str, tuple] = {}
+
+
+async def arrive(world: World) -> None:
+    """The money of two projects: the own one has rates, the archived one a currency of its own."""
+    mine, own = world.projects["mine"], world.projects["own"]
+    for project, currency, rates in ((mine, "EUR", RATES), (own, "", [])):
+        KEPT[project] = tuple(await world.db.fetchrow(MONEY, project))
+        await world.db.execute(
+            "UPDATE oe_projects_project SET currency = $1, fx_rates = $2 WHERE id = $3",
+            currency,
+            json.dumps(rates),
+            project,
+        )
+    for project, amount, currency in (*((mine, *row) for row in REWORK), (own, "5.10", "USD"), (own, "5", "EUR")):
+        await world.fill(
+            "oe_punchlist_item",
+            project_id=project,
+            title="Riss",
+            status="open",
+            priority="low",
+            rework_cost=amount,
+            rework_cost_currency=currency,
+            photos="[]",
+        )
+    await world.fill(
+        "oe_punchlist_item", project_id=mine, title="fertig", status="verified", rework_cost="99", photos="[]"
+    )
+    for amount, currency, status in (
+        ("100.00", "EUR", "open"),
+        ("200.00", "usd", "open"),
+        ("10.00", "USD", "closed"),
+        ("3.33", "", "open"),
+        ("50.00", "CHF", "open"),
+        ("0.00", "JPY", "open"),
+        ("1.00", "PLN", "open"),
+        ("20.00", "GBP", "open"),
+        ("999.00", "EUR", "cancelled"),
+        (None, "SEK", "open"),
+    ):
+        await world.fill(
+            NCR,
+            project_id=mine,
+            title="Kosten",
+            severity="minor",
+            status=status,
+            cost_impact_currency=currency,
+            cost_impact_amount=amount and Decimal(amount),
+        )
+    for status in ("open", "open", "closed", "rejected"):
+        await world.fill(PUNCH, project_id=mine, title="Fuge", status=status, severity="minor", source="manual")
+
+
+async def leave(world: World) -> None:
+    for project, kept in KEPT.items():
+        await world.db.execute(
+            "UPDATE oe_projects_project SET currency = $1, fx_rates = $2 WHERE id = $3", *kept, project
+        )
+    KEPT.clear()
+    places = [world.projects["mine"], world.projects["own"]]
+    await world.db.execute("DELETE FROM oe_punchlist_item WHERE project_id = ANY($1)", places)
+    for table in (NCR, PUNCH):
+        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", places[0])
+
+
 def size(count: int):  # noqa: ANN201
     return lambda body: len(body if isinstance(body, list) else body["items"]) == count
 
@@ -237,6 +322,41 @@ CASES = [
     Case("calibration of a project, by a stranger", f"{CAL}/{CALIBRATIONS[0]}", who="stranger", expect=404),
     Case(
         "yield", ROOT + "reports/first-pass-yield?project_id={shared}", check=lambda b: b["first_pass_yield"] == 0.3333
+    ),
+    *(
+        Case(f"{path}{query}", f"{ROOT}reports/{path}?project_id={{mine}}{query}")
+        for path in ("copq", "copq-detailed")
+        for query in ("", "&currency=EUR", "&currency=%20usd%20", "&currency=XYZ", "&currency=%20", "&currency=")
+    ),
+    Case(
+        "poor quality",
+        ROOT + "reports/copq?project_id={mine}",
+        check=lambda b: (
+            b["rework_cost_estimate"] == "150.50"
+            and b["ncr_unconverted_currencies"] == ["CHF", "PLN"]
+            and (b["rework_priced_count"], b["rework_unpriced_count"], b["rework_unreadable_count"]) == (3, 2, 2)
+            and b["ncr_cost_total"] == "320.98000"
+        ),
+    ),
+    Case(
+        "poor quality, no currency",
+        ROOT + "reports/copq?project_id={own}",
+        who="lead",
+        check=lambda b: b["rework_cost_basis"] == "currency_unknown",
+    ),
+    Case("poor quality, nothing recorded", ROOT + "reports/copq-detailed?project_id={company}", who="lead"),
+    Case("poor quality of a foreign project", ROOT + "reports/copq?project_id={mine}", who="stranger", expect=404),
+    Case("poor quality, a role that is none", ROOT + "reports/copq?project_id={mine}", who="nobody", expect=403),
+    *(
+        Case(f"poor quality with {query}", f"{ROOT}reports/copq-detailed?project_id={{mine}}&{query}", **how)
+        for query, how in (
+            ("rework_cost_per_punch=12.50", {"check": lambda b: b["rework_cost_estimate"] == "25.00"}),
+            ("rework_cost_per_punch=0", {"check": lambda b: b["rework_cost_basis"] == "override"}),
+            ("warranty_cost=0.00&delay_penalty_cost=007.5", {"check": lambda b: b["warranty_cost"] == "0"}),
+            ("warranty_cost=1e3", {"by": "python"}),
+            ("warranty_cost=-1", {"by": "python", "expect": 422}),
+            ("delay_penalty_cost=viel", {"by": "python", "expect": 422}),
+        )
     ),
     Case("yield of nothing", ROOT + "reports/first-pass-yield?project_id={company}", who="lead"),
 ]
