@@ -69,6 +69,13 @@ impl Ctx {
         value.filter(|value| !value.contains('%')).ok_or(Stop::Forward("an escaped word in the path"))
     }
 
+    /// A text from the path, such as a code. A route of the Python server with a fixed word in the
+    /// same place arrives here too, so a handler that finds nothing by the text forwards.
+    pub fn text(&self, name: &str) -> Result<&str, Stop> {
+        let value = self.path.iter().find(|(key, _)| *key == name).map(|(_, value)| value.as_str());
+        value.filter(|value| as_python_reads(value)).ok_or(Stop::Forward("a text in the path that is not plain"))
+    }
+
     /// The project of a route with [`Access::Project`], from the path or from `?project_id=`.
     pub fn project(&self) -> Result<&str, Stop> {
         if self.path.iter().any(|(key, _)| *key == PROJECT) {
@@ -85,6 +92,12 @@ impl Ctx {
 }
 
 const PROJECT: &str = "project_id";
+
+/// Whether the segment as it was sent is the text Python would read: nothing escaped, and no NUL,
+/// which the database refuses.
+fn as_python_reads(segment: &str) -> bool {
+    !segment.is_empty() && !segment.contains(['%', '\0'])
+}
 
 /// Who may call a route. A permission is named by its key; its minimum role comes from Python.
 #[derive(Debug, Clone, Copy)]
@@ -286,6 +299,15 @@ impl Module {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_text_in_the_path_is_read_only_as_sent() {
+        assert!(as_python_reads("DE"));
+        assert!(as_python_reads("a.b-c_d~e"));
+        for segment in ["", "%C3%9C", "a%2Fb", "%00"] {
+            assert!(!as_python_reads(segment), "{segment}");
+        }
+    }
 
     fn accepted(path: &'static str, access: Access) -> bool {
         let handler = |_, _| async { Err(Stop::Forward("test")) };

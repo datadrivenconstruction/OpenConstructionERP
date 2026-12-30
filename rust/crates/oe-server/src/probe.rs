@@ -1,12 +1,13 @@
 //! Watches the Python server: is it up, does it serve the route, which fixed headers does it
 //! add. A route is answered here only while Python is known to refuse an anonymous call to it
 //! with 401, so a starting server, a missing module or a changed route all stay with Python. A
-//! route that also answers without sign-in is known by its own words for an id or query it refuses.
+//! route that also answers without sign-in is known by its own words for an id or query it refuses,
+//! or, when it has nothing to refuse, by the JSON it answers.
 
 use std::{sync::Arc, time::Duration};
 
 use axum::body::Body;
-use http::{HeaderMap, HeaderName, Request, StatusCode};
+use http::{HeaderMap, HeaderName, Request, StatusCode, header::CONTENT_TYPE};
 use http_body_util::BodyExt;
 use oe_core::Route;
 use serde_json::Value;
@@ -31,7 +32,10 @@ const PER_ANSWER: &[&str] = &[
     "content-length",
     "content-type",
     "date",
+    "etag",
     "keep-alive",
+    "last-modified",
+    "set-cookie",
     "transfer-encoding",
     "www-authenticate",
     FINGERPRINT,
@@ -113,15 +117,22 @@ async fn ask(app: &App, route: &Route, scheme: &str) -> Result<Option<HeaderMap>
     let (head, body) = answer.into_parts();
     let fingerprint = head.headers.get(FINGERPRINT).and_then(|value| value.to_str().ok()).map(str::to_owned);
     app.set_matrix(fingerprint);
+    let json = head
+        .headers
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("application/json"));
     // Read to the end, so that the connection can be used again.
     let body = body.collect().await.map(|body| body.to_bytes()).unwrap_or_default();
-    Ok(serves(route.anonymous, head.status, &body).then(|| fixed(head.headers)))
+    Ok(serves(route.anonymous, head.status, json, &body).then(|| fixed(head.headers)))
 }
 
 /// Whether this answer to an anonymous call shows that Python has the route.
-fn serves(anonymous: bool, status: StatusCode, body: &[u8]) -> bool {
+fn serves(anonymous: bool, status: StatusCode, json: bool, body: &[u8]) -> bool {
     match status {
         StatusCode::UNAUTHORIZED => true,
+        // The page of the app answers any path that no route has, but not with JSON.
+        StatusCode::OK => anonymous && json && serde_json::from_slice::<Value>(body).is_ok(),
         StatusCode::UNPROCESSABLE_ENTITY => anonymous,
         // For a path that no route has, Python says just "Not Found".
         StatusCode::NOT_FOUND => {
@@ -148,12 +159,22 @@ mod tests {
         let missing = br#"{"detail":"Not Found"}"#;
         let own = br#"{"detail":"Cost item not found"}"#;
         for anonymous in [false, true] {
-            assert!(serves(anonymous, StatusCode::UNAUTHORIZED, b""));
-            assert!(!serves(anonymous, StatusCode::NOT_FOUND, missing));
-            assert!(!serves(anonymous, StatusCode::NOT_FOUND, b"<html>"));
-            assert!(!serves(anonymous, StatusCode::OK, own));
-            assert_eq!(serves(anonymous, StatusCode::NOT_FOUND, own), anonymous);
-            assert_eq!(serves(anonymous, StatusCode::UNPROCESSABLE_ENTITY, b""), anonymous);
+            assert!(serves(anonymous, StatusCode::UNAUTHORIZED, true, b""));
+            assert!(!serves(anonymous, StatusCode::NOT_FOUND, true, missing));
+            assert!(!serves(anonymous, StatusCode::NOT_FOUND, false, b"<html>"));
+            assert_eq!(serves(anonymous, StatusCode::NOT_FOUND, true, own), anonymous);
+            assert_eq!(serves(anonymous, StatusCode::UNPROCESSABLE_ENTITY, true, b""), anonymous);
         }
+    }
+
+    #[test]
+    fn knows_an_anonymous_route_by_its_json() {
+        assert!(serves(true, StatusCode::OK, true, b"[]"));
+        assert!(serves(true, StatusCode::OK, true, br#"{"items":[],"total":0}"#));
+        // A route that has to be signed in to and answers without is not the route that was ported.
+        assert!(!serves(false, StatusCode::OK, true, b"[]"));
+        assert!(!serves(true, StatusCode::OK, false, b"<!doctype html>"));
+        assert!(!serves(true, StatusCode::OK, false, b"[]"));
+        assert!(!serves(true, StatusCode::OK, true, b"<!doctype html>"));
     }
 }
