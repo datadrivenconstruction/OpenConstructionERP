@@ -297,14 +297,14 @@ def for_route(route: dict[str, Any], cases: list[Case]) -> list[Case]:
 
 
 def as_holder(route: dict[str, Any], cases: list[Case]) -> list[Case]:
-    """For a write ann may not do: the cases that expect success are asked by somebody who may."""
+    """For a write ann may not do: whatever is not about the right is asked by somebody who holds it."""
     permission = route["permission"]
     if route["method"] == "GET" or not permission or allowed("ann", permission):
         return cases
     holder = "manager" if allowed("manager", permission) else "admin"
     return [
         replace(case, who=holder)
-        if case.who in ("ann", "manager") and case.expect in (0, SUCCESS, 200) and not allowed(case.who, permission)
+        if case.who in ("ann", "manager") and case.expect != 403 and not allowed(case.who, permission)
         else case
         for case in cases
     ]
