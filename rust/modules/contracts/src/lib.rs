@@ -4,7 +4,9 @@
 
 mod records;
 mod schedule;
+mod write;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, failed},
@@ -25,6 +27,10 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
+    writes(reads_of(of_project, by_id, catalogue))
+}
+
+fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {
     Module::new("contracts")
         .shipped("list_compliance_rule_packs", "/api/v1/contracts/compliance-rule-packs/", Access::SignedIn)
         .shipped(
@@ -86,6 +92,161 @@ pub fn module() -> Module {
         .get("damages", "/api/v1/contracts/ld-clauses/{ld_id}", by_id, State::On, |ctx, user| {
             one::<Damages>(ctx, user, "ld_id", DAMAGES, |row| &row.contract_id)
         })
+}
+
+/// The writes of the records that hang on a contract.
+fn writes(module: Module) -> Module {
+    let may = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the contract",
+    };
+    let (create, update, delete) = (may("contracts.create"), may("contracts.update"), may("contracts.delete"));
+    let (post, patch, remove) = (Method::POST, Method::PATCH, Method::DELETE);
+    module
+        .write_body(
+            "create_fee_structure",
+            post.clone(),
+            "/api/v1/contracts/fee-structures/",
+            create,
+            State::On,
+            write::create_fee_structure,
+        )
+        .write_body(
+            "update_fee_structure",
+            patch.clone(),
+            "/api/v1/contracts/fee-structures/{fee_id}",
+            update,
+            State::On,
+            write::update_fee_structure,
+        )
+        .write(
+            "delete_fee_structure",
+            remove.clone(),
+            "/api/v1/contracts/fee-structures/{fee_id}",
+            delete,
+            State::On,
+            write::delete_fee_structure,
+        )
+        .write_body(
+            "create_gainshare_config",
+            post.clone(),
+            "/api/v1/contracts/gainshare-configurations/",
+            create,
+            State::On,
+            write::create_gainshare_config,
+        )
+        .write_body(
+            "update_gainshare_config",
+            patch.clone(),
+            "/api/v1/contracts/gainshare-configurations/{config_id}",
+            update,
+            State::On,
+            write::update_gainshare_config,
+        )
+        .write(
+            "delete_gainshare_config",
+            remove.clone(),
+            "/api/v1/contracts/gainshare-configurations/{config_id}",
+            delete,
+            State::On,
+            write::delete_gainshare_config,
+        )
+        .write_body(
+            "create_ld_clause",
+            post.clone(),
+            "/api/v1/contracts/ld-clauses/",
+            create,
+            State::On,
+            write::create_ld_clause,
+        )
+        .write_body(
+            "update_ld_clause",
+            patch.clone(),
+            "/api/v1/contracts/ld-clauses/{ld_id}",
+            update,
+            State::On,
+            write::update_ld_clause,
+        )
+        .write(
+            "delete_ld_clause",
+            remove.clone(),
+            "/api/v1/contracts/ld-clauses/{ld_id}",
+            delete,
+            State::On,
+            write::delete_ld_clause,
+        )
+        .write_body(
+            "create_contract_document",
+            post.clone(),
+            "/api/v1/contracts/contracts/{contract_id}/documents",
+            create,
+            State::On,
+            write::create_contract_document,
+        )
+        .write_body(
+            "update_contract_document",
+            patch.clone(),
+            "/api/v1/contracts/contracts/documents/{document_id}",
+            update,
+            State::On,
+            write::update_contract_document,
+        )
+        .write(
+            "delete_contract_document",
+            remove.clone(),
+            "/api/v1/contracts/contracts/documents/{document_id}",
+            delete,
+            State::On,
+            write::delete_contract_document,
+        )
+        .write_body(
+            "update_contract_security",
+            patch.clone(),
+            "/api/v1/contracts/contracts/securities/{security_id}",
+            update,
+            State::On,
+            write::update_contract_security,
+        )
+        .write(
+            "delete_contract_security",
+            remove.clone(),
+            "/api/v1/contracts/contracts/securities/{security_id}",
+            delete,
+            State::On,
+            write::delete_contract_security,
+        )
+        .write_body(
+            "create_eot_claim",
+            post.clone(),
+            "/api/v1/contracts/contracts/{contract_id}/eot-claims",
+            create,
+            State::On,
+            write::create_eot_claim,
+        )
+        .write_body(
+            "update_eot_claim",
+            patch.clone(),
+            "/api/v1/contracts/contracts/eot-claims/{eot_id}",
+            update,
+            State::On,
+            write::update_eot_claim,
+        )
+        .write(
+            "delete_eot_claim",
+            remove.clone(),
+            "/api/v1/contracts/contracts/eot-claims/{eot_id}",
+            delete,
+            State::On,
+            write::delete_eot_claim,
+        )
+        .write(
+            "delete_contract_milestone",
+            remove.clone(),
+            "/api/v1/contracts/contracts/milestones/{milestone_id}",
+            delete,
+            State::On,
+            write::delete_contract_milestone,
+        )
 }
 
 /// Python writes the offset before the limit here.

@@ -9,6 +9,9 @@ publish.workspace = true
 [package.metadata.python]
 reads = [
     "backend/app/core/commercial_checks.py",
+    "backend/app/core/decimal_types.py",
+    "backend/app/core/json_merge.py",
+    "backend/app/core/sequence_codes.py",
     "backend/app/core/validation/rules/commercial_control.py",
     "backend/app/modules/contacts/models.py",
     "backend/app/modules/projects/models.py",

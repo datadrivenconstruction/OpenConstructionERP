@@ -14,6 +14,7 @@ TABLES = [
     "oe_contracts_document",
     "oe_contracts_milestone",
     "oe_contracts_eot_claim",
+    "oe_contracts_security",
     "oe_contracts_final_account",
     "oe_contracts_retention_schedule",
     "oe_contracts_fee_structure",
@@ -310,7 +311,45 @@ async def add_spelled(world: World) -> None:
     await contract(world, SPELLED, "company", "S-1", 1, retention_release_event=" Handover")
 
 
+#: A contract per project for the writes, so that the lists of the reads stay as they are.
+WRITTEN_IN = ("shared", "own", "company", "foreign", "archived")
+WC = {name: ID.format(40 + at) for at, name in enumerate(WRITTEN_IN)}
+FEES, GAINS, CLAUSES = "fee-structures", "gainshare-configurations", "ld-clauses"
+#: Records in the contract of "shared" that the writes refuse or treat apart.
+REGISTERED_BOND, GRANTED, SUBMITTED = (ID.format(i) for i in range(50, 53))
+
+
+async def to_write(world: World) -> None:
+    security = {"security_type": "insurance_car", "provider_name": "Alte Leipziger", "amount": Decimal("5000.5")}
+    extension = {"cause_category": "weather", "description": "Regen", "days_claimed": 9, "days_granted": 0}
+    fee = {"fee_type": "fixed", "fee_percent": Decimal("1.5")}
+    split = dict.fromkeys(("target_cost", "gmp_cap"), Decimal("100"))
+    split |= dict.fromkeys(("savings_split_owner_pct", "savings_split_contractor_pct"), Decimal("50"))
+    for at, project in enumerate(WRITTEN_IN):
+        of = {"contract_id": WC[project]}
+        await contract(world, WC[project], project, f"W-{project}", 100 + at)
+        rows = {
+            "fee_id": ("fee_structure", {**fee, "sliding_scale": '[{"upto": 10, "percent": 8.0}]'}),
+            "config_id": ("gainshare_configuration", {**split, "overrun_responsibility": "shared"}),
+            "ld_id": ("ld_clause", {"currency": "EUR", "per_day_amount": Decimal("5"), "enforcement_status": "active"}),
+            "document_id": ("document", {"doc_role": "annex", "title": "Anlage", "metadata": '{"a": 1, "b": "Ü"}'}),
+            "security_id": ("security", {**security, "metadata": '{"a": 1}'}),
+            "eot_id": ("eot_claim", {**extension, "eot_number": "EOT-0007", "status": "draft"}),
+            "milestone_id": ("milestone", {"code": "W-1", "name": "Rohbau"}),
+        }
+        for param, (table, values) in rows.items():
+            world.objects[f"{param}_{project}"] = await world.add(f"oe_contracts_{table}", **of, **values)
+    world.objects["contract_write"] = WC["shared"]
+    shared = {"contract_id": WC["shared"]}
+    await world.add(
+        "oe_contracts_security", id=REGISTERED_BOND, guarantee_id=ID.format(98), **shared, **security, metadata="{}"
+    )
+    for id, status, number in ((GRANTED, "granted", "EOT-0012"), (SUBMITTED, "submitted", "EOT-x")):
+        await world.add("oe_contracts_eot_claim", id=id, eot_number=number, status=status, **shared, **extension)
+
+
 async def seed(world: World) -> None:
+    await to_write(world)
     await people(world)
     many = min(world.scale, 5000)
     await world.db.execute(_MANY, START, world.projects["shared"], many)
@@ -482,3 +521,240 @@ CASES += shipped.cases(
     "/api/v1/contracts/compliance-rule-packs/",
     "/api/v1/contracts/price-adjustment/regimes/",
 )
+
+# ── Writes ───────────────────────────────────────────────────────────────
+
+#: Records of every project: the general cases run on these, too.
+_RECORDS = {
+    f"{ROOT}/{FEES}/{{fee_id}}": "PD",
+    f"{ROOT}/{GAINS}/{{config_id}}": "PD",
+    f"{ROOT}/{CLAUSES}/{{ld_id}}": "PD",
+    f"{CONTRACTS}/documents/{{document_id}}": "PD",
+    f"{CONTRACTS}/securities/{{security_id}}": "PD",
+    f"{CONTRACTS}/eot-claims/{{eot_id}}": "PD",
+    f"{CONTRACTS}/milestones/{{milestone_id}}": "D",
+}
+_METHODS = {"P": "PATCH", "D": "DELETE"}
+RECORDS = {f"{_METHODS[letter]} {path}": True for path, letters in _RECORDS.items() for letter in letters}
+FORWARDS_MISSING = True
+_WC = "{contract_write}"
+_NESTED = f"{CONTRACTS}/{_WC}"
+BASE |= {
+    f"POST {CONTRACTS}/{{contract_id}}/documents": f"{_NESTED}/documents",
+    f"POST {CONTRACTS}/{{contract_id}}/eot-claims": f"{_NESTED}/eot-claims",
+    # The claim the reads take is granted, which takes no change.
+    f"PATCH {CONTRACTS}/eot-claims/{{eot_id}}": f"{CONTRACTS}/eot-claims/{{eot_id_shared}}",
+    f"DELETE {CONTRACTS}/eot-claims/{{eot_id}}": f"{CONTRACTS}/eot-claims/{{eot_id_shared}}",
+}
+BODY = {
+    f"POST {ROOT}/{FEES}/": {"contract_id": _WC, "fee_percent": "2.5"},
+    f"POST {ROOT}/{GAINS}/": {"contract_id": _WC, "target_cost": "1000"},
+    f"POST {ROOT}/{CLAUSES}/": {"contract_id": _WC, "per_day_amount": "250"},
+    f"POST {CONTRACTS}/{{contract_id}}/documents": {"contract_id": _WC, "title": "Vertrag"},
+    f"POST {CONTRACTS}/{{contract_id}}/eot-claims": {"contract_id": _WC, "eot_number": "N-1"},
+    f"PATCH {ROOT}/{FEES}/{{fee_id}}": {"fee_percent": "3"},
+    f"PATCH {ROOT}/{GAINS}/{{config_id}}": {"gmp_cap": "2000"},
+    f"PATCH {ROOT}/{CLAUSES}/{{ld_id}}": {"per_day_amount": "10"},
+    f"PATCH {CONTRACTS}/documents/{{document_id}}": {"title": "neu"},
+    f"PATCH {CONTRACTS}/securities/{{security_id}}": {"notes": "neu"},
+    f"PATCH {CONTRACTS}/eot-claims/{{eot_id}}": {"days_claimed": 3},
+}
+GERMAN = {"Accept-Language": "de"}
+
+
+def post(name: str, path: str, body: dict[str, Any], table: str, expect: int = 201, **how: Any) -> Case:
+    leaves = {f"INSERT oe_contracts_{table}": 1} if expect == 201 else {}
+    return Case(name, path, method="POST", body=body, expect=expect, **{"leaves": leaves, **how})
+
+
+def patch(name: str, path: str, body: dict[str, Any], table: str, expect: int = 200, **how: Any) -> Case:
+    leaves = {f"UPDATE oe_contracts_{table}": 1} if expect == 200 else {}
+    return Case(name, path, method="PATCH", body=body, expect=expect, **{"leaves": leaves, **how})
+
+
+def delete(name: str, path: str, table: str, expect: int = 204, **how: Any) -> Case:
+    leaves = {f"DELETE oe_contracts_{table}": 1} if expect == 204 else {}
+    how.setdefault("who", "manager")
+    return Case(name, path, method="DELETE", expect=expect, **{"leaves": leaves, **how})
+
+
+def shows(**values: Any):  # noqa: ANN201
+    return lambda body: all(body[name] == value for name, value in values.items())
+
+
+def created(root: str, table: str, full: dict[str, Any], bad: dict[str, Any], **how: Any) -> list[Case]:
+    """What every new record of a contract is asked. `full` names every field."""
+    least = {"contract_id": _WC}
+    there = {**least, **full}
+    return [
+        post("every field", root, there, table),
+        post("defaults", root, least, table, **how),
+        post("twice", root, there, table, again=201, leaves={f"INSERT oe_contracts_{table}": 2}),
+        post("three at once", root, there, table, together=3, leaves={f"INSERT oe_contracts_{table}": 3}),
+        post("bad value", root, {**least, **bad}, table, 422, by="python"),
+        post("no contract in the body", root, {}, table, 422, by="python"),
+    ]
+
+
+def outside(root: str, table: str, more: dict[str, Any]) -> list[Case]:
+    """A new record where the person may not be. `root` has "{of}" where the contract is in the path."""
+    cases = []
+    for name, contract_id, who, expect, by in (
+        ("a contract of a project of someone else", WC["shared"], "stranger", 404, "rust"),
+        ("an unknown contract", UNKNOWN, "ann", 404, "python"),
+    ):
+        path = root.replace("{of}", contract_id)
+        body = {"contract_id": contract_id, **more}
+        cases.append(post(name, path, body, table, expect, who=who, by=by))
+        cases.append(post(f"{name}, German", path, body, table, expect, who=who, by=by, headers=GERMAN))
+    return cases
+
+
+def removed(root: str, param: str, table: str) -> list[Case]:
+    one = f"{root}/{{{param}_shared}}"
+    return [
+        delete("deleted", one, table),
+        delete("deleted twice", one, table, again=404),
+        delete("deleted at once", one, table, together=3, statuses=(204, 404)),
+        delete("unknown", f"{root}/{UNKNOWN}", table, 404, by="python"),
+        delete("unknown, German", f"{root}/{UNKNOWN}", table, 404, by="python", headers=GERMAN),
+        delete("not an id", f"{root}/nothing", table, 0, by="python", leaves={}),
+    ]
+
+
+def altered(root: str, param: str, table: str, full: dict[str, Any], bad: dict[str, Any]) -> list[Case]:
+    """What every change of a record is asked. `full` names every field."""
+    one = f"{root}/{{{param}_shared}}"
+    return [
+        patch("every field", one, full, table),
+        patch("the same twice", one, full, table, again=200),
+        patch("the same at once", one, full, table, together=3),
+        patch("nothing sent", one, {}, table, leaves={}),
+        patch("nulls only", one, {name: None for name in full if name != "metadata"}, table, leaves={}),
+        patch("bad value", one, bad, table, 422, by="python"),
+        patch("unknown", f"{root}/{UNKNOWN}", full, table, 404, by="python"),
+        patch("unknown, German", f"{root}/{UNKNOWN}", full, table, 404, by="python", headers=GERMAN),
+    ]
+
+
+_FEE = {
+    "fee_type": "sliding_scale",
+    "fee_percent": "7.123456",
+    "fee_fixed_amount": "1234567.89",
+    "sliding_scale": [{"upto": 1000000, "percent": 8.5, "name": "Stufe Ü"}],
+    "max_fee": 2500000.5,
+}
+_GAIN = {
+    "target_cost": "1000000.123456",
+    "gmp_cap": 1100000.55,
+    "savings_split_owner_pct": "62.505",
+    "savings_split_contractor_pct": 37.5,
+    "overrun_responsibility": "owner",
+}
+_CLAUSE = {
+    "per_day_amount": "250.00005",
+    "currency": "CHF",
+    "max_amount": "99999999999999.9999",
+    "milestone_id": ID.format(22),
+    "enforcement_status": "waived",
+}
+_DOC = {
+    "document_id": ID.format(97),
+    "doc_role": " specification ",
+    "title": " Leistungsverzeichnis Süd ",
+    "version": "2.0",
+    "metadata": {"b": "neu", "c": [1, 2.5]},
+}
+_SECURITY = {
+    "security_type": "insurance_pl",
+    "reference": " P-17 ",
+    "provider_name": "Müller Versicherung",
+    "amount": "12500.00005",
+    "currency": "EUR",
+    "percent_of_contract": "5.123456",
+    "valid_from": "2026-01-01",
+    "valid_to": "2027-12-31",
+    "status": "active",
+    "document_id": ID.format(97),
+    "notes": " Police liegt vor ",
+    "metadata": {"b": 2},
+}
+_EOT = {
+    "eot_number": " EOT-A ",
+    "cause_category": "design",
+    "description": "Planänderung",
+    "days_claimed": 14,
+    "claim_date": "2026-05-04",
+    "linked_delay_event_id": ID.format(96),
+    "metadata": {"quelle": "Bautagebuch"},
+}
+_F, _G, _L = f"{ROOT}/{FEES}", f"{ROOT}/{GAINS}", f"{ROOT}/{CLAUSES}"
+_D, _S = f"{CONTRACTS}/documents", f"{CONTRACTS}/securities"
+_E, _M = f"{CONTRACTS}/eot-claims", f"{CONTRACTS}/milestones"
+_DOCS, _EOTS = f"{_NESTED}/documents", f"{_NESTED}/eot-claims"
+_OTHER = f"{CONTRACTS}/{WC['own']}"
+
+WRITES = [
+    *created(f"{_F}/", "fee_structure", _FEE, {"fee_percent": "100.00001"}),
+    *created(f"{_G}/", "gainshare_configuration", _GAIN, {"savings_split_owner_pct": "-1"}),
+    *created(f"{_L}/", "ld_clause", _CLAUSE, {"per_day_amount": "100000000000000"}),
+    *created(_DOCS, "document", _DOC, {"doc_role": "poem"}),
+    *created(
+        _EOTS,
+        "eot_claim",
+        {**_EOT, "eot_number": "N-2"},
+        {"days_claimed": -1},
+        check=shows(eot_number="EOT-0013", status="draft", days_granted=0),
+    ),
+    *outside(f"{_F}/", "fee_structure", {}),
+    *outside(f"{_G}/", "gainshare_configuration", {}),
+    *outside(f"{_L}/", "ld_clause", {}),
+    *outside(f"{CONTRACTS}/{{of}}/documents", "document", {}),
+    *outside(f"{CONTRACTS}/{{of}}/eot-claims", "eot_claim", {}),
+    post(
+        "a fee with nulls", f"{_F}/", {"contract_id": _WC, "fee_fixed_amount": None, "max_fee": None}, "fee_structure"
+    ),
+    post(
+        "a fee of null percent", f"{_F}/", {"contract_id": _WC, "fee_percent": None}, "fee_structure", 422, by="python"
+    ),
+    post("a clause with nulls", f"{_L}/", {"contract_id": _WC, "max_amount": None, "milestone_id": None}, "ld_clause"),
+    post("another contract in the path", f"{_OTHER}/documents", {"contract_id": _WC}, "document", 400, by="python"),
+    post("another contract in the path", f"{_OTHER}/eot-claims", {"contract_id": _WC}, "eot_claim", 400, by="python"),
+    post("an empty number", _EOTS, {"contract_id": _WC, "eot_number": " "}, "eot_claim"),
+    post("metadata of null", _DOCS, {"contract_id": _WC, "metadata": None}, "document", 422, by="python"),
+    *altered(_F, "fee_id", "fee_structure", _FEE, {"fee_type": "gift"}),
+    *altered(_G, "config_id", "gainshare_configuration", _GAIN, {"gmp_cap": "a lot"}),
+    *altered(_L, "ld_id", "ld_clause", _CLAUSE, {"currency": "EURO"}),
+    *altered(_D, "document_id", "document", _DOC, {"title": "x" * 501}),
+    *altered(_S, "security_id", "security", _SECURITY, {"valid_from": "1.1.2026"}),
+    *altered(_E, "eot_id", "eot_claim", _EOT, {"days_claimed": 1.5}),
+    patch("zeroes", f"{_F}/{{fee_id_shared}}", {"fee_percent": 0, "max_fee": "0.00"}, "fee_structure"),
+    patch("metadata alone", f"{_D}/{{document_id_shared}}", {"metadata": {"a": 2}}, "document"),
+    patch("a registered bond, its amount", f"{_S}/{REGISTERED_BOND}", {"amount": "1"}, "security", 409, by="python"),
+    patch("a registered bond, a null", f"{_S}/{REGISTERED_BOND}", {"status": None}, "security", 409, by="python"),
+    patch(
+        "a registered bond, German",
+        f"{_S}/{REGISTERED_BOND}",
+        {"amount": "1"},
+        "security",
+        409,
+        by="python",
+        headers=GERMAN,
+    ),
+    patch("a registered bond, its notes", f"{_S}/{REGISTERED_BOND}", {"notes": "ok"}, "security"),
+    patch("a decided claim", f"{_E}/{GRANTED}", {"days_claimed": 1}, "eot_claim", 409, by="python"),
+    patch("a decided claim, German", f"{_E}/{GRANTED}", {}, "eot_claim", 409, by="python", headers=GERMAN),
+    patch("a submitted claim", f"{_E}/{SUBMITTED}", {"days_claimed": 1}, "eot_claim"),
+    *removed(_F, "fee_id", "fee_structure"),
+    *removed(_G, "config_id", "gainshare_configuration"),
+    *removed(_L, "ld_id", "ld_clause"),
+    *removed(_D, "document_id", "document"),
+    *removed(_S, "security_id", "security"),
+    *removed(_E, "eot_id", "eot_claim"),
+    *removed(_M, "milestone_id", "milestone"),
+    delete("a registered bond", f"{_S}/{REGISTERED_BOND}", "security", 409, by="python"),
+    delete("a registered bond, German", f"{_S}/{REGISTERED_BOND}", "security", 409, by="python", headers=GERMAN),
+    delete("a granted claim", f"{_E}/{GRANTED}", "eot_claim", 409, by="python"),
+    delete("a submitted claim", f"{_E}/{SUBMITTED}", "eot_claim", 409, by="python"),
+]
+CASES += WRITES
