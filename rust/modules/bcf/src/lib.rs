@@ -16,10 +16,10 @@ pub fn module() -> Module {
     let permission = Some("bcf.read");
     let anyone = Access::Permission("bcf.read");
     let by_project = Access::NoProject { permission, reason: "the handler lets only the owner and administrators in" };
-    let project = Access::Project { permission, rule: Rule::Shared };
+    let shared = Access::Project { permission, rule: Rule::Shared };
     let checked = Access::NoProject { permission, reason: "the handler checks the project of the path" };
     Module::new("bcf")
-        .get("topics", "/api/v1/bcf/projects/{project_id}/topics/", project, State::On, topics)
+        .get("topics", "/api/v1/bcf/projects/{project_id}/topics/", shared, State::On, topics)
         .reading(|ctx| page(ctx).map(drop))
         .get("topic", "/api/v1/bcf/projects/{project_id}/topics/{topic_id}", checked, State::On, topic)
         .get("current_user", "/api/v1/bcf/3.0/current-user", anyone, State::On, current_user)
@@ -86,7 +86,7 @@ async fn owned<'a>(ctx: &'a Ctx, user: &Principal) -> Result<(&'a str, String), 
             .fetch_optional(&ctx.pool)
             .await?;
     let Some((owner, name)) = row else {
-        return Err(Refusal::new(StatusCode::NOT_FOUND, &format!("Project {id} not found")).into());
+        return Err(Refusal::new(StatusCode::NOT_FOUND, format!("Project {id} not found")).into());
     };
     if user.role != "admin" && owner.as_deref() != Some(user.id.as_str()) {
         return Err(Refusal::new(StatusCode::FORBIDDEN, "Access denied: you do not own this project").into());
@@ -165,7 +165,7 @@ async fn comments(ctx: Ctx, user: Principal) -> Outcome {
             .fetch_optional(&ctx.pool)
             .await?;
     let Some((topic, topic_guid)) = topic else {
-        return Err(Refusal::new(StatusCode::NOT_FOUND, &format!("Topic {guid} not found")).into());
+        return Err(Refusal::new(StatusCode::NOT_FOUND, format!("Topic {guid} not found")).into());
     };
     let rows: Vec<Comment> = sqlx::query_as(concat!(
         "SELECT guid, ",

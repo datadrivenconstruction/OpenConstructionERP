@@ -14,6 +14,13 @@ use sqlx::Row;
 
 const PREFIX: &str = "framework_item:";
 
+/// Id, code, title, status, amount and currency of one extra.
+type Extra = (String, String, String, String, Option<String>, String);
+/// Key, label, number of orders, value and quantity of one breakdown row.
+type Group = (String, String, i64, Option<String>, Option<String>);
+/// Id, code, description and greatest quantity of a rate item.
+type Priced = (String, String, String, Option<String>);
+
 #[must_use]
 pub fn module() -> Module {
     let permission = Some("framework.read");
@@ -257,7 +264,7 @@ async fn extras(ctx: Ctx, user: Principal) -> Outcome {
         return Err(missing("Framework agreement not found"));
     };
     projects::check(&ctx.pool, &row.project_id, &user, Rule::Shared).await?;
-    let found: Vec<(String, String, String, String, Option<String>, String)> = sqlx::query_as(
+    let found: Vec<Extra> = sqlx::query_as(
         "SELECT id, code, title, status, coalesce(agreed_cost_impact, estimated_cost_impact)::text, currency \
          FROM oe_variations_request WHERE project_id = $1 AND metadata ->> 'contract_id' = $2",
     )
@@ -305,9 +312,8 @@ async fn breakdown(ctx: Ctx, user: Principal) -> Outcome {
             )
         }
     };
-    let found: Vec<(String, String, i64, Option<String>, Option<String>)> =
-        sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(&row.id).fetch_all(&ctx.pool).await?;
-    let priced: Vec<(String, String, String, Option<String>)> = if by == "item" {
+    let found: Vec<Group> = sqlx::query_as(sqlx::AssertSqlSafe(sql)).bind(&row.id).fetch_all(&ctx.pool).await?;
+    let priced: Vec<Priced> = if by == "item" {
         sqlx::query_as(
             "SELECT id, code, description, max_qty::text FROM oe_framework_rate_item WHERE agreement_id = $1",
         )
