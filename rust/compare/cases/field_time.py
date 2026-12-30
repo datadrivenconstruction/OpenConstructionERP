@@ -99,7 +99,7 @@ async def seed(world: World) -> None:
     )
     if machine:
         await line(FULL, "3.1234", equipment_id=machine)
-    await line(FULL, "2", hour_type="")
+    await line(FULL, "2", resource_id=WORKER, hour_type="")
     await line(FULL, "-1.005", resource_id=WORKER)
 
     await sheet(8, id=ROUNDED, metadata=json.dumps({"hours_rounding_increment": 0.25}), reverses_id=FULL)
