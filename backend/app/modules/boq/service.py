@@ -5202,11 +5202,9 @@ class BOQService:
         await lock_current_row(self.session, position)
         await self._ensure_boq_writable(position.boq_id)
         # BUG-CONCURRENCY01: refuse an edit made on an older version of the line.
-        check_version(
-            int(position.version or 0),
-            data.version,
-            build_position_response(position).model_dump(mode="json"),
-        )
+        current_version = int(position.version or 0)
+        if data.version is not None and data.version != current_version:
+            check_version(current_version, data.version, build_position_response(position).model_dump(mode="json"))
 
         # ── Issue #127: capture pre-update link state ────────────────────
         # Needed AFTER the write to decide master-propagation vs
