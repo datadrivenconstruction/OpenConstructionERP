@@ -25,6 +25,8 @@ async def bill(world: World, id: str, project: str) -> None:
         id=id,
         project_id=world.projects[project],
         name="Measured",
+        # A bill of a variation stays out of the bill register, which has cases of its own.
+        variation_request_id=ID.format(90),
         description="",
         status="draft",
         is_locked=False,
@@ -52,14 +54,14 @@ async def position(world: World, id: str, of: str, order: int, **values: Any) ->
 
 
 async def add_large(world: World) -> None:
-    await bill(world, ODD, "own")
+    await bill(world, ODD, "mine")
     await position(world, ODD, ODD, 1, quantity="1E+30")
 
 
 async def own_book(world: World) -> None:
     """Sections in sections, a circle of them, numbers in odd forms and every kind of finding."""
     header = {"unit": "", "quantity": "", "unit_rate": ""}
-    await bill(world, OWN_BILL, "mine")
+    await bill(world, OWN_BILL, "own")
     await position(world, PART, OWN_BILL, 1, **header, ordinal="1", description="Rohbau")
     await position(world, CHAPTER, OWN_BILL, 2, **header, ordinal="1.1", parent_id=PART)
     await position(world, PLAIN, OWN_BILL, 3, parent_id=CHAPTER, quantity="3", unit_rate="33.335")
@@ -82,7 +84,7 @@ async def own_book(world: World) -> None:
         await world.add(
             "oe_measurement_book_entry",
             created_at=START + timedelta(minutes=minutes),
-            project_id=world.projects["mine"],
+            project_id=world.projects["own"],
             boq_position_id=of,
             entry_date=date(2026, 3, 1 + minutes),
             location="",
@@ -138,24 +140,30 @@ CASES = [
     Case("one position", OF + WALL, check=lambda body: [row["location"] for row in body] == ["Büro", "Achse A"]),
     Case("a position of another project", OF + FOREIGN_WALL, check=lambda body: body == []),
     Case("no position id", OF + "wall", expect=422, by="python"),
-    Case("positions", POSITIONS + "?project_id={shared}", check=lambda body: len(body) == 2),
+    Case(
+        "positions",
+        POSITIONS + "?project_id={shared}",
+        check=lambda body: {WALL, SLAB} <= {row["boq_position_id"] for row in body},
+    ),
     Case(
         "positions under sections",
-        POSITIONS + "?project_id={mine}",
-        check=lambda body: [len(line["sections"]) for line in body] == [2, 0, 2],
+        POSITIONS + "?project_id={own}",
+        who="lead",
+        check=lambda body: [len(line["sections"]) for line in body if line["boq_id"] == OWN_BILL] == [2, 0, 2],
     ),
     Case("the running bill", RUNNING + "?project_id={shared}", check=lambda body: body["can_certify"] is False),
-    Case("a bill of every kind", RUNNING + "?project_id={mine}", check=lambda body: len(body["lines"]) == 3),
+    Case("a bill of every kind", RUNNING + "?project_id={own}", who="lead", check=lambda body: len(body["lines"]) == 3),
     Case("the checks", CHECKS + "?project_id={shared}", check=lambda body: body["status"] == "errors"),
     *(
-        Case(f"the checks with {percent}", f"{CHECKS}?project_id={{mine}}&deviation_threshold_pct={percent}")
+        Case(f"the checks with {percent}", f"{CHECKS}?project_id={{own}}&deviation_threshold_pct={percent}", who="lead")
         for percent in ("0", "2", "5.00", "2.05", "100")
     ),
-    Case("every finding", CHECKS + "?project_id={mine}", check=lambda body: len(body["results"]) > 5),
+    Case("every finding", CHECKS + "?project_id={own}", who="lead", check=lambda body: len(body["results"]) > 5),
     *(
         Case(
             f"the checks with {percent}",
-            f"{CHECKS}?project_id={{mine}}&deviation_threshold_pct={percent}",
+            f"{CHECKS}?project_id={{own}}&deviation_threshold_pct={percent}",
+            who="lead",
             expect=422,
             by="python",
         )
@@ -164,8 +172,7 @@ CASES = [
     Case("another book", ROOT + "?project_id={foreign}", who="ben", check=lambda body: len(body) == 1),
     Case(
         "a quantity with an exponent",
-        POSITIONS + "?project_id={own}",
-        who="lead",
+        POSITIONS + "?project_id={mine}",
         by="python",
         before=add_large,
     ),
