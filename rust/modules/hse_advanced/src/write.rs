@@ -1,4 +1,4 @@
-//! The simple changes of the registers. Those that run the site rules or publish an event stay in Python.
+//! The simple changes of the registers. Those that publish an event are in `events`, those that run the site rules stay in Python.
 
 use http::{Method, StatusCode};
 use oe_core::{
@@ -19,8 +19,8 @@ const TEMPLATE: &str = "oe_hse_advanced_jsa_template";
 const PPE: &str = "oe_hse_advanced_ppe_issue";
 const CERT: &str = "oe_hse_advanced_certification";
 const TALK: &str = "oe_hse_advanced_toolbox_talk";
-const JSA: &str = "oe_hse_advanced_jsa";
-const PTW: &str = "oe_hse_advanced_ptw";
+pub(crate) const JSA: &str = "oe_hse_advanced_jsa";
+pub(crate) const PTW: &str = "oe_hse_advanced_ptw";
 
 fn done(change: Change, reply: Reply) -> Result<Written, Stop> {
     let history = History::Silent("Python writes no history for this change");

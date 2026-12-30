@@ -1,5 +1,6 @@
 """HSE advanced: the registers, one record of each, the two boards of a project."""
 
+import json
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -126,6 +127,7 @@ async def seed(world: World) -> None:
         )
         world.objects[f"incident{at}"] = incident
     await to_write(world)
+    await to_tell(world)
 
 
 WRITE_ID = "7c5e0000-0000-4000-8002-0000000000{:02d}"
@@ -149,7 +151,7 @@ async def to_write(world: World) -> None:
             notes="",
             **of,
         )
-        for name, status in (("jsa", "approved"), ("draft", "draft")):
+        for name, status in (("jsa", "approved"), ("draft", "draft"), ("review", "under_review")):
             world.objects[f"{name}_{project}"] = await world.add(
                 JSA,
                 task_description="Schalung",
@@ -166,24 +168,8 @@ async def to_write(world: World) -> None:
             ("closed", "closed"),
             ("suspended", "suspended"),
         ):
-            world.objects[f"{name}_{project}"] = await world.add(
-                PTW,
-                permit_number=f"W-{number}-{name}",
-                permit_type="hot_work",
-                description="",
-                work_start=then,
-                work_end=then + timedelta(days=1),
-                status=status,
-                conditions="",
-                closure_checklist_passed=False,
-                closure_notes="",
-                prereq_jsa_approved=False,
-                prereq_supervisor_present=False,
-                prereq_fire_watch_assigned=False,
-                prereq_extinguisher_present=False,
-                prereq_atmospheric_test_passed=False,
-                **of,
-            )
+            world.objects[f"{name}_{project}"] = await a_permit(world, f"W-{number}-{name}", status=status, **of)
+        world.objects[f"ready_{project}"] = await a_permit(world, f"W-{number}-ready", **READY, **of)
     for project in PROJECTS:
         await to_edit(world, project, then)
         await to_investigate(world, project, then)
@@ -232,6 +218,120 @@ async def to_write(world: World) -> None:
         owner_name="J. Doe",
         **stamps,
     )
+
+
+#: Approved, its time still to come, with all that hot work asks for.
+READY = {
+    "status": "approved",
+    "work_end": datetime(2099, 1, 1, tzinfo=UTC),
+    "prereq_jsa_approved": True,
+    "prereq_fire_watch_assigned": True,
+    "prereq_extinguisher_present": True,
+}
+WHYS = [{"why": f"Warum {at}", "answer": f"Darum {at}"} for at in range(3)]
+
+
+async def a_permit(world: World, number: str, **values: Any) -> str:
+    then = datetime(2026, 2, 3, 4, 5, 6, tzinfo=UTC)
+    base = {
+        "permit_type": "hot_work",
+        "description": "",
+        "work_start": then,
+        "work_end": then + timedelta(days=1),
+        "conditions": "",
+        "closure_checklist_passed": False,
+        "closure_notes": "",
+        "prereq_jsa_approved": False,
+        "prereq_supervisor_present": False,
+        "prereq_fire_watch_assigned": False,
+        "prereq_extinguisher_present": False,
+        "prereq_atmospheric_test_passed": False,
+        "created_at": then,
+        "updated_at": then,
+    }
+    return await world.add(PTW, permit_number=number, **{**base, **values})
+
+
+async def to_tell(world: World) -> None:
+    """Records whose change is refused for one reason each, and an action that came from an incident."""
+    then = datetime(2026, 2, 3, 4, 5, 6, tzinfo=UTC)
+    stamps = {"created_at": then, "updated_at": then}
+    shared = {"project_id": world.projects["shared"]}
+    objects = world.objects
+    locked = {"permit_type": "lockout_tagout", "prereq_fire_watch_assigned": False}
+    for name, values in (
+        ("paused", {"status": "suspended"}),
+        ("bound", {"jsa_id": objects["jsa_shared"]}),
+        ("unbound", {"jsa_id": objects["draft_shared"]}),
+        ("locked", locked),
+        ("bare", {"prereq_fire_watch_assigned": False, "prereq_jsa_approved": False}),
+        ("over", {"work_end": then + timedelta(days=1)}),
+        ("own_wish", {"status": "requested", "applicant_id": world.people["manager"]}),
+        ("wish_of_ann", {"status": "requested", "applicant_id": world.people["ann"]}),
+    ):
+        objects[name] = await a_permit(world, f"W-{name}", **{**READY, **shared, **values})
+    for name, status in (("going", "in_progress"), ("late", "overdue"), ("dropped", "cancelled")):
+        objects[name] = await world.add(
+            CAPA,
+            source_type="audit",
+            title="Netz",
+            description="",
+            target_date=then.date(),
+            status=status,
+            verification_notes="",
+            **shared,
+            **stamps,
+        )
+    own = {"project_id": world.projects["own"]}
+    incident = await world.add(
+        INCIDENT,
+        incident_number="W-told",
+        title="told",
+        incident_date="2026-02-03",
+        incident_type="injury",
+        severity="minor",
+        description="?",
+        days_lost=0,
+        reported_to_regulator=False,
+        status="reported",
+        created_by=world.people["lead"],
+        **own,
+        **stamps,
+    )
+    # It holds the chain the case sends: Python may read the row before the change is committed.
+    objects["from_incident"] = await world.add(
+        CAPA,
+        source_type="incident",
+        source_ref=incident,
+        title="Sturz vom Dach",
+        description="Netz fehlte",
+        owner_user_id=world.people["ann"],
+        target_date=then.date(),
+        status="open",
+        verification_notes="",
+        root_cause_category="material",
+        five_whys=json.dumps(WHYS),
+        **own,
+        **stamps,
+    )
+    for name, values in (
+        ("retired", {"is_active": False}),
+        ("scored", {"hazards_json": json.dumps(SCORED)}),
+        ("odd", {"hazards_json": '[{"severity": "high"}]'}),
+    ):
+        base = {"hazards_json": "[]", "required_ppe_json": "[]", "is_active": True}
+        objects[name] = await world.add(
+            TEMPLATE,
+            trade="writing",
+            name=name,
+            task_description="Mauern",
+            version=1,
+            **{**base, **values},
+            **stamps,
+        )
+
+
+SCORED = [{"severity": 9, "likelihood": 3, "z": "ü"}, {"severity": 0, "likelihood": None}, {"severity": 2}]
 
 
 async def to_edit(world: World, project: str, then: datetime) -> None:
@@ -428,6 +528,15 @@ RECORDS = {
     ROOT + "investigations/{item_id}/abandon": "inv",
     ROOT + "toolbox-talks/{item_id}/attendance": "talk",
     ROOT + "capas/{item_id}/cancel": "capa",
+    ROOT + "jsa/{item_id}/submit": "draft",
+    ROOT + "jsa/{item_id}/approve": "review",
+    ROOT + "permits/{item_id}/approve": "asked",
+    ROOT + "permits/{item_id}/activate": "ready",
+    ROOT + "permits/{item_id}/close": "ptw",
+    ROOT + "capas/{item_id}/escalate": "capa",
+    ROOT + "capas/{item_id}/complete": "capa",
+    ROOT + "capas/{item_id}/five-whys": "capa",
+    ROOT + "capas/{item_id}/effectiveness": "done",
 }
 NEW_TOPIC = {"code": "W-NEW", "title": "Gerüst"}
 NEW_TEMPLATE = {"trade": "writing", "name": "Wand", "task_description": "Mauern"}
@@ -457,6 +566,12 @@ BODY = {
     "PATCH " + ROOT + "investigations/{item_id}": {"findings": "Leiter"},
     "POST " + ROOT + "corrective-actions/": {"incident_id": "{incident_shared}", "description": "Netz"},
     "POST " + ROOT + "toolbox-talks/{item_id}/attendance": [{"attendee_name": "Ada"}],
+    "POST " + ROOT + "jsa-templates/{tpl_id}/clone": {"project_id": "{project_id}", "work_date": "2026-03-04"},
+    "POST " + ROOT + "permits/{item_id}/approve": {"conditions": "Wache"},
+    "POST " + ROOT + "permits/{item_id}/close": {"closure_notes": "geprüft"},
+    "POST " + ROOT + "capas/{item_id}/complete": {"verification_notes": "geprüft"},
+    "POST " + ROOT + "capas/{item_id}/five-whys": {"steps": WHYS},
+    "POST " + ROOT + "capas/{item_id}/effectiveness": {"effective": True},
 }
 
 
@@ -1076,6 +1191,215 @@ WRITES_OF_INCIDENTS = [
     ),
 ]
 CASES += WRITES_OF_INCIDENTS
+
+DELIVERY = "oe_integrations_delivery"
+GERMAN = {"Accept-Language": "de"}
+
+
+def heard(count: int = 1) -> dict[str, int]:
+    """What the webhook of the comparison leaves for so many events."""
+    return {**made(DELIVERY, count), **changed(DELIVERY, count)}
+
+
+def told(name: str, path: str, table: str, body: Any = None, expect: int = 200, events: int = 1, **how: Any) -> Case:
+    """A change of a record with the events it is heard as."""
+    if expect == 200 and how.keys().isdisjoint(("again", "together")):
+        how.setdefault("leaves", {**changed(table), **heard(events)})
+    return write("POST", name, path, expect, body, **how)
+
+
+def transition(
+    verb: str, what: str, ready: str, wrong: str, table: str, body: Any = None, events: int = 1, logged: bool = False
+) -> list[Case]:
+    """What every change of state is asked. `ready` may take the step, `wrong` may not."""
+    root = {JSA: ANALYSES, PTW: ROOT + "permits/", CAPA: CAPAS}[table]
+    log = made(LOG) if logged else {}
+    at, name = f"{root}{{{ready}_shared}}/{verb}", f"{verb} {what}"
+    return [
+        told(name, at, table, body, leaves={**changed(table), **log, **heard(events)}),
+        told(f"{name}, wrong state", f"{root}{{{wrong}_shared}}/{verb}", table, body, 409),
+        told(f"{name}, wrong state, German", f"{root}{{{wrong}_shared}}/{verb}", table, body, 409, headers=GERMAN),
+        told(f"{name}, unknown", f"{root}{UNKNOWN}/{verb}", table, body, 404),
+        told(f"{name}, foreign", f"{root}{{{ready}_foreign}}/{verb}", table, body, 404, who="stranger"),
+        told(f"{name}, a viewer", at, table, body, 403, who="viewer", by="python"),
+        told(f"{name}, twice", at, table, body, again=409, leaves={**changed(table), **log, **heard(events)}),
+        told(
+            f"{name}, at once",
+            at,
+            table,
+            body,
+            0,
+            together=4,
+            statuses=(200, 409),
+            python_repeats=True,
+            leaves={**changed(table), **log, **made(DELIVERY, events)},
+        ),
+    ]
+
+
+PERMITS_AT = ROOT + "permits/"
+WHYS_AT, EFFECT_AT = CAPA_AT + "/five-whys", CAPAS + "{done_shared}/effectiveness"
+CLONE_AT = TEMPLATE_AT + "/clone"
+
+
+def cloned(name: str, body: Any, expect: int = 201, path: str = CLONE_AT, **how: Any) -> Case:
+    if expect == 201:
+        how.setdefault("leaves", {**made(JSA), **heard()})
+    base = {"project_id": "{shared}", "work_date": "2026-03-04"}
+    return write("POST", f"a template cloned, {name}", path, expect, {**base, **body}, **how)
+
+
+def effect(name: str, body: Any, notes: str, status: str = "completed") -> Case:
+    return told(
+        f"effectiveness, {name}",
+        EFFECT_AT,
+        CAPA,
+        body,
+        check=lambda answer: (answer["verification_notes"], answer["status"]) == (notes, status),
+    )
+
+
+WRITES_WITH_EVENTS = [
+    *transition("submit", "an analysis", "draft", "jsa", JSA),
+    *transition("approve", "an analysis", "review", "draft", JSA),
+    *transition("approve", "a permit", "asked", "ptw", PTW, {}),
+    *transition("activate", "a permit", "ready", "asked", PTW),
+    *transition("close", "a permit", "ptw", "closed", PTW, {}, events=2),
+    *transition("escalate", "an action", "capa", "done", CAPA, logged=True),
+    *transition("complete", "an action", "capa", "done", CAPA, {}, events=3, logged=True),
+    told(
+        "approve a permit, conditions kept as sent",
+        PERMITS_AT + "{asked_shared}/approve",
+        PTW,
+        {"conditions": " Wache \n"},
+        check=lambda body: body["conditions"] == " Wache \n" and body["approved_at"] is not None,
+    ),
+    told(
+        "approve a permit, null conditions",
+        PERMITS_AT + "{asked_shared}/approve",
+        PTW,
+        {"conditions": None},
+        422,
+        by="python",
+    ),
+    told(
+        "approve a permit, too long",
+        PERMITS_AT + "{asked_shared}/approve",
+        PTW,
+        {"conditions": "x" * 5001},
+        422,
+        by="python",
+    ),
+    told("approve a permit asked for by another", PERMITS_AT + "{wish_of_ann}/approve", PTW, {}),
+    told("approve a permit one asked for", PERMITS_AT + "{own_wish}/approve", PTW, {}, 409, by="python"),
+    told("activate a suspended permit", PERMITS_AT + "{paused}/activate", PTW),
+    told("activate with an approved analysis", PERMITS_AT + "{bound}/activate", PTW),
+    told("activate with a draft analysis", PERMITS_AT + "{unbound}/activate", PTW, None, 409),
+    told("activate without a supervisor", PERMITS_AT + "{locked}/activate", PTW, None, 409),
+    told("activate without two things", PERMITS_AT + "{bare}/activate", PTW, None, 409, headers=GERMAN),
+    told("activate after the time", PERMITS_AT + "{over}/activate", PTW, None, 409, by="python"),
+    Case(
+        "prerequisites of a lockout",
+        PERMITS_AT + "{locked}/prerequisites",
+        check=lambda body: body["prereqs_missing"] == ["prereq_supervisor_present"],
+    ),
+    told(
+        "close a suspended permit, notes kept as sent",
+        PERMITS_AT + "{suspended_shared}/close",
+        PTW,
+        {"closure_checklist_passed": True, "closure_notes": " ü "},
+        events=2,
+        check=lambda body: body["closure_checklist_passed"] and body["closure_notes"] == " ü ",
+    ),
+    told(
+        "close a permit, not checked", PERMITS_AT + "{ptw_shared}/close", PTW, {"closure_checklist_passed": False}, 422
+    ),
+    told(
+        "close a permit, null notes", PERMITS_AT + "{ptw_shared}/close", PTW, {"closure_notes": None}, 422, by="python"
+    ),
+    told(
+        "escalate an action in progress",
+        CAPAS + "{going}/escalate",
+        CAPA,
+        leaves={**changed(CAPA), **made(LOG), **heard()},
+    ),
+    told("escalate an overdue action", CAPAS + "{late}/escalate", CAPA, None, 409),
+    told(
+        "complete an overdue action, notes kept as sent",
+        CAPAS + "{late}/complete",
+        CAPA,
+        {"verification_notes": " ok "},
+        leaves={**changed(CAPA), **made(LOG), **heard(3)},
+        check=lambda body: body["verification_notes"] == " ok " and body["completed_at"] is not None,
+    ),
+    told("complete a cancelled action", CAPAS + "{dropped}/complete", CAPA, {}, 409),
+    told("complete an action, null notes", CAPA_AT + "/complete", CAPA, {"verification_notes": None}, 422, by="python"),
+    told("whys, three", WHYS_AT, CAPA, {"steps": WHYS}, check=lambda body: body["five_whys"] == WHYS),
+    told(
+        "whys, ten with a cause",
+        WHYS_AT,
+        CAPA,
+        {"steps": [{"why": f" w{at} ", "answer": "a", "more": 1} for at in range(10)], "root_cause_category": "method"},
+        check=lambda body: body["five_whys"][0] == {"why": "w0", "answer": "a"},
+    ),
+    told(
+        "whys of an incident, with the mirrored record and two notifications",
+        CAPAS + "{from_incident}/five-whys",
+        CAPA,
+        {"steps": WHYS, "root_cause_category": "material"},
+        who="lead",
+        leaves={
+            **changed(CAPA),
+            **made("oe_qms_ncr"),
+            **made("oe_notifications_notification", 2),
+            **made(LOG),
+            **heard(4),
+        },
+    ),
+    told("whys, two", WHYS_AT, CAPA, {"steps": WHYS[:2]}, 422),
+    told("whys, none", WHYS_AT, CAPA, {}, 422),
+    told("whys, eleven", WHYS_AT, CAPA, {"steps": [WHYS[0]] * 11}, 422),
+    told("whys, an empty answer", WHYS_AT, CAPA, {"steps": [{"why": "w", "answer": " "}] * 3}, 422, by="python"),
+    told("whys, no such cause", WHYS_AT, CAPA, {"steps": WHYS, "root_cause_category": "x"}, 422, by="python"),
+    told("whys of a completed action", CAPAS + "{done_shared}/five-whys", CAPA, {"steps": WHYS}, 409),
+    told("whys of a cancelled action", CAPAS + "{dropped}/five-whys", CAPA, {"steps": WHYS}, 409, headers=GERMAN),
+    told("whys, unknown", CAPAS + UNKNOWN + "/five-whys", CAPA, {"steps": WHYS}, 404),
+    told("whys, foreign", CAPAS + "{capa_foreign}/five-whys", CAPA, {"steps": WHYS}, 404, who="stranger"),
+    told("whys, a viewer", WHYS_AT, CAPA, {"steps": WHYS}, 403, who="viewer", by="python"),
+    told("whys, twice", WHYS_AT, CAPA, {"steps": WHYS}, again=200, leaves={**changed(CAPA, 2), **heard(2)}),
+    told("whys, at once", WHYS_AT, CAPA, {"steps": WHYS}, together=4, leaves={**changed(CAPA), **made(DELIVERY, 4)}),
+    effect("the defaults", {}, "ok"),
+    effect("with notes", {"notes": " gut "}, "ok\n[Effective: gut]"),
+    effect("not effective", {"effective": False}, "ok\n[Effectiveness check failed]", "in_progress"),
+    effect(
+        "not effective, with notes",
+        {"effective": False, "notes": "Riss"},
+        "ok\n[Effectiveness check failed: Riss]",
+        "in_progress",
+    ),
+    told("effectiveness of an open action", CAPA_AT + "/effectiveness", CAPA, {}, 409),
+    told("effectiveness of an open action, German", CAPA_AT + "/effectiveness", CAPA, {}, 409, headers=GERMAN),
+    told("effectiveness, null notes", EFFECT_AT, CAPA, {"notes": None}, 422, by="python"),
+    told("effectiveness, unknown", CAPAS + UNKNOWN + "/effectiveness", CAPA, {}, 404),
+    told("effectiveness, foreign", CAPAS + "{done_foreign}/effectiveness", CAPA, {}, 404, who="stranger"),
+    told("effectiveness, a viewer", EFFECT_AT, CAPA, {}, 403, who="viewer", by="python"),
+    told("not effective, twice", EFFECT_AT, CAPA, {"effective": False}, again=409, leaves={**changed(CAPA), **heard()}),
+    told("effectiveness, at once", EFFECT_AT, CAPA, {}, together=4, leaves={**changed(CAPA), **made(DELIVERY, 4)}),
+    cloned("the defaults", {}, check=lambda body: (body["risk_score"], body["status"]) == (1, "draft")),
+    cloned("every field", {"location": " Achse B ", "prepared_by": None}, check=lambda b: b["location"] == "Achse B"),
+    cloned("with scores", {}, path=TEMPLATES + "{scored}/clone", check=lambda body: body["risk_score"] == 15),
+    cloned("a level that is a word", {}, path=TEMPLATES + "{odd}/clone", by="python"),
+    cloned("a day that is none", {"work_date": "2026-02-30"}, check=lambda body: body["work_date"] == "2026-02-30"),
+    cloned("no date", {"work_date": "4.3.2026"}, 422, by="python"),
+    cloned("inactive", {}, 400, path=TEMPLATES + "{retired}/clone"),
+    cloned("inactive, German", {}, 400, path=TEMPLATES + "{retired}/clone", headers=GERMAN),
+    cloned("unknown", {}, 404, path=TEMPLATES + UNKNOWN + "/clone"),
+    cloned("a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
+    cloned("a viewer", {}, 403, who="viewer", by="python"),
+    cloned("twice", {}, again=201, leaves={**made(JSA, 2), **heard(2)}),
+    cloned("at once", {}, together=4, leaves={**made(JSA, 4), **made(DELIVERY, 4)}),
+]
+CASES += WRITES_WITH_EVENTS
 
 EMPTY = [
     Case(f"no {what}", f"{ROOT}{what}/?project_id={{shared}}", check=found(0))

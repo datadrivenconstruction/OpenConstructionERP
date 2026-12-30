@@ -10,6 +10,7 @@ use time::OffsetDateTime;
 
 mod edit;
 mod escalation;
+mod events;
 mod generated;
 mod records;
 mod write;
@@ -23,7 +24,8 @@ pub fn module() -> Module {
     let of_record =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    let root = records::declare(edit::declare(write::declare(generated::declare(Module::new("hse_advanced")))));
+    let registers = write::declare(generated::declare(Module::new("hse_advanced")));
+    let root = events::declare(records::declare(edit::declare(registers)));
     root.get(
         "escalation_matrix",
         "/api/v1/hse-advanced/incident-escalation-matrix",
@@ -289,13 +291,13 @@ fn required(permit_type: &str) -> &'static [&'static str] {
     match permit_type {
         "hot_work" => &[JSA, "prereq_fire_watch_assigned", "prereq_extinguisher_present"],
         "confined_space" => &[JSA, SUPERVISOR, "prereq_atmospheric_test_passed"],
-        "work_at_height" | "excavation" | "electrical" | "lifting" => &[JSA, SUPERVISOR],
+        "work_at_height" | "excavation" | "electrical" | "lifting" | "lockout_tagout" => &[JSA, SUPERVISOR],
         _ => &[JSA],
     }
 }
 
-async fn permit_prereq_status(ctx: Ctx, user: Principal) -> Outcome {
-    let row = permit(&ctx, &user).await?;
+/// What the permit has of that, and what is missing.
+fn prerequisites(row: &PermitResponse) -> (Vec<&'static str>, Vec<&'static str>) {
     let holds = |flag: &str| match flag {
         "prereq_jsa_approved" => row.prereq_jsa_approved,
         "prereq_supervisor_present" => row.prereq_supervisor_present,
@@ -303,12 +305,16 @@ async fn permit_prereq_status(ctx: Ctx, user: Principal) -> Outcome {
         "prereq_extinguisher_present" => row.prereq_extinguisher_present,
         _ => row.prereq_atmospheric_test_passed,
     };
-    let wanted = required(&row.permit_type);
-    let (met, missing): (Vec<&str>, Vec<&str>) = wanted.iter().copied().partition(|flag| holds(flag));
+    required(&row.permit_type).iter().copied().partition(|flag| holds(flag))
+}
+
+async fn permit_prereq_status(ctx: Ctx, user: Principal) -> Outcome {
+    let row = permit(&ctx, &user).await?;
+    let (met, missing) = prerequisites(&row);
     Reply::json(&Prerequisites {
         permit_id: &row.id,
         permit_type: &row.permit_type,
-        prereqs_required: wanted.to_vec(),
+        prereqs_required: required(&row.permit_type).to_vec(),
         prereqs_met: met,
         ready_to_activate: missing.is_empty(),
         prereqs_missing: missing,
