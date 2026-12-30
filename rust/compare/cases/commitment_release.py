@@ -1,7 +1,6 @@
 """Commitment release: who fills each project role, and the stored record of an item."""
 
 import json
-
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
