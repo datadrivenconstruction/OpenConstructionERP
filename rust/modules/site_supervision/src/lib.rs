@@ -1,7 +1,9 @@
-//! Design-side site supervision: visits, their entries, and what the two add up to.
+//! Design-side site supervision: visits, their entries, what the two add up to, and their changes.
 
 mod meta;
+mod write;
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, projects,
     stored::{Record, failed},
@@ -21,6 +23,14 @@ pub fn module() -> Module {
     let of_record =
         || Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the record" };
     let of_project = || Access::Project { permission: Some(READ), rule: Rule::Shared };
+    let by_record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks the project of the record",
+    };
+    let in_project = Access::ProjectInBody { permission: Some("site_supervision.create"), rule: Rule::Shared };
+    let of_visit_body = by_record("site_supervision.create");
+    let changing = by_record("site_supervision.update");
+    let removing = by_record("site_supervision.delete");
     generated::declare(Module::new("site_supervision"))
         .get("get_meta", "/api/v1/site-supervision/meta", Access::Permission(READ), State::On, meta::get_meta)
         .get("export_visit", "/api/v1/site-supervision/visits/{visit_id}/export", of_record(), State::On, export_visit)
@@ -28,6 +38,78 @@ pub fn module() -> Module {
         .get("hidden_works", "/api/v1/site-supervision/hidden-works", of_project(), State::On, hidden_works)
         .get("change_links", "/api/v1/site-supervision/change-links", of_project(), State::On, change_links)
         .get("plan_coverage", "/api/v1/site-supervision/plan-coverage", of_project(), State::On, plan_coverage)
+        .write_body(
+            "create_visit",
+            Method::POST,
+            "/api/v1/site-supervision/visits/",
+            in_project,
+            State::On,
+            write::create_visit,
+        )
+        .write_body(
+            "update_visit",
+            Method::PATCH,
+            "/api/v1/site-supervision/visits/{visit_id}/",
+            changing,
+            State::On,
+            write::update_visit,
+        )
+        .write(
+            "delete_visit",
+            Method::DELETE,
+            "/api/v1/site-supervision/visits/{visit_id}/",
+            removing,
+            State::On,
+            write::delete_visit,
+        )
+        .write(
+            "conduct_visit",
+            Method::POST,
+            "/api/v1/site-supervision/visits/{visit_id}/conduct",
+            changing,
+            State::On,
+            write::conduct_visit,
+        )
+        .write(
+            "report_visit",
+            Method::POST,
+            "/api/v1/site-supervision/visits/{visit_id}/report",
+            changing,
+            State::On,
+            write::report_visit,
+        )
+        .write_body(
+            "create_entry",
+            Method::POST,
+            "/api/v1/site-supervision/entries/",
+            of_visit_body,
+            State::On,
+            write::create_entry,
+        )
+        .write_body(
+            "update_entry",
+            Method::PATCH,
+            "/api/v1/site-supervision/entries/{entry_id}/",
+            changing,
+            State::On,
+            write::update_entry,
+        )
+        .write_body(
+            "refuse_entry",
+            Method::POST,
+            "/api/v1/site-supervision/entries/{entry_id}/refuse",
+            changing,
+            State::On,
+            write::refuse_entry,
+        )
+        .write(
+            "delete_entry",
+            Method::DELETE,
+            "/api/v1/site-supervision/entries/{entry_id}/",
+            removing,
+            State::On,
+            write::delete_entry,
+        )
 }
 
 const VISIT: &str =

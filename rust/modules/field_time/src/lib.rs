@@ -1,9 +1,12 @@
 //! Field time: the timesheets of a site, the time clock with its fences and consent, and the
-//! payroll exports.
+//! payroll exports, and the changes to fences, settings, consent and export layouts.
 //!
 //! Hours are read as the text of their `NUMERIC` column or calculated as Python's `Decimal`.
 //! Coordinates are floats in the answer of Python too.
 
+mod write;
+
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, PageQuery, Principal, Reply, Rule, State, Stop, ask, moment,
     num::Num,
@@ -21,6 +24,11 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the record belongs to" };
     let export = Access::Permission("field_time.export_payroll");
+    let in_body = |permission| Access::ProjectInBody { permission: Some(permission), rule: Rule::Shared };
+    let supervising = "field_time.clock_admin";
+    let of_fence =
+        Access::NoProject { permission: Some(supervising), reason: "the handler checks the project of the fence" };
+    let purging = Access::Project { permission: Some(supervising), rule: Rule::Shared };
     Module::new("field_time")
         .shipped(
             "list_working_time_regimes",
@@ -35,6 +43,79 @@ pub fn module() -> Module {
         .get("list_clock_events", "/api/v1/field-time/clock/events/", of_project, State::On, clock_events)
         .get("list_profiles", "/api/v1/field-time/payroll-export/profiles/", export, State::On, profiles)
         .get("list_runs", "/api/v1/field-time/payroll-export/runs/", export, State::On, runs)
+        .write_body(
+            "create_profile",
+            Method::POST,
+            "/api/v1/field-time/payroll-export/profiles/",
+            export,
+            State::On,
+            write::create_profile,
+        )
+        .write_body(
+            "update_profile",
+            Method::PUT,
+            "/api/v1/field-time/payroll-export/profiles/{profile_id}",
+            export,
+            State::On,
+            write::update_profile,
+        )
+        .write(
+            "delete_profile",
+            Method::DELETE,
+            "/api/v1/field-time/payroll-export/profiles/{profile_id}",
+            export,
+            State::On,
+            write::delete_profile,
+        )
+        .write_body(
+            "put_clock_settings",
+            Method::PUT,
+            "/api/v1/field-time/clock/settings/",
+            in_body(supervising),
+            State::On,
+            write::put_clock_settings,
+        )
+        .write_body(
+            "create_geofence",
+            Method::POST,
+            "/api/v1/field-time/geofences/",
+            in_body(supervising),
+            State::On,
+            write::create_geofence,
+        )
+        .write_body(
+            "update_geofence",
+            Method::PATCH,
+            "/api/v1/field-time/geofences/{geofence_id}/",
+            of_fence,
+            State::On,
+            write::update_geofence,
+        )
+        .write(
+            "delete_geofence",
+            Method::DELETE,
+            "/api/v1/field-time/geofences/{geofence_id}/",
+            of_fence,
+            State::On,
+            write::delete_geofence,
+        )
+        .write(
+            "purge_clock_positions",
+            Method::POST,
+            "/api/v1/field-time/clock/retention/purge/",
+            purging,
+            State::On,
+            write::purge_clock_positions,
+        )
+        .reading(write::purge_query)
+        .write_body(
+            "set_clock_consent",
+            Method::POST,
+            "/api/v1/field-time/clock/consent/",
+            in_body("field_time.clock"),
+            State::On,
+            write::set_clock_consent,
+        )
 }
 
 /// A list envelope as this module writes it: the offset before the limit.
@@ -330,18 +411,25 @@ struct Fence {
     updated_at: String,
 }
 
-const FENCES: &str = concat!(
-    "SELECT s.name, s.shape, s.center_lat::float8 AS center_lat, s.center_lng::float8 AS center_lng, ",
-    "s.radius_m::float8 AS radius_m, COALESCE(NULLIF(s.polygon::text, 'null'), '[]') AS polygon, ",
-    "s.tolerance_m::float8 AS tolerance_m, ",
-    "COALESCE(NULLIF(s.supervisor_user_ids::text, 'null'), '[]') AS supervisor_user_ids, ",
-    "s.default_cost_code, s.active, s.id, s.project_id, ",
-    moment!("s.created_at"),
-    " AS created_at, ",
-    moment!("s.updated_at"),
-    " AS updated_at FROM oe_field_time_geofence s WHERE s.project_id = $1 ",
-    "ORDER BY s.created_at, s.name LIMIT $2 OFFSET $3"
-);
+macro_rules! fences {
+    ($rest:literal) => {
+        concat!(
+            "SELECT s.name, s.shape, s.center_lat::float8 AS center_lat, s.center_lng::float8 AS center_lng, ",
+            "s.radius_m::float8 AS radius_m, COALESCE(NULLIF(s.polygon::text, 'null'), '[]') AS polygon, ",
+            "s.tolerance_m::float8 AS tolerance_m, ",
+            "COALESCE(NULLIF(s.supervisor_user_ids::text, 'null'), '[]') AS supervisor_user_ids, ",
+            "s.default_cost_code, s.active, s.id, s.project_id, ",
+            moment!("s.created_at"),
+            " AS created_at, ",
+            moment!("s.updated_at"),
+            " AS updated_at FROM oe_field_time_geofence s ",
+            $rest
+        )
+    };
+}
+
+const FENCES: &str = fences!("WHERE s.project_id = $1 ORDER BY s.created_at, s.name LIMIT $2 OFFSET $3");
+const FENCE: &str = fences!("WHERE s.id = $1");
 const FENCE_COUNT: &str = "SELECT count(*) FROM oe_field_time_geofence WHERE project_id = $1";
 
 /// The corners of a fence. Anything but pairs of numbers that both sides write alike is Python's.
@@ -549,13 +637,21 @@ struct Profile {
     updated_at: String,
 }
 
-const PROFILES: &str = concat!(
-    "SELECT s.id, s.name, s.legal_entity_id, s.is_sample, s.config::text AS config, ",
-    moment!("s.created_at"),
-    " AS created_at, ",
-    moment!("s.updated_at"),
-    " AS updated_at FROM oe_field_time_payroll_profile s ORDER BY s.name LIMIT $1 OFFSET $2"
-);
+macro_rules! layouts {
+    ($rest:literal) => {
+        concat!(
+            "SELECT s.id, s.name, s.legal_entity_id, s.is_sample, s.config::text AS config, ",
+            moment!("s.created_at"),
+            " AS created_at, ",
+            moment!("s.updated_at"),
+            " AS updated_at FROM oe_field_time_payroll_profile s ",
+            $rest
+        )
+    };
+}
+
+const PROFILES: &str = layouts!("ORDER BY s.name LIMIT $1 OFFSET $2");
+const PROFILE: &str = layouts!("WHERE s.id = $1");
 const PROFILE_COUNT: &str = "SELECT count(*) FROM oe_field_time_payroll_profile";
 
 async fn profiles(ctx: Ctx, _: Principal) -> Outcome {

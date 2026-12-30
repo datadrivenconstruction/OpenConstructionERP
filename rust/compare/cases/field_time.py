@@ -354,3 +354,344 @@ CASES = [
 ]
 LARGE = [SHEETS + SHARED + "&limit=500"]
 CASES += shipped.cases("/api/v1/field-time/timesheets/working-time-regimes/")
+
+
+# The writes. Their records are made when the comparison reaches this module and taken away when it
+# leaves, so that no list of another case counts them.
+
+APART = "7c2e0000-0000-4000-8007-000000000800"
+RECORD_PROJECTS = ("shared", "own", "company", "foreign", "archived")
+PURGE = ROOT + "clock/retention/purge/"
+ONE_FENCE = FENCES + "{geofence_id}/"
+ONE_PROFILE = PROFILES + "{profile_id}"
+BEFORE_US: dict[str, str | None] = {}
+
+
+def made(number: int) -> str:
+    return f"7c2e0000-0000-4000-8007-{number:012d}"
+
+
+def name_it(world: World, name: str, ident: str) -> None:
+    BEFORE_US.setdefault(name, world.objects.get(name))
+    world.objects[name] = ident
+
+
+async def arrive(world: World) -> None:
+    await world.project_apart(APART)
+    world.objects.pop("shared")
+    old, recent = datetime.now(UTC) - timedelta(days=500), datetime.now(UTC) - timedelta(days=5)
+    for number, project in enumerate(RECORD_PROJECTS):
+        of = APART if project == "shared" else world.projects[project]
+        fence = made(810 + number)
+        await world.add(
+            FENCE,
+            id=fence,
+            project_id=of,
+            name="W fence",
+            shape="circle",
+            center_lat=Decimal("48.1234567"),
+            center_lng=Decimal("11.5"),
+            radius_m=Decimal("100"),
+            tolerance_m=Decimal("5"),
+            polygon="[]",
+            supervisor_user_ids=json.dumps([world.people["ben"]]),
+            default_cost_code="01",
+            active=True,
+        )
+        name_it(world, f"geofence_id_{project}", fence)
+        for at, moment in enumerate((old, recent)):
+            await world.add(
+                EVENT,
+                id=made(900 + number * 2 + at),
+                project_id=of,
+                resource_id=WORKER,
+                kind="in",
+                occurred_at=moment,
+                latitude=Decimal("48.1"),
+                longitude=Decimal("11.5"),
+                accuracy_m=Decimal("4"),
+                geofence_id=fence,
+                inside=True,
+                approval_status="not_required",
+            )
+    # The apart project already has settings and a consent, the own one has neither.
+    await world.add(
+        SETTINGS,
+        project_id=APART,
+        enabled=True,
+        retention_days=30,
+        default_break_minutes=15,
+        consent_text_version="1",
+    )
+    await world.add(CONSENT, project_id=APART, resource_id=WORKER, granted=True, granted_at=START, text_version="1")
+    for number, name in enumerate(("W one", "W two")):
+        config = {"columns": [], "delimiter": ";", "decimal": ",", "date_format": "DD.MM.YYYY", "encoding": "utf-8"}
+        await world.add(PROFILE, id=made(950 + number), name=name, is_sample=True, config=json.dumps(config))
+    name_it(world, "w_profile", made(950))
+
+
+async def leave(world: World) -> None:
+    await world.db.execute(f"DELETE FROM {PROFILE} WHERE name LIKE 'W %'")
+    for table in (EVENT, FENCE, SETTINGS, CONSENT):
+        await world.db.execute(f"DELETE FROM {table} WHERE project_id = $1", APART)
+        await world.db.execute(f"DELETE FROM {table} WHERE id::text LIKE '7c2e0000-0000-4000-8007-0000000009%'")
+    await world.db.execute(f"DELETE FROM {FENCE} WHERE name LIKE 'W %'")
+    await world.clear_apart(APART)
+    for name, value in BEFORE_US.items():
+        if value is None:
+            world.objects.pop(name, None)
+        else:
+            world.objects[name] = value
+    BEFORE_US.clear()
+
+
+RECORDS = {f"PATCH {ONE_FENCE}": True, f"DELETE {ONE_FENCE}": True}
+CIRCLE = {"name": "W gate", "center_lat": 48.2, "center_lng": 11.6, "radius_m": 75}
+BODY = {
+    f"POST {FENCES}": {"project_id": "{project_id}", **CIRCLE},
+    f"PATCH {ONE_FENCE}": {"name": "W moved"},
+    f"PUT {CLOCK_SETTINGS}": {"project_id": "{project_id}", "retention_days": 60},
+    f"POST {CONSENTS}": {"project_id": "{project_id}", "resource_id": WORKER, "granted": False},
+    f"POST {PROFILES}": {"name": "W made"},
+    f"PUT {ONE_PROFILE}": {"name": "W changed"},
+}
+
+
+def send(name: str, method: str, path: str, expect: int = 200, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    if expect >= 400:
+        how.setdefault("leaves", {})
+    return Case(name, path, method=method, expect=expect, **how)
+
+
+def new_fence(title: str, expect: int = 201, **values: Any) -> Case:
+    keys = ("by", "who", "leaves", "again", "together", "headers", "check")
+    how = {key: values.pop(key) for key in keys if key in values}
+    return send(title, "POST", FENCES, expect, body={"project_id": "{shared}", **CIRCLE, **values}, **how)
+
+
+FENCE_AT = FENCES + "{geofence_id_shared}/"
+
+
+def fence_change(name: str, body: dict, expect: int = 200, **how: Any) -> Case:
+    return send(name, "PATCH", FENCE_AT, expect, body=body, **how)
+
+
+def setting(name: str, expect: int = 200, of: str = "{shared}", **values: Any) -> Case:
+    keys = ("by", "who", "leaves", "again", "together", "headers", "check")
+    how = {key: values.pop(key) for key in keys if key in values}
+    return send(name, "PUT", CLOCK_SETTINGS, expect, body={"project_id": of, **values}, **how)
+
+
+def consent(name: str, expect: int = 200, of: str = "{shared}", **values: Any) -> Case:
+    keys = ("by", "who", "leaves", "again", "together", "headers", "check")
+    how = {key: values.pop(key) for key in keys if key in values}
+    how.setdefault("who", "ann")
+    body = {"project_id": of, "resource_id": WORKER, "granted": True} | values
+    return send(name, "POST", CONSENTS, expect, body=body, **how)
+
+
+ONE_MORE_FENCE = {f"INSERT {FENCE}": 1}
+FENCE_CHANGED = {f"UPDATE {FENCE}": 1}
+POLYGON = [[48, 11], [48.5, 11.25], [48.25, 12]]
+PROFILE_AT = PROFILES + "{w_profile}"
+FULL_CONFIG = {
+    "columns": [{"header": " Std ", "source": "hours"}, {"constant": "x", "other": 1}],
+    "delimiter": "|",
+    "decimal": ".",
+    "date_format": " YYYY-MM-DD ",
+    "encoding": "cp1252",
+    "grouping": "week",
+    "week_start": 6,
+    "include_daywork": False,
+    "include_header": False,
+    "fallback_to_code": True,
+    "day_threshold": "7.50",
+    "pay_codes": {"regular": " 100 ", "overtime": "200"},
+}
+
+WRITES = [
+    new_fence(
+        "draw a circle with every field",
+        name="  Tor Nord ",
+        center_lat=48.123456789,
+        center_lng=-11.5,
+        radius_m=150.555,
+        polygon=POLYGON,
+        tolerance_m=2.5,
+        supervisor_user_ids=[],
+        default_cost_code=" 02 ",
+        active=False,
+        leaves=ONE_MORE_FENCE,
+        check=lambda body: body["center_lat"] == 48.123456789 and body["name"] == "Tor Nord",
+    ),
+    new_fence("draw a circle with defaults", leaves=ONE_MORE_FENCE, check=lambda body: body["tolerance_m"] == 0.0),
+    new_fence("draw a fence without a name", name="   ", check=lambda body: body["name"] == "Site"),
+    new_fence("draw a polygon", shape="polygon", polygon=POLYGON, center_lat=None, center_lng=None, radius_m=None),
+    new_fence("draw a circle without a centre", 422, center_lat=None),
+    new_fence("draw a circle without a radius", 422, radius_m=None),
+    new_fence("draw a circle with nothing", 422, center_lat=None, center_lng=None, radius_m=None),
+    new_fence("draw a polygon of two points", 422, shape="polygon", polygon=POLYGON[:2]),
+    new_fence("draw a polygon off the globe", 422, shape="polygon", polygon=[[91, 0], [0, 0], [1, 1]]),
+    new_fence(
+        "draw a polygon off the globe, German",
+        422,
+        shape="polygon",
+        polygon=[[91, 0]],
+        headers={"Accept-Language": "de"},
+    ),
+    new_fence("draw off the globe", 422, center_lat=90.5, by="python"),
+    new_fence("draw a radius of nothing", 422, radius_m=0, by="python"),
+    new_fence("draw a number as text", 201, radius_m="75", by="python"),
+    new_fence("draw on somebody else's project", 404, project_id="{foreign}", who="stranger"),
+    new_fence("draw without the right", 403, who="ann"),
+    new_fence("draw twice", again=201),
+    new_fence("draw four at once", together=4),
+    fence_change(
+        "change every field of a fence",
+        {
+            "name": " W moved ",
+            "shape": "polygon",
+            "center_lat": 49.000000049,
+            "center_lng": 12,
+            "radius_m": 10.005,
+            "polygon": POLYGON,
+            "tolerance_m": 1.25,
+            "supervisor_user_ids": [],
+            "default_cost_code": " 09 ",
+            "active": False,
+        },
+        leaves=FENCE_CHANGED,
+        check=lambda body: body["radius_m"] == 10.005,
+    ),
+    fence_change(
+        "change a fence to the same",
+        {"name": "W fence", "center_lat": 48.1234567, "radius_m": 100, "polygon": [], "active": True},
+        leaves={},
+    ),
+    fence_change("a number that rounds to the stored one", {"center_lat": 48.12345671}, leaves=FENCE_CHANGED),
+    fence_change("change nothing of a fence", {}, leaves={}),
+    fence_change("nulls that change nothing", {"name": None, "shape": None, "active": None}, leaves={}),
+    fence_change("null lists empty them", {"polygon": None, "supervisor_user_ids": None}),
+    fence_change("clear the name", {"name": "  "}, check=lambda body: body["name"] == ""),
+    fence_change("take the centre away", {"center_lat": None}, 422),
+    fence_change("make it a polygon without points", {"shape": "polygon"}, 422),
+    fence_change("a null tolerance", {"tolerance_m": None}, 0, by="python"),
+    fence_change("fence changed twice", {"name": "W x"}, again=200),
+    fence_change("fence changed four at once", {"name": "W x"}, together=4),
+    send("change an unknown fence", "PATCH", FENCES + "{nowhere}/", 404, body={}),
+    send(
+        "change an unknown fence, German",
+        "PATCH",
+        FENCES + "{nowhere}/",
+        404,
+        body={},
+        headers={"Accept-Language": "de"},
+    ),
+    send("change somebody else's fence", "PATCH", FENCES + "{geofence_id_foreign}/", 404, who="stranger", body={}),
+    send("change a fence without the right", "PATCH", FENCE_AT, 403, who="ann", body={}),
+    send("remove a fence with its clocks", "DELETE", FENCE_AT, 204),
+    send("remove a fence twice", "DELETE", FENCE_AT, 204, again=404),
+    send("remove a fence four times at once", "DELETE", FENCE_AT, 0, together=4, statuses=(204, 404)),
+    send("remove an unknown fence", "DELETE", FENCES + "{nowhere}/", 404),
+    send("remove somebody else's fence", "DELETE", FENCES + "{geofence_id_foreign}/", 404, who="stranger"),
+    send("remove a fence without the right", "DELETE", FENCE_AT, 403, who="ann"),
+    setting("change the settings", enabled=False, retention_days=3650, default_break_minutes=240),
+    setting("the settings as they are", retention_days=30, default_break_minutes=15, leaves={}),
+    setting("the settings with defaults"),
+    setting("the first settings", of="{own}", who="lead", leaves={f"INSERT {SETTINGS}": 1}),
+    setting("settings of somebody else", 404, of="{foreign}", who="stranger"),
+    setting("settings without the right", 403, who="ann"),
+    setting("keep nothing", 422, retention_days=0, by="python"),
+    setting("a null switch", 422, enabled=None, by="python"),
+    setting("settings twice", again=200),
+    setting("settings four at once", together=4),
+    consent("consent again", text_version="3"),
+    consent("withdraw consent", granted=False, check=lambda body: body["granted"] is False and body["withdrawn_at"]),
+    consent("withdraw what was never given", of="{own}", granted=False, who="lead"),
+    consent("the first consent", of="{own}", who="lead"),
+    consent("consent for an unknown worker", 0, resource_id=made(999), by="python", leaves={}),
+    consent("consent of somebody else's project", 404, of="{foreign}", who="stranger"),
+    consent("consent without the right", 403, who="viewer"),
+    consent("consent without a word", 422, granted=None, by="python"),
+    consent("consent twice", again=200),
+    consent("withdraw twice", granted=False, again=200),
+    consent("withdraw four at once", granted=False, together=4),
+    send("purge old positions", "POST", PURGE + "?project_id={shared}", check=lambda body: body["purged"] == 1),
+    send(
+        "purge with the default window",
+        "POST",
+        PURGE + "?project_id={own}",
+        who="lead",
+        check=lambda body: body["purged"] == 1,
+    ),
+    send("purge twice", "POST", PURGE + "?project_id={shared}", again=200),
+    send("purge four at once", "POST", PURGE + "?project_id={shared}", together=4),
+    send("purge somebody else's", "POST", PURGE + "?project_id={foreign}", 404, who="stranger"),
+    send("purge without the right", "POST", PURGE + "?project_id={shared}", 403, who="ann"),
+    send("purge of no project", "POST", PURGE, 422, by="python"),
+    send(
+        "save a layout with every field",
+        "POST",
+        PROFILES,
+        201,
+        leaves={f"INSERT {PROFILE}": 1},
+        body={"name": " W full ü ", "legal_entity_id": made(999), "is_sample": True, "config": FULL_CONFIG},
+    ),
+    send("save a layout with defaults", "POST", PROFILES, 201, body={"name": "W plain"}),
+    send("save a layout with an empty setup", "POST", PROFILES, 201, body={"name": "W empty", "config": {}}),
+    send(
+        "save a threshold as a number",
+        "POST",
+        PROFILES,
+        201,
+        body={"name": "W number", "config": {"day_threshold": 7.5}},
+    ),
+    send("save a name that is taken", "POST", PROFILES, 409, body={"name": "W one"}),
+    send(
+        "save a name that is taken, German",
+        "POST",
+        PROFILES,
+        409,
+        body={"name": "W one"},
+        headers={"Accept-Language": "de"},
+    ),
+    send("save without the right", "POST", PROFILES, 403, who="ann", body={"name": "W no"}),
+    send(
+        "save a tab as delimiter",
+        "POST",
+        PROFILES,
+        422,
+        by="python",
+        body={"name": "W tab", "config": {"delimiter": "\t"}},
+    ),
+    send(
+        "save too high a threshold",
+        "POST",
+        PROFILES,
+        422,
+        by="python",
+        body={"name": "W high", "config": {"day_threshold": 25}},
+    ),
+    send("save four at once", "POST", PROFILES, 0, together=4, statuses=(201, 409), body={"name": "W race"}),
+    send(
+        "change a layout",
+        "PUT",
+        PROFILE_AT,
+        leaves={f"UPDATE {PROFILE}": 1},
+        body={"name": "W changed", "legal_entity_id": made(998), "is_sample": True, "config": FULL_CONFIG},
+        check=lambda body: body["is_sample"] is False,
+    ),
+    send("change a layout twice", "PUT", PROFILE_AT, body={"name": "W changed"}, again=200),
+    send("change to a name that is taken", "PUT", PROFILE_AT, 409, body={"name": "W two"}),
+    send("change an unknown layout", "PUT", PROFILES + "{nowhere}", 404, body={"name": "W new"}),
+    send("change an unknown layout to a taken name", "PUT", PROFILES + "{nowhere}", 409, body={"name": "W one"}),
+    send("change a layout without the right", "PUT", PROFILE_AT, 403, who="ann", body={"name": "W no"}),
+    send("remove a layout", "DELETE", PROFILE_AT, 204),
+    send("remove a layout twice", "DELETE", PROFILE_AT, 204, again=404),
+    send("remove a layout four times at once", "DELETE", PROFILE_AT, 0, together=4, statuses=(204, 404)),
+    send("remove an unknown layout", "DELETE", PROFILES + "{nowhere}", 404),
+    send("remove a layout without the right", "DELETE", PROFILE_AT, 403, who="ann"),
+]
+
+CASES += WRITES

@@ -1785,6 +1785,7 @@ dependencies = [
 name = "oe-mod-field_time"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -2944,6 +2945,7 @@ dependencies = [
 name = "oe-mod-site_supervision"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
