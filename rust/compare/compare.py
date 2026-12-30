@@ -360,10 +360,10 @@ def memory(pid: int | None) -> dict[str, float]:
 
 
 async def timing(
-    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str]
+    run: Run, path: str, rounds: int, reset: list[tuple[str, str]], admin: dict[str, str], who: str = "ann"
 ) -> dict[str, float]:
     """Median and more, per side. `reset` empties the caches behind the route before each cold read."""
-    headers = request_headers(Case("timing", path), run.world)
+    headers = request_headers(Case("timing", path, who=who), run.world)
     row: dict[str, float] = {}
     for name, client in (("python", run.python), ("rust", run.rust)):
 
@@ -821,8 +821,10 @@ async def compare(args: argparse.Namespace) -> int:
                     continue
                 await put_back(world, run.projects[route["module"]])
                 reset = getattr(files[route["module"]], "REFRESH", [])
+                # A route an editor may not read is timed as whoever the case file names.
+                who = getattr(files[route["module"]], "TIMED_AS", {}).get(route["path"], "ann")
                 try:
-                    times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin)
+                    times[route["path"]] = await timing(run, paths[key_of(route)], args.rounds, reset, admin, who)
                     timed.append(key_of(route))
                 except Exception as exc:
                     fault(route["module"], "timing", exc)
