@@ -1,0 +1,92 @@
+{
+  "metrics": [
+    {
+      "code": "AC",
+      "label": "Actual Cost",
+      "explanation": "Money actually spent so far."
+    },
+    {
+      "code": "BAC",
+      "label": "Budget At Completion",
+      "explanation": "The total approved budget for the whole project."
+    },
+    {
+      "code": "CPI",
+      "label": "Cost Performance Index",
+      "explanation": "Value earned per unit of money spent (EV / AC). Above 1.0 is under budget, below 1.0 is over budget."
+    },
+    {
+      "code": "CV",
+      "label": "Cost Variance",
+      "explanation": "How far under or over budget you are so far (EV - AC). Positive is under budget, negative is over."
+    },
+    {
+      "code": "EAC",
+      "label": "Estimate At Completion",
+      "explanation": "Forecast of what the whole project will finally cost."
+    },
+    {
+      "code": "ETC",
+      "label": "Estimate To Complete",
+      "explanation": "Forecast cost of the work that is still left to do (EAC - AC)."
+    },
+    {
+      "code": "EV",
+      "label": "Earned Value",
+      "explanation": "Budgeted cost of the work actually finished so far."
+    },
+    {
+      "code": "PV",
+      "label": "Planned Value",
+      "explanation": "Budgeted cost of the work that should be finished by now."
+    },
+    {
+      "code": "SPI",
+      "label": "Schedule Performance Index",
+      "explanation": "Progress against the plan (EV / PV). Above 1.0 is ahead of schedule, below 1.0 is behind."
+    },
+    {
+      "code": "SV",
+      "label": "Schedule Variance",
+      "explanation": "How far ahead or behind the plan you are in money terms (EV - PV). Positive is ahead, negative is behind."
+    },
+    {
+      "code": "TCPI",
+      "label": "To Complete Performance Index",
+      "explanation": "The cost efficiency the remaining work must reach to still hit a target (the budget or the forecast)."
+    },
+    {
+      "code": "VAC",
+      "label": "Variance At Completion",
+      "explanation": "Forecast surplus or overrun against the budget (BAC - EAC). Positive means you finish under budget, negative means over."
+    }
+  ],
+  "eac_methods": [
+    {
+      "name": "auto",
+      "formula": "the richest formula whose inputs are defined",
+      "use_when": "you want the best available forecast without choosing a school of thought"
+    },
+    {
+      "name": "remaining",
+      "formula": "EAC = AC + (BAC - EV)",
+      "use_when": "the overspend so far was a one-off and the remaining work will run to budget"
+    },
+    {
+      "name": "cpi",
+      "formula": "EAC = BAC / CPI",
+      "use_when": "the cost performance seen so far is the best predictor of the rest"
+    },
+    {
+      "name": "combined",
+      "formula": "EAC = AC + (BAC - EV) / (CPI * SPI)",
+      "use_when": "being behind schedule is expected to keep pushing cost up"
+    }
+  ],
+  "supported_methods": [
+    "auto",
+    "remaining",
+    "cpi",
+    "combined"
+  ]
+}

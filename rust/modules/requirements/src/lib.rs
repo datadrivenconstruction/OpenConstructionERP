@@ -1,7 +1,9 @@
 //! Requirement registers: the sets, their requirements, gate results, priced positions and the
 //! deliverables owed for them.
 //!
-//! One whole set, the vocabulary, the exports and the similarity search stay in Python.
+//! One whole set, the exports and the similarity search stay in Python.
+
+mod vocabulary;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -23,6 +25,13 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project of the row" };
     Module::new("requirements")
+        .get(
+            "get_cycle_vocabulary",
+            "/api/v1/requirements/vocabulary/",
+            Access::Permission("requirements.read"),
+            State::On,
+            vocabulary::read,
+        )
         .get("sets", "/api/v1/requirements/", of_project, State::On, sets)
         .reading(|ctx| paged(ctx).map(drop))
         .get("stats", "/api/v1/requirements/stats/", of_project, State::On, stats)
