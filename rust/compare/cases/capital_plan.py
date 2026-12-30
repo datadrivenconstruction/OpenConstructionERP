@@ -229,6 +229,7 @@ CASES += [
         201,
         leaves=made(insert_p=1, insert_s=1),
     ),
+    write("POST", "new plan with a padded key", PLANS, NEW_PLAN | {"metadata": {" k ": 1}}, 201, by="python"),
     write("POST", "new plan twice", PLANS, NEW_PLAN, 201, again=201, leaves=made(insert_p=2, insert_s=2)),
     write("POST", "new plans at once", PLANS, NEW_PLAN, 201, together=3, leaves=made(insert_p=3, insert_s=3)),
     *refusal("POST", "new plan of an unknown node", PLANS, NEW_PLAN | {"node_id": UNKNOWN}, 404),

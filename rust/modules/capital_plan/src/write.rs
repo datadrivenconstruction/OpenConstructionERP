@@ -5,10 +5,11 @@
 
 use oe_core::{
     Change, Ctx, Events, Field, Fields, History, Input, Principal, Reply, Stop, Update, Written,
-    body::{amount, flag, id, list, one_of, stripped, whole},
+    body::{self, amount, flag, id, list, one_of, stripped, whole},
     json, moment, new_id,
     num::Num,
     stored::{Id, Record, failed},
+    text::py_strip,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -58,6 +59,12 @@ fn item_status(value: &Value) -> Option<String> {
 
 // Plans.
 
+/// `dict[str, Any]` of a schema that strips its texts: the values stay, the keys do not.
+fn record(value: &Value) -> Option<Record> {
+    let fields = body::record(value)?;
+    fields.keys().all(|key| key.trim() == key && py_strip(key) == key).then_some(fields)
+}
+
 /// `PlanCreate`.
 pub(crate) struct NewPlan {
     name: String,
@@ -77,8 +84,7 @@ impl Input for NewPlan {
             currency: fields.get("currency", currency)?.required()?,
             start_year: fields.get("start_year", year())?.required()?,
             horizon_years: fields.get("horizon_years", number(1, 15))?.or(5)?,
-            // `str_strip_whitespace` does not reach into a record of any values.
-            metadata: fields.get("metadata", oe_core::body::record)?.or(Record::new())?,
+            metadata: fields.get("metadata", record)?.or(Record::new())?,
         })
     }
 }
