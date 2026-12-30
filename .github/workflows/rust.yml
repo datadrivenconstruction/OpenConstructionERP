@@ -124,6 +124,7 @@ on:
       - "backend/app/modules/guarantees/**"
       - "backend/app/modules/haul_tickets/**"
       - "backend/app/modules/hse_advanced/**"
+      - "backend/app/modules/hse_frame/**"
       - "backend/app/modules/i18n_foundation/**"
       - "backend/app/modules/india_pack/**"
       - "backend/app/modules/inspections/**"
