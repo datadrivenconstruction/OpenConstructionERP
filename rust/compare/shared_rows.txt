@@ -38,3 +38,4 @@ survey_core oe_survey_volume 1
 wip_report oe_changeorders_order 4
 wip_report oe_contracts_contract 6
 wip_report oe_finance_invoice 3
+rfq_bidding oe_rfq_rfq 2

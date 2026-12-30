@@ -20,6 +20,8 @@ PORTFOLIO = "/api/v1/cost-recovery/recovery-performance"
 UNKNOWN = ID.format(99)
 LIST = ROOT + "{shared}/back-charges"
 
+QUERY = {"/api/v1/cost-recovery/projects/{project_id}/pending-backcharges": "?subcontractor_id=" + FIRM}
+
 
 async def seed(world: World) -> None:
     async def charge(row_id: str, at: int, project: str = "shared", **values: Any) -> None:
