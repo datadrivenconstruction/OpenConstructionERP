@@ -1,8 +1,16 @@
-//! Procurement concept: what the link pickers of a package offer. The concept itself is judged
-//! against shipped catalogues and stays in Python.
+//! Procurement concept: the catalogues, and what the link pickers of a package offer. The concept
+//! itself is judged in Python.
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, text::id};
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    catalogues::{self, Named, Pin},
+    text::id,
+};
 use serde::Serialize;
+use serde_json::Value;
+
+const KIND: &str = "procurement_procedures";
+const NAMED: Named = Named { module: "procurement_concept", prefix: "procurement_concept.errors" };
 
 #[must_use]
 pub fn module() -> Module {
@@ -22,6 +30,55 @@ pub fn module() -> Module {
             State::On,
             tender_packages,
         )
+        .get(
+            "list_catalogues",
+            "/api/v1/procurement-concept/catalogues",
+            Access::Permission("procurement_concept.read"),
+            State::On,
+            list_catalogues,
+        )
+        .get(
+            "pinned_catalogue",
+            "/api/v1/procurement-concept/projects/{project_id}/catalogue",
+            of_project,
+            State::On,
+            pinned_catalogue,
+        )
+}
+
+/// `_jurisdictions_out` of a shipped catalogue.
+fn jurisdictions(ctx: &Ctx, id: &str) -> Result<Value, Stop> {
+    const ODD: Stop = Stop::Forward("a catalogue without jurisdictions");
+    const FIELDS: [&str; 5] = ["code", "name_key", "labels", "client_types", "private_client_type"];
+    let body = catalogues::body(ctx, KIND, id, None)?.ok_or(ODD)?;
+    let all = body.get("jurisdictions").and_then(Value::as_array).ok_or(ODD)?;
+    let of = |one: &Value| FIELDS.iter().map(|field| Some(((*field).to_owned(), one.get(field)?.clone()))).collect();
+    all.iter().map(|one| of(one).map(Value::Object)).collect::<Option<_>>().ok_or(ODD)
+}
+
+async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
+    let mut items = catalogues::available(&ctx, &user, KIND, None).await?;
+    for item in &mut items {
+        let found = match (item.get("source").and_then(Value::as_str), item.get("id").and_then(Value::as_str)) {
+            (Some("shipped"), Some(id)) => jurisdictions(&ctx, id)?,
+            _ if item.get("latest_version").is_some_and(Value::is_null) => Value::Array(Vec::new()),
+            _ => return Err(Stop::Forward("a published catalogue of a company is read by its model")),
+        };
+        item.insert("jurisdictions".to_owned(), found);
+    }
+    catalogues::page(&items)
+}
+
+async fn pinned_catalogue(ctx: Ctx, _: Principal) -> Outcome {
+    let pin: Option<Pin> = sqlx::query_as(
+        "SELECT catalogue_source, catalogue_id, catalogue_version FROM oe_procurement_concept_concept \
+          WHERE project_id = $1",
+    )
+    .bind(ctx.project()?)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let pin = pin.ok_or_else(|| NAMED.not_found(&ctx, "concept_missing"))?;
+    catalogues::answer(&catalogues::pinned(&ctx, KIND, &pin, NAMED)?)
 }
 
 #[derive(Serialize)]

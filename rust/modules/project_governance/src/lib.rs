@@ -1,6 +1,10 @@
-//! Stage gates: the decisions taken at a gate and the changes asked for controlled documents.
+//! Stage gates: the catalogues, the decisions taken at a gate and the changes asked for controlled documents.
 
-use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, stored::Id};
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
+    catalogues::{self, Named},
+    stored::Id,
+};
 use serde::Serialize;
 
 mod generated;
@@ -10,13 +14,42 @@ use generated::*;
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("governance.read"), rule: Rule::Shared };
-    generated::declare(Module::new("project_governance")).get(
-        "document_history",
-        "/api/v1/project-governance/projects/{project_id}/documents/{document_id}/history",
-        of_project,
-        State::On,
-        document_history,
-    )
+    generated::declare(Module::new("project_governance"))
+        .get(
+            "document_history",
+            "/api/v1/project-governance/projects/{project_id}/documents/{document_id}/history",
+            of_project,
+            State::On,
+            document_history,
+        )
+        .get(
+            "list_catalogues",
+            "/api/v1/project-governance/catalogues",
+            Access::Permission("governance.read"),
+            State::On,
+            list_catalogues,
+        )
+        .get(
+            "diff_catalogue",
+            "/api/v1/project-governance/catalogues/{catalogue_id}/diff",
+            Access::NoProject {
+                permission: Some("governance.read"),
+                reason: "a catalogue belongs to the user who wrote it, and only that user finds it",
+            },
+            State::On,
+            diff_catalogue,
+        )
+}
+
+async fn list_catalogues(ctx: Ctx, user: Principal) -> Outcome {
+    let kind = ask::text(&ctx, "kind", 0, 40)?.unwrap_or("phase_model");
+    let country = ask::text(&ctx, "country", 0, 2)?;
+    catalogues::page(&catalogues::available(&ctx, &user, kind, country).await?)
+}
+
+async fn diff_catalogue(ctx: Ctx, user: Principal) -> Outcome {
+    let named = Named { module: "project_governance", prefix: "governance.errors" };
+    catalogues::changes(&ctx, &user, None, named).await
 }
 
 async fn list_change_requests(ctx: Ctx, _user: Principal) -> Outcome {

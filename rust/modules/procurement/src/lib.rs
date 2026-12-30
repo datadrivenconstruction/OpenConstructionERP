@@ -24,9 +24,20 @@ pub fn module() -> Module {
             orders::search(ctx).map(drop)
         })
         .get("next_number", "/api/v1/procurement/next-number/", of_project, State::On, next_number)
+        .get(
+            "certificate_types",
+            "/api/v1/procurement/certificate-types/",
+            Access::Permission("procurement.read"),
+            State::On,
+            certificate_types,
+        )
         .get("receipts", "/api/v1/procurement/goods-receipts/", by_query, State::On, receipts::list)
         .get("detail", "/api/v1/procurement/{po_id}", by_order, State::On, orders::detail)
         .get("releases", "/api/v1/procurement/{po_id}/retainage-releases/", by_order, State::On, orders::releases)
+}
+
+async fn certificate_types(ctx: Ctx, _: Principal) -> Outcome {
+    Reply::json(&*ctx.registry::<serde_json::Value>("tables/certificate_types.json")?)
 }
 
 #[derive(Serialize)]

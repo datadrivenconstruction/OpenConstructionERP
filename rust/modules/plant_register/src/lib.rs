@@ -1,16 +1,44 @@
-//! Plant and long-lead register: what hangs on one item, and the information-technology services of a project.
+//! Plant and long-lead register: the catalogue and the information-technology services of a project,
+//! and what hangs on one item.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    catalogues::{self, Named, Pin},
+    moment,
     stored::{Id, Stored, failed},
 };
 use serde::Serialize;
 use sqlx::{FromRow, postgres::PgRow};
 
+const KIND: &str = "plant_register";
+const NAMED: Named = Named { module: "plant_register", prefix: "plant.errors" };
+
+/// The pinned catalogue; the neutral one when the project pinned nothing yet.
+async fn catalogue(ctx: Ctx, _: Principal) -> Outcome {
+    let pin: Option<Pin> = sqlx::query_as(
+        "SELECT catalogue_source, catalogue_id, catalogue_version FROM oe_plant_settings WHERE project_id = $1",
+    )
+    .bind(ctx.project()?)
+    .fetch_optional(&ctx.pool)
+    .await?;
+    let body = match pin {
+        Some(pin) => catalogues::pinned(&ctx, KIND, &pin, NAMED)?,
+        None => catalogues::body(&ctx, KIND, "neutral", None)?.ok_or(Stop::Forward("no neutral catalogue"))?,
+    };
+    catalogues::answer(&body)
+}
+
 #[must_use]
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("plant.read"), rule: Rule::Shared };
     Module::new("plant_register")
+        .get(
+            "get_catalogue",
+            "/api/v1/plant-register/projects/{project_id}/catalogue",
+            of_project,
+            State::On,
+            catalogue,
+        )
         .get(
             "list_quotes",
             "/api/v1/plant-register/projects/{project_id}/items/{item_id}/quotes",

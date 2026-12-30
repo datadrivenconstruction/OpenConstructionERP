@@ -12,11 +12,14 @@ workspace = true
 [dependencies]
 oe-core.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sqlx.workspace = true
 
 [package.metadata.python]
 reads = [
     "backend/app/modules/boq/models.py",
     "backend/app/modules/boq/service.py",
+    "backend/app/core/partner_pack/**",
+    "backend/app/modules/project_governance/**",
     "backend/app/modules/tendering/models.py",
 ]

@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 
+import catalogues
 from kit import Case, World
 
 TABLES = [
@@ -10,7 +11,15 @@ TABLES = [
     "oe_stakeholders_stakeholder",
     "oe_requirements_item",
     "oe_requirements_set",
+    *catalogues.TABLES,
 ]
+FRAMEWORKS = "/api/v1/stakeholders/frameworks"
+CHANGES = FRAMEWORKS + "/{}/diff"
+OWN = "ca7a0005-0000-4000-8000-00000000000{}"
+BASE = {
+    FRAMEWORKS + "/{catalogue_id}/diff": CHANGES.format(OWN.format(1)) + "?from=1&to=2",
+    FRAMEWORKS + "/shipped/{framework_id}": FRAMEWORKS + "/shipped/neutral",
+}
 ROOT = "/api/v1/stakeholders/projects/"
 START = datetime(2026, 4, 2, 9, 0, 0, tzinfo=UTC)
 ID = "57a00000-0000-4000-8000-{:012d}"
@@ -22,6 +31,7 @@ def history(project: str, stakeholder: str) -> str:
 
 
 async def seed(world: World) -> None:
+    await catalogues.seed(world, "stakeholder_framework", OWN)
     others = [(ID.format(10 + at), name) for at, name in enumerate(("mine", "company", "foreign", "archived"))]
     # The project cases read the party of each project by this name.
     for key, name in ((PARTY, "shared"), (ELSEWHERE, "own"), *others):
@@ -114,4 +124,33 @@ CASES = [
     Case("requirements of a foreign project", ROOT + "{foreign}/requirements", who="stranger", expect=404),
     Case("release items", ROOT + "{shared}/release-items", check=lambda b: b["available"] is False),
     Case("release items of a foreign project", ROOT + "{foreign}/release-items", who="stranger", expect=404),
+]
+SHIPPED = FRAMEWORKS + "/shipped/"
+CASES += [
+    *catalogues.listed(FRAMEWORKS, 4),
+    *catalogues.changed(
+        CHANGES,
+        OWN,
+        "stakeholder_categories",
+        "analysis_methods",
+        "engagement_levels",
+        "participation_levels",
+        "channels",
+        "participation_formats",
+        "roles",
+        "body_types",
+        "decision_types",
+        "mandate_template",
+    ),
+    catalogues.another_kind(CHANGES, OWN),
+    *(
+        Case(f"framework {name}", SHIPPED + name, check=lambda b, name=name: b["id"] == name)
+        for name in ("neutral", "elf_module_framework", "de_public_participation", "uk_planning_consultation")
+    ),
+    Case("framework in its version", SHIPPED + "neutral?version=1"),
+    Case("framework in a version that is not there", SHIPPED + "neutral?version=7", expect=404),
+    Case("framework in a version that is none", SHIPPED + "neutral?version=x", expect=422, by="python"),
+    Case("unknown framework", SHIPPED + "nothing", expect=404),
+    Case("unknown framework, German", SHIPPED + "nothing", expect=404, headers={"Accept-Language": "de"}),
+    Case("framework without the permission", SHIPPED + "neutral", who="nobody", expect=403),
 ]

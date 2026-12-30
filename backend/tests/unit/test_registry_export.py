@@ -39,6 +39,23 @@ def test_tables_say_what_python_says(export: Path) -> None:
     assert json.loads((export / "tables/currencies.json").read_text(encoding="utf-8")) == CURRENCIES
 
 
+def test_catalogues_say_what_the_store_says(export: Path) -> None:
+    from app.modules.permits.catalogue import shipped_catalogues
+    from app.modules.project_governance.catalogue import default_catalogue_id_for_country
+    from app.modules.project_governance.catalogue_store import default_catalogue_pin
+
+    def table(name: str) -> dict:
+        return json.loads((export / f"tables/catalogues/{name}.json").read_text(encoding="utf-8"))
+
+    phases = table("phase_model")["defaults"]
+    for country in ("DE", "GB", "US", "FR", "ZZ"):
+        assert phases.get(country, phases[""]) == default_catalogue_id_for_country(country)
+        pin = default_catalogue_pin("staffing_model", country)
+        assert table("staffing_model")["defaults"].get(country) == (pin.catalogue_id if pin else None)
+    assert [item["id"] for item in table("permit_type")["items"]] == list(shipped_catalogues())
+    assert table("permit_type/de") == shipped_catalogues()["de"].model_dump(mode="json")
+
+
 def test_a_changed_table_or_file_is_found(export: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     with monkeypatch.context() as patch:
         patch.setitem(registry_export.TABLES, "currencies", dict)

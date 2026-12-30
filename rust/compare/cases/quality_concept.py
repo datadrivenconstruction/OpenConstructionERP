@@ -155,8 +155,10 @@ async def seed(world: World) -> None:
         created_at=at(9),
     )
     await world.add("oe_qconcept_concept", **concept_row(project_id=world.projects["own"], state="binding"))
-    for name in ("company", "foreign", "archived"):
-        await world.add("oe_qconcept_concept", **concept_row(project_id=world.projects[name]))
+    for name, version in (("company", 9), ("foreign", 1), ("archived", 1)):
+        await world.add(
+            "oe_qconcept_concept", **concept_row(project_id=world.projects[name], catalogue_version=version)
+        )
 
 
 TAILS = ("standards", "stages", "expert-reports", "concept/revisions", "requirements")
@@ -175,4 +177,13 @@ CASES = [
     *(case(f"{tail} for a manager", "shared", tail, who="admin") for tail in TAILS),
     *(case(f"{tail} of a binding concept", "own", tail, who="admin") for tail in TAILS),
     case("a concept in draft, standards", "foreign", "standards", who="admin"),
+]
+PINNED = "concept/catalogue"
+CASES += [
+    case("pinned catalogue", "shared", PINNED, check=lambda body: body["id"] == "neutral"),
+    case("pinned catalogue of a binding concept", "own", PINNED, who="lead"),
+    case("catalogue before there is a concept", "mine", PINNED, check=lambda body: body["id"] == "neutral"),
+    case("pinned catalogue that is gone", "company", PINNED, who="lead", expect=404),
+    case("pinned, gone, German", "company", PINNED, who="lead", expect=404, headers={"Accept-Language": "de"}),
+    case("pinned catalogue of a foreign project", "foreign", PINNED, who="stranger", expect=404),
 ]

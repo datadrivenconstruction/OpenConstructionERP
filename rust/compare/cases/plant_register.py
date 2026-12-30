@@ -14,6 +14,7 @@ QUOTE, SLOT, LIMIT, SPARE, SERVICE, ITEM = TABLES = [
     "oe_plant_it_service",
     "oe_plant_item",
 ]
+TABLES.append("oe_plant_settings")
 ROOT = "/api/v1/plant-register/projects/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 #: The items the cases of who may open a project name have the ids of those of site_prep and temporary_works.
@@ -29,6 +30,13 @@ def of(item: str, what: str, project: str = "{shared}") -> str:
 
 
 async def seed(world: World) -> None:
+    for name, pin in (("shared", {}), ("own", {"catalogue_version": 9}), ("company", {"catalogue_source": "pack"})):
+        await world.add(
+            "oe_plant_settings",
+            project_id=world.projects[name],
+            **{"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1, **pin},
+        )
+
     async def item(row_id: str, code: str, project: str) -> None:
         await world.add(
             ITEM,
@@ -154,4 +162,13 @@ CASES = [
     Case("services, German", SERVICES, headers={"Accept-Language": "de"}),
     Case("services, a foreign project", ROOT + "{foreign}/it-services", who="stranger", expect=404),
     Case("services, a role without the permission", SERVICES, who="nobody", expect=403),
+]
+PINNED = ROOT + "{}/catalogue"
+CASES += [
+    Case("pinned catalogue", PINNED.format("{shared}"), check=lambda body: body["id"] == "neutral"),
+    Case("catalogue of a project that pinned none", PINNED.format("{mine}"), check=lambda body: body["id"] == "neutral"),
+    Case("pinned catalogue that is gone", PINNED.format("{own}"), who="lead", expect=404),
+    Case("pinned, gone, German", PINNED.format("{own}"), who="lead", expect=404, headers={"Accept-Language": "de"}),
+    Case("pinned catalogue of a pack", PINNED.format("{company}"), who="lead", expect=404, by="python"),
+    Case("pinned catalogue of a foreign project", PINNED.format("{foreign}"), who="stranger", expect=404),
 ]
