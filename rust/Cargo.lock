@@ -1031,11 +1031,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-commitment_release"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-construction_control"
 version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-contracts"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "rust_decimal",
+ "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1103,6 +1125,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-engineering_brief"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-equipment"
 version = "0.1.0"
 dependencies = [
@@ -1120,6 +1152,19 @@ version = "0.1.0"
 dependencies = [
  "http",
  "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+]
+
+[[package]]
+name = "oe-mod-haul_tickets"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sqlx",
@@ -1215,6 +1260,18 @@ version = "0.1.0"
 dependencies = [
  "http",
  "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-procurement"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "rust_decimal",
  "serde",
  "serde_json",
  "sqlx",
@@ -1390,15 +1447,19 @@ dependencies = [
  "oe-mod-allowances",
  "oe-mod-boq",
  "oe-mod-changeorders",
+ "oe-mod-commitment_release",
  "oe-mod-construction_control",
+ "oe-mod-contracts",
  "oe-mod-correspondence",
  "oe-mod-costs",
  "oe-mod-credentials",
  "oe-mod-crm",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
+ "oe-mod-engineering_brief",
  "oe-mod-equipment",
  "oe-mod-fieldreports",
+ "oe-mod-haul_tickets",
  "oe-mod-hse_advanced",
  "oe-mod-inspections",
  "oe-mod-land_parcels",
@@ -1408,6 +1469,7 @@ dependencies = [
  "oe-mod-ncr",
  "oe-mod-norms_registry",
  "oe-mod-notifications",
+ "oe-mod-procurement",
  "oe-mod-progress",
  "oe-mod-project_governance",
  "oe-mod-projects",
