@@ -3,9 +3,12 @@
 //! Lists end their order in the id: equal dates or times would else change places between reads.
 
 mod activity;
+mod clean;
 mod codes;
 mod generated;
+mod reads;
 mod stats;
+mod wbs;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, projects, room, stored::failed};
 use serde::Serialize;
@@ -73,6 +76,85 @@ pub fn module() -> Module {
         )
         .get("list_udfs", "/api/v1/schedule/projects/{project_id}/udfs/", of_project, State::On, codes::list_udfs)
         .get("list_steps", "/api/v1/schedule/activities/{activity_id}/steps/", by_record, State::On, codes::list_steps)
+        .get(
+            "activity_revision",
+            "/api/v1/schedule/activities/{activity_id}/revision/",
+            by_record,
+            State::On,
+            reads::revision,
+        )
+        .get(
+            "list_activity_udf_values",
+            "/api/v1/schedule/activities/{activity_id}/udf-values/",
+            by_record,
+            State::On,
+            reads::udf_values,
+        )
+        .get(
+            "get_labor_cost_by_phase",
+            "/api/v1/schedule/labor-cost-by-phase/",
+            of_project,
+            State::On,
+            reads::labor_cost_by_phase,
+        )
+        .get(
+            "clean_preview",
+            "/api/v1/schedule/schedules/{schedule_id}/clean-preview",
+            by_record,
+            State::On,
+            clean::preview,
+        )
+        .get(
+            "schedule_delete_impact",
+            "/api/v1/schedule/schedules/{schedule_id}/delete-impact/",
+            by_record,
+            State::On,
+            reads::delete_impact,
+        )
+        .get(
+            "list_evm_snapshots",
+            "/api/v1/schedule/schedules/{schedule_id}/evm-snapshots/",
+            by_record,
+            State::On,
+            reads::evm_snapshots,
+        )
+        .get(
+            "get_import_source",
+            "/api/v1/schedule/schedules/{schedule_id}/import-source",
+            by_record,
+            State::On,
+            reads::import_source,
+        )
+        .get("list_layouts", "/api/v1/schedule/schedules/{schedule_id}/layouts/", by_record, State::On, reads::layouts)
+        .get(
+            "suggest_wbs_code",
+            "/api/v1/schedule/schedules/{schedule_id}/next-wbs-code/",
+            by_record,
+            State::On,
+            wbs::next_code,
+        )
+        .get(
+            "get_schedule_profile",
+            "/api/v1/schedule/schedules/{schedule_id}/scheduling-profile",
+            by_record,
+            State::On,
+            reads::scheduling_profile,
+        )
+        .get(
+            "get_snapshot_envelope",
+            "/api/v1/schedule/schedules/{schedule_id}/snapshot-envelope",
+            by_record,
+            State::On,
+            reads::snapshot_envelope,
+        )
+        .get("get_link", "/api/v2/eac/schedule-links/{link_id}", by_record, State::On, reads::link)
+        .get(
+            "list_progress_history",
+            "/api/v2/schedules/tasks/{task_id}/progress-history",
+            by_record,
+            State::On,
+            reads::progress_history,
+        )
 }
 
 const OF_SCHEDULE: &str = "SELECT project_id FROM oe_schedule_schedule WHERE id = $1";
