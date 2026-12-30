@@ -88,7 +88,7 @@ pub fn module() -> Module {
             State::On,
             list_warehouse_balances,
         );
-    write::routes(module)
+    write_more::routes(write::routes(module))
 }
 
 /// The projects the user may open, archived ones included. `$1` is the user and `$2` whether they
@@ -509,6 +509,12 @@ impl Terms {
     async fn read(ctx: &Ctx, vendors: &[String], on: Date) -> Result<Self, Stop> {
         let all: Vec<Agreement> =
             sqlx::query_as(AGREEMENTS).bind(vendors).fetch_all(&ctx.pool).await.map_err(failed)?;
+        let parents: Vec<(String, Option<String>)> =
+            sqlx::query_as(PARENTS).fetch_all(&ctx.pool).await.map_err(failed)?;
+        Self::of(all, parents, on)
+    }
+
+    fn of(all: Vec<Agreement>, parents: Vec<(String, Option<String>)>, on: Date) -> Result<Self, Stop> {
         let mut agreements = Vec::with_capacity(all.len());
         for agreement in all {
             let start = stored_day(agreement.valid_from.as_deref())?;
@@ -518,8 +524,6 @@ impl Terms {
                 agreements.push(agreement);
             }
         }
-        let parents: Vec<(String, Option<String>)> =
-            sqlx::query_as(PARENTS).fetch_all(&ctx.pool).await.map_err(failed)?;
         Ok(Self { agreements, parents: parents.into_iter().collect() })
     }
 
@@ -779,6 +783,8 @@ async fn list_warehouse_balances(ctx: Ctx, user: Principal) -> Outcome {
     }
     Reply::json(&all::<StockBalanceResponse>(&ctx, BALANCES, id).await?)
 }
+
+mod write_more;
 
 #[cfg(test)]
 mod tests {

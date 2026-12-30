@@ -5,6 +5,12 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+build = "../boq/build.rs"
+
+[package.metadata.python]
+reads = [
+    "backend/app/core/currency_registry.py",
+]
 
 [lints]
 workspace = true

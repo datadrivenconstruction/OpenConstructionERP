@@ -5,6 +5,7 @@ import uuid
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import shipped
 from generated.supplier_catalogs import CASES as WRITTEN
@@ -247,7 +248,7 @@ BODY = {
 }
 
 
-async def seed(world: World) -> None:
+async def base_rows(world: World) -> None:
     await put(world, ROWS)
     start = datetime(2025, 1, 1, tzinfo=UTC)
     clock = iter(start + timedelta(seconds=i) for i in range(1_000_000))
@@ -508,6 +509,197 @@ LARGE = [
     WAREHOUSES + "/{warehouse_none}/balances",
 ]
 CASES += shipped.cases("/api/v1/supplier-catalogs/price-list-import-presets")
+
+INVOICE = P + "invoice"
+TABLES.insert(0, INVOICE)
+CATEGORIES, DISCOUNTS = ROOT + "categories", ROOT + "discounts/"
+PROFILES, INVOICES = ROOT + "tolerance-profiles", ROOT + "invoices"
+OFFERS = VENDORS + "/{vendor_overall}/discounts"
+LISTS = VENDORS + "/{vendor_plain}/price-lists"
+
+
+async def changeable(world: World) -> None:
+    """A discount, a fixed price and two tolerance profiles to change."""
+    for name, more in (
+        ("pct", {"discount_pct": Decimal("10.0000")}),
+        ("fixed", {"fixed_net_price": Decimal("4.0000"), "catalog_item_id": world.objects["item_bolt"]}),
+    ):
+        world.objects[f"discount_{name}"] = await world.add(
+            P + "discount_agreement",
+            vendor_id=world.objects["vendor_plain"],
+            name=f"Change {name}",
+            active=True,
+            created_at=datetime(2025, 2, 1, tzinfo=UTC),
+            **more,
+        )
+    for name, floor, currency in (("held", "0", None), ("free", "5", "EUR")):
+        world.objects[f"profile_{name}"] = await world.add(
+            P + "tolerance_profile",
+            name=f"T-{name}",
+            price_tolerance_pct=Decimal("2.0000"),
+            price_tolerance_abs=Decimal(floor),
+            currency=currency,
+            qty_tolerance_pct=Decimal("0"),
+            period_tolerance_days=7,
+            require_gr=True,
+            is_default=False,
+            created_at=datetime(2025, 2, 1, tzinfo=UTC),
+        )
+    await world.add(
+        P + "vendor",
+        code="T-HOLD",
+        name="Holder",
+        status="active",
+        currency="JPY",
+        payment_terms_days=30,
+        tolerance_profile_name="T-held",
+        created_at=datetime(2025, 2, 1, tzinfo=UTC),
+    )
+
+
+async def seed(world: World) -> None:
+    await base_rows(world)
+    await changeable(world)
+
+
+def write(method: str, name: str, path: str, body: object = None, expect: int = 200, **how: Any) -> Case:
+    return Case(name, path, method=method, body=body, expect=expect, **({"who": "admin"} | how))
+
+
+def refused(method: str, name: str, path: str, body: object, expect: int, **how: Any) -> Case:
+    return write(method, name, path, body, expect, **({"by": "python", "leaves": {}} | how))
+
+
+def entry(item: str = "{item_bolt}", price: str = "12.34567", **more: object) -> dict[str, object]:
+    return {"catalog_item_id": item, "unit_price": price, **more}
+
+
+PCT, FIXED = DISCOUNTS + "{discount_pct}", DISCOUNTS + "{discount_fixed}"
+HELD, FREE = PROFILES + "/{profile_held}", PROFILES + "/{profile_free}"
+WARE = {"code": "W-9", "name": "Halle"}
+BILL = {"number": "R-1", "vendor_id": "{vendor_plain}", "subtotal": "100.005", "tax": 19}
+
+CASES += [
+    write("POST", "new category", CATEGORIES, {"code": "N-1", "name": "Ø", "parent_id": "{category}"}, 201),
+    write("POST", "new category twice", CATEGORIES, {"code": "N-2", "name": "n"}, 201, again=409),
+    refused("POST", "a code in use", CATEGORIES, {"code": "T-KID", "name": "n"}, 409),
+    refused("POST", "under no category", CATEGORIES, {"code": "N", "name": "n", "parent_id": "{nothing}"}, 404),
+    refused("POST", "a category too deep", CATEGORIES, {"code": "N", "name": "n", "level": 11}, 422),
+    refused("POST", "category as viewer", CATEGORIES, {"code": "N", "name": "n"}, 403, who="viewer"),
+    write("POST", "new price list", LISTS, {"name": "2027", "entries": [entry()]}, 201),
+    write("POST", "new empty price list", LISTS, {"name": "l", "currency": "usd", "valid_from": "2027-01-01"}, 201),
+    write("POST", "price lists at once", LISTS, {"name": "l"}, 201, together=3),
+    refused(
+        "POST", "a list ending early", LISTS, {"name": "l", "valid_from": "2027-02-01", "valid_to": "2027-01-01"}, 422
+    ),
+    refused("POST", "one item twice", LISTS, {"name": "l", "entries": [entry(), entry()]}, 422),
+    refused("POST", "an unknown item", LISTS, {"name": "l", "entries": [entry("{nothing}")]}, 404),
+    refused("POST", "a list of no vendor", VENDORS + "/{nothing}/price-lists", {"name": "l"}, 404),
+    refused("POST", "price list as viewer", LISTS, {"name": "l"}, 403, who="viewer"),
+    write("POST", "new discount", OFFERS, {"name": " d ", "discount_pct": "12.5"}, 201),
+    write(
+        "POST",
+        "new fixed price",
+        OFFERS,
+        {"name": "d", "fixed_net_price": "1.25", "catalog_item_id": "{item_bolt}"},
+        201,
+    ),
+    write("POST", "discounts at once", OFFERS, {"name": "d", "discount_pct": 3}, 201, together=3),
+    refused(
+        "POST", "a discount of both kinds", OFFERS, {"name": "d", "discount_pct": "1", "fixed_net_price": "1"}, 422
+    ),
+    refused("POST", "a discount over a hundred", OFFERS, {"name": "d", "discount_pct": "100.5"}, 422),
+    refused(
+        "POST",
+        "a fixed price above the list",
+        OFFERS,
+        {"name": "d", "fixed_net_price": "999999", "catalog_item_id": "{item_bolt}"},
+        422,
+    ),
+    refused(
+        "POST",
+        "a discount on another vendor's list",
+        OFFERS,
+        {"name": "d", "discount_pct": "1", "price_list_id": "{list_plain}"},
+        404,
+    ),
+    refused(
+        "POST", "a discount of no vendor", VENDORS + "/{nothing}/discounts", {"name": "d", "discount_pct": "1"}, 404
+    ),
+    refused("POST", "discount as viewer", OFFERS, {"name": "d", "discount_pct": "1"}, 403, who="viewer"),
+    write("PATCH", "change a discount", PCT, {"discount_pct": "20", "notes": "n", "valid_to": "2027-01-01"}),
+    write("PATCH", "change a discount to the same", PCT, {"discount_pct": "10.0", "name": "Change pct"}),
+    write("PATCH", "change discounts at once", PCT, {"discount_pct": "30"}, together=3),
+    refused("PATCH", "take the name away", PCT, {"name": None}, 422),
+    refused("PATCH", "take the basis away", PCT, {"discount_pct": None}, 422),
+    refused("PATCH", "change no discount", DISCOUNTS + "{nothing}", {"name": "n"}, 404),
+    refused("PATCH", "change a discount as viewer", PCT, {"name": "n"}, 403, who="viewer"),
+    write("DELETE", "drop a discount", PCT, expect=204),
+    write("DELETE", "drop a discount twice", PCT, expect=204, again=404),
+    refused("DELETE", "drop a discount as viewer", FIXED, None, 403, who="viewer"),
+    refused("DELETE", "drop no discount", DISCOUNTS + "{nothing}", None, 404),
+    write("POST", "new warehouse", WAREHOUSES, WARE, 201),
+    write(
+        "POST",
+        "new warehouse of a project",
+        WAREHOUSES,
+        WARE | {"project_id": "{shared}", "address": "x", "manager_user_id": "m"},
+        201,
+    ),
+    write("POST", "new warehouse twice", WAREHOUSES, WARE, 201, again=409),
+    refused("POST", "a warehouse code in use", WAREHOUSES, {"code": "T-0", "name": "n"}, 409),
+    refused(
+        "POST",
+        "a warehouse of a foreign project",
+        WAREHOUSES,
+        WARE | {"project_id": "{foreign}"},
+        404,
+        who="manager",
+    ),
+    refused("POST", "warehouse as viewer", WAREHOUSES, WARE, 403, who="viewer"),
+    write("POST", "new invoice", INVOICES, BILL, 201, leaves={f"INSERT {INVOICE}": 1}),
+    write(
+        "POST",
+        "new invoice in yen",
+        INVOICES,
+        BILL | {"currency": "jpy", "subtotal": "10.5", "due_date": "soon"},
+        201,
+        leaves={f"INSERT {INVOICE}": 1},
+    ),
+    write("POST", "the same invoice twice", INVOICES, BILL, 201, again=201, leaves={f"INSERT {INVOICE}": 2}),
+    refused("POST", "an invoice of no vendor", INVOICES, BILL | {"vendor_id": "{nothing}"}, 404),
+    refused("POST", "an invoice of no order", INVOICES, BILL | {"po_id": "{nothing}"}, 400),
+    refused("POST", "a negative invoice", INVOICES, BILL | {"subtotal": "-1"}, 422),
+    refused("POST", "invoice as viewer", INVOICES, BILL, 403, who="viewer"),
+    write("POST", "new profile", PROFILES, {"name": "n"}, 201),
+    write(
+        "POST",
+        "new default profile",
+        PROFILES,
+        {"name": "n", "price_tolerance_abs": "7", "currency": "chf", "is_default": True},
+        201,
+    ),
+    write("POST", "new profile twice", PROFILES, {"name": "n"}, 201, again=409),
+    refused("POST", "a floor without a currency", PROFILES, {"name": "n", "price_tolerance_abs": "7"}, 422),
+    refused("POST", "a profile name in use", PROFILES, {"name": "T-held"}, 409),
+    refused("POST", "profile as viewer", PROFILES, {"name": "n"}, 403, who="viewer"),
+    write(
+        "PATCH",
+        "change a profile",
+        FREE,
+        {"name": "T-new", "price_tolerance_pct": "3.5", "description": "d", "is_default": True},
+    ),
+    write("PATCH", "change nothing in a profile", FREE, {}, leaves={}),
+    refused("PATCH", "clear the currency of a floor", FREE, {"currency": None}, 422),
+    refused("PATCH", "rename a held profile", HELD, {"name": "T-other"}, 409),
+    refused("PATCH", "change no profile", PROFILES + "/{nothing}", {"require_gr": False}, 404),
+    refused("PATCH", "change a profile as viewer", FREE, {"require_gr": False}, 403, who="viewer"),
+    write("DELETE", "drop a profile", FREE, expect=204),
+    write("DELETE", "drop a profile twice", FREE, expect=204, again=404),
+    refused("DELETE", "drop a held profile", HELD, None, 409),
+    refused("DELETE", "drop a profile as viewer", FREE, None, 403, who="viewer"),
+    refused("DELETE", "drop no profile", PROFILES + "/{nothing}", None, 404),
+]
 
 VALIDATION = ROOT + "price-lists/{%s}/validation"
 _broken_seed = seed
