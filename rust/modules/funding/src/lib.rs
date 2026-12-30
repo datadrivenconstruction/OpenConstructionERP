@@ -31,6 +31,7 @@ pub fn module() -> Module {
         .get("programme", "/api/v1/funding/programmes/{programme_id}", one, State::On, programme)
         .get("applications", "/api/v1/funding/applications/", of_project, State::On, applications)
         .get("summary", "/api/v1/funding/applications/{application_id}/summary", by_id, State::On, summary)
+        .reading(|ctx| today(ctx).map(drop))
         .get(
             "disbursements",
             "/api/v1/funding/applications/{application_id}/disbursements/",
@@ -38,53 +39,41 @@ pub fn module() -> Module {
             State::On,
             disbursements,
         )
+        .reading(|ctx| paged(ctx).map(drop))
         .get("proofs", "/api/v1/funding/applications/{application_id}/proofs/", by_id, State::On, proofs)
+        .reading(|ctx| paged(ctx).map(drop))
         .get("obligations", "/api/v1/funding/applications/{application_id}/obligations/", by_id, State::On, obligations)
+        .reading(|ctx| today(ctx).and_then(|_| paged(ctx)).map(drop))
         .get("calendar", "/api/v1/funding/obligations/", of_project, State::On, calendar)
+        .reading(|ctx| today(ctx).and_then(|_| ask::flag(ctx, "open_only")).map(drop))
         .get("allocations", "/api/v1/funding/applications/{application_id}/allocations/", by_id, State::On, allocations)
+        .reading(|ctx| paged(ctx).map(drop))
         .get("project_summary", "/api/v1/funding/projects/{project_id}/summary", of_project, State::On, project_summary)
+        .reading(|ctx| today(ctx).map(drop))
 }
 
 /// One row as a JSON object, ready to be read by [`shaped`].
-macro_rules! object {
-    ($fields:literal, $table:literal) => {
-        concat!(
-            "SELECT jsonb_build_object('id', t.id, 'created_at', ",
-            moment!("t.created_at"),
-            ", 'updated_at', ",
-            moment!("t.updated_at"),
-            ", ",
-            $fields,
-            ")::text FROM ",
-            $table,
-            " t "
-        )
-    };
-}
-
 macro_rules! programmes_of {
     ($rest:literal) => {
         concat!(
-            object!(
-                "'code', code, 'name', name, 'summary', summary, 'authority_name', authority_name, \
-                 'authority_level', authority_level, 'country', country, 'region_code', region_code, \
-                 'instrument', instrument, 'funding_rate_percent', funding_rate_percent::text, \
-                 'min_amount', min_amount::text, 'max_amount', max_amount::text, 'currency', currency, \
-                 'own_share_percent', own_share_percent::text, \
-                 'aid_intensity_cap_percent', aid_intensity_cap_percent::text, 'de_minimis', de_minimis, \
-                 'cumulative', cumulative, \
-                 'requires_application_before_start', requires_application_before_start, \
-                 'application_window_start', application_window_start, \
-                 'application_window_end', application_window_end, 'rolling', rolling, \
-                 'proof_of_use_due_days', proof_of_use_due_days, \
-                 'disbursement_spend_days', disbursement_spend_days, 'retention_years', retention_years, \
-                 'eligible_applicant_types', eligible_applicant_types, \
-                 'eligible_cost_categories', eligible_cost_categories, \
-                 'excluded_cost_categories', excluded_cost_categories, 'status', status, \
-                 'source_url', source_url, 'last_verified_on', last_verified_on, 'notes', notes, \
-                 'pack_id', pack_id",
-                "oe_funding_programme"
-            ),
+            "SELECT json_build_object('code', t.code, 'name', t.name, 'summary', t.summary, 'authority_name', ",
+            "t.authority_name, 'authority_level', t.authority_level, 'country', t.country, 'region_code', ",
+            "t.region_code, 'instrument', t.instrument, 'funding_rate_percent', t.funding_rate_percent::text, ",
+            "'min_amount', t.min_amount::text, 'max_amount', t.max_amount::text, 'currency', t.currency, ",
+            "'own_share_percent', t.own_share_percent::text, 'aid_intensity_cap_percent', ",
+            "t.aid_intensity_cap_percent::text, 'de_minimis', t.de_minimis, 'cumulative', t.cumulative, ",
+            "'requires_application_before_start', t.requires_application_before_start, ",
+            "'application_window_start', t.application_window_start, 'application_window_end', ",
+            "t.application_window_end, 'rolling', t.rolling, 'proof_of_use_due_days', t.proof_of_use_due_days, ",
+            "'disbursement_spend_days', t.disbursement_spend_days, 'retention_years', t.retention_years, ",
+            "'eligible_applicant_types', t.eligible_applicant_types, 'eligible_cost_categories', ",
+            "t.eligible_cost_categories, 'excluded_cost_categories', t.excluded_cost_categories, 'status', ",
+            "t.status, 'source_url', t.source_url, 'last_verified_on', t.last_verified_on, 'notes', t.notes, ",
+            "'id', t.id, 'pack_id', t.pack_id, 'created_at', ",
+            moment!("t.created_at"),
+            ", 'updated_at', ",
+            moment!("t.updated_at"),
+            ")::text FROM oe_funding_programme t ",
             $rest
         )
     };
@@ -93,21 +82,22 @@ macro_rules! programmes_of {
 macro_rules! applications_of {
     ($rest:literal) => {
         concat!(
-            object!(
-                "'project_id', project_id, 'programme_id', programme_id, 'code', code, 'title', title, \
-                 'applicant_name', applicant_name, 'applicant_type', applicant_type, 'status', status, \
-                 'eligible_cost_base', eligible_cost_base::text, 'requested_amount', requested_amount::text, \
-                 'own_share_amount', own_share_amount::text, 'currency', currency, \
-                 'submitted_on', submitted_on, 'decision_expected_on', decision_expected_on, \
-                 'decided_on', decided_on, 'award_reference', award_reference, \
-                 'approved_amount', approved_amount::text, 'award_period_start', award_period_start, \
-                 'award_period_end', award_period_end, 'conditions', conditions, \
-                 'rejection_reason', rejection_reason, 'measure_start_on', measure_start_on, \
-                 'early_start_approved', early_start_approved, \
-                 'early_start_reference', early_start_reference, 'responsible_user_id', responsible_user_id, \
-                 'linked_estimate_id', linked_estimate_id, 'linked_schedule_id', linked_schedule_id",
-                "oe_funding_application"
-            ),
+            "SELECT json_build_object('code', t.code, 'title', t.title, 'applicant_name', t.applicant_name, ",
+            "'applicant_type', t.applicant_type, 'eligible_cost_base', t.eligible_cost_base::text, ",
+            "'requested_amount', t.requested_amount::text, 'own_share_amount', t.own_share_amount::text, ",
+            "'currency', t.currency, 'submitted_on', t.submitted_on, 'decision_expected_on', ",
+            "t.decision_expected_on, 'measure_start_on', t.measure_start_on, 'early_start_approved', ",
+            "t.early_start_approved, 'early_start_reference', t.early_start_reference, 'responsible_user_id', ",
+            "t.responsible_user_id, 'linked_estimate_id', t.linked_estimate_id, 'linked_schedule_id', ",
+            "t.linked_schedule_id, 'id', t.id, 'project_id', t.project_id, 'programme_id', t.programme_id, ",
+            "'status', t.status, 'decided_on', t.decided_on, 'award_reference', t.award_reference, ",
+            "'approved_amount', t.approved_amount::text, 'award_period_start', t.award_period_start, ",
+            "'award_period_end', t.award_period_end, 'conditions', t.conditions, 'rejection_reason', ",
+            "t.rejection_reason, 'created_at', ",
+            moment!("t.created_at"),
+            ", 'updated_at', ",
+            moment!("t.updated_at"),
+            ")::text FROM oe_funding_application t ",
             $rest
         )
     };
@@ -116,15 +106,16 @@ macro_rules! applications_of {
 macro_rules! disbursements_of {
     ($rest:literal) => {
         concat!(
-            object!(
-                "'application_id', application_id, 'sequence', sequence, 'code', code, \
-                 'period_from', period_from, 'period_to', period_to, 'requested_on', requested_on, \
-                 'approved_on', approved_on, 'received_on', received_on, \
-                 'spend_deadline_on', spend_deadline_on, 'amount_requested', amount_requested::text, \
-                 'amount_approved', amount_approved::text, 'amount_received', amount_received::text, \
-                 'status', status, 'invoice_ids', invoice_ids, 'notes', notes",
-                "oe_funding_disbursement"
-            ),
+            "SELECT json_build_object('code', t.code, 'period_from', t.period_from, 'period_to', t.period_to, ",
+            "'requested_on', t.requested_on, 'amount_requested', t.amount_requested::text, 'invoice_ids', ",
+            "t.invoice_ids, 'notes', t.notes, 'id', t.id, 'application_id', t.application_id, 'sequence', ",
+            "t.sequence, 'approved_on', t.approved_on, 'received_on', t.received_on, 'spend_deadline_on', ",
+            "t.spend_deadline_on, 'amount_approved', t.amount_approved::text, 'amount_received', ",
+            "t.amount_received::text, 'status', t.status, 'created_at', ",
+            moment!("t.created_at"),
+            ", 'updated_at', ",
+            moment!("t.updated_at"),
+            ")::text FROM oe_funding_disbursement t ",
             $rest
         )
     };
@@ -133,14 +124,16 @@ macro_rules! disbursements_of {
 macro_rules! proofs_of {
     ($rest:literal) => {
         concat!(
-            object!(
-                "'application_id', application_id, 'kind', kind, 'due_on', due_on, \
-                 'submitted_on', submitted_on, 'accepted_on', accepted_on, 'status', status, \
-                 'narrative_report', narrative_report, 'total_eligible_spent', total_eligible_spent::text, \
-                 'total_funding_used', total_funding_used::text, 'total_own_share', total_own_share::text, \
-                 'voucher_count', voucher_count, 'findings', findings, 'retention_until', retention_until",
-                "oe_funding_proof_of_use"
-            ),
+            "SELECT json_build_object('kind', t.kind, 'due_on', t.due_on, 'narrative_report', ",
+            "t.narrative_report, 'total_eligible_spent', t.total_eligible_spent::text, 'total_funding_used', ",
+            "t.total_funding_used::text, 'total_own_share', t.total_own_share::text, 'voucher_count', ",
+            "t.voucher_count, 'id', t.id, 'application_id', t.application_id, 'submitted_on', t.submitted_on, ",
+            "'accepted_on', t.accepted_on, 'status', t.status, 'findings', t.findings, 'retention_until', ",
+            "t.retention_until, 'created_at', ",
+            moment!("t.created_at"),
+            ", 'updated_at', ",
+            moment!("t.updated_at"),
+            ")::text FROM oe_funding_proof_of_use t ",
             $rest
         )
     };
@@ -149,13 +142,15 @@ macro_rules! proofs_of {
 macro_rules! obligations_of {
     ($rest:literal) => {
         concat!(
-            object!(
-                "'application_id', application_id, 'kind', kind, 'title', title, 'detail', detail, \
-                 'due_on', due_on, 'source', source, 'source_reference', source_reference, \
-                 'responsible_user_id', responsible_user_id, 'status', status, \
-                 'completed_on', completed_on, 'detail_key', detail_key, 'detail_params', detail_params",
-                "oe_funding_obligation"
-            ),
+            "SELECT json_build_object('kind', t.kind, 'title', t.title, 'detail', t.detail, 'due_on', t.due_on, ",
+            "'source', t.source, 'source_reference', t.source_reference, 'responsible_user_id', ",
+            "t.responsible_user_id, 'id', t.id, 'application_id', t.application_id, 'status', t.status, ",
+            "'completed_on', t.completed_on, 'overdue', NULL, 'title_key', NULL, 'detail_key', t.detail_key, ",
+            "'detail_params', t.detail_params, 'created_at', ",
+            moment!("t.created_at"),
+            ", 'updated_at', ",
+            moment!("t.updated_at"),
+            ")::text FROM oe_funding_obligation t ",
             $rest
         )
     };
@@ -164,13 +159,14 @@ macro_rules! obligations_of {
 macro_rules! allocations_of {
     ($rest:literal) => {
         concat!(
-            object!(
-                "'application_id', application_id, 'cost_group', cost_group, 'description', description, \
-                 'amount', amount::text, 'eligible_amount', eligible_amount::text, \
-                 'eligibility', eligibility, 'reason', reason, 'source_kind', source_kind, \
-                 'source_ref_id', source_ref_id",
-                "oe_funding_cost_allocation"
-            ),
+            "SELECT json_build_object('cost_group', t.cost_group, 'description', t.description, 'amount', ",
+            "t.amount::text, 'eligible_amount', t.eligible_amount::text, 'eligibility', t.eligibility, 'reason', ",
+            "t.reason, 'source_kind', t.source_kind, 'source_ref_id', t.source_ref_id, 'id', t.id, ",
+            "'application_id', t.application_id, 'created_at', ",
+            moment!("t.created_at"),
+            ", 'updated_at', ",
+            moment!("t.updated_at"),
+            ")::text FROM oe_funding_cost_allocation t ",
             $rest
         )
     };
@@ -207,6 +203,12 @@ fn amount(value: &str) -> Result<Num, Stop> {
     Num::read(value)?.ok_or(Stop::Forward("a stored amount that is no number"))
 }
 
+/// A stored amount the way Python's `value or 0` reads it: every zero is a plain one.
+fn stored(value: &str) -> Result<Num, Stop> {
+    let number = amount(value)?;
+    Ok(if number.is_zero() { Num::ZERO } else { number })
+}
+
 /// The calendar day of an ISO value, or empty when there is none.
 fn iso_day(value: &str) -> Result<String, Stop> {
     let text = py_strip(value);
@@ -222,6 +224,10 @@ fn iso_day(value: &str) -> Result<String, Stop> {
 
 fn today(ctx: &Ctx) -> Result<String, Stop> {
     iso_day(ask::text(ctx, "today", 0, 40)?.unwrap_or_default())
+}
+
+fn paged(ctx: &Ctx) -> Result<PageQuery, Stop> {
+    PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 500)
 }
 
 fn title_key(source: &str, title: &str, kind: &str) -> String {
@@ -392,7 +398,7 @@ async fn page_of(
     select: &'static str,
     shape: impl Fn(&str) -> Result<Record, Stop>,
 ) -> Outcome {
-    let page = PageQuery::read(ctx.query("limit"), ctx.query("offset"), 50, 500)?;
+    let page = paged(ctx)?;
     let total = counted(ctx, count, id).await?;
     let found: Vec<String> =
         sqlx::query_scalar(select).bind(id).bind(page.limit).bind(page.offset).fetch_all(&ctx.pool).await?;
@@ -606,8 +612,8 @@ async fn summary(ctx: Ctx, user: Principal) -> Outcome {
             .await?;
     let duties = duties(&ctx, DUTIES_OF_APPLICATION, id).await?;
     let (open, late, next) = open_and_late(&duties, &today)?;
-    let (approved, received, base) = (amount(&head.approved)?, amount(&draws.1)?, amount(&head.base)?);
-    let own_rate = amount(own_rate.as_deref().unwrap_or("0"))?;
+    let (approved, received, base) = (stored(&head.approved)?, amount(&draws.1)?, stored(&head.base)?);
+    let own_rate = stored(own_rate.as_deref().unwrap_or("0"))?;
     let hundred = Num::new(100, 0);
     let key = next.as_ref().map_or_else(String::new, |(_, d)| title_key(&d.source, &d.title, &d.kind));
     let mut params = Map::new();
@@ -622,7 +628,7 @@ async fn summary(ctx: Ctx, user: Principal) -> Outcome {
         application_id: id.to_owned(),
         currency: head.currency,
         approved_amount: approved,
-        requested_amount: amount(&head.requested)?,
+        requested_amount: stored(&head.requested)?,
         drawn_amount: amount(&draws.0)?,
         received_amount: received,
         outstanding_amount: left(approved, received)?,
@@ -634,7 +640,7 @@ async fn summary(ctx: Ctx, user: Principal) -> Outcome {
         } else {
             Num::ZERO
         },
-        own_share_recorded: amount(&head.own_recorded)?,
+        own_share_recorded: stored(&head.own_recorded)?,
         effective_funding_rate_percent: share(approved, hundred, base)?,
         obligations_open: open,
         obligations_overdue: late,
@@ -692,17 +698,17 @@ async fn project_summary(ctx: Ctx, _: Principal) -> Outcome {
     for head in &heads {
         if head.status == "approved" {
             approved_count += 1;
-            approved_total = approved_total.plus(amount(&head.approved)?)?;
+            approved_total = approved_total.plus(stored(&head.approved)?)?;
         }
         if head.status == "withdrawn" || head.status == "rejected" {
             continue;
         }
-        let own = amount(&head.base)?;
+        let own = stored(&head.base)?;
         if base.map(|best| own.compare(best)).transpose()?.is_none_or(|by| by == Ordering::Greater) {
             base = Some(own);
         }
         if let Some((_, text)) = caps.iter().find(|(id, _)| *id == head.programme_id) {
-            let value = amount(text)?;
+            let value = stored(text)?;
             if value.compare(Num::ZERO)? == Ordering::Greater
                 && cap.map(|best| value.compare(best)).transpose()?.is_none_or(|by| by == Ordering::Less)
             {
@@ -712,7 +718,7 @@ async fn project_summary(ctx: Ctx, _: Principal) -> Outcome {
     }
     let mut received_total = Num::ZERO;
     for one in &received {
-        received_total = received_total.plus(amount(one)?)?;
+        received_total = received_total.plus(stored(one)?)?;
     }
     let base = base.unwrap_or(Num::ZERO);
     let duties = duties(&ctx, DUTIES_OF_PROJECT, project).await?;
