@@ -140,7 +140,7 @@ async def seed(world: World) -> None:
         runs[project] = await run(project, 1)
         await line(project, runs[project], 1, "exact")
     large = await run("mine", 1)
-    for number in range(world.scale):
+    for number in range(min(world.scale, 5000)):
         await line(
             "mine",
             large,
