@@ -2599,7 +2599,7 @@ async def list_wbs_nodes(
 
     from app.modules.projects.models import ProjectWBS
 
-    stmt = select(ProjectWBS).where(ProjectWBS.project_id == project_id).order_by(ProjectWBS.sort_order)
+    stmt = select(ProjectWBS).where(ProjectWBS.project_id == project_id).order_by(ProjectWBS.sort_order, ProjectWBS.id)
     result = await session.execute(stmt)
     nodes = list(result.scalars().all())
     return [WBSResponse.model_validate(n) for n in nodes]
