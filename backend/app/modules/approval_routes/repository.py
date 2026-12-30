@@ -132,8 +132,11 @@ class ApprovalRouteRepository:
         status: str | None = None,
         limit: int = 100,
         offset: int = 0,
+        route_ids: set[uuid.UUID] | None = None,
     ) -> list[Instance]:
         stmt = select(Instance)
+        if route_ids is not None:
+            stmt = stmt.where(Instance.route_id.in_(route_ids))
         if target_kind is not None:
             stmt = stmt.where(Instance.target_kind == target_kind)
         if target_id is not None:
@@ -142,7 +145,7 @@ class ApprovalRouteRepository:
             stmt = stmt.where(Instance.route_id == route_id)
         if status is not None:
             stmt = stmt.where(Instance.status == status)
-        stmt = stmt.order_by(Instance.started_at.desc()).offset(offset).limit(limit)
+        stmt = stmt.order_by(Instance.started_at.desc(), Instance.id).offset(offset).limit(limit)
         return list((await self.session.execute(stmt)).scalars().all())
 
     async def list_instances_for_routes(

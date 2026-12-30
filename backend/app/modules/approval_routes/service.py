@@ -689,6 +689,7 @@ class ApprovalRouteService:
         instance_status: str | None = None,
         limit: int = 100,
         offset: int = 0,
+        route_ids: set[uuid.UUID] | None = None,
     ) -> list[Instance]:
         if target_kind is not None:
             _validate_target_kind(target_kind)
@@ -704,6 +705,7 @@ class ApprovalRouteService:
             status=instance_status,
             limit=limit,
             offset=offset,
+            route_ids=route_ids,
         )
 
     async def start_instance(

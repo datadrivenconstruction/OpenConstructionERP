@@ -400,6 +400,7 @@ async def list_instances(
         instance_status=instance_status,
         limit=limit,
         offset=offset,
+        route_ids=project_route_ids,
     )
     # Tenant guard: instances are scoped through their route's
     # project_id. We resolve project_id once per route via cache to
@@ -407,8 +408,6 @@ async def list_instances(
     project_cache: dict[uuid.UUID, uuid.UUID | None] = {}
     visible: list[object] = []
     for inst in rows:
-        if project_route_ids is not None and inst.route_id not in project_route_ids:
-            continue
         if inst.route_id not in project_cache:
             try:
                 route = await service.get_route(inst.route_id)
