@@ -33,7 +33,8 @@ async def seed(world: World) -> None:
             band_lo_pct=Decimal("-5.00") if at else None, band_hi_pct=Decimal("5.50") if at else None,
         )  # fmt: skip
     for unit, period in ((0, 10), (0, 11), (1, 10)):
-        await world.add("oe_mine_period_entry", project_id=shared, unit_id=ID.format(unit), period_id=ID.format(period))
+        await world.add("oe_mine_period_entry", project_id=shared, unit_id=ID.format(unit), period_id=ID.format(period),
+                        details="{}")  # fmt: skip
 
 
 EMPTY = [

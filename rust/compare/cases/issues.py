@@ -43,7 +43,7 @@ EMPTY = [
 
 CASES = [
     Case("views", VIEWS, check=lambda body: len(body) == 3 and any(view["is_mine"] for view in body)),
-    Case("views of another", VIEWS, who="lead", check=lambda body: len(body) == 3),
+    Case("views of another", VIEWS, who="ben", check=lambda body: len(body) == 2),
     Case("views, someone else's", f"{API}/views/?project_id={{foreign}}", expect=404),
     Case("answers", ANSWERS, check=lambda body: body["total"] == 6),
     Case("answers of one issue", f"{ANSWERS}&issue_id=punch:1", check=lambda body: body["total"] == 1),
