@@ -220,6 +220,10 @@ class Watch:
             rows[key] = Change(change.table, kind, old, change.new)
         return [change for change in rows.values() if change.old != change.new]
 
+    def row(self, change: Change) -> dict[str, str | None]:
+        """The row after the change, by column."""
+        return dict(zip(self.tables[change.table].columns, fields(change.new or ""), strict=True))
+
     def without_new(self, changes: list[Change], since: datetime) -> Callable[[str], str]:
         """Takes out of a text what is new in every request: the ids of new rows and the time."""
         fresh: dict[str, str] = {}

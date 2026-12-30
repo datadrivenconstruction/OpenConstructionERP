@@ -342,6 +342,9 @@ class Run:
             await case.before(self.world)
         headers = request_headers(case, self.world)
         path = self.world.path(case.path, case.who)
+        if case.alone:
+            self.record(case, await self.only_rust(case, path, headers))
+            return
         if writes(case):
             python, rust, changed, wrong = await self.write(case, path, headers)
             if rust.headers.get(MARK) == "rust" and rust.is_success and python.is_success:
@@ -370,6 +373,33 @@ class Run:
         elif case.intended:
             wrong.append(f"the intended difference {case.intended.name} is gone")
         self.record(case, [text for _, text in found] + wrong)
+
+    async def only_rust(self, case: Case, path: str, headers: dict[str, str]) -> list[str]:
+        """What is wrong when several people change one record at once and one of them may."""
+        sent = [
+            json.loads(self.world.path(json.dumps(case.body).replace("{nth}", str(nth)), case.who))
+            for nth in range(len(case.alone))
+        ]
+        await self.watch.start()
+        answers = await asyncio.gather(
+            *(self.rust.request(case.method, path, headers=headers, json=body) for body in sent)
+        )
+        changes = self.watch.net(await self.watch.finish())
+        wrong = [f"answered by {by}" for one in answers if (by := one.headers.get(MARK)) != "rust"]
+        if (statuses := sorted(one.status_code for one in answers)) != sorted(case.alone):
+            wrong.append(f"expected the answers {sorted(case.alone)}, got {statuses}")
+        if left(changes) != case.leaves:
+            wrong.append(f"rust left {left(changes)}, expected {case.leaves}")
+        rows = [self.watch.row(change) for change in changes]
+        for body, answer in zip(sent, answers, strict=True):
+            if answer.is_success:
+                accepted = body | {"version": answer.json()["version"]}
+                held = [{name: row.get(name) for name in accepted} for row in rows]
+                if held != [{name: str(value) for name, value in accepted.items()}]:
+                    wrong.append(f"accepted {accepted}, but the rows hold {held}")
+            elif case.check and not case.check(answer.json()):
+                wrong.append(f"the refusal is not what the case expects: {answer.text[:200]}")
+        return wrong
 
     async def write(
         self, case: Case, path: str, headers: dict[str, str]
