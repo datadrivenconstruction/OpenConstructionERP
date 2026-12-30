@@ -1,5 +1,6 @@
 """Mobilisation: the plan of a project and its readiness items."""
 
+import uuid
 from datetime import UTC, date, datetime, timedelta
 
 from kit import Case, World
@@ -8,6 +9,12 @@ TABLES = ["oe_site_prep_item", "oe_site_prep_plan"]
 ROOT = "/api/v1/site-prep/projects"
 ITEMS = ROOT + "/{shared}/items"
 START = datetime(2026, 1, 1, tzinfo=UTC)
+#: One item of each project. The mobilisation and the temporary works routes both name it
+#: `{item_id}`, and the two case files share these names, so they give the rows the same ids.
+ITEM = {
+    name: f"7e3b0000-0000-4000-8000-00000000000{i}"
+    for i, name in enumerate(("shared", "own", "company", "foreign", "archived"))
+}
 
 
 async def seed(world: World) -> None:
@@ -23,6 +30,7 @@ async def seed(world: World) -> None:
     ):
         item = await world.add(
             "oe_site_prep_item",
+            id=ITEM["shared"] if i == 0 else str(uuid.uuid4()),
             project_id=world.projects["shared"],
             plan_id=plan if i % 2 == 0 else None,
             category=category,
@@ -41,7 +49,7 @@ async def seed(world: World) -> None:
     for name in ("own", "company", "foreign", "archived"):
         await world.add("oe_site_prep_plan", project_id=world.projects[name])
         world.objects[f"item_id_{name}"] = await world.add(
-            "oe_site_prep_item", project_id=world.projects[name], title="Zaun"
+            "oe_site_prep_item", id=ITEM[name], project_id=world.projects[name], title="Zaun"
         )
 
 
