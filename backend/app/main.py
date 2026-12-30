@@ -2456,19 +2456,9 @@ def create_app() -> FastAPI:
     )
 
     # ── API Version header ──────────────────────────────────────────────
-    from starlette.middleware.base import BaseHTTPMiddleware
-    from starlette.requests import Request as StarletteRequest
-    from starlette.responses import Response as StarletteResponse
+    from app.middleware.api_version import APIVersionMiddleware
 
-    class APIVersionMiddleware(BaseHTTPMiddleware):
-        """Add X-API-Version response header to every API response."""
-
-        async def dispatch(self, request: StarletteRequest, call_next):  # noqa: ANN001, ANN201
-            response: StarletteResponse = await call_next(request)
-            response.headers["X-API-Version"] = settings.app_version
-            return response
-
-    app.add_middleware(APIVersionMiddleware)
+    app.add_middleware(APIVersionMiddleware, version=settings.app_version)
 
     # ── Reject non-finite floats in JSON request bodies ─────────────────
     # Python's ``json`` decoder accepts the non-standard ``NaN`` / ``Infinity``
@@ -2603,6 +2593,9 @@ def create_app() -> FastAPI:
     # ── Accept-Language (sets i18n context locale per request) ────────────
     from app.middleware.accept_language import AcceptLanguageMiddleware
 
+    # The one layer that stays a BaseHTTPMiddleware, outside every plain one: it
+    # runs the rest in a copied context, so values a handler sets (tenant, caller)
+    # never reach the server, which starts later requests from the context of send.
     app.add_middleware(AcceptLanguageMiddleware)
 
     # ── Response compression ──────────────────────────────────────────────

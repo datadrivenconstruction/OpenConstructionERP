@@ -18,9 +18,10 @@ import re
 import uuid
 from contextvars import ContextVar
 
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from app.middleware.response_start import on_response_start
 
 # Public contextvar - log filters read this. Default ``None`` so off-request
 # log lines (boot, background tasks) render as "-" rather than a stale ID.
@@ -52,7 +53,7 @@ def _sanitize_client_id(value: str | None) -> str | None:
     return None
 
 
-class RequestIDMiddleware(BaseHTTPMiddleware):
+class RequestIDMiddleware:
     """Tag every HTTP request with a correlation ID.
 
     * Reads ``X-Request-ID`` from the incoming request when valid; otherwise
@@ -62,18 +63,25 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
       upstream proxies) can stitch logs to user-visible errors.
     """
 
-    async def dispatch(self, request: Request, call_next):  # noqa: ANN001, ANN201
-        client_id = _sanitize_client_id(request.headers.get("X-Request-ID"))
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        client_id = _sanitize_client_id(Headers(scope=scope).get("X-Request-ID"))
         request_id = client_id or _new_request_id()
+
+        def echo(status: int, headers: MutableHeaders) -> None:
+            headers["X-Request-ID"] = request_id
 
         token = _request_id_var.set(request_id)
         try:
-            response: Response = await call_next(request)
+            await self.app(scope, receive, on_response_start(send, echo))
         finally:
             _request_id_var.reset(token)
-
-        response.headers["X-Request-ID"] = request_id
-        return response
 
 
 class RequestIDLogFilter:

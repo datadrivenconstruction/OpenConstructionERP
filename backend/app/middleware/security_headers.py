@@ -17,9 +17,11 @@ to avoid leaking the underlying tech stack.
 import logging
 import re
 
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.datastructures import MutableHeaders
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from app.middleware.response_start import on_response_start
 
 logger = logging.getLogger(__name__)
 
@@ -47,15 +49,15 @@ def parse_csp_connect_extra(raw: str | None) -> list[str]:
     return origins
 
 
-class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+class SecurityHeadersMiddleware:
     """Adds defensive HTTP headers to every response.
 
     Most headers are set unconditionally; HSTS is only emitted when the
     request comes in over HTTPS to avoid breaking local dev.
     """
 
-    def __init__(self, app, *, csp: str | None = None, hsts: bool = True) -> None:
-        super().__init__(app)
+    def __init__(self, app: ASGIApp, *, csp: str | None = None, hsts: bool = True) -> None:
+        self.app = app
         # Default CSP - relaxed enough for the React SPA + inline styles, but
         # blocks third-party script loading and frames. Override per-deployment
         # via the `csp` constructor argument when nginx/Caddy isn't already
@@ -138,16 +140,24 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         )
         self._hsts_enabled = hsts
 
-    async def dispatch(self, request: Request, call_next) -> Response:
-        response = await call_next(request)
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
 
+        def harden(status: int, headers: MutableHeaders) -> None:
+            self._harden(Request(scope), headers)
+
+        await self.app(scope, receive, on_response_start(send, harden))
+
+    def _harden(self, request: Request, headers: MutableHeaders) -> None:
         # Always-on hardening. X-Frame-Options is SAMEORIGIN (not DENY) so the
         # app can frame its own PDF previews (see the frame-ancestors note on
         # the CSP above); cross-origin framing is still refused.
-        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("Referrer-Policy", "same-origin")
-        response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+        headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        headers.setdefault("X-Content-Type-Options", "nosniff")
+        headers.setdefault("Referrer-Policy", "same-origin")
+        headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
 
         # CSP - only set if not already set by an upstream proxy.
         # IMPORTANT: don't apply to /api/docs or /api/redoc - they need
@@ -159,11 +169,11 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             or path.startswith("/api/docs")
             or path.startswith("/api/redoc")
         ):
-            response.headers.setdefault("Content-Security-Policy", self._csp)
+            headers.setdefault("Content-Security-Policy", self._csp)
 
         # HSTS - only over HTTPS, to avoid pinning insecure local dev.
         if self._hsts_enabled and request.url.scheme == "https":
-            response.headers.setdefault(
+            headers.setdefault(
                 "Strict-Transport-Security",
                 "max-age=31536000; includeSubDomains",
             )
@@ -175,5 +185,3 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         # uvicorn with `server_header=False` (programmatic) or `--no-server-header`
         # (CLI), or to put nginx/Caddy in front in production (which strips it
         # by default). This is documented in deploy/docker/uvicorn.conf.
-
-        return response

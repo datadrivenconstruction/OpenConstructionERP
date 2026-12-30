@@ -26,9 +26,8 @@ from __future__ import annotations
 
 import logging
 
-from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.audit_log import (
     AuditContext,
@@ -59,7 +58,7 @@ def _client_ip(request: Request) -> str | None:
     return ip[:45] if ip else None  # 45 = IPv6 max length
 
 
-class ActorContextMiddleware(BaseHTTPMiddleware):
+class ActorContextMiddleware:
     """Populate the per-request AuditContext ContextVar.
 
     Identity fields (``actor_id``, ``tenant_id``) stay ``None`` here -
@@ -73,15 +72,24 @@ class ActorContextMiddleware(BaseHTTPMiddleware):
     ContextVar is best-effort capture, not part of the request contract.
     """
 
-    async def dispatch(self, request: Request, call_next):  # noqa: ANN001, ANN201
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
         try:
+            request = Request(scope)
             ip = _client_ip(request)
             ua_raw = request.headers.get("user-agent")
             ua = ua_raw[:_MAX_UA_LEN] if ua_raw else None
             rid = get_request_id()
         except Exception:  # pragma: no cover - defensive
             logger.exception("actor_context: capture failed; continuing without context")
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
         ctx = AuditContext(
             actor_id=None,  # filled in by audit_context_dep after auth
@@ -92,7 +100,6 @@ class ActorContextMiddleware(BaseHTTPMiddleware):
         )
         token = set_audit_context(ctx)
         try:
-            response: Response = await call_next(request)
+            await self.app(scope, receive, send)
         finally:
             reset_audit_context(token)
-        return response
