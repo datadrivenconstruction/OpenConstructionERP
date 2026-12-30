@@ -89,6 +89,7 @@ on:
       - "backend/app/modules/legal_entities/access.py"
       - "backend/app/modules/meetings/**"
       - "backend/app/modules/menu_studio/**"
+      - "backend/app/modules/mexico_pack/**"
       - "backend/app/modules/ncr/**"
       - "backend/app/modules/ncr/models.py"
       - "backend/app/modules/notifications/**"
