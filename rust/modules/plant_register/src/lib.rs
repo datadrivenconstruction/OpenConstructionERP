@@ -1,0 +1,236 @@
+//! Plant and long-lead register: what hangs on one item, and the information-technology services of a project.
+
+use oe_core::{
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment,
+    stored::{Id, Stored, failed},
+};
+use serde::Serialize;
+use sqlx::{FromRow, postgres::PgRow};
+
+#[must_use]
+pub fn module() -> Module {
+    let of_project = Access::Project { permission: Some("plant.read"), rule: Rule::Shared };
+    Module::new("plant_register")
+        .get(
+            "list_quotes",
+            "/api/v1/plant-register/projects/{project_id}/items/{item_id}/quotes",
+            of_project,
+            State::On,
+            quotes,
+        )
+        .get(
+            "list_slots",
+            "/api/v1/plant-register/projects/{project_id}/items/{item_id}/slot",
+            of_project,
+            State::On,
+            slots,
+        )
+        .get(
+            "list_limits",
+            "/api/v1/plant-register/projects/{project_id}/items/{item_id}/delivery-limits",
+            of_project,
+            State::On,
+            limits,
+        )
+        .get(
+            "list_spares",
+            "/api/v1/plant-register/projects/{project_id}/items/{item_id}/spares",
+            of_project,
+            State::On,
+            spares,
+        )
+        .get(
+            "list_it_services",
+            "/api/v1/plant-register/projects/{project_id}/it-services",
+            of_project,
+            State::On,
+            it_services,
+        )
+}
+
+/// A list that was not paged: the limit is the number of rows.
+#[derive(Serialize)]
+struct All<T> {
+    items: Vec<T>,
+    total: usize,
+    offset: usize,
+    limit: usize,
+}
+
+fn all<T: Serialize>(items: Vec<T>) -> Outcome {
+    let count = items.len();
+    Reply::json(&All { items, total: count, offset: 0, limit: count })
+}
+
+/// The rows of one item. Python words the refusal of an item that is not in the project.
+async fn of_item<T>(ctx: &Ctx, sql: &'static str) -> Result<Vec<T>, Stop>
+where
+    T: for<'row> FromRow<'row, PgRow> + Send + Unpin,
+{
+    let (project, item) = (ctx.project()?, ctx.id("item_id")?);
+    let known: bool =
+        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM oe_plant_item WHERE id = $1 AND project_id = $2)")
+            .bind(item)
+            .bind(project)
+            .fetch_one(&ctx.pool)
+            .await?;
+    if !known {
+        return Err(Stop::Forward("Python words this refusal"));
+    }
+    sqlx::query_as(sql).bind(project).bind(item).fetch_all(&ctx.pool).await.map_err(failed)
+}
+
+macro_rules! of_item {
+    ($columns:expr, $table:literal, $order:literal) => {
+        concat!(
+            "SELECT ",
+            $columns,
+            " FROM ",
+            $table,
+            " s WHERE s.project_id = $1 AND s.plant_item_id = $2 ORDER BY ",
+            $order
+        )
+    };
+}
+
+#[derive(Serialize, FromRow)]
+struct Quote {
+    id: Id,
+    plant_item_id: Id,
+    source: String,
+    vendor_id: Option<Id>,
+    source_name: String,
+    enquiry_date: String,
+    response_date: Option<String>,
+    lead_weeks_min: i32,
+    lead_weeks_max: i32,
+    lead_basis: String,
+    valid_until: Option<String>,
+    document_ref: String,
+    catalogue_entry_id: Option<Id>,
+    is_basis: bool,
+    superseded_by: Option<Id>,
+    note: String,
+    created_by: Option<Id>,
+    created_at: String,
+}
+
+const QUOTES: &str = of_item!(
+    concat!(
+        "s.id, s.plant_item_id, s.source, s.vendor_id, s.source_name, s.enquiry_date::text AS enquiry_date, ",
+        "s.response_date::text AS response_date, s.lead_weeks_min, s.lead_weeks_max, s.lead_basis, ",
+        "s.valid_until::text AS valid_until, s.document_ref, s.catalogue_entry_id, s.is_basis, s.superseded_by, ",
+        "s.note, s.created_by, ",
+        moment!("s.created_at"),
+        " AS created_at"
+    ),
+    "oe_plant_lead_time_quote",
+    "s.created_at"
+);
+
+async fn quotes(ctx: Ctx, _: Principal) -> Outcome {
+    all(of_item::<Quote>(&ctx, QUOTES).await?)
+}
+
+#[derive(Serialize, FromRow)]
+struct Slot {
+    id: Id,
+    plant_item_id: Id,
+    vendor_id: Option<Id>,
+    vendor_name: String,
+    slot_from: Option<String>,
+    slot_to: Option<String>,
+    reservation_fee: Option<String>,
+    currency: String,
+    fee_refundable: String,
+    fee_credited_to_order: bool,
+    convert_by_date: Option<String>,
+    terms: String,
+    commitment_item_id: Option<Id>,
+    document_ref: String,
+    status: String,
+    created_at: String,
+}
+
+const SLOTS: &str = of_item!(
+    concat!(
+        "s.id, s.plant_item_id, s.vendor_id, s.vendor_name, s.slot_from::text AS slot_from, ",
+        "s.slot_to::text AS slot_to, s.reservation_fee::text AS reservation_fee, s.currency, s.fee_refundable, ",
+        "s.fee_credited_to_order, s.convert_by_date::text AS convert_by_date, s.terms, s.commitment_item_id, ",
+        "s.document_ref, s.status, ",
+        moment!("s.created_at"),
+        " AS created_at"
+    ),
+    "oe_plant_slot_reservation",
+    "s.created_at"
+);
+
+async fn slots(ctx: Ctx, _: Principal) -> Outcome {
+    all(of_item::<Slot>(&ctx, SLOTS).await?)
+}
+
+#[derive(Serialize, FromRow)]
+struct Limit {
+    step: String,
+    party: String,
+    contract_package_id: Option<Id>,
+    note: String,
+}
+
+const LIMITS: &str = of_item!("s.step, s.party, s.contract_package_id, s.note", "oe_plant_delivery_limit", "s.step");
+
+async fn limits(ctx: Ctx, _: Principal) -> Outcome {
+    all(of_item::<Limit>(&ctx, LIMITS).await?)
+}
+
+#[derive(Serialize, FromRow)]
+struct Spare {
+    id: Id,
+    plant_item_id: Id,
+    category: String,
+    description: String,
+    quantity: String,
+    unit: String,
+    supply_by: String,
+    supply_package_id: Option<Id>,
+    handover_target: String,
+    waiver_reason: String,
+    status: String,
+}
+
+const SPARES: &str = of_item!(
+    "s.id, s.plant_item_id, s.category, s.description, s.quantity::text AS quantity, s.unit, s.supply_by, \
+     s.supply_package_id, s.handover_target, s.waiver_reason, s.status",
+    "oe_plant_spare_part",
+    "s.created_at"
+);
+
+async fn spares(ctx: Ctx, _: Principal) -> Outcome {
+    all(of_item::<Spare>(&ctx, SPARES).await?)
+}
+
+#[derive(Serialize, FromRow)]
+struct ItService {
+    id: Id,
+    kind: String,
+    description: String,
+    responsible_party: String,
+    needed_from: Option<String>,
+    needed_until: Option<String>,
+    needed_from_activity_id: Option<Id>,
+    access_roles: Stored<Vec<String>>,
+    cde_container_id: Option<Id>,
+    status: String,
+}
+
+const IT_SERVICES: &str = concat!(
+    "SELECT s.id, s.kind, s.description, s.responsible_party, s.needed_from::text AS needed_from, ",
+    "s.needed_until::text AS needed_until, s.needed_from_activity_id, s.access_roles::text AS access_roles, ",
+    "s.cde_container_id, s.status FROM oe_plant_it_service s WHERE s.project_id = $1 ORDER BY s.created_at"
+);
+
+async fn it_services(ctx: Ctx, _: Principal) -> Outcome {
+    let rows: Vec<ItService> =
+        sqlx::query_as(IT_SERVICES).bind(ctx.project()?).fetch_all(&ctx.pool).await.map_err(failed)?;
+    all(rows)
+}
