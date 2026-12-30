@@ -35,6 +35,7 @@ TABLES = [
     "oe_subcontractors_subcontractor",
     "oe_finance_invoice",
     "oe_contracts_contract",
+    "oe_contacts_contact",
 ]
 QUERY = {
     CERTIFICATES: f"?subcontractor_id={FIRM}",
@@ -245,6 +246,142 @@ async def seed(world: World) -> None:
     )
     for trade in ("roofing", "concrete"):
         await world.add("oe_subcontractors_favourite", subcontractor_id=FIRM, trade=trade)
+    await awards(world, today)
+    await money(world, at)
+    await twins(world, at)
+
+
+async def firm(world: World, name: str, **values: object) -> str:
+    """A firm of the eligibility and dashboard cases, filed under its name."""
+    values.setdefault("legal_name", f"{name} firm")
+    world.objects[f"firm_{name}"] = await world.fill("oe_subcontractors_subcontractor", **values)
+    return world.objects[f"firm_{name}"]
+
+
+async def paper(world: World, firm_id: str, cert_type: str, valid_until: date | None, **values: object) -> None:
+    await world.fill(
+        "oe_subcontractors_certificate",
+        subcontractor_id=firm_id,
+        cert_type=cert_type,
+        valid_until=valid_until,
+        **values,
+    )
+
+
+async def awards(world: World, today: date) -> None:
+    late, soon, far = today - timedelta(days=3), today + timedelta(days=14), today + timedelta(days=400)
+    world.objects["contact_known"] = await world.fill("oe_contacts_contact", company_name="Known Vendor GmbH")
+    ready = await firm(
+        world,
+        "ready",
+        contact_id=world.objects["contact_known"],
+        prequalification_status="approved",
+        rating_score=Decimal("91.50"),
+        prequal_score=88,
+        prequal_completed_at=datetime(2026, 3, 1, 8, 30, tzinfo=UTC),
+        prequal_questionnaire=(
+            '{"license_current": true, "wcb_coverage": " YES ", "insurance_current": "ok", '
+            '"safety_program": "pass", "references_available": "y", "financial_statements": "1", '
+            '"has_open_incidents": "no", "has_unpaid_liens": false, "note": "ü"}'
+        ),
+    )
+    await paper(world, ready, "insurance", far, issue_date=date(2026, 1, 1))
+    await paper(world, ready, "license", None)
+    barred = await firm(
+        world,
+        "barred",
+        prequalification_status="rejected",
+        is_blocked=True,
+        blocked_reason="unpaid levy",
+        insurance_expiry_date=late,
+        prequal_questionnaire='{"license_current": "maybe", "has_open_incidents": "yes"}',
+    )
+    await paper(world, barred, "license", late, is_mandatory=True)
+    await paper(world, barred, "license", today - timedelta(days=40))
+    await paper(world, barred, "bond", far, is_mandatory=True, revoked=True)
+    portal = await firm(world, "portal", prequalification_status="suspended", insurance_expiry_date=late)
+    await paper(world, portal, "insurance", far, metadata='{"source": "bid_portal"}')
+    await paper(world, portal, "license", soon, revoked=True)
+    await paper(
+        world, portal, "iso", soon, metadata='{"source": "bid_portal", "review": {"verified_at": "2026-02-01"}}'
+    )
+    waiting = await firm(world, "waiting", insurance_expiry_date=far)
+    await paper(world, waiting, "insurance", far, metadata='{"source": "bid_portal", "review": null}')
+    await paper(world, waiting, "license", far)
+    await firm(world, "bare", prequal_questionnaire='{"q1": "yes", "q2": "no", "q3": true, "q4": 5, "q5": "a"}')
+    await firm(world, "blank", prequal_questionnaire="{}")
+
+
+async def money(world: World, at: datetime) -> None:
+    """Retention in two currencies, one of them on a project the team cannot open."""
+    holder = await firm(world, "money", rating_score=Decimal("0"))
+    rows = (("shared", "EUR", "active"), ("shared", "CHF", "active"), ("foreign", "USD", "active"))
+    for i, (project, currency, status) in enumerate(rows):
+        agreement = await world.fill(
+            "oe_subcontractors_agreement",
+            subcontractor_id=holder,
+            project_id=world.projects["own" if i == 1 else project],
+            title=f"money {i}",
+            status=status,
+            currency=currency,
+            created_at=at + timedelta(minutes=i),
+        )
+        for accrued, released in (("120.10", "0"), ("0.00", "120.10" if i else "20.05")):
+            await world.add(
+                "oe_subcontractors_retention_ledger",
+                agreement_id=agreement,
+                accrued_amount=Decimal(accrued),
+                released_amount=Decimal(released),
+            )
+
+
+async def twins(world: World, at: datetime) -> None:
+    """Agreements and subcontracts of one project that do or do not look alike."""
+    contact = await world.fill("oe_contacts_contact", company_name="Suhi Zid d.o.o.", legal_name="Suhi Zid")
+    named = await firm(world, "twin", legal_name="SUHI ZID", trade_name="Zid & Co.", contact_id=contact)
+    other = await firm(world, "other", legal_name="Müller Straßenbau GmbH")
+    for i, (party, value, currency, status, extra) in enumerate(
+        (
+            (named, "1000.00", "EUR", "active", {}),
+            (other, "500.00", "eur", "draft", {}),
+            (named, "1000.00", "", "active", {}),
+            (other, "900.00", "EUR", "terminated", {}),
+        )
+    ):
+        await world.fill(
+            "oe_subcontractors_agreement",
+            subcontractor_id=party,
+            project_id=world.projects["mine"],
+            title=f"twin agreement {i}",
+            total_value=Decimal(value),
+            currency=currency,
+            status=status,
+            created_at=at + timedelta(minutes=i),
+            **extra,
+        )
+    contracts = (
+        ("T-1", named, "1009.99", "EUR", "active", "{}"),
+        ("T-2", None, "1020.00", "EUR", "draft", '{"counterparty_name": "suhi zid DOO"}'),
+        ("T-3", contact, "0", "EUR", "active", "{}"),
+        ("T-4", None, "505.00", "EUR", "active", '{"counterparty_name": "MÜLLER STRASSENBAU"}'),
+        ("T-5", named, "1000.00", "USD", "active", "{}"),
+        ("T-6", named, "1000.00", "EUR", "cancelled", "{}"),
+        ("T-7", None, "1000.00", "EUR", "active", f'{{"counterparty_contact_id": "{contact}"}}'),
+    )
+    for i, (code, party, value, currency, status, metadata) in enumerate(contracts):
+        await world.fill(
+            "oe_contracts_contract",
+            code=code,
+            title=f"subcontract {code}",
+            counterparty_type="subcontractor",
+            counterparty_id=party,
+            project_id=world.projects["mine"],
+            total_value=Decimal(value),
+            currency=currency,
+            status=status,
+            metadata=metadata,
+            created_at=at + timedelta(minutes=i),
+        )
 
 
 def count(expected: int) -> object:
@@ -364,4 +501,47 @@ CASES = [
     Case("favourites of a trade", FAVOURITES + "?trade=roofing", check=items(1, 1)),
     Case("favourites of no trade", FAVOURITES + "?trade=", check=items(2, 2)),
     Case("favourites, German", FAVOURITES, headers={"Accept-Language": "de"}),
+    Case(
+        "award, ready",
+        ROOT + "subcontractors/{firm_ready}/award-eligibility",
+        check=lambda b: b["awardable"] and b["insurance_status"] == "compliant",
+    ),
+    Case(
+        "award, barred",
+        ROOT + "subcontractors/{firm_barred}/award-eligibility",
+        check=lambda b: not b["awardable"] and b["insurance_status"] == "non_compliant",
+    ),
+    Case("award, sent in by a bidder", ROOT + "subcontractors/{firm_portal}/award-eligibility"),
+    Case("award, awaiting review", ROOT + "subcontractors/{firm_waiting}/award-eligibility"),
+    Case("award, no certificates", ROOT + "subcontractors/{firm_bare}/award-eligibility"),
+    Case("award, unknown firm", ROOT + "subcontractors/{unknown}/award-eligibility", expect=404, by="python"),
+    Case("vendor, known", ROOT + "vendors/by-contact/{contact_known}/eligibility", check=lambda b: b["known"]),
+    Case("vendor, unknown", ROOT + "vendors/by-contact/{unknown}/eligibility", check=lambda b: not b["known"]),
+    Case("dashboard", ROOT + "subcontractors/{firm_money}/dashboard", check=lambda b: b["mixed_currency"] is False),
+    Case("dashboard, team", ROOT + f"subcontractors/{FIRM}/dashboard"),
+    Case("dashboard, administrator", ROOT + "subcontractors/{firm_money}/dashboard", who="admin"),
+    Case(
+        "dashboard, stranger",
+        ROOT + "subcontractors/{firm_money}/dashboard",
+        who="stranger",
+        check=lambda b: b["pending_retention_by_currency"] == [],
+    ),
+    Case("dashboard, barred", ROOT + "subcontractors/{firm_barred}/dashboard"),
+    Case("dashboard, no certificates", ROOT + "subcontractors/{firm_bare}/dashboard"),
+    Case("dashboard, unknown firm", ROOT + "subcontractors/{unknown}/dashboard", expect=404, by="python"),
+    Case("questionnaire, complete", ROOT + "subcontractors/{firm_ready}/prequal"),
+    Case("questionnaire, partial", ROOT + "subcontractors/{firm_barred}/prequal"),
+    Case("questionnaire, other keys", ROOT + "subcontractors/{firm_bare}/prequal"),
+    Case("questionnaire, empty", ROOT + "subcontractors/{firm_blank}/prequal"),
+    Case("questionnaire, none", ROOT + "subcontractors/{firm_portal}/prequal"),
+    Case("questionnaire, unknown firm", ROOT + "subcontractors/{unknown}/prequal", expect=404, by="python"),
+    Case(
+        "twins of a project",
+        ROOT + "unlinked-twins/?project_id={mine}",
+        check=lambda b: b["total"] >= 3,
+    ),
+    Case("twins of a project without any", ROOT + "unlinked-twins/?project_id={foreign}", who="admin"),
+    Case("twins of a foreign project", ROOT + "unlinked-twins/?project_id={foreign}", who="stranger", expect=404),
+    Case("twins, no project", ROOT + "unlinked-twins/", expect=422, by="python"),
+    Case("twins of no project", ROOT + "unlinked-twins/?project_id={none}", expect=404, by="python"),
 ]

@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, postgres::PgRow};
 use time::{Date, Duration, OffsetDateTime};
 
+mod eligibility;
 mod generated;
 mod records;
 mod terms;
@@ -124,6 +125,41 @@ pub fn module() -> Module {
             by_id,
             State::On,
             terms::get_agreement_terms,
+        )
+        .get(
+            "award_eligibility",
+            "/api/v1/subcontractors/subcontractors/{sub_id}/award-eligibility",
+            of_firm,
+            State::On,
+            eligibility::award_eligibility,
+        )
+        .get(
+            "vendor_eligibility",
+            "/api/v1/subcontractors/vendors/by-contact/{contact_id}/eligibility",
+            of_firm,
+            State::On,
+            eligibility::vendor_eligibility,
+        )
+        .get(
+            "subcontractor_dashboard",
+            "/api/v1/subcontractors/subcontractors/{sub_id}/dashboard",
+            of_firm,
+            State::On,
+            eligibility::dashboard,
+        )
+        .get(
+            "get_subcontractor_prequal",
+            "/api/v1/subcontractors/subcontractors/{sub_id}/prequal",
+            of_firm,
+            State::On,
+            eligibility::prequal,
+        )
+        .get(
+            "list_unlinked_twins",
+            "/api/v1/subcontractors/unlinked-twins/",
+            Access::NoProject { permission, reason: "the handler checks the project named in the query" },
+            State::On,
+            eligibility::unlinked_twins,
         )
         .get("list_favourites", "/api/v1/subcontractors/favourites", listed, State::On, terms::list_favourites)
         .get(
@@ -346,6 +382,7 @@ macro_rules! visible {
         )
     };
 }
+pub(crate) use visible;
 
 /// Whether pay applications under the agreement have a payment certificate: the standard of the
 /// project's country, or lines the agreement or its contract bring themselves.

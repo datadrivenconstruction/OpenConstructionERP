@@ -206,3 +206,12 @@ CASES += [
     Case("pins, the newest two", PINS + "?limit=2", who="admin"),
     Case("pins, limit of none", PINS + "?limit=0", expect=422, by="python"),
 ]
+
+CONFORMANCE = "/api/v1/geo-hub/ogc/conformance"
+CASES += [
+    Case("conformance", CONFORMANCE, check=lambda body: len(body["conformsTo"]) == 5),
+    Case("conformance as json", CONFORMANCE + "?f=GeoJSON"),
+    Case("conformance as a format not served", CONFORMANCE + "?f=html", expect=400, by="python"),
+    Case("conformance, an empty format", CONFORMANCE + "?f=", expect=400, by="python"),
+    Case("conformance, no token", CONFORMANCE, who="nobody", expect=401, by="python"),
+]

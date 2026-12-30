@@ -66,3 +66,10 @@ CASES = [
     ),
     Case("a page that is too long", LIST + "?limit=101", expect=422, by="python"),
 ]
+
+REFERENCE = "/api/v1/cost-benchmarks/reference/"
+CASES += [
+    Case("reference bands", REFERENCE, check=lambda body: isinstance(body, dict) and bool(body)),
+    Case("reference bands for anybody who may read", REFERENCE, who="viewer"),
+    Case("reference bands, no token", REFERENCE, who="nobody", expect=401, by="python"),
+]

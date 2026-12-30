@@ -1,6 +1,7 @@
 //! Service charges: associations, keys, budgets, demands and reconciliations as stored, and the
-//! charge of every unit. The rule check and the export stay in Python.
+//! charge of every unit, and the rule check of an association. The export stays in Python.
 
+mod check;
 mod split;
 
 use oe_core::{
@@ -32,6 +33,7 @@ pub fn module() -> Module {
         .get("get_association", "/api/v1/service-charges/{association_id}", by_record, State::On, association)
         .get("list_budgets", "/api/v1/service-charges/{association_id}/budgets", by_record, State::On, budgets)
         .get("list_keys", "/api/v1/service-charges/{association_id}/keys", by_record, State::On, keys)
+        .get("validate", "/api/v1/service-charges/{association_id}/validate", by_record, State::On, check::validate)
 }
 
 macro_rules! association_sql {
@@ -65,13 +67,13 @@ macro_rules! budget_sql {
 }
 
 #[derive(FromRow, Serialize)]
-struct Association {
-    id: Id,
+pub(crate) struct Association {
+    pub(crate) id: Id,
     project_id: Id,
     name: String,
-    legal_entity_id: Option<Id>,
+    pub(crate) legal_entity_id: Option<Id>,
     registration: Stored<Record>,
-    currency: String,
+    pub(crate) currency: String,
     fiscal_year_start_month: i32,
     notes: Option<String>,
     created_at: Option<String>,
@@ -154,7 +156,7 @@ async fn may_read(ctx: &Ctx, user: &Principal, project: &str) -> Result<(), Stop
 }
 
 /// The association of the path, once the caller may read its project.
-async fn owned(ctx: &Ctx, user: &Principal) -> Result<Association, Stop> {
+pub(crate) async fn owned(ctx: &Ctx, user: &Principal) -> Result<Association, Stop> {
     let row: Association = one(ctx, "association_id", association_sql!("WHERE id = $1")).await?;
     may_read(ctx, user, &row.project_id.0).await?;
     Ok(row)

@@ -1,17 +1,19 @@
-"""OpenCDE: the signed-in user, and the BCF projects, topics and comments."""
+"""OpenCDE: the signed-in user, and the BCF projects, topics, comments and viewpoints."""
 
 import json
 from datetime import UTC, datetime, timedelta
 
 from kit import Case, World
 
-TABLES = ["oe_collaboration_comment"]
+TABLES = ["oe_collaboration_comment", "oe_collaboration_viewpoint"]
 ROOT = "/api/v1/opencde-api/"
 ME = ROOT + "foundation/1.1/current-user/"
 PROJECT = ROOT + "bcf/3.0/projects/{}"
 TOPICS = PROJECT + "/topics/"
 TOPIC = TOPICS + "{}"
 REMARKS = TOPIC + "/comments/"
+VIEWS = TOPIC + "/viewpoints/"
+PROJECTS = ROOT + "bcf/3.0/projects/"
 START = datetime(2026, 4, 2, 8, 0, 0, 230000, tzinfo=UTC)
 ID = "bcf00000-0000-4000-8000-{:012d}"
 UNKNOWN = ID.format(999)
@@ -54,6 +56,36 @@ async def seed(world: World) -> None:
     await comment(22, "shared", metadata=json.dumps({"bcf_viewpoint_guid": "v-1"}), **reply)
     await comment(21, "shared", author_id=ben, **reply)
     await comment(23, "shared", is_deleted=True, **reply)
+    await views(world)
+
+
+VIEW = "bcf10000-0000-4000-8000-{:012d}"
+ORTHO = {
+    "camera_view_point": {"x": 1, "y": -2.5, "z": 0.1},
+    "camera_direction": {"x": 0.0, "y": 0.0, "z": -1.0},
+    "view_to_world_scale": 25,
+    "unknown": "left out",
+}
+
+
+async def views(world: World) -> None:
+    """Three viewpoints of the first topic and one of the topic of a foreign project."""
+    rows = (
+        (2, 1, {"perspective_camera": {}, "orthogonal_camera": None}),
+        (1, 1, {"orthogonal_camera": ORTHO}),
+        (3, 1, {}),
+        (4, 4, {"orthogonal_camera": ORTHO}),
+    )
+    for number, topic, data in rows:
+        await world.add(
+            "oe_collaboration_viewpoint", id=VIEW.format(number), entity_type="bcf_topic", entity_id=ID.format(topic),
+            viewpoint_type="camera", data=json.dumps(data), created_by=world.people["ann"], metadata="{}",
+            created_at=START + timedelta(minutes=number),
+        )  # fmt: skip
+
+
+def shown(body: list) -> bool:
+    return [item["guid"] for item in body] == [VIEW.format(n) for n in (1, 2, 3)]
 
 
 def ids(*numbers: int):  # noqa: ANN201
@@ -80,4 +112,13 @@ CASES = [
     Case("no comments", REMARKS.format("{shared}", ID.format(11)), check=ids()),
     Case("comments of a deleted topic", REMARKS.format("{shared}", ID.format(12)), check=ids()),
     Case("comments of an unknown topic", REMARKS.format("{shared}", UNKNOWN), expect=404, by="python"),
+    Case("projects", PROJECTS),
+    Case("projects of an admin", PROJECTS, who="admin"),
+    Case("projects of a stranger", PROJECTS, who="stranger"),
+    Case("projects without a token", PROJECTS, who="nobody", expect=401, by="python"),
+    Case("viewpoints in order", VIEWS.format("{shared}", ID.format(1)), check=shown),
+    Case("no viewpoints", VIEWS.format("{shared}", ID.format(11)), check=lambda body: body == []),
+    Case("viewpoints of a foreign project", VIEWS.format("{foreign}", ID.format(4)), who="stranger", expect=404),
+    Case("viewpoints, topic of another project", VIEWS.format("{shared}", ID.format(4)), expect=404, by="python"),
+    Case("viewpoints of an unknown topic", VIEWS.format("{shared}", UNKNOWN), expect=404, by="python"),
 ]

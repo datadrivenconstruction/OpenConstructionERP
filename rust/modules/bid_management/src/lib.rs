@@ -10,6 +10,7 @@ mod packages;
 mod parity;
 mod plug;
 mod records;
+mod resolve;
 mod rfq;
 mod rfq_compare;
 
@@ -108,6 +109,8 @@ pub fn module() -> Module {
             rfq::comparison,
         )
         .get("rfq_award", "/api/v1/bid-management/tenders/rfq/{rfq_id}/award/", by_request, State::On, rfq::award)
+        .get("tender_resolve", "/api/v1/bid-management/tenders/resolve/", by_id, State::On, resolve::resolve)
+        .reading(|ctx| resolve::Asked::read(ctx).map(drop))
 }
 
 /// An id that the query has to carry.

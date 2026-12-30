@@ -1,5 +1,7 @@
-//! The OpenCDE face of the platform: who is signed in, and the BCF projects, topics and comments.
-//! The project list, the viewpoints and the public discovery answers stay in Python.
+//! The OpenCDE face of the platform: who is signed in, and the BCF projects, topics, comments and
+//! viewpoints. The public discovery answers stay in Python.
+
+mod views;
 
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, moment,
@@ -19,6 +21,20 @@ pub fn module() -> Module {
             Access::SignedIn,
             State::On,
             current_user,
+        )
+        .get(
+            "projects",
+            "/api/v1/opencde-api/bcf/3.0/projects/",
+            Access::Permission("bcf.read"),
+            State::On,
+            views::projects,
+        )
+        .get(
+            "viewpoints",
+            "/api/v1/opencde-api/bcf/3.0/projects/{project_id}/topics/{topic_guid}/viewpoints/",
+            of_project,
+            State::On,
+            views::viewpoints,
         )
         .get("project", "/api/v1/opencde-api/bcf/3.0/projects/{project_id}", of_project, State::On, project)
         .get("topics", "/api/v1/opencde-api/bcf/3.0/projects/{project_id}/topics/", of_project, State::On, topics)
@@ -46,7 +62,7 @@ struct User {
 }
 
 #[derive(Serialize, FromRow)]
-struct Project {
+pub(crate) struct Project {
     project_id: Id,
     name: String,
 }
@@ -111,7 +127,7 @@ const TOPIC: &str =
     comment_rows!("c.id = $2 AND c.entity_type = 'bcf_topic' AND c.entity_id = $1 AND NOT c.is_deleted");
 const REPLIES: &str = comment_rows!("c.parent_comment_id = $1 AND NOT c.is_deleted ORDER BY c.created_at");
 
-fn unread() -> Stop {
+pub(crate) fn unread() -> Stop {
     Stop::Forward("a stored value Python reads itself")
 }
 

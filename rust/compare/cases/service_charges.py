@@ -27,6 +27,7 @@ PATHS = [
     "{association_id}",
     "{association_id}/budgets",
     "{association_id}/keys",
+    "{association_id}/validate",
 ]
 #: The routes of one record take the roles and the rest of the standard cases from the list.
 BASE = {API + path: OF_SHARED for path in PATHS}
@@ -168,6 +169,17 @@ async def seed(world: World) -> None:
         posted_by=ann,
     )
     nothing = await budget(world, bare, project, 2026, "quarterly", [])
+    # An area key without shares, an owner company of another currency and a clean association.
+    company = await world.fill(
+        "oe_legal_entities_entity", code="sc-hu", name="sc-hu", country_code="HU", functional_currency="HUF",
+        is_active=False,
+    )  # fmt: skip
+    clean = await association(world, project, "Clean", legal_entity_id=None)
+    await key(world, clean, project, "MEA", "permille", [("W01", "999.999999", None), ("W02", "0.000001", None)])
+    foreign = await association(world, project, "Foreign", legal_entity_id=company)
+    await key(world, foreign, project, "Leer", "area", [])
+    await key(world, foreign, project, "Minus", "custom", [("W01", "-1", None), ("W02", "101", None)])
+    world.objects.update(sc_clean=clean, sc_foreign=foreign)
     world.objects.update(sc_assoc=main, sc_bare=bare, sc_full=full, sc_nothing=nothing, sc_key=permille)
 
 
@@ -207,4 +219,11 @@ CASES = [
     case("no reconciliation", "budgets/{sc_nothing}/reconciliation"),
     case("no keys", "{sc_bare}/keys"),
     case("association without notes", "{sc_bare}"),
+    *of_record("{association_id}/validate", "{sc_assoc}", "{association_id}"),
+    case("findings of the main association", "{sc_assoc}/validate", check=lambda body: body["status"] == "errors"),
+    case(
+        "nothing to find", "{sc_clean}/validate", check=lambda body: (body["status"], body["checked"]) == ("passed", 3)
+    ),
+    case("findings and the currency", "{sc_foreign}/validate", check=lambda body: len(body["results"]) == 3),
+    case("validation without keys", "{sc_bare}/validate", check=lambda body: body["checked"] == 2),
 ]

@@ -8,6 +8,7 @@ from typing import Any
 from kit import Case, World
 
 TABLES = [
+    "oe_tender_legacy_map",
     *(f"oe_rfq_{name}" for name in ("award", "bid_adjustment", "bid_line", "bid", "line", "rfq")),
     *(
         f"oe_bid_management_{name}"
@@ -90,6 +91,15 @@ async def seed(world: World) -> None:
     await package(BARE, "BP-3", currency="JPY", package_type="supply")
     await package(MIRROR, "BP-4", legacy_source="tendering", status="published")
     await package(FOREIGN, "BP-5", project="foreign")
+    for table, old, new in (
+        ("oe_tendering_package", OLD_TENDER, MIRROR),
+        ("oe_rfq_rfq", OLD_RFQ, OPEN),
+        ("oe_rfq_rfq", OLD_THEIRS, FOREIGN),
+    ):
+        await world.fill(
+            "oe_tender_legacy_map", source_table=table, source_id=old, target_id=new, package_id=new,
+            target_table="oe_bid_management_package",
+        )  # fmt: skip
     for i in range(min(world.scale, 400)):
         await package(ID.format(1000 + i), f"BP-M{i}", project="mine", total_budget_estimate=Decimal(i))
 
@@ -542,6 +552,9 @@ FIGURES = [
     ),
 ]
 
+OLD_TENDER, OLD_RFQ, OLD_THEIRS = (ID.format(i) for i in range(901, 904))
+RESOLVE = API + "tenders/resolve/?source_table={}&source_id={}"
+
 EMPTY = [Case("no packages", SHARED, check=count(0))]
 CASES = [
     Case(
@@ -623,5 +636,22 @@ CASES = [
     *of_comparison("table", "/leveling-table", check=lambda body: [row["rank"] for row in body["rows"]] == [1, 2]),
     *FIGURES,
     *REQUESTS,
+    Case(
+        "an old tender package",
+        RESOLVE.format("oe_tendering_package", OLD_TENDER),
+        check=lambda b: b["source"] == "tendering",
+    ),
+    Case("an old request", RESOLVE.format("oe_rfq_rfq", OLD_RFQ), check=lambda b: b["source"] == "native"),
+    Case(
+        "an old package of another owner",
+        RESOLVE.format("oe_rfq_rfq", OLD_THEIRS),
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
+    Case("an old id nothing was copied from", RESOLVE.format("oe_rfq_rfq", ID.format(999)), expect=404, by="python"),
+    Case("an old id of the other table", RESOLVE.format("oe_rfq_rfq", OLD_TENDER), expect=404, by="python"),
+    Case("an unknown old table", RESOLVE.format("oe_boq_boq", OLD_TENDER), expect=422, by="python"),
+    Case("no old id", API + "tenders/resolve/?source_table=oe_rfq_rfq", expect=422, by="python"),
 ]
 LARGE = [MINE + "&limit=500"]
