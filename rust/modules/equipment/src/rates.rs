@@ -33,8 +33,8 @@ pub(crate) fn routes(module: Module) -> Module {
     module
         .write_body("save_profile", Method::POST, profiles, keep, State::On, save_profile)
         .write("delete_profile", Method::DELETE, profile, named, State::On, delete_profile)
-        .write_body("create_catalogue", Method::POST, catalogues, make, State::Off, create_catalogue)
-        .write("load_demo", Method::POST, demo, make, State::Off, load_demo)
+        .write_body("create_catalogue", Method::POST, catalogues, make, State::On, create_catalogue)
+        .write("load_demo", Method::POST, demo, make, State::On, load_demo)
         .write_body("update_catalogue", Method::PATCH, one, of_table(), State::On, update_catalogue)
         .write("delete_catalogue", Method::DELETE, one, of_table(), State::On, delete_catalogue)
         .write("delete_item", Method::DELETE, item, of_table(), State::On, delete_item)

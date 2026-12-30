@@ -420,6 +420,7 @@ class Run:
             def send(client: httpx.AsyncClient = client) -> Awaitable[httpx.Response]:
                 return client.request(case.method, path, headers=headers, content=content)
 
+            known = await self.watch.known()
             await self.watch.start()
             since = datetime.now(UTC)
             several = list(await asyncio.gather(*(send() for _ in range(case.together))))
@@ -441,7 +442,7 @@ class Run:
             if only_the_end:
                 net = self.watch.net([change for change in changes if change.table not in TOOLS])
                 changes = net + [change for change in changes if change.table in TOOLS]
-            without_new = self.watch.without_new(changes, since)
+            without_new = self.watch.without_new(changes, since, known)
             if case.together > 1:
                 several.sort(key=lambda one: (one.status_code, without_new(one.text)))
                 answer = several[0]

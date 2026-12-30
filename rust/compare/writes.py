@@ -24,6 +24,9 @@ WEBHOOK = "oe_integrations_webhook"
 TOOLS = {OUTBOX, WEBHOOK}
 #: Differs from one request to the next.
 MEASURED = {DELIVERY: {"duration_ms"}}
+#: Columns beside the key of a new row that a server fills with a random id of its own.
+MADE = {"oe_equipment_rate_catalogue": ("family_id",)}
+UUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 #: How long nothing may happen before a request counts as finished: with events on their way, after a
 #: success of Python, and when all is done with the answer. What comes later shows as a difference.
 EVENTS, QUIET, SOON = 0.7, 0.4, 0.15
@@ -224,13 +227,36 @@ class Watch:
         """The row after the change, by column."""
         return dict(zip(self.tables[change.table].columns, fields(change.new or ""), strict=True))
 
-    def without_new(self, changes: list[Change], since: datetime) -> Callable[[str], str]:
-        """Takes out of a text what is new in every request: the ids of new rows and the time."""
+    async def known(self) -> frozenset[str]:
+        """The ids the columns in MADE hold before a request, which are therefore not new after it."""
+        found = []
+        for table, columns in MADE.items():
+            for column in columns if table in self.tables else ():
+                found += await self.db.fetch(f'SELECT DISTINCT "{column}"::text FROM "{table}"')
+        return frozenset(str(row[0]) for row in found)
+
+    def without_new(
+        self, changes: list[Change], since: datetime, known: frozenset[str] = frozenset()
+    ) -> Callable[[str], str]:
+        """Takes out of a text what is new in every request: the ids of new rows and the time.
+
+        An id of MADE is named by the order of its first appearance, so that one value in two places
+        stays one value, and two stay two.
+        """
         fresh: dict[str, str] = {}
         for change in changes:
             if change.kind == "INSERT" and "id" in self.tables[change.table].columns:
                 new = dict(zip(self.tables[change.table].columns, fields(change.new or ""), strict=True))
                 fresh[str(new["id"])] = f"(new {change.table})"
+        count = 0
+        for change in changes:
+            if change.kind == "INSERT" and change.table in MADE:
+                new = dict(zip(self.tables[change.table].columns, fields(change.new or ""), strict=True))
+                for column in MADE[change.table]:
+                    value = str(new[column])
+                    if UUID.fullmatch(value) and value not in known and value not in fresh:
+                        count += 1
+                        fresh[value] = f"(made {change.table}.{column} {count})"
 
         def moment(match: re.Match[str]) -> str:
             at = datetime.fromisoformat(f"{match[1]}T{match[3]}").replace(tzinfo=UTC)
