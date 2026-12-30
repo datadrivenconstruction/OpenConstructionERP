@@ -224,7 +224,8 @@ async def linked(world: World, project: str, point_set: str, traverse: str) -> N
     diary = await world.add(
         "oe_daily_diary_diary",
         project_id=project,
-        diary_date="2026-05-06",
+        # Long ago, because the cases of the daily diary check the latest days.
+        diary_date="2001-01-01",
         labour_count=0,
         equipment_count=0,
         status="open",
