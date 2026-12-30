@@ -211,8 +211,21 @@ async def seed(world: World) -> None:
     await world.db.execute("ANALYZE oe_costs_item")
 
 
+#: Other modules have cost items and catalogues of their own.
+OURS = ("DE_BERLIN", "PL_WARSAW", "ANN_ONLY", "AT_WIEN", "fr_paris", "BEN_ONLY")
+CATALOGUES = ("ann", "ben", "Каталог, empty")
+
+
 def regions(*names: str):  # noqa: ANN201
-    return lambda body: [row["region"] for row in body] == list(names)
+    return lambda body: [row["region"] for row in body if row["region"] in OURS] == list(names)
+
+
+def listed(*names: str):  # noqa: ANN201
+    return lambda body: [name for name in body if name in OURS] == list(names)
+
+
+def owned(*counts: int):  # noqa: ANN201
+    return lambda body: [row["item_count"] for row in body if row["name"] in CATALOGUES] == list(counts)
 
 
 async def alike(world: World) -> None:
@@ -264,7 +277,12 @@ CASES = [
         check=regions("DE_BERLIN", "PL_WARSAW", "AT_WIEN", "fr_paris", "BEN_ONLY"),
     ),
     Case("a reader without a catalogue", STATS, who="viewer"),
-    Case("an administrator reads everything", STATS, who="admin", check=lambda body: len(body) == 6),
+    Case(
+        "an administrator reads everything",
+        STATS,
+        who="admin",
+        check=lambda body: {row["region"] for row in body} >= {*OURS},
+    ),
     Case(
         "a row written by another process",
         STATS,
@@ -282,10 +300,10 @@ CASES = [
     Case(
         "sorted by code point",
         REGIONS,
-        check=lambda body: body == ["ANN_ONLY", "AT_WIEN", "DE_BERLIN", "PL_WARSAW", "fr_paris"],
+        check=listed("ANN_ONLY", "AT_WIEN", "DE_BERLIN", "PL_WARSAW", "fr_paris"),
     ),
-    Case("the regions of another user", REGIONS, who="ben", check=lambda body: "BEN_ONLY" in body and len(body) == 5),
-    Case("the regions of everybody", REGIONS, who="admin", check=lambda body: len(body) == 6),
+    Case("the regions of another user", REGIONS, who="ben", check=lambda b: "BEN_ONLY" in b and "ANN_ONLY" not in b),
+    Case("the regions of everybody", REGIONS, who="admin", check=lambda body: {*body} >= {*OURS}),
     # Categories.
     Case("of one region", f"{CATEGORIES}?{DE}", check=lambda body: body == [" Beton ", "Beton", "Ziegel", "dach"]),
     Case("of a region without any", f"{CATEGORIES}?region=AT_WIEN", check=lambda body: body == []),
@@ -339,10 +357,10 @@ CASES = [
         )
     ),
     # Catalogues.
-    Case("the own ones, newest first", CATALOGS, check=lambda body: [row["item_count"] for row in body] == [0, 3]),
-    Case("of another user", CATALOGS, who="ben", check=lambda body: len(body) == 1),
+    Case("the own ones, newest first", CATALOGS, check=owned(0, 3)),
+    Case("of another user", CATALOGS, who="ben", check=lambda b: len(b) == 1 and b[0]["name"] == "ben"),
     Case("none", CATALOGS, who="viewer", check=lambda body: body == []),
-    Case("of everybody", CATALOGS, who="admin", check=lambda body: len(body) == 3),
+    Case("of everybody", CATALOGS, who="admin", check=lambda body: {row["name"] for row in body} >= {*CATALOGUES}),
     # One item. The first case is also the one for sign-in and timing.
     Case("everything filled", of("full"), check=lambda body: body["buildup_rate"] == "92.68"),
     *(

@@ -1,12 +1,11 @@
 //! The counts over the whole register of a project, as of one day.
 
 use oe_core::{
-    Stop,
+    Db, Stop,
     stored::{Stored, failed},
 };
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::PgPool;
 use time::Date;
 
 use crate::tracking::{Facts, OUTCOMES, STAMPS, Tracking};
@@ -73,7 +72,7 @@ fn add(tally: &mut Vec<Count>, name: &str) {
     }
 }
 
-pub async fn read(pool: &PgPool, project: &str, today: Date, at_most: i64) -> Result<Summary, Stop> {
+pub async fn read(pool: &Db, project: &str, today: Date, at_most: i64) -> Result<Summary, Stop> {
     let rows: Vec<Row> = sqlx::query_as(ROWS).bind(project).bind(at_most).fetch_all(pool).await.map_err(failed)?;
     let mut summary = Summary {
         project_id: project.to_owned(),

@@ -22,7 +22,7 @@ pub fn module() -> Module {
     Module::new("wip_report")
         .get("periods", "/api/v1/wip-report/projects/{project_id}/periods", of_project, State::On, periods)
         .reading(|ctx| page(ctx).map(drop))
-        .get("live", "/api/v1/wip-report/projects/{project_id}/live", of_project, State::On, live_row)
+        .get("live", "/api/v1/wip-report/projects/{project_id}/live", of_project, State::Off, live_row)
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))
         .get("forecast", "/api/v1/wip-report/projects/{project_id}/forecast", of_project, State::On, forecast)
         .get(
@@ -32,7 +32,7 @@ pub fn module() -> Module {
                 permission: Some("wip_report.read"),
                 reason: "the report holds only the projects of the user",
             },
-            State::On,
+            State::Off,
             portfolio,
         )
         .reading(|ctx| ask::day(ctx, "as_of").map(drop))

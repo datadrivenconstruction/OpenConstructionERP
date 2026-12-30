@@ -66,6 +66,19 @@ async def seed(world: World) -> None:
             region="DE_BERLIN" if n % 2 else None,
             components=json.dumps(parts),
         )
+    own = await add("oe_costs_catalog", name="Own rates", currency="EUR", created_by=world.people["ann"])
+    await add(
+        "oe_costs_item",
+        code="C-0",
+        description="Own",
+        unit="m2",
+        rate="1",
+        source="manual",
+        is_active=True,
+        currency="EUR",
+        catalog_id=own,
+        components=json.dumps([{"code": "ME_03", "quantity": 1}]),
+    )
 
 
 EMPTY = [Case("one, no rows", ONE, expect=404, by="python")]
@@ -75,8 +88,10 @@ CASES = [
     Case("one, a count of zero", ROOT + "{resource_4}", check=lambda b: b["used_in_cost_items"] == 0),
     Case("one, switched off", ROOT + "{resource_17}", check=lambda b: b["is_active"] is False),
     Case("one, unknown id", ROOT + "{none}", expect=404, by="python"),
-    Case("used by", USED, check=lambda b: b["total"] == 5 and b["items"][0]["component"]["code"] == "ME_03"),
-    Case("used by, a page", USED + "?limit=2&offset=4", check=lambda b: len(b["items"]) == 1),
+    Case("used by", USED, check=lambda b: b["total"] == 6 and b["items"][0]["code"] == "C-0"),
+    Case("used by, a page", USED + "?limit=2&offset=4", check=lambda b: len(b["items"]) == 2),
+    Case("used by, without the items of others", USED, who="ben", check=lambda b: b["total"] == 5),
+    Case("used by, an administrator reads all", USED, who="admin", check=lambda b: b["total"] == 6),
     Case("used by nothing", ROOT + "{resource_4}/used-by/", check=lambda b: b["total"] == 0),
     Case("used by, unknown id", ROOT + "{none}/used-by/", expect=404, by="python"),
     Case("used by, limit too high", USED + "?limit=501", expect=422, by="python"),

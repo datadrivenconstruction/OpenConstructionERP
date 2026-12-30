@@ -14,29 +14,15 @@ use serde::Serialize;
 
 use crate::not_found;
 
-/// Rows a caller may read, with the user as `$1` and whether it is an administrator as `$2`.
-macro_rules! visible {
-    ($item:literal) => {
-        concat!(
-            "(",
-            $item,
-            ".catalog_id IS NULL OR $2 OR ",
-            $item,
-            ".catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = $1))"
-        )
-    };
-}
-pub(crate) use visible;
-
 /// Steps from one region to the next on the index of region, active and code, so that the size of
 /// a region does not matter. `__xlate_` regions are the scratch space of a language change.
 const REGIONS: &str = concat!(
     "WITH RECURSIVE step AS (",
     "(SELECT i.region FROM oe_costs_item i WHERE i.is_active AND i.region > '' AND ",
-    visible!("i"),
+    oe_core::visible_costs!("i", "$1", "$2"),
     " ORDER BY i.region LIMIT 1) UNION ALL ",
     "SELECT (SELECT i.region FROM oe_costs_item i WHERE i.is_active AND i.region > step.region AND ",
-    visible!("i"),
+    oe_core::visible_costs!("i", "$1", "$2"),
     " ORDER BY i.region LIMIT 1) FROM step WHERE step.region IS NOT NULL) ",
     "SELECT region FROM step WHERE region IS NOT NULL AND NOT starts_with(region, '__xlate_')"
 );

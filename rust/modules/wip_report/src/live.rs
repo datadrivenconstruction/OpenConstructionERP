@@ -3,10 +3,9 @@
 
 use std::{cmp::Ordering, collections::BTreeMap};
 
-use oe_core::{Principal, Stop, num::Num, stored::Id, stored::failed};
+use oe_core::{Db, Principal, Stop, num::Num, stored::Id, stored::failed};
 use serde::Serialize;
 use serde_json::{Map, Value};
-use sqlx::PgPool;
 use time::Date;
 
 const CONTRACTS: &str = "SELECT id, total_value::text FROM oe_contracts_contract \
@@ -197,7 +196,7 @@ pub struct Row {
     sources: Map<String, Value>,
 }
 
-pub async fn row(pool: &PgPool, project: &str, day: Date) -> Result<Row, Stop> {
+pub async fn row(pool: &Db, project: &str, day: Date) -> Result<Row, Stop> {
     let (name, currency): (String, Option<String>) =
         sqlx::query_as("SELECT name, currency FROM oe_projects_project WHERE id = $1")
             .bind(project)
@@ -293,7 +292,7 @@ pub struct Forecast {
     pub note: Option<String>,
 }
 
-pub async fn forecast(pool: &PgPool, project: &str) -> Result<Option<Forecast>, Stop> {
+pub async fn forecast(pool: &Db, project: &str) -> Result<Option<Forecast>, Stop> {
     sqlx::query_as("SELECT estimated_cost::text, note FROM oe_wip_report_forecast WHERE project_id = $1")
         .bind(project)
         .fetch_optional(pool)
@@ -362,7 +361,7 @@ pub struct Portfolio {
     totals: Vec<Total>,
 }
 
-pub async fn portfolio(pool: &PgPool, user: &Principal, day: Date) -> Result<Portfolio, Stop> {
+pub async fn portfolio(pool: &Db, user: &Principal, day: Date) -> Result<Portfolio, Stop> {
     let ids: Vec<String> = sqlx::query_scalar(PORTFOLIO).bind(user.is_admin()).bind(&user.id).fetch_all(pool).await?;
     let mut rows = Vec::new();
     for id in ids {

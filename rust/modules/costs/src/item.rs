@@ -6,7 +6,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::{
-    browse::visible,
     hazards::hazards_in,
     not_found,
     number::{plain, plus, times},
@@ -49,7 +48,7 @@ const ITEM: &str = concat!(
     " AS created, ",
     moment!("i.updated_at"),
     " AS updated FROM oe_costs_item i WHERE i.id = $3 AND ",
-    visible!("i")
+    oe_core::visible_costs!("i", "$1", "$2")
 );
 
 #[derive(Serialize)]

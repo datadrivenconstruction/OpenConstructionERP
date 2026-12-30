@@ -157,6 +157,25 @@ macro_rules! moment {
     };
 }
 
+/// The SQL condition on cost items a caller may read: the shared ones, those of its own
+/// catalogues, and all for an administrator. Takes the alias of the item and the two binds.
+#[macro_export]
+macro_rules! visible_costs {
+    ($item:literal, $user:literal, $admin:literal) => {
+        concat!(
+            "(",
+            $item,
+            ".catalog_id IS NULL OR ",
+            $admin,
+            " OR ",
+            $item,
+            ".catalog_id IN (SELECT id FROM oe_costs_catalog WHERE created_by = ",
+            $user,
+            "))"
+        )
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;

@@ -5,7 +5,6 @@ use rust_decimal::{Decimal, RoundingStrategy};
 use serde::Serialize;
 
 use crate::{
-    browse::visible,
     not_found,
     number::{plain, times},
 };
@@ -31,7 +30,7 @@ const USE: &str = concat!(
     "THEN greatest(0, floor(extract(epoch FROM now() - u.last_used) / 86400))::bigint END AS age ",
     "FROM oe_costs_item i CROSS JOIN LATERAL (SELECT count(*) AS frequency, max(used_at) AS last_used ",
     "FROM oe_cost_item_usage WHERE cost_item_id = i.id) u WHERE i.id = $3 AND ",
-    visible!("i")
+    oe_core::visible_costs!("i", "$1", "$2")
 );
 
 const NEVER_USED: i64 = 999_999;

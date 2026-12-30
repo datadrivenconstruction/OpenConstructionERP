@@ -13,7 +13,7 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let any = Access::NoProject { permission: None, reason: "the catalogue belongs to no project" };
-    Module::new("catalog").get("used_by", "/api/v1/catalog/{resource_id}/used-by/", any, State::On, used_by).get(
+    Module::new("catalog").get("used_by", "/api/v1/catalog/{resource_id}/used-by/", any, State::Off, used_by).get(
         "get_resource",
         "/api/v1/catalog/{resource_id}",
         any,
@@ -117,12 +117,16 @@ struct Usage {
 }
 
 macro_rules! using {
-    () => {
-        "FROM oe_costs_item t WHERE (t.components::text ILIKE $1 OR t.components::text ILIKE $2) "
+    ($user:literal, $admin:literal) => {
+        concat!(
+            "FROM oe_costs_item t WHERE (t.components::text ILIKE $1 OR t.components::text ILIKE $2) AND ",
+            oe_core::visible_costs!("t", $user, $admin),
+            " "
+        )
     };
 }
 
-async fn used_by(ctx: Ctx, _: Principal) -> Outcome {
+async fn used_by(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("resource_id")?;
     let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(50);
     let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
@@ -134,20 +138,24 @@ async fn used_by(ctx: Ctx, _: Principal) -> Outcome {
     // The same two patterns as Python, the code unescaped in both.
     let spaced = format!("%\"code\": \"{code}\"%");
     let compact = format!("%\"code\":\"{code}\"%");
-    let total: i64 = sqlx::query_scalar(concat!("SELECT count(*) ", using!()))
+    let total: i64 = sqlx::query_scalar(concat!("SELECT count(*) ", using!("$3", "$4")))
         .bind(&spaced)
         .bind(&compact)
+        .bind(&user.id)
+        .bind(user.is_admin())
         .fetch_one(&ctx.pool)
         .await?;
     let mut items: Vec<Using> = sqlx::query_as(concat!(
         "SELECT t.id, t.code, t.description, t.unit, t.rate, t.currency, t.region, t.components::text AS components ",
-        using!(),
+        using!("$5", "$6"),
         "ORDER BY t.code, t.id LIMIT $3 OFFSET $4"
     ))
     .bind(&spaced)
     .bind(&compact)
     .bind(limit)
     .bind(offset)
+    .bind(&user.id)
+    .bind(user.is_admin())
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;

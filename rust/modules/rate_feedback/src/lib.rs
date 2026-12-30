@@ -9,7 +9,7 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("rate_feedback.read");
-    Module::new("rate_feedback").get("list_proposals", "/api/v1/rate-feedback/proposals", read, State::On, proposals)
+    Module::new("rate_feedback").get("list_proposals", "/api/v1/rate-feedback/proposals", read, State::Off, proposals)
 }
 
 #[derive(sqlx::FromRow)]
@@ -70,16 +70,19 @@ struct Proposals {
     limit: i64,
 }
 
-async fn proposals(ctx: Ctx, _: Principal) -> Outcome {
+async fn proposals(ctx: Ctx, user: Principal) -> Outcome {
     let status = ask::one_of(&ctx, "status", &["pending", "accepted", "rejected", "superseded", "all"])?;
     let status = Some(status.unwrap_or("pending")).filter(|status| *status != "all");
     let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
     let limit = ask::whole(&ctx, "limit", 1, 500)?.unwrap_or(50);
-    let total: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM oe_rate_feedback_proposal p JOIN oe_costs_item c ON c.id = p.cost_item_id \
-         WHERE $1::text IS NULL OR p.status = $1",
-    )
+    let total: i64 = sqlx::query_scalar(concat!(
+        "SELECT count(*) FROM oe_rate_feedback_proposal p JOIN oe_costs_item c ON c.id = p.cost_item_id AND ",
+        oe_core::visible_costs!("c", "$2", "$3"),
+        " WHERE $1::text IS NULL OR p.status = $1"
+    ))
     .bind(status)
+    .bind(&user.id)
+    .bind(user.is_admin())
     .fetch_one(&ctx.pool)
     .await
     .map_err(failed)?;
@@ -103,13 +106,16 @@ async fn proposals(ctx: Ctx, _: Principal) -> Outcome {
         "CASE WHEN p.current_rate > 0 AND (p.suggested_rate * 3 < p.current_rate ",
         "OR p.suggested_rate > p.current_rate * 3) THEN 'rate_feedback.jump_plausible' END",
         "], NULL))::text AS warnings ",
-        "FROM oe_rate_feedback_proposal p JOIN oe_costs_item c ON c.id = p.cost_item_id ",
-        "WHERE $1::text IS NULL OR p.status = $1 ",
+        "FROM oe_rate_feedback_proposal p JOIN oe_costs_item c ON c.id = p.cost_item_id AND ",
+        oe_core::visible_costs!("c", "$4", "$5"),
+        " WHERE $1::text IS NULL OR p.status = $1 ",
         "ORDER BY abs(COALESCE(p.variance_pct, 0)) * p.confidence DESC, p.id OFFSET $2 LIMIT $3"
     ))
     .bind(status)
     .bind(offset)
     .bind(limit)
+    .bind(&user.id)
+    .bind(user.is_admin())
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
