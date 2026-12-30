@@ -5,6 +5,7 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 TABLES = ["oe_activity_log", "oe_rfi_rfi"]
@@ -233,3 +234,4 @@ CASES += [
     Case("too large a page", ACTIVITY + "?limit=101", expect=422, by="python"),
     Case("the journal of an unknown request", LIST + UNKNOWN + "/activity/", expect=404, by="python"),
 ]
+CASES += shipped.cases("/api/v1/rfi/types/presets/")

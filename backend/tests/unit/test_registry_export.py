@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+import importlib
+import inspect
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -37,6 +41,26 @@ def test_every_file_is_json_and_listed(export: Path) -> None:
 
 def test_tables_say_what_python_says(export: Path) -> None:
     assert json.loads((export / "tables/currencies.json").read_text(encoding="utf-8")) == CURRENCIES
+
+
+def test_answers_do_not_depend_on_the_caller() -> None:
+    allowed = {"_perm", "_permission", "_user", "_user_id", "_current_user_id", "user_id"}
+    for module, names in registry_export.ANSWERS.items():
+        router = importlib.import_module(f"app.modules.{module}.router").router
+        for name in names:
+            (first, *_) = [route for route in router.routes if route.endpoint.__name__ == name]
+            assert "GET" in first.methods
+            assert not first.dependant.query_params
+            assert not first.dependant.path_params
+            assert set(inspect.signature(first.endpoint).parameters) <= allowed, f"{module}.{name}"
+
+
+def test_an_answer_that_waits_is_refused() -> None:
+    async def waits() -> None:
+        await asyncio.sleep(0)
+
+    with pytest.raises(ValueError, match="waits for something"):
+        registry_export._answer(SimpleNamespace(endpoint=waits, path="/waits", response_model=None))
 
 
 def test_catalogues_say_what_the_store_says(export: Path) -> None:

@@ -64,6 +64,8 @@ digests are equal, otherwise Python answers. Nobody edits the files; `--check` t
 - `catalogues::{available, changes, pinned, body}`: the governance catalogues of every kind.
 - `ctx.state.active_pack()`: the pack that is applied now. What an administrator can change is told
   by the running server like this, never by a file.
+- `Module::shipped(name, path, access)`: a route whose whole answer is in the code. Its handler is listed
+  in `ANSWERS` of `registry_export.py`; its cases are `shipped.cases(path)`.
 - A table that is Python code: add a function to `TABLES` in `registry_export.py`, read `tables/<name>.json`.
 
 ### Let the generator write the repetitive part

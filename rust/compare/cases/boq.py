@@ -5,6 +5,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 TABLES = [
@@ -411,3 +412,4 @@ CASES = [
     refused("code too long", code("x" * 129), 422),
     refused("no code", CODE, 422),
 ]  # fmt: skip
+CASES += shipped.cases("/api/v1/boq/price-analysis/presets/")

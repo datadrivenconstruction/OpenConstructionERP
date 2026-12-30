@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+import shipped
 from kit import Case, Intended, World
 
 TABLES = ["oe_cost_item_usage", "oe_regional_indices", "oe_costs_item", "oe_costs_catalog"]
@@ -444,3 +445,4 @@ CASES = [
     ),
     Case("names that differ only in case", f"{TREE}?{OF_BEN}", who="ben", before=alike, by="python"),
 ]
+CASES += shipped.cases("/api/v1/costs/available-databases/")

@@ -999,6 +999,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-ai"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+]
+
+[[package]]
 name = "oe-mod-ai_agents"
 version = "0.1.0"
 dependencies = [
@@ -1006,6 +1013,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+]
+
+[[package]]
+name = "oe-mod-ai_estimator"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
 ]
 
 [[package]]
@@ -1140,6 +1154,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+]
+
+[[package]]
+name = "oe-mod-china_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
 ]
 
 [[package]]
@@ -1785,6 +1806,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-owner_schedule"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+]
+
+[[package]]
+name = "oe-mod-payroll"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+]
+
+[[package]]
 name = "oe-mod-phonelog"
 version = "0.1.0"
 dependencies = [
@@ -1999,6 +2034,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-record_publishing"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+]
+
+[[package]]
 name = "oe-mod-reporting"
 version = "0.1.0"
 dependencies = [
@@ -2077,6 +2119,13 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde_json",
+]
+
+[[package]]
+name = "oe-mod-sa_pack"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
 ]
 
 [[package]]
@@ -2287,6 +2336,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-teams"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+]
+
+[[package]]
 name = "oe-mod-temporary_works"
 version = "0.1.0"
 dependencies = [
@@ -2362,6 +2418,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-voice"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+]
+
+[[package]]
 name = "oe-mod-waste_factors"
 version = "0.1.0"
 dependencies = [
@@ -2394,7 +2457,9 @@ name = "oe-modules"
 version = "0.1.0"
 dependencies = [
  "oe-core",
+ "oe-mod-ai",
  "oe-mod-ai_agents",
+ "oe-mod-ai_estimator",
  "oe-mod-allowances",
  "oe-mod-approval_routes",
  "oe-mod-asia_pac_pack",
@@ -2408,6 +2473,7 @@ dependencies = [
  "oe-mod-carbon",
  "oe-mod-cde",
  "oe-mod-changeorders",
+ "oe-mod-china_pack",
  "oe-mod-clash",
  "oe-mod-commissioning",
  "oe-mod-commitment_release",
@@ -2473,6 +2539,8 @@ dependencies = [
  "oe-mod-notifications",
  "oe-mod-offers",
  "oe-mod-onboarding",
+ "oe-mod-owner_schedule",
+ "oe-mod-payroll",
  "oe-mod-phonelog",
  "oe-mod-pipelines",
  "oe-mod-plant_register",
@@ -2494,6 +2562,7 @@ dependencies = [
  "oe-mod-qms",
  "oe-mod-quality_concept",
  "oe-mod-rebar_schedule",
+ "oe-mod-record_publishing",
  "oe-mod-reporting",
  "oe-mod-requirement_spec",
  "oe-mod-requirements",
@@ -2502,6 +2571,7 @@ dependencies = [
  "oe-mod-rfi",
  "oe-mod-risk",
  "oe-mod-russia_pack",
+ "oe-mod-sa_pack",
  "oe-mod-safety",
  "oe-mod-schedule",
  "oe-mod-schedule_advanced",
@@ -2522,6 +2592,7 @@ dependencies = [
  "oe-mod-survey_core",
  "oe-mod-tasks",
  "oe-mod-tax_withholding",
+ "oe-mod-teams",
  "oe-mod-temporary_works",
  "oe-mod-tendering",
  "oe-mod-uk_pack",
@@ -2530,6 +2601,7 @@ dependencies = [
  "oe-mod-users",
  "oe-mod-validation",
  "oe-mod-variations",
+ "oe-mod-voice",
  "oe-mod-waste_factors",
  "oe-mod-webhook_leads",
  "oe-mod-wip_report",

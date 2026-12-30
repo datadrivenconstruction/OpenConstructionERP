@@ -23,6 +23,12 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let of_point = Access::NoProject { permission, reason: "the handler checks the project of the point" };
     Module::new("survey_core")
+        .shipped("calc_demo", "/api/v1/survey-core/calc/demo", Access::Permission("survey.read"))
+        .shipped(
+            "demo_field_book",
+            "/api/v1/survey-core/calc/field-book/demo/riverside",
+            Access::Permission("survey.read"),
+        )
         .get("list_points", "/api/v1/survey-core/projects/{project_id}/points", of_project, State::On, list_points)
         .reading(|ctx| Asked::read(ctx).map(drop))
         .get("list_sets", "/api/v1/survey-core/projects/{project_id}/point-sets", of_project, State::On, list_sets)

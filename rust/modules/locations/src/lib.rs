@@ -16,13 +16,10 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let by_id =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project the record belongs to" };
-    Module::new("locations").get("list_locations", "/api/v1/locations/", of_project, State::On, locations).get(
-        "get_location",
-        "/api/v1/locations/{location_id}",
-        by_id,
-        State::On,
-        location,
-    )
+    Module::new("locations")
+        .shipped("list_presets", "/api/v1/locations/presets", Access::Permission(READ))
+        .get("list_locations", "/api/v1/locations/", of_project, State::On, locations)
+        .get("get_location", "/api/v1/locations/{location_id}", by_id, State::On, location)
 }
 
 #[derive(Serialize, FromRow)]

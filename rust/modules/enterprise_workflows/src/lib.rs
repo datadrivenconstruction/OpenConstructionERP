@@ -15,6 +15,11 @@ pub fn module() -> Module {
     let permission = Some("enterprise_workflows.read");
     let listed = Access::NoProject { permission, reason: "the handler narrows the list to the projects of the user" };
     generated::declare(Module::new("enterprise_workflows"))
+        .shipped(
+            "list_entity_types",
+            "/api/v1/enterprise-workflows/entity-types/",
+            Access::Permission("enterprise_workflows.read"),
+        )
         .get("list_workflows", "/api/v1/enterprise-workflows/", listed, State::On, list_workflows)
         .reading(|ctx| Filter::read(ctx).map(drop))
 }

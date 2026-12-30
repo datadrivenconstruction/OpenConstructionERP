@@ -8,7 +8,11 @@ use generated::{SkillOut, SkillVersionListResponse, SkillVersionOut, SkillVersio
 
 #[must_use]
 pub fn module() -> Module {
-    generated::declare(Module::new("project_skills"))
+    generated::declare(Module::new("project_skills")).shipped(
+        "list_presets",
+        "/api/v1/project-skills/presets",
+        Access::Permission("project_skills.read"),
+    )
 }
 
 async fn in_reach(ctx: &Ctx, user: &Principal) -> Result<SkillOut, Stop> {

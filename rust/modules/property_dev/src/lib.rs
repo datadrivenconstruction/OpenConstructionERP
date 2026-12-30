@@ -203,6 +203,12 @@ fn text<'a>(ctx: &'a Ctx, name: &str) -> Result<Option<&'a str>, Stop> {
 
 #[must_use]
 pub fn module() -> Module {
-    let module = Module::new("property_dev");
+    let module = Module::new("property_dev")
+        .shipped("list_jurisdictions", "/api/v1/property-dev/jurisdictions", Access::Permission("property_dev.read"))
+        .shipped(
+            "list_payment_schedule_templates",
+            "/api/v1/property-dev/payment-schedule-templates/",
+            Access::Permission("property_dev.read"),
+        );
     screens::declare(pricing::declare(money::declare(registers::declare(module))))
 }

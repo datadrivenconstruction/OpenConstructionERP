@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+import shipped
 from kit import Case, World
 
 LOCATION = "oe_locations_location"
@@ -76,3 +77,4 @@ CASES = [
     Case("a location, unknown", ROOT + UNKNOWN, expect=404, by="python"),
     Case("a location, an id that is none", ROOT + "nothing", expect=400, by="python"),
 ]
+CASES += shipped.cases("/api/v1/locations/presets")

@@ -245,6 +245,23 @@ impl Module {
         self
     }
 
+    /// Add a `GET` route whose whole answer is in Python's code, listed in `ANSWERS` of
+    /// `app/core/registry_export.py` by the name of its handler. For a second path of one handler
+    /// put `_bare` behind the name.
+    #[must_use]
+    pub fn shipped(self, name: &'static str, path: &'static str, access: Access) -> Self {
+        let file = format!("answers/{}/{}.json", self.name, name.trim_end_matches("_bare"));
+        self.get(name, path, access, State::On, move |ctx: Ctx, _| {
+            let file = file.clone();
+            async move {
+                let whole = |data: &[u8]| Some((data.to_vec(), data.len()));
+                let body = ctx.settings.registries.load(&ctx.state, file, whole)?;
+                let body = body.ok_or(Stop::Forward("an answer Python does not export"))?;
+                Ok(Reply { status: StatusCode::OK, body: body.to_vec() })
+            }
+        })
+    }
+
     /// Add a route that changes something. It comes without a body. The handler gets an open
     /// transaction and returns it with the history and the events, see [`crate::write`].
     #[must_use]

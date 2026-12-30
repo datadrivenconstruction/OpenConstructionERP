@@ -20,6 +20,7 @@ pub fn module() -> Module {
         Access::NoProject { permission: Some(READ), reason: "the handler shows an agent to its owner only" };
     let of_project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     Module::new("ai_agents")
+        .shipped("list_event_triggers_endpoint", "/api/v1/ai-agents/triggers/", anyone)
         .get("list_runs", "/api/v1/ai-agents/runs/", own_rows, State::On, runs::own)
         .get("list_automated_runs", "/api/v1/ai-agents/runs/automated", anyone, State::On, runs::automated)
         .get("get_run", "/api/v1/ai-agents/runs/{run_id}", own_run, State::On, runs::one)

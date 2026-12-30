@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+import shipped
 from generated.supplier_catalogs import CASES as WRITTEN
 from generated.supplier_catalogs import ROWS
 from kit import Case, World, put
@@ -308,3 +309,4 @@ LARGE = [
     ITEM + "price-comparison",
     WAREHOUSES + "/{warehouse_none}/balances",
 ]
+CASES += shipped.cases("/api/v1/supplier-catalogs/price-list-import-presets")
