@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Artem Boiko / DataDrivenConstruction
 /** Two people saving one estimate line: which version a save is based on, and what a refused save shows. */
 import { ApiError } from '@/shared/lib/api';
+import { fmtList } from '@/shared/lib/formatters';
 import { normalizePosition, type Position, type UpdatePositionData } from './api';
 
 /** The stored line when the server refused a save because someone else changed it, else null. */
@@ -79,9 +80,10 @@ const COLUMNS = [
 function text(value: unknown): string {
   if (value === null || value === undefined) return '';
   if (typeof value === 'object') {
-    return Object.values(value as Record<string, unknown>)
-      .filter((v) => typeof v === 'string' || typeof v === 'number')
-      .join(', ');
+    const parts = Object.values(value as Record<string, unknown>).filter(
+      (v) => typeof v === 'string' || typeof v === 'number',
+    );
+    return fmtList(parts.map(String));
   }
   return String(value);
 }
