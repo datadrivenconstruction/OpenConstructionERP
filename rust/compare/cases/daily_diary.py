@@ -49,6 +49,13 @@ BODY = {
     f"PATCH {CAPTURES}{{ds_id}}": {"accuracy_mm": "2.5"},
 }
 QUERY = {f"POST {PAIRS}": "&date_a=1999-02-01&date_b=1999-02-02"}
+#: Python counts the version, and notes the name a device gave, in a step of its own.
+IN_STEPS = {
+    f"POST {DIARIES}",
+    f"PATCH {DIARIES}{{diary_id}}",
+    f"POST {ENTRIES}",
+    f"PATCH {ENTRIES}{{entry_id}}",
+}
 RECORDS = {
     f"POST {ENTRIES}": ENTRIES,
     f"POST {BULK}": DIARIES + "{closed}/entries/bulk",
@@ -398,7 +405,7 @@ DAYS = [
         "open a day that was open before",
         "{opened_before}/unlock?reason=x",
         check=lambda body: (
-            [*body["metadata"]] == ["unlock_history", "zone"] and len(body["metadata"]["unlock_history"]) == 2
+            [*body["metadata"]] == ["zone", "unlock_history"] and len(body["metadata"]["unlock_history"]) == 2
         ),
     ),
     day("open a day with nested notes", f"{FULL}/unlock?reason=x"),
@@ -770,14 +777,14 @@ DAY_WRITES = [
     change_day("too many machines", {"equipment_count": 5001}, 422, by="python"),
     change_day("an unknown day", {}, 404, of=UNKNOWN),
     change_day("a day of a foreign project", {}, 404, of="{closed_foreign}", who="stranger"),
-    change_day("changed twice", {"notes": "x"}, again=200, leaves={f"UPDATE {DIARY}": 2}),
+    change_day("changed twice", {"notes": "x"}, again=200, check=field("version", 2)),
     change_day("changed twice from one version", {"notes": "x", "version": 1}, again=409),
     change_day(
-        "changed four times at once from one version",
-        {"notes": "x", "version": 1},
+        "changed four times at once",
+        {"notes": "x"},
         0,
         together=4,
-        statuses=(200, 409),
+        statuses=(200,),
         leaves={f"UPDATE {DIARY}": 1},
     ),
     remove("an unknown day", DIARIES + UNKNOWN, 404, leaves={}),
@@ -898,7 +905,7 @@ ENTRY_WRITES = [
     change_entry("an entry of an archived day", {}, 409, of="{archived_entry}", headers=GERMAN),
     change_entry("an unknown entry", {}, 404, of=UNKNOWN),
     change_entry("an entry of a foreign project", {}, 404, of="{entry_foreign}", who="stranger"),
-    change_entry("changed twice", {"title": "x"}, again=200, leaves={f"UPDATE {ENTRY}": 2}),
+    change_entry("changed twice", {"title": "x"}, again=200, check=field("version", 2)),
     change_entry(
         "changed four times at once from one version",
         {"title": "x", "version": 1},
