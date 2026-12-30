@@ -27,6 +27,7 @@ pub fn module() -> Module {
         .reading(|ctx| ask::id(ctx, "project_id").map(drop))
         .get("tags", "/api/v1/contacts/tags/", read, State::On, tags)
         .reading(|ctx| facet_limit(ctx).map(drop))
+        .get("contact", "/api/v1/contacts/{contact_id}", read, State::On, contact)
 }
 
 #[derive(Serialize, FromRow)]
@@ -86,6 +87,7 @@ macro_rules! contact_rows {
 }
 
 const ROWS: &str = contact_rows!("");
+const ONE: &str = contact_rows!(" WHERE c.id = $1");
 const COUNT: &str = "SELECT count(*) FROM oe_contacts_contact c";
 
 /// Whose contacts the caller sees; an admin sees every one.
@@ -245,6 +247,24 @@ fn company(ctx: &Ctx) -> Result<Asked<'_>, Stop> {
 
 async fn by_company(ctx: Ctx, user: Principal) -> Outcome {
     page(&ctx, &user, &company(&ctx)?).await
+}
+
+async fn contact(ctx: Ctx, user: Principal) -> Outcome {
+    let row: Option<Contact> =
+        sqlx::query_as(ONE).bind(ctx.id("contact_id")?).fetch_optional(&ctx.pool).await.map_err(failed)?;
+    let row = row.ok_or(Stop::Forward("Python words this refusal"))?;
+    // Somebody else's contact is refused in Python's words.
+    if let Some(caller) = owner(&user) {
+        let tenant: Option<String> = sqlx::query_scalar("SELECT tenant_id FROM oe_contacts_contact WHERE id = $1")
+            .bind(&row.id.0)
+            .fetch_one(&ctx.pool)
+            .await
+            .map_err(failed)?;
+        if tenant.as_deref().or(row.created_by.as_deref()) != Some(caller) {
+            return Err(Stop::Forward("Python words this refusal"));
+        }
+    }
+    Reply::json(&row)
 }
 
 /// Keys in the order the database gave them.

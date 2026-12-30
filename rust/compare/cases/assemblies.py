@@ -3,7 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 
-from kit import Case, World
+from kit import Case, Reader, World
 
 TABLES = [
     "oe_assemblies_component",
@@ -17,6 +17,10 @@ STATS, TEMPLATES = ROOT + "stats/", ROOT + "templates/"
 START = datetime(2026, 2, 3, 6, 0, 0, 450000, tzinfo=UTC)
 ID = "a55e0000-0000-4000-8000-{:012d}"
 UNKNOWN = ID.format(999)
+
+ONE = ROOT + "{}"
+#: The record of the general cases is ann's; anyone else but an administrator is told it is not there.
+READERS = {"/api/v1/assemblies/{assembly_id}": Reader(("ann",), refused=404)}
 
 
 async def seed(world: World) -> None:
@@ -169,4 +173,10 @@ CASES = [
     Case("one template", TEMPLATES + ID.format(71), check=lambda body: body["component_count"] == 2),
     Case("unknown template", TEMPLATES + UNKNOWN, expect=404, by="python"),
     Case("template id that is none", TEMPLATES + "nothing", expect=0, by="python"),
+    Case("one assembly with components", ONE.format(ID.format(1)), check=lambda b: len(b["components"]) == 3),
+    Case("an admin opens any assembly", ONE.format(ID.format(4)), who="admin"),
+    Case("somebody else's assembly", ONE.format(ID.format(4)), expect=404, by="python"),
+    Case("an assembly nobody owns", ONE.format(ID.format(6)), expect=404, by="python"),
+    Case("unknown assembly", ONE.format(UNKNOWN), expect=404, by="python"),
+    Case("assembly id that is none", ONE.format("nothing"), expect=0, by="python"),
 ]
