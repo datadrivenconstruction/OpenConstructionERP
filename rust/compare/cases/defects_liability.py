@@ -76,7 +76,9 @@ async def seed(world: World) -> None:
         "shared", 4, status="closed", subcontractor_name="  ", warranty_type="other", dlp_end_date=date(2025, 1, 1)
     )
     await warranty("shared", 5, status="on_hold", subcontractor_name="unassigned", limitation_regime="de_vob_b")
-    await warranty("shared", 6, status="odd", warranty_type="odd", limitation_regime="odd", handover_date=date(2024, 1, 1))
+    await warranty(
+        "shared", 6, status="odd", warranty_type="odd", limitation_regime="odd", handover_date=date(2024, 1, 1)
+    )
     await defect(
         "shared",
         roof,
@@ -138,7 +140,9 @@ CASES = [
     Case("a warranty of another project", SHARED + "warranties/{warranty_id_own}", expect=404, by="python"),
     Case("no warranty", SHARED + "warranties/" + NOBODY, expect=404, by="python"),
     Case("defects", SHARED + "defects", check=lambda body: len(body) == 5),
-    Case("defects of a warranty", SHARED + "defects?warranty_id={warranty_id_shared}", check=lambda body: len(body) == 4),
+    Case(
+        "defects of a warranty", SHARED + "defects?warranty_id={warranty_id_shared}", check=lambda body: len(body) == 4
+    ),
     Case("serious open defects", SHARED + "defects?status=open&severity=major", check=lambda body: len(body) == 1),
     Case("defects of an unknown severity", SHARED + "defects?severity=odd", expect=422, by="python"),
     Case("defects of a warranty elsewhere", SHARED + "defects?warranty_id={warranty_id_own}", expect=404, by="python"),

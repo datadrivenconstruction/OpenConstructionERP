@@ -87,7 +87,9 @@ P = "?project_id={shared}"
 EMPTY = [
     Case("no documents", ROOT + "/documents" + P, check=lambda body: body == []),
     Case("no checklist", ROOT + "/checklist/summary" + P, check=lambda body: body["complete"]),
-    Case("nothing to complain about", ROOT + "/defective-inputs-notice" + P, check=lambda body: not body["has_defects"]),
+    Case(
+        "nothing to complain about", ROOT + "/defective-inputs-notice" + P, check=lambda body: not body["has_defects"]
+    ),
 ]
 CASES = [
     Case("vocabulary", ROOT + "/meta", check=lambda body: len(body["doc_types"]) == 8),

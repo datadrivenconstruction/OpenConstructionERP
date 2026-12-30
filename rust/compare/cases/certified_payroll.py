@@ -92,7 +92,9 @@ async def seed(world: World) -> None:
             classification_id=classes[0] if ordinal == 1 else None,
             classification_code="ELEC",
             classification_title="Electrician",
-            hours_by_day='{"2026-04-30": {"st": "8", "ot": "1.5"}, "2026-04-27": {"st": "8"}}' if ordinal == 1 else "{}",
+            hours_by_day='{"2026-04-30": {"st": "8", "ot": "1.5"}, "2026-04-27": {"st": "8"}}'
+            if ordinal == 1
+            else "{}",
             straight_hours="16.00",
             overtime_hours="1.5",
             required_basic_rate="41.50",
