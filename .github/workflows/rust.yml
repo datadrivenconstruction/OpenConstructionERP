@@ -109,6 +109,7 @@ on:
       - "backend/app/modules/preliminaries/**"
       - "backend/app/modules/procurement/**"
       - "backend/app/modules/procurement_concept/**"
+      - "backend/app/modules/progress/**"
       - "backend/app/modules/projects/**"
       - "backend/app/modules/projects/access.py"
       - "backend/app/modules/projects/models.py"
