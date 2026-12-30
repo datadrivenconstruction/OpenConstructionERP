@@ -17,6 +17,8 @@ TABLES = [
     "oe_finance_invoice",
     "oe_costmodel_cost_line",
     "oe_contacts_contact",
+    "oe_schedule_activity",
+    "oe_schedule_schedule",
 ]
 ROOT = "/api/v1/procurement"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
@@ -236,8 +238,45 @@ async def seed(world: World) -> None:
         )
     await invoices(world)
     await receipts(world, lines[0])
+    await rollups(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
+
+
+async def rollups(world: World) -> None:
+    """Orders against cost lines and a schedule, in a project of their own."""
+    mine = world.projects["mine"]
+    bare_line = ID.format(33)
+    await world.add("oe_costmodel_cost_line", id=ID.format(32), project_id=mine, code="1", boq_position_id=UNKNOWN)
+    await world.add("oe_costmodel_cost_line", id=bare_line, project_id=mine, code="2")
+    for at, status in enumerate(["issued", "draft", "cancelled"]):
+        await order(world, ID.format(50 + at), "mine", f"PO-{at}", at, status=status)
+        for line, quantity, amount in ((ID.format(32), "2.5", "100.005"), (bare_line, "3", ""), (None, "1", "9")):
+            await world.add(
+                "oe_procurement_po_item",
+                po_id=ID.format(50 + at),
+                description="Beton",
+                quantity=quantity,
+                unit_rate="1",
+                amount=amount,
+                cost_line_id=line,
+                **when(at),
+            )
+    schedule = await world.add("oe_schedule_schedule", project_id=mine, name="Bauzeitenplan Süd")
+    for name, start, end in (
+        ("Rohbau", "2026-03-01T00:00:00", "2026-05-01T00:00:00"),
+        ("Aushub", "2026-02-01", ""),
+        ("Dach", "2026-06-01", "2026-07-01"),
+    ):
+        await world.add(
+            "oe_schedule_activity",
+            schedule_id=schedule,
+            name=name,
+            wbs_code=name,
+            start_date=start,
+            end_date=end,
+            activity_type="task",
+        )
 
 
 def items(wanted: int):  # noqa: ANN201
@@ -258,6 +297,50 @@ EMPTY = [
     Case("no receipts", GOODS + "?project_id={shared}", check=items(0)),
 ]
 CASES = [
+    Case(
+        "committed by position", ROOT + "/project/{mine}/committed-by-position/", check=lambda body: body["total"] == 2
+    ),
+    Case("committed, a page", ROOT + "/project/{mine}/committed-by-position/?offset=1&limit=1", check=items(1)),
+    Case("committed, the shared project", ROOT + "/project/{shared}/committed-by-position/", check=items(1)),
+    Case("committed of nothing", ROOT + "/project/{company}/committed-by-position/", who="lead", check=items(0)),
+    Case(
+        "committed, too many at once",
+        ROOT + "/project/{mine}/committed-by-position/?limit=501",
+        expect=422,
+        by="python",
+    ),
+    Case(
+        "committed of a foreign project", ROOT + "/project/{foreign}/committed-by-position/", who="stranger", expect=404
+    ),
+    Case("committed, no sign-in", ROOT + "/project/{mine}/committed-by-position/", who=None, expect=401),
+    Case(
+        "activities",
+        ROOT + "/requisitions/schedule-activities?project_id={mine}",
+        check=lambda body: [r["name"] for r in body["items"]] == ["Aushub", "Rohbau", "Dach"],
+    ),
+    Case(
+        "activities, a page",
+        ROOT + "/requisitions/schedule-activities?project_id={mine}&offset=1&limit=1",
+        check=items(1),
+    ),
+    Case(
+        "activities of nothing",
+        ROOT + "/requisitions/schedule-activities?project_id={company}",
+        who="lead",
+        check=items(0),
+    ),
+    Case(
+        "activities of a foreign project",
+        ROOT + "/requisitions/schedule-activities?project_id={foreign}",
+        who="stranger",
+        expect=404,
+    ),
+    Case(
+        "activities, a role without the permission",
+        ROOT + "/requisitions/schedule-activities?project_id={mine}",
+        who="nobody",
+        expect=403,
+    ),
     Case("the register", LIST + "{shared}", check=items(50)),
     Case("the register, German", LIST + "{shared}", headers={"Accept-Language": "de"}),
     Case("the largest page", LIST + "{shared}&limit=100", check=items(100)),
