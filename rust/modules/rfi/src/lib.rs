@@ -1,6 +1,7 @@
 //! Requests for information: the register of a project, one request and the totals.
 
 mod clock;
+mod generated;
 mod stats;
 
 use http::StatusCode;
@@ -19,11 +20,41 @@ pub fn module() -> Module {
     let permission = Some("rfi.read");
     let of_project = Access::Project { permission, rule: Rule::Shared };
     let by_id = Access::NoProject { permission, reason: "the handler checks the project the request belongs to" };
-    Module::new("rfi")
+    generated::declare(Module::new("rfi"))
         .get("list", "/api/v1/rfi/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("stats", "/api/v1/rfi/stats/", of_project, State::On, stats::stats)
         .get("detail", "/api/v1/rfi/{rfi_id}", by_id, State::On, detail)
+}
+
+async fn get_rfi_activity(ctx: Ctx, user: Principal) -> Outcome {
+    const SQL: &str = concat!(
+        "SELECT ",
+        generated::rfiactivity_entry!(),
+        "FROM oe_activity_log t WHERE t.entity_type = 'rfi' AND t.entity_id = $1 \
+         ORDER BY t.created_at LIMIT $2 OFFSET $3"
+    );
+    let asked = generated::GetRfiActivity::read(&ctx)?;
+    let id = ctx.id("rfi_id")?;
+    let project: Option<String> = sqlx::query_scalar("SELECT project_id FROM oe_rfi_rfi WHERE id = $1")
+        .bind(id)
+        .fetch_optional(&ctx.pool)
+        .await?;
+    let project = project.ok_or(Stop::Forward("no such request, which Python says"))?;
+    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
+    let total: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM oe_activity_log WHERE entity_type = 'rfi' AND entity_id = $1")
+            .bind(id)
+            .fetch_one(&ctx.pool)
+            .await?;
+    let items: Vec<generated::RFIActivityEntry> = sqlx::query_as(SQL)
+        .bind(id)
+        .bind(asked.limit)
+        .bind(asked.offset)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(oe_core::stored::failed)?;
+    Reply::json(&generated::RFIActivityListResponse { items, total, offset: asked.offset, limit: asked.limit })
 }
 
 /// The type of a request that names none.

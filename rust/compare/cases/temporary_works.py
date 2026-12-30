@@ -1,0 +1,72 @@
+"""Temporary works: items and permits of a project."""
+
+from datetime import UTC, date, datetime, timedelta
+
+from kit import Case, World
+
+TABLES = ["oe_temp_works_permit", "oe_temp_works_item"]
+BASE = "/api/v1/temporary-works/projects"
+ITEMS = BASE + "/{shared}/items"
+PERMITS = BASE + "/{shared}/permits"
+START = datetime(2026, 1, 1, tzinfo=UTC)
+
+
+async def seed(world: World) -> None:
+    kinds = [("scaffold", "identified", "1"), ("formwork", "loaded", "2"), ("scaffold", "loaded", None)]
+    for i, (kind, status, category) in enumerate(kinds):
+        item = await world.add(
+            "oe_temp_works_item",
+            project_id=world.projects["shared"],
+            reference=f"TW-{i:03}",
+            title=f"Gerüst Süd {i}",
+            tw_type=kind,
+            status=status,
+            design_check_category=category,
+            required_load_date=date(2026, 4, 1 + i),
+            sort_order=i % 2,
+            twc_user_id=world.people["ben"] if i else None,
+            created_at=START + timedelta(minutes=i),
+        )
+        world.objects[f"tw{i}"] = item
+    world.objects["item_id_shared"] = world.objects["tw1"]
+    # The cases of who may open a project ask each project for one item of its own.
+    for name in ("own", "company", "foreign", "archived"):
+        world.objects[f"item_id_{name}"] = await world.add(
+            "oe_temp_works_item",
+            project_id=world.projects[name],
+            reference="TW-900",
+            title="Schalung",
+            tw_type="formwork",
+        )
+    for i, status in enumerate(["draft", "issued", "issued"]):
+        await world.add(
+            "oe_temp_works_permit",
+            project_id=world.projects["shared"],
+            item_id=world.objects[f"tw{i % 2}"],
+            permit_number=f"PTL-{i}",
+            permit_type="load",
+            status=status,
+            valid_from=date(2026, 4, 1) if i else None,
+            prereq_design_check_accepted=bool(i),
+            created_at=START + timedelta(minutes=i),
+        )
+
+
+CASES = [
+    Case("all items", ITEMS, check=lambda body: len(body) == 3),
+    Case("one type", ITEMS + "?tw_type=scaffold", check=lambda body: len(body) == 2),
+    Case("one status", ITEMS + "?status=loaded", check=lambda body: len(body) == 2),
+    Case("one check category", ITEMS + "?category=2", check=lambda body: len(body) == 1),
+    Case("all filters", ITEMS + "?tw_type=formwork&status=loaded&category=2", check=lambda body: len(body) == 1),
+    Case("no items", BASE + "/{mine}/items", check=lambda body: body == []),
+    Case("an unknown type", ITEMS + "?tw_type=nothing", expect=422, by="python"),
+    Case("one item", ITEMS + "/{tw1}", check=lambda body: body["reference"] == "TW-001"),
+    Case("an unknown item", ITEMS + "/{nothing}", expect=404, by="python"),
+    Case("an item of another project", BASE + "/{own}/items/{tw1}", who="lead", expect=404, by="python"),
+    Case("all permits", PERMITS, check=lambda body: len(body) == 3),
+    Case("permits of an item", PERMITS + "?item_id={tw0}", check=lambda body: len(body) == 2),
+    Case("issued permits of an item", PERMITS + "?item_id={tw0}&status=issued", check=lambda body: len(body) == 1),
+    Case("permits of an unknown item", PERMITS + "?item_id={nothing}", expect=404, by="python"),
+    Case("an unknown permit status", PERMITS + "?status=x", expect=422, by="python"),
+    Case("no permits", BASE + "/{own}/permits", who="lead", check=lambda body: body == []),
+]

@@ -1031,6 +1031,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-condition"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-correspondence"
 version = "0.1.0"
 dependencies = [
@@ -1084,6 +1094,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-enterprise_workflows"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-equipment"
 version = "0.1.0"
 dependencies = [
@@ -1105,6 +1125,26 @@ dependencies = [
  "serde_json",
  "sqlx",
  "time",
+]
+
+[[package]]
+name = "oe-mod-forms"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-fx"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
 ]
 
 [[package]]
@@ -1154,6 +1194,36 @@ name = "oe-mod-notifications"
 version = "0.1.0"
 dependencies = [
  "http",
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-pipelines"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-pointcloud"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-project_route"
+version = "0.1.0"
+dependencies = [
  "oe-core",
  "serde",
  "serde_json",
@@ -1249,6 +1319,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-site_prep"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-submittals"
 version = "0.1.0"
 dependencies = [
@@ -1273,12 +1352,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-temporary_works"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-users"
 version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-wip_report"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+ "serde",
  "sqlx",
 ]
 
@@ -1290,18 +1387,25 @@ dependencies = [
  "oe-mod-allowances",
  "oe-mod-boq",
  "oe-mod-changeorders",
+ "oe-mod-condition",
  "oe-mod-correspondence",
  "oe-mod-costs",
  "oe-mod-crm",
  "oe-mod-daily_diary",
  "oe-mod-dashboard",
+ "oe-mod-enterprise_workflows",
  "oe-mod-equipment",
  "oe-mod-fieldreports",
+ "oe-mod-forms",
+ "oe-mod-fx",
  "oe-mod-inspections",
  "oe-mod-meetings",
  "oe-mod-menu_studio",
  "oe-mod-ncr",
  "oe-mod-notifications",
+ "oe-mod-pipelines",
+ "oe-mod-pointcloud",
+ "oe-mod-project_route",
  "oe-mod-projects",
  "oe-mod-property_dev",
  "oe-mod-punchlist",
@@ -1310,9 +1414,12 @@ dependencies = [
  "oe-mod-risk",
  "oe-mod-safety",
  "oe-mod-site_logistics",
+ "oe-mod-site_prep",
  "oe-mod-submittals",
  "oe-mod-tasks",
+ "oe-mod-temporary_works",
  "oe-mod-users",
+ "oe-mod-wip_report",
 ]
 
 [[package]]
