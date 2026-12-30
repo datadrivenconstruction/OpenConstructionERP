@@ -84,6 +84,8 @@ struct File {
     /// Absent until Python has hashed them.
     #[serde(default)]
     registries: Option<HashMap<String, String>>,
+    #[serde(default)]
+    active_pack: Option<String>,
 }
 
 /// Settings of the Python server.
@@ -104,9 +106,19 @@ pub struct Export {
     pub settings: Stated,
     /// The digests of what Python ships in its code, see [`crate::registry`].
     pub registries: Option<HashMap<String, String>>,
+    /// Only told together with the registries, see [`Export::active_pack`].
+    active_pack: Option<String>,
 }
 
 impl Export {
+    /// The slug of the country pack that is applied to this installation.
+    pub fn active_pack(&self) -> Result<Option<&str>, Stop> {
+        match &self.registries {
+            Some(_) => Ok(self.active_pack.as_deref()),
+            None => Err(Stop::Forward("Python has not told the active pack yet")),
+        }
+    }
+
     fn read(path: &Path) -> Option<Self> {
         let file: File = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
         let minimum = file.permissions.into_iter().map(|(key, role)| Some((key, Role::exact(&role)?)));
@@ -119,6 +131,7 @@ impl Export {
             key_ids: file.key_ids,
             settings: file.settings,
             registries: file.registries,
+            active_pack: file.active_pack,
         })
     }
 
@@ -137,6 +150,7 @@ impl Export {
                 trusted_proxies: String::new(),
             },
             registries: Some(registries),
+            active_pack: None,
         }
     }
 }

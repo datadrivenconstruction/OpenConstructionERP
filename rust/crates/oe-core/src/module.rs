@@ -1,6 +1,6 @@
 //! How a module states which routes it owns.
 
-use std::{future::Future, pin::Pin, sync::Arc, time::Duration};
+use std::{borrow::Cow, future::Future, pin::Pin, sync::Arc, time::Duration};
 
 use http::Method;
 use serde::de::DeserializeOwned;
@@ -59,7 +59,10 @@ impl Ctx {
 
     /// A JSON file Python ships in its code, such as `core/country_data/late_payment.json`, see
     /// [`crate::registry`]. It is read once and shared.
-    pub fn registry<T: DeserializeOwned + Send + Sync + 'static>(&self, name: &'static str) -> Result<Arc<T>, Stop> {
+    pub fn registry<T: DeserializeOwned + Send + Sync + 'static>(
+        &self,
+        name: impl Into<Cow<'static, str>>,
+    ) -> Result<Arc<T>, Stop> {
         self.settings.registries.read(&self.state, name)
     }
 

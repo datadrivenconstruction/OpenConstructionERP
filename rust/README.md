@@ -20,6 +20,7 @@ key in the environment is read at start: restart both servers after changing it.
 | `OE_RUST_OFF`, `OE_RUST_ON` | modules or routes (`costs`, `costs.region_stats`) to give back to Python or to switch on |
 | `OE_RUST_DB_POOL` | database connections, 8; half as many reads run at once |
 | `OE_RUST_ENV_FILE` | a `.env` file to read instead of Python's |
+| `OE_RUST_REGISTRIES` | what `registry_export` wrote, `registries/` beside the server |
 | `OE_RUST_LOG` | log level, `info`; `oe_server=debug` says why a request was forwarded |
 
 ## The rule
@@ -50,6 +51,20 @@ names only the key, `Access::Permission(key)`; an answer that states a right use
 4. Add `rust/compare/cases/<name>.py`: `TABLES`, `seed`, `EMPTY`, `CASES`,
    and for a route that needs more to answer 200 `QUERY` (what follows its path) or `BASE` (a whole path).
 5. Run `python rust/sync_modules.py`, commit the lock file and workflow it updates, then compare.
+
+### Read what Python keeps in its code
+
+Catalogues, national tables and texts are never copied into Rust. The build runs, in `backend/`,
+`python -m app.core.registry_export <directory of the server>/registries`, and Python states the
+digest of every group in its permission export. A file is read on first use and only while both
+digests are equal, otherwise Python answers. Nobody edits the files; `--check` tells a difference.
+
+- `ctx.registry::<T>("core/country_data/x.json")`: any JSON file below `app/core` or `app/modules`.
+- `ctx.texts("locales")?.say(key, values)`, `ctx.texts("modules/permits/messages")`: `i18n.t` and `translate`.
+- `catalogues::{available, changes, pinned, body}`: the governance catalogues of every kind.
+- `ctx.state.active_pack()`: the pack that is applied now. What an administrator can change is told
+  by the running server like this, never by a file.
+- A table that is Python code: add a function to `TABLES` in `registry_export.py`, read `tables/<name>.json`.
 
 ### Let the generator write the repetitive part
 

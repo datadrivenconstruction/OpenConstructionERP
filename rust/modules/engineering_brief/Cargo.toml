@@ -7,7 +7,12 @@ license.workspace = true
 publish.workspace = true
 
 [package.metadata.python]
-reads = ["backend/app/modules/projects/models.py"]
+reads = [
+    "backend/app/core/partner_pack/**",
+    "backend/app/modules/project_governance/**",
+    "backend/app/modules/projects/models.py",
+    "backend/app/modules/requirements/lifecycle.py",
+]
 
 [lints]
 workspace = true

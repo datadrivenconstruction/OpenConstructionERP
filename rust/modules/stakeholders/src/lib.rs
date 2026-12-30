@@ -1,13 +1,16 @@
-//! Stakeholders: the assessment history and the commitment link pickers. Everything that reads a
-//! stakeholder framework stays in Python.
+//! Stakeholders: the frameworks, the assessment history and the commitment link pickers.
 
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask,
+    catalogues::{self, Named},
     json::record,
     text::{guid, id},
 };
 use serde::Serialize;
 use serde_json::{Map, Value, json};
+
+const KIND: &str = "stakeholder_framework";
+const NAMED: Named = Named { module: "stakeholders", prefix: "stakeholders.errors" };
 
 #[must_use]
 pub fn module() -> Module {
@@ -34,6 +37,47 @@ pub fn module() -> Module {
             State::On,
             release_items,
         )
+        .get(
+            "list_frameworks",
+            "/api/v1/stakeholders/frameworks",
+            Access::Permission("stakeholders.read"),
+            State::On,
+            list_frameworks,
+        )
+        .get(
+            "get_shipped_framework",
+            "/api/v1/stakeholders/frameworks/shipped/{framework_id}",
+            Access::NoProject {
+                permission: Some("stakeholders.read"),
+                reason: "a framework that comes with the code is the same for everybody",
+            },
+            State::On,
+            shipped_framework,
+        )
+        .get(
+            "diff_framework",
+            "/api/v1/stakeholders/frameworks/{catalogue_id}/diff",
+            Access::NoProject {
+                permission: Some("stakeholders.read"),
+                reason: "a catalogue belongs to the user who wrote it, and only that user finds it",
+            },
+            State::On,
+            diff_framework,
+        )
+}
+
+async fn list_frameworks(ctx: Ctx, user: Principal) -> Outcome {
+    catalogues::page(&catalogues::available(&ctx, &user, KIND, None).await?)
+}
+
+async fn shipped_framework(ctx: Ctx, _: Principal) -> Outcome {
+    let version = ask::whole(&ctx, "version", 0, i64::MAX)?;
+    let body = catalogues::body(&ctx, KIND, ctx.word("framework_id")?, version)?;
+    catalogues::answer(&body.ok_or_else(|| NAMED.not_found(&ctx, "unknown_catalogue"))?)
+}
+
+async fn diff_framework(ctx: Ctx, user: Principal) -> Outcome {
+    catalogues::changes(&ctx, &user, Some(KIND), NAMED).await
 }
 
 #[derive(sqlx::FromRow)]

@@ -7,6 +7,7 @@ pub mod answer;
 pub mod ask;
 pub mod auth;
 pub mod cache;
+pub mod catalogues;
 pub mod config;
 pub mod db;
 pub mod json;

@@ -306,3 +306,9 @@ CASES = [
     Case("receipts of a project that is none", GOODS + "?project_id=nothing", expect=422, by="python"),
     Case("receipts with a bad page", GOODS + "?project_id={shared}&limit=101", expect=422, by="python"),
 ]
+TYPES = ROOT + "/certificate-types/"
+CASES += [
+    Case("certificate types", TYPES, check=lambda body: len(body) > 3 and "rank" in body[0]),
+    Case("certificate types, German", TYPES, headers={"Accept-Language": "de"}),
+    Case("certificate types without the permission", TYPES, who="nobody", expect=403),
+]

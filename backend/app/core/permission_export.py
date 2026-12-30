@@ -8,7 +8,8 @@ The file lies next to ``permission_overrides.json``. It is removed before a chan
 reader that finds no file must ask this server. A file that could not be removed is told apart by
 its fingerprint, which this server also states to the front server, from memory, on request.
 
-The digests of ``registry_export`` are part of it once a front server has asked for the first time.
+The digests of ``registry_export`` are part of it once a front server has asked for the first time,
+and with them the active country pack.
 """
 
 from __future__ import annotations
@@ -57,6 +58,18 @@ def discard() -> None:
             logger.exception("The exported permission matrix could not be removed")
 
 
+def _active_pack() -> str | None:
+    """The slug of the pack that is applied, ``"?"`` when that cannot be told."""
+    from app.core.partner_pack.discovery import get_active_pack
+
+    try:
+        pack = get_active_pack()
+    except Exception:
+        logger.exception("The active pack could not be read, the front server leaves its answers to this server")
+        return "?"
+    return None if pack is None else pack.slug
+
+
 def _content(registry: PermissionRegistry) -> dict[str, Any]:
     from app.config import get_settings
     from app.core import permission_overrides
@@ -76,6 +89,7 @@ def _content(registry: PermissionRegistry) -> dict[str, Any]:
             "trusted_proxies": settings.trusted_proxies,
         },
         "registries": _registries,
+        "active_pack": None if _registries is None else _active_pack(),
     }
     # Keyed, so that it tells a stranger nothing about the matrix.
     text = "oe-permissions:" + json.dumps(content, sort_keys=True)

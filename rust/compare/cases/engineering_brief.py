@@ -3,21 +3,22 @@
 import json
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any
 
+import catalogues
 from kit import Case, World
 
-TABLES = ["oe_engbrief_concept", "oe_engbrief_programme", "oe_engbrief_brief"]
+TABLES = ["oe_engbrief_concept", "oe_engbrief_programme", "oe_engbrief_brief", *catalogues.TABLES]
+OWN = "ca7a0002-0000-4000-8000-00000000000{}"
 ROOT = "/api/v1/engineering-brief/projects"
 START = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
 
 
-async def brief(world: World, project: str) -> str:
+async def brief(world: World, project: str, **pin: Any) -> str:
     return await world.add(
         "oe_engbrief_brief",
         project_id=world.projects[project],
-        catalogue_source="shipped",
-        catalogue_id="neutral",
-        catalogue_version=1,
+        **{"catalogue_source": "shipped", "catalogue_id": "neutral", "catalogue_version": 1, **pin},
         status="draft",
         title="",
         summary="",
@@ -28,6 +29,10 @@ async def brief(world: World, project: str) -> str:
 
 
 async def seed(world: World) -> None:
+    await catalogues.seed(world, "engineering_brief_model", OWN)
+    await brief(world, "own", catalogue_id="de")
+    await brief(world, "company", catalogue_version=9)
+    await brief(world, "mine", catalogue_source="tenant", catalogue_id=OWN.format(1))
     for project in ("shared", "foreign"):
         of = {"project_id": world.projects[project], "brief_id": await brief(world, project)}
         concept = {"topic_code": "structure", "description": "", "decision": "", "status": "open", **of}
@@ -60,6 +65,17 @@ CASES = [
     Case(f"{name} of {project}", f"{ROOT}/{{{project}}}/{name}", who="lead" if project != "shared" else "ann")
     for name in ("concept", "programme")
     for project in ("shared", "own", "archived")
+]
+PINNED = ROOT + "/{}/catalogue"
+CASES += [
+    *catalogues.listed("/api/v1/engineering-brief/catalogues", 2),
+    Case("pinned catalogue", PINNED.format("{shared}"), check=lambda body: body["priorities"][0] == "must"),
+    Case("pinned catalogue of a country", PINNED.format("{own}"), who="lead", check=lambda body: body["id"] == "de"),
+    Case("pinned catalogue that is gone", PINNED.format("{company}"), who="lead", expect=404),
+    Case("pinned catalogue of a company", PINNED.format("{mine}"), expect=0, by="python"),
+    Case("no brief", PINNED.format("{archived}"), who="lead", expect=404),
+    Case("no brief, German", PINNED.format("{archived}"), who="lead", expect=404, headers={"Accept-Language": "de"}),
+    Case("pinned catalogue of a foreign project", PINNED.format("{foreign}"), who="stranger", expect=404),
 ]
 EMPTY = [
     Case(f"no {name}", f"{ROOT}/{{shared}}/{name}", check=lambda body: body["total"] == 0 and body["limit"] == 0)

@@ -1873,6 +1873,7 @@ version = "0.1.0"
 dependencies = [
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1904,6 +1905,13 @@ dependencies = [
  "serde",
  "serde_json",
  "sqlx",
+]
+
+[[package]]
+name = "oe-mod-project_handbook"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
 ]
 
 [[package]]
@@ -2193,6 +2201,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-staffing"
+version = "0.1.0"
+dependencies = [
+ "oe-core",
+]
+
+[[package]]
 name = "oe-mod-stakeholders"
 version = "0.1.0"
 dependencies = [
@@ -2470,6 +2485,7 @@ dependencies = [
  "oe-mod-product_specs",
  "oe-mod-progress",
  "oe-mod-project_governance",
+ "oe-mod-project_handbook",
  "oe-mod-project_route",
  "oe-mod-project_skills",
  "oe-mod-projects",
@@ -2498,6 +2514,7 @@ dependencies = [
  "oe-mod-site_sensors",
  "oe-mod-site_supervision",
  "oe-mod-solicitations",
+ "oe-mod-staffing",
  "oe-mod-stakeholders",
  "oe-mod-subcontractors",
  "oe-mod-submittals",
