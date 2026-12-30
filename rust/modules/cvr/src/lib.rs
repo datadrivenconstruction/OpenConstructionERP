@@ -1,6 +1,8 @@
 //! Cost-value reconciliation: the monthly reports and their lines, the cashflow points and the
-//! payment applications. The WBS rollup carries validation findings and stays in Python.
+//! payment applications, and the plain writes to them. The WBS rollup carries validation findings
+//! and stays in Python.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, json, moment,
     page::PageQuery,
@@ -14,6 +16,13 @@ use sqlx::FromRow;
 
 mod cash;
 
+const WRITE: Option<&str> = Some("cvr.write");
+const POINT: &str = "/api/v1/cvr/cashflow/{point_id}";
+
+fn held() -> Access {
+    Access::NoProject { permission: WRITE, reason: "the handler checks the project of the record" }
+}
+
 #[must_use]
 pub fn module() -> Module {
     let read = "cvr.read";
@@ -21,6 +30,49 @@ pub fn module() -> Module {
     let by_record =
         Access::NoProject { permission: Some(read), reason: "the handler checks the project of the record" };
     Module::new("cvr")
+        .write_body(
+            "create_report",
+            Method::POST,
+            "/api/v1/cvr/reports/",
+            Access::ProjectInBody { permission: WRITE, rule: Rule::Shared },
+            State::On,
+            write::create_report,
+        )
+        .write(
+            "delete_report",
+            Method::DELETE,
+            "/api/v1/cvr/reports/{report_id}",
+            held(),
+            State::On,
+            write::delete_report,
+        )
+        .write_body(
+            "create_line",
+            Method::POST,
+            "/api/v1/cvr/reports/{report_id}/lines/",
+            held(),
+            State::On,
+            write::create_line,
+        )
+        .write("delete_line", Method::DELETE, "/api/v1/cvr/lines/{line_id}", held(), State::On, write::delete_line)
+        .write_body(
+            "create_cashflow_point",
+            Method::POST,
+            "/api/v1/cvr/cashflow/",
+            Access::ProjectInBody { permission: WRITE, rule: Rule::Shared },
+            State::On,
+            write::create_point,
+        )
+        .write_body("update_cashflow_point", Method::PATCH, POINT, held(), State::On, write::update_point)
+        .write("delete_cashflow_point", Method::DELETE, POINT, held(), State::On, write::delete_point)
+        .write(
+            "delete_payment_application",
+            Method::DELETE,
+            "/api/v1/cvr/payment-applications/{app_id}",
+            held(),
+            State::On,
+            write::delete_application,
+        )
         .get("get_report", "/api/v1/cvr/reports/{report_id}", by_record, State::On, report)
         .get("get_report_summary", "/api/v1/cvr/reports/{report_id}/summary/", by_record, State::On, summary)
         .get("list_lines", "/api/v1/cvr/reports/{report_id}/lines/", by_record, State::On, lines)
@@ -280,6 +332,8 @@ macro_rules! line_sql {
         )
     };
 }
+
+mod write;
 
 async fn of_report(ctx: &Ctx, id: &str) -> Result<Vec<LineRow>, Stop> {
     sqlx::query_as(line_sql!("WHERE report_id = $1 ORDER BY l.sort_order, l.created_at"))

@@ -5,7 +5,7 @@ use oe_core::{
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 #[derive(Serialize, FromRow)]
 struct Job {
@@ -62,39 +62,35 @@ struct Stock {
     inventory_item_id: Option<Id>,
 }
 
+const JOB: &str = concat!(
+    "SELECT t.id, t.project_id, t.name, t.kind, t.material, t.kerf_mm, t.trim_mm, t.min_offcut_mm, \
+     t.yield_threshold_pct, t.unit_mass_kg, t.currency, t.source_type, t.source_ref, t.boq_position_id, \
+     t.procurement_req_item_id, t.status, t.notes, t.created_by, ",
+    moment!("t.created_at"),
+    " AS created_at, ",
+    moment!("t.updated_at"),
+    " AS updated_at FROM oe_cutting_job t WHERE t.id = $1"
+);
+const PIECES: &str = "SELECT id, ref, label, length_mm, width_mm, quantity, rotatable, source_ref FROM oe_cutting_piece \
+      WHERE job_id = $1 ORDER BY sort_order";
+const STOCKS: &str = "SELECT id, ref, label, length_mm, width_mm, unit_cost, available, is_offcut, inventory_item_id \
+       FROM oe_cutting_stock WHERE job_id = $1 ORDER BY sort_order";
+
 pub async fn job(ctx: Ctx, user: Principal) -> Outcome {
     let id = ctx.id("job_id")?;
-    let row: Option<Job> = sqlx::query_as(concat!(
-        "SELECT t.id, t.project_id, t.name, t.kind, t.material, t.kerf_mm, t.trim_mm, t.min_offcut_mm, \
-         t.yield_threshold_pct, t.unit_mass_kg, t.currency, t.source_type, t.source_ref, t.boq_position_id, \
-         t.procurement_req_item_id, t.status, t.notes, t.created_by, ",
-        moment!("t.created_at"),
-        " AS created_at, ",
-        moment!("t.updated_at"),
-        " AS updated_at FROM oe_cutting_job t WHERE t.id = $1"
-    ))
-    .bind(id)
-    .fetch_optional(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    let row: Option<Job> = sqlx::query_as(JOB).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?;
     let mut job = row.ok_or(Stop::Forward("no such cutting job"))?;
     projects::check(&ctx.pool, &job.project_id.0, &user, Rule::Shared).await?;
-    job.pieces = sqlx::query_as(
-        "SELECT id, ref, label, length_mm, width_mm, quantity, rotatable, source_ref FROM oe_cutting_piece \
-          WHERE job_id = $1 ORDER BY sort_order",
-    )
-    .bind(id)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
-    job.stocks = sqlx::query_as(
-        "SELECT id, ref, label, length_mm, width_mm, unit_cost, available, is_offcut, inventory_item_id \
-           FROM oe_cutting_stock WHERE job_id = $1 ORDER BY sort_order",
-    )
-    .bind(id)
-    .fetch_all(&ctx.pool)
-    .await
-    .map_err(failed)?;
+    job.pieces = sqlx::query_as(PIECES).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    job.stocks = sqlx::query_as(STOCKS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
+    Reply::json(&job)
+}
+
+/// The job as it is inside the transaction of a write.
+pub(crate) async fn written(db: &mut PgConnection, id: &str) -> Result<Reply, Stop> {
+    let mut job: Job = sqlx::query_as(JOB).bind(id).fetch_one(&mut *db).await.map_err(failed)?;
+    job.pieces = sqlx::query_as(PIECES).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
+    job.stocks = sqlx::query_as(STOCKS).bind(id).fetch_all(&mut *db).await.map_err(failed)?;
     Reply::json(&job)
 }
 

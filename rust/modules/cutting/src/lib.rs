@@ -1,7 +1,8 @@
-//! The cutting jobs of a project, the plans computed for them and what a plan would write.
+//! The cutting jobs of a project, the plans computed for them, what a plan would write and the
+//! cut lists as they are edited.
 //!
-//! The exports stay with Python.
-
+/! The imports and the exports stay with Python.
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Money, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, failed},
@@ -13,15 +14,39 @@ mod offcuts;
 mod proposal;
 mod single;
 mod validate;
+mod write;
 
 const READ: &str = "cutting.read";
+const WRITE: Option<&str> = Some("cutting.write");
+const JOB: &str = "/api/v1/cutting/jobs/{job_id}";
 
 #[must_use]
 pub fn module() -> Module {
     let project = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let job = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the job" };
     let plan = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the plan" };
+    let new = Access::ProjectInBody { permission: WRITE, rule: Rule::Shared };
+    let edit = Access::NoProject { permission: WRITE, reason: "the handler checks the project of the job" };
     Module::new("cutting")
+        .write_body("create_job", Method::POST, "/api/v1/cutting/jobs/", new, State::On, write::create_job)
+        .write_body("update_job", Method::PATCH, JOB, edit, State::On, write::update_job)
+        .write("delete_job", Method::DELETE, JOB, edit, State::On, write::delete_job)
+        .write_body(
+            "replace_pieces",
+            Method::PUT,
+            "/api/v1/cutting/jobs/{job_id}/pieces",
+            edit,
+            State::On,
+            write::replace_pieces,
+        )
+        .write_body(
+            "replace_stocks",
+            Method::PUT,
+            "/api/v1/cutting/jobs/{job_id}/stocks",
+            edit,
+            State::On,
+            write::replace_stocks,
+        )
         .get("list_jobs", "/api/v1/cutting/jobs/", project, State::On, jobs)
         .get("get_job", "/api/v1/cutting/jobs/{job_id}", job, State::On, single::job)
         .get("list_plans", "/api/v1/cutting/jobs/{job_id}/plans", job, State::On, plans)

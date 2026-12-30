@@ -9,26 +9,26 @@ use oe_core::{
 use rust_decimal::Decimal;
 use serde::Serialize;
 use serde_json::{Map, Value};
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 
 use crate::{Listed, MISSING, amount, checked, q2};
 
 #[derive(FromRow)]
-struct PointRow {
+pub(crate) struct PointRow {
     id: Id,
     project_id: String,
     period: String,
-    cash_in: String,
-    cash_out: String,
+    pub(crate) cash_in: String,
+    pub(crate) cash_out: String,
     currency: String,
     label: Option<String>,
-    metadata: String,
+    pub(crate) metadata: String,
     created_at: String,
     updated_at: String,
 }
 
 #[derive(Serialize)]
-struct Point {
+pub(crate) struct Point {
     id: Id,
     project_id: String,
     period: String,
@@ -43,7 +43,7 @@ struct Point {
 }
 
 impl PointRow {
-    fn out(self) -> Result<Point, Stop> {
+    pub(crate) fn out(self) -> Result<Point, Stop> {
         Ok(Point {
             net: q2(amount(&self.cash_in)? - amount(&self.cash_out)?),
             metadata: json::record(&self.metadata)?,
@@ -72,6 +72,12 @@ macro_rules! point_sql {
             $tail
         )
     };
+}
+
+impl PointRow {
+    pub(crate) async fn read(db: &mut PgConnection, id: &str) -> Result<Self, Stop> {
+        sqlx::query_as(point_sql!("WHERE id = $1")).bind(id).fetch_one(db).await.map_err(failed)
+    }
 }
 
 async fn of_project(ctx: &Ctx) -> Result<Vec<PointRow>, Stop> {

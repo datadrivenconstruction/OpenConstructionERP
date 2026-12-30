@@ -1,4 +1,4 @@
-"""Cutting jobs with the figures of their newest plan, and the plans of a job."""
+"""Cutting jobs with the figures of their newest plan, the plans of a job, and the edits of a job."""
 
 import json
 from datetime import UTC, datetime
@@ -108,6 +108,7 @@ async def seed(world: World) -> None:
             created_at=at(day),
         )
     world.objects["cut_job"] = jobs[0]
+    await optimised(world)
     await proposals(world)
     await lists(world)
 
@@ -166,6 +167,28 @@ async def lists(world: World) -> None:
     await rows("oe_cutting_stock", turned, ("board", "2500", "1250", priced))
     alone = await job("list_no_stock", "linear", **sawn)
     await rows("oe_cutting_piece", alone, ("one", "100", None, {}))
+
+
+async def optimised(world: World) -> None:
+    """A sheet job of ann's own project that has a plan applied to it."""
+    job = await world.add(
+        "oe_cutting_job",
+        project_id=world.projects["mine"],
+        name="Fertig",
+        kind="sheet",
+        material="OSB",
+        kerf_mm=Decimal("3"),
+        unit_mass_kg=Decimal("7.85"),
+        status="optimised",
+        source_type="manual",
+        notes="n",
+        created_at=at(1),
+        updated_at=at(1),
+    )
+    size = {"job_id": job, "length_mm": Decimal("1000"), "width_mm": Decimal("500")}
+    await world.add("oe_cutting_piece", ref="A", **size)
+    await world.add("oe_cutting_stock", ref="S", unit_cost=Decimal("4"), **size)
+    world.objects["cut_done"] = job
 
 
 async def targets(world: World) -> dict[str, list[str]]:
@@ -399,4 +422,137 @@ CASES = [
     Case("a cut list, stranger", ROOT + "{cut_job}/validate", who="stranger", expect=404),
     Case("a cut list of somebody else", ROOT + "{list_good}/validate", who="stranger", expect=404),
     Case("a cut list of no job", ROOT + NOBODY + "/validate", expect=404, by="python"),
+]
+
+# The writes.
+
+ONE = ROOT + "{job_id}"
+PIECES_PATH = ROOT + "{job_id}/pieces"
+STOCKS_PATH = ROOT + "{job_id}/stocks"
+_PIECE = {"ref": "P1", "length_mm": "1200.55", "width_mm": "300", "quantity": 2}
+_STOCK = {"ref": "S1", "length_mm": 6000, "width_mm": "1250", "unit_cost": "12.345678", "available": 3}
+BODY = {
+    f"POST {ROOT}": {"project_id": "{project_id}", "name": "neu"},
+    f"PATCH {ONE}": {"name": "neu"},
+    f"PUT {PIECES_PATH}": {"pieces": [_PIECE]},
+    f"PUT {STOCKS_PATH}": {"stocks": [_STOCK]},
+}
+BASE |= {
+    f"POST {ROOT}": ROOT,
+    f"PATCH {ONE}": ROOT + "{cut_job}",
+    f"DELETE {ONE}": ROOT + "{cut_job}",
+    f"PUT {PIECES_PATH}": ROOT + "{cut_job}/pieces",
+    f"PUT {STOCKS_PATH}": ROOT + "{cut_job}/stocks",
+}
+JOBS, CUTS, OFFERS, PLANS = TABLES[3], TABLES[1], TABLES[2], TABLES[0]
+GERMAN = {"Accept-Language": "de"}
+
+
+def create(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"INSERT {JOBS}": 1} if expect == 201 else {})
+    return Case(name, ROOT, method="POST", body={"project_id": "{shared}", "name": "Neu", **body}, expect=expect, **how)
+
+
+def change(name: str, body: dict, expect: int = 200, job: str = "{cut_job}", **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"UPDATE {JOBS}": 1} if expect == 200 else {})
+    return Case(name, ROOT + job, method="PATCH", body=body, expect=expect, **how)
+
+
+def put(name: str, what: str, rows: list, expect: int = 200, job: str = "{cut_job}", **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", None if expect == 200 else {})
+    return Case(name, f"{ROOT}{job}/{what}", method="PUT", body={what: rows}, expect=expect, **how)
+
+
+def drop(name: str, job: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", None if expect == 204 else {})
+    return Case(name, ROOT + job, method="DELETE", expect=expect, **how)
+
+
+CASES += [
+    create(
+        "job: every field",
+        {
+            "name": " Holz ",
+            "kind": "sheet",
+            "material": " OSB ",
+            "kerf_mm": "3.005",
+            "trim_mm": 10,
+            "min_offcut_mm": "250.05",
+            "yield_threshold_pct": "92.5",
+            "unit_mass_kg": "7.85",
+            "currency": "EUR",
+            "boq_position_id": NOBODY,
+            "procurement_req_item_id": NOBODY,
+            "notes": " n ",
+            "pieces": [_PIECE, {**_PIECE, "ref": "P2", "label": " Seite ", "rotatable": False, "source_ref": "x"}],
+            "stocks": [
+                _STOCK,
+                {**_STOCK, "ref": "S2", "available": None, "is_offcut": True, "inventory_item_id": NOBODY},
+            ],
+        },
+        leaves={f"INSERT {JOBS}": 1, f"INSERT {CUTS}": 2, f"INSERT {OFFERS}": 2},
+    ),
+    create("job: defaults", {}),
+    create("job: twice", {}, again=201, leaves={f"INSERT {JOBS}": 2}),
+    create("job: at once", {}, together=3, leaves={f"INSERT {JOBS}": 3}),
+    create("job: a sheet without width", {"kind": "sheet", "pieces": [{"ref": "A", "length_mm": 1}]}, 422, by="python"),
+    create("job: a ref twice", {"pieces": [_PIECE, _PIECE]}, 422, by="python"),
+    create("job: no length", {"pieces": [{"ref": "A", "length_mm": 0}]}, 422, by="python"),
+    create("job: by someone outside", {}, 404, who="stranger"),
+    change(
+        "job change: every field",
+        {
+            "name": "neu",
+            "material": "S355",
+            "kerf_mm": "2.5",
+            "trim_mm": "1",
+            "min_offcut_mm": 5,
+            "yield_threshold_pct": 70,
+            "unit_mass_kg": "1.5",
+            "currency": "CHF",
+            "boq_position_id": NOBODY,
+            "procurement_req_item_id": NOBODY,
+            "notes": "x",
+        },
+    ),
+    change("job change: the same values", {"name": "Stäbe", "material": "S235", "kerf_mm": "0.00"}, leaves={}),
+    change("job change: nothing sent", {}, leaves={}),
+    change(
+        "job change: nulls", {"name": None, "material": None, "unit_mass_kg": None, "notes": None}, job="{cut_done}"
+    ),
+    change("job change: nothing sent, optimised", {}, job="{cut_done}"),
+    change("job change: twice", {"name": "neu"}, again=200),
+    change("job change: at once", {"name": "neu"}, together=3),
+    change("job change: no name", {"name": " "}, 422, by="python"),
+    change("job change: unknown", {}, 404, job=NOBODY, by="python"),
+    change("job change: by someone outside", {}, 404, who="stranger"),
+    put("pieces: replaced", "pieces", [_PIECE]),
+    put("pieces: none", "pieces", []),
+    put("pieces: of an optimised job", "pieces", [_PIECE], job="{cut_done}"),
+    put("pieces: a sheet without width", "pieces", [{"ref": "A", "length_mm": 1}], 422, job="{cut_done}"),
+    put(
+        "pieces: a sheet without width, German",
+        "pieces",
+        [{"ref": "A", "length_mm": 1}],
+        422,
+        job="{cut_done}",
+        headers=GERMAN,
+    ),
+    put("pieces: a ref twice", "pieces", [_PIECE, _PIECE], 422, by="python"),
+    put("pieces: twice", "pieces", [_PIECE], again=200),
+    put("pieces: at once", "pieces", [_PIECE], together=3),
+    put("pieces: unknown job", "pieces", [], 404, job=NOBODY, by="python"),
+    put("pieces: by someone outside", "pieces", [], 404, who="stranger"),
+    put("stock: replaced", "stocks", [_STOCK, {**_STOCK, "ref": "S2"}]),
+    put("stock: none", "stocks", []),
+    put("stock: of an optimised job", "stocks", [_STOCK], job="{cut_done}"),
+    put("stock: a sheet without width", "stocks", [{"ref": "A", "length_mm": 1}], 422, job="{cut_done}"),
+    put("stock: a ref twice", "stocks", [_STOCK, _STOCK], 422, by="python"),
+    put("stock: at once", "stocks", [_STOCK], together=3),
+    put("stock: by someone outside", "stocks", [], 404, who="stranger"),
+    drop("job delete: with everything of it", "{cut_job}"),
+    drop("job delete: twice", "{cut_done}", again=404),
+    drop("job delete: at once", "{cut_done}", together=3, statuses=(204, 404)),
+    drop("job delete: unknown", NOBODY, 404, by="python"),
+    drop("job delete: by someone outside", "{cut_job}", 404, who="stranger"),
 ]

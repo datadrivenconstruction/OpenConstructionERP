@@ -1,4 +1,4 @@
-"""Cost-value reconciliation: reports and lines, the cashflow and the payment applications."""
+"""Cost-value reconciliation: reports and lines, the cashflow, the payment applications and the writes."""
 
 import json
 from datetime import UTC, date, datetime, timedelta
@@ -145,6 +145,9 @@ async def seed(world: World) -> None:
             created_at=at(minute),
             **values,
         )
+    drafted = await report(world, "2026-02", currency="EUR")
+    world.objects["cvr_open_line"] = await line(world, drafted, 1, "1 2 3 4 5", cost_code="1")
+    world.objects["cvr_draft"] = drafted
     world.objects.update(
         cvr_full=full, cvr_bare=bare, cvr_zero=zero, cvr_line=first, cvr_point=points[1], cvr_app=apps[0]
     )
@@ -201,4 +204,147 @@ CASES = [
     *of_record("lines/{line_id}", "{cvr_line}", "{line_id}"),
     *of_record("cashflow/{point_id}", "{cvr_point}", "{point_id}"),
     *of_record("payment-applications/{app_id}", "{cvr_app}", "{app_id}"),
+]
+
+# The writes.
+
+ONE_REPORT = API + "reports/{report_id}"
+ONE_LINE = API + "lines/{line_id}"
+ONE_POINT = API + "cashflow/{point_id}"
+ONE_APP = API + "payment-applications/{app_id}"
+NEW_LINES = API + "reports/{report_id}/lines/"
+BODY = {
+    f"POST {API}reports/": {"project_id": "{project_id}", "period": "2027-01"},
+    f"POST {API}cashflow/": {"project_id": "{project_id}", "period": "2027-01"},
+    f"POST {NEW_LINES}": {},
+    f"PATCH {ONE_POINT}": {"label": "neu"},
+}
+BASE |= {
+    f"POST {API}reports/": API + "reports/",
+    f"POST {API}cashflow/": API + "cashflow/",
+    f"DELETE {ONE_REPORT}": API + "reports/{cvr_bare}",
+    f"POST {NEW_LINES}": API + "reports/{cvr_draft}/lines/",
+    f"DELETE {ONE_LINE}": API + "lines/{cvr_open_line}",
+    f"PATCH {ONE_POINT}": API + "cashflow/{cvr_point}",
+    f"DELETE {ONE_POINT}": API + "cashflow/{cvr_point}",
+    f"DELETE {ONE_APP}": API + "payment-applications/{cvr_app}",
+}
+GERMAN = {"Accept-Language": "de"}
+REPORT_TABLE, LINE_TABLE, POINT_TABLE, APP_TABLE = TABLES[1], TABLES[0], TABLES[2], TABLES[3]
+_FIGURES = {
+    "cost_to_date": "100.005",
+    "value_to_date": 150.5,
+    "accruals": 1,
+    "forecast_cost": "90",
+    "forecast_value": "200.0149",
+    "budget_cost": "0.004",
+    "committed_cost": 12.345,
+}
+
+
+def write(method: str, name: str, path: str, expect: int, body: dict | None = None, **how) -> Case:  # noqa: ANN003
+    if expect >= 300 or expect == 0:
+        how.setdefault("leaves", {})
+    return Case(name, API + path, method=method, body=body, expect=expect, **how)
+
+
+def new_report(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"INSERT {REPORT_TABLE}": 1} if expect == 201 else {})
+    return write("POST", name, "reports/", expect, {"project_id": "{shared}", "period": "2027-01", **body}, **how)
+
+
+def new_line(name: str, body: dict, expect: int = 201, of: str = "{cvr_draft}", **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"INSERT {LINE_TABLE}": 1} if expect == 201 else {})
+    return write("POST", name, f"reports/{of}/lines/", expect, body, **how)
+
+
+def new_point(name: str, body: dict, expect: int = 201, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"INSERT {POINT_TABLE}": 1} if expect == 201 else {})
+    return write("POST", name, "cashflow/", expect, {"project_id": "{shared}", "period": "2027-01", **body}, **how)
+
+
+def patch_point(name: str, body: dict, expect: int = 200, of: str = "{cvr_point}", **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"UPDATE {POINT_TABLE}": 1} if expect == 200 else {})
+    return write("PATCH", name, f"cashflow/{of}", expect, body, **how)
+
+
+def drop(name: str, path: str, table: str, expect: int = 204, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", {f"DELETE {table}": 1} if expect == 204 else {})
+    return write("DELETE", name, path, expect, **how)
+
+
+def removals(path: str, record: str, table: str, leaves: dict | None = None) -> list[Case]:
+    good = f"{path}/{record}"
+    changed = leaves or {f"DELETE {table}": 1}
+    return [
+        drop(f"delete {path}", good, table, leaves=changed),
+        drop(f"delete {path}, twice", good, table, again=404, leaves=changed),
+        drop(f"delete {path}, at once", good, table, together=3, statuses=(204, 404), leaves=changed),
+        drop(f"delete {path}, unknown", f"{path}/{UNKNOWN}", table, 404, by="python"),
+        drop(f"delete {path}, by someone outside", good, table, 404, who="stranger"),
+    ]
+
+
+CASES += [
+    new_report(
+        "report: every field",
+        {"title": " Juni ", "status": "final", "currency": "eur", "notes": " n ", "metadata": {"b": 1, "a": [2.5]}},
+    ),
+    new_report("report: defaults", {}),
+    new_report("report: a taken period", {"period": "2026-05"}, 409),
+    new_report("report: a taken period, German", {"period": "2026-05"}, 409, headers=GERMAN),
+    new_report("report: twice", {}, again=409, leaves={f"INSERT {REPORT_TABLE}": 1}),
+    new_report("report: at once", {}, together=3, statuses=(201, 409), leaves={f"INSERT {REPORT_TABLE}": 1}),
+    new_report("report: no month", {"period": "2026-13"}, 422, by="python"),
+    new_report("report: an unknown state", {"status": "open"}, 422, by="python"),
+    new_report("report: by someone outside", {}, 404, who="stranger"),
+    new_line("line: every figure", {**_FIGURES, "cost_code": " 3.1 ", "description": "Beton", "sort_order": 4}),
+    new_line("line: defaults", {}),
+    new_line("line: a WBS element that is dropped", {"wbs_id": UNKNOWN}),
+    new_line("line: the currency of the report", {"currency": " eur ", "metadata": {"z": 1, "a": None}}),
+    new_line("line: another currency", {"currency": "usd"}, 400),
+    new_line("line: another currency, German", {"currency": "usd"}, 400, headers=GERMAN),
+    new_line("line: of a report without currency", {"currency": "usd"}, of="{cvr_bare}"),
+    new_line("line: on a final report", {}, 400, of="{cvr_full}"),
+    new_line("line: a negative figure", {"accruals": -1}, 422, by="python"),
+    new_line("line: twice", {}, again=201, leaves={f"INSERT {LINE_TABLE}": 2}),
+    new_line("line: at once", {}, together=3, leaves={f"INSERT {LINE_TABLE}": 3}),
+    new_line("line: of no report", {}, 404, of=UNKNOWN, by="python"),
+    new_line("line: by someone outside", {}, 404, who="stranger"),
+    new_point(
+        "point: every field",
+        {"cash_in": "10.005", "cash_out": 3, "currency": "chf", "label": " A ", "metadata": {"b": 1}},
+    ),
+    new_point("point: defaults", {}),
+    new_point("point: a taken period", {"period": "2026-01"}, 409),
+    new_point("point: twice", {}, again=409, leaves={f"INSERT {POINT_TABLE}": 1}),
+    new_point("point: at once", {}, together=3, statuses=(201, 409), leaves={f"INSERT {POINT_TABLE}": 1}),
+    new_point("point: a negative sum", {"cash_in": "-1"}, 422, by="python"),
+    new_point("point: by someone outside", {}, 404, who="stranger"),
+    patch_point(
+        "point change: every field",
+        {"cash_in": "1.005", "cash_out": 0, "currency": " usd ", "label": "x", "metadata": {"n": 2}},
+    ),
+    patch_point("point change: one sum", {"cash_out": 2.5}),
+    patch_point("point change: no label", {"label": None}),
+    patch_point("point change: nothing sent", {}, leaves={}),
+    patch_point("point change: twice", {"label": "x"}, again=200, leaves={f"UPDATE {POINT_TABLE}": 2}),
+    patch_point("point change: at once", {"cash_in": "7"}, together=3),
+    patch_point("point change: no sum", {"cash_in": None}, 0, by="python", leaves=None),
+    patch_point("point change: unknown", {}, 404, of=UNKNOWN, by="python"),
+    patch_point("point change: by someone outside", {}, 404, who="stranger"),
+    drop(
+        "delete a report with its lines",
+        "reports/{cvr_draft}",
+        REPORT_TABLE,
+        leaves={f"DELETE {REPORT_TABLE}": 1, f"DELETE {LINE_TABLE}": 1},
+    ),
+    drop("delete a final report", "reports/{cvr_full}", REPORT_TABLE, 400),
+    drop("delete a final report, German", "reports/{cvr_full}", REPORT_TABLE, 400, headers=GERMAN),
+    *removals("reports", "{cvr_bare}", REPORT_TABLE),
+    *removals("lines", "{cvr_open_line}", LINE_TABLE),
+    drop("delete a line of a final report", "lines/{cvr_line}", LINE_TABLE, 400),
+    drop("delete a line of a final report, German", "lines/{cvr_line}", LINE_TABLE, 400, headers=GERMAN),
+    *removals("cashflow", "{cvr_point}", POINT_TABLE),
+    *removals("payment-applications", "{cvr_app}", APP_TABLE),
 ]
