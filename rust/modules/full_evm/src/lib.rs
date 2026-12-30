@@ -11,14 +11,17 @@ static GLOSSARY: LazyLock<Value> =
 
 #[must_use]
 pub fn module() -> Module {
-    Module::new("full_evm").get(
+    let reads = Module::new("full_evm").get(
         "get_metric_glossary",
         "/api/v1/full-evm/glossary/",
         Access::Permission("full_evm.read"),
         State::On,
         |_, _| async { Reply::json(&*GLOSSARY) },
-    )
+    );
+    write::declare(reads)
 }
+
+mod write;
 
 #[cfg(test)]
 mod tests {
