@@ -7,6 +7,7 @@ use oe_core::{
 use serde::Serialize;
 
 mod contract;
+mod write_more;
 
 const READ: &str = "boq.read";
 
@@ -15,7 +16,7 @@ mod write;
 #[must_use]
 pub fn module() -> Module {
     let listed = Access::Project { permission: Some(READ), rule: Rule::Shared };
-    write::declare(Module::new("offers"))
+    write_more::declare(write::declare(Module::new("offers")))
         .get("list_offers", "/api/v1/offers/", listed, State::On, list_offers)
         .get("number_check", "/api/v1/offers/number-check", Access::Permission(READ), State::On, number_check)
         .get(

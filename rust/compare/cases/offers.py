@@ -7,7 +7,7 @@ from typing import Any
 
 from kit import Case, World
 
-TABLES = ["oe_offers_offer", "oe_signing_session", "oe_offers_text_block"]
+TABLES = ["oe_offers_offer", "oe_signing_session", "oe_offers_text_block", "oe_offers_settings"]
 ROOT = "/api/v1/offers/"
 LIST = ROOT + "?project_id={shared}"
 CHECK = ROOT + "number-check"
@@ -15,6 +15,23 @@ VALUE = ROOT + "projects/{project_id}/contract-value"
 OF_MINE = VALUE.replace("project_id", "mine")
 BOQ = "7c1c0d0e-0000-4000-8000-000000000001"
 GROUP = "7c1c0d0e-0000-4000-8000-000000000002"
+
+
+BILL, FOREIGN_BILL = (f"7c1c0d0e-0000-4000-8000-0000000002{at:02}" for at in (1, 2))
+POSITION, ALTERNATE, FOREIGN_POSITION = (f"7c1c0d0e-0000-4000-8000-0000000002{at:02}" for at in (11, 12, 13))
+
+
+async def positions(world: World) -> None:
+    """Bill positions to give a role, and the company schedules a project may pick."""
+    for bill, project in ((BILL, "mine"), (FOREIGN_BILL, "foreign")):
+        await world.fill("oe_boq_boq", id=bill, project_id=world.projects[project], name="Angebot", metadata="{}")
+    kept = json.dumps({"z": 1, "offer_role": "alternative", "offer_alternative_of": "01.010"})
+    for row, bill, meta in ((POSITION, BILL, "{}"), (ALTERNATE, BILL, kept), (FOREIGN_POSITION, FOREIGN_BILL, "{}")):
+        await world.fill(
+            "oe_boq_position", id=row, boq_id=bill, ordinal=row[-2:], description="Beton", unit="m3", metadata=meta
+        )
+    templates = json.dumps([{"name": "Drei Raten Ü", "currency": "", "rows": []}])
+    await world.fill("oe_offers_settings", key="default", schedule_templates=templates)
 
 
 async def seed(world: World) -> None:
@@ -36,6 +53,7 @@ async def seed(world: World) -> None:
             created_at=start + timedelta(minutes=i),
         )
     await contracts(world, start)
+    await positions(world)
 
 
 async def contracts(world: World, start: datetime) -> None:
@@ -168,7 +186,12 @@ CASES += [
     make("a project text without a project", {"kind": "intro", "scope": "project"}, 422, by="python"),
     make("a text in a foreign project", {**ALL_OF_PROJECT, "project_id": "{foreign}"}, 404),
     change("change every field", SECOND, {**FIELDS, "language": "en"}),
-    change("change to the same", SECOND, {"kind": "intro", "name": "Kopf «Ü»", "language": "de", "body": "Guten Tag", "position": "intro"}, leaves={}),
+    change(
+        "change to the same",
+        SECOND,
+        {"kind": "intro", "name": "Kopf «Ü»", "language": "de", "body": "Guten Tag", "position": "intro"},
+        leaves={},
+    ),
     change("make it the default", SECOND, {**FIELDS, "is_default": True}, leaves={f"UPDATE {TEXT}": 2}),
     change("change a foreign text", OF_FAR, FIELDS, 404),
     change("move towards a foreign project", SECOND, {**FIELDS, "project_id": "{foreign}"}, 404),
@@ -180,4 +203,45 @@ CASES += [
     remove("an outsider removes a text", OF_SHARED, 404, who="stranger"),
     remove("remove an unknown text", NO_TEXT, 404, by="python"),
     remove("a text removed twice", COMPANY, again=404),
+]
+
+# Writes.
+
+ROLE = ROOT + "positions/{position_id}/role"
+SCHEDULE = ROOT + "project-schedule"
+BODY |= {
+    "PATCH /api/v1/offers/positions/{position_id}/role": {"role": "optional"},
+    "PUT /api/v1/offers/project-schedule": {"project_id": "{mine}", "name": "Drei Raten Ü"},
+}
+PLACED = {"UPDATE oe_boq_position": 1}
+PICKED = {"UPDATE oe_projects_project": 1}
+
+
+def role(name: str, body: dict[str, Any], row: str = POSITION, leaves: dict | None = None, **how: Any) -> Case:
+    path = ROLE.replace("{position_id}", row)
+    how = {"expect": 200, **how}
+    return Case(name, path, method="PATCH", body=body, leaves=PLACED if leaves is None else leaves, **how)
+
+
+def pick(name: str, body: dict[str, Any], leaves: dict | None = None, **how: Any) -> Case:
+    how = {"expect": 200, **how}
+    return Case(name, SCHEDULE, method="PUT", body=body, leaves=PICKED if leaves is None else leaves, **how)
+
+
+CASES += [
+    role("a position offered as an option", {"role": "optional", "by_others": True}),
+    role("a position offered as an alternative", {"role": "alternative", "alternative_of": "01.020 Ü"}),
+    role("an alternative of nothing", {"role": "alternative"}),
+    role("an alternative back to the base", {"role": "base"}, ALTERNATE),
+    role("a role a position already has", {"role": "alternative", "alternative_of": "01.010"}, ALTERNATE, {}),
+    role("a role set twice", {"role": "lump_sum"}, leaves=PLACED, again=200),
+    role("a role set at once", {"role": "daywork_rate"}, together=2),
+    role("a role that is none", {"role": "extra"}, leaves={}, expect=422, by="python"),
+    role("a role on a position of others", {"role": "base"}, FOREIGN_POSITION, {}, who="stranger", expect=404),
+    role("a role on an unknown position", {"role": "base"}, BOQ, {}, expect=404),
+    pick("a schedule of the company", {"project_id": "{mine}", "name": "Drei Raten Ü"}),
+    pick("the schedule of the company default", {"project_id": "{mine}"}),
+    pick("a schedule nobody has", {"project_id": "{mine}", "name": "x"}, {}, expect=422, by="python"),
+    pick("a schedule for a project of others", {"project_id": "{foreign}"}, {}, who="stranger", expect=404),
+    pick("a schedule without a project", {}, {}, expect=422, by="python"),
 ]
