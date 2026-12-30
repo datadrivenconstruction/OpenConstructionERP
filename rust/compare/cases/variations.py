@@ -417,6 +417,7 @@ CASES = [
     Case("notices of a source, a page", SOURCE + ORIGIN + SHARED + "&limit=1&offset=1", check=size(1)),
     Case("notices of another kind", NOTICES + "by-source/field_report/" + ORIGIN + SHARED, check=size(0)),
     Case("notices of an unknown source", SOURCE + UNKNOWN + SHARED, check=size(0)),
+    Case("notices of a kind with a blank", NOTICES + "by-source/site%20diary/" + ORIGIN + SHARED, check=size(0)),
     Case("notices of an escaped kind", NOTICES + "by-source/r%66i/" + ORIGIN + SHARED, by="python"),
     Case("notices of a source that is none", SOURCE + "nothing" + SHARED, expect=400, by="python"),
     Case("notices of a source, no project", SOURCE + ORIGIN, expect=422, by="python"),

@@ -37,6 +37,10 @@ CASES = [
     Case("tax ids of Germany", f"{API}/tax-schemes/DE", check=lambda body: body["country_code"] == "DE"),
     Case("a country in small letters", f"{API}/tax-schemes/br", check=lambda body: body["country_code"] == "BR"),
     Case("a longer word", f"{API}/tax-schemes/USA", check=lambda body: body["country_code"] == "US"),
+    Case("a country between blanks", f"{API}/tax-schemes/%20de%20", check=lambda body: body["country_code"] == "DE"),
+    Case("a country outside ASCII", f"{API}/tax-schemes/%C3%B6s", by="python"),
+    Case("a country with a slash", f"{API}/tax-schemes/D%2FE", by="python"),
+    Case("a country with a broken escape", f"{API}/tax-schemes/D%E4", by="python"),
     Case("a country not listed", f"{API}/tax-schemes/ZZ", check=lambda body: body["schemes"][0]["scheme"] == "other"),
 ]
 
