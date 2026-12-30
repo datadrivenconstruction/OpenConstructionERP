@@ -15,7 +15,6 @@ reads = [
 workspace = true
 
 [dependencies]
-serde_json.workspace = true
 http.workspace = true
 oe-core.workspace = true
 serde.workspace = true

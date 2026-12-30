@@ -1172,6 +1172,7 @@ dependencies = [
 name = "oe-mod-bim_requirements"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "sqlx",
@@ -1445,6 +1446,7 @@ dependencies = [
 name = "oe-mod-cost_benchmarks"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -1676,6 +1678,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oe-mod-drawing_compare"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
 name = "oe-mod-eac"
 version = "0.1.0"
 dependencies = [
@@ -1836,8 +1848,10 @@ dependencies = [
 name = "oe-mod-file_approvals"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
+ "serde_json",
  "sqlx",
 ]
 
@@ -1845,6 +1859,7 @@ dependencies = [
 name = "oe-mod-file_comments"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "sqlx",
@@ -1852,6 +1867,16 @@ dependencies = [
 
 [[package]]
 name = "oe-mod-file_distribution"
+version = "0.1.0"
+dependencies = [
+ "http",
+ "oe-core",
+ "serde",
+ "sqlx",
+]
+
+[[package]]
+name = "oe-mod-file_favorites"
 version = "0.1.0"
 dependencies = [
  "http",
@@ -2859,6 +2884,7 @@ dependencies = [
 name = "oe-mod-retrieval"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde",
  "serde_json",
@@ -3510,6 +3536,7 @@ dependencies = [
  "oe-mod-dispatch",
  "oe-mod-doc_assistant",
  "oe-mod-document_tables",
+ "oe-mod-drawing_compare",
  "oe-mod-eac",
  "oe-mod-einvoice",
  "oe-mod-einvoice_clearance",
@@ -3527,6 +3554,7 @@ dependencies = [
  "oe-mod-file_approvals",
  "oe-mod-file_comments",
  "oe-mod-file_distribution",
+ "oe-mod-file_favorites",
  "oe-mod-file_references",
  "oe-mod-file_saved_views",
  "oe-mod-file_tags",
