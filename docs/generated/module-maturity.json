@@ -1588,7 +1588,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 18,
-   "test_files": 12,
+   "test_files": 13,
    "api_test_files": 6,
    "e2e_specs": 0
   },
@@ -2248,7 +2248,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 65,
-   "test_files": 944,
+   "test_files": 945,
    "api_test_files": 262,
    "e2e_specs": 43
   },
@@ -2677,7 +2677,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 30,
-   "test_files": 9,
+   "test_files": 10,
    "api_test_files": 0,
    "e2e_specs": 0
   },
@@ -2820,7 +2820,7 @@
    "category": "extension",
    "auto_install": false,
    "endpoints": 109,
-   "test_files": 155,
+   "test_files": 156,
    "api_test_files": 5,
    "e2e_specs": 14
   },
