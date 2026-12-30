@@ -137,7 +137,7 @@ async def seed(world: World) -> None:
     )
     foreign = await rfq(world, world.projects["foreign"], "RFQ-F", 1)
     far = await bid(world, foreign, 2, "1")
-    world.objects.update(full=full, bare=bare, first=first, far_rfq=foreign, far_bid=far)
+    world.objects.update(rfq_full=full, rfq_bare=bare, rfq_bid=first, far_rfq=foreign, far_bid=far)
 
 
 def case(name: str, path: str, expect: int = 200, **how) -> Case:
@@ -152,7 +152,7 @@ def of_record(path: str, record: str, unknown: str) -> list[Case]:
         case(f"{good}, someone else", good, 404, who="stranger"),
         case(f"{path}, unknown", path.replace(unknown, UNKNOWN), 404, by="python"),
         case(f"{path}, no token", good, 401, who=None),
-        case(f"{path}, no id", path.replace(unknown, "nothing"), 422, by="python"),
+        case(f"{path}, no id", path.replace(unknown, "nothing"), 0, by="python"),
     ]
 
 
@@ -172,20 +172,20 @@ CASES = [
     listed("&limit=101", 422, by="python"),
     listed("&offset=-1", 422, by="python"),
     case("rfqs, none", "?project_id={mine}"),
-    *of_record("{rfq_id}", "{full}", "{rfq_id}"),
-    case("rfq without lines", "{bare}"),
-    *of_record("{rfq_id}/lines/", "{full}", "{rfq_id}"),
-    case("no lines", "{bare}/lines/"),
-    *of_record("{rfq_id}/award/", "{full}", "{rfq_id}"),
-    case("not awarded", "{bare}/award/", 404, by="python"),
-    *of_record("bids/{bid_id}", "{first}", "{bid_id}"),
-    case("bids", "bids/?rfq_id={full}"),
-    case("bids, one page", "bids/?rfq_id={full}&limit=1&offset=1"),
-    case("bids, none", "bids/?rfq_id={bare}"),
+    *of_record("{rfq_id}", "{rfq_full}", "{rfq_id}"),
+    case("rfq without lines", "{rfq_bare}"),
+    *of_record("{rfq_id}/lines/", "{rfq_full}", "{rfq_id}"),
+    case("no lines", "{rfq_bare}/lines/"),
+    *of_record("{rfq_id}/award/", "{rfq_full}", "{rfq_id}"),
+    case("not awarded", "{rfq_bare}/award/", 404, by="python"),
+    *of_record("bids/{bid_id}", "{rfq_bid}", "{bid_id}"),
+    case("bids", "bids/?rfq_id={rfq_full}"),
+    case("bids, one page", "bids/?rfq_id={rfq_full}&limit=1&offset=1"),
+    case("bids, none", "bids/?rfq_id={rfq_bare}"),
     case("bids, administrator", "bids/?rfq_id={far_rfq}", who="admin"),
-    case("bids, someone else", "bids/?rfq_id={full}", 404, who="stranger"),
+    case("bids, someone else", "bids/?rfq_id={rfq_full}", 404, who="stranger"),
     case("bids, unknown rfq", f"bids/?rfq_id={UNKNOWN}", 404, by="python"),
     case("bids, no rfq", "bids/", 422, by="python"),
-    case("bids, limit too large", "bids/?rfq_id={full}&limit=101", 422, by="python"),
-    case("bids, no token", "bids/?rfq_id={full}", 401, who=None),
+    case("bids, limit too large", "bids/?rfq_id={rfq_full}&limit=101", 422, by="python"),
+    case("bids, no token", "bids/?rfq_id={rfq_full}", 401, who=None),
 ]

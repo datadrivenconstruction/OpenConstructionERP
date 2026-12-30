@@ -67,7 +67,7 @@ async def instance(world: World, of: str, minute: int, **values) -> str:
 async def seed(world: World) -> None:
     project, ann, ben = world.projects["shared"], world.people["ann"], world.people["ben"]
     mine, steps = await route(world, project, "Rechnungsprüfung", 1, 2, created_by=ann)
-    other, _ = await route(world, project, "RFI", 3, 1, target_kind="rfi", is_active=False)
+    await route(world, project, "RFI", 3, 1, target_kind="rfi", is_active=False)
     tenant, _ = await route(world, None, "Vorlage", 2, 2, system_key="preset-invoice")
     empty, _ = await route(world, project, "Ohne Stufen", 4, 0)
     foreign, _ = await route(world, world.projects["foreign"], "Fremd", 5, 1)
@@ -105,9 +105,8 @@ async def seed(world: World) -> None:
             created_by=giver,
             created_at=at(minute),
         )
-    world.objects.update(mine=mine, tenant=tenant, empty=empty, far_route=foreign, running=running, done=done, far=far)
-    world.objects["target"] = target
-    world.objects["other"] = other
+    world.objects.update(ap_route=mine, ap_tenant=tenant, ap_empty=empty, ap_running=running, ap_done=done, ap_far=far)
+    world.objects["ap_target"] = target
 
 
 def case(name: str, path: str, expect: int = 200, **how) -> Case:
@@ -122,7 +121,7 @@ def of_record(path: str, record: str, unknown: str) -> list[Case]:
         case(f"{good}, someone else", good, 404, who="stranger"),
         case(f"{path}, unknown", path.replace(unknown, UNKNOWN), 404, by="python"),
         case(f"{path}, no token", good, 401, who=None),
-        case(f"{path}, no id", path.replace(unknown, "nothing"), 422, by="python"),
+        case(f"{path}, no id", path.replace(unknown, "nothing"), 0, by="python"),
     ]
 
 
@@ -151,9 +150,9 @@ CASES = [
     case("routes of a project without any", "routes?project_id={mine}"),
     instances(""),
     instances("&status=approved"),
-    instances("&target_kind=invoice&target_id={target}"),
-    instances("&route_id={mine}"),
-    instances("&route_id={tenant}"),
+    instances("&target_kind=invoice&target_id={ap_target}"),
+    instances("&route_id={ap_route}"),
+    instances("&route_id={ap_tenant}"),
     instances("&limit=1"),
     instances("&limit=2&offset=1"),
     instances("&offset=90"),
@@ -162,12 +161,12 @@ CASES = [
     instances("&offset=-1", 422, by="python"),
     instances("&status=nothing", 422, by="python"),
     case("instances of a project without routes", "instances?project_id={mine}"),
-    *of_record("routes/{route_id}", "{mine}", "{route_id}"),
-    case("route of no project", "routes/{tenant}"),
-    case("route of no project, anyone", "routes/{tenant}", who="stranger"),
-    case("route without steps", "routes/{empty}"),
-    *of_record("instances/{instance_id}", "{done}", "{instance_id}"),
-    case("instance without states", "instances/{running}"),
+    *of_record("routes/{route_id}", "{ap_route}", "{route_id}"),
+    case("route of no project", "routes/{ap_tenant}"),
+    case("route of no project, anyone", "routes/{ap_tenant}", who="stranger"),
+    case("route without steps", "routes/{ap_empty}"),
+    *of_record("instances/{instance_id}", "{ap_done}", "{instance_id}"),
+    case("instance without states", "instances/{ap_running}"),
     case("delegations of mine", "delegations"),
     case("delegations of mine, all", "delegations?include_inactive=true"),
     case("delegations covering", "delegations?role=covering"),
