@@ -351,7 +351,7 @@ The complete list, generated from the manifests: display name, backend folder an
 - Accounting Sync `accounting_sync` - beta
 - Bid Day `bid_day` - beta
 - Subcontract Packages `bid_management` - stable
-- Bid / No-Bid `bid_no_bid` - experimental
+- Bid / No-Bid `bid_no_bid` - beta
 - Capital Plan `capital_plan` - beta
 - Carbon & Sustainability `carbon` - stable
 - Central Purchasing `central_purchasing` - beta
@@ -405,7 +405,7 @@ The complete list, generated from the manifests: display name, backend folder an
 - Temporary Works Register `temporary_works` - beta
 - Variations & Site Measurements `variations` - stable
 - Webhook Leads `webhook_leads` - beta
-- Bid Outcome Ledger `win_loss` - experimental
+- Bid Outcome Ledger `win_loss` - beta
 - WIP Report `wip_report` - beta
 
 **compliance** (1)

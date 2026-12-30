@@ -2,8 +2,8 @@
  "module_count": 278,
  "maturity_counts": {
   "stable": 73,
-  "beta": 180,
-  "experimental": 25
+  "beta": 182,
+  "experimental": 23
  },
  "verified_by_running": 74,
  "api_tested": 181,
@@ -213,7 +213,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 16,
-   "test_files": 3,
+   "test_files": 4,
    "api_test_files": 0,
    "e2e_specs": 0
   },
@@ -231,11 +231,11 @@
   {
    "module": "bid_no_bid",
    "display_name": "Bid / No-Bid",
-   "maturity": "experimental",
+   "maturity": "beta",
    "category": "business",
    "auto_install": true,
    "endpoints": 5,
-   "test_files": 2,
+   "test_files": 3,
    "api_test_files": 0,
    "e2e_specs": 0
   },
@@ -279,7 +279,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 200,
-   "test_files": 607,
+   "test_files": 619,
    "api_test_files": 85,
    "e2e_specs": 23
   },
@@ -763,7 +763,7 @@
    "category": "business",
    "auto_install": true,
    "endpoints": 59,
-   "test_files": 32,
+   "test_files": 33,
    "api_test_files": 1,
    "e2e_specs": 2
   },
@@ -950,7 +950,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 40,
-   "test_files": 22,
+   "test_files": 23,
    "api_test_files": 8,
    "e2e_specs": 1
   },
@@ -1478,7 +1478,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 12,
-   "test_files": 29,
+   "test_files": 30,
    "api_test_files": 4,
    "e2e_specs": 2
   },
@@ -2094,7 +2094,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 0,
-   "test_files": 11,
+   "test_files": 12,
    "api_test_files": 0,
    "e2e_specs": 0
   },
@@ -2248,7 +2248,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 65,
-   "test_files": 937,
+   "test_files": 940,
    "api_test_files": 261,
    "e2e_specs": 43
   },
@@ -2270,7 +2270,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 20,
-   "test_files": 66,
+   "test_files": 67,
    "api_test_files": 6,
    "e2e_specs": 3
   },
@@ -2545,7 +2545,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 146,
-   "test_files": 201,
+   "test_files": 202,
    "api_test_files": 19,
    "e2e_specs": 9
   },
@@ -2820,7 +2820,7 @@
    "category": "extension",
    "auto_install": false,
    "endpoints": 109,
-   "test_files": 154,
+   "test_files": 155,
    "api_test_files": 5,
    "e2e_specs": 14
   },
@@ -2974,7 +2974,7 @@
    "category": "core",
    "auto_install": true,
    "endpoints": 96,
-   "test_files": 1015,
+   "test_files": 1017,
    "api_test_files": 304,
    "e2e_specs": 20
   },
@@ -3047,11 +3047,11 @@
   {
    "module": "win_loss",
    "display_name": "Bid Outcome Ledger",
-   "maturity": "experimental",
+   "maturity": "beta",
    "category": "business",
    "auto_install": true,
    "endpoints": 6,
-   "test_files": 2,
+   "test_files": 3,
    "api_test_files": 0,
    "e2e_specs": 0
   },
