@@ -26,6 +26,7 @@ SOURCE = NOTICES + "by-source/rfi/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ID = "7c2e0000-0000-4000-8006-00000000000{}"
 FULL, NULLS, FOREIGN, ORIGIN = (ID.format(i) for i in range(4))
+ENCODED = f"{NOTICES}by-source/Baustelle%3A%20S%C3%BCd%20100%25/{ORIGIN}?project_id={{mine}}"
 UNKNOWN = ID.format(9)
 SHARED = "?project_id={shared}"
 
@@ -175,6 +176,7 @@ async def seed(world: World) -> None:
         metadata=json.dumps({"b": 1, "a": {"z": None, "f": 0.5}}),
     )
     await add(NOTICE, 2, id=NULLS, code="NOT-0002", source_type="rfi", source_id=ORIGIN)
+    await add(NOTICE, 9, "mine", code="NOT-0001", source_type="Baustelle: Süd 100%", source_id=ORIGIN)
     await add(NOTICE, 3, "foreign", id=FOREIGN, code="NOT-0001", source_type="rfi", source_id=ORIGIN)
     await add(
         REQUEST,
@@ -418,6 +420,12 @@ CASES = [
     Case("notices of another kind", NOTICES + "by-source/field_report/" + ORIGIN + SHARED, check=size(0)),
     Case("notices of an unknown source", SOURCE + UNKNOWN + SHARED, check=size(0)),
     Case("notices of a kind with a blank", NOTICES + "by-source/site%20diary/" + ORIGIN + SHARED, check=size(0)),
+    Case("notices of an encoded kind", ENCODED, check=size(1)),
+    Case("notices of an encoded kind, stranger", ENCODED, who="stranger", expect=404),
+    Case("notices of a kind encoded twice", ENCODED.replace("%", "%25"), check=size(0)),
+    Case("a notice by an escaped id", NOTICES + FULL.replace("-", "%2D"), by="python"),
+    Case("a notice by an escaped id, stranger", NOTICES + FULL.replace("-", "%2D"), who="stranger", expect=404),
+    Case("notices of a wildcard", SOURCE + "%25" + SHARED, expect=400, by="python"),
     Case("notices of an escaped kind", NOTICES + "by-source/r%66i/" + ORIGIN + SHARED, by="python"),
     Case("notices of a source that is none", SOURCE + "nothing" + SHARED, expect=400, by="python"),
     Case("notices of a source, no project", SOURCE + ORIGIN, expect=422, by="python"),

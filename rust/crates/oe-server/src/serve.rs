@@ -224,7 +224,10 @@ impl App {
 
     /// A write to `path` has been answered.
     pub fn note_write(&self, path: &str) {
-        if let Some(writes) = segment(path).and_then(|segment| self.writes.get(&segment)) {
+        let Some(segment) = segment(path) else { return };
+        // Python decodes the name of the module, so an escaped one may be any of them.
+        let any = segment.contains('%');
+        for (_, writes) in self.writes.iter().filter(|(name, _)| any || **name == segment) {
             writes.fetch_add(1, Ordering::AcqRel);
         }
     }
@@ -363,6 +366,9 @@ fn unusual(request: &Parts) -> Option<&'static str> {
         || body && (request.method == Method::GET || !is_json(headers))
     {
         return Some("another body than JSON, or an upgrade");
+    }
+    if !request.uri.path().is_ascii() {
+        return Some("a path with bytes that need an escape");
     }
     let odd_language = headers.get(header::ACCEPT_LANGUAGE).is_some_and(|value| value.to_str().is_err());
     odd_language.then_some("an unusual Accept-Language header")
@@ -594,6 +600,8 @@ mod tests {
         for header in [("origin", "null"), ("x-api-key", "k"), ("content-length", "3"), ("upgrade", "websocket")] {
             assert!(request("GET", "/a/", &[header]).is_some(), "{header:?}");
         }
+        assert!(request("GET", "/\u{fc}/", &[]).is_some());
+        assert_eq!(request("GET", "/%C3%BC/", &[]), None);
     }
 
     #[test]
@@ -621,6 +629,28 @@ mod tests {
         let values = path_values("/a/{id}/b/{part}/", "/a/1/b/x%20y/").unwrap();
         assert_eq!(values, [("id", "1".to_owned()), ("part", "x y".to_owned())]);
         assert!(path_values("/a/{id}", "/a/1%2F2").is_err());
+    }
+
+    #[tokio::test]
+    async fn notes_a_write_behind_an_escaped_name() {
+        let table = Table::new(oe_modules::all(), &oe_core::config::Switches::default()).unwrap();
+        let app = App::new(Arc::new(Settings::load(&oe_core::config::Env::from_pairs(&[])).unwrap()), table);
+        let seen = || (app.writes(Some("notifications")), app.writes(Some("projects")));
+        assert_eq!(seen(), (0, 0));
+        app.note_write("/api/v1/notifications/1/read/");
+        assert_eq!(seen(), (1, 0));
+        app.note_write("/api/v1/n%6Ftifications/1/read/");
+        assert_eq!(seen(), (2, 1));
+    }
+
+    #[test]
+    fn an_encoded_id_is_no_id() {
+        let id = "7c2e0000-0000-4000-8006-000000000001";
+        for sent in [format!("{id}%20"), format!("%20{id}"), id.replace('-', "%252D")] {
+            let ctx = path_values("/a/{project_id}", &format!("/a/{sent}")).unwrap();
+            assert_ne!(ctx[0].1, id, "{sent}");
+        }
+        assert!(path_values("/a/{project_id}", &format!("/a/{}", id.replace('-', "%2D"))).is_err());
     }
 
     #[test]
