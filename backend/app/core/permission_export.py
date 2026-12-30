@@ -7,6 +7,8 @@ With it come the settings both servers have to agree on and the ids of the signi
 The file lies next to ``permission_overrides.json``. It is removed before a change is published: a
 reader that finds no file must ask this server. A file that could not be removed is told apart by
 its fingerprint, which this server also states to the front server, from memory, on request.
+
+The digests of ``registry_export`` are part of it once a front server has asked for the first time.
 """
 
 from __future__ import annotations
@@ -35,6 +37,8 @@ FINGERPRINT_HEADER = "X-OE-Permissions"
 _lock = threading.Lock()
 _registry: PermissionRegistry | None = None
 _pending = False
+_registries: dict[str, str] | None = None
+_reading: asyncio.Task[None] | None = None
 
 
 def export_path() -> Path:
@@ -71,6 +75,7 @@ def _content(registry: PermissionRegistry) -> dict[str, Any]:
             "demo_read_only": bool(settings.demo_read_only),
             "trusted_proxies": settings.trusted_proxies,
         },
+        "registries": _registries,
     }
     # Keyed, so that it tells a stranger nothing about the matrix.
     text = "oe-permissions:" + json.dumps(content, sort_keys=True)
@@ -80,7 +85,34 @@ def _content(registry: PermissionRegistry) -> dict[str, Any]:
 
 def running_fingerprint() -> str | None:
     """The fingerprint of the matrix in memory, whatever the file says."""
-    return None if _registry is None else _content(_registry)["fingerprint"]
+    if _registry is None:
+        return None
+    _read_registries()
+    return _content(_registry)["fingerprint"]
+
+
+def _read_registries() -> None:
+    """Hash the exported registries, once and beside the requests. Without a front server nobody needs them."""
+    global _reading
+    if _reading is not None:
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+
+    async def read() -> None:
+        global _registries
+        from app.core import registry_export
+
+        try:
+            _registries = await asyncio.to_thread(registry_export.digests)
+        except Exception:
+            logger.exception("The registries could not be read, the front server leaves them to this server")
+            return
+        republish()
+
+    _reading = loop.create_task(read())
 
 
 def write(registry: PermissionRegistry) -> None:

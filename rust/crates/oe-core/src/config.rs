@@ -9,7 +9,7 @@ use std::{
 
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions, PgSslMode};
 
-use crate::{Db, auth::KeyRing, net::TrustedProxies, permissions::Matrix, write::WritePool};
+use crate::{Db, Registries, auth::KeyRing, net::TrustedProxies, permissions::Matrix, write::WritePool};
 
 /// Published secrets that Python never signs with. A test holds this list equal to Python's.
 const WEAK_SECRETS: &[&str] =
@@ -118,6 +118,7 @@ pub struct Settings {
     pub keys: KeyRing,
     pub trusted: TrustedProxies,
     pub matrix: Matrix,
+    pub registries: Registries,
 }
 
 impl Settings {
@@ -142,6 +143,7 @@ impl Settings {
             keys: key_ring(env, data_dir),
             trusted: TrustedProxies::parse(env.shared("TRUSTED_PROXIES")),
             matrix: Matrix::new(state_dir(env).as_deref()),
+            registries: Registries::new(registry_dir(env)),
         })
     }
 
@@ -176,6 +178,12 @@ impl Settings {
             change: WritePool::new(pool(half, &writes)),
         })
     }
+}
+
+/// Where the build put the export of `app/core/registry_export.py`: beside this program.
+fn registry_dir(env: &Env) -> Option<PathBuf> {
+    let beside = || Some(std::env::current_exe().ok()?.parent()?.join("registries"));
+    env.own("OE_RUST_REGISTRIES").map(PathBuf::from).or_else(beside)
 }
 
 /// Where Python keeps its signing secret.
