@@ -1,6 +1,7 @@
 //! Lead webhooks: sources, their mappings and the deliveries. A source is seen by who made it, by who
 //! may open its project and by an administrator. Python words every refusal here.
 
+use http::Method;
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, ask, moment,
     stored::{Id, Record, Stored, failed},
@@ -9,6 +10,7 @@ use serde::Serialize;
 use sqlx::FromRow;
 
 mod generated;
+mod write;
 
 use generated::{
     ListLogs, ListSources, WebhookLogResponse, WebhookSourceResponse, webhook_log_response, webhook_source_response,
@@ -32,7 +34,33 @@ pub fn module() -> Module {
         permission: Some("webhook_leads.read"),
         reason: "the handler checks who may see the source",
     };
+    let of_record = |permission| Access::NoProject {
+        permission: Some(permission),
+        reason: "the handler checks who may see the source",
+    };
+    const ONE: &str = "/api/v1/webhook-leads/sources/{source_id}";
+    const MAPPING: &str = "/api/v1/webhook-leads/mappings/{mapping_id}";
+    let (create, update, delete) = ("webhook_leads.create", "webhook_leads.update", "webhook_leads.delete");
     generated::declare(Module::new("webhook_leads"))
+        .write("delete_source", Method::DELETE, ONE, of_record(delete), State::On, write::delete_source)
+        .write_body(
+            "create_mapping",
+            Method::POST,
+            "/api/v1/webhook-leads/sources/{source_id}/mappings/",
+            of_record(create),
+            State::On,
+            write::create_mapping,
+        )
+        .write_body("update_mapping", Method::PATCH, MAPPING, of_record(update), State::On, write::update_mapping)
+        .write("delete_mapping", Method::DELETE, MAPPING, of_record(delete), State::On, write::delete_mapping)
+        .write(
+            "delete_time_map",
+            Method::DELETE,
+            "/api/v1/webhook-leads/sources/{source_id}/time-map/",
+            of_record(update),
+            State::On,
+            write::delete_time_map,
+        )
         .get("get_source", "/api/v1/webhook-leads/sources/{source_id}", by_source, State::On, get_source)
         .get(
             "list_mappings",
@@ -97,6 +125,11 @@ async fn list_logs(ctx: Ctx, user: Principal) -> Outcome {
 /// The source of the path, if the user sees it.
 async fn source<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
     let id = ctx.id("source_id")?;
+    sees(ctx, user, id).await?;
+    Ok(id)
+}
+
+async fn sees(ctx: &Ctx, user: &Principal, id: &str) -> Result<(), Stop> {
     let seen: Option<String> =
         sqlx::query_scalar(concat!("SELECT t.id FROM oe_webhook_leads_source t WHERE t.id = $3 AND t.id IN ", seen!()))
             .bind(user.is_admin())
@@ -104,7 +137,7 @@ async fn source<'a>(ctx: &'a Ctx, user: &Principal) -> Result<&'a str, Stop> {
             .bind(id)
             .fetch_optional(&ctx.pool)
             .await?;
-    seen.map(|_| id).ok_or(Stop::Forward("no such source for this user"))
+    seen.map(drop).ok_or(Stop::Forward("no such source for this user"))
 }
 
 async fn get_source(ctx: Ctx, user: Principal) -> Outcome {
