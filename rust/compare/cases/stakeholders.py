@@ -106,7 +106,10 @@ CASES = [
     Case(
         "requirements by set and entity",
         ROOT + "{shared}/requirements",
-        check=lambda b: [r["attribute"] for r in b["items"]] == ["acoustic", "fire_rating", "depth", "u_value"],
+        check=lambda b: (
+            [r["attribute"] for r in b["items"] if r["id"][:8] == ID[:8]]
+            == ["acoustic", "fire_rating", "depth", "u_value"]
+        ),
     ),
     Case("requirements of a foreign project", ROOT + "{foreign}/requirements", who="stranger", expect=404),
     Case("release items", ROOT + "{shared}/release-items", check=lambda b: b["available"] is False),

@@ -344,7 +344,7 @@ pub(crate) async fn expected(ctx: Ctx, _: Principal) -> Outcome {
         moment!("b.window_end"),
         " AS window_end, b.vehicle_type, b.materials_desc, b.po_ref, ",
         "COALESCE(NULLIF(b.direction, ''), 'inbound') AS direction, b.gross_weight_t, b.transport_id, ",
-        "EXISTS (SELECT 1 FROM oe_haul_tickets_ticket t WHERE t.project_id = b.project_id AND t.delivery_id = b.id) ",
+        "b.id IN (SELECT t.delivery_id FROM oe_haul_tickets_ticket t WHERE t.project_id = $1 AND t.delivery_id IS NOT NULL) ",
         "AS ticketed FROM oe_site_logistics_delivery b WHERE b.project_id = $1 ",
         "AND (b.window_start AT TIME ZONE 'UTC')::date = $2 AND b.status NOT IN ('cancelled', 'rejected') ",
         "ORDER BY b.window_start, b.id"

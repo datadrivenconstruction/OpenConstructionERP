@@ -109,7 +109,7 @@ CASES = [
         COMPANY_TENDERS,
         who="lead",
         check=lambda b: (
-            [(t["name"], t["linked_package_code"], t["can"]["link"]["allowed"]) for t in b["items"]]
+            [(t["name"], t["linked_package_code"], t["can"]["link"]["allowed"]) for t in b["items"] if t["name"]]
             == [("Dach", "P-1", False), ("Estrich «Ü»", None, True), ("Fenster", None, True)]
         ),
     ),

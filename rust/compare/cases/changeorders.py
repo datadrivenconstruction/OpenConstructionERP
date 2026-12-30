@@ -59,6 +59,8 @@ async def order(world: World, project: str, code: str, **values: Any) -> str:
 async def variation(world: World, code: str, status: str, linked: str | None, project: str = "shared") -> str:
     return await world.add(
         "oe_variations_order",
+        # Old, because the cases of variations check which row comes newest.
+        created_at=datetime(2001, 1, 1, tzinfo=UTC),
         project_id=world.projects[project],
         code=code,
         title=f"Nachtrag {code}",

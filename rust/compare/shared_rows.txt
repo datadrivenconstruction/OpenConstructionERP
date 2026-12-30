@@ -1,1 +1,21 @@
 # module table rows: what a seed adds to the project shared in a table of another module's cases, and does no harm.
+bim_hub oe_boq_boq 1
+bim_hub oe_documents_document 1
+bim_hub oe_schedule_schedule 1
+bim_hub oe_tasks_task 4
+changeorders oe_variations_order 125
+haul_tickets oe_site_logistics_delivery 6
+hse_advanced oe_safety_incident 1
+measurement_book oe_boq_boq 1
+procurement oe_finance_invoice 7
+quality_concept oe_requirements_set 1
+schedule_advanced oe_procurement_po 1
+schedule_advanced oe_rfi_rfi 1
+schedule_advanced oe_schedule_schedule 1
+schedule_advanced oe_submittals_submittal 1
+site_logistics oe_boq_boq 1
+stakeholders oe_requirements_set 2
+subcontractors oe_contracts_contract 1
+subcontractors oe_finance_invoice 3
+survey_core oe_daily_diary_diary 1
+survey_core oe_documents_document 1
