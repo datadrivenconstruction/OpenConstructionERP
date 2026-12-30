@@ -190,13 +190,17 @@ def without_moment(body: bytes, field: str, *others: str) -> bytes:
     found = re.findall(pattern, body)
     if len(found) != 1 or abs(datetime.now(UTC) - datetime.fromisoformat(found[0].decode())) > timedelta(minutes=1):
         return body
+    def zone(text: bytes) -> bytes:
+        return b"Z" if text.endswith(b"Z") else b"+00:00"
+
     now = datetime.fromisoformat(found[0].decode())
-    body = re.sub(pattern, f'"{field}":"(now)"'.encode(), body)
+    body = re.sub(pattern, f'"{field}":"(now)'.encode() + zone(found[0]) + b'"', body)
     for other in others:
         for text in re.findall(f'"{other}":"({MOMENT})"'.encode(), body):
             distance = now - datetime.fromisoformat(text.decode())
             if not distance.microseconds:
-                body = body.replace(f'"{other}":"'.encode() + text, f'"{other}":"(now - {distance})'.encode())
+                counted = f'"{other}":"(now - {distance})'.encode() + zone(text)
+                body = body.replace(f'"{other}":"'.encode() + text, counted)
     return body
 
 
