@@ -22,7 +22,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import Date, DateTime, Uuid, select
+from sqlalchemy import Date, DateTime, Uuid, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -450,11 +450,34 @@ def _delete_storage_file(path: str, project_id: uuid.UUID) -> bool:
         return False
 
 
-async def _named_by_a_live_document(session: AsyncSession, path: str) -> bool:
-    """True when a document outside the bin still points at ``path``: projects can share one blob."""
-    from app.modules.documents.models import Document
+async def _still_named(session: AsyncSession, path: str, *, besides: uuid.UUID) -> bool:
+    """True when a live row, or a bin entry other than ``besides``, still points at ``path``.
 
-    return (await session.execute(select(Document.id).where(Document.file_path == path).limit(1))).first() is not None
+    A gallery photo shares its file with the document mirrored for it, a drawing opened from the
+    project files shares the document's file, and projects can share one blob.
+    """
+    from app.modules.bim_hub.models import BIMModel
+    from app.modules.documents.models import Document, ProjectPhoto
+    from app.modules.dwg_takeoff.models import DwgDrawing
+    from app.modules.takeoff.models import TakeoffDocument
+
+    lookups = [
+        select(Document.id).where(Document.file_path == path),
+        select(ProjectPhoto.id).where(ProjectPhoto.file_path == path),
+        select(TakeoffDocument.id).where(TakeoffDocument.file_path == path),
+        select(DwgDrawing.id).where(DwgDrawing.file_path == path),
+        select(BIMModel.id).where(BIMModel.canonical_file_path == path),
+        select(FileTrash.id).where(
+            FileTrash.id != besides,
+            FileTrash.restored_at.is_(None),
+            FileTrash.purged_at.is_(None),
+            or_(*(FileTrash.payload_json[key].as_string() == path for key in _STORAGE_PATH_KEYS)),
+        ),
+    ]
+    for lookup in lookups:
+        if (await session.execute(lookup.limit(1))).first() is not None:
+            return True
+    return False
 
 
 async def purge_expired_trash(
@@ -484,11 +507,12 @@ async def purge_expired_trash(
         # is graceful - missing files count as success.
         payload = row.payload_json if isinstance(row.payload_json, dict) else {}
         for path in _candidate_storage_paths(payload):
-            if not await _named_by_a_live_document(session, path):
+            if not await _still_named(session, path, besides=row.id):
                 _delete_storage_file(path, row.project_id)
         await session.delete(row)
+        # Flushed per row: two expired entries can name one file, and the last one removes it.
+        await session.flush()
         count += 1
     if count:
-        await session.flush()
         logger.info("purge_expired_trash: removed %d trash row(s)", count)
     return count
