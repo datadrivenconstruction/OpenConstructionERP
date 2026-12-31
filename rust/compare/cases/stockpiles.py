@@ -208,6 +208,7 @@ async def seed(world: World) -> None:
         project_id=world.projects["foreign"],
     )
     await adjustment(world, SURVEYS[2], SAND, 1, id=DROPPED, status="cancelled")
+    await adjustment(world, SURVEYS[4], GRAVEL, 1, id=ID.format(81))
     for number in range(200):
         id = ID.replace("5a5d5a5d", f"{number:08x}")
         await pile(
@@ -576,4 +577,24 @@ CASES += [
     cancelling("a stranger", OPEN, 404, who="stranger"),
     cancelling("of another project", ELSEWHERE, 404),
     cancelling("unknown", ID.format(99), 404, by="python"),
+]
+CANCEL = ROOT + "/adjustments/{}/cancel"
+RECORDS["POST " + ROOT + "/adjustments/{adjustment_id}/cancel"] = True
+BASE["POST " + ROOT + "/adjustments/{adjustment_id}/cancel"] = CANCEL.format(ID.format(81))
+
+
+def cancel(name: str, adjustment_id: str, expect: int, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    if expect != 200:
+        how.setdefault("leaves", {})
+    return Case(f"cancel {name}", CANCEL.format(adjustment_id), method="POST", expect=expect, **how)
+
+
+CASES += [
+    cancel("an open proposal", ID.format(81), 200),
+    cancel("an open proposal, German", ID.format(81), 200, headers={"Accept-Language": "de"}),
+    cancel("twice", ID.format(81), 200, again=409),
+    cancel("of nothing", ID.format(99), 404),
+    cancel("by a viewer", ID.format(81), 403, who="viewer"),
+    cancel("by a stranger", ID.format(81), 404, who="stranger"),
 ]

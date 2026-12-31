@@ -59,6 +59,14 @@ pub fn module() -> Module {
             State::On,
             write::propose,
         )
+        .write(
+            "cancel_adjustment",
+            Method::POST,
+            "/api/v1/stockpiles/adjustments/{adjustment_id}/cancel",
+            removal,
+            State::On,
+            write::cancel,
+        )
 }
 
 fn locale(ctx: &Ctx) -> Result<&str, Stop> {
@@ -272,6 +280,17 @@ fn assemble(
         });
     }
     Ok(shown)
+}
+
+/// One survey of a pile with its findings and the adjustment given.
+async fn survey_out(ctx: &Ctx, pile: &str, id: &str, locale: &str, adjustment: Adjustment) -> Result<Survey, Stop> {
+    const GONE: Stop = Stop::Forward("a survey that is no longer there");
+    let pile: Pile = sqlx::query_as(piles!("t.id = $1")).bind(pile).fetch_optional(&ctx.pool).await?.ok_or(GONE)?;
+    let surveys: Vec<Survey> = sqlx::query_as(SURVEYS).bind([pile.id.0.as_str()]).fetch_all(&ctx.pool).await?;
+    let mut survey = surveys.into_iter().find(|survey| survey.id.0 == id).ok_or(GONE)?;
+    survey.findings = findings(&survey, &pile, locale)?;
+    survey.adjustment = Some(adjustment);
+    Ok(survey)
 }
 
 #[derive(Serialize)]
