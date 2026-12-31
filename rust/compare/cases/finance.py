@@ -1404,7 +1404,7 @@ CASES += [
         check=says(total="200.15", item_count=2, issues=[]),
     ),
     run_case("an empty one", RUNS + RUN_IDS[2], check=says(total="0.00", items=[])),
-    run_case("an open one", RUNS + RUN_IDS[1], by="python"),
+    run_case("an open one of an order", RUNS + RUN_IDS[1], by="python"),
     run_case("of others", RUNS + RUN_IDS[3], expect=404, by="python"),
     run_case("unknown", RUNS + UNKNOWN, expect=404, by="python"),
 ]
@@ -1568,4 +1568,205 @@ CASES += [
         check=says(overdue_count=0),
     ),
     Case("dashboard of others", DASHBOARD + MINE, who="stranger", expect=404),
+]
+
+
+PAYABLES, DRAFTED = (ID.format(876), ID.format(877)), ID.format(884)
+DRAFT_LINES = (ID.format(885), ID.format(886))
+RUN, ITEM, LOG_ROW = (
+    "oe_finance_payment_run",
+    "oe_finance_payment_run_item",
+    "INSERT oe_activity_log",
+)
+
+
+async def drafted(world: World) -> None:
+    """Two CHF supplier invoices that name no order, one partly paid, and a draft run of them."""
+    for table, ids in (
+        (ITEM, DRAFT_LINES),
+        (RUN, (DRAFTED,)),
+        ("oe_finance_payment", PAYABLES),
+        ("oe_finance_invoice", PAYABLES),
+    ):
+        await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", list(ids))
+    for at, (invoice, status, total) in enumerate(
+        zip(PAYABLES, ("approved", "pending"), ("1000.00", "250.55"), strict=True)
+    ):
+        await world.fill(
+            "oe_finance_invoice",
+            id=invoice,
+            project_id=APART,
+            contact_id=CONTACT,
+            currency_code="CHF",
+            amount_total=Decimal(total),
+            retention_amount=Decimal("50.00") if at == 0 else Decimal("0"),
+            invoice_direction="payable",
+            invoice_number=f"CHF-{at}",
+            invoice_date="2026-01-05",
+            due_date=f"2026-0{2 + at}-01",
+            status=status,
+            metadata="{}",
+        )
+    await world.fill(
+        "oe_finance_payment",
+        id=PAYABLES[0],
+        invoice_id=PAYABLES[0],
+        payment_date="2026-02-01",
+        amount=Decimal("300.00"),
+        currency_code="CHF",
+        is_refund=False,
+    )
+    await world.fill(
+        RUN,
+        id=DRAFTED,
+        run_number="PAY-CHF",
+        currency_code="CHF",
+        payment_date="2026-05-01",
+        due_by="2026-05-31",
+        status="draft",
+        created_by=world.people["ann"],
+        metadata="{}",
+    )
+    for line, invoice in zip(DRAFT_LINES, PAYABLES, strict=True):
+        await world.fill(
+            ITEM,
+            id=line,
+            run_id=DRAFTED,
+            invoice_id=invoice,
+            project_id=APART,
+            contact_id=CONTACT,
+            amount=Decimal("100.00"),
+            open_at_proposal=Decimal("100.00"),
+        )
+
+
+def run_change(
+    name: str,
+    path: str,
+    leaves: dict[str, int],
+    body: Any = None,
+    method: str = "POST",
+    **how: Any,
+) -> Case:
+    how.setdefault("who", "lead")
+    how.setdefault("before", drafted)
+    return Case(
+        f"payment runs: {name}", path, method=method, body=body, leaves=leaves, **how
+    )
+
+
+async def free(world: World) -> None:
+    """The same invoices with no run of their own."""
+    await drafted(world)
+    await world.db.execute(f"DELETE FROM {ITEM} WHERE run_id = $1", DRAFTED)
+    await world.db.execute(f"DELETE FROM {RUN} WHERE id = $1", DRAFTED)
+
+
+async def by_lead(world: World) -> None:
+    await drafted(world)
+    await world.db.execute(
+        f"UPDATE {RUN} SET created_by = $1 WHERE id = $2", world.people["lead"], DRAFTED
+    )
+
+
+ONE_RUN = RUNS + DRAFTED
+LINE = f"{ONE_RUN}/items/{DRAFT_LINES[0]}"
+NEW = {"currency_code": "chf", "payment_date": "2026-05-01", "legal_entity_id": ENTITY}
+TOUCHED = {f"UPDATE {RUN}": 1, LOG_ROW: 1}
+CHANGED = {f"UPDATE {ITEM}": 1, LOG_ROW: 1}
+
+CASES += [
+    run_change(
+        "an open one", ONE_RUN, {}, method="GET", check=says(total="200.00", issues=[])
+    ),
+    run_change(
+        "drawn up with everything already taken",
+        RUNS,
+        {},
+        NEW,
+        expect=422,
+        by="python",
+    ),
+    run_change(
+        "drawn up",
+        RUNS,
+        {f"INSERT {RUN}": 1, f"INSERT {ITEM}": 2, LOG_ROW: 1},
+        NEW,
+        before=free,
+        expect=201,
+        check=says(total="900.55", item_count=2),
+    ),
+    run_change(
+        "nothing falls due",
+        RUNS,
+        {},
+        NEW | {"currency_code": "SEK"},
+        expect=422,
+        by="python",
+    ),
+    run_change(
+        "no such day",
+        RUNS,
+        {},
+        NEW | {"payment_date": "2026-02-30"},
+        expect=422,
+        by="python",
+    ),
+    run_change(
+        "an amount changed",
+        LINE,
+        CHANGED,
+        {"amount": "12.345"},
+        method="PATCH",
+        check=says(total="112.34"),
+    ),
+    run_change(
+        "an amount over what is open",
+        LINE,
+        {},
+        {"amount": "9999"},
+        method="PATCH",
+        expect=422,
+        by="python",
+    ),
+    run_change(
+        "an amount of nothing",
+        LINE,
+        {},
+        {"amount": "0"},
+        method="PATCH",
+        expect=422,
+        by="python",
+    ),
+    run_change(
+        "a line removed",
+        LINE,
+        {f"DELETE {ITEM}": 1, LOG_ROW: 1},
+        method="DELETE",
+        check=says(item_count=1),
+    ),
+    run_change(
+        "approved",
+        ONE_RUN + "/approve/",
+        TOUCHED,
+        check=says(status="approved", issues=[]),
+    ),
+    run_change(
+        "approved by its author",
+        ONE_RUN + "/approve/",
+        TOUCHED,
+        before=by_lead,
+        check=lambda b: [i["code"] for i in b["issues"]] == ["same_person"],
+    ),
+    run_change(
+        "cancelled", ONE_RUN + "/cancel/", TOUCHED, check=says(status="cancelled")
+    ),
+    run_change(
+        "cancelled from outside",
+        ONE_RUN + "/cancel/",
+        {},
+        who="stranger",
+        expect=404,
+        by="python",
+    ),
 ]

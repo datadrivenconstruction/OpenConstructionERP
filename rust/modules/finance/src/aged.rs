@@ -39,20 +39,21 @@ pub(crate) fn routes(module: Module) -> Module {
 }
 
 #[derive(FromRow)]
-struct Row {
-    id: String,
-    invoice_number: String,
-    project_id: String,
+pub(crate) struct Row {
+    pub(crate) id: String,
+    pub(crate) invoice_number: String,
+    pub(crate) project_id: String,
     entity: Option<String>,
-    contact_id: Option<String>,
-    direction: String,
-    status: String,
-    currency_code: String,
+    pub(crate) contact_id: Option<String>,
+    pub(crate) direction: String,
+    pub(crate) status: String,
+    pub(crate) currency_code: String,
     invoice_date: Option<String>,
     due_date: Option<String>,
     total: String,
     retention: String,
     terms: Option<String>,
+    pub(crate) scheduled: Option<String>,
     paid: Option<String>,
     paid_on: Option<String>,
     withheld: Option<String>,
@@ -61,16 +62,16 @@ struct Row {
 }
 
 /// `load_ageing_invoices`: `$1` statuses, `$2` project, `$3` caller, `$4` administrator, `$5` entity,
-/// `$6` direction, `$7` contact, `$8` currency.
+/// `$6` direction, `$7` contact, `$8` currency, `$9` invoices, `$10` only projects naming no entity.
 const ROWS: &str = "SELECT i.id, i.invoice_number, i.project_id, \
     COALESCE(j.legal_entity_id, (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)) AS entity, \
     i.contact_id, i.invoice_direction AS direction, i.status, i.currency_code, i.invoice_date, i.due_date, \
-    i.amount_total::text AS total, i.retention_amount::text AS retention, i.payment_terms_days AS terms, \
+    i.amount_total::text AS total, i.retention_amount::text AS retention, i.payment_terms_days AS terms, i.scheduled_payment_date AS scheduled, \
     p.amount::text AS paid, p.payment_date AS paid_on, p.withholding_amount::text AS withheld, \
     p.withholding_release_date AS release_date, p.is_refund \
     FROM oe_finance_invoice i JOIN oe_projects_project j ON j.id = i.project_id \
     LEFT JOIN oe_finance_payment p ON p.invoice_id = i.id \
-    WHERE i.status = ANY($1) AND CASE WHEN $2::text IS NOT NULL THEN i.project_id = $2 ELSE $4 \
+    WHERE ($1::text[] IS NULL OR i.status = ANY($1)) AND CASE WHEN $2::text IS NOT NULL THEN i.project_id = $2 ELSE $4 \
     OR j.owner_id = $3 OR j.id IN (SELECT t.project_id FROM oe_teams_membership m \
     JOIN oe_teams_team t ON t.id = m.team_id WHERE m.user_id = $3) \
     OR COALESCE(j.legal_entity_id, (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)) \
@@ -78,7 +79,9 @@ const ROWS: &str = "SELECT i.id, i.invoice_number, i.project_id, \
     AND ($5::text IS NULL OR COALESCE(j.legal_entity_id, \
     (SELECT id FROM oe_legal_entities_entity WHERE is_default LIMIT 1)) = $5) \
     AND ($6::text IS NULL OR i.invoice_direction = $6) AND ($7::text IS NULL OR i.contact_id = $7) \
-    AND ($8::text IS NULL OR i.currency_code = $8) ORDER BY i.id, p.id LIMIT 50001";
+    AND ($8::text IS NULL OR i.currency_code = $8) AND ($9::text[] IS NULL OR i.id = ANY($9)) \
+    AND (NOT $10 OR (j.legal_entity_id IS NULL AND NOT EXISTS \
+    (SELECT 1 FROM oe_legal_entities_entity WHERE is_default))) ORDER BY i.id, p.id LIMIT 50001";
 
 struct Payment {
     amount: Num,
@@ -88,8 +91,8 @@ struct Payment {
     refund: bool,
 }
 
-struct Invoice {
-    row: Row,
+pub(crate) struct Invoice {
+    pub(crate) row: Row,
     payments: Vec<Payment>,
 }
 
@@ -100,26 +103,33 @@ fn iso(value: Option<&str>) -> Result<Option<Date>, Stop> {
     found.map(Some).ok_or(Stop::Forward("a day in another spelling"))
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn load(
-    ctx: &Ctx,
-    user: &Principal,
-    statuses: &[&str],
-    project: Option<&str>,
-    entity: Option<&str>,
-    direction: Option<&str>,
-    contact: Option<&str>,
-    currency: Option<&str>,
-) -> Result<Vec<Invoice>, Stop> {
+/// What to read; an absent filter leaves everything in.
+#[derive(Default)]
+pub(crate) struct Wanted<'a> {
+    pub(crate) statuses: Option<&'a [&'a str]>,
+    pub(crate) project: Option<&'a str>,
+    /// Keep to the projects this person can open.
+    pub(crate) scope: Option<&'a Principal>,
+    pub(crate) entity: Option<&'a str>,
+    pub(crate) direction: Option<&'a str>,
+    pub(crate) contact: Option<&'a str>,
+    pub(crate) currency: Option<&'a str>,
+    pub(crate) invoices: Option<&'a [&'a str]>,
+    pub(crate) unassigned: bool,
+}
+
+pub(crate) async fn load(ctx: &Ctx, wanted: Wanted<'_>) -> Result<Vec<Invoice>, Stop> {
     let rows: Vec<Row> = sqlx::query_as(ROWS)
-        .bind(statuses)
-        .bind(project)
-        .bind(&user.id)
-        .bind(user.is_admin())
-        .bind(entity)
-        .bind(direction)
-        .bind(contact)
-        .bind(currency)
+        .bind(wanted.statuses)
+        .bind(wanted.project)
+        .bind(wanted.scope.map(|user| user.id.as_str()))
+        .bind(wanted.scope.is_none_or(Principal::is_admin))
+        .bind(wanted.entity)
+        .bind(wanted.direction)
+        .bind(wanted.contact)
+        .bind(wanted.currency)
+        .bind(wanted.invoices)
+        .bind(wanted.unassigned)
         .fetch_all(&ctx.pool)
         .await
         .map_err(failed)?;
@@ -167,23 +177,23 @@ fn due_on(row: &Row) -> Result<Option<Date>, Stop> {
 }
 
 /// One invoice's open position, `open_balance`.
-struct Open {
+pub(crate) struct Open {
     invoice_id: String,
     invoice_number: String,
     project_id: String,
     invoice_date: Option<String>,
-    due_date: Option<String>,
+    pub(crate) due_date: Option<String>,
     days: i64,
     bucket: usize,
     total: Num,
     paid: Num,
-    due: Num,
+    pub(crate) due: Num,
     credit: Num,
     held: Num,
     released: Num,
 }
 
-fn open(invoice: &Invoice, cutoff: Date) -> Result<Open, Stop> {
+pub(crate) fn open(invoice: &Invoice, cutoff: Date) -> Result<Open, Stop> {
     let row = &invoice.row;
     let (mut cash, mut withheld, mut released) = (Num::ZERO, Num::ZERO, Num::ZERO);
     for pay in &invoice.payments {
@@ -414,7 +424,9 @@ async fn ageing(ctx: Ctx, user: Principal) -> Outcome {
     let entity = ask::id(&ctx, "legal_entity_id")?;
     let project = named(&ctx, &user).await?;
     let statuses = ["pending", "approved", "sent", "draft"];
-    let invoices = load(&ctx, &user, &statuses, project, entity, direction, None, None).await?;
+    let wanted =
+        Wanted { statuses: Some(&statuses), project, scope: Some(&user), entity, direction, ..Wanted::default() };
+    let invoices = load(&ctx, wanted).await?;
     let (groups, totals, drafts) = build(invoices.iter(), as_of)?;
     let contacts: Vec<String> = groups.iter().filter_map(|group| group.contact.clone()).collect();
     let names = contact_names(&ctx, &contacts).await?;
@@ -459,7 +471,16 @@ async fn statement(ctx: Ctx, user: Principal) -> Outcome {
     let start = ask::day(&ctx, "date_from")?;
     let end = cutoff(&ctx, "date_to").await?;
     let statuses = ["pending", "approved", "sent", "paid"];
-    let invoices = load(&ctx, &user, &statuses, None, entity, Some(direction), Some(contact), Some(&currency)).await?;
+    let wanted = Wanted {
+        statuses: Some(&statuses),
+        scope: Some(&user),
+        entity,
+        direction: Some(direction),
+        contact: Some(contact),
+        currency: Some(&currency),
+        ..Wanted::default()
+    };
+    let invoices = load(&ctx, wanted).await?;
     let mut movements = Vec::new();
     for invoice in &invoices {
         let row = &invoice.row;
