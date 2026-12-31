@@ -194,6 +194,7 @@ async def to_tell(world: World) -> None:
             PLAN, name="Decke", work_type="concrete", status="draft", version=1, **of
         )
         item = await world.add(ITEM, itp_plan_id=plan, hold_witness_point="witness", **point)
+        objects[f"item_{project}"] = item
         # The register cases count the passed ones of the shared project, which has a free one already.
         objects[f"held_{project}"] = (
             INSPECTIONS[4]
@@ -610,6 +611,12 @@ TEMPLATE_AT, AUDIT_AT = f"{TEMPLATES}/{A_TEMPLATE}", AUDITS + "/{audit_shared}"
 PUNCH_AT, CAL_AT = PUNCHES + "/{punch_shared}", CAL + "/{cal_shared}"
 ASSIGN = PUNCH_AT + "/assign?assigned_to=" + UNKNOWN
 
+# The first case of these is a plan of the lead, which the people of the standard cases may not open.
+BASE = {
+    "POST " + ROOT + "itp-plans/{plan_id}/items": ROOT + "itp-plans/{plan_shared}/items",
+    "PATCH " + ROOT + "itp-plans/{plan_id}/items/{item_id}/link-spec": ROOT
+    + "itp-plans/{plan_shared}/items/{item_shared}/link-spec",
+}
 RECORDS = {
     ROOT + "audits/{audit_id}": "audit",
     "PATCH " + ROOT + "punch-items/{punch_id}": "punch",
