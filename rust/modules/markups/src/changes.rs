@@ -449,7 +449,7 @@ async fn update(ctx: Ctx, user: Principal, new: Patch, mut change: Change) -> Re
         update.put("metadata", dumps(&Value::Object(merged.clone())), "::text::json");
         fields.push("metadata_");
     }
-    update.run(change.db(), id).await?;
+    update.run(id, change.db()).await?;
 
     let status = columns.get("status").and_then(Value::as_str).filter(|status| *status != before.status);
     let row = Activity {

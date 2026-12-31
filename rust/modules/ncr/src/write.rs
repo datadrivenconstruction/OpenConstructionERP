@@ -10,7 +10,6 @@ use serde_json::{Map, json};
 use crate::{ONE, Report, Row};
 
 /// Python keeps no history of this and publishes no event.
-
 pub async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("ncr_id")?;
     let (project, status): (String, String) =
@@ -31,6 +30,7 @@ pub async fn delete(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wri
 }
 
 fn refused(detail: impl Into<String>) -> Stop {
+    let detail: String = detail.into();
     Refusal::new(StatusCode::BAD_REQUEST, detail).into()
 }
 
@@ -85,7 +85,7 @@ pub async fn close(ctx: Ctx, user: Principal, mut change: Change) -> Result<Writ
     let history = History::Full(Box::new(Entry {
         from: Some(status),
         to: Some("closed".into()),
-        reason: Some("NCR closed via close_ncr()"),
+        reason: Some("NCR closed via close_ncr()".to_owned()),
         ..Entry::of(moved)
     }));
     let events = if costs {

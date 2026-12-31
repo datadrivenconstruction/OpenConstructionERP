@@ -53,9 +53,9 @@ macro_rules! markups {
             "m.author_id, m.assignee_id, m.status, m.label, m.measurement_value::text AS measurement_value, ",
             "m.measurement_unit, m.stamp_template_id, m.linked_boq_position_id, m.layer, ",
             "m.metadata::text AS metadata, m.created_by, ",
-            moment!("m.created_at"),
+            oe_core::moment!("m.created_at"),
             " AS created_at, ",
-            moment!("m.updated_at"),
+            oe_core::moment!("m.updated_at"),
             " AS updated_at FROM oe_markups_markup m WHERE ",
             $rest
         )

@@ -10,7 +10,6 @@ use oe_core::{
     new_id,
     num::Num,
     projects,
-    stored::failed,
     text::py_strip,
 };
 use serde_json::{Map, Value, json};
