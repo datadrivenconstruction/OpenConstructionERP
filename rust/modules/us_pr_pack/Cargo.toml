@@ -13,5 +13,6 @@ workspace = true
 reads = ["backend/app/modules/us_pr_pack/municipal_rules.json"]
 
 [dependencies]
+http.workspace = true
 oe-core.workspace = true
 serde_json.workspace = true

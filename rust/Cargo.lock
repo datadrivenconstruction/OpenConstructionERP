@@ -3473,6 +3473,7 @@ dependencies = [
 name = "oe-mod-us_pr_pack"
 version = "0.1.0"
 dependencies = [
+ "http",
  "oe-core",
  "serde_json",
 ]

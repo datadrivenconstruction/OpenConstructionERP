@@ -1,7 +1,10 @@
 //! The configuration of this regional pack.
 
+mod rates;
+
 use std::sync::LazyLock;
 
+use http::Method;
 use oe_core::{Access, Module, Reply, State};
 use serde_json::{Value, json};
 
@@ -24,4 +27,12 @@ pub fn module() -> Module {
         .get("list_municipalities", "/api/v1/us-pr-pack/municipalities/", Access::SignedIn, State::On, |_, _| async {
             Reply::json(&json!({"municipalities": RULES["municipalities"]}))
         })
+        .write_body(
+            "validate_rates",
+            Method::POST,
+            "/api/v1/us-pr-pack/rates/validate/",
+            Access::SignedIn,
+            State::On,
+            rates::validate,
+        )
 }
