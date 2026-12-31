@@ -12,9 +12,10 @@ use oe_core::{
 };
 use serde::{Serialize, Serializer};
 use serde_json::Value;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use time::{Date, OffsetDateTime};
 
+mod conditions;
 mod guards;
 mod own;
 mod register;
@@ -102,6 +103,94 @@ pub fn module() -> Module {
             Access::Project { permission: Some("permits.manage"), rule: Rule::Shared },
             State::On,
             write::transition,
+        )
+        .write_body(
+            "create_condition",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/permits/{permit_id}/conditions",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            conditions::create,
+        )
+        .write_body(
+            "propose_conditions",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/permits/{permit_id}/condition-proposals",
+            conditions::PROJECT_EDIT,
+            State::On,
+            conditions::propose,
+        )
+        .write_body(
+            "assign_owner",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/assign",
+            conditions::PROJECT_MANAGE,
+            State::On,
+            conditions::assign,
+        )
+        .write_body(
+            "patch_condition",
+            Method::PATCH,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}",
+            conditions::PROJECT_EDIT,
+            State::On,
+            conditions::update,
+        )
+        .write_body(
+            "add_evidence",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}/evidence",
+            conditions::PROJECT_EDIT,
+            State::On,
+            conditions::add_evidence,
+        )
+        .write(
+            "remove_evidence",
+            Method::DELETE,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}/evidence/{evidence_id}",
+            conditions::PROJECT_EDIT,
+            State::On,
+            conditions::remove_evidence,
+        )
+        .write(
+            "submit_evidence",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}/submit-evidence",
+            conditions::PROJECT_EDIT,
+            State::On,
+            conditions::submit_evidence,
+        )
+        .write_body(
+            "discharge",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}/discharge",
+            conditions::PROJECT_VERIFY,
+            State::On,
+            conditions::discharge,
+        )
+        .write_body(
+            "breach",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}/breach",
+            conditions::PROJECT_EDIT,
+            State::On,
+            conditions::breach,
+        )
+        .write_body(
+            "in_compliance",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}/in-compliance",
+            conditions::PROJECT_EDIT,
+            State::On,
+            conditions::in_compliance,
+        )
+        .write_body(
+            "confirm_proposal",
+            Method::POST,
+            "/api/v1/permits/projects/{project_id}/conditions/{condition_id}/confirm",
+            conditions::PROJECT_EDIT,
+            State::On,
+            conditions::confirm,
         )
 }
 
@@ -337,6 +426,12 @@ macro_rules! conditions {
             $rest
         )
     };
+}
+
+/// One condition of the project, for the answer of a write.
+async fn condition_row(db: &mut PgConnection, project: &str, id: &str) -> Result<Option<Condition>, Stop> {
+    let sql = conditions!("", "WHERE t.project_id = $1 AND t.id = $2");
+    sqlx::query_as(sql).bind(project).bind(id).fetch_optional(db).await.map_err(failed)
 }
 
 struct Asked<'a> {
