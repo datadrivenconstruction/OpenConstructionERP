@@ -1,21 +1,21 @@
-//! Writes of a variation: removing its records, changing a site measurement, and the cost, schedule
-//! and daywork lines. Python keeps no history of these and publishes no event.
+//! Writes of a variation: removing its records, starting and voiding an order, changing a site
+//! measurement, and the cost, schedule and daywork lines. Python keeps no history of these.
 //!
 //! Every refusal is left to Python, which words it in the user's language.
 
 use oe_core::{
-    Change, Ctx, Events, Field, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
-    body::{amount, flag, id, list, stripped, whole},
+    Change, Ctx, Event, Events, Field, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
+    body::{amount, flag, id, list, stripped, text, whole},
     json, moment, new_id,
     num::{Num, Plain},
     projects,
-    stored::{Id, failed},
+    stored::{self, Id, failed},
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Map, Value, json};
 use sqlx::FromRow;
 
-use crate::Measurement;
+use crate::{Measurement, ORDER, Order};
 
 pub(crate) const MISSING: Stop = Stop::Forward("Python translates this refusal");
 
@@ -213,6 +213,83 @@ pub(crate) async fn update_site_measurement(
     let row: Measurement = sqlx::query_as(crate::MEASUREMENT).bind(&id).fetch_one(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row)?;
     Ok(done(change, reply))
+}
+
+// Starting and voiding an order. Completing one asks the commitment matrix, which registers itself
+// with the running Python server.
+
+const ORDER_STATE: &str = "SELECT project_id, status::text FROM oe_variations_order WHERE id = $1 FOR UPDATE";
+/// `datetime.now(UTC).isoformat()`.
+const NOW: &str = "SELECT replace(to_char(clock_timestamp() AT TIME ZONE 'UTC', \
+    'YYYY-MM-DD\"T\"HH24:MI:SS.US\"+00:00\"'), '.000000+', '+')";
+
+async fn moved(
+    mut change: Change,
+    id: &str,
+    update: Update,
+    name: &'static str,
+    to: &'static str,
+) -> Result<Written, Stop> {
+    update.run(id, change.db()).await?;
+    let order: Order = sqlx::query_as(ORDER).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    let data = json!({ "project_id": order.project_id.0, "vo_id": id, "code": order.code, "to_status": to });
+    let reply = Reply::json(&order)?;
+    let event = Event { name, source_module: "variations", object: format!("variation_order:{id}"), data };
+    Ok(change.done(reply, History::Silent("Python logs no activity for this"), Events::Send(vec![event])))
+}
+
+pub(crate) async fn start_variation_order(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let (id, state) = locked(&ctx, &user, &mut change, ORDER_STATE, "vo_id").await?;
+    if state.as_deref() != Some("issued") {
+        return Err(MISSING);
+    }
+    let now: String = sqlx::query_scalar(NOW).fetch_one(change.db()).await.map_err(failed)?;
+    let mut update = Update::new("oe_variations_order");
+    update.put("status", "in_progress", "");
+    update.put("implementation_started_at", now, "");
+    moved(change, &id, update, "variations.vo.started", "in_progress").await
+}
+
+pub(crate) struct Voiding {
+    reason: String,
+}
+
+impl Input for Voiding {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        // Python counts the text as sent for the schema, and again once it is stripped.
+        let reason = |value: &Value| text(3, 2000)(value).and_then(|_| stripped(3, 2000)(value));
+        Ok(Self { reason: fields.get("reason", reason)?.required()? })
+    }
+}
+
+pub(crate) async fn void_variation_order(
+    ctx: Ctx,
+    user: Principal,
+    new: Voiding,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let (id, state) = locked(&ctx, &user, &mut change, ORDER_STATE, "vo_id").await?;
+    if !matches!(state.as_deref(), Some("issued" | "in_progress")) {
+        return Err(MISSING);
+    }
+    let now: String = sqlx::query_scalar(NOW).fetch_one(change.db()).await.map_err(failed)?;
+    let kept: Option<String> = sqlx::query_scalar("SELECT metadata::text FROM oe_variations_order WHERE id = $1")
+        .bind(&id)
+        .fetch_one(change.db())
+        .await
+        .map_err(failed)?;
+    let mut record = match kept.as_deref().map(serde_json::from_str::<Value>) {
+        None | Some(Ok(Value::Null)) => Map::new(),
+        Some(Ok(Value::Object(map))) if map.values().all(stored::alike) => map,
+        _ => return Err(Stop::Forward("a stored record of another shape")),
+    };
+    record.insert("void_reason".to_owned(), new.reason.into());
+    record.insert("voided_by".to_owned(), user.id.clone().into());
+    record.insert("voided_at".to_owned(), now.into());
+    let mut update = Update::new("oe_variations_order");
+    update.put("status", "voided", "");
+    update.put("metadata", json::dumps(&Value::Object(record)), "::text::json");
+    moved(change, &id, update, "variations.vo.voided", "voided").await
 }
 
 // Cost impact lines.

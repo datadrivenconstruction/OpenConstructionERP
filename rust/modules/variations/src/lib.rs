@@ -131,6 +131,22 @@ pub fn module() -> Module {
             State::On,
             write::delete_final_account,
         )
+        .write(
+            "start_variation_order",
+            Method::POST,
+            "/api/v1/variations/variation-orders/{vo_id}/start",
+            update,
+            State::On,
+            write::start_variation_order,
+        )
+        .write_body(
+            "void_variation_order",
+            Method::POST,
+            "/api/v1/variations/variation-orders/{vo_id}/void",
+            remove,
+            State::On,
+            write::void_variation_order,
+        )
         .write_body(
             "create_cost_impact",
             Method::POST,
