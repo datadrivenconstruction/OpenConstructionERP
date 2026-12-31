@@ -1,4 +1,4 @@
-"""Pins on plan pages: the writes."""
+"""Plan room: the issued drawings of a project, and the pins on plan pages."""
 
 from __future__ import annotations
 
@@ -63,4 +63,62 @@ CASES = [
     delete("an unknown pin deleted", UNKNOWN, 404, by="python"),
     delete("deleted twice", again=404),
     delete("deleted at once", expect=0, together=4, statuses=(204, 404), leaves=GONE),
+]
+
+
+# -- list_drawings ------------------------------------------------------------------------------
+
+APART = "6b1d0000-0000-4000-8000-000000000001"
+DRAWINGS = "/api/v1/plan-room/projects/{shared}/drawings/"
+
+
+async def arrive(world: World) -> None:
+    await world.project_apart(APART)
+
+    async def file(name: str, **values: Any) -> str:
+        return await world.fill(DOCUMENT, project_id=APART, **{"name": name, "is_current_revision": True, **values})
+
+    first = await file("Grundriss A.pdf", is_current_revision=False, revision_code="P01", cde_state="archived")
+    await file("Grundriss B.pdf", is_current_revision=False, revision_code="P02", parent_document_id=first)
+    await file(
+        "Grundriss C.pdf", revision_code="C01", parent_document_id=first, cde_state="published",
+        drawing_number="A-101", discipline="Architektur",
+    )  # fmt: skip
+    lost = await file("Lageplan 1", mime_type=" Application/PDF ", is_current_revision=False)
+    await file("Lageplan 2.PDF ", is_current_revision=None, cde_state="shared")
+    await file("Entwurf.pdf", cde_state="wip")
+    await file("Archiv.pdf", cde_state="archived")
+    await file("Foto.pdf", mime_type="image/png")
+    await file("Schnitt", mime_type="application/x-pdf", parent_document_id=lost, cde_state="wip")
+    await file("Tabelle.xlsx")
+
+
+async def leave(world: World) -> None:
+    await world.clear_apart(APART, DOCUMENT)
+
+
+def names(*wanted: str, hidden: int) -> object:
+    return lambda body: (
+        sorted(row["filename"] for row in body["items"]) == sorted(wanted) and body["superseded_hidden"] == hidden
+    )
+
+
+CASES += [
+    Case("issued drawings", DRAWINGS, check=names("Grundriss C.pdf", "Lageplan 2.PDF ", hidden=3)),
+    Case(
+        "with earlier revisions",
+        DRAWINGS + "?include_superseded=true",
+        check=lambda body: (
+            len(body["items"]) == 5 and sum(bool(row["current_document_id"]) for row in body["items"]) == 3
+        ),
+    ),
+    Case(
+        "without earlier revisions",
+        DRAWINGS + "?include_superseded=false",
+        check=names("Grundriss C.pdf", "Lageplan 2.PDF ", hidden=3),
+    ),
+    Case("a flag in another spelling", DRAWINGS + "?include_superseded=yes", by="python"),
+    Case("a flag that is none", DRAWINGS + "?include_superseded=x", expect=422, by="python"),
+    Case("no drawings", DRAWINGS.replace("shared", "own"), who="lead"),
+    Case("drawings of a foreign project", DRAWINGS.replace("shared", "foreign"), who="stranger", expect=404),
 ]

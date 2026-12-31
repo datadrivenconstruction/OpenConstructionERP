@@ -44,6 +44,8 @@ pub fn module() -> Module {
             State::On,
             write::delete_run,
         )
+        .shipped("module_health", "/api/v1/cost-match/cost-match/_health", Access::SignedIn)
+        .or_anonymous()
 }
 
 fn of_run(permission: &'static str) -> Access {

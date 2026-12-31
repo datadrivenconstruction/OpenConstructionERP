@@ -1,4 +1,7 @@
-//! Pins on a plan page: placing one and deleting one. Every refusal is left to Python to word.
+//! The issued drawings of a project, and placing and deleting a pin on a plan page. Every refusal of a
+//! pin is left to Python to word.
+
+mod drawings;
 
 use http::Method;
 use oe_core::{
@@ -16,7 +19,7 @@ const SILENT: (History, Events) = (History::Silent("Python keeps none"), Events:
 pub fn module() -> Module {
     let pin = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the pin" };
     let sheet = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the document" };
-    Module::new("plan_room")
+    drawings::routes(Module::new("plan_room"))
         .write_body(
             "create_pin",
             Method::POST,

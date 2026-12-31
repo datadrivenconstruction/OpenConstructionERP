@@ -1,0 +1,15 @@
+[package]
+name = "oe-mod-collaboration_locks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+oe-core.workspace = true
+serde.workspace = true
+sqlx.workspace = true

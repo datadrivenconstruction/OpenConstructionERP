@@ -175,6 +175,7 @@ CASES = [
     Case("one run, stranger", ROOT + "runs/{match_shared}", who="stranger", expect=404),
     Case("no run", ROOT + "runs/" + NOBODY, expect=404, by="python"),
     Case("lines", RESULTS, check=lambda body: [row["line_no"] for row in body["items"]] == [1, 2, 3, 4, 5]),
+    Case("the module is there", ROOT + "cost-match/_health", check=lambda body: body["status"] == "healthy"),
     Case("a page of lines", RESULTS + "?offset=1&limit=2", check=lambda body: body["total"] == 5),
     Case(
         "lines in German", RESULTS + "?locale=DE_at", check=lambda body: "Einheiten" in body["items"][0]["explanation"]
