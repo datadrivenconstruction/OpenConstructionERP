@@ -1865,3 +1865,91 @@ CASES += [
     pay("by an editor", {}, 0, who="ann", expect=403, by="python"),
     pay("somebody outside", {}, 0, who="stranger", expect=404, by="python"),
 ]
+
+
+INVOICE, ITEM_ROW = "INSERT oe_finance_invoice", "INSERT oe_finance_invoice_item"
+TWO_LINES = [
+    {
+        "description": "Cement",
+        "quantity": "2",
+        "unit": "t",
+        "unit_rate": "50",
+        "amount": "100",
+        "vat_rate": "19",
+    },
+    {
+        "description": " Sand ",
+        "amount": "0.01",
+        "vat_rate": "7.00",
+        "sort_order": 5,
+        "wbs_id": "01",
+    },
+]
+
+
+def raised(
+    name: str, sent: dict[str, Any], lines: int = 0, many: int = 1, **how: Any
+) -> Case:
+    how.setdefault("before", no_budget)
+    how.setdefault("expect", 201)
+    body = {
+        "project_id": "{shared}",
+        "invoice_direction": "payable",
+        "currency_code": "EUR",
+        **sent,
+    }
+    leaves = {INVOICE: many} if many else {}
+    if many and lines:
+        leaves[ITEM_ROW] = lines * many
+    return Case(
+        f"new invoice: {name}", ROOT, method="POST", body=body, leaves=leaves, **how
+    )
+
+
+def refused(name: str, sent: dict[str, Any], expect: int, **how: Any) -> Case:
+    return raised(name, sent, many=0, expect=expect, by="python", **how)
+
+
+CASES += [
+    raised(
+        "a number is given out",
+        {"amount_subtotal": "100.01", "tax_amount": "19", "line_items": TWO_LINES},
+        2,
+    ),
+    raised(
+        "receivable, its total stated",
+        {"invoice_direction": "receivable", "amount_total": "0.02"},
+    ),
+    raised(
+        "submitted",
+        {"status": "pending", "contact_id": CONTACT, "due_date": "2026-05-01"},
+    ),
+    raised(
+        "a number of its own",
+        {"invoice_number": "A/7", "metadata": {"note": "x", "commitment_override": 1}},
+    ),
+    raised("sent twice under one number", {"invoice_number": "A/8"}, again=409),
+    raised("sent twice without one", {}, again=201),
+    raised(
+        "the number is taken",
+        {"invoice_number": "CHF-0"},
+        before=drafted,
+        many=0,
+        expect=409,
+        by="python",
+    ),
+    refused(
+        "the total is off", {"amount_subtotal": "10", "amount_total": "10.03"}, 400
+    ),
+    refused(
+        "the lines are off", {"amount_subtotal": "9", "line_items": TWO_LINES}, 400
+    ),
+    refused("no such status", {"status": "lost"}, 400),
+    refused("no such direction", {"invoice_direction": "sideways"}, 422),
+    refused("a null tax", {"tax_amount": None}, 422),
+    refused("a negative amount", {"amount_subtotal": "-1"}, 422),
+    refused("an unknown order", {"purchase_order_id": UNKNOWN}, 422),
+    refused("somebody outside", {}, 404, who="stranger"),
+    refused("by a viewer", {}, 403, who="viewer"),
+    raised("approved at once", {"status": "approved"}, by="python"),
+]

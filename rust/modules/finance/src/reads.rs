@@ -376,14 +376,14 @@ async fn update_budget(ctx: Ctx, user: Principal, sent: BudgetChange, mut change
 }
 
 #[derive(Serialize, FromRow)]
-struct Line {
-    id: Id,
+pub(crate) struct Line {
+    pub(crate) id: Id,
     invoice_id: Id,
     description: String,
-    quantity: String,
+    pub(crate) quantity: String,
     unit: Option<String>,
-    unit_rate: String,
-    amount: String,
+    pub(crate) unit_rate: String,
+    pub(crate) amount: String,
     wbs_id: Option<String>,
     cost_category: Option<String>,
     cost_line_id: Option<Id>,
@@ -392,13 +392,13 @@ struct Line {
     ledger_account_code: Option<String>,
     cost_type: Option<String>,
     sort_order: i32,
-    vat_rate: Option<String>,
+    pub(crate) vat_rate: Option<String>,
     vat_category: Option<String>,
     created_at: String,
     updated_at: String,
 }
 
-const ITEMS: &str = concat!(
+pub(crate) const ITEMS: &str = concat!(
     "SELECT l.id, l.invoice_id, l.description, l.quantity::text AS quantity, l.unit, ",
     "l.unit_rate::text AS unit_rate, l.amount::text AS amount, l.wbs_id, l.cost_category, l.cost_line_id, ",
     "l.contract_line_id, l.po_line_id, l.ledger_account_code, l.cost_type, l.sort_order, ",
@@ -412,7 +412,7 @@ const ITEMS: &str = concat!(
 
 #[derive(Serialize, FromRow)]
 pub(crate) struct Invoice {
-    id: Id,
+    pub(crate) id: Id,
     project_id: Id,
     contact_id: Option<String>,
     #[sqlx(skip)]
@@ -439,11 +439,11 @@ pub(crate) struct Invoice {
     #[sqlx(skip)]
     release_overdue: bool,
     currency_code: String,
-    amount_subtotal: String,
-    tax_amount: String,
+    pub(crate) amount_subtotal: String,
+    pub(crate) tax_amount: String,
     tax_components: Stored<Vec<Record>>,
-    retention_amount: String,
-    amount_total: String,
+    pub(crate) retention_amount: String,
+    pub(crate) amount_total: String,
     tax_config_id: Option<String>,
     status: String,
     payment_terms_days: Option<String>,
@@ -453,7 +453,7 @@ pub(crate) struct Invoice {
     created_by: Option<Id>,
     metadata: Stored<Record>,
     #[sqlx(skip)]
-    line_items: Vec<Line>,
+    pub(crate) line_items: Vec<Line>,
     created_at: String,
     updated_at: String,
     /// Whether the day of the server decides `release_overdue`.
@@ -486,7 +486,7 @@ macro_rules! select_invoices {
 }
 pub(crate) use select_invoices;
 
-const INVOICE: &str = select_invoices!("WHERE i.id = $1");
+pub(crate) const INVOICE: &str = select_invoices!("WHERE i.id = $1");
 
 /// `invoice_po_link` and `invoice_agreement_link`: the column, or the older stamp in the metadata.
 fn stamped(column: Option<Id>, metadata: &Record, key: &str) -> Result<Option<Id>, Stop> {

@@ -8,6 +8,7 @@ mod books;
 mod budget_sync;
 mod committed;
 mod dashboard;
+mod invoices;
 mod ledger;
 mod lists;
 mod payments;
@@ -47,9 +48,16 @@ pub fn module() -> Module {
             State::On,
             tr_fields,
         );
-    payments::routes(dashboard::routes(committed::routes(aged::routes(runs::routes(ledger::routes(lists::routes(
-        books::routes(reads::routes(module)),
-    )))))))
+    let module = reads::routes(module);
+    let module = books::routes(module);
+    let module = lists::routes(module);
+    let module = ledger::routes(module);
+    let module = runs::routes(module);
+    let module = aged::routes(module);
+    let module = committed::routes(module);
+    let module = dashboard::routes(module);
+    let module = payments::routes(module);
+    invoices::routes(module)
 }
 
 /// The project named in the query, checked.
