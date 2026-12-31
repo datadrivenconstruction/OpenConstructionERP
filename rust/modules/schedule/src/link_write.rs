@@ -335,7 +335,7 @@ fn day_of(value: Option<&str>) -> Result<Option<String>, Stop> {
 
 /// `sync_schedule_end_date`: the end of the programme follows its last activity, milestones aside
 /// unless there is nothing else.
-async fn sync_end_date(change: &mut Change, schedule: &str) -> Result<(), Stop> {
+pub(crate) async fn sync_end_date(change: &mut Change, schedule: &str) -> Result<(), Stop> {
     let rows: Vec<(Option<String>, bool)> =
         sqlx::query_as("SELECT end_date, activity_type = 'milestone' FROM oe_schedule_activity WHERE schedule_id = $1")
             .bind(schedule)

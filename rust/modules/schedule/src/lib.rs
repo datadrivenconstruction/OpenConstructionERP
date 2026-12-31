@@ -7,6 +7,7 @@ mod clean;
 mod codes;
 mod codes_assign;
 mod codes_write;
+mod events;
 mod generated;
 mod link_write;
 mod plan_write;
@@ -178,7 +179,7 @@ pub fn module() -> Module {
             State::On,
             reads::plan_actual,
         );
-    changes(writes(module))
+    events::routes(changes(writes(module)))
 }
 
 /// Neither these changes nor their Python handlers leave a history row or an event.

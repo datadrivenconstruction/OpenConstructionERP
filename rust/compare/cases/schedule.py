@@ -46,6 +46,11 @@ DICTIONARY, FOREIGN_DICTIONARY, LIBRARY, CODED, FOREIGN_CODED = (ID.format(i) fo
 WIDE = "5c4ed000-0000-4000-8000-0000000020{:02d}"
 RING, IMPORTED, BILL, CONTRACT, LINK, FOREIGN_LINK, PROFILE = (WIDE.format(i) for i in range(1, 8))
 PLAN, PLAN_LINKED = WIDE.format(79), WIDE.format(80)
+# A small outline to change, and a draft to empty.
+NEAR = "5c4ed000-0000-4000-8000-0000000030{:02d}"
+OUTLINE, DRAFTED, FOREIGN_DRAFT = (NEAR.format(i) for i in range(1, 4))
+_NODES = ("phase", "walls", "slab", "sub", "roof", "tiles", "handover", "reached", "silent")
+NODE = {name: NEAR.format(10 + at) for at, name in enumerate(_NODES)}
 PATHS = {
     "schedule": f"{API}/schedules/{{}}",
     "activities": f"{API}/schedules/{{}}/activities/",
@@ -211,6 +216,8 @@ async def seed(world: World) -> None:
     await order(first, 2, planned_cost="0.1", actual_cost="100000", metadata=json.dumps({"k": [1, "ü"]}))
     await order(first, 3)
     await to_write(world)
+    await outlined(schedule, activity)
+    await held(world)
 
 
 async def coded(world: World, activity: str, foreign: str) -> None:
@@ -410,6 +417,43 @@ async def around(world: World, schedule: Any, activity: Any) -> None:
         await world.add(
             "oe_schedule_eac_link", id=key, task_id=task, predicate_json="{}", mode=mode, matched_element_count=0,
         )  # fmt: skip
+
+
+async def outlined(schedule: Any, activity: Any) -> None:
+    """Programmes that are no record of progress, so that a change leaves no snapshot: one in use, one a draft."""
+    await schedule(OUTLINE, "shared", 11, schedule_type="what_if", end_date="2025-06-30")
+    await schedule(DRAFTED, "shared", 12, schedule_type="what_if", status="draft")
+    await schedule(FOREIGN_DRAFT, "foreign", 13, schedule_type="what_if", status="draft")
+    first = {"activity_id": NODE["sub"], "type": "FS", "lag_days": 2}
+    rows: tuple[tuple[str, str | None, str, dict[str, Any]], ...] = (
+        ("phase", None, "1", {"activity_type": "summary"}),
+        ("walls", "phase", "1.1", {"progress_pct": "50", "duration_days": 4}),
+        ("slab", "phase", "1.2", {"activity_type": "summary", "duration_days": 3}),
+        ("sub", "slab", "1.2.1", {"end_date": "2025-05-30", "duration_days": 0}),
+        ("roof", None, "2", {"dependencies": json.dumps([first, "plain", {"activity_id": "x"}])}),
+        ("tiles", "roof", "2.1", {"dependencies": json.dumps([{**first, "activity_id": NODE["walls"]}])}),
+        ("handover", None, "x", {"activity_type": "milestone", "metadata": json.dumps({"milestone_event": "Übergabe"})}),
+        (
+            "reached", None, "", {
+                "activity_type": "finish_milestone", "status": "completed", "progress_pct": "100",
+                "metadata": json.dumps({"a": 1, "milestone_reached_at": "2025-03-01", "b": 2.5}),
+            },
+        ),
+        ("silent", None, "", {"activity_type": "milestone", "status": "completed", "progress_pct": "100"}),
+    )  # fmt: skip
+    for at, (key, parent, code, more) in enumerate(rows):
+        row = {"start_date": "2025-02-03", "end_date": "2025-02-14", "name": f"{key} ü", "sort_order": at, **more}
+        await activity(of=OUTLINE, id=NODE[key], parent_id=parent and NODE[parent], wbs_code=code, **row)
+    for at in range(3):
+        await activity(of=DRAFTED, id=NEAR.format(40 + at), start_date="2025-02-03", end_date="2025-02-14")
+
+
+async def held(world: World) -> None:
+    """The roof waits for the walls."""
+    await world.add(
+        "oe_schedule_relationship", id=NEAR.format(30), schedule_id=OUTLINE, metadata="{}", lag_days=0,
+        predecessor_id=NODE["walls"], successor_id=NODE["roof"], relationship_type="FS",
+    )  # fmt: skip
 
 
 async def arrive(world: World) -> None:
@@ -1060,7 +1104,168 @@ def profiles() -> list[Case]:
     ]  # fmt: skip
 
 
-CHANGES = [*links(), *imported(), *measured(), *given(), *removed(), *profiles()]
+ONE_ACTIVITY = f"{API}/activities/{{}}"
+MOVED, SHARE = ONE_ACTIVITY + "/move/", ONE_ACTIVITY + "/progress/"
+OF_ACTIVITY = f"{API}/activities/{{activity_id}}"
+BODY |= {
+    "POST " + OF_ACTIVITY + "/move/": {"to_top_level": True},
+    "PATCH " + OF_ACTIVITY + "/progress/": {"progress_pct": 40},
+}
+RECORDS |= dict.fromkeys(
+    (
+        "DELETE " + OF_ACTIVITY,
+        "DELETE " + API + "/schedules/{schedule_id}/activities/",
+        "POST " + OF_ACTIVITY + "/move/",
+        "PATCH " + OF_ACTIVITY + "/progress/",
+    ),
+    True,
+)
+GERMAN = {"Accept-Language": "de"}
+
+
+def heard(events: int) -> dict[str, int]:
+    """The deliveries of the webhook that the events of a change leave."""
+    return {"INSERT oe_integrations_delivery": events, "UPDATE oe_integrations_delivery": events}
+
+
+def refused(name: str, method: str, path: str, expect: int, body: Any = None, by: str = "python") -> list[Case]:
+    """What Python words, in both languages."""
+    return [
+        act(name, method, path, expect, body, by=by),
+        act(f"{name}, German", method, path, expect, body, by=by, headers=GERMAN),
+    ]
+
+
+def taken_out() -> list[Case]:
+    def gone(what: str, node: str, expect: int = 204, tail: str = "", **how: Any) -> Case:
+        path = ONE_ACTIVITY.format(NODE.get(node, node)) + tail
+        return act(f"activity removed: {what}", "DELETE", path, expect, **{"who": "manager", **how})
+
+    deleted, updated = "DELETE oe_schedule_activity", "UPDATE oe_schedule_activity"
+    ended = {"UPDATE oe_schedule_schedule": 1}
+    empty = f"{API}/schedules/{{}}/activities/"
+    return [
+        # The end of the programme follows the last work, which is the one below the slab.
+        gone("the first of a section", "walls", leaves={
+            deleted: 1, updated: 1, "DELETE oe_schedule_relationship": 1, **ended, **heard(1),
+        }),
+        gone("a section, its children move up", "phase", leaves={deleted: 1, updated: 2, **ended, **heard(1)}),
+        gone("a section with all below", "phase", tail="?cascade=true", leaves={
+            deleted: 4, updated: 2, "DELETE oe_schedule_relationship": 1, **ended, **heard(2),
+        }),
+        gone("cascade of a single one", "tiles", tail="?cascade=true", leaves={deleted: 1, **ended, **heard(1)}),
+        gone("the latest", "sub", leaves={deleted: 1, updated: 1, **ended, **heard(1)}),
+        gone("twice", "tiles", again=404),
+        gone("at once", "tiles", together=3, statuses=(204, 404), python_repeats=True),
+        gone("in a ring", WIDE.format(20), leaves=None),
+        gone("a ring with all below", WIDE.format(20), tail="?cascade=1", leaves=None),
+        gone("cascade by a word", "tiles", 422, "?cascade=perhaps", by="python"),
+        gone("unknown", UNKNOWN, 404, by="python"),
+        gone("unknown, German", UNKNOWN, 404, by="python", headers=GERMAN),
+        gone("foreign", FOREIGN_CODED, 404, who="lead"),
+        gone("by a viewer", "tiles", 403, who="viewer"),
+        act("programme emptied", "DELETE", empty.format(DRAFTED), who="manager", leaves={deleted: 3, **heard(1)},
+            check=lambda body: body == {"schedule_id": DRAFTED, "deleted": 3}),
+        act("programme emptied twice", "DELETE", empty.format(DRAFTED), who="manager", again=200, leaves=None),
+        act("programme emptied: in use", "DELETE", empty.format(OUTLINE), 409, who="manager", by="python"),
+        act("programme emptied: in use, German", "DELETE", empty.format(OUTLINE), 409, who="manager", by="python",
+            headers=GERMAN),
+        act("programme emptied: foreign", "DELETE", empty.format(FOREIGN_DRAFT), 404, who="manager"),
+        act("programme emptied: unknown", "DELETE", empty.format(UNKNOWN), 404, who="manager"),
+        act("programme emptied: by a viewer", "DELETE", empty.format(DRAFTED), 403, who="viewer"),
+    ]  # fmt: skip
+
+
+def moves() -> list[Case]:
+    def move(what: str, node: str, body: Any, rows: int = 0, expect: int = 200, **how: Any) -> Case:
+        if expect == 200:
+            left = {"UPDATE oe_schedule_activity": rows, **heard(1)} if rows else {}
+            how.setdefault("leaves", left)
+        return act(f"move: {what}", "POST", MOVED.format(NODE.get(node, node)), expect, body, **how)
+
+    def coded_as(code: str, parent: str | None) -> Any:
+        return lambda body: (body["wbs_code"], body["parent_id"]) == (code, parent and NODE[parent])
+
+    def beside(node: str, position: str) -> dict[str, str]:
+        return {"target_id": NODE[node], "position": position}
+
+    top = {"to_top_level": True}
+    phase = {"parent_id": NODE["phase"]}
+    return [
+        move("before its sibling", "slab", beside("walls", "before"), 3, check=coded_as("1.1", "phase")),
+        move("after its sibling", "walls", beside("slab", "after"), 3, check=coded_as("1.2", "phase")),
+        move("into another section", "slab", {"parent_id": NODE["roof"]}, 4, check=coded_as("2.2", "roof")),
+        move("to the top", "slab", top, 8, check=coded_as("3", None)),
+        move("beside one of another section", "tiles", beside("walls", "before"), 5),
+        move("where it is", "walls", beside("slab", "before")),
+        move("the last to the top", "silent", top),
+        move("with nulls", "slab", {**phase, "target_id": None, "position": None, "to_top_level": False}),
+        move("in a ring", WIDE.format(22), top, leaves=None),
+        move("an old numbering", WIDE.format(52), {"parent_id": WIDE.format(53)}, leaves=None),
+        move("twice", "slab", top, again=200, leaves=None),
+        move("by a viewer", "slab", top, expect=403, who="viewer"),
+        move("a foreign one", FOREIGN_CODED, top, expect=404),
+        *(
+            case
+            for name, node, body, status in (
+                ("under itself", "phase", phase, 422),
+                ("under one of its own", "phase", {"parent_id": NODE["sub"]}, 422),
+                ("beside one of its own", "phase", beside("walls", "after"), 422),
+                ("beside nothing", "slab", {"target_id": UNKNOWN, "position": "after"}, 404),
+                ("under one of another programme", "slab", {"parent_id": CODED}, 404),
+                ("nowhere", "slab", {}, 422),
+                ("to two places", "slab", {**top, **phase}, 422),
+                ("without a side", "slab", {"target_id": NODE["walls"]}, 422),
+                ("a side of nothing", "slab", {**top, "position": "after"}, 422),
+                ("with a field too many", "slab", {**top, "x": 1}, 422),
+                ("no activity", UNKNOWN, top, 404),
+            )
+            for case in refused(f"move: {name}", "POST", MOVED.format(NODE.get(node, node)), status, body)
+        ),
+    ]
+
+
+def shares() -> list[Case]:
+    def share(what: str, node: str, value: Any, rows: int = 0, expect: int = 200, **how: Any) -> Case:
+        if expect == 200:
+            how.setdefault("leaves", {"UPDATE oe_schedule_activity": rows, **heard(1)} if rows else None)
+        path = SHARE.format(NODE.get(node, node))
+        return act(f"progress: {what}", "PATCH", path, expect, {"progress_pct": value}, **how)
+
+    def shows(status: str, value: float) -> Any:
+        return lambda body: (body["status"], body["progress_pct"]) == (status, value)
+
+    return [
+        share("begun", "roof", 12.5, 1, check=shows("in_progress", 12.5)),
+        share("back to nothing", "roof", 0, 1, check=shows("not_started", 0.0)),
+        share("carried up", "walls", 33.3, 2, check=shows("in_progress", 33.3)),
+        share("carried up two levels", "sub", 100, 3, check=shows("completed", 100.0)),
+        share("carried round a ring", WIDE.format(22), 40, leaves=None),
+        share("done, nothing before it", "tiles", 100, 2),
+        share("done before what comes first", "roof", 100, expect=409, by="python"),
+        share("done before what comes first, German", "roof", 100.0, expect=409, by="python", headers=GERMAN),
+        share("milestone reached", "handover", 100,
+              check=lambda body: body["metadata_"]["milestone_reached_at"] == TODAY.isoformat()),
+        share("milestone reached twice", "handover", 100, again=200),
+        share("milestone still reached", "reached", 100, 1),
+        share("milestone open again", "reached", 80,
+              check=lambda body: list(body["metadata_"]) == ["a", "b"]),
+        share("milestone open again, never announced", "silent", 80, 1),
+        share("of no recorded work", CODED, 40, leaves=None),
+        share("too much", "roof", 100.1, expect=422, by="python"),
+        share("less than nothing", "roof", -1, expect=422, by="python"),
+        share("as a text", "roof", "40", by="python"),
+        share("next to nothing", "roof", 0.00005, by="python"),
+        share("nothing named", "roof", None, expect=422, by="python"),
+        share("of nothing", UNKNOWN, 1, expect=404, by="python"),
+        share("foreign", FOREIGN_CODED, 1, expect=404),
+        share("by a viewer", "roof", 1, expect=403, who="viewer"),
+    ]  # fmt: skip
+
+
+CHANGES = [
+    *links(), *imported(), *measured(), *given(), *removed(), *profiles(), *taken_out(), *moves(), *shares()
+]  # fmt: skip
 
 
 def nothing(body: Any) -> bool:
