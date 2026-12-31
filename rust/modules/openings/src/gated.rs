@@ -1,9 +1,9 @@
 //! An opening that is not under review is edited. Each edit is a revision in its history.
 
 use oe_core::{
-    Change, Ctx, Events, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
-    body::{amount, day, flag, one_of, text, whole},
-    json, moment,
+    Change, Ctx, Event, Events, Fields, History, Input, Principal, Reply, Rule, Stop, Update, Written,
+    body::{amount, day, flag, id, one_of, record, text, whole},
+    json, moment, new_id,
     num::{Num, Plain},
     projects,
     stored::{alike, failed, plain},
@@ -271,6 +271,116 @@ pub async fn update_opening(ctx: Ctx, user: Principal, new: Edits, mut change: C
     }
     let reply = Reply::json(&opening)?;
     Ok(change.done(reply, History::Silent("the request keeps its own"), Events::Silent("Python publishes none")))
+}
+
+pub struct NewOpening {
+    project: String,
+    title: String,
+    metadata: Map<String, Value>,
+    fields: Vec<Edit>,
+}
+
+impl Input for NewOpening {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sent = Vec::new();
+        for (name, kind) in FIELDS {
+            if name == "title" {
+                continue;
+            }
+            // A null counts as not sent when a request is made.
+            if let Some(Some(new)) = fields.get(name, |value| kind.read(value))?.sent() {
+                sent.push(Edit { name, kind, new });
+            }
+        }
+        // A request pinned on a sheet is also linked from that document, which Python does.
+        if sent.iter().any(|edit| edit.name == "document_id" && json::truthy(&edit.new.json)) {
+            return Err(Stop::Forward("the link from a document is Python's"));
+        }
+        Ok(Self {
+            project: fields.get("project_id", id)?.required()?,
+            title: fields.get("title", text(1, 500))?.required()?,
+            metadata: fields.get("metadata", record)?.or(Map::new())?,
+            fields: sent,
+        })
+    }
+}
+
+pub async fn create_opening(ctx: Ctx, user: Principal, new: NewOpening, mut change: Change) -> Result<Written, Stop> {
+    projects::check(&ctx.pool, &new.project, &user, Rule::Shared).await?;
+    let drafted = Map::from_iter([("status".to_owned(), json!("draft"))]);
+    let subject = state(&drafted, &new.fields, OffsetDateTime::now_utc().date())?;
+    let warnings = RULES.gate_quality(&ctx, ("create", "opening request"), &subject, None)?;
+
+    // The history is written before the row, when it has no revision yet.
+    let history = json!([{
+        "rev": null,
+        "ts": change.now().await?.replace('Z', "+00:00"),
+        "actor": user.id,
+        "action": "created",
+        "from_status": null,
+        "to_status": "draft",
+        "changes": {},
+        "note": null,
+    }]);
+    let prefix: Option<String> =
+        sqlx::query_scalar("SELECT number_prefix FROM oe_openings_settings WHERE project_id = $1")
+            .bind(&new.project)
+            .fetch_optional(change.db())
+            .await?;
+    let seq: i32 =
+        sqlx::query_scalar("SELECT (coalesce(max(seq), 0) + 1)::int4 FROM oe_openings_request WHERE project_id = $1")
+            .bind(&new.project)
+            .fetch_one(change.db())
+            .await?;
+    let number = format!("{}-{seq:04}", prefix.unwrap_or_else(|| "OPN".to_owned()));
+    let opening_id = new_id();
+    // The columns left out keep the defaults of the table. A number taken meanwhile goes to Python.
+    sqlx::query(
+        "INSERT INTO oe_openings_request (id, created_at, updated_at, project_id, seq, number, title, status, \
+         history, created_by, metadata) SELECT $1, t, t, $2, $3, $4, $5, 'draft', $6::text::json, $7, \
+         $8::text::json FROM clock_timestamp() t",
+    )
+    .bind(&opening_id)
+    .bind(&new.project)
+    .bind(seq)
+    .bind(&number)
+    .bind(&new.title)
+    .bind(json::dumps(&history))
+    .bind(&user.id)
+    .bind(json::dumps(&Value::Object(new.metadata)))
+    .execute(change.db())
+    .await?;
+    if !new.fields.is_empty() {
+        let mut update = Update::new("oe_openings_request");
+        for edit in new.fields {
+            update.put(edit.name, stored(edit.new.json), edit.kind.cast());
+        }
+        update.run(&opening_id, change.db()).await?;
+    }
+    let mut opening = found(&opening_id, &mut change).await?;
+    opening.validation_warnings =
+        warnings.iter().map(serde_json::to_value).collect::<Result<_, _>>().map_err(unreadable)?;
+    let text = |name: &str| serde_json::to_value(&opening).map(|row| row[name].clone()).map_err(unreadable);
+    let data = json!({
+        "project_id": new.project,
+        "opening_id": opening_id,
+        "number": number,
+        "title": new.title,
+        "status": "draft",
+        "source_kind": text("source_kind")?,
+        "source_id": null,
+        "host_stable_id": text("host_stable_id")?,
+        "level": text("level")?,
+        "created_by": user.id,
+    });
+    let reply = Reply::json(&opening)?.created();
+    let event = Event {
+        name: "openings.request.created",
+        source_module: "openings",
+        object: format!("opening:{opening_id}"),
+        data,
+    };
+    Ok(change.done(reply, History::Silent("the request keeps its own"), Events::Send(vec![event])))
 }
 
 #[cfg(test)]

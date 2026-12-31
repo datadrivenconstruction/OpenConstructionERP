@@ -27,6 +27,14 @@ pub fn module() -> Module {
         .get("presets", "/api/v1/openings/presets/", all, State::On, presets)
         .get("get_settings", "/api/v1/openings/settings/", read, State::On, get_settings)
         .get("get_opening", "/api/v1/openings/{opening_id}", one, State::On, get_opening)
+        .write_body(
+            "create_opening",
+            Method::POST,
+            "/api/v1/openings/",
+            Access::NoProject { permission: Some("openings.create"), reason: "the handler checks the project named" },
+            State::On,
+            gated::create_opening,
+        )
         .write(
             "delete_opening",
             Method::DELETE,

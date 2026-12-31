@@ -192,7 +192,11 @@ BASE = {
     "PATCH " + ONE_OPENING: ROOT + DRAFT,
     MOVE: f"{ROOT}{DRAFT}/transition/",
 }
-BODY = {"PATCH " + ONE_OPENING: {"title": "New"}, MOVE: {"to_status": "withdrawn"}}
+BODY = {
+    "POST " + ROOT: {"project_id": "{project_id}", "title": "New"},
+    "PATCH " + ONE_OPENING: {"title": "New"},
+    MOVE: {"to_status": "withdrawn"},
+}
 
 
 def delete(name: str, id: str, expect: int = 204, who: str = "manager", **how) -> Case:
@@ -315,4 +319,55 @@ CASES += [
     move("approved by an editor", "approved", REVIEWED, 403, "ann", by="python"),
     move("a foreign one", "withdrawn", THEIRS, 404),
     move("by a viewer", "withdrawn", DRAFT, 403, "viewer", by="python"),
+]
+
+NEW_OPENING = {"project_id": "{shared}", "title": "Kernbohrung"}
+EVERY_FIELD = NEW_OPENING | {
+    "description": "Ü",
+    "requesting_discipline": "HLS",
+    "host_discipline": "ARC",
+    "host_stable_id": "w-1",
+    "host_element_name": "Wand",
+    "host_element_type": "IfcWall",
+    "host_thickness_mm": "240.04",
+    "host_fire_rating": "F90",
+    "penetrating_system": "duct",
+    "shape": "rect",
+    "width_mm": 300,
+    "height_mm": "200.0",
+    "clearance_mm": 25,
+    "fire_rating_required": "EI90",
+    "sleeve_required": True,
+    "firestop_required": True,
+    "level": "EG",
+    "elevation_m": "2.750",
+    "x": 1.5,
+    "y": 2.0,
+    "z": -3.25,
+    "page": 2,
+    "sheet_x": 0.5,
+    "sheet_y": 0.25,
+    "due_date": "2027-02-01",
+    "metadata": {"z": 1, "a": "ü"},
+}
+
+
+def opened(name: str, body: dict, expect: int = 201, **how) -> Case:
+    # leaves=None: subscribers.
+    how.setdefault("leaves", None if expect < 300 else {})
+    how.setdefault("who", "manager")
+    return Case(f"new request{name}", ROOT, method="POST", body=body, expect=expect, **how)
+
+
+CASES += [
+    opened("", EVERY_FIELD),
+    opened(": least", NEW_OPENING),
+    opened(": nulls", NEW_OPENING | {"description": None, "shape": None, "width_mm": None}),
+    opened(": at once", NEW_OPENING, together=2, by="python"),
+    opened(": pinned on a sheet", NEW_OPENING | {"document_id": "d-1"}, by="python"),
+    opened(": no title", {"project_id": "{shared}"}, 422, by="python"),
+    opened(": a title too long", NEW_OPENING | {"title": "x" * 501}, 422, by="python"),
+    opened(": a negative width", NEW_OPENING | {"width_mm": -1}, 422, by="python"),
+    opened(": a stranger", NEW_OPENING, 404, who="stranger"),
+    opened(": no sign-in", NEW_OPENING, 401, who=None),
 ]
