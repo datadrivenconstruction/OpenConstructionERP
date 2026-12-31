@@ -10,7 +10,8 @@ from kit import Case, World
 ALBUM, ITEM = "oe_photos_album", "oe_photos_album_item"
 SUGGESTION, PIN = "oe_photos_ai_suggestion", "oe_plan_pin"
 PHOTO, DOCUMENT = "oe_documents_photo", "oe_documents_document"
-TABLES = [ITEM, ALBUM, SUGGESTION, PIN]
+LINK, COMPARE = "oe_photos_link", "oe_photos_compare"
+TABLES = [ITEM, ALBUM, SUGGESTION, PIN, LINK, COMPARE]
 API = "/api/v1/photos"
 APART = "f0700000-0000-4000-8000-000000000001"
 AT = datetime(2026, 3, 2, 7, 0, 0, 340000, tzinfo=UTC)
@@ -93,7 +94,10 @@ async def arrive(world: World) -> None:
         ("third", APART),
         ("far_photo", world.projects["foreign"]),
     ):
-        world.objects[name] = await world.fill(PHOTO, project_id=project, filename=f"{name}.jpg", file_path=name)
+        world.objects[name] = await world.fill(
+            PHOTO, project_id=project, filename=f"{name}.jpg", file_path=name, tags='["B\\u00fcro"]', metadata="{}",
+            created_at=AT,
+        )  # fmt: skip
     for name, project in (("sheet", APART), ("far_sheet", world.projects["foreign"])):
         world.objects[name] = await world.fill(DOCUMENT, project_id=project, name=name, file_path=name)
     world.objects["album_id"] = await world.fill(ALBUM, project_id=APART, name="Empty «Ü»", created_at=AT)
@@ -118,6 +122,23 @@ async def arrive(world: World) -> None:
             status=status,
             payload='{"tags": ["B\\u00fcro"]}',
             confidence=0.75,
+            created_at=AT,
+        )
+
+    world.objects["link"] = await world.fill(
+        LINK, photo_id=world.objects["photo_id"], target_kind="punch_item", target_id="t1", created_at=AT
+    )
+    await world.fill(
+        PIN, project_id=APART, document_id=world.objects["sheet"], page=1, x=0.5, y=0.0,
+        photo_ref=f"photo:{world.objects['photo_id']}",
+    )  # fmt: skip
+    for name, project, photo in (("compare_id", APART, "second"), ("far_compare", "foreign", "far_photo")):
+        world.objects[name] = await world.fill(
+            COMPARE,
+            project_id=world.projects.get(project, project),
+            before_photo_id=world.objects[photo],
+            after_photo_id=world.objects["third" if project == APART else photo],
+            title="Vorher «Ü»",
             created_at=AT,
         )
 
@@ -170,4 +191,56 @@ CASES += [
     post("pin beside the sheet", PINS, {**SPOT, "x": 1.5}, 422, by="python"),
     post("pin no photo", f"{API}/{UNKNOWN}/pins/", SPOT, 404, leaves={}, by="python"),
     post("pin, a viewer", PINS, SPOT, 403, who="viewer", leaves={}),
+]
+
+ALBUMS = API + "/albums/?project_id=" + APART
+BY_TARGET = API + "/by-target/?project_id=" + APART + "&kind=punch_item&id=t1"
+COMPARES = API + "/compare/?project_id=" + APART
+ONE = API + "/{photo_id}/"
+SUGGESTED = API + "/{photo_id}/ai/"
+PINNED = API + "/{photo_id}/pins/"
+ALBUM_ONE = API + "/albums/{album_id}/"
+UNLINK = API + "/{photo_id}/links/?target_kind=punch_item&target_id=t1"
+PAIR = {"project_id": APART, "before_photo_id": "{second}", "after_photo_id": "{third}", "title": " Alt «Ü» "}
+
+BODY |= {"PATCH " + ALBUM_ONE: {"name": "Neu"}, "POST " + API + "/compare/": PAIR}
+CASES += [
+    Case("albums", ALBUMS),
+    Case("albums, one a page", ALBUMS + "&limit=1&offset=1"),
+    Case("albums, a foreign project", API + "/albums/?project_id={foreign}", expect=404, who="stranger"),
+    Case("albums, too many", ALBUMS + "&limit=501", expect=422, by="python"),
+    Case("photos of a target", BY_TARGET),
+    Case("photos of no target", BY_TARGET.replace("id=t1", "id=t2")),
+    Case("photos of a target of no kind", BY_TARGET.replace("punch_item", ""), by="python"),
+    Case("a photo", ONE),
+    Case("a foreign photo", API + "/{far_photo}/", expect=404, who="stranger"),
+    Case("no photo", f"{API}/{UNKNOWN}/", expect=404, by="python"),
+    Case("comparisons", COMPARES),
+    Case("a comparison", API + "/compare/{compare_id}/"),
+    Case("a foreign comparison", API + "/compare/{far_compare}/", expect=404, who="stranger"),
+    Case("no comparison", f"{API}/compare/{UNKNOWN}/", expect=404, by="python"),
+    Case("suggestions of a photo", SUGGESTED),
+    Case("suggestions, the second page", SUGGESTED + "?limit=1&offset=1"),
+    Case("pins of a photo", PINNED),
+    Case("rename an album", ALBUM_ONE, method="PATCH", body={"name": " Neu «Ü» "}, leaves={f"UPDATE {ALBUM}": 1}),
+    Case("an album of the same name", ALBUM_ONE, method="PATCH", body={"name": "Filled"}, expect=409, by="python"),
+    Case("an album kept as it is", ALBUM_ONE, method="PATCH", body={}, leaves={}),
+    Case("a cover", ALBUM_ONE, method="PATCH", body={"cover_photo_id": "{photo_id}"}, leaves={f"UPDATE {ALBUM}": 1}),
+    Case(
+        "a foreign cover",
+        ALBUM_ONE,
+        method="PATCH",
+        body={"cover_photo_id": "{far_photo}"},
+        expect=404,
+        leaves={},
+        by="python",
+    ),  # fmt: skip
+    Case("too long a name", ALBUM_ONE, method="PATCH", body={"name": "x" * 201}, expect=422, leaves={}, by="python"),
+    post("compare two", API + "/compare/", PAIR, 201, leaves={f"INSERT {COMPARE}": 1}),
+    post("compare one with itself", API + "/compare/", {**PAIR, "after_photo_id": "{second}"}, 422, by="python"),
+    post("compare a foreign photo", API + "/compare/", {**PAIR, "after_photo_id": "{far_photo}"}, 404, by="python"),
+    Case("unlink", UNLINK, method="DELETE", expect=204, leaves={f"DELETE {LINK}": 1}),
+    Case("unlink twice", UNLINK, method="DELETE", expect=204, again=404),
+    Case("unlink nothing", UNLINK.replace("=t1", "=t2"), method="DELETE", expect=404, leaves={}, by="python"),
+    Case("unlink, a viewer", UNLINK, method="DELETE", expect=403, who="viewer", leaves={}),
 ]

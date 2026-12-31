@@ -1,6 +1,7 @@
 //! Photos: making an album, deleting one and taking photos out of it, and what is done with a single
 //! photo. Every refusal is translated, so it is left to Python.
 
+mod reads;
 mod review;
 
 use http::Method;
@@ -30,7 +31,7 @@ pub fn module() -> Module {
             State::On,
             remove_album_items,
         );
-    review::routes(module)
+    reads::declare(review::routes(module))
 }
 
 struct NewAlbum {
