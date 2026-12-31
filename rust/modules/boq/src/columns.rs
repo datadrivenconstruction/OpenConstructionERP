@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use http::StatusCode;
 use oe_core::{
     Change, Ctx, Fields, Input, Principal, Refusal, Reply, Stop, Written,
-    body::{id, list, one_of, record, text, whole},
+    body::{id, list, one_of, text, whole},
     json::dumps,
     stored,
     text::py_strip,
