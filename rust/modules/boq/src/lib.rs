@@ -21,6 +21,7 @@ mod remove;
 mod state;
 mod stored;
 mod totals;
+mod versions;
 mod write;
 
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State};
@@ -59,6 +60,10 @@ pub fn module() -> Module {
         .get("structured", "/api/v1/boq/boqs/{boq_id}/structured/", BILL, State::Off, bills::structured)
         .get("statistics", "/api/v1/boq/boqs/{boq_id}/statistics/", BILL, State::Off, bills::statistics)
         .get("markups", "/api/v1/boq/boqs/{boq_id}/markups/", BILL, State::On, markups::list)
+        .get("list_snapshots", "/api/v1/boq/boqs/{boq_id}/snapshots/", BILL, State::On, versions::list)
+        .get("get_snapshot", "/api/v1/boq/boqs/{boq_id}/snapshots/{snapshot_id}", BILL, State::On, versions::one)
+        .get("list_exchange_reports", "/api/v1/boq/boqs/{boq_id}/exchange-reports/", BILL, State::On, versions::reports)
+        .get("get_exchange_report", "/api/v1/boq/boqs/{boq_id}/exchange-reports/{report_id}/", BILL, State::On, versions::report)
         .get("change_flags", "/api/v1/boq/boqs/{boq_id}/change-flags/", BILL, State::On, flags::list)
         .get("change_flag_summary", "/api/v1/boq/boqs/{boq_id}/change-flags/summary/", BILL, State::On, flags::summary)
         .get("columns", "/api/v1/boq/boqs/{boq_id}/columns/", BILL, State::On, bills::columns)

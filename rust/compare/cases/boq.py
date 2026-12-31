@@ -10,6 +10,7 @@ from kit import Case, World
 
 TABLES = [
     "oe_boq_change_flag",
+    "oe_boq_exchange_report",
     "oe_boq_layout",
     "oe_boq_position_copilot_message",
     "oe_boq_quantity_history",
@@ -295,6 +296,7 @@ async def seed(world: World) -> None:
     await panel_rows(add)
     await rows_to_write(add)
     await change_flags(add)
+    await kept_versions(add)
     await world.db.execute("ANALYZE oe_boq_position")
 
 
@@ -345,6 +347,32 @@ async def change_flags(add: Seed) -> None:
             detected_via="scan",
             status=status,
             **(seen if status == "reviewed" else {}),
+        )
+
+
+async def kept_versions(add: Seed) -> None:
+    """Two versions and two exchange reports of the flagged bill."""
+    for name, total, later in (("version a", "1250.50", 0), ("version b", None, 1)):
+        await add.world.fill(
+            "oe_boq_snapshot",
+            id=fixed(name),
+            boq_id=fixed("flagged"),
+            name=name,
+            total_value=total,
+            position_count=2,
+            snapshot_data='{"positions": [{"ordinal": "01", "quantity": "2.50"}]}',
+            created_at=START + timedelta(minutes=later),
+        )
+    for name, direction, later in (("report a", "import", 0), ("report b", "export", 1)):
+        await add.world.fill(
+            "oe_boq_exchange_report",
+            id=fixed(name),
+            boq_id=fixed("flagged"),
+            direction=direction,
+            format_id="gaeb_x83",
+            summary='{"errors": 1}',
+            items='[{"severity": "error"}]',
+            created_at=START + timedelta(minutes=later, seconds=name == "report b"),
         )
 
 
@@ -796,4 +824,22 @@ CASES += [
     review("review with a long note", 0, 422, by="python", body={**ALL, "note": "n" * 2001}),
     review("review by a viewer", 0, 403, who="viewer", by="python", body=ALL),
     review("review by a stranger", 0, 404, who="stranger", by="python", body=ALL),
+]
+
+KEPT = bill("flagged", "/snapshots/")
+REPORTS = bill("flagged", "/exchange-reports/")
+
+CASES += [
+    Case("versions", KEPT, check=lambda body: len(body) == 2),
+    Case("one version", KEPT + fixed("version a"), check=lambda body: body["grand_total"] == "1250.50"),
+    Case("version of another bill", bill("base", "/snapshots/") + fixed("version a"), who="lead", expect=404, by="python"),
+    Case("versions of a stranger", KEPT, who="stranger", expect=404, by="python"),
+    Case("exchange reports", REPORTS, check=lambda body: len(body["items"]) == 2),
+    Case("exchange reports, one direction", REPORTS + "?direction=import", check=lambda body: len(body["items"]) == 1),
+    Case("exchange reports, one only", REPORTS + "?limit=1", check=lambda body: len(body["items"]) == 1),
+    Case("exchange reports, unknown direction", REPORTS + "?direction=up", expect=422, by="python"),
+    Case("exchange reports, page too long", REPORTS + "?limit=201", expect=422, by="python"),
+    Case("one exchange report", REPORTS + fixed("report a") + "/"),
+    Case("no such exchange report", REPORTS + fixed("report none") + "/", expect=404, by="python"),
+    Case("exchange report of a stranger", REPORTS + fixed("report a") + "/", who="stranger", expect=404, by="python"),
 ]
