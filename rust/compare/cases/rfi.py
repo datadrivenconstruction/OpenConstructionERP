@@ -19,6 +19,7 @@ FULL, FOREIGN, FRACTION, ODD_DATE, PLAIN = (ID.format(i) for i in range(5))
 UNKNOWN = ID.format(9)
 STEP = "4f192222-0000-4000-8000-{:012}"
 PLACE = "4f191111-0000-4000-8000-000000000001"
+ASSIGNED, COSTED = "4f193333-0000-4000-8000-000000000001", "4f193333-0000-4000-8000-000000000002"
 MINE, USED, SPARE = (f"4f192222-0000-4000-8000-00000000000{i}" for i in range(3))
 TYPES, BATCH = LIST + "types/", LIST + "batch/"
 BASE = {"DELETE /api/v1/rfi/types/{type_id}": TYPES + SPARE}
@@ -140,6 +141,8 @@ async def seed(world: World) -> None:
         location_anchor="null",
         request_type="",
     )
+    await rfi(21, id=ASSIGNED, assigned_to=people["ann"])
+    await rfi(22, id=COSTED, cost_impact=True, cost_impact_value="99.90", schedule_impact_days=3)
     await rfi(1, "foreign", id=FOREIGN)
     await rfi(2, "own", status="closed", responded_at=START.replace(microsecond=0).isoformat())
     await rfi(30, "mine", id=MINE, request_type="SQ")
@@ -491,4 +494,30 @@ CASES += [
     preset("into a foreign project", 404, of="foreign", leaves={}),
     preset("by a viewer", 403, who="viewer", leaves={}),
     preset("without a sign-in", 401, who=None, leaves={}),
+]
+
+
+ANSWER = {"official_response": "Siehe Plan A-101."}
+ANSWERED = {f"UPDATE {ROW}": 1, "INSERT oe_activity_log": 1}
+
+
+def answer(name: str, one: str = PLAIN, expect: int = 200, body: Any = ANSWER, **how: Any) -> Case:
+    how.setdefault("who", "manager")
+    how.setdefault("leaves", ANSWERED if expect == 200 else {})
+    return Case(f"answer: {name}", f"{LIST}{one}/respond/", method="POST", expect=expect, body=body, **how)
+
+
+CASES += [
+    answer("unassigned", who="ann", check=lambda body: body["status"] == "answered"),
+    answer("assigned to another, by an editor", ASSIGNED, 403, who="ben"),
+    answer("assigned to another, by a manager", ASSIGNED),
+    answer("assigned to oneself", ASSIGNED, who="ann"),
+    answer("with money attached", COSTED),
+    answer("already answered", FULL, 400),
+    answer("of someone else", FOREIGN, 404, who="stranger"),
+    answer("unknown", UNKNOWN, 404),
+    answer("by a viewer", expect=403, who="viewer"),
+    answer("nothing said", expect=422, by="python", body={"official_response": ""}),
+    answer("with a tag", by="python", body={"official_response": "a <b>x</b>"}),
+    answer("twice", again=400),
 ]

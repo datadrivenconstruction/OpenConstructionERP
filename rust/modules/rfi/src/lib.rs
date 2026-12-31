@@ -48,6 +48,14 @@ pub fn module() -> Module {
             presets::load,
         )
         .write_body(
+            "respond_to_rfi",
+            Method::POST,
+            "/api/v1/rfi/{rfi_id}/respond/",
+            writing("rfi.respond"),
+            State::On,
+            write::respond,
+        )
+        .write_body(
             "delete_many",
             Method::POST,
             "/api/v1/rfi/batch/delete/",
