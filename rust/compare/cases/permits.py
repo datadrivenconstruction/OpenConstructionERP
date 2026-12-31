@@ -262,6 +262,14 @@ async def seed(world: World) -> None:
     standing["halted"] = await permit("shared", building, status="suspended", security_amount=Decimal("1500.5"))
     standing["lapsed"] = await permit("shared", building, status="lapsed", valid_until=date(2026, 9, 1))
     world.objects |= {f"permit_id_{name}": row for name, row in standing.items()}
+    # Records every write can work on: an open ongoing condition with a piece of evidence, and a proposal.
+    for project in ("shared", "own", "company", "archived", "foreign"):
+        work = await condition(project, standing[project], "W1", trigger="ongoing")
+        world.objects[f"work_id_{project}"] = work
+        world.objects[f"piece_id_{project}"] = await evidence(project, work)
+        draft_of = await condition(project, standing[project], "W2", confirmed=False, source="ai_extracted")
+        world.objects[f"draft_id_{project}"] = draft_of
+        world.objects[f"assignee_{project}"] = world.people["admin"]
 
 
 DAY = "conditions?today=2026-06-01"
@@ -281,11 +289,11 @@ CASES = [
     Case("applications of nothing", SHARED + "applications?requirement_id=" + NOBODY, check=lambda b: b["total"] == 0),
     Case("applications of no requirement", SHARED + "applications?requirement_id=x", expect=422, by="python"),
     Case("applications, stranger", SHARED + "applications", who="stranger", expect=404),
-    Case("conditions", SHARED + DAY, check=lambda body: body["total"] == 21),
-    Case("conditions today", SHARED + "conditions", check=lambda body: body["total"] == 21),
+    Case("conditions", SHARED + DAY, check=lambda body: body["total"] == 22),
+    Case("conditions today", SHARED + "conditions", check=lambda body: body["total"] == 22),
     Case("conditions, viewer", SHARED + DAY, who="viewer"),
     Case("conditions, manager", SHARED + DAY, who="manager"),
-    Case("conditions with proposals", SHARED + DAY + "&include_proposals=true", check=lambda body: body["total"] == 22),
+    Case("conditions with proposals", SHARED + DAY + "&include_proposals=true", check=lambda body: body["total"] == 24),
     Case("conditions, a page", SHARED + DAY + "&offset=2&limit=3", check=lambda b: len(b["items"]) == b["limit"] == 3),
     Case("conditions past the end", SHARED + DAY + "&offset=50", check=lambda body: body["items"] == []),
     Case("conditions past the end by page", SHARED + DAY + "&offset=50&limit=5", check=lambda body: body["limit"] == 5),
@@ -295,7 +303,7 @@ CASES = [
     Case("conditions overdue by view", SHARED + DAY + "&view=overdue", check=lambda body: body["total"] == 4),
     Case("conditions of mine", SHARED + DAY + "&view=mine", check=lambda body: body["total"] == 8),
     Case("conditions by an unknown view", SHARED + DAY + "&view=all", expect=422, by="python"),
-    Case("conditions not overdue", SHARED + DAY + "&overdue=false", check=lambda body: body["total"] == 17),
+    Case("conditions not overdue", SHARED + DAY + "&overdue=false", check=lambda body: body["total"] == 18),
     Case("conditions on safety by flag", SHARED + DAY + "&hse=true&state=open"),
     Case("conditions by two texts", SHARED + DAY + "&trigger=ongoing&topic=noise", check=lambda b: b["total"] == 9),
     Case("conditions without a trigger", SHARED + DAY + "&trigger=", check=lambda body: body["total"] == 1),
@@ -508,4 +516,132 @@ CASES += [
     change("rename one that is none", 9, {"name": "n"}, 404),
     change("rename, manager", 7, {"name": "n"}, 403, who="manager"),
     change("rename four at once", 7, {"name": "Together"}, together=4, leaves=EDITED, python_repeats=True),
+]
+
+
+# ── the writes of a condition ──────────────────────────────────────────
+
+ONE = API + "{project_id}/conditions/"
+OF_PERMIT = API + "{project_id}/permits/{permit_id}/"
+PROPOSAL = {"number": "P1", "text": "Lärm messen", "kind": "obligation", "confidence": "0.8"}
+WRITES_OF_A_CONDITION = {
+    "POST " + OF_PERMIT + "conditions": (None, {"number": "9.9", "text": "Neu", "kind": "obligation"}),
+    "POST " + OF_PERMIT + "condition-proposals": (None, {"proposals": [PROPOSAL]}),
+    "POST " + ONE + "assign": (ONE + "assign", {"condition_ids": ["{work_id}"], "owner_user_id": "{assignee}"}),
+    "PATCH " + ONE + "{condition_id}": (ONE + "{work_id}", {"responsible_party": "Bau AG"}),
+    "POST " + ONE + "{condition_id}/evidence": (ONE + "{work_id}/evidence", {"kind": "photo", "ref_id": "p-1"}),
+    "DELETE " + ONE + "{condition_id}/evidence/{evidence_id}": (ONE + "{work_id}/evidence/{piece_id}", None),
+    "POST " + ONE + "{condition_id}/submit-evidence": (ONE + "{work_id}/submit-evidence", None),
+    "POST " + ONE + "{condition_id}/discharge": (ONE + "{work_id}/discharge", {"mode": "not_triggered"}),
+    "POST " + ONE + "{condition_id}/breach": (ONE + "{work_id}/breach", {"note": "Zaun fehlt"}),
+    "POST " + ONE + "{condition_id}/in-compliance": (ONE + "{work_id}/in-compliance", {"note": "ok"}),
+    "POST " + ONE + "{condition_id}/confirm": (ONE + "{draft_id}/confirm", {"accept": True}),
+}
+RECORDS = {key: path for key, (path, _) in WRITES_OF_A_CONDITION.items() if path}
+BODY |= {key: body for key, (_, body) in WRITES_OF_A_CONDITION.items() if body}
+
+
+def write(
+    name: str, path: str, body: Any = None, expect: int = 200, who: str = "manager", method: str = "POST", **more: Any
+) -> Case:
+    return Case(name, SHARED + path, who, method=method, body=body, expect=expect, **more)
+
+
+WORK, FULL, CHECKED = "conditions/{work_id_shared}", "conditions/{condition_id_shared}", "conditions/{condition_id_checked}"
+DRAFT, ON_PERMIT = "conditions/{draft_id_shared}", "permits/{permit_id_shared}/"
+NEW = {
+    "number": " 7.1 ",
+    "text": "  Zaun  stellen\n",
+    "kind": "suspensive",
+    "national_kind": "Auflage",
+    "trigger": "by_date",
+    "due_date": "2026-09-01",
+    "stage_ref": "A",
+    "event_text": "Abnahme",
+    "topic": "noise",
+    "purpose": "security",
+    "owner_user_id": "{assignee_shared}",
+    "responsible_party": "Bau AG",
+    "requires_authority_approval": True,
+    "evidence_required": "Foto",
+    "hse_relevant": False,
+}
+PLAIN = {"number": "7.2", "text": "Neu", "kind": "information"}
+CASES += [
+    write("enter a condition", ON_PERMIT + "conditions", NEW, 201),
+    write("enter a condition with the defaults", ON_PERMIT + "conditions", PLAIN, 201),
+    write("enter it twice", ON_PERMIT + "conditions", PLAIN, 201, again=409),
+    write("enter it four at once", ON_PERMIT + "conditions", PLAIN, 201, together=4, statuses=(201, 409)),
+    write("a number that is taken", ON_PERMIT + "conditions", PLAIN | {"number": "1.10"}, 409, by="python"),
+    write("by date without a date", ON_PERMIT + "conditions", PLAIN | {"trigger": "by_date"}, 422, by="python"),
+    write("a gate condition", ON_PERMIT + "conditions", PLAIN | {"gate_condition_id": NOBODY}, 404, by="python"),
+    write("an owner from outside", ON_PERMIT + "conditions", PLAIN | {"owner_user_id": NOBODY}, 422, by="python"),
+    write("a condition on no permit", f"permits/{NOBODY}/conditions", PLAIN, 404, by="python"),
+    write("a condition by an editor", ON_PERMIT + "conditions", PLAIN, 403, "ann"),
+    write("propose two", ON_PERMIT + "condition-proposals", {"proposals": [PROPOSAL, PROPOSAL | {"number": "P2"}]}, 201),
+    write(
+        "propose without a confidence",
+        ON_PERMIT + "condition-proposals",
+        {"proposals": [PLAIN]},
+        422,
+        by="python",
+    ),
+    write(
+        "propose more than certain",
+        ON_PERMIT + "condition-proposals",
+        {"proposals": [PROPOSAL | {"confidence": "1.1"}]},
+        422,
+        by="python",
+    ),
+    write("propose nothing", ON_PERMIT + "condition-proposals", {"proposals": []}, 422, by="python"),
+    write("accept a proposal", DRAFT + "/confirm", {"accept": True}, again=409),
+    write("reject a proposal", DRAFT + "/confirm", {"accept": False}),
+    write("confirm what is confirmed", WORK + "/confirm", {"accept": True}, 409, by="python"),
+    write("change a condition", WORK, {"text": " Neu ", "due_date": "2026-10-01", "topic": "fire"}, method="PATCH"),
+    write("change the owner", WORK, {"owner_user_id": "{assignee_shared}"}, method="PATCH"),
+    write("clear the owner", CHECKED, {"owner_user_id": None}, 409, method="PATCH", by="python"),
+    write("change nothing", WORK, {}, method="PATCH", leaves={"INSERT oe_activity_log": 1}),
+    write("clear a kind", WORK, {"kind": None}, 422, method="PATCH", by="python"),
+    write("a gate field by an editor", WORK, {"kind": "suspensive"}, 403, "ann", method="PATCH", by="python"),
+    write("a text that is frozen", CHECKED, {"text": "x"}, 409, method="PATCH", by="python"),
+    write("change somebody else's", CHECKED, {"responsible_party": "x"}, 403, "ann", method="PATCH", by="python"),
+    write("change one of another project", "conditions/{work_id_own}", {}, 404, method="PATCH", by="python"),
+    write(
+        "assign two",
+        "conditions/assign",
+        {"condition_ids": ["{work_id_shared}", "{draft_id_shared}"], "owner_user_id": "{assignee_shared}"},
+    ),
+    write(
+        "assign a condition that is none",
+        "conditions/assign",
+        {"condition_ids": [NOBODY], "owner_user_id": "{assignee_shared}"},
+        404,
+        by="python",
+    ),
+    write("evidence with a note", WORK + "/evidence", {"kind": "report", "note": " Protokoll "}, 201),
+    write("evidence that says nothing", WORK + "/evidence", {"kind": "photo"}, 422, by="python"),
+    write("a link without a record", WORK + "/evidence", {"kind": "inspection"}, 422, by="python"),
+    write("a link to nothing", WORK + "/evidence", {"kind": "inspection", "ref_id": NOBODY}, 404, by="python"),
+    write("remove evidence", WORK + "/evidence/{piece_id_shared}", None, 204, method="DELETE", again=404),
+    write("remove the last evidence", CHECKED + "/evidence/" + NOBODY, None, 404, method="DELETE", by="python"),
+    write("submit the evidence", WORK + "/submit-evidence", again=409),
+    write("submit what is submitted", CHECKED + "/submit-evidence", None, 409, by="python"),
+    write("certify", CHECKED + "/discharge", {"mode": "self_certified", "note": " gut ", "on_date": "2026-05-01"}, who="admin"),
+    write("certify as the owner", CHECKED + "/discharge", {"mode": "self_certified"}, 403, "ben", by="python"),
+    write("not triggered", WORK + "/discharge", {"mode": "not_triggered"}),
+    write("waived without a document", WORK + "/discharge", {"mode": "waived_by_authority"}, 422, by="python"),
+    write("discharged without application", WORK + "/discharge", {"mode": "authority_discharged"}, 422, by="python"),
+    write(
+        "discharged in the future",
+        WORK + "/discharge",
+        {"mode": "not_triggered", "on_date": "2099-01-01"},
+        422,
+        by="python",
+    ),
+    write("a breach", WORK + "/breach", {"note": ""}),
+    write("a breach of an owned one", "conditions/{condition_id_mine}/breach", {}, 404, by="python"),
+    write("a breach of a record that is none", WORK + "/breach", {"ref_kind": "inspection"}, 422, by="python"),
+    write("a breach of what is not ongoing", FULL + "/breach", {}, 422, by="python"),
+    write("back in compliance", WORK + "/in-compliance", {"note": " ok "}),
+    write("comply twice", WORK + "/in-compliance", {}, again=409),
 ]
