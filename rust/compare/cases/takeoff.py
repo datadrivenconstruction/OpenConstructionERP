@@ -195,15 +195,43 @@ async def seed(world: World) -> None:
     """Nothing: the rows are only there while these cases run."""
 
 
+async def documents(world: World) -> None:
+    """Drawings of several kinds, and a plan-read run."""
+    pages = [{"page": 1, "text": "x"}, {"page": 2, "text": " "}, {"page": 3, "has_text": False}]
+    for at, (key, project, who, status, data, meta) in enumerate(
+        (
+            ("doc_pages", APART, "ben", "analyzed", pages, {"stage": "done", "processing_started_at": "2026-01-01"}),
+            ("doc_meta", APART, "ben", "error", [], {"error_code": "bad_file", "pages_without_text": 2}),
+            ("doc_own", None, "ann", "uploaded", [], {"pages_without_text_list": [4, 5]}),
+            ("doc_far", world.projects["foreign"], "ben", "uploaded", [], {}),
+        )
+    ):
+        world.objects[key] = await world.fill(
+            "oe_takeoff_document",
+            project_id=project,
+            owner_id=world.people[who],
+            filename=f"{key} Ü.pdf",
+            pages=3,
+            size_bytes=1000,
+            status=status,
+            page_data=json.dumps(data),
+            analysis="{}",
+            metadata=json.dumps(meta),
+            created_at=START + timedelta(hours=at),
+        )
+
+
 async def arrive(world: World) -> None:
     await world.project_apart(APART)
     await sessions(world)
     await lines(world)
     await changing(world)
     await imports(world)
+    await documents(world)
 
 
 async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_takeoff_document WHERE filename LIKE 'doc\\_%'")
     await world.db.execute(f"DELETE FROM {CAD}")
     await world.db.execute(f"DELETE FROM {PROFILE} WHERE key = 'compare_profile'")
     await world.db.execute(f"DELETE FROM {RUN} WHERE id = $1", world.objects["far_run"])
@@ -433,4 +461,56 @@ CASES += [
         expect=404,
         leaves={},
     ),
+]
+DRAWINGS = f"{API}/documents/"
+SAVED = f"{API}/measurements/"
+SUMMARY = f"{API}/measurements/summary/"
+ONE_SAVED = f"{API}/measurements/{{measurement_id}}"
+AI_RUN = f"{API}/ai-takeoff/runs/{{run_id}}"
+PLAN_RUN = f"{API}/plan-read/runs/{{run_id}}"
+UNKNOWN_ID = "7c2e0000-0000-4000-8a77-0000000009ff"
+
+
+def at(path: str, key: str, rest: str = "") -> str:
+    """The path with the id of a seeded row, filled in when the case runs."""
+    return path.replace("{measurement_id}", "{" + key + "}").replace("{run_id}", "{" + key + "}") + rest
+
+
+BASE = {
+    DRAWINGS: DRAWINGS + "?project_id={shared}",
+    SAVED: SAVED + "?project_id=" + APART,
+    SUMMARY: SUMMARY + "?project_id=" + APART,
+    ONE_SAVED: at(ONE_SAVED, "m1"),
+    AI_RUN: at(AI_RUN, "run_id"),
+    AI_RUN + "/candidates/": at(AI_RUN, "run_id", "/candidates/"),
+    PLAN_RUN: at(PLAN_RUN, "rooms_run"),
+    PLAN_RUN + "/proposals": at(PLAN_RUN, "run_id", "/proposals"),
+}
+
+CASES += [
+    Case("drawings of a project", DRAWINGS + "?project_id=" + APART, check=lambda b: len(b) == 2),
+    Case("drawings of all my projects", DRAWINGS),
+    Case("drawings of an administrator", DRAWINGS, who="admin"),
+    Case("drawings, somebody outside", DRAWINGS, who="stranger"),
+    Case("drawings of a project of others", DRAWINGS + "?project_id={foreign}", expect=404),
+    Case("drawings, no such id", DRAWINGS + "?project_id=x", expect=400, by="python"),
+    Case("measurements", SAVED + "?project_id=" + APART),
+    Case("measurements of one kind", SAVED + "?project_id=" + APART + "&type=area&page=1&limit=2&offset=1"),
+    Case("measurements of a group that is empty text", SAVED + "?project_id=" + APART + "&group="),
+    Case("measurements of a project of others", SAVED + "?project_id={foreign}", expect=404),
+    Case("measurement totals", SUMMARY + "?project_id=" + APART),
+    Case("measurement totals, somebody outside", SUMMARY + "?project_id=" + APART, who="stranger", expect=404),
+    Case("a measurement", at(ONE_SAVED, "m1"), check=lambda b: b["measurement_value"] == 5.0),
+    Case("a measurement, somebody outside", at(ONE_SAVED, "m1"), who="stranger", expect=404),
+    Case("a measurement, unknown", ONE_SAVED.replace("{measurement_id}", UNKNOWN_ID), expect=404, by="python"),
+    Case("a run", at(AI_RUN, "run_id"), check=lambda b: b["unit_system"] == "metric"),
+    Case("a run of another kind", at(AI_RUN, "rooms_run"), expect=404, by="python"),
+    Case("a run of others", at(AI_RUN, "far_run"), who="stranger", expect=404),
+    Case("candidates", at(AI_RUN, "run_id", "/candidates/"), check=lambda b: len(b["candidates"]) == 7),
+    Case("candidates of others", at(AI_RUN, "far_run", "/candidates/"), who="stranger", expect=404),
+    Case("a plan read", at(PLAN_RUN, "rooms_run"), check=lambda b: b["cost_usd_estimate"] == "0.0"),
+    Case("a plan read of others", at(PLAN_RUN, "far_run"), who="stranger", expect=404),
+    Case("a plan read, unknown", PLAN_RUN.replace("{run_id}", UNKNOWN_ID), expect=404, by="python"),
+    Case("plan read proposals", at(PLAN_RUN, "run_id", "/proposals"), check=lambda b: len(b) == 7),
+    Case("plan read proposals of others", at(PLAN_RUN, "far_run", "/proposals"), who="stranger", expect=404),
 ]

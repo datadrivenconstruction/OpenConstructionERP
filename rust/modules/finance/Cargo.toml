@@ -21,4 +21,6 @@ sqlx.workspace = true
 reads = [
     "backend/app/modules/einvoice/tr_mapper.py",
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/finance/variance.py",
+    "backend/app/core/party_names.py",
 ]

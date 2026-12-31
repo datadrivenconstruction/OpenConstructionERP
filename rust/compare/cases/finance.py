@@ -1,7 +1,8 @@
 """Earned value, the chart of accounts, connectors, the invoice inbox and the Turkish e-invoice fields."""
 
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 from kit import Case, World
@@ -13,6 +14,9 @@ LOG, FOREIGN_LOG, BARE_LOG = (ID.format(at) for at in range(955, 958))
 INVOICE, CLAIMED, WITH_BLOCK, FOREIGN_INVOICE = (ID.format(at) for at in range(960, 964))
 CLAIM = ID.format(970)
 UNKNOWN = ID.format(999)
+BUDGET_IDS = [ID.format(at) for at in range(930, 934)]
+BATCHES_IDS = [ID.format(942), ID.format(943)]
+WBS, CONTACT, CAPTURE, FOREIGN_CAPTURE = (ID.format(at) for at in range(935, 939))
 ROOT = "/api/v1/finance/"
 EVM, ACCOUNTS = ROOT + "evm/", ROOT + "gaap/accounts"
 INTAKE, MAILBOX = ROOT + "inbox/intake/info", ROOT + "inbox/mailbox"
@@ -20,7 +24,7 @@ MINE = "?project_id={shared}"
 START = datetime(2026, 2, 3, 4, 5, 6, tzinfo=UTC)
 
 #: Other case files have rows of their own in these tables, so these are put into a project apart.
-TABLES: list[str] = []
+TABLES = ["oe_finance_budget"]
 
 
 def one(connector: str) -> str:
@@ -47,6 +51,57 @@ BASE = {
 
 async def seed(world: World) -> None:
     """Nothing: the rows are only there while these cases run."""
+
+
+async def more(world: World) -> None:
+    """Budget lines, a contact, invoice lines, a captured invoice with its trail and two export batches."""
+    foreign = world.projects["foreign"]
+    await world.fill("oe_projects_wbs", id=WBS, project_id=APART, code="01", name="Rohbau", metadata="{}")
+    for at, (project, category, amounts) in enumerate(
+        (
+            (APART, "material", ("1000.00", "1000.00", "200.00", "100.00", "0.00")),
+            (APART, "labor", ("300.00", "300.00", "0.00", "250.00", "0.00")),
+            (APART, "plant", ("0.00", "0.00", "0.00", "0.00", "50.00")),
+            (foreign, "material", ("1.00", "1.00", "0.00", "0.00", "0.00")),
+        )
+    ):
+        names = ("original_budget", "revised_budget", "committed", "actual", "forecast_final")
+        await world.fill(
+            "oe_finance_budget",
+            id=BUDGET_IDS[at],
+            project_id=project,
+            wbs_id=WBS if at == 0 else None,
+            category=category,
+            currency_code="EUR",
+            metadata="{}",
+            created_at=START + timedelta(minutes=at),
+            **{name: Decimal(value) for name, value in zip(names, amounts, strict=True)},
+        )
+    await world.fill("oe_contacts_contact", id=CONTACT, company_name=" Bau Müller ", metadata="{}")
+    await world.db.execute("UPDATE oe_finance_invoice SET contact_id = $1 WHERE id = $2", CONTACT, INVOICE)
+    for at, (project, row_id) in enumerate(((APART, CAPTURE), (foreign, FOREIGN_CAPTURE))):
+        await world.fill("oe_finance_captured_invoice", id=row_id, project_id=project)
+        await world.fill(
+            "oe_activity_log",
+            id=ID.format(940 + at),
+            entity_type="finance_captured_invoice",
+            entity_id=row_id,
+            action="created",
+            to_status="received",
+            metadata=json.dumps({"by": "Ü"}),
+        )
+        await world.fill(
+            "oe_finance_booking_batch",
+            id=BATCHES_IDS[at],
+            number=9000 + at,
+            connector_type="datev",
+            period_from=date(2026, 1, 1),
+            period_to=date(2026, 1, 31),
+            total_amount=Decimal("12.50"),
+        )
+        await world.fill(
+            "oe_finance_booking_batch_item", id=ID.format(944 + at), batch_id=BATCHES_IDS[at], invoice_id=row_id
+        )
 
 
 async def arrive(world: World) -> None:
@@ -145,9 +200,17 @@ async def arrive(world: World) -> None:
     await world.fill(
         "oe_finance_invoice_item", id=ID.format(990), invoice_id=INVOICE, description="Beton", sort_order=0
     )
+    await more(world)
 
 
 async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_finance_booking_batch_item WHERE batch_id = ANY($1)", BATCHES_IDS)
+    await world.db.execute("DELETE FROM oe_finance_booking_batch WHERE id = ANY($1)", BATCHES_IDS)
+    await world.db.execute("DELETE FROM oe_finance_captured_invoice WHERE id = ANY($1)", [CAPTURE, FOREIGN_CAPTURE])
+    await world.db.execute("DELETE FROM oe_activity_log WHERE entity_id = ANY($1)", [CAPTURE, FOREIGN_CAPTURE])
+    await world.db.execute("DELETE FROM oe_finance_budget WHERE id = ANY($1)", BUDGET_IDS)
+    await world.db.execute("DELETE FROM oe_projects_wbs WHERE id = $1", WBS)
+    await world.db.execute("DELETE FROM oe_contacts_contact WHERE id = $1", CONTACT)
     ours = [ID.format(at) for at in range(950, 999)]
     for table in (
         "oe_finance_invoice_item",
@@ -275,4 +338,82 @@ CASES += [
     keep("an unknown account", {"name": "x"}, f"{ACCOUNTS}/{UNKNOWN}", {}, expect=404, by="python"),
     keep("an account without its name", {"name": None}, leaves={}, expect=0, by="python"),
     keep("an account with a blank name", {"name": "  "}, leaves={}, expect=422, by="python"),
+]
+
+BUDGETS = ROOT + "budgets/"
+CONNECTORS, BATCH_LIST = ROOT + "connectors/", ROOT + "booking-exports/"
+
+
+def budget(at: int) -> str:
+    return f"{ROOT}budgets/{BUDGET_IDS[at]}"
+
+
+def invoice(row: str) -> str:
+    return f"{ROOT}{row}"
+
+
+def claim(row: str) -> str:
+    return f"{ROOT}claims/{row}/receivable-invoice/"
+
+
+def history(config: str) -> str:
+    return f"{ROOT}connectors/{config}/logs/"
+
+
+def trail(capture: str) -> str:
+    return f"{ROOT}inbox/{capture}/audit"
+
+
+BASE |= {
+    BUDGETS: BUDGETS + MINE,
+    ROOT + "budgets/{budget_id}": budget(1),
+    ROOT + "{invoice_id}": invoice(INVOICE),
+    ROOT + "claims/{claim_id}/receivable-invoice/": claim(CLAIM),
+    CONNECTORS: CONNECTORS + MINE,
+    ROOT + "connectors/{config_id}/logs/": history(CONNECTOR),
+    ROOT + "inbox/{capture_id}/audit": trail(CAPTURE),
+}
+
+
+def change(name: str, at: int, body: Any, **more_: Any) -> Case:
+    return Case(name, budget(at), method="PATCH", body=body, **more_)
+
+
+CASES += [
+    Case("budget lines of a project", BUDGETS + MINE, check=total(3)),
+    Case("budget lines of one category", BUDGETS + MINE + "&category=labor", check=total(1)),
+    Case("budget lines of all my projects", BUDGETS),
+    Case("budget lines of all projects", BUDGETS, who="admin"),
+    Case("budget lines, somebody outside", BUDGETS, who="stranger"),
+    Case("budget lines of a project of others", BUDGETS + MINE, who="stranger", expect=404),
+    change("a budget line, the committed sum", 1, {"committed": "10.5"}, check=lambda b: b["committed"] == "10.50"),
+    change("a budget line, category and node", 1, {"category": " site ", "wbs_id": None}),
+    change("a budget line, three places", 1, {"actual": "1.005"}, by="python"),
+    change("a budget line, a negative sum", 1, {"actual": "-1"}, expect=422, by="python"),
+    change("a budget line, the metadata", 1, {"metadata": {"a": 1}}, by="python"),
+    change("a budget line, the category of another", 0, {"category": "labor", "wbs_id": None}, by="python"),
+    change("a budget line, nothing sent", 1, {}, by="python"),
+    change("a budget line of others", 3, {"actual": "2"}, who="stranger", expect=404),
+    change("a budget line, a viewer", 1, {"actual": "2"}, who="viewer", expect=403),
+    Case("an invoice", invoice(INVOICE), check=lambda b: b["counterparty_name"] == "Bau Müller"),
+    Case("an invoice without lines", invoice(WITH_BLOCK), check=lambda b: b["line_items"] == []),
+    Case("an invoice of others", invoice(FOREIGN_INVOICE), who="stranger", expect=404),
+    Case("an invoice, unknown", invoice(UNKNOWN), expect=404, by="python"),
+    Case("the invoice of a claim", claim(CLAIM), check=lambda b: b["id"] == CLAIMED),
+    Case("the invoice of a claim of others", claim(CLAIM), who="stranger", expect=404),
+    Case("the invoice of no claim", claim(UNKNOWN), expect=404, by="python"),
+    Case("connectors of a project", CONNECTORS + MINE, check=total(3)),
+    Case("connectors of every project", CONNECTORS, who="admin"),
+    Case("connectors of a project of others", CONNECTORS + MINE, who="stranger", expect=404),
+    Case("sync history", history(CONNECTOR), check=total(1)),
+    Case("sync history, a page past the end", history(CONNECTOR) + "?offset=5&limit=1", check=total(1)),
+    Case("sync history of others", history(FOREIGN_CONNECTOR), who="stranger", expect=404),
+    Case("sync history, unknown", history(UNKNOWN), expect=404, by="python"),
+    Case("the trail", trail(CAPTURE), check=total(1)),
+    Case("the trail of others", trail(FOREIGN_CAPTURE), who="stranger", expect=404),
+    Case("the trail, unknown", trail(UNKNOWN), expect=404, by="python"),
+    Case("export batches", BATCH_LIST),
+    Case("export batches, one a page", BATCH_LIST + "?limit=1&offset=1"),
+    Case("export batches of all", BATCH_LIST, who="admin"),
+    Case("export batches, somebody outside", BATCH_LIST, who="stranger"),
 ]

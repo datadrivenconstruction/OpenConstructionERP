@@ -4,6 +4,7 @@
 
 mod batches;
 mod cad;
+mod reads;
 mod write;
 
 use oe_core::{
@@ -29,7 +30,7 @@ pub fn module() -> Module {
         .get("scope_boq_lines", "/api/v1/takeoff/scope/boq-lines/", read, State::On, boq_lines)
         .reading(|ctx| Search::read(ctx).map(drop))
         .get("import_batches", "/api/v1/takeoff/import/batches/", of_project, State::On, batches::import_batches);
-    write::routes(cad::routes(module))
+    reads::routes(write::routes(cad::routes(module)))
 }
 
 struct Listing<'a> {

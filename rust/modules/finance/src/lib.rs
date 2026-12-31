@@ -3,6 +3,8 @@
 
 mod write_more;
 
+mod reads;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, ask, moment, projects,
     stored::{Id, Record, Stored, failed},
@@ -21,7 +23,7 @@ pub fn module() -> Module {
     let named = "the handler checks the project when one is named";
     let connector = by("finance.connector.read", record);
     let mailbox = Access::Project { permission: Some("finance.capture.configure"), rule: Rule::Shared };
-    write_more::declare(Module::new("finance"))
+    let module = write_more::declare(Module::new("finance"))
         .get("list_evm_snapshots", "/api/v1/finance/evm/", by("finance.read", named), State::On, snapshots)
         .get("list_ledger_accounts", "/api/v1/finance/gaap/accounts", by("finance.gl.read", named), State::On, accounts)
         .get("get_connector_log", "/api/v1/finance/connectors/logs/{log_id}/", connector, State::On, sync_log)
@@ -34,7 +36,8 @@ pub fn module() -> Module {
             by("finance.read", record),
             State::On,
             tr_fields,
-        )
+        );
+    reads::routes(module)
 }
 
 /// The project named in the query, checked.
