@@ -461,20 +461,14 @@ CASES += [
     drop("twice", DRAFT, 1, again=404),
 ]
 
-STEP, LOG = "INSERT oe_changeorder_approval", "INSERT oe_activity_log"
-
-
 def step(name: str, way: str, id: str, expect: int = 200, **how: Any) -> Case:
-    """One order moves on."""
-    moved = {"UPDATE " + ORDER: 1, LOG: 1} if way != "approval-chain" else {"UPDATE " + ORDER: 1}
-    how.setdefault("leaves", moved if expect < 300 else {})
+    """One order moves on. Who hears of it depends on the project, so the rows are compared and not counted."""
+    how.setdefault("leaves", None if expect < 300 else {})
     how.setdefault("who", "manager")
     return Case(f"{way}: {name}", f"{ONE.format(id)}/{way}", method="POST", expect=expect, **how)
 
 
 def chain(name: str, id: str, approvers: Any, expect: int = 201, **how: Any) -> Case:
-    if expect == 201:
-        how.setdefault("leaves", {"UPDATE " + ORDER: 1, STEP: len(approvers)})
     return step(name, "approval-chain", id, expect, body={"approver_user_ids": approvers}, **how)
 
 

@@ -31,16 +31,16 @@ pub(crate) fn declare(module: Module) -> Module {
             Method::POST,
             "/api/v1/changeorders/{order_id}/submit/",
             may("changeorders.update"),
-            State::Off,
+            State::On,
             submit,
         )
-        .write("reject_order", Method::POST, "/api/v1/changeorders/{order_id}/reject/", approve, State::Off, reject)
+        .write("reject_order", Method::POST, "/api/v1/changeorders/{order_id}/reject/", approve, State::On, reject)
         .write_body(
             "start_approval_chain",
             Method::POST,
             "/api/v1/changeorders/{order_id}/approval-chain",
             approve,
-            State::Off,
+            State::On,
             start_chain,
         )
 }
