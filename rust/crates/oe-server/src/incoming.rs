@@ -90,7 +90,7 @@ impl Incoming {
             }
         });
         let middle = stream::iter((!pending.is_empty()).then(|| Ok(pending)));
-        let last = left.map_or_else(Body::empty, |left| left).into_data_stream();
+        let last = left.unwrap_or_else(Body::empty).into_data_stream();
         let last = last.map(|piece| piece.map_err(io::Error::other));
         Ok(Body::from_stream(first.chain(middle).chain(last)))
     }
