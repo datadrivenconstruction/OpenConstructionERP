@@ -1,5 +1,6 @@
 //! Quality inspections: the register of a project and one inspection.
 
+mod audit;
 mod write;
 
 use http::{Method, StatusCode};
@@ -16,11 +17,25 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: None, rule: Rule::Shared };
     let by_id =
         Access::NoProject { permission: None, reason: "the handler checks the project the inspection belongs to" };
+    let updating = Access::NoProject {
+        permission: Some("inspections.update"),
+        reason: "the handler checks the project the inspection belongs to",
+    };
     let deleting = Access::NoProject {
         permission: Some("inspections.delete"),
         reason: "the handler checks the project the inspection belongs to",
     };
     Module::new("inspections")
+        .get("merge_audit", "/api/v1/inspections/{inspection_id}/merge-audit/", by_id, State::On, audit::merge_audit)
+        .reading(|ctx| audit::page(ctx).map(drop))
+        .write_body(
+            "complete",
+            Method::POST,
+            "/api/v1/inspections/{inspection_id}/complete/",
+            updating,
+            State::On,
+            write::complete,
+        )
         .write("delete", Method::DELETE, "/api/v1/inspections/{inspection_id}", deleting, State::On, write::delete)
         .get("list", "/api/v1/inspections/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
