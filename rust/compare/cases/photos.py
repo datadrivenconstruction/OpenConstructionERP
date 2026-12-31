@@ -21,6 +21,7 @@ MINE, THEIRS, FIRST, SECOND, UNKNOWN = (ID.format(i) for i in (1, 2, 10, 11, 99)
 
 
 async def seed(world: World) -> None:
+    named(world)
     for photo in (FIRST, SECOND):
         await world.fill(
             "oe_documents_photo", id=photo, project_id=world.projects["mine"], filename="a.jpg",
@@ -86,6 +87,19 @@ CASES = [
 ]
 
 
+def held(world: World, name: str) -> dict[str, str]:
+    return {"id": world.objects[name]} if name in ("photo_id", "suggestion_id", "compare_id") else {}
+
+
+def named(world: World) -> None:
+    """The ids the cases name: fixed here, the rows themselves come with `arrive`."""
+    world.objects["photo_id"] = ID.format(20)
+    world.objects["album_id"] = ID.format(21)
+    world.objects["filled"] = ID.format(22)
+    world.objects["suggestion_id"] = ID.format(23)
+    world.objects["compare_id"] = ID.format(24)
+
+
 async def arrive(world: World) -> None:
     await world.project_apart(APART)
     for name, project in (
@@ -95,14 +109,21 @@ async def arrive(world: World) -> None:
         ("far_photo", world.projects["foreign"]),
     ):
         world.objects[name] = await world.fill(
-            PHOTO, project_id=project, filename=f"{name}.jpg", file_path=name, tags='["B\\u00fcro"]', metadata="{}",
+            PHOTO, **held(world, name), project_id=project, filename=f"{name}.jpg", file_path=name, tags='["B\\u00fcro"]', metadata="{}",
             created_at=AT,
         )  # fmt: skip
     for name, project in (("sheet", APART), ("far_sheet", world.projects["foreign"])):
         world.objects[name] = await world.fill(DOCUMENT, project_id=project, name=name, file_path=name)
-    world.objects["album_id"] = await world.fill(ALBUM, project_id=APART, name="Empty «Ü»", created_at=AT)
+    world.objects["album_id"] = await world.fill(
+        ALBUM, id=world.objects["album_id"], project_id=APART, name="Empty «Ü»", created_at=AT
+    )
     world.objects["filled"] = await world.fill(
-        ALBUM, project_id=APART, name="Filled", cover_photo_id=world.objects["photo_id"], created_at=AT
+        ALBUM,
+        id=world.objects["filled"],
+        project_id=APART,
+        name="Filled",
+        cover_photo_id=world.objects["photo_id"],
+        created_at=AT,
     )
     await world.db.execute(
         f"INSERT INTO {ITEM} (album_id, photo_id, position) VALUES ($1, $2, 0)",
@@ -117,6 +138,7 @@ async def arrive(world: World) -> None:
     ):
         world.objects[name] = await world.fill(
             SUGGESTION,
+            **held(world, name),
             photo_id=world.objects[photo],
             kind=kind,
             status=status,
@@ -135,6 +157,7 @@ async def arrive(world: World) -> None:
     for name, project, photo in (("compare_id", APART, "second"), ("far_compare", "foreign", "far_photo")):
         world.objects[name] = await world.fill(
             COMPARE,
+            **held(world, name),
             project_id=world.projects.get(project, project),
             before_photo_id=world.objects[photo],
             after_photo_id=world.objects["third" if project == APART else photo],
