@@ -59,14 +59,6 @@ pub fn module() -> Module {
             State::On,
             write::propose,
         )
-        .write(
-            "cancel_adjustment",
-            Method::POST,
-            "/api/v1/stockpiles/adjustments/{adjustment_id}/cancel",
-            removal,
-            State::On,
-            write::cancel,
-        )
 }
 
 fn locale(ctx: &Ctx) -> Result<&str, Stop> {

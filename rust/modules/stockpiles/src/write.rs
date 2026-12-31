@@ -154,32 +154,3 @@ pub async fn propose(ctx: Ctx, user: Principal, mut change: Change) -> Result<Wr
     let reply = answer(&mut change, &row).await?;
     Ok(done(change, reply, entry))
 }
-
-/// Takes a proposal back. The answer is the survey it was for.
-pub async fn cancel(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
-    let locale = locale(&ctx)?;
-    let id = ctx.id("adjustment_id")?.to_owned();
-    let (project, pile, survey, status): (String, String, String, String) = sqlx::query_as(
-        "SELECT project_id, stockpile_id, survey_id, status FROM oe_stockpile_adjustment WHERE id = $1 FOR UPDATE",
-    )
-    .bind(&id)
-    .fetch_optional(change.db())
-    .await?
-    .ok_or_else(|| Refusal::new(StatusCode::NOT_FOUND, "Adjustment not found"))?;
-    projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
-    if status != "proposed" {
-        let detail = format!("The adjustment is already {status}");
-        return Err(Refusal::new(StatusCode::CONFLICT, detail).into());
-    }
-    sqlx::query(
-        "UPDATE oe_stockpile_adjustment SET status = 'cancelled', updated_at = clock_timestamp() WHERE id = $1",
-    )
-    .bind(&id)
-    .execute(change.db())
-    .await?;
-    let details = Map::from_iter([("status".to_owned(), Value::String("cancelled".to_owned()))]);
-    let entry = audit(&mut change, &user, "update", "stockpile_adjustment", id.clone(), details).await?;
-    let adjustment: Adjustment = sqlx::query_as(ONE_ADJUSTMENT).bind(&id).fetch_one(change.db()).await?;
-    let reply = Reply::json(&survey_out(&ctx, &pile, &survey, locale, adjustment).await?)?;
-    Ok(done(change, reply, entry))
-}

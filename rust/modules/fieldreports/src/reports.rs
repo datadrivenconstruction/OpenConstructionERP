@@ -1,4 +1,4 @@
-//! A report is written, gets documents, is submitted and approved, with the rules of the module.
+//! A report is written, is submitted and approved, with the rules of the module.
 //! Where a report has coordinates Python asks for the weather, and keeps the request.
 
 use http::{Method, StatusCode};
@@ -9,7 +9,6 @@ use oe_core::{
     json::dumps,
     new_id,
     num::Num,
-    records::{Kind, missing},
     stored::{Record, failed},
     text::py_strip,
 };
@@ -37,14 +36,6 @@ pub(crate) fn declare(module: Module, change: Access) -> Module {
     };
     module
         .write_body("create_report", Method::POST, "/api/v1/fieldreports/reports/", create, State::On, create_report)
-        .write_body(
-            "link_documents",
-            Method::POST,
-            "/api/v1/fieldreports/reports/{report_id}/link-documents/",
-            change,
-            State::On,
-            link_documents,
-        )
         // Both tell the schedule, the costs and the payroll, and wait for the proof of the way events take.
         .write(
             "submit_report",
@@ -245,51 +236,6 @@ async fn create_report(ctx: Ctx, user: Principal, new: New, mut change: Change) 
     .execute(change.db())
     .await?;
     let reply = Reply::json(&shown(&id, warnings, change.db()).await?)?.created();
-    Ok(done(change, reply))
-}
-
-struct Documents(Vec<String>);
-
-impl Input for Documents {
-    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
-        let texts = list(1, usize::MAX, stripped(0, usize::MAX));
-        Ok(Self(fields.get("document_ids", texts)?.required()?))
-    }
-}
-
-/// `list(dict.fromkeys(...))`
-fn merged(old: Vec<String>, new: Vec<String>) -> Vec<String> {
-    let mut all: Vec<String> = Vec::new();
-    for id in old.into_iter().chain(new) {
-        if !all.contains(&id) {
-            all.push(id);
-        }
-    }
-    all
-}
-
-async fn link_documents(
-    ctx: Ctx,
-    user: Principal,
-    Documents(new): Documents,
-    mut change: Change,
-) -> Result<Written, Stop> {
-    let id = ctx.id("report_id")?;
-    let status = report(&ctx, &user, &mut change, id).await?;
-    if status != "draft" {
-        return Err(refused("link documents to a report", &status, "- only draft reports are editable"));
-    }
-    let old = shown(id, Vec::new(), change.db()).await?;
-    let named: Vec<&str> = new.iter().map(String::as_str).collect();
-    let unknown = missing(change.db(), &old.project_id.0, Kind::Document, &named).await?;
-    // Texts that are no ids at all are kept, as long as there is no id among them.
-    if !unknown.is_empty() && named.iter().any(|id| oe_core::text::is_id(id)) {
-        return Err(Stop::Forward("documents of another project"));
-    }
-    let mut update = Update::new(TABLE);
-    update.put("document_ids", array(&merged(old.document_ids.0, new)), "::text::json");
-    update.run(id, change.db()).await?;
-    let reply = Reply::json(&shown(id, Vec::new(), change.db()).await?)?;
     Ok(done(change, reply))
 }
 
@@ -576,11 +522,5 @@ mod tests {
         assert_eq!([read(json!("7.5")), read(json!(3)), read(json!(-2)), read(json!("x"))], [7.5, 3.0, 0.0, 0.0]);
         assert_eq!([read(json!(true)), read(json!([1])), hours(None).unwrap()], [0.0; 3]);
         assert_eq!([rounded(2.00005).unwrap(), rounded(0.3).unwrap()], [2.0, 0.3]);
-    }
-
-    #[test]
-    fn a_document_is_linked_once() {
-        let texts = |texts: &[&str]| texts.iter().map(|text| (*text).to_owned()).collect::<Vec<_>>();
-        assert_eq!(merged(texts(&["a", "b"]), texts(&["b", "c", "c"])), texts(&["a", "b", "c"]));
     }
 }
