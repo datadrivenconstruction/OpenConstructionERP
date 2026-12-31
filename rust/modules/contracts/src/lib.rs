@@ -3,6 +3,7 @@
 //! A record Python would not find is left to Python, which words that refusal in the user's language.
 
 mod payment;
+mod reads;
 mod records;
 mod schedule;
 mod settle;
@@ -29,7 +30,7 @@ pub fn module() -> Module {
     let of_project = Access::Project { permission: PERMISSION, rule: Rule::Shared };
     let by_id = Access::NoProject { permission: PERMISSION, reason: "the handler checks the project of the contract" };
     let catalogue = Access::Permission("contracts.read");
-    settling(writes(reads_of(of_project, by_id, catalogue)))
+    reads::add(settling(writes(reads_of(of_project, by_id, catalogue))))
 }
 
 fn reads_of(of_project: Access, by_id: Access, catalogue: Access) -> Module {
@@ -450,7 +451,10 @@ where
 /// Stored rows may still name a release event by an older word. Python renames it; so does this for the
 /// words it knows, and a spelling Python would first trim or lower is left to it.
 fn release_event(contract: &mut Contract) -> Result<(), Stop> {
-    let stored = &contract.retention_release_event;
+    canonical_event(&mut contract.retention_release_event)
+}
+
+fn canonical_event(stored: &mut String) -> Result<(), Stop> {
     if !stored.bytes().all(|b| b.is_ascii_lowercase() || b == b'_') {
         return Err(Stop::Forward("a release event in another spelling"));
     }
@@ -460,7 +464,7 @@ fn release_event(contract: &mut Contract) -> Result<(), Stop> {
         "performance_certificate" | "defects_liability_end" => "defects_period_end",
         _ => return Ok(()),
     };
-    canonical.clone_into(&mut contract.retention_release_event);
+    canonical.clone_into(stored);
     Ok(())
 }
 
@@ -662,14 +666,21 @@ async fn claim(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&row)
 }
 
-async fn claim_lines(ctx: Ctx, user: Principal) -> Outcome {
+/// The claim of the path, once its contract is open to the user, and that contract.
+async fn claimed<'a>(ctx: &'a Ctx, user: &Principal) -> Result<(&'a str, Id), Stop> {
     let id = ctx.id("claim_id")?;
     let contract: Option<Id> = sqlx::query_scalar("SELECT contract_id FROM oe_contracts_progress_claim WHERE id = $1")
         .bind(id)
         .fetch_optional(&ctx.pool)
         .await
         .map_err(failed)?;
-    may_open(&ctx, &user, &contract.ok_or(MISSING)?.0).await?;
+    let contract = contract.ok_or(MISSING)?;
+    may_open(ctx, user, &contract.0).await?;
+    Ok((id, contract))
+}
+
+async fn claim_lines(ctx: Ctx, user: Principal) -> Outcome {
+    let (id, _) = claimed(&ctx, &user).await?;
     let rows: Vec<ClaimLine> = all(&ctx, CLAIM_LINES, id).await?;
     if rows.iter().any(ClaimLine::has_finding) {
         return Err(Stop::Forward("a valuation finding, which Python words"));

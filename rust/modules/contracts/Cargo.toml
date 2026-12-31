@@ -13,9 +13,11 @@ reads = [
     "backend/app/core/json_merge.py",
     "backend/app/core/sequence_codes.py",
     "backend/app/core/validation/rules/commercial_control.py",
+    "backend/app/core/valuation_grid.py",
     "backend/app/modules/contacts/models.py",
     "backend/app/modules/projects/models.py",
     "backend/app/modules/subcontractors/models.py",
+    "backend/app/modules/us_pack/billing_forms.py",
     "backend/app/modules/users/models.py",
 ]
 

@@ -50,6 +50,19 @@ def _certificate_types() -> list[dict[str, Any]]:
     return [CertificateTypeResponse(**kind.as_dict()).model_dump(mode="json") for kind in certificate_types()]
 
 
+def _contract_templates() -> list[dict[str, Any]]:
+    """The built-in clause templates in their order, with the clauses as pairs of number and title."""
+    from app.modules.contracts.service import get_contract_template, list_contract_templates
+
+    return [
+        {
+            **{name: found[name] for name in ("code", "name", "family", "retention_release_event")},
+            "clauses": [list(clause) for clause in get_contract_template(found["code"])["key_clauses"].items()],
+        }
+        for found in list_contract_templates()
+    ]
+
+
 def _engineering_brief_words() -> dict[str, list[str]]:
     from app.modules.engineering_brief.service import catalogue_words
 
@@ -138,6 +151,25 @@ def _number_styles() -> dict[str, Any]:
     return {language: asdict(number_style_for_language(language)) for language in SUPPORTED_LOCALES}
 
 
+def _payment_forms() -> list[dict[str, Any]]:
+    """The payment-application forms. ``names`` is null where the project gate is one no table can say."""
+    from app.modules.contracts.pay_application_forms import forms
+    from app.modules.us_pack.billing_forms import _AIA_COUNTRY_ALIASES, AIA_COUNTRY_CODES, is_aia_eligible
+
+    return [
+        {
+            "slug": form.slug,
+            "title": form.title,
+            "module": form.module,
+            "language": form.language,
+            "xlsx": form.render_xlsx is not None,
+            "markets": sorted(AIA_COUNTRY_CODES),
+            "names": _AIA_COUNTRY_ALIASES if form.is_eligible is is_aia_eligible else None,
+        }
+        for form in forms()
+    ]
+
+
 def _phase_capabilities() -> list[str]:
     from app.modules.project_governance.catalogue_kinds import phase_capabilities
 
@@ -206,6 +238,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "abort_parameter_fields": _abort_parameter_fields,
     "certificate_types": _certificate_types,
     "condition_scales": _condition_scales,
+    "contract_templates": _contract_templates,
     "currencies": _currencies,
     "engineering_brief_words": _engineering_brief_words,
     "guarantee_defaults": _guarantee_defaults,
@@ -213,6 +246,7 @@ TABLES: dict[str, Callable[[], Any]] = {
     "local_charge_kinds": _local_charge_kinds,
     "lps_transitions": _lps_transitions,
     "number_styles": _number_styles,
+    "payment_forms": _payment_forms,
     "phase_capabilities": _phase_capabilities,
     "procurement_profiles": _procurement_profiles,
     "site_logistics_catalogues": _site_logistics_catalogues,

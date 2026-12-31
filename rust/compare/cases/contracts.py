@@ -23,6 +23,8 @@ TABLES = [
     "oe_contracts_type_configuration",
     "oe_contracts_contract_line",
     "oe_contracts_contract",
+    "oe_contracts_template_clause",
+    "oe_contracts_template",
     "oe_subcontractors_subcontractor",
     "oe_contacts_contact",
     "oe_schedule_schedule",
@@ -445,6 +447,137 @@ async def to_plan(world: World) -> None:
         WC["own"],
         '{"payment_terms": {"payment_period_days": "30"}}',
     )
+GMP, MADE, VALUED, FELL, PRIOR, PRINTED = (ID.format(i) for i in range(70, 76))
+TEMPLATE, DRAFTED, NEXT = (ID.format(i) for i in range(76, 79))
+
+
+async def templates(world: World) -> None:
+    """Authored paper in every state: published with a newer draft, a draft, archived, and one of odd spellings."""
+    signed = "2026-04-05T06:07:08+00:00"
+    for id, code, number, status, more in (
+        (TEMPLATE, "HAUS-1", 1, "published", {"published_at": signed, "published_by": world.people["ann"]}),
+        (None, "HAUS-1", 2, "archived", {"published_at": "2026-04-05T06:07:08.000120+00:00"}),
+        (NEXT, "HAUS-1", 3, "draft", {}),
+        (DRAFTED, "Ü-Entwurf", 1, "draft", {"retention_release_event": "handover"}),
+        (None, "alt", 1, "archived", {}),
+        (None, "zwei", 1, "draft", {}),
+        (None, "zwei", 2, "draft", {}),
+        (None, "fremd", 1, "published", {"published_at": "2026-04-05 06:07"}),
+    ):
+        await world.add(
+            "oe_contracts_template",
+            **({"id": id} if id else {}),
+            code=code,
+            version=number,
+            lineage_id=ID.format(79),
+            status=status,
+            name=f'Vertrag "{code}" {number}',
+            family="haus",
+            description="Straße\n",
+            derived_from_builtin="fidic-red" if number == 1 else None,
+            metadata='{"b": 1.50, "a": "Ü"}',
+            **{"retention_release_event": "substantial_completion", **more},
+            **when(number),
+        )
+    for template, at, number, risk in (
+        (TEMPLATE, 1, "14.3", "high"),
+        (TEMPLATE, 0, "X7", "none"),
+        (TEMPLATE, 1, "2.32", "low"),
+        (NEXT, 0, "1", "none"),
+    ):
+        await world.add(
+            "oe_contracts_template_clause",
+            template_id=template,
+            number=number,
+            title=f"Klausel {number}",
+            body="Der Auftragnehmer …",
+            sort_order=at,
+            risk_level=risk,
+            risk_note="",
+            is_optional=risk == "low",
+        )
+
+
+async def valued(world: World) -> None:
+    """A guaranteed maximum price with a schedule of three lines, claimed three times."""
+    await contract(world, GMP, "shared", "G-1", 120, contract_type="gmp", total_value=Decimal("1000000"))
+    await world.add(
+        "oe_contracts_gainshare_configuration",
+        contract_id=GMP,
+        target_cost=Decimal("1000000"),
+        gmp_cap=Decimal("1100000.55"),
+        savings_split_owner_pct=Decimal("62.5"),
+        savings_split_contractor_pct=Decimal("37.5"),
+        overrun_responsibility="contractor",
+    )
+    security = {"provider_name": "Bank", "currency": "EUR", "contract_id": GMP}
+    for at, (kind, status, amount) in enumerate(
+        (
+            ("performance_bond", "active", "1000.5"),
+            ("advance_payment_bond", "expired", "99"),
+            ("insurance_car", "active", "0"),
+            ("performance_bond", "active", "0.0001"),
+        )
+    ):
+        await world.add(
+            "oe_contracts_security", security_type=kind, status=status, amount=Decimal(amount), **security, **when(at)
+        )
+    lines = [
+        await world.add(
+            "oe_contracts_contract_line",
+            contract_id=GMP,
+            code=code,
+            description=text,
+            line_type="work",
+            unit=unit,
+            quantity=Decimal("10"),
+            unit_rate=Decimal(rate),
+            total_value=Decimal("0"),
+            order_index=0,
+        )
+        for code, text, unit, rate in (("01", "Aushub", "m³", "12.345"), ("", "", None, "0"), ("02", "", "t", "3"))
+    ]
+    money = dict.fromkeys(("gross_amount", "retention_amount", "prior_claims_total", "net_due"), Decimal("0"))
+    waivers = '{"lien_waivers": [{"amount": "100", "waiver_type": "conditional_partial"}, {}], "valuation_note": ""}'
+    for at, (id, status, metadata) in enumerate(
+        (
+            (PRIOR, "paid", "{}"),
+            (MADE, "rejected", '{"lien_waivers": null}'),
+            (VALUED, "submitted", waivers),
+            (FELL, "draft", '{"valuation_note": "Aufmaß berichtigt", "lien_waivers": "none"}'),
+            (PRINTED, "draft", '{"valuation_note": " "}'),
+        )
+    ):
+        await world.add(
+            "oe_contracts_progress_claim",
+            id=id,
+            contract_id=GMP,
+            claim_number=f"V-{at}",
+            status=status,
+            currency="EUR",
+            metadata=metadata,
+            **money,
+            **when(at),
+        )
+    for claim, line, cumulative, more in (
+        (PRIOR, 0, "100", {"certified_qty": Decimal("2.5"), "assessed_qty": Decimal("3")}),
+        (MADE, 0, "999999", {"certified_qty": Decimal("7"), "assessed_qty": Decimal("7")}),
+        (VALUED, 0, "250.5", {"certified_qty": Decimal("3.3333"), "assessed_qty": Decimal("4")}),
+        (VALUED, 1, "50", {"assessed_qty": Decimal(1), "submitted_qty": Decimal(2), "submitted_value": Decimal(20)}),
+        (VALUED, 2, "0", {"certified_recorded_at": START}),
+        (FELL, 0, "200", {}),
+        (PRINTED, 0, "150", {}),
+    ):
+        await world.add(
+            "oe_contracts_progress_claim_line",
+            progress_claim_id=claim,
+            contract_line_id=lines[line],
+            period_completed_qty=Decimal("5"),
+            period_completed_value=Decimal("61.7250"),
+            period_completed_pct=Decimal("0"),
+            cumulative_completed_value=Decimal(cumulative),
+            **more,
+        )
 
 
 async def seed(world: World) -> None:
@@ -501,6 +634,8 @@ async def seed(world: World) -> None:
     await claims(world, lines[:2])
     await children(world)
     await singles(world)
+    await templates(world)
+    await valued(world)
     for table in TABLES:
         await world.db.execute(f"ANALYZE {table}")
 
@@ -1250,3 +1385,121 @@ PLAN_WRITES = [
     claimed("by a viewer", {"currency": "CHF"}, expect=403, who="viewer", by="python"),
 ]
 CASES += PLAN_WRITES
+# ── Templates, shared savings, securities and what hangs on a claim ──────
+
+_T = f"{ROOT}/contract-templates"
+_P = f"{ROOT}/progress-claims"
+_SHARE = f"{CONTRACTS}/{GMP}/gainshare-preview?actual_cost="
+BASE |= {
+    f"{_T}/{{template_code}}": f"{_T}/HAUS-1",
+    f"{_T}/{{template_code}}/versions": f"{_T}/HAUS-1/versions",
+    f"{CONTRACTS}/{{contract_id}}/gainshare-preview": f"{_SHARE}900000",
+    f"{CONTRACTS}/{{contract_id}}/security-coverage": f"{CONTRACTS}/{GMP}/security-coverage",
+    f"{_P}/{{claim_id}}/lien-waivers": f"{_P}/{VALUED}/lien-waivers",
+    f"{_P}/{{claim_id}}/payment-forms": f"{_P}/{VALUED}/payment-forms",
+    f"{_P}/{{claim_id}}/valuation-grid": f"{_P}/{VALUED}/valuation-grid",
+}
+
+#: Where the shared project stood before the cases of the payment forms.
+_STOOD: dict[str, Any] = {}
+
+
+def stands(country: str | None, address: str | None):  # noqa: ANN201
+    async def move(world: World) -> None:
+        project = world.projects["shared"]
+        row = await world.db.fetchrow("SELECT country_code, address FROM oe_projects_project WHERE id = $1", project)
+        _STOOD.setdefault("place", tuple(row or (None, None)))
+        await world.db.execute(
+            "UPDATE oe_projects_project SET country_code = $2, address = $3 WHERE id = $1", project, country, address
+        )
+
+    return move
+
+
+async def moved_back(world: World) -> None:
+    await world.db.execute(
+        "UPDATE oe_projects_project SET country_code = $2, address = $3 WHERE id = $1",
+        world.projects["shared"],
+        *_STOOD["place"],
+    )
+
+
+def codes(body: Any) -> list[str]:
+    return [entry["code"] for entry in body if entry["source"] == "authored"]
+
+
+CASES += [
+    Case("templates", f"{_T}/", check=lambda body: codes(body) == ["HAUS-1", "fremd", "zwei", "Ü-Entwurf"]),
+    Case("templates, viewer", f"{_T}/", who="viewer"),
+    Case("a template, published", f"{_T}/HAUS-1", check=shows(version=1, clause_count=3)),
+    Case("a template, its draft", f"{_T}/HAUS-1?version=3", check=shows(editable=True, clause_count=1)),
+    Case("a template, archived", f"{_T}/HAUS-1?version=2", check=shows(status="archived")),
+    Case("a legacy event", f"{_T}/Ü-Entwurf", check=shows(retention_release_event="substantial_completion")),
+    Case("a standard form", f"{_T}/fidic_red_2017", check=shows(id=None, version=0, clause_count=10)),
+    Case("a standard form, an authored version", f"{_T}/fidic_red_2017?version=0", expect=404, by="python"),
+    Case("a template of an odd moment", f"{_T}/fremd", expect=0, by="python"),
+    Case("a template, archived only", f"{_T}/alt", expect=404, by="python"),
+    Case("a template, unknown", f"{_T}/nichts", expect=404, by="python"),
+    Case("a template, no such version", f"{_T}/HAUS-1?version=9", expect=404, by="python"),
+    *(Case(f"a template, version {v}", f"{_T}/HAUS-1?version={v}", expect=422, by="python") for v in ("-1", "x")),
+    Case("versions", f"{_T}/HAUS-1/versions", check=lambda body: [row["version"] for row in body] == [1, 2, 3]),
+    Case("versions of a standard form", f"{_T}/fidic_red_2017/versions", check=lambda body: body[0]["clauses"] is None),
+    Case("versions of nothing", f"{_T}/nichts/versions", check=size(0)),
+    Case("shares of a saving", f"{_SHARE}900000.01", check=shows(savings="99999.9900", owner_share="62499.9938")),
+    Case("shares of nothing spent", f"{_SHARE}0", check=shows(savings="1000000.0000")),
+    Case("shares of nothing spent, two places", f"{_SHARE}0.00", check=shows(actual_cost="0.00")),
+    Case("shares between target and cap", f"{_SHARE}1050000", check=shows(savings="0", overrun="0")),
+    Case("shares of an overrun", f"{_SHARE}1200000.5", check=shows(overrun="99999.9500")),
+    Case("shares of a credit", f"{_SHARE}-5"),
+    Case("shares of a number with an exponent", f"{_SHARE}1e5", expect=0, by="python"),
+    *(Case(f"shares of {text!r}", f"{_SHARE}{text}", expect=422, by="python") for text in ("", "viel", "NaN")),
+    Case("shares of no cost", _SHARE.partition("?")[0], expect=422, by="python"),
+    Case("shares of a lump sum", f"{ONE}/gainshare-preview?actual_cost=1", expect=400, by="python"),
+    Case("shares without a split", f"{CONTRACTS}/{BARE}/gainshare-preview?actual_cost=1", expect=400, by="python"),
+    Case("shares, unknown", f"{CONTRACTS}/{UNKNOWN}/gainshare-preview?actual_cost=1", expect=404, by="python"),
+    Case("shares, foreign", f"{CONTRACTS}/{FOREIGN}/gainshare-preview?actual_cost=1", who="stranger", expect=404),
+    Case(
+        "securities held",
+        f"{CONTRACTS}/{GMP}/security-coverage",
+        check=shows(count=4, active_count=3, total_active_amount="1000.5001", by_status={"active": 3, "expired": 1}),
+    ),
+    Case("no securities", f"{CONTRACTS}/{BARE}/security-coverage", check=shows(total_active_amount="0")),
+    Case("securities, unknown", f"{CONTRACTS}/{UNKNOWN}/security-coverage", expect=404, by="python"),
+    Case("securities, foreign", f"{CONTRACTS}/{FOREIGN}/security-coverage", who="stranger", expect=404),
+    Case("waivers", f"{_P}/{VALUED}/lien-waivers", check=size(2)),
+    Case("waivers of null", f"{_P}/{MADE}/lien-waivers", check=size(0)),
+    Case("waivers, none", f"{_P}/{PRIOR}/lien-waivers", check=size(0)),
+    Case(
+        "a grid",
+        f"{_P}/{VALUED}/valuation-grid",
+        check=lambda body: (
+            {row["cumulative_certified_qty"] for row in body["rows"]} == {"5.8333", "0.0000"}
+            and body["totals"] == {"submitted": "143.4500", "assessed": "49.38", "certified": "41.15"}
+        ),
+    ),
+    Case("a grid of the first claim", f"{_P}/{PRIOR}/valuation-grid", check=lambda body: len(body["rows"]) == 1),
+    Case("a grid that fell, with a note", f"{_P}/{FELL}/valuation-grid", check=shows(note="Aufmaß berichtigt")),
+    Case("a grid that fell, without one", f"{_P}/{PRINTED}/valuation-grid", by="python"),
+    Case("a grid with a finding", f"{_P}/{DISPUTED}/valuation-grid", by="python"),
+    *(
+        case
+        for tail in ("lien-waivers", "payment-forms", "valuation-grid")
+        for case in (
+            Case(f"unknown claim, {tail}", f"{_P}/{UNKNOWN}/{tail}", expect=404, by="python"),
+            Case(f"foreign claim, {tail}", f"{_P}/{FOREIGN_CLAIM}/{tail}", who="stranger", expect=404),
+        )
+    ),
+    Case("forms in the States", f"{_P}/{VALUED}/payment-forms", check=size(1), before=stands("us", "{}")),
+    Case("forms in Germany", f"{_P}/{VALUED}/payment-forms", check=size(0), before=stands("DE", '{"country": "USA"}')),
+    Case(
+        "forms by the address",
+        f"{_P}/{VALUED}/payment-forms",
+        check=size(1),
+        before=stands(None, '{"country": " Canada "}'),
+    ),
+    Case(
+        "forms by three letters", f"{_P}/{VALUED}/payment-forms", check=size(1), before=stands("", '{"country": "AUS"}')
+    ),
+    Case("forms, no country", f"{_P}/{VALUED}/payment-forms", check=size(0), before=stands("", '{"country": ""}')),
+    Case("forms as the project stands", f"{_P}/{VALUED}/payment-forms", before=moved_back),
+]
