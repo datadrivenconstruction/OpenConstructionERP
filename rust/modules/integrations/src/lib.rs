@@ -1,5 +1,7 @@
 //! Integrations: the webhooks and connectors of the signed-in user and what was delivered to the webhooks.
 
+mod write;
+
 use oe_core::{
     Access, Ctx, Module, Outcome, Principal, Reply, State, Stop, moment,
     stored::{Id, Record, Stored, failed},
@@ -11,10 +13,11 @@ use sqlx::FromRow;
 #[must_use]
 pub fn module() -> Module {
     let own = Access::NoProject { permission: Some("integrations.read"), reason: "only rows of the signed-in user" };
-    Module::new("integrations")
+    let module = Module::new("integrations")
         .get("list_webhooks", "/api/v1/integrations/webhooks/", own, State::On, webhooks)
         .get("list_deliveries", "/api/v1/integrations/webhooks/{webhook_id}/deliveries/", own, State::On, deliveries)
-        .get("list_configs", "/api/v1/integrations/configs/", own, State::On, configs)
+        .get("list_configs", "/api/v1/integrations/configs/", own, State::On, configs);
+    write::declare(module)
 }
 
 #[derive(Serialize, FromRow)]
@@ -38,15 +41,22 @@ struct Webhook {
 }
 
 /// The signing secret never leaves the database; only whether there is one.
-const WEBHOOKS: &str = concat!(
-    "SELECT t.id, t.user_id, t.project_id, t.name, t.url, \
-     CASE WHEN t.secret <> '' THEN '***REDACTED***' END AS secret, t.events::text AS events, t.is_active, \
-     t.last_triggered_at, t.last_status_code, t.failure_count, t.metadata::text AS metadata, ",
-    moment!("t.created_at"),
-    " AS created, ",
-    moment!("t.updated_at"),
-    " AS updated FROM oe_integrations_webhook t WHERE t.user_id = $1 ORDER BY t.created_at DESC"
-);
+macro_rules! webhooks {
+    ($tail:literal) => {
+        concat!(
+            "SELECT t.id, t.user_id, t.project_id, t.name, t.url, \
+             CASE WHEN t.secret <> '' THEN '***REDACTED***' END AS secret, t.events::text AS events, t.is_active, \
+             t.last_triggered_at, t.last_status_code, t.failure_count, t.metadata::text AS metadata, ",
+            moment!("t.created_at"),
+            " AS created, ",
+            moment!("t.updated_at"),
+            " AS updated FROM oe_integrations_webhook t ",
+            $tail
+        )
+    };
+}
+const WEBHOOKS: &str = webhooks!("WHERE t.user_id = $1 ORDER BY t.created_at DESC");
+const WEBHOOK: &str = webhooks!("WHERE t.id = $1");
 
 async fn webhooks(ctx: Ctx, user: Principal) -> Outcome {
     let rows: Vec<Webhook> = sqlx::query_as(WEBHOOKS).bind(&user.id).fetch_all(&ctx.pool).await.map_err(failed)?;
@@ -86,15 +96,22 @@ struct Config {
     updated_at: String,
 }
 
-const CONFIGS: &str = concat!(
-    "SELECT t.id, t.user_id, t.project_id, t.integration_type, t.name, t.config::text AS config, \
-     t.events::text AS events, t.is_active, t.last_triggered_at, t.metadata::text AS metadata, ",
-    moment!("t.created_at"),
-    " AS created, ",
-    moment!("t.updated_at"),
-    " AS updated FROM oe_integrations_config t WHERE t.user_id = $1 \
-     AND ($2::text IS NULL OR t.integration_type = $2) ORDER BY t.created_at DESC"
-);
+macro_rules! configs {
+    ($tail:literal) => {
+        concat!(
+            "SELECT t.id, t.user_id, t.project_id, t.integration_type, t.name, t.config::text AS config, \
+             t.events::text AS events, t.is_active, t.last_triggered_at, t.metadata::text AS metadata, ",
+            moment!("t.created_at"),
+            " AS created, ",
+            moment!("t.updated_at"),
+            " AS updated FROM oe_integrations_config t ",
+            $tail
+        )
+    };
+}
+const CONFIGS: &str =
+    configs!("WHERE t.user_id = $1 AND ($2::text IS NULL OR t.integration_type = $2) ORDER BY t.created_at DESC");
+const CONFIG: &str = configs!("WHERE t.id = $1");
 
 /// Python's truth of a JSON value.
 fn filled(value: &Value) -> bool {
@@ -108,20 +125,26 @@ fn filled(value: &Value) -> bool {
     }
 }
 
+/// Put a marker where a secret of the connector's settings was.
+fn redact(item: &mut Config) -> Result<(), Stop> {
+    for (key, value) in &mut item.config.0 {
+        // Python lowers more than ASCII before it compares.
+        if !key.is_ascii() {
+            return Err(Stop::Forward("a setting named outside ASCII"));
+        }
+        if SECRET_KEYS.contains(&key.to_ascii_lowercase().as_str()) {
+            *value = if filled(value) { Value::from("***REDACTED***") } else { Value::Null };
+        }
+    }
+    Ok(())
+}
+
 async fn configs(ctx: Ctx, user: Principal) -> Outcome {
     let kind = ctx.query("integration_type").filter(|kind| !kind.is_empty());
     let mut items: Vec<Config> =
         sqlx::query_as(CONFIGS).bind(&user.id).bind(kind).fetch_all(&ctx.pool).await.map_err(failed)?;
     for item in &mut items {
-        for (key, value) in &mut item.config.0 {
-            // Python lowers more than ASCII before it compares.
-            if !key.is_ascii() {
-                return Err(Stop::Forward("a setting named outside ASCII"));
-            }
-            if SECRET_KEYS.contains(&key.to_ascii_lowercase().as_str()) {
-                *value = if filled(value) { Value::from("***REDACTED***") } else { Value::Null };
-            }
-        }
+        redact(item)?;
     }
     let total = items.len();
     Reply::json(&json!({"items": items, "total": total}))
@@ -144,14 +167,21 @@ struct Delivery {
     created_at: String,
 }
 
-const DELIVERIES: &str = concat!(
-    "SELECT d.id, d.webhook_id, d.event_type, d.payload::text AS payload, d.status_code, d.response_body, ",
-    "d.duration_ms, d.attempt, ",
-    moment!("d.next_retry_at"),
-    " AS next_retry_at, d.status, d.last_error, ",
-    moment!("d.created_at"),
-    " AS created FROM oe_integrations_delivery d WHERE d.webhook_id = $1 ORDER BY d.created_at DESC LIMIT 50"
-);
+macro_rules! deliveries {
+    ($tail:literal) => {
+        concat!(
+            "SELECT d.id, d.webhook_id, d.event_type, d.payload::text AS payload, d.status_code, d.response_body, ",
+            "d.duration_ms, d.attempt, ",
+            moment!("d.next_retry_at"),
+            " AS next_retry_at, d.status, d.last_error, ",
+            moment!("d.created_at"),
+            " AS created FROM oe_integrations_delivery d ",
+            $tail
+        )
+    };
+}
+const DELIVERIES: &str = deliveries!("WHERE d.webhook_id = $1 ORDER BY d.created_at DESC LIMIT 50");
+const DELIVERY: &str = deliveries!("WHERE d.id = $1");
 
 async fn deliveries(ctx: Ctx, user: Principal) -> Outcome {
     let webhook = ctx.id("webhook_id")?;

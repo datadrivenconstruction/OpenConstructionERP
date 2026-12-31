@@ -35,6 +35,7 @@ async def seed(world: World) -> None:
     ):
         await world.add(
             "oe_integrations_delivery",
+            id=ID.format(20 + minutes),
             webhook_id=hook,
             created_at=START + timedelta(minutes=minutes, microseconds=minutes),
             updated_at=START,
@@ -57,6 +58,7 @@ async def seed(world: World) -> None:
     for minutes, (who, kind, config) in enumerate(configs):
         await world.add(
             "oe_integrations_config",
+            id=ID.format(10 + minutes),
             created_at=START + timedelta(minutes=minutes),
             updated_at=START,
             user_id=world.people[who],
@@ -101,4 +103,65 @@ CASES = [
 EMPTY = [
     Case("no webhooks", ROOT, check=lambda body: body == []),
     Case("no connectors", CONFIGS, check=lambda body: body["items"] == []),
+]
+
+# ── Writes ───────────────────────────────────────────────────────────────
+
+SLACK, THEIRS = ID.format(10), ID.format(12)
+DEAD, PENDING = ID.format(22), ID.format(23)
+_CONFIG, _HOOK = "oe_integrations_config", "oe_integrations_webhook"
+_REDELIVER = ROOT + "deliveries/{}/redeliver/"
+
+
+def change(
+    name: str, method: str, path: str, leaves: dict[str, int], body: object = None, expect: int = 200, **how: object
+) -> Case:
+    return Case(name, path, method=method, body=body, leaves=leaves, expect=expect, **how)
+
+
+def stays(name: str, method: str, path: str, body: object = None, expect: int = 404, **how: object) -> Case:
+    return change(name, method, path, {}, body, expect, by="python", **how)
+
+
+CASES += [
+    change(
+        "connector renamed and switched off",
+        "PATCH",
+        CONFIGS + SLACK,
+        {f"UPDATE {_CONFIG}": 1},
+        {"name": " Baustelle ", "is_active": False, "events": ["boq.created"], "metadata": {"ort": "Köln"}},
+        check=lambda body: body["name"] == "Baustelle" and body["config"]["webhook_url"] == "***REDACTED***",
+    ),
+    change("connector sent its own values", "PATCH", CONFIGS + SLACK, {}, {"name": "Büro 0", "is_active": True}),
+    stays("connector given settings", "PATCH", CONFIGS + SLACK, {"config": {"channel": "x"}}, 200),
+    stays("connector of someone else renamed", "PATCH", CONFIGS + THEIRS, {"name": "x"}),
+    change("connector removed", "DELETE", CONFIGS + SLACK, {f"DELETE {_CONFIG}": 1}, expect=204, again=404),
+    stays("connector of someone else removed", "DELETE", CONFIGS + THEIRS),
+    change(
+        "webhook switched back on",
+        "PATCH",
+        ROOT + BARE,
+        {f"UPDATE {_HOOK}": 1},
+        {"is_active": True, "name": None, "metadata": {"ort": "Köln"}},
+        check=lambda body: body["failure_count"] == 0 and body["is_active"],
+    ),
+    stays("webhook given an address", "PATCH", ROOT + SIGNED, {"url": "https://example.invalid/new"}, 200),
+    stays("webhook of someone else renamed", "PATCH", ROOT + OTHERS, {"name": "x"}),
+    change(
+        "webhook removed with its deliveries",
+        "DELETE",
+        ROOT + SIGNED,
+        {f"DELETE {_HOOK}": 1, "DELETE oe_integrations_delivery": 3},
+        expect=204,
+        again=404,
+    ),
+    stays("webhook of someone else removed", "DELETE", ROOT + OTHERS),
+    change(
+        "dead delivery sent again",
+        "POST",
+        _REDELIVER.format(DEAD),
+        {"UPDATE oe_integrations_delivery": 1},
+        check=lambda body: body["status"] == "pending" and body["attempt"] == 0 and body["last_error"] == "",
+    ),
+    stays("delivery of someone else sent again", "POST", _REDELIVER.format(PENDING)),
 ]
