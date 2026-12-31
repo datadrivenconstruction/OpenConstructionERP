@@ -10,6 +10,7 @@ publish.workspace = true
 reads = [
     "backend/app/core/unit_conversion.py",
     "backend/app/modules/bid_management/analytics.py",
+    "backend/app/modules/bid_management/legacy_copy.py",
     "backend/app/modules/bid_management/plugs.py",
     "backend/app/modules/bid_management/router.py",
     "backend/app/modules/bid_management/schemas.py",

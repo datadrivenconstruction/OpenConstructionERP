@@ -9,6 +9,7 @@ mod leveling;
 mod packages;
 mod parity;
 mod plug;
+mod reconcile;
 mod records;
 mod resolve;
 mod rfq;
@@ -274,7 +275,7 @@ pub fn module() -> Module {
             State::On,
             write::delete_rejection,
         );
-    tenders::declare(write_more::routes(module), of_project, by_id)
+    reconcile::declare(tenders::declare(write_more::routes(module), of_project, by_id))
 }
 
 /// An id that the query has to carry.

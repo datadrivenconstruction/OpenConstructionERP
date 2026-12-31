@@ -1681,3 +1681,41 @@ CASES += [
     Case("an unknown tender", TENDERS + NONE, expect=404, by="python"),
     Case("a tender id that is none", TENDERS + "nothing", expect=0, by="python"),
 ]
+
+# The copies of the older modules against their source. Only the requests are seeded, two of them with a copy.
+RECONCILE = TENDERS + "reconcile/"
+
+
+async def odd_bid(world: World) -> None:
+    await world.db.execute("UPDATE oe_rfq_bid SET bid_amount = '6e2' WHERE id = $1", QUOTE["e"])
+
+
+async def even_bid(world: World) -> None:
+    await world.db.execute("UPDATE oe_rfq_bid SET bid_amount = '600.00' WHERE id = $1", QUOTE["e"])
+
+
+async def worded_bid(world: World) -> None:
+    await world.db.execute("UPDATE oe_rfq_bid SET bid_amount = ' 1,600.005 ' WHERE id = $1", QUOTE["e"])
+
+
+def reports(*parts: str):  # noqa: ANN201
+    return lambda body: not body["ok"] and all(any(part in line for line in body["mismatched"]) for part in parts)
+
+
+EMPTY.append(
+    Case("no older packages", RECONCILE, who="manager", check=lambda b: b == {"ok": True, "packages": 0, "mismatched": []})
+)
+CASES += [
+    Case(
+        "copies against their source",
+        RECONCILE,
+        who="manager",
+        check=reports(f"MISMATCH missing    oe_rfq_rfq:{RFQ_STRICT} -> - bids 6/0 total 4500.00/0.00"),
+    ),
+    Case("copies against their source, administrator", RECONCILE, who="admin", headers={"Accept-Language": "de"}),
+    Case("copies, a role without the permission", RECONCILE, who="viewer", expect=403),
+    Case("copies, no sign-in", RECONCILE, who=None, expect=401),
+    Case("copies, an amount as typed", RECONCILE, who="manager", check=reports("total 5500.01/"), before=worded_bid),
+    Case("copies, an amount with an exponent", RECONCILE, who="manager", by="python", before=odd_bid),
+    Case("copies, as it was", RECONCILE, who="manager", check=reports("total 4500.00/"), before=even_bid),
+]
