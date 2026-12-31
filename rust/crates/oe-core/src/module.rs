@@ -78,7 +78,12 @@ impl Ctx {
 
     /// The texts of a bundle in the language of the answer, see [`Texts::open`].
     pub fn texts(&self, bundle: &str) -> Result<Texts, Stop> {
-        Texts::open(&self.settings.registries, &self.state, bundle, self.language)
+        self.texts_in(bundle, self.language)
+    }
+
+    /// The texts of a bundle in another language, for a route that is asked for one.
+    pub fn texts_in(&self, bundle: &str, language: &str) -> Result<Texts, Stop> {
+        Texts::open(&self.settings.registries, &self.state, bundle, language)
     }
 
     /// How a text in the language of the answer writes an amount.

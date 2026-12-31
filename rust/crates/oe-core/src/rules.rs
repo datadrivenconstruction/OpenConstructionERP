@@ -278,6 +278,12 @@ impl<S: 'static> RuleSet<S> {
         self.judge(&rules, &Voice { texts, amounts }, record)
     }
 
+    /// `validation_engine.validate` for a read: every broken rule of the set, with its texts in
+    /// `language`, a code of [`crate::language::SUPPORTED`].
+    pub fn findings(&self, ctx: &Ctx, record: &S, language: &str) -> Result<Vec<Finding>, Stop> {
+        self.report(ctx, language, record)
+    }
+
     /// The errors that block and the warnings.
     fn split(
         &self,

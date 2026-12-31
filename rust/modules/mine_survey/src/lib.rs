@@ -1,7 +1,9 @@
 //! The mine units and survey periods of a project with their entry counts, and the plain records of
-//! a unit. Computing, confirming, imports of files and claims stay with Python.
+//! a unit. Computing, confirming, imports of files and claims
+//! stay with Python.
 
 mod period;
+mod reads;
 mod rules;
 mod write;
 
@@ -17,15 +19,15 @@ pub fn module() -> Module {
     let module = Module::new("mine_survey")
         .get("list_units", "/api/v1/mine-survey/projects/{project_id}/units", read, State::On, list_units)
         .get("list_periods", "/api/v1/mine-survey/projects/{project_id}/periods", read, State::On, list_periods);
-    period::declare(write::routes(module))
+    reads::routes(period::declare(write::routes(module)))
 }
 
 #[derive(Serialize)]
-struct Page<T> {
-    items: Vec<T>,
-    total: usize,
-    offset: usize,
-    limit: usize,
+pub(crate) struct Page<T> {
+    pub(crate) items: Vec<T>,
+    pub(crate) total: usize,
+    pub(crate) offset: usize,
+    pub(crate) limit: usize,
 }
 
 /// Python reads every row and slices; so does this.
@@ -47,7 +49,7 @@ pub(crate) struct Unit {
     unit_type: String,
     underground: bool,
     density_t_m3: Option<f64>,
-    entry_count: i64,
+    pub(crate) entry_count: i64,
     design_ch_from_m: Option<f64>,
     design_ch_to_m: Option<f64>,
     design_area_m2: Option<f64>,
@@ -89,7 +91,7 @@ pub(crate) struct Period {
     truck_tolerance_pct: Option<f64>,
     profile_label: String,
     note: String,
-    entry_count: i64,
+    pub(crate) entry_count: i64,
     overbreak_tol_pct: Option<f64>,
 }
 

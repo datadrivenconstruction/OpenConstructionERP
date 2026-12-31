@@ -66,6 +66,13 @@ async def arrive(world: World) -> None:
     world.objects["pattern_id"] = await world.fill(
         PATTERN, project_id=shared, unit_id=ID.format(0)
     )
+    world.objects["pattern_id"] = await world.fill(PATTERN, project_id=shared, unit_id=ID.format(0))
+    for name, depth in (("H-1", "12.5"), ("H, 2", "9")):
+        await world.fill(
+            "oe_mine_blast_hole", project_id=shared, pattern_id=world.objects["pattern_id"], hole_id=name,
+            design_e=Decimal("500000.1234"), design_n=Decimal("5400000.5"), design_depth_m=Decimal("10"),
+            drilled_e=Decimal("500000.6"), drilled_n=Decimal("5400000.5"), drilled_depth_m=Decimal(depth),
+        )  # fmt: skip
     for name, status in (("draft_volume", "draft"), ("confirmed_volume", "confirmed")):
         world.objects[name] = await world.fill(VOLUME, project_id=shared, status=status)
     for line, column, value in (
@@ -560,3 +567,18 @@ PERIOD_CASES = [
     delete("a period", PERIOD_C, again=404),
 ]
 CASES += PERIOD_CASES
+PATTERNS = ROOT + "/blast-patterns/{pattern_id}"
+CASES += [
+    Case("patterns", f"{API}/{{shared}}/blast-patterns"),
+    Case("patterns, an outsider", f"{API}/{{shared}}/blast-patterns", who="stranger", expect=404),
+    Case("a pattern with its holes", PATTERNS),
+    Case("a pattern in German", PATTERNS + "?locale=de"),
+    Case("a pattern in a regional language", PATTERNS + "?locale=es-MX", by="python"),
+    Case("no pattern", f"{ROOT}/blast-patterns/{UNKNOWN}", expect=404, by="python"),
+    Case("stake list", PATTERNS + "/stake-list.csv"),
+    Case("materials", MATERIALS),
+    Case("materials, an outsider", MATERIALS, who="stranger", expect=404),
+    Case("a drive", f"{UNUSED}/drive"),
+    Case("a drive of a period", f"{UNUSED}/drive?period_id={ID.format(10)}"),
+    Case("a bench has no drive findings", f"{UNIT_PATH}/drive", check=lambda body: body["findings"] == []),
+]
