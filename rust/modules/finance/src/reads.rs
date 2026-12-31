@@ -203,7 +203,7 @@ struct BudgetChange {
 }
 
 /// A plain amount of at most two places, which the column keeps as it was sent.
-fn money(value: &Value) -> Option<String> {
+pub(crate) fn money(value: &Value) -> Option<String> {
     let text = value.as_str()?.trim();
     let (whole, part) = text.split_once('.').unwrap_or((text, ""));
     let digits = |part: &str| part.bytes().all(|b| b.is_ascii_digit());
@@ -332,12 +332,12 @@ const ITEMS: &str = concat!(
     moment!("l.created_at"),
     " AS created_at, ",
     moment!("l.updated_at"),
-    " AS updated_at FROM oe_finance_invoice_item l WHERE l.invoice_id = $1 ",
+    " AS updated_at FROM oe_finance_invoice_item l WHERE l.invoice_id = ANY($1) ",
     "ORDER BY l.sort_order, l.created_at, l.id"
 );
 
 #[derive(Serialize, FromRow)]
-struct Invoice {
+pub(crate) struct Invoice {
     id: Id,
     project_id: Id,
     contact_id: Option<String>,
@@ -387,24 +387,32 @@ struct Invoice {
     due: bool,
 }
 
-const INVOICE: &str = concat!(
-    "SELECT i.id, i.project_id, i.contact_id, i.source_claim_id, i.purchase_order_id, i.subcontract_agreement_id, ",
-    "i.invoice_direction, i.invoice_number, i.invoice_date, i.due_date, i.scheduled_payment_date, i.submitted_by, ",
-    "i.submitted_at, i.approved_by, i.approved_at, i.released_at, i.released_by, i.released_export_id, ",
-    "i.currency_code, i.amount_subtotal::text AS amount_subtotal, i.tax_amount::text AS tax_amount, ",
-    "COALESCE(NULLIF(i.tax_components::text, 'null'), '[]') AS tax_components, ",
-    "i.retention_amount::text AS retention_amount, i.amount_total::text AS amount_total, i.tax_config_id, ",
-    "i.status, i.payment_terms_days, i.notes, i.category, ",
-    "COALESCE(NULLIF(i.document_ids::text, 'null'), '[]') AS document_ids, i.created_by, ",
-    "COALESCE(NULLIF(i.metadata::text, 'null'), '{}') AS metadata, ",
-    moment!("i.created_at"),
-    " AS created_at, ",
-    moment!("i.updated_at"),
-    " AS updated_at, ",
-    "(COALESCE(i.scheduled_payment_date, '') <> '' AND COALESCE(i.released_at, '') = '' ",
-    "AND left(i.scheduled_payment_date, 10) <= to_char(now() + interval '1 day', 'YYYY-MM-DD')) AS due ",
-    "FROM oe_finance_invoice i WHERE i.id = $1"
-);
+macro_rules! select_invoices {
+    ($($rest:expr),+) => {
+        concat!(
+            "SELECT i.id, i.project_id, i.contact_id, i.source_claim_id, i.purchase_order_id, i.subcontract_agreement_id, ",
+            "i.invoice_direction, i.invoice_number, i.invoice_date, i.due_date, i.scheduled_payment_date, i.submitted_by, ",
+            "i.submitted_at, i.approved_by, i.approved_at, i.released_at, i.released_by, i.released_export_id, ",
+            "i.currency_code, i.amount_subtotal::text AS amount_subtotal, i.tax_amount::text AS tax_amount, ",
+            "COALESCE(NULLIF(i.tax_components::text, 'null'), '[]') AS tax_components, ",
+            "i.retention_amount::text AS retention_amount, i.amount_total::text AS amount_total, i.tax_config_id, ",
+            "i.status, i.payment_terms_days, i.notes, i.category, ",
+            "COALESCE(NULLIF(i.document_ids::text, 'null'), '[]') AS document_ids, i.created_by, ",
+            "COALESCE(NULLIF(i.metadata::text, 'null'), '{}') AS metadata, ",
+            moment!("i.created_at"),
+            " AS created_at, ",
+            moment!("i.updated_at"),
+            " AS updated_at, ",
+            "(COALESCE(i.scheduled_payment_date, '') <> '' AND COALESCE(i.released_at, '') = '' ",
+            "AND left(i.scheduled_payment_date, 10) <= to_char(now() + interval '1 day', 'YYYY-MM-DD')) AS due ",
+            "FROM oe_finance_invoice i ",
+            $($rest),+
+        )
+    };
+}
+pub(crate) use select_invoices;
+
+const INVOICE: &str = select_invoices!("WHERE i.id = $1");
 
 /// `invoice_po_link` and `invoice_agreement_link`: the column, or the older stamp in the metadata.
 fn stamped(column: Option<Id>, metadata: &Record, key: &str) -> Result<Option<Id>, Stop> {
@@ -417,24 +425,53 @@ fn stamped(column: Option<Id>, metadata: &Record, key: &str) -> Result<Option<Id
 }
 
 async fn answer(ctx: &Ctx, user: &Principal, id: &str) -> Outcome {
-    let mut row: Invoice =
+    let row: Invoice =
         sqlx::query_as(INVOICE).bind(id).fetch_optional(&ctx.pool).await.map_err(failed)?.ok_or(MISSING)?;
     projects::check(&ctx.pool, &row.project_id.0, user, Rule::Shared).await?;
-    if row.due {
-        return Err(Stop::Forward("whether the release is overdue hangs on the server's day"));
+    let mut rows = vec![row];
+    complete(ctx, &mut rows).await?;
+    Reply::json(rows.first().ok_or(MISSING)?)
+}
+
+/// What `_invoice_to_response` adds to the stored rows, read for all of them at once.
+pub(crate) async fn complete(ctx: &Ctx, rows: &mut [Invoice]) -> Result<(), Stop> {
+    let (mut ids, mut contacts, mut people) = (Vec::new(), Vec::new(), Vec::new());
+    for row in rows.iter_mut() {
+        if row.due {
+            return Err(Stop::Forward("whether the release is overdue hangs on the server's day"));
+        }
+        if !row.document_ids.0.iter().all(|id| is_id(id)) {
+            return Err(Stop::Forward("a document id in another spelling"));
+        }
+        row.purchase_order_id = stamped(row.purchase_order_id.take(), &row.metadata.0, "po_id")?;
+        row.subcontract_agreement_id = stamped(row.subcontract_agreement_id.take(), &row.metadata.0, "agreement_id")?;
+        ids.push(row.id.0.clone());
+        contacts.extend(row.contact_id.clone().filter(|contact| !contact.is_empty()));
+        people.extend(row.submitted_by.iter().chain(row.approved_by.iter()).map(|id| id.0.clone()));
     }
-    if !row.document_ids.0.iter().all(|id| is_id(id)) {
-        return Err(Stop::Forward("a document id in another spelling"));
+    let contacts = contact_names(ctx, &contacts).await?;
+    let people: Vec<(String, Option<String>)> =
+        sqlx::query_as("SELECT id, COALESCE(NULLIF(full_name, ''), email) FROM oe_users_user WHERE id = ANY($1)")
+            .bind(&people)
+            .fetch_all(&ctx.pool)
+            .await
+            .map_err(failed)?;
+    let lines: Vec<Line> = sqlx::query_as(ITEMS).bind(&ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let mut by_invoice: HashMap<String, Vec<Line>> = HashMap::new();
+    for line in lines {
+        by_invoice.entry(line.invoice_id.0.clone()).or_default().push(line);
     }
-    row.purchase_order_id = stamped(row.purchase_order_id.take(), &row.metadata.0, "po_id")?;
-    row.subcontract_agreement_id = stamped(row.subcontract_agreement_id.take(), &row.metadata.0, "agreement_id")?;
-    if let Some(contact) = row.contact_id.as_deref().filter(|contact| !contact.is_empty()) {
-        row.counterparty_name = contact_names(ctx, &[contact.to_owned()]).await?.remove(contact);
+    let person = |id: Option<&Id>| {
+        let found = id.and_then(|id| people.iter().find(|(known, _)| *known == id.0));
+        found.and_then(|(_, name)| name.clone())
+    };
+    for row in rows {
+        row.counterparty_name = row.contact_id.as_ref().and_then(|contact| contacts.get(contact).cloned());
+        row.submitted_by_name = person(row.submitted_by.as_ref());
+        row.approved_by_name = person(row.approved_by.as_ref());
+        row.line_items = by_invoice.remove(&row.id.0).unwrap_or_default();
     }
-    row.submitted_by_name = person(ctx, row.submitted_by.as_ref()).await?;
-    row.approved_by_name = person(ctx, row.approved_by.as_ref()).await?;
-    row.line_items = sqlx::query_as(ITEMS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
-    Reply::json(&row)
+    Ok(())
 }
 
 /// `_fetch_counterparty_names`: the company, else the person, else the legal name, else the address.
@@ -458,17 +495,6 @@ pub(crate) async fn contact_names(ctx: &Ctx, ids: &[String]) -> Result<HashMap<S
         (id, label)
     });
     Ok(named.collect())
-}
-
-async fn person(ctx: &Ctx, id: Option<&Id>) -> Result<Option<String>, Stop> {
-    let Some(id) = id else { return Ok(None) };
-    let name: Option<Option<String>> =
-        sqlx::query_scalar("SELECT COALESCE(NULLIF(full_name, ''), email) FROM oe_users_user WHERE id = $1")
-            .bind(&id.0)
-            .fetch_optional(&ctx.pool)
-            .await
-            .map_err(failed)?;
-    Ok(name.flatten())
 }
 
 async fn invoice(ctx: Ctx, user: Principal) -> Outcome {

@@ -1,9 +1,11 @@
 //! Finance: earned value snapshots, the chart of accounts, accounting connectors and the invoice
-//! inbox. Files, sheets and most changes stay with Python.
+//! inbox, the invoice and payment
+//! lists and the plain writes of the ledger. Files, sheets and approvals stay with Python.
 
 mod write_more;
 
 mod books;
+mod lists;
 mod reads;
 
 use oe_core::{
@@ -38,7 +40,7 @@ pub fn module() -> Module {
             State::On,
             tr_fields,
         );
-    books::routes(reads::routes(module))
+    lists::routes(books::routes(reads::routes(module)))
 }
 
 /// The project named in the query, checked.
