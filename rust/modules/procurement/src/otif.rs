@@ -146,7 +146,7 @@ pub(crate) async fn delivery(ctx: Ctx, _: Principal) -> Outcome {
         key(a).cmp(&key(b))
     });
     let named = suppliers.iter().filter_map(|group| group.supplier_contact_id.as_deref()).filter(|id| !id.is_empty());
-    let names = vendor_names(&ctx, named.collect()).await?;
+    let names = vendor_names(&ctx.pool, named.collect()).await?;
     let suppliers = suppliers
         .into_iter()
         .map(|mut group| {

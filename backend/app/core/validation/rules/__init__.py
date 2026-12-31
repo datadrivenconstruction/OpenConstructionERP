@@ -13248,6 +13248,47 @@ class RFQAwardHasCompetition(_RFQRule):
 # ── Registration ────────────────────────────────────────────────────────────
 
 
+#: In the order of registration, see ``app/core/validation/front_rules.py``.
+PROCUREMENT_RULES: tuple[type[ValidationRule], ...] = (
+    ProcurementPOHasLines,
+    ProcurementPOLineAmount,
+    ProcurementPOSubtotalMatchesLines,
+    ProcurementPOTotalMatchesSubtotal,
+    ProcurementPONoNegativeLine,
+    ProcurementPOCurrencySet,
+    ProcurementPOVendorAssigned,
+    ProcurementPORetentionWithinBounds,
+    ProcurementPODeliveryAfterIssue,
+    ProcurementPOLineCostCoded,
+    ProcurementPOLineBudgetLine,
+    ProcurementPOLineBudgetTypeKnown,
+)
+
+PROCUREMENT_REQUISITION_RULES: tuple[type[ValidationRule], ...] = (
+    ProcurementRequisitionQuantityPositive,
+    ProcurementRequisitionSourceUnit,
+    ProcurementRequisitionNeededByNotPast,
+    ProcurementRequisitionVendorInDirectory,
+    ProcurementRequisitionVendorActive,
+    ProcurementRequisitionVendorChosen,
+    ProcurementRequisitionSingleCurrency,
+    ProcurementRequisitionLineCostLine,
+    ProcurementRequisitionValueBandCurrency,
+    ProcurementRequisitionUnpricedUnderBands,
+    ProcurementRequisitionSuggestedVendorInDirectory,
+    ProcurementRequisitionSuggestedVendorActive,
+    ProcurementRequisitionSuggestionConflict,
+    ProcurementRequisitionSuggestedVendorDiffers,
+    ProcurementRequisitionLineNeededByNotPast,
+    ProcurementRequisitionLineScheduleMoved,
+    ProcurementRequisitionApproverNotRequester,
+    ProcurementRequisitionLineOverOrdered,
+    ProcurementRequisitionOrderUnitMismatch,
+    ProcurementRequisitionSourcesReconcile,
+    ProcurementRequisitionOverAllocated,
+)
+
+
 def register_builtin_rules() -> None:
     """Register all built-in validation rules."""
     # Imported here and not at the top of the file: the module reads its
@@ -13465,18 +13506,7 @@ def register_builtin_rules() -> None:
         # passes explicitly on approve and on the read-only validate endpoint. A
         # set nobody passes is a set that never runs (the ai_takeoff lesson), so
         # the reachability of this one is pinned by a test, not by convention.
-        (ProcurementPOHasLines(), ["procurement"]),
-        (ProcurementPOLineAmount(), ["procurement"]),
-        (ProcurementPOSubtotalMatchesLines(), ["procurement"]),
-        (ProcurementPOTotalMatchesSubtotal(), ["procurement"]),
-        (ProcurementPONoNegativeLine(), ["procurement"]),
-        (ProcurementPOCurrencySet(), ["procurement"]),
-        (ProcurementPOVendorAssigned(), ["procurement"]),
-        (ProcurementPORetentionWithinBounds(), ["procurement"]),
-        (ProcurementPODeliveryAfterIssue(), ["procurement"]),
-        (ProcurementPOLineCostCoded(), ["procurement"]),
-        (ProcurementPOLineBudgetLine(), ["procurement"]),
-        (ProcurementPOLineBudgetTypeKnown(), ["procurement"]),
+        *((rule(), ["procurement"]) for rule in PROCUREMENT_RULES),
         # Supplier invoice against its order. Registered into "invoice_po_match",
         # which ProcurementService.check_invoice_against_po passes explicitly.
         (ProcurementInvoiceWithinOrder(), ["invoice_po_match"]),
@@ -13484,27 +13514,7 @@ def register_builtin_rules() -> None:
         (ProcurementInvoiceValueReceived(), ["invoice_po_match"]),
         # Material requisitions. Registered into "procurement_requisition", which
         # RequisitionWorkflowService passes explicitly on submit and on validate.
-        (ProcurementRequisitionQuantityPositive(), ["procurement_requisition"]),
-        (ProcurementRequisitionSourceUnit(), ["procurement_requisition"]),
-        (ProcurementRequisitionNeededByNotPast(), ["procurement_requisition"]),
-        (ProcurementRequisitionVendorInDirectory(), ["procurement_requisition"]),
-        (ProcurementRequisitionVendorActive(), ["procurement_requisition"]),
-        (ProcurementRequisitionVendorChosen(), ["procurement_requisition"]),
-        (ProcurementRequisitionSingleCurrency(), ["procurement_requisition"]),
-        (ProcurementRequisitionLineCostLine(), ["procurement_requisition"]),
-        (ProcurementRequisitionValueBandCurrency(), ["procurement_requisition"]),
-        (ProcurementRequisitionUnpricedUnderBands(), ["procurement_requisition"]),
-        (ProcurementRequisitionSuggestedVendorInDirectory(), ["procurement_requisition"]),
-        (ProcurementRequisitionSuggestedVendorActive(), ["procurement_requisition"]),
-        (ProcurementRequisitionSuggestionConflict(), ["procurement_requisition"]),
-        (ProcurementRequisitionSuggestedVendorDiffers(), ["procurement_requisition"]),
-        (ProcurementRequisitionLineNeededByNotPast(), ["procurement_requisition"]),
-        (ProcurementRequisitionLineScheduleMoved(), ["procurement_requisition"]),
-        (ProcurementRequisitionApproverNotRequester(), ["procurement_requisition"]),
-        (ProcurementRequisitionLineOverOrdered(), ["procurement_requisition"]),
-        (ProcurementRequisitionOrderUnitMismatch(), ["procurement_requisition"]),
-        (ProcurementRequisitionSourcesReconcile(), ["procurement_requisition"]),
-        (ProcurementRequisitionOverAllocated(), ["procurement_requisition"]),
+        *((rule(), ["procurement_requisition"]) for rule in PROCUREMENT_REQUISITION_RULES),
         # Goods receipts (confirmation gate) and supplier invoice payment release.
         (ProcurementReceiptCertificatePresent(), ["goods_receipt"]),
         (ProcurementReceiptCertificateBatch(), ["goods_receipt"]),

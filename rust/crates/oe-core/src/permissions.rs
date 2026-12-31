@@ -72,6 +72,15 @@ impl Role {
     }
 }
 
+/// Whether a stored role is the one a step asks for, or stands at least as high. A name neither side
+/// knows satisfies nothing but itself.
+#[must_use]
+pub fn meets(role: &str, wanted: &str) -> bool {
+    let [role, wanted] = [role, wanted].map(|name| crate::text::py_strip(name).to_lowercase());
+    let ranks = Role::parse(&role).zip(Role::parse(&wanted));
+    (!role.is_empty() && role == wanted) || ranks.is_some_and(|(role, wanted)| role.rank() >= wanted.rank())
+}
+
 /// Python's refusals by language. A test holds them equal to its catalogues.
 static ROLE_REQUIRED: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("role_required.json")).expect("role_required.json is checked by a test")
@@ -322,6 +331,16 @@ mod tests {
                 Some(false)
             }
             Err(Stop::Forward(_)) => None,
+        }
+    }
+
+    #[test]
+    fn a_step_for_a_role() {
+        for (role, wanted) in [("manager", "Editor "), ("qs", "editor"), ("owner", "admin"), ("cook", "cook")] {
+            assert!(meets(role, wanted), "{role} for {wanted}");
+        }
+        for (role, wanted) in [("viewer", "manager"), ("cook", "viewer"), ("admin", "cook"), ("", "")] {
+            assert!(!meets(role, wanted), "{role} for {wanted}");
         }
     }
 

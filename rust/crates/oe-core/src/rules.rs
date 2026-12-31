@@ -26,6 +26,7 @@ const TABLE: &str = "tables/validation_rules.json";
 const TEXTS: &str = "core/validation/messages";
 /// The section of the texts that rules of several modules share.
 const SHARED: &str = "money";
+const WORDED: Stop = Stop::Forward("a broken rule that Python words");
 const UNKNOWN: Stop = Stop::Forward("a rule set with other rules than are written here");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -246,6 +247,25 @@ impl<S: 'static> RuleSet<S> {
         self.pass(&Words { error, ..Words::default() }, &blocking, warnings)
     }
 
+    /// For a write that only asks whether any rule refuses it: Python answers when one does. The rules
+    /// that only warn need no check here.
+    pub fn passes(&self, ctx: &Ctx, record: &S) -> Result<(), Stop> {
+        ctx.state.runs_as_shipped(self.name)?;
+        self.none_refuses(&*ctx.registry::<Rules>(TABLE)?, record)
+    }
+
+    fn none_refuses(&self, rules: &Rules, record: &S) -> Result<(), Stop> {
+        for rule in rules.get(self.name).ok_or(UNKNOWN)? {
+            if rule.enabled && rule.severity == Severity::Error {
+                let (_, check) = self.checks.iter().find(|(id, _)| *id == rule.rule_id).ok_or(UNKNOWN)?;
+                if !check(record)?.is_empty() {
+                    return Err(WORDED);
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// `gate_rule_set`: the same with the words of the quality rules, where `operation` and
     /// `subject` are those of the Python call.
     pub fn gate_quality(
@@ -462,6 +482,15 @@ mod tests {
         assert_eq!(detail["warnings"][0]["message"], "12 is long");
         assert_eq!(detail["warnings"][0]["suggestion"], "Saw {length}");
         assert_eq!(detail["warnings"][0]["severity"], "warning");
+    }
+
+    #[test]
+    fn python_words_what_is_refused() {
+        let (rules, _) = shipped();
+        assert!(PLANKS.none_refuses(&rules, &Planks(vec![1])).is_ok());
+        assert!(PLANKS.none_refuses(&rules, &Planks(vec![-1])).is_err());
+        let (unknown, _) = setting(json!([rule("planks.wide", true, &[], None)]));
+        assert!(PLANKS.none_refuses(&unknown, &Planks(vec![1])).is_err());
     }
 
     #[test]

@@ -8,15 +8,22 @@ publish.workspace = true
 
 [package.metadata.python]
 reads = [
+    "backend/app/core/audit_log.py",
+    "backend/app/core/commitment_guard.py",
     "backend/app/core/party_names.py",
     "backend/app/modules/boq/models.py",
+    "backend/app/modules/commitment_release/models.py",
     "backend/app/modules/contacts/models.py",
     "backend/app/modules/costmodel/models.py",
+    "backend/app/modules/documents/models.py",
     "backend/app/modules/finance/cost_position.py",
     "backend/app/modules/finance/einvoice_parties.py",
     "backend/app/modules/finance/models.py",
     "backend/app/modules/finance/po_link.py",
     "backend/app/modules/projects/models.py",
+    "backend/app/modules/schedule/models.py",
+    "backend/app/modules/subcontractors/models.py",
+    "backend/app/modules/supplier_catalogs/models.py",
     "backend/app/modules/users/models.py",
 ]
 

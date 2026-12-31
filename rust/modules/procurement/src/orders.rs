@@ -11,83 +11,83 @@ use oe_core::{
 use rust_decimal::Decimal;
 use serde::Serialize;
 use serde_json::Value;
-use sqlx::{Postgres, QueryBuilder};
+use sqlx::{PgConnection, PgExecutor, Postgres, QueryBuilder};
 
 use crate::money;
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Order {
-    id: Id,
-    project_id: Id,
-    vendor_contact_id: Option<String>,
+pub(crate) struct Order {
+    pub id: Id,
+    pub project_id: Id,
+    pub vendor_contact_id: Option<String>,
     #[sqlx(skip)]
-    vendor_name: Option<String>,
-    po_number: String,
-    po_type: String,
-    issue_date: Option<String>,
-    delivery_date: Option<String>,
-    currency_code: String,
-    amount_subtotal: String,
-    tax_amount: String,
-    amount_total: String,
-    tax_rate_pct: Option<String>,
-    status: String,
-    supplier_acknowledged_at: Option<String>,
-    supplier_acknowledged_by: Option<String>,
-    supplier_reference: Option<String>,
-    supplier_confirmed_delivery_date: Option<String>,
-    invoice_tolerance_pct: Option<String>,
-    invoice_tolerance_abs: Option<String>,
-    payment_terms: Option<String>,
-    delivery_address: Option<String>,
-    notes: Option<String>,
-    created_by: Option<Id>,
-    metadata: Stored<Record>,
+    pub vendor_name: Option<String>,
+    pub po_number: String,
+    pub po_type: String,
+    pub issue_date: Option<String>,
+    pub delivery_date: Option<String>,
+    pub currency_code: String,
+    pub amount_subtotal: String,
+    pub tax_amount: String,
+    pub amount_total: String,
+    pub tax_rate_pct: Option<String>,
+    pub status: String,
+    pub supplier_acknowledged_at: Option<String>,
+    pub supplier_acknowledged_by: Option<String>,
+    pub supplier_reference: Option<String>,
+    pub supplier_confirmed_delivery_date: Option<String>,
+    pub invoice_tolerance_pct: Option<String>,
+    pub invoice_tolerance_abs: Option<String>,
+    pub payment_terms: Option<String>,
+    pub delivery_address: Option<String>,
+    pub notes: Option<String>,
+    pub created_by: Option<Id>,
+    pub metadata: Stored<Record>,
     #[sqlx(skip)]
-    items: Vec<Item>,
-    retention_percent: Money,
-    retain_on_receipt: bool,
+    pub items: Vec<Item>,
+    pub retention_percent: Money,
+    pub retain_on_receipt: bool,
     #[serde(skip)]
-    retainage_released_amount: String,
+    pub retainage_released_amount: String,
     #[sqlx(skip)]
-    retainage_amount: Option<Money>,
+    pub retainage_amount: Option<Money>,
     #[sqlx(skip)]
-    retainage_held: Option<Money>,
+    pub retainage_held: Option<Money>,
     /// Only a write finds something here.
     #[sqlx(skip)]
-    vendor_warnings: [(); 0],
+    pub vendor_warnings: Vec<String>,
     #[sqlx(skip)]
-    invoiced_net: Option<Money>,
+    pub invoiced_net: Option<Money>,
     #[sqlx(skip)]
-    invoice_count: i64,
+    pub invoice_count: i64,
     #[sqlx(rename = "created")]
-    created_at: String,
+    pub created_at: String,
     #[sqlx(rename = "updated")]
-    updated_at: String,
+    pub updated_at: String,
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Item {
-    id: Id,
-    po_id: Id,
-    description: String,
-    quantity: String,
-    unit: Option<String>,
-    unit_rate: String,
-    amount: String,
-    wbs_id: Option<String>,
-    cost_category: Option<String>,
-    budget_line_id: Option<Id>,
-    cost_line_id: Option<Id>,
-    boq_position_id: Option<Id>,
-    requisition_item_id: Option<Id>,
-    sort_order: i32,
-    required_certificate_type: Option<String>,
-    requires_inspection: bool,
+pub(crate) struct Item {
+    pub id: Id,
+    pub po_id: Id,
+    pub description: String,
+    pub quantity: String,
+    pub unit: Option<String>,
+    pub unit_rate: String,
+    pub amount: String,
+    pub wbs_id: Option<String>,
+    pub cost_category: Option<String>,
+    pub budget_line_id: Option<Id>,
+    pub cost_line_id: Option<Id>,
+    pub boq_position_id: Option<Id>,
+    pub requisition_item_id: Option<Id>,
+    pub sort_order: i32,
+    pub required_certificate_type: Option<String>,
+    pub requires_inspection: bool,
     #[sqlx(rename = "created")]
-    created_at: String,
+    pub created_at: String,
     #[sqlx(rename = "updated")]
-    updated_at: String,
+    pub updated_at: String,
 }
 
 macro_rules! orders {
@@ -143,7 +143,7 @@ impl Vendor {
     }
 }
 
-pub(crate) async fn vendor_names(ctx: &Ctx, ids: Vec<&str>) -> Result<HashMap<String, String>, Stop> {
+pub(crate) async fn vendor_names(db: impl PgExecutor<'_>, ids: Vec<&str>) -> Result<HashMap<String, String>, Stop> {
     if ids.iter().any(|id| !is_id(id)) {
         return Err(Stop::Forward("a vendor id in another form"));
     }
@@ -155,13 +155,13 @@ pub(crate) async fn vendor_names(ctx: &Ctx, ids: Vec<&str>) -> Result<HashMap<St
            FROM oe_contacts_contact WHERE id = ANY($1)",
     )
     .bind(ids)
-    .fetch_all(&ctx.pool)
+    .fetch_all(db)
     .await?;
     Ok(rows.into_iter().map(|row| (row.id.clone(), row.name())).collect())
 }
 
 #[derive(sqlx::FromRow)]
-struct Invoice {
+pub(crate) struct Invoice {
     purchase_order_id: Option<Id>,
     metadata: Stored<Option<Value>>,
     currency_code: String,
@@ -204,7 +204,7 @@ fn linked<'a>(invoice: &'a Invoice, metadata: &'a Value) -> Result<Option<&'a st
 }
 
 /// What the supplier has invoiced against each order, in the order's currency.
-async fn add_invoiced(ctx: &Ctx, project: &str, orders: &mut [Order]) -> Result<(), Stop> {
+async fn add_invoiced(db: impl PgExecutor<'_>, project: &str, orders: &mut [Order]) -> Result<(), Stop> {
     let mut sums: HashMap<String, (String, Decimal, i64)> = orders
         .iter()
         .map(|order| (order.id.0.clone(), (py_strip(&order.currency_code).to_uppercase(), Decimal::ZERO, 0)))
@@ -212,7 +212,7 @@ async fn add_invoiced(ctx: &Ctx, project: &str, orders: &mut [Order]) -> Result<
     if sums.is_empty() {
         return Ok(());
     }
-    let invoices: Vec<Invoice> = sqlx::query_as(INVOICES).bind(project).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let invoices: Vec<Invoice> = sqlx::query_as(INVOICES).bind(project).fetch_all(db).await.map_err(failed)?;
     for invoice in &invoices {
         let metadata = invoice.metadata.0.as_ref().filter(|m| m.is_object()).unwrap_or(&Value::Null);
         let Some(order) = linked(invoice, metadata)? else { continue };
@@ -236,12 +236,12 @@ async fn add_invoiced(ctx: &Ctx, project: &str, orders: &mut [Order]) -> Result<
 }
 
 /// The lines, the vendor's name, the retention and the invoiced amount of orders of one project.
-async fn finished(ctx: &Ctx, project: &str, mut orders: Vec<Order>) -> Result<Vec<Order>, Stop> {
+async fn finished(db: &mut PgConnection, project: &str, mut orders: Vec<Order>) -> Result<Vec<Order>, Stop> {
     let ids: Vec<&str> = orders.iter().map(|order| order.id.0.as_str()).collect();
-    let items: Vec<Item> = sqlx::query_as(ITEMS).bind(ids).fetch_all(&ctx.pool).await.map_err(failed)?;
+    let items: Vec<Item> = sqlx::query_as(ITEMS).bind(ids).fetch_all(&mut *db).await.map_err(failed)?;
     let vendors = orders.iter().filter_map(|order| order.vendor_contact_id.as_deref()).filter(|id| !id.is_empty());
-    let names = vendor_names(ctx, vendors.collect()).await?;
-    add_invoiced(ctx, project, &mut orders).await?;
+    let names = vendor_names(&mut *db, vendors.collect()).await?;
+    add_invoiced(db, project, &mut orders).await?;
     let mut lines: HashMap<String, Vec<Item>> = HashMap::new();
     for item in items {
         lines.entry(item.po_id.0.clone()).or_default().push(item);
@@ -314,12 +314,33 @@ pub(crate) async fn list(ctx: Ctx, _: Principal) -> Outcome {
     query.push(" OFFSET ").push_bind(page.offset);
     let total: i64 = counted.build_query_scalar().fetch_one(&ctx.pool).await.map_err(failed)?;
     let rows: Vec<Order> = query.build_query_as().fetch_all(&ctx.pool).await.map_err(failed)?;
-    let items = finished(&ctx, project, rows).await?;
+    let items = finished(&mut *ctx.pool.acquire().await?, project, rows).await?;
     Reply::json(&Listed { items, total, offset: page.offset, limit: page.limit })
 }
 
 pub(crate) fn missing() -> Stop {
     Refusal::new(StatusCode::NOT_FOUND, "Purchase order not found").into()
+}
+
+/// The order as it stands in this transaction, with what the answer adds to it.
+pub(crate) async fn one(db: &mut PgConnection, id: &str) -> Result<Order, Stop> {
+    let row: Option<Order> = sqlx::query_as(ORDER).bind(id).fetch_optional(&mut *db).await.map_err(failed)?;
+    let row = row.ok_or_else(missing)?;
+    let project = row.project_id.0.clone();
+    Ok(finished(db, &project, vec![row]).await?.remove(0))
+}
+
+/// How many payable invoices of any status name the order.
+pub(crate) async fn invoices_of(db: &mut PgConnection, order: &Order) -> Result<i64, Stop> {
+    const ALL: &str = "SELECT purchase_order_id, metadata::text AS metadata, currency_code, amount_subtotal \
+                         FROM oe_finance_invoice WHERE project_id = $1 AND invoice_direction = 'payable'";
+    let invoices: Vec<Invoice> = sqlx::query_as(ALL).bind(&order.project_id.0).fetch_all(db).await.map_err(failed)?;
+    let mut count = 0;
+    for invoice in &invoices {
+        let metadata = invoice.metadata.0.as_ref().filter(|m| m.is_object()).unwrap_or(&Value::Null);
+        count += i64::from(linked(invoice, metadata)? == Some(order.id.0.as_str()));
+    }
+    Ok(count)
 }
 
 pub(crate) async fn detail(ctx: Ctx, user: Principal) -> Outcome {
@@ -328,11 +349,11 @@ pub(crate) async fn detail(ctx: Ctx, user: Principal) -> Outcome {
     let row = row.ok_or_else(missing)?;
     let project = row.project_id.0.clone();
     projects::check(&ctx.pool, &project, &user, Rule::Shared).await?;
-    Reply::json(&finished(&ctx, &project, vec![row]).await?.remove(0))
+    Reply::json(&finished(&mut *ctx.pool.acquire().await?, &project, vec![row]).await?.remove(0))
 }
 
 #[derive(Serialize, sqlx::FromRow)]
-struct Release {
+pub(crate) struct Release {
     id: Id,
     po_id: Id,
     release_date: String,
@@ -348,6 +369,15 @@ const RELEASES: &str = concat!(
     " AS created_at FROM oe_procurement_po_retainage_release WHERE po_id = $1 ",
     "ORDER BY release_date DESC LIMIT $2 OFFSET $3",
 );
+
+pub(crate) async fn release(db: &mut PgConnection, id: &str) -> Result<Release, Stop> {
+    const ONE: &str = concat!(
+        "SELECT id, po_id, release_date, release_amount, release_reason, released_by_id, ",
+        moment!("created_at"),
+        " AS created_at FROM oe_procurement_po_retainage_release WHERE id = $1",
+    );
+    sqlx::query_as(ONE).bind(id).fetch_one(db).await.map_err(failed)
+}
 
 pub(crate) fn release_page(ctx: &Ctx) -> Result<PageQuery, Stop> {
     PageQuery::read(ctx.query("limit"), ctx.query("offset"), 100, 500)

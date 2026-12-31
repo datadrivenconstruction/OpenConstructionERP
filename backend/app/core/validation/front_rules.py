@@ -44,6 +44,8 @@ SETS: dict[str, tuple[str, str] | list[tuple[str, str]]] = {
     "surfaces_volumes": ("app.modules.surfaces_volumes.validators", "VOLUME_RULES"),
     "submittal": ("app.modules.submittals.rules", "SUBMITTAL_RULES"),
     "assemblies": ("app.modules.assemblies.validators", "ASSEMBLIES_RULES"),
+    "procurement": ("app.core.validation.rules", "PROCUREMENT_RULES"),
+    "procurement_requisition": ("app.core.validation.rules", "PROCUREMENT_REQUISITION_RULES"),
     "tasks": ("app.modules.tasks.validators", "TASKS_RULES"),
     "temporary_works": ("app.modules.temporary_works.validators", "TEMPORARY_WORKS_RULES"),
     "transmittals": ("app.modules.transmittals.validators", "TRANSMITTALS_RULES"),
@@ -80,6 +82,7 @@ def _about(rule: Any) -> dict[str, Any]:
         "name": rule.name,
         "severity": rule.severity.value,
         "enabled": rule.enabled,
+        # A rule that is no ``MoneyRule`` has its words in the code or the catalogue of this server.
         "messages": getattr(rule, "message_section", None),
         "own_messages": sorted(getattr(rule, "own_message_keys", ())),
         "suggestion": getattr(rule, "suggestion_key", None),

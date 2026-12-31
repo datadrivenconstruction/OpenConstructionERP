@@ -1,15 +1,19 @@
 //! Procurement: purchase orders, goods receipts and what was released of retention.
 
+mod decisions;
 mod money;
+mod order_writes;
 mod orders;
 mod otif;
 mod receipts;
+mod requests;
 mod requisitions;
 mod rollups;
 
 use http::Method;
 use oe_core::{Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, stored::failed};
 use serde::Serialize;
+use sqlx::PgExecutor;
 
 const PERMISSION: Option<&str> = Some("procurement.read");
 
@@ -21,7 +25,7 @@ pub fn module() -> Module {
         permission: PERMISSION,
         reason: "the handler checks the project named in the query, or that of the order",
     };
-    Module::new("procurement")
+    let module = Module::new("procurement")
         .get("list", "/api/v1/procurement/", of_project, State::On, orders::list)
         .reading(|ctx| {
             orders::page(ctx)?;
@@ -93,7 +97,8 @@ pub fn module() -> Module {
         )
         .get("receipts", "/api/v1/procurement/goods-receipts/", by_query, State::On, receipts::list)
         .get("detail", "/api/v1/procurement/{po_id}", by_order, State::On, orders::detail)
-        .get("releases", "/api/v1/procurement/{po_id}/retainage-releases/", by_order, State::On, orders::releases)
+        .get("releases", "/api/v1/procurement/{po_id}/retainage-releases/", by_order, State::On, orders::releases);
+    receipts::declare(order_writes::declare(decisions::declare(module)))
 }
 
 async fn certificate_types(ctx: Ctx, _: Principal) -> Outcome {
@@ -105,16 +110,20 @@ struct Next {
     po_number: String,
 }
 
-/// The largest number as a number, so that PO-1000 comes after PO-999.
 async fn next_number(ctx: Ctx, _: Principal) -> Outcome {
+    Reply::json(&Next { po_number: next_free(&ctx.pool, ctx.project()?).await? })
+}
+
+/// The largest number as a number, so that PO-1000 comes after PO-999.
+async fn next_free(db: impl PgExecutor<'_>, project: &str) -> Result<String, Stop> {
     let largest: i64 = sqlx::query_scalar(
         "SELECT COALESCE(max(CAST(substr(po_number, 4) AS integer)), 0)::bigint FROM oe_procurement_po \
           WHERE project_id = $1 AND po_number ~ '^PO-[0-9]+$'",
     )
-    .bind(ctx.project()?)
-    .fetch_one(&ctx.pool)
+    .bind(project)
+    .fetch_one(db)
     .await
     .map_err(failed)?;
     let next = largest.checked_add(1).ok_or(Stop::Forward("a number beyond counting"))?;
-    Reply::json(&Next { po_number: format!("PO-{next:03}") })
+    Ok(format!("PO-{next:03}"))
 }

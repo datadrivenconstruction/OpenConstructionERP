@@ -221,7 +221,7 @@ pub struct Entry {
     pub parent: Option<(&'static str, String)>,
     pub before: Option<Value>,
     pub after: Option<Value>,
-    /// Where Python names somebody else than the user who asks.
+    /// Where Python names somebody else than the user who asks. An empty text is nobody.
     pub actor: Option<String>,
 }
 
@@ -402,7 +402,8 @@ async fn add_activity(tx: &mut PgConnection, entry: Entry, actor: &str, origin: 
         "INSERT INTO oe_activity_log (id, created_at, updated_at, actor_id, entity_type, entity_id, action, \
          metadata, ip_address, user_agent, request_id, module, from_status, to_status, reason, \
          parent_entity_type, parent_entity_id, before_state, after_state) \
-         SELECT $1, t, t, $2, $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, $14, NULLIF($15, ''), \
+         SELECT $1, t, t, NULLIF($2, ''), $3, $4, $5, $6::text::json, $7, $8, $9, $10, $11, $12, $13, $14, \
+         NULLIF($15, ''), \
          $16::text::json, $17::text::json FROM clock_timestamp() t",
     )
     .bind(new_id())
