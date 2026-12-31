@@ -13,7 +13,7 @@ use oe_core::{
 };
 use serde_json::Value;
 
-use crate::{Entry, entry};
+use crate::{Entry, book, entry};
 
 const TABLE: &str = "oe_measurement_book_entry";
 const PLACES: u32 = 4;
@@ -111,12 +111,23 @@ pub async fn create(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
     if project.as_ref() != Some(&new.project) {
         return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, "BOQ position is not in this project"));
     }
-    let line = new.line;
+    let entry = add(&user, new.project, new.position, new.line, &mut change).await?;
+    let reply = Reply::json(&entry)?.created();
+    Ok(change.done(reply, SILENT.0, SILENT.1))
+}
+
+async fn add(
+    user: &Principal,
+    project: String,
+    position: String,
+    line: Line,
+    change: &mut Change,
+) -> Result<Entry, Stop> {
     // The answer shows the numbers with the digits they were sent with.
     let mut entry = Entry {
         id: Id(new_id()),
-        project_id: Id(new.project),
-        boq_position_id: Id(new.position),
+        project_id: Id(project),
+        boq_position_id: Id(position),
         entry_date: line.entry_date.flatten().ok_or(Stop::Forward("a measurement without a day"))?,
         location: line.location.flatten().unwrap_or_default(),
         description: line.description.flatten().unwrap_or_default(),
@@ -162,7 +173,67 @@ pub async fn create(_: Ctx, user: Principal, new: New, mut change: Change) -> Re
     .bind(&user.id)
     .execute(change.db())
     .await?;
-    let reply = Reply::json(&entry)?.created();
+    Ok(entry)
+}
+
+pub struct Share {
+    project: String,
+    percent: Num,
+    day: Option<String>,
+}
+
+impl Input for Share {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let most = Num::new(1000, 0);
+        let within = |value: &Value| {
+            amount(value).filter(|share| !share.is_negative() && share.compare(most).is_ok_and(Ordering::is_le))?;
+            decimal(7, 3)(value)
+        };
+        Ok(Self {
+            project: fields.get("project_id", id)?.required()?,
+            percent: fields.get("percent", within)?.required()?,
+            day: fields.get("entry_date", date)?.optional(),
+        })
+    }
+}
+
+/// Add the one line that brings the measured quantity to a share of the quantity of the bill.
+pub async fn set_percent(ctx: Ctx, user: Principal, share: Share, mut change: Change) -> Result<Written, Stop> {
+    let position = ctx.id("boq_position_id")?.to_owned();
+    let Some((quantity, measured)) = book::quantities(&ctx.pool, &share.project, &position).await? else {
+        return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, "BOQ position is not in this project"));
+    };
+    if !quantity.is_positive() {
+        let detail = "The position has no BOQ quantity to take a share of";
+        return Err(refused(StatusCode::UNPROCESSABLE_ENTITY, detail));
+    }
+    let target = quantity.times(share.percent)?.over(Num::HUNDRED)?.round_even(PLACES)?;
+    let missing = target.minus(measured)?;
+    if missing.is_zero() {
+        return Ok(change.done(Reply::json(&())?, SILENT.0, SILENT.1));
+    }
+    let day = match share.day {
+        Some(day) => day,
+        None => change.now().await?.chars().take(10).collect(),
+    };
+    let percent = share.percent.to_string();
+    let percent =
+        if percent.contains('.') { percent.trim_end_matches('0').trim_end_matches('.') } else { percent.as_str() };
+    let line = Line {
+        entry_date: Some(Some(day)),
+        location: None,
+        description: Some(Some(format!("Progress set to {percent} %"))),
+        length: None,
+        breadth: None,
+        height: None,
+        number: None,
+        direct_quantity: Some(Some(missing)),
+        measured_by: None,
+        bill_ref: None,
+        notes: None,
+    };
+    let entry = add(&user, share.project, position, line, &mut change).await?;
+    let reply = Reply::json(&entry)?;
     Ok(change.done(reply, SILENT.0, SILENT.1))
 }
 

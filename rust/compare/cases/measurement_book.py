@@ -18,6 +18,7 @@ OWN_BILL, PART, CHAPTER, LOOP, ROUND, PLAIN, BROKEN, CIRCLE, ODD = (ID.format(i)
 
 ENTRY = ROOT + "{entry_id}"
 CHECK = ENTRY + "/check"
+PERCENT = POSITIONS + "{boq_position_id}/percent"
 BASE = {"GET " + ROOT: ROOT + "?project_id={shared}"}
 RECORDS = {ENTRY: True, CHECK: True}
 BODY = {
@@ -30,6 +31,7 @@ BODY = {
         "number": 3,
     },
     ENTRY: {"location": " Achse B ", "direct_quantity": "3.5"},
+    PERCENT: {"project_id": "{project_id}", "percent": 60},
     CHECK: {"status": "checked", "check_quantity": "3.25", "checked_by": "QS"},
 }
 
@@ -132,6 +134,8 @@ async def to_write(world: World) -> None:
             measured_by="",
             check_status="unchecked",
         )
+    for key in [key for key in world.objects if key.startswith("position_")]:
+        world.objects[f"boq_{key.replace('position', 'position_id')}"] = world.objects[key]
 
 
 NAMES = ["entry_id_shared", "checked", "direct", "queried", "entry_id_foreign"]
@@ -190,6 +194,21 @@ def create(name: str, expect: int = 201, project: str = "{shared}", of: str = WA
     body = {"project_id": project, "boq_position_id": of, "entry_date": "2026-03-05", **how}
     case.setdefault("leaves", WRITTEN if expect == 201 and "again" not in case and "together" not in case else {})
     return Case(name, ROOT, method="POST", expect=expect, body=body, **{"who": "manager", **case})
+
+
+def share(name: str, percent: Any, expect: int = 200, of: str = WALL, project: str = "{shared}", **how: Any) -> Case:
+    """The measured quantity of a position is brought to a share of ten."""
+    how.setdefault("leaves", WRITTEN if expect == 200 else {})
+    body = {"project_id": project, "percent": percent, **how.pop("more", {})}
+    path = PERCENT.replace("{boq_position_id}", of)
+    return Case(name, path, method="POST", expect=expect, body=body, **{"who": "manager", **how})
+
+
+def adds(quantity: str, percent: str) -> Any:
+    return lambda body: (
+        (body["direct_quantity"], body["description"]) == (quantity, f"Progress set to {percent} %")
+        and body["measured_by"] == ""
+    )
 
 
 def change(name: str, body: Any, expect: int = 200, path: str = OPEN, **how: Any) -> Case:
@@ -262,6 +281,29 @@ WRITES = [
     create("a time for a day", 201, entry_date="2026-03-05T00:00:00", number=1, by="python"),
     create("sent twice", number=1, again=201, leaves={f"INSERT {TABLE}": 2}),
     create("sent four times at once", number=1, together=4, leaves={f"INSERT {TABLE}": 4}),
+    share("more than is measured", 300, check=adds("7.7500", "300")),
+    share("less than is measured", "50.50", check=adds("-17.2000", "50.5"), more={"entry_date": "2026-04-02"}),
+    share("a share with three decimals", 0.1255, check=adds("-22.2374", "0.126")),
+    share("nothing at all", 0, check=adds("-22.2500", "0")),
+    share("as much as is measured", "222.5", leaves={}, check=lambda body: body is None),
+    share("a share above the largest", 1000.5, 422, by="python"),
+    share("a share below zero", -1, 422, by="python"),
+    share("no share", None, 422, by="python"),
+    share("a share of a foreign position", 50, 422, of=FOREIGN_WALL),
+    share("a share of an unknown position", 50, 422, of=ID.format(99)),
+    share("a share of a heading", 50, 422, of=PART, project="{own}", who="admin"),
+    share("a share of no quantity", 50, 422, of=CIRCLE, project="{own}", who="admin"),
+    share(
+        "a share of no quantity, German",
+        50,
+        422,
+        of=CIRCLE,
+        project="{own}",
+        who="admin",
+        headers={"Accept-Language": "de"},
+    ),
+    share("a share in a foreign project", 50, 404, of=FOREIGN_WALL, project="{foreign}", who="stranger"),
+    share("a share twice", 300, again=200),
     change("another place", {"location": "Achse Ü"}),
     change("the same place", {"location": "Achse A"}, leaves={}),
     change("nothing", {}, leaves={}, check=lambda body: body["quantity"] == "18.0000"),

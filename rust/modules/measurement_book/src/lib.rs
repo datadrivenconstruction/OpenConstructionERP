@@ -13,6 +13,7 @@ use serde::Serialize;
 use sqlx::FromRow;
 
 const ENTRY: &str = "/api/v1/measurement-book/entries/{entry_id}";
+const PERCENT: &str = "/api/v1/measurement-book/positions/{boq_position_id}/percent";
 const CHECK: &str = "/api/v1/measurement-book/entries/{entry_id}/check";
 
 #[must_use]
@@ -32,6 +33,7 @@ pub fn module() -> Module {
         .get("validate_book", "/api/v1/measurement-book/validation/", of_project, State::On, book::validation)
         .reading(|ctx| book::threshold(ctx).map(drop))
         .write_body("create_entry", Method::POST, "/api/v1/measurement-book/entries/", new, State::On, write::create)
+        .write_body("set_position_percent", Method::POST, PERCENT, new, State::On, write::set_percent)
         .write_body("update_entry", Method::PATCH, ENTRY, write, State::On, write::update)
         .write("delete_entry", Method::DELETE, ENTRY, write, State::On, write::delete)
         .write_body("check_entry", Method::POST, CHECK, check, State::On, write::check)

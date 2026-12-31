@@ -168,6 +168,13 @@ async fn load(pool: &Db, project: &str) -> Result<(Vec<Line>, Vec<Entry>), Stop>
     Ok((lines(positions, &sections, &entries)?, entries))
 }
 
+/// What the bill says of a position with a unit and what is measured on it, if the project has it.
+pub async fn quantities(pool: &Db, project: &str, position: &str) -> Result<Option<(Num, Num)>, Stop> {
+    let (lines, _) = load(pool, project).await?;
+    let line = lines.into_iter().find(|line| line.boq_position_id.0 == position);
+    Ok(line.map(|line| (line.boq_quantity, line.measured_quantity)))
+}
+
 pub async fn positions(ctx: Ctx, _: Principal) -> Outcome {
     Reply::json(&load(&ctx.pool, ctx.project()?).await?.0)
 }
