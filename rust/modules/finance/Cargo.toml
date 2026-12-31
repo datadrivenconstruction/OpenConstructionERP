@@ -23,4 +23,7 @@ reads = [
     "backend/app/modules/projects/models.py",
     "backend/app/modules/finance/variance.py",
     "backend/app/core/party_names.py",
+    "backend/app/modules/finance/gaap.py",
+    "backend/app/modules/finance/retention_ledger.py",
+    "backend/app/modules/finance/payee_totals.py",
 ]

@@ -1,6 +1,8 @@
 //! Budget lines, one invoice, connectors and their history, the trail of a captured invoice and the
 //! booking export batches.
 
+use std::collections::HashMap;
+
 use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Field, Fields, History, Input, Module, Outcome, Principal, Reply, Rule, State, Stop,
@@ -427,28 +429,35 @@ async fn answer(ctx: &Ctx, user: &Principal, id: &str) -> Outcome {
     row.purchase_order_id = stamped(row.purchase_order_id.take(), &row.metadata.0, "po_id")?;
     row.subcontract_agreement_id = stamped(row.subcontract_agreement_id.take(), &row.metadata.0, "agreement_id")?;
     if let Some(contact) = row.contact_id.as_deref().filter(|contact| !contact.is_empty()) {
-        let parts: Option<(Option<String>, Option<String>, Option<String>, Option<String>, Option<String>)> =
-            sqlx::query_as(
-                "SELECT company_name, legal_name, first_name, last_name, primary_email \
-                 FROM oe_contacts_contact WHERE id = $1",
-            )
-            .bind(contact)
-            .fetch_optional(&ctx.pool)
-            .await
-            .map_err(failed)?;
-        row.counterparty_name = parts.map(|(company, legal, first, last, email)| {
-            let text = |part: &Option<String>| part.as_deref().unwrap_or_default().trim().to_owned();
-            let person = [text(&first), text(&last)].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>();
-            [text(&company), person.join(" "), text(&legal), text(&email)]
-                .into_iter()
-                .find(|label| !label.is_empty())
-                .unwrap_or_default()
-        });
+        row.counterparty_name = contact_names(ctx, &[contact.to_owned()]).await?.remove(contact);
     }
     row.submitted_by_name = person(ctx, row.submitted_by.as_ref()).await?;
     row.approved_by_name = person(ctx, row.approved_by.as_ref()).await?;
     row.line_items = sqlx::query_as(ITEMS).bind(id).fetch_all(&ctx.pool).await.map_err(failed)?;
     Reply::json(&row)
+}
+
+/// `_fetch_counterparty_names`: the company, else the person, else the legal name, else the address.
+pub(crate) async fn contact_names(ctx: &Ctx, ids: &[String]) -> Result<HashMap<String, String>, Stop> {
+    let rows: Vec<(String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>)> =
+        sqlx::query_as(
+            "SELECT id, company_name, legal_name, first_name, last_name, primary_email \
+             FROM oe_contacts_contact WHERE id = ANY($1)",
+        )
+        .bind(ids)
+        .fetch_all(&ctx.pool)
+        .await
+        .map_err(failed)?;
+    let named = rows.into_iter().map(|(id, company, legal, first, last, email)| {
+        let text = |part: &Option<String>| part.as_deref().unwrap_or_default().trim().to_owned();
+        let person = [text(&first), text(&last)].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>();
+        let label = [text(&company), person.join(" "), text(&legal), text(&email)]
+            .into_iter()
+            .find(|label| !label.is_empty())
+            .unwrap_or_default();
+        (id, label)
+    });
+    Ok(named.collect())
 }
 
 async fn person(ctx: &Ctx, id: Option<&Id>) -> Result<Option<String>, Stop> {

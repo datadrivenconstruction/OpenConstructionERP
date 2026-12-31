@@ -3,6 +3,7 @@
 
 mod write_more;
 
+mod books;
 mod reads;
 
 use oe_core::{
@@ -37,7 +38,7 @@ pub fn module() -> Module {
             State::On,
             tr_fields,
         );
-    reads::routes(module)
+    books::routes(reads::routes(module))
 }
 
 /// The project named in the query, checked.

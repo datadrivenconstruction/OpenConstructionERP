@@ -104,6 +104,101 @@ async def more(world: World) -> None:
         )
 
 
+ENTITY = ID.format(928)
+BOOKS = [ID.format(at) for at in range(900, 928)]
+
+
+async def books(world: World) -> None:
+    """A ledger, withheld retention and payments to suppliers, in amounts that add up on paper.
+
+    EUR ledger: trial balance 2100.01 each side; revenue 500.00, expenses 200.01, result 299.99; assets
+    1499.99 = liabilities 200.00 + equity 1299.99; from March on, cash opens at 1000.00, operating 99.99,
+    investing -300.00, closing 799.99. One USD posting besides, and nothing converts it.
+    """
+    postings = (
+        ("T1", "2026-01-10", "1000", "3000", "1000.00", "EUR"),
+        ("T2", "2026-02-10", "1100", "4000", "500.00", "EUR"),
+        ("T3", "2026-02-20", "5000", "2000", "200.00", "EUR"),
+        ("T4", "2026-03-05", "1700", "1000", "300.00", "EUR"),
+        ("T5", "2026-03-15", "1000", "1100", "100.00", "EUR"),
+        ("T6", "2026-03-31T23:00:00", "5100", "1000", "0.01", "EUR"),
+        ("T7", "2026-04-01", "1000", "4000", "50.00", "USD"),
+    )
+    for at, (ref, day, debit, credit, amount, currency) in enumerate(postings):
+        for side, (code, column_) in enumerate(((debit, "debit_amount"), (credit, "credit_amount"))):
+            await world.fill(
+                "oe_finance_ledger",
+                id=BOOKS[at * 2 + side],
+                project_id=APART,
+                transaction_ref=ref,
+                account_code=code,
+                currency_code=currency,
+                posted_at=day,
+                **{column_: Decimal(amount)},
+            )
+    await world.fill(
+        "oe_legal_entities_entity",
+        id=ENTITY,
+        code="W53",
+        name="Nord Ü",
+        country_code="CA",
+        functional_currency="CAD",
+        tax_id="99-1",
+        metadata="{}",
+    )
+    await world.db.execute("UPDATE oe_projects_project SET legal_entity_id = $1 WHERE id = $2", ENTITY, APART)
+    await world.db.execute(
+        "UPDATE oe_contacts_contact SET vat_number = $1, address = $2::json WHERE id = $3",
+        " DE1 ",
+        json.dumps({"street": "Weg 1", "zip": "10115", "city": "Berlin"}),
+        CONTACT,
+    )
+    # EUR held 100.00 of 150.00 scheduled (66.67 %), of which 60.00 released; USD 10.00 with no date.
+    invoices = (
+        (15, "EUR", CONTACT, "100.00"),
+        (16, "EUR", CONTACT, "50.00"),
+        (17, "USD", None, "0"),
+        (18, "CAD", None, "0"),
+        (19, "CAD", CONTACT, "0"),
+    )
+    for at, currency, contact, retention in invoices:
+        await world.fill(
+            "oe_finance_invoice",
+            id=BOOKS[at],
+            project_id=APART,
+            contact_id=contact,
+            currency_code=currency,
+            retention_amount=Decimal(retention),
+            invoice_direction="payable",
+            invoice_number=f"W53-{at}",
+            invoice_date="2026-01-05",
+            status="approved",
+            metadata="{}",
+        )
+    # EUR paid 200 + 150 - 20 = 330.00 in the period; CAD 500.00 meets the threshold, 499.99 does not.
+    payments = (
+        (15, "2026-02-01", "200.00", "60.00", "2026-01-10", False),
+        (15, "2026-03-01", "150.00", "40.00", "2027-06-30", False),
+        (15, "2026-04-01", "20.00", "0", None, True),
+        (16, "2025-12-31", "100.00", "0", None, False),
+        (17, "2026-05-01", "400.00", "10.00", None, False),
+        (18, "2026-05-02", "499.99", "0", None, False),
+        (19, "2026-05-03", "500.00", "0", None, False),
+    )
+    for at, (invoice_at, day, amount, withheld, release, refund) in enumerate(payments):
+        await world.fill(
+            "oe_finance_payment",
+            id=BOOKS[20 + at],
+            invoice_id=BOOKS[invoice_at],
+            payment_date=day,
+            amount=Decimal(amount),
+            currency_code="EUR",
+            withholding_amount=Decimal(withheld),
+            withholding_release_date=release,
+            is_refund=refund,
+        )
+
+
 async def arrive(world: World) -> None:
     await world.project_apart(APART)
     foreign = world.projects["foreign"]
@@ -201,9 +296,13 @@ async def arrive(world: World) -> None:
         "oe_finance_invoice_item", id=ID.format(990), invoice_id=INVOICE, description="Beton", sort_order=0
     )
     await more(world)
+    await books(world)
 
 
 async def leave(world: World) -> None:
+    await world.db.execute("DELETE FROM oe_finance_ledger WHERE id = ANY($1)", BOOKS)
+    await world.db.execute("DELETE FROM oe_finance_payment WHERE id = ANY($1)", BOOKS)
+    await world.db.execute("DELETE FROM oe_finance_invoice WHERE id = ANY($1)", BOOKS)
     await world.db.execute("DELETE FROM oe_finance_booking_batch_item WHERE batch_id = ANY($1)", BATCHES_IDS)
     await world.db.execute("DELETE FROM oe_finance_booking_batch WHERE id = ANY($1)", BATCHES_IDS)
     await world.db.execute("DELETE FROM oe_finance_captured_invoice WHERE id = ANY($1)", [CAPTURE, FOREIGN_CAPTURE])
@@ -224,6 +323,7 @@ async def leave(world: World) -> None:
         await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1) OR {column(table)} = ANY($2)", ours, ours)
     await world.db.execute("DELETE FROM oe_finance_invoice_mailbox WHERE project_id = $1", world.projects["foreign"])
     await world.clear_apart(APART)
+    await world.db.execute("DELETE FROM oe_legal_entities_entity WHERE id = $1", ENTITY)
 
 
 def column(table: str) -> str:
@@ -416,4 +516,103 @@ CASES += [
     Case("export batches, one a page", BATCH_LIST + "?limit=1&offset=1"),
     Case("export batches of all", BATCH_LIST, who="admin"),
     Case("export batches, somebody outside", BATCH_LIST, who="stranger"),
+]
+
+
+GAAP = ROOT + "gaap/"
+TRIAL, INCOME = GAAP + "trial-balance", GAAP + "statements/income"
+SHEET, FLOW = GAAP + "statements/balance-sheet", GAAP + "statements/cash-flow"
+HELD, PAYEES = ROOT + "retention-ledger/", ROOT + "payee-totals/"
+EUR = MINE + "&currency_code=EUR"
+NOBODY = "?project_id={mine}"
+PERIOD = f"?legal_entity_id={ENTITY}&date_from=2026-01-01&date_to=2026-08-31"
+
+BASE |= {
+    TRIAL: TRIAL + EUR,
+    INCOME: INCOME + EUR,
+    SHEET: SHEET + EUR,
+    FLOW: FLOW + EUR,
+    HELD: HELD + MINE,
+    PAYEES: PAYEES + PERIOD,
+}
+
+
+def says(**wanted: Any):  # noqa: ANN201
+    return lambda body: all(body[key] == value for key, value in wanted.items())
+
+
+def currency_of(rows: str, currency: str, **wanted: Any):  # noqa: ANN201
+    return lambda body: any(says(currency_code=currency, **wanted)(row) for row in body[rows])
+
+
+CASES += [
+    Case("trial balance", TRIAL + EUR, check=says(total_debits="2100.01", total_credits="2100.01", is_balanced=True)),
+    Case("trial balance up to a day", TRIAL + EUR + "&date_to=2026-03-31", check=says(total_debits="2100.01")),
+    Case("trial balance from a day", TRIAL + EUR + "&date_from=2026-03-01", check=says(total_debits="400.01")),
+    Case("trial balance of an empty project", TRIAL + NOBODY, who="admin", check=says(rows=[], total_debits="0.00")),
+    Case("trial balance across currencies", TRIAL + MINE, expect=500, by="python"),
+    Case("trial balance of all projects", TRIAL + "?currency_code=EUR", who="admin"),
+    Case("trial balance of no project, not for me", TRIAL, expect=400, by="python"),
+    Case("trial balance of others", TRIAL + EUR, who="stranger", expect=404),
+    Case("income statement", INCOME + EUR, check=says(total_revenue="500.00", total_expenses="200.01", net_income="299.99")),
+    Case("income statement of an empty project", INCOME + NOBODY, who="admin", check=says(net_income="0.00")),
+    Case("income statement of others", INCOME + EUR, who="stranger", expect=404),
+    Case(
+        "balance sheet",
+        SHEET + EUR,
+        check=says(total_assets="1499.99", total_liabilities="200.00", total_equity="1299.99", is_balanced=True),
+    ),
+    Case("balance sheet as of a day", SHEET + EUR + "&as_of=2026-01-31", check=says(total_assets="1000.00")),
+    Case("balance sheet of an empty project", SHEET + NOBODY, who="admin", check=says(equity_lines=[])),
+    Case("balance sheet of others", SHEET + EUR, who="stranger", expect=404),
+    Case(
+        "cash flow",
+        FLOW + EUR + "&date_from=2026-03-01",
+        check=says(opening_cash="1000.00", operating="99.99", investing="-300.00", closing_cash="799.99"),
+    ),
+    Case("cash flow of everything", FLOW + EUR, check=says(financing="1000.00", opening_cash="0.00")),
+    Case("cash flow across currencies", FLOW + MINE, by="python"),
+    Case("cash flow of an empty project", FLOW + NOBODY, who="admin", check=says(net_change="0.00", currency="")),
+    Case("cash flow of others", FLOW + EUR, who="stranger", expect=404),
+    Case(
+        "retention, two currencies",
+        HELD + MINE + "&as_of=2026-12-31",
+        check=currency_of(
+            "totals",
+            "EUR",
+            scheduled="150.00",
+            held_to_date="100.00",
+            outstanding="40.00",
+            held_vs_scheduled_pct="66.67",
+        ),
+    ),
+    Case(
+        "retention with nothing scheduled",
+        HELD + MINE,
+        check=currency_of("totals", "USD", held_to_date="10.00", released_pct="0.00", held_vs_scheduled_pct=None),
+    ),
+    Case(
+        "retention before any release",
+        HELD + MINE + "&as_of=2025-01-01",
+        check=currency_of("totals", "EUR", released_to_date="0.00", outstanding="100.00"),
+    ),
+    Case("retention of an empty project", HELD + NOBODY, who="admin", check=says(groups=[], totals=[])),
+    Case("retention of others", HELD + MINE, who="stranger", expect=404),
+    Case(
+        "payees, two currencies and a threshold",
+        PAYEES + PERIOD,
+        check=lambda b: [(i["currency_code"], i["total"], i["below_threshold"]) for i in b["items"]]
+        == [("CAD", "500.00", False), ("CAD", "499.99", True), ("EUR", "330.00", False), ("USD", "400.00", False)]
+        and b["payee_return"]["due_on"] == "2027-02-28",
+    ),
+    Case(
+        "payees of a period without payments",
+        PAYEES + f"?legal_entity_id={ENTITY}&date_from=2020-01-01&date_to=2020-12-31",
+        check=says(items=[], reportable_count=0),
+    ),
+    Case("payees, somebody outside", PAYEES + PERIOD, who="stranger", check=says(items=[])),
+    Case("payees for the administrator", PAYEES + PERIOD, who="admin"),
+    Case("payees of no entity", PAYEES + PERIOD.replace(ENTITY, UNKNOWN), expect=404, by="python"),
+    Case("payees, days the wrong way", PAYEES + PERIOD.replace("2026-01-01", "2027-01-01"), expect=422, by="python"),
+    Case("payees as a sheet", PAYEES + PERIOD + "&format=csv", by="python"),
 ]
