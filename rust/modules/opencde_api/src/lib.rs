@@ -78,6 +78,14 @@ pub fn module() -> Module {
             State::On,
             write::create_comment,
         )
+        .write_body(
+            "bcf_create_viewpoint",
+            Method::POST,
+            "/api/v1/opencde-api/bcf/3.0/projects/{project_id}/topics/{topic_guid}/viewpoints/",
+            creating,
+            State::On,
+            write::create_viewpoint,
+        )
 }
 
 #[derive(Serialize, FromRow)]

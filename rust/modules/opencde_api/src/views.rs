@@ -41,7 +41,7 @@ pub(crate) async fn projects(ctx: Ctx, user: Principal) -> Outcome {
 }
 
 #[derive(Serialize)]
-struct Vector {
+pub(crate) struct Vector {
     x: f64,
     y: f64,
     z: f64,
@@ -49,7 +49,7 @@ struct Vector {
 
 /// The two cameras differ in the name and the default of their last figure.
 #[derive(Serialize)]
-struct Camera {
+pub(crate) struct Camera {
     camera_view_point: Vector,
     camera_direction: Vector,
     camera_up_vector: Vector,
@@ -60,12 +60,12 @@ struct Camera {
 }
 
 #[derive(Serialize)]
-struct Viewpoint {
-    guid: String,
-    index: usize,
-    orthogonal_camera: Option<Camera>,
-    perspective_camera: Option<Camera>,
-    snapshot: Option<()>,
+pub(crate) struct Viewpoint {
+    pub(crate) guid: String,
+    pub(crate) index: usize,
+    pub(crate) orthogonal_camera: Option<Camera>,
+    pub(crate) perspective_camera: Option<Camera>,
+    pub(crate) snapshot: Option<()>,
 }
 
 fn number(of: &Map<String, Value>, key: &str, absent: f64) -> Result<f64, Stop> {
@@ -84,7 +84,7 @@ fn vector(camera: &Map<String, Value>, key: &str) -> Result<Vector, Stop> {
     Ok(Vector { x: number(of, "x", 0.0)?, y: number(of, "y", 0.0)?, z: number(of, "z", 0.0)? })
 }
 
-fn camera(data: &Map<String, Value>, key: &str, perspective: bool) -> Result<Option<Camera>, Stop> {
+pub(crate) fn camera(data: &Map<String, Value>, key: &str, perspective: bool) -> Result<Option<Camera>, Stop> {
     let of = match data.get(key) {
         None | Some(Value::Null) => return Ok(None),
         Some(value) => value.as_object().ok_or_else(unread)?,
@@ -98,7 +98,7 @@ fn camera(data: &Map<String, Value>, key: &str, perspective: bool) -> Result<Opt
     }))
 }
 
-const TOPIC_OF_PROJECT: &str = "\
+pub(crate) const TOPIC_OF_PROJECT: &str = "\
     SELECT EXISTS (SELECT 1 FROM oe_collaboration_comment \
      WHERE id = $2 AND entity_type = 'bcf_topic' AND entity_id = $1)";
 

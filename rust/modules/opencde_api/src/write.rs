@@ -12,6 +12,7 @@ use oe_core::{
 use serde_json::{Map, Value, json};
 
 use super::{Comment, TOPIC};
+use crate::views::{Camera, TOPIC_OF_PROJECT, Viewpoint, camera};
 
 const ADD: &str = "\
     INSERT INTO oe_collaboration_comment (id, created_at, updated_at, entity_type, entity_id, author_id, text, \
@@ -208,5 +209,78 @@ pub(crate) async fn create_comment(ctx: Ctx, user: Principal, said: Said, mut ch
     };
     let row = added(&mut change, project, &user.id, &said.comment, Some(topic), metadata).await?;
     let reply = Reply::json(&row.remark(topic)?)?.created();
+    Ok(done(change, reply))
+}
+
+pub(crate) struct Cameras {
+    orthogonal: Option<Camera>,
+    perspective: Option<Camera>,
+}
+
+impl Input for Cameras {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        let mut sent = Map::new();
+        for key in ["orthogonal_camera", "perspective_camera"] {
+            if let Some(value) = fields.get(key, |value| Some(value.clone()))?.optional() {
+                sent.insert(key.to_owned(), value);
+            }
+        }
+        Ok(Self {
+            orthogonal: camera(&sent, "orthogonal_camera", false)?,
+            perspective: camera(&sent, "perspective_camera", true)?,
+        })
+    }
+}
+
+pub(crate) async fn create_viewpoint(
+    ctx: Ctx,
+    user: Principal,
+    new: Cameras,
+    mut change: Change,
+) -> Result<Written, Stop> {
+    let topic = ctx.id("topic_guid")?;
+    let known: bool = sqlx::query_scalar(TOPIC_OF_PROJECT)
+        .bind(ctx.project()?)
+        .bind(topic)
+        .fetch_one(change.db())
+        .await
+        .map_err(failed)?;
+    if !known {
+        return Err(Refusal::new(StatusCode::NOT_FOUND, "Topic not found").into());
+    }
+    let index: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM oe_collaboration_viewpoint WHERE entity_type = 'bcf_topic' AND entity_id = $1",
+    )
+    .bind(topic)
+    .fetch_one(change.db())
+    .await
+    .map_err(failed)?;
+    let mut data = Map::new();
+    for (key, sent) in [("orthogonal_camera", &new.orthogonal), ("perspective_camera", &new.perspective)] {
+        if let Some(sent) = sent {
+            data.insert(key.to_owned(), serde_json::to_value(sent).map_err(|_| Stop::Forward("a camera"))?);
+        }
+    }
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_collaboration_viewpoint (id, created_at, updated_at, entity_type, entity_id, viewpoint_type, \
+         data, created_by, comment_id, metadata) \
+         SELECT $1, t, t, 'bcf_topic', $2, 'bim_section', $3::text::json, $4, $2, '{}' FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(topic)
+    .bind(dumps(&Value::Object(data)))
+    .bind(&user.id)
+    .execute(change.db())
+    .await
+    .map_err(failed)?;
+    let reply = Reply::json(&Viewpoint {
+        guid: id,
+        index: usize::try_from(index).map_err(|_| Stop::Forward("a count out of range"))?,
+        orthogonal_camera: new.orthogonal,
+        perspective_camera: new.perspective,
+        snapshot: None,
+    })?
+    .created();
     Ok(done(change, reply))
 }

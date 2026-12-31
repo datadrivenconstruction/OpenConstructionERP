@@ -189,3 +189,12 @@ WRITES = [
     ),
 ]
 CASES += WRITES
+
+SEEN = VIEWS.format("{shared}", ID.format(1))
+SHOT = {"INSERT oe_collaboration_viewpoint": 1}
+CASES += [
+    write("a viewpoint", "POST", SEEN, {"orthogonal_camera": ORTHO}, 201, leaves=SHOT),
+    write("a viewpoint without a camera", "POST", SEEN, {"perspective_camera": None}, 201, leaves=SHOT),
+    write("a viewpoint of an unknown topic", "POST", VIEWS.format("{shared}", UNKNOWN), {}, 404),
+    write("a viewpoint by a viewer", "POST", SEEN, {}, 403, who="viewer"),
+]
