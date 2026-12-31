@@ -2,6 +2,7 @@
 //! a contact and putting one away.
 //! Everybody but an admin sees their own contacts only.
 
+mod parties;
 mod write;
 
 use std::collections::BTreeMap;
@@ -25,7 +26,7 @@ pub fn module() -> Module {
         permission: Some("contacts.delete"),
         reason: "the handler lets the owner of the contact and an admin in",
     };
-    Module::new("contacts")
+    let module = Module::new("contacts")
         .write_body("create_contact", Method::POST, "/api/v1/contacts/", create, State::On, write::create)
         .write("delete_contact", Method::DELETE, "/api/v1/contacts/{contact_id}", remove, State::On, write::delete)
         .get("list", "/api/v1/contacts/", read, State::On, list)
@@ -38,7 +39,8 @@ pub fn module() -> Module {
         .reading(|ctx| ask::id(ctx, "project_id").map(drop))
         .get("tags", "/api/v1/contacts/tags/", read, State::On, tags)
         .reading(|ctx| facet_limit(ctx).map(drop))
-        .get("contact", "/api/v1/contacts/{contact_id}", read, State::On, contact)
+        .get("contact", "/api/v1/contacts/{contact_id}", read, State::On, contact);
+    parties::declare(module, read)
 }
 
 #[derive(Serialize, FromRow)]

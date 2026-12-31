@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from kit import Case, Reader, World
 
 TABLES = ["oe_contacts_contact", "oe_core_audit_log"]
+TABLES = ["oe_contacts_party_review", "oe_contacts_contact"]
 ROOT = "/api/v1/contacts/"
 SEARCH, COMPANY, STATS, TAGS = ROOT + "search/", ROOT + "by-company/", ROOT + "stats/", ROOT + "tags/"
 START = datetime(2026, 3, 2, 7, 0, 0, 340000, tzinfo=UTC)
@@ -63,6 +64,50 @@ async def seed(world: World) -> None:
             metadata=json.dumps(metadata),
             module_tags=json.dumps(["broker"] if number == 1 else []),
             custom_properties=json.dumps({"broker": {"rate": 2}} if number == 1 else {}),
+            created_at=START + timedelta(days=number),
+        )
+
+
+    await seed_picker(world)
+    await seed_reviews(world)
+
+
+async def seed_picker(world: World) -> None:
+    """Who works where: on a project of ann, on one of ben, and one who has left."""
+    for number, project, active in ((5, "mine", True), (7, "mine", True), (6, "mine", True), (8, "mine", False)):
+        await world.fill(
+            "oe_teams_roster_member",
+            id=ID.format(100 + number),
+            project_id=world.projects[project],
+            contact_id=ID.format(number),
+            display_name=f"Person {number}",
+            is_active=active,
+        )
+
+
+async def seed_reviews(world: World) -> None:
+    await world.fill(
+        "oe_portal_user", id=ID.format(201), email="portal@example.com", full_name="Zoë Portal", portal_role="client"
+    )
+    for number, kind, entity, contact, confidence, status, owner in (
+        (1, "portal_user", ID.format(201), 1, 0.5, "pending", "ann"),
+        (2, "portal_user", ID.format(299), 4, 0.9, "pending", "ann"),
+        (3, "tender_bid", ID.format(299), 3, 0.7, "pending", "ann"),
+        (4, "tender_invitation", ID.format(299), 2, 0.7, "confirmed", "ann"),
+        (5, "other", ID.format(201), 7, 1.0, "pending", "ben"),
+        (6, "portal_user", ID.format(201), 5, 0.6, "rejected", None),
+    ):
+        await world.add(
+            "oe_contacts_party_review",
+            id=ID.format(300 + number),
+            entity_type=kind,
+            entity_id=entity,
+            contact_id=ID.format(contact),
+            method="name",
+            confidence=confidence,
+            reason="weak",
+            status=status,
+            owner_id=world.people[owner] if owner else None,
             created_at=START + timedelta(days=number),
         )
 
@@ -187,4 +232,44 @@ CASES += [
     drop("put away what has no tenant", 3, leaves=PUT_AWAY),
     drop("put no contact away", 99, 404, leaves={}),
     drop("put away, no sign-in", 1, 401, who=None),
+]
+def groups(team: tuple[int, ...], company: tuple[int, ...]):  # noqa: ANN201
+    def same(body: dict[str, list[dict[str, str]]]) -> bool:
+        found = [[row["id"] for row in body[name] if row["id"][:8] == ID[:8]] for name in ("team", "company")]
+        return found == [[ID.format(n) for n in numbers] for numbers in (team, company)]
+
+    return same
+
+
+def listed(*numbers: int):  # noqa: ANN201
+    return ids(*(300 + number for number in numbers))
+
+
+PICK, REVIEW = ROOT + "pickable/", ROOT + "parties/review/"
+EMPTY += [
+    Case("nobody to pick", PICK, check=lambda body: body == {"team": [], "company": []}),
+    Case("nothing to review", REVIEW, check=lambda body: body == {"items": [], "total": 0}),
+]
+CASES += [
+    Case("whom to pick", PICK, check=groups((), (8, 7, 5, 4, 3, 2, 1))),
+    Case("whom a stranger may pick", PICK, who="stranger", check=groups((), ())),
+    Case("whom ben may pick", PICK, who="ben", check=groups((), (5, 2))),
+    Case("whom an admin may pick", PICK, who="admin", check=groups((), (8, 7, 5, 4, 3, 2, 1))),
+    Case("whom to pick, the team first", PICK + "?project_id={mine}", check=groups((7, 5), (8, 4, 3, 2, 1))),
+    Case("whom an admin may pick, the team first", PICK + "?project_id={mine}", who="admin"),
+    Case("whom to pick, a team of nobody", PICK + "?project_id={own}", who="lead", check=groups((), ())),
+    Case("whom to pick, by word", PICK + "?q=%20ALPHA%20&project_id={mine}", check=groups((), (8, 2))),
+    Case("whom to pick, by a pattern", PICK + "?q=contact_%40", check=groups((), (8, 7, 5, 4, 3, 2, 1))),
+    Case("whom to pick, by blanks", PICK + "?q=%20%20", check=groups((), (8, 7, 5, 4, 3, 2, 1))),
+    Case("whom to pick, one of each", PICK + "?limit=1&project_id={mine}", check=lambda b: len(b["company"]) == 1),
+    Case("whom to pick on a foreign project", PICK + "?project_id={foreign}", who="stranger", expect=404),
+    Case("too many to pick", PICK + "?limit=501", expect=422, by="python"),
+    Case("too long a word to pick by", PICK + "?q=" + "a" * 201, expect=422, by="python"),
+    Case("links to review", REVIEW, check=listed(2, 3, 1)),
+    Case("links confirmed", REVIEW + "?status=confirmed", check=listed(4)),
+    Case("links rejected, of nobody", REVIEW + "?status=rejected", check=listed()),
+    Case("links rejected, as an admin", REVIEW + "?status=rejected", who="admin", check=listed(6)),
+    Case("links to review, as an admin", REVIEW, who="admin", check=listed(5, 2, 3, 1)),
+    Case("links to review of ben", REVIEW, who="ben", check=listed(5)),
+    Case("links in a state that is none", REVIEW + "?status=open", expect=422, by="python"),
 ]
