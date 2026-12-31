@@ -10,6 +10,7 @@ from kit import (
     Case,
     World,
     as_sent,
+    changed_rules,
 )
 
 SHEET, LINE, FENCE, SETTINGS, CONSENT, EVENT, PROFILE, RUN, RUN_LINE = TABLES = [
@@ -986,3 +987,5 @@ CASES += [
     as_sent(CASES, "save a layout with every field", "config"),
     as_sent(CASES, "enter a day: every field", "metadata"),
 ]
+
+CASES += changed_rules("field_time", CHECKED + "{shared}")

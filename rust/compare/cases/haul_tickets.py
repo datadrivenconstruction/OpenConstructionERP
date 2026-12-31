@@ -648,3 +648,5 @@ CASES += [
 ]
 
 CASES += changed_rules("haul_tickets", f"{ROOT}/tickets/{FULL}")
+
+CASES += changed_rules("haul_invoice", f"{ROOT}/invoices/{INVOICE}")

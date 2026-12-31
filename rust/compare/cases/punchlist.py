@@ -4,7 +4,7 @@ import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 TABLES = ["oe_punchlist_item", "oe_contacts_contact"]
 ROOT = "/api/v1/punchlist/"
@@ -239,3 +239,5 @@ CASES += [
     Case("the photo rules, an outsider", VALIDATE, who="stranger", expect=404),
     Case("the photo rules, no sign-in", VALIDATE, who=None, expect=401),
 ]
+
+CASES += changed_rules("punchlist", VALIDATE)

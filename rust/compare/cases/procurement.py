@@ -720,13 +720,20 @@ def take_off(name: str, path: str, expect: int = 200, who: str = "ann", **how: A
 CASES += [
     take_off("certificate taken off", OF_DRAFT + DRAFT_CERT + "/"),
     take_off("certificate taken off twice", OF_DRAFT + DRAFT_CERT + "/", by="rust", leaves=TAKEN, again=404),
-    take_off("certificate taken off at once", OF_DRAFT + DRAFT_CERT + "/", by="rust", leaves=TAKEN, together=3,
-             statuses=(200, 404)),
+    take_off(
+        "certificate taken off at once",
+        OF_DRAFT + DRAFT_CERT + "/",
+        by="rust",
+        leaves=TAKEN,
+        together=3,
+        statuses=(200, 404),
+    ),
     take_off("certificate of another receipt", OF_DRAFT + UNKNOWN + "/", 404),
     take_off("certificate of a confirmed receipt", f"{GOODS}{RECEIPT}/certificates/{DRAFT_CERT}/", 409),
     take_off("certificate of no receipt", f"{GOODS}{UNKNOWN}/certificates/{DRAFT_CERT}/", 404),
-    take_off("certificate of a foreign receipt", f"{GOODS}{FOREIGN_RECEIPT}/certificates/{DRAFT_CERT}/", 404,
-             who="stranger"),
+    take_off(
+        "certificate of a foreign receipt", f"{GOODS}{FOREIGN_RECEIPT}/certificates/{DRAFT_CERT}/", 404, who="stranger"
+    ),
     take_off("certificate taken off by a viewer", OF_DRAFT + DRAFT_CERT + "/", 403, who="viewer"),
 ]
 
@@ -790,6 +797,7 @@ CASES += [
     Case("the trace of a foreign order", AT_ORDER + FOREIGN, who="stranger", expect=404),
     Case("an order traced without the permission", AT_ORDER + FULL, who="nobody", expect=403),
 ]
+
 
 def heard(events: int) -> dict[str, int]:
     """The deliveries of the webhook that the events of a change leave."""

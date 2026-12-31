@@ -52,6 +52,7 @@ fn closed(item: &Checked) -> bool {
 
 pub(crate) async fn validate(ctx: Ctx, _: Principal) -> Outcome {
     let project = ask::required(ask::id(&ctx, "project_id")?)?;
+    ctx.state.runs_as_shipped("punchlist")?;
     let items: Vec<Checked> = sqlx::query_as(
         "SELECT id, title, status, COALESCE(NULLIF(photos::text, 'null'), '[]') AS photos, \
          metadata::text AS metadata FROM oe_punchlist_item WHERE project_id = $1",

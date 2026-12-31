@@ -84,6 +84,7 @@ pub(crate) async fn clock_validation(ctx: Ctx, _: Principal) -> Outcome {
     ask::required(ask::day(&ctx, "date")?)?;
     let day = ask::required(ctx.query("date"))?;
     let project = ctx.project()?;
+    ctx.state.runs_as_shipped("field_time")?;
     let events: Vec<Stamp> =
         sqlx::query_as(DAY_EVENTS).bind(project).bind(day).fetch_all(&ctx.pool).await.map_err(failed)?;
     let texts = ctx.texts(TEXTS)?;

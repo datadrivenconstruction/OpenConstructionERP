@@ -12,6 +12,7 @@ from kit import (
     Case,
     World,
     as_sent,
+    changed_rules,
     put,
 )
 

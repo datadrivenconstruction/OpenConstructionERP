@@ -5,7 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 TABLES = [
     "oe_guarantees_event",
@@ -425,14 +425,24 @@ CASES += [
     patched("by a stranger", {"notes": "n"}, 404, who="stranger"),
     patched("four at once", {"issuer_bank": "Together"}, together=4, python_repeats=True),
     acted("extended", FIRST, "transition", {"status": "extended", "new_expiry_date": "2028-01-01", "note": "n"}),
-    acted("extended to an earlier day", FIRST, "transition", {"status": "extended", "new_expiry_date": "2020-01-01"}, 422),
+    acted(
+        "extended to an earlier day", FIRST, "transition", {"status": "extended", "new_expiry_date": "2020-01-01"}, 422
+    ),
     acted("reduced", FIRST, "transition", {"status": "reduced", "new_amount": "100.005"}),
     acted("reduced to more", FIRST, "transition", {"status": "reduced", "new_amount": "99999"}, 422),
     acted("released", FIRST, "transition", {"status": "released"}),
     acted("issued from a draft", DRAFT, "transition", {"status": "issued"}),
     acted("back to draft", FIRST, "transition", {"status": "draft"}, 409),
     acted("released twice", FIRST, "transition", {"status": "released"}, again=409),
-    acted("released four at once", FIRST, "transition", {"status": "released"}, together=4, statuses=(200, 409), python_repeats=True),
+    acted(
+        "released four at once",
+        FIRST,
+        "transition",
+        {"status": "released"},
+        together=4,
+        statuses=(200, 409),
+        python_repeats=True,
+    ),
     acted("released by a viewer", FIRST, "transition", {"status": "released"}, 403, who="viewer"),
     acted("released by a stranger", FIRST, "transition", {"status": "released"}, 404, who="stranger"),
     acted("released, unknown", BONDS + UNKNOWN, "transition", {"status": "released"}, 404),
@@ -444,7 +454,6 @@ CASES += [
     acted("recovered by a viewer", ADVANCE, "advance-recovery", {"recovered_amount": "1"}, 403, who="viewer"),
     acted("recovered twice", ADVANCE, "advance-recovery", {"recovered_amount": "1"}, again=200),
 ]
-
 
 
 async def short(world: World) -> None:
@@ -474,3 +483,5 @@ CASES += [
     Case("findings, stranger", FINDINGS, who="stranger", expect=404),
     Case("findings, a role without the permission", FINDINGS, who="field_worker", expect=403),
 ]
+
+CASES += changed_rules("guarantees", FINDINGS)

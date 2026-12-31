@@ -554,6 +554,7 @@ struct View<'a> {
 
 pub(crate) async fn lifecycle(ctx: Ctx, user: Principal) -> Outcome {
     let document: Document = crate::opened(&ctx, &user).await?;
+    ctx.state.runs_as_shipped("einvoice_clearance")?;
     let filed: Registration = sqlx::query_as(
         "SELECT p.country, p.mode, p.settings::text AS settings, d.submitted_at, d.cleared_at \
          FROM oe_einvoice_clearance_document d JOIN oe_einvoice_clearance_profile p ON p.id = d.profile_id \

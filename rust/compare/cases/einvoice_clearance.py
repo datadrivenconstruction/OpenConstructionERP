@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 TABLES = ["oe_einvoice_clearance_event", "oe_einvoice_clearance_document", "oe_einvoice_clearance_profile"]
 ROOT = "/api/v1/einvoice-clearance/"
@@ -393,3 +393,5 @@ CASES += [
     month("a month with a day", "2026-02-01", expect=422, by="python"),
     month("a month of a week", before=sold_in_a_week, by="python"),
 ]
+
+CASES += changed_rules("einvoice_clearance", TERMS.format(ID.format(11)))

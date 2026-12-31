@@ -99,6 +99,7 @@ pub(crate) async fn invoice(ctx: Ctx, user: Principal) -> Outcome {
         .map_err(failed)?
         .ok_or(Stop::Forward("Python says what was not found"))?;
     projects::check(&ctx.pool, &invoice.project_id.0, &user, Rule::Shared).await?;
+    ctx.state.runs_as_shipped("haul_invoice")?;
     invoice.findings = unmatched(&invoice)?;
     Reply::json(&invoice)
 }

@@ -67,7 +67,8 @@ impl Entry {
     }
 }
 
-fn answered(row: Row) -> Result<Entry, Stop> {
+fn answered(ctx: &Ctx, row: Row) -> Result<Entry, Stop> {
+    ctx.state.runs_as_shipped("bid_outcome")?;
     let entry = entry(row)?;
     if entry.found()? { Err(Stop::Forward("Python words the finding")) } else { Ok(entry) }
 }
@@ -85,7 +86,7 @@ async fn get(ctx: Ctx, user: Principal) -> Outcome {
     let row: Option<Row> = sqlx::query_as(ONE).bind(id).fetch_optional(&ctx.pool).await?;
     let row = row.ok_or(REFUSED)?;
     may_open(&ctx, &user, row.project_id.as_ref().map(|id| id.0.as_str())).await?;
-    Reply::json(&answered(row)?)
+    Reply::json(&answered(&ctx, row)?)
 }
 
 /// The fields of `BidOutcomeCreate` and `BidOutcomeUpdate`. In a change the outer `Option` says whether
@@ -187,7 +188,7 @@ async fn create(ctx: Ctx, user: Principal, sent: Sent, mut change: Change) -> Re
     .execute(change.db())
     .await?;
     let row: Row = sqlx::query_as(ONE).bind(&id).fetch_one(change.db()).await?;
-    let reply = Reply::json(&answered(row)?)?.created();
+    let reply = Reply::json(&answered(&ctx, row)?)?.created();
     let history = History::Silent("Python keeps no history of this");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }
@@ -253,7 +254,7 @@ async fn update(ctx: Ctx, user: Principal, sent: Sent, mut change: Change) -> Re
     update.put("version", i64::from(version) + 1, "::bigint");
     update.run(id, change.db()).await?;
     let row: Row = sqlx::query_as(ONE).bind(id).fetch_one(change.db()).await?;
-    let reply = Reply::json(&answered(row)?)?;
+    let reply = Reply::json(&answered(&ctx, row)?)?;
     let history = History::Silent("Python keeps no history of this");
     Ok(change.done(reply, history, Events::Silent("nor does it publish an event")))
 }

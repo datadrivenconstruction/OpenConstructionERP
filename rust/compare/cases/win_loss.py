@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from kit import Case, World
+from kit import Case, World, changed_rules
 
 TABLES = ["oe_win_loss_entry"]
 LIST = "/api/v1/win-loss/"
@@ -173,3 +173,5 @@ CASES += [
         by="python",
     ),
 ]
+
+CASES += changed_rules("bid_outcome", ONE)

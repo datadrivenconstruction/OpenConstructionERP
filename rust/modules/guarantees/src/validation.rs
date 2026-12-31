@@ -125,6 +125,7 @@ pub(crate) async fn project(ctx: Ctx, _: Principal) -> Outcome {
     let by_id: HashMap<&str, &Contract> = contracts.iter().map(|c| (c.id.as_str(), c)).collect();
     let of = |bond: &Bond| bond.contract_id.as_deref().and_then(|id| by_id.get(id).copied());
     let currencies = ctx.registry::<Currencies>(Currencies::FILE)?;
+    ctx.state.runs_as_shipped("guarantees")?;
     let mut rules = Rules { found: Vec::new() };
 
     let live: HashSet<&str> = bonds
