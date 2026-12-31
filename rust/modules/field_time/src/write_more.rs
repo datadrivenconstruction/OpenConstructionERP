@@ -209,7 +209,7 @@ impl Input for NewSheet {
     }
 }
 
-pub(crate) async fn create(ctx: Ctx, user: Principal, new: NewSheet, mut change: Change) -> Result<Written, Stop> {
+pub(crate) async fn create(_: Ctx, user: Principal, new: NewSheet, mut change: Change) -> Result<Written, Stop> {
     for line in &new.lines {
         line.one_of_two()?;
     }
