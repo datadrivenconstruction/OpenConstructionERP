@@ -422,3 +422,100 @@ pub async fn delete_application(ctx: Ctx, user: Principal, mut change: Change) -
     let (id, _) = held(&ctx, &user, &mut change, "app_id", sql).await?;
     remove(change, "DELETE FROM oe_cvr_payment_application WHERE id = $1", &id).await
 }
+
+/// `cvr.report.finalized`, which the WIP report hears.
+fn finalized(project: &str, id: &str, period: &str) -> Events {
+    Events::Send(vec![Event {
+        name: "cvr.report.finalized",
+        source_module: "cvr",
+        object: format!("cvr_report:{id}"),
+        data: json!({"project_id": project, "report_id": id, "period": period}),
+    }])
+}
+
+pub struct ReportChange {
+    title: Option<Option<String>>,
+    status: Option<String>,
+    currency: Option<String>,
+    notes: Option<Option<String>>,
+    metadata: Option<Record>,
+}
+
+impl Input for ReportChange {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            title: fields.get("title", stripped(0, 255))?.sent(),
+            status: filled(fields.get("status", one_of(&["draft", "final"]))?)?,
+            currency: filled(fields.get("currency", currency)?)?,
+            notes: fields.get("notes", stripped(0, 5000))?.sent(),
+            // Python stores a JSON `null` here, which it then cannot answer.
+            metadata: filled(fields.get("metadata", stripped_record)?)?,
+        })
+    }
+}
+
+const REPORT_HELD: &str = "SELECT project_id, status FROM oe_cvr_report WHERE id = $1 FOR UPDATE";
+
+async fn report_row(change: &mut Change, id: &str) -> Result<ReportRow, Stop> {
+    sqlx::query_as(report_sql!("WHERE id = $1")).bind(id).fetch_one(change.db()).await.map_err(failed)
+}
+
+pub async fn update_report(ctx: Ctx, user: Principal, sent: ReportChange, mut change: Change) -> Result<Written, Stop> {
+    let (id, old) = held(&ctx, &user, &mut change, "report_id", REPORT_HELD).await?;
+    let stored = report_row(&mut change, &id).await?;
+    let metadata = match sent.metadata {
+        Some(patch) => Some(json::merged(&stored.metadata, patch)?),
+        None => None,
+    };
+    let (title_sent, title) = (sent.title.is_some(), sent.title.flatten());
+    let (notes_sent, notes) = (sent.notes.is_some(), sent.notes.flatten());
+    let touched = title_sent || notes_sent || sent.status.is_some() || sent.currency.is_some() || metadata.is_some();
+    if !touched {
+        let reply = Reply::json(&stored.out()?)?;
+        return Ok(quiet(change, reply));
+    }
+    // Python's `update()` moves `updated_at` whether a value differs or not.
+    sqlx::query(
+        "UPDATE oe_cvr_report SET title = CASE WHEN $2 THEN $3 ELSE title END, status = coalesce($4, status), \
+         currency = coalesce($5, currency), notes = CASE WHEN $6 THEN $7 ELSE notes END, \
+         metadata = coalesce($8::text::json, metadata), updated_at = now() WHERE id = $1",
+    )
+    .bind(&id)
+    .bind(title_sent)
+    .bind(&title)
+    .bind(&sent.status)
+    .bind(&sent.currency)
+    .bind(notes_sent)
+    .bind(&notes)
+    .bind(&metadata)
+    .execute(change.db())
+    .await?;
+    let row = report_row(&mut change, &id).await?;
+    let events = if row.status == "final" && old != "final" {
+        finalized(&row.project_id, &id, &row.period)
+    } else {
+        Events::Silent("and announces only the step to final")
+    };
+    let mut report = row.out()?;
+    // Python answers the merged record in the order it merged it, not as the column sorts it.
+    if let Some(metadata) = &metadata {
+        report.metadata = json::record(metadata)?;
+    }
+    let reply = Reply::json(&report)?;
+    Ok(done(change, reply, events))
+}
+
+pub async fn finalize_report(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let (id, status) = held(&ctx, &user, &mut change, "report_id", REPORT_HELD).await?;
+    if status == "final" {
+        return Err(refused(StatusCode::BAD_REQUEST, "Report is already final"));
+    }
+    sqlx::query("UPDATE oe_cvr_report SET status = 'final', updated_at = now() WHERE id = $1")
+        .bind(&id)
+        .execute(change.db())
+        .await?;
+    let report = report_row(&mut change, &id).await?.out()?;
+    let events = finalized(&report.project_id, &id, &report.period);
+    let reply = Reply::json(&report)?;
+    Ok(done(change, reply, events))
+}

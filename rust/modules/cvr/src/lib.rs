@@ -1,5 +1,5 @@
 //! Cost-value reconciliation: the monthly reports and their lines, the cashflow points and the
-//! payment applications, and the plain writes to them. The WBS rollup carries validation findings
+//! payment applications, and the writes to them. The WBS rollup carries validation findings
 //! and stays in Python.
 
 use http::Method;
@@ -37,6 +37,25 @@ pub fn module() -> Module {
             Access::ProjectInBody { permission: WRITE, rule: Rule::Shared },
             State::On,
             write::create_report,
+        )
+        .write_body(
+            "update_report",
+            Method::PATCH,
+            "/api/v1/cvr/reports/{report_id}",
+            held(),
+            State::On,
+            write::update_report,
+        )
+        .write(
+            "finalize_report",
+            Method::POST,
+            "/api/v1/cvr/reports/{report_id}/finalize/",
+            Access::NoProject {
+                permission: Some("cvr.finalize"),
+                reason: "the handler checks the project of the record",
+            },
+            State::On,
+            write::finalize_report,
         )
         .write(
             "delete_report",

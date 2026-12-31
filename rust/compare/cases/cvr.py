@@ -439,3 +439,48 @@ CASES += [
     raised("raise an application, viewer", {}, 403, who="viewer"),
     raised("raise an application for a foreign project", {"project_id": "{foreign}"}, 404, who="stranger"),
 ]
+
+
+# Changing and finalising a report. A final one is announced to the WIP report.
+FINALIZE = ONE_REPORT + "/finalize/"
+BODY |= {f"PATCH {ONE_REPORT}": {"title": "neu"}}
+BASE |= {
+    f"PATCH {ONE_REPORT}": API + "reports/{cvr_bare}",
+    f"POST {FINALIZE}": API + "reports/{cvr_draft}/finalize/",
+}
+_REPORT_UPDATE = {f"UPDATE {REPORT_TABLE}": 1}
+# The step to final is also heard by the webhook, the timeline and the WIP report, whose rows the
+# comparison holds equal without a count here.
+_ANNOUNCED = None
+
+
+def patch_report(name: str, body: dict, expect: int = 200, of: str = "{cvr_bare}", **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", _REPORT_UPDATE if expect == 200 else {})
+    return write("PATCH", name, f"reports/{of}", expect, body, **how)
+
+
+def finalize(name: str, of: str, expect: int = 200, **how) -> Case:  # noqa: ANN003
+    how.setdefault("leaves", _ANNOUNCED if expect == 200 else {})
+    return write("POST", name, f"reports/{of}/finalize/", expect, **how)
+
+
+CASES += [
+    patch_report("report change: every field", {"title": " T ", "currency": "chf", "notes": " n "}),
+    patch_report("report change: nulls", {"title": None, "notes": None}),
+    patch_report("report change: nothing", {}, leaves={}),
+    patch_report("report change: a merged record", {"metadata": {"zz": 1, "a": 2}}),
+    patch_report("report change: to final", {"status": "final"}, leaves=_ANNOUNCED),
+    patch_report("report change: final stays final", {"status": "final"}, of="{cvr_full}"),
+    patch_report("report change: back to draft", {"status": "draft"}, of="{cvr_full}"),
+    patch_report("report change: an unknown state", {"status": "open"}, 422, by="python"),
+    patch_report("report change: unknown", {"title": "x"}, 404, of=UNKNOWN, by="python"),
+    patch_report("report change: by someone outside", {"title": "x"}, 404, who="stranger"),
+    patch_report("report change: by a viewer", {"title": "x"}, 403, who="viewer", by="python"),
+    patch_report("report change: at once", {"title": "y"}, together=3),
+    finalize("finalize", "{cvr_draft}"),
+    finalize("finalize: twice", "{cvr_draft}", again=400, leaves=_ANNOUNCED),
+    finalize("finalize: at once", "{cvr_draft}", together=3, statuses=(200, 400)),
+    finalize("finalize: a final one, German", "{cvr_full}", 400, headers=GERMAN),
+    finalize("finalize: unknown", UNKNOWN, 404, by="python"),
+    finalize("finalize: by someone outside", "{cvr_draft}", 404, who="stranger"),
+]
