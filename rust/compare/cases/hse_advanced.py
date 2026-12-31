@@ -1417,3 +1417,12 @@ CASES += [
         "an analysis, hazards in the order of the schema", ANALYSIS_AT, JSA, {"hazards": [{"hazard": "x", "step": "1"}]}
     ),
 ]
+CASES += [
+    Case("actions without a project", ACTIONS, check=lambda body: body == []),
+    Case("actions of a project", ACTIONS + "?project_id={shared}"),
+    Case("actions of a project by state", ACTIONS + "?project_id={shared}&status=pending&limit=2&offset=1"),
+    Case("actions of one incident", ACTIONS + "?incident_id={incident_shared}"),
+    Case("actions of an incident nobody has", ACTIONS + "?incident_id={nothing}", check=lambda body: body == []),
+    Case("actions of somebody else's project", ACTIONS + "?project_id={shared}", who="stranger", expect=404),
+    Case("too many actions", ACTIONS + "?limit=201", expect=422, by="python"),
+]

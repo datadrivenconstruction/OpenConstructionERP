@@ -3,8 +3,8 @@
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop,
-    Written,
+    Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Outcome, Principal, Reply, Rule, State,
+    Stop, Written, ask,
     body::{day, id, one_of, stripped, text},
     moment, new_id, projects,
     stored::{Id, failed},
@@ -244,6 +244,51 @@ struct IncidentAction {
     updated_at: String,
 }
 
+/// The actions of one incident, else of every incident of a project. Python checks no project for the
+/// first of these.
+pub(crate) async fn list_actions(ctx: Ctx, user: Principal) -> Outcome {
+    const SQL: &str = concat!(
+        "SELECT t.id, t.incident_id, t.description, t.assigned_to_user_id, t.due_date::text AS due_date, t.status, ",
+        "t.verified_by_user_id, ",
+        moment!("t.verified_at"),
+        " AS verified_at, t.verification_notes, ",
+        moment!("t.created_at"),
+        " AS created_at, ",
+        moment!("t.updated_at"),
+        " AS updated_at FROM oe_hse_corrective_action t WHERE t.incident_id = ANY($1) \
+         AND ($2::text IS NULL OR t.status = $2) OFFSET $3 LIMIT $4"
+    );
+    let project = ask::id(&ctx, "project_id")?;
+    let incident = ask::id(&ctx, "incident_id")?;
+    let status = ctx.query("status");
+    let offset = ask::whole(&ctx, "offset", 0, i64::MAX)?.unwrap_or(0);
+    let limit = ask::whole(&ctx, "limit", 1, 200)?.unwrap_or(50);
+    let incidents: Vec<String> = match (incident, project) {
+        (Some(incident), _) => vec![incident.to_owned()],
+        (None, Some(project)) => {
+            projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
+            sqlx::query_scalar("SELECT id::text FROM oe_safety_incident WHERE project_id = $1")
+                .bind(project)
+                .fetch_all(&ctx.pool)
+                .await?
+        }
+        (None, None) => Vec::new(),
+    };
+    let rows: Vec<IncidentAction> = if incidents.is_empty() {
+        Vec::new()
+    } else {
+        sqlx::query_as(SQL)
+            .bind(&incidents)
+            .bind(status)
+            .bind(offset)
+            .bind(limit)
+            .fetch_all(&ctx.pool)
+            .await
+            .map_err(failed)?
+    };
+    Reply::json(&rows)
+}
+
 pub struct NewAction {
     incident: String,
     description: String,
@@ -419,7 +464,10 @@ pub(crate) fn declare(module: Module) -> Module {
     let create = of_record("hse_advanced.create");
     let update = of_record("hse_advanced.update");
     let close = of_record("hse_advanced.close_investigation");
+    let read =
+        Access::NoProject { permission: Some("hse_advanced.read"), reason: "the handler checks the project asked for" };
     module
+        .get("list_corrective_actions", at!("corrective-actions/"), read, State::On, list_actions)
         .write_body(
             "create_investigation",
             Method::POST,
