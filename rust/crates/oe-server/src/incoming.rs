@@ -34,6 +34,16 @@ impl Incoming {
         Self { spooled: None, pending: Bytes::new(), left: Some(body), cut: false }
     }
 
+    /// Nothing of the body has been taken from the caller.
+    pub fn unread(&self) -> bool {
+        self.spooled.is_none()
+    }
+
+    /// The body that is still unread.
+    pub fn rest(self) -> Body {
+        self.left.unwrap_or_else(Body::empty)
+    }
+
     /// Write the whole body to a file in `dir`, a piece at a time.
     async fn spool(&mut self, dir: &Path) -> Result<(), Stop> {
         let (temp, mut file) = Temp::create(dir).map_err(|_| LOST)?;

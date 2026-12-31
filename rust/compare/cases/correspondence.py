@@ -7,6 +7,8 @@ from typing import Any
 
 from kit import Case, World
 
+from app.core.storage import module_uploads_dir
+
 TABLES = ["oe_correspondence_correspondence"]
 LIST = "/api/v1/correspondence/"
 START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
@@ -288,4 +290,63 @@ CASES += [
     removed("a foreign one", 404, LIST + FOREIGN, who="lead"),
     removed("twice", who="manager", again=404),
     removed("at once", 0, who="manager", together=4, statuses=(204, 404), leaves={f"DELETE {TABLES[0]}": 1}),
+]
+
+# ── Attachments ──
+
+ATTACHED = MINE + "/attachments/"
+FILE = LIST + "{correspondence_id_shared}/attachments/{}"
+PDF = "%PDF-1.7 compare " + "x" * 2000
+STORED = "8d3f0000-0000-4000-8000-000000000001_0a1b2c3d__Plan.pdf"
+RANDOM = r"(?<=_)[0-9a-f]{8}(?=__)"
+
+
+async def stored(world: World) -> None:
+    """The files of the entry in `shared`: one that is there, one that is not, one outside."""
+    folder = module_uploads_dir("correspondence", "attachments")
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / STORED).write_bytes(PDF.encode())
+    names = [f"correspondence/attachments/{STORED}", "correspondence/attachments/gone.pdf", "../outside.pdf"]
+    await world.db.execute(
+        "UPDATE oe_correspondence_correspondence SET attachments = $1::text::json WHERE id = $2",
+        json.dumps(names),
+        world.objects["correspondence_id_shared"],
+    )
+
+
+def got(name: str, index: str = "0", expect: int = 200, **how: Any) -> Case:
+    path = LIST + "{correspondence_id_shared}/attachments/" + index
+    return Case(f"attachment: {name}", path, expect=expect, before=stored, **how)
+
+
+def sent(name: str, content: str = PDF, filename: str = "Plan.pdf", expect: int = 200, **how: Any) -> Case:
+    body = (
+        f'--compare\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+        f"Content-Type: application/pdf\r\n\r\n{content}\r\n--compare--\r\n"
+    )
+    how.setdefault("leaves", CHANGED if expect == 200 else {})
+    how.setdefault("path", ATTACHED)
+    how["headers"] = {"Content-Type": "multipart/form-data; boundary=compare"} | how.get("headers", {})
+    return Case(f"attach: {name}", method="POST", body=body, expect=expect, random=RANDOM, **how)
+
+
+CASES += [
+    got("the whole file"),
+    got("the first bytes", headers={"Range": "bytes=0-9"}, expect=206),
+    got("the end", headers={"Range": "bytes=-7"}, expect=206),
+    got("a range after the end", headers={"Range": "bytes=999999-"}, expect=416, by="python"),
+    got("no file on disk", "1", expect=404, by="python"),
+    got("a path that leaves the uploads", "2", expect=403, by="python"),
+    got("no such index", "3", expect=404),
+    got("a negative index", "-1", expect=404, by="python"),
+    got("a foreign person", who="stranger", expect=404),
+    got("no sign-in", who=None, expect=401),
+    Case("attachment of an unknown entry", LIST + UNKNOWN + "/attachments/0", expect=404),
+    sent("a PDF"),
+    sent("a name with a folder and marks", filename="a/b/S\u00fcd <1>?.pdf"),
+    sent("an empty file", "", expect=400, by="python"),
+    sent("a text", "plain text", expect=415, by="python"),
+    sent("unknown entry", path=LIST + UNKNOWN + "/attachments/", expect=404),
+    sent("a foreign person", who="stranger", expect=404),
+    sent("a viewer", who="viewer", expect=403, by="python"),
 ]

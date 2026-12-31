@@ -462,6 +462,8 @@ class Run:
                 net = self.watch.net([change for change in changes if change.table not in TOOLS])
                 changes = net + [change for change in changes if change.table in TOOLS]
             without_new = self.watch.without_new(changes, since, known)
+            if case.random:
+                without_new = blurred(without_new, case.random)
             if case.together > 1:
                 several.sort(key=lambda one: (one.status_code, without_new(one.text)))
                 answer = several[0]
@@ -486,6 +488,10 @@ class Run:
         only = [("changes", f"only python: {text[:600]}") for text in (told[0] - told[1]).elements()]
         only += [("changes", f"only rust:   {text[:600]}") for text in (told[1] - told[0]).elements()]
         return answers[0][0], answers[1][0], list(dict.fromkeys(found)) + only, wrong
+
+
+def blurred(plain: Callable[[str], str], random: str) -> Callable[[str], str]:
+    return lambda text: re.sub(random, "(random)", plain(text))
 
 
 def writes(case: Case) -> bool:

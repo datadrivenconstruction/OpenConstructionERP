@@ -1,5 +1,6 @@
 //! Correspondence: the register of a project and one entry.
 
+mod files;
 mod rules;
 mod write;
 
@@ -23,6 +24,18 @@ pub fn module() -> Module {
         .get("list", "/api/v1/correspondence/", of_project, State::On, list)
         .reading(|ctx| Filter::read(ctx).map(drop))
         .get("detail", "/api/v1/correspondence/{correspondence_id}", by_id, State::On, detail);
+    let change =
+        Access::NoProject { permission: Some("correspondence.update"), reason: "the handler checks the project" };
+    let attachments = "/api/v1/correspondence/{correspondence_id}/attachments/";
+    let module = module
+        .download(
+            "attachment",
+            "/api/v1/correspondence/{correspondence_id}/attachments/{index}",
+            by_id,
+            State::On,
+            files::download,
+        )
+        .upload("attach", attachments, change, State::On, "file", files::MOST, files::upload);
     write::declare(module)
 }
 

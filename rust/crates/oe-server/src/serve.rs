@@ -333,7 +333,9 @@ async fn take(app: &App, index: usize, head: &Parts, body: Body) -> Taken {
 async fn handle_upload(app: Arc<App>, index: usize, peer: IpAddr, head: Parts, body: Body) -> Response {
     let mut incoming = Incoming::new(body);
     match answer(&app, index, peer, &head, None, Some(&mut incoming)).await {
-        Ok(response) => response,
+        // A refusal before the body is read is left to Python, which reads the body first.
+        Ok(response) if !incoming.unread() || response.status().is_success() => response,
+        Ok(_) => proxy::forward(&app, peer, Request::from_parts(head, incoming.rest())).await,
         Err(_) if incoming.cut => proxy::failure(StatusCode::BAD_REQUEST, "The request was cut short"),
         Err(reason) => {
             tracing::debug!(route = app.table.entries[index].route.path, reason, "forwarded");

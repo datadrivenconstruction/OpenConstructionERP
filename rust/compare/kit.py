@@ -195,6 +195,8 @@ class Case:
     #: Ask Rust alone, because Python gets it wrong: the statuses of the requests sent at once. "{nth}" in the
     #: body is the number of the request. The row has to hold what was accepted, and `check` sees each refusal.
     alone: tuple[int, ...] = ()
+    #: A pattern of what each server draws at random, such as a part of a stored file name.
+    random: str = ""
 
 
 Rows = dict[str, list[dict[str, Any]]]
