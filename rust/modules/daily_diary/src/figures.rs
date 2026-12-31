@@ -8,7 +8,7 @@ use oe_core::{
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::{OF_DAY, Weather, diary_for};
+use crate::{Diary, OF_DAY, Weather, diary_for};
 
 /// The share of the six fields and of "has an entry" that are filled, to four places.
 pub(crate) async fn completeness(ctx: Ctx, user: Principal) -> Outcome {
@@ -46,6 +46,34 @@ fn count(value: Option<&Value>) -> Result<i64, Stop> {
     }
 }
 
+pub(crate) struct Crews {
+    pub labour: i64,
+    pub equipment: i64,
+    pub by_company: Map<String, Value>,
+}
+
+/// The people and machines of the day itself and of its entries.
+pub(crate) fn crews<'a>(diary: &Diary, entries: impl Iterator<Item = &'a Record>) -> Result<Crews, Stop> {
+    let mut labour = i64::from(diary.labour_count);
+    let mut equipment = i64::from(diary.equipment_count);
+    let mut by_company = Map::new();
+    for metadata in entries {
+        let people = count(metadata.get("labour_count"))?;
+        labour += people;
+        equipment += count(metadata.get("equipment_count"))?;
+        let company = match metadata.get("company") {
+            None | Some(Value::Null) => continue,
+            Some(Value::String(company)) => company,
+            Some(_) => return Err(Stop::Forward("a company that is no text")),
+        };
+        if !company.is_empty() && people != 0 {
+            let so_far = by_company.get(company).and_then(Value::as_i64).unwrap_or(0);
+            by_company.insert(company.clone(), Value::from(so_far + people));
+        }
+    }
+    Ok(Crews { labour, equipment, by_company })
+}
+
 #[derive(Serialize)]
 struct Workforce {
     diary_id: Id,
@@ -65,30 +93,14 @@ pub(crate) async fn workforce(ctx: Ctx, user: Principal) -> Outcome {
     .fetch_all(&ctx.pool)
     .await
     .map_err(failed)?;
-    let mut labour = i64::from(diary.labour_count);
-    let mut equipment = i64::from(diary.equipment_count);
-    let mut by_company = Map::new();
-    for (Stored(metadata),) in &entries {
-        let people = count(metadata.get("labour_count"))?;
-        labour += people;
-        equipment += count(metadata.get("equipment_count"))?;
-        let company = match metadata.get("company") {
-            None | Some(Value::Null) => continue,
-            Some(Value::String(company)) => company,
-            Some(_) => return Err(Stop::Forward("a company that is no text")),
-        };
-        if !company.is_empty() && people != 0 {
-            let so_far = by_company.get(company).and_then(Value::as_i64).unwrap_or(0);
-            by_company.insert(company.clone(), Value::from(so_far + people));
-        }
-    }
+    let crews = crews(&diary, entries.iter().map(|(metadata,)| &metadata.0))?;
     Reply::json(&Workforce {
         diary_id: diary.id,
         project_id: diary.project_id,
         diary_date: diary.diary_date,
-        labour_count: labour,
-        equipment_count: equipment,
-        by_company,
+        labour_count: crews.labour,
+        equipment_count: crews.equipment,
+        by_company: crews.by_company,
     })
 }
 

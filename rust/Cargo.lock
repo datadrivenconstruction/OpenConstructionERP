@@ -1606,6 +1606,7 @@ dependencies = [
  "oe-core",
  "serde",
  "serde_json",
+ "sha2",
  "sqlx",
 ]
 

@@ -22,6 +22,7 @@ mod pairs;
 mod parts;
 mod productivity;
 mod records;
+mod seal;
 mod sensor;
 mod weather;
 
@@ -82,7 +83,7 @@ pub fn module() -> Module {
             State::On,
             records::signature,
         );
-    let module = productivity::add(pairs::add(weather::add(entries::add(days::add(media::add(module))))));
+    let module = productivity::add(pairs::add(weather::add(entries::add(seal::add(days::add(media::add(module)))))));
     merge::add(overviews::add(sensor::add(module)))
 }
 
@@ -182,6 +183,7 @@ macro_rules! wanted_entries {
 const ENTRY_COUNT: &str = concat!("SELECT count(*) FROM oe_daily_diary_entry e WHERE ", wanted_entries!());
 const ENTRIES: &str = entry_rows!(concat!(wanted_entries!(), " ORDER BY e.entry_time, e.id LIMIT $3 OFFSET $4"));
 const ENTRY: &str = entry_rows!("e.id = $1");
+const ENTRIES_OF_DAY: &str = entry_rows!("e.diary_id = $1 ORDER BY e.entry_time, e.id");
 const ENTRY_TO_CHANGE: &str = entry_rows!("e.id = $1 FOR UPDATE");
 const ENTRIES_OF_OP: &str = entry_rows!("e.diary_id = $1 AND (e.metadata -> 'client_op_id')::text = $2 LIMIT 2");
 
@@ -238,6 +240,7 @@ macro_rules! wanted_photos {
 const PHOTO_COUNT: &str = concat!("SELECT count(*) FROM oe_daily_diary_photo p WHERE ", wanted_photos!());
 const PHOTOS: &str = photo_rows!(concat!(wanted_photos!(), " ORDER BY p.taken_at DESC LIMIT $4 OFFSET $5"));
 const PHOTO: &str = photo_rows!("p.id = $1");
+const PHOTOS_OF_DAY: &str = photo_rows!("p.diary_id = $1");
 const PHOTO_TO_CHANGE: &str = photo_rows!("p.id = $1 FOR UPDATE");
 
 #[derive(Serialize, FromRow)]

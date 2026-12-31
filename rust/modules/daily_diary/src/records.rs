@@ -85,16 +85,16 @@ struct Capture {
 }
 
 #[derive(Serialize, FromRow)]
-struct Signature {
-    id: Id,
-    diary_id: Id,
-    content_sha256: String,
-    signed_at: String,
-    signed_by: Option<Id>,
-    signature_payload: Stored<Record>,
-    revision: i32,
-    created_at: String,
-    updated_at: String,
+pub(crate) struct Signature {
+    pub(crate) id: Id,
+    pub(crate) diary_id: Id,
+    pub(crate) content_sha256: String,
+    pub(crate) signed_at: String,
+    pub(crate) signed_by: Option<Id>,
+    pub(crate) signature_payload: Stored<Record>,
+    pub(crate) revision: i32,
+    pub(crate) created_at: String,
+    pub(crate) updated_at: String,
 }
 
 macro_rules! video_rows {

@@ -35,6 +35,7 @@ SIGNATURES = ROOT + "archive-signatures/"
 PAIRS, BULK = PHOTOS + "before-after", DIARIES + "{diary_id}/entries/bulk"
 ARCHIVE, UNLOCK = DIARIES + "{diary_id}/archive", DIARIES + "{diary_id}/unlock"
 MERGE_DAY, MERGE_ENTRY = DIARIES + "{diary_id}/merge/", ENTRIES + "{entry_id}/merge/"
+CLOSE, SIGN = DIARIES + "{diary_id}/close", DIARIES + "{diary_id}/sign"
 #: The project of the general cases is in the body of a new record, and else that of the record in the path.
 OF = {"project_id": "{project_id}"}
 BODY = {
@@ -55,6 +56,7 @@ BODY = {
     f"PATCH {VIDEOS}{{video_id}}": {"duration_seconds": 61},
     f"PATCH {SURVEYS}{{survey_id}}": {"pilot_name": "Öz"},
     f"PATCH {CAPTURES}{{ds_id}}": {"accuracy_mm": "2.5"},
+    f"POST {SIGN}": {"signer_role": "supervisor"},
 }
 QUERY = {f"POST {PAIRS}": "&date_a=1999-02-01&date_b=1999-02-02"}
 #: Python counts the version, and notes the name a device gave, in a step of its own.
@@ -71,6 +73,8 @@ RECORDS = {
     f"POST {UNLOCK}": DIARIES + "{closed}/unlock",
     f"POST {MERGE_DAY}": DIARIES + "{closed}/merge/",
     f"POST {MERGE_ENTRY}": ENTRIES + "{entry}/merge/",
+    f"POST {CLOSE}": DIARIES + "{open}/close",
+    f"POST {SIGN}": DIARIES + "{closed}/sign",
     **{
         f"{method} {path}{{{key}}}": path + name
         for method in ("PATCH", "DELETE")
@@ -147,6 +151,7 @@ async def to_write(world: World) -> None:
     for project in ("shared", "own", "foreign", "company", "archived"):
         await add(f"signed_{project}", DIARY, project, diary_date="1999-01-02", status="signed", version=3)
         await add(f"closed_{project}", DIARY, project, diary_date="1999-01-03", status="closed")
+        await add(f"open_{project}", DIARY, project, diary_date="1998-12-31", labour_count=2, notes="Öz")
         await world.add(ENTRY, **PLAIN[ENTRY], id=(entry := str(uuid4())), diary_id=world.objects[f"closed_{project}"])
         world.objects[f"entry_{project}"] = entry
         await add(f"weather_{project}", WEATHER, project, sunrise="05:41", temperature_c=Decimal("-0.5"))
@@ -1462,4 +1467,59 @@ CASES += [
     sensors("of a foreign project", "{named_foreign}", 404, who="stranger"),
     sensors("an unknown day", UNKNOWN, 404),
     sensors("by a viewer", "{measured}", 403, who="viewer"),
+]
+
+
+def sign(name: str, diary: str, expect: int = 200, **how: Any) -> Case:
+    """Sign a day. What is no part of a case goes into the body."""
+    case = {key: how.pop(key) for key in OPTIONS if key in how}
+    case.setdefault("leaves", {} if expect != 200 else None)
+    body = {name: value for name, value in {"signer_role": "supervisor", **how}.items() if value is not ...}
+    return Case(name, f"{DIARIES}{diary}/sign", method="POST", expect=expect, body=body, **{"who": "manager", **case})
+
+
+CASES += [
+    # The diary module itself answers a closed day with news of its own, so the rows are only compared.
+    day("close an open day", "{open_shared}/close", check=field("status", "closed"), leaves=None),
+    day("close a day with crews", f"{CREWS}/close", leaves=None),
+    day("close a day with many entries", f"{BUSY}/close", leaves=None),
+    day("close it twice", "{open_shared}/close", again=409, leaves=None),
+    day(
+        "close it four times at once",
+        "{open_shared}/close",
+        0,
+        together=4,
+        statuses=(200, 409),
+        python_repeats=True,
+        leaves=None,
+    ),
+    day("close a closed day", "{closed_shared}/close", 409),
+    day("close a signed day", "{signed_shared}/close", 409),
+    day("close an archived day", "{in_archive}/close", 409),
+    day("close an unknown day", f"{UNKNOWN}/close", 404),
+    day("close a day of a foreign project", "{open_foreign}/close", 404, who="stranger"),
+    day("close without the right", "{open_shared}/close", 403, who="viewer"),
+    sign("sign a closed day", "{closed_shared}", check=field("revision", 1)),
+    sign(
+        "sign for the owner",
+        "{closed_shared}",
+        signer_role="owner",
+        signer_name=" Žaneta Öz ",
+        signature_data="data:image/png;base64,AA==",
+        algorithm="ed25519",
+    ),
+    sign("sign with an empty name", "{closed_shared}", signer_role="client", signer_name=" "),
+    sign("sign an open day", "{open_shared}"),
+    sign("sign a day with entries, photos and weather", FULL, signer_role="inspector", check=field("revision", 3)),
+    sign("sign a day with many entries", BUSY),
+    sign("sign a signed day", "{signed_shared}"),
+    sign("sign it twice", "{closed_shared}", again=200),
+    sign("sign an archived day", "{in_archive}", 409),
+    sign("sign an unknown day", UNKNOWN, 404),
+    sign("sign a day of a foreign project", "{closed_foreign}", 404, who="stranger"),
+    sign("sign without the right", "{closed_shared}", 403, who="ann"),
+    sign("sign as nobody known", "{closed_shared}", 422, signer_role="guest", by="python"),
+    sign("sign without a role", "{closed_shared}", 422, signer_role=..., by="python"),
+    sign("sign without a method", "{closed_shared}", 422, algorithm=None, by="python"),
+    sign("sign with a long name", "{closed_shared}", 422, signer_name="x" * 256, by="python"),
 ]
