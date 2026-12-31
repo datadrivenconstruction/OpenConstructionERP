@@ -46,7 +46,7 @@ async def seed(world: World) -> None:
         )  # fmt: skip
     link = ID.format(1)
     await world.add("oe_documents_share_link", id=link, token="t" * 40, created_by=world.people["ann"],
-                    project_id=shared)  # fmt: skip
+                    project_id=world.projects["mine"])  # fmt: skip
     for project in ("own", "company", "foreign", "archived"):
         world.objects[f"response_id_{project}"] = await world.add(
             "oe_issues_guest_response", project_id=world.projects[project], share_link_id=link, source="ncr",

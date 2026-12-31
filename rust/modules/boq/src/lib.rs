@@ -16,7 +16,6 @@ mod links;
 mod log;
 mod lookup;
 mod markups;
-mod money;
 mod panels;
 mod positions;
 mod remove;

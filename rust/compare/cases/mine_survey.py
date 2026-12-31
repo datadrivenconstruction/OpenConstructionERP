@@ -66,16 +66,21 @@ async def arrive(world: World) -> None:
         name="Erz",
         ring="[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]]",
     )
-    world.objects["pattern_id"] = await world.fill(
-        PATTERN, project_id=shared, unit_id=ID.format(0)
-    )
+    world.objects["pattern_id"] = await world.fill(PATTERN, project_id=shared, unit_id=ID.format(0))
     world.objects["pattern_id"] = await world.fill(PATTERN, project_id=shared, unit_id=ID.format(0))
     for name, depth in (("H-1", "12.5"), ("H, 2", "9")):
         await world.fill(
-            "oe_mine_blast_hole", project_id=shared, pattern_id=world.objects["pattern_id"], hole_id=name,
-            design_e=Decimal("500000.1234"), design_n=Decimal("5400000.5"), design_depth_m=Decimal("10"),
-            drilled_e=Decimal("500000.6"), drilled_n=Decimal("5400000.5"), drilled_depth_m=Decimal(depth),
-)
+            "oe_mine_blast_hole",
+            project_id=shared,
+            pattern_id=world.objects["pattern_id"],
+            hole_id=name,
+            design_e=Decimal("500000.1234"),
+            design_n=Decimal("5400000.5"),
+            design_depth_m=Decimal("10"),
+            drilled_e=Decimal("500000.6"),
+            drilled_n=Decimal("5400000.5"),
+            drilled_depth_m=Decimal(depth),
+        )
     await world.add(
         MATERIAL, id=SHOWN_MATERIAL, project_id=shared, unit_id=ID.format(2), name="Ärz", material="ore",
         ring="[[500000.5, 0.25], [500010.5, 0.25], [500010.5, 7.75], [500000.5, 7.75]]", source="manual",
@@ -108,21 +113,13 @@ async def arrive(world: World) -> None:
 
 
 async def leave(world: World) -> None:
-    await world.db.execute(
-        f"UPDATE {ENTRY} SET actual_volume_id = NULL, claim_entry_id = NULL"
-    )
-    await world.db.execute(
-        f"DELETE FROM {MATERIAL} WHERE id = $1", world.objects["material_id"]
-    )
-    await world.db.execute(
-        f"DELETE FROM {PATTERN} WHERE id = $1", world.objects["pattern_id"]
-    )
+    await world.db.execute(f"UPDATE {ENTRY} SET actual_volume_id = NULL, claim_entry_id = NULL")
+    await world.db.execute(f"DELETE FROM {MATERIAL} WHERE id = $1", world.objects["material_id"])
+    await world.db.execute(f"DELETE FROM {PATTERN} WHERE id = $1", world.objects["pattern_id"])
     await world.db.execute(f"DELETE FROM {MATERIAL} WHERE id = $1", SHOWN_MATERIAL)
     await world.db.execute(f"DELETE FROM {PATTERN} WHERE id = $1", SHOWN_PATTERN)
     for name in ("draft_volume", "confirmed_volume"):
-        await world.db.execute(
-            f"DELETE FROM {VOLUME} WHERE id = $1", world.objects[name]
-        )
+        await world.db.execute(f"DELETE FROM {VOLUME} WHERE id = $1", world.objects[name])
 
 
 EMPTY = [
@@ -309,9 +306,7 @@ WRITES = [
     patch("change an empty body", UNIT_PATH, {}, leaves={}),
     patch("a name of another unit", UNIT_PATH, {"name": "Sohle «1»"}, 409, leaves={}),
     patch("change a unit twice", UNIT_PATH, {"note": "n"}, again=200),
-    patch(
-        "change a unit at once", UNIT_PATH, {"note": "n"}, together=3, statuses=(200,)
-    ),
+    patch("change a unit at once", UNIT_PATH, {"note": "n"}, together=3, statuses=(200,)),
     patch(
         "change an unknown unit",
         f"{ROOT}/units/{UNKNOWN}",
@@ -366,9 +361,7 @@ WRITES = [
         who="viewer",
         leaves={},
     ),
-    delete(
-        "delete an unknown pattern", f"{ROOT}/blast-patterns/{UNKNOWN}", 404, leaves={}
-    ),
+    delete("delete an unknown pattern", f"{ROOT}/blast-patterns/{UNKNOWN}", 404, leaves={}),
     post("a material", MATERIALS, {"ring": RING}, leaves=one("INSERT", MATERIAL)),
     post(
         "a material with all of it",
@@ -419,9 +412,7 @@ WRITES = [
     ),
     post("a face twice", FACES, {"chainage_m": 20}, again=201),
     post("a face before the portal", FACES, {"chainage_m": -1}, 422, by="python"),
-    post(
-        "a face, an outsider", FACES, {"chainage_m": 1}, 404, who="stranger", leaves={}
-    ),
+    post("a face, an outsider", FACES, {"chainage_m": 1}, 404, who="stranger", leaves={}),
     post(
         "a profile",
         PROFILES,
@@ -449,9 +440,7 @@ WRITES = [
         who="stranger",
         leaves={},
     ),
-    post(
-        "import profiles", IMPORT, {"text": CSV}, 200, check=lambda body: len(body) == 2
-    ),
+    post("import profiles", IMPORT, {"text": CSV}, 200, check=lambda body: len(body) == 2),
     post(
         "import profiles with commas",
         IMPORT,
@@ -571,18 +560,14 @@ PERIOD_CASES = [
     ),
     patch("a line, nothing sent", CONFIRMED, {}, leaves={}),
     patch("a line on a claim", CLAIMED, {"note": "x"}, 409, leaves={}),
-    patch(
-        "a line that is not", f"{ROOT}/entries/{UNKNOWN}", {"note": "x"}, 404, leaves={}
-    ),
+    patch("a line that is not", f"{ROOT}/entries/{UNKNOWN}", {"note": "x"}, 404, leaves={}),
     patch("a line, a viewer", LINE, {"note": "x"}, 403, who="viewer", leaves={}),
     patch("a line, an outsider", LINE, {"note": "x"}, 404, who="stranger", leaves={}),
     post("confirm what is confirmed", CONFIRMED + CONFIRM, {}, 200, leaves={}),
     post("confirm a draft", LINE + CONFIRM, {}, 200, by="python"),
     post("confirm nothing computed", CLAIMED + CONFIRM, {}, 400, leaves={}),
     post("confirm, a viewer", CONFIRMED + CONFIRM, {}, 403, who="viewer", by="python"),
-    post(
-        "confirm, an outsider", CONFIRMED + CONFIRM, {}, 404, who="stranger", leaves={}
-    ),
+    post("confirm, an outsider", CONFIRMED + CONFIRM, {}, 404, who="stranger", leaves={}),
     delete("a period on a claim", PERIOD_B, 409, leaves={}),
     delete("a period, a viewer", PERIOD_C, 403, who="viewer", leaves={}),
     delete("a period, an outsider", PERIOD_C, 404, who="stranger", leaves={}),
@@ -617,15 +602,15 @@ CASES += [
 EMPTY.append(Case("plan without periods", _PLAN, check=lambda body: body["period_id"] is None))
 
 ASKED = f"{ROOT}/blast-patterns/{SHOWN_PATTERN}"
-PATTERNS = ROOT + "/projects/{shared}/blast-patterns"
+PROJECT_PATTERNS = ROOT + "/projects/{shared}/blast-patterns"
 OF_UNIT = f"{ROOT}/units/{ID.format(2)}/materials"
 CASES += [
     Case("materials of a unit", OF_UNIT, check=lambda body: body["items"][0]["area_m2"] == 75.0),
     Case("materials, a unit without", f"{ROOT}/units/{ID.format(1)}/materials"),
     Case("materials of no unit", f"{ROOT}/units/{UNKNOWN}/materials", expect=404),
     Case("materials, an outsider", OF_UNIT, who="stranger", expect=404),
-    Case("patterns", PATTERNS),
-    Case("patterns, an outsider", PATTERNS, who="stranger", expect=404),
+    Case("patterns", PROJECT_PATTERNS),
+    Case("patterns, an outsider", PROJECT_PATTERNS, who="stranger", expect=404),
     Case("a pattern", ASKED, check=lambda body: len(body["findings"]) == 2),
     Case("a pattern, in German", ASKED + "?locale=de"),
     Case("no pattern", f"{ROOT}/blast-patterns/{UNKNOWN}", expect=404),

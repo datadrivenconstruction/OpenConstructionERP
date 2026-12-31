@@ -9,13 +9,9 @@ from kit import Case, World
 
 ID = "8a6f0000-0000-4000-8000-{:012}"
 APART = ID.format(950)
-FOREIGN_CONNECTOR, CONNECTOR, BARE_CONNECTOR, COMPANY_CONNECTOR = (
-    ID.format(at) for at in range(951, 955)
-)
+FOREIGN_CONNECTOR, CONNECTOR, BARE_CONNECTOR, COMPANY_CONNECTOR = (ID.format(at) for at in range(951, 955))
 LOG, FOREIGN_LOG, BARE_LOG = (ID.format(at) for at in range(955, 958))
-INVOICE, CLAIMED, WITH_BLOCK, FOREIGN_INVOICE = (
-    ID.format(at) for at in range(960, 964)
-)
+INVOICE, CLAIMED, WITH_BLOCK, FOREIGN_INVOICE = (ID.format(at) for at in range(960, 964))
 CLAIM = ID.format(970)
 UNKNOWN = ID.format(999)
 BUDGET_IDS = [ID.format(at) for at in range(930, 934)]
@@ -92,19 +88,11 @@ async def more(world: World) -> None:
             currency_code="EUR",
             metadata="{}",
             created_at=START + timedelta(minutes=at),
-            **{
-                name: Decimal(value) for name, value in zip(names, amounts, strict=True)
-            },
+            **{name: Decimal(value) for name, value in zip(names, amounts, strict=True)},
         )
-    await world.fill(
-        "oe_contacts_contact", id=CONTACT, company_name=" Bau Müller ", metadata="{}"
-    )
-    await world.db.execute(
-        "UPDATE oe_finance_invoice SET contact_id = $1 WHERE id = $2", CONTACT, INVOICE
-    )
-    for at, (project, row_id) in enumerate(
-        ((APART, CAPTURE), (foreign, FOREIGN_CAPTURE))
-    ):
+    await world.fill("oe_contacts_contact", id=CONTACT, company_name=" Bau Müller ", metadata="{}")
+    await world.db.execute("UPDATE oe_finance_invoice SET contact_id = $1 WHERE id = $2", CONTACT, INVOICE)
+    for at, (project, row_id) in enumerate(((APART, CAPTURE), (foreign, FOREIGN_CAPTURE))):
         await world.fill("oe_finance_captured_invoice", id=row_id, project_id=project)
         await world.fill(
             "oe_activity_log",
@@ -153,9 +141,7 @@ async def books(world: World) -> None:
         ("T7", "2026-04-01", "1000", "4000", "50.00", "USD"),
     )
     for at, (ref, day, debit, credit, amount, currency) in enumerate(postings):
-        for side, (code, column_) in enumerate(
-            ((debit, "debit_amount"), (credit, "credit_amount"))
-        ):
+        for side, (code, column_) in enumerate(((debit, "debit_amount"), (credit, "credit_amount"))):
             await world.fill(
                 "oe_finance_ledger",
                 id=BOOKS[at * 2 + side],
@@ -371,11 +357,7 @@ async def arrive(world: World) -> None:
         (
             WITH_BLOCK,
             APART,
-            {
-                "metadata": json.dumps(
-                    {"einvoice": {"tr": {"profile_id": "temelfatura"}}}
-                )
-            },
+            {"metadata": json.dumps({"einvoice": {"tr": {"profile_id": "temelfatura"}}})},
         ),
         (FOREIGN_INVOICE, foreign, {}),
     )
@@ -423,9 +405,7 @@ async def commitments(world: World) -> None:
         retention_percent=Decimal("5.00"),
     )
     for at, (line, amount) in enumerate(zip(ORDER_LINES, ("300.00", "0"), strict=True)):
-        await world.fill(
-            "oe_procurement_po_item", id=line, po_id=ORDER, amount=amount, sort_order=at
-        )
+        await world.fill("oe_procurement_po_item", id=line, po_id=ORDER, amount=amount, sort_order=at)
     await world.fill("oe_subcontractors_subcontractor", id=FIRM_OF, contact_id=CONTACT)
     await world.fill(
         "oe_subcontractors_agreement",
@@ -498,9 +478,7 @@ async def leave(world: World) -> None:
         "DELETE FROM oe_finance_booking_batch_item WHERE batch_id = ANY($1)",
         BATCHES_IDS,
     )
-    await world.db.execute(
-        "DELETE FROM oe_finance_booking_batch WHERE id = ANY($1)", BATCHES_IDS
-    )
+    await world.db.execute("DELETE FROM oe_finance_booking_batch WHERE id = ANY($1)", BATCHES_IDS)
     await world.db.execute(
         "DELETE FROM oe_finance_captured_invoice WHERE id = ANY($1)",
         [CAPTURE, FOREIGN_CAPTURE],
@@ -509,9 +487,7 @@ async def leave(world: World) -> None:
         "DELETE FROM oe_activity_log WHERE entity_id = ANY($1)",
         [CAPTURE, FOREIGN_CAPTURE],
     )
-    await world.db.execute(
-        "DELETE FROM oe_finance_budget WHERE id = ANY($1)", BUDGET_IDS
-    )
+    await world.db.execute("DELETE FROM oe_finance_budget WHERE id = ANY($1)", BUDGET_IDS)
     await world.db.execute("DELETE FROM oe_projects_wbs WHERE id = $1", WBS)
     await world.db.execute("DELETE FROM oe_contacts_contact WHERE id = $1", CONTACT)
     ours = [ID.format(at) for at in range(950, 999)]
@@ -577,9 +553,7 @@ CASES = [
     ),
     Case("accounts of every project", ACCOUNTS, who="admin"),
     Case("accounts of every project, not for me", ACCOUNTS, expect=400, by="python"),
-    Case(
-        "accounts of a project of others", ACCOUNTS + MINE, who="stranger", expect=404
-    ),
+    Case("accounts of a project of others", ACCOUNTS + MINE, who="stranger", expect=404),
     Case("a connector", one(CONNECTOR), check=lambda b: b["has_credentials"] is True),
     Case(
         "a connector without credentials",
@@ -621,9 +595,7 @@ CASES = [
         who="admin",
         check=lambda b: b["port"] == 993,
     ),
-    Case(
-        "the mailbox of a project of others", MAILBOX + MINE, who="stranger", expect=404
-    ),
+    Case("the mailbox of a project of others", MAILBOX + MINE, who="stranger", expect=404),
     Case("the mailbox, no project", MAILBOX, who="lead", expect=422, by="python"),
     Case("Turkish fields", fields(INVOICE), check=lambda b: len(b["line_ids"]) == 1),
     Case(
@@ -765,13 +737,9 @@ CASES += [
         {"committed": "10.5"},
         check=lambda b: b["committed"] == "10.50",
     ),
-    change(
-        "a budget line, category and node", 1, {"category": " site ", "wbs_id": None}
-    ),
+    change("a budget line, category and node", 1, {"category": " site ", "wbs_id": None}),
     change("a budget line, three places", 1, {"actual": "1.005"}, by="python"),
-    change(
-        "a budget line, a negative sum", 1, {"actual": "-1"}, expect=422, by="python"
-    ),
+    change("a budget line, a negative sum", 1, {"actual": "-1"}, expect=422, by="python"),
     change("a budget line, the metadata", 1, {"metadata": {"a": 1}}, by="python"),
     change(
         "a budget line, the category of another",
@@ -811,9 +779,7 @@ CASES += [
         history(CONNECTOR) + "?offset=5&limit=1",
         check=total(1),
     ),
-    Case(
-        "sync history of others", history(FOREIGN_CONNECTOR), who="stranger", expect=404
-    ),
+    Case("sync history of others", history(FOREIGN_CONNECTOR), who="stranger", expect=404),
     Case("sync history, unknown", history(UNKNOWN), expect=404, by="python"),
     Case("the trail", trail(CAPTURE), check=total(1)),
     Case("the trail of others", trail(FOREIGN_CAPTURE), who="stranger", expect=404),
@@ -848,9 +814,7 @@ def says(**wanted: Any):  # noqa: ANN201
 
 
 def currency_of(rows: str, currency: str, **wanted: Any):  # noqa: ANN201
-    return lambda body: any(
-        says(currency_code=currency, **wanted)(row) for row in body[rows]
-    )
+    return lambda body: any(says(currency_code=currency, **wanted)(row) for row in body[rows])
 
 
 CASES += [
@@ -882,9 +846,7 @@ CASES += [
     Case(
         "income statement",
         INCOME + EUR,
-        check=says(
-            total_revenue="500.00", total_expenses="200.01", net_income="299.99"
-        ),
+        check=says(total_revenue="500.00", total_expenses="200.01", net_income="299.99"),
     ),
     Case(
         "income statement of an empty project",
@@ -964,9 +926,7 @@ CASES += [
     Case(
         "retention before any release",
         HELD + MINE + "&as_of=2025-01-01",
-        check=currency_of(
-            "totals", "EUR", released_to_date="0.00", outstanding="100.00"
-        ),
+        check=currency_of("totals", "EUR", released_to_date="0.00", outstanding="100.00"),
     ),
     Case(
         "retention of an empty project",
@@ -1051,9 +1011,7 @@ CASES += [
         ALIAS + MINE,
         check=lambda b: b["total"] == len(b["items"]),
     ),
-    listed(
-        "payables", LIST + MINE + "&direction=payable&status=approved", check=total(5)
-    ),
+    listed("payables", LIST + MINE + "&direction=payable&status=approved", check=total(5)),
     listed("of one category", LIST + MINE + "&category=labor", expect=422, by="python"),
     listed("of no such status", LIST + MINE + "&status=nothing", check=total(0)),
     listed(
@@ -1102,13 +1060,13 @@ CASES += [
 ]
 
 
-ACCOUNT = {
+NEW_ACCOUNT = {
     "project_id": "{shared}",
     "account_code": " 6100 ",
     "name": "Büro",
     "account_type": "expense",
 }
-FULL_ACCOUNT = ACCOUNT | {
+FULL_ACCOUNT = NEW_ACCOUNT | {
     "normal_balance": "debit",
     "statement_section": "operating_expense",
     "is_cash": False,
@@ -1129,9 +1087,7 @@ def post(
 ) -> Case:
     leaves = {f"INSERT {table}": rows} if expect in (200, 201) and rows else {}
     how.setdefault("who", "lead")
-    return Case(
-        name, path, method="POST", body=body, expect=expect, **{"leaves": leaves, **how}
-    )
+    return Case(name, path, method="POST", body=body, expect=expect, **{"leaves": leaves, **how})
 
 
 def account(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
@@ -1147,9 +1103,7 @@ def account(name: str, body: Any, expect: int = 201, **how: Any) -> Case:
 
 def chart(name: str, path: str, rows: int = 37, expect: int = 200, **how: Any) -> Case:
     how.setdefault("who", "admin")
-    return post(
-        f"chart: {name}", path, None, "oe_finance_ledger_account", rows, expect, **how
-    )
+    return post(f"chart: {name}", path, None, "oe_finance_ledger_account", rows, expect, **how)
 
 
 def leg(code: str, debit: str = "0", credit: str = "0", **more_: Any) -> dict[str, Any]:
@@ -1161,23 +1115,17 @@ def entry(ref: str, lines: list[dict[str, Any]], **more_: Any) -> dict[str, Any]
 
 
 def journal(name: str, body: Any, rows: int = 2, expect: int = 201, **how: Any) -> Case:
-    return post(
-        f"journal: {name}", JOURNAL, body, "oe_finance_ledger", rows, expect, **how
-    )
+    return post(f"journal: {name}", JOURNAL, body, "oe_finance_ledger", rows, expect, **how)
 
 
 def reverse(name: str, ref: str, rows: int = 2, expect: int = 201, **how: Any) -> Case:
     path = f"{JOURNAL}/{ref}/reverse{MINE}"
-    return post(
-        f"reversal: {name}", path, None, "oe_finance_ledger", rows, expect, **how
-    )
+    return post(f"reversal: {name}", path, None, "oe_finance_ledger", rows, expect, **how)
 
 
 def in_currency(code: str):  # noqa: ANN201
     async def change_it(world: World) -> None:
-        await world.db.execute(
-            "UPDATE oe_projects_project SET currency = $1 WHERE id = $2", code, APART
-        )
+        await world.db.execute("UPDATE oe_projects_project SET currency = $1 WHERE id = $2", code, APART)
 
     return change_it
 
@@ -1192,9 +1140,7 @@ def snapshot(
     body = {"project_id": "{shared}", "snapshot_date": "2026-03-01", **figures}
     how.setdefault("before", in_currency(currency))
     how.setdefault("who", "ann")
-    return post(
-        f"snapshot: {name}", SNAP, body, "oe_finance_evm_snapshot", expect=expect, **how
-    )
+    return post(f"snapshot: {name}", SNAP, body, "oe_finance_evm_snapshot", expect=expect, **how)
 
 
 BALANCED = [leg("5010", "100.10", description="Löhne"), leg("2100", credit="100.1")]
@@ -1203,30 +1149,30 @@ FIGURES = {"bac": "1000.00", "pv": "400", "ev": "300.5", "ac": "333.33"}
 
 CASES += [
     account("every field", FULL_ACCOUNT),
-    account("defaults", ACCOUNT, again=409),
-    account("at once", ACCOUNT, together=3, statuses=(201, 409)),
-    account("a code of the workspace again", ACCOUNT | {"account_code": "0999"}),
+    account("defaults", NEW_ACCOUNT, again=409),
+    account("at once", NEW_ACCOUNT, together=3, statuses=(201, 409)),
+    account("a code of the workspace again", NEW_ACCOUNT | {"account_code": "0999"}),
     account(
         "of the workspace",
-        {**ACCOUNT, "project_id": None, "account_code": "7777"},
+        {**NEW_ACCOUNT, "project_id": None, "account_code": "7777"},
         who="admin",
     ),
     account(
         "of the workspace, not for me",
-        {**ACCOUNT, "project_id": None},
+        {**NEW_ACCOUNT, "project_id": None},
         400,
         by="python",
     ),
-    account("a code taken", ACCOUNT | {"account_code": "1000"}, 409, by="python"),
+    account("a code taken", NEW_ACCOUNT | {"account_code": "1000"}, 409, by="python"),
     account(
         "the wrong normal balance",
-        ACCOUNT | {"normal_balance": "credit"},
+        NEW_ACCOUNT | {"normal_balance": "credit"},
         400,
         by="python",
     ),
-    account("no such type", ACCOUNT | {"account_type": "other"}, 422, by="python"),
-    account("an editor", ACCOUNT, 403, who="ann"),
-    account("somebody outside", ACCOUNT, 404, who="stranger"),
+    account("no such type", NEW_ACCOUNT | {"account_type": "other"}, 422, by="python"),
+    account("an editor", NEW_ACCOUNT, 403, who="ann"),
+    account("somebody outside", NEW_ACCOUNT, 404, who="stranger"),
     chart("an empty project", SEEDED + NOBODY, again=200),
     chart("at once", SEEDED + NOBODY, together=3, statuses=(200, 500)),
     chart("a project that has accounts", SEEDED + MINE, rows=0),
@@ -1308,12 +1254,8 @@ CASES += [
     reverse("an editor", "T1", 0, 403, who="ann"),
     reverse("somebody outside", "T1", 0, 404, who="stranger"),
     snapshot("euros", FIGURES, check=says(sv="-99.5", spi="0.7512")),
-    snapshot(
-        "yen", FIGURES, "JPY", check=lambda b: "." not in b["eac"] + b["vac"] + b["etc"]
-    ),
-    snapshot(
-        "dinars", FIGURES, "KWD", check=lambda b: len(b["eac"].split(".")[1]) == 3
-    ),
+    snapshot("yen", FIGURES, "JPY", check=lambda b: "." not in b["eac"] + b["vac"] + b["etc"]),
+    snapshot("dinars", FIGURES, "KWD", check=lambda b: len(b["eac"].split(".")[1]) == 3),
     snapshot(
         "nothing earned",
         {"bac": "100", "pv": "50", "ac": "120"},
@@ -1324,18 +1266,14 @@ CASES += [
         {"bac": "100", "ev": "40", "ac": "100"},
         check=says(tcpi="inf"),
     ),
-    snapshot(
-        "all done", {"bac": "100", "ev": "100", "ac": "100"}, check=says(tcpi="0")
-    ),
+    snapshot("all done", {"bac": "100", "ev": "100", "ac": "100"}, check=says(tcpi="0")),
     snapshot(
         "twice",
         FIGURES | {"metadata": {"source": "manual"}},
         again=201,
         leaves={"INSERT oe_finance_evm_snapshot": 2},
     ),
-    snapshot(
-        "from the schedule", FIGURES | {"metadata": {"source": "schedule_progress"}}
-    ),
+    snapshot("from the schedule", FIGURES | {"metadata": {"source": "schedule_progress"}}),
     snapshot("from the budgets", {}, by="python"),
     snapshot("a negative figure", {"bac": "-1"}, expect=422, by="python"),
     snapshot("somebody outside", FIGURES, expect=404, who="stranger"),
@@ -1352,9 +1290,7 @@ BASE |= {RUNS + "{run_id}": RUNS + RUN_IDS[0]}
 async def payment_runs(world: World) -> None:
     """A paid run in two currencies' invoices, a draft, an empty one of ann's and one of another project."""
     for table in ("oe_finance_payment_run_item", "oe_finance_payment_run"):
-        await world.db.execute(
-            f"DELETE FROM {table} WHERE id = ANY($1)", [*RUN_IDS, *BOOKS]
-        )
+        await world.db.execute(f"DELETE FROM {table} WHERE id = ANY($1)", [*RUN_IDS, *BOOKS])
     runs = (
         ("executed", "EUR", APART),
         ("draft", "CAD", APART),
@@ -1448,9 +1384,7 @@ CASES += [
     Case("ageing of today", AGEING + MINE),
     Case("ageing of all my projects", AGEING + "?as_of=2026-12-31"),
     Case("ageing of all projects", AGEING + "?as_of=2026-12-31", who="admin"),
-    Case(
-        "ageing of one entity", AGEING + f"?legal_entity_id={ENTITY}&as_of=2026-12-31"
-    ),
+    Case("ageing of one entity", AGEING + f"?legal_entity_id={ENTITY}&as_of=2026-12-31"),
     Case(
         "ageing of an empty project",
         AGEING + NOBODY,
@@ -1500,9 +1434,7 @@ BASE |= {COMMITTED: COMMITTED + MINE, BILLING: BILLING.format(po_id=ORDER)}
 
 def first_of(kind: str, **wanted: Any):  # noqa: ANN201
     return lambda body: any(
-        item["kind"] == kind
-        and all(item[key] == value for key, value in wanted.items())
-        for item in body["items"]
+        item["kind"] == kind and all(item[key] == value for key, value in wanted.items()) for item in body["items"]
     )
 
 
@@ -1655,9 +1587,7 @@ def run_change(
 ) -> Case:
     how.setdefault("who", "lead")
     how.setdefault("before", drafted)
-    return Case(
-        f"payment runs: {name}", path, method=method, body=body, leaves=leaves, **how
-    )
+    return Case(f"payment runs: {name}", path, method=method, body=body, leaves=leaves, **how)
 
 
 async def free(world: World) -> None:
@@ -1669,21 +1599,17 @@ async def free(world: World) -> None:
 
 async def by_lead(world: World) -> None:
     await drafted(world)
-    await world.db.execute(
-        f"UPDATE {RUN} SET created_by = $1 WHERE id = $2", world.people["lead"], DRAFTED
-    )
+    await world.db.execute(f"UPDATE {RUN} SET created_by = $1 WHERE id = $2", world.people["lead"], DRAFTED)
 
 
 ONE_RUN = RUNS + DRAFTED
 LINE = f"{ONE_RUN}/items/{DRAFT_LINES[0]}"
 NEW = {"currency_code": "chf", "payment_date": "2026-05-01", "legal_entity_id": ENTITY}
 TOUCHED = {f"UPDATE {RUN}": 1, LOG_ROW: 1}
-CHANGED = {f"UPDATE {ITEM}": 1, LOG_ROW: 1}
+ITEM_CHANGED = {f"UPDATE {ITEM}": 1, LOG_ROW: 1}
 
 CASES += [
-    run_change(
-        "an open one", ONE_RUN, {}, method="GET", check=says(total="200.00", issues=[])
-    ),
+    run_change("an open one", ONE_RUN, {}, method="GET", check=says(total="200.00", issues=[])),
     run_change(
         "drawn up with everything already taken",
         RUNS,
@@ -1720,7 +1646,7 @@ CASES += [
     run_change(
         "an amount changed",
         LINE,
-        CHANGED,
+        ITEM_CHANGED,
         {"amount": "12.345"},
         method="PATCH",
         check=says(total="112.34"),
@@ -1763,9 +1689,7 @@ CASES += [
         before=by_lead,
         check=lambda b: [i["code"] for i in b["issues"]] == ["same_person"],
     ),
-    run_change(
-        "cancelled", ONE_RUN + "/cancel/", TOUCHED, check=says(status="cancelled")
-    ),
+    run_change("cancelled", ONE_RUN + "/cancel/", TOUCHED, check=says(status="cancelled")),
     run_change(
         "cancelled from outside",
         ONE_RUN + "/cancel/",
@@ -1786,9 +1710,7 @@ def new_line(name: str, sent: dict[str, Any], rows: int = 1, **how: Any) -> Case
     how.setdefault("expect", 201)
     leaves = {"INSERT oe_finance_budget": rows} if rows else {}
     body = {"project_id": "{shared}", **sent}
-    return Case(
-        f"budget line: {name}", BUDGETS, method="POST", body=body, leaves=leaves, **how
-    )
+    return Case(f"budget line: {name}", BUDGETS, method="POST", body=body, leaves=leaves, **how)
 
 
 CASES += [
@@ -1887,9 +1809,7 @@ TWO_LINES = [
 ]
 
 
-def raised(
-    name: str, sent: dict[str, Any], lines: int = 0, many: int = 1, **how: Any
-) -> Case:
+def raised(name: str, sent: dict[str, Any], lines: int = 0, many: int = 1, **how: Any) -> Case:
     how.setdefault("before", no_budget)
     how.setdefault("expect", 201)
     body = {
@@ -1901,9 +1821,7 @@ def raised(
     leaves = {INVOICE: many} if many else {}
     if many and lines:
         leaves[ITEM_ROW] = lines * many
-    return Case(
-        f"new invoice: {name}", ROOT, method="POST", body=body, leaves=leaves, **how
-    )
+    return Case(f"new invoice: {name}", ROOT, method="POST", body=body, leaves=leaves, **how)
 
 
 def refused(name: str, sent: dict[str, Any], expect: int, **how: Any) -> Case:
@@ -1938,12 +1856,8 @@ CASES += [
         expect=409,
         by="python",
     ),
-    refused(
-        "the total is off", {"amount_subtotal": "10", "amount_total": "10.03"}, 400
-    ),
-    refused(
-        "the lines are off", {"amount_subtotal": "9", "line_items": TWO_LINES}, 400
-    ),
+    refused("the total is off", {"amount_subtotal": "10", "amount_total": "10.03"}, 400),
+    refused("the lines are off", {"amount_subtotal": "9", "line_items": TWO_LINES}, 400),
     refused("no such status", {"status": "lost"}, 400),
     refused("no such direction", {"invoice_direction": "sideways"}, 422),
     refused("a null tax", {"tax_amount": None}, 422),
@@ -1965,9 +1879,7 @@ def amended(name: str, at: int, body: Any, rows: int = 1, **how: Any) -> Case:
     how.setdefault("before", open_books)
     leaves = {"UPDATE oe_finance_invoice": rows} if rows else {}
     path = ROOT + PAYABLES[at]
-    return Case(
-        f"invoice change: {name}", path, method="PATCH", body=body, leaves=leaves, **how
-    )
+    return Case(f"invoice change: {name}", path, method="PATCH", body=body, leaves=leaves, **how)
 
 
 def kept(name: str, at: int, body: Any, expect: int, **how: Any) -> Case:
@@ -2025,9 +1937,7 @@ def held(name: str, at: int, sent: dict[str, Any], rows: int = 1, **how: Any) ->
     leaves = {"INSERT oe_finance_payment": rows, LOG_ROW: rows} if rows else {}
     path = f"{ROOT}invoices/{PAYABLES[at]}/record-payment/"
     body = {"payment_date": "2026-03-05", **sent}
-    return Case(
-        f"held back: {name}", path, method="POST", body=body, leaves=leaves, **how
-    )
+    return Case(f"held back: {name}", path, method="POST", body=body, leaves=leaves, **how)
 
 
 def not_held(name: str, sent: dict[str, Any], expect: int, **how: Any) -> Case:

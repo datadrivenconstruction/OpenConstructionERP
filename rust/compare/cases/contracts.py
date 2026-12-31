@@ -336,7 +336,7 @@ PAY_IN, DUE, TO_APPROVE, TO_REJECT, TO_PAY = (ID.format(i) for i in range(70, 75
 PLANNED, BARE_PLAN, PLAN_SCHEDULE, DONE_ACTIVITY = (ID.format(i) for i in range(75, 79))
 
 
-async def to_plan(world: World) -> None:
+async def to_payment_plan(world: World) -> None:
     """A draft whose plan breaks every rule that needs no law, and one without instalments."""
     terms = '{"payment_terms": {"payment_period_days": 14}}'
     # A project of its own: other cases count the schedules of "shared". Its subdivision has a deposit limit.
@@ -674,6 +674,7 @@ async def valued(world: World) -> None:
             **more,
         )
 
+
 async def to_certify(world: World) -> None:
     """Approved claims: one without lines, one whose line is valued as billed, one the engine has not worked out."""
     await world.add("oe_contracts_milestone", id=CERT_DUE, contract_id=PAY_IN, code="W-cert", name="First")
@@ -781,16 +782,34 @@ BREAKDOWN_CASES = [
     Case("positions asked in another word", _BREAKDOWN + "?positions=perhaps", expect=422, by="python"),
     preview("the mapping as it is", {"rows": _KEPT, "manual_lines": [L_OPEN]}),
     preview("nothing mapped", {"boq_ids": [BILL]}),
-    preview("thirds by amount and rest", {"rows": [share(L_HALF, P_FREE, "amount", "7"),
-            share(L_REST, P_FREE, "percent", "33.333333333"), share(L_OPEN, P_FREE)]}),
-    preview("more than the whole", {"rows": [share(L_HALF, P_SPLIT, "percent", 90), share(L_REST, P_SPLIT, "percent", 20)]}),
+    preview(
+        "thirds by amount and rest",
+        {
+            "rows": [
+                share(L_HALF, P_FREE, "amount", "7"),
+                share(L_REST, P_FREE, "percent", "33.333333333"),
+                share(L_OPEN, P_FREE),
+            ]
+        },
+    ),
+    preview(
+        "more than the whole", {"rows": [share(L_HALF, P_SPLIT, "percent", 90), share(L_REST, P_SPLIT, "percent", 20)]}
+    ),
     preview("two whole shares", {"rows": [share(L_HALF, P_FREE), share(L_REST, P_FREE, "percent", 100)]}),
     preview("an unknown line and a section", {"rows": [share(UNKNOWN, P_FREE), share(L_HALF, SECTION)]}),
     preview("a share said twice", {"rows": [share(L_HALF, P_FREE), share(L_HALF, P_FREE)]}),
-    preview("a new line from a position", {"rows": [share("new:1", P_FREE)],
-            "new_lines": [fresh("new:1", description=" Stahl ", scope_section=" A ")]}),
-    preview("new lines over the contract sum", {"rows": [share("new:1", P_FREE), share("new:2", P_LINKED)],
-            "new_lines": [fresh("new:1"), fresh("new:2")], "new_line_values": "contract_sum"}),
+    preview(
+        "a new line from a position",
+        {"rows": [share("new:1", P_FREE)], "new_lines": [fresh("new:1", description=" Stahl ", scope_section=" A ")]},
+    ),
+    preview(
+        "new lines over the contract sum",
+        {
+            "rows": [share("new:1", P_FREE), share("new:2", P_LINKED)],
+            "new_lines": [fresh("new:1"), fresh("new:2")],
+            "new_line_values": "contract_sum",
+        },
+    ),
     preview("a new line with a stated value", {"new_lines": [fresh("new:1", value="12.345650")]}),
     preview("a new line without a value", {"new_lines": [fresh("new:1", value=0)]}),
     preview("a key that is not new", {"new_lines": [fresh("1")]}, 422, by="python"),
@@ -802,6 +821,7 @@ BREAKDOWN_CASES = [
 
 async def seed(world: World) -> None:
     await to_write(world)
+    await to_payment_plan(world)
     await to_plan(world)
     await to_value(world)
     await to_certify(world)
@@ -1816,6 +1836,7 @@ CASES += [
     Case("regimes of no country", _VAT, check=shows(country_code=None, regimes=[]), before=taxed(None)),
     Case("regimes as the project stands", _VAT, before=untaxed),
 ]
+
 
 def move(name: str, verb: str, claim: str, expect: int = 200, told: bool = True, **how: Any) -> Case:
     leaves: dict[str, int] = {}

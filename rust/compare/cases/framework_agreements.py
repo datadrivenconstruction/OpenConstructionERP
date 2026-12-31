@@ -388,10 +388,24 @@ CASES += [
     Case("an order that is an agreement", ORDER + FULL, expect=404),
     Case("an order unknown", ORDER + UNKNOWN, expect=404),
     write("create", API, dict(NEW), {**NEW_ROWS}, expect=201),
-    write("create with a price list", API, {**NEW, "items": ITEMS, "currency": "gbp", "cap_value": "100.005",
-          "escalation_method": "index_ratio", "code": "FA-NEW", "client_id": UNKNOWN, "min_value": 10,
-          "pack_values": {"leitweg_id": "1"}}, {**NEW_ROWS, "INSERT oe_framework_rate_item": 2}, expect=201,
-          again=409),
+    write(
+        "create with a price list",
+        API,
+        {
+            **NEW,
+            "items": ITEMS,
+            "currency": "gbp",
+            "cap_value": "100.005",
+            "escalation_method": "index_ratio",
+            "code": "FA-NEW",
+            "client_id": UNKNOWN,
+            "min_value": 10,
+            "pack_values": {"leitweg_id": "1"},
+        },
+        {**NEW_ROWS, "INSERT oe_framework_rate_item": 2},
+        expect=201,
+        again=409,
+    ),
     write("create in German", API, {**NEW, "min_value": "1000"}, {**NEW_ROWS}, expect=201, headers=GERMAN),
     write("create with a code taken", API, {**NEW, "code": "FA-1"}, expect=409),
     write("create ending before it starts", API, {**NEW, "end_date": "2025-01-01"}, expect=422),
@@ -407,8 +421,13 @@ CASES += [
     write("order status stranger", f"{ORDER}{FIRST}/status", {"status": "closed"}, who="stranger", expect=404),
     write("order status viewer", f"{ORDER}{FIRST}/status", {"status": "closed"}, who="viewer", expect=403),
     write("order status unknown", f"{ORDER}{UNKNOWN}/status", {"status": "closed"}, expect=404),
-    write("measure", MEASURE, {"measurements": {L1: "99.12345", L2: 3}}, {"UPDATE oe_contracts_contract_line": 2},
-          again=200),
+    write(
+        "measure",
+        MEASURE,
+        {"measurements": {L1: "99.12345", L2: 3}},
+        {"UPDATE oe_contracts_contract_line": 2},
+        again=200,
+    ),
     write("measure the same", MEASURE, {"measurements": {L1: "120"}}),
     write("measure nothing", MEASURE, {"measurements": {}}),
     write("measure, at once", MEASURE, {"measurements": {L1: "7"}}, SET_LINE, together=3),
@@ -426,10 +445,24 @@ CASES += [
     Case("an agreement of somebody else", API + THEIRS, expect=404),
     Case("an agreement that is an order", API + FIRST, expect=404),
     Case("an agreement unknown", API + UNKNOWN, expect=404),
-    write("a cap below the orders", API + FULL, {"cap_value": "5000.005"}, SET_ORDER, "PATCH", again=200,
-          check=codes("FWK_CAP_EXCEEDED")),
-    write("a cap almost used", API + FULL, {"cap_value": 8000}, SET_ORDER, "PATCH", headers=GERMAN,
-          check=codes("FWK_CAP_THRESHOLD")),
+    write(
+        "a cap below the orders",
+        API + FULL,
+        {"cap_value": "5000.005"},
+        SET_ORDER,
+        "PATCH",
+        again=200,
+        check=codes("FWK_CAP_EXCEEDED"),
+    ),
+    write(
+        "a cap almost used",
+        API + FULL,
+        {"cap_value": 8000},
+        SET_ORDER,
+        "PATCH",
+        headers=GERMAN,
+        check=codes("FWK_CAP_THRESHOLD"),
+    ),
     write("a minimum far off", API + FULL, {"min_value": "100000"}, SET_ORDER, "PATCH"),
     write(
         "all terms",
@@ -471,10 +504,10 @@ EMPTY = [Case("no agreements", API + "?project_id={shared}", check=lambda body: 
 LARGE = [LIST]
 
 AGREEMENT = API + FULL
-ITEMS, PERIODS = f"{AGREEMENT}/items", f"{AGREEMENT}/periods"
+ITEM_LIST, PERIODS = f"{AGREEMENT}/items", f"{AGREEMENT}/periods"
 ADJUSTMENTS = f"{AGREEMENT}/adjustments"
-IMPORT, ORDERED = f"{ITEMS}/import", f"{ITEMS}/{ITEM}"
-FREE = ITEMS + "/{free_item}"
+IMPORT, ORDERED = f"{ITEM_LIST}/import", f"{ITEM_LIST}/{ITEM}"
+FREE = ITEM_LIST + "/{free_item}"
 PERIOD = PERIODS + "/{period_id}"
 ADJUSTMENT = ADJUSTMENTS + "/{adjustment_id}"
 RATE_ITEM, RATE_PERIOD, ADJUSTED = "oe_framework_rate_item", "oe_framework_rate_period", "oe_framework_adjustment"
@@ -570,7 +603,7 @@ CASES += [
     patch("the same rate", ORDERED, {"base_rate": "12.50"}, leaves={}),
     patch("another rate of an ordered item", ORDERED, {"base_rate": "13"}, by="python"),
     patch("another rate of a free item", FREE, {"base_rate": 8.25, "surcharge_flags": ["x"], "is_active": False}),
-    patch("an unknown item", f"{ITEMS}/{UNKNOWN}", {}, 404, by="python"),
+    patch("an unknown item", f"{ITEM_LIST}/{UNKNOWN}", {}, 404, by="python"),
     post("a new period", PERIODS, NEW_PERIOD),
     post("a period with all of it", PERIODS, FULL_PERIOD),
     post("a period without a day", PERIODS, {}, 422, by="python"),

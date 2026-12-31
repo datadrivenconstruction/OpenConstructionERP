@@ -1,4 +1,5 @@
 """Document tables: the column mappings saved for a project, and the writes on them."""
+
 """Document tables: the table sets of a project, one from a model, their findings, and the saved mappings."""
 
 import json
@@ -8,7 +9,6 @@ from typing import Any
 from kit import UNKNOWN, Case, World
 
 MAPPING = "oe_document_tables_mapping"
-TABLES = [MAPPING]
 TABLES = ["oe_document_tables_mapping", "oe_document_tables_set", "oe_bim_element", "oe_bim_model"]
 API = "/api/v1/document-tables/mappings/"
 ID = "7c2e0000-0000-4000-8022-{:012d}"
@@ -18,7 +18,7 @@ START = datetime(2026, 5, 6, 7, 8, 9, tzinfo=UTC)
 ROOT = "/api/v1/document-tables/"
 SET = ID.format(20)
 #: The model and the document that the sets below name.
-MODEL, THEIRS, PLAN = ID.format(40), ID.format(41), ID.format(50)
+MODEL, THEIR_MODEL, PLAN = ID.format(40), ID.format(41), ID.format(50)
 BASE = {
     ROOT + "sets/{set_id}": ROOT + "sets/{table_set}",
     ROOT + "sets/{set_id}/validation/": ROOT + "sets/{table_set}/validation/",
@@ -99,7 +99,7 @@ async def seed(world: World) -> None:
             **row | more,
         )
     world.objects["table_set"] = SET
-    for model, project in ((MODEL, "mine"), (THEIRS, "foreign")):
+    for model, project in ((MODEL, "mine"), (THEIR_MODEL, "foreign")):
         await world.fill("oe_bim_model", id=model, project_id=world.projects[project], name=f"Modell Ü {project}")
     for n, (kind, name, quantities) in enumerate(
         (
@@ -236,8 +236,8 @@ LARGE = [of("mine")]
 
 ONE = API + "{template_id}"
 NEW = {"project_id": "{project_id}", "name": "New", "target": "boq", "column_map": {"quantity": "Menge"}}
-BASE = {"DELETE " + ONE: API + MINE}
-BODY = {"POST " + API: NEW}
+BASE |= {"DELETE " + ONE: API + MINE}
+BODY |= {"POST " + API: NEW}
 
 
 def save(name: str, body: dict[str, Any], expect: int = 201, **how: Any) -> Case:
@@ -286,9 +286,9 @@ WRITES = [
         categories=["Roofs"],
         check=lambda body: body["tables"] == [] and body["source_version"] == 0,
     ),
-    schedule("a schedule of a foreign model", model_id=THEIRS, expect=404),
+    schedule("a schedule of a foreign model", model_id=THEIR_MODEL, expect=404),
     schedule("a schedule of no model", model_id=UNKNOWN, expect=404),
-    schedule("a schedule in a foreign project", project_id="{foreign}", model_id=THEIRS, expect=404),
+    schedule("a schedule in a foreign project", project_id="{foreign}", model_id=THEIR_MODEL, expect=404),
     schedule("a schedule as viewer", who="viewer", expect=403),
     schedule("a schedule with a field of its own", title="x", expect=422, by="python"),
     schedule("a schedule of a wrong category", categories=[1], expect=422, by="python"),
