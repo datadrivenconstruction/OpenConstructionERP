@@ -15,12 +15,14 @@ and with them the active country pack and the rule sets that run as the code shi
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import hmac
 import json
 import logging
 import os
 import threading
+import uuid
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -31,6 +33,8 @@ logger = logging.getLogger(__name__)
 
 EXPORT_FILENAME = "permission_registry.json"
 EXPORT_VERSION = 1
+#: A random text in the data directory: the front server sees the same files when it reads it too.
+STORAGE_MARKER = ".oe-storage-id"
 #: The front server asks with the first header and is answered with the second.
 ASK_HEADER = "X-OE-Front"
 FINGERPRINT_HEADER = "X-OE-Permissions"
@@ -82,6 +86,34 @@ def _shipped_rule_sets() -> list[str]:
         return []
 
 
+def _storage(settings: Any) -> dict[str, Any] | None:
+    """Where this server keeps files, so that the front server reads and writes the same ones."""
+    from app.core import upload_limits
+    from app.core.demo_seed import resolve_data_dir as resolve_settings_dir
+    from app.core.storage import legacy_cwd_uploads_dir, resolve_data_dir, safe_data_roots
+
+    try:
+        data = resolve_data_dir().resolve()
+        marker = data / STORAGE_MARKER
+        if not marker.is_file():
+            data.mkdir(parents=True, exist_ok=True)
+            with contextlib.suppress(FileExistsError), marker.open("x", encoding="ascii") as handle:
+                handle.write(uuid.uuid4().hex)
+        return {
+            "backend": settings.storage_backend,
+            "data_dir": str(data),
+            "cwd_uploads": str(legacy_cwd_uploads_dir().resolve()),
+            "roots": [str(root) for root in safe_data_roots()],
+            "marker": marker.read_text(encoding="ascii").strip(),
+            "limits_file": str(resolve_settings_dir().resolve() / upload_limits.FILENAME),
+            "ceiling": settings.max_request_body_bytes,
+            "block_uploads": bool(settings.demo_block_uploads),
+        }
+    except (OSError, ValueError):
+        logger.warning("The data directory cannot be told, the front server leaves files to this server", exc_info=True)
+        return None
+
+
 def _content(registry: PermissionRegistry) -> dict[str, Any]:
     from app.config import get_settings
     from app.core import permission_overrides
@@ -99,6 +131,7 @@ def _content(registry: PermissionRegistry) -> dict[str, Any]:
             "row_level_security": bool(settings.rls_enforce),
             "demo_read_only": bool(settings.demo_read_only),
             "trusted_proxies": settings.trusted_proxies,
+            "storage": _storage(settings),
         },
         "registries": _registries,
         "active_pack": None if _registries is None else _active_pack(),

@@ -11,7 +11,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::{Encode, PgConnection, PgPool, Postgres, QueryBuilder, Transaction, Type};
 
-use crate::{Body, Ctx, Principal, Refusal, Reply, Stop, json::dumps};
+use crate::{Body, Ctx, Principal, Refusal, Reply, Stop, json::dumps, upload::Placed};
 
 /// The connections a change may use. Nobody but this module can take one.
 #[derive(Clone)]
@@ -109,7 +109,7 @@ impl Change {
     /// The change is complete. It is committed together with its history and its events.
     #[must_use]
     pub fn done(self, reply: Reply, history: History, events: Events) -> Written {
-        Written { tx: self.tx, reply, history, events }
+        Written { tx: self.tx, reply, history, events, placed: Vec::new() }
     }
 }
 
@@ -119,6 +119,16 @@ pub struct Written {
     reply: Reply,
     history: History,
     events: Events,
+    placed: Vec<Placed>,
+}
+
+impl Written {
+    /// A file of an upload, which stays only when this change is committed.
+    #[must_use]
+    pub fn keeping(mut self, placed: Placed) -> Self {
+        self.placed.push(placed);
+        self
+    }
 }
 
 /// One row of `oe_activity_log`, the same as a call of `log_activity` in Python.
@@ -314,7 +324,7 @@ fn outcome_unknown() -> Stop {
 }
 
 async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply, Stop> {
-    let Written { mut tx, reply, history, events } = written;
+    let Written { mut tx, reply, history, events, mut placed } = written;
     if !sqlx::query_scalar::<_, bool>(STILL_OPEN).fetch_one(&mut *tx).await? {
         tracing::error!("a write handler has ended its own transaction");
         return Err(outcome_unknown());
@@ -325,10 +335,15 @@ async fn finish(written: Written, actor: &str, origin: &Origin) -> Result<Reply,
     if let Events::Send(events) = events {
         add_events(&mut tx, &events, origin).await?;
     }
+    // From here on a row may name the files, so they stay unless the commit is refused.
+    placed.iter_mut().for_each(Placed::keep);
     match tx.commit().await {
         Ok(()) => Ok(reply),
         // PostgreSQL itself refused the commit, so nothing was changed.
-        Err(error @ sqlx::Error::Database(_)) => Err(error.into()),
+        Err(error @ sqlx::Error::Database(_)) => {
+            placed.iter_mut().for_each(Placed::remove);
+            Err(error.into())
+        }
         Err(error) => {
             tracing::error!(%error, "the connection broke during a commit");
             Err(outcome_unknown())

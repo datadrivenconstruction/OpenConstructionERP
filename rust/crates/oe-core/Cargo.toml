@@ -16,6 +16,7 @@ base64.workspace = true
 form_urlencoded.workspace = true
 futures-util.workspace = true
 hmac.workspace = true
+md-5.workspace = true
 http.workspace = true
 rust_decimal.workspace = true
 serde.workspace = true
@@ -25,6 +26,7 @@ sqlx.workspace = true
 time.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+unicode-normalization.workspace = true
 uuid.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

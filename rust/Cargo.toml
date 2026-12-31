@@ -18,6 +18,7 @@ flate2 = "1.2"
 form_urlencoded = "1.2"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 hmac = "0.13"
+md-5 = "0.11"
 http = "1.6"
 http-body-util = "0.1.5"
 hyper = { version = "1.13", features = ["client", "server", "http1"] }
@@ -32,6 +33,7 @@ sqlx = { version = "0.9.1", default-features = false, features = ["derive", "pos
 time = "0.3.55"
 tokio = { version = "1.55", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tracing = "0.1.45"
+unicode-normalization = "0.1"
 tracing-subscriber = { version = "0.3.24", default-features = false, features = ["ansi", "env-filter", "fmt"] }
 uuid = { version = "1.30", features = ["v4"] }
 

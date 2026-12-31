@@ -15,7 +15,7 @@ use std::{
 use http::StatusCode;
 use serde::Deserialize;
 
-use crate::{Refusal, Stop};
+use crate::{Refusal, Stop, files::Storage};
 
 /// The layout of the export this server understands.
 const VERSION: u32 = 1;
@@ -131,6 +131,9 @@ pub struct Stated {
     pub row_level_security: bool,
     pub demo_read_only: bool,
     pub trusted_proxies: String,
+    /// Where files are, see [`crate::files`].
+    #[serde(default)]
+    pub storage: Option<Storage>,
 }
 
 /// The content of a file that describes the running server.
@@ -199,6 +202,7 @@ impl Export {
                 row_level_security: false,
                 demo_read_only: false,
                 trusted_proxies: String::new(),
+                storage: None,
             },
             registries: Some(registries),
             active_pack: None,

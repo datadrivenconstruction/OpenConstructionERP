@@ -6,7 +6,8 @@ use http::{Method, StatusCode};
 use serde::de::DeserializeOwned;
 
 use crate::{
-    Amounts, Body, Change, Db, Input, Outcome, Principal, Reply, Rule, Settings, Stop, Texts, Written,
+    Amounts, Body, Change, Db, Download, Input, Outcome, Principal, Reply, Rule, Settings, Stop, Texts, Upload,
+    Written,
     permissions::Export,
     text::is_id,
     write::{Ready, WriteHandler},
@@ -181,6 +182,16 @@ pub enum State {
 pub type ReadHandler =
     Arc<dyn Fn(Ctx, Principal) -> Pin<Box<dyn Future<Output = Outcome> + Send>> + Send + Sync + 'static>;
 
+pub type DownloadHandler =
+    Arc<dyn Fn(Ctx, Principal) -> Pin<Box<dyn Future<Output = Result<Download, Stop>> + Send>> + Send + Sync + 'static>;
+
+pub type UploadHandler = Arc<
+    dyn Fn(Ctx, Principal, Upload, Change) -> Pin<Box<dyn Future<Output = Result<Written, Stop>> + Send>>
+        + Send
+        + Sync
+        + 'static,
+>;
+
 /// See [`Module::reading`].
 pub type Reading = fn(&Ctx) -> Result<(), Stop>;
 
@@ -189,6 +200,10 @@ pub type Reading = fn(&Ctx) -> Result<(), Stop>;
 pub enum Handler {
     Read(ReadHandler),
     Write(WriteHandler),
+    /// A read whose answer is a file or a download.
+    Download(DownloadHandler),
+    /// A write whose body is a form with one file, in the field named here.
+    Upload(&'static str, UploadHandler),
 }
 
 /// One ported route.
@@ -214,7 +229,7 @@ pub struct Route {
 impl Route {
     #[must_use]
     pub const fn writes(&self) -> bool {
-        matches!(self.handler, Handler::Write(_))
+        matches!(self.handler, Handler::Write(_) | Handler::Upload(..))
     }
 
     /// A route that could hand out another project's data without a check is not accepted.
@@ -273,6 +288,68 @@ impl Module {
             access,
             state,
             handler,
+            warm: None,
+            query: None,
+            anonymous: false,
+            body: false,
+        });
+        self
+    }
+
+    /// Add a `GET` route that answers with a file or a download, see [`crate::files`].
+    #[must_use]
+    pub fn download<F, R>(
+        mut self,
+        name: &'static str,
+        path: &'static str,
+        access: Access,
+        state: State,
+        handler: F,
+    ) -> Self
+    where
+        F: Fn(Ctx, Principal) -> R + Send + Sync + 'static,
+        R: Future<Output = Result<Download, Stop>> + Send + 'static,
+    {
+        let handler = Handler::Download(Arc::new(move |ctx, user| Box::pin(handler(ctx, user))));
+        self.routes.push(Route {
+            name,
+            method: Method::GET,
+            path,
+            access,
+            state,
+            handler,
+            warm: None,
+            query: None,
+            anonymous: false,
+            body: false,
+        });
+        self
+    }
+
+    /// Add a `POST` route whose body is a form with one file in `field`, see [`crate::upload`].
+    #[must_use]
+    pub fn upload<F, R>(
+        mut self,
+        name: &'static str,
+        path: &'static str,
+        access: Access,
+        state: State,
+        field: &'static str,
+        handler: F,
+    ) -> Self
+    where
+        F: Fn(Ctx, Principal, Upload, Change) -> R + Send + Sync + 'static,
+        R: Future<Output = Result<Written, Stop>> + Send + 'static,
+    {
+        let handler: UploadHandler =
+            Arc::new(move |ctx, user, upload, change| Box::pin(handler(ctx, user, upload, change)));
+        self.routes.push(Route {
+            name,
+            method: Method::POST,
+            path,
+            access,
+            state,
+            handler: Handler::Upload(field, handler),
             warm: None,
             query: None,
             anonymous: false,
