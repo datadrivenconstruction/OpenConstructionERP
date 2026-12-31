@@ -521,7 +521,7 @@ async fn approve_report(ctx: Ctx, user: Principal, mut change: Change) -> Result
         after: Some(json!({"status": "approved"})),
         from: Some(status),
         to: Some("approved".into()),
-        reason: Some("Field report approved"),
+        reason: Some("Field report approved".into()),
         parent: Some(("project", old.row.project_id.0.clone())),
         ..Entry::of(row)
     }));

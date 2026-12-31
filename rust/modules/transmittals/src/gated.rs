@@ -504,7 +504,7 @@ async fn issue_transmittal(ctx: Ctx, user: Principal, mut change: Change) -> Res
         after: Some(json!({"status": "issued", "is_locked": true})),
         from: Some(old.status),
         to: Some("issued".into()),
-        reason: Some("Transmittal issued"),
+        reason: Some("Transmittal issued".into()),
         parent: Some(("project", old.project_id.0.clone())),
         // Python names who drafted it.
         actor: old.created_by.map(|id| id.0),
