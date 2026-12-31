@@ -78,7 +78,7 @@ struct Account {
 }
 
 /// `gaap._DEFAULT_ACCOUNTS`: code, name, kind, statement section. The first two are cash.
-const DEFAULTS: [(&str, &str, Kind, &str); 35] = [
+const DEFAULTS: [(&str, &str, Kind, &str); 37] = [
     ("1000", "Cash and Cash Equivalents", Kind::Asset, "current_asset"),
     ("1010", "Operating Bank Account", Kind::Asset, "current_asset"),
     ("1100", "Accounts Receivable", Kind::Asset, "current_asset"),
