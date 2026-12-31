@@ -1,8 +1,6 @@
 //! Removing the models a broken upload left in "processing" without a single element.
 
-use oe_core::{
-    Change, Ctx, Events, History, Principal, Reply, Rule, Stop, Written, ask, projects, stored::failed,
-};
+use oe_core::{Change, Ctx, Events, History, Principal, Reply, Rule, Stop, Written, ask, projects, stored::failed};
 use serde_json::json;
 
 const REFUSED: Stop = Stop::Forward("Python refuses in its own words");

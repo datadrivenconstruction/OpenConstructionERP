@@ -22,9 +22,23 @@ pub fn module() -> Module {
             State::On,
             prices::price_intelligence,
         )
-        .write_body("by_resources", Method::POST, "/api/v1/cost-explorer/by-resources", access, State::On, works::by_resources)
+        .write_body(
+            "by_resources",
+            Method::POST,
+            "/api/v1/cost-explorer/by-resources",
+            access,
+            State::On,
+            works::by_resources,
+        )
         .write_body("compare", Method::POST, "/api/v1/cost-explorer/compare", access, State::On, works::compare)
-        .write_body("substitute", Method::POST, "/api/v1/cost-explorer/substitute", access, State::On, works::substitute)
+        .write_body(
+            "substitute",
+            Method::POST,
+            "/api/v1/cost-explorer/substitute",
+            access,
+            State::On,
+            works::substitute,
+        )
 }
 
 #[derive(Serialize)]

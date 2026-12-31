@@ -170,11 +170,10 @@ pub async fn update(ctx: Ctx, user: Principal, new: ChangedCatalog, mut change: 
     let currency = new.currency.unwrap_or_else(|| held.currency.clone());
     update.set("currency", &held.currency, currency.clone());
     let updated_at = update.run(id, change.db()).await?.unwrap_or(held.updated_at);
-    let item_count: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM oe_costs_item WHERE catalog_id = $1 AND is_active")
-            .bind(id)
-            .fetch_one(change.db())
-            .await?;
+    let item_count: i64 = sqlx::query_scalar("SELECT count(*) FROM oe_costs_item WHERE catalog_id = $1 AND is_active")
+        .bind(id)
+        .fetch_one(change.db())
+        .await?;
     let reply = Reply::json(&Catalog {
         id,
         name: &name,

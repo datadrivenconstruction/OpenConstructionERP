@@ -241,11 +241,8 @@ fn scored(weights: &[(String, f64)], item: Item, edges: &[Edge]) -> Result<Optio
     matched.sort_by(|a, b| b.0.cmp(&a.0));
     let rate = exact(&item.rate)?;
     let coverage = (carried / total).clamp(0.0, 1.0);
-    let cost_weight = if rate > Decimal::ZERO {
-        float(matched_cost.checked_div(rate).ok_or(UNSURE)?)?.clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let cost_weight =
+        if rate > Decimal::ZERO { float(matched_cost.checked_div(rate).ok_or(UNSURE)?)?.clamp(0.0, 1.0) } else { 0.0 };
     let extra = by_code.len().saturating_sub(matched.len()) as f64;
     let score = (0.6 * coverage + 0.4 * cost_weight - 0.05 * (extra / 40.0).min(1.0)).clamp(0.0, 1.0);
     let classification = match item.classification.as_deref() {
