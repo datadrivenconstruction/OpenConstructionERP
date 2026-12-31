@@ -281,6 +281,31 @@ async def seed(world: World) -> None:
                 update_notice={"newer": "2"} if order else None,
             )
 
+    world.objects["model_newer"] = await add(
+        "oe_bim_model",
+        project_id=world.projects["shared"],
+        name="Model Ü newer",
+        version="2",
+        status="ready",
+        element_count=0,
+        storey_count=0,
+    )
+    own = world.objects["federation_mine"] = await add(
+        "oe_bim_federation",
+        project_id=world.projects["mine"],
+        name="Federation of mine",
+        origin_offset={"x": 0.0, "y": 0.0, "z": 0.0},
+        shared_units="m",
+        version_number=1,
+    )
+    entry = {"bim_model_id": models["mine"], "discipline": "mep", "visible": False, "opacity": 0.5, "z_order": 2}
+    await add(
+        "oe_bim_federation_version",
+        federation_id=own,
+        version_number=1,
+        composition={"origin_offset": {"x": 1.5, "y": 0.0, "z": 0.0}, "members": [entry]},
+    )
+
     for number, composition in enumerate(({"members": [{"a": 1}, {"a": 2}]}, {"members": []}, {}), start=1):
         await add(
             "oe_bim_federation_version",
@@ -402,6 +427,50 @@ WRITES = [
     write("no member to change", "PATCH", BARE + "/models/{model_shared}", {}, 404),
     write("member gone", "DELETE", PART, expect=204, leaves={"DELETE oe_bim_federation_model": 1}),
     write("no member to remove", "DELETE", BARE + "/models/{model_shared}", expect=404),
+    post(
+        "version saved",
+        FEDERATION + "/versions",
+        {"label": " Stand Ü ", "note": "n"},
+        leaves={"INSERT oe_bim_federation_version": 1, "UPDATE oe_bim_federation": 1},
+    ),
+    post(
+        "version of nothing",
+        BARE + "/versions",
+        {},
+        leaves={"INSERT oe_bim_federation_version": 1, "UPDATE oe_bim_federation": 1},
+    ),
+    post("version, label too long", FEDERATION + "/versions", {"label": "x" * 256}, 422),
+    post("version of no federation", FEDERATIONS + "{unknown}/versions", {}, 404),
+    post("version saved as viewer", FEDERATION + "/versions", {}, 403, who="viewer"),
+    # The saved compositions of the seed have members without an id, which Python skips.
+    write("restore of an odd composition", "POST", FEDERATION + "/versions/1/restore", leaves=None, by="python"),
+    write("restore of an empty composition", "POST", FEDERATION + "/versions/3/restore", by="python", leaves=None),
+    write("restore of no version", "POST", FEDERATION + "/versions/99/restore", expect=404),
+    write("member switched to itself", "POST", FEDERATION + "/models/{model_shared}/switch",
+          {"target_model_id": "{model_shared}"}),
+    write(
+        "member switched",
+        "POST",
+        FEDERATION + "/models/{model_shared}/switch",
+        {"target_model_id": "{model_newer}"},
+        leaves={
+            "UPDATE oe_bim_federation_model": 1,
+            "INSERT oe_bim_federation_version": 1,
+            "UPDATE oe_bim_federation": 1,
+        },
+    ),
+    write(
+        "version restored",
+        "POST",
+        FEDERATIONS + "{federation_mine}/versions/1/restore",
+        leaves={
+            "INSERT oe_bim_federation_model": 1,
+            "INSERT oe_bim_federation_version": 1,
+            "UPDATE oe_bim_federation": 1,
+        },
+    ),
+    write("member switched to another project", "POST", PART + "/switch", {"target_model_id": "{model_foreign}"}, 404),
+    write("no member to switch", "POST", BARE + "/models/{model_shared}/switch", {}, 404),
     write("group gone", "DELETE", GROUPS + "{group_0}", expect=204, leaves={"DELETE oe_bim_element_group": 1}),
     write("no group to delete", "DELETE", GROUPS + "{unknown}", expect=404),
     write("group deleted from outside", "DELETE", GROUPS + "{group_0}", expect=404, who="stranger"),

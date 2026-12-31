@@ -15,7 +15,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgConnection};
 
-use crate::{Federation, FullFederation, Member, QuantityMap, may_open};
+use crate::{Federation, FullFederation, Member, QuantityMap, Version, may_open};
 
 const REFUSED: Stop = Stop::Forward("a refusal that Python words");
 const DISCIPLINES: [&str; 6] = ["arch", "struct", "mep", "landscape", "civil", "other"];
@@ -39,6 +39,9 @@ pub(crate) fn routes(module: Module) -> Module {
     let one = path!("federations/{federation_id}");
     let joined = path!("federations/{federation_id}/models");
     let part = path!("federations/{federation_id}/models/{model_id}");
+    let saved = path!("federations/{federation_id}/versions");
+    let restored = path!("federations/{federation_id}/versions/{version_number}/restore");
+    let switched = path!("federations/{federation_id}/models/{model_id}/switch");
     let group = path!("element-groups/{group_id}");
     let maps = path!("quantity-maps/");
     let map = path!("quantity-maps/{map_id}");
@@ -49,6 +52,9 @@ pub(crate) fn routes(module: Module) -> Module {
         .write_body("add_federation_member", Method::POST, joined, edit, State::On, add_member)
         .write_body("patch_federation_member", Method::PATCH, part, edit, State::On, patch_member)
         .write("remove_federation_member", Method::DELETE, part, edit, State::On, remove_member)
+        .write_body("save_federation_version", Method::POST, saved, edit, State::On, save_version)
+        .write("restore_federation_version", Method::POST, restored, edit, State::On, restore_version)
+        .write_body("switch_federation_member", Method::POST, switched, edit, State::On, switch_member)
         .write("delete_element_group", Method::DELETE, group, remove, State::On, delete_group)
         .write_body("create_quantity_map", Method::POST, maps, create, State::On, create_map)
         .write_body("update_quantity_map", Method::PATCH, map, edit, State::On, update_map)
@@ -413,6 +419,287 @@ async fn remove_member(ctx: Ctx, user: Principal, mut change: Change) -> Result<
     let held = held_member(change.db(), federation, ctx.id("model_id")?).await?;
     sqlx::query("DELETE FROM oe_bim_federation_model WHERE id = $1").bind(&held.id).execute(change.db()).await?;
     Ok(done(change, Reply::nothing()))
+}
+
+// Saved versions.
+
+/// Freeze the live composition as the next version and return the id of its row.
+async fn freeze(
+    db: &mut PgConnection,
+    federation: &str,
+    label: Option<String>,
+    note: Option<String>,
+    user: &str,
+) -> Result<String, Stop> {
+    let (number, origin, units): (Option<i32>, Option<String>, String) =
+        sqlx::query_as("SELECT version_number, origin_offset::text, shared_units FROM oe_bim_federation WHERE id = $1")
+            .bind(federation)
+            .fetch_one(&mut *db)
+            .await?;
+    let rows: Vec<FrozenMember> = sqlx::query_as(
+        "SELECT f.bim_model_id::text, COALESCE(m.name, '') AS model_name, m.version AS model_version, \
+         f.discipline, f.color_hint, f.visible, COALESCE(f.opacity, 1)::float8 AS opacity, f.z_order, \
+         COALESCE(NULLIF(f.pin_mode, ''), 'pinned') AS pin_mode, f.cde_container_id::text, \
+         f.cde_revision_id::text, f.cde_revision_code \
+         FROM oe_bim_federation_model f LEFT JOIN oe_bim_model m ON m.id = f.bim_model_id \
+         WHERE f.federation_id = $1 ORDER BY f.z_order, f.id::text COLLATE \"C\"",
+    )
+    .bind(federation)
+    .fetch_all(&mut *db)
+    .await?;
+    let origin = match origin.and_then(|text| serde_json::from_str::<Value>(&text).ok()) {
+        Some(Value::Object(map)) => map,
+        _ => Map::new(),
+    };
+    let composition = json!({"origin_offset": origin, "shared_units": units, "members": rows});
+    let number = number.unwrap_or(0) + 1;
+    let id = new_id();
+    sqlx::query(
+        "INSERT INTO oe_bim_federation_version (id, created_at, updated_at, federation_id, version_number, label, \
+         note, created_by, composition) SELECT $1, t, t, $2, $3, $4, $5, $6, $7::text::json FROM clock_timestamp() t",
+    )
+    .bind(&id)
+    .bind(federation)
+    .bind(number)
+    .bind(label)
+    .bind(note)
+    .bind(user)
+    .bind(dumps(&composition))
+    .execute(&mut *db)
+    .await?;
+    let mut update = Update::new("oe_bim_federation");
+    update.put("version_number", number, "");
+    update.run(federation, db).await?;
+    Ok(id)
+}
+
+#[derive(Serialize, FromRow)]
+struct FrozenMember {
+    bim_model_id: String,
+    model_name: String,
+    model_version: Option<String>,
+    discipline: String,
+    color_hint: Option<String>,
+    visible: bool,
+    opacity: f64,
+    z_order: i32,
+    pin_mode: String,
+    cde_container_id: Option<String>,
+    cde_revision_id: Option<String>,
+    cde_revision_code: Option<String>,
+}
+
+struct Label {
+    label: Option<String>,
+    note: Option<String>,
+}
+
+impl Input for Label {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self {
+            label: fields.get("label", stripped(0, 255))?.optional(),
+            note: fields.get("note", stripped(0, 4000))?.optional(),
+        })
+    }
+}
+
+async fn save_version(ctx: Ctx, user: Principal, new: Label, mut change: Change) -> Result<Written, Stop> {
+    let federation = ctx.id("federation_id")?;
+    open_row(&ctx, &user, change.db(), A_FEDERATION, federation).await?;
+    let id = freeze(change.db(), federation, new.label, new.note, &user.id).await?;
+    let row: Version = sqlx::query_as(concat!(
+        "SELECT t.id, t.federation_id, t.version_number, t.label, t.note, t.created_by, ",
+        moment!("t.created_at"),
+        " AS created_at, COALESCE(json_array_length(t.composition::json -> 'members'), 0) AS member_count \
+         FROM oe_bim_federation_version t WHERE t.id = $1"
+    ))
+    .bind(&id)
+    .fetch_one(change.db())
+    .await?;
+    let reply = Reply::json(&row)?.created();
+    Ok(done(change, reply))
+}
+
+/// The members of a saved composition by model, as this crate writes them. Anything else is Python's.
+fn frozen(composition: &Value) -> Option<Vec<NewMember>> {
+    let entries = composition.get("members")?.as_array()?;
+    let text = |entry: &Value, key: &str| match entry.get(key) {
+        None | Some(Value::Null) => Some(None),
+        Some(Value::String(text)) => Some(Some(text.clone()).filter(|text| !text.is_empty())),
+        Some(_) => None,
+    };
+    let mut all: Vec<NewMember> = Vec::new();
+    for entry in entries {
+        let member = NewMember {
+            model: id(entry.get("bim_model_id")?)?,
+            discipline: text(entry, "discipline")?.unwrap_or_else(|| "other".to_owned()),
+            color: match entry.get("color_hint") {
+                None | Some(Value::Null) => None,
+                Some(value) => Some(value.as_str()?.to_owned()),
+            },
+            visible: entry.get("visible").map_or(Some(true), Value::as_bool)?,
+            opacity: entry.get("opacity").map_or(Some(1.0), Value::as_f64).filter(|share| *share != 0.0)?,
+            order: entry.get("z_order").map_or(Some(0), order)?,
+            pin: text(entry, "pin_mode")?.unwrap_or_else(|| "pinned".to_owned()),
+        };
+        if all.iter().any(|known| known.model == member.model) {
+            return None;
+        }
+        all.push(member);
+    }
+    Some(all)
+}
+
+async fn restore_version(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
+    let federation = ctx.id("federation_id")?;
+    let number: i32 = ctx.word("version_number")?.parse().map_err(|_| REFUSED)?;
+    open_row(&ctx, &user, change.db(), A_FEDERATION, federation).await?;
+    let composition: Option<String> = sqlx::query_scalar(
+        "SELECT composition::text FROM oe_bim_federation_version WHERE federation_id = $1 AND version_number = $2",
+    )
+    .bind(federation)
+    .bind(number)
+    .fetch_optional(change.db())
+    .await?;
+    let composition: Value = composition.and_then(|text| serde_json::from_str(&text).ok()).ok_or(REFUSED)?;
+    let unreadable = Stop::Forward("a saved composition of another shape");
+    let wanted = frozen(&composition).ok_or(unreadable)?;
+    let models: Vec<&str> = wanted.iter().map(|member| member.model.as_str()).collect();
+    sqlx::query("DELETE FROM oe_bim_federation_model WHERE federation_id = $1 AND NOT (bim_model_id = ANY($2))")
+        .bind(federation)
+        .bind(&models)
+        .execute(change.db())
+        .await?;
+    for (member, entry) in wanted.iter().zip(composition["members"].as_array().into_iter().flatten()) {
+        restore_member(change.db(), federation, member, entry).await?;
+    }
+    if let Some(origin) = composition.get("origin_offset").filter(|value| !value.is_null()) {
+        let held: Option<String> =
+            sqlx::query_scalar("SELECT origin_offset::text FROM oe_bim_federation WHERE id = $1")
+                .bind(federation)
+                .fetch_one(change.db())
+                .await?;
+        if held.and_then(|text| serde_json::from_str::<Value>(&text).ok()).as_ref() != Some(origin) {
+            let mut update = Update::new("oe_bim_federation");
+            update.put("origin_offset", dumps(origin), "::text::json");
+            update.run(federation, change.db()).await?;
+        }
+    }
+    freeze(change.db(), federation, Some(format!("Restored v{number}")), None, &user.id).await?;
+    let held = self::federation(change.db(), federation).await?;
+    let members = members(change.db(), federation).await?;
+    let reply = Reply::json(&FullFederation { federation: held, members })?;
+    Ok(done(change, reply))
+}
+
+async fn restore_member(
+    db: &mut PgConnection,
+    federation: &str,
+    member: &NewMember,
+    entry: &Value,
+) -> Result<(), Stop> {
+    // A link that is not an id is dropped, as Python drops it.
+    let link = |key: &str| entry.get(key).and_then(id);
+    let code = entry.get("cde_revision_code").and_then(Value::as_str);
+    let held: Option<String> = sqlx::query_scalar(
+        "SELECT id::text FROM oe_bim_federation_model WHERE federation_id = $1 AND bim_model_id = $2 FOR UPDATE",
+    )
+    .bind(federation)
+    .bind(&member.model)
+    .fetch_optional(&mut *db)
+    .await?;
+    let sql = match &held {
+        // Only a row that changes gets a new `updated_at`.
+        Some(_) => {
+            "UPDATE oe_bim_federation_model SET discipline = $4, color_hint = $5, visible = $6, z_order = $7, \
+             opacity = $8, pin_mode = $9, cde_container_id = $10, cde_revision_id = $11, cde_revision_code = $12, \
+             update_notice = CASE WHEN update_notice::text <> 'null' THEN 'null'::json ELSE update_notice END, \
+             updated_at = clock_timestamp() WHERE id = $1 AND federation_id = $2 AND bim_model_id = $3 \
+             AND (discipline, color_hint, visible, z_order, opacity::float8, pin_mode, cde_container_id::text, \
+             cde_revision_id::text, cde_revision_code, COALESCE(update_notice::text, 'null')) IS DISTINCT FROM \
+             ($4::text, $5::text, $6::bool, $7::int4, $8::float8, $9::text, $10::text, $11::text, $12::text, 'null')"
+        }
+        // A model that is gone cannot be brought back.
+        None => {
+            "INSERT INTO oe_bim_federation_model (id, created_at, updated_at, federation_id, bim_model_id, \
+             discipline, color_hint, visible, z_order, opacity, pin_mode, cde_container_id, cde_revision_id, \
+             cde_revision_code, update_notice) SELECT $1, t, t, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, \
+             'null'::json FROM clock_timestamp() t WHERE EXISTS (SELECT 1 FROM oe_bim_model WHERE id = $3)"
+        }
+    };
+    sqlx::query(sql)
+        .bind(held.unwrap_or_else(new_id))
+        .bind(federation)
+        .bind(&member.model)
+        .bind(&member.discipline)
+        .bind(&member.color)
+        .bind(member.visible)
+        .bind(member.order)
+        .bind(member.opacity)
+        .bind(&member.pin)
+        .bind(link("cde_container_id"))
+        .bind(link("cde_revision_id"))
+        .bind(code)
+        .execute(db)
+        .await?;
+    Ok(())
+}
+
+struct Switch {
+    target: Option<String>,
+}
+
+impl Input for Switch {
+    fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
+        Ok(Self { target: fields.get("target_model_id", id)?.optional() })
+    }
+}
+
+async fn switch_member(ctx: Ctx, user: Principal, new: Switch, mut change: Change) -> Result<Written, Stop> {
+    let federation = ctx.id("federation_id")?;
+    let model = ctx.id("model_id")?;
+    let project = open_row(&ctx, &user, change.db(), A_FEDERATION, federation).await?;
+    let held = held_member(change.db(), federation, model).await?;
+    let target = new.target.ok_or(Stop::Forward("the newest version is computed"))?;
+    let found: Option<(String, String)> = sqlx::query_as(
+        "SELECT t.version, o.name FROM oe_bim_model t \
+         LEFT JOIN oe_bim_model c ON c.id = $3 JOIN oe_bim_model o ON o.id = COALESCE(c.id, t.id) \
+         WHERE t.id = $1 AND t.project_id = $2 \
+         AND lower(btrim(t.status, E' \\t\\n\\r')) IN ('ready', 'complete', 'completed', 'done')",
+    )
+    .bind(&target)
+    .bind(&project)
+    .bind(model)
+    .fetch_optional(change.db())
+    .await?;
+    let (version, old) = found.ok_or(REFUSED)?;
+    if target != model {
+        let taken: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM oe_bim_federation_model WHERE federation_id = $1 AND bim_model_id = $2)",
+        )
+        .bind(federation)
+        .bind(&target)
+        .fetch_one(change.db())
+        .await?;
+        if taken {
+            return Err(REFUSED);
+        }
+        if filed(change.db(), &project, &target).await? {
+            return Err(Stop::Forward("the model is filed in the CDE"));
+        }
+        sqlx::query(
+            "UPDATE oe_bim_federation_model SET bim_model_id = $2, \
+             update_notice = CASE WHEN update_notice::text <> 'null' THEN 'null'::json ELSE update_notice END, \
+             updated_at = clock_timestamp() WHERE id = $1",
+        )
+        .bind(&held.id)
+        .bind(&target)
+        .execute(change.db())
+        .await?;
+        freeze(change.db(), federation, Some(format!("{old} to v{version}")), None, &user.id).await?;
+    }
+    let reply = Reply::json(&member(change.db(), &held.id).await?)?;
+    Ok(done(change, reply))
 }
 
 // Element groups.
