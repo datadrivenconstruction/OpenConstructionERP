@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from kit import (
     Case,
@@ -17,8 +18,11 @@ ROOT, SOUTH, NORTH, OLD, BARE = (ID.format(i) for i in range(1, 6))
 FIRST, SECOND, FOREIGN, LONE = (ID.format(i) for i in range(11, 15))
 UNKNOWN = ID.format(99)
 TO_SECOND, FROM_FOREIGN, TO_NOWHERE = (ID.format(i) for i in range(21, 24))
+CHAIN, CIRCLE = ID.format(6), ID.format(7)
+EARLY, LATE, UNDATED, ROUND, TRIP = (ID.format(i) for i in range(21, 26))
+CPM = "/api/v1/portfolio/nodes/{node_id}/cpm/"
 OF_FIRST = f"{LINKS}?schedule_id={FIRST}"
-BASE = {LINKS: OF_FIRST}
+BASE = {LINKS: OF_FIRST, CPM: CPM.replace("{node_id}", CHAIN)}
 
 
 async def seed(world: World) -> None:
@@ -56,11 +60,76 @@ async def seed(world: World) -> None:
         await world.add("oe_portfolio_membership", node_id=row, project_id=world.projects[project])
 
     ids = (FIRST, SECOND, FOREIGN, LONE)
-    await world.db.execute("DELETE FROM oe_schedule_schedule WHERE id = ANY($1)", list(ids))
+    chained = (EARLY, LATE, UNDATED, ROUND, TRIP)
+    await world.db.execute("DELETE FROM oe_schedule_schedule WHERE id = ANY($1)", [*ids, *chained])
     ends = {row: (row, await schedule(row, "foreign" if row == FOREIGN else "shared")) for row in ids}
     await link(ends[FIRST], ends[SECOND], id=TO_SECOND, dep_type="SS", lag_days=-2)
     await link(ends[FOREIGN], ends[FIRST], id=FROM_FOREIGN)
     await link(ends[FIRST], (UNKNOWN, UNKNOWN), id=TO_NOWHERE)
+    await link(ends[FIRST], ends[SECOND], dep_type="SS", lag_days=-2)
+    await link(ends[FOREIGN], ends[FIRST])
+    await link(ends[FIRST], (UNKNOWN, UNKNOWN))
+    await chains(world, ends[FOREIGN])
+
+
+async def chains(world: World, foreign: tuple[str, str]) -> None:
+    """Two nodes with projects of their own: schedules that follow each other, and some that cannot."""
+    for node, name, order in ((CHAIN, "Kette", 3), (CIRCLE, "Kreis", 4)):
+        project = str(uuid5(NAMESPACE_URL, f"portfolio_case_{name}"))
+        await world.db.execute(
+            "INSERT INTO oe_projects_project SELECT (json_populate_record(p, json_build_object('id', $1::text, "
+            "'name', $2::text))).* FROM oe_projects_project p WHERE p.id = $3 "
+            "ON CONFLICT DO NOTHING",
+            project, f"portfolio {name}", world.projects["mine"],
+        )  # fmt: skip
+        await world.add("oe_portfolio_node", id=node, name=name, sort_order=order)
+        await world.add("oe_portfolio_membership", node_id=node, project_id=project)
+        dated = {EARLY: "2026-05-01", LATE: "2026-05-08T07:00:00", UNDATED: None}
+        for row, start in (dated if node == CHAIN else {ROUND: "2026-05-01", TRIP: "2026-05-01"}).items():
+            await world.add(
+                "oe_schedule_schedule", id=row, project_id=project, name=f"Plan {row[-2:]}", start_date=start,
+                description="", status="draft",
+            )  # fmt: skip
+
+    async def activity(schedule: str, name: str, days: int) -> tuple[str, str]:
+        texts = {"description": "", "wbs_code": "", "start_date": "2026-05-01", "end_date": "2026-05-02"}
+        figures = {"duration_days": days, "progress_pct": "0", "status": "not_started", "sort_order": 0}
+        looks = {"activity_type": "task", "color": "#0071e3", "name": name}
+        return schedule, await world.add("oe_schedule_activity", schedule_id=schedule, **texts, **figures, **looks)
+
+    async def follows(before: tuple[str, str], after: tuple[str, str], kind: str, lag: int = 0) -> None:
+        if before[0] == after[0]:
+            ends = {"schedule_id": before[0], "predecessor_id": before[1], "successor_id": after[1]}
+            await world.add("oe_schedule_relationship", relationship_type=kind, lag_days=lag, **ends)
+            return
+        await world.add(
+            "oe_portfolio_cross_link", predecessor_schedule_id=before[0], predecessor_activity_id=before[1],
+            successor_schedule_id=after[0], successor_activity_id=after[1], dep_type=kind, lag_days=lag,
+        )  # fmt: skip
+
+    dig, pour, cure = [await activity(EARLY, name, days) for name, days in (("Aushub", 5), ("Beton", 3), ("Ruhe", 2))]
+    walls, roof = [await activity(LATE, name, days) for name, days in (("Wände", 2), ("Dach", 4))]
+    hand, milestone = await activity(UNDATED, "Übergabe", 1), await activity(UNDATED, "Meilenstein", -3)
+    await follows(dig, pour, "FS", 1)
+    await follows(dig, cure, "SS", 2)
+    await follows(pour, roof, "FS", -1)
+    await follows(walls, roof, "FF", 1)
+    await follows(roof, hand, "SF", 6)
+    await follows(cure, milestone, "FF")
+    await follows(walls, foreign, "FS")
+    await follows(dig, (UNDATED, UNKNOWN), "FS", 50)
+    one, other = await activity(ROUND, "Hin", 1), await activity(TRIP, "Zurück", 1)
+    await follows(one, other, "FS")
+    await follows(other, one, "SS")
+
+
+def at(node: str) -> str:
+    return CPM.replace("{node_id}", node)
+
+
+def chain(body: Any) -> bool:
+    counted = (body["schedule_count"], body["activity_count"], body["cross_links_applied"], body["cross_links_omitted"])
+    return counted == (3, 7, 4, 1) and len(body["critical_path"]) > 1
 
 
 EMPTY = [Case("no portfolio", TREE, check=lambda body: body == [])]
@@ -69,7 +138,7 @@ CASES = [
         "the nodes with projects of one's own",
         TREE,
         check=lambda body: (
-            [row["name"] for row in body] == ["Bestand"]
+            [row["name"] for row in body] == ["Bestand", "Kette", "Kreis"]
             and [row["name"] for row in body[0]["children"]] == ["Süd"]
             and len(body[0]["children"][0]["project_ids"]) == 2
         ),
@@ -77,7 +146,10 @@ CASES = [
     Case("of a member of a company", TREE, who="clerk", check=lambda body: body[0]["children"][0]["name"] == "Nord"),
     Case("of somebody without projects", TREE, who="stranger", check=lambda body: body == []),
     Case(
-        "of an administrator", TREE, who="admin", check=lambda body: [r["name"] for r in body] == ["Archiv", "Bestand"]
+        "of an administrator",
+        TREE,
+        who="admin",
+        check=lambda body: [r["name"] for r in body] == ["Archiv", "Bestand", "Kette", "Kreis"],
     ),
     Case(
         "links of a schedule",
@@ -87,6 +159,13 @@ CASES = [
     Case("a schedule without links", f"{LINKS}?schedule_id={LONE}", check=lambda body: body == []),
     Case("a foreign schedule", f"{LINKS}?schedule_id={FOREIGN}", who="stranger", expect=404, by="python"),
     Case("an unknown schedule", f"{LINKS}?schedule_id={UNKNOWN}", expect=404, by="python"),
+    Case("critical path of three schedules", at(CHAIN), check=chain),
+    Case("critical path, administrator", at(CHAIN), who="admin", check=chain),
+    Case("critical path, nobody's projects", at(CHAIN), who="stranger", check=lambda b: b["schedule_count"] == 0),
+    Case("critical path of a node without projects", at(BARE), check=lambda body: body["activities"] == []),
+    Case("critical path of an archived project", at(OLD), who="admin", check=lambda b: b["schedule_count"] == 0),
+    Case("schedules that wait for each other", at(CIRCLE), expect=409, by="python"),
+    Case("critical path of an unknown node", at(UNKNOWN), expect=404, by="python"),
     Case("no schedule", LINKS, expect=422, by="python"),
 ]
 

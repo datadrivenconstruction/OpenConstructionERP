@@ -1,4 +1,6 @@
-//! The portfolio: its tree of nodes and the links between schedules.
+//! The portfolio: its tree of nodes, the links between schedules and the critical path below a node.
+
+mod cpm;
 
 use std::collections::{HashMap, HashSet};
 
@@ -14,9 +16,14 @@ const READ: &str = "portfolio.read";
 pub fn module() -> Module {
     let of_schedule =
         Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the schedule" };
+    let of_node = Access::NoProject {
+        permission: Some(READ),
+        reason: "the handler takes only schedules of projects the user may open",
+    };
     let module = Module::new("portfolio")
         .get("tree", "/api/v1/portfolio/tree/", Access::Permission(READ), State::On, tree)
-        .get("cross_links", "/api/v1/portfolio/cross-links/", of_schedule, State::On, cross_links);
+        .get("cross_links", "/api/v1/portfolio/cross-links/", of_schedule, State::On, cross_links)
+        .get("node_cpm", "/api/v1/portfolio/nodes/{node_id}/cpm/", of_node, State::On, cpm::read);
     write::declare(module)
 }
 
