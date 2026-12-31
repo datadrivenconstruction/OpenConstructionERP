@@ -20,7 +20,7 @@ use crate::{
 };
 
 const BUYER_STATUSES: [&str; 5] = ["lead", "reserved", "contracted", "completed", "cancelled"];
-const LEAD_STATUSES: [&str; 9] = [
+pub(crate) const LEAD_STATUSES: [&str; 9] = [
     "new",
     "qualified",
     "viewing_scheduled",
@@ -31,7 +31,7 @@ const LEAD_STATUSES: [&str; 9] = [
     "lost",
     "disqualified",
 ];
-const LEAD_SOURCES: [&str; 6] = ["web_form", "walk_in", "broker", "referral", "portal", "other"];
+pub(crate) const LEAD_SOURCES: [&str; 6] = ["web_form", "walk_in", "broker", "referral", "portal", "other"];
 const TAG: &str = "property_dev_buyer";
 
 /// What keeps a buyer in the register: a party to a contract past draft, a locked selection or a
@@ -126,12 +126,13 @@ fn blank(value: Option<&String>) -> bool {
 }
 
 /// `ensure_contact_for_person`: the contact of this address among those of the caller, or a new one.
-async fn contact_for(
+pub(crate) async fn contact_for(
     change: &mut Change,
     name: &str,
     email: &str,
     phone: Option<&str>,
     caller: &str,
+    (kind, tag): (&'static str, &'static str),
 ) -> Result<String, Stop> {
     let email = address(email)?;
     let phone = phone.filter(|phone| !phone.is_empty());
@@ -151,12 +152,12 @@ async fn contact_for(
     let (first, last) = split_name(name);
     let Some(found) = found else {
         let id = new_id();
-        let tags = json::dumps(&Value::Array(vec![Value::String(TAG.to_owned())]));
+        let tags = json::dumps(&Value::Array(vec![Value::String(tag.to_owned())]));
         sqlx::query(
             "INSERT INTO oe_contacts_contact (id, created_at, updated_at, contact_type, is_platform_user, \
              first_name, last_name, primary_email, primary_phone, certifications, insurance, is_active, \
              module_tags, custom_properties, tenant_id, created_by, metadata) \
-             SELECT $1, t, t, 'customer', FALSE, $2, $3, $4, $5, '[]'::json, '[]'::json, TRUE, $6::text::json, \
+             SELECT $1, t, t, $8, FALSE, $2, $3, $4, $5, '[]'::json, '[]'::json, TRUE, $6::text::json, \
              '{}'::json, $7, $7, '{}'::json FROM clock_timestamp() t",
         )
         .bind(&id)
@@ -166,6 +167,7 @@ async fn contact_for(
         .bind(phone)
         .bind(tags)
         .bind(caller)
+        .bind(kind)
         .execute(change.db())
         .await?;
         return Ok(id);
@@ -175,8 +177,8 @@ async fn contact_for(
     let tags: Option<Vec<String>> =
         serde_json::from_str(&contact.module_tags).map_err(|_| Stop::Forward("tags that are no list of texts"))?;
     let mut tags = tags.unwrap_or_default();
-    if !tags.iter().any(|tag| tag == TAG) {
-        tags.push(TAG.to_owned());
+    if !tags.iter().any(|known| known == tag) {
+        tags.push(tag.to_owned());
         let tags = Value::Array(tags.into_iter().map(Value::String).collect());
         update.put("module_tags", json::dumps(&tags), "::text::json");
     }
@@ -279,7 +281,7 @@ async fn create_buyer(ctx: Ctx, user: Principal, new: NewBuyer, mut change: Chan
         allowed(&ctx, &user, of::PLOT, plot).await?;
     }
     let contact = if sync && !(new.email.is_empty() && new.name.is_empty()) {
-        Some(contact_for(&mut change, &new.name, &new.email, new.phone.as_deref(), &user.id).await?)
+        Some(contact_for(&mut change, &new.name, &new.email, new.phone.as_deref(), &user.id, ("customer", TAG)).await?)
     } else {
         None
     };
@@ -435,7 +437,7 @@ pub(crate) fn iso_currency(value: &Value) -> Option<String> {
     (text.is_empty() || code).then(|| text.to_ascii_uppercase())
 }
 
-fn score(value: &Value) -> Option<Num> {
+pub(crate) fn score(value: &Value) -> Option<Num> {
     price(5, 2)(value).filter(|_| around(100, 5, 2)(value).is_some())
 }
 

@@ -3061,3 +3061,67 @@ CASES += [
     moved("locked and handed to production", "selections/{locked_selection}/submit-for-production"),
     moved("a claim assigned to nobody", "warranty-claims/{claim}/assign", {"assigned_to_user_id": None}),
 ]
+
+
+# ── The funnel: lead, reservation, contract, claim ───────────────────────
+
+
+def snag_of_the_buyer(**values: str) -> Any:
+    """Before a case: the snag is one the buyer raised."""
+
+    async def change(world: World) -> None:
+        await set_to("snag", "snag", buyer_id=world.objects["buyer"], **values)(world)
+
+    return change
+
+
+_TAKEN = {
+    "development_id": "{dev}",
+    "source": "broker",
+    "lead_score": "12.50",
+    "status": "qualified",
+    "full_name": " Ada Muster ",
+    "email": "Ada@Example.com",
+    "phone": "+49 1",
+    "budget_min": "1000.5",
+    "budget_max": 2000,
+    "currency": "eur",
+    "notes": " n ",
+    "metadata": {"z": 1, "a": 2},
+}
+_CONVERSION = {"plot_id": "{p3}", "deposit_amount": "2500.005", "currency": "eur", "expires_at": "2027-03-31"}
+_DRAFTED = {
+    "signing_date": "2026-11-01",
+    "total_value": "420000.005",
+    "currency": "eur",
+    "total_price_breakdown": {"zz": "1", "a": [1.5]},
+    "metadata": {"z": 1, "a": 2},
+}
+_LEADS = "leads/{spare_lead}/convert-to-reservation"
+_TO_SPA = "reservations/{reservation}/convert-to-spa"
+_FROM_SNAG = "warranty-claims/from-snag/{snag}"
+
+BODY |= {
+    f"POST {ROOT}leads/": _TAKEN,
+    f"POST {ROOT}leads/{{lead_id}}/convert-to-reservation": _CONVERSION,
+    f"POST {ROOT}reservations/{{r_id}}/convert-to-spa": _DRAFTED,
+}
+
+CASES += [
+    moved("a lead taken in", "leads/", _TAKEN, 201),
+    moved("a lead with nothing", "leads/", {}, 201),
+    moved("a lead not mirrored", "leads/?sync_to_contacts=false", _TAKEN, 201),
+    stays("a lead on a development of others", "POST", "leads/", {"development_id": "{far_dev}"}, 404),
+    stays("a lead of an unknown house type", "POST", "leads/", {"preferred_house_type_id": "{dev}"}, 422),
+    stays("a lead scored past the scale", "POST", "leads/", {"lead_score": 101}, 422),
+    moved("a lead reserves", _LEADS, _CONVERSION, 201),
+    moved("a lead reserves with no buyer", _LEADS, {**_CONVERSION, "create_buyer": False}, 201),
+    stays("a lead onto a reserved plot", "POST", _LEADS, {**_CONVERSION, "plot_id": "{p5}"}, 409),
+    stays("a lead with a deposit below nothing", "POST", _LEADS, {**_CONVERSION, "deposit_amount": -1}, 422),
+    moved("a reservation to contract", _TO_SPA, _DRAFTED, 201, again=409),
+    moved("a reservation to a numbered contract", _TO_SPA, {**_DRAFTED, "contract_number": "SPA-X-1"}, 201),
+    stays("a contract with no date", "POST", _TO_SPA, {"total_value": 1, "currency": "EUR"}, 422),
+    moved("a claim from a snag", _FROM_SNAG, expect=201, before=snag_of_the_buyer()),
+    moved("a claim from a major snag", _FROM_SNAG, expect=201, before=snag_of_the_buyer(severity="major")),
+    moved("a claim asked for twice", _FROM_SNAG, expect=201, before=snag_of_the_buyer(), again=201),
+]

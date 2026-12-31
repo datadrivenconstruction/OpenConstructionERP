@@ -185,12 +185,12 @@ pub fn declare(module: Module) -> Module {
 }
 
 /// Python publishes these and logs no activity.
-fn told(change: Change, reply: Reply, events: Vec<Event>) -> Written {
+pub(crate) fn told(change: Change, reply: Reply, events: Vec<Event>) -> Written {
     let history = History::Silent("Python logs no activity for these records");
     change.done(reply, history, Events::Send(events))
 }
 
-fn event(name: &'static str, object: String, data: Value) -> Event {
+pub(crate) fn event(name: &'static str, object: String, data: Value) -> Event {
     Event { name, source_module: "property_dev", object, data }
 }
 
@@ -246,7 +246,7 @@ async fn expire_reservation(ctx: Ctx, user: Principal, change: Change) -> Result
 }
 
 /// A number of a reservation or a contract as `_RESERVATION_NUMBER_PATTERN` takes it.
-fn numbered(prefix: &'static str) -> impl Fn(&Value) -> Option<String> {
+pub(crate) fn numbered(prefix: &'static str) -> impl Fn(&Value) -> Option<String> {
     move |value| {
         let text = stripped(0, 64)(value)?;
         let rest = text.strip_prefix(prefix)?;
@@ -260,7 +260,7 @@ fn numbered(prefix: &'static str) -> impl Fn(&Value) -> Option<String> {
 }
 
 /// The next number of a plot; the plot is locked by the caller, so that two are not counted at once.
-async fn next_number(change: &mut Change, sql: &str, prefix: &str, plot: &str) -> Result<String, Stop> {
+pub(crate) async fn next_number(change: &mut Change, sql: &str, prefix: &str, plot: &str) -> Result<String, Stop> {
     let code: String = sqlx::query_scalar(
         "SELECT upper(d.code) FROM oe_property_dev_plot l \
          JOIN oe_property_dev_development d ON d.id = l.development_id WHERE l.id = $1",
@@ -272,16 +272,17 @@ async fn next_number(change: &mut Change, sql: &str, prefix: &str, plot: &str) -
     Ok(format!("{prefix}{code}-{:05}", taken + 1))
 }
 
-struct NewReservation {
-    plot: String,
-    lead: Option<String>,
-    buyer: Option<String>,
-    number: Option<String>,
-    deposit: Num,
-    currency: String,
-    days: i32,
-    expires: Option<String>,
-    metadata: Record,
+pub(crate) struct NewReservation {
+    pub plot: String,
+    pub lead: Option<String>,
+    pub buyer: Option<String>,
+    pub tenant: Option<String>,
+    pub number: Option<String>,
+    pub deposit: Num,
+    pub currency: String,
+    pub days: i32,
+    pub expires: Option<String>,
+    pub metadata: Record,
 }
 
 impl Input for NewReservation {
@@ -294,6 +295,7 @@ impl Input for NewReservation {
             plot: fields.get("plot_id", id)?.required()?,
             lead: fields.get("lead_id", id)?.optional(),
             buyer: fields.get("buyer_id", id)?.optional(),
+            tenant: None,
             number: fields.get("reservation_number", numbered("RES-"))?.optional(),
             deposit: fields.get("deposit_amount", price(18, 2))?.required()?,
             currency: iso_currency(&currency.into()).ok_or(REFUSED)?,
@@ -311,12 +313,7 @@ async fn create_reservation(
     mut change: Change,
 ) -> Result<Written, Stop> {
     allowed(&ctx, &user, of::PLOT, &new.plot).await?;
-    hold(&mut change, lock!("oe_property_dev_plot"), &new.plot).await?;
-    let free = "SELECT EXISTS (SELECT 1 FROM oe_property_dev_plot \
-                WHERE id = $1 AND status NOT IN ('reserved', 'sold', 'handed_over'))";
-    if !says(&mut change, free, &new.plot).await? {
-        return Err(REFUSED);
-    }
+    free_plot(&mut change, &new.plot).await?;
     if let Some(lead) = &new.lead
         && !says(&mut change, "SELECT EXISTS (SELECT 1 FROM oe_property_dev_lead WHERE id = $1)", lead).await?
     {
@@ -327,11 +324,26 @@ async fn create_reservation(
     {
         return Err(REFUSED);
     }
+    let (row, said) = reserve(&mut change, &new).await?;
+    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
+    Ok(told(change, reply, vec![said]))
+}
+
+/// Lock the plot and go on only while it may still be reserved.
+pub(crate) async fn free_plot(change: &mut Change, plot: &str) -> Result<(), Stop> {
+    hold(change, lock!("oe_property_dev_plot"), plot).await?;
+    let free = "SELECT EXISTS (SELECT 1 FROM oe_property_dev_plot \
+                WHERE id = $1 AND status NOT IN ('reserved', 'sold', 'handed_over'))";
+    if says(change, free, plot).await? { Ok(()) } else { Err(REFUSED) }
+}
+
+/// `_create_reservation_internal`: the reservation as answered, and the event about it.
+pub(crate) async fn reserve(change: &mut Change, new: &NewReservation) -> Result<(ReservationResponse, Event), Stop> {
     // A price list in force is quoted by the price rules, which Python runs.
     let listed = "SELECT EXISTS (SELECT 1 FROM oe_property_dev_price_list p \
                   JOIN oe_property_dev_plot l ON l.development_id = p.development_id \
                   WHERE l.id = $1 AND p.status = 'active')";
-    if says(&mut change, listed, &new.plot).await? {
+    if says(change, listed, &new.plot).await? {
         return Err(Stop::Forward("a price list in force, which Python quotes from"));
     }
     let base: String = sqlx::query_scalar(
@@ -345,7 +357,7 @@ async fn create_reservation(
         Some(number) => number.clone(),
         None => {
             let taken = "SELECT count(*) FROM oe_property_dev_reservation WHERE plot_id = $1";
-            next_number(&mut change, taken, "RES-", &new.plot).await?
+            next_number(change, taken, "RES-", &new.plot).await?
         }
     };
     let snapshot = json!({
@@ -360,9 +372,9 @@ async fn create_reservation(
     sqlx::query(
         "INSERT INTO oe_property_dev_reservation (id, created_at, updated_at, plot_id, lead_id, buyer_id, \
          reservation_number, deposit_amount, currency, deposit_paid_at, cooling_off_days, cooling_off_until, \
-         expires_at, status, price_breakdown_snapshot, metadata) \
+         expires_at, status, price_breakdown_snapshot, metadata, tenant_id) \
          SELECT $1, t, t, $2, $3, $4, $5, $6::text::numeric, $7, t, $8, \
-         to_char((t AT TIME ZONE 'UTC')::date + $8, 'YYYY-MM-DD'), $9, 'active', $10::text::json, $11::text::json \
+         to_char((t AT TIME ZONE 'UTC')::date + $8, 'YYYY-MM-DD'), $9, 'active', $10::text::json, $11::text::json, $12 \
          FROM clock_timestamp() t",
     )
     .bind(&key)
@@ -376,9 +388,10 @@ async fn create_reservation(
     .bind(&new.expires)
     .bind(dumped(kept))
     .bind(dumped(new.metadata.clone()))
+    .bind(&new.tenant)
     .execute(change.db())
     .await?;
-    let mut row: ReservationResponse = stored(&mut change, RESERVATION, &key).await?;
+    let mut row: ReservationResponse = stored(change, RESERVATION, &key).await?;
     row.deposit_amount = amounted(new.deposit)?;
     row.price_breakdown_snapshot = Stored::sent(snapshot)?;
     let data = json!({
@@ -389,8 +402,7 @@ async fn create_reservation(
         "deposit_amount": new.deposit.to_string(),
         "currency": new.currency,
     });
-    let reply = Reply::json(&row)?.ordered_as(&new.metadata)?.created();
-    Ok(told(change, reply, vec![event("property_dev.reservation.created", format!("reservation:{key}"), data)]))
+    Ok((row, event("property_dev.reservation.created", format!("reservation:{key}"), data)))
 }
 
 // Sales contracts.
