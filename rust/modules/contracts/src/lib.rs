@@ -3,6 +3,7 @@
 //! A record Python would not find is left to Python, which words that refusal in the user's language.
 
 mod breakdown;
+mod note;
 mod payment;
 mod plan;
 mod plan_rules;
@@ -341,6 +342,14 @@ fn settling(module: Module) -> Module {
             may("contracts.update"),
             State::On,
             quantities::update,
+        )
+        .write_body(
+            "set_claim_valuation_note",
+            Method::PUT,
+            "/api/v1/contracts/progress-claims/{claim_id}/valuation-note",
+            may("contracts.update"),
+            State::On,
+            note::set,
         );
     module
         .write_body(

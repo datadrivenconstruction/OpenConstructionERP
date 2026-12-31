@@ -723,13 +723,25 @@ async fn valuation_grid(ctx: Ctx, user: Principal) -> Outcome {
     let (id, _) = claimed(&ctx, &user).await?;
     let head: Head = found(&ctx, HEAD, id).await?;
     let note = match head.metadata.0.get("valuation_note") {
-        Some(Value::String(note)) => note.as_str(),
+        Some(Value::String(note)) => note.clone(),
         Some(other) if truthy(other) => return Err(Stop::Forward("a note that is no text")),
-        _ => "",
+        _ => String::new(),
     };
+    grid(&ctx, id, head.claim_number, head.status, head.currency, &note).await
+}
+
+/// The valuation of a claim with its note, which the write of a note passes as it is about to store it.
+pub(crate) async fn grid(
+    ctx: &Ctx,
+    id: &str,
+    claim_number: Option<String>,
+    status: String,
+    currency: Option<String>,
+    note: &str,
+) -> Outcome {
     let mut rows = Vec::new();
     let mut totals = Stages { submitted: None, assessed: None, certified: None };
-    for line in all::<Valued>(&ctx, VALUED, id).await? {
+    for line in all::<Valued>(ctx, VALUED, id).await? {
         if line.has_finding(note)? {
             return Err(Stop::Forward("a valuation finding, which Python words"));
         }
@@ -763,9 +775,9 @@ async fn valuation_grid(ctx: Ctx, user: Principal) -> Outcome {
     Reply::json(&Grid {
         source_kind: "progress_claim",
         source_id: id,
-        document_number: head.claim_number.unwrap_or_default(),
-        status: head.status,
-        currency: head.currency.unwrap_or_default(),
+        document_number: claim_number.unwrap_or_default(),
+        status,
+        currency: currency.unwrap_or_default(),
         note,
         rows,
         totals,

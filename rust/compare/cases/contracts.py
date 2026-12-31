@@ -2323,3 +2323,67 @@ MOVES = [
     paper("archived twice", "POST", f"{_DRAFT}/archive", None, {"UPDATE oe_contracts_template": 2}, again=200),
 ]
 CASES += MOVES
+
+# ── The note on a valuation ──────────────────────────────────────────────
+
+_NOTE = f"{_C}/{{claim_id}}/valuation-note"
+_NOTED = f"{_C}/{VALUED}/valuation-note"
+BASE |= {f"PUT {_NOTE}": _NOTED}
+BODY |= {f"PUT {_NOTE}": {"note": "Aufmaß berichtigt"}}
+_LEFT = {"UPDATE oe_contracts_progress_claim": 1, "INSERT oe_activity_log": 1}
+
+
+def note(
+    name: str, body: Any, expect: int = 200, path: str = _NOTED, **how: Any
+) -> Case:
+    how = {"who": "manager", "leaves": _LEFT if expect == 200 else {}, **how}
+    return Case(name, path, method="PUT", body=body, expect=expect, **how)
+
+
+CASES += [
+    note(
+        "note a valuation",
+        {"note": "  Aufmaß berichtigt \n"},
+        check=shows(note="Aufmaß berichtigt"),
+    ),
+    note("clear a note", {"note": ""}, check=shows(note="")),
+    note("a note left out", {}, check=shows(note="")),
+    note("the longest note", {"note": "x" * 2000}),
+    note(
+        "note a claim that had one", {"note": "neu"}, path=f"{_C}/{FELL}/valuation-note"
+    ),
+    note(
+        "note the first claim", {"note": "erste"}, path=f"{_C}/{PRIOR}/valuation-note"
+    ),
+    note("note twice", {"note": "neu"}, again=200),
+    note(
+        "note at once",
+        {"note": "neu"},
+        together=3,
+        statuses=(200,),
+        python_repeats=True,
+    ),
+    note(
+        "a note taken from a total that fell",
+        {"note": " "},
+        path=f"{_C}/{FELL}/valuation-note",
+        by="python",
+    ),
+    note(
+        "note a claim with a finding",
+        {"note": "neu"},
+        path=f"{_C}/{DISPUTED}/valuation-note",
+        by="python",
+    ),
+    note("a note too long", {"note": "x" * 2001}, 422, by="python"),
+    note("a note of null", {"note": None}, 422, by="python"),
+    note("a note that is a number", {"note": 7}, 422, by="python"),
+    note(
+        "note an unknown claim",
+        {"note": "neu"},
+        404,
+        path=f"{_C}/{UNKNOWN}/valuation-note",
+        by="python",
+    ),
+    note("note without the right", {"note": "neu"}, 403, who="viewer"),
+]
