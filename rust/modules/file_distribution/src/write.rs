@@ -175,11 +175,7 @@ pub(crate) async fn add_distribution_member(
     Ok(done(change, reply))
 }
 
-pub(crate) async fn remove_distribution_member(
-    ctx: Ctx,
-    user: Principal,
-    mut change: Change,
-) -> Result<Written, Stop> {
+pub(crate) async fn remove_distribution_member(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let list_id = own_list(&ctx, &user, &mut change).await?;
     let gone = sqlx::query("DELETE FROM oe_file_distribution_member WHERE id = $1 AND list_id = $2")
         .bind(ctx.id("member_id")?)

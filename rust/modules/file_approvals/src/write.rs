@@ -43,12 +43,7 @@ impl Input for NewTemplate {
     }
 }
 
-pub async fn create_template(
-    ctx: Ctx,
-    user: Principal,
-    new: NewTemplate,
-    mut change: Change,
-) -> Result<Written, Stop> {
+pub async fn create_template(ctx: Ctx, user: Principal, new: NewTemplate, mut change: Change) -> Result<Written, Stop> {
     if let Some(project) = &new.project {
         projects::check(&ctx.pool, project, &user, Rule::Shared).await?;
     }
@@ -128,12 +123,11 @@ const STEPS: &str = concat!(
 
 pub async fn withdraw(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("workflow_id")?;
-    let found: Option<(String, String)> = sqlx::query_as(
-        "SELECT project_id::text, status FROM oe_file_approval_workflow WHERE id = $1 FOR UPDATE",
-    )
-    .bind(id)
-    .fetch_optional(change.db())
-    .await?;
+    let found: Option<(String, String)> =
+        sqlx::query_as("SELECT project_id::text, status FROM oe_file_approval_workflow WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(change.db())
+            .await?;
     let Some((project, status)) = found else {
         return Err(Refusal::new(StatusCode::NOT_FOUND, format!("Workflow {id} not found")).into());
     };
@@ -147,8 +141,7 @@ pub async fn withdraw(ctx: Ctx, user: Principal, mut change: Change) -> Result<W
         .execute(change.db())
         .await?;
     }
-    let mut workflow: Workflow =
-        sqlx::query_as(WORKFLOW).bind(id).fetch_one(change.db()).await.map_err(failed)?;
+    let mut workflow: Workflow = sqlx::query_as(WORKFLOW).bind(id).fetch_one(change.db()).await.map_err(failed)?;
     workflow.steps = sqlx::query_as(STEPS).bind(id).fetch_all(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&workflow)?;
     Ok(change.done(reply, SILENT.0, SILENT.1))

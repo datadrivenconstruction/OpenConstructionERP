@@ -197,10 +197,11 @@ pub async fn assign_schedule_profile(
             return Err(refused(StatusCode::NOT_FOUND, "Scheduling profile not found"));
         }
     }
-    let stored: String = sqlx::query_scalar("SELECT metadata::text FROM oe_schedule_schedule WHERE id = $1 FOR NO KEY UPDATE")
-        .bind(schedule)
-        .fetch_one(change.db())
-        .await?;
+    let stored: String =
+        sqlx::query_scalar("SELECT metadata::text FROM oe_schedule_schedule WHERE id = $1 FOR NO KEY UPDATE")
+            .bind(schedule)
+            .fetch_one(change.db())
+            .await?;
     let mut fields = if stored == "null" { Map::new() } else { json::record(&stored)? };
     let previous = fields.get(KEY).cloned().unwrap_or(Value::Null);
     match &asked.0 {

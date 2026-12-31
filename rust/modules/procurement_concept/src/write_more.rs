@@ -196,8 +196,7 @@ async fn references(ctx: &Ctx, sent: &Sent, change: &mut Change) -> Result<(), S
     concept.ok_or(REFUSED)?;
     for (sql, named) in [(PACKAGES_HERE, &sent.package_ids), (CANDIDATES_HERE, &sent.participants)] {
         let Some(named) = named else { continue };
-        let here: bool =
-            sqlx::query_scalar(sql).bind(project).bind(json_list(named)).fetch_one(change.db()).await?;
+        let here: bool = sqlx::query_scalar(sql).bind(project).bind(json_list(named)).fetch_one(change.db()).await?;
         if !here {
             return Err(REFUSED);
         }
@@ -275,9 +274,13 @@ const HELD: &str = "\
       FROM oe_procurement_concept_sounding WHERE id = $1 AND project_id = $2 FOR UPDATE";
 
 /// A JSON column as Python compares it: by the list, not by the text.
-fn names(changes: &mut Update, column: &'static str, stored: &str, new: Option<Vec<String>>) -> Result<Vec<String>, Stop> {
-    let old: Vec<String> =
-        serde_json::from_str(stored).map_err(|_| Stop::Forward("a list of another form"))?;
+fn names(
+    changes: &mut Update,
+    column: &'static str,
+    stored: &str,
+    new: Option<Vec<String>>,
+) -> Result<Vec<String>, Stop> {
+    let old: Vec<String> = serde_json::from_str(stored).map_err(|_| Stop::Forward("a list of another form"))?;
     let Some(new) = new else { return Ok(old) };
     if new != old {
         changes.put(column, json_list(&new), "::text::json");

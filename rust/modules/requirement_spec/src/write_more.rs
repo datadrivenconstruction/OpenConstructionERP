@@ -4,7 +4,8 @@
 
 use http::Method;
 use oe_core::{
-    Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Written,
+    Access, Activity, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop,
+    Written,
     body::{id, one_of, text},
     json, new_id,
     stored::alike,
@@ -18,7 +19,17 @@ const ELEMENT_SCHEMES: [&str; 3] = ["element_key", "ifc", "any"];
 const SELECTOR_KINDS: [&str; 4] = ["element_key", "ifc_class", "ifc_guid", "any"];
 const LINK_SOURCES: [&str; 3] = ["manual", "extracted", "ai"];
 const SOURCE_FIELDS: &[&str] = &[
-    "entity", "attribute", "constraint_type", "constraint_value", "unit", "category", "priority", "verification_method", "originator", "rationale", "source_ref",
+    "entity",
+    "attribute",
+    "constraint_type",
+    "constraint_value",
+    "unit",
+    "category",
+    "priority",
+    "verification_method",
+    "originator",
+    "rationale",
+    "source_ref",
 ];
 
 pub(crate) fn routes(module: Module) -> Module {

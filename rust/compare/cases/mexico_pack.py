@@ -51,7 +51,9 @@ BASE["POST " + APU] = f"{APU}?{BUILD}"
 BASE["POST " + HELD] = f"{HELD}?subtotal=1234.565"
 CASES += [
     post("a unit price", f"{APU}?{BUILD}", again=200),
-    post("a unit price with every part", f"{APU}?{BUILD}&maquinaria=7.&financiamiento_pct=2.5&cargos_adicionales_pct=0"),
+    post(
+        "a unit price with every part", f"{APU}?{BUILD}&maquinaria=7.&financiamiento_pct=2.5&cargos_adicionales_pct=0"
+    ),
     post("a unit price at once", f"{APU}?{BUILD}", together=4, statuses=(200,)),
     post("a percentage above 100", f"{APU}?{BUILD}&financiamiento_pct=101", 422, by="python"),
     post("no materials", f"{APU}?mano_de_obra=1&indirectos_pct=1&utilidad_pct=1", 422, by="python"),

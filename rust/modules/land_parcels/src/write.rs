@@ -42,13 +42,7 @@ async fn audited(
         Value::Object(fields) => fields,
         _ => Map::new(),
     };
-    Ok(Activity {
-        entity_type,
-        entity_id: entity_id.to_owned(),
-        action,
-        module: Some("audit_legacy_shim"),
-        metadata,
-    })
+    Ok(Activity { entity_type, entity_id: entity_id.to_owned(), action, module: Some("audit_legacy_shim"), metadata })
 }
 
 fn done(change: Change, reply: Reply, row: Activity) -> Written {
@@ -67,9 +61,7 @@ impl Input for PartyBody {
     fn read(_: &Ctx, fields: &Fields) -> Result<Self, Stop> {
         Ok(Self {
             name: fields.get("name", text(1, 255))?.required()?,
-            kind: fields
-                .get("kind", one_of(&["person", "organisation", "public"]))?
-                .or("person".to_owned())?,
+            kind: fields.get("kind", one_of(&["person", "organisation", "public"]))?.or("person".to_owned())?,
             reference: fields.get("reference", text(0, 255))?.or(String::new())?,
             note: fields.get("note", text(0, 4000))?.or(String::new())?,
         })
@@ -82,13 +74,7 @@ pub(crate) async fn create_party(
     new: PartyBody,
     mut change: Change,
 ) -> Result<Written, Stop> {
-    let party = Party {
-        name: new.name,
-        kind: new.kind,
-        reference: new.reference,
-        note: new.note,
-        id: Id(new_id()),
-    };
+    let party = Party { name: new.name, kind: new.kind, reference: new.reference, note: new.note, id: Id(new_id()) };
     sqlx::query(
         "INSERT INTO oe_land_party (id, project_id, name, kind, reference, note, created_at, updated_at) \
          SELECT $1, $2, $3, $4, $5, $6, t, t FROM clock_timestamp() t",
@@ -190,7 +176,12 @@ impl Input for Settings {
     }
 }
 
-pub(crate) async fn put_settings(ctx: Ctx, user: Principal, new: Settings, mut change: Change) -> Result<Written, Stop> {
+pub(crate) async fn put_settings(
+    ctx: Ctx,
+    user: Principal,
+    new: Settings,
+    mut change: Change,
+) -> Result<Written, Stop> {
     let project = ctx.project()?.to_owned();
     let found: Option<Id> =
         sqlx::query_scalar("SELECT id FROM oe_land_parcel_settings WHERE project_id = $1 FOR UPDATE")

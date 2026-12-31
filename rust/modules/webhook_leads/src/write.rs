@@ -16,11 +16,7 @@ const UNSEEN: Stop = Stop::Forward("no such record for this user");
 const REFUSED: Stop = Stop::Forward("a mapping Python refuses");
 
 fn silent(change: Change, reply: Reply) -> Written {
-    change.done(
-        reply,
-        History::Silent("Python writes no history for this"),
-        Events::Silent("Python publishes nothing"),
-    )
+    change.done(reply, History::Silent("Python writes no history for this"), Events::Silent("Python publishes nothing"))
 }
 
 macro_rules! returned {
@@ -117,21 +113,23 @@ impl Input for Changed {
 
 /// The mapping of the path, locked, if the user sees its source.
 async fn mapping(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Mapping, Stop> {
-    let mapping: Mapping = sqlx::query_as(concat!(
-        "SELECT ",
-        returned!(),
-        " FROM oe_webhook_leads_mapping WHERE id = $1 FOR UPDATE"
-    ))
-    .bind(ctx.id("mapping_id")?)
-    .fetch_optional(change.db())
-    .await
-    .map_err(failed)?
-    .ok_or(UNSEEN)?;
+    let mapping: Mapping =
+        sqlx::query_as(concat!("SELECT ", returned!(), " FROM oe_webhook_leads_mapping WHERE id = $1 FOR UPDATE"))
+            .bind(ctx.id("mapping_id")?)
+            .fetch_optional(change.db())
+            .await
+            .map_err(failed)?
+            .ok_or(UNSEEN)?;
     sees(ctx, user, &mapping.source_id.0).await?;
     Ok(mapping)
 }
 
-pub(crate) async fn update_mapping(ctx: Ctx, user: Principal, sent: Changed, mut change: Change) -> Result<Written, Stop> {
+pub(crate) async fn update_mapping(
+    ctx: Ctx,
+    user: Principal,
+    sent: Changed,
+    mut change: Change,
+) -> Result<Written, Stop> {
     let mut held = mapping(&ctx, &user, &mut change).await?;
     let any = sent.target_field.is_some()
         || sent.source_path.is_some()

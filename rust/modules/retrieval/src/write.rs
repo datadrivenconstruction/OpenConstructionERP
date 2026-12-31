@@ -20,7 +20,14 @@ pub(crate) fn routes(module: Module) -> Module {
             State::On,
             record_use,
         )
-        .write("delete_saved_search", Method::DELETE, "/api/v1/retrieval/saved-searches/{saved_id}", own, State::On, delete)
+        .write(
+            "delete_saved_search",
+            Method::DELETE,
+            "/api/v1/retrieval/saved-searches/{saved_id}",
+            own,
+            State::On,
+            delete,
+        )
 }
 
 const SILENT: (History, Events) =

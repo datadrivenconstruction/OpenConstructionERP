@@ -48,7 +48,10 @@ pub fn module() -> Module {
             "delete_unit",
             Method::DELETE,
             "/api/v1/prefab/units/{unit_id}",
-            Access::NoProject { permission: Some("prefab.write"), reason: "the handler checks the project of the unit" },
+            Access::NoProject {
+                permission: Some("prefab.write"),
+                reason: "the handler checks the project of the unit",
+            },
             State::On,
             write::delete_unit,
         )
@@ -56,7 +59,10 @@ pub fn module() -> Module {
             "update_unit",
             Method::PATCH,
             "/api/v1/prefab/units/{unit_id}",
-            Access::NoProject { permission: Some("prefab.write"), reason: "the handler checks the project of the unit" },
+            Access::NoProject {
+                permission: Some("prefab.write"),
+                reason: "the handler checks the project of the unit",
+            },
             State::On,
             write::update_unit,
         )
@@ -64,7 +70,10 @@ pub fn module() -> Module {
             "link_unit",
             Method::PATCH,
             "/api/v1/prefab/units/{unit_id}/link",
-            Access::NoProject { permission: Some("prefab.write"), reason: "the handler checks the project of the unit" },
+            Access::NoProject {
+                permission: Some("prefab.write"),
+                reason: "the handler checks the project of the unit",
+            },
             State::On,
             write::link_unit,
         )

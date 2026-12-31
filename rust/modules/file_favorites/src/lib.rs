@@ -21,9 +21,14 @@ pub fn module() -> Module {
         reason: "the handler checks the project it is sent",
     };
     let path = "/api/v1/file-favorites/";
-    Module::new("file_favorites")
-        .write_body("star_file", Method::POST, path, toggle, State::On, star)
-        .write("unstar_file", Method::DELETE, path, toggle, State::On, unstar)
+    Module::new("file_favorites").write_body("star_file", Method::POST, path, toggle, State::On, star).write(
+        "unstar_file",
+        Method::DELETE,
+        path,
+        toggle,
+        State::On,
+        unstar,
+    )
 }
 
 struct Star {

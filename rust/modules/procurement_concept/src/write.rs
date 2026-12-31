@@ -78,7 +78,8 @@ impl Input for Reference {
                 .filter(|sum| !sum.is_negative() && sum.places() <= 2)
                 .filter(|sum| sum.compare(limit).is_ok_and(std::cmp::Ordering::is_lt))
         };
-        let text = |name: &str, most| -> Result<String, Stop> { fields.get(name, stripped(0, most))?.or(String::new()) };
+        let text =
+            |name: &str, most| -> Result<String, Stop> { fields.get(name, stripped(0, most))?.or(String::new()) };
         let year = fields.get("year", whole(1900, 2100))?.optional();
         Ok(Self {
             name: fields.get("project_name", stripped(1, 255))?.required()?,

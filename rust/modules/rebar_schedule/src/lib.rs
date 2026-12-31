@@ -26,7 +26,14 @@ pub fn module() -> Module {
     };
     // Python mounts the lists with and without the slash.
     Module::new("rebar_schedule")
-        .write("delete_bbs_entry", Method::DELETE, "/api/v1/rebar-schedule/bbs/{entry_id}", change, State::On, write::bar)
+        .write(
+            "delete_bbs_entry",
+            Method::DELETE,
+            "/api/v1/rebar-schedule/bbs/{entry_id}",
+            change,
+            State::On,
+            write::bar,
+        )
         .write(
             "delete_member",
             Method::DELETE,

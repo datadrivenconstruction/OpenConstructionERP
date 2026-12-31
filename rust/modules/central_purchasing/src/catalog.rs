@@ -57,7 +57,12 @@ pub(crate) fn hidden() -> Stop {
 }
 
 /// The projects of a bundle the caller may open. Another company's bundle is a missing one, which Python says.
-pub(crate) async fn open(ctx: &Ctx, user: &Principal, bundle: &str, creator: Option<&str>) -> Result<Vec<String>, Stop> {
+pub(crate) async fn open(
+    ctx: &Ctx,
+    user: &Principal,
+    bundle: &str,
+    creator: Option<&str>,
+) -> Result<Vec<String>, Stop> {
     let members: Vec<String> = sqlx::query_scalar(MEMBERS).bind(bundle).fetch_all(&ctx.pool).await?;
     if creator != Some(user.id.as_str()) && !user.is_admin() {
         if members.is_empty() {

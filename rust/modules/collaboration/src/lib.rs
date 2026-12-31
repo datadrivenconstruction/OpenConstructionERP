@@ -5,10 +5,8 @@ use oe_core::{Access, Change, Ctx, Events, History, Module, Principal, Refusal, 
 
 #[must_use]
 pub fn module() -> Module {
-    let remove = Access::NoProject {
-        permission: Some("collaboration.delete"),
-        reason: "only its author may delete a comment",
-    };
+    let remove =
+        Access::NoProject { permission: Some("collaboration.delete"), reason: "only its author may delete a comment" };
     Module::new("collaboration").write(
         "delete_comment",
         Method::DELETE,
@@ -21,12 +19,11 @@ pub fn module() -> Module {
 
 async fn delete_comment(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("comment_id")?;
-    let found: Option<(String, bool)> = sqlx::query_as(
-        "SELECT author_id::text, is_deleted FROM oe_collaboration_comment WHERE id = $1 FOR UPDATE",
-    )
-    .bind(id)
-    .fetch_optional(change.db())
-    .await?;
+    let found: Option<(String, bool)> =
+        sqlx::query_as("SELECT author_id::text, is_deleted FROM oe_collaboration_comment WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(change.db())
+            .await?;
     let Some((author, deleted)) = found else {
         return Err(Refusal::new(StatusCode::NOT_FOUND, "Comment not found").into());
     };

@@ -28,11 +28,7 @@ const PERSONNEL: [&str; 8] = [
 ];
 
 fn done(change: Change, reply: Reply) -> Written {
-    change.done(
-        reply,
-        History::Silent("Python logs no activity for these"),
-        Events::Silent("and publishes no event"),
-    )
+    change.done(reply, History::Silent("Python logs no activity for these"), Events::Silent("and publishes no event"))
 }
 
 /// A type that a requirement of the register may ask for.
@@ -54,11 +50,8 @@ async fn filed(
     sql: &'static str,
     record_id: &str,
 ) -> Result<String, Stop> {
-    let found: Option<Id> = sqlx::query_scalar(sql)
-        .bind(record_id)
-        .fetch_optional(change.db())
-        .await
-        .map_err(failed)?;
+    let found: Option<Id> =
+        sqlx::query_scalar(sql).bind(record_id).fetch_optional(change.db()).await.map_err(failed)?;
     let project = found.ok_or(MISSING)?.0;
     projects::check(&ctx.pool, &project, user, Rule::Shared).await.map_err(|_| MISSING)?;
     Ok(project)
@@ -92,15 +85,11 @@ pub(crate) async fn delete_requirement(ctx: Ctx, user: Principal, mut change: Ch
 }
 
 async fn requirement(change: &mut Change, requirement_id: &str) -> Result<RequirementResponse, Stop> {
-    sqlx::query_as(concat!(
-        "SELECT ",
-        requirement_response!(),
-        "FROM oe_credentials_requirement t WHERE t.id = $1"
-    ))
-    .bind(requirement_id)
-    .fetch_one(change.db())
-    .await
-    .map_err(failed)
+    sqlx::query_as(concat!("SELECT ", requirement_response!(), "FROM oe_credentials_requirement t WHERE t.id = $1"))
+        .bind(requirement_id)
+        .fetch_one(change.db())
+        .await
+        .map_err(failed)
 }
 
 /// `RequirementCreate`.

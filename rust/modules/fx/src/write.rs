@@ -243,12 +243,7 @@ const ADD_POLICY: &str = "INSERT INTO oe_fx_policy (project_id, estimating_curre
     reporting_currency, rate_mode, pinned_rate_set_id, max_rate_age_days, note, id, created_at, updated_at) \
     SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, t, t FROM clock_timestamp() t ON CONFLICT DO NOTHING";
 
-pub(crate) async fn put_fx_policy(
-    ctx: Ctx,
-    _: Principal,
-    new: NewPolicy,
-    mut change: Change,
-) -> Result<Written, Stop> {
+pub(crate) async fn put_fx_policy(ctx: Ctx, _: Principal, new: NewPolicy, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?.to_owned();
     let pinned_rate_set = match &new.pinned {
         // A set that is not on file is refused, or breaks the key of the column.
@@ -303,10 +298,8 @@ pub(crate) async fn put_fx_policy(
 }
 
 pub(crate) async fn delete_fx_policy(ctx: Ctx, _: Principal, mut change: Change) -> Result<Written, Stop> {
-    let gone = sqlx::query("DELETE FROM oe_fx_policy WHERE project_id = $1")
-        .bind(ctx.project()?)
-        .execute(change.db())
-        .await?;
+    let gone =
+        sqlx::query("DELETE FROM oe_fx_policy WHERE project_id = $1").bind(ctx.project()?).execute(change.db()).await?;
     if gone.rows_affected() == 0 {
         return Err(MISSING);
     }

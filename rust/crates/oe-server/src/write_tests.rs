@@ -7,8 +7,8 @@ use std::sync::{
 
 use http::{Method, StatusCode};
 use oe_core::{
-    Access, Activity, Audit, Body, Change, Ctx, Event, Events, History, Module, Principal, Refusal, Reply, Settings, State,
-    Stop, Update, Written,
+    Access, Activity, Audit, Body, Change, Ctx, Event, Events, History, Module, Principal, Refusal, Reply, Settings,
+    State, Stop, Update, Written,
     config::{Env, Pools},
     module::Handler,
     write::{self, Origin},

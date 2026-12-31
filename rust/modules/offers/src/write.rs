@@ -19,7 +19,8 @@ const KINDS: [&str; 8] =
     ["intro", "payment_terms", "validity", "conditions", "warranty", "closing", "legal_notice", "custom"];
 
 pub fn declare(module: Module) -> Module {
-    let own = Access::NoProject { permission: Some("boq.update"), reason: "the handler checks the project of the text" };
+    let own =
+        Access::NoProject { permission: Some("boq.update"), reason: "the handler checks the project of the text" };
     module
         .write_body("create_text", Method::POST, "/api/v1/offers/texts", own, State::On, create_text)
         .write_body("update_text", Method::PATCH, "/api/v1/offers/texts/{block_id}", own, State::On, update_text)

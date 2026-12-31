@@ -99,7 +99,12 @@ impl Input for Edit {
     }
 }
 
-pub(crate) async fn create_topic(ctx: Ctx, user: Principal, New(new): New, mut change: Change) -> Result<Written, Stop> {
+pub(crate) async fn create_topic(
+    ctx: Ctx,
+    user: Principal,
+    New(new): New,
+    mut change: Change,
+) -> Result<Written, Stop> {
     // Python takes the description and does not store it.
     let status = new.topic_status.filter(|status| !status.is_empty()).unwrap_or_else(|| "Open".to_owned());
     let metadata = json!({
@@ -115,7 +120,12 @@ pub(crate) async fn create_topic(ctx: Ctx, user: Principal, New(new): New, mut c
     Ok(done(change, reply))
 }
 
-pub(crate) async fn update_topic(ctx: Ctx, user: Principal, Edit(edit): Edit, mut change: Change) -> Result<Written, Stop> {
+pub(crate) async fn update_topic(
+    ctx: Ctx,
+    user: Principal,
+    Edit(edit): Edit,
+    mut change: Change,
+) -> Result<Written, Stop> {
     const HELD: &str = "\
         SELECT text, metadata::text FROM oe_collaboration_comment \
          WHERE id = $2 AND entity_type = 'bcf_topic' AND entity_id = $1 AND NOT is_deleted FOR UPDATE";
@@ -157,8 +167,7 @@ pub(crate) async fn update_topic(ctx: Ctx, user: Principal, Edit(edit): Edit, mu
             .await
             .map_err(failed)?;
     }
-    let row: Comment =
-        sqlx::query_as(TOPIC).bind(project).bind(topic).fetch_one(change.db()).await.map_err(failed)?;
+    let row: Comment = sqlx::query_as(TOPIC).bind(project).bind(topic).fetch_one(change.db()).await.map_err(failed)?;
     let reply = Reply::json(&row.topic()?)?;
     Ok(done(change, reply))
 }

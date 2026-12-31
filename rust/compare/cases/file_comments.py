@@ -29,12 +29,15 @@ async def seed(world: World) -> None:
         notified_at=None, created_at=START,
     )  # fmt: skip
 
+
 def ack(name: str, at: int, expect: int = 204, **how: object) -> Case:
     path = f"/api/v1/file-comments/mentions/{ID.format(at)}/acknowledge/"
     return Case(name, path, method="POST", expect=expect, **how)
 
 
-BASE = {"POST /api/v1/file-comments/mentions/{mention_id}/acknowledge/": f"/api/v1/file-comments/mentions/{ID.format(20)}/acknowledge/"}
+BASE = {
+    "POST /api/v1/file-comments/mentions/{mention_id}/acknowledge/": f"/api/v1/file-comments/mentions/{ID.format(20)}/acknowledge/"
+}
 EMPTY = [Case("no mentions", API, check=lambda body: body == {"items": [], "total": 0})]
 
 CASES = [

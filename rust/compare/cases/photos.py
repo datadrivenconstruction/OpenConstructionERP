@@ -146,11 +146,15 @@ ADDED = {f"INSERT {ITEM}": 3, f"UPDATE {ALBUM}": 1}
 CASES += [
     post("turn a suggestion down", REJECT, leaves={f"UPDATE {SUGGESTION}": 1}),
     post("turn a decided one down", API + "/ai/{decided}/reject/", expect=409, leaves={}, by="python"),
-    post("turn a suggestion of another kind down", API + "/ai/{other_kind}/reject/", expect=404, leaves={}, by="python"),
+    post(
+        "turn a suggestion of another kind down", API + "/ai/{other_kind}/reject/", expect=404, leaves={}, by="python"
+    ),
     post("turn no suggestion down", f"{API}/ai/{UNKNOWN}/reject/", expect=404, leaves={}, by="python"),
     post("turn a foreign one down", API + "/ai/{far_suggestion}/reject/", expect=404, who="stranger", leaves={}),
     post("turn down, a viewer", REJECT, expect=403, who="viewer", leaves={}),
-    post("turn down, German", API + "/ai/{decided}/reject/", expect=409, headers={"Accept-Language": "de"}, by="python"),
+    post(
+        "turn down, German", API + "/ai/{decided}/reject/", expect=409, headers={"Accept-Language": "de"}, by="python"
+    ),
     post("fill an empty album", ITEMS, THREE, leaves=ADDED),
     post("fill a filled album", FILLED, THREE, leaves={f"INSERT {ITEM}": 2}),
     post("put in what is there", FILLED, {"photo_ids": ["{photo_id}"]}, leaves={}),

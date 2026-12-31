@@ -172,7 +172,9 @@ def delete(name: str, unit: str, expect: int = 204, **how: Any) -> Case:
 ONE_GONE = {"DELETE oe_prefab_unit": 1}
 
 CASES += [
-    delete("a unit with its events", LINKED, leaves={"DELETE oe_prefab_unit": 1, "DELETE oe_prefab_production_event": 3}),
+    delete(
+        "a unit with its events", LINKED, leaves={"DELETE oe_prefab_unit": 1, "DELETE oe_prefab_production_event": 3}
+    ),
     delete("a unit without events", BARE, leaves=ONE_GONE),
     delete("an unknown unit", ID.format(99), 404),
     delete("somebody else's unit", BARE, 404, who="stranger"),
@@ -195,13 +197,30 @@ def link(name: str, body: dict, expect: int = 200, leaves: dict | None = None, *
 
 
 CASES += [
-    patch("every field of a unit", BARE, {
-        "ref": " SIP-09 ", "unit_type": "skid", "target_install_date": "2026-09-30", "drawing_ref": "D-1",
-        "bim_element_ids": [" a ", "b"], "element_ref": "E-1", "notes": "ü",
-    }),
-    patch("fields emptied", BARE, {
-        "target_install_date": None, "drawing_ref": None, "bim_element_ids": None, "element_ref": None, "notes": None,
-    }),
+    patch(
+        "every field of a unit",
+        BARE,
+        {
+            "ref": " SIP-09 ",
+            "unit_type": "skid",
+            "target_install_date": "2026-09-30",
+            "drawing_ref": "D-1",
+            "bim_element_ids": [" a ", "b"],
+            "element_ref": "E-1",
+            "notes": "ü",
+        },
+    ),
+    patch(
+        "fields emptied",
+        BARE,
+        {
+            "target_install_date": None,
+            "drawing_ref": None,
+            "bim_element_ids": None,
+            "element_ref": None,
+            "notes": None,
+        },
+    ),
     patch("an edit with no field", BARE, {}, leaves={}),
     patch("the reference it has", BARE, {"ref": "SIP-03"}),
     patch("a reference that is taken", BARE, {"ref": "POD-01"}, 409),

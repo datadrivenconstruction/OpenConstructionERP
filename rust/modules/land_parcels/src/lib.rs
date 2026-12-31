@@ -11,10 +11,8 @@ use sqlx::FromRow;
 pub fn module() -> Module {
     let of_project = Access::Project { permission: Some("survey.read"), rule: Rule::Shared };
     let writing = Access::Project { permission: Some("survey.write"), rule: Rule::Shared };
-    let by_record = Access::NoProject {
-        permission: Some("survey.write"),
-        reason: "the handler checks the project of the record",
-    };
+    let by_record =
+        Access::NoProject { permission: Some("survey.write"), reason: "the handler checks the project of the record" };
     Module::new("land_parcels")
         .write_body(
             "create_party",

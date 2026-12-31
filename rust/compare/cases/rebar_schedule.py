@@ -7,7 +7,14 @@ from typing import Any
 
 from kit import UNKNOWN, Case, World
 
-TABLES = ["oe_documents_sheet", "oe_cc_inspection", "oe_rebar_shape", "oe_rebar_schedule_import", "oe_rebar_bbs_entry", "oe_rebar_member"]
+TABLES = [
+    "oe_documents_sheet",
+    "oe_cc_inspection",
+    "oe_rebar_shape",
+    "oe_rebar_schedule_import",
+    "oe_rebar_bbs_entry",
+    "oe_rebar_member",
+]
 ROOT = "/api/v1/rebar-schedule/"
 BAR = "4eba0000-0000-4000-8000-0000000000{:02}"
 MEMBER = "4eba0000-0000-4000-8001-0000000000{:02}"

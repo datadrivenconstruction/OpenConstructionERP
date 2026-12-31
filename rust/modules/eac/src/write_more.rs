@@ -25,14 +25,7 @@ const SOURCES: [&str; 5] = ["any", "instance", "type", "pset", "external_classif
 pub(crate) fn routes(module: Module) -> Module {
     let by = |permission| Access::NoProject { permission: Some(permission), reason: "the rows are the caller's own" };
     module
-        .write_body(
-            "create_alias_route",
-            Method::POST,
-            "/api/v1/eac/aliases",
-            by("eac.write"),
-            State::On,
-            create_alias,
-        )
+        .write_body("create_alias_route", Method::POST, "/api/v1/eac/aliases", by("eac.write"), State::On, create_alias)
         .write_body(
             "update_alias_route",
             Method::PUT,
@@ -271,10 +264,7 @@ async fn update_alias(ctx: Ctx, user: Principal, new: Sets, mut change: Change) 
     update.put("version", held.version.max(0).checked_add(1).ok_or(MISSING)?, "");
     update.run(alias, change.db()).await?;
     if let Some(synonyms) = &new.synonyms {
-        sqlx::query("DELETE FROM oe_eac_alias_synonyms WHERE alias_id = $1")
-            .bind(alias)
-            .execute(change.db())
-            .await?;
+        sqlx::query("DELETE FROM oe_eac_alias_synonyms WHERE alias_id = $1").bind(alias).execute(change.db()).await?;
         add_synonyms(change.db(), alias, synonyms).await?;
     }
     let reply = answer(change.db(), alias).await?;
@@ -284,12 +274,11 @@ async fn update_alias(ctx: Ctx, user: Principal, new: Sets, mut change: Change) 
 async fn delete_alias(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {
     let alias = ctx.id("alias_id")?;
     own(change.db(), alias, &user.id).await?;
-    let bodies: Vec<String> = sqlx::query_scalar(
-        "SELECT definition_json::text FROM oe_eac_rule WHERE is_active IS TRUE AND tenant_id = $1",
-    )
-    .bind(&user.id)
-    .fetch_all(change.db())
-    .await?;
+    let bodies: Vec<String> =
+        sqlx::query_scalar("SELECT definition_json::text FROM oe_eac_rule WHERE is_active IS TRUE AND tenant_id = $1")
+            .bind(&user.id)
+            .fetch_all(change.db())
+            .await?;
     for body in bodies {
         if names(&stored(&body)?, alias) {
             return Err(MISSING);

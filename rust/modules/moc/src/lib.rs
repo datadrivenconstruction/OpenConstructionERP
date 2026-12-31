@@ -15,14 +15,10 @@ const READ: &str = "moc.read";
 pub fn module() -> Module {
     let listed = Access::Project { permission: Some(READ), rule: Rule::Shared };
     let of_entry = Access::NoProject { permission: Some(READ), reason: "the handler checks the project of the entry" };
-    let delete = Access::NoProject {
-        permission: Some("moc.delete"),
-        reason: "the handler checks the project of the entry",
-    };
-    let update = Access::NoProject {
-        permission: Some("moc.update"),
-        reason: "the handler checks the project of the entry",
-    };
+    let delete =
+        Access::NoProject { permission: Some("moc.delete"), reason: "the handler checks the project of the entry" };
+    let update =
+        Access::NoProject { permission: Some("moc.update"), reason: "the handler checks the project of the entry" };
     Module::new("moc")
         .write("delete_moc_entry", Method::DELETE, "/api/v1/moc/{entry_id}", delete, State::On, write::delete_moc_entry)
         .write(

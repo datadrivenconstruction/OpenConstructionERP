@@ -57,15 +57,20 @@ CASES += [
     _send("save mappings", MAPPINGS, ROWS),
     _send("save nothing", MAPPINGS, {}, leaves={}),
     _send("save an unknown category", MAPPINGS, {"accounts": [{"category": "nope"}]}, 422, leaves={}),
-    _send("save a direction that is none", MAPPINGS, {"taxes": [{"tax_code": "x", "direction": "y"}]}, 422,
-          by="python"),
+    _send(
+        "save a direction that is none", MAPPINGS, {"taxes": [{"tax_code": "x", "direction": "y"}]}, 422, by="python"
+    ),
     _send("save for no connection", MAPPINGS[:-10] + "9/mappings", {}, 404, leaves={}),
     _send("save, not an admin", MAPPINGS, ROWS, 403, who="ann", leaves={}),
     _send("fill from the neutral chart", CHART, {"chart_template": "generic"}, method="POST"),
     _send("fill from no chart", CHART, {"chart_template": "nope"}, 422, method="POST", leaves={}),
     _send("fill from a padded chart key", CHART, {"chart_template": " generic "}, 422, method="POST", leaves={}),
     _send("fill from a country's chart", CHART, {"chart_template": "DE-SKR04"}, method="POST"),
-    _send("fill a connection without a country", MAPPINGS.replace(CONNECTION, BARE) + "/template",
-          {"chart_template": "generic"}, method="POST"),
+    _send(
+        "fill a connection without a country",
+        MAPPINGS.replace(CONNECTION, BARE) + "/template",
+        {"chart_template": "generic"},
+        method="POST",
+    ),
     _send("fill, not an admin", CHART, {"chart_template": "generic"}, 403, method="POST", who="ann", leaves={}),
 ]

@@ -4,9 +4,7 @@
 use http::{Method, StatusCode};
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Refusal, Reply, Rule, State, Stop, Written,
-    body::text,
-    new_id, projects,
-    stored::failed,
+    body::text, new_id, projects, stored::failed,
 };
 use serde_json::json;
 
@@ -75,12 +73,10 @@ async fn owned(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<Held,
             .await?;
     let (project,) = found.ok_or_else(|| missing("Product spec not found"))?;
     projects::check(&ctx.pool, &project, user, Rule::Shared).await?;
-    Ok(sqlx::query_as(
-        "SELECT status, approved_candidate_id, client_approval FROM oe_product_specs_spec WHERE id = $1",
-    )
-    .bind(ctx.id("spec_id")?)
-    .fetch_one(change.db())
-    .await?)
+    Ok(sqlx::query_as("SELECT status, approved_candidate_id, client_approval FROM oe_product_specs_spec WHERE id = $1")
+        .bind(ctx.id("spec_id")?)
+        .fetch_one(change.db())
+        .await?)
 }
 
 async fn candidate_of(ctx: &Ctx, change: &mut Change) -> Result<(), Stop> {

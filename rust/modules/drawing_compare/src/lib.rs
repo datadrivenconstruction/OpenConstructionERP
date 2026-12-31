@@ -5,8 +5,7 @@ use http::Method;
 use oe_core::{
     Access, Change, Ctx, Events, Fields, History, Input, Module, Principal, Reply, Rule, State, Stop, Update, Written,
     body::{one_of, stripped},
-    moment, projects,
-    stored,
+    moment, projects, stored,
     stored::{Id, Record, Stored, failed},
 };
 use serde::Serialize;
@@ -114,12 +113,8 @@ async fn may_open(ctx: &Ctx, user: &Principal, change: &mut Change, comparison: 
 
 async fn update_change(ctx: Ctx, user: Principal, new: Judged, mut change: Change) -> Result<Written, Stop> {
     let id = ctx.id("change_id")?;
-    let mut found: Difference = sqlx::query_as(DIFFERENCE)
-        .bind(id)
-        .fetch_optional(change.db())
-        .await
-        .map_err(failed)?
-        .ok_or(MISSING)?;
+    let mut found: Difference =
+        sqlx::query_as(DIFFERENCE).bind(id).fetch_optional(change.db()).await.map_err(failed)?.ok_or(MISSING)?;
     may_open(&ctx, &user, &mut change, &found.comparison_id.0).await?;
     let mut update = Update::new("oe_drawing_compare_change");
     if let Some(status) = new.status {

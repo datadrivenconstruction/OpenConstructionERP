@@ -23,7 +23,11 @@ async def seed(world: World) -> None:
     await template("old", is_active=False)
     await template("anders", "shared", text="Согласовано")
     await template("foreign", "foreign")
-    for flow, project, status in ((OPEN, "shared", "pending"), (DONE, "shared", "approved"), (THEIRS, "foreign", "pending")):
+    for flow, project, status in (
+        (OPEN, "shared", "pending"),
+        (DONE, "shared", "approved"),
+        (THEIRS, "foreign", "pending"),
+    ):
         await world.add(
             "oe_file_approval_workflow", id=flow, created_at=START, updated_at=START,
             project_id=world.projects[project], file_kind="document", file_id="plan Δ", submitted_at=START,

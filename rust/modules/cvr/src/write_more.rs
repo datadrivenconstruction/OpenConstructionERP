@@ -21,15 +21,8 @@ const STATUSES: [&str; 4] = ["draft", "submitted", "certified", "paid"];
 const SPINE: [&str; 6] =
     ["budget_cost", "committed_cost", "cost_to_date", "value_to_date", "forecast_cost", "forecast_value"];
 /// The money columns of a line, in the order the reader keeps them.
-const FIGURES: [&str; 7] = [
-    "cost_to_date",
-    "value_to_date",
-    "accruals",
-    "forecast_cost",
-    "forecast_value",
-    "budget_cost",
-    "committed_cost",
-];
+const FIGURES: [&str; 7] =
+    ["cost_to_date", "value_to_date", "accruals", "forecast_cost", "forecast_value", "budget_cost", "committed_cost"];
 
 pub(crate) fn routes(module: Module) -> Module {
     let write = Some("cvr.write");
@@ -179,7 +172,8 @@ async fn update_line(ctx: Ctx, user: Principal, sent: LineChange, mut change: Ch
         return Err(REFUSED);
     }
     if let Some(line) = sent.currency.as_deref().filter(|line| !line.is_empty()) {
-        if !line.is_ascii() || !code.is_ascii() || (!code.trim().is_empty() && !line.eq_ignore_ascii_case(code.trim())) {
+        if !line.is_ascii() || !code.is_ascii() || (!code.trim().is_empty() && !line.eq_ignore_ascii_case(code.trim()))
+        {
             return Err(REFUSED);
         }
     }
@@ -274,12 +268,7 @@ impl Input for NewApplication {
     }
 }
 
-async fn create_application(
-    _: Ctx,
-    user: Principal,
-    new: NewApplication,
-    mut change: Change,
-) -> Result<Written, Stop> {
+async fn create_application(_: Ctx, user: Principal, new: NewApplication, mut change: Change) -> Result<Written, Stop> {
     let id = new_id();
     let left = net(&new.gross, &new.retention)?;
     sqlx::query(

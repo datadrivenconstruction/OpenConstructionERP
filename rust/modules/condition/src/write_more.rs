@@ -192,7 +192,8 @@ async fn update_assessment(ctx: Ctx, user: Principal, new: Sets, mut change: Cha
             update.set(column, &stored, value);
         }
     }
-    for (((column, _, _), value), stored) in MEASURES.into_iter().zip(new.measures).zip([held.quantity, held.unit_cost]) {
+    for (((column, _, _), value), stored) in MEASURES.into_iter().zip(new.measures).zip([held.quantity, held.unit_cost])
+    {
         let Some(value) = value else { continue };
         let same = match (value, &stored) {
             (Some(value), Some(stored)) => {

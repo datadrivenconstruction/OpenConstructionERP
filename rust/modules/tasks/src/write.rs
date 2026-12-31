@@ -6,8 +6,7 @@ use oe_core::{
     Activity, Change, Ctx, Events, Fields, History, Input, Principal, Refusal, Reply, Rule, Stop, Written,
     body::{id, list, stripped, text},
     json::dumps,
-    projects,
-    new_id,
+    new_id, projects,
     text::py_strip,
 };
 use serde::Serialize;
@@ -184,8 +183,7 @@ pub async fn link_elements(ctx: Ctx, user: Principal, body: Links, mut change: C
     .await?;
     let row: Row = sqlx::query_as(ONE).bind(task).fetch_one(change.db()).await?;
     let title: String = row.title.chars().take(100).collect();
-    let details =
-        json!({ "title": title, "updated_fields": ["bim_element_ids"], "bim_element_count": elements.len() });
+    let details = json!({ "title": title, "updated_fields": ["bim_element_ids"], "bim_element_count": elements.len() });
     sqlx::query(
         "INSERT INTO oe_core_audit_log (id, created_at, updated_at, action, entity_type, entity_id, user_id, details) \
          SELECT $1, t, t, 'update', 'task', $2, $3, $4::text::json FROM clock_timestamp() t",

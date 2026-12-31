@@ -2,9 +2,7 @@
 //! is kept and no event published. Refusals are Python's to word.
 
 use http::Method;
-use oe_core::{
-    Access, Change, Ctx, Events, History, Module, Principal, Reply, Rule, State, Stop, Written, projects,
-};
+use oe_core::{Access, Change, Ctx, Events, History, Module, Principal, Reply, Rule, State, Stop, Written, projects};
 
 const MISSING: Stop = Stop::Forward("Python words this refusal");
 

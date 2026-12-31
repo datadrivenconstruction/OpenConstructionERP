@@ -10,21 +10,16 @@ use serde::Serialize;
 #[must_use]
 pub fn module() -> Module {
     let read = Access::Permission("file_comments.read");
-    Module::new("file_comments").get(
-        "list_my_unread_mentions",
-        "/api/v1/file-comments/mentions/me/",
-        read,
-        State::On,
-        mentions,
-    )
-    .write(
-        "acknowledge_my_mention",
-        Method::POST,
-        "/api/v1/file-comments/mentions/{mention_id}/acknowledge/",
-        read,
-        State::On,
-        acknowledge,
-    )
+    Module::new("file_comments")
+        .get("list_my_unread_mentions", "/api/v1/file-comments/mentions/me/", read, State::On, mentions)
+        .write(
+            "acknowledge_my_mention",
+            Method::POST,
+            "/api/v1/file-comments/mentions/{mention_id}/acknowledge/",
+            read,
+            State::On,
+            acknowledge,
+        )
 }
 
 async fn acknowledge(ctx: Ctx, user: Principal, mut change: Change) -> Result<Written, Stop> {

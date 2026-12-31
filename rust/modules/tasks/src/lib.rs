@@ -57,7 +57,10 @@ pub fn module() -> Module {
             "update_task_bim_links",
             Method::PATCH,
             "/api/v1/tasks/{task_id}/bim-links/",
-            Access::NoProject { permission: Some("tasks.update"), reason: "the handler checks the project of the task" },
+            Access::NoProject {
+                permission: Some("tasks.update"),
+                reason: "the handler checks the project of the task",
+            },
             State::On,
             write::link_elements,
         )

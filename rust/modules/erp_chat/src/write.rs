@@ -187,12 +187,7 @@ const RATE: &str = concat!(
     " AS updated_at"
 );
 
-async fn submit_message_feedback(
-    ctx: Ctx,
-    user: Principal,
-    new: Verdict,
-    mut change: Change,
-) -> Result<Written, Stop> {
+async fn submit_message_feedback(ctx: Ctx, user: Principal, new: Verdict, mut change: Change) -> Result<Written, Stop> {
     let message = ctx.id("message_id")?;
     let role: Option<String> = sqlx::query_scalar(
         "SELECT m.role FROM oe_erp_chat_message m JOIN oe_erp_chat_session s ON s.id = m.session_id \

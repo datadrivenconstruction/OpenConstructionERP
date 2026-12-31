@@ -203,11 +203,12 @@ impl Input for PdfDetails {
 /// The details live in the metadata of the project, which Python writes even when nothing differs.
 pub(crate) async fn pdf_details(ctx: Ctx, _: Principal, new: PdfDetails, mut change: Change) -> Result<Written, Stop> {
     let project = ctx.project()?;
-    let held: Option<String> =
-        sqlx::query_scalar("SELECT COALESCE(metadata::text, '{}') FROM oe_projects_project WHERE id = $1 FOR NO KEY UPDATE")
-            .bind(project)
-            .fetch_optional(change.db())
-            .await?;
+    let held: Option<String> = sqlx::query_scalar(
+        "SELECT COALESCE(metadata::text, '{}') FROM oe_projects_project WHERE id = $1 FOR NO KEY UPDATE",
+    )
+    .bind(project)
+    .fetch_optional(change.db())
+    .await?;
     let held = held.ok_or(Stop::Forward("no such project"))?;
     let mut metadata: Map<String, Value> = serde_json::from_str::<Value>(&held)
         .ok()

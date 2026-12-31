@@ -43,7 +43,14 @@ pub fn module() -> Module {
         .get("list_recordable_positions", "/api/v1/progress/positions/", of_readers, State::On, rollup::recordable)
         .reading(|ctx| rollup::picker(ctx).map(drop))
         .get("list_plan", "/api/v1/progress/plan/", of_project, State::On, list_plan)
-        .write_body("upsert_zone_plan", Method::POST, "/api/v1/progress/zones/plan", of_planners, State::On, write::zone_plan)
+        .write_body(
+            "upsert_zone_plan",
+            Method::POST,
+            "/api/v1/progress/zones/plan",
+            of_planners,
+            State::On,
+            write::zone_plan,
+        )
         .get("list_zone_plan", "/api/v1/progress/zones/plan", of_readers, State::On, list_zone_plan)
         .reading(|ctx| page(ctx).map(drop))
         .get("zone_entries", "/api/v1/progress/zones/entries", of_readers, State::On, zone_entries)

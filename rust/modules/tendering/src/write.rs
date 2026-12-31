@@ -21,11 +21,7 @@ fn refused(status: StatusCode, detail: &'static str) -> Stop {
 }
 
 fn done(change: Change, reply: Reply) -> Written {
-    change.done(
-        reply,
-        History::Silent("Python writes no history here"),
-        Events::Silent("Python publishes none here"),
-    )
+    change.done(reply, History::Silent("Python writes no history here"), Events::Silent("Python publishes none here"))
 }
 
 #[derive(FromRow)]
@@ -157,8 +153,13 @@ pub(crate) async fn remove_recipient(ctx: Ctx, user: Principal, mut change: Chan
     let wanted = ctx.word("recipient_id")?;
     let package = held(&ctx, &user, &mut change, ctx.id("package_id")?).await?;
     let mut metadata = object(&package.metadata)?;
-    let listed: Vec<&Map<String, Value>> =
-        metadata.get("recipients").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_object).collect();
+    let listed: Vec<&Map<String, Value>> = metadata
+        .get("recipients")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_object)
+        .collect();
     let mut remaining = Vec::new();
     for entry in &listed {
         let id = match entry.get("id") {
@@ -348,7 +349,13 @@ async fn linked(change: &mut Change, bidder: &Bidder, row: &str) -> Result<Reply
     Reply::json(&row)
 }
 
-async fn link(user: &Principal, mut change: Change, bidder: &Bidder, row: &str, contact: &str) -> Result<Written, Stop> {
+async fn link(
+    user: &Principal,
+    mut change: Change,
+    bidder: &Bidder,
+    row: &str,
+    contact: &str,
+) -> Result<Written, Stop> {
     let found: Option<(bool, bool)> = sqlx::query_as(
         "SELECT coalesce(tenant_id = $2, false) OR coalesce(created_by = $2, false), is_active \
            FROM oe_contacts_contact WHERE id = $1",
@@ -397,7 +404,12 @@ async fn unlink(mut change: Change, bidder: &Bidder, row: &str) -> Result<Writte
     Ok(done(change, reply))
 }
 
-pub(crate) async fn link_invitation(ctx: Ctx, user: Principal, new: Party, mut change: Change) -> Result<Written, Stop> {
+pub(crate) async fn link_invitation(
+    ctx: Ctx,
+    user: Principal,
+    new: Party,
+    mut change: Change,
+) -> Result<Written, Stop> {
     let invitation = ctx.id("invitation_id")?;
     let package = held(&ctx, &user, &mut change, ctx.id("package_id")?).await?;
     invitation_of(&mut change, &package.id, invitation).await?;
@@ -414,10 +426,11 @@ pub(crate) async fn unlink_invitation(ctx: Ctx, user: Principal, mut change: Cha
 /// Lock the bid and check the project of its package.
 async fn bid_of(ctx: &Ctx, user: &Principal, change: &mut Change) -> Result<String, Stop> {
     let bid = ctx.id("bid_id")?;
-    let package: Option<String> = sqlx::query_scalar("SELECT package_id FROM oe_tendering_bid WHERE id = $1 FOR UPDATE")
-        .bind(bid)
-        .fetch_optional(change.db())
-        .await?;
+    let package: Option<String> =
+        sqlx::query_scalar("SELECT package_id FROM oe_tendering_bid WHERE id = $1 FOR UPDATE")
+            .bind(bid)
+            .fetch_optional(change.db())
+            .await?;
     let package = package.ok_or(Stop::Forward("an id Python may know under another name"))?;
     held(ctx, user, change, &package).await?;
     Ok(bid.to_owned())

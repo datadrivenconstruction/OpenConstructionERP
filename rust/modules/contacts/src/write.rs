@@ -62,11 +62,7 @@ fn item(value: &Value) -> Option<Value> {
 fn email(text: &str) -> bool {
     let Some((local, domain)) = text.split_once('@') else { return false };
     let dotted = domain.char_indices().any(|(at, c)| c == '.' && at > 0 && at + 1 < domain.len());
-    text.is_ascii()
-        && !text.chars().any(char::is_whitespace)
-        && !local.is_empty()
-        && !domain.contains('@')
-        && dotted
+    text.is_ascii() && !text.chars().any(char::is_whitespace) && !local.is_empty() && !domain.contains('@') && dotted
 }
 
 impl Input for New {
