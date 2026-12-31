@@ -8,6 +8,23 @@ use oe_core::{
 use serde::Serialize;
 use sqlx::FromRow;
 
+macro_rules! documents {
+    ($rest:literal) => {
+        concat!(
+            "SELECT t.id, t.project_id, t.name, t.doc_type, t.owner, t.authority, t.identifier, \
+             t.issued_at::text AS issued_at, t.valid_until::text AS valid_until, t.shelf_life_days, \
+             t.notify_days_before, t.blocks_schedule, t.status, t.superseded_by_id, t.notes, \
+             t.metadata::text AS metadata, t.created_by, ",
+            moment!("t.created_at"),
+            " AS created_at, ",
+            moment!("t.updated_at"),
+            " AS updated_at, t.valid_until - (now() AT TIME ZONE 'UTC')::date AS days_until_expiry \
+             FROM oe_source_data_document t WHERE ",
+            $rest
+        )
+    };
+}
+
 mod words;
 mod write;
 
@@ -55,6 +72,30 @@ pub fn module() -> Module {
             by_id("source_data.delete"),
             State::On,
             write::delete_item,
+        )
+        .write_body(
+            "create_document",
+            Method::POST,
+            "/api/v1/source-data/documents",
+            Access::ProjectInBody { permission: Some("source_data.create"), rule: Rule::Shared },
+            State::On,
+            write::create_document,
+        )
+        .write_body(
+            "update_document",
+            Method::PATCH,
+            "/api/v1/source-data/documents/{document_id}",
+            by_id("source_data.update"),
+            State::On,
+            write::update_document,
+        )
+        .write(
+            "verify_document",
+            Method::POST,
+            "/api/v1/source-data/documents/{document_id}/verify",
+            by_id("source_data.update"),
+            State::On,
+            write::verify_document,
         )
         .write(
             "delete_document",
@@ -113,23 +154,6 @@ struct Document {
     created_at: String,
     updated_at: String,
     days_until_expiry: Option<i32>,
-}
-
-macro_rules! documents {
-    ($rest:literal) => {
-        concat!(
-            "SELECT t.id, t.project_id, t.name, t.doc_type, t.owner, t.authority, t.identifier, \
-             t.issued_at::text AS issued_at, t.valid_until::text AS valid_until, t.shelf_life_days, \
-             t.notify_days_before, t.blocks_schedule, t.status, t.superseded_by_id, t.notes, \
-             t.metadata::text AS metadata, t.created_by, ",
-            moment!("t.created_at"),
-            " AS created_at, ",
-            moment!("t.updated_at"),
-            " AS updated_at, t.valid_until - (now() AT TIME ZONE 'UTC')::date AS days_until_expiry \
-             FROM oe_source_data_document t WHERE ",
-            $rest
-        )
-    };
 }
 
 async fn documents(ctx: Ctx, _: Principal) -> Outcome {

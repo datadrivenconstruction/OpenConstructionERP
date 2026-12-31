@@ -62,7 +62,7 @@ async def seed(world: World) -> None:
     world.objects["document_id_shared"] = await document(
         world, shared, 5, "Grundbuch", "verified", doc_type="title_deed"
     )
-    await document(world, shared, 6, "Alt", "superseded", superseded_by_id=first, valid_until=today)
+    world.objects["source_doc_old"] = await document(world, shared, 6, "Alt", "superseded", superseded_by_id=first, valid_until=today)
     for order, (label, required, status, kind) in enumerate(
         [
             ("Permit", True, "satisfied", "permit"),
@@ -234,4 +234,79 @@ CASES = [
     Case("checklist", ROOT + "/checklist" + P, check=lambda body: len(body) == 5 and not body[-1]["required"]),
     Case("summary", ROOT + "/checklist/summary" + P, check=lambda body: body["missing_required"][0] == "Access road"),
     *WRITES,
+]
+
+
+# Source documents: registered, changed, verified. Running out is announced once.
+PAPER_LIST = ROOT + "/documents"
+VERIFY = PAPER + "/verify"
+NEW_PAPER = {"project_id": "{shared}", "name": "Baugrund 2", "doc_type": "geotech"}
+BODY |= {f"POST {PAPER_LIST}": {"project_id": "{project_id}", "name": "Plan", "doc_type": "survey"}, f"PATCH {PAPER}": {}}
+RECORDS |= {f"PATCH {PAPER}": True, VERIFY: True}
+_PAPER_NEW = {f"INSERT {PAPERS}": 1}
+_PAPER_CHANGED = {f"UPDATE {PAPERS}": 1}
+
+
+def later(days: int) -> str:
+    return (datetime.now(UTC).date() + timedelta(days=days)).isoformat()
+
+
+def paper(what: str, more: dict, expect: int = 201, **how: Any) -> Case:
+    how.setdefault("leaves", _PAPER_NEW if expect == 201 else {})
+    return Case(what, PAPER_LIST, method="POST", expect=expect, body=NEW_PAPER | more, **how)
+
+
+def amend(what: str, body: dict, expect: int = 200, of: str = "{document_id_shared}", **how: Any) -> Case:
+    how.setdefault("leaves", _PAPER_CHANGED if expect == 200 else {})
+    return Case(what, f"{PAPER_LIST}/{of}", method="PATCH", expect=expect, body=body, **how)
+
+
+def verify(what: str, expect: int = 200, of: str = "{document_id_shared}", **how: Any) -> Case:
+    how.setdefault("leaves", _PAPER_CHANGED if expect == 200 else {})
+    return Case(what, f"{PAPER_LIST}/{of}/verify", method="POST", expect=expect, **how)
+
+
+CASES += [
+    paper(
+        "a document with every field",
+        {
+            "owner": " Büro ",
+            "authority": "Amt",
+            "identifier": "G-1",
+            "issued_at": "2026-01-02",
+            "valid_until": "2099-01-01",
+            "shelf_life_days": 90,
+            "notify_days_before": 0,
+            "blocks_schedule": True,
+            "superseded_by_id": "{source_doc}",
+            "status": "received",
+            "notes": " n ",
+            "metadata": {"zz": 1, "a": {"y": 0.5}},
+        },
+    ),
+    paper("a document only asked for", {"valid_until": "2000-01-01"}),
+    # Announced: the deliveries and the rest of what hears it are compared without a count.
+    paper("a document that has run out", {"status": "received", "valid_until": "2000-01-01"}, leaves=None),
+    paper("a document that runs out soon", {"status": "verified", "valid_until": later(10)}, leaves=None),
+    paper("days the wrong way round", {"issued_at": "2026-02-02", "valid_until": "2026-02-01"}, 422, by="python"),
+    paper("a state nobody sets", {"status": "expired"}, 422, by="python"),
+    paper("superseded by a document that is not there", {"superseded_by_id": NOBODY}, 0, by="python"),
+    paper("a document by someone outside", {}, 404, who="stranger"),
+    paper("a document sent twice", {}, again=201, leaves={f"INSERT {PAPERS}": 2}),
+    amend("a document changed", {"name": " Neu ", "owner": None, "notes": "x", "metadata": {"zz": 1, "a": 2}}),
+    amend("a document with nothing sent", {}),
+    amend("a document that now has run out", {"status": "received", "valid_until": "2000-01-01"}, leaves=None),
+    amend("a document that stays run out", {"name": "x"}, of="{source_doc}"),
+    amend("days that end before they begin", {"valid_until": "2000-01-01"}, 400, of="{source_doc}"),
+    amend("a superseded one revived", {"status": "received"}, 400, of="{source_doc_old}"),
+    amend("a document changed by a viewer", {}, 403, who="viewer", by="python"),
+    amend("an unknown document changed", {}, 404, of=NOBODY, by="python"),
+    amend("a document of someone else changed", {}, 404, of="{document_id_foreign}", who="stranger"),
+    amend("a document changed at once", {"name": "y"}, together=3),
+    verify("a document verified"),
+    verify("a run out document verified", of="{source_doc}"),
+    verify("a superseded document verified", 400, of="{source_doc_old}"),
+    verify("a superseded document verified, German", 400, of="{source_doc_old}", headers={"Accept-Language": "de"}),
+    verify("an unknown document verified", 404, of=NOBODY, by="python"),
+    verify("a document verified twice", again=200, leaves=_PAPER_CHANGED),
 ]
