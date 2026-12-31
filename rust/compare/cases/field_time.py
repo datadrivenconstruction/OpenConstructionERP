@@ -29,6 +29,13 @@ FULL, NULLS, FOREIGN, WORKER, FENCE_ID, ROUNDED, OLD = (ID.format(i) for i in ra
 UNKNOWN = ID.format(9)
 SHARED = "?project_id={shared}"
 MAY = date(2026, 5, 1)
+LAYOUT = ID.format(7)
+COLUMNS = {
+    "columns": [{"header": h, "source": h} for h in ("worker_ref", "worker_name", "date", "pay_code", "hours")],
+    "fallback_to_code": True,
+    "day_threshold": "6",
+    "pay_codes": {"regular": "1000"},
+}
 
 
 async def seed(world: World) -> None:
@@ -218,7 +225,9 @@ async def seed(world: World) -> None:
         is_sample=True,
         config=json.dumps({"encoding": "utf-8", "columns": [{"a": 1}]}),
     )
-    await world.add(PROFILE, name="A profile", is_sample=False, legal_entity_id=UNKNOWN, config="{}")
+    await world.add(
+        PROFILE, id=LAYOUT, name="A profile", is_sample=False, legal_entity_id=UNKNOWN, config=json.dumps(COLUMNS)
+    )
 
     for number, projects in ((1, ["shared"]), (2, ["own"]), (3, ["shared", "foreign"]), (4, [])):
         run = await world.add(
@@ -923,4 +932,33 @@ CASES[:0] = [
     Case("who is on site", STATUS + "{shared}", check=lambda b: b["on_site_count"] == len(b["on_site"])),
     Case("who is on site, a project of others", STATUS + "{foreign}", who="stranger", expect=404),
     Case("who is on site, without a project", ROOT + "clock/status/", expect=422, by="python"),
+]
+
+RECORD = SHEETS + "working-time/?date_from=2026-05-01&date_to=2026-06-30&project_id="
+CHECKED = ROOT + "clock/validation/?date=2026-05-06&project_id="
+PREVIEW = ROOT + "payroll-export/preview/?period_from=2026-05-01&period_to=2027-05-31&profile_id="
+MOMENTS = {SHEETS + "working-time/": "generated_at"}
+CASES[:0] = [
+    Case("the clock rules of a day", CHECKED + "{shared}"),
+    Case("the clock rules of a day without clocks", CHECKED.replace("2026-05-06", "2024-01-01") + "{shared}"),
+    Case("the clock rules in German", CHECKED + "{shared}", headers={"Accept-Language": "de"}),
+    Case("the clock rules, a project of others", CHECKED + "{foreign}", who="stranger", expect=404),
+    Case("the clock rules without a day", ROOT + "clock/validation/?project_id={shared}", expect=422, by="python"),
+    Case("the working-time record", RECORD + "{shared}"),
+    Case("the working-time record under the German rule", RECORD + "{shared}&regime=%20MiLoG"),
+    Case("the working-time record of an empty period", RECORD.replace("2026-", "2023-") + "{shared}"),
+    Case("the working-time record, a project of others", RECORD + "{foreign}", who="stranger", expect=404),
+    Case("the working-time record without dates", SHEETS + "working-time/?project_id={shared}", expect=422,
+         by="python"),
+    Case("a payroll preview", PREVIEW + LAYOUT + "&project_id={shared}", who="manager"),
+    Case("a payroll preview of every project the user reaches", PREVIEW + LAYOUT, who="manager"),
+    Case("a payroll preview of an administrator", PREVIEW + LAYOUT, who="admin"),
+    Case("a payroll preview of no layout", PREVIEW + UNKNOWN, who="manager", expect=404),
+    Case("a payroll preview without the right", PREVIEW + LAYOUT, who="viewer", expect=403),
+    Case("a payroll preview of a project of others", PREVIEW + LAYOUT + "&project_id={foreign}", who="manager",
+         expect=404),
+    Case("a payroll preview that ends before it starts",
+         PREVIEW.replace("2027-05-31", "2026-04-01") + LAYOUT, who="manager", expect=422),
+    Case("a payroll preview of too long a period",
+         PREVIEW.replace("2026-05-01", "2024-05-01") + LAYOUT, who="manager", expect=422),
 ]

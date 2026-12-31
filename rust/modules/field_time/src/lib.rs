@@ -4,6 +4,8 @@
 //! Hours are read as the text of their `NUMERIC` column or calculated as Python's `Decimal`.
 //! Coordinates are floats in the answer of Python too.
 
+mod preview;
+mod reports;
 mod write;
 mod write_more;
 
@@ -41,12 +43,33 @@ pub fn module() -> Module {
         .get("clock_labour_cost", "/api/v1/field-time/clock/labour-cost/", of_project, State::On, labour_cost)
         .reading(|ctx| ask::day(ctx, "date_from").and(ask::day(ctx, "date_to")).map(drop))
         .get("clock_status", "/api/v1/field-time/clock/status/", of_project, State::On, clock_status)
+        .get(
+            "clock_validation",
+            "/api/v1/field-time/clock/validation/",
+            of_project,
+            State::On,
+            reports::clock_validation,
+        )
+        .reading(|ctx| ask::day(ctx, "date").and_then(ask::required).map(drop))
+        .get(
+            "get_working_time_record",
+            "/api/v1/field-time/timesheets/working-time/",
+            of_project,
+            State::On,
+            reports::working_time,
+        )
+        .reading(|ctx| {
+            ask::day(ctx, "date_from").and_then(ask::required)?;
+            ask::day(ctx, "date_to").and_then(ask::required).map(drop)
+        })
         .get("get_timesheet", "/api/v1/field-time/timesheets/{timesheet_id}/", by_id, State::On, timesheet)
         .get("list_geofences", "/api/v1/field-time/geofences/", of_project, State::On, geofences)
         .get("get_clock_settings", "/api/v1/field-time/clock/settings/", of_project, State::On, clock_settings)
         .get("get_clock_consent", "/api/v1/field-time/clock/consent/", of_project, State::On, clock_consent)
         .get("list_clock_events", "/api/v1/field-time/clock/events/", of_project, State::On, clock_events)
         .get("list_profiles", "/api/v1/field-time/payroll-export/profiles/", export, State::On, profiles)
+        .get("preview", "/api/v1/field-time/payroll-export/preview/", export, State::On, preview::preview)
+        .reading(preview::query)
         .get("list_runs", "/api/v1/field-time/payroll-export/runs/", export, State::On, runs)
         .write_body(
             "create_profile",
