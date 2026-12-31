@@ -4,7 +4,7 @@
 
 use http::Method;
 use oe_core::{
-    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, json, moment,
+    Access, Ctx, Module, Outcome, Principal, Reply, Rule, State, Stop, json,
     page::PageQuery,
     projects,
     stored::{Id, failed},
@@ -191,9 +191,9 @@ macro_rules! report_sql {
             "SELECT id, project_id, period, title, status, currency, notes, \
              (SELECT count(*) FROM oe_cvr_line l WHERE l.report_id = r.id) AS line_count, created_by, \
              metadata::text AS metadata, ",
-            moment!("r.created_at"),
+            oe_core::moment!("r.created_at"),
             " AS created_at, ",
-            moment!("r.updated_at"),
+            oe_core::moment!("r.updated_at"),
             " AS updated_at FROM oe_cvr_report r ",
             $tail
         )
@@ -324,9 +324,9 @@ macro_rules! line_sql {
              forecast_cost::text AS forecast_cost, forecast_value::text AS forecast_value, \
              budget_cost::text AS budget_cost, committed_cost::text AS committed_cost, sort_order, \
              metadata::text AS metadata, ",
-            moment!("l.created_at"),
+            oe_core::moment!("l.created_at"),
             " AS created_at, ",
-            moment!("l.updated_at"),
+            oe_core::moment!("l.updated_at"),
             " AS updated_at FROM oe_cvr_line l ",
             $tail
         )
