@@ -764,9 +764,9 @@ mod tests {
         );
     }
 
-    type Row = (i64, i64, i64, i64, i64, i64, bool);
+    type Dates = (i64, i64, i64, i64, i64, i64, bool);
 
-    fn rows(dates: &[Timing]) -> Vec<Row> {
+    fn dated(dates: &[Timing]) -> Vec<Dates> {
         dates
             .iter()
             .map(|d| {
@@ -790,7 +790,7 @@ mod tests {
         }
     }
 
-    fn links(of: &[(&str, &str, &str, i64)]) -> Vec<(String, String, Link, i64)> {
+    fn typed(of: &[(&str, &str, &str, i64)]) -> Vec<(String, String, Link, i64)> {
         of.iter().map(|&(from, to, code, lag)| (from.to_owned(), to.to_owned(), Link::read(code), lag)).collect()
     }
 
@@ -805,11 +805,11 @@ mod tests {
             [planned("a", 3, 5, &[6]), planned("b", 2, 5, &[6]), planned("c", 4, 6, &[]), planned("d", 1, 5, &[6])];
         let found = calendar_pass(
             &activities,
-            &links(&[("a", "b", "FS", 0), ("a", "c", "SS", 1), ("b", "d", "FF", 2), ("c", "d", "SF", 9)]),
+            &typed(&[("a", "b", "FS", 0), ("a", "c", "SS", 1), ("b", "d", "FF", 2), ("c", "d", "SF", 9)]),
             first_of_may(),
         );
         assert_eq!(
-            rows(&found.unwrap()),
+            dated(&found.unwrap()),
             [
                 (0, 6, 0, 6, 0, 0, true),
                 (6, 10, 6, 10, 0, 0, true),
@@ -836,7 +836,7 @@ mod tests {
         }
         let found = calendar_pass(
             &activities,
-            &links(&[
+            &typed(&[
                 ("a", "b", "FS", 0),
                 ("a", "c", "FS", 0),
                 ("b", "d", "FS", 0),
@@ -846,7 +846,7 @@ mod tests {
             first_of_may(),
         );
         assert_eq!(
-            rows(&found.unwrap()),
+            dated(&found.unwrap()),
             [
                 (3, 5, 3, 5, 0, 0, true),
                 (10, 13, 5, 10, -5, 0, true),
@@ -862,11 +862,11 @@ mod tests {
         let activities = [("c", 1), ("a", 2), ("b", 3)].map(|(id, days)| planned(id, days, 5, &[]));
         let found = calendar_pass(
             &activities,
-            &links(&[("a", "b", "FS", 0), ("b", "a", "FS", 0), ("c", "c", "SS", 1)]),
+            &typed(&[("a", "b", "FS", 0), ("b", "a", "FS", 0), ("c", "c", "SS", 1)]),
             first_of_may(),
         );
         assert_eq!(
-            rows(&found.unwrap()),
+            dated(&found.unwrap()),
             [(3, 4, -1, 0, -4, 0, true), (0, 4, -7, -3, -7, 0, true), (4, 7, -3, 0, -7, 0, true)]
         );
     }
